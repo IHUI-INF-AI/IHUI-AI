@@ -4168,7 +4168,9 @@ def _drop_ungrounded_echo_creation(calls: list[Any], goal_text: str) -> list[Any
     if not file_match:
         return calls
     if not re.search(
-        r"\b(?:create|make|touch|draft|craft)\b|"
+        r"\b(?:creat(?:e|es|ed|ing)|mak(?:e|es|ing)|touch(?:ing)?|"
+        r"draft(?:ing)?|craft(?:ing)?|produc(?:e|es|ed|ing)|"
+        r"generat(?:e|es|ed|ing)|prepar(?:e|es|ed|ing))\b|"
         r"\bnew\s+(?:file|document|note|report)\b|创建|新建",
         goal_text,
         re.IGNORECASE,
@@ -4183,7 +4185,10 @@ def _drop_ungrounded_echo_creation(calls: list[Any], goal_text: str) -> list[Any
         re.IGNORECASE,
     ):
         return calls
-    quotes = re.findall(r"['\"]([^'\"]+)['\"]", goal_text)
+    quotes = re.findall(
+        r'"[^"\n]{1,200}"|(?<![A-Za-z0-9])\'[^\'\n]{1,200}\'(?![A-Za-z0-9])',
+        goal_text,
+    )
     if len(quotes) > 1:
         return calls
     target = file_match.group(1).strip().lower()

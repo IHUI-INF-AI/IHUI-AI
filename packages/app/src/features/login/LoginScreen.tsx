@@ -104,6 +104,7 @@ const imageStyles = StyleSheet.create({
   qrImage: {
     width: 200,
     height: 200,
+    backgroundColor: rnCssLight.surfaceLight,
   },
   qrPlatformIcon: {
     width: 20,
@@ -362,12 +363,7 @@ function AgreementRow({
 /** 主登录按钮(对齐 web h-10 Button bg-primary) */
 function PrimaryLoginButton({ t, styles, loading, onPress }: PrimaryLoginButtonProps) {
   return (
-    <Button
-      variant="default"
-      size="md"
-      onPress={onPress}
-      disabled={loading}
-    >
+    <Button variant="default" size="md" onPress={onPress} disabled={loading}>
       <Text style={styles.loginBtnText}>
         {loading ? t('auth.loginBtnLoading') : t('auth.loginBtn')}
       </Text>
@@ -400,7 +396,11 @@ function ThirdPartyLoginArea({
     }
     if (opt.iconSource) {
       return (
-        <AppImage source={opt.iconSource} style={imageStyles.thirdPartyIconLg} resizeMode="contain" />
+        <AppImage
+          source={opt.iconSource}
+          style={imageStyles.thirdPartyIconLg}
+          resizeMode="contain"
+        />
       )
     }
     return (
@@ -1148,11 +1148,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
           ) : isLoading ? (
             <Loading size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} />
           ) : qrSource ? (
-            <AppImage
-              source={qrSource}
-              style={[imageStyles.qrImage, { backgroundColor: tk.surface.card }]}
-              resizeMode="contain"
-            />
+            <AppImage source={qrSource} style={imageStyles.qrImage} resizeMode="contain" />
           ) : (
             // 占位:二维码图标(用文字模拟,避免新增依赖)
             <View style={styles.qrPlaceholderIcon}>
@@ -1203,11 +1199,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
         {isLoading ? (
           <Loading size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} />
         ) : qrSource ? (
-          <AppImage
-            source={qrSource}
-            style={[imageStyles.qrImage, { backgroundColor: tk.surface.card }]}
-            resizeMode="contain"
-          />
+          <AppImage source={qrSource} style={imageStyles.qrImage} resizeMode="contain" />
         ) : (
           <Text style={styles.qrPlaceholderText}>{t('auth.qrLoading')}</Text>
         )}

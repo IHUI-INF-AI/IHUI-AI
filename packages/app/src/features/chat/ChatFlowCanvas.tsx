@@ -328,7 +328,11 @@ function FlowNodeBody({
               <View
                 style={[
                   stylesStatic.errorRawBox,
-                  { backgroundColor: tk.surface.card, borderColor: tk.line.divider },
+                  {
+                    backgroundColor: tk.surface.card,
+                    borderColor: tk.line.divider,
+                    borderWidth: 1,
+                  },
                 ]}
               >
                 <Text
@@ -371,7 +375,7 @@ function FlowNodeBody({
           segment.code ? (
             <View
               key={`code-${index}`}
-              style={[cardStyles.codeBox, { borderColor: tk.line.container }]}
+              style={[cardStyles.codeBox, { borderColor: tk.line.container, borderWidth: 1 }]}
             >
               <Text style={[cardStyles.codeText, { color: tk.text.primary }]} selectable>
                 {segment.text}
@@ -480,8 +484,11 @@ const FlowNodeCard = memo(function FlowNodeCard({
         <View
           style={[
             cardStyles.card,
-            { backgroundColor: tone.bg, borderColor: highlighted ? tk.brand.DEFAULT : tone.border },
-            highlighted ? cardStyles.cardHighlighted : null,
+            {
+              backgroundColor: tone.bg,
+              borderColor: highlighted ? tk.brand.DEFAULT : tone.border,
+              borderWidth: highlighted ? 2 : 1,
+            },
             node.kind === 'pending' ? cardStyles.cardPending : null,
           ]}
         >
@@ -505,7 +512,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
               testID={`flow-node-match-${node.id}`}
               style={[
                 stylesStatic.matchBox,
-                { backgroundColor: tk.surface.card, borderColor: tk.line.divider },
+                { backgroundColor: tk.surface.card, borderColor: tk.line.divider, borderWidth: 1 },
               ]}
             >
               <Text style={[stylesStatic.matchLabel, { color: tk.text.secondary }]}>
@@ -1297,7 +1304,7 @@ export function ChatFlowCanvas({
           <View
             style={[
               stylesStatic.searchNavCard,
-              { backgroundColor: tk.surface.card, borderColor: tk.line.divider },
+              { backgroundColor: tk.surface.card, borderColor: tk.line.divider, borderWidth: 1 },
             ]}
           >
             <Button
@@ -1414,7 +1421,11 @@ export function ChatFlowCanvas({
             <View
               style={[
                 stylesStatic.canvasHintCard,
-                { backgroundColor: tk.surface.card, borderColor: tk.line.container },
+                {
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.line.container,
+                  borderWidth: 1,
+                },
               ]}
             >
               <View style={[badgeBox, { backgroundColor: tk.surface.muted }]}>
@@ -1518,7 +1529,12 @@ export function ChatFlowCanvas({
             onAccessibilityEscape={closeDirectory}
             style={[stylesStatic.dirSheet, dirSheetMaxStyle, { backgroundColor: tk.surface.card }]}
           >
-            <View style={[stylesStatic.dirHead, { borderBottomColor: tk.line.divider }]}>
+            <View
+              style={[
+                stylesStatic.dirHead,
+                { borderBottomColor: tk.line.divider, borderBottomWidth: 1 },
+              ]}
+            >
               <View style={stylesStatic.dirHeadText}>
                 <Text style={[stylesStatic.dirTitle, { color: tk.text.primary }]}>
                   {t('chat.flowCanvas.directory')}
@@ -1585,7 +1601,12 @@ export function ChatFlowCanvas({
                 />
               </View>
             </View>
-            <View style={[stylesStatic.dirSearchRow, { borderBottomColor: tk.line.divider }]}>
+            <View
+              style={[
+                stylesStatic.dirSearchRow,
+                { borderBottomColor: tk.line.divider, borderBottomWidth: 1 },
+              ]}
+            >
               <SearchInput
                 inline
                 voiceEnabled={false}
@@ -1607,7 +1628,10 @@ export function ChatFlowCanvas({
               horizontal
               showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
-              style={[stylesStatic.dirKindWrap, { borderBottomColor: tk.line.divider }]}
+              style={[
+                stylesStatic.dirKindWrap,
+                { borderBottomColor: tk.line.divider, borderBottomWidth: 1 },
+              ]}
               contentContainerStyle={stylesStatic.dirKindRow}
             >
               {FLOW_DIRECTORY_FILTERS.map((kind) => {
@@ -1686,7 +1710,10 @@ export function ChatFlowCanvas({
                   return (
                     <View
                       key={node.id}
-                      style={[stylesStatic.dirItem, { borderColor: tk.line.divider }]}
+                      style={[
+                        stylesStatic.dirItem,
+                        { borderColor: tk.line.divider, borderBottomWidth: 1 },
+                      ]}
                       onLayout={(event) => {
                         const y = event.nativeEvent.layout.y
                         dirItemOffsetsRef.current[node.id] = y
@@ -1878,7 +1905,6 @@ const stylesStatic = StyleSheet.create({
     gap: rnSpacingFor.cardGap,
     padding: CARD_PAD,
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     borderStyle: 'dashed',
   },
   liveDot: {
@@ -1918,7 +1944,6 @@ const stylesStatic = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     ...ELEVATION_STEPS.md,
   },
   searchNavPosition: {
@@ -1961,7 +1986,6 @@ const stylesStatic = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: rnSpacingFor.pagePadX,
     paddingVertical: rnSpacing.md,
-    borderBottomWidth: 1,
   },
   dirHeadText: {
     flex: 1,
@@ -1997,11 +2021,9 @@ const stylesStatic = StyleSheet.create({
     gap: rnSpacingFor.gapTight,
     paddingHorizontal: rnSpacingFor.pagePadX,
     paddingVertical: rnSpacing.sm,
-    borderBottomWidth: 1,
   },
   dirKindWrap: {
     flexGrow: 0,
-    borderBottomWidth: 1,
   },
   dirKindRow: {
     flexDirection: 'row',
@@ -2030,7 +2052,6 @@ const stylesStatic = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.xs,
     paddingVertical: rnSpacing.md,
-    borderBottomWidth: 1,
   },
   dirItemMain: {
     flex: 1,
@@ -2063,7 +2084,6 @@ const stylesStatic = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: rnSpacing.xs,
-    borderWidth: 1,
     borderRadius: rnRadiusFor.popover,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
@@ -2090,7 +2110,6 @@ const stylesStatic = StyleSheet.create({
   },
   errorRawBox: {
     alignSelf: 'stretch',
-    borderWidth: 1,
     borderRadius: rnRadiusFor.popover,
     padding: rnSpacing.sm,
   },
@@ -2118,13 +2137,9 @@ const stylesStatic = StyleSheet.create({
 function createCardStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
-      borderWidth: 1,
       borderRadius: rnRadiusFor.card,
       padding: CARD_PAD,
       gap: rnSpacingFor.cardGap,
-    },
-    cardHighlighted: {
-      borderWidth: 2,
     },
     cardPending: {
       borderStyle: 'dashed',
@@ -2152,7 +2167,6 @@ function createCardStyles(tk: AppThemeTokens) {
       gap: rnSpacingFor.cardGap,
     },
     codeBox: {
-      borderWidth: 1,
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
       padding: rnSpacing.sm,

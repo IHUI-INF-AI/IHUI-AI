@@ -618,7 +618,7 @@ function MessageInputImpl(props: MessageInputProps) {
                 SHARED_QUICK_ACTION_BORDER_CLASS,
                 quickMarkingDisabled
                   ? 'cursor-not-allowed opacity-50'
-                  : 'hover:-translate-y-px hover:bg-accent hover:text-foreground',
+                  : 'hover:bg-accent hover:text-foreground',
                 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               )}
             >

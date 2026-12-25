@@ -178,7 +178,7 @@ function ModuleItemCard({
   return (
     <Link
       href={item.href}
-      className={`group flex min-w-0 rounded-lg bg-muted/30 transition-all duration-200 hover:bg-muted/50 hover:shadow-elevation-sm motion-safe:hover:-translate-y-0.5 ${
+      className={`ui-lift group flex min-w-0 rounded-lg bg-muted/30 transition-colors duration-200 hover:bg-muted/50 ${
         wide
           ? 'col-span-full flex-col gap-2.5 p-2 min-[460px]:grid min-[460px]:grid-cols-[minmax(0,220px)_1fr] min-[460px]:items-center min-[460px]:gap-4 min-[460px]:p-3 min-[560px]:grid-cols-[minmax(0,260px)_1fr]'
           : 'flex-col gap-2.5 p-2'

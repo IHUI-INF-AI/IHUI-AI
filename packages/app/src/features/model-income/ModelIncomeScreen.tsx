@@ -17,6 +17,7 @@ import {
   rnSpacingFor,
   rnType,
   rnRadiusFor,
+  rnControlHeight,
 } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -659,7 +660,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     amountInput: {
       flex: 1,
-      height: 48,
+      height: rnControlHeight.touch,
       paddingHorizontal: 0,
       borderWidth: 0,
       color: tk.text.primary,
