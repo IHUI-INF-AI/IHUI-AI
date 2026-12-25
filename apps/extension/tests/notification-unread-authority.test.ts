@@ -33,8 +33,8 @@ describe('扩展端通知角标取服务端真相(2026-11-24)', () => {
     expect(src).toContain('const [serverUnread, setServerUnread] = useState<number | null>(null)')
     expect(src).toContain('getUnreadCount()')
     expect(src).toContain('res.data.notification ?? 0')
-    expect(src).toContain('{(serverUnread ?? unreadCount) > 0 ? (')
-    expect(src).toContain('{serverUnread ?? unreadCount}')
+    expect(src).toContain('<UnreadCountBadge')
+    expect(src).toContain('count={serverUnread ?? unreadCount}')
   })
 
   it('sidepanel 三个触发点:登录就绪 / WS 新通知帧 / 同页标记事件', () => {
