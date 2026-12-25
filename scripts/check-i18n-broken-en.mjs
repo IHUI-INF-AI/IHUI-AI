@@ -59,6 +59,7 @@ import { execSync } from 'node:child_process'
 // 必须用 node:url 的 pathToFileURL 归一后再比 —— 与仓内已收口的门体(check-test-judge-not-replicated
 // 等)同一份写法,不在本文件另创第二形。
 import { pathToFileURL } from 'node:url'
+import { isI18nCommitTier, announceI18nCommitTierDeferred } from './lib/i18n-commit-tier.mjs'
 
 // 豁免词（完整 token 等于 或 按 -/_/. 分段后任一段等于，大小写不敏感）
 // 注意：不用子串包含匹配，避免 "M3" 误豁免 "M3SubAI" 等 CamelCase token
@@ -70,6 +71,8 @@ const WHITELIST_TOKENS = [
   'M3', 'M4', 'GPT4', 'GPT5', 'GPT3.5', 'DALL-E', 'DALL·E',
   'iOS', 'Android', 'macOS', 'tvOS', 'watchOS',
   'Copilot', 'ChatGPT', 'Claude', 'Gemini', 'Grok', 'Whisper', 'NetNewsWire', 'Feedly', 'Inoreader',
+  // 项目内合法产品/桥接名（避免把品牌 CamelCase 误判成机翻拼接）
+  'WeChatClawBot', 'WeChatFerry',
   'TTS', 'STT', 'ASR', 'NER', 'RAG', 'MCP',
   '3D', '2D', 'VR', 'AR', 'XR', 'MR',
   'B2B', 'B2C', 'C2C', 'O2O',
@@ -119,8 +122,12 @@ function detectBroken(value) {
   if (v.length < 4) return null
   // 语言原生名称白名单(语言选择器本名,非中文残留)
   if (LANGUAGE_AUTOGLOSSONYMS.has(v)) return null
-  // 中文残留（兜底）
-  if (/[\u4e00-\u9fff]/.test(v)) {
+  // 中文残留（兜底）；先剥离产品内置中文斜杠命令（如「/汇报」），避免把命令名误判为中文残留。
+  const withoutSlashCommands = v.replace(
+    /(^|[\s"'“”‘’(（])[\/／][\u4e00-\u9fff][\u4e00-\u9fffA-Za-z0-9_-]*/g,
+    '$1',
+  )
+  if (/[\u4e00-\u9fff]/.test(withoutSlashCommands)) {
     // 豁免:跨语言品牌名标注(括号内附中文品牌名,如 "IHUI AI (智汇 AI)")
     if (isBrandNameInParens(v)) return null
     return 'zh-residue'
@@ -275,6 +282,11 @@ async function main() {
       ].join('\n'),
     )
     return 1
+  }
+
+  if (isI18nCommitTier() && staged) {
+    announceI18nCommitTierDeferred('check-i18n-broken-en')
+    return 0
   }
 
   const isExtension = target === 'extension'
