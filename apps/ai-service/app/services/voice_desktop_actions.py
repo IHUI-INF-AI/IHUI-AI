@@ -52,7 +52,25 @@ _MULTI_SCREEN_VIEW_HINTS = (
     "查看",
     "瞅瞅",
     "瞧瞧",
-    "看",
+)
+# 回看/过去式问句走连续看屏摘要，不再重新截屏；“重新/刷新/现在”视为明确重新查看。
+_MULTI_SCREEN_RECALL_HINTS = (
+    "刚才",
+    "刚刚",
+    "之前",
+    "前面",
+    "上面收到",
+    "已经收到",
+    "已收到",
+    "收到的",
+    "后台收到",
+    "历史",
+)
+_MULTI_SCREEN_REFRESH_HINTS = ("重新", "刷新", "现在")
+_MULTI_SCREEN_IMPERATIVE_RE = re.compile(
+    r"(?:^|[，,。；;]|请|帮我|帮忙|给我|你|同时|现在|再|先)"
+    r"(?:看看|看一下|看一遍|看一看|看下|看一眼|查看|瞅瞅|瞧瞧|看)"
+    r"(?=一下|这|两|三|四|多|所有|全部|每|双|分|屏幕|显示器|屏|我|当前|现在|电脑)"
 )
 _SCREEN_VIEW_VISION_TASK = (
     "这是一张 Windows 电脑屏幕截图。请用不超过 70 个字的中文口语,直接说这块屏幕上"
@@ -834,11 +852,18 @@ def desktop_screen_view_command(text: str) -> str | None:
         return None
     if any(verb in stripped for verb in _DESKTOP_VERBS):
         return None
+    if any(hint in stripped for hint in _MULTI_SCREEN_RECALL_HINTS) and not any(
+        hint in stripped for hint in _MULTI_SCREEN_REFRESH_HINTS
+    ):
+        return None
     if not any(noun in stripped for noun in _MULTI_SCREEN_NOUNS):
         return None
     if not _MULTI_SCREEN_SCOPE_RE.search(stripped):
         return None
-    if not any(hint in stripped for hint in _MULTI_SCREEN_VIEW_HINTS):
+    if not (
+        any(hint in stripped for hint in _MULTI_SCREEN_VIEW_HINTS)
+        or _MULTI_SCREEN_IMPERATIVE_RE.search(stripped)
+    ):
         return None
     return "all"
 
