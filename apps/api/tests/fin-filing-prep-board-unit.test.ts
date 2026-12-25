@@ -13,6 +13,7 @@ import {
   type PrepReturnBrief,
 } from '../src/services/fin-accounting/filing-prep-board.js'
 import { supportsDeterministicFilingDerivation } from '../src/services/fin-accounting/filing-derive-service.js'
+import { filingTaskAmountPatchLocked } from '../src/services/fin-accounting/tax-service.js'
 
 /**
  * 多客户办税总控 · 下一步动作单测(2026-12-24 立)。
@@ -315,6 +316,22 @@ describe('办税总控:无自动取数器税种的手工录入动作', () => {
     }
     expect(supportsDeterministicFilingDerivation('CONSUMPTION')).toBe(false)
     expect(supportsDeterministicFilingDerivation('OTHER')).toBe(false)
+  })
+})
+
+describe('申报任务金额锁定:已提交/已受理不可再改计税依据与应纳税额', () => {
+  const current = { taxableBase: '1000.00', taxAmount: '100.00' }
+  it('草稿/已编表阶段允许修改', () => {
+    expect(filingTaskAmountPatchLocked('drafted', current, { taxAmount: '90.00' })).toBe(false)
+  })
+  it('已提交或已受理后改任一金额均锁定', () => {
+    expect(filingTaskAmountPatchLocked('submitted', current, { taxAmount: '90.00' })).toBe(true)
+    expect(filingTaskAmountPatchLocked('accepted', current, { taxableBase: '900.00' })).toBe(true)
+  })
+  it('金额未变化(含等价数字写法)或只登记已缴税额不拦截', () => {
+    expect(filingTaskAmountPatchLocked('submitted', current, { taxAmount: 100 })).toBe(false)
+    expect(filingTaskAmountPatchLocked('accepted', current, { taxableBase: '1000' })).toBe(false)
+    expect(filingTaskAmountPatchLocked('accepted', current, {})).toBe(false)
   })
 })
 
