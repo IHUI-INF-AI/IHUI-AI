@@ -71,7 +71,8 @@
     "providers": "厂商兜底",
     "subtitle": "单一价目源全量快照:公开牌价驱动成本核算，精确计费以厂商账单为准。",
     "title": "模型定价看板",
-    "unitNote": "单价单位:USD per 1M tokens;模型级前缀特异性匹配优先于厂商兜底，运行时覆盖最高。"
+    "unitNote": "单价单位:USD per 1M tokens;模型级前缀特异性匹配优先于厂商兜底，运行时覆盖最高。",
+    "priceUnavailableSuffix": "，价目暂不可用，请稍后重试"
   },
   "agentTimeline": {
     "countCheckpoint": "检查点 {count}",
@@ -1934,7 +1935,8 @@
         "updateSuccess": "更新成功",
         "colStartName": "联系人",
         "colFollow": "关注",
-        "colPrologue": "开场白"
+        "colPrologue": "开场白",
+        "sendMessage": "发送消息"
       },
       "fieldAvatar": "头像",
       "fieldCategory": "分类",
@@ -2295,7 +2297,8 @@
       "titlePlaceholder": "请输入标题",
       "titleRequired": "请输入标题",
       "total": "共 {total} 条",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "colCreatedAt": "创建时间"
     },
     "circles": {
       "cancel": "取消",
@@ -2403,7 +2406,8 @@
       "loading": "加载中...",
       "noData": "暂无数据",
       "normal": "正常",
-      "title": "评论日志"
+      "title": "评论日志",
+      "loadFailed": "评论记录加载失败"
     },
     "comments": {
       "close": "关闭",
@@ -2512,7 +2516,10 @@
       "subtitle": "审核需求，支持WebSocket聊天、编辑、审批",
       "title": "需求审核",
       "wsConnected": "WebSocket已连接",
-      "wsDisconnected": "未连接"
+      "wsDisconnected": "未连接",
+      "missingRecordId": "记录 ID 缺失",
+      "listLoadFailed": "需求审核列表加载失败",
+      "deleteAria": "删除需求"
     },
     "demandSquare": {
       "allStatus": "全部状态",
@@ -2837,7 +2844,8 @@
         "totalItems": "共 {count} 条",
         "updateSuccess": "更新成功",
         "userId": "用户ID",
-        "userIdRequired": "用户ID不能为空"
+        "userIdRequired": "用户ID不能为空",
+        "issuedLoadFailed": "发放记录加载失败"
       },
       "class": {
         "active": "进行中",
@@ -3034,7 +3042,8 @@
           "title": "课程章节",
           "titleLabel": "标题",
           "titleRequired": "标题不能为空",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "expand": "展开"
         },
         "index": {
           "allStages": "全部阶段",
@@ -3198,7 +3207,8 @@
           "searchPlaceholder": "搜索已删除课程...",
           "subtitle": "恢复已删除的课程或彻底清除",
           "title": "课程回收站",
-          "totalItems": "共 {count} 条"
+          "totalItems": "共 {count} 条",
+          "loadFailed": "回收站课程加载失败"
         }
       },
       "exam": {
@@ -3652,7 +3662,8 @@
             "company": "企业",
             "personal": "个人",
             "unknown": "未知"
-          }
+          },
+          "loadFailed": "发票申请加载失败"
         },
         "statistics": {
           "avgOrderAmount": "客单价",
@@ -4135,7 +4146,8 @@
             "other": "其他",
             "study": "学习",
             "unknown": "未知"
-          }
+          },
+          "loadFailed": "学习记录加载失败"
         },
         "remind": {
           "backToLearn": "返回学习管理",
@@ -4451,7 +4463,8 @@
           "noContact": "无联系方式",
           "noCourses": "暂无授课记录",
           "rating": "评分",
-          "studentCount": "学生数"
+          "studentCount": "学生数",
+          "retry": "重试"
         },
         "edit": "编辑",
         "editTitle": "编辑讲师",
@@ -4553,7 +4566,8 @@
       "validityOneYear": "一年",
       "validityPermanent": "永久有效",
       "validityPolicyRequired": "请选择到期策略",
-      "validityThreeYears": "三年"
+      "validityThreeYears": "三年",
+      "templateLoadFailed": "证书模板加载失败"
     },
     "eduClassMembers": {
       "add": "添加",

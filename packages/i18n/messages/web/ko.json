@@ -71,7 +71,8 @@
     "providers": "벤더 폴백",
     "subtitle": "단일 가격 소스의 전체 스냅샷: 공개 가격 기반 비용 산정. 정확한 청구는 벤더 청구서 기준.",
     "title": "모델 가격 대시보드",
-    "unitNote": "단위: USD per 1M tokens. 모델급 접두사 매칭이 벤더 폴백보다 우선, 런타임 재정의가 최우선."
+    "unitNote": "단위: USD per 1M tokens. 모델급 접두사 매칭이 벤더 폴백보다 우선, 런타임 재정의가 최우선.",
+    "priceUnavailableSuffix": ", 가격 정보를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요"
   },
   "agentTimeline": {
     "countCheckpoint": "체크포인트 {count}",
@@ -1663,7 +1664,8 @@
         "updateSuccess": "업데이트 성공",
         "colStartName": "담당자",
         "colFollow": "팔로우",
-        "colPrologue": "오프닝"
+        "colPrologue": "오프닝",
+        "sendMessage": "메시지 보내기"
       },
       "fieldAvatar": "아바타",
       "fieldCategory": "카테고리",
@@ -2024,7 +2026,8 @@
       "titlePlaceholder": "제목 입력",
       "titleRequired": "제목을 입력하세요",
       "total": "총 {total}건",
-      "updateSuccess": "업데이트 성공"
+      "updateSuccess": "업데이트 성공",
+      "colCreatedAt": "생성 시간"
     },
     "circles": {
       "cancel": "취소",
@@ -2132,7 +2135,8 @@
       "loading": "로딩 중...",
       "noData": "데이터 없음",
       "normal": "정상",
-      "title": "댓글로그"
+      "title": "댓글로그",
+      "loadFailed": "댓글 기록을 불러오지 못했습니다"
     },
     "comments": {
       "close": "닫기",
@@ -2241,7 +2245,10 @@
       "subtitle": "수요 심사, WebSocket 채팅, 편집, 승인 지원",
       "title": "수요 심사",
       "wsConnected": "WebSocket 연결됨",
-      "wsDisconnected": "미연결"
+      "wsDisconnected": "미연결",
+      "missingRecordId": "레코드 ID가 없습니다",
+      "listLoadFailed": "수요 심사 목록을 불러오지 못했습니다",
+      "deleteAria": "수요 삭제"
     },
     "demandSquare": {
       "allStatus": "모든상태",
@@ -2566,7 +2573,8 @@
         "totalItems": "총 {count}건",
         "updateSuccess": "업데이트 성공",
         "userId": "사용자 ID",
-        "userIdRequired": "사용자 ID는 필수입니다"
+        "userIdRequired": "사용자 ID는 필수입니다",
+        "issuedLoadFailed": "발급 기록을 불러오지 못했습니다"
       },
       "class": {
         "active": "진행 중",
@@ -2763,7 +2771,8 @@
           "title": "코스 챕터",
           "titleLabel": "제목",
           "titleRequired": "제목을 입력해 주세요",
-          "updateSuccess": "업데이트되었습니다"
+          "updateSuccess": "업데이트되었습니다",
+          "expand": "펼치기"
         },
         "index": {
           "allStages": "전체 단계",
@@ -2927,7 +2936,8 @@
           "searchPlaceholder": "삭제된 코스 검색...",
           "subtitle": "삭제된 코스를 복원하거나 완전히 삭제",
           "title": "코스 휴지통",
-          "totalItems": "총 {count}건"
+          "totalItems": "총 {count}건",
+          "loadFailed": "휴지통 강좌를 불러오지 못했습니다"
         }
       },
       "exam": {
@@ -3381,7 +3391,8 @@
             "company": "기업",
             "personal": "개인",
             "unknown": "알 수 없음"
-          }
+          },
+          "loadFailed": "청구서 신청을 불러오지 못했습니다"
         },
         "statistics": {
           "avgOrderAmount": "객단가",
@@ -3864,7 +3875,8 @@
             "other": "기타",
             "study": "학습",
             "unknown": "알 수 없음"
-          }
+          },
+          "loadFailed": "학습 기록을 불러오지 못했습니다"
         },
         "remind": {
           "backToLearn": "학습 관리로 돌아가기",
@@ -4180,7 +4192,8 @@
           "noContact": "연락처 없음",
           "noCourses": "강좌 기록이 없습니다",
           "rating": "평점",
-          "studentCount": "학생 수"
+          "studentCount": "학생 수",
+          "retry": "다시 시도"
         },
         "edit": "편집",
         "editTitle": "강사 편집",
@@ -4282,7 +4295,8 @@
       "validityOneYear": "1년",
       "validityPermanent": "영구 유효",
       "validityPolicyRequired": "만료 정책을 선택하세요",
-      "validityThreeYears": "3년"
+      "validityThreeYears": "3년",
+      "templateLoadFailed": "인증서 템플릿을 불러오지 못했습니다"
     },
     "eduClassMembers": {
       "add": "추가",
