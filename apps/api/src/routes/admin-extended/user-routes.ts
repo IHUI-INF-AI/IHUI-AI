@@ -24,6 +24,7 @@ import { logAction } from '../../services/audit-service.js'
 import { isUuidString } from '../../utils/uuid.js'
 import { auditCtxOf } from '../../utils/audit-context.js'
 import { revokeAllUserRefreshTokens } from '../../db/queries.js'
+import { notInternalUserSql } from '../../services/external-business-scope.js'
 
 const updateUserSchema = z.strictObject({
   nickname: z.string().min(1).max(64).optional(),
@@ -207,6 +208,7 @@ export const userRoutes: FastifyPluginAsync = async (server) => {
     const monthStart = startOfMonth()
     const sevenDaysAgo = daysAgo(7)
     const dayExpr = sql<string>`to_char(${users.createdAt}, 'YYYY-MM-DD')`
+    const EXTERNAL_USER = notInternalUserSql(users.id)
     const [
       totalRows,
       todayRows,
@@ -218,41 +220,51 @@ export const userRoutes: FastifyPluginAsync = async (server) => {
       dailyRows,
       activeRows,
     ] = await Promise.all([
-      dbRead.select({ count: sql<number>`count(*)::int` }).from(users),
       dbRead
         .select({ count: sql<number>`count(*)::int` })
         .from(users)
-        .where(gte(users.createdAt, todayStart)),
+        .where(EXTERNAL_USER),
       dbRead
         .select({ count: sql<number>`count(*)::int` })
         .from(users)
-        .where(gte(users.createdAt, weekStart)),
+        .where(and(gte(users.createdAt, todayStart), EXTERNAL_USER)),
       dbRead
         .select({ count: sql<number>`count(*)::int` })
         .from(users)
-        .where(gte(users.createdAt, monthStart)),
+        .where(and(gte(users.createdAt, weekStart), EXTERNAL_USER)),
+      dbRead
+        .select({ count: sql<number>`count(*)::int` })
+        .from(users)
+        .where(and(gte(users.createdAt, monthStart), EXTERNAL_USER)),
       dbRead
         .select({ status: users.status, count: sql<number>`count(*)::int` })
         .from(users)
+        .where(EXTERNAL_USER)
         .groupBy(users.status),
       dbRead
         .select({ level: users.level, count: sql<number>`count(*)::int` })
         .from(users)
+        .where(EXTERNAL_USER)
         .groupBy(users.level),
       dbRead
         .select({ count: sql<number>`count(*)::int` })
         .from(users)
-        .where(gt(users.isVip, 0)),
+        .where(and(gt(users.isVip, 0), EXTERNAL_USER)),
       dbRead
         .select({ date: dayExpr, count: sql<number>`count(*)::int` })
         .from(users)
-        .where(gte(users.createdAt, sevenDaysAgo))
+        .where(and(gte(users.createdAt, sevenDaysAgo), EXTERNAL_USER))
         .groupBy(dayExpr)
         .orderBy(dayExpr),
       dbRead
         .select({ count: sql<number>`count(distinct ${userLearnRecords.userId})::int` })
         .from(userLearnRecords)
-        .where(gte(userLearnRecords.updatedAt, sevenDaysAgo)),
+        .where(
+          and(
+            gte(userLearnRecords.updatedAt, sevenDaysAgo),
+            notInternalUserSql(userLearnRecords.userId),
+          ),
+        ),
     ])
     const byStatus: Record<number, number> = {}
     for (const r of byStatusRows) byStatus[r.status] = r.count

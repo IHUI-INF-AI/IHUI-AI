@@ -4,11 +4,12 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { eq, gt, desc, sql } from 'drizzle-orm'
+import { eq, gt, desc, sql, and } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { zhihuiValueAccounts, agents, lessons, users } from '@ihui/database'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { bizDayKey } from '../utils/biz-day.js'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 // =============================================================================
 // Zod schemas
@@ -46,7 +47,6 @@ const normalizePeriod = (period?: string, range?: string): 'day' | 'week' | 'mon
   return RANGE_ALIAS[raw] ?? 'total'
 }
 
-
 // =============================================================================
 // 路由
 // =============================================================================
@@ -81,14 +81,21 @@ const rankingRoutes: FastifyPluginAsync = async (server) => {
         })
         .from(zhihuiValueAccounts)
         .leftJoin(users, eq(users.id, zhihuiValueAccounts.userId))
-        .where(eq(zhihuiValueAccounts.userId, userId))
+        .where(
+          and(
+            eq(zhihuiValueAccounts.userId, userId),
+            notInternalUserSql(zhihuiValueAccounts.userId),
+          ),
+        )
         .limit(1)
       const target = targetRows[0]
       if (!target) return reply.send(success({ list: [], period }))
       const higherRows = await db
         .select({ count: sql<number>`count(*)::int` })
         .from(zhihuiValueAccounts)
-        .where(gt(orderColumn, target.points ?? 0))
+        .where(
+          and(gt(orderColumn, target.points ?? 0), notInternalUserSql(zhihuiValueAccounts.userId)),
+        )
       return reply.send(
         success({
           list: [
@@ -118,6 +125,7 @@ const rankingRoutes: FastifyPluginAsync = async (server) => {
       })
       .from(zhihuiValueAccounts)
       .leftJoin(users, eq(users.id, zhihuiValueAccounts.userId))
+      .where(notInternalUserSql(zhihuiValueAccounts.userId))
       .orderBy(desc(orderColumn))
       .limit(limit)
 
@@ -132,7 +140,6 @@ const rankingRoutes: FastifyPluginAsync = async (server) => {
     }))
     return reply.send(success({ list, period }))
   })
-
 
   // GET /agents — 智能体热度榜（按 usage_count 降序）
   server.get('/agents', async (request, reply) => {
@@ -196,4 +203,3 @@ const rankingRoutes: FastifyPluginAsync = async (server) => {
 
 export default rankingRoutes
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
