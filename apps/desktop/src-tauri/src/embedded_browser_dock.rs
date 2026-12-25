@@ -2920,6 +2920,154 @@ fn rewrite_css_local_fonts(text: &str, blocked_local: &[String]) -> String {
     out
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CssFontSanitizeEncoding {
+    Utf8,
+    Latin1,
+    Utf16Le,
+    Utf16Be,
+}
+
+/// 从 Content-Type 头提取 charset 参数（去引号并转小写）。
+fn css_content_type_charset(content_type: &str) -> Option<String> {
+    content_type.split(';').skip(1).find_map(|part| {
+        let (key, value) = part.trim().split_once('=')?;
+        if key.trim().eq_ignore_ascii_case("charset") {
+            Some(value.trim().trim_matches(['"', '\'']).to_ascii_lowercase())
+        } else {
+            None
+        }
+    })
+}
+
+/// 从 ASCII 兼容样式表开头的 `@charset "..."` 声明读取编码名。
+fn css_prefix_charset(raw: &[u8]) -> Option<String> {
+    let head = &raw[..raw.len().min(128)];
+    let text = String::from_utf8_lossy(head);
+    let trimmed = text.trim_start_matches('\u{feff}').trim_start();
+    let rest = trimmed.strip_prefix("@charset")?.trim_start();
+    let quote = *rest.as_bytes().first()?;
+    if quote != b'"' && quote != b'\'' {
+        return None;
+    }
+    let end = rest[1..].find(quote as char)? + 1;
+    Some(rest[1..end].to_string().to_ascii_lowercase())
+}
+
+fn css_utf16_units(raw: &[u8], little_endian: bool) -> Option<Vec<u16>> {
+    if raw.len() % 2 != 0 {
+        return None;
+    }
+    Some(
+        raw.chunks_exact(2)
+            .map(|pair| {
+                if little_endian {
+                    u16::from_le_bytes([pair[0], pair[1]])
+                } else {
+                    u16::from_be_bytes([pair[0], pair[1]])
+                }
+            })
+            .collect(),
+    )
+}
+
+/// 解码样式表响应体：支持 BOM / Content-Type charset=UTF-16 以及 GBK、Latin-1 等
+/// ASCII 兼容编码（逐字节拉丁映射，清洗后逐字节还原，原编码字节不丢失）。
+fn decode_css_font_sanitize_text(
+    raw: &[u8],
+    content_type: Option<&str>,
+) -> Option<(String, CssFontSanitizeEncoding)> {
+    if let Some(rest) = raw.strip_prefix(&[0xFF, 0xFE]) {
+        let units = css_utf16_units(rest, true)?;
+        return String::from_utf16(&units)
+            .ok()
+            .map(|text| (text, CssFontSanitizeEncoding::Utf16Le));
+    }
+    if let Some(rest) = raw.strip_prefix(&[0xFE, 0xFF]) {
+        let units = css_utf16_units(rest, false)?;
+        return String::from_utf16(&units)
+            .ok()
+            .map(|text| (text, CssFontSanitizeEncoding::Utf16Be));
+    }
+    let declared = content_type
+        .and_then(css_content_type_charset)
+        .or_else(|| css_prefix_charset(raw));
+    if let Some(charset) = declared.as_deref() {
+        if charset == "utf-16le" || charset == "utf-16" {
+            if let Some(units) = css_utf16_units(raw, true) {
+                if let Ok(text) = String::from_utf16(&units) {
+                    return Some((text, CssFontSanitizeEncoding::Utf16Le));
+                }
+            }
+        } else if charset == "utf-16be" {
+            if let Some(units) = css_utf16_units(raw, false) {
+                if let Ok(text) = String::from_utf16(&units) {
+                    return Some((text, CssFontSanitizeEncoding::Utf16Be));
+                }
+            }
+        }
+    }
+    if let Ok(text) = std::str::from_utf8(raw) {
+        return Some((text.to_string(), CssFontSanitizeEncoding::Utf8));
+    }
+    Some((
+        raw.iter().map(|&byte| byte as char).collect(),
+        CssFontSanitizeEncoding::Latin1,
+    ))
+}
+
+fn encode_css_font_sanitize_text(
+    text: &str,
+    encoding: CssFontSanitizeEncoding,
+) -> Option<Vec<u8>> {
+    match encoding {
+        CssFontSanitizeEncoding::Utf8 => Some(text.as_bytes().to_vec()),
+        CssFontSanitizeEncoding::Latin1 => {
+            let mut out = Vec::with_capacity(text.len());
+            for ch in text.chars() {
+                let code = ch as u32;
+                if code > 0xFF {
+                    return None;
+                }
+                out.push(code as u8);
+            }
+            Some(out)
+        }
+        CssFontSanitizeEncoding::Utf16Le => {
+            let mut out = vec![0xFF, 0xFE];
+            for unit in text.encode_utf16() {
+                out.extend_from_slice(&unit.to_le_bytes());
+            }
+            Some(out)
+        }
+        CssFontSanitizeEncoding::Utf16Be => {
+            let mut out = vec![0xFE, 0xFF];
+            for unit in text.encode_utf16() {
+                out.extend_from_slice(&unit.to_be_bytes());
+            }
+            Some(out)
+        }
+    }
+}
+
+/// 原生 CSS `local()` 清洗的字节入口：按样式表实际编码解码、清洗后按原编码回写；
+/// 无需改动时返回 None，调用方直接放行原响应。
+fn rewrite_css_local_fonts_response(
+    raw: &[u8],
+    blocked_local: &[String],
+    content_type: Option<&str>,
+) -> Option<Vec<u8>> {
+    if blocked_local.is_empty() {
+        return None;
+    }
+    let (text, encoding) = decode_css_font_sanitize_text(raw, content_type)?;
+    let rewritten = rewrite_css_local_fonts(&text, blocked_local);
+    if rewritten == text {
+        return None;
+    }
+    encode_css_font_sanitize_text(&rewritten, encoding)
+}
+
 fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     clear_container_worker_prelude(&spec.id);
     let vendor = spec
@@ -11870,15 +12018,24 @@ async fn handle_css_font_request_paused(app: &AppHandle, tab_id: u64, raw_json: 
     } else {
         body_text.as_bytes().to_vec()
     };
-    let Ok(css_text) = String::from_utf8(raw_bytes) else {
+    let content_type = event
+        .get("responseHeaders")
+        .and_then(Value::as_array)
+        .and_then(|list| {
+            list.iter().find_map(|header| {
+                let name = header.get("name").and_then(Value::as_str)?;
+                if name.eq_ignore_ascii_case("content-type") {
+                    header.get("value").and_then(Value::as_str).map(str::to_string)
+                } else {
+                    None
+                }
+            })
+        });
+    let Some(rewritten) = rewrite_css_local_fonts_response(&raw_bytes, &blocked, content_type.as_deref())
+    else {
         continue_paused_css_response(&wv, request_id).await;
         return;
     };
-    let rewritten = rewrite_css_local_fonts(&css_text, &blocked);
-    if rewritten == css_text {
-        continue_paused_css_response(&wv, request_id).await;
-        return;
-    }
     let mut headers: Vec<Value> = Vec::new();
     if let Some(list) = event.get("responseHeaders").and_then(Value::as_array) {
         for header in list {
@@ -21681,6 +21838,68 @@ mod tests {
         assert!(out.contains("/* local(\"Microsoft YaHei\") */"));
         assert_eq!(rewrite_css_local_fonts(css, &[]), css);
         assert_eq!(decode_css_font_name(r"Ari\61 l"), "Arial");
+    }
+
+    #[test]
+    fn rewrite_css_local_fonts_handles_non_utf8_stylesheets() {
+        let blocked = vec!["microsoft yahei".to_string()];
+        // GBK：非法 UTF-8 注释后紧跟 local()，必须按原 GBK 字节回写。
+        let mut gbk = b"@charset \"GBK\";\n/*".to_vec();
+        gbk.extend_from_slice(&[0xD6, 0xD0, 0xCE, 0xC4]);
+        gbk.extend_from_slice(b"*/\n@font-face{font-family:\"LeakGBK\";src:local(\"Microsoft YaHei\");}");
+        let out_gbk = rewrite_css_local_fonts_response(&gbk, &blocked, None).expect("gbk rewritten");
+        assert!(String::from_utf8_lossy(&out_gbk).contains("local(\"__ihui_missing_font__\")"));
+        assert!(out_gbk
+            .windows(4)
+            .any(|window| window == &[0xD6, 0xD0, 0xCE, 0xC4][..]));
+
+        // UTF-16LE BOM：解码清洗后按 UTF-16LE BOM 回写。
+        let utf16_css = "@font-face{font-family:\"LeakUTF16\";src:local(\"Microsoft YaHei\");}";
+        let mut utf16 = vec![0xFF, 0xFE];
+        for unit in utf16_css.encode_utf16() {
+            utf16.extend_from_slice(&unit.to_le_bytes());
+        }
+        let out_utf16 =
+            rewrite_css_local_fonts_response(&utf16, &blocked, None).expect("utf16 rewritten");
+        assert!(out_utf16.starts_with(&[0xFF, 0xFE]));
+        let units: Vec<u16> = out_utf16[2..]
+            .chunks_exact(2)
+            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+            .collect();
+        let decoded = String::from_utf16(&units).expect("valid utf16");
+        assert!(decoded.contains("local(\"__ihui_missing_font__\")"));
+        assert!(decoded.contains("LeakUTF16"));
+
+        // UTF-16LE 无 BOM 但 Content-Type 声明 charset：仍可清洗。
+        let mut utf16_no_bom = Vec::new();
+        for unit in utf16_css.encode_utf16() {
+            utf16_no_bom.extend_from_slice(&unit.to_le_bytes());
+        }
+        assert!(rewrite_css_local_fonts_response(
+            &utf16_no_bom,
+            &blocked,
+            Some("text/css; charset=utf-16le")
+        )
+        .is_some());
+
+        // Latin-1 / 任意 ASCII 兼容非 UTF-8 编码：保留原始高位字节。
+        let mut latin1 = b"/*caf".to_vec();
+        latin1.push(0xE9);
+        latin1.extend_from_slice(
+            b"*/@font-face{font-family:\"LeakLatin1\";src:local(\"Microsoft YaHei\");}",
+        );
+        let out_latin1 = rewrite_css_local_fonts_response(
+            &latin1,
+            &blocked,
+            Some("text/css; charset=iso-8859-1"),
+        )
+        .expect("latin1 rewritten");
+        assert!(out_latin1.contains(&0xE9));
+        assert!(String::from_utf8_lossy(&out_latin1).contains("local(\"__ihui_missing_font__\")"));
+
+        // 合法 UTF-8 且未命中隐藏字体时不改写响应。
+        let untouched = "@font-face{font-family:\"Z\";src:local(\"Segoe UI\");}";
+        assert!(rewrite_css_local_fonts_response(untouched.as_bytes(), &blocked, None).is_none());
     }
 
     #[test]
