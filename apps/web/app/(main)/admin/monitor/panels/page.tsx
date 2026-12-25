@@ -28,6 +28,7 @@ import { Button, Tabs, TabsContent, TabsList, TabsTrigger, TapTarget } from '@ih
 import { SearchInput } from '@ihui/ui-react/search-input'
 import type { NativeDashboard } from './dashboard-config.generated'
 import { rkey, materializeExpr, stepFor, DashboardGrid } from './panel-render'
+import { localizeMonitorLabel } from './monitor-label'
 import type { QueryResult } from './panel-render'
 import { WallboardView } from '../wallboard/wallboard-view'
 import { ModelPnlView } from './model-pnl-view'
@@ -353,7 +354,11 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
   const panels = React.useMemo(() => {
     if (!dashboard) return []
     const q = filter.trim().toLowerCase()
-    return q ? dashboard.panels.filter((p) => p.title.toLowerCase().includes(q)) : dashboard.panels
+    return q
+      ? dashboard.panels.filter(
+          (p) => p.title.toLowerCase().includes(q) || localizeMonitorLabel(p.title).toLowerCase().includes(q),
+        )
+      : dashboard.panels
   }, [dashboard, filter])
 
   return (
@@ -397,11 +402,11 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               return (
                 <div key={group} className="mb-2">
                   <div className="px-3 pb-1 pt-2 text-size-badge font-semibold uppercase tracking-wider text-muted-foreground/80">
-                    {group}
+                    {localizeMonitorLabel(group)}
                   </div>
                   <div className="space-y-0.5 px-1.5">
                     {groupBoards.map((d) => {
-                      const label = stripBrandPrefix(d.title)
+                      const label = stripBrandPrefix(localizeMonitorLabel(d.title))
                       const active = d.uid === activeUid
                       return (
                         <Tooltip key={d.uid} content={label}>
@@ -439,7 +444,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 bg-card px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
             <h2 className="min-w-0 truncate section-title-sm text-foreground">
-              {dashboard ? stripBrandPrefix(dashboard.title) : translate('viewPanels')}
+              {dashboard ? stripBrandPrefix(localizeMonitorLabel(dashboard.title)) : translate('viewPanels')}
             </h2>
             {dashboard && (
               <span className="inline-flex h-4 shrink-0 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground">
