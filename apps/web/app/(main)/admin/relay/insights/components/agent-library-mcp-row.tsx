@@ -2,7 +2,10 @@
 
 import { Pencil, Trash2 } from 'lucide-react'
 import { Button, Switch } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import type { LibraryMcpServer } from './agent-library-types'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 export function AgentLibraryMcpRow({
   server: s,
@@ -15,6 +18,7 @@ export function AgentLibraryMcpRow({
   onEdit: (server: LibraryMcpServer) => void
   onRemove: (name: string) => void
 }) {
+  const t = useTranslations('admin.agentLibraryMcpRow') as unknown as TFn
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-3">
       <div className="min-w-0 space-y-0.5">
@@ -25,7 +29,7 @@ export function AgentLibraryMcpRow({
           </span>
           {s.enabled === false && (
             <span className="rounded bg-amber-500/10 px-2 py-0.5 text-label text-amber-600">
-              已停用
+              {t('disabled')}
             </span>
           )}
         </div>
@@ -37,13 +41,13 @@ export function AgentLibraryMcpRow({
         <Switch
           checked={s.enabled !== false}
           onCheckedChange={() => onToggle(s)}
-          aria-label={`启用 MCP ${s.name}`}
+          aria-label={t('enableAria', { name: s.name })}
         />
         <Button
           size="sm"
           variant="ghost"
           onClick={() => onEdit(s)}
-          aria-label={`编辑 MCP ${s.name}`}
+          aria-label={t('editAria', { name: s.name })}
         >
           <Pencil className="h-4 w-4" aria-hidden />
         </Button>
@@ -51,7 +55,7 @@ export function AgentLibraryMcpRow({
           size="sm"
           variant="ghost"
           onClick={() => onRemove(s.name)}
-          aria-label={`删除 MCP ${s.name}`}
+          aria-label={t('deleteAria', { name: s.name })}
         >
           <Trash2 className="h-4 w-4" aria-hidden />
         </Button>

@@ -17,7 +17,10 @@ import {
   DialogDescription,
   QrImage,
 } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import { wechatHubApi } from './wechat-hub-api'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 export default function QrLoginDialog({
   accountId,
@@ -28,6 +31,7 @@ export default function QrLoginDialog({
   onClose: () => void
   onOnline: () => void
 }) {
+  const t = useTranslations('admin.wechatQrLogin') as unknown as TFn
   const id = accountId ?? ''
   const qrQuery = useQuery({
     queryKey: ['wechat-hub', 'qr', id],
@@ -53,32 +57,32 @@ export default function QrLoginDialog({
     <Dialog open={Boolean(accountId)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>微信扫码登录</DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
-            用微信扫描下方二维码并在手机上确认，确认后本页会自动切换为在线。
+            {t('desc')}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col items-center gap-3 py-2">
           {qrQuery.isLoading ? (
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           ) : qrQuery.data?.imageUrl ? (
-            <QrImage src={qrQuery.data.imageUrl} alt="微信登录二维码" size="2xl" />
+            <QrImage src={qrQuery.data.imageUrl} alt={t('alt')} size="2xl" />
           ) : qrQuery.data?.qrcode ? (
             <code className="font-[weight:inherit] max-w-full break-all rounded-md bg-muted px-3 py-2 text-label">
               {qrQuery.data.qrcode}
             </code>
           ) : (
             <p className="font-[weight:inherit] text-body text-muted-foreground">
-              二维码尚未生成，请稍后重试。
+              {t('notReady')}
             </p>
           )}
           <p className="font-[weight:inherit] text-label text-muted-foreground">
-            状态：{statusQuery.data?.status ?? 'unknown'}
+            {t('status', { status: statusQuery.data?.status ?? 'unknown' })}
           </p>
         </div>
         <DialogFooter>
           <Button variant="tertiary" onClick={onClose}>
-            关闭
+            {t('close')}
           </Button>
         </DialogFooter>
       </DialogContent>

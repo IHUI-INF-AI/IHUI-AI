@@ -3,13 +3,17 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Switch } from '@ihui/ui-react'
 import { LIBRARY_QUERY_KEY, libraryRequest, type LibraryStatus } from './agent-library-types'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export function AgentLibraryCheckSetting({ status }: { status: LibraryStatus }) {
+  const t = useTranslations('admin.agentLibraryCheckSetting') as unknown as TFn
   const qc = useQueryClient()
   const off = status.skillCheckOff === true
   const mut = useMutation({
@@ -20,14 +24,12 @@ export function AgentLibraryCheckSetting({ status }: { status: LibraryStatus }) 
       }),
     onSuccess: (_d, on) => {
       toast.success(
-        on
-          ? '安全检测已开启：技能/子代理/市场条目会按本地静态规则扫描'
-          : '安全检测已关闭：扫描不读取任何文件',
+        on ? t('enabledToast') : t('disabledToast'),
       )
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'library', 'scan'] })
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '切换失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('toggleFailed')),
   })
   return (
     <div className="space-y-2 rounded-lg bg-muted/30 p-3" data-testid="agent-library-check-setting">
@@ -35,18 +37,17 @@ export function AgentLibraryCheckSetting({ status }: { status: LibraryStatus }) 
         <div>
           <h3 className="flex items-center gap-1.5 text-body font-medium">
             <ShieldCheck className="h-4 w-4" aria-hidden />
-            安全检测（skill check）
+            {t('title')}
           </h3>
           <p className="text-label text-muted-foreground">
-            默认开启：安装技能、子代理或市场条目前，用本地静态规则检查广告推广、外传数据、下载并执行代码、读取凭据与隐藏文本；
-            不联网、不调用模型，可能误报。关闭后扫描不读取文件，市场不会显示“未发现问题”。
+            {t('desc')}
           </p>
         </div>
         <Switch
           checked={!off}
           onCheckedChange={(on) => mut.mutate(on)}
           disabled={mut.isPending}
-          aria-label="开关安全检测"
+          aria-label={t('aria')}
         />
       </div>
     </div>

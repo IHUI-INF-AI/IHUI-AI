@@ -12603,6 +12603,89 @@
       "passwordReset": "パスワードをリセットしました",
       "teacherAssigned": "教師に設定しました",
       "teacherRemoved": "教師ロールを解除しました"
+    },
+    "agentLibraryCheckSetting": {
+      "enabledToast": "セキュリティチェックを有効にしました：スキル/サブエージェント/マーケット項目はローカルの静的ルールでスキャンされます",
+      "disabledToast": "セキュリティチェックを無効にしました：スキャンはファイルを読み込みません",
+      "toggleFailed": "切り替えに失敗しました",
+      "title": "セキュリティチェック（skill check）",
+      "desc": "既定で有効：スキル、サブエージェント、マーケット項目のインストール前に、ローカルの静的ルールで広告宣伝、データ外部送信、コードのダウンロードと実行、認証情報の読み取り、隠しテキストを検査します。ネットワークやモデルは使わず、誤検知の可能性があります。無効にするとスキャンはファイルを読まず、マーケットに「問題は見つかりません」と表示されません。",
+      "aria": "セキュリティチェックを切り替え"
+    },
+    "agentLibraryMarketCard": {
+      "stats": "利用 {uses} · いいね {likes}",
+      "install": "インストール",
+      "share": "ローカルに共有",
+      "like": "いいね",
+      "deleteShare": "共有 {name} を削除"
+    },
+    "agentLibraryMcpRow": {
+      "disabled": "無効",
+      "enableAria": "MCP {name} を有効化",
+      "editAria": "MCP {name} を編集",
+      "deleteAria": "MCP {name} を削除"
+    },
+    "routingGroupRulesFields": {
+      "rulesLabel": "ルーティングルール（JSON 配列、最初に一致したものが有効）",
+      "condExample": "条件例：tokens / hasImage / reasoning / minEffort / agents / compact / folders / exceptFolders / time / days / when / intent；一致時のアクション use、useEffort、pause。",
+      "classifierLabel": "意図判定モデル（空可）",
+      "classifierPlaceholder": "provider/model または group/<slug>",
+      "timeoutLabel": "判定タイムアウト（秒、1-60）",
+      "promptLabel": "カスタム判定プロンプト（空可）",
+      "promptPlaceholder": "意図判定モデルへの追加説明"
+    },
+    "pluginAuthPanel": {
+      "failed": "操作に失敗しました。しばらくしてから再試行してください",
+      "title": "プラグインのログイン状態",
+      "loading": "読み込み中",
+      "signedInCount": "{count} 件ログイン済み",
+      "refresh": "ログイン状態を更新",
+      "usageFailed": "プラグイン使用量の取得に失敗しました：{message}",
+      "empty": "プラグインカタログに auth hook を宣言したプラグインはまだありません。api 方式のログインと、認可リンク + コールバック code を返す OAuth 方式に対応しています。"
+    },
+    "pluginSearchPanel": {
+      "failed": "操作に失敗しました。しばらくしてから再試行してください",
+      "title": "プラグイン検索 API",
+      "loading": "読み込み中",
+      "enabledCount": "{enabled} / {total} 有効",
+      "refresh": "一覧を更新",
+      "empty": "プラグインカタログに search hook を宣言したプラグインはまだありません。search エクスポートを持つプラグインを ~/.ihui-relay/plugins に置いて更新すると検出されます。"
+    },
+    "wechatHistoryImport": {
+      "importedSummary": "{imported} 件をインポート、{skipped} 件をスキップ、{conversations} 件の会話を対象",
+      "importedErrors": "；{count} 行に誤り、先頭は {index} 行目：{reason}",
+      "importFailed": "インポートに失敗しました",
+      "tooLarge": "ファイルが 20MB を超えています。複数ファイルに分割してインポートしてください",
+      "parseFailed": "ファイルの解析に失敗しました",
+      "button": "履歴をインポート"
+    },
+    "wechatQrLogin": {
+      "title": "WeChat QR コードでログイン",
+      "desc": "下の QR コードを WeChat でスキャンし、スマートフォンで確認してください。確認後、このページは自動的にオンラインに切り替わります。",
+      "alt": "WeChat ログイン QR コード",
+      "notReady": "QR コードはまだ生成されていません。しばらくしてから再試行してください。",
+      "status": "状態：{status}",
+      "close": "閉じる"
+    },
+    "wechatConversationExport": {
+      "htmlSingle": "HTML 単一ファイル",
+      "exported": "{count} 件をエクスポートしました",
+      "exportFailed": "エクスポートに失敗しました",
+      "formatAria": "エクスポート形式",
+      "exportBtn": "エクスポート"
+    },
+    "wechatHistorySync": {
+      "unsupported": "現在のバックエンドは自動バックフィルに対応していません",
+      "summary": "{fetched} 件を取得、{imported} 件をインポート、{skipped} 件をスキップ、{conversations} 件の会話を対象",
+      "errors": "、{count} 行に誤り",
+      "failed": "自動バックフィルに失敗しました",
+      "button": "自動バックフィル"
+    },
+    "companyTypeFilter": {
+      "title": "会社タイプ管理",
+      "subtitle": "会員会社の分類タイプを管理",
+      "back": "会社一覧に戻る",
+      "create": "タイプを作成"
     }
   },
   "connectors": {
@@ -16164,7 +16247,11 @@
     "vipLevel": "ランク",
     "vipMonthlyCost": "月次コストクォータ",
     "vipQuotas": "VIP ランククォータ",
-    "warning": "警告"
+    "warning": "警告",
+    "topUsersLoadFailed": "ユーザーコストランキングの読み込みに失敗しました",
+    "budgetAlertsLoadFailed": "予算アラートの読み込みに失敗しました",
+    "vipQuotasLoadFailed": "VIP 配額の読み込みに失敗しました",
+    "retry": "再試行"
   },
   "aiGeneration": {
     "tabOpenAICompat": "公式 API 直接接続",

@@ -4,6 +4,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { KeyRound } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -12,11 +13,14 @@ import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/sh
 import { PluginAuthRow, type AuthProviderView, type PendingView } from './plugin-auth-row'
 import type { AuthUsageView } from './plugin-auth-usage'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 const LIST_KEY = ['admin', 'relay', 'plugin-auth-providers'] as const
 const USAGE_KEY = ['admin', 'relay', 'plugin-auth-usage'] as const
 const BASE = '/api/admin/relay/plugin-auth'
 
 export function PluginAuthPanel() {
+  const t = useTranslations('admin.pluginAuthPanel') as unknown as TFn
   const [methodPick, setMethodPick] = React.useState<Record<string, number>>({})
   const [inputs, setInputs] = React.useState<Record<string, Record<string, string>>>({})
   const [pending, setPending] = React.useState<Record<string, PendingView>>({})
@@ -58,7 +62,7 @@ export function PluginAuthPanel() {
       if (!r.success) throw apiFailureToError(r)
       return r.data
     } catch (e) {
-      setErr(toFriendlyOr(e, '操作失败，请稍后重试'))
+      setErr(toFriendlyOr(e, t('failed')))
       return null
     } finally {
       setBusy('')
@@ -133,11 +137,11 @@ export function PluginAuthPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-body font-medium">
             <KeyRound className="h-4 w-4 text-muted-foreground" aria-hidden />
-            插件登录态
+            {t('title')}
             <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
               {q.isLoading
-                ? '加载中'
-                : `${list.filter((x) => x.serves && x.signedIn).length} 个已登录`}
+                ? t('loading')
+                : t('signedInCount', { count: list.filter((x) => x.serves && x.signedIn).length })}
             </span>
           </div>
           <Button
@@ -146,7 +150,7 @@ export function PluginAuthPanel() {
             onClick={() => void q.refetch()}
             disabled={q.isFetching}
           >
-            刷新登录状态
+            {t('refresh')}
           </Button>
         </div>
 
@@ -155,14 +159,13 @@ export function PluginAuthPanel() {
         ) : null}
         {hasSignedIn && uq.error ? (
           <p className="text-label text-destructive">
-            插件用量查询失败：{toUserFriendlyMessage(uq.error)}
+            {t('usageFailed', { message: toUserFriendlyMessage(uq.error) })}
           </p>
         ) : null}
         {err ? <p className="text-label text-destructive">{err}</p> : null}
         {!q.isLoading && list.length === 0 ? (
           <p className="text-label text-muted-foreground">
-            插件目录里还没有声明 auth hook 的插件。支持 api 方式登录，以及返回授权链接 + 回调 code
-            的 OAuth 方式。
+            {t('empty')}
           </p>
         ) : null}
 
