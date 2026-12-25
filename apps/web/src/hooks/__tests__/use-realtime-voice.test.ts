@@ -56,6 +56,7 @@ vi.mock('@/lib/desktop-hud-voice', () => ({
   }),
   onDesktopHudToggleMute: vi.fn(async () => () => undefined),
   captureDesktopWatchFrame: vi.fn(async () => null),
+  MAX_DESKTOP_WATCH_DISPLAYS: 4,
   nextDesktopWatchDisplayIndex: vi.fn((last?: number, count?: number) => {
     if (typeof count !== 'number' || count <= 1) return undefined
     const bounded = Math.min(count, 4)
@@ -404,6 +405,63 @@ describe('useRealtimeVoice', () => {
     )
     expect(captureDesktopWatchFrame).toHaveBeenNthCalledWith(1, undefined)
     expect(captureDesktopWatchFrame).toHaveBeenNthCalledWith(2, 0)
+  })
+
+  it('同一拍内把多块屏都取完，副屏不再等到下一拍才刷新', async () => {
+    vi.mocked(captureDesktopWatchFrame).mockReset()
+    vi.mocked(captureDesktopWatchFrame)
+      .mockResolvedValueOnce({
+        changed: true,
+        image: 'data:image/png;base64,CCCC',
+        displayIndex: 0,
+        changedRatio: 0.25,
+        displayCount: 3,
+      })
+      .mockResolvedValueOnce({
+        changed: false,
+        displayIndex: 1,
+        changedRatio: 0,
+        displayCount: 3,
+      })
+      .mockResolvedValueOnce({
+        changed: true,
+        image: 'data:image/png;base64,DDDD',
+        displayIndex: 2,
+        changedRatio: 0.31,
+        displayCount: 3,
+      })
+      .mockResolvedValue(null)
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    const sock = FakeSocket.instances[0]!
+    act(() => {
+      sock.emit({
+        type: 'ready',
+        sessionId: 'vsl_watch_three_screens',
+        sampleRate: 16000,
+        frameMs: 100,
+        frameBytes: 3200,
+      })
+      sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' })
+    })
+    await waitFor(
+      () => {
+        const frames = sock.sent
+          .map((s) => (typeof s === 'string' ? s : ''))
+          .filter((s) => s.includes('"type":"screen_frame"'))
+        expect(frames.length).toBe(2)
+      },
+      { timeout: 2000 },
+    )
+    expect(captureDesktopWatchFrame.mock.calls.slice(0, 3)).toEqual([[undefined], [1], [2]])
+    const frames = sock.sent
+      .map((s) => (typeof s === 'string' ? s : ''))
+      .filter((s) => s.includes('"type":"screen_frame"'))
+      .map((s) => JSON.parse(s) as Record<string, unknown>)
+    expect(frames[0]!.displayIndex).toBe(0)
+    expect(frames[1]!.displayIndex).toBe(2)
   })
 
   it('stop 会发 close 并回到待命', async () => {

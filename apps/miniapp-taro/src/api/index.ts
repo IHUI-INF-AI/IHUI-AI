@@ -382,6 +382,9 @@ interface MiniappStreamOptions extends ChatOptions {
   siblingIndex?: number
   /** 本轮流式助手消息 id(对齐 Web streamChat metadata.messageId);服务端凭它定位可注入的 Steer 流。 */
   messageId?: string
+  /** 本轮用户消息 id(UUID)与原文:服务端开流前先按幂等主键落用户行,新会话首轮才有用户消息。 */
+  userMessageId?: string
+  userMessageContent?: string
   /** 差距①第 ① 腿(2026-11-13):本轮发送的稳定输入 ID(由共享 `createInputId()` 生成)。
    *  服务端凭它回显准入回执并判 duplicate;同一轮重发须沿用同值。
    *  缺省 ⇒ 服务端结构上不发 admission 帧(与改造前逐字等价)。 */
@@ -841,8 +844,13 @@ export const chatStream = async (
       md.siblingIndex = options.siblingIndex
     }
     if (options.messageId !== undefined) md.messageId = options.messageId
-    // 差距①第 ⓪ 腿:回执要能判 queued/rejected 就必须带会话 id(见 buildBody 里的注释)
-    if (options.inputId !== undefined && sessionId) md.conversationId = sessionId
+    if (options.userMessageId !== undefined) md.userMessageId = options.userMessageId
+    if (options.userMessageContent !== undefined) md.userMessageContent = options.userMessageContent
+    // 差距①第 ⓪ 腿:回执要能判 queued/rejected 就必须带会话 id(见 buildBody 里的注释);
+    // 带 userMessageId 的普通轮次同样要带 conversationId,服务端用户消息前置落库才拿得到会话。
+    if (sessionId && (options.inputId !== undefined || options.userMessageId !== undefined)) {
+      md.conversationId = sessionId
+    }
     return Object.keys(md).length > 0 ? md : undefined
   }
 

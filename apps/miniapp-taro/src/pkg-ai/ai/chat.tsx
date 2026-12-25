@@ -43,6 +43,9 @@ import {
   // use-chat/send-message.ts 的 regenerateMessage 同一端点同一载荷键(POST
   // /api/chat/conversations/:id/regenerate,响应 rootId/nextSiblingIndex)。
   regenerateConversation,
+  // 新会话先拿到服务端会话主键再开流(与 Web use-chat/send-message.ts 同链),否则首轮
+  // metadata 无 conversationId,用户消息无法前置落库、助手回调也带不上会话。
+  createConversation,
   // D77(2026-10-17):业务表单应答上行 —— 唯一装配/传输出口(buildFormResponseEvent +
   // postFormResponse 从 @ihui/api-client 导出,端内不另起传输层)。
   buildFormResponseEvent,
@@ -55,6 +58,8 @@ import { formatTokenCount, uploadKindOfName, toUserFriendlyMessage } from '@ihui
 import { createSmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher'
 // 差距①第 ① 腿:准入回执配对的稳定输入 ID —— 生成的唯一实现在共享层,端内不造第二源。
 import { createInputId } from '@ihui/shared/chat/send-admission'
+// 端侧消息 id 统一用共享 UUID v4(服务端 barrier / 回调行主键都要求严格 UUID,时间戳 id 无法落库)
+import { createUuidV4 } from '@ihui/shared/utils/client-id'
 import { SAMPLING_LIMITS } from '@ihui/shared/ui/sampling-params-spec'
 import {
   HOOK_FAILURES_NAMESPACE,
@@ -592,7 +597,6 @@ export default function ChatPage() {
   const abortRef = useRef<AbortController | null>(null)
   /** 本轮流式助手消息的本地 id(经 metadata.messageId 交给服务端定位可 Steer 的流)。 */
   const streamingAssistantIdRef = useRef<string | null>(null)
-  const localAssistantSeqRef = useRef(0)
   // G-248 R2:本轮帧级 traceId(undefined = 本轮没见过,这一态不得折成空串)
   const roundTraceIdRef = useRef<string | undefined>(undefined)
   // 票 68:档位「最新值」的两个出口。`currentModelRef` 给 sendMessage 在把 payload 交出去之前
@@ -1302,15 +1306,14 @@ export default function ChatPage() {
       if (checkSpecialModel(text)) return
       const userMsg: ChatMessage | null = siblingVersion
         ? null
-        : { role: 'user', content: text, timestamp: Date.now() }
+        : { id: createUuidV4(), role: 'user', content: text, timestamp: Date.now() }
       const assistantMsg: ChatMessage = {
         role: 'assistant',
         content: '',
         timestamp: Date.now(),
-        id: siblingVersion
-          ? // 本地占位 id:本轮结束后下一次历史水合会用服务端行(带真 id 同坐标)替换
-            `ver_${Date.now()}`
-          : `ast_${Date.now()}_${++localAssistantSeqRef.current}`,
+        // 客户端 UUID 与 metadata.messageId/userMessageId 同源:server 回调 create 分支按它
+        // 落库为行主键,本地占位与历史水合后的服务端行是同一个 id(不再用前缀时间戳)。
+        id: createUuidV4(),
         ...(siblingVersion
           ? {
               parentMessageId: siblingVersion.rootId,
@@ -1398,9 +1401,29 @@ export default function ChatPage() {
       // (端内不造第二源),服务端凭它回显准入回执并判定 duplicate。
       // 一次 `sendMessage` 调用只生成一次 ⇒ 重连重发沿用同值(不重造,否则服务端会把它当成新的一条)。
       const roundInputId = createInputId()
+      // 新会话首轮(含空白新聊):先 POST /api/chat/conversations 拿服务端会话主键再开流。
+      // 与 Web 同链;失败时保持旧行为(无会话开流),不阻断当下这次回复。
+      let roundSessionId = sessionId
+      if (!siblingVersion && !roundSessionId) {
+        try {
+          const created = await createConversation({ model: roundModel || undefined })
+          if (created.success && created.data?.conversation?.id) {
+            roundSessionId = created.data.conversation.id
+            setSessionId(roundSessionId)
+          }
+        } catch (e) {
+          logger.warn(
+            'pkg-ai/ai/chat',
+            'new-conversation.create-failed',
+            String((e as Error)?.message ?? e),
+          )
+        }
+      }
       // 模型采样参数(2026-12-07):只发当前会话真正显式覆盖的键;没改过的参数缺席,
       // 沿用模型默认。范围守门同 RN:非法值宁可不发,也不能让整轮请求 400。
-      const roundConfigScoped = sessionId ? modelConfigByConversation[sessionId] : undefined
+      const roundConfigScoped = roundSessionId
+        ? modelConfigByConversation[roundSessionId]
+        : undefined
       const roundOverrides: ModelConfigOverrides = {
         ...modelConfigDefaults,
         ...(roundConfigScoped ?? {}),
@@ -1408,7 +1431,7 @@ export default function ChatPage() {
       try {
         await chatStream(
           history,
-          sessionId,
+          roundSessionId,
           {
             model: roundModel || undefined,
             channel: roundChannel,
@@ -1421,6 +1444,10 @@ export default function ChatPage() {
             siblingIndex: siblingVersion?.siblingIndex,
             // 单条队列「引导」经 metadata.messageId 定位本轮流(与 Web/RN 同键)
             messageId: assistantMsg.id,
+            // 与 Web/RN 同口径:用户消息 id + 原文随 metadata 上行,服务端开流前先落用户行,
+            // 助手回调落 create 时复用 messageId 作为行主键(新会话也能重新生成/切版本)。
+            userMessageId: userMsg?.id,
+            userMessageContent: userMsg ? text : undefined,
             // 跨端统一 88% 阈值自动压缩:从模型 ID 推断 contextLimit,后端压缩后通过 SSE 回调提示用户
             contextLimit: roundModel ? getModelContextCapacity(roundModel) : 0,
             // 差距①:带上准入回执配对的两把上行键(inputId + metadata.conversationId,
