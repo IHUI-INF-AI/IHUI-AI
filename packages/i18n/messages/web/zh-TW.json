@@ -12573,6 +12573,53 @@
       "passwordReset": "密碼已重設",
       "teacherAssigned": "已設為教師",
       "teacherRemoved": "已取消教師角色"
+    },
+    "agentLibraryCheckSetting": {
+      "enabledToast": "安全檢測已開啟：技能/子代理/市集項目會依本機靜態規則掃描",
+      "disabledToast": "安全檢測已關閉：掃描不讀取任何檔案",
+      "toggleFailed": "切換失敗",
+      "title": "安全檢測（skill check）",
+      "desc": "預設開啟：安裝技能、子代理或市集項目之前，用本機靜態規則檢查廣告推廣、外傳資料、下載並執行程式碼、讀取憑證與隱藏文字；不連網、不呼叫模型，可能誤報。關閉後掃描不讀取檔案，市集不會顯示「未發現問題」。",
+      "aria": "開關安全檢測"
+    },
+    "agentLibraryMarketCard": {
+      "stats": "用 {uses} · 讚 {likes}",
+      "install": "安裝",
+      "share": "分享到本機",
+      "like": "按讚",
+      "deleteShare": "刪除分享 {name}"
+    },
+    "agentLibraryMcpRow": {
+      "disabled": "已停用",
+      "enableAria": "啟用 MCP {name}",
+      "editAria": "編輯 MCP {name}",
+      "deleteAria": "刪除 MCP {name}"
+    },
+    "routingGroupRulesFields": {
+      "rulesLabel": "路由規則（JSON 陣列，第一條命中生效）",
+      "condExample": "條件範例：tokens / hasImage / reasoning / minEffort / agents / compact / folders / exceptFolders / time / days / when / intent；命中動作 use、useEffort、pause。",
+      "classifierLabel": "意圖判斷模型（可空）",
+      "classifierPlaceholder": "provider/model 或 group/<slug>",
+      "timeoutLabel": "判斷逾時（秒，1-60）",
+      "promptLabel": "自訂判斷提示詞（可空）",
+      "promptPlaceholder": "補充給意圖判斷模型的說明"
+    },
+    "pluginAuthPanel": {
+      "failed": "操作失敗，請稍後重試",
+      "title": "外掛登入態",
+      "loading": "載入中",
+      "signedInCount": "{count} 個已登入",
+      "refresh": "重新整理登入狀態",
+      "usageFailed": "外掛用量查詢失敗：{message}",
+      "empty": "外掛目錄裡還沒有宣告 auth hook 的外掛。支援 api 方式登入，以及回傳授權連結 + 回呼 code 的 OAuth 方式。"
+    },
+    "pluginSearchPanel": {
+      "failed": "操作失敗，請稍後重試",
+      "title": "外掛搜尋 API",
+      "loading": "載入中",
+      "enabledCount": "{enabled} / {total} 已啟用",
+      "refresh": "重新整理列表",
+      "empty": "外掛目錄裡還沒有宣告 search hook 的外掛。把帶 search 匯出的外掛放進 ~/.ihui-relay/plugins 後重新整理即可發現。"
     }
   },
   "connectors": {
@@ -16134,7 +16181,11 @@
     "vipLevel": "檔位",
     "vipMonthlyCost": "月成本配額",
     "vipQuotas": "VIP 檔位配額",
-    "warning": "警告"
+    "warning": "警告",
+    "topUsersLoadFailed": "使用者成本排行載入失敗",
+    "budgetAlertsLoadFailed": "預算告警載入失敗",
+    "vipQuotasLoadFailed": "VIP 配額載入失敗",
+    "retry": "重試"
   },
   "aiGeneration": {
     "tabOpenAICompat": "官方直連",

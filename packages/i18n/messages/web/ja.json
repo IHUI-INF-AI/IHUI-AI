@@ -12603,6 +12603,53 @@
       "passwordReset": "パスワードをリセットしました",
       "teacherAssigned": "教師に設定しました",
       "teacherRemoved": "教師ロールを解除しました"
+    },
+    "agentLibraryCheckSetting": {
+      "enabledToast": "セキュリティチェックを有効にしました：スキル/サブエージェント/マーケット項目はローカルの静的ルールでスキャンされます",
+      "disabledToast": "セキュリティチェックを無効にしました：スキャンはファイルを読み込みません",
+      "toggleFailed": "切り替えに失敗しました",
+      "title": "セキュリティチェック（skill check）",
+      "desc": "既定で有効：スキル、サブエージェント、マーケット項目のインストール前に、ローカルの静的ルールで広告宣伝、データ外部送信、コードのダウンロードと実行、認証情報の読み取り、隠しテキストを検査します。ネットワークやモデルは使わず、誤検知の可能性があります。無効にするとスキャンはファイルを読まず、マーケットに「問題は見つかりません」と表示されません。",
+      "aria": "セキュリティチェックを切り替え"
+    },
+    "agentLibraryMarketCard": {
+      "stats": "利用 {uses} · いいね {likes}",
+      "install": "インストール",
+      "share": "ローカルに共有",
+      "like": "いいね",
+      "deleteShare": "共有 {name} を削除"
+    },
+    "agentLibraryMcpRow": {
+      "disabled": "無効",
+      "enableAria": "MCP {name} を有効化",
+      "editAria": "MCP {name} を編集",
+      "deleteAria": "MCP {name} を削除"
+    },
+    "routingGroupRulesFields": {
+      "rulesLabel": "ルーティングルール（JSON 配列、最初に一致したものが有効）",
+      "condExample": "条件例：tokens / hasImage / reasoning / minEffort / agents / compact / folders / exceptFolders / time / days / when / intent；一致時のアクション use、useEffort、pause。",
+      "classifierLabel": "意図判定モデル（空可）",
+      "classifierPlaceholder": "provider/model または group/<slug>",
+      "timeoutLabel": "判定タイムアウト（秒、1-60）",
+      "promptLabel": "カスタム判定プロンプト（空可）",
+      "promptPlaceholder": "意図判定モデルへの追加説明"
+    },
+    "pluginAuthPanel": {
+      "failed": "操作に失敗しました。しばらくしてから再試行してください",
+      "title": "プラグインのログイン状態",
+      "loading": "読み込み中",
+      "signedInCount": "{count} 件ログイン済み",
+      "refresh": "ログイン状態を更新",
+      "usageFailed": "プラグイン使用量の取得に失敗しました：{message}",
+      "empty": "プラグインカタログに auth hook を宣言したプラグインはまだありません。api 方式のログインと、認可リンク + コールバック code を返す OAuth 方式に対応しています。"
+    },
+    "pluginSearchPanel": {
+      "failed": "操作に失敗しました。しばらくしてから再試行してください",
+      "title": "プラグイン検索 API",
+      "loading": "読み込み中",
+      "enabledCount": "{enabled} / {total} 有効",
+      "refresh": "一覧を更新",
+      "empty": "プラグインカタログに search hook を宣言したプラグインはまだありません。search エクスポートを持つプラグインを ~/.ihui-relay/plugins に置いて更新すると検出されます。"
     }
   },
   "connectors": {
@@ -16164,7 +16211,11 @@
     "vipLevel": "ランク",
     "vipMonthlyCost": "月次コストクォータ",
     "vipQuotas": "VIP ランククォータ",
-    "warning": "警告"
+    "warning": "警告",
+    "topUsersLoadFailed": "ユーザーコストランキングの読み込みに失敗しました",
+    "budgetAlertsLoadFailed": "予算アラートの読み込みに失敗しました",
+    "vipQuotasLoadFailed": "VIP 配額の読み込みに失敗しました",
+    "retry": "再試行"
   },
   "aiGeneration": {
     "tabOpenAICompat": "公式 API 直接接続",

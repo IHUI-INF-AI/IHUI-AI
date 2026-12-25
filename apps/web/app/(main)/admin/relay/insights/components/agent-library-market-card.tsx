@@ -2,11 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Download, Heart, Share2, Trash2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import type { LibraryMarketItem } from './agent-library-types'
 import type { LibraryScanReport } from './agent-library-scan-types'
 import { ScanTags } from './agent-library-scan-ui'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 export function AgentLibraryMarketCard({
   item,
@@ -29,6 +32,7 @@ export function AgentLibraryMarketCard({
   onDelete: (id: string) => void
   onViewScan: (report: LibraryScanReport) => void
 }) {
+  const t = useTranslations('admin.agentLibraryMarketCard') as unknown as TFn
   return (
     <div className="space-y-1.5 rounded-lg bg-muted/40 p-3">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -36,7 +40,7 @@ export function AgentLibraryMarketCard({
         <span className="rounded bg-muted px-1.5 py-0.5 text-label">{item.kind}</span>
         <ScanTags report={scanReport} onOpen={onViewScan} />
         <span className="text-label text-muted-foreground">
-          用 {item.uses ?? 0} · 赞 {item.likes ?? 0}
+          {t('stats', { uses: item.uses ?? 0, likes: item.likes ?? 0 })}
         </span>
       </div>
       <p className="text-label text-muted-foreground">{item.description}</p>
@@ -49,25 +53,25 @@ export function AgentLibraryMarketCard({
           data-testid={`agent-library-install-${item.id}`}
         >
           <Download className="h-3.5 w-3.5" aria-hidden />
-          安装
+          {t('install')}
         </Button>
         {tab === 'market' ? (
           <Button size="sm" variant="ghost" onClick={() => onShare(item)} disabled={busy}>
             <Share2 className="h-3.5 w-3.5" aria-hidden />
-            分享到本地
+            {t('share')}
           </Button>
         ) : (
           <>
             <Button size="sm" variant="ghost" onClick={() => onLike(item.id)} disabled={busy}>
               <Heart className="h-3.5 w-3.5" aria-hidden />
-              点赞
+              {t('like')}
             </Button>
             <Button
               size="sm"
               variant="ghost"
               onClick={() => onDelete(item.id)}
               disabled={busy}
-              aria-label={`删除分享 ${item.name}`}
+              aria-label={t('deleteShare', { name: item.name })}
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden />
             </Button>

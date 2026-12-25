@@ -154,10 +154,10 @@ export function TopUsersSection({ startDate, endDate }: { startDate: string; end
       <CardContent>
         {error ? (
           <ErrorState
-            message="用户成本排行加载失败"
+            message={t('topUsersLoadFailed')}
             hint={toUserFriendlyMessage(error)}
             onRetry={() => void refetch()}
-            retryLabel="重试"
+            retryLabel={t('retry')}
             dense
           />
         ) : (
@@ -205,10 +205,10 @@ export function BudgetAlertsSection() {
           </div>
         ) : error ? (
           <ErrorState
-            message="预算告警加载失败"
+            message={t('budgetAlertsLoadFailed')}
             hint={toUserFriendlyMessage(error)}
             onRetry={() => void refetch()}
-            retryLabel="重试"
+            retryLabel={t('retry')}
             dense
           />
         ) : !data || data.length === 0 ? (
@@ -341,10 +341,10 @@ export function VipQuotasSection() {
       <CardContent>
         {error ? (
           <ErrorState
-            message="VIP 配额加载失败"
+            message={t('vipQuotasLoadFailed')}
             hint={toUserFriendlyMessage(error)}
             onRetry={() => void refetch()}
-            retryLabel="重试"
+            retryLabel={t('retry')}
             dense
           />
         ) : (
