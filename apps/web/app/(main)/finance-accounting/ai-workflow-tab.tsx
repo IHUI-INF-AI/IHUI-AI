@@ -1,0 +1,662 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import * as React from 'react'
+import Image from 'next/image'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from '@/components/common/Toaster'
+import {
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  Circle,
+  Lightbulb,
+  RefreshCw,
+  Save,
+  Sparkles,
+} from 'lucide-react'
+
+import { Button, Input, NativeSelect } from '@ihui/ui-react'
+import { api, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
+import { Card, Empty, field } from './tabs'
+
+type WorkflowStatus = 'done' | 'active' | 'todo' | 'warning'
+type WorkflowTabKey =
+  | 'clients'
+  | 'ledger'
+  | 'vouchers'
+  | 'docs'
+  | 'reports'
+  | 'taxprofile'
+  | 'tax'
+  | 'gap'
+
+interface WorkflowStep {
+  key: string
+  title: string
+  description: string
+  status: WorkflowStatus
+  actionLabel: string
+  targetTab?: WorkflowTabKey
+}
+
+interface FinanceWorkflow {
+  clientId: string
+  clientName: string
+  taxpayerLabel: string
+  period: string | null
+  headline: string
+  profileBadges: string[]
+  metrics: {
+    activeTaxCount: number
+    pendingTaskCount: number
+    overdueTaskCount: number
+    acceptedTaskCount: number
+    invoiceCount: number
+    inPeriodInvoiceCount: number
+    bankStatementCount: number
+    voucherCount: number
+  }
+  insights: string[]
+  steps: WorkflowStep[]
+  nextStepKey: string | null
+  selectedLedgerId: string | null
+}
+
+interface InvoiceDraft {
+  direction: 'input' | 'output'
+  invoiceType: 'special' | 'general' | 'electronic' | 'electronic_special'
+  invoiceCode: string | null
+  invoiceNo: string
+  invoiceDate: string
+  period: string
+  sellerName: string | null
+  sellerTaxNo: string | null
+  buyerName: string | null
+  buyerTaxNo: string | null
+  amountExclTax: string
+  taxRate: string
+  taxAmount: string
+  totalAmount: string
+  deductible: boolean
+  confidence: number
+  warnings: string[]
+  looksLikeInvoice: boolean
+}
+
+interface AnalyzeResponse {
+  draft: InvoiceDraft
+  engine: string
+}
+
+const STATUS_STYLE: Record<WorkflowStatus, string> = {
+  done: 'border-success/30 bg-success/5',
+  active: 'border-primary/40 bg-primary/5',
+  todo: 'border-line-container bg-muted/20',
+  warning: 'border-warning/40 bg-warning/5',
+}
+
+const STATUS_LABEL: Record<WorkflowStatus, string> = {
+  done: '已完成',
+  active: '当前步骤',
+  todo: '待开始',
+  warning: '需优先处理',
+}
+
+function StepIcon({ status }: { status: WorkflowStatus }) {
+  if (status === 'done') return <CheckCircle2 className="h-4 w-4 text-success" />
+  if (status === 'warning') return <AlertTriangle className="h-4 w-4 text-warning" />
+  if (status === 'active') return <Sparkles className="h-4 w-4 text-primary" />
+  return <Circle className="h-4 w-4 text-muted-foreground" />
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result ?? ''))
+    reader.onerror = () => reject(new Error('读取图片失败，请重试'))
+    reader.readAsDataURL(file)
+  })
+}
+
+async function compressImage(file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('请选择图片文件（PNG、JPG、WebP）')
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    throw new Error('图片不要超过 20MB，请压缩后再试')
+  }
+  const raw = await readFileAsDataUrl(file)
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new window.Image()
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error('图片无法打开，请换一张'))
+    image.src = raw
+  })
+  const maxSide = 1800
+  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return raw
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', 0.86)
+}
+
+function draftToPayload(draft: InvoiceDraft) {
+  return {
+    direction: draft.direction,
+    invoiceType: draft.invoiceType,
+    invoiceCode: draft.invoiceCode?.trim() || undefined,
+    invoiceNo: draft.invoiceNo.trim(),
+    invoiceDate: draft.invoiceDate,
+    period: draft.invoiceDate.slice(0, 7),
+    sellerName: draft.sellerName?.trim() || undefined,
+    sellerTaxNo: draft.sellerTaxNo?.trim() || undefined,
+    buyerName: draft.buyerName?.trim() || undefined,
+    buyerTaxNo: draft.buyerTaxNo?.trim() || undefined,
+    amountExclTax: draft.amountExclTax,
+    taxRate: draft.taxRate,
+    taxAmount: draft.taxAmount,
+    totalAmount: draft.totalAmount,
+    deductible: draft.deductible,
+  }
+}
+
+/**
+ * AI 财税工作流页签：把个性化步骤、AI 引导、票据拍照识别和草稿凭证串成一条线。
+ */
+export function AiWorkflowTab({
+  clients,
+  ledgers,
+  onNavigate,
+}: {
+  clients: FinClient[]
+  ledgers: FinLedger[]
+  onNavigate?: (tab: WorkflowTabKey) => void
+}) {
+  const qc = useQueryClient()
+  const [clientId, setClientId] = React.useState(clients[0]?.id ?? '')
+  const [ledgerId, setLedgerId] = React.useState('')
+  const [preview, setPreview] = React.useState<string | null>(null)
+  const [draft, setDraft] = React.useState<InvoiceDraft | null>(null)
+  const [captureMessage, setCaptureMessage] = React.useState<string | null>(null)
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null)
+
+  React.useEffect(() => {
+    if (!clientId && clients.length > 0) setClientId(clients[0]!.id)
+  }, [clientId, clients])
+
+  const clientLedgers = React.useMemo(
+    () => ledgers.filter((l) => l.clientId === clientId),
+    [ledgers, clientId],
+  )
+
+  React.useEffect(() => {
+    if (ledgerId && !clientLedgers.some((l) => l.id === ledgerId)) setLedgerId('')
+  }, [clientLedgers, ledgerId])
+
+  const workflowQ = useQuery({
+    queryKey: ['fin', 'ai-workflow', clientId, ledgerId],
+    queryFn: () => {
+      const qs = ledgerId ? `?ledgerId=${encodeURIComponent(ledgerId)}` : ''
+      return api<FinanceWorkflow>(`${FIN_RESOURCE}/clients/${clientId}/ai-workflow${qs}`)
+    },
+    enabled: Boolean(clientId),
+  })
+  const workflow = workflowQ.data
+
+  const analyzeMutation = useMutation({
+    mutationFn: (image: string) =>
+      api<AnalyzeResponse>(`${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/analyze`, {
+        method: 'POST',
+        body: JSON.stringify({ image }),
+        timeoutMs: 100_000,
+      }),
+    onSuccess: (res) => {
+      setDraft(res.draft)
+      setCaptureMessage(null)
+      toast.success(res.draft.looksLikeInvoice ? '识别完成，请核对后保存' : '已提取文字，请确认是否为发票')
+    },
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
+  })
+
+  const saveMutation = useMutation({
+    mutationFn: (next: InvoiceDraft) =>
+      api<{ invoice: { id: string; invoiceNo: string }; voucherId: string | null; voucherError: string | null }>(
+        `${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/capture`,
+        { method: 'POST', body: JSON.stringify(draftToPayload(next)) },
+      ),
+    onSuccess: (res) => {
+      setCaptureMessage(
+        res.voucherId
+          ? `发票 ${res.invoice.invoiceNo} 已保存，并生成草稿凭证。`
+          : `发票 ${res.invoice.invoiceNo} 已保存${res.voucherError ? '，但草稿凭证暂未生成：' + res.voucherError : '。'}`,
+      )
+      setDraft(null)
+      setPreview(null)
+      toast.success('票据已保存归档')
+      void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'invoices'] })
+    },
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
+  })
+
+  const handleFile = async (file: File | undefined) => {
+    if (!file) return
+    setCaptureMessage(null)
+    setDraft(null)
+    try {
+      const image = await compressImage(file)
+      setPreview(image)
+      if (!workflow?.selectedLedgerId && !ledgerId) {
+        toast.error('请先在「客户与账套」里建立账套，再到「税务申报」绑定账套')
+        return
+      }
+      await analyzeMutation.mutateAsync(image)
+    } catch (e) {
+      toast.error(toUserFriendlyMessage(e))
+    }
+  }
+
+  const activeLedgerId = workflow?.selectedLedgerId ?? ledgerId
+  const scanning = analyzeMutation.isPending
+  const saving = saveMutation.isPending
+
+  const updateDraft = <K extends keyof InvoiceDraft>(key: K, value: InvoiceDraft[K]) => {
+    setDraft((prev) => (prev ? { ...prev, [key]: value } : prev))
+  }
+
+  return (
+    <div className="space-y-3">
+      <Card
+        title="AI 财税流程"
+        actions={
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!clientId || workflowQ.isFetching}
+            onClick={() => void workflowQ.refetch()}
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            刷新分析
+          </Button>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <NativeSelect
+            className={field}
+            value={clientId}
+            onChange={(e) => setClientId(e.target.value)}
+          >
+            {clients.length === 0 && <option value="">暂无客户</option>}
+            {clients.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </NativeSelect>
+          {clientLedgers.length > 1 && (
+            <NativeSelect
+              className={field}
+              value={ledgerId}
+              onChange={(e) => setLedgerId(e.target.value)}
+            >
+              <option value="">默认账套</option>
+              {clientLedgers.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </div>
+
+        {!clientId ? (
+          <div className="mt-3">
+            <Empty text="先在「客户与账套」里建立客户档案" />
+          </div>
+        ) : workflowQ.isLoading ? (
+          <div className="py-6 text-center text-sm text-muted-foreground">正在分析企业情况…</div>
+        ) : workflowQ.error ? (
+          <div className="py-6 text-center text-sm text-destructive">
+            {toUserFriendlyMessage(workflowQ.error)}
+          </div>
+        ) : workflow ? (
+          <div className="mt-3 space-y-3">
+            <div className="rounded-lg border border-line-container bg-muted/20 p-3">
+              <div className="flex items-start gap-2">
+                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">{workflow.headline}</p>
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {workflow.profileBadges.map((badge) => (
+                      <span
+                        key={badge}
+                        className="rounded-md bg-background px-2 py-0.5 text-size-caption text-muted-foreground"
+                      >
+                        {badge}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                ['待办申报', workflow.metrics.pendingTaskCount],
+                ['已有票据', workflow.metrics.invoiceCount],
+                ['银行流水', workflow.metrics.bankStatementCount],
+                ['凭证数量', workflow.metrics.voucherCount],
+              ].map(([label, value]) => (
+                <div key={String(label)} className="rounded-md border border-line-container p-2">
+                  <div className="text-size-caption text-muted-foreground">{label}</div>
+                  <div className="mt-1 text-lg font-semibold tabular-nums">{value}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid gap-2">
+              {workflow.steps.map((step, index) => (
+                <div
+                  key={step.key}
+                  className={`rounded-lg border p-3 ${STATUS_STYLE[step.status]}`}
+                >
+                  <div className="flex items-start gap-2">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-background text-size-caption text-muted-foreground">
+                      {index + 1}
+                    </span>
+                    <StepIcon status={step.status} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium">{step.title}</span>
+                        <span className="rounded bg-background px-1.5 py-0.5 text-size-caption text-muted-foreground">
+                          {STATUS_LABEL[step.status]}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-size-caption leading-relaxed text-muted-foreground">
+                        {step.description}
+                      </p>
+                    </div>
+                    {step.key === 'invoice' ? (
+                      <Button size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                        <Camera className="h-3.5 w-3.5" />
+                        {step.actionLabel}
+                      </Button>
+                    ) : step.targetTab && onNavigate ? (
+                      <Button size="sm" variant="outline" onClick={() => onNavigate(step.targetTab!)}>
+                        {step.actionLabel}
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-lg border border-line-container p-3">
+              <div className="flex items-center gap-1.5 text-sm font-medium">
+                <Lightbulb className="h-4 w-4 text-warning" />
+                AI 提醒
+              </div>
+              <ul className="mt-2 space-y-1.5 pl-5 text-size-caption leading-relaxed text-muted-foreground">
+                {workflow.insights.map((item) => (
+                  <li key={item} className="list-disc">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        ) : null}
+      </Card>
+
+      <Card
+        title="票据拍照录入"
+        actions={
+          <span className="text-size-caption text-muted-foreground">
+            拍照或上传 → AI 识别 → 确认保存 → 自动生成草稿凭证
+          </span>
+        }
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            void handleFile(e.target.files?.[0])
+            e.target.value = ''
+          }}
+        />
+
+        {!activeLedgerId ? (
+          <Empty text="当前客户还没有账套，请先在「账套」页签创建账套" />
+        ) : (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                disabled={scanning}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Camera className="h-3.5 w-3.5" />
+                {scanning ? '正在识别…' : '一键拍照 / 上传票据'}
+              </Button>
+              {(preview || draft) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={scanning || saving}
+                  onClick={() => {
+                    setPreview(null)
+                    setDraft(null)
+                    setCaptureMessage(null)
+                  }}
+                >
+                  清空重来
+                </Button>
+              )}
+            </div>
+
+            {captureMessage && (
+              <div className="rounded-md border border-success/30 bg-success/5 p-2 text-sm text-success">
+                {captureMessage}
+              </div>
+            )}
+
+            {preview && (
+              <div className="flex justify-center rounded-md border border-line-container bg-muted/20 p-2">
+                <Image
+                  src={preview}
+                  alt="票据预览"
+                  width={640}
+                  height={360}
+                  unoptimized
+                  className="max-h-64 w-auto rounded object-contain"
+                />
+              </div>
+            )}
+
+            {!preview && !draft && (
+              <p className="text-size-caption leading-relaxed text-muted-foreground">
+                把发票或费用票据平放，避免反光、遮挡和倾斜。识别后会先给你核对，确认无误再保存；同一张发票重复拍照会被系统拦住。
+              </p>
+            )}
+
+            {draft && (
+              <div className="space-y-3 rounded-lg border border-line-container p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-medium">识别结果，请核对后保存</span>
+                  <span className="rounded bg-muted px-1.5 py-0.5 text-size-caption text-muted-foreground">
+                    置信度 {draft.confidence}%
+                  </span>
+                  {!draft.looksLikeInvoice && (
+                    <span className="rounded bg-warning/10 px-1.5 py-0.5 text-size-caption text-warning">
+                      可能不是发票
+                    </span>
+                  )}
+                </div>
+
+                {draft.warnings.length > 0 && (
+                  <div className="rounded-md border border-warning/30 bg-warning/5 p-2">
+                    <div className="flex items-center gap-1 text-size-caption font-medium text-warning">
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                      需要核对
+                    </div>
+                    <ul className="mt-1 space-y-1 pl-4 text-size-caption text-muted-foreground">
+                      {draft.warnings.map((w) => (
+                        <li key={w} className="list-disc">
+                          {w}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <label className="text-size-caption text-muted-foreground">
+                    发票方向
+                    <NativeSelect
+                      className={`${field} mt-1 w-full`}
+                      value={draft.direction}
+                      onChange={(e) =>
+                        updateDraft('direction', e.target.value as InvoiceDraft['direction'])
+                      }
+                    >
+                      <option value="input">进项（公司收到的票）</option>
+                      <option value="output">销项（公司开出的票）</option>
+                    </NativeSelect>
+                  </label>
+                  <label className="text-size-caption text-muted-foreground">
+                    发票类型
+                    <NativeSelect
+                      className={`${field} mt-1 w-full`}
+                      value={draft.invoiceType}
+                      onChange={(e) =>
+                        updateDraft('invoiceType', e.target.value as InvoiceDraft['invoiceType'])
+                      }
+                    >
+                      <option value="general">普通发票</option>
+                      <option value="electronic">电子普通发票</option>
+                      <option value="special">增值税专用发票</option>
+                      <option value="electronic_special">电子专用发票</option>
+                    </NativeSelect>
+                  </label>
+                  <label className="text-size-caption text-muted-foreground">
+                    发票号码
+                    <Input
+                      className={`${field} mt-1 w-full`}
+                      value={draft.invoiceNo}
+                      onChange={(e) => updateDraft('invoiceNo', e.target.value)}
+                    />
+                  </label>
+                  <label className="text-size-caption text-muted-foreground">
+                    开票日期
+                    <Input
+                      className={`${field} mt-1 w-full`}
+                      type="date"
+                      value={draft.invoiceDate}
+                      onChange={(e) => {
+                        updateDraft('invoiceDate', e.target.value)
+                        updateDraft('period', e.target.value.slice(0, 7))
+                      }}
+                    />
+                  </label>
+                  <label className="text-size-caption text-muted-foreground">
+                    不含税金额
+                    <Input
+                      className={`${field} mt-1 w-full`}
+                      value={draft.amountExclTax}
+                      onChange={(e) => updateDraft('amountExclTax', e.target.value)}
+                    />
+                  </label>
+                  <label className="text-size-caption text-muted-foreground">
+                    税率（%）
+                    <Input
+                      className={`${field} mt-1 w-full`}
+                      value={String(Number(draft.taxRate) * 100)}
+                      onChange={(e) => {
+                        const n = Number(e.target.value)
+                        updateDraft('taxRate', (Number.isFinite(n) ? n / 100 : 0).toFixed(4))
+                      }}
+                    />
+                  </label>
+                  <label className="text-size-caption text-muted-foreground">
+                    税额
+                    <Input
+                      className={`${field} mt-1 w-full`}
+                      value={draft.taxAmount}
+                      onChange={(e) => updateDraft('taxAmount', e.target.value)}
+                    />
+                  </label>
+                  <label className="text-size-caption text-muted-foreground">
+                    价税合计
+                    <Input
+                      className={`${field} mt-1 w-full`}
+                      value={draft.totalAmount}
+                      onChange={(e) => updateDraft('totalAmount', e.target.value)}
+                    />
+                  </label>
+                  <label className="text-size-caption text-muted-foreground">
+                    销售方名称
+                    <Input
+                      className={`${field} mt-1 w-full`}
+                      value={draft.sellerName ?? ''}
+                      onChange={(e) => updateDraft('sellerName', e.target.value || null)}
+                    />
+                  </label>
+                  <label className="text-size-caption text-muted-foreground">
+                    销售方税号
+                    <Input
+                      className={`${field} mt-1 w-full`}
+                      value={draft.sellerTaxNo ?? ''}
+                      onChange={(e) => updateDraft('sellerTaxNo', e.target.value || null)}
+                    />
+                  </label>
+                  <label className="text-size-caption text-muted-foreground">
+                    购买方名称
+                    <Input
+                      className={`${field} mt-1 w-full`}
+                      value={draft.buyerName ?? ''}
+                      onChange={(e) => updateDraft('buyerName', e.target.value || null)}
+                    />
+                  </label>
+                  <label className="text-size-caption text-muted-foreground">
+                    购买方税号
+                    <Input
+                      className={`${field} mt-1 w-full`}
+                      value={draft.buyerTaxNo ?? ''}
+                      onChange={(e) => updateDraft('buyerTaxNo', e.target.value || null)}
+                    />
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    disabled={saving || !draft.invoiceNo.trim() || !draft.invoiceDate}
+                    onClick={() => saveMutation.mutate(draft)}
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    {saving ? '正在保存…' : '确认保存并生成草稿凭证'}
+                  </Button>
+                  <span className="text-size-caption text-muted-foreground">
+                    保存后会写入发票台账并生成草稿凭证，不会自动过账或自动申报。
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Card>
+    </div>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

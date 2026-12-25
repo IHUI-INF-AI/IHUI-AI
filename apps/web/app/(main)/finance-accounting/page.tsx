@@ -18,6 +18,7 @@ import {
   Landmark,
   Percent,
   ListChecks,
+  Sparkles,
 } from 'lucide-react'
 
 import { FeaturePageShell } from '@/components/layout'
@@ -74,6 +75,9 @@ const LedgerOpsCard = dynamic(() => import('./ledger-ops').then((m) => m.LedgerO
   loading: () => null,
 })
 const GapTab = dynamic(() => import('./gap-tab').then((m) => m.GapTab), { loading: () => null })
+const AiWorkflowTab = dynamic(() => import('./ai-workflow-tab').then((m) => m.AiWorkflowTab), {
+  loading: () => null,
+})
 
 /**
  * 财务账套(2026-11-23 立):客户 → 账套 → 凭证/复核 → 报表/结账 → 税务申报。
@@ -82,11 +86,11 @@ const GapTab = dynamic(() => import('./gap-tab').then((m) => m.GapTab), { loadin
  * 月度结账、申报日历全靠手工调 API。本页把"会计每月真正要做的一条线"按顺序排开。
  */
 
-type TabKey = 'clients' | 'ledger' | 'vouchers' | 'docs' | 'reports' | 'taxprofile' | 'tax' | 'gap'
+type TabKey = 'ai' | 'clients' | 'ledger' | 'vouchers' | 'docs' | 'reports' | 'taxprofile' | 'tax' | 'gap'
 
 export default function FinAccountingPage() {
   const t = useTranslations('finAccounting')
-  const [tab, setTab] = React.useState<TabKey>('clients')
+  const [tab, setTab] = React.useState<TabKey>('ai')
 
   const clientsQ = useQuery({
     queryKey: ['fin', 'clients'],
@@ -104,6 +108,7 @@ export default function FinAccountingPage() {
     label: string
     icon: React.ComponentType<{ className?: string }>
   }> = [
+    { key: 'ai', label: 'AI 流程', icon: Sparkles },
     { key: 'clients', label: t('tabClients'), icon: BookOpen },
     { key: 'ledger', label: t('tabLedger'), icon: Layers },
     { key: 'vouchers', label: t('tabVouchers'), icon: FileCheck2 },
@@ -151,6 +156,9 @@ export default function FinAccountingPage() {
           ))}
         </div>
 
+        {tab === 'ai' && (
+          <AiWorkflowTab clients={clients} ledgers={ledgers} onNavigate={(next) => setTab(next)} />
+        )}
         {tab === 'clients' && (
           <div className="space-y-3">
             <ClientsTab />

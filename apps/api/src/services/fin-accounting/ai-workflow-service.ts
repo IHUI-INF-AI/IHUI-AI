@@ -1,0 +1,455 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * AI 财税工作流（2026-12-25 补）。
+ *
+ * 目标：把「看税种、看申报任务、看票据/流水/凭证进度」合成一条每个客户
+ * 都能看懂的个性化步骤链，并明确当前该做什么、缺什么、下一步点哪里。
+ *
+ * 设计边界：
+ *   · 纯函数 buildFinanceWorkflow 只做确定性分析与排序，不依赖模型；
+ *   · 税额计算仍由既有规则服务负责，本文件只给引导与完成度，不生成税额结论；
+ *   · 流程按真实状态解锁，不把“没票据/没流水”误报成已完成。
+ */
+
+import { and, eq, isNull, sql } from 'drizzle-orm'
+
+import { db } from '../../db/index.js'
+import { finBankStatement, finInvoice, finVoucher } from '@ihui/database'
+import { taxTypeLabel } from './filing-prep-guide.js'
+import { getClient, listLedgers } from './ledger-service.js'
+import { listFilingTasks, listTaxProfiles } from './tax-service.js'
+import { ymd } from '../../utils/ymd.js'
+
+export type WorkflowStepStatus = 'done' | 'active' | 'todo' | 'warning'
+export type WorkflowTargetTab =
+  | 'clients'
+  | 'ledger'
+  | 'vouchers'
+  | 'docs'
+  | 'reports'
+  | 'taxprofile'
+  | 'tax'
+  | 'gap'
+
+export interface WorkflowTaxProfile {
+  taxType: string
+  status: string
+  filingCycle?: string | null
+  collectionMethod?: string | null
+}
+
+export interface WorkflowFilingTask {
+  id: string
+  taxType: string
+  period: string
+  dueDate: string
+  status: string
+  taxAmount?: string | null
+  paidAmount?: string | null
+}
+
+export interface FinanceWorkflowInput {
+  client: {
+    id: string
+    name: string
+    taxNo?: string | null
+    taxpayerType?: string | null
+    industry?: string | null
+    region?: string | null
+  }
+  profiles: WorkflowTaxProfile[]
+  tasks: WorkflowFilingTask[]
+  ledgers: Array<{ id: string; name: string; currentPeriod: string }>
+  selectedLedger?: { id: string; name: string; currentPeriod: string } | null
+  invoiceCount: number
+  inPeriodInvoiceCount: number
+  bankStatementCount: number
+  voucherCount: number
+  today: string
+}
+
+export interface FinanceWorkflowStep {
+  key:
+    | 'profile'
+    | 'ledger'
+    | 'bank'
+    | 'invoice'
+    | 'reconcile'
+    | 'return'
+    | 'submit'
+    | 'pay'
+  title: string
+  description: string
+  status: WorkflowStepStatus
+  actionLabel: string
+  targetTab?: WorkflowTargetTab
+}
+
+export interface FinanceWorkflowView {
+  clientId: string
+  clientName: string
+  taxpayerLabel: string
+  period: string | null
+  headline: string
+  profileBadges: string[]
+  metrics: {
+    activeTaxCount: number
+    pendingTaskCount: number
+    overdueTaskCount: number
+    acceptedTaskCount: number
+    invoiceCount: number
+    inPeriodInvoiceCount: number
+    bankStatementCount: number
+    voucherCount: number
+  }
+  insights: string[]
+  steps: FinanceWorkflowStep[]
+  nextStepKey: FinanceWorkflowStep['key'] | null
+  selectedLedgerId: string | null
+}
+
+function nonNegativeInt(value: number | null | undefined): number {
+  return Number.isFinite(value) && Number(value) > 0 ? Math.floor(Number(value)) : 0
+}
+
+function isPayableTask(task: WorkflowFilingTask): boolean {
+  const amount = Number(task.taxAmount ?? 0)
+  const paid = Number(task.paidAmount ?? 0)
+  return Number.isFinite(amount) && amount > 0 && (!Number.isFinite(paid) || paid + 0.005 < amount)
+}
+
+/**
+ * 纯函数：按企业画像、税种核定、申报任务和实际业务数据，生成个性化步骤链。
+ * 所有输入都是调用方现读的数据库快照，便于单测与复盘当时判断依据。
+ */
+export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkflowView {
+  const activeProfiles = input.profiles.filter((p) => p.status === 'active')
+  const taxpayerType = input.client.taxpayerType === 'general' ? 'general' : 'small'
+  const taxpayerLabel = taxpayerType === 'general' ? '一般纳税人' : '小规模纳税人'
+  const selectedLedger = input.selectedLedger ?? input.ledgers[0] ?? null
+
+  const tasks = input.tasks
+  const acceptedTasks = tasks.filter((t) => t.status === 'accepted')
+  const pendingTasks = tasks.filter((t) => t.status !== 'accepted')
+  const overdueTasks = pendingTasks.filter((t) => !!t.dueDate && t.dueDate < input.today)
+  const draftedTasks = tasks.filter((t) => t.status === 'computed' || t.status === 'drafted')
+  const submittedTasks = tasks.filter((t) => t.status === 'submitted')
+  const unpaidAccepted = acceptedTasks.filter(isPayableTask)
+  const activeTaxTypes = activeProfiles.map((p) => taxTypeLabel(p.taxType))
+
+  const invoiceCount = nonNegativeInt(input.invoiceCount)
+  const inPeriodInvoiceCount = nonNegativeInt(input.inPeriodInvoiceCount)
+  const bankStatementCount = nonNegativeInt(input.bankStatementCount)
+  const voucherCount = nonNegativeInt(input.voucherCount)
+
+  const hasProfile = Boolean(input.client.taxNo) && activeProfiles.length > 0
+  const hasLedger = Boolean(selectedLedger)
+  const hasBank = bankStatementCount > 0
+  const hasInvoice = invoiceCount > 0
+  const hasVoucher = voucherCount > 0
+
+  const steps: FinanceWorkflowStep[] = [
+    {
+      key: 'profile',
+      title: '确认企业画像与税种认定',
+      description: hasProfile
+        ? `已核定 ${activeProfiles.length} 个税种：${activeTaxTypes.join('、') || '待补充'}`
+        : '还缺企业税号或税种核定，先补全纳税人类型、行业和税种核定，后续流程才不会漏项',
+      status: hasProfile ? 'done' : 'active',
+      actionLabel: hasProfile ? '查看税种核定' : '去补企业档案',
+      targetTab: 'taxprofile',
+    },
+    {
+      key: 'ledger',
+      title: '建立账套并绑定申报',
+      description: hasLedger
+        ? `已建账套「${selectedLedger!.name}」，当前期间 ${selectedLedger!.currentPeriod}`
+        : '先建一个账套，把凭证、发票、银行流水和申报任务串起来',
+      status: hasLedger ? 'done' : 'active',
+      actionLabel: hasLedger ? '查看账套' : '去建账套',
+      targetTab: 'ledger',
+    },
+    {
+      key: 'bank',
+      title: '导入本期银行流水',
+      description: !hasLedger
+        ? '建好账套后再导入银行流水'
+        : hasBank
+          ? `已导入 ${bankStatementCount} 笔银行流水，可与票据逐笔核对`
+          : '还没有银行流水，先导出对公账户流水并导入，用来核对收入、社保和费用',
+      status: !hasLedger ? 'todo' : hasBank ? 'done' : 'active',
+      actionLabel: hasBank ? '查看流水' : '去导入流水',
+      targetTab: 'docs',
+    },
+    {
+      key: 'invoice',
+      title: '拍照或导入本期票据',
+      description: !hasLedger
+        ? '建好账套后再录入票据'
+        : hasInvoice
+          ? `已有 ${invoiceCount} 张发票（本期 ${inPeriodInvoiceCount} 张），可继续拍照补录`
+          : '把本期成本票、费用票或销项票拍照录入；没有票据也可以先做后面步骤，后续有票随时补',
+      status: !hasLedger ? 'todo' : hasInvoice ? 'done' : 'active',
+      actionLabel: hasInvoice ? '继续拍照录入' : '拍照/上传票据',
+    },
+    {
+      key: 'reconcile',
+      title: '核对票据与流水，生成草稿凭证',
+      description: !hasLedger
+        ? '建好账套后再核对凭证'
+        : hasVoucher
+          ? `账套已有 ${voucherCount} 张凭证，重点核对本期收入、社保和费用是否入账`
+          : hasInvoice || hasBank
+            ? '票据或流水已录入，下一步逐笔核对并生成草稿凭证；草稿不会自动过账'
+            : '先录入票据或银行流水，再核对并生成草稿凭证',
+      status: !hasLedger
+        ? 'todo'
+        : hasVoucher
+          ? 'done'
+          : hasInvoice || hasBank
+            ? 'active'
+            : 'todo',
+      actionLabel: hasVoucher ? '查看凭证' : '去核对凭证',
+      targetTab: 'vouchers',
+    },
+    {
+      key: 'return',
+      title: '生成本期申报表',
+      description:
+        tasks.length === 0
+          ? '当前还没有申报任务，先在税种核定里生成申报日历'
+          : draftedTasks.length > 0
+            ? `已有 ${draftedTasks.length} 项申报表草稿，下一步核对数据是否完整`
+            : pendingTasks.length > 0
+              ? `有 ${pendingTasks.length} 项待申报任务，先补齐数据再生成申报表`
+              : '当前申报任务已全部完成',
+      status:
+        tasks.length === 0
+          ? 'todo'
+          : draftedTasks.length > 0 || acceptedTasks.length > 0 || submittedTasks.length > 0
+            ? 'done'
+            : 'active',
+      actionLabel: draftedTasks.length > 0 ? '查看申报表' : '去生成申报表',
+      targetTab: 'tax',
+    },
+    {
+      key: 'submit',
+      title: '复核并提交申报',
+      description:
+        overdueTasks.length > 0
+          ? `有 ${overdueTasks.length} 项已过截止日，请优先核对并处理`
+          : draftedTasks.length > 0
+            ? `有 ${draftedTasks.length} 项草稿待复核提交，提交前确认收入、成本和税额`
+            : submittedTasks.length > 0
+              ? `有 ${submittedTasks.length} 项已提交，等待税局受理`
+              : pendingTasks.length > 0
+                ? '申报表生成后，先人工复核再提交，AI 不会替你直接扣款'
+                : '暂无待提交任务',
+      status:
+        overdueTasks.length > 0
+          ? 'warning'
+          : draftedTasks.length > 0
+            ? 'active'
+            : pendingTasks.length > 0
+              ? 'todo'
+              : 'done',
+      actionLabel: '查看申报任务',
+      targetTab: 'tax',
+    },
+    {
+      key: 'pay',
+      title: '缴款并归档完税凭证',
+      description:
+        unpaidAccepted.length > 0
+          ? `有 ${unpaidAccepted.length} 项已受理但似乎尚未缴清，请核对缴款和完税凭证`
+          : acceptedTasks.length > 0
+            ? `已受理 ${acceptedTasks.length} 项，保存申报表和完税凭证留档`
+            : '申报成功后保存回执和完税凭证，完成本期闭环',
+      status: unpaidAccepted.length > 0 ? 'warning' : acceptedTasks.length > 0 ? 'done' : 'todo',
+      actionLabel: '查看申报与完税',
+      targetTab: 'tax',
+    },
+  ]
+
+  const next = steps.find((s) => s.status === 'warning' || s.status === 'active') ?? null
+  const period = selectedLedger?.currentPeriod ?? null
+  const profileBadges = [
+    taxpayerLabel,
+    input.client.region?.trim() || null,
+    activeProfiles.length > 0 ? `${activeProfiles.length} 个税种` : '税种待核定',
+    selectedLedger ? `账套 ${selectedLedger.name}` : null,
+  ].filter((v): v is string => Boolean(v))
+
+  const insights: string[] = []
+  if (taxpayerType === 'small') {
+    insights.push(
+      '小规模纳税人：季度不含税销售额不超过 30 万元时，普通发票收入通常可享增值税免税；开具专票的部分要单独看，不能混在免税里。',
+    )
+  } else {
+    insights.push('一般纳税人：增值税按销项税额减进项税额计算，重点核对专票勾选和本期进项抵扣。')
+  }
+  if (activeProfiles.length === 0) {
+    insights.push('还没有有效税种核定，建议先核对税务登记里的税（费）种认定，避免系统漏生成申报任务。')
+  }
+  if (hasLedger && !hasBank && !hasInvoice) {
+    insights.push('还没看到票据和银行流水；没有票据的支出不要直接当成本，先把社保缴费凭证和真实费用票收齐。')
+  }
+  if (hasLedger && !hasInvoice) {
+    insights.push('本期还没有录入发票；如果只是还没拍照，可以直接在下方拍照录入，已有票据不用再手工敲一遍。')
+  }
+  if (draftedTasks.length > 0) {
+    insights.push(`有 ${draftedTasks.length} 项申报表草稿已生成，提交前请重点确认收入、成本费用和税额。`)
+  }
+  if (overdueTasks.length > 0) {
+    insights.push(`有 ${overdueTasks.length} 项申报任务已过截止日，请优先处理，避免逾期风险。`)
+  }
+  if (unpaidAccepted.length > 0) {
+    insights.push(`有 ${unpaidAccepted.length} 项已受理任务尚未显示缴清，请核对缴款记录并保存完税凭证。`)
+  }
+  if (insights.length === 0) {
+    insights.push('当前基础资料已齐，按步骤推进即可；每次提交前系统都会先让你确认。')
+  }
+
+  return {
+    clientId: input.client.id,
+    clientName: input.client.name,
+    taxpayerLabel,
+    period,
+    headline: next
+      ? `已为「${input.client.name}」生成 ${steps.length} 步流程，当前先做：${next.title}`
+      : `「${input.client.name}」当前没有待办，资料已齐可留档`,
+    profileBadges,
+    metrics: {
+      activeTaxCount: activeProfiles.length,
+      pendingTaskCount: pendingTasks.length,
+      overdueTaskCount: overdueTasks.length,
+      acceptedTaskCount: acceptedTasks.length,
+      invoiceCount,
+      inPeriodInvoiceCount,
+      bankStatementCount,
+      voucherCount,
+    },
+    insights,
+    steps,
+    nextStepKey: next?.key ?? null,
+    selectedLedgerId: selectedLedger?.id ?? null,
+  }
+}
+
+async function scalarCount(query: Promise<Array<{ n: number }>>): Promise<number> {
+  const rows = await query
+  return nonNegativeInt(rows[0]?.n)
+}
+
+/**
+ * 服务入口：按客户现读企业、税种、账套、申报任务与票据/流水/凭证数量。
+ * 归属校验由路由 finGuard 负责；列表查询这里只传 clientId。
+ */
+export async function getFinanceAiWorkflow(
+  clientId: string,
+  options?: { ledgerId?: string | null; today?: string },
+): Promise<FinanceWorkflowView> {
+  const client = await getClient(clientId)
+  const [profiles, taskResult, ledgerRows] = await Promise.all([
+    listTaxProfiles(clientId),
+    listFilingTasks({ clientId, includeCompleted: true, limit: 200 }),
+    listLedgers(clientId),
+  ])
+
+  const ledgers = ledgerRows.map((l) => ({
+    id: l.id,
+    name: l.name,
+    currentPeriod: l.currentPeriod,
+  }))
+  const selectedLedger =
+    (options?.ledgerId ? ledgers.find((l) => l.id === options.ledgerId) : null) ??
+    ledgers[0] ??
+    null
+
+  const [invoiceCount, inPeriodInvoiceCount, bankStatementCount, voucherCount] =
+    selectedLedger
+      ? await Promise.all([
+          scalarCount(
+            db
+              .select({ n: sql<number>`count(*)::int` })
+              .from(finInvoice)
+              .where(
+                and(eq(finInvoice.ledgerId, selectedLedger.id), isNull(finInvoice.deletedAt)),
+              ),
+          ),
+          scalarCount(
+            db
+              .select({ n: sql<number>`count(*)::int` })
+              .from(finInvoice)
+              .where(
+                and(
+                  eq(finInvoice.ledgerId, selectedLedger.id),
+                  eq(finInvoice.period, selectedLedger.currentPeriod),
+                  isNull(finInvoice.deletedAt),
+                ),
+              ),
+          ),
+          scalarCount(
+            db
+              .select({ n: sql<number>`count(*)::int` })
+              .from(finBankStatement)
+              .where(
+                and(
+                  eq(finBankStatement.ledgerId, selectedLedger.id),
+                  isNull(finBankStatement.deletedAt),
+                ),
+              ),
+          ),
+          scalarCount(
+            db
+              .select({ n: sql<number>`count(*)::int` })
+              .from(finVoucher)
+              .where(
+                and(
+                  eq(finVoucher.ledgerId, selectedLedger.id),
+                  isNull(finVoucher.deletedAt),
+                ),
+              ),
+          ),
+        ])
+      : [0, 0, 0, 0]
+
+  return buildFinanceWorkflow({
+    client: {
+      id: client.id,
+      name: client.name,
+      taxNo: client.taxNo,
+      taxpayerType: client.taxpayerType,
+      industry: client.industry,
+      region: client.region,
+    },
+    profiles: profiles
+      .filter((p) => p.status === 'active')
+      .map((p) => ({
+        taxType: p.taxType,
+        status: p.status,
+        filingCycle: p.filingCycle,
+        collectionMethod: p.collectionMethod,
+      })),
+    tasks: taskResult.list.map((t) => ({
+      id: t.id,
+      taxType: t.taxType,
+      period: t.period,
+      dueDate: t.dueDate,
+      status: t.status,
+      taxAmount: t.taxAmount,
+      paidAmount: t.paidAmount,
+    })),
+    ledgers,
+    selectedLedger,
+    invoiceCount,
+    inPeriodInvoiceCount,
+    bankStatementCount,
+    voucherCount,
+    today: options?.today ?? ymd(new Date()),
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
