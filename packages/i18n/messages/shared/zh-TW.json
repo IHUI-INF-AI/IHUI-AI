@@ -7892,7 +7892,7 @@
       "saveFailed": "儲存沒成功。若剛在別處改過，關掉重開再試。",
       "rollbackFailed": "回滾沒成功，稍後再試。",
       "rollbackConfirmTitle": "回到 v{version}？",
-      "rollbackConfirmDesc": "會把這一版的內容複製成新的一版，目前版本和中间版本都保留，不會丟。",
+      "rollbackConfirmDesc": "會把這一版的內容複製成新的一版，目前版本和中間版本都保留，不會丟。",
       "versionsLoading": "正在讀取版本…",
       "versionsEmpty": "還沒有歷史版本。",
       "currentSuffix": " · 目前",

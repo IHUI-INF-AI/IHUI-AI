@@ -182,6 +182,43 @@ describe('scan-i18n-zh-residue.mjs 集成测试', () => {
     }
   })
 
+  // ─── 7b. zh-TW: 合法正体词(平台/上游/漏斗/佔)不被 OpenCC 误报 ──────
+  test('zh-TW: 台灣通行字形与合法正体词(平台/上游/漏斗/佔位符)→ exit 0', () => {
+    const root = createTempProject()
+    try {
+      writeWebLocale(root, 'zh-TW', {
+        common: {
+          platform: '開放平台',
+          upstream: '平台閘道上游成本',
+          funnel: '業務漏斗儀表板',
+          only: '只影響此後新建的分享連結',
+          panel: 'BI 儀表板',
+          schema: '查看表結構巡檢',
+          canvas: '請先在畫布下方選擇保留本機或採用雲端版本',
+          placeholder: '佔位符替換',
+        },
+      })
+      const r = runScript(['zh-TW'], { cwd: root })
+      assert.equal(r.status, 0, `合法正體詞應 exit 0,实际 ${r.status}\n${r.stderr}`)
+      assert.match(r.stdout, /✅.*无中文残留/)
+    } finally {
+      rmScratch(root)
+    }
+  })
+
+  test('zh-TW: 占位符仍视为简体残留(占→佔)→ exit 1', () => {
+    const root = createTempProject()
+    try {
+      writeWebLocale(root, 'zh-TW', { common: { placeholder: '占位符替換' } })
+      const r = runScript(['zh-TW'], { cwd: root })
+      assert.equal(r.status, 1, `占位符應 exit 1,实际 ${r.status}\n${r.stderr}`)
+      assert.match(r.stderr, /简体字残留/)
+      assert.match(r.stderr, /佔位符替換/)
+    } finally {
+      rmScratch(root)
+    }
+  })
+
   // ─── 8. ja (joyo 精确判据): 日文汉字词不再刷 warn ─────────────
   // 本用例原断言是"ja warnOnly 会打印 汉字残留 warn"—— 那正是被修掉的盲区本身:
   // 旧实现把任何汉字都 warn(web/ja 实测 15132 处噪音,等于没有判据)。

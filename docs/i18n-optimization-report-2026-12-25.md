@@ -192,4 +192,13 @@
    - 术语基线随存量下降缩表：**855 → 816**，仍只拦新增；ICU 语法 0 违规/0 新增；七端待译 0（基准键 67,006）。
 4. **验证**：`node --test scripts/tests/scan-i18n-zh-residue.test.mjs scripts/tests/check-i18n-broken-en.test.mjs` 39/39 通过；ja/ko 七端残留扫描通过；broken-en 三端通过；`check-i18n-glossary --json` 816/816/0 新增；`check-i18n-icu-syntax --json` 0/0；`i18n-report --target=all --json` 待处理 0；`i18n-apply --check-first` 五语 parity 校验通过。
 5. **后续边界**：本阶段只修高置信的破碎译文与已确认残留，不批量改写语义正确但措辞可优化的线上文案；术语基线剩余 816 条作为只拦新增的棘轮保留；web zh-TW 的历史异体字债待专项清理后再接入每日硬门。
+
+## 11. 第五阶段：web zh-TW 残留清理与每日门禁补齐（2026-12-26 继续）
+
+承接第 10 节遗留的最后一处硬门缺口，清零 web zh-TW 残留并将 zh-TW 七端全部接入每日异步残留门禁；仍保留现有唯一真相源，不改运行时与调用点，零付费。
+
+1. **修掉 OpenCC 合法正体字误报**：`scan-i18n-zh-residue.mjs` 的 zh-TW 判据在整句转换前保护台湾本来就通行/合法的用法——「台」（平台/台帐等通行字形）、「只」（副词，只影响）、「上游」「漏斗」「儀表板」「表結構」「畫布」。真正的简体字（时间/占位符/游戲/斗爭）仍照常判红；新增回归测试覆盖「平台/上游/漏斗/只影響/儀表板/表結構/畫布/佔位符 → 通过」与「占位符 → 失败」。
+2. **清理 web zh-TW 实际变体残留**：`packages/i18n/messages/web/zh-TW.json` 中 9 处「分布」统一为台湾惯用「分佈」、13 处「占」统一为「佔」；清理后 `scan-i18n-zh-residue.mjs zh-TW --target=web` 通过。
+3. **每日硬门覆盖七端**：`.github/workflows/i18n-dead-key-audit.yml` 的 `i18n-residue-zh-tw` 由「除 web 外六端」扩为 web/extension/shared/api/cli/miniapp-taro/mobile-rn 七端，沿用既有失败分诊步骤，不新增系统计划任务、不加重提交链阻塞。
+4. **验证**：`node --test scripts/tests/scan-i18n-zh-residue.test.mjs scripts/tests/check-i18n-broken-en.test.mjs`（见执行记录）；`node scripts/scan-i18n-zh-residue.mjs zh-TW --target=web` 及六端均通过；`node scripts/i18n-report.mjs --target=all --json` 七端待译 0；`node scripts/check-i18n-icu-syntax.mjs --json` 0/0；`node scripts/check-i18n-glossary.mjs --json` 基线/当前 816、新增 0；`node scripts/i18n-apply.mjs --check-first` 五语 parity 通过。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
