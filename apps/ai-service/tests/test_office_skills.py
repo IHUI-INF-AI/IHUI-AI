@@ -13610,6 +13610,317 @@ async def test_ppt_set_shape_line_dash(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_chart_error_bars(office_dir: Path):
+    path = office_dir / "excel-chart-error-bars.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [["月份", "收入", "成本"], ["一月", 120, 70], ["二月", 150, 80], ["三月", 180, 90]],
+        }
+    )
+    assert written["ok"] is True, written
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "column",
+                    "range": "A1:C4",
+                    "anchor": "E2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "pie",
+                    "range": "A1:B4",
+                    "anchor": "E20",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "bar",
+                    "range": "A1:C4",
+                    "anchor": "E38",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    configured = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_error_bars",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 0,
+                    "error_type": "fixed",
+                    "value": 5,
+                    "direction": "plus",
+                    "no_end_cap": True,
+                    "color": "#00aa00",
+                },
+                {
+                    "op": "set_chart_error_bars",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 1,
+                    "error_type": "standard_error",
+                },
+                {
+                    "op": "set_chart_error_bars",
+                    "sheet": "Sheet1",
+                    "index": 2,
+                    "series": 0,
+                    "error_type": "standard_deviation",
+                },
+            ],
+        }
+    )
+    assert configured["ok"] is True, configured
+    assert configured["chart_error_bars_updated"] == 3
+    read_after = await office._excel_read({"path": str(path)})
+    charts = read_after["sheets"][0]["charts"]
+    assert charts[0]["series"][0]["error_bars"] == {
+        "type": "fixed",
+        "value": 5,
+        "direction": "plus",
+        "axis": "y",
+        "no_end_cap": True,
+        "color": "00AA00",
+    }
+    assert charts[0]["series"][1]["error_bars"] == {
+        "type": "standard_error",
+        "value": None,
+        "direction": "both",
+        "axis": "y",
+        "no_end_cap": False,
+        "color": "",
+    }
+    assert charts[2]["series"][0]["error_bars"]["axis"] == "x"
+    assert charts[2]["series"][0]["error_bars"]["value"] == 1
+
+    updated = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_error_bars",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 1,
+                    "error_type": "percentage",
+                    "value": 12.5,
+                    "direction": "minus",
+                    "no_end_cap": False,
+                    "color": "none",
+                },
+                {
+                    "op": "set_chart_error_bars",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "series": 0,
+                    "error_type": "standard_deviation",
+                    "value": 2,
+                },
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    read_updated = await office._excel_read({"path": str(path)})
+    updated_series = read_updated["sheets"][0]["charts"][0]["series"]
+    assert updated_series[0]["error_bars"]["type"] == "standard_deviation"
+    assert updated_series[0]["error_bars"]["value"] == 2
+    assert updated_series[0]["error_bars"]["direction"] == "both"
+    assert updated_series[0]["error_bars"]["no_end_cap"] is False
+    assert updated_series[0]["error_bars"]["color"] == ""
+    assert updated_series[1]["error_bars"]["type"] == "percentage"
+    assert updated_series[1]["error_bars"]["value"] == 12.5
+    assert updated_series[1]["error_bars"]["direction"] == "minus"
+
+    before_bad = path.read_bytes()
+    bad_cases = [
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": True},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": "0"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": 2},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 1, "series": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": 0, "enabled": 1},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "bad",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "fixed",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "percentage",
+                "value": -1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "percentage",
+                "value": 101,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "percentage",
+                "value": "5",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "fixed",
+                "value": True,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "fixed",
+                "value": 1000000001,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "standard_deviation",
+                "value": 0,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "standard_deviation",
+                "value": 101,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "error_type": "standard_error",
+                "value": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "direction": "left",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_error_bars",
+                "sheet": "Sheet1",
+                "index": 0,
+                "series": 0,
+                "no_end_cap": "yes",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": 0, "color": "red"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": 0, "extra": 1},
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before_bad
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_error_bars", "sheet": "Sheet1", "index": 0, "series": 0, "enabled": False}
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._excel_read({"path": str(path)})
+    assert "error_bars" not in read_cleared["sheets"][0]["charts"][0]["series"][0]
+    assert read_cleared["sheets"][0]["charts"][0]["series"][1]["error_bars"]["type"] == "percentage"
+
+
+@pytest.mark.asyncio
 async def test_excel_chart_trendline(office_dir: Path):
     path = office_dir / "excel-chart-trendline.xlsx"
     written = await office._excel_write(
