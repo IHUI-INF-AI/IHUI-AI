@@ -7,17 +7,17 @@
 import type { DesktopFeedPayload } from './desktop-feed-payload'
 
 export const DESKTOP_LATEST: DesktopFeedPayload = {
-  version: '1.38.6',
+  version: '1.39.1',
   notes:
-    '智汇AI 桌面端 1.38.6：后台装好、点一下重启生效。',
-  pub_date: '2026-12-25T10:16:28.455Z',
+    '智汇AI 桌面端 1.39.1：后台装好、点一下重启生效。',
+  pub_date: '2026-12-25T12:26:06.275Z',
   platforms: {
     'windows-x86_64': {
       signature:
-        'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcExjUjhmWXBoZkNWOGdsRXVtQ2R0aHFYMWVoSi9BWWcreE5NeFRKK1dOSE1qdnhaRGtUTXV2TXo5QTJSVXl1U1ZhMDJBbmRhcTZyZWpoTUhadnI3NWdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTkyNDkxCWZpbGU6aWh1aS0xLjM4LjYtd2luZG93cy14ODZfNjQuemlwCk9wVDF1Z3c1YTB3NHJiNnhFNVVoMStWL0g4clY1bkF1UGZmWUxUVmJuMERHL0RxRlBRNFB6N1ZJK0c0aWlXbEZaYjhTTmh5U3VMWEpRQzVrN3krQ0NnPT0K',
-      url: 'https://www.aizhs.top/dl/update?file=ihui-1.38.6-windows-x86_64.zip',
-      size: 52770419,
-      sha256: '764dd738736194108b105b0b602779419baa32ee1e6b8d51a34d813445838978',
+        'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEwwUk5FWVVWSFdLczN2UzdxOG40VTdpUmhEQlVGb05DZnZrZ1pSandpL0k2RFZwa0E3UWorVkN1TWx0eksxK1pSVGpQdjlFZm9za2RuSHIzVUdvOUE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MjAwOTE4CWZpbGU6aWh1aS0xLjM5LjEtd2luZG93cy14ODZfNjQuemlwCjN2Q3NuOEN1K1hHK0VaZXp5QlFLYUU3dDI3dlZQczB6bVJiTVYrZ3ZtN3E3R2JaSVdIN3FrV0VxdDJGdExXa2N1b2h6NlNqS3gvdzQ4ZjBlb0VQYURBPT0K',
+      url: 'https://www.aizhs.top/dl/update?file=ihui-1.39.1-windows-x86_64.zip',
+      size: 52815170,
+      sha256: '4ab3c781d161f18e7579d88e9190d2630b4c430186db75e5bdbd70d91576f207',
     },
   },
 }
