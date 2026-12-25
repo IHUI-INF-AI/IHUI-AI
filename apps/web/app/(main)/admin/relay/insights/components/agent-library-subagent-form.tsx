@@ -175,7 +175,7 @@ export function AgentLibrarySubagentForm({
         </div>
       </div>
       <div className="space-y-1">
-                <Label>{t('agentsLabel')}</Label>
+        <Label>{t('agentsLabel')}</Label>
         <div className="flex flex-wrap gap-3">
           {status.targets.map((target) => (
             <label key={target.id} className="inline-flex items-center gap-1.5 text-label">
@@ -200,7 +200,7 @@ export function AgentLibrarySubagentForm({
           {t('save')}
         </Button>
         {initial && (
-          <Button size="sm" variant="outline" onClick={onDone}>
+          <Button size="sm" variant="tertiary" onClick={onDone}>
             {t('cancel')}
           </Button>
         )}

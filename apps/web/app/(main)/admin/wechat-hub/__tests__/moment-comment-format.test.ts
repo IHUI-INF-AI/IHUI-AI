@@ -10,8 +10,22 @@ import type { WechatMomentCommentView } from '@ihui/types'
 import {
   dedupeMomentLikeUsers,
   formatMomentBody,
-  formatMomentComments,
+  formatMomentComments as rawFormatMomentComments,
 } from '../moment-comment-format'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const __msgs = JSON.parse(
+  fs.readFileSync(
+    path.resolve(process.cwd(), '../../packages/i18n/messages/web/zh-CN.json'),
+    'utf8',
+  ),
+).admin.wechatMomentFormat as Record<string, string>
+const __t = (key: string, values: Record<string, string | number> = {}): string =>
+  (__msgs[key] ?? key).replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ''))
+
+const formatMomentComments = (data: Parameters<typeof rawFormatMomentComments>[0]) =>
+  rawFormatMomentComments(data, __t)
 
 function cmt(overrides: Partial<WechatMomentCommentView>): WechatMomentCommentView {
   return {

@@ -4,6 +4,8 @@
 
 import type { WechatImportMessageRow } from '@ihui/types'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 const CONVERSATION_KINDS = new Set(['private', 'group', 'official', 'service'])
 const MESSAGE_KINDS = new Set([
   'text',
@@ -98,9 +100,9 @@ export function parseCsv(text: string): Record<string, string>[] {
 }
 
 /** 支持整份 JSON、{messages:[]}、JSONL、CSV 四种输入。 */
-export function parseHistoryRows(text: string): WechatImportMessageRow[] {
+export function parseHistoryRows(text: string, t: TFn): WechatImportMessageRow[] {
   const trimmed = text.trim()
-  if (!trimmed) throw new Error('文件为空')
+  if (!trimmed) throw new Error(t('emptyFile'))
   const firstLine = trimmed.split(/\r?\n/, 1)[0] ?? ''
   if (!firstLine.trim().startsWith('{') && !firstLine.trim().startsWith('[')) {
     const records = parseCsv(trimmed)
@@ -126,7 +128,7 @@ export function parseHistoryRows(text: string): WechatImportMessageRow[] {
       try {
         return normalizeHistoryRow(JSON.parse(line))
       } catch {
-        throw new Error(`第 ${index + 1} 行不是合法 JSON`)
+        throw new Error(t('invalidJsonLine', { line: index + 1 }))
       }
     })
 }

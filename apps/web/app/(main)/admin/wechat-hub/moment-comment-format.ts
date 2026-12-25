@@ -18,18 +18,18 @@ import { asString } from '@ihui/shared/utils/trim-string'
 
 /** 卡片评论预览上限；归档面板需要更少条数时在视图层自行截取。 */
 const MAX_PREVIEW_LINES = 4
-/** 昵称与 wxid 都缺失时的兜底署名。 */
-const ANONYMOUS_NAME = '匿名'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 /** 兼容运行时脏值：只接受普通对象，null / 数组 / 原始值一律退回 null。 */
 
 /** 昵称 → wxid → 匿名 的回退链；空白串视为缺失。 */
-function displayName(item: Record<string, unknown>): string {
+function displayName(item: Record<string, unknown>, t: TFn): string {
   const nickname = asString(item.nickname).trim()
   if (nickname) return nickname
   const wxid = asString(item.username).trim()
   if (wxid) return wxid
-  return ANONYMOUS_NAME
+  return t('anonymous')
 }
 
 /** 评论正文；非字符串按空串处理，换行原样留给展示层。 */
@@ -51,6 +51,7 @@ interface MomentCommentFormatResult {
  */
 export function formatMomentComments(
   commentsData: WechatMomentCommentView[] | null | undefined,
+  t: TFn,
 ): MomentCommentFormatResult {
   if (!Array.isArray(commentsData)) return { lines: [], total: 0 }
 
@@ -72,15 +73,16 @@ export function formatMomentComments(
   }
 
   const lines = entries.slice(0, MAX_PREVIEW_LINES).map((item) => {
-    const from = displayName(item)
+    const from = displayName(item, t)
+    const content = commentContent(item)
     const refCommentId = asString(item.refCommentId).trim()
     if (refCommentId) {
       const target = byCommentId.get(refCommentId)
       if (target) {
-        return `${from} 回复 ${displayName(target)}：${commentContent(item)}`
+        return t('replyLine', { from, target: displayName(target, t), content })
       }
     }
-    return `${from}：${commentContent(item)}`
+    return t('commentLine', { from, content })
   })
 
   return { lines, total: entries.length }

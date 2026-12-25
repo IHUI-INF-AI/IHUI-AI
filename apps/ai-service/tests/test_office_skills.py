@@ -1685,6 +1685,323 @@ async def test_excel_edit_add_native_chart(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_print_setup(office_dir: Path):
+    path = office_dir / "print-setup.xlsx"
+    rows = [[f"列{c}" for c in range(1, 5)]] + [[r, f"名称{r}", r * 10, r * 1.5] for r in range(1, 12)]
+    created = await office._excel_write({"path": str(path), "rows": rows})
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_print_setup",
+                    "sheet": "Sheet1",
+                    "paper": "A4",
+                    "orientation": "landscape",
+                    "scale": 90,
+                    "margins": {"left": 0.5, "right": 0.6, "top": 0.8, "bottom": 0.7, "header": 0.3, "footer": 0.35},
+                    "print_area": "A1:D12",
+                    "print_title_rows": "1:2",
+                    "print_title_cols": "A:B",
+                    "center_horizontally": True,
+                    "center_vertically": False,
+                    "gridlines": True,
+                    "header_text": "内部资料 R&D",
+                    "footer_text": "第 {page} 页 / 共 {pages} 页",
+                    "header_align": "left",
+                    "footer_align": "right",
+                }
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 1
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert ws.page_setup.orientation == "landscape"
+    assert ws.page_setup.paperSize == 9
+    assert ws.page_setup.scale == 90
+    assert ws.sheet_properties.pageSetUpPr.fitToPage in (False, None)
+    assert ws.page_margins.left == pytest.approx(0.5, abs=0.01)
+    assert ws.page_margins.right == pytest.approx(0.6, abs=0.01)
+    assert ws.page_margins.top == pytest.approx(0.8, abs=0.01)
+    assert ws.page_margins.bottom == pytest.approx(0.7, abs=0.01)
+    assert ws.page_margins.header == pytest.approx(0.3, abs=0.01)
+    assert ws.page_margins.footer == pytest.approx(0.35, abs=0.01)
+    assert "A1:D12" in str(ws.print_area).replace("$", "")
+    assert "1:2" in str(ws.print_title_rows).replace("$", "")
+    assert "A:B" in str(ws.print_title_cols).replace("$", "")
+    assert ws.print_options.horizontalCentered is True
+    assert ws.print_options.verticalCentered is False
+    assert ws.print_options.gridLines is True
+    assert ws.oddHeader.left.text == "内部资料 R&&D"
+    assert ws.oddHeader.center.text in (None, "")
+    assert ws.oddHeader.right.text in (None, "")
+    assert ws.oddFooter.right.text == "第 &P 页 / 共 &N 页"
+    assert ws.oddFooter.center.text in (None, "")
+    wb.close()
+
+    second = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_print_setup",
+                    "sheet": "Sheet1",
+                    "fit_to_width": 1,
+                    "fit_to_height": 0,
+                    "print_area": "",
+                    "print_title_rows": "",
+                    "print_title_cols": None,
+                    "header_text": "",
+                    "margins": {"top": 1.25},
+                }
+            ],
+        }
+    )
+    assert second["ok"] is True, second
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert ws.sheet_properties.pageSetUpPr.fitToPage is True
+    assert ws.page_setup.fitToWidth == 1
+    assert ws.page_setup.fitToHeight == 0
+    assert ws.page_setup.scale is None
+    assert not ws.print_area or str(ws.print_area) in ("", "None")
+    assert not ws.print_title_rows or str(ws.print_title_rows) in ("", "None")
+    assert not ws.print_title_cols or str(ws.print_title_cols) in ("", "None")
+    assert ws.oddHeader.left.text in (None, "")
+    assert ws.page_margins.top == pytest.approx(1.25, abs=0.01)
+    assert ws.page_margins.left == pytest.approx(0.5, abs=0.01)
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_print_setup", "sheet": "Sheet1", "paper": "A3"},
+                {"op": "set_print_setup", "sheet": "Sheet1", "scale": 90, "fit_to_width": 1},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_print_setup", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "orientation": "diagonal"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "paper": "A2"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "scale": 5}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "scale": 401}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "fit_to_width": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "fit_to_height": 101}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "scale": True}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "print_area": "A1"}, "INVALID_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "print_title_rows": "3:1"}, "INVALID_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "print_title_rows": "abc"}, "INVALID_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "print_title_cols": "C:A"}, "INVALID_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "print_title_cols": "1:2"}, "INVALID_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "margins": "wide"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "margins": {"diagonal": 1}}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "margins": {"left": -0.1}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "margins": {"left": 11}}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "gridlines": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "header_align": "middle"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "footer_align": "middle"}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "header_text": "长" * 201}, "INVALID_INPUT"),
+        ({"op": "set_print_setup", "sheet": "Sheet1", "footer_text": "长" * 201}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
+async def test_excel_edit_comments(office_dir: Path):
+    path = office_dir / "comments.xlsx"
+    created = await office._excel_write(
+        {"path": str(path), "rows": [["名称", "金额", "备注"], ["课程", 100, "一年级"], ["资料", 50, "二年级"]]}
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_comment", "sheet": "Sheet1", "cell": "B2", "text": "请核对金额", "author": "李总", "width": 300, "height": 150},
+                {"op": "set_comment", "sheet": "Sheet1", "cell": "B3", "text": "第二条批注"},
+                {"op": "set_comment", "sheet": "Sheet1", "cell": "B3", "text": "  "},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 3
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    comment = ws["B2"].comment
+    assert comment is not None
+    assert comment.text == "请核对金额"
+    assert comment.author == "李总"
+    assert ws["B3"].comment is None
+    assert ws["C2"].comment is None
+    wb.close()
+    import zipfile
+
+    with zipfile.ZipFile(path) as archive:
+        vml = archive.read("xl/drawings/commentsDrawing1.vml").decode("utf-8")
+    assert "width:300px;height:150px" in vml
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_comment", "sheet": "Sheet1", "cell": "C2", "text": "有效批注"},
+                {"op": "set_comment", "sheet": "Sheet1", "cell": "BAD", "text": "无效单元格"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_comment", "sheet": "Sheet1", "text": "缺单元格"}, "INVALID_INPUT"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1"}, "INVALID_INPUT"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1", "text": "长" * 1001}, "INVALID_INPUT"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1", "text": "x", "author": "名" * 51}, "INVALID_INPUT"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1", "text": "x", "width": 20}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1", "text": "x", "height": 900}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1", "text": "x", "width": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_comment", "sheet": "Sheet1", "cell": "A1", "text": "x", "width": True}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
+async def test_excel_edit_images(office_dir: Path):
+    import zipfile
+
+    from PIL import Image
+
+    image_path = office_dir / "excel-pic.png"
+    Image.new("RGB", (200, 100), (31, 78, 121)).save(image_path)
+    text_file = office_dir / "excel-note.txt"
+    text_file.write_text("not image", encoding="utf-8")
+
+    path = office_dir / "images.xlsx"
+    created = await office._excel_write({"path": str(path), "rows": [["名称", "金额"], ["课程", 100]]})
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "anchor": "F3", "width": 300},
+                {"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path)},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 2
+    assert result["images_added"] == 2
+
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert len(ws._images) == 2
+    first, second = ws._images
+    assert first.anchor._from.col == 5 and first.anchor._from.row == 2
+    assert second.anchor._from.col == 4 and second.anchor._from.row == 1
+    wb.close()
+    with zipfile.ZipFile(path) as archive:
+        drawing = archive.read("xl/drawings/drawing1.xml").decode("utf-8")
+        media = [name for name in archive.namelist() if name.startswith("xl/media/")]
+    assert len(media) == 2
+    assert 'cx="2857500" cy="1428750"' in drawing
+    assert 'cx="1905000" cy="952500"' in drawing
+
+    deleted = await office._excel_edit(
+        {"path": str(path), "operations": [{"op": "delete_image", "sheet": "Sheet1", "index": 0}]}
+    )
+    assert deleted["ok"] is True, deleted
+    assert deleted["applied"] == 1
+    assert deleted["images_added"] == 0
+    wb = load_workbook(path)
+    ws = wb["Sheet1"]
+    assert len(ws._images) == 1
+    assert ws._images[0].anchor._from.col == 4 and ws._images[0].anchor._from.row == 1
+    wb.close()
+
+    multi = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_sheet", "name": "图片页"},
+                {"op": "add_image", "sheet": "图片页", "image_path": str(image_path), "anchor": "B2", "height": 100},
+                {"op": "delete_image", "sheet": "图片页", "index": 0},
+            ],
+        }
+    )
+    assert multi["ok"] is True, multi
+    assert multi["images_added"] == 1
+    wb = load_workbook(path)
+    assert len(wb["图片页"]._images) == 0
+    assert len(wb["Sheet1"]._images) == 1
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "anchor": "H2", "width": 120},
+                {"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "anchor": "BAD"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "add_image", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(office_dir / "missing.png")}, "FILE_NOT_FOUND"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(text_file)}, "BAD_FILE_TYPE"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "width": 10}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "width": 2001}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "height": 0}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "height": 2000}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "width": "abc"}, "INVALID_INPUT"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "width": 150.5}, "INVALID_INPUT"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "width": True}, "INVALID_INPUT"),
+        ({"op": "add_image", "sheet": "Sheet1", "image_path": str(image_path), "anchor": "BAD"}, "INVALID_INPUT"),
+        ({"op": "add_image", "sheet": "不存在", "image_path": str(image_path)}, "SHEET_NOT_FOUND"),
+        ({"op": "delete_image", "sheet": "Sheet1"}, "INVALID_INPUT"),
+        ({"op": "delete_image", "sheet": "Sheet1", "index": "x"}, "INVALID_INPUT"),
+        ({"op": "delete_image", "sheet": "Sheet1", "index": True}, "INVALID_INPUT"),
+        ({"op": "delete_image", "sheet": "Sheet1", "index": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_image", "sheet": "Sheet1", "index": 9}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_image", "sheet": "不存在", "index": 0}, "SHEET_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
 async def test_word_read_indexes_and_edit_paragraphs_tables(office_dir: Path):
     path = office_dir / "editable.docx"
     assert (
@@ -2455,6 +2772,150 @@ async def test_ppt_edit_delete_shape_and_validation(office_dir: Path):
         ({"op": "delete_shape", "slide": 1}, "INVALID_INPUT"),
         ({"op": "delete_shape", "shape": 0}, "INVALID_INPUT"),
         ({"op": "delete_shape", "slide": 99, "shape": 0}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+
+
+@pytest.mark.asyncio
+async def test_ppt_edit_shape_style(office_dir: Path):
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.dml import MSO_FILL
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+
+    path = office_dir / "shape-style.pptx"
+    created = await office._ppt_create(
+        {"path": str(path), "title": "样式演示", "slides": [{"title": "第一页", "bullets": ["要点一"]}]}
+    )
+    assert created["ok"] is True, created
+    read = await office._ppt_read({"path": str(path)})
+    base_count = len(read["slides"][0]["shapes"])
+    assert base_count >= 2
+
+    result = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_textbox", "slide": 0, "text": "重点结论\n第二行", "left": 1, "top": 4, "width": 6, "height": 1.5},
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count,
+                    "fill": "#1F4E79",
+                    "line_color": "#FFFFFF",
+                    "line_width": 1.5,
+                    "font_color": "#FFFFFF",
+                    "font_size": 24,
+                    "bold": True,
+                    "italic": True,
+                    "align": "center",
+                    "vertical_align": "middle",
+                },
+                {"op": "add_textbox", "slide": 0, "text": "清除样式示例", "left": 1, "top": 2, "width": 4, "height": 1},
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count + 1,
+                    "fill": "FDE9E7",
+                    "line_color": "C0392B",
+                    "line_width": 2,
+                },
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count + 1,
+                    "fill": "none",
+                    "line_color": "NONE",
+                },
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 5
+
+    prs = Presentation(str(path))
+    styled = list(prs.slides[0].shapes)[base_count]
+    assert styled.fill.type == MSO_FILL.SOLID
+    assert styled.fill.fore_color.rgb == RGBColor(0x1F, 0x4E, 0x79)
+    assert styled.line.color.rgb == RGBColor(0xFF, 0xFF, 0xFF)
+    assert styled.line.width.pt == pytest.approx(1.5, abs=0.05)
+    assert styled.text_frame.vertical_anchor == MSO_ANCHOR.MIDDLE
+    paragraphs = styled.text_frame.paragraphs
+    assert len(paragraphs) == 2
+    for paragraph in paragraphs:
+        assert paragraph.alignment == PP_ALIGN.CENTER
+        run = paragraph.runs[0]
+        assert run.font.color.rgb == RGBColor(0xFF, 0xFF, 0xFF)
+        assert run.font.size.pt == pytest.approx(24, abs=0.1)
+        assert run.font.bold is True
+        assert run.font.italic is True
+
+    cleared = list(prs.slides[0].shapes)[base_count + 1]
+    assert cleared.fill.type == MSO_FILL.BACKGROUND
+    assert cleared.line.fill.type == MSO_FILL.BACKGROUND
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count,
+                    "font_color": "000000",
+                },
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count,
+                    "font_color": "红色",
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    non_text_target = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_table", "slide": 0, "headers": ["项目"], "rows": [["课程"]]},
+                {
+                    "op": "set_shape_style",
+                    "slide": 0,
+                    "shape": base_count + 2,
+                    "fill": "1F4E79",
+                },
+            ],
+        }
+    )
+    assert non_text_target["ok"] is False and non_text_target["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "fill": "red"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "line_color": "#12345"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "line_width": 0}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "line_width": 25}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "line_width": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "line_width": True}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "font_color": "GGGGGG"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "font_size": 7}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "font_size": 97}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "font_size": "abc"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "font_size": True}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "bold": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "italic": 1}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "align": "justify"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": base_count, "vertical_align": "center"}, "INVALID_INPUT"),
+        ({"op": "set_shape_style", "slide": 0, "shape": 99, "fill": "1F4E79"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_shape_style", "slide": 99, "shape": 0, "fill": "1F4E79"}, "INDEX_OUT_OF_RANGE"),
     ]
     for op, code in bad_cases:
         bad = await office._ppt_edit({"path": str(path), "operations": [op]})
