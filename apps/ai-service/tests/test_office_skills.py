@@ -10057,6 +10057,122 @@ async def test_word_comments_add_read_delete(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_word_hyperlink_read_delete(office_dir: Path):
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    path = office_dir / "word-hyperlink.docx"
+    created = await office._word_create(
+        {
+            "path": str(path),
+            "title": "超链接测试",
+            "blocks": [{"type": "paragraph", "text": "正文段落"}],
+        }
+    )
+    assert created["ok"] is True, created
+    initial = await office._word_read({"path": str(path)})
+    assert initial["hyperlink_count"] == 0
+    assert initial["hyperlinks"] == []
+
+    added = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_hyperlink",
+                    "index": 1,
+                    "url": "https://example.com/doc",
+                    "text": "官网入口",
+                },
+                {
+                    "op": "add_hyperlink",
+                    "url": "mailto:service@example.com",
+                    "text": "联系邮箱",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    after = await office._word_read({"path": str(path)})
+    assert after["hyperlink_count"] == 2
+    assert after["hyperlinks"][0] == {
+        "index": 0,
+        "text": "官网入口",
+        "url": "https://example.com/doc",
+        "paragraph_index": 1,
+    }
+    assert after["hyperlinks"][1] == {
+        "index": 1,
+        "text": "联系邮箱",
+        "url": "mailto:service@example.com",
+        "paragraph_index": 2,
+    }
+    assert after["paragraphs"][1]["text"] == "正文段落官网入口"
+    assert after["paragraphs"][2]["text"] == "联系邮箱"
+    assert after["paragraph_count"] == 3
+
+    deleted_first = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_hyperlink", "index": 0}]}
+    )
+    assert deleted_first["ok"] is True, deleted_first
+    assert deleted_first["hyperlinks_deleted"] == 1
+    assert deleted_first["hyperlink_count"] == 1
+    read_one = await office._word_read({"path": str(path)})
+    assert read_one["hyperlink_count"] == 1
+    assert read_one["hyperlinks"][0]["index"] == 0
+    assert read_one["hyperlinks"][0]["text"] == "联系邮箱"
+    assert read_one["hyperlinks"][0]["url"] == "mailto:service@example.com"
+    assert read_one["hyperlinks"][0]["paragraph_index"] == 2
+    assert read_one["paragraphs"][1]["text"] == "正文段落官网入口"
+    raw_doc = Document(str(path))
+    body_hyperlinks = list(raw_doc.element.body.iter(qn("w:hyperlink")))
+    assert len(body_hyperlinks) == 1
+    assert "mailto:service@example.com" not in raw_doc.element.body.xml
+    del raw_doc
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "delete_hyperlink"}, "INVALID_INPUT"),
+        ({"op": "delete_hyperlink", "index": True}, "INVALID_INPUT"),
+        ({"op": "delete_hyperlink", "index": 0.5}, "INVALID_INPUT"),
+        ({"op": "delete_hyperlink", "index": "abc"}, "INVALID_INPUT"),
+        ({"op": "delete_hyperlink", "index": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_hyperlink", "index": 2}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    mixed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "delete_hyperlink", "index": 0},
+                {"op": "delete_hyperlink", "index": 1},
+            ],
+        }
+    )
+    assert mixed["ok"] is False
+    assert mixed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+    still_one = await office._word_read({"path": str(path)})
+    assert still_one["hyperlink_count"] == 1
+
+    deleted_last = await office._word_edit(
+        {"path": str(path), "operations": [{"op": "delete_hyperlink", "index": 0}]}
+    )
+    assert deleted_last["ok"] is True, deleted_last
+    assert deleted_last["hyperlink_count"] == 0
+    final = await office._word_read({"path": str(path)})
+    assert final["hyperlink_count"] == 0
+    assert final["hyperlinks"] == []
+    assert final["paragraphs"][2]["text"] == "联系邮箱"
+    raw_doc = Document(str(path))
+    assert list(raw_doc.element.body.iter(qn("w:hyperlink"))) == []
+    del raw_doc
+
+
+@pytest.mark.asyncio
 async def test_word_update_comment(office_dir: Path):
     path = office_dir / "update-comment.docx"
     created = await office._word_create(
