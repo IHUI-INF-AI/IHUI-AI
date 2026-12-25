@@ -385,6 +385,7 @@ const styles = StyleSheet.create({
   railShadow: {
     height: RAIL_HEIGHT,
     borderRadius: rnRadiusFor.chip,
+    // 豁免类别：电气滑轨发光表面效果，非层级投影
     shadowColor: ELECTRIC_RAIL_PALETTE.railShadow,
     shadowOpacity: 0.34,
     shadowRadius: 8,
@@ -434,6 +435,7 @@ const styles = StyleSheet.create({
     backgroundColor: ELECTRIC_RAIL_PALETTE.nodeFill,
     borderWidth: 1,
     borderColor: ELECTRIC_RAIL_PALETTE.nodeBorder,
+    // 豁免类别：电气导轨节点发光效果，非层级投影
     shadowColor: ELECTRIC_RAIL_PALETTE.nodeShadow,
     shadowOpacity: 0.9,
     shadowRadius: 3,
@@ -450,6 +452,7 @@ const styles = StyleSheet.create({
     backgroundColor: ELECTRIC_RAIL_PALETTE.knobFill,
     borderWidth: 1,
     borderColor: ELECTRIC_RAIL_PALETTE.knobBorder,
+    // 豁免类别：电气导轨旋钮立体质感效果，非层级投影
     shadowColor: ELECTRIC_RAIL_PALETTE.knobShadow,
     shadowOpacity: 0.5,
     shadowRadius: 8,

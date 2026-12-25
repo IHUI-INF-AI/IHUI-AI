@@ -36,7 +36,7 @@ export function AgentLibraryScanSheet({
       aria-label={t('detailAria')}
       data-testid="agent-library-scan-sheet"
     >
-      <div className="flex max-h-[80vh] w-full max-w-2xl flex-col gap-3 overflow-hidden rounded-xl bg-background p-4 shadow-xl">
+      <div className="flex max-h-[80vh] w-full max-w-2xl flex-col gap-3 overflow-hidden rounded-xl bg-background p-4 shadow-elevation-xl">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h4 className="flex items-center gap-1.5 text-body font-medium">

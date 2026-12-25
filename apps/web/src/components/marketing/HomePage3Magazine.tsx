@@ -498,7 +498,7 @@ export function HomePage3Magazine() {
 
   const tabClass = (key: TabKey) =>
     activeTab === key
-      ? 'rounded-md bg-card px-4 py-1.5 text-sm font-semibold text-foreground shadow-sm'
+      ? 'rounded-md bg-card px-4 py-1.5 text-sm font-semibold text-foreground shadow-elevation-sm'
       : 'rounded-md px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
 
   // 2026-07-20 改(自适应 v4,根因):根容器改 flex flex-1 flex-col,让它在 page4

@@ -435,7 +435,7 @@ export default function UserLlmConfigsPage() {
             onClose={closeMore}
             role="menu"
             testId="llm-more-panel"
-            className="w-52 overflow-hidden rounded-xl border border-line-container bg-card p-1 text-left shadow-xl"
+            className="w-52 overflow-hidden rounded-xl border border-line-container bg-card p-1 text-left shadow-elevation-xl"
           >
             <button
               type="button"
@@ -468,7 +468,7 @@ export default function UserLlmConfigsPage() {
             onClose={closeGuide}
             role="dialog"
             testId="llm-guide-panel"
-            className="flex w-[620px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-xl border border-line-container bg-card text-left shadow-xl"
+            className="flex w-[620px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-xl border border-line-container bg-card text-left shadow-elevation-xl"
           >
             <div className="shrink-0 border-b border-line-divider px-4 py-3">
               <div className="flex items-start gap-2">

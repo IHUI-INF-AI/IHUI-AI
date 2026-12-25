@@ -173,7 +173,7 @@ export function NewsEngineEventDialog({
               tone: 'text-amber-600 dark:text-amber-300',
             },
           ].map((item) => (
-            <div key={item.label} className="rounded-xl bg-card px-3 py-2 shadow-sm">
+            <div key={item.label} className="rounded-xl bg-card px-3 py-2 shadow-elevation-sm">
               <p className="text-badge text-muted-foreground">{item.label}</p>
               <p className={cn('mt-0.5 text-title-sm font-semibold tabular-nums', item.tone)}>
                 {item.value}
@@ -276,7 +276,7 @@ export function NewsEngineEventDialog({
                   className={cn(
                     'rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
                     order === option.value
-                      ? 'bg-card text-foreground shadow-sm'
+                      ? 'bg-card text-foreground shadow-elevation-sm'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >

@@ -165,7 +165,7 @@ export function AgentLibraryMarket() {
               key={v}
               type="button"
               onClick={() => setTab(v)}
-              className={`rounded-md px-3 py-1 text-label ${tab === v ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground'}`}
+              className={`rounded-md px-3 py-1 text-label ${tab === v ? 'bg-background font-medium shadow-elevation-sm' : 'text-muted-foreground'}`}
             >
               {v === 'market' ? t('tabMarket') : t('tabShared')}
             </button>
