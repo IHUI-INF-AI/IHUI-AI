@@ -3046,6 +3046,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
 
     applied = 0
     replaced_total = 0
+    page_setups_total = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
             return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 不是对象")
@@ -3386,6 +3387,259 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 grid.remove(grid_cols[col_index])
                 for row, cells in zip(table.rows, row_cells):
                     row._tr.remove(cells[col_index])
+        elif op == "set_page_setup":
+            from docx.enum.section import WD_ORIENT
+            from docx.enum.text import WD_ALIGN_PARAGRAPH as WD_ALIGN
+            from docx.oxml import OxmlElement
+            from docx.oxml.ns import qn
+            from docx.shared import Cm
+
+            paper_sizes = {
+                "a4": (Cm(21.0), Cm(29.7)),
+                "a3": (Cm(29.7), Cm(42.0)),
+                "a5": (Cm(14.8), Cm(21.0)),
+                "b5": (Cm(17.6), Cm(25.0)),
+                "letter": (Cm(21.59), Cm(27.94)),
+            }
+            orientation_raw = raw_op.get("orientation")
+            orientation: str | None = None
+            if orientation_raw is not None:
+                orientation = _as_text(orientation_raw).strip().lower()
+                if orientation not in {"portrait", "landscape"}:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 orientation 仅支持 portrait/landscape",
+                        operation=op_index,
+                    )
+            paper: str | None = None
+            if raw_op.get("paper") is not None:
+                paper = _as_text(raw_op.get("paper")).strip().lower()
+                if paper not in paper_sizes:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 paper 仅支持 A4/A3/A5/B5/Letter",
+                        operation=op_index,
+                    )
+            margins: dict[str, float] = {}
+            if "margins" in raw_op and raw_op.get("margins") is not None:
+                raw_margins = raw_op.get("margins")
+                if not isinstance(raw_margins, dict):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 margins 必须是对象", operation=op_index
+                    )
+                unknown_margins = set(raw_margins) - {"top", "bottom", "left", "right"}
+                if unknown_margins:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 margins 含未知字段: {sorted(unknown_margins)}",
+                        operation=op_index,
+                    )
+                for side in ("top", "bottom", "left", "right"):
+                    if side in raw_margins and raw_margins[side] is not None:
+                        margins[side] = raw_margins[side]
+            for side in ("top", "bottom", "left", "right"):
+                flat_key = f"margin_{side}"
+                if flat_key in raw_op and raw_op.get(flat_key) is not None:
+                    margins[side] = raw_op.get(flat_key)
+            parsed_margins: dict[str, float] = {}
+            for side, raw_value in margins.items():
+                if isinstance(raw_value, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 margin_{side} 必须是厘米数字", operation=op_index
+                    )
+                try:
+                    value = float(raw_value)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 margin_{side} 必须是厘米数字", operation=op_index
+                    )
+                if value != value or value < 0 or value > 15:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 margin_{side} 需在 0-15 厘米之间",
+                        operation=op_index,
+                    )
+                parsed_margins[side] = value
+
+            def parse_distance(key: str) -> tuple[float | None, dict[str, Any] | None]:
+                if raw_op.get(key) is None:
+                    return None, None
+                raw_value = raw_op.get(key)
+                if isinstance(raw_value, bool):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是厘米数字", operation=op_index
+                    )
+                try:
+                    value = float(raw_value)
+                except (TypeError, ValueError):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是厘米数字", operation=op_index
+                    )
+                if value != value or value < 0 or value > 15:
+                    return None, _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 {key} 需在 0-15 厘米之间",
+                        operation=op_index,
+                    )
+                return value, None
+
+            header_distance, err = parse_distance("header_distance")
+            if err:
+                return err
+            footer_distance, err = parse_distance("footer_distance")
+            if err:
+                return err
+            header_text: str | None = None
+            if "header_text" in raw_op:
+                header_text = _as_text(raw_op.get("header_text"))
+                if len(header_text) > 500:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 header_text 不能超过 500 字", operation=op_index
+                    )
+            footer_text: str | None = None
+            if "footer_text" in raw_op:
+                footer_text = _as_text(raw_op.get("footer_text"))
+                if len(footer_text) > 500:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 footer_text 不能超过 500 字", operation=op_index
+                    )
+            page_number = raw_op.get("page_number", False)
+            if not isinstance(page_number, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 page_number 必须是布尔值", operation=op_index
+                )
+            align_map = {
+                "left": WD_ALIGN.LEFT,
+                "center": WD_ALIGN.CENTER,
+                "right": WD_ALIGN.RIGHT,
+            }
+            page_number_align: str | None = None
+            if raw_op.get("page_number_align") is not None:
+                page_number_align = _as_text(raw_op.get("page_number_align")).strip().lower()
+                if page_number_align not in align_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 page_number_align 仅支持 left/center/right",
+                        operation=op_index,
+                    )
+            if (
+                orientation is None
+                and paper is None
+                and not parsed_margins
+                and header_distance is None
+                and footer_distance is None
+                and "header_text" not in raw_op
+                and "footer_text" not in raw_op
+                and not page_number
+            ):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 至少提供一项页面设置（纸张/方向/页边距/页眉页脚/页码）",
+                    operation=op_index,
+                )
+            target_sections = list(doc.sections)
+            if raw_op.get("section") is not None:
+                raw_section = raw_op.get("section")
+                if isinstance(raw_section, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 section 必须是整数", operation=op_index
+                    )
+                try:
+                    section_index = int(raw_section)
+                except (TypeError, ValueError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 section 必须是整数", operation=op_index
+                    )
+                if section_index < 1 or section_index > len(target_sections):
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 section 超出范围（1-{len(target_sections)}）",
+                        operation=op_index,
+                    )
+                target_sections = [target_sections[section_index - 1]]
+
+            def set_story_text(container: Any, text: str, align: Any = None) -> None:
+                paragraphs_in_story = container.paragraphs
+                if paragraphs_in_story:
+                    para = paragraphs_in_story[0]
+                    for extra in paragraphs_in_story[1:]:
+                        extra._element.getparent().remove(extra._element)
+                else:
+                    para = container.add_paragraph()
+                for child in list(para._p):
+                    if child.tag != qn("w:pPr"):
+                        para._p.remove(child)
+                for part in re.split(r"(\{page\}|\{pages\})", text):
+                    if not part:
+                        continue
+                    if part in {"{page}", "{pages}"}:
+                        fld = OxmlElement("w:fldSimple")
+                        fld.set(qn("w:instr"), " PAGE " if part == "{page}" else " NUMPAGES ")
+                        run_el = OxmlElement("w:r")
+                        text_el = OxmlElement("w:t")
+                        text_el.text = "1"
+                        run_el.append(text_el)
+                        fld.append(run_el)
+                        para._p.append(fld)
+                    else:
+                        para.add_run(part)
+                if align is not None:
+                    para.alignment = align
+
+            updated_sections = 0
+            for section in target_sections:
+                if paper is not None:
+                    is_landscape = (
+                        orientation == "landscape"
+                        if orientation is not None
+                        else section.orientation == WD_ORIENT.LANDSCAPE
+                    )
+                    width, height = paper_sizes[paper]
+                    section.page_width = height if is_landscape else width
+                    section.page_height = width if is_landscape else height
+                    section.orientation = WD_ORIENT.LANDSCAPE if is_landscape else WD_ORIENT.PORTRAIT
+                elif orientation is not None:
+                    is_landscape = orientation == "landscape"
+                    width = section.page_width
+                    height = section.page_height
+                    if width is not None and height is not None:
+                        if is_landscape and width < height:
+                            section.page_width, section.page_height = height, width
+                        elif not is_landscape and width > height:
+                            section.page_width, section.page_height = height, width
+                    section.orientation = WD_ORIENT.LANDSCAPE if is_landscape else WD_ORIENT.PORTRAIT
+                if "top" in parsed_margins:
+                    section.top_margin = Cm(parsed_margins["top"])
+                if "bottom" in parsed_margins:
+                    section.bottom_margin = Cm(parsed_margins["bottom"])
+                if "left" in parsed_margins:
+                    section.left_margin = Cm(parsed_margins["left"])
+                if "right" in parsed_margins:
+                    section.right_margin = Cm(parsed_margins["right"])
+                if header_distance is not None:
+                    section.header_distance = Cm(header_distance)
+                if footer_distance is not None:
+                    section.footer_distance = Cm(footer_distance)
+                if "header_text" in raw_op:
+                    set_story_text(section.header, header_text or "")
+                if "footer_text" in raw_op or page_number:
+                    footer_value = footer_text if "footer_text" in raw_op else ""
+                    if page_number and "{page}" not in footer_value:
+                        footer_value = (footer_value + " " if footer_value else "") + "{page}"
+                    footer_align = align_map[page_number_align] if page_number_align else (
+                        WD_ALIGN.CENTER if page_number else None
+                    )
+                    set_story_text(section.footer, footer_value, footer_align)
+                updated_sections += 1
+            page_setups_total += updated_sections
         else:
             return _error(tool, "INVALID_INPUT", f"不支持的 Word 编辑操作: {op or '(空)'}", operation=op_index)
         applied += 1
@@ -3403,6 +3657,7 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         file=str(path),
         applied=applied,
         replaced_texts=replaced_total,
+        page_setups=page_setups_total,
         paragraph_count=len(paragraphs),
         table_count=len(doc.tables),
         bytes=path.stat().st_size,
@@ -5017,7 +5272,8 @@ def _word_edit_tool() -> MCPTool:
             "支持 replace_paragraph / insert_paragraph / delete_paragraph / append_paragraph / "
             "replace_text（按原文批量替换，scope 可选 all/body/tables）/ add_table（末尾追加带表头表格）/ "
             "set_paragraph_style（bold/italic/underline/font_size/font_color/font_name/align）/ "
-            "replace_table_cell / append_table_row / insert_table_row / delete_table_row / delete_table_column；"
+            "replace_table_cell / append_table_row / insert_table_row / delete_table_row / delete_table_column / "
+            "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、{page}/{pages} 页码域）；"
             "段落 index 只数非空段落，操作按顺序逐个生效。"
             "会直接改原文件（先写临时件再原子替换），属于高危写操作。"
         ),
@@ -5040,7 +5296,8 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'append_table_row',table:0,values:['新行','100']},"
                         "{op:'insert_table_row',table:0,row:1,values:['插入行','90']},"
                         "{op:'delete_table_row',table:0,row:2},"
-                        "{op:'delete_table_column',table:0,col:1}]"
+                        "{op:'delete_table_column',table:0,col:1},"
+                        "{op:'set_page_setup',paper:'A4',orientation:'landscape',margins:{top:2.2,bottom:2.2,left:2.4,right:2.4},header_text:'公司内部资料',footer_text:'第 {page} 页 / 共 {pages} 页',page_number:true}]"
                     ),
                     "items": {"type": "object"},
                 },
