@@ -7,6 +7,8 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { buildFinanceWorkflow } from '../src/services/fin-accounting/ai-workflow-service.js'
+import { classifyBankStatement } from '../src/services/fin-accounting/bank-auto-voucher.js'
+import { DEFAULT_CHART, resolveChart } from '../src/services/fin-accounting/chart-of-accounts.js'
 import { parseInvoiceText } from '../src/services/fin-accounting/invoice-capture-service.js'
 
 const CLIENT = {
@@ -193,6 +195,45 @@ describe('票据 OCR 文本解析', () => {
     expect(draft.amountExclTax).toBe('100.00')
     expect(draft.taxAmount).toBe('3.00')
     expect(draft.warnings.join('\n')).toContain('不一致')
+  })
+
+  it('银行流水自动制单按用途分流，且所有科目都是科目表末级科目', () => {
+    const cases = [
+      [{ direction: 'out', summary: '社保医保缴费', counterparty: '税务局' }, '5502', '1002', 'high'],
+      [{ direction: 'out', summary: '代扣个人所得税', counterparty: '国库' }, '222112', '1002', 'high'],
+      [{ direction: 'out', summary: '采购货款', counterparty: '长春办公用品有限公司' }, '2202', '1002', 'medium'],
+      [{ direction: 'out', summary: '不明转账', counterparty: '个人账户' }, '1221', '1002', 'low'],
+      [{ direction: 'in', summary: '季度结息', counterparty: '银行' }, '1002', '5503', 'high'],
+      [{ direction: 'in', summary: '项目服务费回款', counterparty: '某客户' }, '1002', '1122', 'medium'],
+      [{ direction: 'in', summary: '股东投资款', counterparty: '李春川' }, '1002', '3001', 'high'],
+      [{ direction: 'in', summary: '一笔来款', counterparty: '未知' }, '1002', '2241', 'low'],
+    ] as const
+    const chart = new Map(resolveChart(DEFAULT_CHART).map((a) => [a.code, a]))
+
+    for (const [statement, debit, credit, confidence] of cases) {
+      const result = classifyBankStatement(statement)
+      expect(result.debitAccount).toBe(debit)
+      expect(result.creditAccount).toBe(credit)
+      expect(result.confidence).toBe(confidence)
+      expect(result.category.length).toBeGreaterThan(0)
+      expect(result.note.length).toBeGreaterThan(8)
+      for (const code of [result.debitAccount, result.creditAccount]) {
+        const account = chart.get(code)
+        expect(account, `科目 ${code} 不存在`).toBeTruthy()
+        expect(account!.isLeaf, `科目 ${code} 必须是末级科目`).toBe(true)
+      }
+    }
+  })
+
+  it('银行流水未识别支出挂往来并提示无票不要直接计入成本费用', () => {
+    const result = classifyBankStatement({
+      direction: 'out',
+      summary: '不明转账',
+      counterparty: '个人账户',
+    })
+    expect(result.category).toBe('未识别支出')
+    expect(result.debitAccount).toBe('1221')
+    expect(result.note).toContain('无票支出不要直接计入成本费用')
   })
 
   it('本机 OCR 子进程强制 UTF-8，避免 Windows 服务环境中文乱码丢字段', () => {

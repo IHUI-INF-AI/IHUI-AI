@@ -26,7 +26,14 @@ import { Card, Empty, field } from './tabs'
 
 type WorkflowStatus = 'done' | 'active' | 'todo' | 'warning'
 type WorkflowTabKey =
-  'clients' | 'ledger' | 'vouchers' | 'docs' | 'reports' | 'taxprofile' | 'tax' | 'gap'
+  | 'clients'
+  | 'ledger'
+  | 'vouchers'
+  | 'docs'
+  | 'reports'
+  | 'taxprofile'
+  | 'tax'
+  | 'gap'
 
 interface WorkflowStep {
   key: string
@@ -84,6 +91,23 @@ interface InvoiceDraft {
 interface AnalyzeResponse {
   draft: InvoiceDraft
   engine: string
+}
+
+interface BankVoucherItem {
+  statementId: string
+  voucherId: string
+  voucherNo: string | null
+  category: string
+  confidence: string
+  note: string
+}
+
+interface BankAutoVoucherResult {
+  period: string
+  scanned: number
+  created: BankVoucherItem[]
+  reused: BankVoucherItem[]
+  failed: Array<{ statementId: string; message: string }>
 }
 
 const STATUS_STYLE: Record<WorkflowStatus, string> = {
@@ -179,6 +203,7 @@ export function AiWorkflowTab({
   const [preview, setPreview] = React.useState<string | null>(null)
   const [draft, setDraft] = React.useState<InvoiceDraft | null>(null)
   const [captureMessage, setCaptureMessage] = React.useState<string | null>(null)
+  const [bankVoucherResult, setBankVoucherResult] = React.useState<BankAutoVoucherResult | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
 
   React.useEffect(() => {
@@ -203,37 +228,29 @@ export function AiWorkflowTab({
     enabled: Boolean(clientId),
   })
   const workflow = workflowQ.data
+  const activeLedgerId = workflow?.selectedLedgerId ?? ledgerId
 
   const analyzeMutation = useMutation({
     mutationFn: (image: string) =>
-      api<AnalyzeResponse>(
-        `${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/analyze`,
-        {
-          method: 'POST',
-          body: JSON.stringify({ image }),
-          timeoutMs: 100_000,
-        },
-      ),
+      api<AnalyzeResponse>(`${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/analyze`, {
+        method: 'POST',
+        body: JSON.stringify({ image }),
+        timeoutMs: 100_000,
+      }),
     onSuccess: (res) => {
       setDraft(res.draft)
       setCaptureMessage(null)
-      toast.success(
-        res.draft.looksLikeInvoice ? '识别完成，请核对后保存' : '已提取文字，请确认是否为发票',
-      )
+      toast.success(res.draft.looksLikeInvoice ? '识别完成，请核对后保存' : '已提取文字，请确认是否为发票')
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const saveMutation = useMutation({
     mutationFn: (next: InvoiceDraft) =>
-      api<{
-        invoice: { id: string; invoiceNo: string }
-        voucherId: string | null
-        voucherError: string | null
-      }>(`${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/capture`, {
-        method: 'POST',
-        body: JSON.stringify(draftToPayload(next)),
-      }),
+      api<{ invoice: { id: string; invoiceNo: string }; voucherId: string | null; voucherError: string | null }>(
+        `${FIN_RESOURCE}/ledgers/${workflow?.selectedLedgerId ?? ledgerId}/invoices/capture`,
+        { method: 'POST', body: JSON.stringify(draftToPayload(next)) },
+      ),
     onSuccess: (res) => {
       setCaptureMessage(
         res.voucherId
@@ -245,6 +262,35 @@ export function AiWorkflowTab({
       toast.success('票据已保存归档')
       void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
       void qc.invalidateQueries({ queryKey: ['fin', 'invoices'] })
+    },
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
+  })
+
+  const bankAutoMutation = useMutation({
+    mutationFn: () => {
+      if (!activeLedgerId) throw new Error('请先建立账套')
+      return api<BankAutoVoucherResult>(
+        `${FIN_RESOURCE}/ledgers/${activeLedgerId}/bank-statements/auto-voucher`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ period: workflow?.period ?? undefined }),
+        },
+      )
+    },
+    onSuccess: (res) => {
+      setBankVoucherResult(res)
+      if (res.created.length > 0) {
+        toast.success(`已生成 ${res.created.length} 张草稿凭证`)
+      } else if (res.reused.length > 0) {
+        toast.success(`已有 ${res.reused.length} 张凭证，无需重复生成`)
+      } else if (res.failed.length > 0) {
+        toast.error('流水暂未生成凭证，请查看原因')
+      } else {
+        toast.success('本期没有需要生成凭证的未匹配流水')
+      }
+      void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'vouchers'] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'bank-statements'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -266,7 +312,6 @@ export function AiWorkflowTab({
     }
   }
 
-  const activeLedgerId = workflow?.selectedLedgerId ?? ledgerId
   const scanning = analyzeMutation.isPending
   const saving = saveMutation.isPending
 
@@ -364,6 +409,55 @@ export function AiWorkflowTab({
               ))}
             </div>
 
+            {bankVoucherResult && (
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">
+                    AI 自动记账结果（期间 {bankVoucherResult.period}）
+                  </span>
+                  <button
+                    type="button"
+                    className="text-muted-foreground underline-offset-2 hover:underline"
+                    onClick={() => setBankVoucherResult(null)}
+                  >
+                    关闭
+                  </button>
+                </div>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  扫描 {bankVoucherResult.scanned} 笔未匹配流水：新生成{' '}
+                  {bankVoucherResult.created.length} 张草稿凭证，已有{' '}
+                  {bankVoucherResult.reused.length} 张，失败 {bankVoucherResult.failed.length} 笔。
+                </p>
+                {bankVoucherResult.created.length > 0 && (
+                  <ul className="mt-1.5 space-y-1 pl-4 text-muted-foreground">
+                    {bankVoucherResult.created.slice(0, 5).map((item) => (
+                      <li key={item.statementId} className="list-disc leading-relaxed">
+                        <span className="font-medium text-foreground">{item.category}</span>
+                        {item.voucherNo ? `（${item.voucherNo}）` : ''}：{item.note}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {bankVoucherResult.created.length > 5 && (
+                  <p className="mt-1 text-muted-foreground">
+                    其余 {bankVoucherResult.created.length - 5} 张请到「凭证与复核」查看。
+                  </p>
+                )}
+                {bankVoucherResult.failed.length > 0 && (
+                  <ul className="mt-1.5 space-y-1 pl-4 text-destructive">
+                    {bankVoucherResult.failed.slice(0, 3).map((item) => (
+                      <li key={item.statementId} className="list-disc leading-relaxed">
+                        {item.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="mt-1.5 text-muted-foreground">
+                  草稿凭证不会自动过账，请到「凭证与复核」核对科目和金额后再过账。
+                </p>
+              </div>
+            )}
+
             <div className="grid gap-2">
               {workflow.steps.map((step, index) => (
                 <div
@@ -371,7 +465,7 @@ export function AiWorkflowTab({
                   className={`rounded-lg border p-3 ${STATUS_STYLE[step.status]}`}
                 >
                   <div className="flex items-start gap-2">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-background text-size-caption text-muted-foreground">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-background text-size-caption text-muted-foreground">
                       {index + 1}
                     </span>
                     <StepIcon status={step.status} />
@@ -387,20 +481,32 @@ export function AiWorkflowTab({
                       </p>
                     </div>
                     {step.key === 'invoice' ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => fileInputRef.current?.click()}
-                      >
+                      <Button size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>
                         <Camera className="h-3.5 w-3.5" />
                         {step.actionLabel}
                       </Button>
+                    ) : step.key === 'reconcile' && workflow.metrics.bankStatementCount > 0 ? (
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <Button
+                          size="sm"
+                          disabled={!activeLedgerId || bankAutoMutation.isPending}
+                          onClick={() => bankAutoMutation.mutate()}
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          {bankAutoMutation.isPending ? '正在制单…' : 'AI 生成草稿凭证'}
+                        </Button>
+                        {step.targetTab && onNavigate && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => onNavigate(step.targetTab!)}
+                          >
+                            {step.actionLabel}
+                          </Button>
+                        )}
+                      </div>
                     ) : step.targetTab && onNavigate ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => onNavigate(step.targetTab!)}
-                      >
+                      <Button size="sm" variant="outline" onClick={() => onNavigate(step.targetTab!)}>
                         {step.actionLabel}
                       </Button>
                     ) : null}
@@ -451,7 +557,11 @@ export function AiWorkflowTab({
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" disabled={scanning} onClick={() => fileInputRef.current?.click()}>
+              <Button
+                size="sm"
+                disabled={scanning}
+                onClick={() => fileInputRef.current?.click()}
+              >
                 <Camera className="h-3.5 w-3.5" />
                 {scanning ? '正在识别…' : '一键拍照 / 上传票据'}
               </Button>
