@@ -6510,6 +6510,214 @@ async def test_ppt_chart_management_and_read(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_ppt_chart_axes_and_data_labels(office_dir: Path):
+    from pptx import Presentation
+    from pptx.enum.chart import XL_CHART_TYPE
+
+    path = office_dir / "chart-axes-labels.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "图表坐标轴", "slides": [{"title": "数据页"}]})
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "column",
+                    "categories": ["一月", "二月"],
+                    "series": [{"name": "收入", "values": [120, 150]}],
+                    "title": "月度收入",
+                    "left": 0.6,
+                    "top": 1.5,
+                    "width": 6,
+                    "height": 4,
+                },
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "pie",
+                    "categories": ["A", "B"],
+                    "series": [{"name": "占比", "values": [60, 40]}],
+                    "left": 7,
+                    "top": 1.5,
+                    "width": 4,
+                    "height": 4,
+                },
+                {"op": "add_textbox", "slide": 1, "text": "说明", "left": 0.5, "top": 6.6, "width": 3, "height": 0.5},
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+
+    read_initial = await office._ppt_read({"path": str(path)})
+    items = [item for item in read_initial["slides"][1]["shapes"] if item.get("kind") == "chart"]
+    column = next(item for item in items if item["chart_type"] == "column")
+    pie = next(item for item in items if item["chart_type"] == "pie")
+    text_shape = next(item for item in read_initial["slides"][1]["shapes"] if item.get("kind") == "text")
+    column_shape = column["shape"]
+    pie_shape = pie["shape"]
+    assert column["x_title"] == "" and column["y_title"] == ""
+    assert column["data_labels"]["enabled"] is False
+    assert column["data_labels"]["position"] == ""
+    assert pie["x_title"] == "" and pie["y_title"] == ""
+    assert pie["data_labels"]["enabled"] is False
+
+    updated = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_axis_titles",
+                    "slide": 1,
+                    "shape": column_shape,
+                    "x_title": "月份",
+                    "y_title": "收入（元）",
+                },
+                {
+                    "op": "set_chart_data_labels",
+                    "slide": 1,
+                    "shape": column_shape,
+                    "show": True,
+                    "show_value": True,
+                    "position": "outside_end",
+                },
+                {
+                    "op": "set_chart_data_labels",
+                    "slide": 1,
+                    "shape": pie_shape,
+                    "show": True,
+                    "show_category_name": True,
+                    "show_percent": True,
+                    "position": "center",
+                },
+            ],
+        }
+    )
+    assert updated["ok"] is True, updated
+    assert updated["applied"] == 3
+
+    read_updated = await office._ppt_read({"path": str(path)})
+    updated_items = [item for item in read_updated["slides"][1]["shapes"] if item.get("kind") == "chart"]
+    column_updated = next(item for item in updated_items if item["chart_type"] == "column")
+    pie_updated = next(item for item in updated_items if item["chart_type"] == "pie")
+    assert column_updated["x_title"] == "月份"
+    assert column_updated["y_title"] == "收入（元）"
+    assert column_updated["data_labels"] == {
+        "enabled": True,
+        "position": "outside_end",
+        "show_value": True,
+        "show_series_name": False,
+        "show_category_name": False,
+        "show_percent": False,
+        "show_legend_key": False,
+    }
+    assert pie_updated["x_title"] == ""
+    assert pie_updated["y_title"] == ""
+    assert pie_updated["data_labels"] == {
+        "enabled": True,
+        "position": "center",
+        "show_value": False,
+        "show_series_name": False,
+        "show_category_name": True,
+        "show_percent": True,
+        "show_legend_key": False,
+    }
+
+    cleared = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_axis_titles", "slide": 1, "shape": column_shape, "x_title": "", "y_title": ""},
+                {"op": "set_chart_data_labels", "slide": 1, "shape": column_shape, "show": False},
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._ppt_read({"path": str(path)})
+    column_cleared = next(
+        item
+        for item in read_cleared["slides"][1]["shapes"]
+        if item.get("kind") == "chart" and item["chart_type"] == "column"
+    )
+    assert column_cleared["x_title"] == ""
+    assert column_cleared["y_title"] == ""
+    assert column_cleared["data_labels"]["enabled"] is False
+    prs = Presentation(str(path))
+    column_chart = next(
+        shape.chart
+        for shape in prs.slides[1].shapes
+        if shape.has_chart and shape.chart.chart_type == XL_CHART_TYPE.COLUMN_CLUSTERED
+    )
+    assert column_chart.category_axis.has_title is False
+    assert column_chart.value_axis.has_title is False
+    assert column_chart.plots[0].has_data_labels is False
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_chart_axis_titles", "slide": 1, "shape": column_shape, "x_title": "临时"},
+                {"op": "set_chart_axis_titles", "slide": 1, "shape": pie_shape, "x_title": "饼图无轴"},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_chart_axis_titles", "slide": 1, "shape": column_shape}, "INVALID_INPUT"),
+        (
+            {"op": "set_chart_axis_titles", "slide": 1, "shape": column_shape, "x_title": "轴" * 201},
+            "INVALID_INPUT",
+        ),
+        ({"op": "set_chart_axis_titles", "slide": 1, "shape": text_shape["shape"], "x_title": "非图表"}, "INVALID_INPUT"),
+        ({"op": "set_chart_data_labels", "slide": 1, "shape": column_shape}, "INVALID_INPUT"),
+        ({"op": "set_chart_data_labels", "slide": 1, "shape": column_shape, "show": "yes"}, "INVALID_INPUT"),
+        (
+            {
+                "op": "set_chart_data_labels",
+                "slide": 1,
+                "shape": column_shape,
+                "show": True,
+                "show_value": "yes",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_data_labels",
+                "slide": 1,
+                "shape": column_shape,
+                "show": True,
+                "position": "diagonal",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_data_labels",
+                "slide": 1,
+                "shape": column_shape,
+                "show": False,
+                "position": "center",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_data_labels", "slide": 1, "shape": text_shape["shape"], "show": True},
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_excel_tables_create_style_delete_and_read(office_dir: Path):
     from openpyxl import load_workbook
 
