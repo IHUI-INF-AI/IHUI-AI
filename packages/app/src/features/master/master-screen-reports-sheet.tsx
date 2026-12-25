@@ -49,9 +49,8 @@ import {
   type MasterReportSuggesting,
   type ReportFilter,
 } from '@ihui/shared/master'
-import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
+import { CloseButton, Button, OptionChip, Tappable, UnreadCountBadge } from '@ihui/ui-native'
 import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { CloseButton, Button, OptionChip, Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
 import type { createMasterStyles } from './master-styles'
@@ -420,11 +419,7 @@ export function MasterReportsSheet({
           >
             <Inbox size={ICON_SIZES.md} color={tk.text.secondary} />
             <Text style={styles.sheetTitle}>{titleLabel ?? t('master.reports.title')}</Text>
-            {unread > 0 ? (
-              <View style={styles.moreRowBadge}>
-                <Text style={styles.moreRowBadgeText}>{formatUnreadBadgeText(unread)}</Text>
-              </View>
-            ) : null}
+            {unread > 0 ? <UnreadCountBadge count={unread} /> : null}
           </View>
           {onCopyBriefing && hasItems ? (
             <Button

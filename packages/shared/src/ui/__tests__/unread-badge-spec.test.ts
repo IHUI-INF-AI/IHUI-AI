@@ -140,4 +140,40 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
     expect(extBell).toContain('<UnreadCountBadge count={count}')
     expect(extBell).not.toContain('99+')
   })
+
+  it('通知中心/扩展侧栏/小程序/RN 页签与总管未读角标继续收口到唯一组件', () => {
+    const readRepo = (rel: string) => readFileSync(resolve(__dirname, '../../../../..', rel), 'utf8')
+
+    const center = readRepo('apps/web/src/components/feature-center/NotificationCenter.tsx')
+    expect(center).toContain('<UnreadCountBadge count={unreadCount}')
+    expect(center).not.toContain('text-size-caption font-medium leading-none tabular-nums')
+
+    for (const rel of [
+      'apps/extension/entrypoints/sidepanel/SidepanelApp.tsx',
+      'apps/extension/entrypoints/sidepanel/components/AppListPage.tsx',
+      'apps/extension/entrypoints/components/QuickActionButton.tsx',
+    ]) {
+      const src = readRepo(rel)
+      expect(src).toContain('UnreadCountBadge')
+      expect(src).not.toContain('bg-destructive text-primary-foreground')
+      expect(src).not.toContain('bg-destructive text-white')
+    }
+
+    const taroBadge = readRepo('apps/miniapp-taro/src/components/UnreadCountBadge.tsx')
+    expect(taroBadge).toContain('UNREAD_BADGE_STYLE')
+    expect(taroBadge).toContain('formatUnreadBadgeText')
+    const taroList = readRepo('apps/miniapp-taro/src/components/PrivateMessageList.tsx')
+    expect(taroList).toContain('<UnreadCountBadge')
+    expect(taroList).not.toContain('bg-destructive')
+
+    const tabs = readRepo('packages/app/src/components/common/SegmentedTabs.tsx')
+    expect(tabs).toContain('<UnreadCountBadge count={item.unreadCount}')
+    const centerScreen = readRepo('packages/app/src/features/message-center/MessageCenterScreen.tsx')
+    expect(centerScreen).toContain('unreadCount: tab.unread')
+
+    const reports = readRepo('packages/app/src/features/master/master-screen-reports-sheet.tsx')
+    expect(reports).toContain('<UnreadCountBadge count={unread}')
+    const more = readRepo('packages/app/src/features/master/master-screen-more-sheet.tsx')
+    expect(more).toContain('<UnreadCountBadge count={item.badge}')
+  })
 })
