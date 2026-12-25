@@ -6302,21 +6302,23 @@ async fn read_opened_local_file(path: String) -> Result<ReadBinaryResult, IpcErr
     .map_err(|e| IpcError::internal(format!("read_opened_local_file 阻塞任务失败: {}", e)))?
 }
 
-/// 回收 1.33.1 首版误注册的压缩包关联(与 windows/hooks.nsi 的 IHUI_ASSOC_ARCHIVE_PURGE 同责)。
+/// 回收老版本误注册的不可预览文件关联(与 windows/hooks.nsi 的 PURGE 宏同责)。
 ///
-/// 为什么程序里也要做一遍:安装脚本只增不删 —— 老机器上那 5 个扩展名的
-/// OpenWithProgids 与 Applications\智汇AI.exe\SupportedTypes 值会一直留着,
-/// 用户右键"打开方式"里便多出一个点开只有空白窗的候选(桌面端没有解压预览能力)。
-/// 这里每次启动幂等清一次:值不在就立刻返回,零开销;装新包时 Explorer 若仍缓存旧候选,
+/// 为什么程序里也要做一遍:安装脚本只增不删,老机器上的残留会一直留着;
+/// 而且应用内自动更新只替换程序文件、不重跑安装向导,必须由新版本启动时主动回收。
+/// - 1.33.1 首版误注册的压缩包(zip/7z/rar/tar/gz):桌面端没有解压预览能力。
+/// - 1.38.6 及之前误注册的 AVI/MKV:浏览器内核无法解码这两种容器。
+/// 每次启动幂等清一次:值不在就立刻返回,零开销;装新包时 Explorer 若仍缓存旧候选,
 /// 一次重启进程即自愈。
-fn purge_legacy_archive_associations() {
+fn purge_legacy_file_associations() {
     use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE};
     use winreg::RegKey;
-    const EXTS: [&str; 5] = [".zip", ".7z", ".rar", ".tar", ".gz"];
+    const ARCHIVE_EXTS: [&str; 5] = [".zip", ".7z", ".rar", ".tar", ".gz"];
+    const UNSUPPORTED_VIDEO_EXTS: [&str; 2] = [".avi", ".mkv"];
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let flags = KEY_SET_VALUE | KEY_READ;
     let mut cleared: Vec<&str> = Vec::new();
-    for ext in EXTS {
+    for ext in ARCHIVE_EXTS {
         if let Ok(k) = hkcu.open_subkey_with_flags(format!("Software\\Classes\\{ext}\\OpenWithProgids"), flags) {
             if k.delete_value("IHUI.Archive").is_ok() {
                 cleared.push(ext);
@@ -6329,8 +6331,18 @@ fn purge_legacy_archive_associations() {
     }
     // 压缩包 ProgId 本体一并收掉(扩展名都不注册了,留着这条只是死候选)。
     let _ = hkcu.delete_subkey_all("Software\\Classes\\IHUI.Archive");
+    for ext in UNSUPPORTED_VIDEO_EXTS {
+        if let Ok(k) = hkcu.open_subkey_with_flags(format!("Software\\Classes\\{ext}\\OpenWithProgids"), flags) {
+            if k.delete_value("IHUI.Media").is_ok() {
+                cleared.push(ext);
+            }
+        }
+        if let Ok(k) = hkcu.open_subkey_with_flags("Software\\Classes\\Applications\\智汇AI.exe\\SupportedTypes", flags) {
+            let _ = k.delete_value(ext);
+        }
+    }
     if !cleared.is_empty() {
-        log::info!("[assoc] 已回收压缩包关联残留: {cleared:?}");
+        log::info!("[assoc] 已回收不可预览文件关联残留: {cleared:?}");
     }
 }
 
@@ -8786,8 +8798,8 @@ pub fn run() {
             if let Some(file) = file_open_arg(&launch_args) {
                 dispatch_file_open(app.handle(), &file);
             }
-            // 老版本误注册的压缩包关联自愈(见函数注释);幂等,值不在即返回。
-            purge_legacy_archive_associations();
+            // 老版本误注册的压缩包/AVI/MKV 关联自愈(见函数注释);幂等,值不在即返回。
+            purge_legacy_file_associations();
             // 2026-12-15(李总实报):冷启动主窗偶发落站点 global-error(CDP 实证:首帧
             // 远程页 IPC fetch 被站点 CSP 拦 → hydration 抛错 → 错误边界)。页面内自愈
             // eval 依赖 on_page_load 时序,兜底再加一层**原生侧**判据:窗口标题(原生
