@@ -14,6 +14,7 @@ import {
   commentsStamp,
   deleteCommentThread,
   editCommentThread,
+  ensureLinkMirrorThread,
   getCommentThread,
   listCommentThreads,
   moveCommentThread,
@@ -41,6 +42,7 @@ import {
 import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
 import {
   ArtifactError,
+  type ArtifactMeta,
   artifactData,
   artifactDataStats,
   artifactFolder,
@@ -504,6 +506,64 @@ function shellLinkThreads(raw: unknown): Array<Record<string, unknown>> {
   return out
 }
 
+/** 上游 visitorAgent 提案：访客线程可交给哪个本机代理改页；不可用时带 why。 */
+function shellVisitorAgent(meta: ArtifactMeta): Record<string, unknown> {
+  const info = commentAgentInfo(meta)
+  const name = info.name || 'Claude'
+  const id = info.id || 'claude'
+  if (info.can === 'available') return { id, name, can: true }
+  return { id, name, can: false, why: 'model' }
+}
+
+/** 分享评论快照 → 本地镜像线程输入（只带可见评论快照，不复制 run/draft）。 */
+function shellLinkMirrorInput(raw: Record<string, unknown>): {
+  version: number
+  author: string
+  created: string
+  anchor?: { x: number; y: number; path?: string; w?: number; h?: number }
+  label?: string
+  quote?: string
+  comments: Array<{ id: string; author: string; guest?: boolean; text: string; at: string }>
+} {
+  const anchor = recordOf(raw.anchor)
+  const mappedAnchor =
+    typeof anchor.x === 'number' && typeof anchor.y === 'number'
+      ? {
+          x: anchor.x,
+          y: anchor.y,
+          ...(typeof anchor.path === 'string' && anchor.path ? { path: anchor.path } : {}),
+          ...(typeof anchor.w === 'number' ? { w: anchor.w } : {}),
+          ...(typeof anchor.h === 'number' ? { h: anchor.h } : {}),
+        }
+      : undefined
+  const comments = (Array.isArray(raw.comments) ? raw.comments : [])
+    .map(recordOf)
+    .map((c) => {
+      const owner = str(c.authorId) === 'owner'
+      const id = str(c.id)
+      const text = str(c.text)
+      return id && text
+        ? {
+            id,
+            author: owner ? 'owner' : str(c.authorName) || 'Visitor',
+            ...(owner ? {} : { guest: true }),
+            text,
+            at: isoOf(c.at),
+          }
+        : null
+    })
+    .filter((c): c is NonNullable<typeof c> => c !== null)
+  return {
+    version: typeof raw.version === 'number' && raw.version > 0 ? raw.version : 1,
+    author: str(raw.authorId) === 'owner' ? 'owner' : str(raw.authorName) || 'Visitor',
+    created: isoOf(raw.created),
+    ...(mappedAnchor ? { anchor: mappedAnchor } : {}),
+    ...(str(raw.label) ? { label: str(raw.label) } : {}),
+    ...(str(raw.quote) ? { quote: str(raw.quote) } : {}),
+    comments,
+  }
+}
+
 function shellShareViewer(
   share: NonNullable<Awaited<ReturnType<typeof sharedArtifact>>>,
   artifactVersion: number,
@@ -591,7 +651,8 @@ export async function handleArtifactComments(
       return jsonReply(reply, 200, { can: commentAgentInfo(meta).can, role: resolved.role })
     }
     if (op === 'list') {
-      const threads = await listCommentThreads(resolved.id)
+      const allLocal = await listCommentThreads(resolved.id)
+      const threads = allLocal.filter((t) => !t.linkMirror)
       let linkThreads: Array<Record<string, unknown>> = []
       const share = await sharedArtifact(resolved.id)
       if (share && shareCommentsOn(share)) {
@@ -602,7 +663,13 @@ export async function handleArtifactComments(
             { op: 'list' },
             { ip: 'owner' },
           )
-          linkThreads = shellLinkThreads(listed.threads)
+          linkThreads = shellLinkThreads(listed.threads).map((t) => {
+            const mirror = allLocal.find((x) => x.linkMirror && x.id === str(t.id))
+            if (!mirror) return t
+            if (mirror.run) t.run = mirror.run
+            if (mirror.draft) t.draft = mirror.draft
+            return t
+          })
         } catch {
           linkThreads = []
         }
@@ -626,6 +693,7 @@ export async function handleArtifactComments(
             agentName: agentName(v.agent),
           })),
         agent: commentAgentInfo(meta),
+        visitorAgent: shellVisitorAgent(meta),
         me: 'owner',
         customAnchors: commentsCap?.customAnchors === true,
       })
@@ -747,6 +815,34 @@ export async function handleArtifactComments(
     }
     if (op === 'send') {
       const tid = str(body.tid) || str(body.thread)
+      if (body.link === true) {
+        const share = await sharedArtifact(resolved.id)
+        if (!share || !shareCommentsOn(share)) {
+          throw new ArtifactRuntimeError('not_shared', "it isn't shared", 409)
+        }
+        const listed = await handleShareComments(
+          share,
+          shellShareViewer(share, resolved.version || latest),
+          { op: 'list' },
+          { ip: 'owner' },
+        )
+        const raw = (Array.isArray(listed.threads) ? listed.threads : [])
+          .map(recordOf)
+          .find((x) => str(x.id) === tid)
+        if (!raw) throw new ArtifactRuntimeError('not_found', 'no such thread', 404)
+        const wanted = Array.isArray(body.comments)
+          ? body.comments.map((v) => str(v)).filter(Boolean)
+          : []
+        const input = shellLinkMirrorInput(raw)
+        if (wanted.length) {
+          input.comments = input.comments.filter((c) => wanted.includes(c.id))
+        }
+        await ensureLinkMirrorThread(resolved.id, tid, input, process.env)
+        const thread = await getCommentThread(resolved.id, tid)
+        const target = resolveSendAgent(meta, str(body.agent) || undefined, thread)
+        const state = await sendThreadToAgent(resolved.id, tid, target)
+        return jsonReply(reply, 200, { ok: true, agent: target, state })
+      }
       const thread = await getCommentThread(resolved.id, tid)
       const target = resolveSendAgent(meta, str(body.agent) || undefined, thread)
       const state = await sendThreadToAgent(resolved.id, tid, target)
@@ -1399,6 +1495,22 @@ export async function serveArtifactShellEvents(request: FastifyRequest, reply: F
         }
       }
     })
+    let shareChannel = ''
+    let unsubscribeShare: (() => void) | null = null
+    const syncShareChannel = async () => {
+      const share = await sharedArtifact(id).catch(() => null)
+      const next = share ? `share:${share.id}` : ''
+      if (next === shareChannel) return
+      if (unsubscribeShare) unsubscribeShare()
+      unsubscribeShare = null
+      shareChannel = next
+      if (next) {
+        unsubscribeShare = subscribeArtifactEvents(next, (event) => {
+          if (!closed && event.shareComments !== undefined) send({ comments: true })
+        })
+      }
+    }
+    await syncShareChannel()
     let stamp = await commentsStamp(id)
     const shareKeyOf = async () => {
       const share = await sharedArtifact(id).catch(() => null)
@@ -1411,6 +1523,7 @@ export async function serveArtifactShellEvents(request: FastifyRequest, reply: F
         .then((next) => {
           if (closed || next === shareKey) return
           shareKey = next
+          void syncShareChannel()
           send({ link: true })
         })
         .catch(() => {})
@@ -1443,12 +1556,14 @@ export async function serveArtifactShellEvents(request: FastifyRequest, reply: F
         clearInterval(poll)
         clearInterval(beat)
         unsubscribe()
+        if (unsubscribeShare) unsubscribeShare()
         return
       }
       closed = true
       clearInterval(poll)
       clearInterval(beat)
       unsubscribe()
+      if (unsubscribeShare) unsubscribeShare()
     }
     raw.on('close', cleanup)
     raw.on('error', cleanup)

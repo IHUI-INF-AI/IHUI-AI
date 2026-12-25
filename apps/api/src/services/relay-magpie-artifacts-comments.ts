@@ -92,6 +92,8 @@ export interface ShellThread {
   comments: ShellComment[]
   run?: ShellRun
   draft?: ShellDraft
+  /** 分享链接访客线程在本地查看器/草稿队列中的镜像标记；不对外展示为本地线程。 */
+  linkMirror?: boolean
 }
 
 export type CommentErrorCode =
@@ -419,6 +421,72 @@ export async function setCommentThreadDraft(
       threads: threads.map((t, n) => (n === i ? current : t)),
       result: undefined,
     }
+  })
+}
+
+export interface LinkMirrorCommentInput {
+  id: string
+  author: string
+  guest?: boolean
+  text: string
+  at: string
+}
+
+export interface LinkMirrorThreadInput {
+  version: number
+  author?: string
+  created?: string
+  anchor?: ShellAnchor
+  label?: string
+  quote?: string
+  comments: LinkMirrorCommentInput[]
+}
+
+/**
+ * 把分享链接访客线程的可见快照写成/更新为本地镜像线程：
+ * 只用于承接代理 run/draft 队列（runOne 与 changes/use/discard 都按本地 tid 读写），
+ * 不影响分享评论存储；shell list 会把镜像线程排除在本地 threads 外并叠加到 linkThreads。
+ */
+export async function ensureLinkMirrorThread(
+  id: string,
+  tid: string,
+  input: LinkMirrorThreadInput,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ShellThread> {
+  return changeThreads(id, env, (threads) => {
+    const i = threads.findIndex((t) => t.id === tid)
+    const existing = i >= 0 ? threads[i] : undefined
+    const comments: ShellComment[] = input.comments.map((c) => ({
+      id: c.id,
+      author: c.guest ? `Visitor · ${c.author}` : c.author,
+      text: c.text,
+      at: c.at,
+    }))
+    const next: ShellThread = {
+      ...(existing || {}),
+      id: tid,
+      version: input.version,
+      author: input.author || 'Visitor',
+      created: input.created || nowIso(),
+      comments,
+      linkMirror: true,
+    }
+    if (input.anchor) next.anchor = { ...input.anchor }
+    else delete next.anchor
+    if (input.label) next.label = input.label
+    else delete next.label
+    if (input.quote) next.quote = input.quote
+    else delete next.quote
+    if (existing) {
+      return { threads: threads.map((t, n) => (n === i ? next : t)), result: next }
+    }
+    if (threads.length >= MAX_THREADS) {
+      throw new CommentError(
+        'upstream_error',
+        `an artifact keeps at most ${MAX_THREADS} threads; resolve or delete some`,
+      )
+    }
+    return { threads: [...threads, next], result: next }
   })
 }
 

@@ -33,6 +33,8 @@ import {
   removeArtifactDraft,
   stageArtifactDraft,
 } from './relay-magpie-artifacts-drafts.js'
+import { shareCommentsOn, sharedArtifact } from './relay-magpie-artifacts-share.js'
+import { handleShareComments } from './relay-magpie-artifacts-share-comments.js'
 
 export const SEND_AGENTS = ['claude', 'codex', 'opencode', 'pi', 'dsh', 'agy'] as const
 export type SendAgentId = (typeof SEND_AGENTS)[number]
@@ -617,6 +619,29 @@ async function runOne(
         { author: `agent:${agent}`, agent, text: trimmed, sent: false },
         env,
       )
+      if (thread.linkMirror) {
+        try {
+          const share = await sharedArtifact(id, env)
+          if (share && shareCommentsOn(share)) {
+            await handleShareComments(
+              share,
+              {
+                id: 'owner',
+                name: 'Owner',
+                owner: true,
+                role: 'owner',
+                version: share.version,
+                artifactVersion: before,
+                on: true,
+              },
+              { op: 'reply', thread: tid, text: trimmed },
+              { ip: 'owner' },
+            )
+          }
+        } catch {
+          // 分享已关闭或线程被删：本地镜像仍保留代理答复
+        }
+      }
     } catch {
       // 线程被删或文本非法：状态仍按完成收口
     }

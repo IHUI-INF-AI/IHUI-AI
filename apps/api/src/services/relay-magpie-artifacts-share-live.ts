@@ -517,7 +517,7 @@ function api(body){body.t=D.t;return fetch(D.api+"/comments",{method:"POST",body
 function focusThread(){
   if(!focusId)return;
   var card=cards[focusId];
-  if(!card)return;
+  if(!card){say("Comment not found");focusId="";return}
   var id=focusId;focusId="";
   if(card.scrollIntoView)try{card.scrollIntoView({block:"center"})}catch(e){}
   card.classList.add("msc-flash");setTimeout(function(){card.classList.remove("msc-flash")},1600);
@@ -526,7 +526,7 @@ function focusThread(){
 function openHash(){
   var id=hashThread();if(!id)return;
   focusId=id;
-  if(!open)toggle(true);else{load(true);focusThread()}
+  if(!open)toggle(true);else load(true)
 }
 function render(){
   list.textContent="";cards={};
