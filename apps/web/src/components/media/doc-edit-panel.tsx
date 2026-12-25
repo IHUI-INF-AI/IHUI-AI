@@ -20,7 +20,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect, Textarea } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/RichTextEditor'
@@ -2183,7 +2183,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
                   {t('paper')}
-                  <select
+                  <NativeSelect
                     value={pageLayout.paper}
                     onChange={(event) =>
                       setPageLayout((prev) => ({
@@ -2200,11 +2200,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     <option value="A4">{t('paperA4')}</option>
                     <option value="A3">{t('paperA3')}</option>
                     <option value="Letter">{t('paperLetter')}</option>
-                  </select>
+                  </NativeSelect>
                 </label>
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
                   {t('paperOrientation')}
-                  <select
+                  <NativeSelect
                     value={pageLayout.orientation}
                     onChange={(event) =>
                       setPageLayout((prev) => ({
@@ -2217,11 +2217,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   >
                     <option value="portrait">{t('portrait')}</option>
                     <option value="landscape">{t('landscape')}</option>
-                  </select>
+                  </NativeSelect>
                 </label>
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
                   {t('margin')}
-                  <select
+                  <NativeSelect
                     value={pageLayout.margin}
                     onChange={(event) => {
                       const value = event.target.value as DocxPageLayout['margin']
@@ -2243,11 +2243,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     <option value="narrow">{t('narrow')}</option>
                     <option value="normal">{t('normal')}</option>
                     <option value="wide">{t('wide')}</option>
-                  </select>
+                  </NativeSelect>
                 </label>
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
                   {t('columns')}
-                  <select
+                  <NativeSelect
                     value={pageLayout.columns}
                     onChange={(event) =>
                       setPageLayout((prev) => ({
@@ -2261,7 +2261,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     <option value="1">{t('columnsOne')}</option>
                     <option value="2">{t('columnsTwo')}</option>
                     <option value="3">{t('columnsThree')}</option>
-                  </select>
+                  </NativeSelect>
                 </label>
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-4">
@@ -2395,7 +2395,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 </label>
                 {pageLayout.pageBorders ? (
                   <>
-                    <select
+                    <NativeSelect
                       value={pageLayout.pageBorders.style}
                       onChange={(event) =>
                         setPageLayout((prev) => ({
@@ -2417,7 +2417,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       <option value="double">{t('borderStyleDouble')}</option>
                       <option value="dashed">{t('borderStyleDashed')}</option>
                       <option value="dotted">{t('borderStyleDotted')}</option>
-                    </select>
+                    </NativeSelect>
                     <label className="flex items-center gap-1">
                       {t('borderSize')}
                       <input
@@ -2518,7 +2518,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   <>
                     <label className="flex items-center gap-1 text-label text-foreground">
                       {t('pageNumberFormat')}
-                      <select
+                      <NativeSelect
                         value={pageLayout.pageNumberFormat}
                         onChange={(event) =>
                           setPageLayout((prev) => ({
@@ -2535,7 +2535,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         <option value="lowerRoman">{t('pageNumLowerRoman')}</option>
                         <option value="upperLetter">{t('pageNumUpperLetter')}</option>
                         <option value="lowerLetter">{t('pageNumLowerLetter')}</option>
-                      </select>
+                      </NativeSelect>
                     </label>
                     <label className="flex items-center gap-1 text-label text-foreground">
                       {t('pageNumberStart')}
@@ -2647,7 +2647,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               <div className="mt-3 flex flex-wrap items-center gap-3 text-label text-foreground">
                 <label className="flex items-center gap-1">
                   {t('verticalAlignment')}
-                  <select
+                  <NativeSelect
                     value={pageLayout.verticalAlignment}
                     onChange={(event) =>
                       setPageLayout((prev) => ({
@@ -2663,7 +2663,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     <option value="center">{t('verticalAlignCenter')}</option>
                     <option value="bottom">{t('verticalAlignBottom')}</option>
                     <option value="both">{t('verticalAlignBoth')}</option>
-                  </select>
+                  </NativeSelect>
                 </label>
                 <label className="inline-flex h-8 items-center gap-1.5">
                   <input
@@ -2699,7 +2699,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   <>
                     <label className="flex items-center gap-1">
                       {t('lineNumberingRestart')}
-                      <select
+                      <NativeSelect
                         value={pageLayout.lineNumbering.restart}
                         onChange={(event) => {
                           const restart = event.target.value as DocxLineNumbering['restart']
@@ -2715,7 +2715,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         <option value="continuous">{t('lineNumContinuous')}</option>
                         <option value="newPage">{t('lineNumNewPage')}</option>
                         <option value="newSection">{t('lineNumNewSection')}</option>
-                      </select>
+                      </NativeSelect>
                     </label>
                     <label className="flex items-center gap-1">
                       {t('lineNumberingCountBy')}
@@ -2897,7 +2897,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         <div className="mb-2 flex flex-wrap items-center gap-2 text-size-badge">
                           <label className="flex items-center gap-1 text-muted-foreground">
                             {t('tableAlign')}
-                            <select
+                            <NativeSelect
                               value={tableAlign ?? ''}
                               onChange={(event) => setTableAlign(table, event.target.value)}
                               data-testid={`doc-edit-table-align-${table.sourceIndex}`}
@@ -2907,7 +2907,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               <option value="left">{t('alignLeft')}</option>
                               <option value="center">{t('alignCenter')}</option>
                               <option value="right">{t('alignRight')}</option>
-                            </select>
+                            </NativeSelect>
                           </label>
                           <label className="flex items-center gap-1 text-muted-foreground">
                             <input
@@ -2943,7 +2943,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           </label>
                           <label className="flex items-center gap-1 text-muted-foreground">
                             {t('tableBorders')}
-                            <select
+                            <NativeSelect
                               value={tableBordersPresetOf(tableBorders)}
                               onChange={(event) => setTableBordersPreset(table, event.target.value)}
                               data-testid={`doc-edit-table-borders-${table.sourceIndex}`}
@@ -2953,7 +2953,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               <option value="all">{t('borderAll')}</option>
                               <option value="outer">{t('borderOuter')}</option>
                               <option value="none">{t('borderNone')}</option>
-                            </select>
+                            </NativeSelect>
                           </label>
                         </div>
                         <div className="mb-2 flex flex-wrap items-center gap-2 text-size-badge">
@@ -3157,7 +3157,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               ))}
                               <label className="flex items-center gap-1 text-muted-foreground">
                                 {t('fontSize')}
-                                <select
+                                <NativeSelect
                                   value={activeStyle?.fontSize ? String(activeStyle.fontSize) : ''}
                                   onChange={(event) =>
                                     setTableCellFontSize(
@@ -3178,7 +3178,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                       </option>
                                     ),
                                   )}
-                                </select>
+                                </NativeSelect>
                               </label>
                               <label className="flex items-center gap-1 text-muted-foreground">
                                 {t('textColor')}
@@ -3218,7 +3218,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               </label>
                               <label className="flex items-center gap-1 text-muted-foreground">
                                 {t('shade')}
-                                <select
+                                <NativeSelect
                                   value={activeShade}
                                   onChange={(event) =>
                                     setTableCellShade(
@@ -3236,11 +3236,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                       {option.label}
                                     </option>
                                   ))}
-                                </select>
+                                </NativeSelect>
                               </label>
                               <label className="flex items-center gap-1 text-muted-foreground">
                                 {t('verticalAlign')}
-                                <select
+                                <NativeSelect
                                   value={activeStyle?.vertical ?? ''}
                                   onChange={(event) =>
                                     setTableCellVertical(
@@ -3257,11 +3257,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   <option value="top">{t('verticalTop')}</option>
                                   <option value="center">{t('verticalCenter')}</option>
                                   <option value="bottom">{t('verticalBottom')}</option>
-                                </select>
+                                </NativeSelect>
                               </label>
                               <label className="flex items-center gap-1 text-muted-foreground">
                                 {t('cellBorder')}
-                                <select
+                                <NativeSelect
                                   value={tableCellBorderPresetOf(activeStyle?.borders)}
                                   onChange={(event) =>
                                     setTableCellBorderPreset(
@@ -3281,7 +3281,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   <option value="bottom">{t('borderBottom')}</option>
                                   <option value="left">{t('borderLeft')}</option>
                                   <option value="right">{t('borderRight')}</option>
-                                </select>
+                                </NativeSelect>
                               </label>
                             </>
                           ) : (
@@ -3423,7 +3423,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                             : undefined
                                         }
                                       >
-                                        <textarea
+                                        <Textarea
                                           value={cell}
                                           rows={1}
                                           onFocus={() =>
@@ -3472,7 +3472,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                               ? `#${cellStyle.color}`
                                               : undefined,
                                           }}
-                                          className="block min-h-8 w-full min-w-[96px] resize-y bg-transparent px-2 py-1 text-label text-foreground outline-none focus:bg-muted/40"
+                                          className="block min-h-8 w-full min-w-[96px] resize-y border-0 bg-transparent px-2 py-1 text-label text-foreground shadow-none outline-none focus:bg-muted/40"
                                         />
                                       </td>
                                     )
@@ -3754,7 +3754,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             className="h-3.5 w-3.5 rounded border-border"
                           />
                         ) : control.kind === 'dropdown' ? (
-                          <select
+                          <NativeSelect
                             value={controlValueOf(control)}
                             onChange={(event) => setControlValue(control, event.target.value)}
                             data-testid={`doc-edit-control-select-${control.index}`}
@@ -3765,7 +3765,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 {option}
                               </option>
                             ))}
-                          </select>
+                          </NativeSelect>
                         ) : (
                           <input
                             type={control.kind === 'date' ? 'date' : 'text'}
@@ -3783,7 +3783,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-2 text-size-badge">
                 <label className="flex flex-col gap-1 text-muted-foreground">
                   {t('controlType')}
-                  <select
+                  <NativeSelect
                     value={newControlKind}
                     onChange={(event) => {
                       setNewControlKind(event.target.value as DocxContentControlKind)
@@ -3796,7 +3796,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     <option value="dropdown">{t('controlDropdown')}</option>
                     <option value="text">{t('controlText')}</option>
                     <option value="date">{t('controlDate')}</option>
-                  </select>
+                  </NativeSelect>
                 </label>
                 <label className="flex min-w-32 flex-1 flex-col gap-1 text-muted-foreground">
                   {t('controlTitle')}
@@ -4111,7 +4111,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted"
                           >
                             <span className="font-medium text-foreground">{t('wrap')}</span>
-                            <select
+                            <NativeSelect
                               value={size.wrap}
                               onChange={(event) =>
                                 setImageWrap(image, event.target.value as DocxImageWrap)
@@ -4137,7 +4137,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   {t(labelKey)}
                                 </option>
                               ))}
-                            </select>
+                            </NativeSelect>
                           </label>
                         </div>
                       </div>

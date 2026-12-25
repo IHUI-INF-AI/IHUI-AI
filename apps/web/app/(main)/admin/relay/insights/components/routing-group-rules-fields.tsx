@@ -6,7 +6,7 @@
 
 /** 路由组规则与意图分类器字段（2026-12-21）：规则 JSON + 判断模型 / 超时 / 提示词。 */
 import { useTranslations } from 'next-intl'
-import { Input, Label } from '@ihui/ui-react'
+import { Input, Label, Textarea } from '@ihui/ui-react'
 import { ROUTES_RULE_EXAMPLE } from './routing-group-types'
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
@@ -35,7 +35,7 @@ export function RoutingGroupRulesFields({
     <>
       <div className="space-y-1">
         <Label htmlFor="rg-rules">{t('rulesLabel')}</Label>
-        <textarea
+        <Textarea
           id="rg-rules"
           value={rulesText}
           onChange={(e) => onRulesChange(e.target.value)}
@@ -44,9 +44,7 @@ export function RoutingGroupRulesFields({
           placeholder={ROUTES_RULE_EXAMPLE}
           className="w-full rounded-md bg-background p-2 font-mono text-label outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus"
         />
-        <p className="text-label text-muted-foreground">
-          {t('condExample')}
-        </p>
+        <p className="text-label text-muted-foreground">{t('condExample')}</p>
       </div>
 
       <div className="grid gap-2 md:grid-cols-2">
@@ -72,7 +70,7 @@ export function RoutingGroupRulesFields({
 
       <div className="space-y-1">
         <Label htmlFor="rg-prompt">{t('promptLabel')}</Label>
-        <textarea
+        <Textarea
           id="rg-prompt"
           value={prompt}
           onChange={(e) => onPromptChange(e.target.value)}

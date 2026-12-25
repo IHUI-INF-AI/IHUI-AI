@@ -17,7 +17,14 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  NativeSelect,
+} from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useConfirm } from '@/hooks/use-confirm'
 import { cn } from '@/lib/utils'
@@ -352,7 +359,7 @@ export function NewsSourceOpsDialog({
           <section className="flex flex-wrap items-end gap-2 rounded-2xl bg-muted/40 p-4">
             <label className="space-y-1 text-caption">
               <span className="text-muted-foreground">{t('backfillSource')}</span>
-              <select
+              <NativeSelect
                 value={backfillId}
                 onChange={(e) => setBackfillId(e.target.value)}
                 className="h-8 w-44 rounded-lg bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
@@ -370,7 +377,7 @@ export function NewsSourceOpsDialog({
                       {s.name}
                     </option>
                   ))}
-              </select>
+              </NativeSelect>
             </label>
             <label className="space-y-1 text-caption">
               <span className="text-muted-foreground">{t('since')}</span>

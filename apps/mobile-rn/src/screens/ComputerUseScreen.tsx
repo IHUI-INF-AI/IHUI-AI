@@ -176,8 +176,6 @@ export function ComputerUseScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           placeholder="https://…"
-         
-         
         />
 
         <View style={styles.row}>
@@ -206,7 +204,7 @@ export function ComputerUseScreen() {
             style={{ flex: 1 }}
             onPress={() => setFullPage((v) => !v)}
           >
-            {fullPage ? '整页 ✓' : '整页'}
+            {fullPage ? '退出整页' : '整页'}
           </Button>
         </View>
 
@@ -338,7 +336,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
-row: { flexDirection: 'row', gap: rnSpacing.sm },
+  row: { flexDirection: 'row', gap: rnSpacing.sm },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   item: {
     alignItems: 'center',

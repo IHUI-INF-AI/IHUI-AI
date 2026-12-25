@@ -17,7 +17,7 @@ import {
   type NewsAlertChannel,
   type NewsAlertRuleInput,
 } from '@ihui/shared/news'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { alertKeywordsToText, parseAlertKeywordsText } from './NewsAlertCenterModel'
 
@@ -57,7 +57,8 @@ export function NewsAlertRuleForm({
       ['启用钉钉机器人后请填写 Webhook 地址']: t('validationDingtalkUrlRequired'),
       ['Webhook 地址格式不正确']: t('validationInvalidUrl'),
       ['Webhook 地址必须使用 https']: t('validationHttpsRequired'),
-      ['飞书 Webhook 需为 open.feishu.cn/open-apis/bot/v2/hook/ 地址']: t('validationFeishuUrlRule'),
+      ['飞书 Webhook 需为 open.feishu.cn/open-apis/bot/v2/hook/ 地址']:
+        t('validationFeishuUrlRule'),
       ['钉钉 Webhook 需为 oapi.dingtalk.com/robot/send?access_token=... 地址']: t(
         'validationDingtalkUrlRule',
       ),
@@ -159,9 +160,7 @@ export function NewsAlertRuleForm({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-caption font-medium text-muted-foreground">
-            {t('topicsLabel')}
-          </span>
+          <span className="text-caption font-medium text-muted-foreground">{t('topicsLabel')}</span>
           <span className="text-caption tabular-nums text-muted-foreground">{topics.length}/6</span>
         </div>
         <div className="max-h-36 space-y-2 overflow-y-auto rounded-lg bg-background p-2.5">
@@ -206,7 +205,7 @@ export function NewsAlertRuleForm({
         </label>
         <label className="flex items-center gap-2 text-body-sm text-foreground">
           {t('scoreLabel')}
-          <select
+          <NativeSelect
             value={minScore}
             onChange={(event) => setMinScore(event.target.value)}
             className="h-8 rounded-lg bg-background px-2 text-body-sm text-foreground outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-line-focus"
@@ -217,7 +216,7 @@ export function NewsAlertRuleForm({
             <option value="80">{t('scoreAbove', { score: 80 })}</option>
             <option value="85">{t('scoreAbove', { score: 85 })}</option>
             <option value="90">{t('scoreAbove', { score: 90 })}</option>
-          </select>
+          </NativeSelect>
         </label>
       </div>
 

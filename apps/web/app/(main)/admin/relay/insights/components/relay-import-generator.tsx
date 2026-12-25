@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Copy, Link2, Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { RelayImportEndpointFields } from './relay-import-endpoint-fields'
@@ -89,7 +89,7 @@ export function RelayImportGenerator({ onUseLink }: Props) {
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-1">
           <Label htmlFor="relay-gen-preset">{t('presetLabel')}</Label>
-          <select
+          <NativeSelect
             id="relay-gen-preset"
             value={form.preset}
             onChange={(e) => patch({ preset: e.target.value, region: '' })}
@@ -101,7 +101,7 @@ export function RelayImportGenerator({ onUseLink }: Props) {
                 {t('presetOption', { name: preset.name, id: preset.id })}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div className="space-y-1">
           <Label htmlFor="relay-gen-name">{t('nameLabel')}</Label>
@@ -115,7 +115,7 @@ export function RelayImportGenerator({ onUseLink }: Props) {
         {selectedPreset?.regions?.length ? (
           <div className="space-y-1">
             <Label htmlFor="relay-gen-region">{t('regionLabel')}</Label>
-            <select
+            <NativeSelect
               id="relay-gen-region"
               value={form.region}
               onChange={(e) => patch({ region: e.target.value })}
@@ -127,7 +127,7 @@ export function RelayImportGenerator({ onUseLink }: Props) {
                   {region}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         ) : null}
         <div className="space-y-1">
@@ -178,12 +178,12 @@ export function RelayImportGenerator({ onUseLink }: Props) {
       {built ? (
         <div className="space-y-2">
           <Label htmlFor="relay-gen-output">{t('outputLabel')}</Label>
-          <textarea
+          <Textarea
             id="relay-gen-output"
             readOnly
             value={built.link}
             rows={2}
-            className="w-full rounded-md bg-muted/40 px-2 py-1.5 font-mono text-label outline-none"
+            className="w-full rounded-md border-0 bg-muted/40 px-2 py-1.5 font-mono text-label shadow-none outline-none"
           />
           <RelayImportPreview preview={built.preview} />
         </div>

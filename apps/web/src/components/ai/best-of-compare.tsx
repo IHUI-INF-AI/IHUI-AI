@@ -166,7 +166,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
       )}
       {result.rationale && (
         <p className="rounded-md bg-muted/40 px-2.5 py-1.5 text-label text-muted-foreground">
-          📌 {t('rationale')}: {result.rationale}
+          {t('rationale')}: {result.rationale}
         </p>
       )}
 

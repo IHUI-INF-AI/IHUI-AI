@@ -29,7 +29,7 @@ import {
   X,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
@@ -3419,7 +3419,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                     <span className="text-label font-medium text-foreground">
                       {t('slideSizeLabel')}
                     </span>
-                    <select
+                    <NativeSelect
                       value={activeSlidePreset}
                       onChange={(event) => {
                         const preset = SLIDE_SIZE_PRESETS.find(
@@ -3445,7 +3445,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                           {t(preset.labelKey)}
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                     {slideSizeChanges > 0 ? (
                       <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                         {t('modifiedLabel')}
@@ -3558,7 +3558,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <select
+                      <NativeSelect
                         value={activeBackground ?? ''}
                         onChange={(event) =>
                           setBackgroundDraft(
@@ -3581,7 +3581,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                         ) ? (
                           <option value={activeBackground}>{t('currentColor')}</option>
                         ) : null}
-                      </select>
+                      </NativeSelect>
                       <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
                         <input
                           type="color"
@@ -3648,7 +3648,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <select
+                      <NativeSelect
                         value={activeTransition?.effect ?? ''}
                         onChange={(event) => {
                           const value = event.target.value as '' | PptxSlideTransitionEffect
@@ -3673,8 +3673,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                             {t(option.labelKey)}
                           </option>
                         ))}
-                      </select>
-                      <select
+                      </NativeSelect>
+                      <NativeSelect
                         value={activeTransition?.speed ?? 'med'}
                         disabled={!activeTransition}
                         onChange={(event) => {
@@ -3696,7 +3696,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                             {t(option.labelKey)}
                           </option>
                         ))}
-                      </select>
+                      </NativeSelect>
                       <label className="inline-flex items-center gap-1 text-size-badge text-muted-foreground">
                         {t('transitionAutoAdvance')}
                         <input
@@ -3956,7 +3956,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeType')}</span>
-                                    <select
+                                    <NativeSelect
                                       value={state.preset}
                                       onChange={(event) =>
                                         patchShapeDraft(shape, {
@@ -3972,11 +3972,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                           {t(option.labelKey)}
                                         </option>
                                       ))}
-                                    </select>
+                                    </NativeSelect>
                                   </label>
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeFill')}</span>
-                                    <select
+                                    <NativeSelect
                                       value={state.fill}
                                       onChange={(event) =>
                                         patchShapeDraft(shape, {
@@ -3993,11 +3993,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                           {t(option.labelKey)}
                                         </option>
                                       ))}
-                                    </select>
+                                    </NativeSelect>
                                   </label>
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeGradient')}</span>
-                                    <select
+                                    <NativeSelect
                                       value={gradientValue}
                                       onChange={(event) => {
                                         if (event.target.value === 'custom') return
@@ -4020,11 +4020,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                           {t(option.labelKey)}
                                         </option>
                                       ))}
-                                    </select>
+                                    </NativeSelect>
                                   </label>
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeBorder')}</span>
-                                    <select
+                                    <NativeSelect
                                       value={state.line}
                                       onChange={(event) =>
                                         patchShapeDraft(shape, { line: event.target.value })
@@ -4038,11 +4038,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                           {t(option.labelKey)}
                                         </option>
                                       ))}
-                                    </select>
+                                    </NativeSelect>
                                   </label>
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeWeight')}</span>
-                                    <select
+                                    <NativeSelect
                                       value={state.lineWidth}
                                       onChange={(event) =>
                                         patchShapeDraft(shape, {
@@ -4058,11 +4058,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                           {t('borderWidthValue', { value: option })}
                                         </option>
                                       ))}
-                                    </select>
+                                    </NativeSelect>
                                   </label>
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeLineDash')}</span>
-                                    <select
+                                    <NativeSelect
                                       value={state.lineDash}
                                       onChange={(event) =>
                                         patchShapeDraft(shape, {
@@ -4078,13 +4078,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                           {t(option.labelKey)}
                                         </option>
                                       ))}
-                                    </select>
+                                    </NativeSelect>
                                   </label>
                                   {state.preset === 'line' ? (
                                     <>
                                       <label className="inline-flex items-center gap-1">
                                         <span>{t('shapeLineHead')}</span>
-                                        <select
+                                        <NativeSelect
                                           value={state.lineHead}
                                           onChange={(event) =>
                                             patchShapeDraft(shape, {
@@ -4102,11 +4102,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                               {t(option.labelKey)}
                                             </option>
                                           ))}
-                                        </select>
+                                        </NativeSelect>
                                       </label>
                                       <label className="inline-flex items-center gap-1">
                                         <span>{t('shapeLineTail')}</span>
-                                        <select
+                                        <NativeSelect
                                           value={state.lineTail}
                                           onChange={(event) =>
                                             patchShapeDraft(shape, {
@@ -4124,13 +4124,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                               {t(option.labelKey)}
                                             </option>
                                           ))}
-                                        </select>
+                                        </NativeSelect>
                                       </label>
                                     </>
                                   ) : null}
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeShadow')}</span>
-                                    <select
+                                    <NativeSelect
                                       value={state.shadow ? 'outer' : 'none'}
                                       onChange={(event) =>
                                         patchShapeDraft(shape, {
@@ -4146,11 +4146,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                           {t(option.labelKey)}
                                         </option>
                                       ))}
-                                    </select>
+                                    </NativeSelect>
                                   </label>
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeOpacity')}</span>
-                                    <select
+                                    <NativeSelect
                                       value={state.opacity}
                                       onChange={(event) =>
                                         patchShapeDraft(shape, {
@@ -4166,7 +4166,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                           {t('opacityValue', { value: option })}
                                         </option>
                                       ))}
-                                    </select>
+                                    </NativeSelect>
                                   </label>
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeRotation')}</span>
@@ -4262,7 +4262,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 <div className="flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeAlign')}</span>
-                                    <select
+                                    <NativeSelect
                                       value=""
                                       onChange={(event) => {
                                         const target = event.target.value
@@ -4288,7 +4288,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       <option value="top">{t('alignTopEdge')}</option>
                                       <option value="middle">{t('alignMiddleV')}</option>
                                       <option value="bottom">{t('alignBottomEdge')}</option>
-                                    </select>
+                                    </NativeSelect>
                                   </label>
                                   {!shape.added ? (
                                     <div className="flex items-center gap-1">
@@ -4608,7 +4608,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               </div>
                             </div>
                             <div className="mb-1.5 flex flex-wrap items-center gap-1">
-                              <select
+                              <NativeSelect
                                 value={sizeValue}
                                 onChange={(event) =>
                                   setBlockStyle(block, { fontSizePt: Number(event.target.value) })
@@ -4623,8 +4623,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     {t('fontSizeValue', { size })}
                                   </option>
                                 ))}
-                              </select>
-                              <select
+                              </NativeSelect>
+                              <NativeSelect
                                 value={style.fontFamily}
                                 onChange={(event) =>
                                   setBlockStyle(block, { fontFamily: event.target.value })
@@ -4645,8 +4645,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     {t(item.labelKey)}
                                   </option>
                                 ))}
-                              </select>
-                              <select
+                              </NativeSelect>
+                              <NativeSelect
                                 value={style.letterSpacingPt}
                                 onChange={(event) =>
                                   setBlockStyle(block, {
@@ -4674,7 +4674,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     {t(item.labelKey)}
                                   </option>
                                 ))}
-                              </select>
+                              </NativeSelect>
                               <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
                               <Button
                                 variant="ghost"
@@ -4758,7 +4758,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 />
                                 {t('textColorShort')}
                               </label>
-                              <select
+                              <NativeSelect
                                 value={style.highlight ?? ''}
                                 onChange={(event) =>
                                   setBlockStyle(block, {
@@ -4777,7 +4777,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     {t(option.labelKey)}
                                   </option>
                                 ))}
-                              </select>
+                              </NativeSelect>
                               {style.highlight ? (
                                 <Button
                                   variant="ghost"
@@ -4792,7 +4792,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 </Button>
                               ) : null}
                               <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
-                              <select
+                              <NativeSelect
                                 value={style.lineSpacing}
                                 onChange={(event) =>
                                   setBlockStyle(block, {
@@ -4809,8 +4809,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     {`${(spacing / 100).toFixed(spacing % 100 === 0 ? 1 : 2)}×`}
                                   </option>
                                 ))}
-                              </select>
-                              <select
+                              </NativeSelect>
+                              <NativeSelect
                                 value={style.bullet}
                                 onChange={(event) =>
                                   setBlockStyle(block, {
@@ -4825,8 +4825,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 <option value="none">{t('bulletNone')}</option>
                                 <option value="dot">{t('bulletDot')}</option>
                                 <option value="dash">{t('bulletDash')}</option>
-                              </select>
-                              <select
+                              </NativeSelect>
+                              <NativeSelect
                                 value={style.verticalAlign}
                                 onChange={(event) =>
                                   setBlockStyle(block, {
@@ -4843,7 +4843,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     {t(option.labelKey)}
                                   </option>
                                 ))}
-                              </select>
+                              </NativeSelect>
                             </div>
                             {canAdjustBox ? (
                               <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
@@ -5195,7 +5195,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   </Button>
                                 ))}
                                 <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
-                                <select
+                                <NativeSelect
                                   value={
                                     FONT_SIZE_OPTIONS.includes(selectedCellStyle.fontSizePt)
                                       ? selectedCellStyle.fontSizePt
@@ -5216,8 +5216,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       {t('fontSizeValue', { size })}
                                     </option>
                                   ))}
-                                </select>
-                                <select
+                                </NativeSelect>
+                                <NativeSelect
                                   value={selectedCellStyle.fontFamily ?? ''}
                                   onChange={(event) =>
                                     setCellStyle(selectedCell, {
@@ -5242,8 +5242,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       {t(option.labelKey)}
                                     </option>
                                   ))}
-                                </select>
-                                <select
+                                </NativeSelect>
+                                <NativeSelect
                                   value={selectedCellStyle.letterSpacingPt ?? 0}
                                   onChange={(event) =>
                                     setCellStyle(selectedCell, {
@@ -5276,8 +5276,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       {t(option.labelKey)}
                                     </option>
                                   ))}
-                                </select>
-                                <select
+                                </NativeSelect>
+                                <NativeSelect
                                   value={selectedCellStyle.fill ?? ''}
                                   onChange={(event) =>
                                     setCellStyle(selectedCell, {
@@ -5296,8 +5296,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       {t(option.labelKey)}
                                     </option>
                                   ))}
-                                </select>
-                                <select
+                                </NativeSelect>
+                                <NativeSelect
                                   value={selectedCellStyle.highlight ?? ''}
                                   onChange={(event) =>
                                     setCellStyle(selectedCell, {
@@ -5316,7 +5316,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       {t(option.labelKey)}
                                     </option>
                                   ))}
-                                </select>
+                                </NativeSelect>
                                 <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
                                   <input
                                     type="color"
@@ -5336,7 +5336,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
                                 <label className="inline-flex items-center gap-1">
                                   <span>{t('shapeBorder')}</span>
-                                  <select
+                                  <NativeSelect
                                     value={
                                       selectedCellStyle.borderWidthPt === null
                                         ? ''
@@ -5369,7 +5369,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                         {t(option.labelKey, { value: option.value })}
                                       </option>
                                     ))}
-                                  </select>
+                                  </NativeSelect>
                                 </label>
                                 <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
                                   <input

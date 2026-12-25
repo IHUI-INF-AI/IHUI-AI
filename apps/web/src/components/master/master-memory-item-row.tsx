@@ -14,7 +14,7 @@ import { FlaskConical, MessageSquare, Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import type { MemoryLayerItem } from '@ihui/api-client'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Textarea } from '@ihui/ui-react'
 import { memoryCreatedLabel } from './master-memory-model'
 import { Tooltip } from '@/components/feedback'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
@@ -89,7 +89,7 @@ export function MasterMemoryItemRow({
             onSaveEdit?.(draft)
           }}
         >
-          <textarea
+          <Textarea
             autoFocus
             rows={3}
             maxLength={2000}
@@ -97,7 +97,7 @@ export function MasterMemoryItemRow({
             disabled={editBusy}
             aria-label={t('editFieldAria')}
             onChange={(event) => setDraft(event.target.value)}
-            className="w-full resize-y rounded-md border border-line-container bg-master-card px-2 py-1.5 text-size-caption leading-relaxed text-master-ink outline-none focus:border-line-focus"
+            className="w-full resize-y rounded-md border border-line-container bg-master-card px-2 py-1.5 text-size-caption leading-relaxed text-master-ink shadow-none outline-none focus:border-line-focus"
           />
           {editError ? (
             <p role="alert" className="text-size-badge leading-4 text-master-red">
