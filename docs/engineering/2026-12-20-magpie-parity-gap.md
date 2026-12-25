@@ -4195,3 +4195,14 @@
 - **验证读数**：隔离 Vitest 的 `relay-magpie-artifacts-shell-tools.test.ts` 8/8 通过（用从 `origin/main` 导出的临时副本与 `vi.mock`，并替换为补丁后的 shell 临时副本；验证后已删除临时文件）；修改文件 Prettier 通过。
 - **复用说明**：复用既有版本切换 URL 规则、`openHashThread`/`copyCommentLink` 深链与复制链接入口、`threadMatchesFilter` 筛选逻辑、`threadEls` 高亮滚动、`.trow` 按钮外观与中性 CSS 变量，未新增第二套深链协议或第二套版本路由。
 - **边界说明**：本批未做真实浏览器截图验收，也未部署生产；版本归属沿用线程创建时的 `t.version`（未新增服务端 `home` 字段）；「Other versions」折叠状态不跨筛选持久化；上游访客评论收件箱、`Have {agent} change the page` 与 `Update link` 仍留待后续批次。
+
+### 第 542 批（2026-12-25）：查看器访客评论收件箱（拉取展示与店主回复/解决/删除）
+
+- **缺口与目标**：上游 `shell.js` 会把分享链接上的访客评论拉进查看器同一评论列表，按店主/访客身份展示，并允许店主回复、解决或删除访客线程；我们此前查看器只读取本地 `comments.json`，分享评论存在独立的 `share-comments.json`，两边互不相通，店主必须打开分享页或手工查看文件才能看到访客评论。目标是让查看器列出当前分享链接上的访客评论，并把店主回复/解决/删除接到同一份分享评论存储。
+- **实现**：
+  - `relay-magpie-artifacts-shell-api.ts`：新增 `shellLinkThreads` 把分享评论 `handleShareComments` 的 `list` 结果映射为查看器线程形状（`link:true`、访客评论 `guest:true`、ISO 时间、锚点/标签/引用字段）；新增 `shellShareViewer` 构造店主视角的分享评论 viewer（`id:'owner'`、`role:'owner'`、`on:shareCommentsOn(share)`）；`list` 动作在存在分享且评论开启时额外返回 `linkThreads`（分享评论读取失败时退回空数组，不影响本地评论）；`reply`/`resolve`/`delete` 动作新增 `link:true` 分支，经 `shellLinkCommentOp` 调用既有 `handleShareComments` 写分享评论并返回兼容字段。
+  - `relay-magpie-artifacts-shell.ts`：`load()` 将 `j.linkThreads` 合并进 `threads`；`threadMatchesFilter` 的 `you` 过滤排除 `guest`，并新增 `Visitors` 作者筛选项；分享线程标题行追加 `Shared link` 标识，访客评论作者显示为 `Visitor · 名字`；分享线程隐藏单条评论编辑/删除、图片附件、发给 agent 的下拉与按钮、复制评论链接及本地 run 按钮，只保留 `Reply`/`Resolve`/`Delete`，并在请求里带 `link:true` 路由到分享评论接口。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：新增静态断言（`Visitors` 选项、`linkThreads`、`Shared link`、`Visitor ·`、`t.link` 与三处 `link:true` 请求）；新增端到端用例，创建分享并开启评论、写入访客评论后验证列表返回 `linkThreads` 与 `guest:true`，店主回复/解决/删除分别写回分享评论存储，关闭评论后不再返回；新增筛选行为用例验证访客评论不会落入 `You`/`Agents`，可在 `Visitors` 下命中。
+- **验证读数**：隔离 Vitest 的 `relay-magpie-artifacts-shell-tools.test.ts` 10/10 通过（从 `origin/main` 导出的临时副本 + `vi.mock`，验证后删除临时文件）；修改文件 Prettier 通过。
+- **复用说明**：复用既有 `handleShareComments` 的 list/create/reply/resolve/delete 与文件锁/限流/持久化、`sharedArtifact`/`shareCommentsOn`、`threadMatchesFilter`、`trow` 按钮样式与 `load()` 列表刷新链路，未新增第二套分享评论存储或第二套评论接口。
+- **边界说明**：本批未做真实浏览器截图验收，也未部署生产；分享线程只支持文本回复/解决/删除，不支持图片附件与评论编辑；尚未接入访客评论实时推送（需刷新/重载列表才能看到新增访客评论）；`Have {agent} change the page`、`{agent} is done`、`Update link` 与访客评论转代理修改页面仍留待后续批次。

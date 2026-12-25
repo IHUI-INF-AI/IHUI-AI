@@ -19,6 +19,7 @@ import {
   shareArtifactLatest,
   sharedArtifact,
 } from '../src/services/relay-magpie-artifacts-share.js'
+import { handleShareComments } from '../src/services/relay-magpie-artifacts-share-comments.js'
 
 let root = ''
 let prevDir: string | undefined
@@ -93,6 +94,14 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain('Other versions (')
     expect(ARTIFACT_SHELL_JS).toContain('addEventListener("hashchange",openHashThread)')
     expect(ARTIFACT_SHELL_JS).toContain('location.replace(versionURLFor')
+    expect(html).toContain('<option value="visitors">Visitors</option>')
+    expect(ARTIFACT_SHELL_JS).toContain('linkThreads')
+    expect(ARTIFACT_SHELL_JS).toContain('Shared link')
+    expect(ARTIFACT_SHELL_JS).toContain('Visitor · ')
+    expect(ARTIFACT_SHELL_JS).toContain('if(!t.link)')
+    expect(ARTIFACT_SHELL_JS).toContain('rp.link=true')
+    expect(ARTIFACT_SHELL_JS).toContain('rq.link=true')
+    expect(ARTIFACT_SHELL_JS).toContain('dq.link=true')
     expect(ARTIFACT_SHELL_JS).toContain('openSourceDrawer')
     expect(ARTIFACT_SHELL_JS).toContain('downloadExport')
     expect(ARTIFACT_SHELL_JS).toContain('View source')
@@ -1427,6 +1436,159 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
       'askAction({title:"Grant Full Computer Access?",message:"Full Computer Access lets this page read/write any file and run commands on this computer.",ok:"Allow",cancel:"Don\'t allow",onOk:go})',
     )
   })
+
+  it('pulls shared-link visitor comments into the viewer and routes owner reply/resolve/delete', async () => {
+    const published = await publishArtifact({
+      html: '<!doctype html><title>Shared</title>\n<h1>Hi</h1>',
+      capabilities: { comments: {} },
+    })
+    const id = published.meta.id
+    const pageToken = await artifactPageToken(id)
+    const shellToken = await artifactShellToken(id)
+    await shareArtifactLatest(id, process.env, undefined, { comments: true })
+    const share = await sharedArtifact(id)
+    expect(share).not.toBeNull()
+    const visitorViewer = {
+      id: 'visitor-1',
+      name: 'Alice',
+      owner: false,
+      role: 'comment',
+      version: share!.version,
+      artifactVersion: share!.version,
+      on: true,
+    }
+    const created = await handleShareComments(
+      share!,
+      visitorViewer,
+      {
+        op: 'create',
+        text: 'Please make the heading shorter',
+        version: share!.version,
+        anchor: { path: 'h1', x: 0.5, y: 0.5 },
+        label: 'Heading',
+        quote: 'Hi',
+      },
+      { ip: '192.0.2.10' },
+    )
+    const threadId = String((created.thread as Record<string, unknown>).id)
+
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes)
+    await app.ready()
+    const addr = await app.listen({ port: 0, host: '127.0.0.1' })
+    const base = `${addr}/a/${id}/_api/comments`
+    try {
+      const pageList = await postJson(base, { t: pageToken, op: 'list' })
+      expect(pageList.status).toBe(403)
+
+      const local = await postJson(base, {
+        t: shellToken,
+        op: 'create',
+        text: 'Local note',
+        version: 1,
+      })
+      expect(local.status).toBe(200)
+
+      const listed = await postJson(base, { t: shellToken, op: 'list' })
+      expect(listed.status).toBe(200)
+      expect((listed.json.threads as Array<Record<string, unknown>>).length).toBe(1)
+      const linkThreads = listed.json.linkThreads as Array<Record<string, unknown>>
+      expect(linkThreads).toHaveLength(1)
+      expect(linkThreads[0]).toMatchObject({
+        id: threadId,
+        version: 1,
+        label: 'Heading',
+        quote: 'Hi',
+        link: true,
+        anchor: { path: 'h1', x: 0.5, y: 0.5 },
+      })
+      const visitorComments = linkThreads[0]!.comments as Array<Record<string, unknown>>
+      expect(visitorComments[0]).toMatchObject({
+        author: 'Alice',
+        guest: true,
+        text: 'Please make the heading shorter',
+      })
+
+      const replied = await postJson(base, {
+        t: shellToken,
+        op: 'reply',
+        tid: threadId,
+        text: 'Owner answer',
+        link: true,
+      })
+      expect(replied.status).toBe(200)
+      expect(String(replied.json.commentId)).not.toBe('')
+      const afterReply = await postJson(base, { t: shellToken, op: 'list' })
+      const afterReplyThreads = afterReply.json.linkThreads as Array<Record<string, unknown>>
+      expect(afterReplyThreads).toHaveLength(1)
+      const afterReplyComments = afterReplyThreads[0]!.comments as Array<Record<string, unknown>>
+      expect(afterReplyComments).toHaveLength(2)
+      expect(afterReplyComments[1]).toMatchObject({
+        author: 'owner',
+        text: 'Owner answer',
+      })
+      expect(afterReplyComments[1]!.guest).toBeUndefined()
+
+      const resolved = await postJson(base, {
+        t: shellToken,
+        op: 'resolve',
+        tid: threadId,
+        resolved: true,
+        link: true,
+      })
+      expect(resolved.status).toBe(200)
+      const afterResolve = await postJson(base, { t: shellToken, op: 'list' })
+      expect((afterResolve.json.linkThreads as Array<Record<string, unknown>>)[0]).toMatchObject({
+        id: threadId,
+        resolved: true,
+      })
+
+      const deleted = await postJson(base, {
+        t: shellToken,
+        op: 'delete',
+        tid: threadId,
+        link: true,
+      })
+      expect(deleted.status).toBe(200)
+      const afterDelete = await postJson(base, { t: shellToken, op: 'list' })
+      expect(afterDelete.json.linkThreads).toEqual([])
+      expect((afterDelete.json.threads as Array<Record<string, unknown>>).length).toBe(1)
+
+      const off = await postJson(base, { t: shellToken, op: 'invite-off' })
+      expect(off.status).toBe(200)
+      const afterOff = await postJson(base, { t: shellToken, op: 'list' })
+      expect(afterOff.json.linkThreads).toEqual([])
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('filters shared-link visitor comments out of You and Agents', () => {
+    const start = ARTIFACT_SHELL_JS.indexOf('function threadMatchesFilter(t){')
+    const end = ARTIFACT_SHELL_JS.indexOf('\nfunction threadIsHere', start)
+    expect(start).toBeGreaterThan(-1)
+    expect(end).toBeGreaterThan(start)
+    const src = ARTIFACT_SHELL_JS.slice(start, end)
+    const filterEl = { value: 'open' }
+    const authorFilter = { value: 'all' }
+    const searchFilter = { value: '' }
+    const matches = new Function(
+      'filterEl',
+      'authorFilter',
+      'searchFilter',
+      `${src}\nreturn threadMatchesFilter`,
+    )(filterEl, authorFilter, searchFilter) as (t: Record<string, unknown>) => boolean
+    const visitorThread = { comments: [{ text: 'hi', guest: true }], resolved: false }
+    authorFilter.value = 'you'
+    expect(matches(visitorThread)).toBe(false)
+    authorFilter.value = 'agents'
+    expect(matches(visitorThread)).toBe(false)
+    authorFilter.value = 'visitors'
+    expect(matches(visitorThread)).toBe(true)
+    authorFilter.value = 'all'
+    expect(matches(visitorThread)).toBe(true)
+  })
+
   it('folds comments from other versions and follows comment links across versions', () => {
     type NodeLike = {
       tagName: string
