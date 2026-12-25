@@ -12,11 +12,13 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { BUTTON_DISABLED_OPACITY as DISABLED_OPACITY, Tappable, UnreadCountBadge } from '@ihui/ui-native'
 import {
-  UNREAD_BADGE_STYLE,
-  formatUnreadBadgeText,
-} from '@ihui/shared/ui/unread-badge-spec'
+  BUTTON_DISABLED_OPACITY as DISABLED_OPACITY,
+  Tappable,
+  UnreadCountBadge,
+  badgeTextStyle,
+} from '@ihui/ui-native'
+import { UNREAD_BADGE_STYLE, formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ColorSchemeName } from '../category/types'
@@ -212,6 +214,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     countBadgeText: {
+      ...badgeTextStyle,
       fontSize: UNREAD_BADGE_STYLE.fontSize,
       lineHeight: rnType.badge.lineHeight,
       fontWeight: UNREAD_BADGE_STYLE.fontWeight,
