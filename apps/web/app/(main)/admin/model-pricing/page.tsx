@@ -113,7 +113,7 @@ export default function ModelPricingPage() {
 
         {isError && (
           <div className="flex flex-col items-center justify-center gap-3 rounded-xl py-16 text-body text-muted-foreground">
-            <p>{tc('loadFailed')}，价目暂不可用，请稍后重试</p>
+            <p>{tc('loadFailed')}{t('priceUnavailableSuffix')}</p>
             <Button
               variant="bare"
               type="button"

@@ -147,7 +147,7 @@ export default function EduLearnRecordsPage() {
           error ? (
             <ErrorState
               dense
-              message="学习记录加载失败"
+              message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />

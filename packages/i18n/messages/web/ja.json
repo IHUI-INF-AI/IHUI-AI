@@ -71,7 +71,8 @@
     "providers": "ベンダー フォールバック",
     "subtitle": "単一料金ソースの全量スナップショット:公開価格でコスト計算。正確な請求はベンダーの請求書が優先。",
     "title": "モデル料金ダッシュボード",
-    "unitNote": "単位:USD per 1M tokens。モデル級の前方一致がベンダー フォールバックより優先、実行時上書きが最優先。"
+    "unitNote": "単位:USD per 1M tokens。モデル級の前方一致がベンダー フォールバックより優先、実行時上書きが最優先。",
+    "priceUnavailableSuffix": "。料金は一時的に利用できません。しばらくしてから再試行してください"
   },
   "agentTimeline": {
     "countCheckpoint": "チェックポイント {count}",
@@ -1663,7 +1664,8 @@
         "updateSuccess": "更新しました",
         "colStartName": "担当者",
         "colFollow": "フォロー",
-        "colPrologue": "最初のメッセージ"
+        "colPrologue": "最初のメッセージ",
+        "sendMessage": "メッセージを送信"
       },
       "fieldAvatar": "アバター",
       "fieldCategory": "カテゴリ",
@@ -2024,7 +2026,8 @@
       "titlePlaceholder": "タイトルを入力してください",
       "titleRequired": "タイトルを入力してください",
       "total": "{total}",
-      "updateSuccess": "更新しました"
+      "updateSuccess": "更新しました",
+      "colCreatedAt": "作成日時"
     },
     "circles": {
       "cancel": "キャンセル",
@@ -2132,7 +2135,8 @@
       "loading": "読み込み中...",
       "noData": "データなし",
       "normal": "アクティブ",
-      "title": "コメントログ"
+      "title": "コメントログ",
+      "loadFailed": "コメント記録の読み込みに失敗しました"
     },
     "comments": {
       "close": "閉じる",
@@ -2241,7 +2245,10 @@
       "subtitle": "、WebSocketチャット、、をサポート",
       "title": "ニーズ審査",
       "wsConnected": "WebSocketみ",
-      "wsDisconnected": "Connect"
+      "wsDisconnected": "Connect",
+      "missingRecordId": "レコード ID がありません",
+      "listLoadFailed": "需要審査リストの読み込みに失敗しました",
+      "deleteAria": "需要を削除"
     },
     "demandSquare": {
       "allStatus": "てステータス",
@@ -2566,7 +2573,8 @@
         "totalItems": "{count}",
         "updateSuccess": "更新しました",
         "userId": "ユーザーID",
-        "userIdRequired": "ユーザーIDはです"
+        "userIdRequired": "ユーザーIDはです",
+        "issuedLoadFailed": "発行記録の読み込みに失敗しました"
       },
       "class": {
         "active": "進行中",
@@ -2763,7 +2771,8 @@
           "title": "コース",
           "titleLabel": "タイトル",
           "titleRequired": "タイトルはです",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "expand": "展開"
         },
         "index": {
           "allStages": "すべてフェーズ",
@@ -2927,7 +2936,8 @@
           "searchPlaceholder": "削除済みコースを検索...",
           "subtitle": "削除したコースを復元または完全削除",
           "title": "コースごみ",
-          "totalItems": "{count}"
+          "totalItems": "{count}",
+          "loadFailed": "ごみ箱のコースの読み込みに失敗しました"
         }
       },
       "exam": {
@@ -3381,7 +3391,8 @@
             "company": "企業",
             "personal": "個人",
             "unknown": "不明"
-          }
+          },
+          "loadFailed": "請求申請の読み込みに失敗しました"
         },
         "statistics": {
           "avgOrderAmount": "客単価",
@@ -3864,7 +3875,8 @@
             "other": "その他",
             "study": "学習",
             "unknown": "不明"
-          }
+          },
+          "loadFailed": "学習記録の読み込みに失敗しました"
         },
         "remind": {
           "backToLearn": "学習管理に戻る",
@@ -4180,7 +4192,8 @@
           "noContact": "なし",
           "noCourses": "コースがありません",
           "rating": "スコア",
-          "studentCount": "学生数"
+          "studentCount": "学生数",
+          "retry": "再試行"
         },
         "edit": "編集",
         "editTitle": "講師を編集",
@@ -4282,7 +4295,8 @@
       "validityOneYear": "1年",
       "validityPermanent": "永久有効",
       "validityPolicyRequired": "有効期限ポリシーを選択してください",
-      "validityThreeYears": "3年"
+      "validityThreeYears": "3年",
+      "templateLoadFailed": "証明書テンプレートの読み込みに失敗しました"
     },
     "eduClassMembers": {
       "add": "追加",
