@@ -82,6 +82,8 @@ export function BottomFigure({ items, height, onItemPress }: BottomFigureProps) 
    * 兜底只切一次(切完还失败就保持内置图,不再互相回调)。
    */
   const [useFallback, setUseFallback] = useState(false)
+  // 2026-12-26: 内置 3 张默认图也失败时收起整块 frame，避免小程序端露出永久灰底占位。
+  const [defaultsExhausted, setDefaultsExhausted] = useState(false)
   const usingDefaults = useFallback || !items || items.length === 0
   const raw = usingDefaults ? [...DEFAULT_ITEMS] : items
   // 归一化 imageUrl → img,交给 Carousel 渲染
@@ -95,6 +97,10 @@ export function BottomFigure({ items, height, onItemPress }: BottomFigureProps) 
   const innerWidth = Math.max(0, appFrameWidth - 2 * SIDE_INSET)
   const resolvedHeight = height ?? Math.round(innerWidth * HEIGHT_RATIO)
 
+  // 默认图也一张都画不出来时整块不渲染：外层 frame 留灰底比没有更难看
+  // (2026-12-26 真机 1.38.9 实证:3 张默认图 404 时 frame 常驻成灰块)。
+  if (usingDefaults && defaultsExhausted) return null
+
   return (
     <View style={styles.container}>
       <View style={[styles.frame, { width: innerWidth, height: resolvedHeight }]}>
@@ -103,7 +109,10 @@ export function BottomFigure({ items, height, onItemPress }: BottomFigureProps) 
           height={resolvedHeight}
           itemWidth={innerWidth}
           autoplayInterval={3000}
-          onAllSlidesFailed={usingDefaults ? undefined : () => setUseFallback(true)}
+          onAllSlidesFailed={() => {
+            if (usingDefaults) setDefaultsExhausted(true)
+            else setUseFallback(true)
+          }}
           onItemPress={(_, index) => {
             const source = raw[index]
             if (source) onItemPress?.(source, index)
