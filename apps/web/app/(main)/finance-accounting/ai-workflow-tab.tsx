@@ -55,6 +55,7 @@ interface FinanceWorkflow {
     activeTaxCount: number
     pendingTaskCount: number
     currentTaskCount?: number
+    currentDraftTaskCount?: number
     currentDueDate?: string | null
     overdueTaskCount: number
     acceptedTaskCount: number
@@ -140,6 +141,42 @@ interface ReturnGenerateResult {
     message: string
   }>
   laterCount: number
+}
+
+interface ReturnReviewFinding {
+  code: string
+  severity: 'error' | 'warning'
+  message: string
+  lineCode?: string
+}
+
+interface ReturnReviewItem {
+  returnId: string
+  taskId: string
+  taxType: string
+  taxTypeName: string
+  period: string
+  formCode: string
+  formName: string
+  version: number
+  status: string
+  ok: boolean
+  errorCount: number
+  warningCount: number
+  manualFilled: number
+  manualTotal: number
+  findings: ReturnReviewFinding[]
+  note?: string
+}
+
+interface ReturnReviewResult {
+  today: string
+  dueDate: string | null
+  scanned: number
+  passed: number
+  warned: number
+  failed: number
+  items: ReturnReviewItem[]
 }
 
 const STATUS_STYLE: Record<WorkflowStatus, string> = {
@@ -237,6 +274,8 @@ export function AiWorkflowTab({
   const [captureMessage, setCaptureMessage] = React.useState<string | null>(null)
   const [bankVoucherResult, setBankVoucherResult] = React.useState<BankAutoVoucherResult | null>(null)
   const [returnResult, setReturnResult] = React.useState<ReturnGenerateResult | null>(null)
+  const [returnReviewResult, setReturnReviewResult] =
+    React.useState<ReturnReviewResult | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
 
   React.useEffect(() => {
@@ -346,6 +385,33 @@ export function AiWorkflowTab({
         toast.error('本期申报表暂未生成，请查看原因')
       } else {
         toast.success('本期没有需要生成的申报表')
+      }
+      void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingTasks'] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingReturns'] })
+      void qc.invalidateQueries({ queryKey: ['fin', 'filingReturnsSummary'] })
+    },
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
+  })
+
+  const returnReviewMutation = useMutation({
+    mutationFn: () => {
+      if (!clientId) throw new Error('请先选择客户')
+      return api<ReturnReviewResult>(`${FIN_RESOURCE}/clients/${clientId}/returns/review-current`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      })
+    },
+    onSuccess: (res) => {
+      setReturnReviewResult(res)
+      if (res.scanned === 0) {
+        toast.success('本期暂无需要复核的草稿申报表')
+      } else if (res.failed > 0) {
+        toast.error(`复核发现 ${res.failed} 张申报表有错误需修改`)
+      } else if (res.warned > 0) {
+        toast.success(`复核通过 ${res.passed} 张，其中 ${res.warned} 张有提醒事项`)
+      } else {
+        toast.success(`已复核通过 ${res.passed} 张草稿申报表`)
       }
       void qc.invalidateQueries({ queryKey: ['fin', 'ai-workflow', clientId] })
       void qc.invalidateQueries({ queryKey: ['fin', 'filingTasks'] })
@@ -532,6 +598,74 @@ export function AiWorkflowTab({
               </div>
             )}
 
+            {returnReviewResult && (
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">
+                    AI 申报表复核结果（最近截止 {returnReviewResult.dueDate ?? '待确认'}）
+                  </span>
+                  <button
+                    type="button"
+                    className="text-muted-foreground underline-offset-2 hover:underline"
+                    onClick={() => setReturnReviewResult(null)}
+                  >
+                    关闭
+                  </button>
+                </div>
+                <p className="mt-1 leading-relaxed text-muted-foreground">
+                  复核 {returnReviewResult.scanned} 张草稿：通过 {returnReviewResult.passed} 张
+                  {returnReviewResult.warned > 0
+                    ? `（其中 ${returnReviewResult.warned} 张有提醒事项）`
+                    : ''}
+                  ，有错误 {returnReviewResult.failed} 张。
+                </p>
+                {returnReviewResult.items.length > 0 && (
+                  <ul className="mt-1.5 space-y-1 pl-4 text-muted-foreground">
+                    {returnReviewResult.items.slice(0, 5).map((item) => {
+                      const shown = item.findings.slice(0, 2)
+                      return (
+                        <li key={item.returnId} className="list-disc leading-relaxed">
+                          <span className="font-medium text-foreground">
+                            {item.taxTypeName}（{item.period}）
+                          </span>
+                          ：{item.formName} v{item.version}，
+                          {item.ok
+                            ? item.warningCount > 0
+                              ? `通过，有 ${item.warningCount} 项提醒`
+                              : '通过'
+                            : `有 ${item.errorCount} 项错误需修改`}
+                          {shown.length > 0 && (
+                            <span className={item.ok ? '' : ' text-destructive'}>
+                              （
+                              {shown
+                                .map(
+                                  (f) =>
+                                    `${f.severity === 'error' ? '错误' : '提醒'}：${f.message}`,
+                                )
+                                .join('；')}
+                              {item.findings.length > shown.length
+                                ? `；另有 ${item.findings.length - shown.length} 项`
+                                : ''}
+                              ）
+                            </span>
+                          )}
+                          {item.note && <span className="text-destructive">（{item.note}）</span>}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+                {returnReviewResult.items.length > 5 && (
+                  <p className="mt-1 text-muted-foreground">
+                    其余 {returnReviewResult.items.length - 5} 张请到「申报表复核」查看。
+                  </p>
+                )}
+                <p className="mt-1.5 text-muted-foreground">
+                  复核会检查表头与表体金额、任务金额、表样锚点和预填比对，不修改申报数据、不自动提交；有错误请到「申报表复核」改正后重新复核。
+                </p>
+              </div>
+            )}
+
             {bankVoucherResult && (
               <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
@@ -639,6 +773,27 @@ export function AiWorkflowTab({
                         >
                           <Sparkles className="h-3.5 w-3.5" />
                           {returnGenerateMutation.isPending ? '正在生成…' : 'AI 生成草稿申报表'}
+                        </Button>
+                        {step.targetTab && onNavigate && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => onNavigate(step.targetTab!)}
+                          >
+                            {step.actionLabel}
+                          </Button>
+                        )}
+                      </div>
+                    ) : step.key === 'submit' &&
+                      (workflow.metrics.currentDraftTaskCount ?? 0) > 0 ? (
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <Button
+                          size="sm"
+                          disabled={!clientId || returnReviewMutation.isPending}
+                          onClick={() => returnReviewMutation.mutate()}
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {returnReviewMutation.isPending ? '正在复核…' : 'AI 复核草稿申报表'}
                         </Button>
                         {step.targetTab && onNavigate && (
                           <Button

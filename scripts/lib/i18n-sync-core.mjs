@@ -19,20 +19,12 @@ import {
   normalizeLedgerEntry,
   sourceHash,
 } from './i18n-source-ledger.mjs'
-import {
-  HAN_RE,
-  TARGET_DIRS,
-  lookupReuse,
-  placeholderSignature,
-} from './i18n-reuse-index.mjs'
+import { HAN_RE, TARGET_DIRS, lookupReuse, placeholderSignature } from './i18n-reuse-index.mjs'
 
 export const VALID_TARGETS = Object.keys(TARGET_DIRS)
 
 // 与 i18n-diff.mjs 保持一致：语言切换页的语言原生名在所有语言下同值，不算未翻译。
-export const INTENTIONAL_SAME_VALUE_KEYS = new Set([
-  'settingLanguage.d1',
-  'settingLanguage.d2',
-])
+export const INTENTIONAL_SAME_VALUE_KEYS = new Set(['settingLanguage.d1', 'settingLanguage.d2'])
 
 export function isUntranslated(lang, langValue, baseValue, key) {
   if (lang === 'zh-TW' || lang === 'ja') return false
@@ -152,7 +144,11 @@ export function collectPending({ target, messages, ledgerKeys = {}, prefix = '' 
     items,
     pendingByLocale,
     unsupportedKeys,
-    stats: { total: items.length, byLocale: Object.fromEntries(TARGET_LANGS.map((l) => [l, pendingByLocale[l].length])), byType },
+    stats: {
+      total: items.length,
+      byLocale: Object.fromEntries(TARGET_LANGS.map((l) => [l, pendingByLocale[l].length])),
+      byType,
+    },
   }
 }
 
@@ -203,14 +199,16 @@ export function validateTranslation(locale, source, value) {
     const sourceSig = placeholderSignature(source)
     if (sourceSig !== null) {
       const valueSig = placeholderSignature(value)
-      if (valueSig !== sourceSig) return `占位符不一致（源文 ${sourceSig || '无'} / 译文 ${valueSig ?? '复杂或损坏'}）`
+      if (valueSig !== sourceSig)
+        return `占位符不一致（源文 ${sourceSig || '无'} / 译文 ${valueSig ?? '复杂或损坏'}）`
     }
     if ((locale === 'en' || locale === 'ko') && HAN_RE.test(value)) return '目标语种禁止中文残留'
     return null
   }
   if (Array.isArray(source)) {
     if (!Array.isArray(value)) return '译文应为数组'
-    if (value.length !== source.length) return `数组长度不一致（源文 ${source.length} / 译文 ${value.length}）`
+    if (value.length !== source.length)
+      return `数组长度不一致（源文 ${source.length} / 译文 ${value.length}）`
     for (let i = 0; i < source.length; i++) {
       const reason = validateTranslation(locale, source[i], value[i])
       if (reason) return `第 ${i + 1} 项：${reason}`
@@ -290,6 +288,19 @@ export function scopeLedgerKeys(previousKeys, rebuiltKeys, prefix = '') {
   return out
 }
 
+/**
+ * 只把指定 keys 的新账本条目合并进旧账本，其余 key 原样保留。
+ * 用于 --auto-safe：只接受本轮完整补齐的低风险 key，避免把未处理的高危 stale 误标为已同步。
+ */
+export function mergeLedgerKeysForKeys(previousKeys, rebuiltKeys, keys) {
+  const out = { ...previousKeys }
+  for (const key of keys) {
+    if (key in rebuiltKeys) out[key] = rebuiltKeys[key]
+    else delete out[key]
+  }
+  return out
+}
+
 export function detectOrphanKeys(messages, prefix = '') {
   const base = messages[BASE_LANG] ?? {}
   const baseEntries = collectLeafEntries(base)
@@ -327,6 +338,7 @@ export const __test__ = {
   validateTranslation,
   matchPrefix,
   scopeLedgerKeys,
+  mergeLedgerKeysForKeys,
   detectOrphanKeys,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
