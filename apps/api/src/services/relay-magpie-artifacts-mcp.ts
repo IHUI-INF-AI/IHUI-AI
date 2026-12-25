@@ -175,7 +175,8 @@ export const ARTIFACTS_MCP_TOOLS = [
         description: { type: 'string', description: 'One sentence on what it is' },
         type: {
           type: 'string',
-          description: 'Starter template: docs, slides, design, sheets, data, whiteboard, 3d',
+          description:
+            'Starter template: docs, slides, motion, design, sheets, data, whiteboard, 3d',
         },
         id: {
           type: 'string',
@@ -759,7 +760,7 @@ const ARTIFACT_GUIDE_TEXT = [
   'publish_artifact updates can pass edits [{path?, old_str, new_str, replace_all?}] (up to 100 targeted replacements against the latest page/files without resending the page), force/overwrite_unread to bypass version locks, root as the base folder for relative file_path/files paths, and icon/session_context/pin for artifact-level metadata. passing an existing id with only metadata fields (icon, session_context, pin, folder, archived, title, description) updates metadata without creating a version; empty strings clear icon/session_context/folder and archived:false unarchives. With asset:true, publish_artifact uploads local files from file_path/file_paths (up to 32, inferred MIME from extension or content_type override) or copies assets from another artifact with from_id/from_url + asset_ids, returning the new /_blob/ ids and asset usage; files entries also accept {"artifact": "<id-or-url>", "path": "file-or-index.html", "version": n} to copy a file from another artifact version. delete_artifact with asset_id/asset_ids deletes only those assets; without them it deletes the whole artifact.',
   'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, network, paste, comments, downloads, files, mcp, dictation, tts, sample, embed, reads, trace, endpoints, server, session, call, desktop and ui (notifications is accepted as a declared but unserved capability and resolves null); window.claude also carries non-enumerable claude.hot for hot-reload state handoff across version updates (snapshot/ready/accept/restart, data and scroll/focus restoration); the agent/owner can also read and write `db` data through artifact_data.',
   'Offline bundled libraries (served from this gateway, no internet required): /a/_libs/chart.js (Chart / MagpieChart), /a/_libs/grid.js (MagpieGrid), /a/_libs/grid.css, /a/_libs/mermaid.js (mermaid / MagpieMermaid), /a/_libs/marked.js (safe marked / MagpieMarked), /a/_libs/fonts.css with /a/_libs/inter.woff2, dm-sans.woff2 and space-grotesk.woff2, plus /a/_libs/manifest.json (and any extra files placed in the artifacts _libs directory).',
-  'Built-in Artifact Types Ecosystem: publish_artifact accepts type "docs", "slides", "design", "sheets", "data", "whiteboard" or "3d" for a new artifact to seed an interactive offline starter app with recommended capabilities and offline libs/fonts; artifact_guide accepts {"type": "<id>" | "all"} (or capabilities ["types"]) to inspect their manifests.',
+  'Built-in Artifact Types Ecosystem: publish_artifact accepts type "docs", "slides", "motion", "design", "sheets", "data", "whiteboard" or "3d" for a new artifact to seed an interactive offline starter app with recommended capabilities and offline libs/fonts; artifact_guide accepts {"type": "<id>" | "all"} (or capabilities ["types"]) to inspect their manifests.',
   '',
   '## db',
   '- Declare: {"db": {}} on publish_artifact (or keep it from the previous version).',

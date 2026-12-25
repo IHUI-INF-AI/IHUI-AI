@@ -11,7 +11,12 @@ import {
   artifactShellHtml,
 } from '../src/services/relay-magpie-artifacts-shell.js'
 import { ARTIFACT_RUNTIME_JS } from '../src/services/relay-magpie-artifacts-runtime.js'
-import { resetArtifactCallState } from '../src/services/relay-magpie-artifacts-call.js'
+import {
+  CALL_CLOSING_LEAD_MS,
+  CALL_MAX_DURATION_MS,
+  callClosingState,
+  resetArtifactCallState,
+} from '../src/services/relay-magpie-artifacts-call.js'
 import { resetArtifactSampleState } from '../src/services/relay-magpie-artifacts-sample-api.js'
 
 const forwardMock = vi.hoisted(() => vi.fn())
@@ -235,6 +240,8 @@ describe('Magpie Artifacts call capability', () => {
       audioMime: 'audio/mpeg',
     })
     expect(typeof sj.callId).toBe('string')
+    expect(sj.maxDurationMs).toBe(30 * 60 * 1000)
+    expect(sj.closingLeadMs).toBe(60 * 1000)
     expect(typeof sj.audioBase64).toBe('string')
     const callId = sj.callId as string
     expect(aiServiceFetchMock).toHaveBeenCalledWith(
@@ -646,5 +653,35 @@ describe('Magpie Artifacts call capability', () => {
     await flush()
     expect(frameRpcs()).toHaveLength(2)
     await expect(call.share(null)).resolves.toBe(true)
+  })
+})
+
+describe('call time limit (closing warning and expiry)', () => {
+  it('warns once inside the closing lead and expires at the max duration', () => {
+    const t0 = Date.UTC(2026, 11, 25, 12, 0, 0)
+    expect(CALL_MAX_DURATION_MS).toBe(30 * 60 * 1000)
+    expect(CALL_CLOSING_LEAD_MS).toBe(60 * 1000)
+    expect(callClosingState(t0, t0 + 10 * 60 * 1000, false)).toEqual({
+      warn: false,
+      expired: false,
+      remainingMs: 20 * 60 * 1000,
+    })
+    expect(callClosingState(t0, t0 + CALL_MAX_DURATION_MS - 30 * 1000, false)).toEqual({
+      warn: true,
+      expired: false,
+      remainingMs: 30 * 1000,
+    })
+    // the warning is sent once, later ticks inside the lead stay quiet
+    expect(callClosingState(t0, t0 + CALL_MAX_DURATION_MS - 29 * 1000, true)).toEqual({
+      warn: false,
+      expired: false,
+      remainingMs: 29 * 1000,
+    })
+    expect(callClosingState(t0, t0 + CALL_MAX_DURATION_MS, true)).toEqual({
+      warn: false,
+      expired: true,
+      remainingMs: 0,
+    })
+    expect(callClosingState(0, t0, false)).toEqual({ warn: false, expired: false, remainingMs: 0 })
   })
 })

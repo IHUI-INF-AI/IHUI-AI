@@ -7,7 +7,11 @@ import websocket from '@fastify/websocket'
 import WebSocket from 'ws'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
 import { publishArtifact } from '../src/services/relay-magpie-artifacts.js'
-import { resetArtifactCallState } from '../src/services/relay-magpie-artifacts-call.js'
+import {
+  CALL_CLOSING_LEAD_MS,
+  CALL_MAX_DURATION_MS,
+  resetArtifactCallState,
+} from '../src/services/relay-magpie-artifacts-call.js'
 import { resetArtifactSampleState } from '../src/services/relay-magpie-artifacts-sample-api.js'
 import { resetArtifactDictationLimiter } from '../src/services/relay-magpie-artifacts-dictation-api.js'
 import { resetArtifactCallSockets } from '../src/services/relay-magpie-artifacts-call-ws.js'
@@ -246,6 +250,64 @@ describe('Magpie Artifacts call WebSocket pipeline', () => {
       expect(await after.next((f) => f.type === 'error')).toMatchObject({ code: 'ended' })
       after.ws.close()
     } finally {
+      await app.close()
+    }
+  })
+
+  it('warns with closing inside the last minute and ends with time_limit at the 30 minute limit', async () => {
+    const art = await publishArtifact({
+      html: '<!doctype html><title>Limit</title>',
+      capabilities: { call: {} },
+    })
+    const id = art.meta.id
+    const app = Fastify()
+    await app.register(websocket)
+    await app.register(magpieArtifactsPageRoutes)
+    await app.ready()
+    const res = await app.inject({
+      method: 'GET',
+      url: `/a/${id}/`,
+      headers: { 'sec-fetch-dest': 'document' },
+    })
+    const m = /window\.__MAGPIE_SHELL__=(\{.*?\});<\/script>/.exec(res.body)
+    if (!m) throw new Error('shell token not found')
+    const token = (JSON.parse(m[1]!) as { token: string }).token
+    const address = await app.listen({ port: 0, host: '127.0.0.1' })
+    const wsBase = `${address.replace('http', 'ws')}/a/${id}/_api/call/ws`
+    const prevTick = process.env.MAGPIE_CALL_DEADLINE_TICK_MS
+    const realNow = Date.now
+    process.env.MAGPIE_CALL_DEADLINE_TICK_MS = '20'
+    try {
+      const a = await connect(`${wsBase}?t=${token}`)
+      a.ws.send(JSON.stringify({ type: 'start', prompt: 'be brief' }))
+      const started = await a.next((f) => f.type === 'started')
+      expect(started.mode).toBe('pipeline')
+
+      // 拨快到距结束还有 30 秒：只提醒一次 closing
+      Date.now = () => realNow() + CALL_MAX_DURATION_MS - CALL_CLOSING_LEAD_MS + 30_000
+      const closing = await a.next((f) => f.type === 'closing', 3000)
+      expect(closing).toMatchObject({ reason: 'time_limit' })
+      expect(Number(closing.remainingMs)).toBeGreaterThan(0)
+      expect(Number(closing.remainingMs)).toBeLessThanOrEqual(CALL_CLOSING_LEAD_MS)
+      await new Promise((r) => setTimeout(r, 80))
+      expect(a.frames.filter((f) => f.type === 'closing')).toHaveLength(1)
+
+      // 越过 30 分钟上限：time_limit 报错并结束通话
+      Date.now = () => realNow() + CALL_MAX_DURATION_MS + 1000
+      const err = await a.next((f) => f.type === 'error' && f.code === 'time_limit', 3000)
+      expect(err.message).toBe('call reached its time limit')
+      expect((await a.closed).code).toBe(4001)
+
+      // 通话会话已经结束，再 attach 会收到 ended
+      Date.now = realNow
+      const after = await connect(`${wsBase}?t=${token}`)
+      after.ws.send(JSON.stringify({ type: 'attach', callId: started.callId }))
+      expect(await after.next((f) => f.type === 'error')).toMatchObject({ code: 'ended' })
+      after.ws.close()
+    } finally {
+      Date.now = realNow
+      if (prevTick === undefined) delete process.env.MAGPIE_CALL_DEADLINE_TICK_MS
+      else process.env.MAGPIE_CALL_DEADLINE_TICK_MS = prevTick
       await app.close()
     }
   })

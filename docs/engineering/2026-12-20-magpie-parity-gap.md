@@ -4047,3 +4047,38 @@
 
 - **第 526/527 批生产验收**：生产活跃 API 上复跑 `prod-accept-526.mts`：MCP `tools/list` 返回 13 个工具且包含 `artifact_repl`；`artifact_repl` 的 `state`/`type`/`click`/`eval`/`close` 操作得到「你好，李总！」与计数 `1`；制品页面 HTTP 200；通话 WebSocket 返回 `ws_ok=true`、`mode="pipeline"`、callId `call_50813666fde7c272e670c3b4`；真实豆包内置浏览器打开生产验收台 v2 页面并点击「发起语音通话」后底部出现 `Voice call / Mute / Hang up` 通话条（两张截图已交付）。
 - **边界与遗留说明**：第 527 批的 `artifact_repl` 仍是轻量 DOM 沙箱（非真实浏览器内核），无 CSS 布局/像素渲染/WebGL；以上生产验收均在独立生产服务器上完成，未把公网域名指向开发机。
+
+### 第 529 批（2026-12-25）：motion 起始模板（第 8 个内置类型）
+
+- **缺口与目标**：上游内置 8 种制品类型（docs / slides / motion / design / sheets / data / whiteboard / 3d），我们此前只有 7 种，缺 `motion`（Motion Studio，动画演示页）的起始模板与类型注册。目标是补齐 motion 类型、模板文件、MCP 工具描述与测试。
+- **实现**：
+  - `relay-magpie-artifacts-types.ts`：在 slides 与 design 之间注册 motion（id `motion`，name `Motion Studio`，icon `film`，capabilities `{db:{},comments:{},downloads:{}}`，offlineLibs `['/a/_libs/fonts.css']`，templateFile `templates/motion.html`，designNotes 按上游原文）；类型清单与获取说明注释由 7 种改为 8 种。
+  - 新增 `relay-magpie-artifacts-types/templates/motion.html`（取自上游 `internal/artifact/templates/motion.html`，15206 字节，含 `{{TITLE}}` 与 fonts.css 离线样式引用）。
+  - `relay-magpie-artifacts-mcp.ts`：两处类型清单补 motion（publish_artifact 的 Starter template 列表与未知类型提示串）。
+  - `relay-magpie-artifacts-types.test.ts`：8 个断言、顺序、错误串同步更新，并新增 motion 断言与 `createFromType('motion')` 断言；顺手修正既有 `relay-magpie-artifacts-mcp.test.ts` 的工具清单断言（补第 527 批新增的 `artifact_repl`，12→13），该断言在 HEAD 上此前为失败状态。
+- **验证读数**：`relay-magpie-artifacts-types.test.ts` 4/4 通过；`relay-magpie-artifacts-mcp.test.ts` 10/10 通过；Prettier 通过；改动文件内 TypeScript 诊断 0 条。
+- **复用说明**：复用既有 `BUILTIN_TYPES` 注册表、模板渲染与类型指南链路，未新增第二套模板系统；模板沿用上游 MIT 许可（仓库已有 `LICENSE.txt` 保留声明）。
+- **边界说明**：本批只补 motion 的起始模板与类型注册，不新增服务端动画渲染管线。
+
+### 第 530 批（2026-12-25）：通话 30 分钟时限 + onClosing 预警 + time_limit
+
+- **缺口与目标**：上游 `callMaxDuration=30min`、`callClosingLead=60s`，开始通话时返回 `maxDurationMs`/`closingLeadMs`，临近结束时向页面发一次预警（runtime 映射为 `onClosing`），到时发 `error time_limit` 并以 4001 关闭会话。我们此前只有 1 小时硬上限且直接断开，没有预警与协议错误。目标是补齐时限状态机、WebSocket 计时器与外壳事件转发。
+- **实现**：
+  - `relay-magpie-artifacts-call.ts`：导出 `CALL_MAX_DURATION_MS`（30 分钟）、`CALL_CLOSING_LEAD_MS`（60 秒）、`CallClosingState` 与 `callClosingState(createdAt, nowMs, closingSent)`（已到期→`expired` 且不预警；剩余 >0 且 ≤ 预警提前量且未发过→`warn`；其余返回剩余时间）；`artifactCallInfo` 返回增加 `createdAt`；`startCall` 返回增加 `maxDurationMs` 与 `closingLeadMs`。
+  - `relay-magpie-artifacts-call-ws.ts`：去掉原有 `CALL_WS_MAX_MS` 与 “hour limit” 直接关闭逻辑，改用上述常量与状态机；新增 `callDeadlineTickMs()`（读环境变量 `MAGPIE_CALL_DEADLINE_TICK_MS`，≥5 毫秒生效，默认与封顶 60 秒）；新增 `closingSent` 与递归 `setTimeout` 的 `armCallDeadline()`：到期发 `{type:'error',code:'time_limit',message:'call reached its time limit'}` 并结束通话、清理资源、`socket.close(4001,'call time limit')`；预警只发一次 `{type:'closing',reason:'time_limit',remainingMs}`；其余按剩余时间重排；`ensureCallSocket` 挂载计时器。
+  - `relay-magpie-artifacts-shell.ts`：`callWsHandle` 新增 `closing` 分支，转发为 `{type:'closing',reason,remainingMs}`（runtime 已有 closing→onClosing 映射）。
+  - `tests/relay-magpie-artifacts-call.test.ts`：断言开始通话返回 `maxDurationMs`/`closingLeadMs`，新增 `callClosingState` 时限状态机用例；`tests/relay-magpie-artifacts-call-ws.test.ts`：新增 WebSocket 端到端用例（把计时 tick 设为 20 毫秒并拨快 `Date.now`：29 分 30 秒时只收到一次 `closing`；30 分 1 秒时收到 `time_limit` 并以 4001 关闭，再次连接得到 ended）。
+- **验证读数**：`relay-magpie-artifacts-call.test.ts` 与 `relay-magpie-artifacts-call-ws.test.ts` 共 6/6 通过；Prettier 通过；改动文件内 TypeScript 诊断 0 条。
+- **复用说明**：复用既有通话状态机、WebSocket 连接管理、外壳事件桥与页面运行时已有的 `onClosing` 映射，未新增第二套计时器或另一条 WebSocket 通道。
+- **边界说明**：本批只落服务端时限与预警协议，真实浏览器语音通话条的限时体验尚未做生产验收。
+
+### 第 531 批（2026-12-25）：端点计划上次运行文件 endpoint_schedules_last.json
+
+- **缺口与目标**：上游把调度上次运行时间单独存为 `endpoint_schedules_last.json`，与最多 50 条运行日志分离；要求 last/日志读不出或 last 损坏时进入等待而不是每个扫描周期重跑、制品删除后不重建目录、分享导入丢弃 schedules。目标是补齐这套语义与测试。
+- **实现**：
+  - `relay-magpie-artifacts-endpoints.ts`：新增 `ENDPOINT_SCHEDULE_LAST_FILE`、`EndpointScheduleLastUnreadable`、`scheduleLastChain`；`readEndpointScheduleLogsStrict`（日志不存在→空，其它读取错误抛出，坏 JSON→空）；`writeEndpointScheduleFile`（先确认 `meta.json` 存在再写临时文件并改名，失败清理临时文件）；`appendEndpointScheduleLog` 改用该写入器并吞掉写失败；`readEndpointScheduleLast`（无 last 文件时回落取日志里的最大 `ranAt`；文件存在但读不出/坏 JSON/值非法→抛不可读）；`markEndpointScheduleRun`（串行链写 last，不可读时从空开始，支持按已声明计划名过滤）；`runEndpointSchedule` 开跑前先写 last（可传入 `nowMs` 供调度复用）；`runDueEndpointSchedules` 跳过已归档制品、按 last 判断间隔，last 不可读时把所有已声明计划重置为当前时间并本轮等待，其它读错或写失败则跳过/停止该制品的计划，单个失败不影响其它制品；上次记录在未来（时钟回拨）时不压住计划。
+  - `tests/relay-magpie-artifacts-endpoints.test.ts`：新增三条用例（每日+每分钟计划写满 50 条日志把日计划挤出日志后仍按 last 等待，时钟回拨不压制；last 为目录/坏 JSON 时等待并在下个间隔恢复；日志读不出跳过；已删除制品不重建目录且写记录失败）。
+  - 分享包：`SHARE_CAPABILITIES` 白名单只含 db/user/room/comments/assets，`capabilities.endpoints`（含 schedules）不进分享包，导入分享丢弃 schedules 的语义天然满足。
+- **验证读数**：`relay-magpie-artifacts-endpoints.test.ts` 9/9 通过；Prettier 通过；改动文件内 TypeScript 诊断 0 条。
+- **复用说明**：复用既有端点计划扫描、端点调用、日志读写与分享能力白名单链路，未新增第二套调度器或新的存储目录。
+- **边界说明**：本批只落地本地文件语义与单元测试，未在生产调度周期上做长时观察验收。

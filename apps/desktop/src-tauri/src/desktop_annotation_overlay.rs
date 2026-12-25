@@ -319,6 +319,44 @@ fn annotation_profile_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
     Some(dir)
 }
 
+#[cfg(target_os = "windows")]
+fn set_click_through(win: &tauri::WebviewWindow, ignore: bool) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, SWP_FRAMECHANGED,
+        SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOSIZE, WS_EX_TRANSPARENT,
+    };
+
+    let Ok(hwnd) = win.hwnd() else {
+        return;
+    };
+    let native = HWND(hwnd.0);
+    unsafe {
+        let ex = GetWindowLongPtrW(native, GWL_EXSTYLE);
+        let transparent = WS_EX_TRANSPARENT.0 as isize;
+        let next = if ignore { ex | transparent } else { ex & !transparent };
+        if next != ex {
+            SetWindowLongPtrW(native, GWL_EXSTYLE, next);
+        }
+        // 只改 WS_EX_TRANSPARENT,不动可见状态;Tauri 的 set_ignore_cursor_events 会按旧窗口状态
+        // 重算整套样式,而预热窗用 visible(false) 建出、又由 Win32 直接显示,状态不同步会误把窗口隐藏。
+        let _ = SetWindowPos(
+            native,
+            None,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+        );
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn set_click_through(win: &tauri::WebviewWindow, ignore: bool) {
+    let _ = win.set_ignore_cursor_events(ignore);
+}
+
 fn ensure_window(app: &AppHandle) -> Result<tauri::WebviewWindow, String> {
     if let Some(win) = app.get_webview_window(ANNOTATION_WINDOW_LABEL) {
         return Ok(win);
@@ -343,10 +381,16 @@ fn ensure_window(app: &AppHandle) -> Result<tauri::WebviewWindow, String> {
     if let Some(dir) = annotation_profile_dir(app) {
         builder = builder.data_directory(dir);
     }
+    // 仅测试/取证:设置 IHUI_ANNOTATION_DEBUG_PORT 时给标注层单独开 CDP 口,生产不设即无行为。
+    if let Ok(port) = std::env::var("IHUI_ANNOTATION_DEBUG_PORT") {
+        if !port.is_empty() && port.chars().all(|c| c.is_ascii_digit()) {
+            builder = builder.additional_browser_args(&format!("--remote-debugging-port={port} --remote-allow-origins=*"));
+        }
+    }
     let win = builder
         .build()
         .map_err(|e| format!("创建屏幕标注窗口失败: {e}"))?;
-    let _ = win.set_ignore_cursor_events(true);
+    set_click_through(&win, true);
     let _ = crate::desktop_hud_window::exclude_from_capture(&win);
     Ok(win)
 }
@@ -409,7 +453,7 @@ fn spawn_hover_watch(app: AppHandle) {
                     let app_inner = app.clone();
                     let _ = app.run_on_main_thread(move || {
                         if let Some(win) = app_inner.get_webview_window(ANNOTATION_WINDOW_LABEL) {
-                            let _ = win.set_ignore_cursor_events(true);
+                            set_click_through(&win, true);
                             let _ = win.eval(
                                 "window.__ihuiHoverAnnotation && window.__ihuiHoverAnnotation(0,false)",
                             );
@@ -437,7 +481,7 @@ fn spawn_hover_watch(app: AppHandle) {
                         return;
                     }
                     if target == 0 {
-                        let _ = win.set_ignore_cursor_events(true);
+                        set_click_through(&win, true);
                         let _ = win.eval(
                             "window.__ihuiHoverAnnotation && window.__ihuiHoverAnnotation(0,false)",
                         );
@@ -446,7 +490,7 @@ fn spawn_hover_watch(app: AppHandle) {
                             "window.__ihuiHoverAnnotation && window.__ihuiHoverAnnotation({target},true)"
                         ));
                         // 只有指针落在小 × 命中圈内才临时接收点击,移开立刻恢复鼠标穿透。
-                        let _ = win.set_ignore_cursor_events(false);
+                        set_click_through(&win, false);
                     }
                 });
             }
@@ -528,7 +572,7 @@ pub fn annotate(params: &Value) -> Result<Value, String> {
                         let _ = win.eval(
                             "window.__ihuiClearAnnotations && window.__ihuiClearAnnotations()",
                         );
-                        let _ = win.set_ignore_cursor_events(true);
+                        set_click_through(&win, true);
                         let _ = win.hide();
                     }
                     OVERLAY_VISIBLE.store(false, Ordering::SeqCst);
@@ -578,7 +622,7 @@ pub fn remove(id: u64) -> Result<Value, String> {
                     let _ = win.eval(
                         "window.__ihuiHoverAnnotation && window.__ihuiHoverAnnotation(0,false)",
                     );
-                    let _ = win.set_ignore_cursor_events(true);
+                    set_click_through(&win, true);
                     let _ = win.hide();
                     OVERLAY_VISIBLE.store(false, Ordering::SeqCst);
                 }
@@ -617,7 +661,7 @@ pub fn clear() -> Result<Value, String> {
             let _ = win.eval(
                 "window.__ihuiHoverAnnotation && window.__ihuiHoverAnnotation(0,false)",
             );
-            let _ = win.set_ignore_cursor_events(true);
+            set_click_through(&win, true);
             let _ = win.hide();
         }
     });

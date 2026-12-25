@@ -1,15 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import Fastify from 'fastify'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
-import { artifactData, publishArtifact } from '../src/services/relay-magpie-artifacts.js'
+import {
+  artifactData,
+  deleteArtifact,
+  publishArtifact,
+} from '../src/services/relay-magpie-artifacts.js'
 import { ARTIFACT_RUNTIME_JS } from '../src/services/relay-magpie-artifacts-runtime.js'
 import { callArtifactsMcpTool } from '../src/services/relay-magpie-artifacts-mcp.js'
 import {
+  ENDPOINT_SCHEDULE_LAST_FILE,
+  ENDPOINT_SCHEDULE_LOG_FILE,
+  ENDPOINT_SCHEDULE_MAX_LOGS,
   listEndpointScheduleLogs,
+  markEndpointScheduleRun,
+  readEndpointScheduleLast,
   runDueEndpointSchedules,
 } from '../src/services/relay-magpie-artifacts-endpoints.js'
 
@@ -794,6 +803,116 @@ describe('Magpie Artifacts endpoints capability', () => {
     const laterLogs = await listEndpointScheduleLogs(art.meta.id)
     expect(laterLogs).toHaveLength(2)
     expect(laterLogs[1]).toMatchObject({ schedule: 'tick', status: 200 })
+  })
+
+  it('keeps last runs apart from the 50-entry log so a minutely schedule never re-runs the daily one', async () => {
+    const art = await publishArtifact({
+      html: '<!doctype html><title>Daily</title><p>d</p>',
+      capabilities: {
+        endpoints: {
+          paths: { '/tick': { get: {} } },
+          schedules: [
+            { name: 'minutely', path: '/tick', everySeconds: 60 },
+            { name: 'daily', path: '/tick', everySeconds: 86400 },
+          ],
+        },
+      },
+      files: {
+        '_endpoints.js': {
+          text: 'export default () => ({ status: 200, body: {} })',
+        },
+      },
+    })
+    const t0 = new Date('2026-12-25T00:00:00.000Z')
+    expect(await runDueEndpointSchedules(t0)).toBe(2)
+    const stored = await readEndpointScheduleLast(art.meta.id)
+    expect([...stored.keys()].sort()).toEqual(['daily', 'minutely'])
+    expect(stored.get('daily')).toBe(t0.getTime())
+
+    // 写满 50 条 minutely 日志，把 daily 挤出日志；独立的上次运行文件仍记得 daily
+    const folder = join(process.env.RELAY_MAGPIE_ARTIFACTS_DIR!, art.meta.id)
+    const logs = Array.from({ length: ENDPOINT_SCHEDULE_MAX_LOGS }, (_, i) => ({
+      schedule: 'minutely',
+      method: 'GET',
+      path: '/tick',
+      status: 200,
+      ranAt: new Date(t0.getTime() + (i + 1) * 60_000).toISOString(),
+      durationMs: 1,
+    }))
+    writeFileSync(join(folder, ENDPOINT_SCHEDULE_LOG_FILE), JSON.stringify(logs))
+
+    expect(await runDueEndpointSchedules(new Date(t0.getTime() + 60 * 60_000))).toBe(1)
+    expect(await runDueEndpointSchedules(new Date(t0.getTime() + 25 * 60 * 60_000))).toBe(2)
+    // 上次运行在未来（时钟曾不准）不压住计划：回拨后两个都跑
+    expect(await runDueEndpointSchedules(new Date(t0.getTime() + 60_000))).toBe(2)
+    expect(existsSync(join(folder, ENDPOINT_SCHEDULE_LAST_FILE))).toBe(true)
+  })
+
+  it('waits instead of running every tick when last runs are unreadable, and recovers next interval', async () => {
+    const art = await publishArtifact({
+      html: '<!doctype html><title>Limited</title><p>l</p>',
+      capabilities: {
+        endpoints: {
+          paths: { '/tick': { get: {} } },
+          schedules: [
+            { name: 'minutely', path: '/tick', everySeconds: 60 },
+            { name: 'daily', path: '/tick', everySeconds: 86400 },
+          ],
+        },
+      },
+      files: {
+        '_endpoints.js': {
+          text: 'export default () => ({ status: 200, body: {} })',
+        },
+      },
+    })
+    const folder = join(process.env.RELAY_MAGPIE_ARTIFACTS_DIR!, art.meta.id)
+    const t0 = new Date('2026-12-25T00:00:00.000Z')
+    // 上次运行文件读不出来：等待，不每个 tick 重跑
+    mkdirSync(join(folder, ENDPOINT_SCHEDULE_LAST_FILE))
+    expect(await runDueEndpointSchedules(t0)).toBe(0)
+    expect(await runDueEndpointSchedules(new Date(t0.getTime() + 20_000))).toBe(0)
+    rmSync(join(folder, ENDPOINT_SCHEDULE_LAST_FILE), { recursive: true, force: true })
+    // 坏 JSON：本轮把已声明计划重置为现在并等待，下个间隔起只有 minutely 跑
+    writeFileSync(join(folder, ENDPOINT_SCHEDULE_LAST_FILE), '{"daily":')
+    expect(await runDueEndpointSchedules(new Date(t0.getTime() + 60_000))).toBe(0)
+    expect(await runDueEndpointSchedules(new Date(t0.getTime() + 120_000))).toBe(1)
+    expect(await runDueEndpointSchedules(new Date(t0.getTime() + 180_000))).toBe(1)
+  })
+
+  it('skips a schedule whose last-run record cannot be read or another artifact whose log is unreadable, and leaves deleted artifacts gone', async () => {
+    const art = await publishArtifact({
+      html: '<!doctype html><title>Broken log</title><p>b</p>',
+      capabilities: {
+        endpoints: {
+          paths: { '/tick': { get: {} } },
+          schedules: [{ name: 'tick', path: '/tick', everySeconds: 60 }],
+        },
+      },
+      files: { '_endpoints.js': { text: 'export default () => ({ status: 200, body: {} })' } },
+    })
+    const folder = join(process.env.RELAY_MAGPIE_ARTIFACTS_DIR!, art.meta.id)
+    // 没有上次运行文件时回落读日志；日志路径是目录（读失败）⇒ 等待不跑
+    mkdirSync(join(folder, ENDPOINT_SCHEDULE_LOG_FILE))
+    expect(await runDueEndpointSchedules(new Date('2026-12-25T00:00:00.000Z'))).toBe(0)
+
+    // 运行结果晚到而制品已删除：不重建目录，写记录直接失败
+    const doomed = await publishArtifact({
+      html: '<!doctype html><title>Gone</title><p>g</p>',
+      capabilities: {
+        endpoints: {
+          paths: { '/tick': { get: {} } },
+          schedules: [{ name: 'tick', path: '/tick', everySeconds: 60 }],
+        },
+      },
+      files: { '_endpoints.js': { text: 'export default () => ({ status: 200, body: {} })' } },
+    })
+    const doomedFolder = join(process.env.RELAY_MAGPIE_ARTIFACTS_DIR!, doomed.meta.id)
+    await deleteArtifact(doomed.meta.id)
+    await expect(
+      markEndpointScheduleRun(doomed.meta.id, Date.now(), null, ['tick']),
+    ).rejects.toBeTruthy()
+    expect(existsSync(doomedFolder)).toBe(false)
   })
 
   it('validates JSON request bodies against OpenAPI requestBody schemas and components refs', async () => {

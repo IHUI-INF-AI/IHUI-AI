@@ -6904,14 +6904,17 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   } catch (e) {}
   // 第 99 批：专用 Worker/SharedWorker 的同源包装脚本 URL 带有 __ihui_worker_wrap 查询标记，
   // Worker 内主动读 location.href/search/toString 会看到宿主辅助参数；这里在包装脚本执行前
-  // 把 WorkerLocation 原型上的地址分量改为原始脚本 URL（仅命中包装标记时），与原生 Worker 一致。
-  // blob/data 包装地址不含该标记，保持原生 blob: URL 行为不变。
+  // 把 WorkerLocation 原型上的地址分量改为原始脚本 URL，与原生 Worker 一致。
+  // 第 103 批：blob/data/filesystem 兜底 Worker 实际加载的是包装 blob URL（不含查询标记），
+  // 通过 __IHUI_ORIG_BASE_URL__ 注入的原始脚本地址还原 location 全字段，避免包装 blob URL 暴露。
   try {
     if (!__ihuiGuard['__ihuiWorkerLocPatched']) {
       const __ihuiLocRef = self.location;
       const __ihuiLocHref = (__ihuiLocRef && typeof __ihuiLocRef.href === 'string') ? __ihuiLocRef.href : '';
       const __ihuiLocSearch = (__ihuiLocRef && typeof __ihuiLocRef.search === 'string') ? __ihuiLocRef.search : '';
-      if (__ihuiLocHref && __ihuiLocSearch.indexOf('__ihui_worker_wrap=1') >= 0) {
+      const __ihuiLocWrapMarker = __ihuiLocSearch.indexOf('__ihui_worker_wrap=1') >= 0;
+      const __ihuiLocBlobFallback = /^blob:/i.test(__ihuiLocHref) && !!__IHUI_BASE__ && __IHUI_BASE__ !== __ihuiLocHref;
+      if (__ihuiLocHref && (__ihuiLocWrapMarker || __ihuiLocBlobFallback)) {
         const __ihuiRealLoc = new URL(__IHUI_BASE__ || __ihuiLocHref);
         if (__ihuiRealLoc && __ihuiRealLoc.href) {
           const __ihuiLocProto = Object.getPrototypeOf(__ihuiLocRef);
@@ -22349,6 +22352,7 @@ mod tests {
         assert!(js.contains("__ihuiWorkerPrelude"));
         assert!(js.contains("buildWrappedUrl"));
         assert!(js.contains("__ihuiWorkerLocPatched"));
+        assert!(js.contains("__ihuiLocBlobFallback"));
         assert!(js.contains("__ihuiSharedConnectBridge"));
         assert!(js.contains("Illegal invocation"));
         assert!(js.contains("__ihuiWorkerErrorStackPatched"));

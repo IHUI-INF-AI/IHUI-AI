@@ -419,6 +419,92 @@ def test_scoring_reuses_p17_city_country_and_callback_normalizers():
     ]
 
 
+def test_scoring_reuses_p18_ungrounded_raw_http_guard():
+    raw_http_item = {
+        "question": [
+            [
+                {
+                    "role": "user",
+                    "content": (
+                        "I want to go to a movie in NYC within walking distance of "
+                        "Times Square"
+                    ),
+                }
+            ]
+        ],
+        "function": [
+            {
+                "name": "requests.get",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"url": {"type": "string"}},
+                    "required": ["url"],
+                },
+            }
+        ],
+    }
+    fabricated = [
+        {
+            "requests.get": {
+                "url": "https://duckduckgo.com/html/",
+                "params": {"query": "movies near Times Square"},
+            }
+        }
+    ]
+    assert (
+        sb._coerce_calls_for_scoring(
+            raw_http_item,
+            fabricated,
+            user_text=sb._item_user_text(raw_http_item),
+        )
+        == []
+    )
+    grounded_item = {
+        "question": [
+            [
+                {
+                    "role": "user",
+                    "content": (
+                        "Retrieve data from 'https://api.example.com/v1/data' "
+                        "with a limit of 50 items?"
+                    ),
+                }
+            ]
+        ],
+        "function": raw_http_item["function"],
+    }
+    assert (
+        sb._coerce_calls_for_scoring(
+            grounded_item,
+            fabricated,
+            user_text=sb._item_user_text(grounded_item),
+        )
+        == fabricated
+    )
+    # 同时存在其他业务工具时不做该过滤
+    mixed_item = {
+        "question": raw_http_item["question"],
+        "function": [
+            *raw_http_item["function"],
+            {
+                "name": "get_weather",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"city": {"type": "string"}},
+                },
+            },
+        ],
+    }
+    assert (
+        sb._coerce_calls_for_scoring(
+            mixed_item,
+            fabricated,
+            user_text=sb._item_user_text(mixed_item),
+        )
+        == fabricated
+    )
+
+
 def test_java_adapter_builds_multipoint_and_bytebuffer_literals():
     functions = [
         {

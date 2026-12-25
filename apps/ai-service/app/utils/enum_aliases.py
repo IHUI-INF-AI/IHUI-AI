@@ -33,6 +33,7 @@ __all__ = [
     "normalize_callback_placeholders",
     "normalize_search_keywords",
     "restore_stated_feet_values",
+    "is_ungrounded_raw_http_call",
 ]
 
 # 计量单位枚举的同义词（与上面的操作枚举分开：仅在单位默认值判定里做「用户是否明说」识别，
@@ -115,6 +116,42 @@ _ALIAS_GROUPS: dict[str, tuple[str, ...]] = {
 
 def _token(text: Any) -> str:
     return "".join(str(text or "").strip().lower().split())
+
+
+_RAW_HTTP_TOOL_NAMES = frozenset({"requests.get"})
+_HTTP_SCHEME_RE = re.compile(r"https?://", re.I)
+_IPV4_RE = re.compile(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])")
+
+
+def is_ungrounded_raw_http_call(
+    tool_name: str | None,
+    args: Any,
+    available_tool_names: Any,
+    user_text: str | None,
+) -> bool:
+    """唯一工具是通用 ``requests.get`` 且用户未给 URL/IP 时，判定为凭据不足调用。
+
+    真实差距：BFCL 不可相关题只提供 ``requests.get``，用户没给任何接口地址或 IP，
+    模型却自行编造第三方 API URL 发起请求；官方口径要求不调用。只处理：
+    - 当前可用工具集合恰好只有 ``requests.get``（有专门业务工具时不碰）；
+    - 调用参数里带 ``url`` 字段；
+    - 用户原话没有出现 ``http://``/``https://`` 地址，也没有出现 IPv4 地址。
+    用户给了明确地址或 IP 时保留调用；其余情况一律返回 False（不拦截）。
+    """
+    name = str(tool_name or "").strip().lower()
+    if name not in _RAW_HTTP_TOOL_NAMES:
+        return False
+    available = {
+        str(item or "").strip().lower()
+        for item in (available_tool_names or [])
+        if str(item or "").strip()
+    }
+    if available != _RAW_HTTP_TOOL_NAMES:
+        return False
+    if not isinstance(args, dict) or "url" not in args:
+        return False
+    text = user_text if isinstance(user_text, str) else ""
+    return not bool(_HTTP_SCHEME_RE.search(text) or _IPV4_RE.search(text))
 
 
 def coerce_enum_value(value: Any, allowed: list[str] | tuple[str, ...] | None) -> str | None:
