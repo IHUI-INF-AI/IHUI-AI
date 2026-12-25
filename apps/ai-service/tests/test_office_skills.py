@@ -5114,6 +5114,205 @@ async def test_ppt_edit_shape_rotation_and_order(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_edit_copy_and_move_sheet(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "copy-move-sheet.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "sheets": [
+                {"name": "明细", "rows": [["项目", "金额"], ["课程", 100]]},
+                {"name": "汇总", "rows": [["合计", 100]]},
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "copy_sheet", "sheet": "明细", "new_name": "明细副本"},
+                {"op": "move_sheet", "sheet": "明细副本", "to": 0},
+                {"op": "copy_sheet", "sheet": "汇总"},
+            ],
+        }
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 3
+    wb = load_workbook(path)
+    assert wb.sheetnames == ["明细副本", "明细", "汇总", "汇总 副本"]
+    assert wb["明细副本"]["A2"].value == "课程"
+    assert wb["汇总 副本"]["A1"].value == "合计"
+    wb.close()
+
+    changed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [{"op": "set_cell", "sheet": "明细副本", "cell": "A2", "value": "副本已改"}],
+        }
+    )
+    assert changed["ok"] is True, changed
+    wb = load_workbook(path)
+    assert wb["明细副本"]["A2"].value == "副本已改"
+    assert wb["明细"]["A2"].value == "课程"
+    wb.close()
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "copy_sheet", "sheet": "汇总", "new_name": "临时副本"},
+                {"op": "move_sheet", "sheet": "汇总", "to": 99},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "copy_sheet", "sheet": "汇总", "new_name": "明细"}, "SHEET_EXISTS"),
+        ({"op": "copy_sheet", "sheet": "汇总", "new_name": "含/斜杠"}, "INVALID_INPUT"),
+        ({"op": "copy_sheet", "sheet": "汇总", "new_name": ""}, "INVALID_INPUT"),
+        ({"op": "copy_sheet", "sheet": "不存在", "new_name": "副本"}, "SHEET_NOT_FOUND"),
+        ({"op": "move_sheet", "sheet": "汇总"}, "INVALID_INPUT"),
+        ({"op": "move_sheet", "sheet": "汇总", "to": True}, "INVALID_INPUT"),
+        ({"op": "move_sheet", "sheet": "汇总", "to": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "move_sheet", "sheet": "汇总", "to": 4}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "move_sheet", "sheet": "不存在", "to": 0}, "SHEET_NOT_FOUND"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_word_edit_delete_table(office_dir: Path):
+    from docx import Document
+
+    path = office_dir / "delete-table.docx"
+    created = await office._word_create(
+        {"path": str(path), "blocks": [{"type": "paragraph", "text": "表格说明"}]}
+    )
+    assert created["ok"] is True, created
+    added = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_table", "headers": ["项目", "金额"], "rows": [["课程", "100"]]},
+                {"op": "add_table", "headers": ["名称", "数量"], "rows": [["资料", "2"]]},
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    doc = Document(str(path))
+    assert len(doc.tables) == 2
+    doc = None
+
+    deleted = await office._word_edit({"path": str(path), "operations": [{"op": "delete_table", "table": 0}]})
+    assert deleted["ok"] is True, deleted
+    assert deleted["applied"] == 1
+    assert deleted["table_count"] == 1
+    doc = Document(str(path))
+    assert len(doc.tables) == 1
+    assert doc.tables[0].cell(0, 0).text == "名称"
+    assert doc.tables[0].cell(1, 0).text == "资料"
+    assert doc.paragraphs[0].text == "表格说明"
+    doc = None
+
+    before = path.read_bytes()
+    failed = await office._word_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "add_table", "headers": ["临时"], "rows": [["一"]]},
+                {"op": "delete_table", "table": 99},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "delete_table"}, "INVALID_INPUT"),
+        ({"op": "delete_table", "table": True}, "INVALID_INPUT"),
+        ({"op": "delete_table", "table": "x"}, "INVALID_INPUT"),
+        ({"op": "delete_table", "table": -1}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "delete_table", "table": 1}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._word_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_ppt_edit_set_slide_hidden(office_dir: Path):
+    from pptx import Presentation
+
+    path = office_dir / "slide-hidden.pptx"
+    created = await office._ppt_create(
+        {
+            "path": str(path),
+            "title": "隐藏页演示",
+            "slides": [{"title": "第一页"}, {"title": "第二页"}],
+        }
+    )
+    assert created["ok"] is True, created
+
+    result = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "set_slide_hidden", "slide": 1}]}
+    )
+    assert result["ok"] is True, result
+    assert result["applied"] == 1
+    read = await office._ppt_read({"path": str(path)})
+    assert read["slides"][0]["hidden"] is False
+    assert read["slides"][1]["hidden"] is True
+    prs = Presentation(str(path))
+    assert prs.slides[1]._element.get("show") == "0"
+
+    restored = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "set_slide_hidden", "slide": 1, "hidden": False}]}
+    )
+    assert restored["ok"] is True, restored
+    read = await office._ppt_read({"path": str(path)})
+    assert read["slides"][1]["hidden"] is False
+    prs = Presentation(str(path))
+    assert prs.slides[1]._element.get("show") is None
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_slide_hidden", "slide": 0, "hidden": True},
+                {"op": "set_slide_hidden", "slide": 99, "hidden": True},
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INDEX_OUT_OF_RANGE"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        ({"op": "set_slide_hidden", "slide": 0, "hidden": "yes"}, "INVALID_INPUT"),
+        ({"op": "set_slide_hidden", "slide": 0, "hidden": 1}, "INVALID_INPUT"),
+        ({"op": "set_slide_hidden", "slide": -1, "hidden": True}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_slide_hidden", "slide": 3, "hidden": True}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_slide_hidden", "slide": "x", "hidden": True}, "INVALID_INPUT"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_path_outside_workspace_and_bad_extension_denied(office_dir: Path):
     outside = Path("C:/Windows/win.ini")
     denied = await office._excel_read({"path": str(outside)})
