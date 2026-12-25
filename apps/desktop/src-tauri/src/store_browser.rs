@@ -10,7 +10,7 @@
 //! 外部站点拿不到任何 IPC。
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -1899,6 +1899,10 @@ const STORE_PAGE_SCRIPT: &str = r#"
 "#;
 
 static KEEPALIVE_STARTED: AtomicBool = AtomicBool::new(false);
+/// 保活线程心跳(Unix 秒):每轮/每个标签都刷新，看门狗据此发现卡死并自愈重启。
+static KEEPALIVE_LAST_BEAT: AtomicU64 = AtomicU64::new(0);
+static KEEPALIVE_RECOVERIES: AtomicUsize = AtomicUsize::new(0);
+static KEEPALIVE_WATCHDOG: AtomicBool = AtomicBool::new(false);
 /// 多标签同时加载/关窗都会回写同一份种子文件,串行化防止并发 last-writer 互相覆盖。
 static DUMP_LOCK: Mutex<()> = Mutex::new(());
 /// 后台保活标签首次种子注入 + 页面脚本安装完成标记(用于串行建标签,避免新建
@@ -2434,22 +2438,75 @@ fn on_browser_page_loaded_inner(
 
 /// 进程内只启动一次:每 10 分钟对**已打开**的账号窗口做一次同源静默 GET。
 /// 不新开窗口、不导航、不读写页面内容;关掉窗口即自然停止请求。
+fn keepalive_now_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn keepalive_beat() {
+    KEEPALIVE_LAST_BEAT.store(keepalive_now_secs(), Ordering::SeqCst);
+}
+
+/// 带心跳的长睡眠:休眠期间每秒刷新心跳，看门狗不会把正常等待误判为卡死。
+fn keepalive_paced_sleep(secs: u64) {
+    for _ in 0..secs {
+        keepalive_beat();
+        std::thread::sleep(Duration::from_secs(1));
+    }
+    keepalive_beat();
+}
+
+/// 进程内只启动一次:每 10 分钟对**已打开**的账号窗口做一次同源静默 GET。
+/// 不新开窗口、不导航、不读写页面内容;关掉窗口即自然停止请求。
+/// 内置看门狗:任一轮超过 180 秒无心跳即判定线程被某个卡死标签拖住，
+/// 自动重启保活线程(最多 3 次)，避免"保活线程自己卡死后再也没人续期"。
 fn ensure_keepalive(app: &AppHandle) {
     if KEEPALIVE_STARTED.swap(true, Ordering::SeqCst) {
         return;
     }
-    let app = app.clone();
-    std::thread::spawn(move || {
+    keepalive_beat();
+    let app_worker = app.clone();
+    std::thread::spawn(move || keepalive_worker_loop(app_worker));
+    if KEEPALIVE_WATCHDOG.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app_wd = app.clone();
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(60));
+        let last = KEEPALIVE_LAST_BEAT.load(Ordering::SeqCst);
+        if last == 0 {
+            continue;
+        }
+        let now = keepalive_now_secs();
+        if now.saturating_sub(last) <= 180 {
+            continue;
+        }
+        let attempt = KEEPALIVE_RECOVERIES.fetch_add(1, Ordering::SeqCst) + 1;
+        if attempt > 3 {
+            log::error!("[store-browser] 保活线程无心跳且已达自动重启上限(3 次)，停止自动重启");
+            continue;
+        }
+        log::warn!(
+            "[store-browser] 保活线程 {}s 无心跳，判定卡死，第 {} 次自动重启",
+            now.saturating_sub(last),
+            attempt
+        );
+        KEEPALIVE_STARTED.store(false, Ordering::SeqCst);
+        keepalive_beat();
+        ensure_keepalive(&app_wd);
+    });
+}
+
+fn keepalive_worker_loop(app: AppHandle) {
         // 启动/扫码登录后 60 秒先跑首轮(把刚拿到的会话票立刻转持久并回写),
         // 之后每 10 分钟一轮,避免用户刚登录完还没等到首轮就关窗丢票。
         let mut first_round = true;
         loop {
-            std::thread::sleep(if first_round {
-                Duration::from_secs(60)
-            } else {
-                KEEPALIVE_INTERVAL
-            });
+            keepalive_paced_sleep(if first_round { 60 } else { KEEPALIVE_INTERVAL.as_secs() });
             first_round = false;
+            keepalive_beat();
             // 19 个后台标签逐个建宿位+预种+首航可能超过 60 秒；首轮保活必须等所有
             // 标签开完、首航种子 worker 收尾后再开始，否则会和正在首航的标签并发抢
             // 主线程，拖慢建标签甚至把首航导航饿死。
@@ -2460,6 +2517,7 @@ fn ensure_keepalive(app: &AppHandle) {
                 && wait_start.elapsed() < Duration::from_secs(60)
             {
                 std::thread::sleep(Duration::from_millis(500));
+                keepalive_beat();
             }
             if store_tabs_opening() || PENDING_SEED_WORKER.load(Ordering::SeqCst) {
                 log::warn!(
@@ -2468,7 +2526,7 @@ fn ensure_keepalive(app: &AppHandle) {
                     PENDING_SEED_WORKER.load(Ordering::SeqCst)
                 );
             }
-            std::thread::sleep(Duration::from_secs(2));
+            keepalive_paced_sleep(2);
         // ① 内置浏览器里的商店标签(默认形态):同一份续期逻辑作用到子 webview 上。
         //    标签与主窗**不共享** profile(内置浏览器走 `builtin-browser-profile`),
         //    但仍要按平台域过滤 —— 别把同 profile 里本站会话票也改成 30 天。
@@ -2477,6 +2535,7 @@ fn ensure_keepalive(app: &AppHandle) {
             guard.clone()
         };
         for (id, code) in tabs {
+            keepalive_beat();
             let Some(wv) = app.get_webview(&crate::embedded_browser::tab_webview_label(id)) else {
                 // 标签已被用户关掉 ⇒ 摘掉映射,生命周期在这里自然收敛
                 let mut guard = STORE_TABS.lock().unwrap_or_else(|e| e.into_inner());
@@ -2507,10 +2566,11 @@ fn ensure_keepalive(app: &AppHandle) {
                 log::info!("[store-browser] 标签 {} 续期 {} 枚 Cookie", code, renewed);
             }
             // 错峰 3 秒,避免多个账号同时请求形成机器特征
-            std::thread::sleep(Duration::from_secs(3));
+            keepalive_paced_sleep(3);
         }
         // ② 旧形态(`IHUI_STORE_WINDOW_MODE=1`):每账号独立窗口
         for (label, win) in app.webview_windows() {
+            keepalive_beat();
             if !label.starts_with(STORE_WINDOW_PREFIX) {
                 continue;
             }
@@ -2523,7 +2583,7 @@ fn ensure_keepalive(app: &AppHandle) {
                 log::info!("[store-browser] {} 续期 {} 枚 Cookie", label, renewed);
             }
             // 错峰 3 秒,避免多个账号同时请求形成机器特征
-            std::thread::sleep(Duration::from_secs(3));
+            keepalive_paced_sleep(3);
         }
         // 每轮心跳后把各账号窗口的 Cookie 回写本机密钥库种子:登录一次后即自动备份,
         // 换机/重装时把种子带回即可复原登录态(只写密钥目录,不进仓、不打日志值)。
@@ -2531,8 +2591,8 @@ fn ensure_keepalive(app: &AppHandle) {
         if written > 0 {
             log::info!("[store-browser] 已回写 {} 个平台的登录态种子", written);
         }
+        keepalive_beat();
         }
-    });
 }
 
 /// 应用上架平台:每次启动自动打开的清单(与 packages/shared/src/constants/store-platforms.ts 对齐)。
