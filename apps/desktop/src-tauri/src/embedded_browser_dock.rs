@@ -3666,7 +3666,18 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   } catch (e) {}
   // Window Management API 的 getScreenDetails 会返回多屏拓扑与每屏尺寸/缩放/色深；
   // 只改 screen.* 会被它拆穿，因此配置任一屏幕字段时统一接管为与 screen 一致的单屏详情。
+  // 但桌面 Chrome 才暴露该 API，Android/iOS Chrome 没有 getScreenDetails、
+  // ScreenDetails/ScreenDetailed 与 screen.isExtended；移动端容器必须删除宿主 WebView2 暴露的接口。
   if (HAS_SCREEN) {
+    if (MOBILE) {
+      try { delete window.getScreenDetails; } catch (e) {}
+      try { if (window.Window && Window.prototype) delete Window.prototype.getScreenDetails; } catch (e) {}
+      try { delete window.ScreenDetails; } catch (e) {}
+      try { delete window.ScreenDetailed; } catch (e) {}
+      try { if (window.Screen && Screen.prototype) delete Screen.prototype.isExtended; } catch (e) {}
+      try { if (window.screen) delete screen.isExtended; } catch (e) {}
+    }
+    if (!MOBILE) {
     try {
       if (window.Screen && Screen.prototype) def(Screen.prototype, 'isExtended', false);
       if (window.screen) def(screen, 'isExtended', false);
@@ -3735,6 +3746,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       try { Object.defineProperty(window, 'getScreenDetails', { value: fakeGetScreenDetails, writable: true, configurable: true }); } catch (e) {}
       try { if (window.Window && Window.prototype) Object.defineProperty(Window.prototype, 'getScreenDetails', { value: fakeGetScreenDetails, writable: true, configurable: true }); } catch (e) {}
     } catch (e) {}
+    }
   }
   try {
     if (SW !== null && SH !== null) {
@@ -20864,6 +20876,41 @@ mod tests {
         assert!(js.contains("0x8DFB"));
         assert!(js.contains("0x846D"));
         assert!(js.contains("Int32Array([caps.viewport, caps.viewport])"));
+    }
+
+    #[test]
+    fn mobile_screen_script_hides_desktop_window_management_api() {
+        let mut spec = default_container();
+        spec.user_agent = Some(
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+                .to_string(),
+        );
+        spec.platform = Some("Linux armv8l".to_string());
+        spec.screen_width = Some(800);
+        spec.screen_height = Some(1600);
+        spec.max_touch_points = Some(5);
+        let js = container_fingerprint_script(&spec).unwrap();
+        assert!(js.contains("const TOUCH = 5, MOBILE = true;"));
+        assert!(js.contains("if (MOBILE) {"));
+        assert!(js.contains("if (!MOBILE) {"));
+        assert!(js.contains("delete window.getScreenDetails;"));
+        assert!(js.contains("delete Window.prototype.getScreenDetails;"));
+        assert!(js.contains("delete window.ScreenDetails;"));
+        assert!(js.contains("delete window.ScreenDetailed;"));
+        assert!(js.contains("delete Screen.prototype.isExtended;"));
+        assert!(js.contains("delete screen.isExtended;"));
+        assert!(js.contains("const AW = 800, AH = 1600;"));
+        let hide_at = js.find("delete window.getScreenDetails;").unwrap();
+        let fake_at = js.find("const fakeGetScreenDetails").unwrap();
+        assert!(hide_at < fake_at);
+
+        let mut desktop = default_container();
+        desktop.screen_width = Some(1920);
+        desktop.screen_height = Some(1080);
+        let desktop_js = container_fingerprint_script(&desktop).unwrap();
+        assert!(desktop_js.contains("const TOUCH = null, MOBILE = false;"));
+        assert!(desktop_js.contains("const fakeGetScreenDetails"));
+        assert!(desktop_js.contains("def(Screen.prototype, 'isExtended', false)"));
     }
 
     #[test]
