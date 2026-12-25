@@ -349,6 +349,76 @@ def test_scoring_reuses_p16_defaults_and_argument_normalizers():
     ]
 
 
+def test_scoring_reuses_p17_city_country_and_callback_normalizers():
+    item = {
+        "question": [
+            [
+                {
+                    "role": "user",
+                    "content": (
+                        "查 Hyderabad 天气，并分析 `responseData`，"
+                        "把 `processKeyFunction` 作为 processingCallBack 传入"
+                    ),
+                }
+            ]
+        ],
+        "function": [
+            {
+                "name": "get_current_weather",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "location": {
+                            "type": "string",
+                            "description": (
+                                "The location in the format of 'City, State (abbr)' "
+                                "or 'City, Country'."
+                            ),
+                        }
+                    },
+                    "required": ["location"],
+                },
+            },
+            {
+                "name": "validateApiResponse",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "jsonPayload": {"type": "string"},
+                        "processingCallback": {
+                            "type": "any",
+                            "description": "The callback function to execute.",
+                        },
+                    },
+                    "required": ["jsonPayload", "processingCallback"],
+                },
+            },
+        ],
+    }
+    out = sb._coerce_calls_for_scoring(
+        item,
+        [
+            {"get_current_weather": {"location": "Hyderabad, Telangana, India"}},
+            {
+                "validateApiResponse": {
+                    "jsonPayload": "responseData",
+                    "processingCallback": "processingCallBack",
+                }
+            },
+        ],
+        user_text=sb._item_user_text(item),
+    )
+    assert out == [
+        {"get_current_weather": {"location": "Hyderabad, India"}},
+        {
+            "validateApiResponse": {
+                "jsonPayload": "responseData",
+                "processingCallback": "processKeyFunction",
+            }
+        },
+    ]
+
+
 def test_java_adapter_builds_multipoint_and_bytebuffer_literals():
     functions = [
         {

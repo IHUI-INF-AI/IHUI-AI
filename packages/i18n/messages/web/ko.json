@@ -11750,7 +11750,12 @@
       "justNow": "방금",
       "minutesAgo": "{count}분 전",
       "hoursAgo": "{count}시간 전",
-      "daysAgo": "{count}일 전"
+      "daysAgo": "{count}일 전",
+      "langZhCN": "简体中文",
+      "langEn": "English",
+      "langJa": "日本語",
+      "langKo": "한국어",
+      "langZhTW": "繁體中文"
     },
     "usersDialogs": {
       "createTitle": "사용자 생성",
@@ -18608,7 +18613,9 @@
     "userTotal": "시청 사용자 수",
     "watchDuration": "시청 시간",
     "watchList": "시청 기록",
-    "watchTotal": "총 시청 횟수"
+    "watchTotal": "총 시청 횟수",
+    "statsLoadFailed": "행동 통계를 불러오지 못했습니다",
+    "listLoadFailed": "열람 기록을 불러오지 못했습니다"
   },
   "blog": {
     "backToList": "블로그 목록으로",

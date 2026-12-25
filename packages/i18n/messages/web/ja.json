@@ -11750,7 +11750,12 @@
       "justNow": "たった今",
       "minutesAgo": "{count} 分前",
       "hoursAgo": "{count} 時間前",
-      "daysAgo": "{count} 日前"
+      "daysAgo": "{count} 日前",
+      "langZhCN": "简体中文",
+      "langEn": "English",
+      "langJa": "日本語",
+      "langKo": "한국어",
+      "langZhTW": "繁體中文"
     },
     "usersDialogs": {
       "createTitle": "ユーザーを作成",
@@ -18608,7 +18613,9 @@
     "userTotal": "ユーザー",
     "watchDuration": "視聴時間",
     "watchList": "視聴記録",
-    "watchTotal": "総視聴回数"
+    "watchTotal": "総視聴回数",
+    "statsLoadFailed": "行動統計の読み込みに失敗しました",
+    "listLoadFailed": "閲覧履歴の読み込みに失敗しました"
   },
   "blog": {
     "backToList": "ブログ一覧へ",

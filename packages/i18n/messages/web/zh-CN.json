@@ -11720,7 +11720,12 @@
       "justNow": "刚刚",
       "minutesAgo": "{count} 分钟前",
       "hoursAgo": "{count} 小时前",
-      "daysAgo": "{count} 天前"
+      "daysAgo": "{count} 天前",
+      "langZhCN": "简体中文",
+      "langEn": "English",
+      "langJa": "日本語",
+      "langKo": "한국어",
+      "langZhTW": "繁體中文"
     },
     "usersDialogs": {
       "createTitle": "创建用户",
@@ -18588,7 +18593,9 @@
     "userTotal": "观看用户数",
     "watchDuration": "观看时长",
     "watchList": "观看记录",
-    "watchTotal": "总观看次数"
+    "watchTotal": "总观看次数",
+    "statsLoadFailed": "行为统计加载失败",
+    "listLoadFailed": "浏览记录加载失败"
   },
   "blog": {
     "backToList": "返回博客列表",

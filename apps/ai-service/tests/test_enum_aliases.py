@@ -15,6 +15,8 @@ from __future__ import annotations
 from app.utils.enum_aliases import (
     coerce_enum_args,
     coerce_enum_value,
+    normalize_callback_placeholders,
+    normalize_city_country_locations,
     normalize_search_keywords,
     normalize_short_state_locations,
     restore_description_defaults,
@@ -677,4 +679,182 @@ async def test_agent_loop_restores_output_control_defaults() -> None:
     assert result.stop_reason == "completed"
     assert seen.get("resolution") == "1280x720"
     assert seen.get("image_quality") == 80
+
+
+def test_normalize_city_country_locations_drops_unmentioned_region() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "location": {
+                "type": "string",
+                "description": (
+                    "The location in the format of 'City, State (abbr)' or "
+                    "'City, Country', such as 'San Francisco, CA' or 'London, UK'."
+                ),
+            }
+        },
+    }
+    assert normalize_city_country_locations(
+        schema, {"location": "Hyderabad, Telangana, India"}, "weather in Hyderabad"
+    ) == {"location": "Hyderabad, India"}
+    # 用户提到了中间行政州时不删
+    assert normalize_city_country_locations(
+        schema,
+        {"location": "Hyderabad, Telangana, India"},
+        "weather in Hyderabad, Telangana",
+    ) == {"location": "Hyderabad, Telangana, India"}
+    # 二段式本来就是 City, Country，不动
+    assert normalize_city_country_locations(
+        schema, {"location": "Hyderabad, India"}, "weather in Hyderabad"
+    ) == {"location": "Hyderabad, India"}
+    # 描述没允许 City, Country 格式时不乱删
+    strict_schema = {
+        "type": "object",
+        "properties": {
+            "location": {
+                "type": "string",
+                "description": "The location in the format of 'City, State'.",
+            }
+        },
+    }
+    assert normalize_city_country_locations(
+        strict_schema, {"location": "Hyderabad, Telangana, India"}, "weather"
+    ) == {"location": "Hyderabad, Telangana, India"}
+
+
+def test_normalize_callback_placeholders_uses_unique_backticked_identifier() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "jsonPayload": {"type": "string"},
+            "keyToCheck": {"type": "string"},
+            "processingCallback": {
+                "type": "any",
+                "description": "The callback function to execute if the key is present.",
+            },
+        },
+    }
+    args = {
+        "jsonPayload": "responseData",
+        "keyToCheck": "expectedKey",
+        "processingCallback": "processingCallBack",
+    }
+    user = (
+        "Analyze `responseData`, set keyToCheck to `expectedKey` and "
+        "`processKeyFunction` as processingCallBack variable"
+    )
+    assert normalize_callback_placeholders(schema, args, user) == {
+        "jsonPayload": "responseData",
+        "keyToCheck": "expectedKey",
+        "processingCallback": "processKeyFunction",
+    }
+    # 用户原话留下多个未被其他参数使用的反引号标识符时不猜
+    ambiguous = (
+        "Analyze `responseData` and `expectedKey` with `processKeyFunction` "
+        "or `otherCallback`"
+    )
+    assert normalize_callback_placeholders(schema, args, ambiguous)["processingCallback"] == (
+        "processingCallBack"
+    )
+    # 字段值不是字段名占位回显时不改
+    assert normalize_callback_placeholders(
+        schema,
+        {"processingCallback": "alreadyCustomFunction"},
+        "set `processKeyFunction` as callback",
+    )["processingCallback"] == "alreadyCustomFunction"
+
+
+async def test_agent_loop_normalizes_city_country_and_callback_placeholders() -> None:
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+    seen: dict[str, dict[str, object]] = {}
+
+    async def weather_executor(args):
+        seen["weather"] = dict(args)
+        return {"ok": True}
+
+    async def validate_executor(args):
+        seen["validate"] = dict(args)
+        return {"ok": True}
+
+    weather_tool = ToolDefinition(
+        name="get_current_weather",
+        description="查天气",
+        parameters={
+            "type": "object",
+            "properties": {
+                "location": {
+                    "type": "string",
+                    "description": (
+                        "The location in the format of 'City, State (abbr)' or "
+                        "'City, Country'."
+                    ),
+                }
+            },
+            "required": ["location"],
+        },
+        executor=weather_executor,
+    )
+    validate_tool = ToolDefinition(
+        name="validateApiResponse",
+        description="校验响应",
+        parameters={
+            "type": "object",
+            "properties": {
+                "jsonPayload": {"type": "string"},
+                "processingCallback": {
+                    "type": "any",
+                    "description": "The callback function to execute.",
+                },
+            },
+            "required": ["jsonPayload", "processingCallback"],
+        },
+        executor=validate_executor,
+    )
+    calls = {"n": 0}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "c5",
+                        "name": "get_current_weather",
+                        "args": {"location": "Hyderabad, Telangana, India"},
+                    },
+                    {
+                        "id": "c6",
+                        "name": "validateApiResponse",
+                        "args": {
+                            "jsonPayload": "responseData",
+                            "processingCallback": "processingCallBack",
+                        },
+                    },
+                ],
+            }
+        return {"content": "已完成", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [weather_tool, validate_tool], max_iterations=4)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {
+                "role": "user",
+                "content": (
+                    "查 Hyderabad 天气，并分析 `responseData`，"
+                    "把 `processKeyFunction` 作为 processingCallBack 传入"
+                ),
+            },
+        ]
+    )
+    assert result.stop_reason == "completed"
+    assert seen["weather"]["location"] == "Hyderabad, India"
+    validate_call = next(
+        call
+        for call in result.iterations[0].tool_calls
+        if call.name == "validateApiResponse"
+    )
+    assert validate_call.args["processingCallback"] == "processKeyFunction"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
