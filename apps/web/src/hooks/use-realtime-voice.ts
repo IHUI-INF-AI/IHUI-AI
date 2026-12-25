@@ -86,6 +86,9 @@ const FRAME_BYTES = FRAME_SAMPLES * 2
 export const VOICE_RECONNECT_DELAYS_MS = [500, 1500, 3000] as const
 /** 重连期间最多缓存 10 秒语音帧(100ms/帧),超出丢最旧,防止断网期间内存无限增长 */
 export const VOICE_RECONNECT_AUDIO_MAX_FRAMES = 100
+/** 持续看屏自适应节拍:画面有变化时加快下一拍,静态画面保持 2.5 秒低开销轮询 */
+export const VOICE_WATCH_ACTIVE_INTERVAL_MS = 1200
+export const VOICE_WATCH_IDLE_INTERVAL_MS = 2500
 
 /**
  * 本地打断阈值(与服务端 `voice_barge_in.py` 的 VOICED_RMS_THRESHOLD 同值)。
@@ -782,21 +785,35 @@ export function useRealtimeVoice(
     [ensureCaptureCtx],
   )
 
-  // 连续看屏帧流:服务端确认进入“开始看屏”后,每 2.5 秒向桌面壳取当前所有屏幕的变化
-  // 画面并走既有 VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时
-  // 不传大图。多屏时同一拍遍历最多前 4 块屏(按桌面壳回执的 displays 数量),每块屏每拍
-  // 都会刷新,不再等到下一拍才轮到副屏;单屏或旧壳仍只取一次并跟随前台屏幕。
+  // 连续看屏帧流:服务端确认进入“开始看屏”后向桌面壳取当前所有屏幕的变化画面并走既有
+// VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时不传大图。
+// 多屏时同一拍遍历最多前 4 块屏(按桌面壳回执的 displays 数量),每块屏每拍都会刷新,不再
+// 等到下一拍才轮到副屏;单屏或旧壳仍只取一次并跟随前台屏幕。轮询改为自适应节拍:本拍有
+// 变化帧上送则下一拍缩短到 1.2 秒,静态画面恢复 2.5 秒,避免高变化时等满整个慢周期。
   const voiceSessionActive = state !== 'idle'
   React.useEffect(() => {
     const client = clientRef.current
     if (!screenWatch.enabled || !voiceSessionActive || !client) return
     let cancelled = false
+    let timer: number | null = null
     watchDisplayCountRef.current = undefined
     watchNextDisplayRef.current = undefined
+    const scheduleNext = (delayMs: number) => {
+      if (cancelled) return
+      timer = window.setTimeout(() => {
+        timer = null
+        void tick()
+      }, delayMs)
+    }
     const tick = async () => {
-      if (cancelled || stoppedRef.current || watchFrameBusyRef.current) return
+      if (cancelled || stoppedRef.current) return
       if (clientRef.current !== client || client.getStatus() !== 'open') return
+      if (watchFrameBusyRef.current) {
+        scheduleNext(VOICE_WATCH_IDLE_INTERVAL_MS)
+        return
+      }
       watchFrameBusyRef.current = true
+      let sawChanged = false
       const capturedDisplays = new Set<number>()
       let requestedDisplay = watchNextDisplayRef.current
       watchNextDisplayRef.current = undefined
@@ -829,14 +846,18 @@ export function useRealtimeVoice(
               clientRef.current === client &&
               client.getStatus() === 'open'
             ) {
-              client.sendScreenFrame({
-                image: frame.image,
-                displayIndex: frame.displayIndex,
-                changedRatio: frame.changedRatio,
-                ...(typeof count === 'number' && Number.isInteger(count) && count > 0
-                  ? { displayCount: count }
-                  : {}),
-              })
+              if (
+                client.sendScreenFrame({
+                  image: frame.image,
+                  displayIndex: frame.displayIndex,
+                  changedRatio: frame.changedRatio,
+                  ...(typeof count === 'number' && Number.isInteger(count) && count > 0
+                    ? { displayCount: count }
+                    : {}),
+                })
+              ) {
+                sawChanged = true
+              }
             }
             if (bounded === undefined) {
               watchNextDisplayRef.current = undefined
@@ -865,14 +886,15 @@ export function useRealtimeVoice(
       } finally {
         watchFrameBusyRef.current = false
       }
+      scheduleNext(sawChanged ? VOICE_WATCH_ACTIVE_INTERVAL_MS : VOICE_WATCH_IDLE_INTERVAL_MS)
     }
     void tick()
-    const timer = window.setInterval(() => {
-      void tick()
-    }, 2500)
     return () => {
       cancelled = true
-      window.clearInterval(timer)
+      if (timer !== null) {
+        window.clearTimeout(timer)
+        timer = null
+      }
     }
   }, [screenWatch.enabled, voiceSessionActive])
 
