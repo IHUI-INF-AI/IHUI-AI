@@ -71,7 +71,8 @@
     "providers": "Provider fallbacks",
     "subtitle": "Full snapshot of the single pricing source: cost accounting driven by public rates; exact billing per vendor invoices.",
     "title": "Model Pricing Dashboard",
-    "unitNote": "Unit: USD per 1M tokens; model-level prefix-specific match beats provider fallback, runtime overrides win."
+    "unitNote": "Unit: USD per 1M tokens; model-level prefix-specific match beats provider fallback, runtime overrides win.",
+    "priceUnavailableSuffix": "; pricing is temporarily unavailable, please try again later"
   },
   "agentTimeline": {
     "countCheckpoint": "Checkpoints {count}",
@@ -1633,7 +1634,8 @@
         "updateSuccess": "Updated successfully",
         "colStartName": "Contact",
         "colFollow": "Follow",
-        "colPrologue": "Opening"
+        "colPrologue": "Opening",
+        "sendMessage": "Send message"
       },
       "fieldAvatar": "Avatar",
       "fieldCategory": "Category",
@@ -1994,7 +1996,8 @@
       "titlePlaceholder": "Enter title",
       "titleRequired": "Title is required",
       "total": "{total} items",
-      "updateSuccess": "Updated successfully"
+      "updateSuccess": "Updated successfully",
+      "colCreatedAt": "Created At"
     },
     "circles": {
       "cancel": "Cancel",
@@ -2102,7 +2105,8 @@
       "loading": "Loading...",
       "noData": "No Data",
       "normal": "Normal",
-      "title": "Title"
+      "title": "Title",
+      "loadFailed": "Failed to load comment logs"
     },
     "comments": {
       "close": "Close",
@@ -2211,7 +2215,10 @@
       "subtitle": "Audit demands, supports WebSocket chat, editing, and approval",
       "title": "Demand Audit",
       "wsConnected": "WebSocket Connected",
-      "wsDisconnected": "Not Connected"
+      "wsDisconnected": "Not Connected",
+      "missingRecordId": "Missing record ID",
+      "listLoadFailed": "Failed to load demand audit list",
+      "deleteAria": "Delete demand"
     },
     "demandSquare": {
       "allStatus": "All status",
@@ -2536,7 +2543,8 @@
         "totalItems": "{count} items in total",
         "updateSuccess": "Updated successfully",
         "userId": "User ID",
-        "userIdRequired": "User ID is required"
+        "userIdRequired": "User ID is required",
+        "issuedLoadFailed": "Failed to load issued records"
       },
       "class": {
         "active": "Active",
@@ -2733,7 +2741,8 @@
           "title": "Course Chapters",
           "titleLabel": "Title",
           "titleRequired": "Title cannot be empty",
-          "updateSuccess": "Updated successfully"
+          "updateSuccess": "Updated successfully",
+          "expand": "Expand"
         },
         "index": {
           "allStages": "All Stages",
@@ -2897,7 +2906,8 @@
           "searchPlaceholder": "Search deleted courses...",
           "subtitle": "Restore deleted courses or permanently remove",
           "title": "Course Recycle Bin",
-          "totalItems": "{count} items in total"
+          "totalItems": "{count} items in total",
+          "loadFailed": "Failed to load trashed courses"
         }
       },
       "exam": {
@@ -3351,7 +3361,8 @@
             "company": "Company",
             "personal": "Personal",
             "unknown": "Unknown"
-          }
+          },
+          "loadFailed": "Failed to load invoice applications"
         },
         "statistics": {
           "avgOrderAmount": "Avg Order Amount",
@@ -3834,7 +3845,8 @@
             "other": "Other",
             "study": "Study",
             "unknown": "Unknown"
-          }
+          },
+          "loadFailed": "Failed to load learning records"
         },
         "remind": {
           "backToLearn": "Back to Learning",
@@ -4150,7 +4162,8 @@
           "noContact": "No contact info",
           "noCourses": "No teaching records",
           "rating": "Rating",
-          "studentCount": "Students"
+          "studentCount": "Students",
+          "retry": "Retry"
         },
         "edit": "Edit",
         "editTitle": "Edit Teacher",
@@ -4252,7 +4265,8 @@
       "validityOneYear": "1 Year",
       "validityPermanent": "Permanent",
       "validityPolicyRequired": "Validity policy is required",
-      "validityThreeYears": "3 Years"
+      "validityThreeYears": "3 Years",
+      "templateLoadFailed": "Failed to load certificate templates"
     },
     "eduClassMembers": {
       "add": "Add",

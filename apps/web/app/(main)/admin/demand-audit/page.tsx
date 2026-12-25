@@ -90,7 +90,7 @@ export default function DemandAuditPage() {
 
       {error ? (
         <ErrorState
-          message="需求审核列表加载失败"
+          message={t('listLoadFailed')}
           hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
         />

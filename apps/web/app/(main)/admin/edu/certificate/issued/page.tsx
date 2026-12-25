@@ -194,7 +194,7 @@ export default function EduCertificateIssuedPage() {
           error ? (
             <ErrorState
               dense
-              message="发放记录加载失败"
+              message={t('issuedLoadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />

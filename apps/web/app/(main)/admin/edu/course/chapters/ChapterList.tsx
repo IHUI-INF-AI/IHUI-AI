@@ -77,7 +77,7 @@ export function ChapterList({
           <div key={ch.id} className="rounded-lg border border-line-container">
             <div className="flex items-center gap-2 px-4 py-3 hover:bg-muted/30">
               <Button
-                aria-label="展开"
+                aria-label={t('expand')}
                 variant="ghost"
                 size="icon-xs"
                 onClick={() => onToggleExpand(ch.id)}

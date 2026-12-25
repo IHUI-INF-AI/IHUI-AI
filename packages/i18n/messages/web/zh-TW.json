@@ -71,7 +71,8 @@
     "providers": "廠商兜底",
     "subtitle": "單一價目源全量快照:公開牌價驅動成本核算,精確計費以廠商帳單為準。",
     "title": "模型定價看板",
-    "unitNote": "單價單位:USD per 1M tokens;模型級前綴特異性匹配優先於廠商兜底,運行時覆蓋最高。"
+    "unitNote": "單價單位:USD per 1M tokens;模型級前綴特異性匹配優先於廠商兜底,運行時覆蓋最高。",
+    "priceUnavailableSuffix": "，價目暫不可用，請稍後重試"
   },
   "agentTimeline": {
     "countCheckpoint": "檢查點 {count}",
@@ -1934,7 +1935,8 @@
         "updateSuccess": "更新成功",
         "colStartName": "聯絡人",
         "colFollow": "關注",
-        "colPrologue": "開場白"
+        "colPrologue": "開場白",
+        "sendMessage": "傳送訊息"
       },
       "fieldAvatar": "頭像",
       "fieldCategory": "分類",
@@ -2295,7 +2297,8 @@
       "titlePlaceholder": "請輸入標題",
       "titleRequired": "請輸入標題",
       "total": "共 {total} 條",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "colCreatedAt": "建立時間"
     },
     "circles": {
       "cancel": "取消",
@@ -2403,7 +2406,8 @@
       "loading": "加載中...",
       "noData": "暫無數據",
       "normal": "正常",
-      "title": "評論日誌"
+      "title": "評論日誌",
+      "loadFailed": "評論記錄載入失敗"
     },
     "comments": {
       "close": "關閉",
@@ -2512,7 +2516,10 @@
       "subtitle": "審核需求,支持WebSocket聊天、編輯、審批",
       "title": "需求審核",
       "wsConnected": "WebSocket已連接",
-      "wsDisconnected": "未連接"
+      "wsDisconnected": "未連接",
+      "missingRecordId": "記錄 ID 缺失",
+      "listLoadFailed": "需求審核列表載入失敗",
+      "deleteAria": "刪除需求"
     },
     "demandSquare": {
       "allStatus": "全部狀態",
@@ -2837,7 +2844,8 @@
         "totalItems": "共 {count} 條",
         "updateSuccess": "更新成功",
         "userId": "用戶ID",
-        "userIdRequired": "用戶ID不能為空"
+        "userIdRequired": "用戶ID不能為空",
+        "issuedLoadFailed": "發放記錄載入失敗"
       },
       "class": {
         "active": "進行中",
@@ -3034,7 +3042,8 @@
           "title": "課程章節",
           "titleLabel": "標題",
           "titleRequired": "標題不能為空",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "expand": "展開"
         },
         "index": {
           "allStages": "全部階段",
@@ -3198,7 +3207,8 @@
           "searchPlaceholder": "搜索已刪除課程...",
           "subtitle": "恢復已刪除的課程或徹底清除",
           "title": "課程回收站",
-          "totalItems": "共 {count} 條"
+          "totalItems": "共 {count} 條",
+          "loadFailed": "回收站課程載入失敗"
         }
       },
       "exam": {
@@ -3652,7 +3662,8 @@
             "company": "企業",
             "personal": "個人",
             "unknown": "未知"
-          }
+          },
+          "loadFailed": "發票申請載入失敗"
         },
         "statistics": {
           "avgOrderAmount": "客單價",
@@ -4135,7 +4146,8 @@
             "other": "其他",
             "study": "學習",
             "unknown": "未知"
-          }
+          },
+          "loadFailed": "學習記錄載入失敗"
         },
         "remind": {
           "backToLearn": "返回學習管理",
@@ -4451,7 +4463,8 @@
           "noContact": "無聯系方式",
           "noCourses": "暫無授課記錄",
           "rating": "評分",
-          "studentCount": "學生數"
+          "studentCount": "學生數",
+          "retry": "重試"
         },
         "edit": "編輯",
         "editTitle": "編輯講師",
@@ -4553,7 +4566,8 @@
       "validityOneYear": "一年",
       "validityPermanent": "永久有效",
       "validityPolicyRequired": "請選擇到期策略",
-      "validityThreeYears": "三年"
+      "validityThreeYears": "三年",
+      "templateLoadFailed": "證書範本載入失敗"
     },
     "eduClassMembers": {
       "add": "添加",

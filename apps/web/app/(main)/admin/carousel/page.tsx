@@ -23,7 +23,7 @@ export default function CarouselPage() {
       title: t('colStatus'),
       formatter: (v) => (v === 1 ? t('enabled') : t('disabled')),
     },
-    { key: 'createdAt', title: '创建时间' },
+    { key: 'createdAt', title: t('colCreatedAt') },
   ]
 
   return (

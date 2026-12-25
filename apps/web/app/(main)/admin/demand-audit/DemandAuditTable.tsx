@@ -97,7 +97,7 @@ export function DemandAuditTable({
             <span className="whitespace-nowrap">{t('edit')}</span>
           </Button>
           <RowDeleteButton
-            aria-label="删除需求"
+            aria-label={t('deleteAria')}
             size="sm"
             variant="ghost"
             className="shrink-0 text-destructive"
