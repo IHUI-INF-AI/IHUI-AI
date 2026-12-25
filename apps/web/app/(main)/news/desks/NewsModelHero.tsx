@@ -11,6 +11,7 @@ import { NewsModelCopyButton } from './NewsModelCopyButton'
 const CORNER_COLOR = '1px solid rgba(103,232,249,0.38)'
 const TILE_STYLE = {
   background: 'rgba(255,255,255,0.045)',
+  // 豁免类别：模型卡片内描边，非层级投影
   boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08)',
 } as const
 
@@ -109,12 +110,14 @@ export function NewsModelHero({
               style={{
                 background:
                   'linear-gradient(145deg, rgba(34,211,238,0.22), rgba(99,102,241,0.2) 55%, rgba(15,23,42,0.6))',
+                // 豁免类别：模型中心厂商徽章内描边与青色外发光，非层级投影
                 boxShadow:
                   'inset 0 0 0 1px rgba(103,232,249,0.28), 0 0 28px -8px rgba(34,211,238,0.65)',
               }}
               aria-hidden
             >
               <span>{vendorInitials(entry.vendor)}</span>
+              {/* 豁免类别：模型厂商角标青色效果光(非层级投影) */}
               <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-xs bg-cyan-300 shadow-[0_0_8px_2px_rgba(34,211,238,0.7)]" />
             </div>
 
@@ -166,7 +169,10 @@ export function NewsModelHero({
             {prefillHref ? (
               <Link
                 href={prefillHref}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-body-sm font-semibold text-slate-950 shadow-[0_0_26px_-8px_rgba(34,211,238,0.75)] transition-colors hover:bg-cyan-50"
+                className={
+                  /* 豁免类别：模型中心主按钮青色效果光(非层级投影) */
+                  'inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-body-sm font-semibold text-slate-950 shadow-[0_0_26px_-8px_rgba(34,211,238,0.75)] transition-colors hover:bg-cyan-50'
+                }
               >
                 <Zap className="h-3.5 w-3.5" aria-hidden />
                 {t('importCta')}
@@ -175,7 +181,10 @@ export function NewsModelHero({
             <Link
               href="/news/leaderboard"
               className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] px-4 py-2.5 text-body-sm font-medium text-slate-200 transition-colors hover:bg-white/[0.12] hover:text-white"
-              style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.1)' }}
+              style={{
+                // 豁免类别：模型中心次级按钮内描边，非层级投影
+                boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.1)',
+              }}
             >
               {t('viewAll')}
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />

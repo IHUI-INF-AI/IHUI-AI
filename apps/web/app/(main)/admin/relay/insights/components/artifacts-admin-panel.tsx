@@ -616,7 +616,7 @@ export function ArtifactsAdminPanel() {
           data-testid="artifacts-rename-dialog"
         >
           <form
-            className="w-full max-w-md space-y-3 rounded-xl bg-background p-4 shadow-xl"
+            className="w-full max-w-md space-y-3 rounded-xl bg-background p-4 shadow-elevation-xl"
             onSubmit={submitRename}
           >
             <div className="flex items-start justify-between gap-2">
@@ -675,7 +675,7 @@ export function ArtifactsAdminPanel() {
           data-testid="artifacts-folder-dialog"
         >
           <form
-            className="w-full max-w-md space-y-3 rounded-xl bg-background p-4 shadow-xl"
+            className="w-full max-w-md space-y-3 rounded-xl bg-background p-4 shadow-elevation-xl"
             onSubmit={submitFolder}
           >
             <div className="flex items-start justify-between gap-2">
@@ -741,7 +741,7 @@ export function ArtifactsAdminPanel() {
           onMouseDown={(e) => dialogBackdropClose(e, closeDialogs)}
           data-testid="artifacts-storage-dialog"
         >
-          <div className="w-full max-w-lg space-y-3 rounded-xl bg-background p-4 shadow-xl">
+          <div className="w-full max-w-lg space-y-3 rounded-xl bg-background p-4 shadow-elevation-xl">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h4 className="text-body font-medium">{t('storage')}</h4>

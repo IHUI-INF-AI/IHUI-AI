@@ -63,13 +63,14 @@ export function NewsSubscriptionDiscovery({
 }) {
   const t = useTranslations('aiNews')
   return (
-    <section aria-label={t('subscriptionDiscovery.aria')} className="rounded-2xl bg-card p-4 shadow-sm">
+    <section
+      aria-label={t('subscriptionDiscovery.aria')}
+      className="rounded-2xl bg-card p-4 shadow-elevation-sm"
+    >
       <h2 className="section-title-sm tracking-tight text-foreground">
         {t('subscriptionDiscovery.title')}
       </h2>
-      <p className="mt-0.5 text-caption text-muted-foreground">
-        {t('subscriptionDiscovery.desc')}
-      </p>
+      <p className="mt-0.5 text-caption text-muted-foreground">{t('subscriptionDiscovery.desc')}</p>
       <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
         {discoveryLinks(directory, t).map((item) => (
           <a

@@ -22,46 +22,50 @@ export function RemoteHostStandbyPanel(props: RemoteHostStandbyPanelProps) {
   const { hostState, hostInfo, hostOnline, hostOffline, tr } = props
   return (
     <>
-  <div className="font-[weight:inherit] flex flex-wrap items-center gap-3 rounded-xl px-3 py-2 text-body">
-    <span className="font-medium">{tr('hostStandby')}</span>
-    {hostState === 'off' && (
-      <button
-        type="button"
-        onClick={() => void hostOnline()}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
-      >
-        {tr('goOnline')}
-      </button>
-    )}
-    {hostState === 'connecting' && (
-      <span className="inline-flex items-center gap-1.5 text-black/60 dark:text-white/60">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        {tr('goingOnline')}
-      </span>
-    )}
-    {hostState === 'online' && (
-      <>
-        <Button
-          variant="outline"
-          type="button"
-          onClick={hostOffline}
-          className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
-          size="sm"
-        >
-          {tr('goOffline')}
-        </Button>
-        <span className="text-emerald-600 dark:text-emerald-400">{tr('connectedStatus')}</span>
-        {hostInfo && (
-          <span className="tabular-nums text-black/60 dark:text-white/60">
-            {hostInfo.sessionActive ? tr('streamingStatus') : tr('standbyStatus')} · {tr('framesSent', { frames: hostInfo.framesSent, mb: (hostInfo.bytesSent / 1024 / 1024).toFixed(2) })}
+      <div className="font-[weight:inherit] flex flex-wrap items-center gap-3 rounded-xl px-3 py-2 text-body">
+        <span className="font-medium">{tr('hostStandby')}</span>
+        {hostState === 'off' && (
+          <button
+            type="button"
+            onClick={() => void hostOnline()}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
+          >
+            {tr('goOnline')}
+          </button>
+        )}
+        {hostState === 'connecting' && (
+          <span className="inline-flex items-center gap-1.5 text-black/60 dark:text-white/60">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {tr('goingOnline')}
           </span>
         )}
-      </>
-    )}
-    {hostInfo?.lastError && (
-      <span className="text-amber-600 dark:text-amber-300">{hostInfo.lastError}</span>
-    )}
-  </div>
+        {hostState === 'online' && (
+          <>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={hostOffline}
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
+              size="sm"
+            >
+              {tr('goOffline')}
+            </Button>
+            <span className="text-emerald-600 dark:text-emerald-400">{tr('connectedStatus')}</span>
+            {hostInfo && (
+              <span className="tabular-nums text-black/60 dark:text-white/60">
+                {hostInfo.sessionActive ? tr('streamingStatus') : tr('standbyStatus')} ·{' '}
+                {tr('framesSent', {
+                  frames: hostInfo.framesSent,
+                  mb: (hostInfo.bytesSent / 1024 / 1024).toFixed(2),
+                })}
+              </span>
+            )}
+          </>
+        )}
+        {hostInfo?.lastError && (
+          <span className="text-amber-600 dark:text-amber-300">{hostInfo.lastError}</span>
+        )}
+      </div>
     </>
   )
 }
@@ -87,7 +91,7 @@ export function RemoteMessageBanner(props: RemoteMessageBannerProps) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none absolute left-1/2 top-3 z-[75] max-w-[78vw] -translate-x-1/2 truncate rounded-xl bg-[#171b24] px-3.5 py-1.5 text-center text-xs font-medium text-white shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong"
+        className="pointer-events-none absolute left-1/2 top-3 z-[75] max-w-[78vw] -translate-x-1/2 truncate rounded-xl bg-[#171b24] px-3.5 py-1.5 text-center text-xs font-medium text-white shadow-elevation-xl ring-1 ring-line-inverse dark:ring-line-container-strong"
       >
         {message}
       </div>

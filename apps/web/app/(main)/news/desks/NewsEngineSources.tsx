@@ -35,7 +35,7 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
   }
   const KindIcon = isCrawlable ? Rss : Send
   return (
-    <article className="flex flex-col gap-2 rounded-lg bg-card p-4 shadow-sm">
+    <article className="flex flex-col gap-2 rounded-lg bg-card p-4 shadow-elevation-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -130,7 +130,7 @@ export function NewsEngineSources({ sources }: { sources: NewsEngineSource[] }) 
         </span>
       </div>
       {sources.length === 0 ? (
-        <div className="rounded-2xl bg-card px-5 py-10 text-center text-caption text-muted-foreground shadow-sm">
+        <div className="rounded-2xl bg-card px-5 py-10 text-center text-caption text-muted-foreground shadow-elevation-sm">
           {t('newsEngine.sourcesEmpty')}
         </div>
       ) : (

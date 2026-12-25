@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 'use client'
 
 import { ExternalLink, Layers } from 'lucide-react'
@@ -43,7 +42,9 @@ export function NewsSubscriptionChannels({
             与站内频道条同一份筛选口径，每个频道同时提供普通版与带正文、推荐理由的全文版。
           </p>
         </div>
-        <span className="text-caption tabular-nums text-muted-foreground">{channels.length} 个频道 · {channels.length * 2} 条流</span>
+        <span className="text-caption tabular-nums text-muted-foreground">
+          {channels.length} 个频道 · {channels.length * 2} 条流
+        </span>
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-2.5">
         {channels.map((channel) => {
@@ -52,7 +53,10 @@ export function NewsSubscriptionChannels({
           const copyKey = `channel-${channel.id}`
           const fullCopyKey = `channel-full-${channel.id}`
           return (
-            <article key={channel.id} className="flex flex-col gap-2.5 rounded-xl bg-card p-3.5 shadow-sm">
+            <article
+              key={channel.id}
+              className="flex flex-col gap-2.5 rounded-xl bg-card p-3.5 shadow-elevation-sm"
+            >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">

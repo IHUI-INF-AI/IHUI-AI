@@ -41,7 +41,7 @@ function matchItem(item: CapabilityItem, q: string): boolean {
 }
 
 const CHIP_BASE =
-  'inline-flex h-5 items-center justify-center gap-1 rounded-lg border px-1.5 pt-px text-size-caption leading-none shadow-sm transition-all min-[800px]:px-2 min-[760px]:w-[calc((100%_-_1.25rem)/6)] min-[840px]:w-auto'
+  'inline-flex h-5 items-center justify-center gap-1 rounded-lg border px-1.5 pt-px text-size-caption leading-none shadow-elevation-sm transition-all min-[800px]:px-2 min-[760px]:w-[calc((100%_-_1.25rem)/6)] min-[840px]:w-auto'
 const CHIP_ON = 'border-transparent bg-foreground text-background'
 const CHIP_OFF =
   'border-line-divider bg-card text-muted-foreground hover:border-line-container hover:text-foreground'
@@ -171,7 +171,7 @@ export function HomeCapabilityAtlas() {
       {domains.length > 0 ? (
         singleDomain ? (
           /* 单领域详情：黑色图标 + 浅灰条目底，两列排布仍在一屏内 */
-          <div className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-2xl bg-card shadow-sm">
+          <div className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-2xl bg-card shadow-elevation-sm">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-foreground"
@@ -182,7 +182,7 @@ export function HomeCapabilityAtlas() {
                 return (
                   <div key={domain.id} className="flex flex-col gap-2">
                     <div className="flex items-start gap-2.5">
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-foreground text-background shadow-sm">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-foreground text-background shadow-elevation-sm">
                         <Icon className="h-6 w-6" aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1">
@@ -242,7 +242,7 @@ export function HomeCapabilityAtlas() {
               return (
                 <div
                   key={domain.id}
-                  className="group relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-xl bg-card p-2 shadow-sm min-[1100px]:p-2.5"
+                  className="group relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-xl bg-card p-2 shadow-elevation-sm min-[1100px]:p-2.5"
                 >
                   <div className="flex items-center gap-1.5">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-foreground text-background transition-transform duration-200 group-hover:scale-105">
@@ -282,7 +282,7 @@ export function HomeCapabilityAtlas() {
           </div>
         )
       ) : (
-        <div className="mx-auto flex max-w-xl flex-col items-center gap-2 rounded-xl bg-card px-6 py-6 text-center shadow-sm">
+        <div className="mx-auto flex max-w-xl flex-col items-center gap-2 rounded-xl bg-card px-6 py-6 text-center shadow-elevation-sm">
           <Sparkles className="h-5 w-5 text-primary" aria-hidden="true" />
           <p className="text-body font-medium text-foreground">{t('empty', { query })}</p>
           <p className="text-label text-muted-foreground">{t('emptyHint')}</p>
@@ -299,7 +299,7 @@ export function HomeCapabilityAtlas() {
 
       {/* 悬停 / 聚焦提示条：白底轻阴影胶囊，不占格子的同时让 96 项能力的说明都能被看到 */}
       <div className="flex min-h-6 items-center justify-center px-2">
-        <div className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-card px-3 py-0.5 text-center text-size-caption leading-5 text-muted-foreground shadow-sm">
+        <div className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-card px-3 py-0.5 text-center text-size-caption leading-5 text-muted-foreground shadow-elevation-sm">
           {hovered ? (
             <>
               <Sparkles className="h-3 w-3 shrink-0 text-foreground" aria-hidden="true" />
@@ -333,7 +333,7 @@ export function HomeCapabilityAtlas() {
         <button
           type="button"
           onClick={askAi}
-          className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-0.5 font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+          className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-0.5 font-semibold text-primary-foreground shadow-elevation-sm transition-colors hover:bg-primary/90"
         >
           <Sparkles className="h-3 w-3" aria-hidden="true" />
           {t('askAi')}
