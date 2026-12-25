@@ -7367,7 +7367,7 @@
       "tileSuccessRate": "成功率",
       "tileCost": "消耗積分",
       "note": "數字來自運行帳本與員工戰績（近 7 天），不估算；Token 是模型讀寫文字的計量單位。",
-      "rosterNote": "在編 {total} 個（註冊表 {registry} · 工作臺 {workspace} · 角色 {role}）。",
+      "rosterNote": "在編 {total} 個（註冊表 {registry} · 工作台 {workspace} · 角色 {role}）。",
       "nextRunNone": "還沒有排定時任務",
       "nextRunAt": "下一次定時任務：{time}",
       "loading": "正在翻經營帳本…",
@@ -7736,7 +7736,7 @@
       "followupButton": "讓總管排上架後每天跟進提醒",
       "s4": {
         "title": "④ 上架後記一筆真實資料",
-        "text": "曝光、諮詢、成交、收入由你自己填，不連平臺後臺；紀錄跟著帳號跨端儲存，總管分析時只讀這些真數。"
+        "text": "曝光、諮詢、成交、收入由你自己填，不連平台後台；紀錄跟著帳號跨端儲存，總管分析時只讀這些真數。"
       },
       "namePlaceholder": "在售名稱，例如：口播稿代寫助手",
       "nameA11y": "在售名稱",
@@ -7889,7 +7889,7 @@
       "saveFailed": "儲存沒成功。若剛在別處改過，關掉重開再試。",
       "rollbackFailed": "回滾沒成功，稍後再試。",
       "rollbackConfirmTitle": "回到 v{version}？",
-      "rollbackConfirmDesc": "會把這一版的內容複製成新的一版，目前版本和中間版本都保留，不會丟。",
+      "rollbackConfirmDesc": "會把這一版的內容複製成新的一版，目前版本和中间版本都保留，不會丟。",
       "versionsLoading": "正在讀取版本…",
       "versionsEmpty": "還沒有歷史版本。",
       "currentSuffix": " · 目前",

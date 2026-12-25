@@ -6013,7 +6013,7 @@
         "label": "本人確認"
       },
       "messageCenter": {
-        "label": "メッセージセンター"
+        "label": "消息中心"
       },
       "notificationSettings": {
         "label": "通知設定"
@@ -7889,7 +7889,7 @@
       "saveFailed": "保存できませんでした。直前に別の場所で変更した場合は、閉じて開き直してください。",
       "rollbackFailed": "ロールバックに失敗しました。しばらくして再試行してください。",
       "rollbackConfirmTitle": "v{version} に戻しますか？",
-      "rollbackConfirmDesc": "その版の内容を新しい版としてコピーします。現在の版と中間の版はすべて保持され、失われません。",
+      "rollbackConfirmDesc": "その版の内容を新しい版としてコピーします。現在の版と中间の版はすべて保持され、失われません。",
       "versionsLoading": "バージョンを読み込み中…",
       "versionsEmpty": "履歴バージョンはまだありません。",
       "currentSuffix": " · 現在",
