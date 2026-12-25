@@ -98,6 +98,8 @@ const RN_FLOATING_SHADOW_FILES = Object.freeze({
   'apps/mobile-rn/src/components/GlobalFloatBox.tsx': '全局非阻塞轻提示(Toast)',
   'apps/mobile-rn/src/components/NotificationPanel.tsx': '通知悬浮面板',
   'apps/mobile-rn/src/screens/ChatScreen.tsx': '聊天问题停靠条(悬浮在对话之上)',
+  'packages/app/src/features/chat/ChatFlowCanvas.tsx': '对话流画布搜索定位浮条(悬浮在节点画布上方)',
+  'packages/ui-native/src/sheet.tsx': '顶部搜索与浮空 Sheet 面板(非模态浮层)',
   'apps/mobile-rn/src/theme/bar-surface.ts': '顶栏/底栏悬浮 chrome 表面',
   'packages/app/src/features/aigc-list/AigcListScreen.tsx': '列表页悬浮新建按钮',
   'packages/app/src/features/distribution/DistributionScreen.tsx': '分销页悬浮客服/操作按钮',
@@ -171,6 +173,18 @@ const ALLOWLIST = Object.freeze([
     line: 94,
     category: 'hard-shadow',
     reason: 'Switch 拨杆硬边阴影(shadowRadius 0):控件本身的立体描边,不是卡片层级投影',
+  },
+  {
+    file: 'apps/desktop/src-tauri/resources/ihui-agent-tools.js',
+    line: 2196,
+    category: 'effect-light',
+    reason: '屏幕标注高亮框白边+外发光效果光,强调当前标注框,不是层级投影',
+  },
+  {
+    file: 'apps/desktop/src-tauri/resources/ihui-agent-tools.js',
+    line: 2202,
+    category: 'effect-light',
+    reason: '屏幕标注标签阴影效果光,贴合高亮框的浮标,不是层级投影',
   },
 ])
 

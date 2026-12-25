@@ -6,6 +6,7 @@
  * - 所有交互内联单文件、无外部依赖，仍受分享页 CSP 约束。
  */
 import QRCode from 'qrcode'
+import { ELEVATION_CSS } from '@ihui/design-tokens'
 
 export interface ShareShellFile {
   path: string
@@ -39,11 +40,12 @@ export async function shareQrSvg(text: string, size = 220): Promise<string> {
 }
 
 const SHARE_SHELL_CSS = `
+:root{--shadow-elevation-sm:${ELEVATION_CSS.sm};--shadow-elevation-md:${ELEVATION_CSS.md};--shadow-elevation-lg:${ELEVATION_CSS.lg};--shadow-elevation-xl:${ELEVATION_CSS.xl}}
 #mss-bar{position:fixed;top:12px;right:12px;z-index:2147483000;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111}
 #mss-bar button,#mss-bar a.mss-btn{font:inherit}
-.mss-more{width:34px;height:34px;border-radius:999px;border:1px solid rgba(0,0,0,.14);background:rgba(255,255,255,.94);color:#111;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.16);display:grid;place-items:center;font-size:18px;line-height:1;padding:0}
+.mss-more{width:34px;height:34px;border-radius:999px;border:1px solid rgba(0,0,0,.14);background:rgba(255,255,255,.94);color:#111;cursor:pointer;box-shadow:var(--shadow-elevation-md);display:grid;place-items:center;font-size:18px;line-height:1;padding:0}
 .mss-more:hover{background:#fff}
-.mss-menu{display:none;position:absolute;top:42px;right:0;width:232px;padding:6px;border-radius:var(--radius-xl,12px);border:1px solid rgba(0,0,0,.12);background:#fff;box-shadow:0 12px 34px rgba(0,0,0,.2);color:#111}
+.mss-menu{display:none;position:absolute;top:42px;right:0;width:232px;padding:6px;border-radius:var(--radius-xl,12px);border:1px solid rgba(0,0,0,.12);background:#fff;box-shadow:var(--shadow-elevation-lg);color:#111}
 .mss-menu[data-open="1"]{display:block}
 .mss-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;padding:7px 9px;border:0;border-radius:var(--radius-md,6px);background:transparent;color:inherit;text-align:left;cursor:pointer;text-decoration:none}
 .mss-item:hover{background:rgba(0,0,0,.06)}
@@ -54,7 +56,7 @@ const SHARE_SHELL_CSS = `
 .mss-opt[aria-pressed="true"]{background:#111;border-color:#111;color:#fff}
 .mss-modal{display:none;position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.52);align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
 .mss-modal[data-open="1"]{display:flex}
-.mss-card{width:min(560px,100%);max-height:86vh;overflow:auto;background:#fff;color:#111;border-radius:var(--radius-xl,12px);box-shadow:0 24px 70px rgba(0,0,0,.35);padding:18px;box-sizing:border-box}
+.mss-card{width:min(560px,100%);max-height:86vh;overflow:auto;background:#fff;color:#111;border-radius:var(--radius-xl,12px);box-shadow:var(--shadow-elevation-xl);padding:18px;box-sizing:border-box}
 .mss-card h2{margin:0 0 10px;font-size:16px;line-height:1.3}
 .mss-card p{margin:0 0 10px;font-size:13px;color:#555}
 .mss-row{display:flex;gap:8px;align-items:center;margin:8px 0}

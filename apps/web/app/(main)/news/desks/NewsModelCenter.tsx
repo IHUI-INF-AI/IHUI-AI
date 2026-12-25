@@ -114,6 +114,7 @@ export function NewsModelCenter({
                     active
                       ? {
                           background: 'rgba(255,255,255,0.09)',
+                          // 豁免类别：模型中心选中卡片内描边，非层级投影
                           boxShadow: 'inset 0 0 0 1px rgba(103,232,249,0.38)',
                         }
                       : { background: 'rgba(255,255,255,0.03)' }

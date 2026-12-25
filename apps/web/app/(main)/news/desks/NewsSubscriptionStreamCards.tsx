@@ -41,7 +41,7 @@ export function NewsFeedStreamCard({
   const copyKey = `stream-${stream.id}`
   const formatLabel = newsFeedFormatLabel(format)
   return (
-    <article className="flex flex-col gap-2.5 rounded-xl bg-card p-3.5 shadow-sm">
+    <article className="flex flex-col gap-2.5 rounded-xl bg-card p-3.5 shadow-elevation-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -69,7 +69,9 @@ export function NewsFeedStreamCard({
           className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
         >
           <SubscriptionCopyIcon active={copiedKey === copyKey} />
-          {copiedKey === copyKey ? t('feedStream.copied') : t('feedStream.copy', { format: formatLabel })}
+          {copiedKey === copyKey
+            ? t('feedStream.copied')
+            : t('feedStream.copy', { format: formatLabel })}
         </button>
         <a
           href={primary.path}
@@ -126,7 +128,7 @@ export function NewsFeedTopicCard({
   const copyKey = `topic-${topic.slug}`
   const formatLabel = newsFeedFormatLabel(format)
   return (
-    <article className="flex items-center justify-between gap-2 rounded-lg bg-card px-3 py-2 shadow-sm">
+    <article className="flex items-center justify-between gap-2 rounded-lg bg-card px-3 py-2 shadow-elevation-sm">
       <div className="min-w-0">
         <h3 className="truncate text-body-sm font-medium text-foreground">{topic.label}</h3>
         <p className="truncate text-badge text-muted-foreground">

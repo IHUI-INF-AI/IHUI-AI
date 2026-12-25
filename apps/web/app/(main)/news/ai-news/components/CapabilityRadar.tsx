@@ -92,6 +92,7 @@ export function CapabilityMatrix({ series, size }: MatrixProps) {
           'linear-gradient(90deg, rgba(125,211,252,0.065) 1px, transparent 1px)',
         ].join(','),
         backgroundSize: '100% 100%, 100% 100%, 22px 22px, 22px 22px',
+        // 豁免类别：能力雷达主卡内描边与青紫外发光，非层级投影
         boxShadow: 'inset 0 0 0 1px rgba(103,232,249,0.16), 0 18px 42px -28px rgba(34,211,238,0.7)',
       }}
     >
@@ -127,6 +128,7 @@ export function CapabilityMatrix({ series, size }: MatrixProps) {
         <div className="flex min-w-0 items-center gap-2">
           <span className="relative flex h-2 w-2 shrink-0 items-center justify-center" aria-hidden>
             <span className="absolute h-2 w-2 rounded-full bg-cyan-400/60 motion-safe:animate-ping" />
+            {/* 豁免类别：能力矩阵状态点青色效果光(非层级投影) */}
             <span className="relative h-1 w-1 rounded-full bg-cyan-200 shadow-[0_0_8px_2px_rgba(34,211,238,0.8)]" />
           </span>
           <span className="truncate text-size-badge font-medium tracking-wide text-cyan-100/85">
@@ -159,7 +161,11 @@ export function CapabilityMatrix({ series, size }: MatrixProps) {
                     height: `${Math.max(6, (score / 100) * 36)}px`,
                     background: BAR_GRADIENT,
                     opacity: score === maxScore ? 1 : 0.5,
-                    boxShadow: score === maxScore ? '0 0 8px rgba(34,211,238,0.65)' : undefined,
+                    // 豁免类别：能力评分条峰值青色效果光，非层级投影
+                    boxShadow:
+                      score === maxScore
+                        ? '0 0 8px color-mix(in srgb, #22d3ee 65%, transparent)'
+                        : undefined,
                   }}
                 />
               ))}
@@ -180,6 +186,7 @@ export function CapabilityMatrix({ series, size }: MatrixProps) {
                       <span className="truncate text-size-badge font-medium text-slate-200">
                         {t(label.labelKey)}
                       </span>
+                      {/* 豁免类别：能力峰值点青色效果光(非层级投影) */}
                       {isPeak ? (
                         <span
                           aria-hidden
@@ -201,7 +208,8 @@ export function CapabilityMatrix({ series, size }: MatrixProps) {
                       style={{
                         width: `${score}%`,
                         background: BAR_GRADIENT,
-                        boxShadow: '0 0 10px rgba(34,211,238,0.45)',
+                        // 豁免类别：能力评分条青色效果光，非层级投影
+                        boxShadow: '0 0 10px color-mix(in srgb, #22d3ee 45%, transparent)',
                       }}
                     />
                     <div
@@ -214,7 +222,8 @@ export function CapabilityMatrix({ series, size }: MatrixProps) {
                       className="absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-cyan-100"
                       style={{
                         left: `${score}%`,
-                        boxShadow: '0 0 8px 2px rgba(34,211,238,0.85)',
+                        // 豁免类别：能力评分峰值菱形标记效果光，非层级投影
+                        boxShadow: '0 0 8px 2px color-mix(in srgb, #22d3ee 85%, transparent)',
                       }}
                     />
                   </div>
@@ -240,7 +249,8 @@ export function CapabilityMatrix({ series, size }: MatrixProps) {
                           style={{
                             width: `${score}%`,
                             background: color,
-                            boxShadow: `0 0 8px ${color}`,
+                            // 豁免类别：能力明细评分条彩色效果光，非层级投影
+                            boxShadow: `0 0 8px color-mix(in srgb, ${color} 65%, transparent)`,
                           }}
                         />
                       </div>
