@@ -4,9 +4,10 @@
 
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { eq, desc, sql } from 'drizzle-orm'
+import { eq, desc, sql, and } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { signInRecords, signInRules } from '@ihui/database'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { todayString } from '../utils/checkin-helpers.js'
@@ -67,14 +68,18 @@ export const adminGamificationRoutes: FastifyPluginAsync = async (server) => {
   server.get('/checkin/stats', async (_request, reply) => {
     const today = todayString()
     const [totalRows, todayRows, activeRows] = await Promise.all([
-      db.select({ count: sql<number>`count(*)::int` }).from(signInRecords),
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(signInRecords)
-        .where(eq(signInRecords.signInDate, today)),
+        .where(notInternalUserSql(signInRecords.userId)),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(signInRecords)
+        .where(and(eq(signInRecords.signInDate, today), notInternalUserSql(signInRecords.userId))),
       db
         .select({ count: sql<number>`count(distinct ${signInRecords.userId})::int` })
-        .from(signInRecords),
+        .from(signInRecords)
+        .where(notInternalUserSql(signInRecords.userId)),
     ])
     return reply.send(
       success({

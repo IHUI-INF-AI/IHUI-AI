@@ -5,9 +5,10 @@
 import { padNumber } from '@ihui/shared/utils/pad'
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { eq, desc, sql, type SQL } from 'drizzle-orm'
+import { eq, desc, sql, and, type SQL } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { success, error } from '../utils/response.js'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 import {
   zhsAgentBuy,
   zhsAgentWithdrawalDetail,
@@ -891,7 +892,14 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
         completedCount: sql<number>`count(*) FILTER (WHERE ${zhsAgentWithdrawalDetail.status} = 'completed')::int`,
       })
       .from(zhsAgentWithdrawalDetail)
-      .where(userId ? eq(zhsAgentWithdrawalDetail.userId, userId) : sql`TRUE`)
+      .where(
+        userId
+          ? and(
+              eq(zhsAgentWithdrawalDetail.userId, userId),
+              notInternalUserSql(zhsAgentWithdrawalDetail.userId),
+            )
+          : notInternalUserSql(zhsAgentWithdrawalDetail.userId),
+      )
     return result[0] ?? { totalAmount: 0, totalCount: 0, pendingCount: 0, completedCount: 0 }
   })
 
@@ -1105,7 +1113,12 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
   // 提现统计概览(支持不传 userId 查所有,属管理员能力,由 requireAdmin 守门)
   server.get('/withdrawal/stats/overview', { preHandler: requireAdmin }, async (request) => {
     const { userId } = optionalUserIdQuery.parse(request.query)
-    const where = userId ? eq(zhsAgentWithdrawalDetail.userId, userId) : sql`TRUE`
+    const where = userId
+      ? and(
+          eq(zhsAgentWithdrawalDetail.userId, userId),
+          notInternalUserSql(zhsAgentWithdrawalDetail.userId),
+        )
+      : notInternalUserSql(zhsAgentWithdrawalDetail.userId)
     const result = await db
       .select({
         totalCount: sql<number>`count(*)::int`,
@@ -1160,7 +1173,7 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
   server.get('/buy/stats/summary', { preHandler: requireAdmin }, async (request, reply) => {
     const { userId, agentId } = optionalUserIdAgentIdQuery.parse(request.query)
     try {
-      const conds: SQL[] = []
+      const conds: SQL[] = [notInternalUserSql(sql`"user_id"`)]
       if (userId) conds.push(sql`"user_id" = ${userId}`)
       if (agentId) conds.push(sql`"agent_id" = ${agentId}`)
       const where = conds.length > 0 ? sql`WHERE ${sql.join(conds, sql` AND `)}` : sql``
