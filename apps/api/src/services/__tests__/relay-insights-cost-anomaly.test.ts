@@ -51,11 +51,13 @@ describe('relay insights cost anomaly SQL', () => {
       expect(q).toContain('internalTest')
       expect(q).toContain('isTestCall')
       expect(q).toContain('is_system_admin = true')
+      expect(q).toContain('role_id, 0) >= 1')
       expect(q).toContain('^(e2e|test_e2e|zz-e2e|vshot|rt-local-bench)')
     }
     const keyQuery = queries.find((q) => q.includes('FROM developer_api_keys'))
     expect(keyQuery).toBeDefined()
     expect(keyQuery).toContain('is_system_admin = true')
+    expect(keyQuery).toContain('role_id, 0) >= 1')
     expect(keyQuery).toContain('^(e2e|test_e2e|zz-e2e|vshot|rt-local-bench)')
   })
 })
