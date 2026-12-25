@@ -28,6 +28,10 @@ import { error, emptyToUndefined } from '../../utils/response.js'
 import { requireAdmin } from '../../plugins/require-permission.js'
 import { escapeCsvCell } from '../../utils/csv-utils.js'
 import { bizDayStartUtc } from '../../utils/biz-day.js'
+import {
+  externalLlmCallCondition,
+  internalLlmCallCondition,
+} from '../../services/external-business-scope.js'
 
 // =============================================================================
 // 常量
@@ -241,6 +245,8 @@ const relayLogsExportQuerySchema = z.object({
   maxCost: z.transform(emptyToUndefined).pipe(z.coerce.number().int().min(0).optional()),
   startDate: dateStrSchema,
   endDate: dateStrSchema,
+  /** 调用口径:all=全量原始日志(默认)，external=仅对外业务，internal=仅内部自用 */
+  scope: z.transform(emptyToUndefined).pipe(z.enum(['all', 'external', 'internal']).optional()),
 })
 
 // =============================================================================
@@ -365,9 +371,14 @@ const exportCsvRoutes: FastifyPluginAsync = async (server) => {
       maxCost,
       startDate,
       endDate,
+      scope,
     } = q.data
 
     const conds: SQL[] = []
+    if (scope === 'external')
+      conds.push(externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId))
+    else if (scope === 'internal')
+      conds.push(internalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId))
     if (userId) conds.push(eq(llmCallLogs.userId, userId))
     if (model) conds.push(eq(llmCallLogs.model, model))
     if (status) conds.push(eq(llmCallLogs.status, status))
