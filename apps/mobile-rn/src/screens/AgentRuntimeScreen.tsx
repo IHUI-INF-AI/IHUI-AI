@@ -229,7 +229,7 @@ export function AgentRuntimeScreen() {
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <View className="mb-3 p-3" style={cardSurface(tokens)}>
+        <View className="p-3" style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}>
           <Text className="mb-2 text-sm font-semibold text-foreground">
             {t('agentRuntime.probeTitle')}
           </Text>
@@ -334,8 +334,8 @@ export function AgentRuntimeScreen() {
               <Tappable
                 key={session.id || session.sessionId}
                 onPress={() => onToggleExpand(session)}
-                className="mb-3 p-3"
-                style={cardSurface(tokens)}
+                className="p-3"
+                style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}
               >
                 <View className="flex-row items-center justify-between">
                   <Text className="flex-1 text-sm font-semibold text-foreground">

@@ -364,7 +364,7 @@ function createStyles(tk: AppThemeTokens) {
     chatListBody: { padding: rnSpacing.xs },
     chatItem: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.sm,
     },
     chatItemHeader: {

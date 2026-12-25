@@ -12,13 +12,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
-import {
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Input, cardSurface } from '@ihui/ui-native'
 import BlockLoading from '../components/common/Loading'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -157,7 +151,9 @@ export function KnowledgeGraphScreen() {
             value={text}
             onChangeText={setText}
             multiline
-            placeholder="粘贴一段文本，抽取实体与关系" style={styles.textarea} />
+            placeholder="粘贴一段文本，抽取实体与关系"
+            style={styles.textarea}
+          />
           <View style={styles.actions}>
             <Button
               variant="default"
@@ -185,10 +181,7 @@ export function KnowledgeGraphScreen() {
             </Text>
           ) : (
             graph.entities.map((item) => (
-              <View
-                key={item.id}
-                style={[styles.card, cardSurface(tk)]}
-              >
+              <View key={item.id} style={[styles.card, cardSurface(tk)]}>
                 <View style={styles.row}>
                   <Text style={[styles.name, { color: tk.text.primary }]}>{item.name}</Text>
                   <Text style={[styles.badge, { color: tk.text.secondary }]}>
@@ -211,10 +204,7 @@ export function KnowledgeGraphScreen() {
             <Text style={[styles.hint, { color: tk.text.secondary }]}>还没有关系</Text>
           ) : (
             graph.relations.map((item) => (
-              <View
-                key={item.id}
-                style={[styles.card, cardSurface(tk)]}
-              >
+              <View key={item.id} style={[styles.card, cardSurface(tk)]}>
                 <Text style={[styles.detail, { color: tk.text.primary }]}>
                   {nameById.get(item.source_entity_id) ?? item.source_entity_id} →{' '}
                   {nameById.get(item.target_entity_id) ?? item.target_entity_id}
@@ -242,7 +232,7 @@ const styles = StyleSheet.create({
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacing.sm,
+    gap: rnSpacingFor.cardGap,
   },
   textarea: { minHeight: 100, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', gap: rnSpacing['sm-loose'], alignItems: 'center' },

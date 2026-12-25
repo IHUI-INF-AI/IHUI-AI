@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacing['sm-loose'],
+    gap: rnSpacingFor.cardGap,
   },
   card: {
     borderRadius: rnRadiusFor.card,

@@ -400,7 +400,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     payMethodSection: {
       ...cardSurface(tk),
-      marginTop: rnSpacing.lg,
+      marginTop: rnSpacingFor.cardGap,
       padding: rnSpacing.lg,
     },
     payMethodTitle: {
@@ -428,7 +428,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     featuresSection: {
       ...cardSurface(tk),
-      marginBottom: rnSpacing.lg,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.lg,
     },
     featureIconWrap: {

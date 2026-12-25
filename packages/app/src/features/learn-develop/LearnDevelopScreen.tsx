@@ -21,6 +21,7 @@ import {
   ICON_SIZES,
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
+  rnGeometry,
   rnSpacing,
   rnType,
   rnRadiusFor,
@@ -169,9 +170,7 @@ export function LearnDevelopScreen({
             style={[styles.detailsButtonBox, styles.detailsButton]}
             pressedStyle={styles.detailsButtonPressed}
           >
-            <Text style={styles.detailsButtonText}>
-              {t('learnDevelop.contactLabel')}
-            </Text>
+            <Text style={styles.detailsButtonText}>{t('learnDevelop.contactLabel')}</Text>
           </Button>
         ) : null}
         {footerEntry ? (
@@ -281,14 +280,14 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
       padding: rnSpacing.md,
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
     } as ViewStyle,
     footerEntryLeft: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
     } as ViewStyle,
-    footerEntryIcon: { width: 20, height: 20 } as ImageStyle,
+    footerEntryIcon: { width: rnGeometry.glyphMd, height: rnGeometry.glyphMd } as ImageStyle,
     footerEntryLabel: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

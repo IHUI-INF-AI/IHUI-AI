@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   bodyContent: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacing.sm,
+    gap: rnSpacingFor.cardGap,
   },
   input: { marginBottom: rnSpacing.sm },
   sectionTitle: {

@@ -301,7 +301,7 @@ export function TeamMemoryScreen() {
               placeholderTextColor={tokens.text.secondary}
               multiline
               className="mt-2"
-              style={{ minHeight: 72 }}
+              style={{ minHeight: rnSpacing['6xl'] + rnSpacing.sm }}
             />
             <TextField
               colorScheme={resolvedTheme}
@@ -344,7 +344,11 @@ export function TeamMemoryScreen() {
         ) : (
           <View className="pb-6 pt-2">
             {rows.map((row) => (
-              <View key={row.id} className="mb-3 p-3" style={cardSurface(tokens)}>
+              <View
+                key={row.id}
+                className="p-3"
+                style={[cardSurface(tokens), { marginBottom: rnSpacingFor.cardGap }]}
+              >
                 <View className="flex-row items-center">
                   <Text className="flex-1 text-sm font-semibold text-foreground">{row.title}</Text>
                   <View className="rounded-xs bg-muted px-2 py-0.5">

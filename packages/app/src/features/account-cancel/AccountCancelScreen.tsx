@@ -77,7 +77,7 @@ export function AccountCancelScreen({
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>{t('settings.accountDeletionPhoneLabel')}</Text>
           {phoneReadOnly ? (
-            <View style={[styles.input, styles.readonlyBox]}>
+            <View style={styles.readonlyBox}>
               <Text style={styles.readonlyText}>
                 {phone || t('settings.accountDeletionPhonePlaceholder')}
               </Text>
@@ -198,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
     scrollContent: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rnSpacing.lg,
+      gap: rnSpacingFor.cardGap,
     },
     desc: {
       ...cardSurface(tk),

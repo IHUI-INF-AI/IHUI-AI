@@ -11,13 +11,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useEffect, useState } from 'react'
-import {
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Tappable, cardSurface } from '@ihui/ui-native'
 import BlockLoading from '../components/common/Loading'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -113,9 +107,7 @@ export function GenAppSettingsScreen() {
         </View>
       ) : !app ? null : (
         <ScrollView contentContainerStyle={styles.body}>
-          <View
-            style={[styles.card, cardSurface(tk)]}
-          >
+          <View style={[styles.card, cardSurface(tk)]}>
             {[
               ['标识', app.slug],
               ['短码', app.shortCode],
@@ -183,7 +175,7 @@ const styles = StyleSheet.create({
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-    gap: rnSpacing['sm-loose'],
+    gap: rnSpacingFor.cardGap,
   },
   card: {
     borderRadius: rnRadiusFor.card,
