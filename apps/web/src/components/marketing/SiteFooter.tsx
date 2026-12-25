@@ -29,7 +29,7 @@ import { Tooltip } from '@/components/feedback'
 import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CHROME_CLASS } from '@ihui/ui-react/tooltip'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { toMediaImageUrl } from '@/lib/media-proxy'
-import { Button, QrImage, TapTarget } from '@ihui/ui-react'
+import { QrImage, TapTarget, Button } from '@ihui/ui-react'
 import {
   BUSINESS_LICENSE_PUBLIC,
   BusinessLicenseLink,
@@ -175,15 +175,15 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
   // - 微信号 QR 的"点击复制"行为提示放在 aria-label 中(屏幕阅读器可读,鼠标 hover 不再弹)
   const trigger =
     qr.action === 'copy' ? (
-      <button
+      <Button variant="bare"
         type="button"
         data-unified-tooltip="true"
         onClick={handleCopy}
-        className="cursor-pointer transition-opacity hover:opacity-80"
+        className="h-auto px-0 py-0 gap-0 justify-start cursor-pointer transition-opacity hover:opacity-80"
         aria-label={t('copyWechatAria', { value: qr.copyValue ?? '' })}
       >
         <QrImage src={toMediaImageUrl(qr.src)} alt={t(qr.altKey)} size="xs" loading="lazy" />
-      </button>
+      </Button>
     ) : (
       <div className="cursor-pointer transition-opacity hover:opacity-80" aria-label={t(qr.altKey)}>
         <QrImage src={toMediaImageUrl(qr.src)} alt={t(qr.altKey)} size="xs" loading="lazy" />
@@ -455,12 +455,13 @@ export function SiteFooter({ className }: { className?: string }) {
           <div className="site-footer-ecosystem space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className={SECTION_TITLE}>{t('ecosystem')}</h4>
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 type="button"
                 aria-expanded={showIcons}
                 aria-controls="site-footer-ecosystem-panel"
                 onClick={() => setShowIcons((v) => !v)}
-                className="h-auto justify-start inline-flex items-center gap-1 rounded-md bg-muted px-2.5 py-1 text-size-caption font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+                className="inline-flex items-center gap-1 rounded-md bg-muted px-2.5 py-1 text-size-caption font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
               >
                 {showIcons
                   ? t('collapseIcons')

@@ -139,17 +139,18 @@ export function HealthViewer({
           {ANATOMY_LAYERS.map((layer) => {
             const active = visibleLayers.includes(layer.id)
             return (
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 key={layer.id}
                 type="button"
                 aria-pressed={active}
-                title={layer.hint}
+                data-tooltip={layer.hint}
                 onClick={() => onToggleLayer(layer.id)}
                 className={cn(
-                  'h-auto justify-start font-[weight:inherit] inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-label transition-colors',
+                  'font-[weight:inherit] inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-label transition-colors',
                   active
-                    ? 'h-auto justify-start border-line-selected bg-primary/10 text-foreground'
-                    : 'h-auto justify-start border-line-container bg-background text-muted-foreground hover:bg-muted/60',
+                    ? 'border-line-selected bg-primary/10 text-foreground'
+                    : 'border-line-container bg-background text-muted-foreground hover:bg-muted/60',
                 )}
               >
                 <span
@@ -170,16 +171,17 @@ export function HealthViewer({
             </div>
             <div className="flex flex-wrap gap-1.5">
               {MERIDIANS.map((m) => (
-                <Button variant="bare"
+                <Button
+                  variant="bare"
                   key={m.id}
                   type="button"
                   aria-pressed={activeMeridianId === m.id}
                   onClick={() => onSelect({ kind: 'meridian', id: m.id })}
                   className={cn(
-                    'h-auto gap-0 justify-start font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
+                    'font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
                     activeMeridianId === m.id
-                      ? 'h-auto gap-0 justify-start bg-cta text-cta-foreground'
-                      : 'h-auto gap-0 justify-start bg-muted text-muted-foreground hover:bg-muted/70',
+                      ? 'bg-cta text-cta-foreground'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/70',
                   )}
                 >
                   {m.shortName}
@@ -215,16 +217,17 @@ export function HealthViewer({
               {fasciaCategories.map((cat) => {
                 const active = fasciaCategory === cat
                 return (
-                  <Button variant="bare"
+                  <Button
+                    variant="bare"
                     key={cat}
                     type="button"
                     aria-pressed={active}
                     onClick={() => setFasciaCategory(cat)}
                     className={cn(
-                      'h-auto gap-0 justify-start font-[weight:inherit] rounded-md border px-2 py-0.5 text-label transition-colors',
+                      'font-[weight:inherit] rounded-md border px-2 py-0.5 text-label transition-colors',
                       active
-                        ? 'h-auto gap-0 justify-start border-line-selected bg-primary/10 text-foreground'
-                        : 'h-auto gap-0 justify-start border-line-container bg-background text-muted-foreground hover:bg-muted/60',
+                        ? 'border-line-selected bg-primary/10 text-foreground'
+                        : 'border-line-container bg-background text-muted-foreground hover:bg-muted/60',
                     )}
                   >
                     {cat === 'all'
@@ -238,34 +241,36 @@ export function HealthViewer({
             </div>
             <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pr-1">
               {shownLines.map((f) => (
-                <Button variant="bare"
+                <Button
+                  variant="bare"
                   key={f.id}
                   type="button"
                   aria-pressed={activeFasciaId === f.id}
                   onClick={() => onSelect({ kind: 'fascia', id: f.id })}
-                  title={f.enName}
+                  data-tooltip={f.enName}
                   className={cn(
-                    'h-auto gap-0 justify-start font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
+                    'font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
                     activeFasciaId === f.id
-                      ? 'h-auto gap-0 justify-start bg-cta text-cta-foreground'
-                      : 'h-auto gap-0 justify-start bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300',
+                      ? 'bg-cta text-cta-foreground'
+                      : 'bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300',
                   )}
                 >
                   {f.zhName}
                 </Button>
               ))}
               {shownStructures.map((s) => (
-                <Button variant="bare"
+                <Button
+                  variant="bare"
                   key={s.id}
                   type="button"
                   aria-pressed={activeFasciaId === s.id}
                   onClick={() => onSelect({ kind: 'fascia', id: s.id })}
-                  title={`${s.enName} · ${s.region}`}
+                  data-tooltip={`${s.enName} · ${s.region}`}
                   className={cn(
-                    'h-auto gap-0 justify-start font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
+                    'font-[weight:inherit] rounded-md px-2 py-0.5 text-label transition-colors',
                     activeFasciaId === s.id
-                      ? 'h-auto gap-0 justify-start bg-cta text-cta-foreground'
-                      : 'h-auto gap-0 justify-start bg-muted text-muted-foreground hover:bg-muted/70',
+                      ? 'bg-cta text-cta-foreground'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/70',
                   )}
                 >
                   {s.zhName}
@@ -287,12 +292,12 @@ export function HealthViewer({
             autoRotate={autoRotate}
             onSelect={onSelect}
           />
-          <div className="pointer-events-none absolute bottom-2 left-3 right-3 text-[11px] leading-4 text-muted-foreground">
+          <div className="pointer-events-none absolute bottom-2 left-3 right-3 text-size-caption leading-4 text-muted-foreground">
             {t('viewerHint')}
           </div>
         </div>
 
-        <p className="text-[11px] leading-4 text-muted-foreground">
+        <p className="text-size-caption leading-4 text-muted-foreground">
           {t('attribution')}{' '}
           <a
             href="https://www.z-anatomy.com"
