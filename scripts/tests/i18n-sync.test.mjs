@@ -448,6 +448,7 @@ test('账号池适配器：只走本机 /v1 + 账号池标识，失败不回落�
   const failed = await translateWithPool([{ locale: 'en', key: 'save', source: '保存' }], {
     apiBase: 'http://127.0.0.1:8802/v1',
     apiKey: 'relay-key-test',
+    retries: 0,
     fetchImpl: async (url, init) => {
       failedCalls.push({ url, init })
       return { ok: false, status: 503, json: async () => ({}) }
@@ -474,6 +475,47 @@ test('账号池适配器：只走本机 /v1 + 账号池标识，失败不回落�
   })
   assert.equal(noCredCalls, 0)
   assert.match(noCred.errors.join(' '), /缺少 JWT_SECRET/)
+})
+
+test('账号池适配器：临时 502 自动重试并重新签票，400 参数错误不空转', async () => {
+  const attempts = []
+  const retried = await translateWithPool([{ locale: 'en', key: 'save', source: '保存' }], {
+    apiBase: 'http://127.0.0.1:8802',
+    jwtSecret: 'test-secret-0123456789abcdef0123456789abcdef',
+    retries: 2,
+    retryDelayMs: 0,
+    fetchImpl: async (url, init) => {
+      attempts.push(init)
+      if (attempts.length === 1) return { ok: false, status: 502, json: async () => ({}) }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ choices: [{ message: { content: '{"save":"Save"}' } }] }),
+      }
+    },
+  })
+  assert.equal(attempts.length, 2)
+  assert.equal(retried.translated.en.save, 'Save')
+  assert.equal(retried.errors.length, 0)
+  assert.notEqual(
+    attempts[0].headers['x-internal-service-ticket'],
+    attempts[1].headers['x-internal-service-ticket'],
+    '重试必须重新签一次性内部票，不能复用旧 jti',
+  )
+
+  const badRequests = []
+  const fatal = await translateWithPool([{ locale: 'en', key: 'save', source: '保存' }], {
+    apiBase: 'http://127.0.0.1:8802',
+    jwtSecret: 'test-secret-0123456789abcdef0123456789abcdef',
+    retries: 2,
+    retryDelayMs: 0,
+    fetchImpl: async (url, init) => {
+      badRequests.push(init)
+      return { ok: false, status: 400, json: async () => ({}) }
+    },
+  })
+  assert.equal(badRequests.length, 1, '400 属参数错误，不应无意义重试')
+  assert.match(fatal.errors.join(' '), /HTTP 400/)
 })
 
 test('数组/结构化源文：纳入待译与账本，校验结构，且不被 --prune 误删', () => {
