@@ -30,6 +30,8 @@ import {
   AudioLines,
   ClipboardPaste,
   CornerDownLeft,
+  Eye,
+  EyeOff,
   FileAudio,
   Keyboard,
   Mic,
@@ -106,9 +108,10 @@ export function RealtimeVoiceDialog({
   } | null>(null)
 
   React.useEffect(() => {
-    if (!open) voice.stop()
+    // 关闭胶囊只结束正在进行的语音会话；显式开启的后台看屏要保持常驻，必须由用户再次点开关关闭。
+    if (!open && voice.state !== 'idle') voice.stop()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  }, [open, voice.state])
 
   React.useEffect(() => {
     if (open) return
@@ -391,11 +394,40 @@ export function RealtimeVoiceDialog({
             aria-label={t('realtimeVoiceClose')}
             className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background"
             onClick={() => {
-              voice.stop()
+              if (voice.state !== 'idle') voice.stop()
               onClose()
             }}
           >
             <X className="h-4 w-4" aria-hidden />
+          </Button>
+        </div>
+
+        {/* 显式后台看屏：默认关闭，必须用户主动点击；开启后桌面 HUD 常驻显示，隐私界面自动暂停。 */}
+        <div className="flex w-full items-center">
+          <Button
+            size="xs"
+            variant="bare"
+            aria-pressed={voice.backgroundWatchEnabled === true}
+            data-testid="realtime-voice-background-watch"
+            title={t('realtimeVoiceBackgroundWatchHint')}
+            className={cn(
+              'gap-1.5 px-1.5 text-size-caption transition-colors hover:bg-background/10',
+              voice.backgroundWatchEnabled ? 'text-emerald-400' : 'text-background/65',
+            )}
+            onClick={() => voice.toggleBackgroundWatch?.()}
+          >
+            {voice.backgroundWatchEnabled ? (
+              <Eye className="h-3.5 w-3.5" aria-hidden />
+            ) : (
+              <EyeOff className="h-3.5 w-3.5" aria-hidden />
+            )}
+            <span>
+              {voice.backgroundWatchEnabled
+                ? voice.backgroundWatchWatching
+                  ? t('realtimeVoiceBackgroundWatchOn')
+                  : t('realtimeVoiceBackgroundWatchConnecting')
+                : t('realtimeVoiceBackgroundWatchOff')}
+            </span>
           </Button>
         </div>
 

@@ -80,7 +80,8 @@
   var previewBargeIn = /(?:\?|&)preview=barge-in(?:&|$)/.test(window.location.search);
   var previewPaused = /(?:\?|&)preview=paused(?:&|$)/.test(window.location.search);
   var previewWatch = /(?:\?|&)preview=watch(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewTypingIdle || previewAsk || previewVoiceAction || previewVoiceFollowup || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || previewBargeIn || previewPaused || previewWatch || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewBackgroundWatch = /(?:\?|&)preview=background-watch(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewTypingIdle || previewAsk || previewVoiceAction || previewVoiceFollowup || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || previewBargeIn || previewPaused || previewWatch || previewBackgroundWatch || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
   var lastVoiceCommandSeq = 0;
   var voiceQuickBusy = false;
@@ -130,10 +131,18 @@
     if (computer.stopped) return 'stopped';
     if (computer.userTaken) return 'takeover';
     if (computer.awaiting) return 'awaiting';
-    // 语音持续看屏期间仍可能触发桌面动作:操作进行中优先显示“正在操作”，
-    // 操作结束回到“正在看屏”，不让看屏状态盖掉动作进度/确认提示。
-    if (computer.active) return 'working';
+    // 语音持续看屏/显式后台看屏期间仍可能触发桌面动作:操作真正进行中优先显示“正在操作”，
+    // 动作成功结束(inFlight=false 且 outcome=ok)立即回到看屏/后台看屏提示，不让“已完成”占满
+    // 30 秒活性窗口把常驻看屏状态顶掉；失败/取消/等待确认等问题态仍优先显示，保证用户看得到。
+    var keepWatchVisible = (voice === 'idle' && snap.backgroundWatching) || computer.watching;
+    if (computer.active) {
+      var completedOk = computer.inFlight === false && computer.lastOutcome === 'ok';
+      if (!(keepWatchVisible && completedOk)) return 'working';
+    }
     if (computer.watching) return 'watching';
+    // 显式后台看屏但服务端尚未确认看屏(连接中/隐私界面自动暂停):仍用常驻的看屏外观,
+    // 文案必须明确写“待命”,不能把未看屏显示成“后台看屏中”。
+    if (voice === 'idle' && snap.backgroundWatching) return 'watching';
     if (voice === 'connecting') return 'connecting';
     if (voice === 'listening') return 'listening';
     if (voice === 'thinking') return 'thinking';
@@ -175,6 +184,15 @@
         };
       }
       case 'watching':
+        if (voice === 'idle' && snap.backgroundWatching) {
+          if (!computer.watching) {
+            return { label: '后台看屏待命', sub: '未开麦 · 连接中或隐私界面已自动暂停' };
+          }
+          return {
+            label: '后台看屏中',
+            sub: withFocus(computer, '未开麦 · 在语音胶囊里可关闭')
+          };
+        }
         return { label: '正在看屏', sub: withFocus(computer, '说“别看了”停止') };
       case 'working': {
         var lastAction = typeof computer.lastAction === 'string' ? computer.lastAction.trim() : '';
@@ -667,6 +685,24 @@
   });
 
   if (previewMode) {
+    if (previewBackgroundWatch) {
+      applySnapshot({
+        voiceState: 'idle',
+        volume: 0,
+        caption: '',
+        backgroundWatching: true,
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: false,
+          watching: true,
+          stopped: false,
+          userTaken: false,
+          focusWindow: '记事本'
+        }
+      });
+      return;
+    }
     if (previewWatch) {
       applySnapshot({
         voiceState: 'listening',

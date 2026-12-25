@@ -94,6 +94,19 @@ describe('HUD 本地口令命中事件桥', () => {
       screenWatching: false,
       screenFocusWindow: '',
     })
+    await syncDesktopHudVoice('idle', 0, '', {
+      enabled: true,
+      focusWindow: '记事本',
+      background: true,
+    })
+    expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_voice_update', {
+      state: 'idle',
+      volume: 0,
+      caption: '',
+      backgroundWatching: true,
+      screenWatching: true,
+      screenFocusWindow: '记事本',
+    })
   })
 
   it('captureDesktopWatchFrame 经 HUD 窄桥取变化帧并转成 PNG data URL', async () => {

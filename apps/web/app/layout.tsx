@@ -39,6 +39,7 @@ import { ThemeCloudSync } from '@/providers/theme-cloud-sync'
 import { AppearanceProvider } from '@/providers/appearance-provider'
 import { QueryProvider } from '@/providers/query-provider'
 import { GlobalHooksProvider } from '@/providers/global-hooks-provider'
+import { RealtimeVoiceProvider } from '@/hooks/use-realtime-voice'
 import { I18nProvider } from '@/providers/i18n-provider'
 // 2026-12-14：locale→词库 的加载映射抽到 @/i18n/locale-messages.server，
 // 与切页补词接口（app/i18n-messages/route.ts）共用同一份实现，避免两处映射漂移。
@@ -711,6 +712,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <I18nProvider initialLocale={locale} initialMessages={initialMessages} messagesComplete={messagesComplete}>
               <QueryProvider>
                 <GlobalTooltipProvider>
+                  {/* 实时语音唯一控制器宿主：语音胶囊开关/切页不销毁连接与后台看屏；默认关闭、由用户显式开启。 */}
+                  <RealtimeVoiceProvider>
                   <GlobalHooksProvider>
                     {/*
                     GlobalShell 提供真全局骨架:左侧 Sidebar + 内容槽 + 右侧 AISidePanel + PWA 提示。
@@ -742,6 +745,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <ConfirmServiceHost />
                     <AutoTooltipLayerMount />
                   </GlobalHooksProvider>
+                  </RealtimeVoiceProvider>
                 </GlobalTooltipProvider>
               </QueryProvider>
               <Toaster

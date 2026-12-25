@@ -68,6 +68,10 @@ struct HudState {
     screen_watching: bool,
     /// 当前正在看的前台窗口标题(最多 80 字,给 HUD “正在看屏”副标题用)。
     screen_focus_window: String,
+    /// 显式开启的后台看屏(待命且未开麦):HUD 常驻显示“后台看屏中”,用户可明确知道仍在看屏。
+    background_watching: bool,
+    /// 用户主动关闭后台看屏时电脑动作正执行中:动作一结束立即收起 HUD,不再等 30 秒活性窗口。
+    hide_on_action_end: bool,
 }
 
 impl Default for HudState {
@@ -85,6 +89,8 @@ impl Default for HudState {
             typing_prev_foreground: 0,
             screen_watching: false,
             screen_focus_window: String::new(),
+            background_watching: false,
+            hide_on_action_end: false,
         }
     }
 }
@@ -151,21 +157,29 @@ fn normalize_screen_focus(raw: &str) -> String {
     }
 }
 
-/// 持续看屏只允许挂在可收发语音回合的状态上(连接中/出错/空闲一律收起),
+/// 持续看屏只允许挂在可收发语音回合的状态上(连接中/出错/空闲一律收起);
+/// 例外:用户显式开启的后台看屏(background_watching)允许在 idle 待命态常驻显示,未开麦也要让用户看得见。
 /// 开启时记住当前前台窗口标题,关闭或语音结束时清空,避免 HUD 显示过期窗口。
 fn apply_screen_watch_state(
     st: &mut HudState,
     voice_state: &str,
     screen_watching: Option<bool>,
     screen_focus_window: Option<&str>,
+    background_watching: Option<bool>,
 ) {
-    let next = can_switch_input_mode(voice_state) && screen_watching.unwrap_or(false);
+    let background = voice_state == "idle" && background_watching.unwrap_or(false);
+    // 后台模式下按服务端真实回执展示是否正在看屏:隐私界面/读不到屏幕时服务端会回 enabled=false,
+    // 此时保留 background_watching(常驻提示不消失),但 screen_watching=false(绝不谎称正在看屏)。
+    let next = if background {
+        screen_watching.unwrap_or(false)
+    } else {
+        can_switch_input_mode(voice_state) && screen_watching.unwrap_or(false)
+    };
     st.screen_watching = next;
+    st.background_watching = background;
     if !next {
         st.screen_focus_window.clear();
-        return;
-    }
-    if let Some(focus) = screen_focus_window {
+    } else if let Some(focus) = screen_focus_window {
         st.screen_focus_window = normalize_screen_focus(focus);
     }
 }
@@ -304,6 +318,7 @@ fn current_snapshot() -> Value {
         "caption": st.caption,
         "muted": st.muted,
         "typingMode": st.typing_mode,
+        "backgroundWatching": st.background_watching,
         "voiceTranscript": st.voice_transcript,
         "voiceCommandSeq": st.voice_command_seq,
         "dismissed": st.dismissed,
@@ -331,6 +346,16 @@ fn current_snapshot() -> Value {
 fn computer_busy_or_paused() -> bool {
     let status = crate::desktop_computer::status_json();
     status.get("active").and_then(Value::as_bool).unwrap_or(false)
+        || status.get("stopped").and_then(Value::as_bool).unwrap_or(false)
+        || status.get("userTaken").and_then(Value::as_bool).unwrap_or(false)
+        || status.get("awaiting").and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// 电脑控制是否真的正在执行或处于急停/接管/等待确认。不含动作完成后的 30 秒
+/// “已完成”活性窗口(active),用于后台看屏关闭后不等 30 秒、动作一结束就收起 HUD。
+fn computer_in_progress_or_paused() -> bool {
+    let status = crate::desktop_computer::status_json();
+    status.get("inFlight").and_then(Value::as_bool).unwrap_or(false)
         || status.get("stopped").and_then(Value::as_bool).unwrap_or(false)
         || status.get("userTaken").and_then(Value::as_bool).unwrap_or(false)
         || status.get("awaiting").and_then(Value::as_bool).unwrap_or(false)
@@ -501,18 +526,34 @@ fn ensure_hud_idle_reaper(app: &AppHandle) {
         .spawn(move || loop {
             std::thread::sleep(Duration::from_millis(500));
             let pending = match HUD_STATE.lock() {
-                Ok(st) => st.voice_state == "idle" && st.auto_hide_when_idle && !st.typing_mode,
+                Ok(st) => {
+                    st.voice_state == "idle"
+                        && st.auto_hide_when_idle
+                        && !st.typing_mode
+                        && !st.background_watching
+                }
                 Err(_) => false,
             };
-            if !pending || computer_busy_or_paused() {
+            if !pending {
+                continue;
+            }
+            // 关闭后台看屏时动作仍在执行:动作一结束就收起,不等 30 秒活性窗口。
+            let hide_on_action_end = match HUD_STATE.lock() {
+                Ok(st) => st.hide_on_action_end,
+                Err(_) => false,
+            };
+            let really_busy = computer_in_progress_or_paused();
+            if really_busy || (!hide_on_action_end && computer_busy_or_paused()) {
                 continue;
             }
             let should_hide = match HUD_STATE.lock() {
                 Ok(mut st) => {
                     let hide = !st.typing_mode
+                        && !st.background_watching
                         && should_auto_hide_hud(&st.voice_state, st.auto_hide_when_idle, false);
                     if hide {
                         st.auto_hide_when_idle = false;
+                        st.hide_on_action_end = false;
                     }
                     hide
                 }
@@ -643,6 +684,9 @@ fn remember_hud_corner(app: &AppHandle, win: &tauri::WebviewWindow) {
 fn remember_hud_corner(_app: &AppHandle, _win: &tauri::WebviewWindow) {}
 
 fn hide_hud_window(app: &AppHandle) {
+    if let Ok(mut st) = HUD_STATE.lock() {
+        st.hide_on_action_end = false;
+    }
     if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
         remember_hud_corner(app, &win);
         let _ = win.hide();
@@ -653,6 +697,7 @@ fn mark_dismissed() {
     if let Ok(mut st) = HUD_STATE.lock() {
         st.dismissed = true;
         st.auto_hide_when_idle = false;
+        st.hide_on_action_end = false;
     }
 }
 
@@ -883,8 +928,12 @@ pub fn apply_hud_shortcut(app: &AppHandle, raw: &str) -> Result<String, String> 
 fn mark_computer_activity(st: &mut HudState) -> bool {
     if st.voice_state == "idle" {
         st.dismissed = false;
-        // 待命打字开场时别挂自动收起标记,否则电脑操作刚结束就会把用户正在打字的输入框藏掉。
-        st.auto_hide_when_idle = !st.typing_mode;
+        // 待命打字开场时别挂自动收起标记,否则电脑操作刚结束就会把用户正在打字的输入框藏掉;
+        // 显式后台看屏是常驻提示,桌面动作完成后也必须继续显示,不能排自动收起。
+        st.auto_hide_when_idle = !st.typing_mode && !st.background_watching;
+        if st.background_watching {
+            st.hide_on_action_end = false;
+        }
     }
     !st.dismissed
 }
@@ -909,17 +958,20 @@ pub fn desktop_hud_voice_update(
     caption: Option<String>,
     screen_watching: Option<bool>,
     screen_focus_window: Option<String>,
+    background_watching: Option<bool>,
 ) -> Result<Value, String> {
     let normalized = normalize_voice_state(&state)
         .ok_or_else(|| format!("不支持的语音状态: {state}"))?;
     let volume = clamp_volume(volume);
     let caption = caption.map(|c| normalize_caption(&c)).unwrap_or_default();
+    let background = normalized == "idle" && background_watching.unwrap_or(false);
     let (should_show, should_hide, should_unmute) = {
         let mut st = HUD_STATE
             .lock()
             .map_err(|_| "HUD 状态锁异常".to_string())?;
         let prev_state = st.voice_state.clone();
         let was_inactive = prev_state == "idle";
+        let was_background = st.background_watching;
         let becoming_active = normalized != "idle";
         if becoming_active && was_inactive {
             st.dismissed = false;
@@ -928,6 +980,8 @@ pub fn desktop_hud_voice_update(
             st.typing_prev_foreground = 0;
             st.screen_watching = false;
             st.screen_focus_window.clear();
+            st.background_watching = false;
+            st.hide_on_action_end = false;
         }
         // 语音离开可收发文字回合的状态(连接中/出错)时退出打字模式,避免麦克风被锁在静音;
         // 待命打字开场期间重复上报 idle 时保留打字框,不把用户刚打开的开场输入关掉。
@@ -948,6 +1002,7 @@ pub fn desktop_hud_voice_update(
             normalized,
             screen_watching,
             screen_focus_window.as_deref(),
+            Some(background),
         );
         if normalized == "idle" {
             st.dismissed = false;
@@ -956,11 +1011,27 @@ pub fn desktop_hud_voice_update(
                 st.typing_mode = false;
                 st.typing_prev_foreground = 0;
             }
-            let busy = computer_busy_or_paused();
-            st.auto_hide_when_idle = busy && !keep_idle_typing;
-            (false, !busy && !keep_idle_typing, auto_unmute)
+            if background {
+                // 显式后台看屏:即使没有语音会话也保持 HUD 常驻显示,不自动收起。
+                st.auto_hide_when_idle = false;
+                st.hide_on_action_end = false;
+                (true, false, auto_unmute)
+            } else if was_background && !keep_idle_typing {
+                // 用户刚从后台看屏切回普通待命:动作已完成时立刻收起 HUD(不等 30 秒活性窗口);
+                // 动作真的还在执行/急停/接管/等确认时保留,等动作一结束就由巡检收起。
+                let in_progress = computer_in_progress_or_paused();
+                st.auto_hide_when_idle = in_progress;
+                st.hide_on_action_end = in_progress;
+                (false, !in_progress, auto_unmute)
+            } else {
+                let busy = computer_busy_or_paused();
+                st.auto_hide_when_idle = busy && !keep_idle_typing;
+                st.hide_on_action_end = false;
+                (false, !busy && !keep_idle_typing, auto_unmute)
+            }
         } else {
             st.auto_hide_when_idle = false;
+            st.hide_on_action_end = false;
             (!st.dismissed, false, auto_unmute)
         }
     };
@@ -1094,6 +1165,7 @@ pub fn desktop_hud_voice_close(app: AppHandle) -> Result<Value, String> {
         let mut st = HUD_STATE
             .lock()
             .map_err(|_| "HUD 状态锁异常".to_string())?;
+        let was_background = st.background_watching;
         st.voice_state = "idle".to_string();
         st.volume = 0.0;
         st.caption.clear();
@@ -1102,10 +1174,20 @@ pub fn desktop_hud_voice_close(app: AppHandle) -> Result<Value, String> {
         st.typing_prev_foreground = 0;
         st.screen_watching = false;
         st.screen_focus_window.clear();
+        st.background_watching = false;
         st.dismissed = false;
-        let busy = computer_busy_or_paused();
-        st.auto_hide_when_idle = busy;
-        !busy
+        st.hide_on_action_end = false;
+        if was_background {
+            // 关闭后台看屏:动作已完成就立刻收起 HUD,不等 30 秒活性窗口;动作真在执行则等它结束。
+            let in_progress = computer_in_progress_or_paused();
+            st.auto_hide_when_idle = in_progress;
+            st.hide_on_action_end = in_progress;
+            !in_progress
+        } else {
+            let busy = computer_busy_or_paused();
+            st.auto_hide_when_idle = busy;
+            !busy
+        }
     };
     if should_hide {
         hide_hud_window(&app);
@@ -1356,6 +1438,7 @@ pub fn spawn_demo_if_requested(app: AppHandle) {
                     Some(caption.to_string()),
                     None,
                     None,
+                    None,
                 );
                 tick = tick.wrapping_add(1);
                 std::thread::sleep(std::time::Duration::from_millis(80));
@@ -1380,8 +1463,9 @@ mod tests {
     #[test]
     fn screen_watch_state_requires_active_voice_and_clips_focus() {
         let mut st = HudState::default();
-        apply_screen_watch_state(&mut st, "listening", Some(true), Some(" 记事本 "));
+        apply_screen_watch_state(&mut st, "listening", Some(true), Some(" 记事本 "), None);
         assert!(st.screen_watching);
+        assert!(!st.background_watching);
         assert_eq!(st.screen_focus_window, "记事本");
 
         let mut computer = json!({"watching": false, "focusWindow": ""});
@@ -1389,14 +1473,14 @@ mod tests {
         assert_eq!(computer["watching"], json!(true));
         assert_eq!(computer["focusWindow"], json!("记事本"));
 
-        apply_screen_watch_state(&mut st, "speaking", Some(true), None);
+        apply_screen_watch_state(&mut st, "speaking", Some(true), None, None);
         assert_eq!(st.screen_focus_window, "记事本");
 
         let long_title = "很".repeat(MAX_SCREEN_FOCUS_CHARS + 5);
-        apply_screen_watch_state(&mut st, "thinking", Some(true), Some(&long_title));
+        apply_screen_watch_state(&mut st, "thinking", Some(true), Some(&long_title), None);
         assert_eq!(st.screen_focus_window.chars().count(), MAX_SCREEN_FOCUS_CHARS);
 
-        apply_screen_watch_state(&mut st, "listening", Some(false), Some("别的窗口"));
+        apply_screen_watch_state(&mut st, "listening", Some(false), Some("别的窗口"), None);
         assert!(!st.screen_watching);
         assert_eq!(st.screen_focus_window, "");
         let mut computer_after = json!({"watching": false, "focusWindow": "原值"});
@@ -1404,8 +1488,27 @@ mod tests {
         assert_eq!(computer_after["watching"], json!(false));
         assert_eq!(computer_after["focusWindow"], json!("原值"));
 
-        apply_screen_watch_state(&mut st, "idle", Some(true), Some("记事本"));
+        apply_screen_watch_state(&mut st, "idle", Some(true), Some("记事本"), None);
         assert!(!st.screen_watching);
+        assert!(!st.background_watching);
+        assert_eq!(st.screen_focus_window, "");
+
+        // 显式后台看屏:待命未开麦也允许常驻显示,关掉后台开关立即收起并清前台窗口。
+        apply_screen_watch_state(&mut st, "idle", Some(true), Some("记事本"), Some(true));
+        assert!(st.screen_watching);
+        assert!(st.background_watching);
+        assert_eq!(st.screen_focus_window, "记事本");
+        // 服务端因隐私界面/读不到屏幕回 enabled=false:保留后台常驻标记,但绝不把未看屏显示成正在看屏。
+        apply_screen_watch_state(&mut st, "idle", Some(false), Some("旧窗口"), Some(true));
+        assert!(!st.screen_watching);
+        assert!(st.background_watching);
+        assert_eq!(st.screen_focus_window, "");
+        let mut paused_computer = json!({"watching": false, "focusWindow": ""});
+        attach_screen_watch_to_computer(&st, &mut paused_computer);
+        assert_eq!(paused_computer["watching"], json!(false));
+        apply_screen_watch_state(&mut st, "idle", Some(true), Some("记事本"), Some(false));
+        assert!(!st.screen_watching);
+        assert!(!st.background_watching);
         assert_eq!(st.screen_focus_window, "");
     }
 
@@ -1521,6 +1624,20 @@ mod tests {
         assert!(!mark_computer_activity(&mut listening));
         assert!(listening.dismissed);
         assert!(!listening.auto_hide_when_idle);
+    }
+
+    #[test]
+    fn computer_activity_keeps_background_watch_hud_persistent() {
+        // 显式后台看屏是常驻提示:桌面动作到来时绝不能挂上自动收起,也不等 30 秒活性窗口。
+        let mut background = HudState {
+            background_watching: true,
+            voice_state: "idle".to_string(),
+            ..HudState::default()
+        };
+        assert!(mark_computer_activity(&mut background));
+        assert!(!background.auto_hide_when_idle);
+        assert!(!background.hide_on_action_end);
+        assert!(background.background_watching);
     }
 
     #[test]
