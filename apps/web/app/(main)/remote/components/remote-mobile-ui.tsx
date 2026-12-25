@@ -42,7 +42,7 @@ export function StackTile({
       onClick={onClick}
       className={
         'flex flex-col items-center justify-center gap-1.5 rounded-xl px-1 text-[0.6875rem] font-medium leading-none transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35 ' +
-        (tall ? 'h-[3.5rem] ' : 'h-12 ') +
+        (tall ? 'h-14 ' : 'h-12 ') +
         (active
           ? 'bg-white text-black shadow-sm'
           : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12] active:bg-white/20')
