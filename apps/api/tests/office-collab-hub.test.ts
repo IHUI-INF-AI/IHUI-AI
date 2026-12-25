@@ -7,6 +7,7 @@ import {
   OfficeCollabInvalidOpError,
   OfficeCollabRoomFullError,
 } from '../src/services/office-collab-hub.js'
+import { OFFICE_COLLAB_STATE_MAX_BYTES } from '@ihui/types'
 
 describe('OfficeCollabHub · 表格单元格实时协同房间', () => {
   let hub: OfficeCollabHub
@@ -148,10 +149,22 @@ describe('OfficeCollabHub · 状态补丁与磁盘恢复', () => {
       hub.applyState('file-1', {
         peerId: 'p1',
         scope: 'docx',
-        fields: { html: 'x'.repeat(4_000_100) },
+        fields: { html: 'x'.repeat(OFFICE_COLLAB_STATE_MAX_BYTES + 100) },
       }),
     ).toThrow(OfficeCollabInvalidOpError)
     expect(hub.peek('file-1').seq).toBe(0)
+  })
+
+  it('允许含多张图片数据的较大状态补丁(5MB 级)', () => {
+    hub.heartbeat('file-large', { peerId: 'p1', name: '张三' }, 100)
+    const large = 'x'.repeat(5_000_000)
+    const result = hub.applyState(
+      'file-large',
+      { peerId: 'p1', scope: 'docx', fields: { images: [{ id: 'img-1', src: large }] } },
+      110,
+    )
+    expect(result.seq).toBe(1)
+    expect(hub.peek('file-large').states.docx?.images).toEqual([{ id: 'img-1', src: large }])
   })
 
   it('最后一个在线者离开时落盘,新实例/重启后心跳快照恢复单元格与状态', () => {

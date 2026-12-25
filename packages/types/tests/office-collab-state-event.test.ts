@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   OFFICE_COLLAB_SCOPES,
+  OFFICE_COLLAB_STATE_MAX_BYTES,
   isOfficeCollabScope,
   isOfficeCollabStateData,
   officeCollabStateEvent,
@@ -55,6 +56,23 @@ describe('office:collab 文档状态补丁帧', () => {
     ).toThrow()
   })
 
+  it('接受 5MB 级图片状态补丁并继续拒绝超过 12MB 的补丁', () => {
+    const large = 'x'.repeat(5_000_000)
+    const evt = officeCollabStateEvent({
+      fileId: 'file-1',
+      scope: 'docx',
+      peerId: 'peer-1',
+      fields: { images: [{ id: 'img-1', src: large }] },
+      seq: 8,
+      at: AT,
+    })
+    expect(evt.data).toMatchObject({
+      kind: 'state',
+      scope: 'docx',
+      fields: { images: [{ id: 'img-1', src: large }] },
+    })
+  })
+
   it('空字段、身份键(含嵌套)与超限载荷都被拒绝', () => {
     expect(() =>
       officeCollabStateEvent({
@@ -92,7 +110,7 @@ describe('office:collab 文档状态补丁帧', () => {
         kind: 'state',
         scope: 'xlsx',
         peerId: 'peer-1',
-        fields: { sheets: 'x'.repeat(4_000_100) },
+        fields: { sheets: 'x'.repeat(OFFICE_COLLAB_STATE_MAX_BYTES + 100) },
         seq: 1,
         at: AT,
       }),
