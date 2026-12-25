@@ -45,6 +45,7 @@ export function UserMarginDialog({
   onClose,
 }: Props) {
   const t = useTranslations('admin.userMarginDialog') as unknown as TFn
+  const tf = useTranslations('admin.userMarginFields') as unknown as TFn
   return (
     <Dialog
       open={open}
@@ -62,7 +63,7 @@ export function UserMarginDialog({
             {FIELDS.map((f) => (
               <div key={f.key} className="space-y-1.5">
                 <Label>
-                  {f.label}
+                  {tf(f.label)}
                   {f.required ? ' *' : ''}
                 </Label>
                 <Input
@@ -74,7 +75,7 @@ export function UserMarginDialog({
             {DATE_FIELDS.map((d) => (
               <DatePicker
                 key={d.key}
-                label={d.label}
+                label={tf(d.label)}
                 value={form[d.key]}
                 onChange={(v) => setForm({ ...form, [d.key]: v })}
               />
