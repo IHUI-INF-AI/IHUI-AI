@@ -149,6 +149,28 @@ describe('② 接线半:chat.tsx 的读投影与版本菜单挂载点', () => {
     expect(ITEM_NORM).not.toContain('onRegenerate={onRegenerate}')
     expect(ITEM_SRC).toContain('onRegenerate?: (msg: ChatMessage) => void')
   })
+
+  it('新会话闭环:端侧消息 ID 全为共享 UUID,不再用时间戳占位 id', () => {
+    expect(NORM).toContain("import{createUuidV4}from'@ihui/shared/utils/client-id'")
+    expect(NORM).toContain("{id:createUuidV4(),role:'user',content:text,timestamp:Date.now()}")
+    expect(NORM).toContain('id:createUuidV4(),')
+    expect(NORM).not.toContain('ast_${')
+    expect(NORM).not.toContain('ver_${')
+    expect(NORM).not.toContain('localAssistantSeqRef')
+  })
+
+  it('新会话首轮先建服务端会话,再带着用户消息 id/原文开流', () => {
+    // 与 Web use-chat/send-message.ts 同链:先 createConversation 拿会话主键
+    expect(NORM).toContain('createConversation({model:roundModel||undefined})')
+    expect(NORM).toContain('if(!siblingVersion&&!roundSessionId){')
+    expect(NORM).toContain('roundSessionId=created.data.conversation.id')
+    expect(NORM).toContain('setSessionId(roundSessionId)')
+    // 开流用本轮解析后的会话 id(不能还用旧闭包里的空 sessionId)
+    expect(NORM).toContain('awaitchatStream(history,roundSessionId,{')
+    // 用户消息幂等主键 + 原文随 metadata 上行,服务端 barrier 才能先落用户行
+    expect(NORM).toContain('userMessageId:userMsg?.id')
+    expect(NORM).toContain('userMessageContent:userMsg?text:undefined')
+  })
 })
 
 describe('③ 词包半:ai.messageVersion 五语言同批(§19)', () => {
