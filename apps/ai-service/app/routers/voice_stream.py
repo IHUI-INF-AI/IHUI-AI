@@ -905,14 +905,9 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     async def _sync_screen_watch_state(enabled: bool, focus_window: str) -> None:
         """把持续看屏状态同步给桌面 HUD;连接已断/发送失败不影响看屏本身。"""
         # 看屏中突然读不到当前前台窗口(含桌面端 PRIVACY_SHIELDED 隐私屏蔽/读取失败):
-        # 不能继续把隐私窗口之前的旧截图摘要当当前屏幕,立刻清空画面与摘要、作废在途看图,
-        # 并在可读前拒绝晚到的旧帧;前台上报恢复可读后才重新放行新帧。
-        if enabled:
-            live_screen.set_foreground_available(bool(focus_window))
-        else:
-            # 停止看屏也清空画面与摘要:同一会话再次开始看屏不能复用上一次看屏的旧画面。
+        # 不能继续把隐私窗口之前的旧截图摘要当当前屏幕,立刻清空画面与摘要,在途看图结果也作废。
+        if enabled and not focus_window:
             live_screen.clear()
-            live_screen.set_foreground_available(True)
         try:
             await conn.text(
                 {
@@ -1434,18 +1429,6 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 turn_audio_started = False
                 barge_voiced_ms = 0
                 turn = asyncio.ensure_future(_run_turn(b"", None, typed_text=typed))
-                continue
-
-            if kind == "watch_start":
-                # 断线重连后客户端恢复此前已开启的持续看屏;幂等,不产生额外对话回复。
-                if not screen_watcher.enabled:
-                    await voice_desktop_actions.run_desktop_watch(
-                        "start", watcher=screen_watcher
-                    )
-                if not screen_watcher.enabled:
-                    await conn.text(
-                        {"type": "screen_watch", "enabled": False, "focusWindow": ""}
-                    )
                 continue
 
             if kind == "screen_frame":

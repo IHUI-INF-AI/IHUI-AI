@@ -37,7 +37,7 @@ export function queueOpsKey(key: string): string {
 }
 
 import type { QueueInteractionPerms, QueueDeniedAction, QueueDenyReason } from './input-notices'
-import { deniedCauseNotice, deniedNotice } from './input-notices'
+import { deniedCauseNotice, deniedNotice, queueReasonKey } from './input-notices'
 
 // ---------------------------------------------------------------------------
 // ① 交互动词五种 + 交互描述类型
@@ -122,9 +122,10 @@ function assertNeverKind(kind: never): never {
 function denyReasonFor(action: QueueDeniedAction, perms: QueueInteractionPerms): QueueDenyReason {
   switch (action) {
     case 'reorder':
-      // 并发变更(看到的是旧队列,重排会覆盖新顺序)优先;队列非空时不再因流式锁定。
+      // G-171a:队列并发变更(看到的是旧队列,重排会覆盖新顺序)优先于流式锁定;
+      // 否则流式中锁定重排(W27 出队顺序预期);再否则唯一可能是队列空。
       if (perms.queueChanged) return 'queueChanged'
-      return 'emptyQueue'
+      return perms.reasonKey === queueReasonKey('turnRunning') ? 'streaming' : 'emptyQueue'
     case 'undo':
       // G-171a:目标项可能已被外部动过 ⇒ 并发变更;否则队列空。
       return perms.queueChanged ? 'queueChanged' : 'emptyQueue'

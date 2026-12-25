@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-computer-control-status"
+description = "Enables the computer_control_status command without any pre-configured scope."
+commands.allow = ["computer_control_status"]
+
+[[permission]]
+identifier = "deny-computer-control-status"
+description = "Denies the computer_control_status command without any pre-configured scope."
+commands.deny = ["computer_control_status"]

@@ -146,17 +146,9 @@ describe('D38 交互条:渲染面(词包全走 t(),被拒显式说因)', () => {
 
   it('渲染产物零汉字(禁硬编码中文)且只保留队列项与撤回/编辑,不再渲染底部打断/模式控件', () => {
     const html = renderToStaticMarkup(
-      createElement(QueueInteractionBar, {
-        items,
-        streaming: false,
-        mode: 'queue',
-        initiallyExpanded: true,
-      }),
+      createElement(QueueInteractionBar, { items, streaming: false, mode: 'queue' }),
     )
     expect(CJK_RE.test(html)).toBe(false)
-    expect(html).toContain('«ai.pane.queueOps.queueTitle»')
-    expect(html).toContain('«ai.pane.queueOps.guide»')
-    expect(html).toContain('data-testid="queue-op-guide-a"')
     expect(html).toContain('«ai.pane.queueOps.undo»')
     expect(html).toContain('«ai.pane.queueOps.edit»')
     expect(html).not.toContain('«ai.pane.queueOps.interruptAndRun»')
@@ -165,15 +157,6 @@ describe('D38 交互条:渲染面(词包全走 t(),被拒显式说因)', () => {
     expect(html).not.toContain('data-testid="queue-op-mode-')
     // 队列项正文是用户文本(不是词包),必须原样上屏
     expect(html).toContain('AAA')
-  })
-
-  it('默认折叠:只渲染一行摘要,展开后才出现队列项与动作', () => {
-    const folded = renderToStaticMarkup(
-      createElement(QueueInteractionBar, { items, streaming: false, mode: 'queue' }),
-    )
-    expect(folded).toContain('«ai.pane.queueOps.queueTitle»')
-    expect(folded).not.toContain('AAA')
-    expect(folded).not.toContain('data-testid="queue-op-guide-a"')
   })
 
   it('mode 偏好传 steer / queue 均不渲染模式切换与降级句(模式不在队列条暴露)', () => {
@@ -208,10 +191,9 @@ describe('D38 装车证明:页内挂宿主、端内壳挂交互条', () => {
     expect(chat).toMatch(/thinking[\s\S]{0,200}enqueue\(/)
   })
 
-  it('流结束 ⇒ 出队队首补答(恒取队首,不再按全局模式分流)', () => {
+  it('流结束 ⇒ 出队队首补答(队列不会自己发消息)', () => {
     expect(chat).toMatch(/takeHead\(/)
-    expect(chat).not.toMatch(/effectiveMode\(/)
-    expect(chat).not.toMatch(/mode === 'steer'/)
+    expect(chat).toMatch(/effectiveMode\(/)
   })
 
   it('端内不得自建第二套许可判定(判定一律引自 @ihui/shared)', () => {
@@ -224,14 +206,11 @@ describe('D38 装车证明:页内挂宿主、端内壳挂交互条', () => {
     expect(host).toMatch(/reorderQueue\(|reorderQueueItems\(/)
   })
 
-  it('队列优先 + 单条引导:宿主不再读写全局模式,聊天页经共享 planQueuedSteer 接线', () => {
-    expect(host).not.toMatch(/FOLLOW_UP_MODE_STORAGE_KEY/)
-    expect(host).not.toMatch(/reloadMode/)
-    expect(host).not.toMatch(/setMode/)
-    expect(chat).not.toMatch(/reloadMode\(\)/)
-    expect(chat).toMatch(/handleSideQueueGuide/)
-    expect(chat).toMatch(/planQueuedSteer\(host\.items, itemId/)
-    expect(chat).toMatch(/steerChatStream\(/)
-    expect(shell).toMatch(/onGuide=\{\(itemId\) => void handleSideQueueGuide\(itemId\)\}/)
+  it('跟进方式设置三端同源:偏好落本地存储、从设置页返回即时读回', () => {
+    expect(host).toMatch(/FOLLOW_UP_MODE_STORAGE_KEY/)
+    expect(host).toMatch(/Taro\.getStorageSync\(FOLLOW_UP_MODE_STORAGE_KEY\)/)
+    expect(host).toMatch(/Taro\.setStorageSync\(FOLLOW_UP_MODE_STORAGE_KEY/)
+    expect(host).toMatch(/isFollowUpMode\(/)
+    expect(chat).toMatch(/useDidShow\(\(\) => \{[\s\S]{0,180}reloadMode\(\)/)
   })
 })

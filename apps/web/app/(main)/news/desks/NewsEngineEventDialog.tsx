@@ -173,7 +173,7 @@ export function NewsEngineEventDialog({
               tone: 'text-amber-600 dark:text-amber-300',
             },
           ].map((item) => (
-            <div key={item.label} className="rounded-xl bg-card px-3 py-2 shadow-elevation-sm">
+            <div key={item.label} className="rounded-xl bg-card px-3 py-2 shadow-sm">
               <p className="text-badge text-muted-foreground">{item.label}</p>
               <p className={cn('mt-0.5 text-title-sm font-semibold tabular-nums', item.tone)}>
                 {item.value}
@@ -198,9 +198,9 @@ export function NewsEngineEventDialog({
                     {t('coverageValue', { sources: item.sources, items: item.items })}
                   </span>
                 </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-xs bg-background">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
                   <div
-                    className={cn('h-full rounded-xs', TIER_BAR[item.tier])}
+                    className={cn('h-full rounded-full', TIER_BAR[item.tier])}
                     style={{ width: `${Math.round((item.sources / maxSources) * 100)}%` }}
                   />
                 </div>
@@ -276,7 +276,7 @@ export function NewsEngineEventDialog({
                   className={cn(
                     'rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
                     order === option.value
-                      ? 'bg-card text-foreground shadow-elevation-sm'
+                      ? 'bg-card text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >

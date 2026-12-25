@@ -50,7 +50,7 @@ export function HomeHeader({
               <button
                 type="button"
                 onClick={() => toast.info(t('voiceHint'))}
-                data-tooltip={t('voiceHint')}
+                title={t('voiceHint')}
                 aria-label={t('voiceHint')}
                 className="flex h-9 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
@@ -59,7 +59,7 @@ export function HomeHeader({
               <button
                 type="button"
                 onClick={() => toast.info(t('imageHint'))}
-                data-tooltip={t('imageHint')}
+                title={t('imageHint')}
                 aria-label={t('imageHint')}
                 className="flex h-9 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >

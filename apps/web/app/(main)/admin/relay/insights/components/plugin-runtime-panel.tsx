@@ -95,11 +95,7 @@ export function PluginRuntimePanel() {
             <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
               {q.isLoading
                 ? t('loading')
-                : t('summary', {
-                    providers: models.length,
-                    loads: runtime.length,
-                    tools: tools.length,
-                  })}
+                : t('summary', { providers: models.length, loads: runtime.length, tools: tools.length })}
             </span>
           </div>
           <Button
@@ -121,7 +117,9 @@ export function PluginRuntimePanel() {
           <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
         ) : null}
         {!q.isLoading && !q.error && models.length === 0 && runtime.length === 0 ? (
-          <p className="text-label text-muted-foreground">{t('empty')}</p>
+          <p className="text-label text-muted-foreground">
+            {t('empty')}
+          </p>
         ) : null}
 
         {models.map((row) => (
@@ -130,20 +128,16 @@ export function PluginRuntimePanel() {
               <span className="font-medium">{row.provider}</span>
               <span className="text-muted-foreground">plugin: {row.plugin}</span>
               <span className="text-muted-foreground">
-                {row.supported
-                  ? t('modelsCount', { count: row.models.length })
-                  : t('noProviderModels')}
+                {row.supported ? t('modelsCount', { count: row.models.length }) : t('noProviderModels')}
               </span>
             </div>
-            {row.error ? (
-              <p className="text-destructive">{t('modelsFailed', { error: row.error })}</p>
-            ) : null}
+            {row.error ? <p className="text-destructive">{t('modelsFailed', { error: row.error })}</p> : null}
             {row.models.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
                 {row.models.slice(0, 24).map((m) => (
                   <span
                     key={m.id}
-                    data-tooltip={modelMeta(m)}
+                    title={modelMeta(m)}
                     className="rounded-xs bg-background px-2 py-1 text-label"
                   >
                     <span className="font-medium">{m.name ?? m.id}</span>
@@ -169,11 +163,7 @@ export function PluginRuntimePanel() {
           {tools.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
               {tools.slice(0, 24).map((t) => (
-                <span
-                  key={t.name}
-                  data-tooltip={t.description}
-                  className="rounded bg-muted px-1.5 py-0.5"
-                >
+                <span key={t.name} title={t.description} className="rounded bg-muted px-1.5 py-0.5">
                   {t.name}
                 </span>
               ))}
