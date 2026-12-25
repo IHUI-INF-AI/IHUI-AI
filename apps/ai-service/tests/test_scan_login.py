@@ -1529,4 +1529,170 @@ def test_drag_parse_shapes():
     assert scan_login_mod._drag_parse(" 3 , 4 ") == (3.0, 4.0)
 
 
+# --- 2026-12-26 扫码登录回归:内置浏览器共享上下文 ---
+
+
+def test_open_browser_and_lease_two_arg_call_is_scoped(monkeypatch):
+    """_run_scan_task 以两个参数调用不得再 TypeError;上下文必须带平台 cookie 域作用域。"""
+    from app.services import own_browser as own_browser_mod
+
+    seen: dict[str, object] = {}
+
+    class _FakeOwnBrowser:
+        def __init__(self, p: object) -> None:
+            self.p = p
+            self.closed = False
+
+        def new_context(self, **kw: object) -> _FakeLeaseContext:
+            seen.update(kw)
+            return _FakeLeaseContext("own")
+
+        def close(self) -> None:
+            self.closed = True
+
+    monkeypatch.setattr(own_browser_mod, "OwnBrowserSyncBrowser", _FakeOwnBrowser)
+    lease = scan_login_mod._open_browser_and_lease(_FakePlaywright(False), "zhihu")
+    assert lease.context.tag == "own"
+    assert seen.get("cookie_domains") == ("zhihu.com", "zhimg.com")
+    lease.close()
+
+    # 伪平台按 account_platform 归并到真实账号平台取域白名单
+    from app.services.publish.platform_cookie_domains import PLATFORM_COOKIE_RULES
+
+    assert scan_login_mod._platform_cookie_domains("toutiao_app") == PLATFORM_COOKIE_RULES[
+        "toutiao"
+    ].domains
+
+
+def test_own_browser_sync_context_scopes_cookie_io_to_platform():
+    """共享默认上下文:平台作用域内只读写/清理本平台域 cookie,不碰用户其它站点登录态。"""
+    from app.services.own_browser import OwnBrowserSyncContext
+
+    class _FakeShared:
+        def __init__(self) -> None:
+            self.jar = [
+                {"name": "z_c0", "value": "a", "domain": ".zhihu.com", "path": "/"},
+                {"name": "sid_tt", "value": "b", "domain": ".douyin.com", "path": "/"},
+                {"name": "aizhs_sid", "value": "c", "domain": "www.aizhs.top", "path": "/"},
+            ]
+            self.cleared: list[dict[str, object]] = []
+            self.added: list[dict[str, object]] = []
+
+        def cookies(self, *a: object, **k: object) -> list[dict[str, object]]:
+            return list(self.jar)
+
+        def clear_cookies(self, **kw: object) -> None:
+            self.cleared.append(kw)
+
+        def add_cookies(self, cookies: list[dict[str, object]]) -> None:
+            self.added.extend(cookies)
+
+        def storage_state(self, **kw: object) -> dict[str, object]:
+            return {
+                "cookies": list(self.jar),
+                "origins": [
+                    {"origin": "https://www.zhihu.com"},
+                    {"origin": "https://www.aizhs.top"},
+                ],
+            }
+
+    shared = _FakeShared()
+    ctx = OwnBrowserSyncContext(shared, cookie_domains=("zhihu.com", "zhimg.com"))
+    assert [c["name"] for c in ctx.cookies()] == ["z_c0"]
+
+    state = ctx.storage_state()
+    assert [c["name"] for c in state["cookies"]] == ["z_c0"]
+    assert [o["origin"] for o in state["origins"]] == ["https://www.zhihu.com"]
+
+    ctx.add_cookies(
+        [
+            {"name": "z_c0", "value": "x", "domain": ".zhihu.com", "path": "/"},
+            {"name": "sid_tt", "value": "y", "domain": ".douyin.com", "path": "/"},
+        ]
+    )
+    assert [c["name"] for c in shared.added] == ["z_c0"]
+
+    ctx.clear_cookies()
+    assert shared.cleared == [{"name": "z_c0", "domain": ".zhihu.com", "path": "/"}]
+
+    # 未设作用域的其它调用方行为不变:整上下文全量读
+    plain = OwnBrowserSyncContext(shared)
+    assert [c["name"] for c in plain.cookies()] == ["z_c0", "sid_tt", "aizhs_sid"]
+
+
+def test_own_browser_sync_context_tracks_popups_and_closes_only_own_pages():
+    """任务自己开的标签与弹窗才登记/关闭;用户其它标签不在受控列表里。"""
+    from app.services.own_browser import OwnBrowserSyncContext
+
+    class _FakePage:
+        def __init__(self, url: str = "") -> None:
+            self.url = url
+            self.handlers: dict[str, list[object]] = {}
+            self.closed = False
+
+        def on(self, event: str, handler: object) -> None:
+            self.handlers.setdefault(event, []).append(handler)
+
+        def set_viewport_size(self, viewport: object) -> None:
+            pass
+
+        def add_init_script(self, **kw: object) -> None:
+            pass
+
+        def route(self, *a: object, **kw: object) -> None:
+            pass
+
+        def close(self) -> None:
+            self.closed = True
+
+    class _FakeShared:
+        def __init__(self) -> None:
+            self.created: list[_FakePage] = []
+
+        def new_page(self) -> _FakePage:
+            page = _FakePage("https://www.zhihu.com/signin")
+            self.created.append(page)
+            return page
+
+    shared = _FakeShared()
+    ctx = OwnBrowserSyncContext(shared, viewport={"width": 1280, "height": 800})
+    page = ctx.new_page()
+    popup = _FakePage("https://open.weixin.qq.com/connect/qrconnect?appid=x")
+    page.handlers["popup"][0](popup)
+    assert ctx.pages == [page, popup]
+    ctx.close()
+    assert page.closed and popup.closed
+
+
+def test_capture_candidate_pages_uses_task_context_not_shared_context():
+    """共享内置浏览器里用户的标签页不得混进二维码候选页(弹窗只认本任务的)。"""
+
+    class _P:
+        def __init__(self, url: str) -> None:
+            self.url = url
+
+        def is_closed(self) -> bool:
+            return False
+
+    class _Ctx:
+        def __init__(self, pages: list[_P]) -> None:
+            self.pages = pages
+
+    main = _P("https://www.zhihu.com/signin")
+    user_tab = _P("https://open.weixin.qq.com/connect/qrconnect?appid=user")
+    own_popup = _P("https://open.weixin.qq.com/connect/qrconnect?appid=task")
+    # 共享上下文(整个内置浏览器)里混着用户自己的微信授权页
+    main.context = _Ctx([main, user_tab])
+    task = ScanTask(task_id="t-scope", user_id="u", platform="zhihu")
+    task._context = _Ctx([main, own_popup])
+    ranked = scan_login_mod._capture_candidate_pages(task, main)
+    assert ranked == [own_popup, main]
+    assert user_tab not in ranked
+
+    # 本任务没有弹窗时,即使共享上下文里有用户标签也只看主页面
+    task2 = ScanTask(task_id="t-scope2", user_id="u", platform="zhihu")
+    task2._context = _Ctx([main])
+    assert scan_login_mod._capture_candidate_pages(task2, main) == [main]
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -15,10 +15,60 @@ from __future__ import annotations
 
 import os
 import urllib.request
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 DEFAULT_CDP_PORT = 9335
+
+
+def _normalize_domain_scope(domains: Sequence[str] | None) -> tuple[str, ...]:
+    """归一化平台 cookie 域白名单:小写、去前导点、去重、保序。"""
+    out: list[str] = []
+    for raw in domains or ():
+        d = str(raw or "").strip().lower().lstrip(".").rstrip(".")
+        if d and d not in out:
+            out.append(d)
+    return tuple(out)
+
+
+def _cookie_domain_of(cookie: dict[str, Any]) -> str:
+    dom = str(cookie.get("domain") or "").strip().lower().lstrip(".").rstrip(".")
+    if dom:
+        return dom
+    url = str(cookie.get("url") or "")
+    if url:
+        try:
+            return (urlsplit(url).hostname or "").lower()
+        except Exception:  # noqa: BLE001 — URL 坏了按无域名处理
+            return ""
+    return ""
+
+
+def cookie_in_domain_scope(cookie: dict[str, Any], domains: Sequence[str]) -> bool:
+    """cookie 是否属于域白名单(相等或其子域,按点边界防 evilzhihu.com)。无白名单 = 全放行。"""
+    if not domains:
+        return True
+    dom = _cookie_domain_of(cookie)
+    if not dom:
+        return False
+    return any(dom == s or dom.endswith("." + s) for s in domains)
+
+
+def _cookie_matches_clear_filter(cookie: dict[str, Any], filters: dict[str, Any]) -> bool:
+    """对齐 Playwright clear_cookies 过滤语义:字符串精确相等,或正则(Pattern.search)。"""
+    for key in ("name", "domain", "path"):
+        expected = filters.get(key)
+        if expected is None:
+            continue
+        actual = str(cookie.get(key) or "")
+        if hasattr(expected, "search"):
+            if not expected.search(actual):
+                return False
+        elif actual != str(expected):
+            return False
+    return True
 
 
 class OwnBrowserUnavailable(RuntimeError):
@@ -142,12 +192,23 @@ class OwnBrowserAsyncContext:
 
 
 class OwnBrowserSyncContext:
-    """OwnBrowserAsyncContext 的同步版（供 sync_playwright 调用方使用）。"""
+    """OwnBrowserAsyncContext 的同步版（供 sync_playwright 调用方使用）。
 
-    def __init__(self, shared: Any, label: str = "", viewport: dict[str, Any] | None = None) -> None:
+    cookie_domains: 需要把读写收窄到某平台域白名单时传(扫码登录用)。共享默认
+    上下文里装着用户整个内置浏览器的登录态，不清空/不整包读写，避免串站与误伤。
+    """
+
+    def __init__(
+        self,
+        shared: Any,
+        label: str = "",
+        viewport: dict[str, Any] | None = None,
+        cookie_domains: Sequence[str] | None = None,
+    ) -> None:
         self._shared = shared
         self._label = label
         self._viewport = viewport
+        self._cookie_domains = _normalize_domain_scope(cookie_domains)
         self._pages: list[Any] = []
         self._routes: list[tuple[str, Any, dict[str, Any]]] = []
         self._init_scripts: list[tuple[str | None, str | None]] = []
@@ -159,6 +220,15 @@ class OwnBrowserSyncContext:
     def pages(self) -> list[Any]:
         return list(self._pages)
 
+    def _track_page(self, page: Any) -> None:
+        """登记本任务打开的标签及其弹窗页(如微信 OAuth 弹窗),别把用户自己的标签算进来。"""
+        if page not in self._pages:
+            self._pages.append(page)
+        try:
+            page.on("popup", self._track_page)
+        except Exception:  # noqa: BLE001 — 页面已关/不支持事件时仅少登记弹窗
+            pass
+
     def new_page(self) -> Any:
         page = self._shared.new_page()
         if self._viewport:
@@ -166,7 +236,7 @@ class OwnBrowserSyncContext:
                 page.set_viewport_size(self._viewport)
             except Exception:
                 pass
-        self._pages.append(page)
+        self._track_page(page)
         for script, path in self._init_scripts:
             if path:
                 page.add_init_script(path=path)
@@ -175,6 +245,49 @@ class OwnBrowserSyncContext:
         for pattern, handler, kwargs in self._routes:
             page.route(pattern, handler, **kwargs)
         return page
+
+    def cookies(self, *args: Any, **kwargs: Any) -> list[dict[str, Any]]:
+        cookies = self._shared.cookies(*args, **kwargs)
+        if not self._cookie_domains:
+            return cookies
+        return [c for c in cookies if cookie_in_domain_scope(c, self._cookie_domains)]
+
+    def clear_cookies(self, **kwargs: Any) -> None:
+        if not self._cookie_domains:
+            return self._shared.clear_cookies(**kwargs)
+        # 共享默认上下文绝不能被无过滤清空(会抹掉用户内置浏览器所有站点登录态):
+        # 平台作用域内只删落在该平台域白名单里的 cookie。
+        for cookie in self.cookies():
+            if not _cookie_matches_clear_filter(cookie, kwargs):
+                continue
+            self._shared.clear_cookies(
+                name=cookie.get("name"),
+                domain=cookie.get("domain"),
+                path=cookie.get("path") or "/",
+            )
+
+    def add_cookies(self, cookies: list[dict[str, Any]]) -> None:
+        if self._cookie_domains:
+            cookies = [c for c in cookies if cookie_in_domain_scope(c, self._cookie_domains)]
+        if cookies:
+            self._shared.add_cookies(cookies)
+
+    def storage_state(self, **kwargs: Any) -> dict[str, Any]:
+        state = self._shared.storage_state(**kwargs)
+        if not self._cookie_domains:
+            return state
+        cookies = [
+            c for c in (state.get("cookies") or []) if cookie_in_domain_scope(c, self._cookie_domains)
+        ]
+        origins: list[Any] = []
+        for item in state.get("origins") or []:
+            try:
+                host = (urlsplit(str(item.get("origin") or "")).hostname or "").lower()
+            except Exception:  # noqa: BLE001
+                host = ""
+            if host and any(host == s or host.endswith("." + s) for s in self._cookie_domains):
+                origins.append(item)
+        return {**state, "cookies": cookies, "origins": origins}
 
     def route(self, url: str, handler: Any, **kwargs: Any) -> None:
         self._routes.append((url, handler, kwargs))
@@ -245,7 +358,11 @@ class OwnBrowserSyncBrowser:
             _, ctx = connect_sync(self._pw, label="facade")
             self._shared = ctx._shared
         viewport = kwargs.get("viewport") if isinstance(kwargs.get("viewport"), dict) else None
-        return OwnBrowserSyncContext(self._shared, label="facade", viewport=viewport)
+        raw_scope = kwargs.get("cookie_domains")
+        cookie_domains = raw_scope if isinstance(raw_scope, (list, tuple)) else None
+        return OwnBrowserSyncContext(
+            self._shared, label="facade", viewport=viewport, cookie_domains=cookie_domains
+        )
 
     def close(self) -> None:
         # 只断开自有浏览器连接，不关闭桌面端内置浏览器。
@@ -281,6 +398,7 @@ __all__ = [
     "OwnBrowserSyncBrowser",
     "OwnBrowserAsyncBrowser",
     "cdp_url",
+    "cookie_in_domain_scope",
     "ensure_reachable",
     "connect_async",
     "connect_sync",

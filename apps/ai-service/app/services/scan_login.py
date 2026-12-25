@@ -582,6 +582,18 @@ def _account_platform_of(platform: str) -> str:
     return str(PLATFORM_SCAN_CONFIG.get(platform, {}).get("account_platform", platform))
 
 
+def _platform_cookie_domains(platform: str) -> tuple[str, ...]:
+    """该平台 cookie 的域白名单（唯一来源: publish/platform_cookie_domains）。
+
+    扫码登录现在跑在用户内置浏览器的共享默认上下文里，读写 cookie 必须收窄到
+    本平台域，否则会把其它站点的登录态一起读出来或清掉。
+    """
+    from .publish.platform_cookie_domains import PLATFORM_COOKIE_RULES
+
+    rule = PLATFORM_COOKIE_RULES.get(_account_platform_of(platform))
+    return tuple(rule.domains) if rule else ()
+
+
 def _collect_platform_relevant(
     platform: str,
     cookies_dict: dict[str, str],
@@ -1936,7 +1948,7 @@ _CTX_KWARGS: dict[str, Any] = {
 }
 
 
-def _open_browser_and_lease(p: Any, platform: str, chromium_path: str | None) -> _BrowserLease:
+def _open_browser_and_lease(p: Any, platform: str, chromium_path: str | None = None) -> _BrowserLease:
     """开一个受控标签用于扫码/表单登录。
 
     2026-12-24 李总定规:扫码登录一律在项目桌面端「智汇AI」内置浏览器里进行，
@@ -1944,11 +1956,14 @@ def _open_browser_and_lease(p: Any, platform: str, chromium_path: str | None) ->
     Playwright user_data_dir。登录态直接留在内置浏览器的真实 profile 里；
     云端/本地 Cookie 快照由 _restore_session_cookies / _save_session_cookies 读写。
     chromium_path/proxy 参数保留仅为兼容旧调用点。
+
+    2026-12-26: 共享默认上下文里装着用户整个内置浏览器的 cookie/标签页，
+    这里把 cookie 读写收窄到当前平台的域白名单，避免串站与误伤其它站点登录态。
     """
     from app.services.own_browser import OwnBrowserSyncBrowser
 
     browser = OwnBrowserSyncBrowser(p)
-    context = browser.new_context(**_CTX_KWARGS)
+    context = browser.new_context(**_CTX_KWARGS, cookie_domains=_platform_cookie_domains(platform))
     logger.info(f"[scan_login] 使用项目自有浏览器(智汇AI内置浏览器): platform={platform}")
     return _BrowserLease(context, browser)
 
@@ -3092,7 +3107,13 @@ def _capture_candidate_pages(task: ScanTask, page: Any) -> list[Any]:
     cfg = PLATFORM_SCAN_CONFIG.get(task.platform, {})
     pages = [page]
     try:
-        others = [p for p in page.context.pages if p is not page]
+        # 2026-12-26: 共享内置浏览器上下文里还有用户自己的标签页 —— 不能直接拿
+        # page.context.pages(那是整个内置浏览器)，优先用本任务受控上下文(含弹窗页)。
+        own_ctx = getattr(task, "_context", None)
+        if own_ctx is not None and hasattr(own_ctx, "pages"):
+            others = [p for p in own_ctx.pages if p is not page]
+        else:
+            others = [p for p in page.context.pages if p is not page]
     except Exception:  # noqa: BLE001 — 上下文不可用时只取主页面
         return pages
     if not others:
