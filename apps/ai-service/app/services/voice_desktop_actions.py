@@ -975,7 +975,9 @@ class LiveScreenFrameContext:
         self._user_id = user_id
         self._latest_images: dict[int, str] = {}
         self._summaries: dict[int, str] = {}
+        self._summary_generations: dict[int, int] = {}
         self._generations: dict[int, int] = {}
+        self._epoch = 0
         self._failures: dict[int, int] = {}
         self._retry_at: dict[int, float] = {}
         self._pending: set[int] = set()
@@ -1020,6 +1022,7 @@ class LiveScreenFrameContext:
             for bucket in (
                 self._latest_images,
                 self._summaries,
+                self._summary_generations,
                 self._generations,
                 self._failures,
                 self._retry_at,
@@ -1104,6 +1107,7 @@ class LiveScreenFrameContext:
             current = self._latest_images.get(index, "")
             if not current:
                 continue
+            epoch = self._epoch
             generation = self._generations.get(index, 0)
             try:
                 with security_principal_scope(self._user_id):
@@ -1120,8 +1124,8 @@ class LiveScreenFrameContext:
                 vision = None
             if index >= self._display_limit:
                 continue
-            if self._generations.get(index, 0) != generation:
-                # 看图期间这块屏又来了更新一帧:旧帧结果直接丢弃,下一轮 _pending 会分析最新帧。
+            if self._epoch != epoch:
+                # 看图期间发生过隐私屏蔽/停止看屏清空:旧画面结果直接作废,绝不写回。
                 continue
             self._last_display = index
             summary = ""
@@ -1129,14 +1133,25 @@ class LiveScreenFrameContext:
                 summary = _clip(
                     vision.get("analysis"), _SCREEN_FRAME_SUMMARY_MAX_CHARS
                 ).rstrip("。！？!?；;，, ")
+            if self._generations.get(index, 0) != generation:
+                # 看图期间又来了更新帧:旧帧结果只有比当前已发布摘要更新时才先补位,
+                # 避免画面持续变化时每帧都在看图完成前被超越、摘要永远空白;
+                # 它绝不覆盖更新帧的摘要,随后下一轮仍会分析最新帧;旧帧空/失败也不清现有摘要。
+                if summary and generation > self._summary_generations.get(index, -1):
+                    self._summaries[index] = summary
+                    self._summary_generations[index] = generation
+                    self._analyzed += 1
+                continue
             if summary:
                 self._summaries[index] = summary
+                self._summary_generations[index] = generation
                 self._analyzed += 1
                 self._failures.pop(index, None)
                 self._retry_at.pop(index, None)
                 continue
             # 最新一帧没看清/返回空摘要:清掉这块屏的旧摘要,避免下一轮把旧画面当当前画面。
             self._summaries.pop(index, None)
+            self._summary_generations.pop(index, None)
             attempts = self._failures.get(index, 0) + 1
             self._failures[index] = attempts
             if attempts <= len(LIVE_SCREEN_RETRY_DELAYS_S):
@@ -1146,10 +1161,12 @@ class LiveScreenFrameContext:
 
     def clear(self) -> None:
         """清空所有屏幕画面与摘要(前台进入隐私屏蔽/读不到当前窗口时),并让在途旧帧结果失效。"""
+        self._epoch += 1
         for index in list(self._generations):
             self._generations[index] = self._generations.get(index, 0) + 1
         self._latest_images.clear()
         self._summaries.clear()
+        self._summary_generations.clear()
         self._failures.clear()
         self._retry_at.clear()
         self._pending.clear()
@@ -1189,8 +1206,10 @@ class LiveScreenFrameContext:
             except (asyncio.CancelledError, Exception):
                 pass
         self._task = None
+        self._epoch += 1
         self._latest_images.clear()
         self._summaries.clear()
+        self._summary_generations.clear()
         self._generations.clear()
         self._failures.clear()
         self._retry_at.clear()
