@@ -80,6 +80,26 @@ def test_summarize_active_window_lists_controls_and_caps_at_twelve() -> None:
     assert summary.count("；") + 1 == voice_desktop_actions.MAX_VISIBLE_CONTROLS
 
 
+def test_summarize_active_window_unwraps_desktop_bridge_nested_window() -> None:
+    window = {
+        "window": {"title": "无标题 - 记事本", "appName": "记事本"},
+        "controls": [{"index": 1, "name": "文件", "type": "菜单"}],
+        "controlsCount": 1,
+    }
+    summary = voice_desktop_actions.summarize_active_window(window)
+    assert "前台窗口：「无标题 - 记事本」（应用：记事本）" in summary
+    assert "1:菜单「文件」" in summary
+
+    shielded = {
+        "window": {"title": "银行密码 - 记事本", "appName": "Chrome"},
+        "controlsError": "隐私保护开启：密码输入框已拦截操作",
+    }
+    assert (
+        voice_desktop_actions.summarize_active_window(shielded)
+        == "当前窗口受隐私保护，不能读取窗口内容和控件。"
+    )
+
+
 def test_summarize_active_window_privacy_shield_hides_title_and_controls() -> None:
     window = {
         "title": "银行密码 - 记事本",

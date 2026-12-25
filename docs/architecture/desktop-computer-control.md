@@ -1016,6 +1016,14 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **边界**:本批只完成代码与隔离单测,未新增真实双显示器上的持续看屏多屏轮询 E2E;持续看屏仍是显式开启后的 2.5 秒变化帧采样,不是持续视频流,轮询上限为前 4 块屏;真实物理麦克风设备采集到主窗自动发送仍未做。
 - **复用说明**:复用桌面壳既有 `watch-frame:<显示器序号>` 窄桥与 `displays` 回执、`captureDesktopWatchFrame`、VoiceStream 既有 `screen_frame` 文本帧、`LiveScreenFrameContext` 与既有 `vision_analyze`;未新增 Tauri 命令/权限、桌面动作、工具名或第二套看屏链路。平台独占:Windows 桌面端 + ai-service + Web。
 
+### 8.88 官方 Skydive 对齐第三十七批:修复桌面桥 active_window 嵌套载荷 + 按屏视觉摘要端到端验收(平台独占:Windows 桌面端 + ai-service)
+
+- **真实缺陷**:第三十六批复测真实 Tauri 桌面桥时发现,原生 `active_window` 回执的 `data` 形状是 `{"window":{"title","appName",...},"controls":[...],"controlsCount":N}`,而 `summarize_active_window()` 只读顶层 `title/appName`,导致 `read_screen_context()` 返回空、真实语音“开始看屏”固定回“现在读不到你的屏幕”。根因是旧单测与直接调用方都传扁平载荷,没覆盖真实桥的嵌套形态。
+- **修复**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增唯一收敛 helper `_unwrap_active_window()`,在 `summarize_active_window()` 入口同时兼容真实桥嵌套载荷与旧扁平对象;内层 `window` 字段与顶层 `controls/controlsCount/controlsError/windows` 合并成一层,隐私屏蔽(`controlsError` 含“隐私/拦截/密码”)仍在摊平后优先生效,不泄露标题与控件。未新增桌面动作、工具名、Tauri 命令/权限或第二套看屏链路。
+- **单测与回归**:`apps/ai-service/tests/test_voice_desktop_actions.py` 新增 `test_summarize_active_window_unwraps_desktop_bridge_nested_window`(含控件摘要与嵌套隐私屏蔽断言);隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **62 passed, 1 warning**,`py_compile` 通过。
+- **真实端到端验收**:隔离最新 `voice_only_app:app` 经真实 `/api/voice/stream` WS 发送“开始看屏”成功开启 `ScreenWatcher`(回复“好,我盯着屏幕了;不想让我看就说‘别看了’。”);真实 Tauri 桌面桥 `active_window` 预热 128ms 返回“内置浏览器AI功能待开发点 - 豆包”/“智汇AI”;随后经真实 `screen_frame` 文本帧上送 `displayIndex 0/1` 两张真实 Tauri 截屏(display0 当下实时截屏 1280×720、365694 bytes;display1 为同一真实 Tauri 双屏会话 2026-12-25T06:39:29Z 拍下的真实截屏 1280×536、329133 bytes),服务端 `LiveScreenFrameContext` 独立跑真实视觉摘要合并为 `第1块屏：...；第2块屏：...`;故意避开“看/屏”等一次性多屏查看触发词的问句“刚才后台收到的第1帧和第2帧分别显示了什么?用口语简单说。”得到真实回复:第1帧为豆包工作区项目文档与终端验证截图,第2帧为 QQ 邮箱已发送工单与邓氏编码聊天;`ok:true`、`engineMs=23266.3ms`,全程 `screenshot_screen` 成功次数保持 1→1(仅验收前获取 display0 的那一次),证明回复确实来自按屏摘要而不是重新截屏。
+- **验证边界(如实说明)**:验收期间本机活动显示器由 2 块变为 1 块(GameViewer 虚拟副屏中途退出),因此最后这次会话的 display0 是当下真实 Tauri 实时截屏,display1 复用同一次真实双屏会话稍早拍下的真实截屏,未伪称“单次会话里两块屏同时在线复跑”;两张均是真实 Tauri 截屏,未用示意图、模拟图或合成图。第三十一/三十五批已覆盖真实双显示器同时取帧与双屏语音看屏;本批补齐的是 `active_window` 真实桥载荷修复与 `screen_frame` 按屏视觉摘要进入下一轮的真实链路证据。持续看屏仍非逐帧视频流,上限仍为前 4 块屏,真实物理麦克风设备采集到主窗自动发送仍未做。
+
 ## 9. 验证
 
 ```powershell
