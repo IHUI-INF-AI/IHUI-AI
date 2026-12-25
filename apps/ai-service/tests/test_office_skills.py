@@ -1685,6 +1685,208 @@ async def test_excel_edit_add_native_chart(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_excel_chart_series_add_delete(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "chart-series.xlsx"
+    created = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "销售额", "成本", "利润"],
+                ["1月", 120, 80, 40],
+                ["2月", 150, 90, 60],
+                ["3月", 180, 100, 80],
+            ],
+        }
+    )
+    assert created["ok"] is True, created
+    base = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "range": "A1:C4",
+                    "chart_type": "column",
+                    "title": "经营对比",
+                    "anchor": "F2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "data_range": "B1:B4",
+                    "chart_type": "pie",
+                    "anchor": "F20",
+                },
+            ],
+        }
+    )
+    assert base["ok"] is True, base
+
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart_series",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "name": "利润",
+                    "values_range": "D2:D4",
+                },
+                {
+                    "op": "add_chart_series",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "name": "利润副本",
+                    "values_range": "'Sheet1'!$D$2:$D$4",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+    assert added["chart_series_added"] == 2
+    assert added["chart_series_deleted"] == 0
+
+    read = await office._excel_read({"path": str(path), "sheet": "Sheet1"})
+    column_chart = read["sheets"][0]["charts"][0]
+    assert len(column_chart["series"]) == 4
+    assert "B1" in column_chart["series"][0]["name_ref"]
+    assert "C1" in column_chart["series"][1]["name_ref"]
+    assert [series["name"] for series in column_chart["series"][2:]] == ["利润", "利润副本"]
+    assert "$D$2:$D$4" in column_chart["series"][2]["values_ref"]
+    assert "$D$2:$D$4" in column_chart["series"][3]["values_ref"]
+    wb = load_workbook(path)
+    assert len(wb["Sheet1"]._charts[0].series) == 4
+    assert len(wb["Sheet1"]._charts[1].series) == 1
+    wb.close()
+
+    deleted = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "delete_chart_series", "sheet": "Sheet1", "index": 0, "series": 1}
+            ],
+        }
+    )
+    assert deleted["ok"] is True, deleted
+    assert deleted["chart_series_added"] == 0
+    assert deleted["chart_series_deleted"] == 1
+    read_after = await office._excel_read({"path": str(path), "sheet": "Sheet1"})
+    remaining_series = read_after["sheets"][0]["charts"][0]["series"]
+    assert len(remaining_series) == 3
+    assert "B1" in remaining_series[0]["name_ref"]
+    assert [series["name"] for series in remaining_series[1:]] == ["利润", "利润副本"]
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart_series",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "name": "临时",
+                    "values_range": "D2:D4",
+                },
+                {
+                    "op": "add_chart_series",
+                    "sheet": "Sheet1",
+                    "index": 0,
+                    "name": "错误点数",
+                    "values_range": "D2:D3",
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_RANGE"
+    assert path.read_bytes() == before
+    series_unchanged = await office._excel_read({"path": str(path), "sheet": "Sheet1"})
+    assert len(series_unchanged["sheets"][0]["charts"][0]["series"]) == 3
+
+    bad_cases = [
+        (
+            {"op": "add_chart_series", "sheet": "Sheet1", "index": 0, "values_range": "D2"},
+            "INVALID_RANGE",
+        ),
+        (
+            {"op": "add_chart_series", "sheet": "Sheet1", "index": 0, "name": "二维", "values_range": "C2:D4"},
+            "INVALID_RANGE",
+        ),
+        (
+            {"op": "add_chart_series", "sheet": "Sheet1", "index": 0, "name": "少点", "values_range": "D2:D3"},
+            "INVALID_RANGE",
+        ),
+        (
+            {
+                "op": "add_chart_series",
+                "sheet": "Sheet1",
+                "index": 0,
+                "name": "跨表",
+                "values_range": "'不存在'!D2:D4",
+            },
+            "SHEET_NOT_FOUND",
+        ),
+        (
+            {"op": "add_chart_series", "sheet": "Sheet1", "index": 0, "name": "x" * 101, "values_range": "D2:D4"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "add_chart_series", "sheet": "Sheet1", "index": 1, "name": "饼图追加", "values_range": "D2:D4"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "add_chart_series", "sheet": "Sheet1", "index": 9, "name": "越界", "values_range": "D2:D4"},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "add_chart_series", "sheet": "Sheet1", "index": 0, "name": "空范围", "values_range": ""},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "delete_chart_series", "sheet": "Sheet1", "index": 0, "series": 9},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "delete_chart_series", "sheet": "Sheet1", "index": 0, "series": -1},
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {"op": "delete_chart_series", "sheet": "Sheet1", "index": 0, "series": True},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "delete_chart_series", "sheet": "Sheet1", "index": 0, "series": 1.5},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "delete_chart_series", "sheet": "Sheet1", "index": 0, "series": "one"},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "delete_chart_series", "sheet": "Sheet1", "index": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "delete_chart_series", "sheet": "Sheet1", "index": 1, "series": 0},
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "delete_chart_series", "sheet": "Sheet1", "index": 9, "series": 0},
+            "INDEX_OUT_OF_RANGE",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_excel_edit_print_setup(office_dir: Path):
     path = office_dir / "print-setup.xlsx"
     rows = [[f"列{c}" for c in range(1, 5)]] + [[r, f"名称{r}", r * 10, r * 1.5] for r in range(1, 12)]

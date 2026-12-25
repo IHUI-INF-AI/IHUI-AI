@@ -406,6 +406,28 @@ def _excel_series_point_count(series: Any) -> int:
     return 0
 
 
+def _excel_chart_type_name(chart: Any) -> str:
+    class_name = type(chart).__name__
+    if class_name in {"BarChart", "BarChart3D"}:
+        return "bar" if _as_text(getattr(chart, "type", "col")).lower() == "bar" else "column"
+    type_map = {
+        "LineChart": "line",
+        "LineChart3D": "line",
+        "PieChart": "pie",
+        "PieChart3D": "pie",
+        "DoughnutChart": "doughnut",
+        "ScatterChart": "scatter",
+        "AreaChart": "area",
+        "AreaChart3D": "area",
+        "RadarChart": "radar",
+        "BubbleChart": "bubble",
+        "StockChart": "stock",
+        "SurfaceChart": "surface",
+        "SurfaceChart3D": "surface",
+    }
+    return type_map.get(class_name, class_name.replace("Chart", "").lower() or "unknown")
+
+
 def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from openpyxl import load_workbook
     from openpyxl.utils import get_column_letter
@@ -498,25 +520,7 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             return ""
 
         def excel_chart_type_name(chart: Any) -> str:
-            class_name = type(chart).__name__
-            if class_name in {"BarChart", "BarChart3D"}:
-                return "bar" if _as_text(getattr(chart, "type", "col")).lower() == "bar" else "column"
-            type_map = {
-                "LineChart": "line",
-                "LineChart3D": "line",
-                "PieChart": "pie",
-                "PieChart3D": "pie",
-                "DoughnutChart": "doughnut",
-                "ScatterChart": "scatter",
-                "AreaChart": "area",
-                "AreaChart3D": "area",
-                "RadarChart": "radar",
-                "BubbleChart": "bubble",
-                "StockChart": "stock",
-                "SurfaceChart": "surface",
-                "SurfaceChart3D": "surface",
-            }
-            return type_map.get(class_name, class_name.replace("Chart", "").lower() or "unknown")
+            return _excel_chart_type_name(chart)
 
         def excel_color_hex(raw: Any) -> str:
             if raw is None:
@@ -1833,6 +1837,8 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     removed_total = 0
     replaced_total = 0
     charts_added = 0
+    chart_series_added = 0
+    chart_series_deleted = 0
     images_added = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
@@ -3352,6 +3358,150 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             if err:
                 return err
             ws._charts.pop(chart_index)
+        elif op == "add_chart_series":
+            from openpyxl.chart import Reference, Series
+
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            chart_type_name = _excel_chart_type_name(chart)
+            if chart_type_name not in {"column", "bar", "line", "area", "radar"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 该图表类型（{chart_type_name}）不支持追加数据系列",
+                    operation=op_index,
+                )
+            raw_values_range = raw_op.get("values_range")
+            if raw_values_range is None or not _as_text(raw_values_range).strip():
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少 values_range（形如 C2:C5 或 数据!C2:C5）",
+                    operation=op_index,
+                )
+            range_text = _as_text(raw_values_range).strip()
+            source_ws = ws
+            if "!" in range_text:
+                sheet_text, range_text = range_text.rsplit("!", 1)
+                sheet_text = sheet_text.strip()
+                if sheet_text.startswith("'") and sheet_text.endswith("'"):
+                    sheet_text = sheet_text[1:-1].replace("''", "'")
+                if sheet_text not in wb.sheetnames:
+                    return _error(
+                        tool,
+                        "SHEET_NOT_FOUND",
+                        f"operations[{op_index}] 的 values_range 引用工作表不存在: {sheet_text}",
+                        operation=op_index,
+                    )
+                source_ws = wb[sheet_text]
+            range_text = range_text.replace("$", "").strip()
+            r1, c1, r2, c2, err = parse_range(range_text, op_index)
+            if err:
+                return err
+            if not (r1 == r2 or c1 == c2):
+                return _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的 values_range 必须是单行或单列",
+                    operation=op_index,
+                )
+            point_count = max(r2 - r1 + 1, c2 - c1 + 1)
+            if point_count > 10000:
+                return _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的 values_range 不能超过 10000 个数据点",
+                    operation=op_index,
+                )
+            existing_series = list(getattr(chart, "series", []) or [])
+            if len(existing_series) >= 50:
+                return _error(
+                    tool,
+                    "TOO_MANY_SERIES",
+                    f"operations[{op_index}] 数据系列不能超过 50 组",
+                    operation=op_index,
+                )
+            for existing in existing_series:
+                existing_val = getattr(existing, "val", None)
+                existing_num_ref = getattr(existing_val, "numRef", None) if existing_val is not None else None
+                existing_ref = _as_text(getattr(existing_num_ref, "f", "")) if existing_num_ref is not None else ""
+                if not existing_ref:
+                    continue
+                existing_range_text = existing_ref.rsplit("!", 1)[-1].replace("$", "").strip()
+                er1, ec1, er2, ec2, existing_err = parse_range(existing_range_text, op_index)
+                if existing_err:
+                    continue
+                existing_points = max(er2 - er1 + 1, ec2 - ec1 + 1)
+                if existing_points != point_count:
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 的 values_range 数据点数（{point_count}）需与现有系列（{existing_points}）一致",
+                        operation=op_index,
+                    )
+                break
+            raw_name = raw_op.get("name")
+            series_name = _as_text(raw_name).strip() if raw_name is not None else ""
+            if len(series_name) > 100:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 name 不能超过 100 字",
+                    operation=op_index,
+                )
+            if not series_name:
+                series_name = f"系列{len(existing_series) + 1}"
+            values_reference = Reference(
+                source_ws, min_col=c1, min_row=r1, max_col=c2, max_row=r2
+            )
+            chart.series.append(Series(values_reference, title=series_name))
+            chart_series_added += 1
+        elif op == "delete_chart_series":
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            raw_series = raw_op.get("series")
+            if isinstance(raw_series, bool):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 series 必须是整数",
+                    operation=op_index,
+                )
+            try:
+                series_index = int(raw_series)
+            except (TypeError, ValueError):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少整数 series",
+                    operation=op_index,
+                )
+            if isinstance(raw_series, float) and raw_series != series_index:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 series 必须是整数",
+                    operation=op_index,
+                )
+            chart_series_list = list(getattr(chart, "series", []) or [])
+            if series_index < 0 or series_index >= len(chart_series_list):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"系列索引 {series_index} 超出范围（当前共 {len(chart_series_list)} 个系列）",
+                    operation=op_index,
+                )
+            if len(chart_series_list) <= 1:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 图表至少保留一个数据系列，不能删除",
+                    operation=op_index,
+                )
+            chart.series.pop(series_index)
+            chart_series_deleted += 1
         elif op == "set_chart_title":
             ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
             if err:
@@ -5287,6 +5437,8 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         removed_rows=removed_total,
         replaced=replaced_total,
         charts_added=charts_added,
+        chart_series_added=chart_series_added,
+        chart_series_deleted=chart_series_deleted,
         images_added=images_added,
         sheet_count=len(wb.sheetnames),
         sheet_names=list(wb.sheetnames),
@@ -13686,7 +13838,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_conditional_format（cellIs/formula/textContains/duplicate/unique/colorScale/dataBar 条件格式）、"
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
-            "delete_chart（按 0 起 index 删除本表图表）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
+            "delete_chart（按 0 起 index 删除本表图表）、add_chart_series（给柱状/条形/折线/面积/雷达图按 index 追加数据系列：name 系列名可选，缺省自动命名；values_range 为单行或单列数据范围，支持 D2:D5 或 数据!D2:D5（可带 $ 绝对引用），数据点数需与现有系列一致；饼图不支持追加）、delete_chart_series（按 index 与从 0 起 series 序号删除数据系列，至少保留一个系列）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
             "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
             "delete_image（按 index 0 起的图片序号删除本表图片）、"
