@@ -9753,6 +9753,94 @@ async def test_word_even_page_header_footer(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_ppt_shape_hyperlink_set_read_clear(office_dir: Path):
+    from pptx import Presentation
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.util import Inches
+
+    path = office_dir / "shape-hyperlink.pptx"
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(1), Inches(1), Inches(2), Inches(1))
+    textbox = slide.shapes.add_textbox(Inches(1), Inches(3), Inches(3), Inches(1))
+    paragraph = textbox.text_frame.paragraphs[0]
+    paragraph.add_run().text = "访问官网"
+    link_run = paragraph.add_run()
+    link_run.text = "文档"
+    link_run.hyperlink.address = "https://example.com/docs"
+    prs.save(str(path))
+    del prs
+
+    initial = await office._ppt_read({"path": str(path)})
+    assert initial["ok"] is True, initial
+    assert "hyperlink" not in initial["slides"][0]["shapes"][0]
+    assert initial["slides"][0]["shapes"][1]["text_hyperlinks"] == [
+        {"text": "文档", "url": "https://example.com/docs"}
+    ]
+
+    set_link = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_shape_hyperlink", "slide": 0, "shape": 0, "url": "https://example.com/guide"}
+            ],
+        }
+    )
+    assert set_link["ok"] is True, set_link
+    after = await office._ppt_read({"path": str(path)})
+    assert after["slides"][0]["shapes"][0]["hyperlink"] == "https://example.com/guide"
+    raw_prs = Presentation(str(path))
+    assert raw_prs.slides[0].shapes[0].click_action.hyperlink.address == "https://example.com/guide"
+    del raw_prs
+
+    mail = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_shape_hyperlink", "slide": 0, "shape": 1, "url": "mailto:service@example.com"}
+            ],
+        }
+    )
+    assert mail["ok"] is True, mail
+    after_mail = await office._ppt_read({"path": str(path)})
+    assert after_mail["slides"][0]["shapes"][1]["hyperlink"] == "mailto:service@example.com"
+
+    cleared = await office._ppt_edit(
+        {"path": str(path), "operations": [{"op": "set_shape_hyperlink", "slide": 0, "shape": 0, "url": ""}]}
+    )
+    assert cleared["ok"] is True, cleared
+    after_clear = await office._ppt_read({"path": str(path)})
+    assert "hyperlink" not in after_clear["slides"][0]["shapes"][0]
+
+    before = path.read_bytes()
+    bad_cases = [
+        ({"op": "set_shape_hyperlink", "slide": 0, "shape": 0, "url": 123}, "INVALID_INPUT"),
+        ({"op": "set_shape_hyperlink", "slide": 0, "shape": 0, "url": "javascript:alert(1)"}, "INVALID_INPUT"),
+        ({"op": "set_shape_hyperlink", "slide": 0, "shape": 0, "url": "https://"}, "INVALID_INPUT"),
+        ({"op": "set_shape_hyperlink", "slide": 0, "shape": 0, "url": "mailto:invalid"}, "INVALID_INPUT"),
+        ({"op": "set_shape_hyperlink", "slide": 0, "shape": 0, "url": "https://example.com/" + "a" * 2000}, "INVALID_INPUT"),
+        ({"op": "set_shape_hyperlink", "slide": 3, "shape": 0, "url": "https://example.com"}, "INDEX_OUT_OF_RANGE"),
+        ({"op": "set_shape_hyperlink", "slide": 0, "shape": 5, "url": "https://example.com"}, "INDEX_OUT_OF_RANGE"),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    mixed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {"op": "set_shape_hyperlink", "slide": 0, "shape": 0, "url": "https://example.com/ok"},
+                {"op": "set_shape_hyperlink", "slide": 0, "shape": 0, "url": "ftp://example.com"},
+            ],
+        }
+    )
+    assert mixed["ok"] is False
+    assert mixed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_ppt_replace_picture_image(office_dir: Path):
     from PIL import Image
     from pptx import Presentation
