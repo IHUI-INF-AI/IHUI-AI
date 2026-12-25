@@ -15,6 +15,7 @@ vi.mock('@/lib/api-base-url', () => ({ isTauriRuntime: isTauriMock }))
 
 import {
   captureDesktopWatchFrame,
+  nextDesktopWatchDisplayIndex,
   onDesktopHudVoiceQuickMatch,
   onDesktopHudVoiceText,
   syncDesktopHudVoice,
@@ -100,22 +101,43 @@ describe('HUD 本地口令命中事件桥', () => {
       screenshot: 'AAAA',
       displayIndex: 1,
       changedRatio: 0.32,
+      displays: [{ index: 0 }, { index: 1 }],
     })
     await expect(captureDesktopWatchFrame()).resolves.toEqual({
       changed: true,
       image: 'data:image/png;base64,AAAA',
       displayIndex: 1,
       changedRatio: 0.32,
+      displayCount: 2,
     })
     expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', { action: 'watch-frame' })
 
-    invokeMock.mockResolvedValueOnce({ screenshot: null, changed: false, changedRatio: 0 })
-    await expect(captureDesktopWatchFrame(2)).resolves.toEqual({ changed: false })
+    invokeMock.mockResolvedValueOnce({
+      screenshot: null,
+      changed: false,
+      changedRatio: 0,
+      displayIndex: 0,
+      displays: [{ index: 0 }, { index: 1 }],
+    })
+    await expect(captureDesktopWatchFrame(2)).resolves.toEqual({
+      changed: false,
+      displayIndex: 0,
+      displayCount: 2,
+    })
     expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', {
       action: 'watch-frame:2',
     })
 
     invokeMock.mockRejectedValueOnce(new Error('not ready'))
     await expect(captureDesktopWatchFrame(1)).resolves.toBeNull()
+  })
+
+  it('多屏轮询按活动屏序号循环且单屏/旧壳保持跟随前台', () => {
+    expect(nextDesktopWatchDisplayIndex(1, 2)).toBe(0)
+    expect(nextDesktopWatchDisplayIndex(0, 2)).toBe(1)
+    expect(nextDesktopWatchDisplayIndex(undefined, 2)).toBe(1)
+    expect(nextDesktopWatchDisplayIndex(3, 9)).toBe(0)
+    expect(nextDesktopWatchDisplayIndex(1, 1)).toBeUndefined()
+    expect(nextDesktopWatchDisplayIndex(1, undefined)).toBeUndefined()
   })
 })

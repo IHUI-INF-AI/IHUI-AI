@@ -56,6 +56,11 @@ vi.mock('@/lib/desktop-hud-voice', () => ({
   }),
   onDesktopHudToggleMute: vi.fn(async () => () => undefined),
   captureDesktopWatchFrame: vi.fn(async () => null),
+  nextDesktopWatchDisplayIndex: vi.fn((last?: number, count?: number) => {
+    if (typeof count !== 'number' || count <= 1) return undefined
+    const bounded = Math.min(count, 4)
+    return ((typeof last === 'number' && last >= 0 ? last % bounded : 0) + 1) % bounded
+  }),
 }))
 
 vi.mock('@/lib/api', () => ({
@@ -304,7 +309,6 @@ describe('useRealtimeVoice', () => {
     expect(result.current.state).toBe('thinking')
   })
 
-
   it('screen_watch 帧把持续看屏状态与当前前台窗口同步到 HUD', async () => {
     const { result } = renderHook(() => useRealtimeVoice())
     await act(async () => {
@@ -349,13 +353,23 @@ describe('useRealtimeVoice', () => {
     )
   })
 
-  it('连续看屏开启后自动把桌面变化帧经 VoiceStream 上送', async () => {
-    vi.mocked(captureDesktopWatchFrame).mockResolvedValueOnce({
-      changed: true,
-      image: 'data:image/png;base64,AAAA',
-      displayIndex: 1,
-      changedRatio: 0.42,
-    })
+  it('连续看屏开启后自动把桌面变化帧经 VoiceStream 上送并按多屏轮询', async () => {
+    vi.mocked(captureDesktopWatchFrame).mockClear()
+    vi.mocked(captureDesktopWatchFrame)
+      .mockResolvedValueOnce({
+        changed: true,
+        image: 'data:image/png;base64,AAAA',
+        displayIndex: 1,
+        changedRatio: 0.42,
+        displayCount: 2,
+      })
+      .mockResolvedValueOnce({
+        changed: true,
+        image: 'data:image/png;base64,BBBB',
+        displayIndex: 0,
+        changedRatio: 0.18,
+        displayCount: 2,
+      })
     const { result } = renderHook(() => useRealtimeVoice())
     await act(async () => {
       await result.current.start()
@@ -371,16 +385,25 @@ describe('useRealtimeVoice', () => {
       })
       sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' })
     })
-    await waitFor(() => {
-      const frames = sock.sent
-        .map((s) => (typeof s === 'string' ? s : ''))
-        .filter((s) => s.includes('"type":"screen_frame"'))
-      expect(frames.length).toBeGreaterThanOrEqual(1)
-      const payload = JSON.parse(frames[0]!) as Record<string, unknown>
-      expect(payload.image).toBe('data:image/png;base64,AAAA')
-      expect(payload.displayIndex).toBe(1)
-      expect(payload.changedRatio).toBe(0.42)
-    })
+    await waitFor(
+      () => {
+        const frames = sock.sent
+          .map((s) => (typeof s === 'string' ? s : ''))
+          .filter((s) => s.includes('"type":"screen_frame"'))
+        expect(frames.length).toBeGreaterThanOrEqual(2)
+        const first = JSON.parse(frames[0]!) as Record<string, unknown>
+        expect(first.image).toBe('data:image/png;base64,AAAA')
+        expect(first.displayIndex).toBe(1)
+        expect(first.changedRatio).toBe(0.42)
+        const second = JSON.parse(frames[1]!) as Record<string, unknown>
+        expect(second.image).toBe('data:image/png;base64,BBBB')
+        expect(second.displayIndex).toBe(0)
+        expect(second.changedRatio).toBe(0.18)
+      },
+      { timeout: 5000 },
+    )
+    expect(captureDesktopWatchFrame).toHaveBeenNthCalledWith(1, undefined)
+    expect(captureDesktopWatchFrame).toHaveBeenNthCalledWith(2, 0)
   })
 
   it('stop 会发 close 并回到待命', async () => {

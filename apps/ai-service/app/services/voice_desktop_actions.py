@@ -915,17 +915,22 @@ def build_screen_mosaic(labelled_images: list[tuple[str, str]]) -> str | None:
         return None
 
 
+LIVE_SCREEN_MAX_DISPLAYS = 4
+
+
 class LiveScreenFrameContext:
-    """会话内连续看屏帧的接收槽:收最新一帧、后台做一次视觉摘要、下一轮语音当上下文。
+    """会话内连续看屏帧的接收槽:按显示器保留最新一帧,后台轮询做视觉摘要,下一轮语音当上下文。
 
     帧由桌面端变化帧门控后才上送,这里再限长/校验图片头,避免异常客户端灌爆内存;
-    只保留最新一帧和最近一次摘要,不落盘、不进日志,连接结束即释放。
+    每块屏只保留最新一帧和最近一次摘要(最多前 4 块屏),不落盘、不进日志,连接结束即释放。
     """
 
     def __init__(self, user_id: str) -> None:
         self._user_id = user_id
-        self._latest_image = ""
-        self._summary = ""
+        self._latest_images: dict[int, str] = {}
+        self._summaries: dict[int, str] = {}
+        self._pending: set[int] = set()
+        self._last_display: int | None = None
         self._task: asyncio.Task[Any] | None = None
         self._closed = False
         self._accepted = 0
@@ -941,24 +946,52 @@ class LiveScreenFrameContext:
             "data:image/jpeg;base64,"
         )
 
-    async def submit(self, image: Any) -> bool:
+    @staticmethod
+    def normalize_display_index(value: Any) -> int:
+        if (
+            isinstance(value, int)
+            and not isinstance(value, bool)
+            and 0 <= value < LIVE_SCREEN_MAX_DISPLAYS
+        ):
+            return value
+        return 0
+
+    async def submit(self, image: Any, display_index: Any = None) -> bool:
         if self._closed or not self.valid_image(image):
             return False
-        self._latest_image = str(image)
+        index = self.normalize_display_index(display_index)
+        self._latest_images[index] = str(image)
+        self._pending.add(index)
         self._accepted += 1
         if self._task is None or self._task.done():
-            self._task = asyncio.create_task(self._analyze(self._latest_image))
+            self._task = asyncio.create_task(self._analyze())
         return True
 
-    async def _analyze(self, image: str) -> None:
+    def _next_pending_display(self) -> int | None:
+        if not self._pending:
+            return None
+        ordered = sorted(self._pending)
+        if self._last_display is not None:
+            for index in ordered:
+                if index > self._last_display:
+                    return index
+        return ordered[0]
+
+    async def _analyze(self) -> None:
         from . import mcp_server
         from .agent_security_prefs import security_principal_scope
 
         vision_tool = getattr(mcp_server, "_tool_vision_analyze", None)
         if not callable(vision_tool):
             return
-        current = image
         while not self._closed:
+            index = self._next_pending_display()
+            if index is None:
+                return
+            self._pending.discard(index)
+            current = self._latest_images.get(index, "")
+            if not current:
+                continue
             try:
                 with security_principal_scope(self._user_id):
                     vision = await asyncio.wait_for(
@@ -972,20 +1005,26 @@ class LiveScreenFrameContext:
             except Exception as exc:  # noqa: BLE001 - 后台看图失败不打断语音主链路
                 logger.info("[voice-desktop] 连续看屏帧分析失败: %s", exc)
                 vision = None
+            self._last_display = index
             if isinstance(vision, dict) and vision.get("ok"):
                 summary = _clip(
                     vision.get("analysis"), _SCREEN_FRAME_SUMMARY_MAX_CHARS
                 ).rstrip("。！？!?；;，, ")
                 if summary:
-                    self._summary = summary
+                    self._summaries[index] = summary
                     self._analyzed += 1
-            # 分析期间又来了更新的一帧:继续把最新画面追上,旧帧摘要直接让位
-            if self._latest_image == current:
-                return
-            current = self._latest_image
 
     def summary(self) -> str:
-        return self._summary
+        if not self._summaries:
+            return ""
+        if list(self._summaries) == [0]:
+            return self._summaries[0]
+        parts = [
+            f"第{index + 1}块屏：{self._summaries[index]}"
+            for index in sorted(self._summaries)
+            if self._summaries[index]
+        ]
+        return "；".join(parts)
 
     @property
     def stats(self) -> tuple[int, int]:
@@ -1000,8 +1039,10 @@ class LiveScreenFrameContext:
             except (asyncio.CancelledError, Exception):
                 pass
         self._task = None
-        self._latest_image = ""
-        self._summary = ""
+        self._latest_images.clear()
+        self._summaries.clear()
+        self._pending.clear()
+        self._last_display = None
 
 
 def _compose_screen_view_reply(

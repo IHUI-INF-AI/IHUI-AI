@@ -34,6 +34,7 @@ import {
   captureDesktopWatchFrame,
   closeDesktopHudVoice,
   getDesktopSkydiveSettings,
+  nextDesktopWatchDisplayIndex,
   onDesktopHudToggleMute,
   onDesktopHudVoiceQuickMatch,
   onDesktopHudVoiceText,
@@ -177,6 +178,9 @@ export function useRealtimeVoice(
   const voiceMuteUnlistenRef = React.useRef<(() => void) | null>(null)
   const voiceTextUnlistenRef = React.useRef<(() => void) | null>(null)
   const watchFrameBusyRef = React.useRef(false)
+  /** 多屏持续看屏轮询:记录活动屏总数与下一拍要取的显式序号(undefined=跟随前台屏)。 */
+  const watchDisplayCountRef = React.useRef<number | undefined>(undefined)
+  const watchNextDisplayRef = React.useRef<number | undefined>(undefined)
   const mutedRef = React.useRef(false)
   const applyMuted = React.useCallback((next: boolean) => {
     mutedRef.current = next
@@ -380,6 +384,9 @@ export function useRealtimeVoice(
     applyMuted(false)
     setState('connecting')
     stoppedRef.current = false
+    watchFrameBusyRef.current = false
+    watchDisplayCountRef.current = undefined
+    watchNextDisplayRef.current = undefined
     const token = useAuthStore.getState().token
     if (!token) {
       setErrorText('请先登录')
@@ -624,18 +631,38 @@ export function useRealtimeVoice(
   )
 
   // 连续看屏帧流:服务端确认进入“开始看屏”后,每 2.5 秒向桌面壳取一帧变化画面并走
-// 既有 VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时不传大图。
+  // 既有 VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时不传大图。
+  // 多屏时按桌面壳回执的 displays 数量轮询 0..N-1(最多前 4 块),让副屏变化也进入摘要。
   const voiceSessionActive = state !== 'idle'
   React.useEffect(() => {
     const client = clientRef.current
     if (!screenWatch.enabled || !voiceSessionActive || !client) return
     let cancelled = false
+    watchDisplayCountRef.current = undefined
+    watchNextDisplayRef.current = undefined
     const tick = async () => {
       if (cancelled || stoppedRef.current || watchFrameBusyRef.current) return
       if (clientRef.current !== client || client.getStatus() !== 'open') return
       watchFrameBusyRef.current = true
+      const requestedDisplay = watchNextDisplayRef.current
+      watchNextDisplayRef.current = undefined
       try {
-        const frame = await captureDesktopWatchFrame()
+        const frame = await captureDesktopWatchFrame(requestedDisplay)
+        if (frame) {
+          const count = frame.displayCount ?? watchDisplayCountRef.current
+          if (frame.displayCount !== undefined) {
+            watchDisplayCountRef.current = count
+          }
+          const seenDisplay = frame.displayIndex ?? requestedDisplay
+          watchNextDisplayRef.current =
+            seenDisplay !== undefined ? nextDesktopWatchDisplayIndex(seenDisplay, count) : undefined
+        } else if (requestedDisplay !== undefined) {
+          // 这一块屏没取到帧(如 WGC 临时失败)也要推进序号,避免下拍一直卡在同一块副屏。
+          watchNextDisplayRef.current = nextDesktopWatchDisplayIndex(
+            requestedDisplay,
+            watchDisplayCountRef.current,
+          )
+        }
         if (
           !cancelled &&
           frame?.changed &&

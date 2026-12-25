@@ -1716,6 +1716,32 @@ def test_live_screen_frame_context_cleans_up_after_close() -> None:
     assert after == "closed:False"
 
 
+def test_live_screen_frame_context_combines_displays(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        await asyncio.sleep(0.01)
+        return {"ok": True, "analysis": f"画面{tag}"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[bool, bool, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        ok0 = await ctx.submit("data:image/png;base64,AAA0", 0)
+        ok1 = await ctx.submit("data:image/png;base64,AAA1", 1)
+        await asyncio.sleep(0.08)
+        summary = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return ok0, ok1, summary, stats
+
+    ok0, ok1, summary, stats = asyncio.run(run())
+    assert ok0 is True and ok1 is True
+    assert summary == "第1块屏：画面AAA0；第2块屏：画面AAA1"
+    assert stats == (2, 2)
+
+
 def test_screen_frame_ws_requires_watch_enabled(monkeypatch) -> None:
     client = _make_ws_client(monkeypatch)
     with client.websocket_connect("/api/voice/stream?token=t") as ws:
@@ -1778,11 +1804,11 @@ def test_ws_screen_frame_visual_summary_enters_next_turn_context(monkeypatch) ->
             {
                 "type": "screen_frame",
                 "image": "data:image/png;base64,AAAA",
-                "displayIndex": 0,
+                "displayIndex": 1,
                 "changedRatio": 0.25,
             }
         )
         time.sleep(0.25)
         turn = _send_text_collect(ws, "这个页面上写了什么")
-        assert "连续看屏最新画面：记事本里刚打完一行待办" in direct_calls[-1]["screen_context"]
+        assert "连续看屏最新画面：第2块屏：记事本里刚打完一行待办" in direct_calls[-1]["screen_context"]
         assert turn and any(e.get("type") == "final" for e in turn)
