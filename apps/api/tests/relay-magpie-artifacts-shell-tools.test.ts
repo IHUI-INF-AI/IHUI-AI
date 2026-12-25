@@ -87,6 +87,12 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain('openHashThread')
     expect(ARTIFACT_SHELL_JS).toContain('copyCommentLink')
     expect(ARTIFACT_SHELL_JS).toContain('#comment=')
+    expect(ARTIFACT_SHELL_JS).toContain('function threadIsHere')
+    expect(ARTIFACT_SHELL_JS).toContain('function versionURLFor')
+    expect(ARTIFACT_SHELL_JS).toContain('function renderOtherThreads')
+    expect(ARTIFACT_SHELL_JS).toContain('Other versions (')
+    expect(ARTIFACT_SHELL_JS).toContain('addEventListener("hashchange",openHashThread)')
+    expect(ARTIFACT_SHELL_JS).toContain('location.replace(versionURLFor')
     expect(ARTIFACT_SHELL_JS).toContain('openSourceDrawer')
     expect(ARTIFACT_SHELL_JS).toContain('downloadExport')
     expect(ARTIFACT_SHELL_JS).toContain('View source')
@@ -1420,5 +1426,227 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain(
       'askAction({title:"Grant Full Computer Access?",message:"Full Computer Access lets this page read/write any file and run commands on this computer.",ok:"Allow",cancel:"Don\'t allow",onOk:go})',
     )
+  })
+  it('folds comments from other versions and follows comment links across versions', () => {
+    type NodeLike = {
+      tagName: string
+      className: string
+      hidden: boolean
+      title: string
+      type: string
+      textContent: string
+      value: string
+      children: NodeLike[]
+      attrs: Record<string, string>
+      classList: { add: (c: string) => void; remove: (c: string) => void }
+      scrollIntoView: () => void
+      appendChild: (child: NodeLike) => NodeLike
+      setAttribute: (name: string, value: string) => void
+      getAttribute: (name: string) => string | null
+      addEventListener: (type: string, fn: () => void) => void
+      click: () => void
+    }
+    const makeNode = (tagName: string, className?: string | null, text?: string): NodeLike => {
+      const handlers: Record<string, Array<() => void>> = {}
+      let raw = ''
+      const node: NodeLike = {
+        tagName,
+        className: className ?? '',
+        hidden: false,
+        title: '',
+        type: '',
+        get textContent() {
+          return node.children.length ? node.children.map((c) => c.textContent).join(' ') : raw
+        },
+        set textContent(value: string) {
+          raw = String(value)
+          if (raw === '') node.children.length = 0
+        },
+        value: '',
+        children: [],
+        attrs: {},
+        classList: {
+          add(c: string) {
+            if (!node.className.split(/s+/).includes(c)) {
+              node.className = (node.className + ' ' + c).trim()
+            }
+          },
+          remove() {},
+        },
+        scrollIntoView() {},
+        appendChild(child) {
+          node.children.push(child)
+          return child
+        },
+        setAttribute(name, value) {
+          node.attrs[name] = String(value)
+        },
+        getAttribute(name) {
+          return node.attrs[name] ?? null
+        },
+        addEventListener(type, fn) {
+          ;(handlers[type] ??= []).push(fn)
+        },
+        click() {
+          for (const fn of handlers.click ?? []) fn()
+        },
+      }
+      return node
+    }
+    const el = (tag: string, cls?: string | null, text?: string) => {
+      const node = makeNode(tag, cls)
+      if (text !== undefined) node.textContent = text
+      return node
+    }
+    const assigned: string[] = []
+    const replaced: string[] = []
+    const location = {
+      origin: 'https://artifacts.example',
+      pathname: '/a/abc@1/',
+      search: '',
+      hash: '#comment=t2',
+      assign(url: string) {
+        assigned.push(url)
+      },
+      replace(url: string) {
+        replaced.push(url)
+      },
+    }
+    const threads = [
+      { id: 't1', version: 1, resolved: false, label: 'Old one', comments: [{ text: 'old' }] },
+      { id: 't2', version: 1, resolved: true, label: '', comments: [{ text: 'older' }] },
+      { id: 't3', version: 2, resolved: false, label: '', comments: [{ text: 'current' }] },
+    ]
+    const threadsEl = makeNode('div')
+    const threadEls: Record<string, NodeLike> = {}
+    const panel = makeNode('div')
+    panel.hidden = true
+    const toggle = makeNode('button')
+    const filterEl = makeNode('select')
+    filterEl.value = 'open'
+    const authorFilter = makeNode('select')
+    authorFilter.value = 'agents'
+    const searchFilter = makeNode('input')
+    searchFilter.value = 'current'
+    let renderCalls = 0
+    let hashListener = ''
+    let flashed = ''
+    const card = makeNode('div')
+    const scrollCalls: number[] = []
+    card.scrollIntoView = () => scrollCalls.push(1)
+    card.classList = { add: (c: string) => (flashed = c), remove: () => {} }
+    const renderThreads = () => {
+      renderCalls += 1
+      threadEls.t3 = card
+    }
+    const srcStart = ARTIFACT_SHELL_JS.indexOf('var othersOpen=false;')
+    const srcEnd = ARTIFACT_SHELL_JS.indexOf('function renderThreads(){')
+    expect(srcStart).toBeGreaterThan(-1)
+    expect(srcEnd).toBeGreaterThan(srcStart)
+    const src = ARTIFACT_SHELL_JS.slice(srcStart, srcEnd)
+    const api = new Function(
+      'document',
+      'location',
+      'threads',
+      'shown',
+      'latest',
+      'S',
+      'el',
+      'threadsEl',
+      'threadEls',
+      'panel',
+      'toggle',
+      'filterEl',
+      'authorFilter',
+      'searchFilter',
+      'renderThreads',
+      'addEventListener',
+      'setTimeout',
+      'drawPins',
+      'pushPins',
+      'renderOtherThreads',
+      `${src}
+return {threadIsHere:threadIsHere,versionURLFor:versionURLFor,openThreadVersion:openThreadVersion,openHashThread:openHashThread,renderOtherThreads:renderOtherThreads}`,
+    )(
+      {
+        getElementById: (id: string) =>
+          id === 'authorFilter' ? authorFilter : id === 'searchFilter' ? searchFilter : null,
+      },
+      location,
+      threads,
+      2,
+      3,
+      { base: '/a/', id: 'abc', pinned: false },
+      el,
+      threadsEl,
+      threadEls,
+      panel,
+      toggle,
+      filterEl,
+      authorFilter,
+      searchFilter,
+      renderThreads,
+      (type: string) => {
+        hashListener = type
+      },
+      () => 1,
+      () => {},
+      () => {},
+      null,
+    ) as {
+      threadIsHere: (t: { version?: number }) => boolean
+      versionURLFor: (n: number) => string
+      openThreadVersion: (t: { id: string; version?: number }) => void
+      openHashThread: () => void
+      renderOtherThreads: (others: Array<Record<string, unknown>>) => void
+    }
+
+    expect(api.threadIsHere(threads[0]!)).toBe(false)
+    expect(api.threadIsHere(threads[2]!)).toBe(true)
+    expect(api.versionURLFor(2)).toBe('/a/abc@2/')
+    expect(api.versionURLFor(3)).toBe('/a/abc/')
+    expect(hashListener).toBe('hashchange')
+
+    // Other-version threads are folded and open their own version with the comment hash.
+    threadsEl.textContent = ''
+    api.renderOtherThreads(threads.filter((t) => !api.threadIsHere(t)))
+    const fold = threadsEl.children[0]!
+    expect(fold.textContent).toBe('Other versions (2)')
+    expect(fold.getAttribute('aria-expanded')).toBe('false')
+    const otherList = threadsEl.children[1]!
+    expect(otherList.hidden).toBe(true)
+    fold.click()
+    expect(otherList.hidden).toBe(false)
+    expect(fold.getAttribute('aria-expanded')).toBe('true')
+    expect(otherList.children[0]!.textContent).toBe('v1 Old one')
+    expect(otherList.children[1]!.textContent).toBe('v1 · Resolved older')
+    otherList.children[0]!.click()
+    expect(assigned).toEqual(['/a/abc@1/#comment=t1'])
+
+    // A deep link for a thread on another version redirects there instead of opening the panel.
+    location.hash = '#comment=t1'
+    api.openHashThread()
+    expect(replaced).toEqual(['/a/abc@1/#comment=t1'])
+    expect(panel.hidden).toBe(true)
+
+    // Once on its version, the hash opens the comments panel, clears filters and highlights the card.
+    location.hash = '#comment=t3'
+    api.openHashThread()
+    expect(panel.hidden).toBe(false)
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    expect(filterEl.value).toBe('all')
+    expect(authorFilter.value).toBe('all')
+    expect(searchFilter.value).toBe('')
+    expect(renderCalls).toBe(1)
+    expect(scrollCalls).toHaveLength(1)
+    expect(flashed).toBe('flash')
+
+    // Invalid encoding and unknown ids are ignored without navigating.
+    location.hash = '#comment=%E0%A4%A'
+    api.openHashThread()
+    location.hash = '#comment=missing'
+    api.openHashThread()
+    expect(replaced).toEqual(['/a/abc@1/#comment=t1'])
+    expect(assigned).toEqual(['/a/abc@1/#comment=t1'])
   })
 })

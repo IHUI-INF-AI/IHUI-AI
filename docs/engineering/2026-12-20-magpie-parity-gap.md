@@ -4185,3 +4185,13 @@
 - **验证读数**：隔离 Vitest 的 `relay-magpie-artifacts-shell-tools.test.ts` 7/7 通过（用从 `origin/main` 导出的 shell-api/comments/send/drafts/session-content 临时副本与 `vi.mock`，并替换为补丁后的 shell 临时副本；验证后已删除全部临时文件）；`shell-new.ts` 与 `shell-tools-test-new.ts` Prettier 通过。
 - **复用说明**：复用第 536 批的 `askAction` / `#actionDlg` 单弹层、既有 `devGet`/`devGrantChange` 设备授权缓存、`consentState`/`consentSet` 评论授权持久化、`permAskAll` 串行询问队列与 `setDesktopTier` 桌面权限接口，未新增第二套弹窗或第二套授权存储。
 - **边界说明**：本批未做真实浏览器截图验收，也未部署生产；设备/评论授权弹层被取消或按 Esc 时按原有 `window.confirm` 语义写入拒绝（未像上游那样区分「点 Don't allow」与「直接关闭」）；Full Computer Access 走同一个 `askAction` 并只做静态检查，未在模拟 DOM 中整体驱动权限面板。
+
+### 第 541 批（2026-12-25）：查看器评论按版本折叠与评论深链跨版本跳转
+
+- **缺口与目标**：上游 `shell.js` 把评论按所在版本分开：当前版本线程直接展示，其他版本的线程折叠在「Other versions (n)」下，点击后跳到 `/#comment=` 对应版本并定位线程；同时监听 `hashchange`，打开其他版本评论链接会先跳到其版本，再打开评论面板并高亮。我们此前 `renderThreads` 把所有版本的线程平铺在一起，`openHashThread` 只在首次加载处理一次并强制留在当前版本展示，不会按版本折叠或跳转。目标是补上版本分组折叠、跨版本深链跳转与 hashchange 响应。
+- **实现**：
+  - `relay-magpie-artifacts-shell.ts`：新增 `threadIsHere(t)` 按 `t.version === shown||latest` 判定线程是否属于当前版本；新增 `versionURLFor(n)` 复用版本切换的 `/a/<id>/`（最新）与 `/a/<id>@<n>/`（历史）URL 规则；新增 `openThreadVersion(t)` 跳转到对应版本并带上 `#comment=<id>`。`renderThreads` 先按当前筛选条件得到匹配线程，再拆分为当前版本与其它版本：当前版本渲染完整线程卡片，其它版本交给新增的 `renderOtherThreads` 渲染成可展开的「Other versions (n)」折叠按钮和一组紧凑条目（显示版本号、是否已解决、标签或首条评论摘要，点击跳转到所属版本）。`openHashThread` 改为每次调用都解析当前 hash（去掉一次性的 `deepLinkScrolled` 限制），命中其它版本线程时用 `location.replace(versionURLFor(...)+"#comment=...")` 跳到所属版本；命中当前版本线程时打开评论面板、清空作者/文本筛选并高亮滚动到卡片；新增 `addEventListener("hashchange",openHashThread)`。新增 `.others`/`.otherlist`/`.othread`/`.ometa`/`.otext` 样式，均使用既有中性 CSS 变量。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：新增静态断言（`threadIsHere`、`versionURLFor`、`renderOtherThreads`、`Other versions (`、`hashchange` 监听与跨版本 `location.replace`），并新增 1 条行为用例，提取并执行该段外壳脚本，验证当前/其它版本判定、最新与历史版本 URL、其它版本折叠展开与点击跳转、跨版本深链 `location.replace` 不误开面板、当前版本深链打开面板/清空筛选/高亮卡片，以及非法编码和未知线程 id 不导航。
+- **验证读数**：隔离 Vitest 的 `relay-magpie-artifacts-shell-tools.test.ts` 8/8 通过（用从 `origin/main` 导出的临时副本与 `vi.mock`，并替换为补丁后的 shell 临时副本；验证后已删除临时文件）；修改文件 Prettier 通过。
+- **复用说明**：复用既有版本切换 URL 规则、`openHashThread`/`copyCommentLink` 深链与复制链接入口、`threadMatchesFilter` 筛选逻辑、`threadEls` 高亮滚动、`.trow` 按钮外观与中性 CSS 变量，未新增第二套深链协议或第二套版本路由。
+- **边界说明**：本批未做真实浏览器截图验收，也未部署生产；版本归属沿用线程创建时的 `t.version`（未新增服务端 `home` 字段）；「Other versions」折叠状态不跨筛选持久化；上游访客评论收件箱、`Have {agent} change the page` 与 `Update link` 仍留待后续批次。
