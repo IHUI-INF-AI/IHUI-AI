@@ -63,7 +63,7 @@ export function ViewTab({
                   flashHint(t(preset.labelKey))
                 }}
                 className={
-                  'flex h-[3.15rem] flex-col items-start justify-center gap-1 rounded-xl px-3 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] ' +
+                  'flex h-[50.4px] flex-col items-start justify-center gap-1 rounded-xl px-3 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] ' +
                   (active
                     ? 'bg-white text-black shadow-sm'
                     : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12] active:bg-white/20')
