@@ -1249,6 +1249,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     removed_total = 0
     replaced_total = 0
     charts_added = 0
+    images_added = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
             return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 不是对象")
@@ -2367,6 +2368,121 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             chart.height = height_cm
             ws.add_chart(chart, f"{get_column_letter(anchor_col)}{anchor_row}")
             charts_added += 1
+        elif op == "add_image":
+            from openpyxl.drawing.image import Image as XLImage
+            from PIL import Image
+
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            raw_image = _as_text(raw_op.get("image_path") or raw_op.get("path")).strip()
+            if not raw_image:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 image_path", operation=op_index)
+            image_abs, err = _resolve_read_path(
+                {"path": raw_image, "__tool_name": tool},
+                "path",
+                frozenset({".png", ".jpg", ".jpeg"}),
+                tool,
+            )
+            if err:
+                return err
+            try:
+                with Image.open(str(image_abs)) as img:
+                    pixel_w, pixel_h = img.size
+            except Exception as exc:  # noqa: BLE001
+                return _error(tool, "READ_FAILED", f"图片无法读取: {exc}", operation=op_index)
+            if pixel_w <= 0 or pixel_h <= 0:
+                return _error(tool, "READ_FAILED", "图片尺寸无效", operation=op_index)
+            anchor_text = _as_text(raw_op.get("anchor", "E2")).strip() or "E2"
+            anchor_row, anchor_col, err = parse_cell(anchor_text, op_index)
+            if err:
+                return err
+            if anchor_row is None or anchor_col is None:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 anchor 必须是单元格地址", operation=op_index
+                )
+
+            def parse_image_dimension(key: str) -> tuple[int | None, dict[str, Any] | None]:
+                if key not in raw_op or raw_op.get(key) is None:
+                    return None, None
+                raw_value = raw_op.get(key)
+                if isinstance(raw_value, bool):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是整数", operation=op_index
+                    )
+                try:
+                    number = float(raw_value)
+                except (TypeError, ValueError, OverflowError):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是整数", operation=op_index
+                    )
+                if number != number or number in (float("inf"), float("-inf")) or number != int(number):
+                    return None, _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 {key} 必须是整数", operation=op_index
+                    )
+                dimension = int(number)
+                if dimension < 16 or dimension > 2000:
+                    return None, _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的 {key} 需在 16-2000 像素之间",
+                        operation=op_index,
+                    )
+                return dimension, None
+
+            requested_w, err = parse_image_dimension("width")
+            if err:
+                return err
+            requested_h, err = parse_image_dimension("height")
+            if err:
+                return err
+            if requested_w is None and requested_h is None:
+                scale = min(1.0, 640.0 / pixel_w, 480.0 / pixel_h)
+                width_px = max(1, int(round(pixel_w * scale)))
+                height_px = max(1, int(round(width_px * pixel_h / pixel_w)))
+            elif requested_w is not None and requested_h is None:
+                width_px = requested_w
+                height_px = max(1, int(round(width_px * pixel_h / pixel_w)))
+            elif requested_h is not None and requested_w is None:
+                height_px = requested_h
+                width_px = max(1, int(round(height_px * pixel_w / pixel_h)))
+            else:
+                width_px = int(requested_w or 1)
+                height_px = int(requested_h or 1)
+            if width_px > 2000 or height_px > 2000:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 按比例换算后的图片尺寸超出 2000 像素，请同时指定 width 与 height",
+                    operation=op_index,
+                )
+            picture = XLImage(str(image_abs))
+            picture.width = width_px
+            picture.height = height_px
+            ws.add_image(picture, f"{get_column_letter(anchor_col)}{anchor_row}")
+            images_added += 1
+        elif op == "delete_image":
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            raw_index = raw_op.get("index")
+            if raw_index is None:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 index", operation=op_index)
+            if isinstance(raw_index, bool):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index)
+            try:
+                image_index = int(raw_index)
+            except (TypeError, ValueError):
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index)
+            image_count = len(ws._images)
+            if image_index < 0 or image_index >= image_count:
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"图片索引 {image_index} 超出范围（当前工作表共 {image_count} 张图片，索引从 0 开始）",
+                    operation=op_index,
+                )
+            ws._images.pop(image_index)
         elif op == "find_replace":
             raw_find = raw_op.get("find")
             if not isinstance(raw_find, str) or not raw_find:
@@ -3224,6 +3340,7 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         removed_rows=removed_total,
         replaced=replaced_total,
         charts_added=charts_added,
+        images_added=images_added,
         sheet_count=len(wb.sheetnames),
         sheet_names=list(wb.sheetnames),
         bytes=path.stat().st_size,
@@ -4936,6 +5053,179 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             if not text.strip():
                 return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 text", operation=op_index)
             _set_ppt_text_frame_text(shape.text_frame, text)
+        elif op == "set_shape_style":
+            from pptx.dml.color import RGBColor
+            from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+            from pptx.util import Pt
+
+            slide, err = slide_at(raw_op.get("slide"), op_index)
+            if err:
+                return err
+            shape, err = shape_at(slide, raw_op.get("shape"), op_index)
+            if err:
+                return err
+            if not getattr(shape, "has_text_frame", False):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 目标不是可设置样式的文本框或形状",
+                    operation=op_index,
+                )
+            style_keys = (
+                "fill",
+                "line_color",
+                "line_width",
+                "font_color",
+                "font_size",
+                "bold",
+                "italic",
+                "align",
+                "vertical_align",
+            )
+            if not any(raw_op.get(key) is not None for key in style_keys):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 set_shape_style 至少提供一项样式字段",
+                    operation=op_index,
+                )
+
+            def style_hex(key: str) -> tuple[str | None, dict[str, Any] | None]:
+                text = _as_text(raw_op.get(key)).strip().lstrip("#").upper()
+                if not re.fullmatch(r"[0-9A-F]{6}", text):
+                    return None, _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 {key} 必须是 6 位十六进制颜色或 none",
+                        operation=op_index,
+                    )
+                return text, None
+
+            fill_none = False
+            fill_hex: str | None = None
+            if raw_op.get("fill") is not None:
+                fill_text = _as_text(raw_op.get("fill")).strip()
+                if fill_text.lower() == "none":
+                    fill_none = True
+                else:
+                    fill_hex, err = style_hex("fill")
+                    if err:
+                        return err
+            line_none = False
+            line_hex: str | None = None
+            if raw_op.get("line_color") is not None:
+                line_text = _as_text(raw_op.get("line_color")).strip()
+                if line_text.lower() == "none":
+                    line_none = True
+                else:
+                    line_hex, err = style_hex("line_color")
+                    if err:
+                        return err
+            line_width: float | None = None
+            if raw_op.get("line_width") is not None:
+                raw_width = raw_op.get("line_width")
+                if isinstance(raw_width, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 line_width 必须是数字", operation=op_index
+                    )
+                try:
+                    line_width = float(raw_width)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 line_width 必须是数字", operation=op_index
+                    )
+                if line_width != line_width or line_width < 0.25 or line_width > 20:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 line_width 需在 0.25-20 之间（磅）", operation=op_index
+                    )
+            font_hex: str | None = None
+            if raw_op.get("font_color") is not None:
+                font_hex, err = style_hex("font_color")
+                if err:
+                    return err
+            font_size: float | None = None
+            if raw_op.get("font_size") is not None:
+                raw_size = raw_op.get("font_size")
+                if isinstance(raw_size, bool):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 必须是数字", operation=op_index
+                    )
+                try:
+                    font_size = float(raw_size)
+                except (TypeError, ValueError, OverflowError):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 必须是数字", operation=op_index
+                    )
+                if font_size != font_size or font_size < 8 or font_size > 96:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 需在 8-96 之间", operation=op_index
+                    )
+            bold: bool | None = None
+            italic: bool | None = None
+            for flag_key in ("bold", "italic"):
+                if raw_op.get(flag_key) is not None:
+                    if not isinstance(raw_op.get(flag_key), bool):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 {flag_key} 必须是布尔值",
+                            operation=op_index,
+                        )
+                    if flag_key == "bold":
+                        bold = raw_op.get(flag_key)
+                    else:
+                        italic = raw_op.get(flag_key)
+            align_map = {"left": PP_ALIGN.LEFT, "center": PP_ALIGN.CENTER, "right": PP_ALIGN.RIGHT}
+            p_align = None
+            if raw_op.get("align") is not None:
+                align_key = _as_text(raw_op.get("align")).strip().lower()
+                if align_key not in align_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 align 仅支持 left/center/right",
+                        operation=op_index,
+                    )
+                p_align = align_map[align_key]
+            anchor_map = {"top": MSO_ANCHOR.TOP, "middle": MSO_ANCHOR.MIDDLE, "bottom": MSO_ANCHOR.BOTTOM}
+            v_anchor = None
+            if raw_op.get("vertical_align") is not None:
+                anchor_key = _as_text(raw_op.get("vertical_align")).strip().lower()
+                if anchor_key not in anchor_map:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 vertical_align 仅支持 top/middle/bottom",
+                        operation=op_index,
+                    )
+                v_anchor = anchor_map[anchor_key]
+
+            if fill_none:
+                shape.fill.background()
+            elif fill_hex is not None:
+                shape.fill.solid()
+                shape.fill.fore_color.rgb = RGBColor.from_string(fill_hex)
+            if line_width is not None:
+                shape.line.width = Pt(line_width)
+            if line_none:
+                shape.line.fill.background()
+            elif line_hex is not None:
+                shape.line.color.rgb = RGBColor.from_string(line_hex)
+            frame = shape.text_frame
+            if v_anchor is not None:
+                frame.vertical_anchor = v_anchor
+            for paragraph in frame.paragraphs:
+                if p_align is not None:
+                    paragraph.alignment = p_align
+                for run in paragraph.runs:
+                    if font_hex is not None:
+                        run.font.color.rgb = RGBColor.from_string(font_hex)
+                    if font_size is not None:
+                        run.font.size = Pt(font_size)
+                    if bold is not None:
+                        run.font.bold = bold
+                    if italic is not None:
+                        run.font.italic = italic
         elif op == "set_table_cell":
             slide, err = slide_at(raw_op.get("slide"), op_index)
             if err:
@@ -5749,6 +6039,8 @@ def _excel_edit_tool() -> MCPTool:
             "set_conditional_format（cellIs/formula/textContains/duplicate/unique/colorScale/dataBar 条件格式）、"
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
+            "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
+            "delete_image（按 index 0 起的图片序号删除本表图片）、"
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
             "set_comment（cell 批注，可设 author/width/height，text 为空清除）、"
             "merge_cells/unmerge_cells、set_column_width/set_row_height、"
@@ -5780,6 +6072,8 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'set_visibility',sheet:'Sheet1',rows:'2:4',cols:['C'],hidden:true},"
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'column',title:'月度经营',anchor:'F2'},"
                         "{op:'add_chart',sheet:'Sheet1',data_range:'B1:C5',categories_range:'A2:A5',chart_type:'line',anchor:'F20'},"
+                        "{op:'add_image',sheet:'Sheet1',image_path:'logo.png',anchor:'E2',width:240},"
+                        "{op:'delete_image',sheet:'Sheet1',index:0},"
                         "{op:'set_print_setup',sheet:'Sheet1',paper:'A4',orientation:'landscape',fit_to_width:1,print_area:'A1:C5',print_title_rows:'1:1',header_text:'内部资料',footer_text:'第 {page} 页 / 共 {pages} 页'},"
                         "{op:'set_comment',sheet:'Sheet1',cell:'B2',text:'请核对金额',author:'智汇AI',width:260,height:120},"
                         "{op:'set_cell_style',sheet:'Sheet1',range:'A1:B1',bold:true,fill:'1F4E79',font_color:'FFFFFF',horizontal:'center',border:'thin'},"
@@ -5934,7 +6228,9 @@ def _ppt_edit_tool() -> MCPTool:
         name=PPT_EDIT_TOOL,
         description=(
             "原地编辑已有 PowerPoint(.pptx)：先用 ppt_read 看清 slide/shape 索引，再用 operations 批次修改。"
-            "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、set_table_cell、set_notes、"
+            "支持 set_shape_text（文本框按换行分段，保留首段字体与原项目符号）、"
+            "set_shape_style（文本框/形状设填充色、边框色与粗细、字体色/字号/加粗/斜体、水平与垂直对齐，颜色填 none 清除）、"
+            "set_table_cell、set_notes、"
             "add_textbox（在指定页新增文本框，可设位置/宽高/字号/加粗/颜色/对齐）、"
             "add_table（headers/rows 新增原生表格，可设位置/宽高，表头深色加粗）、"
             "add_image（本地 PNG/JPG 图片，可设位置/宽高/等比适配/alt 替代文字）、"
@@ -5950,6 +6246,7 @@ def _ppt_edit_tool() -> MCPTool:
                     "description": (
                         "编辑操作数组，最多 200 项。示例："
                         "[{op:'set_shape_text',slide:1,shape:4,text:'新标题'},"
+                        "{op:'set_shape_style',slide:1,shape:4,fill:'1F4E79',line_color:'FFFFFF',line_width:1.5,font_color:'FFFFFF',font_size:24,bold:true,align:'center',vertical_align:'middle'},"
                         "{op:'set_table_cell',slide:1,shape:6,row:1,col:2,text:'新值'},"
                         "{op:'set_notes',slide:1,text:'讲稿备注'},"
                         "{op:'add_textbox',slide:1,text:'补充说明',left:1,top:5,width:6,height:1.2,font_size:16,bold:true},"
