@@ -3122,7 +3122,6 @@
   },
   "webViewPortal": {
     "pluginMarket": "플러그인 마켓",
-    "dramaStudio": "드라마 대본",
     "title": "웹 기능 포털",
     "hint": "아래는 웹 버전 기능 진입점입니다. 내장 브라우저에서 열립니다",
     "sections": {
@@ -3142,18 +3141,19 @@
       "openPlatform": "오픈 플랫폼",
       "company": "OPC 회사"
     },
+    "docs": {
+      "faq": "자주 묻는 질문"
+    },
+    "knowledgePlanet": "지식 플래닛",
+    "dramaStudio": "드라마 대본",
+    "fundData": "펀드",
     "publish": {
       "workspace": "작품 보관함"
     },
     "stock": "주식",
-    "fundData": "펀드",
-    "docs": {
-      "faq": "자주 묻는 질문"
-    },
     "workflows": {
       "schedule": "예약 작업"
-    },
-    "knowledgePlanet": "지식 플래닛"
+    }
   },
   "accountPool": {
     "title": "내 계정 풀",
@@ -3824,6 +3824,9 @@
     "empty": "아직 메시지가 없습니다. 첫 댓글을 남겨보세요",
     "placeholder": "무언가 말해보세요...",
     "send": "보내기"
+  },
+  "livePlaybackList": {
+    "title": "재생 목록"
   },
   "livePlayback": {
     "duration": "길이",
@@ -5800,9 +5803,6 @@
     "navigationNotWired": "화면 이동이 연결되지 않았습니다",
     "pageUnsupported": "아직 지원되지 않는 페이지입니다"
   },
-  "livePlaybackList": {
-    "title": "재생 목록"
-  },
   "devices": {
     "title": "기기 관리",
     "pairTitle": "페어링 코드",
@@ -5943,7 +5943,6 @@
     "stateStreaming": "생성 중"
   },
   "businessCardManage": {
-    "title": "내 명함",
     "myCards": "내 명함",
     "favorites": "즐겨찾는 명함",
     "emptyMine": "명함이 없습니다. 먼저 만들어 주세요",
@@ -5959,6 +5958,7 @@
     "unfavoriteFail": "즐겨찾기 해제 실패",
     "shareLinkCopied": "공유 링크가 복사되었습니다",
     "shareFail": "공유 실패",
+    "title": "내 명함",
     "screenTitle": "명함 관리",
     "aiAskCreate": "아직 명함이 없습니다. 명함을 만들고 공유하는 방법을 알려주세요",
     "aiAskFavorite": "아직 즐겨찾기한 명함이 없습니다. 즐겨찾기 사용법과 저장할 만한 명함을 찾는 방법을 알려주세요"
@@ -6067,6 +6067,9 @@
     "untitledNode": "노드 {n}"
   },
   "newsDesk": {
+    "selected": "선별",
+    "aiScore": "AI 평점",
+    "recommendReason": "추천 이유",
     "heading": "AI 인텔리전스 데스크",
     "viewFeed": "피드",
     "viewHot": "핫 이벤트",
@@ -6078,38 +6081,35 @@
     "favoritesEmpty": "저장한 기사가 없습니다",
     "favoritesEmptyHint": "뉴스 카드나 기사 페이지에서 \"저장\"을 누르면 여기에 표시됩니다.",
     "favoritesLoadFailed": "저장한 기사를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
-    "onlyUnread": "읽지 않음만",
-    "unreadEmptyTitle": "이 페이지에는 읽지 않은 기사가 없습니다",
-    "unreadEmptyHint": "다른 페이지로 이동하거나 읽지 않음 필터를 끄고 전체를 확인하세요.",
     "sortLatest": "최신",
     "sortScore": "평점순",
-    "allTopics": "전체 토픽",
-    "recommendReason": "추천 이유",
-    "aiScore": "AI 평점",
-    "readOriginal": "원문 보기",
-    "readDetail": "해설 보기",
-    "hotBoard": "멀티소스 핫 이벤트",
-    "sources": "{n}개 매체",
-    "participants": "{n}명 참여",
-    "signals": "{n}개 신호",
-    "reportEmpty": "아직 브리핑이 없습니다. 자동으로 업데이트됩니다.",
-    "loadingReport": "브리핑 불러오는 중",
-    "highlights": "핵심 포인트",
-    "flashes": "속보",
-    "hotEmpty": "핫 이벤트가 없습니다",
     "statsArticles": "수집 기사",
     "statsSources": "매체",
     "statsSelected": "선별",
     "statsHot": "핫 이벤트",
     "statsMaxScore": "최고 AI 평점",
-    "updatedAt": "업데이트 {time}",
-    "archive": "지난호",
-    "copiedReport": "복사됨",
-    "copyReport": "전체 복사",
-    "latestReport": "최신호",
-    "overview": "개요",
+    "hotBoard": "멀티소스 핫 이벤트",
+    "sources": "{n}개 매체",
+    "participants": "{n}명 참여",
+    "signals": "{n}개 신호",
+    "readDetail": "해설 보기",
+    "readOriginal": "원문 보기",
+    "hotEmpty": "핫 이벤트가 없습니다",
+    "reportEmpty": "아직 브리핑이 없습니다. 자동으로 업데이트됩니다.",
+    "loadingReport": "브리핑 불러오는 중",
+    "highlights": "핵심 포인트",
+    "flashes": "속보",
+    "allTopics": "전체 토픽",
     "readMoreDaily": "AI 브리핑 보기",
-    "selected": "선별",
+    "latestReport": "최신호",
+    "archive": "지난호",
+    "copyReport": "전체 복사",
+    "copiedReport": "복사됨",
+    "overview": "개요",
+    "updatedAt": "업데이트 {time}",
+    "onlyUnread": "읽지 않음만",
+    "unreadEmptyHint": "다른 페이지로 이동하거나 읽지 않음 필터를 끄고 전체를 확인하세요.",
+    "unreadEmptyTitle": "이 페이지에는 읽지 않은 기사가 없습니다",
     "answerTitle": "인텔리전스 직답",
     "answerHint": "사이트 내 뉴스 자동 요약 · 원문 포함",
     "answerLoading": "사이트 내 뉴스를 검색 중…",

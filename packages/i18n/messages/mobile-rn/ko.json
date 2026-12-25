@@ -671,11 +671,6 @@
     "empty": "주문이 없습니다"
   },
   "agent": {
-    "mainAll": "전체",
-    "mainWriting": "글쓰기",
-    "mainCoding": "프로그래밍",
-    "mainOffice": "사무",
-    "mainLearning": "학습",
     "config": "설정",
     "runtimeTitle": "런타임",
     "runtimeClear": "초기화",
@@ -694,7 +689,12 @@
     "fieldCategory": "카테고리",
     "fieldDescription": "설명",
     "fieldPrice": "가격",
-    "createTitle": "에이전트 생성"
+    "createTitle": "에이전트 생성",
+    "mainAll": "전체",
+    "mainWriting": "글쓰기",
+    "mainCoding": "프로그래밍",
+    "mainOffice": "사무",
+    "mainLearning": "학습"
   },
   "chatRoom": {
     "incompleteUserInfo": "먼저 사용자 정보를 완성하세요",
@@ -1104,6 +1104,8 @@
     "loadFailed": "불러오기 실패",
     "admissionAhead": "앞에 {n}건 있습니다",
     "hookFailureTitle": "Hook 실행 실패: {name}",
+    "questionNoSession": "세션을 찾을 수 없어 이 질문에 답할 수 없습니다",
+    "questionFailed": "제출에 실패했습니다. 다시 시도하세요",
     "modeAsk": "질문",
     "modeAskDesc": "AI가 질문에만 답변하고 도구를 실행하지 않습니다",
     "modeBuild": "빌드",
@@ -1119,8 +1121,6 @@
     "questionSubmit": "제출",
     "questionWithdraw": "철회",
     "questionAnswer": "답변",
-    "questionNoSession": "세션을 찾을 수 없어 이 질문에 답할 수 없습니다",
-    "questionFailed": "제출에 실패했습니다. 다시 시도하세요",
     "streamInspectorTitle": "스트림 프레임 검사기",
     "streamInspectorSubtitle": "원본 SSE 프레임은 메모리에만 보관됩니다. 수집 중에는 대화 내용이 포함될 수 있습니다.",
     "streamInspectorOpen": "스트림 진단",
@@ -1505,7 +1505,6 @@
   },
   "common": {
     "askAi": "AI에게 묻기",
-    "free": "무료",
     "backToTop": "맨 위로",
     "ok": "확인",
     "gotIt": "알겠습니다",
@@ -1551,6 +1550,7 @@
     "user": "사용자",
     "retryShort": "재시도",
     "known": "확인",
+    "free": "무료",
     "cannotOpenLink": "이 링크를 열 수 없습니다. 해당 앱이 설치되어 있는지 확인해 주세요.",
     "cannotOpenSettings": "설정을 열 수 없습니다. 시스템 설정에서 직접 권한을 켜 주세요.",
     "mcp": {
@@ -2805,8 +2805,7 @@
     "title": "활동 타임라인",
     "totalEvents": "이벤트 총수",
     "totalTokens": "총 토큰",
-    "totalCost": "총 비용"
-,
+    "totalCost": "총 비용",
     "recent": "최근 본 항목"
   },
   "modelsEval": {
@@ -3968,6 +3967,12 @@
     "callFail": "통화 불가, 단말 확인"
   },
   "vip": {
+    "enterprise": {
+      "title": "엔터프라이즈 · 팀/시트 플랜",
+      "desc": "무료 기업 진단(온라인 30분) | 프라이빗 지식베이스 + 전담 딜리버리",
+      "points": "연간 플랜과 시트 가격은 팀 규모에 따라 산정되며, 프라이빗 배포를 지원합니다",
+      "action": "기업 플랜 살펴보기"
+    },
     "benefitList": {
       "unlimitedChat": "무제한 대화",
       "exclusiveModel": "전용 모델",
@@ -4015,12 +4020,6 @@
     "viewNow": "지금 보기",
     "balancePaid": "잔액 결제 완료, 주문 {orderNo}",
     "balancePay": "잔액 결제",
-    "enterprise": {
-      "title": "엔터프라이즈 · 팀/시트 플랜",
-      "desc": "무료 기업 진단(온라인 30분) | 프라이빗 지식베이스 + 전담 딜리버리",
-      "points": "연간 플랜과 시트 가격은 팀 규모에 따라 산정되며, 프라이빗 배포를 지원합니다",
-      "action": "기업 플랜 살펴보기"
-    },
     "viewEnterprise": "엔터프라이즈판 보기",
     "privilege": {
       "title": "회원 혜택",
@@ -6046,7 +6045,6 @@
       "execPolicyApproved": "실행 정책에 따라 허용",
       "autoSkipApproval": "자동 승인(심사 생략)",
       "autoReviewAllow": "자동 검토 승인",
-      "networkApproved": "네트워크 접근이 승인되었습니다",
       "skillGrantSkipApproval": "스킬 허용으로 승인 생략",
       "hookAllowSkipApproval": "후크 허용으로 승인 생략",
       "hookAskRequireApproval": "후크가 사용자 확인 필요",
@@ -6056,7 +6054,8 @@
       "approvalPolicyDeny": "정책상 실행 거부",
       "policySkipsApproval": "정책상 승인 생략",
       "guardianReviewSuggested": "검토가 더 안전한 경로를 제안",
-      "guardianReviewAlternativeApplied": "검토 제안 경로 적용됨"
+      "guardianReviewAlternativeApplied": "검토 제안 경로 적용됨",
+      "networkApproved": "네트워크 접근이 승인되었습니다"
     },
     "perm": {
       "allow": "허용함",
@@ -9008,30 +9007,6 @@
     "title": "시험 접수",
     "cancelBtn": "접수 취소"
   },
-  "newsChannels": {
-    "aria": "뉴스 채널",
-    "labelSelected": "추천",
-    "captionSelected": "AI가 모든 소스를 읽고 시간을 쓸 가치가 있는 주요 뉴스와 심층 기사만 남깁니다.",
-    "labelAll": "전체",
-    "captionAll": "속보와 커뮤니티 논의를 포함한 전체 뉴스를 최신순으로 표시합니다.",
-    "labelFirstParty": "1차 소스",
-    "captionFirstParty": "공식 블로그, 공지, 원본 소스에서 당사자의 이야기를 직접 확인합니다.",
-    "labelModelRelease": "모델",
-    "captionModelRelease": "새 모델 출시, 기능 업데이트, 벤치마크 성적을 다룹니다.",
-    "labelProduct": "제품",
-    "captionProduct": "AI 제품 출시, 기능 업데이트, 사용 후기를 다룹니다.",
-    "labelIndustry": "업계",
-    "captionIndustry": "투자, 기업, 정책, 산업 동향을 다룹니다.",
-    "labelPaper": "논문",
-    "captionPaper": "논문 해설, 연구 진전, 기술 보고서를 다룹니다.",
-    "labelTutorial": "튜토리얼",
-    "captionTutorial": "실전 튜토리얼, 오픈소스 프로젝트, 도구 사용법을 다룹니다.",
-    "labelOpinion": "오피니언",
-    "captionOpinion": "업계 관찰, 인터뷰, 논쟁을 다룹니다."
-  },
-  "aiDraft": {
-    "toneLabel": "어조"
-  },
   "newsDesk": {
     "selected": "선별",
     "aiScore": "AI 평점",
@@ -9097,6 +9072,30 @@
     "tocTitle": "목차",
     "copyLink": "이번 호 링크 복사",
     "copiedLink": "링크 복사됨"
+  },
+  "aiDraft": {
+    "toneLabel": "어조"
+  },
+  "newsChannels": {
+    "aria": "뉴스 채널",
+    "labelSelected": "추천",
+    "captionSelected": "AI가 모든 소스를 읽고 시간을 쓸 가치가 있는 주요 뉴스와 심층 기사만 남깁니다.",
+    "labelAll": "전체",
+    "captionAll": "속보와 커뮤니티 논의를 포함한 전체 뉴스를 최신순으로 표시합니다.",
+    "labelFirstParty": "1차 소스",
+    "captionFirstParty": "공식 블로그, 공지, 원본 소스에서 당사자의 이야기를 직접 확인합니다.",
+    "labelModelRelease": "모델",
+    "captionModelRelease": "새 모델 출시, 기능 업데이트, 벤치마크 성적을 다룹니다.",
+    "labelProduct": "제품",
+    "captionProduct": "AI 제품 출시, 기능 업데이트, 사용 후기를 다룹니다.",
+    "labelIndustry": "업계",
+    "captionIndustry": "투자, 기업, 정책, 산업 동향을 다룹니다.",
+    "labelPaper": "논문",
+    "captionPaper": "논문 해설, 연구 진전, 기술 보고서를 다룹니다.",
+    "labelTutorial": "튜토리얼",
+    "captionTutorial": "실전 튜토리얼, 오픈소스 프로젝트, 도구 사용법을 다룹니다.",
+    "labelOpinion": "오피니언",
+    "captionOpinion": "업계 관찰, 인터뷰, 논쟁을 다룹니다."
   },
   "aiNews": {
     "newsStories": {

@@ -671,11 +671,6 @@
     "empty": "暫無訂單"
   },
   "agent": {
-    "mainAll": "全部",
-    "mainWriting": "寫作",
-    "mainCoding": "程式設計",
-    "mainOffice": "辦公",
-    "mainLearning": "學習",
     "config": "設定",
     "runtimeTitle": "執行階段",
     "runtimeClear": "清空",
@@ -694,7 +689,12 @@
     "fieldCategory": "分類",
     "fieldDescription": "描述",
     "fieldPrice": "價格",
-    "createTitle": "創建智能體"
+    "createTitle": "創建智能體",
+    "mainAll": "全部",
+    "mainWriting": "寫作",
+    "mainCoding": "程式設計",
+    "mainOffice": "辦公",
+    "mainLearning": "學習"
   },
   "chatRoom": {
     "incompleteUserInfo": "請先完善使用者資訊",
@@ -1505,7 +1505,6 @@
   },
   "common": {
     "askAi": "問 AI",
-    "free": "免費",
     "backToTop": "回到頂部",
     "ok": "好的",
     "gotIt": "知道了",
@@ -1551,6 +1550,7 @@
     "user": "用戶",
     "retryShort": "重試",
     "known": "知道了",
+    "free": "免費",
     "cannotOpenLink": "無法開啟該連結，請確認是否已安裝對應應用程式",
     "cannotOpenSettings": "無法開啟設定頁，請手動到系統設定中開啟對應權限",
     "mcp": {
@@ -2805,8 +2805,7 @@
     "title": "活動時間軸",
     "totalEvents": "事件總數",
     "totalTokens": "總 Token",
-    "totalCost": "總成本"
-,
+    "totalCost": "總成本",
     "recent": "最近查看"
   },
   "modelsEval": {
@@ -3968,6 +3967,12 @@
     "callFail": "無法撥號，請檢查裝置"
   },
   "vip": {
+    "enterprise": {
+      "title": "企業版 · 團隊／席位方案",
+      "desc": "免費企業診斷（30 分鐘線上）｜私有知識庫 + 專屬交付",
+      "points": "年費方案與席位報價按團隊規模定，支持私有化部署",
+      "action": "瞭解企業方案"
+    },
     "benefitList": {
       "unlimitedChat": "無限對話",
       "exclusiveModel": "專屬模型",
@@ -4015,12 +4020,6 @@
     "viewNow": "立即查看",
     "balancePaid": "餘額支付成功,訂單 {orderNo}",
     "balancePay": "餘額支付",
-    "enterprise": {
-      "title": "企業版 · 團隊／席位方案",
-      "desc": "免費企業診斷（30 分鐘線上）｜私有知識庫 + 專屬交付",
-      "points": "年費方案與席位報價按團隊規模定，支持私有化部署",
-      "action": "瞭解企業方案"
-    },
     "viewEnterprise": "查看企業版",
     "privilege": {
       "title": "會員權益",
@@ -6046,7 +6045,6 @@
       "execPolicyApproved": "執行策略放行",
       "autoSkipApproval": "自動批准(免審批)",
       "autoReviewAllow": "自動審查放行",
-      "networkApproved": "網路存取已批准",
       "skillGrantSkipApproval": "技能授權放行(免審批)",
       "hookAllowSkipApproval": "鉤子放行(免審批)",
       "hookAskRequireApproval": "鉤子要求人工確認",
@@ -6056,7 +6054,8 @@
       "approvalPolicyDeny": "策略拒絕執行",
       "policySkipsApproval": "策略免審批",
       "guardianReviewSuggested": "複核建議改用更安全路徑",
-      "guardianReviewAlternativeApplied": "已改用複核建議的路徑"
+      "guardianReviewAlternativeApplied": "已改用複核建議的路徑",
+      "networkApproved": "網路存取已批准"
     },
     "perm": {
       "allow": "已放行",
@@ -9008,30 +9007,6 @@
     "title": "我的考試報名",
     "cancelBtn": "取消報名"
   },
-  "aiDraft": {
-    "toneLabel": "語氣"
-  },
-  "newsChannels": {
-    "aria": "資訊頻道",
-    "labelSelected": "精選",
-    "captionSelected": "AI 替你看完全部信源，只留值得花時間的要聞與深度。",
-    "labelAll": "全部",
-    "captionAll": "按時間倒序的全部資訊，含快訊與社區討論。",
-    "labelFirstParty": "一手",
-    "captionFirstParty": "官方博客、公告與原始信源，直接聽當事方怎麼說。",
-    "labelModelRelease": "模型",
-    "captionModelRelease": "新模型發佈、能力更新與基準成績。",
-    "labelProduct": "產品",
-    "captionProduct": "AI 產品上新、功能更新與體驗評測。",
-    "labelIndustry": "行業",
-    "captionIndustry": "融資、公司、政策與產業動向。",
-    "labelPaper": "論文",
-    "captionPaper": "論文解讀、研究進展與技術報告。",
-    "labelTutorial": "教程",
-    "captionTutorial": "實戰教程、開源項目與工具用法。",
-    "labelOpinion": "觀點",
-    "captionOpinion": "行業觀察、訪談與爭議討論。"
-  },
   "newsDesk": {
     "selected": "精選",
     "aiScore": "AI 評分",
@@ -9097,6 +9072,30 @@
     "tocTitle": "目錄",
     "copyLink": "複製本期連結",
     "copiedLink": "連結已複製"
+  },
+  "aiDraft": {
+    "toneLabel": "語氣"
+  },
+  "newsChannels": {
+    "aria": "資訊頻道",
+    "labelSelected": "精選",
+    "captionSelected": "AI 替你看完全部信源，只留值得花時間的要聞與深度。",
+    "labelAll": "全部",
+    "captionAll": "按時間倒序的全部資訊，含快訊與社區討論。",
+    "labelFirstParty": "一手",
+    "captionFirstParty": "官方博客、公告與原始信源，直接聽當事方怎麼說。",
+    "labelModelRelease": "模型",
+    "captionModelRelease": "新模型發佈、能力更新與基準成績。",
+    "labelProduct": "產品",
+    "captionProduct": "AI 產品上新、功能更新與體驗評測。",
+    "labelIndustry": "行業",
+    "captionIndustry": "融資、公司、政策與產業動向。",
+    "labelPaper": "論文",
+    "captionPaper": "論文解讀、研究進展與技術報告。",
+    "labelTutorial": "教程",
+    "captionTutorial": "實戰教程、開源項目與工具用法。",
+    "labelOpinion": "觀點",
+    "captionOpinion": "行業觀察、訪談與爭議討論。"
   },
   "aiNews": {
     "newsStories": {
