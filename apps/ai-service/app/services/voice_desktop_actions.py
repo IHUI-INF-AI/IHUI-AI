@@ -973,6 +973,7 @@ class LiveScreenFrameContext:
         self._user_id = user_id
         self._latest_images: dict[int, str] = {}
         self._summaries: dict[int, str] = {}
+        self._generations: dict[int, int] = {}
         self._pending: set[int] = set()
         self._last_display: int | None = None
         self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
@@ -1010,7 +1011,7 @@ class LiveScreenFrameContext:
     def _apply_display_limit(self, limit: int) -> None:
         """按桌面壳回执的当前显示器总数裁掉已拔掉/已移出布局的旧屏摘要与待分析帧。"""
         if limit < self._display_limit:
-            for bucket in (self._latest_images, self._summaries):
+            for bucket in (self._latest_images, self._summaries, self._generations):
                 for stale in [index for index in bucket if index >= limit]:
                     bucket.pop(stale, None)
             self._pending = {index for index in self._pending if index < limit}
@@ -1029,6 +1030,7 @@ class LiveScreenFrameContext:
             # 旧布局的屏帧晚到:静默丢弃,别把已经裁掉的旧屏摘要又写回来。
             return True
         self._latest_images[index] = str(image)
+        self._generations[index] = self._generations.get(index, 0) + 1
         self._pending.add(index)
         self._accepted += 1
         if self._task is None or self._task.done():
@@ -1062,6 +1064,7 @@ class LiveScreenFrameContext:
             current = self._latest_images.get(index, "")
             if not current:
                 continue
+            generation = self._generations.get(index, 0)
             try:
                 with security_principal_scope(self._user_id):
                     vision = await asyncio.wait_for(
@@ -1077,6 +1080,9 @@ class LiveScreenFrameContext:
                 vision = None
             if index >= self._display_limit:
                 continue
+            if self._generations.get(index, 0) != generation:
+                # 看图期间这块屏又来了更新一帧:旧帧结果直接丢弃,下一轮 _pending 会分析最新帧。
+                continue
             self._last_display = index
             if isinstance(vision, dict) and vision.get("ok"):
                 summary = _clip(
@@ -1085,6 +1091,9 @@ class LiveScreenFrameContext:
                 if summary:
                     self._summaries[index] = summary
                     self._analyzed += 1
+            else:
+                # 最新一帧没看清:清掉这块屏上一帧的旧摘要,避免下一轮把旧画面当当前画面。
+                self._summaries.pop(index, None)
 
     def summary(self) -> str:
         if not self._summaries:
@@ -1113,6 +1122,7 @@ class LiveScreenFrameContext:
         self._task = None
         self._latest_images.clear()
         self._summaries.clear()
+        self._generations.clear()
         self._pending.clear()
         self._last_display = None
         self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
@@ -1469,7 +1479,7 @@ class DesktopGoalInterrupted(asyncio.CancelledError):
 
 
 async def _retry_desktop_goal_after_resume(
-    payload: dict[str, Any], user_id: str
+    payload: dict[str, Any], user_id: str, activity: Any
 ) -> str | None:
     """急停/接管后收到明确新桌面口令:走既有 session_resume 本机确认,确认后只重试一次。"""
     from . import mcp_server
@@ -1505,9 +1515,17 @@ async def _retry_desktop_goal_after_resume(
         return desktop_failure_reply(resume_result if isinstance(resume_result, dict) else {})
     try:
         with security_principal_scope(user_id):
-            retry = await mcp_server._tool_desktop_act(payload)
-    except asyncio.CancelledError:
+            retry_work = asyncio.create_task(mcp_server._tool_desktop_act(payload))
+            try:
+                retry = await asyncio.shield(retry_work)
+            except asyncio.CancelledError:
+                # 恢复确认后的重试同样允许当前一步动作先自然收尾,再让新口令接管;超时/二次打断才急停。
+                stop_needed = await _drain_in_flight_desktop_goal(retry_work, activity)
+                raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+    except DesktopGoalInterrupted:
         raise
+    except asyncio.CancelledError:
+        raise DesktopGoalInterrupted(stop_needed=bool(activity.cancelled_in_flight)) from None
     except Exception as exc:  # noqa: BLE001 - 恢复确认后重试异常要如实播报
         logger.warning("[voice-desktop] 恢复后重试桌面目标异常: %s", exc)
         return _FAILURE_REPLIES["PLAN_FAILED"]
@@ -1600,7 +1618,9 @@ async def run_desktop_goal(goal: str, *, user_id: str, observation: str = "") ->
         code = str(result.get("errorCode") or "").strip()
         if code == "USER_TAKEOVER" and not _has_executed_desktop_steps(result):
             try:
-                resumed = await _retry_desktop_goal_after_resume(payload, user_id)
+                resumed = await _retry_desktop_goal_after_resume(payload, user_id, activity)
+            except DesktopGoalInterrupted:
+                raise
             except asyncio.CancelledError:
                 raise DesktopGoalInterrupted(
                     stop_needed=bool(activity.cancelled_in_flight)

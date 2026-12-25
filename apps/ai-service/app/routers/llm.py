@@ -326,6 +326,44 @@ def _drain_inlineable_steers(session_id: str | None) -> list[dict[str, Any]]:
     return consumed
 
 
+def _has_inlineable_steer(session_id: str | None) -> bool:
+    """2026-12-25:流末续轮判定 —— 队首是否还有可 inline 的 guide 引导。"""
+    if not session_id:
+        return False
+    queue = _steer_sessions.get(session_id)
+    return bool(queue) and str(queue[0].get("kind") or "guide") in _STEER_INLINE_KINDS
+
+
+def _inline_steers_now(
+    session_id: str | None,
+    messages: list[dict[str, Any]],
+    message_id: str | None,
+    steer_applied: list[dict[str, Any]],
+) -> tuple[list[str], int]:
+    """2026-12-25:无工具回答收尾前的引导注入(与轮首注入同语义,返回待 yield 的 SSE 帧)。
+
+    普通聊天没有工具轮次,引导若落在首轮/末轮正文流式期间,原实现没有下一轮可注入,
+    收口会整条 dropped;这里在收尾前吸收队首 guide 并追加 user 消息,由调用方续轮生成。
+    """
+    frames: list[str] = []
+    consumed = _drain_inlineable_steers(session_id)
+    for item in consumed:
+        text = str(item.get("text", "")).strip()
+        if not text:
+            continue
+        messages.append({"role": "user", "content": text})
+        evt: dict[str, Any] = {"type": SSE_STEER, "phase": "injected", "text": text}
+        if item.get("queuedAt"):
+            evt["timestamp"] = item["queuedAt"]
+        if message_id:
+            evt["messageId"] = message_id
+        frames.append(_sse(SSE_STEER, evt))
+        steer_applied.append(
+            {"text": text, **({"timestamp": item["queuedAt"]} if item.get("queuedAt") else {})}
+        )
+    return frames, len(consumed)
+
+
 def _steer_dropped_frame(item: dict[str, Any]) -> dict[str, Any]:
     """G-815975:为一条未消费引导构 steer(phase=dropped) 帧(点名该条目)。
 
@@ -6090,6 +6128,21 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                             tool_calls_raw = first_round_tool_calls
                             if not tool_calls_raw:
                                 # 无 tool_calls:内容已流式逐块输出,直接收尾(不再整体 yield)
+                                # 2026-12-25:普通无工具回答流完后若已有引导入队,不再直接收尾/dropped:
+                                # 把本轮回答作为 assistant 写回上下文,同流续轮注入引导并继续生成。
+                                if _has_inlineable_steer(session_id):
+                                    _cont_answer = accumulated["content"]
+                                    if _cont_answer:
+                                        messages.append({"role": "assistant", "content": _cont_answer})
+                                        accumulated["content"] += "\n\n"
+                                        yield _sse(SSE_CHUNK, {"type": "chunk", "content": "\n\n"})
+                                    _cont_frames, _cont_n = _inline_steers_now(
+                                        session_id, messages, message_id, steer_applied
+                                    )
+                                    _iter_budget += max(1, _cont_n)
+                                    for _cont_frame in _cont_frames:
+                                        yield _cont_frame
+                                    continue
                                 if not accumulated["content"]:
                                     # 2026-08-06 修复:空回复兜底(step_plan 等模型可能返回空 content,
                                     # 不能给用户一条空消息)
@@ -6287,6 +6340,22 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                             # 无 tool_calls:LLM 不再需要工具(W7 #10:content 已逐 token
                             # 流式输出,删除原 8 字符/块打字机模拟;仅保留空回复兜底)
                             if not tool_calls_raw:
+                                # 2026-12-25:同首轮,工具轮/后续轮的最后回答流完后若有引导入队,续轮注入。
+                                if _has_inlineable_steer(session_id):
+                                    _cont_round_text = "".join(_round_content_parts)
+                                    if _cont_round_text:
+                                        messages.append(
+                                            {"role": "assistant", "content": _cont_round_text}
+                                        )
+                                        accumulated["content"] += "\n\n"
+                                        yield _sse(SSE_CHUNK, {"type": "chunk", "content": "\n\n"})
+                                    _cont_frames, _cont_n = _inline_steers_now(
+                                        session_id, messages, message_id, steer_applied
+                                    )
+                                    _iter_budget += max(1, _cont_n)
+                                    for _cont_frame in _cont_frames:
+                                        yield _cont_frame
+                                    continue
                                 if not accumulated["content"]:
                                     # 2026-08-06 修复:空回复兜底(step_plan 等模型可能返回空 content,
                                     # 不能给用户一条空消息)
