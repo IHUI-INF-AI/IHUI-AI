@@ -311,7 +311,12 @@ export function MessageCenterScreen({
                                 textColor={tk.text.primary}
                               />
                               {conv.unread && conv.unread > 0 ? (
-                                <UnreadCountBadge count={conv.unread} style={styles.convUnread} />
+                                <UnreadCountBadge
+                                  count={conv.unread}
+                                  withRing
+                                  ringColor={tk.surface.card}
+                                  style={styles.convUnread}
+                                />
                               ) : null}
                             </View>
                             <View style={styles.convContent}>
