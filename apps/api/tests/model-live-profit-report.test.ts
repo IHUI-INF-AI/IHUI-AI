@@ -224,6 +224,7 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     expect(sqlText).toContain("request_type not like 'media_%'")
     expect(sqlText).toContain('refunded = false')
     expect(sqlText).toContain('is_system_admin = true')
+    expect(sqlText).toContain('role_id, 0) >= 1')
     expect(sqlText).toContain('^(e2e|test_e2e|zz-e2e|vshot|rt-local-bench)')
     expect(sqlText).toContain("not like '%revoke%'")
     // 内部算力只计上游 llm_call_logs 与媒体成本，不把同源消费端成本记录重复加一遍
