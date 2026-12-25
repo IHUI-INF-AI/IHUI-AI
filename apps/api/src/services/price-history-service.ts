@@ -40,6 +40,7 @@ import {
   type PriceDiscountSchedule,
 } from '@ihui/database'
 import { stripLiteLLMPrefix } from '../utils/litellm-prefix.js'
+import { externalLlmCallCondition } from './external-business-scope.js'
 
 // =============================================================================
 // 类型定义
@@ -301,7 +302,8 @@ export function buildPricingSuggestion(
  * - marginRate > 0.50 → 建议降价(currentMultiplier - 0.10)
  * - 否则 → 建议维持(currentMultiplier)
  *
- * 仅聚合 status='success' 且 cost_cents IS NOT NULL 的调用(排除错误/免费调用)。
+ * 仅聚合 status='success' 且 cost_cents IS NOT NULL 的调用(排除错误/免费调用);
+ * 同时排除管理员、开发测试账号与内部自用调用,避免内部算力污染对外调价建议。
  */
 export async function getPricingSuggestions(): Promise<PricingSuggestion[]> {
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
@@ -337,6 +339,7 @@ export async function getPricingSuggestions(): Promise<PricingSuggestion[]> {
         gte(llmCallLogs.createdAt, sevenDaysAgo),
         eq(llmCallLogs.status, 'success'),
         sql`${llmCallLogs.costCents} IS NOT NULL`,
+        externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId),
       ),
     )
     .groupBy(llmCallLogs.model)
