@@ -12825,6 +12825,20 @@
       "fieldWeight": "权重",
       "fieldCreator": "创建人",
       "fieldCreatedAt": "创建时间"
+    },
+    "memberLevelFields": {
+      "fieldId": "ID",
+      "fieldTitle": "标题",
+      "fieldLevel": "等级",
+      "fieldRemark": "备注",
+      "fieldProgress": "进度",
+      "fieldModel1": "模型1",
+      "fieldModel2": "模型2",
+      "fieldCreator": "创建人",
+      "fieldCreatedTime": "创建时间",
+      "fieldUserId": "用户ID",
+      "fieldOpenId": "openId",
+      "fieldVipId": "VIP ID"
     }
   },
   "connectors": {

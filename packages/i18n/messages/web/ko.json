@@ -12855,6 +12855,20 @@
       "fieldWeight": "가중치",
       "fieldCreator": "작성자",
       "fieldCreatedAt": "생성 시간"
+    },
+    "memberLevelFields": {
+      "fieldId": "ID",
+      "fieldTitle": "제목",
+      "fieldLevel": "등급",
+      "fieldRemark": "비고",
+      "fieldProgress": "진행도",
+      "fieldModel1": "모델 1",
+      "fieldModel2": "모델 2",
+      "fieldCreator": "작성자",
+      "fieldCreatedTime": "생성 시간",
+      "fieldUserId": "사용자 ID",
+      "fieldOpenId": "openId",
+      "fieldVipId": "VIP ID"
     }
   },
   "connectors": {
