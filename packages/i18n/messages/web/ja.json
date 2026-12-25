@@ -4595,7 +4595,10 @@
       "exportFeedback": "フィードバック",
       "exportFeedbackPath": "フィードバック画像",
       "exportCreator": "作成者",
-      "exportCreatedAt": "作成日時"
+      "exportCreatedAt": "作成日時",
+      "altImage": "フィードバック画像",
+      "altAttachment": "フィードバック添付ファイル",
+      "ariaDelete": "フィードバックを削除"
     },
     "help": {
       "colActions": "操作",
@@ -5055,7 +5058,10 @@
       "subtitle": "サイドバーメニューのCRUDと",
       "title": "メニュー",
       "topMenu": "トップメニュー",
-      "visible": "表示"
+      "visible": "表示",
+      "ariaEdit": "メニューを編集",
+      "ariaAddChild": "サブメニューを追加",
+      "ariaDelete": "メニューを削除"
     },
     "menuPermission": {
       "approve": "承認",
@@ -5662,7 +5668,10 @@
       "unpublish": "非公開",
       "unpublishSuccess": "非公開",
       "unpublished": "未公開",
-      "updateSuccess": "更新しました"
+      "updateSuccess": "更新しました",
+      "categoryTreeTitle": "商品カテゴリツリー",
+      "categoryTreeSubtitle": "親子階層で商品、価格、掲載状態を表示します。追加・編集・削除は商品管理で行います。",
+      "categoryTreeLoadFailed": "カテゴリツリーの読み込みに失敗しました"
     },
     "roles": {
       "actions": "操作",
@@ -12695,6 +12704,11 @@
       "subtitle": "会員会社の分類タイプを管理",
       "back": "会社一覧に戻る",
       "create": "タイプを作成"
+    },
+    "themeLayout": {
+      "title": "テーマ管理",
+      "current": "現在のテーマ: {name}",
+      "unset": "未設定"
     }
   },
   "connectors": {
@@ -17895,7 +17909,9 @@
           "music": "音楽",
           "palette": "絵画",
           "video": "動画"
-        }
+        },
+        "sitesLoadFailed": "AI ニュースサイトの読み込みに失敗しました",
+        "retry": "再試行"
       }
     },
     "title": "AI 世界",

@@ -4866,7 +4866,10 @@
       "exportFeedback": "反馈",
       "exportFeedbackPath": "反馈图片",
       "exportCreator": "创建人",
-      "exportCreatedAt": "创建时间"
+      "exportCreatedAt": "创建时间",
+      "altImage": "反馈图片",
+      "altAttachment": "反馈附件",
+      "ariaDelete": "删除反馈"
     },
     "help": {
       "colActions": "操作",
@@ -5326,7 +5329,10 @@
       "subtitle": "管理后台侧边栏菜单的增删改查与层级关系",
       "title": "菜单管理",
       "topMenu": "顶级菜单",
-      "visible": "显示"
+      "visible": "显示",
+      "ariaEdit": "编辑菜单",
+      "ariaAddChild": "新增子菜单",
+      "ariaDelete": "删除菜单"
     },
     "menuPermission": {
       "approve": "通过",
@@ -5933,7 +5939,10 @@
       "unpublish": "下架",
       "unpublishSuccess": "已下架",
       "unpublished": "未发布",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "categoryTreeTitle": "商品分类树",
+      "categoryTreeSubtitle": "按父子层级查看产品、价格与上架状态；增删改仍在产品管理。",
+      "categoryTreeLoadFailed": "分类树加载失败"
     },
     "roles": {
       "actions": "操作",
@@ -12665,6 +12674,11 @@
       "subtitle": "管理会员公司的分类类型",
       "back": "返回公司列表",
       "create": "新建类型"
+    },
+    "themeLayout": {
+      "title": "主题管理",
+      "current": "当前主题: {name}",
+      "unset": "未设置"
     }
   },
   "connectors": {
@@ -17865,7 +17879,9 @@
           "music": "音乐",
           "palette": "绘画",
           "video": "视频"
-        }
+        },
+        "sitesLoadFailed": "AI 资讯站点加载失败",
+        "retry": "重试"
       }
     },
     "title": "AI 世界",
