@@ -287,6 +287,125 @@ describe('useOfficeCollab', () => {
     )
     expect(stateCalls).toHaveLength(0)
   })
+  it('首次心跳快照序号落后于已收到的实时广播时不覆盖较新状态与单元格', async () => {
+    let resolveHeartbeat: ((value: unknown) => void) | null = null
+    mocks.fetchApi.mockImplementation((url: string) => {
+      if (url.endsWith('/heartbeat')) {
+        return new Promise((resolve) => {
+          resolveHeartbeat = resolve
+        })
+      }
+      return Promise.resolve({ success: true, data: {} })
+    })
+    const onRemoteState = vi.fn()
+    const onRemoteCell = vi.fn()
+    const { result } = renderHook(() => useOfficeCollab('file-1', { onRemoteState, onRemoteCell }))
+
+    act(() => {
+      mocks.handlers?.['office:collab']?.({
+        event: 'office:collab',
+        data: {
+          fileId: 'file-1',
+          kind: 'state',
+          scope: 'pptx',
+          peerId: 'peer-remote',
+          fields: { slides: [{ key: 'new-slide' }] },
+          seq: 2,
+          at: new Date().toISOString(),
+        },
+      })
+    })
+    expect(onRemoteState).toHaveBeenCalledWith('pptx', { slides: [{ key: 'new-slide' }] })
+
+    act(() => {
+      resolveHeartbeat?.({
+        success: true,
+        data: {
+          seq: 1,
+          peers: [],
+          cells: [{ sheetName: 'Sheet1', ref: 'A1', raw: '旧快照', seq: 1, peerId: 'peer-remote' }],
+          states: { docx: { html: '<p>旧快照</p>' } },
+        },
+      })
+    })
+    await waitFor(() => expect(result.current.synced).toBe(true))
+    expect(onRemoteState).toHaveBeenCalledTimes(1)
+    expect(onRemoteState).not.toHaveBeenCalledWith('docx', { html: '<p>旧快照</p>' })
+    expect(onRemoteCell).not.toHaveBeenCalled()
+  })
+
+  it('状态发送失败自动重试,确认前远端旧状态不覆盖本地同名字段', async () => {
+    let stateAttempts = 0
+    mocks.fetchApi.mockImplementation((url: string) => {
+      if (url.endsWith('/heartbeat')) {
+        return Promise.resolve({
+          success: true,
+          data: { seq: 1, peers: [], cells: [] },
+        })
+      }
+      if (url.endsWith('/collab/state')) {
+        stateAttempts += 1
+        return Promise.resolve(
+          stateAttempts === 1 ? { success: false, data: null } : { success: true, data: {} },
+        )
+      }
+      return Promise.resolve({ success: true, data: {} })
+    })
+    const onRemoteState = vi.fn()
+    const { result } = renderHook(() => useOfficeCollab('file-1', { onRemoteState }))
+    await waitFor(() => expect(result.current.synced).toBe(true))
+
+    act(() => {
+      result.current.sendState('docx', { html: '<p>本地新正文</p>' })
+    })
+    await waitFor(
+      () =>
+        expect(
+          mocks.fetchApi.mock.calls.filter(([url]) => String(url).endsWith('/collab/state')),
+        ).toHaveLength(1),
+      { timeout: 2000 },
+    )
+
+    act(() => {
+      mocks.handlers?.['office:collab']?.({
+        event: 'office:collab',
+        data: {
+          fileId: 'file-1',
+          kind: 'state',
+          scope: 'docx',
+          peerId: 'peer-remote',
+          fields: { html: '<p>远端旧正文</p>' },
+          seq: 5,
+          at: new Date().toISOString(),
+        },
+      })
+    })
+    expect(onRemoteState).not.toHaveBeenCalledWith('docx', { html: '<p>远端旧正文</p>' })
+
+    await waitFor(
+      () =>
+        expect(
+          mocks.fetchApi.mock.calls.filter(([url]) => String(url).endsWith('/collab/state')),
+        ).toHaveLength(2),
+      { timeout: 3000 },
+    )
+    act(() => {
+      mocks.handlers?.['office:collab']?.({
+        event: 'office:collab',
+        data: {
+          fileId: 'file-1',
+          kind: 'state',
+          scope: 'docx',
+          peerId: 'peer-remote',
+          fields: { html: '<p>远端更新正文</p>' },
+          seq: 6,
+          at: new Date().toISOString(),
+        },
+      })
+    })
+    expect(onRemoteState).toHaveBeenCalledWith('docx', { html: '<p>远端更新正文</p>' })
+  })
+
   it('未登录或不是工作区文件时不启用协同', () => {
     mocks.auth.token = null
     const { result } = renderHook(() => useOfficeCollab('file-1'))

@@ -122,10 +122,28 @@ export function useOfficeCollab(
   const flushTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingStateRef = React.useRef(new Map<OfficeCollabScope, Record<string, unknown>>())
   const stateTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const stateRetryCountRef = React.useRef(new Map<OfficeCollabScope, number>())
+  const flushStateRef = React.useRef<() => void>(() => {})
+  const mountedRef = React.useRef(true)
   const fileIdRef = React.useRef(fileId)
   fileIdRef.current = fileId
   const tokenRef = React.useRef(token)
   tokenRef.current = token
+
+  React.useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  const scheduleStateFlush = React.useCallback((delay: number) => {
+    if (stateTimerRef.current) clearTimeout(stateTimerRef.current)
+    stateTimerRef.current = setTimeout(() => {
+      stateTimerRef.current = null
+      flushStateRef.current()
+    }, delay)
+  }, [])
 
   const sendCell = React.useCallback(
     (sheetName: string, ref: string, raw: string) => {
@@ -166,32 +184,58 @@ export function useOfficeCollab(
       if (keys.length === 0) return
       const pending = pendingStateRef.current.get(scope) ?? {}
       pendingStateRef.current.set(scope, { ...pending, ...fields })
-      if (stateTimerRef.current) return
-      stateTimerRef.current = setTimeout(() => {
-        stateTimerRef.current = null
-        const id = fileIdRef.current
-        if (!id || !tokenRef.current) {
-          pendingStateRef.current.clear()
-          return
-        }
-        const batch = Array.from(pendingStateRef.current.entries())
-        pendingStateRef.current.clear()
-        for (const [targetScope, patch] of batch) {
-          if (Object.keys(patch).length === 0) continue
-          void fetchApi(`/api/workspace/files/${id}/collab/state`, {
-            method: 'POST',
-            body: JSON.stringify({
-              peerId,
-              name: userNameRef.current,
-              scope: targetScope,
-              fields: patch,
-            }),
-          })
-        }
-      }, STATE_SEND_DEBOUNCE_MS)
+      stateRetryCountRef.current.delete(scope)
+      scheduleStateFlush(STATE_SEND_DEBOUNCE_MS)
     },
-    [peerId],
+    [scheduleStateFlush],
   )
+
+  // 状态补丁确认成功前一直留在待发队列:期间远端旧帧/旧快照不能盖回本地编辑;
+  // 发送失败自动退避重试最多 3 次,新编辑会合并到同一队列并重新计时。
+  const flushState = React.useCallback(() => {
+    const id = fileIdRef.current
+    if (!id || !tokenRef.current) {
+      pendingStateRef.current.clear()
+      return
+    }
+    const batch = Array.from(pendingStateRef.current.entries()).filter(
+      ([, patch]) => Object.keys(patch).length > 0,
+    )
+    for (const [targetScope, patch] of batch) {
+      const sent = { ...patch }
+      void fetchApi(`/api/workspace/files/${id}/collab/state`, {
+        method: 'POST',
+        body: JSON.stringify({
+          peerId,
+          name: userNameRef.current,
+          scope: targetScope,
+          fields: sent,
+        }),
+      })
+        .then((result) => {
+          if (!result?.success) throw new Error('state send failed')
+          const current = pendingStateRef.current.get(targetScope)
+          if (current) {
+            for (const [key, value] of Object.entries(sent)) {
+              if (key in current && Object.is(current[key], value)) delete current[key]
+            }
+            if (Object.keys(current).length === 0) pendingStateRef.current.delete(targetScope)
+          }
+          stateRetryCountRef.current.delete(targetScope)
+        })
+        .catch(() => {
+          if (!mountedRef.current || fileIdRef.current !== id) return
+          const retry = (stateRetryCountRef.current.get(targetScope) ?? 0) + 1
+          if (retry > 3) {
+            stateRetryCountRef.current.delete(targetScope)
+            return
+          }
+          stateRetryCountRef.current.set(targetScope, retry)
+          if (!stateTimerRef.current) scheduleStateFlush(600 * retry)
+        })
+    }
+  }, [peerId, scheduleStateFlush])
+  flushStateRef.current = flushState
 
   // 尚未发出的本地字段优先于远端快照/广播,避免用户正在输入的内容被旧状态盖回。
   const filterPendingState = React.useCallback(
@@ -273,7 +317,8 @@ export function useOfficeCollab(
       lastSeqRef.current = Math.max(prevSeq, snapshot.seq)
       for (const cell of snapshot.cells) {
         if (cell.peerId === peerId) continue
-        if (!first && cell.seq <= prevSeq) continue
+        // 首次心跳响应可能早于已收到的 WebSocket 增量发出,只应用序号更新的快照内容。
+        if (cell.seq <= prevSeq) continue
         onRemoteCellRef.current?.({
           sheetName: cell.sheetName,
           ref: cell.ref,
@@ -282,8 +327,8 @@ export function useOfficeCollab(
           seq: cell.seq,
         })
       }
-      if (first || snapshot.seq > prevSeq) {
-        // 首次加入必应用;后续仅在快照序号前进时补漏(覆盖 WebSocket 断线期间积压)。
+      if (snapshot.seq > prevSeq) {
+        // 快照序号前进时补漏(覆盖首次加入与 WebSocket 断线期间积压)。
         applySnapshotStates(snapshot.states)
       }
       if (first) setSynced(true)
@@ -352,6 +397,7 @@ export function useOfficeCollab(
         stateTimerRef.current = null
       }
       pendingStateRef.current.clear()
+      stateRetryCountRef.current.clear()
     }
   }, [fileId])
 
@@ -368,6 +414,7 @@ export function useOfficeCollab(
         stateTimerRef.current = null
       }
       pendingStateRef.current.clear()
+      stateRetryCountRef.current.clear()
     }
   }, [])
 
