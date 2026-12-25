@@ -119,6 +119,11 @@ function buildPayload(
   }
 }
 
+/** 已提交或已受理的申报任务不允许重新生成或覆盖申报表 */
+export function filingTaskReturnGenerationLocked(taskStatus: string): boolean {
+  return taskStatus === 'submitted' || taskStatus === 'accepted'
+}
+
 /** 生成(或原地重编)某任务的一张表 */
 export async function generateReturn(params: {
   taskId: string
@@ -128,6 +133,13 @@ export async function generateReturn(params: {
 }): Promise<FinFilingReturn> {
   const [taskRow] = await db.select().from(finFilingTask).where(eq(finFilingTask.id, params.taskId))
   if (!taskRow) throw new AppError('申报任务不存在', 404, 'FILING_TASK_NOT_FOUND')
+  if (filingTaskReturnGenerationLocked(taskRow.status)) {
+    throw new AppError(
+      '申报任务已提交或已受理，不能重新生成或覆盖申报表',
+      409,
+      'FIN_FILING_TASK_LOCKED',
+    )
+  }
   let task = taskRow
   // 直接从界面点"生成申报表"时,任务可能还没取数;先按账/票取一次,
   // 避免把 null 落成一张"全空表"。个税取数失败必须上抛(没有工资批次就不能凭空出表)。
