@@ -6867,6 +6867,245 @@ async def test_ppt_chart_axes_and_data_labels(office_dir: Path):
 
 
 @pytest.mark.asyncio
+async def test_ppt_chart_value_axis(office_dir: Path):
+    from pptx import Presentation
+    from pptx.enum.chart import XL_CHART_TYPE
+
+    path = office_dir / "ppt-chart-value-axis.pptx"
+    created = await office._ppt_create({"path": str(path), "title": "坐标轴刻度", "slides": [{"title": "数据页"}]})
+    assert created["ok"] is True, created
+    added = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "column",
+                    "categories": ["一月", "二月"],
+                    "series": [{"name": "收入", "values": [120, 150]}],
+                    "left": 0.5,
+                    "top": 1.2,
+                    "width": 4,
+                    "height": 3,
+                },
+                {
+                    "op": "add_chart",
+                    "slide": 1,
+                    "chart_type": "pie",
+                    "categories": ["A", "B"],
+                    "series": [{"name": "占比", "values": [60, 40]}],
+                    "left": 5,
+                    "top": 1.2,
+                    "width": 3,
+                    "height": 3,
+                },
+                {"op": "add_textbox", "slide": 1, "text": "说明", "left": 0.5, "top": 5, "width": 2, "height": 0.5},
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+
+    initial = await office._ppt_read({"path": str(path)})
+    charts = [item for item in initial["slides"][1]["shapes"] if item.get("kind") == "chart"]
+    column = next(item for item in charts if item["chart_type"] == "column")
+    pie = next(item for item in charts if item["chart_type"] == "pie")
+    text_shape = next(item for item in initial["slides"][1]["shapes"] if item.get("kind") == "text")
+    assert column["value_axis"] == {
+        "min": None,
+        "max": None,
+        "major_unit": None,
+        "gridlines": True,
+    }
+    assert pie["value_axis"] == {
+        "min": None,
+        "max": None,
+        "major_unit": None,
+        "gridlines": False,
+    }
+
+    configured = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_value_axis",
+                    "slide": 1,
+                    "shape": column["shape"],
+                    "min": 0,
+                    "max": 100,
+                    "major_unit": 20,
+                    "gridlines": False,
+                }
+            ],
+        }
+    )
+    assert configured["ok"] is True, configured
+    read_configured = await office._ppt_read({"path": str(path)})
+    column_configured = next(
+        item
+        for item in read_configured["slides"][1]["shapes"]
+        if item.get("kind") == "chart" and item["chart_type"] == "column"
+    )
+    assert column_configured["value_axis"] == {
+        "min": 0.0,
+        "max": 100.0,
+        "major_unit": 20.0,
+        "gridlines": False,
+    }
+    prs = Presentation(str(path))
+    chart = next(
+        shape.chart
+        for shape in prs.slides[1].shapes
+        if shape.has_chart and shape.chart.chart_type == XL_CHART_TYPE.COLUMN_CLUSTERED
+    )
+    assert chart.value_axis.minimum_scale == 0
+    assert chart.value_axis.maximum_scale == 100
+    assert chart.value_axis.major_unit == 20
+    assert chart.value_axis.has_major_gridlines is False
+
+    cleared = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_value_axis",
+                    "slide": 1,
+                    "shape": column["shape"],
+                    "min": "auto",
+                    "max": None,
+                    "major_unit": "",
+                    "gridlines": True,
+                }
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._ppt_read({"path": str(path)})
+    column_cleared = next(
+        item
+        for item in read_cleared["slides"][1]["shapes"]
+        if item.get("kind") == "chart" and item["chart_type"] == "column"
+    )
+    assert column_cleared["value_axis"] == {
+        "min": None,
+        "max": None,
+        "major_unit": None,
+        "gridlines": True,
+    }
+
+    before = path.read_bytes()
+    failed = await office._ppt_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_value_axis",
+                    "slide": 1,
+                    "shape": column["shape"],
+                    "min": 0,
+                },
+                {
+                    "op": "set_chart_value_axis",
+                    "slide": 1,
+                    "shape": column["shape"],
+                    "min": 10,
+                    "max": 5,
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        (
+            {
+                "op": "set_chart_value_axis",
+                "slide": 1,
+                "shape": pie["shape"],
+                "min": 0,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_value_axis", "slide": 1, "shape": column["shape"]},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "slide": 1,
+                "shape": column["shape"],
+                "min": 0,
+                "extra": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "slide": 1,
+                "shape": column["shape"],
+                "min": 10,
+                "max": 10,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "slide": 1,
+                "shape": column["shape"],
+                "major_unit": 0,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "slide": 1,
+                "shape": column["shape"],
+                "min": "abc",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "slide": 1,
+                "shape": column["shape"],
+                "min": True,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "slide": 1,
+                "shape": column["shape"],
+                "gridlines": "yes",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "slide": 1,
+                "shape": text_shape["shape"],
+                "min": 0,
+            },
+            "INVALID_INPUT",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._ppt_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
 async def test_ppt_chart_point_color(office_dir: Path):
     from pptx import Presentation
     from pptx.enum.chart import XL_CHART_TYPE
@@ -8390,6 +8629,246 @@ async def test_excel_chart_point_color(office_dir: Path):
                 "series": 0,
                 "point": 0,
                 "color": "FF0000",
+            },
+            "SHEET_NOT_FOUND",
+        ),
+    ]
+    for op, code in bad_cases:
+        bad = await office._excel_edit({"path": str(path), "operations": [op]})
+        assert bad["ok"] is False, (op, bad)
+        assert bad["errorCode"] == code, (op, bad)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.asyncio
+async def test_excel_chart_value_axis(office_dir: Path):
+    from openpyxl import load_workbook
+
+    path = office_dir / "excel-chart-value-axis.xlsx"
+    written = await office._excel_write(
+        {
+            "path": str(path),
+            "rows": [
+                ["月份", "收入", "成本"],
+                ["一月", 120, 70],
+                ["二月", 150, 80],
+                ["三月", 90, 60],
+            ],
+        }
+    )
+    assert written["ok"] is True, written
+    added = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "column",
+                    "range": "A1:C4",
+                    "anchor": "E2",
+                },
+                {
+                    "op": "add_chart",
+                    "sheet": "Sheet1",
+                    "chart_type": "pie",
+                    "range": "A1:B4",
+                    "anchor": "E20",
+                },
+            ],
+        }
+    )
+    assert added["ok"] is True, added
+
+    initial = await office._excel_read({"path": str(path)})
+    charts = initial["sheets"][0]["charts"]
+    column = next(item for item in charts if item["chart_type"] == "column")
+    pie = next(item for item in charts if item["chart_type"] == "pie")
+    assert column["value_axis"] == {
+        "min": None,
+        "max": None,
+        "major_unit": None,
+        "gridlines": True,
+    }
+    assert pie["value_axis"] == {
+        "min": None,
+        "max": None,
+        "major_unit": None,
+        "gridlines": False,
+    }
+
+    configured = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_value_axis",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "min": 0,
+                    "max": 200,
+                    "major_unit": 50,
+                    "gridlines": False,
+                }
+            ],
+        }
+    )
+    assert configured["ok"] is True, configured
+    read_configured = await office._excel_read({"path": str(path)})
+    column_configured = next(
+        item for item in read_configured["sheets"][0]["charts"] if item["chart_type"] == "column"
+    )
+    assert column_configured["value_axis"] == {
+        "min": 0.0,
+        "max": 200.0,
+        "major_unit": 50.0,
+        "gridlines": False,
+    }
+    wb = load_workbook(str(path))
+    axis = wb["Sheet1"]._charts[column["index"]].y_axis
+    assert axis.scaling.min == 0
+    assert axis.scaling.max == 200
+    assert axis.majorUnit == 50
+    assert axis.majorGridlines is None
+    wb.close()
+
+    cleared = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_value_axis",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "min": "auto",
+                    "max": None,
+                    "major_unit": "",
+                    "gridlines": True,
+                }
+            ],
+        }
+    )
+    assert cleared["ok"] is True, cleared
+    read_cleared = await office._excel_read({"path": str(path)})
+    column_cleared = next(
+        item for item in read_cleared["sheets"][0]["charts"] if item["chart_type"] == "column"
+    )
+    assert column_cleared["value_axis"] == {
+        "min": None,
+        "max": None,
+        "major_unit": None,
+        "gridlines": True,
+    }
+
+    before = path.read_bytes()
+    failed = await office._excel_edit(
+        {
+            "path": str(path),
+            "operations": [
+                {
+                    "op": "set_chart_value_axis",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "min": 0,
+                },
+                {
+                    "op": "set_chart_value_axis",
+                    "sheet": "Sheet1",
+                    "index": column["index"],
+                    "min": 10,
+                    "max": 5,
+                },
+            ],
+        }
+    )
+    assert failed["ok"] is False and failed["errorCode"] == "INVALID_INPUT"
+    assert path.read_bytes() == before
+
+    bad_cases = [
+        (
+            {
+                "op": "set_chart_value_axis",
+                "sheet": "Sheet1",
+                "index": pie["index"],
+                "min": 0,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {"op": "set_chart_value_axis", "sheet": "Sheet1", "index": column["index"]},
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "min": 0,
+                "extra": 1,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "min": 10,
+                "max": 10,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "major_unit": 0,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "min": "abc",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "min": True,
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "sheet": "Sheet1",
+                "index": column["index"],
+                "gridlines": "yes",
+            },
+            "INVALID_INPUT",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "sheet": "Sheet1",
+                "index": 99,
+                "min": 0,
+            },
+            "INDEX_OUT_OF_RANGE",
+        ),
+        (
+            {
+                "op": "set_chart_value_axis",
+                "sheet": "Missing",
+                "index": 0,
+                "min": 0,
             },
             "SHEET_NOT_FOUND",
         ),

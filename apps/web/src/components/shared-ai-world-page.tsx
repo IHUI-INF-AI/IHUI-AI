@@ -379,7 +379,7 @@ export function SharedAiWorldPage() {
               aria-current={active ? 'page' : undefined}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body transition ${
                 active
-                  ? 'bg-card font-medium text-foreground shadow-sm'
+                  ? 'bg-card font-medium text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
               }`}
             >

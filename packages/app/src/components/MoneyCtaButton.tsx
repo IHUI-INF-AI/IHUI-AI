@@ -58,6 +58,7 @@ const styles = StyleSheet.create({
   shell: {
     minWidth: 0,
     borderRadius: RADIUS,
+    // 豁免类别：黑金与金色主按钮的彩色立体效果光，非层级投影
     shadowOffset: { width: 0, height: 3 },
     shadowRadius: 8,
     shadowOpacity: 0.2,
@@ -72,6 +73,7 @@ const styles = StyleSheet.create({
     shadowColor: GOLD_END,
   },
   shellCompact: {
+    // 豁免类别：黑金与金色紧凑按钮的彩色立体效果光，非层级投影
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 6,
     shadowOpacity: 0.2,

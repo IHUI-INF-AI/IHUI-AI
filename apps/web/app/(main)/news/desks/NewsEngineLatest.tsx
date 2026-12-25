@@ -84,7 +84,7 @@ export function NewsEngineLatest({
                 className={cn(
                   'rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
                   filter === value
-                    ? 'bg-card text-foreground shadow-sm'
+                    ? 'bg-card text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -109,7 +109,7 @@ export function NewsEngineLatest({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl bg-card px-5 py-10 text-center text-caption text-muted-foreground shadow-sm">
+        <div className="rounded-2xl bg-card px-5 py-10 text-center text-caption text-muted-foreground shadow-elevation-sm">
           {t('newsEngine.latestEmpty')}
         </div>
       ) : (
@@ -118,7 +118,7 @@ export function NewsEngineLatest({
             {visible.map((item) => (
               <article
                 key={item.id}
-                className="flex flex-col gap-2 rounded-2xl bg-card p-4 shadow-sm"
+                className="flex flex-col gap-2 rounded-2xl bg-card p-4 shadow-elevation-sm"
               >
                 <div className="flex flex-wrap items-center gap-1.5 text-caption">
                   <span className="font-semibold text-foreground">{item.sourceName}</span>

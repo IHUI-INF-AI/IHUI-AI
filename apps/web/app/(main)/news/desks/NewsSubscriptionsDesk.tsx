@@ -90,7 +90,7 @@ export function NewsSubscriptionsDesk() {
           </div>
         </div>
       ) : error && !data ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl bg-card px-5 py-12 text-center shadow-sm">
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-card px-5 py-12 text-center shadow-elevation-sm">
           <p className="text-body-sm text-muted-foreground">{error}</p>
           <button
             type="button"
@@ -119,7 +119,7 @@ export function NewsSubscriptionsDesk() {
                     className={cn(
                       'rounded-md px-3 py-1.5 text-caption font-medium transition-colors',
                       active
-                        ? 'bg-card text-foreground shadow-sm'
+                        ? 'bg-card text-foreground shadow-elevation-sm'
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >

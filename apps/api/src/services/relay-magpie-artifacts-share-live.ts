@@ -8,6 +8,7 @@
  * 写权限按 share.defaultRole 判定（view 只读，interact 及以上可写）。
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { ELEVATION_CSS } from '@ihui/design-tokens'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import {
   ArtifactError,
@@ -422,11 +423,12 @@ export function injectShareCommentsWidget(html: string, cfg: ArtifactRuntimeConf
     ),
   }).replace(/</g, '\\u003c')
   const css = [
+    `:root{--shadow-elevation-lg:${ELEVATION_CSS.lg};--shadow-elevation-xl:${ELEVATION_CSS.xl}}`,
     '#magpie-share-comments{position:fixed;right:16px;bottom:16px;z-index:2147483000;font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111}',
     '#magpie-share-comments *{box-sizing:border-box}',
-    '.msc-btn{position:relative;width:44px;height:44px;border-radius:var(--radius-xl,12px);border:1px solid rgba(0,0,0,.14);background:#fff;color:#111;box-shadow:0 6px 20px rgba(0,0,0,.18);cursor:pointer;font-size:19px;line-height:1}',
+    '.msc-btn{position:relative;width:44px;height:44px;border-radius:var(--radius-xl,12px);border:1px solid rgba(0,0,0,.14);background:#fff;color:#111;box-shadow:var(--shadow-elevation-lg);cursor:pointer;font-size:19px;line-height:1}',
     '.msc-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:var(--radius-lg,8px);background:#111;color:#fff;font-size:11px;line-height:18px;text-align:center}',
-    '.msc-panel{position:absolute;right:0;bottom:54px;width:min(330px,calc(100vw - 32px));max-height:min(70vh,540px);display:flex;flex-direction:column;border-radius:var(--radius-xl,12px);border:1px solid rgba(0,0,0,.12);background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.22);overflow:hidden}',
+    '.msc-panel{position:absolute;right:0;bottom:54px;width:min(330px,calc(100vw - 32px));max-height:min(70vh,540px);display:flex;flex-direction:column;border-radius:var(--radius-xl,12px);border:1px solid rgba(0,0,0,.12);background:#fff;box-shadow:var(--shadow-elevation-xl);overflow:hidden}',
     '.msc-panel[hidden],.msc-badge[hidden],.msc-form[hidden],.msc-compose-quote[hidden]{display:none}',
     '.msc-compose-quote{margin:8px 8px 0;padding:6px 8px;border-left:3px solid #111;background:#f4f4f4;border-radius:var(--radius-md,6px);color:#444;font-size:12px;max-height:72px;overflow:auto;white-space:pre-wrap}',
     '.msc-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid rgba(0,0,0,.08)}',

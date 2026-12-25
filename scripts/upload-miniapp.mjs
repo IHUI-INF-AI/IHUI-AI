@@ -33,20 +33,56 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const APP_DIR = join(ROOT, 'apps', 'miniapp-taro')
 const PROJECT_CONFIG = join(APP_DIR, 'project.config.json')
 const DIST_DIR = join(APP_DIR, 'dist')
-// 微信上传接口同一台机器优先走 IPv6，但后台白名单按 IPv4 配置；
-// 对微信域名固定解析 IPv4，避免出口协议族切换导致 invalid ip。
+// 微信上传接口白名单按 IPv4 配置；但本机开着 TUN 代理时，系统 DNS 给微信域名
+// 返回 fake-ip，代理内核会自行按域名重解析并优先走 IPv6，出口变成宽带 IPv6，
+// 触发 -10008 invalid ip。这里对微信域名用公网 DoH 取真实 A 记录并把真实 IPv4
+// 交给 Node 直连，TUN 看到的是真实 IPv4 目的地，代理内核便只走 IPv4 出口。
 const ipv4FirstRequire = createRequire(import.meta.url)
 const dnsModule = ipv4FirstRequire('node:dns')
 const netModule = ipv4FirstRequire('node:net')
 dnsModule.setDefaultResultOrder('ipv4first')
 netModule.setDefaultAutoSelectFamily(false)
 const originalDnsLookup = dnsModule.lookup
-dnsModule.lookup = function lookupWeChatIPv4(hostname, options, callback) {
-  if (typeof options === "function") { callback = options; options = {} }
-  if (typeof hostname === "string" && /(^|\.)(servicewechat\.com|weixin\.qq\.com|qq\.com)$/i.test(hostname)) {
-    options = { ...(options || {}), family: 4 }
+const wechatIPv4Cache = new Map()
+const WECHAT_HOST_RE = /(^|\.)(servicewechat\.com|weixin\.qq\.com|qq\.com)$/i
+function resolveWechatRealIPv4(hostname) {
+  const key = hostname.toLowerCase()
+  if (!wechatIPv4Cache.has(key)) {
+    wechatIPv4Cache.set(
+      key,
+      fetch(`https://dns.alidns.com/resolve?name=${encodeURIComponent(key)}&type=A`, {
+        headers: { accept: 'application/dns-json' },
+        signal: AbortSignal.timeout(8000),
+      })
+        .then((res) => (res.ok ? res.json() : { Answer: [] }))
+        .then((json) => [
+          ...new Set(
+            (json.Answer || [])
+              .filter((a) => a.type === 1 && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(String(a.data)))
+              .map((a) => String(a.data)),
+          ),
+        ])
+        .catch(() => []),
+    )
   }
-  return originalDnsLookup.call(this, hostname, options, callback)
+  return wechatIPv4Cache.get(key)
+}
+dnsModule.lookup = function lookupWeChatIPv4(hostname, options, callback) {
+  if (typeof options === 'function') { callback = options; options = {} }
+  const opts = typeof options === 'number' ? { family: options } : { ...(options || {}) }
+  if (typeof hostname === 'string' && WECHAT_HOST_RE.test(hostname)) {
+    resolveWechatRealIPv4(hostname).then((ips) => {
+      if (!ips.length) {
+        originalDnsLookup.call(dnsModule, hostname, { ...opts, family: 4 }, callback)
+        return
+      }
+      const list = ips.map((address) => ({ address, family: 4 }))
+      if (opts.all) callback(null, list)
+      else callback(null, list[0].address, 4)
+    })
+    return
+  }
+  return originalDnsLookup.call(dnsModule, hostname, opts, callback)
 }
 
 // summer-compiler 默认 10 分钟自毁；本项目 10MB/2500+ 文件在高负载构建机上
