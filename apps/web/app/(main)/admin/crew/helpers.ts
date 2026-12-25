@@ -48,12 +48,12 @@ function eventToLogText(evt: CrewStreamEvent, t: TFn): string {
     }
     case 'tool_result': {
       const tr = evt.toolResult
-      if (!tr) return t('toolResultEmpty', { index: evt.taskIndex })
+      if (!tr) return t('toolResultEmpty', { index: evt.taskIndex ?? 0 })
       const status = tr.success ? '✅' : '❌'
       const outStr = tr.success
         ? (typeof tr.output === 'string' ? tr.output : JSON.stringify(tr.output)).slice(0, 200)
         : (tr.error ?? t('failed'))
-      return t('toolResult', { index: evt.taskIndex, status, name: tr.name, duration: tr.durationMs, output: outStr })
+      return t('toolResult', { index: evt.taskIndex ?? 0, status, name: tr.name, duration: tr.durationMs, output: outStr })
     }
     case 'complete':
       return t('complete')

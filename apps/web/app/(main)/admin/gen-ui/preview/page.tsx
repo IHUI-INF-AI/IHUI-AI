@@ -51,7 +51,7 @@ export default function GenUiPreviewPage() {
         {specId && (
           <span>
             {t('sourcePrefix')}
-            {SOURCE_KEYS[state.source] ? t(SOURCE_KEYS[state.source]) : state.source}
+            {SOURCE_KEYS[state.source] ? t(SOURCE_KEYS[state.source]!) : state.source}
           </span>
         )}
         {state.loading && <span>{t('loadingShort')}</span>}

@@ -86,7 +86,7 @@ export function OrdersTable({ items, isLoading, total, page, fmtDate, onPageChan
             STATUS_CLS[it.status] ?? 'bg-muted text-muted-foreground',
           )}
         >
-          {STATUS_KEYS[it.status] ? t(STATUS_KEYS[it.status]) : it.status}
+          {STATUS_KEYS[it.status] ? t(STATUS_KEYS[it.status]!) : it.status}
         </span>
       ),
     },
