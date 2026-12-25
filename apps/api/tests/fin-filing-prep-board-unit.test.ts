@@ -348,6 +348,15 @@ it('待校准脚本缺口也计入阻断,与阻断数汇总口径一致', () => 
     expect(isPrepItemBlocked({ blockerCount: 0, scriptBlockers: ['缺签发脚本'] })).toBe(true)
     expect(isPrepItemBlocked({ blockerCount: 2, scriptBlockers: [] })).toBe(true)
     expect(isPrepItemBlocked({ blockerCount: 0, scriptBlockers: [] })).toBe(false)
+    expect(
+      isPrepItemBlocked({ blockerCount: 0, scriptBlockers: ['缺签发脚本'], nextAction: 'completed' }),
+    ).toBe(false)
+    expect(
+      isPrepItemBlocked({ blockerCount: 2, scriptBlockers: [], nextAction: 'completed' }),
+    ).toBe(false)
+    expect(
+      isPrepItemBlocked({ blockerCount: 0, scriptBlockers: ['缺签发脚本'], nextAction: 'file_return' }),
+    ).toBe(true)
   })
 })
 

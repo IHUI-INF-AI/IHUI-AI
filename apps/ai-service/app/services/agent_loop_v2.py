@@ -805,6 +805,7 @@ _DEFAULT_HIGH_RISK_TOOLS: frozenset[str] = frozenset({
     "feishu_sheet_write",
     "feishu_message_send",
     # 已有 Office 文件的原地编辑(2026-12-25):会直接改写用户原文件,必须进审批门。
+    "excel_edit",
     "word_edit",
     "ppt_edit",
 })
@@ -950,6 +951,7 @@ BRIDGE_ENTRY_RUNTIME_TOOLS: frozenset[str] = frozenset({
     "excel_read",
     "excel_aggregate",
     "excel_write",
+    "excel_edit",
     "excel_report",
     "excel_filter_write",
     "word_read",

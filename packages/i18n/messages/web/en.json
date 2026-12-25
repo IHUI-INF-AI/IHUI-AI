@@ -12825,6 +12825,20 @@
       "fieldWeight": "Weight",
       "fieldCreator": "Created By",
       "fieldCreatedAt": "Created At"
+    },
+    "memberLevelFields": {
+      "fieldId": "ID",
+      "fieldTitle": "Title",
+      "fieldLevel": "Level",
+      "fieldRemark": "Remark",
+      "fieldProgress": "Progress",
+      "fieldModel1": "Model 1",
+      "fieldModel2": "Model 2",
+      "fieldCreator": "Created By",
+      "fieldCreatedTime": "Created At",
+      "fieldUserId": "User ID",
+      "fieldOpenId": "openId",
+      "fieldVipId": "VIP ID"
     }
   },
   "connectors": {
