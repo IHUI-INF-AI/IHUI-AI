@@ -253,12 +253,24 @@ export function properNounSetFromRaw(raw, { min = 1 } = {}) {
   if (!obj || typeof obj !== 'object') return null
   const src = obj.properNouns
   if (!src || typeof src !== 'object') return null
-  const chars = typeof src.chars === 'string' ? [...src.chars] : Array.isArray(src.chars) ? src.chars : null
+  const chars =
+    typeof src.chars === 'string' ? [...src.chars] : Array.isArray(src.chars) ? src.chars : null
   if (!chars) return null
   // 专名用字必须落在 BMP 单码位上:astral 字种无法用 `ch.length === 1` 表达,混进来会静默失配
   const set = new Set(chars.filter((c) => typeof c === 'string' && [...c].length === 1))
   if (set.size < min) return null
   return set
+}
+
+/**
+ * 剥离产品内置中文斜杠命令（如 `/汇报`），避免把命令名误判成中文残留。
+ * 中文残留扫描与破碎英文门共用这一份判据，禁止各自维护一份正则。
+ */
+export function stripBuiltinSlashCommands(text) {
+  return String(text).replace(
+    /(^|[\s"'“”‘’(（])[\/／][\u4e00-\u9fff][\u4e00-\u9fffA-Za-z0-9_-]*/g,
+    '$1',
+  )
 }
 
 /** 值内的"非日本常用汉字"字种(用于把"整块汉字"进一步判成"那是中文不是日语") */

@@ -24,7 +24,9 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import csv
+import html
 import json
 import logging
 import math
@@ -32,7 +34,7 @@ import os
 import re
 import tempfile
 from collections.abc import Awaitable, Callable
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timezone
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -428,6 +430,174 @@ def _excel_chart_type_name(chart: Any) -> str:
     return type_map.get(class_name, class_name.replace("Chart", "").lower() or "unknown")
 
 
+def _excel_pivot_tables_by_sheet(path: Path) -> dict[str, list[dict[str, Any]]]:
+    """从 xlsx 包中读取各工作表的数据透视表定义（openpyxl 不加载透视表模型）。"""
+    import posixpath
+    import zipfile
+    import xml.etree.ElementTree as ET
+
+    def local_name(tag: str) -> str:
+        return tag.rsplit("}", 1)[-1] if "}" in tag else tag
+
+    def resolve_target(source_part: str, target: str) -> str:
+        if target.startswith("/"):
+            return target.lstrip("/")
+        return posixpath.normpath(posixpath.join(posixpath.dirname(source_part), target))
+
+    def rels_for(archive: zipfile.ZipFile, part_path: str) -> dict[str, tuple[str, str]]:
+        rels_path = posixpath.join(
+            posixpath.dirname(part_path), "_rels", posixpath.basename(part_path) + ".rels"
+        )
+        if rels_path not in archive.namelist():
+            return {}
+        root = ET.fromstring(archive.read(rels_path))
+        mapping: dict[str, tuple[str, str]] = {}
+        for rel in root:
+            if local_name(rel.tag) != "Relationship":
+                continue
+            rel_id = rel.get("Id") or ""
+            mapping[rel_id] = (rel.get("Type") or "", resolve_target(part_path, rel.get("Target") or ""))
+        return mapping
+
+    try:
+        archive = zipfile.ZipFile(path)
+    except Exception:  # noqa: BLE001
+        return {}
+    with archive:
+        names = set(archive.namelist())
+        if "xl/workbook.xml" not in names or "xl/_rels/workbook.xml.rels" not in names:
+            return {}
+        workbook_rels = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
+        workbook_rel_map: dict[str, str] = {}
+        for rel in workbook_rels:
+            if local_name(rel.tag) == "Relationship":
+                workbook_rel_map[rel.get("Id") or ""] = resolve_target(
+                    "xl/workbook.xml", rel.get("Target") or ""
+                )
+        workbook_root = ET.fromstring(archive.read("xl/workbook.xml"))
+        sheet_paths: dict[str, str] = {}
+        for element in workbook_root.iter():
+            if local_name(element.tag) != "sheet":
+                continue
+            sheet_name = element.get("name") or ""
+            rid = next(
+                (value for key, value in element.attrib.items() if key.rsplit("}", 1)[-1] == "id"),
+                "",
+            )
+            target = workbook_rel_map.get(rid)
+            if sheet_name and target:
+                sheet_paths[sheet_name] = target
+        result: dict[str, list[dict[str, Any]]] = {}
+        for sheet_name, sheet_path in sheet_paths.items():
+            sheet_rels = rels_for(archive, sheet_path)
+            entries: list[dict[str, Any]] = []
+            for rel_type, pivot_path in sheet_rels.values():
+                if not rel_type.endswith("/pivotTable") or pivot_path not in names:
+                    continue
+                try:
+                    pivot_root = ET.fromstring(archive.read(pivot_path))
+                except Exception:  # noqa: BLE001
+                    continue
+                location = next(
+                    (child for child in pivot_root if local_name(child.tag) == "location"), None
+                )
+                pivot_fields: list[dict[str, Any]] = []
+                pivot_fields_elm = next(
+                    (child for child in pivot_root if local_name(child.tag) == "pivotFields"), None
+                )
+                if pivot_fields_elm is not None:
+                    for field_elm in pivot_fields_elm:
+                        if local_name(field_elm.tag) != "pivotField":
+                            continue
+                        pivot_fields.append(
+                            {
+                                "axis": field_elm.get("axis") or "",
+                                "dataField": field_elm.get("dataField") == "1",
+                            }
+                        )
+                row_field_indices: list[int] = []
+                row_fields_elm = next(
+                    (child for child in pivot_root if local_name(child.tag) == "rowFields"), None
+                )
+                if row_fields_elm is not None:
+                    for field_elm in row_fields_elm:
+                        if local_name(field_elm.tag) == "field":
+                            try:
+                                row_field_indices.append(int(field_elm.get("x") or "0"))
+                            except ValueError:
+                                continue
+                col_field_indices: list[int] = []
+                col_fields_elm = next(
+                    (child for child in pivot_root if local_name(child.tag) == "colFields"), None
+                )
+                if col_fields_elm is not None:
+                    for field_elm in col_fields_elm:
+                        if local_name(field_elm.tag) == "field":
+                            try:
+                                col_field_indices.append(int(field_elm.get("x") or "0"))
+                            except ValueError:
+                                continue
+                cache_fields: list[str] = []
+                source_sheet = ""
+                source_range = ""
+                pivot_rels = rels_for(archive, pivot_path)
+                cache_path = ""
+                for cache_type, cache_target in pivot_rels.values():
+                    if cache_type.endswith("/pivotCacheDefinition"):
+                        cache_path = cache_target
+                        break
+                if cache_path and cache_path in names:
+                    try:
+                        cache_root = ET.fromstring(archive.read(cache_path))
+                        for element in cache_root.iter():
+                            name = local_name(element.tag)
+                            if name == "worksheetSource":
+                                source_sheet = element.get("sheet") or ""
+                                source_range = element.get("ref") or ""
+                            elif name == "cacheField":
+                                cache_fields.append(element.get("name") or "")
+                    except Exception:  # noqa: BLE001
+                        pass
+                data_fields: list[dict[str, Any]] = []
+                data_fields_elm = next(
+                    (child for child in pivot_root if local_name(child.tag) == "dataFields"), None
+                )
+                if data_fields_elm is not None:
+                    for field_elm in data_fields_elm:
+                        if local_name(field_elm.tag) != "dataField":
+                            continue
+                        try:
+                            field_index = int(field_elm.get("fld") or "0")
+                        except ValueError:
+                            field_index = -1
+                        data_fields.append(
+                            {
+                                "field": cache_fields[field_index] if 0 <= field_index < len(cache_fields) else "",
+                                "column": field_elm.get("name") or "",
+                                "aggregate": field_elm.get("subtotal") or "sum",
+                            }
+                        )
+                entries.append(
+                    {
+                        "name": pivot_root.get("name") or "",
+                        "location": location.get("ref") or "" if location is not None else "",
+                        "cache_id": int(pivot_root.get("cacheId") or 0),
+                        "source_sheet": source_sheet,
+                        "source_range": source_range,
+                        "row_fields": [
+                            cache_fields[idx] for idx in row_field_indices if 0 <= idx < len(cache_fields)
+                        ],
+                        "column_fields": [
+                            cache_fields[idx] for idx in col_field_indices if 0 <= idx < len(cache_fields)
+                        ],
+                        "value_fields": data_fields,
+                    }
+                )
+            if entries:
+                result[sheet_name] = entries
+        return result
+
+
 def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from openpyxl import load_workbook
     from openpyxl.utils import get_column_letter
@@ -472,6 +642,7 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         return _error(tool, "READ_FAILED", f"工作簿打不开: {exc}")
     try:
         names = list(wb.sheetnames)
+        pivot_tables_map = _excel_pivot_tables_by_sheet(path)
         wanted = _as_text(arguments.get("sheet") or "").strip()
         if wanted:
             if wanted.isdigit():
@@ -532,12 +703,34 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 return _as_text(srgb).strip().upper()
             return ""
 
+        def excel_chart_subcharts(chart: Any) -> list[Any]:
+            subcharts = list(getattr(chart, "_charts", None) or [chart])
+            if chart not in subcharts:
+                subcharts = [chart] + subcharts
+            return subcharts
+
+        def excel_chart_series_entries(chart: Any) -> list[tuple[Any, bool]]:
+            primary_y_axis = getattr(chart, "y_axis", None)
+            primary_y_id = getattr(primary_y_axis, "axId", None)
+            entries: list[tuple[Any, bool]] = []
+            for subchart in excel_chart_subcharts(chart):
+                sub_y_id = getattr(getattr(subchart, "y_axis", None), "axId", None)
+                secondary = (
+                    subchart is not chart
+                    and primary_y_id is not None
+                    and sub_y_id is not None
+                    and sub_y_id != primary_y_id
+                )
+                for series in list(getattr(subchart, "series", []) or []):
+                    entries.append((series, secondary))
+            return entries
+
         def excel_chart_series_info(chart: Any) -> list[dict[str, Any]]:
             chart_type_name = excel_chart_type_name(chart)
             is_line_chart = chart_type_name == "line"
             point_color_chart = chart_type_name in {"bar", "column", "pie", "doughnut"}
             series_out: list[dict[str, Any]] = []
-            for series in list(getattr(chart, "series", []) or [])[:10]:
+            for series, on_secondary in excel_chart_series_entries(chart)[:10]:
                 item: dict[str, Any] = {
                     "name": "",
                     "name_ref": "",
@@ -546,6 +739,7 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     "values": [],
                     "color": "",
                     "point_colors": [],
+                    "secondary_axis": on_secondary,
                 }
                 tx = getattr(series, "tx", None)
                 if tx is not None:
@@ -631,7 +825,9 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             return number if math.isfinite(number) else None
 
         def excel_chart_value_axis_info(chart: Any) -> dict[str, Any]:
-            axis = getattr(chart, "y_axis", None)
+            return excel_axis_info_from_axis(getattr(chart, "y_axis", None))
+
+        def excel_axis_info_from_axis(axis: Any) -> dict[str, Any]:
             if axis is None:
                 return {"min": None, "max": None, "major_unit": None, "gridlines": False}
             scaling = getattr(axis, "scaling", None)
@@ -641,6 +837,27 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 "major_unit": excel_axis_number(getattr(axis, "majorUnit", None)),
                 "gridlines": getattr(axis, "majorGridlines", None) is not None,
             }
+
+        def excel_chart_secondary_axis_info(chart: Any) -> dict[str, Any]:
+            entries = excel_chart_series_entries(chart)
+            secondary_indices = [
+                index for index, (_, on_secondary) in enumerate(entries) if on_secondary
+            ]
+            secondary_chart = None
+            primary_y_id = getattr(getattr(chart, "y_axis", None), "axId", None)
+            for subchart in excel_chart_subcharts(chart):
+                if subchart is chart:
+                    continue
+                sub_y_id = getattr(getattr(subchart, "y_axis", None), "axId", None)
+                if sub_y_id is not None and sub_y_id != primary_y_id:
+                    secondary_chart = subchart
+                    break
+            axis = getattr(secondary_chart, "y_axis", None) if secondary_chart is not None else None
+            axis_info = excel_axis_info_from_axis(axis)
+            axis_info["enabled"] = secondary_chart is not None
+            axis_info["series"] = secondary_indices
+            axis_info["title"] = excel_chart_title_text(axis) if axis is not None else ""
+            return axis_info
 
         def excel_format_code(raw: Any) -> str:
             if raw is None:
@@ -836,6 +1053,7 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                                 else "",
                                 "data_labels": excel_chart_data_labels(chart),
                                 "value_axis": excel_chart_value_axis_info(chart),
+                                "secondary_axis": excel_chart_secondary_axis_info(chart),
                                 "axis_number_format": number_formats["axis"],
                                 "data_labels_number_format": number_formats["data_labels"],
                                 "anchor": anchor_cell,
@@ -860,6 +1078,7 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     "range": f"{get_column_letter(min_col)}{min_row}:{get_column_letter(max_col)}{effective_max_row}",
                     "formulas": formulas[:500],
                     "tables": tables_out,
+                    "pivot_tables": pivot_tables_map.get(sheet_name, []),
                     "charts": charts_out,
                     "truncated": truncated,
                 }
@@ -1839,6 +2058,8 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     charts_added = 0
     chart_series_added = 0
     chart_series_deleted = 0
+    chart_secondary_axis_updated = 0
+    pivot_tables_created = 0
     images_added = 0
     for op_index, raw_op in enumerate(raw_operations):
         if not isinstance(raw_op, dict):
@@ -3913,6 +4134,674 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 point_props.solidFill = color_value
             data_points.sort(key=lambda item: getattr(item, "idx", 0) or 0)
             series.dPt = data_points
+        elif op == "create_pivot_table":
+            from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+            from openpyxl.utils import get_column_letter, range_boundaries
+            from openpyxl.utils.cell import coordinate_from_string, column_index_from_string
+            from openpyxl.pivot.cache import (
+                CacheDefinition,
+                CacheField,
+                CacheSource,
+                SharedItems,
+                WorksheetSource,
+            )
+            from openpyxl.pivot.fields import Boolean, Index, Missing, Number, Text
+            from openpyxl.pivot.record import Record, RecordList
+            from openpyxl.pivot.table import (
+                DataField,
+                FieldItem,
+                Location,
+                PivotField,
+                PivotTableStyle,
+                RowColField,
+                RowColItem,
+                TableDefinition,
+            )
+
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            allowed_keys = {
+                "op",
+                "sheet",
+                "source_range",
+                "row_fields",
+                "column_fields",
+                "value_fields",
+                "target_sheet",
+                "destination",
+                "name",
+            }
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            raw_source_range = _as_text(raw_op.get("source_range") or "").strip().upper()
+            if raw_source_range:
+                if not _RANGE_RE.match(raw_source_range):
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 的 source_range 必须形如 A1:C10",
+                        operation=op_index,
+                    )
+                try:
+                    min_col, min_row, max_col, max_row = range_boundaries(raw_source_range)
+                except Exception:  # noqa: BLE001
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 的 source_range 无法解析",
+                        operation=op_index,
+                    )
+            else:
+                min_col, min_row = 1, 1
+                max_col = 0
+                for scan_col in range(1, int(ws.max_column or 0) + 1):
+                    header_value = ws.cell(row=1, column=scan_col).value
+                    if header_value is None or _as_text(header_value).strip() == "":
+                        break
+                    max_col = scan_col
+                if max_col == 0:
+                    return _error(
+                        tool,
+                        "INVALID_RANGE",
+                        f"operations[{op_index}] 无法确定源数据区域，请显式传 source_range",
+                        operation=op_index,
+                    )
+                max_row = 1
+                for scan_row in range(2, int(ws.max_row or 1) + 1):
+                    if any(
+                        ws.cell(row=scan_row, column=scan_column).value not in (None, "")
+                        for scan_column in range(1, max_col + 1)
+                    ):
+                        max_row = scan_row
+            if max_row <= min_row:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 源区域至少需要表头行和一行数据",
+                    operation=op_index,
+                )
+            if max_col <= min_col:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 源区域至少需要两列（分组列与数值列）",
+                    operation=op_index,
+                )
+            headers: list[str] = []
+            header_index: dict[str, int] = {}
+            for column in range(min_col, max_col + 1):
+                raw_header = ws.cell(row=min_row, column=column).value
+                header = _as_text(raw_header).strip() if raw_header is not None else ""
+                if not header:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 源区域表头第 {column - min_col + 1} 列为空",
+                        operation=op_index,
+                    )
+                if header in header_index:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 源区域表头存在重名: {header}",
+                        operation=op_index,
+                    )
+                header_index[header] = len(headers)
+                headers.append(header)
+            raw_row_fields = raw_op.get("row_fields")
+            if not isinstance(raw_row_fields, list) or len(raw_row_fields) != 1:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 row_fields 必须是包含 1 个列名的数组",
+                    operation=op_index,
+                )
+            row_field = _as_text(raw_row_fields[0]).strip()
+            if not row_field:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的行字段不能为空", operation=op_index
+                )
+            if row_field not in header_index:
+                return _error(
+                    tool,
+                    "COLUMN_NOT_FOUND",
+                    f"operations[{op_index}] 行字段不存在: {row_field}；可用: {headers}",
+                    operation=op_index,
+                )
+            raw_column_fields = raw_op.get("column_fields")
+            column_field = ""
+            if raw_column_fields is not None:
+                if not isinstance(raw_column_fields, list) or len(raw_column_fields) > 1:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 column_fields 必须是最多包含 1 个列名的数组",
+                        operation=op_index,
+                    )
+                if raw_column_fields:
+                    column_field = _as_text(raw_column_fields[0]).strip()
+                    if column_field not in header_index:
+                        return _error(
+                            tool,
+                            "COLUMN_NOT_FOUND",
+                            f"operations[{op_index}] 列字段不存在: {column_field}；可用: {headers}",
+                            operation=op_index,
+                        )
+                    if column_field == row_field:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 行字段与列字段不能相同",
+                            operation=op_index,
+                        )
+            raw_value_fields = raw_op.get("value_fields")
+            if not isinstance(raw_value_fields, list) or len(raw_value_fields) != 1:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 value_fields 必须是包含 1 个汇总值对象的数组",
+                    operation=op_index,
+                )
+            raw_value_field = raw_value_fields[0]
+            if not isinstance(raw_value_field, dict):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 value_fields 元素必须是对象",
+                    operation=op_index,
+                )
+            unknown_value_keys = set(raw_value_field) - {"column", "aggregate", "name"}
+            if unknown_value_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的汇总值对象含未知字段: {sorted(unknown_value_keys)}",
+                    operation=op_index,
+                )
+            value_column = _as_text(raw_value_field.get("column")).strip()
+            if not value_column:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少汇总列 column", operation=op_index
+                )
+            if value_column not in header_index:
+                return _error(
+                    tool,
+                    "COLUMN_NOT_FOUND",
+                    f"operations[{op_index}] 汇总列不存在: {value_column}；可用: {headers}",
+                    operation=op_index,
+                )
+            if value_column in {row_field, column_field}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 汇总列不能与行字段或列字段相同",
+                    operation=op_index,
+                )
+            aggregate = _as_text(raw_value_field.get("aggregate") or "sum").strip().lower()
+            aggregate_labels = {
+                "sum": "求和项",
+                "count": "计数项",
+                "average": "平均值项",
+                "max": "最大值项",
+                "min": "最小值项",
+            }
+            if aggregate not in aggregate_labels:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 aggregate 仅支持 sum/count/average/max/min",
+                    operation=op_index,
+                )
+            value_caption = _as_text(raw_value_field.get("name") or "").strip()
+            if not value_caption:
+                value_caption = f"{aggregate_labels[aggregate]}:{value_column}"
+            if len(value_caption) > 100:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的汇总值名称不能超过 100 字",
+                    operation=op_index,
+                )
+            data_rows: list[list[Any]] = []
+            for row_index in range(min_row + 1, max_row + 1):
+                row_values = [
+                    ws.cell(row=row_index, column=column).value
+                    for column in range(min_col, max_col + 1)
+                ]
+                if all(value is None or _as_text(value).strip() == "" for value in row_values):
+                    continue
+                data_rows.append(row_values)
+            if not data_rows:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 源区域没有可用数据行",
+                    operation=op_index,
+                )
+
+            def pivot_label(value: Any) -> str:
+                label = _as_text(value)
+                return label if label != "" else "(空白)"
+
+            row_field_index = header_index[row_field]
+            column_field_index = header_index[column_field] if column_field else -1
+            value_field_index = header_index[value_column]
+            row_values: list[str] = []
+            column_values_list: list[str] = []
+            for row_values_raw in data_rows:
+                row_label = pivot_label(row_values_raw[row_field_index])
+                if row_label not in row_values:
+                    row_values.append(row_label)
+                if column_field_index >= 0:
+                    column_label = pivot_label(row_values_raw[column_field_index])
+                    if column_label not in column_values_list:
+                        column_values_list.append(column_label)
+
+            def normalize_number(number: float) -> Any:
+                if math.isfinite(number) and float(number).is_integer():
+                    return int(number)
+                return round(number, 6)
+
+            def aggregate_rows(selected_rows: list[list[Any]]) -> Any:
+                if aggregate == "count":
+                    return sum(
+                        1
+                        for item in selected_rows
+                        if item[value_field_index] is not None
+                        and _as_text(item[value_field_index]) != ""
+                    )
+                numbers: list[float] = []
+                for item in selected_rows:
+                    raw_value = item[value_field_index]
+                    if isinstance(raw_value, bool):
+                        continue
+                    if isinstance(raw_value, (int, float)) and math.isfinite(float(raw_value)):
+                        numbers.append(float(raw_value))
+                if aggregate == "sum":
+                    return normalize_number(sum(numbers)) if numbers else 0
+                if aggregate == "average":
+                    return normalize_number(sum(numbers) / len(numbers)) if numbers else ""
+                if aggregate == "max":
+                    return normalize_number(max(numbers)) if numbers else ""
+                return normalize_number(min(numbers)) if numbers else ""
+
+            if column_field:
+                matrix: list[list[Any]] = [
+                    [f"{row_field}\\{column_field}", *column_values_list, "总计"]
+                ]
+                for row_label in row_values:
+                    row_subset = [
+                        item
+                        for item in data_rows
+                        if pivot_label(item[row_field_index]) == row_label
+                    ]
+                    matrix.append(
+                        [
+                            row_label,
+                            *[
+                                aggregate_rows(
+                                    [
+                                        item
+                                        for item in row_subset
+                                        if pivot_label(item[column_field_index]) == column_label
+                                    ]
+                                )
+                                for column_label in column_values_list
+                            ],
+                            aggregate_rows(row_subset),
+                        ]
+                    )
+                matrix.append(
+                    [
+                        "总计",
+                        *[
+                            aggregate_rows(
+                                [
+                                    item
+                                    for item in data_rows
+                                    if pivot_label(item[column_field_index]) == column_label
+                                ]
+                            )
+                            for column_label in column_values_list
+                        ],
+                        aggregate_rows(data_rows),
+                    ]
+                )
+            else:
+                matrix = [[row_field, value_caption]]
+                for row_label in row_values:
+                    row_subset = [
+                        item
+                        for item in data_rows
+                        if pivot_label(item[row_field_index]) == row_label
+                    ]
+                    matrix.append([row_label, aggregate_rows(row_subset)])
+                matrix.append(["总计", aggregate_rows(data_rows)])
+
+            target_sheet_name = _as_text(raw_op.get("target_sheet") or "").strip()
+            if target_sheet_name:
+                if target_sheet_name not in wb.sheetnames:
+                    return _error(
+                        tool,
+                        "SHEET_NOT_FOUND",
+                        f"operations[{op_index}] 目标工作表不存在: {target_sheet_name}",
+                        operation=op_index,
+                    )
+                target_ws = wb[target_sheet_name]
+            else:
+                target_ws = ws
+            raw_destination = _as_text(raw_op.get("destination") or "").strip().upper()
+            if raw_destination:
+                if not re.fullmatch(r"[A-Z]{1,3}[1-9][0-9]{0,6}", raw_destination):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 destination 必须是单元格地址如 E2",
+                        operation=op_index,
+                    )
+                dest_col_letters, dest_row = coordinate_from_string(raw_destination)
+                dest_col = column_index_from_string(dest_col_letters)
+            else:
+                dest_col = max_col + 2
+                dest_row = min_row
+            matrix_width = len(matrix[0])
+            matrix_height = len(matrix)
+            if dest_col + matrix_width - 1 > 16384 or dest_row + matrix_height - 1 > 1048576:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 目标位置超出工作表范围",
+                    operation=op_index,
+                )
+            if target_ws is ws:
+                overlaps = not (
+                    dest_col + matrix_width - 1 < min_col
+                    or dest_col > max_col
+                    or dest_row + matrix_height - 1 < min_row
+                    or dest_row > max_row
+                )
+                if overlaps:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 目标位置不能与源数据区域重叠，请指定 destination",
+                        operation=op_index,
+                    )
+            destination_ref = (
+                f"{get_column_letter(dest_col)}{dest_row}:"
+                f"{get_column_letter(dest_col + matrix_width - 1)}{dest_row + matrix_height - 1}"
+            )
+            existing_pivots = _excel_pivot_tables_by_sheet(path)
+            existing_names = {
+                entry.get("name")
+                for entries in existing_pivots.values()
+                for entry in entries
+                if entry.get("name")
+            }
+            pivot_name = _as_text(raw_op.get("name") or "").strip()
+            if not pivot_name:
+                suffix_index = len(existing_names) + 1
+                while f"数据透视表{suffix_index}" in existing_names:
+                    suffix_index += 1
+                pivot_name = f"数据透视表{suffix_index}"
+            if len(pivot_name) > 100:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 name 不能超过 100 字",
+                    operation=op_index,
+                )
+            if pivot_name in existing_names:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 已存在同名数据透视表: {pivot_name}",
+                    operation=op_index,
+                )
+
+            header_font = Font(bold=True)
+            header_fill = PatternFill("solid", fgColor="DDEBF7")
+            total_font = Font(bold=True)
+            thin_side = Side(style="thin", color="B7C9E2")
+            cell_border = Border(
+                left=thin_side, right=thin_side, top=thin_side, bottom=thin_side
+            )
+            for row_offset, row_cells in enumerate(matrix):
+                for column_offset, cell_value in enumerate(row_cells):
+                    cell = target_ws.cell(
+                        row=dest_row + row_offset,
+                        column=dest_col + column_offset,
+                        value=cell_value,
+                    )
+                    cell.border = cell_border
+                    if row_offset == 0:
+                        cell.font = header_font
+                        cell.fill = header_fill
+                        cell.alignment = Alignment(horizontal="center")
+                    elif row_offset == len(matrix) - 1:
+                        cell.font = total_font
+            first_column_width = min(
+                30,
+                max(12, max(len(_as_text(row_cells[0])) for row_cells in matrix) + 4),
+            )
+            current_first_width = (
+                target_ws.column_dimensions[get_column_letter(dest_col)].width or 0
+            )
+            target_ws.column_dimensions[get_column_letter(dest_col)].width = max(
+                first_column_width, current_first_width
+            )
+            for column_offset in range(1, matrix_width):
+                width_key = get_column_letter(dest_col + column_offset)
+                current_width = target_ws.column_dimensions[width_key].width or 0
+                target_ws.column_dimensions[width_key].width = max(14, current_width)
+
+            def cache_record_value(value: Any, force_text: bool) -> Any:
+                if force_text:
+                    return Text(v=pivot_label(value))
+                if value is None or (isinstance(value, str) and value == ""):
+                    return Missing()
+                if isinstance(value, bool):
+                    return Boolean(v=value)
+                if isinstance(value, (int, float)) and math.isfinite(float(value)):
+                    return Number(v=value)
+                return Text(v=_as_text(value))
+
+            cache_fields: list[Any] = []
+            for field_name in headers:
+                idx = header_index[field_name]
+                if idx == row_field_index:
+                    cache_fields.append(
+                        CacheField(
+                            name=field_name,
+                            sharedItems=SharedItems(
+                                _fields=[Text(v=label) for label in row_values]
+                            ),
+                        )
+                    )
+                elif idx == column_field_index:
+                    cache_fields.append(
+                        CacheField(
+                            name=field_name,
+                            sharedItems=SharedItems(
+                                _fields=[Text(v=label) for label in column_values_list]
+                            ),
+                        )
+                    )
+                elif idx == value_field_index:
+                    has_number = any(
+                        isinstance(item[idx], (int, float))
+                        and not isinstance(item[idx], bool)
+                        and math.isfinite(float(item[idx]))
+                        for item in data_rows
+                    )
+                    has_string = any(
+                        isinstance(item[idx], str)
+                        and item[idx] != ""
+                        and not isinstance(item[idx], bool)
+                        and not re.fullmatch(r"-?\d+(?:\.\d+)?", item[idx].strip())
+                        for item in data_rows
+                    )
+                    has_blank = any(
+                        item[idx] is None or (isinstance(item[idx], str) and item[idx] == "")
+                        for item in data_rows
+                    )
+                    cache_fields.append(
+                        CacheField(
+                            name=field_name,
+                            sharedItems=SharedItems(
+                                containsNumber=has_number,
+                                containsString=has_string,
+                                containsBlank=has_blank,
+                                containsMixedTypes=False,
+                                containsSemiMixedTypes=False,
+                            ),
+                        )
+                    )
+                else:
+                    cache_fields.append(CacheField(name=field_name, sharedItems=SharedItems()))
+            records_list = RecordList(
+                r=[
+                    Record(
+                        _fields=[
+                            cache_record_value(
+                                item[idx],
+                                force_text=idx in {row_field_index, column_field_index},
+                            )
+                            for idx in range(len(headers))
+                        ]
+                    )
+                    for item in data_rows
+                ]
+            )
+            cache_definition = CacheDefinition(
+                invalid=False,
+                saveData=True,
+                refreshOnLoad=True,
+                enableRefresh=True,
+                recordCount=len(data_rows),
+                createdVersion=6,
+                refreshedVersion=6,
+                minRefreshableVersion=3,
+                cacheSource=CacheSource(
+                    type="worksheet",
+                    worksheetSource=WorksheetSource(
+                        ref=f"{get_column_letter(min_col)}{min_row}:{get_column_letter(max_col)}{max_row}",
+                        sheet=ws.title,
+                    ),
+                ),
+                cacheFields=cache_fields,
+            )
+            cache_definition.records = records_list
+
+            def pivot_item(index: int, grand: bool = False) -> Any:
+                if grand:
+                    return RowColItem(t="grand", r=0, i=0, x=[Index(v=None)])
+                return RowColItem(
+                    t="data", r=0, i=0, x=[Index(v=None if index == 0 else index)]
+                )
+
+            pivot_fields_def: list[Any] = []
+            for idx in range(len(headers)):
+                if idx == row_field_index:
+                    pivot_fields_def.append(
+                        PivotField(
+                            items=[
+                                FieldItem(x=item_index)
+                                for item_index in range(len(row_values))
+                            ],
+                            axis="axisRow",
+                            showAll=False,
+                            compact=False,
+                            outline=False,
+                            subtotalTop=False,
+                        )
+                    )
+                elif idx == column_field_index:
+                    pivot_fields_def.append(
+                        PivotField(
+                            items=[
+                                FieldItem(x=item_index)
+                                for item_index in range(len(column_values_list))
+                            ],
+                            axis="axisCol",
+                            showAll=False,
+                            compact=False,
+                            outline=False,
+                            subtotalTop=False,
+                        )
+                    )
+                elif idx == value_field_index:
+                    pivot_fields_def.append(
+                        PivotField(
+                            dataField=True,
+                            showAll=False,
+                            compact=False,
+                            outline=False,
+                            subtotalTop=False,
+                        )
+                    )
+                else:
+                    pivot_fields_def.append(
+                        PivotField(
+                            showAll=False,
+                            compact=False,
+                            outline=False,
+                            subtotalTop=False,
+                        )
+                    )
+            row_items = [pivot_item(index) for index in range(len(row_values))] + [
+                pivot_item(0, grand=True)
+            ]
+            pivot_kwargs: dict[str, Any] = {
+                "name": pivot_name,
+                "cacheId": 1,
+                "dataCaption": "值",
+                "updatedVersion": 6,
+                "minRefreshableVersion": 3,
+                "createdVersion": 6,
+                "indent": 0,
+                "compact": False,
+                "outline": False,
+                "outlineData": False,
+                "location": Location(
+                    ref=destination_ref,
+                    firstHeaderRow=0,
+                    firstDataRow=1,
+                    firstDataCol=1,
+                ),
+                "pivotFields": pivot_fields_def,
+                "rowFields": [RowColField(x=row_field_index)],
+                "rowItems": row_items,
+                "dataFields": [
+                    DataField(name=value_caption, fld=value_field_index, subtotal=aggregate)
+                ],
+                "pivotTableStyleInfo": PivotTableStyle(
+                    name="PivotStyleLight16",
+                    showRowHeaders=True,
+                    showColHeaders=True,
+                    showRowStripes=False,
+                    showColStripes=False,
+                    showLastColumn=True,
+                ),
+            }
+            if column_field_index >= 0:
+                pivot_kwargs["colFields"] = [RowColField(x=column_field_index)]
+                pivot_kwargs["colItems"] = [
+                    pivot_item(index) for index in range(len(column_values_list))
+                ] + [pivot_item(0, grand=True)]
+            else:
+                pivot_kwargs["colItems"] = [RowColItem()]
+            pivot_definition = TableDefinition(**pivot_kwargs)
+            pivot_definition.cache = cache_definition
+            target_ws.add_pivot(pivot_definition)
+            pivot_tables_created += 1
         elif op == "set_chart_value_axis":
             from openpyxl.chart.axis import ChartLines
 
@@ -4007,6 +4896,126 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 axis.majorUnit = new_unit
             if "gridlines" in raw_op:
                 axis.majorGridlines = ChartLines() if raw_op.get("gridlines") else None
+        elif op == "set_chart_secondary_axis":
+            from copy import deepcopy as _chart_deepcopy
+
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            allowed_keys = {"op", "sheet", "index", "series"}
+            unknown_keys = set(raw_op) - allowed_keys
+            if unknown_keys:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 含未知字段: {sorted(unknown_keys)}",
+                    operation=op_index,
+                )
+            chart_type_name = _excel_chart_type_name(chart)
+            if chart_type_name not in {"column", "bar", "line", "area"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 {chart_type_name} 图表不支持设置次坐标轴",
+                    operation=op_index,
+                )
+            subcharts = list(getattr(chart, "_charts", None) or [chart])
+            if chart not in subcharts:
+                subcharts = [chart] + subcharts
+            if any(type(subchart) is not type(chart) for subchart in subcharts):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 不同图表类型的组合图暂不支持设置次坐标轴",
+                    operation=op_index,
+                )
+            raw_series_list = raw_op.get("series")
+            selected_indices: list[int] = []
+            if raw_series_list is not None:
+                if not isinstance(raw_series_list, list):
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的 series 必须是整数数组；留空可清除次坐标轴",
+                        operation=op_index,
+                    )
+                for raw_series_index in raw_series_list:
+                    if isinstance(raw_series_index, bool) or not isinstance(raw_series_index, int):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 series 数组元素必须是整数",
+                            operation=op_index,
+                        )
+                    if raw_series_index in selected_indices:
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 series 不能包含重复序号",
+                            operation=op_index,
+                        )
+                    selected_indices.append(raw_series_index)
+                selected_indices.sort()
+            # 统一先合并已有次坐标轴系列，支持重复设置或清除
+            merged_series: list[Any] = []
+            for subchart in subcharts:
+                merged_series.extend(list(getattr(subchart, "ser", []) or []))
+            chart.ser = merged_series
+            chart._charts = [chart]
+            total_series = len(merged_series)
+            if selected_indices:
+                if total_series < 2:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 至少需要两个数据系列才能设置次坐标轴",
+                        operation=op_index,
+                    )
+                out_of_range = [idx for idx in selected_indices if idx < 0 or idx >= total_series]
+                if out_of_range:
+                    return _error(
+                        tool,
+                        "INDEX_OUT_OF_RANGE",
+                        f"operations[{op_index}] 的数据系列序号 {out_of_range[0]} 超出范围（共 {total_series} 个系列）",
+                        operation=op_index,
+                    )
+                if len(selected_indices) >= total_series:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 次坐标轴至少需要保留一个主坐标轴系列",
+                        operation=op_index,
+                    )
+                secondary_chart = _chart_deepcopy(chart)
+                secondary_chart._charts = [secondary_chart]
+                secondary_chart.ser = [merged_series[idx] for idx in selected_indices]
+                chart.ser = [
+                    series for idx, series in enumerate(merged_series) if idx not in selected_indices
+                ]
+                primary_x_axis = chart.x_axis
+                primary_y_axis = chart.y_axis
+                secondary_chart.x_axis = _chart_deepcopy(primary_x_axis)
+                secondary_chart.y_axis = _chart_deepcopy(primary_y_axis)
+                existing_axis_ids = {
+                    int(axis.axId)
+                    for axis in (primary_x_axis, primary_y_axis)
+                    if getattr(axis, "axId", None) is not None
+                }
+                next_axis_id = max(existing_axis_ids or {100000}) + 1
+                while next_axis_id in existing_axis_ids:
+                    next_axis_id += 1
+                secondary_x_id = next_axis_id
+                secondary_y_id = next_axis_id + 1
+                secondary_chart.x_axis.axId = secondary_x_id
+                secondary_chart.y_axis.axId = secondary_y_id
+                secondary_chart.x_axis.crossAx = secondary_y_id
+                secondary_chart.y_axis.crossAx = secondary_x_id
+                secondary_chart.x_axis.delete = True
+                secondary_chart.y_axis.axPos = "r"
+                secondary_chart.y_axis.majorGridlines = None
+                secondary_chart.y_axis.title = None
+                chart._charts = [chart, secondary_chart]
+            chart_secondary_axis_updated += 1
         elif op == "set_chart_number_format":
             ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
             if err:
@@ -5439,6 +6448,8 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         charts_added=charts_added,
         chart_series_added=chart_series_added,
         chart_series_deleted=chart_series_deleted,
+        chart_secondary_axis_updated=chart_secondary_axis_updated,
+        pivot_tables_created=pivot_tables_created,
         images_added=images_added,
         sheet_count=len(wb.sheetnames),
         sheet_names=list(wb.sheetnames),
@@ -5551,6 +6562,1155 @@ def _word_story_text(container: Any) -> str:
     return "\n".join(lines).strip()
 
 
+_WORD_COMMENTS_EXT_RELTYPE = "http://schemas.microsoft.com/office/2011/relationships/commentsExtended"
+_WORD_COMMENTS_EXT_CT = "application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtended+xml"
+_WORD_W15_NS = "http://schemas.microsoft.com/office/word/2012/wordml"
+
+
+def _word_comments_ext_root(doc: Any, create: bool = False) -> tuple[Any | None, Any | None]:
+    """取得或创建 Word 批注扩展部件（记录回复关系与已解决状态）。"""
+    from docx.opc.packuri import PackURI
+    from docx.opc.part import XmlPart
+    from docx.oxml import parse_xml
+
+    rel = None
+    try:
+        for candidate in doc.part.rels.values():
+            if candidate.reltype == _WORD_COMMENTS_EXT_RELTYPE:
+                rel = candidate
+                break
+    except Exception:  # noqa: BLE001
+        rel = None
+    if rel is not None:
+        part = rel.target_part
+        element = getattr(part, "_element", None)
+        if element is not None:
+            return element, part
+        try:
+            element = parse_xml(part.blob)
+        except Exception:  # noqa: BLE001
+            element = None
+        if element is None:
+            return None, part
+        new_part = XmlPart(part.partname, part.content_type, element, doc.part.package)
+        try:
+            rel._target = new_part
+        except Exception:  # noqa: BLE001
+            pass
+        return element, new_part
+    if not create:
+        return None, None
+    element = parse_xml(f'<w15:commentsEx xmlns:w15="{_WORD_W15_NS}"/>')
+    part = XmlPart(
+        PackURI("/word/commentsExtended.xml"),
+        _WORD_COMMENTS_EXT_CT,
+        element,
+        doc.part.package,
+    )
+    doc.part.relate_to(part, _WORD_COMMENTS_EXT_RELTYPE)
+    return element, part
+
+
+def _word_comment_elm(doc: Any, comment_id: int) -> Any | None:
+    try:
+        return doc.comments._comments_elm.get_comment_by_id(comment_id)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _word_comment_last_para(comment_elm: Any) -> Any | None:
+    from docx.oxml.ns import qn
+
+    paragraphs = list(comment_elm.iterchildren(qn("w:p")))
+    return paragraphs[-1] if paragraphs else None
+
+
+def _word_comment_para_id(doc: Any, comment_elm: Any) -> str:
+    """返回批注末段的 w14:paraId，缺失时按已有值顺序分配唯一编号。"""
+    from docx.oxml.ns import qn
+
+    para = _word_comment_last_para(comment_elm)
+    if para is None:
+        return ""
+    existing = para.get(qn("w14:paraId"))
+    if existing:
+        return existing
+    used: set[str] = set()
+    try:
+        for candidate in doc.comments._comments_elm.iterchildren(qn("w:comment")):
+            last_para = _word_comment_last_para(candidate)
+            if last_para is not None and last_para.get(qn("w14:paraId")):
+                used.add(last_para.get(qn("w14:paraId")))
+    except Exception:  # noqa: BLE001
+        pass
+    ext_root, _ = _word_comments_ext_root(doc, create=False)
+    if ext_root is not None:
+        for entry in ext_root:
+            for attr in ("paraId", "paraIdParent"):
+                value = entry.get(f"{{{_WORD_W15_NS}}}{attr}")
+                if value:
+                    used.add(value)
+    number = 1
+    while f"{number:08X}" in used:
+        number += 1
+    value = f"{number:08X}"
+    para.set(qn("w14:paraId"), value)
+    return value
+
+
+def _word_comment_ex_map(doc: Any) -> dict[str, dict[str, Any]]:
+    """读取 commentsExtended：paraId -> {parent: paraId, done: bool}。"""
+    ext_root, _ = _word_comments_ext_root(doc, create=False)
+    mapping: dict[str, dict[str, Any]] = {}
+    if ext_root is None:
+        return mapping
+    for entry in ext_root:
+        para_id = entry.get(f"{{{_WORD_W15_NS}}}paraId")
+        if not para_id:
+            continue
+        mapping[para_id] = {
+            "parent": entry.get(f"{{{_WORD_W15_NS}}}paraIdParent") or "",
+            "done": entry.get(f"{{{_WORD_W15_NS}}}done") == "1",
+        }
+    return mapping
+
+
+def _word_comment_ex_entry(doc: Any, para_id: str, create: bool = False) -> Any | None:
+    from docx.oxml import parse_xml
+
+    ext_root, _ = _word_comments_ext_root(doc, create=create)
+    if ext_root is None:
+        return None
+    for entry in ext_root:
+        if entry.get(f"{{{_WORD_W15_NS}}}paraId") == para_id:
+            return entry
+    if not create:
+        return None
+    entry = parse_xml(f'<w15:commentEx xmlns:w15="{_WORD_W15_NS}"/>')
+    entry.set(f"{{{_WORD_W15_NS}}}paraId", para_id)
+    ext_root.append(entry)
+    return entry
+
+
+def _word_remove_comment_ex(doc: Any, para_id: str) -> None:
+    if not para_id:
+        return
+    ext_root, _ = _word_comments_ext_root(doc, create=False)
+    if ext_root is None:
+        return
+    for entry in list(ext_root):
+        if entry.get(f"{{{_WORD_W15_NS}}}paraId") == para_id:
+            ext_root.remove(entry)
+
+
+def _word_comment_threads(doc: Any) -> dict[int, dict[str, Any]]:
+    """汇总每条批注的父批注、根批注、线程与已解决状态。"""
+    from docx.oxml.ns import qn
+
+    ex_map = _word_comment_ex_map(doc)
+    para_to_comment: dict[str, int] = {}
+    para_ids: dict[int, str] = {}
+    try:
+        comments = list(doc.comments)
+    except Exception:  # noqa: BLE001
+        comments = []
+    for comment in comments:
+        comment_elm = _word_comment_elm(doc, comment.comment_id)
+        if comment_elm is None:
+            continue
+        para = _word_comment_last_para(comment_elm)
+        para_id = para.get(qn("w14:paraId")) if para is not None else ""
+        if para_id:
+            para_to_comment[para_id] = comment.comment_id
+            para_ids[comment.comment_id] = para_id
+    direct_parent: dict[int, int | None] = {}
+    for comment in comments:
+        cid = comment.comment_id
+        para_id = para_ids.get(cid, "")
+        parent_para = ex_map.get(para_id, {}).get("parent", "") if para_id else ""
+        parent_cid = para_to_comment.get(parent_para) if parent_para else None
+        direct_parent[cid] = parent_cid if parent_cid != cid else None
+    threads: dict[int, dict[str, Any]] = {}
+    for comment in comments:
+        cid = comment.comment_id
+        root = cid
+        seen = {cid}
+        cursor = direct_parent.get(cid)
+        while cursor is not None and cursor not in seen:
+            seen.add(cursor)
+            root = cursor
+            cursor = direct_parent.get(cursor)
+        root_para = para_ids.get(root, "")
+        resolved = bool(ex_map.get(root_para, {}).get("done", False)) if root_para else False
+        threads[cid] = {
+            "parent_id": direct_parent.get(cid),
+            "thread_id": root,
+            "resolved": resolved,
+        }
+    return threads
+
+
+def _word_local_name(element: Any) -> str:
+    tag = getattr(element, "tag", "")
+    if not isinstance(tag, str):
+        return ""
+    return tag.rsplit("}", 1)[-1]
+
+
+def _word_header_parts(doc: Any) -> list[Any]:
+    """按关系去重返回文档全部页眉部件。"""
+    parts: list[Any] = []
+    seen: set[str] = set()
+    try:
+        relationships = list(doc.part.rels.values())
+    except Exception:  # noqa: BLE001
+        relationships = []
+    for rel in relationships:
+        if not str(getattr(rel, "reltype", "")).endswith("/header"):
+            continue
+        part = getattr(rel, "target_part", None)
+        if part is None:
+            continue
+        key = str(getattr(part, "partname", id(part)))
+        if key not in seen:
+            seen.add(key)
+            parts.append(part)
+    return parts
+
+
+def _word_header_root(part: Any) -> Any | None:
+    element = getattr(part, "_element", None)
+    if element is None:
+        element = getattr(part, "element", None)
+    return element
+
+
+def _word_watermark_shapes(root: Any) -> list[Any]:
+    shapes: list[Any] = []
+    if root is None:
+        return shapes
+    for element in root.iter():
+        if _word_local_name(element) != "shape":
+            continue
+        if any(_word_local_name(child) == "textpath" for child in element):
+            shapes.append(element)
+    return shapes
+
+
+def _word_watermark_style_map(style: str) -> dict[str, str]:
+    mapping: dict[str, str] = {}
+    for piece in (style or "").split(";"):
+        if ":" not in piece:
+            continue
+        key, value = piece.split(":", 1)
+        mapping[key.strip().lower()] = value.strip()
+    return mapping
+
+
+def _word_watermark_out(root: Any) -> list[dict[str, Any]]:
+    from docx.oxml.ns import qn
+
+    def parse_number(raw: str, fallback: float = 0.0) -> float:
+        match = re.search(r"-?\d+(?:\.\d+)?", raw or "")
+        if not match:
+            return fallback
+        value = float(match.group(0))
+        return int(value) if value.is_integer() else round(value, 2)
+
+    output: list[dict[str, Any]] = []
+    for shape in _word_watermark_shapes(root):
+        textpath = next((child for child in shape if _word_local_name(child) == "textpath"), None)
+        if textpath is None:
+            continue
+        shape_style = _word_watermark_style_map(shape.get("style", ""))
+        text_style = _word_watermark_style_map(textpath.get("style", ""))
+        raw_rotation = shape_style.get("rotation") or shape.get("rotation") or "0"
+        rotation = parse_number(raw_rotation, 0.0)
+        if isinstance(rotation, (int, float)):
+            rotation = ((rotation + 180) % 360) - 180
+        fill = next((child for child in shape if _word_local_name(child) == "fill"), None)
+        raw_opacity = fill.get("opacity", "") if fill is not None else ""
+        if raw_opacity:
+            opacity_value = parse_number(raw_opacity, 1.0)
+            opacity = round(float(opacity_value) * 100, 2) if float(opacity_value) <= 1 else opacity_value
+        else:
+            opacity = 100
+        color = (shape.get("fillcolor") or "").strip()
+        if color.startswith("#"):
+            color = color[1:]
+        color = color.upper()
+        raw_font_size = text_style.get("font-size", "")
+        font_size = parse_number(raw_font_size, 0.0)
+        if not font_size or float(font_size) <= 1:
+            height = parse_number(shape_style.get("height", ""), 0.0)
+            font_size = round(float(height) / 2.2, 1) if height else 72
+        if isinstance(font_size, float) and font_size.is_integer():
+            font_size = int(font_size)
+        if isinstance(rotation, float) and rotation.is_integer():
+            rotation = int(rotation)
+        if isinstance(opacity, float) and opacity.is_integer():
+            opacity = int(opacity)
+        output.append(
+            {
+                "text": _as_text(textpath.get("string") or shape.get(qn("o:title")) or ""),
+                "color": color,
+                "opacity": opacity,
+                "rotation": rotation,
+                "font_size": font_size,
+            }
+        )
+    return output
+
+
+def _word_watermarks(doc: Any) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    for part in _word_header_parts(doc):
+        items.extend(_word_watermark_out(_word_header_root(part)))
+    return items
+
+
+def _word_remove_watermarks(root: Any) -> int:
+    if root is None:
+        return 0
+    removed = 0
+    for shape in list(_word_watermark_shapes(root)):
+        pict = shape.getparent()
+        if pict is None:
+            continue
+        if _word_local_name(pict) != "pict":
+            parent = pict.getparent()
+            if parent is not None:
+                parent.remove(pict)
+                removed += 1
+            continue
+        run_el = pict.getparent()
+        if run_el is not None:
+            run_el.remove(pict)
+            run_parent = run_el.getparent()
+            remaining = [
+                child
+                for child in run_el
+                if _word_local_name(child) not in {"rPr"}
+            ]
+            if run_parent is not None and not remaining and _word_local_name(run_el) == "r":
+                run_parent.remove(run_el)
+        removed += 1
+    return removed
+
+
+def _word_add_watermark(header: Any, spec: dict[str, Any], serial: int) -> bool:
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import qn
+
+    header_elm = getattr(header, "_element", None)
+    if header_elm is None:
+        try:
+            _ = header.paragraphs
+            header_elm = header._element
+        except Exception:  # noqa: BLE001
+            return False
+    if header_elm is None:
+        return False
+    text = spec["text"]
+    color = spec["color"]
+    opacity = spec["opacity"]
+    rotation = spec["rotation"]
+    font_size = spec["font_size"]
+    width_pt = max(120, min(900, int(len(text) * float(font_size) * 0.9)))
+    height_pt = max(40, min(400, int(float(font_size) * 2.2)))
+    style_rotation = int(round(float(rotation))) % 360
+    fill_opacity = f"{float(opacity) / 100:.2f}".rstrip("0").rstrip(".") or "0"
+    escaped_text = html.escape(text, quote=True)
+    escaped_color = html.escape(color, quote=True)
+    xml = (
+        f'<w:r xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+        f'xmlns:v="urn:schemas-microsoft-com:vml" '
+        f'xmlns:o="urn:schemas-microsoft-com:office:office" '
+        f'xmlns:w10="urn:schemas-microsoft-com:office:word">'
+        f"<w:pict><v:shape id=\"IHUIWatermark{serial}\" "
+        f'style="position:absolute;margin-left:0;margin-top:0;width:{width_pt}pt;height:{height_pt}pt;'
+        f"rotation:{style_rotation};z-index:-251658752;mso-position-horizontal:center;"
+        f'mso-position-vertical:center;mso-position-horizontal-relative:margin;mso-position-vertical-relative:margin" '
+        f'fillcolor="#{escaped_color}" stroked="f">'
+        f'<v:fill opacity="{fill_opacity}"/>'
+        f"<v:textpath style=\"font-family:'宋体';font-size:{font_size}pt\" string=\"{escaped_text}\"/>"
+        f'<w10:wrap anchor="margin"/></v:shape></w:pict></w:r>'
+    )
+    try:
+        run_el = parse_xml(xml)
+    except Exception:  # noqa: BLE001
+        return False
+    paragraphs = list(header_elm.iterchildren(qn("w:p")))
+    if paragraphs:
+        paragraphs[0].append(run_el)
+    else:
+        header_elm.append(run_el)
+    return True
+
+
+def _word_revision_id_counter(doc: Any) -> list[int]:
+    from docx.oxml.ns import qn
+
+    max_id = 0
+    try:
+        for element in doc.element.body.iter():
+            if _word_local_name(element) not in {"ins", "del", "moveFrom", "moveTo"}:
+                continue
+            raw = element.get(qn("w:id"))
+            if raw is None:
+                continue
+            try:
+                max_id = max(max_id, int(raw))
+            except (TypeError, ValueError):
+                continue
+    except Exception:  # noqa: BLE001
+        pass
+    return [max_id]
+
+
+def _word_take_revision_id(counter: list[int]) -> int:
+    counter[0] += 1
+    return counter[0]
+
+
+def _word_revision_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _word_set_revision_attrs(element: Any, rid: int, author: str, revision_date: str) -> None:
+    from docx.oxml.ns import qn
+
+    element.set(qn("w:id"), str(rid))
+    element.set(qn("w:author"), author)
+    element.set(qn("w:date"), revision_date)
+
+
+def _word_revisions_out(doc: Any) -> list[dict[str, Any]]:
+    """读取正文中未处理的插入/删除修订（不含段落标记与表格行标记）。"""
+    from docx.oxml.ns import qn
+
+    body_paragraphs = _word_body_paragraphs(doc)
+    paragraph_index = {id(para._p): index for index, para in enumerate(body_paragraphs)}
+    output: list[dict[str, Any]] = []
+    for element in doc.element.body.iter():
+        kind = _word_local_name(element)
+        if kind not in {"ins", "del"}:
+            continue
+        parent = element.getparent()
+        if parent is None:
+            continue
+        if _word_local_name(parent) == "rPr":
+            continue
+        if _word_local_name(parent) == "trPr":
+            continue
+        parts: list[str] = []
+        for child in element.iter():
+            name = _word_local_name(child)
+            if name == "t" and kind == "ins":
+                parts.append(child.text or "")
+            elif name == "delText" and kind == "del":
+                parts.append(child.text or "")
+            elif name == "br" and child.getparent() is not element:
+                parts.append("\n")
+        paragraph_elm = None
+        for ancestor in element.iterancestors():
+            if _word_local_name(ancestor) == "p":
+                paragraph_elm = ancestor
+                break
+        raw_id = element.get(qn("w:id"))
+        try:
+            revision_id: Any = int(raw_id) if raw_id is not None else None
+        except (TypeError, ValueError):
+            revision_id = raw_id
+        output.append(
+            {
+                "id": revision_id,
+                "type": "insert" if kind == "ins" else "delete",
+                "text": "".join(parts),
+                "author": _as_text(element.get(qn("w:author")) or ""),
+                "date": _as_text(element.get(qn("w:date")) or ""),
+                "paragraph": paragraph_index.get(id(paragraph_elm)) if paragraph_elm is not None else None,
+            }
+        )
+    return output
+
+
+def _word_track_changes_enabled(doc: Any) -> bool:
+    from docx.oxml.ns import qn
+
+    try:
+        return doc.settings.element.find(qn("w:trackChanges")) is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _word_set_track_changes(doc: Any, enabled: bool) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    settings = doc.settings.element
+    existing = settings.find(qn("w:trackChanges"))
+    if enabled:
+        if existing is None:
+            settings.append(OxmlElement("w:trackChanges"))
+    elif existing is not None:
+        settings.remove(existing)
+
+
+def _word_merge_paragraph_with_next(paragraph_elm: Any) -> None:
+    from docx.oxml.ns import qn
+
+    following = paragraph_elm.getnext()
+    while following is not None and _word_local_name(following) != "p":
+        following = following.getnext()
+    if following is None:
+        return
+    for child in list(following):
+        if child.tag == qn("w:pPr"):
+            continue
+        paragraph_elm.append(child)
+    following.getparent().remove(following)
+
+
+def _word_apply_changes(doc: Any, accept: bool) -> int:
+    """接受或拒绝正文/表格行/段落标记上的全部修订，返回处理的修订标记数。"""
+    from docx.oxml.ns import qn
+
+    body = doc.element.body
+    markers = [
+        element
+        for element in body.iter()
+        if _word_local_name(element) in {"ins", "del"} and element.getparent() is not None
+    ]
+    processed = 0
+    for element in markers:
+        parent = element.getparent()
+        if parent is None:
+            continue
+        kind = _word_local_name(element)
+        parent_name = _word_local_name(parent)
+        if parent_name == "rPr":
+            ppr = parent.getparent()
+            paragraph_elm = ppr.getparent() if ppr is not None and _word_local_name(ppr) == "pPr" else None
+            if paragraph_elm is None:
+                parent.remove(element)
+                processed += 1
+                continue
+            if kind == "ins" and accept:
+                parent.remove(element)
+            elif kind == "del" and not accept:
+                parent.remove(element)
+            else:
+                parent.remove(element)
+                _word_merge_paragraph_with_next(paragraph_elm)
+            processed += 1
+            continue
+        if parent_name == "trPr":
+            row_elm = parent.getparent()
+            if row_elm is None or _word_local_name(row_elm) != "tr":
+                parent.remove(element)
+                processed += 1
+                continue
+            remove_row = (kind == "ins" and not accept) or (kind == "del" and accept)
+            if remove_row:
+                row_parent = row_elm.getparent()
+                if row_parent is not None:
+                    row_parent.remove(row_elm)
+            else:
+                parent.remove(element)
+            processed += 1
+            continue
+        if kind == "ins":
+            if accept:
+                index = parent.index(element)
+                for child in list(element):
+                    parent.insert(index, child)
+                    index += 1
+                parent.remove(element)
+            else:
+                parent.remove(element)
+        else:
+            if accept:
+                parent.remove(element)
+            else:
+                for deleted_text in list(element.iter(qn("w:delText"))):
+                    deleted_text.tag = qn("w:t")
+                for deleted_instr in list(element.iter(qn("w:delInstrText"))):
+                    deleted_instr.tag = qn("w:instrText")
+                index = parent.index(element)
+                for child in list(element):
+                    parent.insert(index, child)
+                    index += 1
+                parent.remove(element)
+        processed += 1
+    return processed
+
+
+def _word_make_tracked_run(
+    source_run: Any, text: str, deleted: bool
+) -> Any:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    run_elm = copy.deepcopy(source_run)
+    for child in list(run_elm):
+        if child.tag != qn("w:rPr"):
+            run_elm.remove(child)
+    for index, line in enumerate(text.split("\n")):
+        if index > 0:
+            run_elm.append(OxmlElement("w:br"))
+        text_elm = OxmlElement("w:delText" if deleted else "w:t")
+        if line[:1].isspace() or line[-1:].isspace():
+            text_elm.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+        text_elm.text = line
+        run_elm.append(text_elm)
+    return run_elm
+
+
+def _word_tracked_replace_paragraph(
+    paragraph_elm: Any,
+    find: str,
+    replacement: str,
+    author: str,
+    revision_date: str,
+    id_counter: list[int],
+) -> int:
+    """在段落内按字符范围写入 w:del/w:ins 修订替换，保留未改动文字与运行样式。"""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    runs = [child for child in paragraph_elm if child.tag == qn("w:r")]
+    if not runs:
+        return 0
+    for child in paragraph_elm:
+        if child.tag not in {qn("w:pPr"), qn("w:r")}:
+            return -1
+    run_infos: list[tuple[Any, str]] = []
+    for run_elm in runs:
+        inner = [child for child in run_elm if child.tag != qn("w:rPr")]
+        if any(child.tag != qn("w:t") for child in inner):
+            return -1
+        run_infos.append((run_elm, "".join(child.text or "" for child in inner)))
+    full_text = "".join(text for _, text in run_infos)
+    if find not in full_text:
+        return 0
+    matches: list[tuple[int, int]] = []
+    cursor = 0
+    while True:
+        found = full_text.find(find, cursor)
+        if found < 0:
+            break
+        matches.append((found, found + len(find)))
+        cursor = found + len(find)
+    run_spans: list[tuple[int, int, Any]] = []
+    offset = 0
+    for run_elm, text in run_infos:
+        run_spans.append((offset, offset + len(text), run_elm))
+        offset += len(text)
+    boundaries: set[int] = {0, len(full_text)}
+    for start, end, _ in run_spans:
+        boundaries.add(start)
+        boundaries.add(end)
+    for start, end in matches:
+        boundaries.add(start)
+        boundaries.add(end)
+    ordered = sorted(boundaries)
+
+    def source_run_at(position: int) -> Any:
+        for start, end, run_elm in run_spans:
+            if start <= position < end:
+                return run_elm
+        return runs[-1]
+
+    new_children: list[Any] = []
+    match_index = 0
+    for start, end in zip(ordered, ordered[1:]):
+        while match_index < len(matches) and start >= matches[match_index][1]:
+            match_index += 1
+        piece = full_text[start:end]
+        source_run = source_run_at(start)
+        inside_delete = (
+            match_index < len(matches)
+            and matches[match_index][0] <= start
+            and end <= matches[match_index][1]
+        )
+        if inside_delete:
+            delete_elm = OxmlElement("w:del")
+            _word_set_revision_attrs(
+                delete_elm, _word_take_revision_id(id_counter), author, revision_date
+            )
+            delete_elm.append(_word_make_tracked_run(source_run, piece, True))
+            new_children.append(delete_elm)
+            if end == matches[match_index][1] and replacement:
+                insert_elm = OxmlElement("w:ins")
+                _word_set_revision_attrs(
+                    insert_elm, _word_take_revision_id(id_counter), author, revision_date
+                )
+                insert_elm.append(_word_make_tracked_run(source_run, replacement, False))
+                new_children.append(insert_elm)
+        else:
+            new_children.append(_word_make_tracked_run(source_run, piece, False))
+    first_run_index = list(paragraph_elm).index(runs[0])
+    for run_elm in runs:
+        paragraph_elm.remove(run_elm)
+    for offset_index, child in enumerate(new_children):
+        paragraph_elm.insert(first_run_index + offset_index, child)
+    return len(matches)
+
+
+def _word_make_deleted_paragraph(
+    old_paragraph_elm: Any, text: str, author: str, revision_date: str, rid: int
+) -> Any:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    paragraph_elm = OxmlElement("w:p")
+    old_ppr = old_paragraph_elm.find(qn("w:pPr"))
+    if old_ppr is not None:
+        ppr_copy = copy.deepcopy(old_ppr)
+        for sect_pr in list(ppr_copy.iter(qn("w:sectPr"))):
+            sect_parent = sect_pr.getparent()
+            if sect_parent is not None:
+                sect_parent.remove(sect_pr)
+        paragraph_elm.append(ppr_copy)
+    run_props = None
+    for old_run in old_paragraph_elm.iter(qn("w:r")):
+        candidate = old_run.find(qn("w:rPr"))
+        if candidate is not None:
+            run_props = copy.deepcopy(candidate)
+            break
+    delete_elm = OxmlElement("w:del")
+    _word_set_revision_attrs(delete_elm, rid, author, revision_date)
+    run_elm = OxmlElement("w:r")
+    if run_props is not None:
+        run_elm.append(run_props)
+    for index, line in enumerate(text.split("\n")):
+        if index > 0:
+            run_elm.append(OxmlElement("w:br"))
+        deleted_text = OxmlElement("w:delText")
+        if line[:1].isspace() or line[-1:].isspace():
+            deleted_text.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+        deleted_text.text = line
+        run_elm.append(deleted_text)
+    delete_elm.append(run_elm)
+    paragraph_elm.append(delete_elm)
+    return paragraph_elm
+
+
+def _word_mark_paragraph_inserted(
+    paragraph_elm: Any, author: str, revision_date: str, id_counter: list[int]
+) -> bool:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    marked = False
+    for run_elm in list(paragraph_elm.iter(qn("w:r"))):
+        parent = run_elm.getparent()
+        if parent is None or _word_local_name(parent) in {"rPr", "del", "ins"}:
+            continue
+        insert_elm = OxmlElement("w:ins")
+        _word_set_revision_attrs(
+            insert_elm, _word_take_revision_id(id_counter), author, revision_date
+        )
+        index = parent.index(run_elm)
+        parent.remove(run_elm)
+        insert_elm.append(run_elm)
+        parent.insert(index, insert_elm)
+        marked = True
+    return marked
+
+
+def _word_compare_documents(
+    doc: Any, baseline_doc: Any, author: str, revision_date: str
+) -> dict[str, int]:
+    """以当前文档为修订稿、baseline_doc 为原稿，按段落差异写入 w:ins/w:del。"""
+    import difflib
+
+    from docx.oxml.ns import qn
+
+    _word_apply_changes(baseline_doc,True)
+    _word_apply_changes(doc, True)
+    old_paragraphs = _word_body_paragraphs(baseline_doc)
+    new_paragraphs = _word_body_paragraphs(doc)
+    old_elements = [para._p for para in old_paragraphs]
+    old_texts = [para.text for para in old_paragraphs]
+    new_elements = [para._p for para in new_paragraphs]
+    new_texts = [para.text for para in new_paragraphs]
+    id_counter = _word_revision_id_counter(doc)
+    matcher = difflib.SequenceMatcher(None, old_texts, new_texts, autojunk=False)
+    inserted = 0
+    deleted = 0
+    unchanged = 0
+    body = doc.element.body
+
+    def body_reference(index: int) -> Any | None:
+        return new_elements[index] if index < len(new_elements) else None
+
+    def append_deleted(old_index: int, new_index: int) -> None:
+        nonlocal deleted
+        deleted_elm = _word_make_deleted_paragraph(
+            old_elements[old_index],
+            old_texts[old_index],
+            author,
+            revision_date,
+            _word_take_revision_id(id_counter),
+        )
+        reference = body_reference(new_index)
+        if reference is not None:
+            reference.addprevious(deleted_elm)
+        else:
+            sect_pr = body.find(qn("w:sectPr"))
+            if sect_pr is not None:
+                sect_pr.addprevious(deleted_elm)
+            else:
+                body.append(deleted_elm)
+        deleted += 1
+
+    for tag, old_start, old_end, new_start, new_end in matcher.get_opcodes():
+        if tag == "equal":
+            unchanged += new_end - new_start
+            continue
+        if tag in {"replace", "delete"}:
+            # 被删除/被替代的旧段落按原顺序插在对应新段落之前
+            for offset_index, old_index in enumerate(range(old_start, old_end)):
+                append_deleted(old_index, new_start)
+        if tag in {"replace", "insert"}:
+            for new_index in range(new_start, new_end):
+                if _word_mark_paragraph_inserted(
+                    new_elements[new_index], author, revision_date, id_counter
+                ):
+                    inserted += 1
+    return {"inserted": inserted, "deleted": deleted, "unchanged": unchanged}
+
+
+_WORD_NOTE_KINDS: dict[str, dict[str, str]] = {
+    "footnote": {
+        "reltype": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes",
+        "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml",
+        "partname": "/word/footnotes.xml",
+        "root_tag": "footnotes",
+        "item_tag": "footnote",
+        "reference_tag": "footnoteReference",
+        "reference_style": "FootnoteReference",
+        "text_style": "FootnoteText",
+        "settings_tag": "footnotePr",
+    },
+    "endnote": {
+        "reltype": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/endnotes",
+        "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml",
+        "partname": "/word/endnotes.xml",
+        "root_tag": "endnotes",
+        "item_tag": "endnote",
+        "reference_tag": "endnoteReference",
+        "reference_style": "EndnoteReference",
+        "text_style": "EndnoteText",
+        "settings_tag": "endnotePr",
+    },
+}
+_WORD_W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+
+
+def _word_note_root(doc: Any, kind: str, create: bool = False) -> tuple[Any | None, Any | None]:
+    """取得或创建脚注/尾注部件根元素。"""
+    from docx.opc.packuri import PackURI
+    from docx.opc.part import XmlPart
+    from docx.oxml import parse_xml
+
+    spec = _WORD_NOTE_KINDS[kind]
+    rel = None
+    try:
+        for candidate in doc.part.rels.values():
+            if candidate.reltype == spec["reltype"]:
+                rel = candidate
+                break
+    except Exception:  # noqa: BLE001
+        rel = None
+    if rel is not None:
+        part = rel.target_part
+        element = getattr(part, "_element", None)
+        if element is not None:
+            return element, part
+        try:
+            element = parse_xml(part.blob)
+        except Exception:  # noqa: BLE001
+            element = None
+        if element is None:
+            return None, part
+        new_part = XmlPart(part.partname, part.content_type, element, doc.part.package)
+        try:
+            rel._target = new_part
+        except Exception:  # noqa: BLE001
+            pass
+        return element, new_part
+    if not create:
+        return None, None
+    item_tag = spec["item_tag"]
+    root_elm = parse_xml(
+        f'<w:{spec["root_tag"]} xmlns:w="{_WORD_W_NS}">'
+        f'<w:{item_tag} w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:{item_tag}>'
+        f'<w:{item_tag} w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:{item_tag}>'
+        f'</w:{spec["root_tag"]}>'
+    )
+    part = XmlPart(PackURI(spec["partname"]), spec["content_type"], root_elm, doc.part.package)
+    doc.part.relate_to(part, spec["reltype"])
+    _word_ensure_note_styles(doc, kind)
+    _word_ensure_note_settings(doc, kind)
+    return root_elm, part
+
+
+def _word_ensure_note_styles(doc: Any, kind: str) -> None:
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import qn
+
+    spec = _WORD_NOTE_KINDS[kind]
+    try:
+        styles_elm = doc.styles.element
+    except Exception:  # noqa: BLE001
+        return
+    existing_ids = {
+        style.get(qn("w:styleId"))
+        for style in styles_elm.findall(qn("w:style"))
+    }
+    fragments: list[str] = []
+    if spec["text_style"] not in existing_ids:
+        fragments.append(
+            f'<w:style xmlns:w="{_WORD_W_NS}" w:type="paragraph" w:styleId="{spec["text_style"]}">'
+            f'<w:name w:val="{spec["text_style"]}"/><w:basedOn w:val="Normal"/>'
+            '<w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>'
+            '<w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>'
+        )
+    if spec["reference_style"] not in existing_ids:
+        fragments.append(
+            f'<w:style xmlns:w="{_WORD_W_NS}" w:type="character" w:styleId="{spec["reference_style"]}">'
+            f'<w:name w:val="{spec["reference_style"]}"/>'
+            '<w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>'
+        )
+    for fragment in fragments:
+        try:
+            styles_elm.append(parse_xml(fragment))
+        except Exception:  # noqa: BLE001
+            continue
+
+
+def _word_ensure_note_settings(doc: Any, kind: str) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    spec = _WORD_NOTE_KINDS[kind]
+    try:
+        settings_elm = doc.settings.element
+    except Exception:  # noqa: BLE001
+        return
+    tag = qn(f"w:{spec['settings_tag']}")
+    if settings_elm.find(tag) is not None:
+        return
+    pr_elm = OxmlElement(f"w:{spec['settings_tag']}")
+    for separator_id in ("-1", "0"):
+        item = OxmlElement(f"w:{spec['item_tag']}")
+        item.set(qn("w:id"), separator_id)
+        pr_elm.append(item)
+    settings_elm.append(pr_elm)
+
+
+def _word_note_next_id(root_elm: Any, kind: str) -> int:
+    from docx.oxml.ns import qn
+
+    max_id = 0
+    for item in root_elm.findall(qn(f"w:{_WORD_NOTE_KINDS[kind]['item_tag']}")):
+        try:
+            max_id = max(max_id, int(item.get(qn("w:id")) or "0"))
+        except (TypeError, ValueError):
+            continue
+    return max_id + 1
+
+
+def _word_note_text(item_elm: Any) -> str:
+    from docx.oxml.ns import qn
+
+    lines: list[str] = []
+    for paragraph in item_elm.iter(qn("w:p")):
+        lines.append("".join(text.text or "" for text in paragraph.iter(qn("w:t"))))
+    return "\n".join(lines).strip()
+
+
+def _word_notes_out(doc: Any, kind: str) -> list[dict[str, Any]]:
+    """读取脚注/尾注内容及正文中的引用位置。"""
+    from docx.oxml.ns import qn
+
+    spec = _WORD_NOTE_KINDS[kind]
+    root_elm, _ = _word_note_root(doc, kind, create=False)
+    if root_elm is None:
+        return []
+    body_paragraphs = _word_body_paragraphs(doc)
+    paragraph_index = {id(para._p): index for index, para in enumerate(body_paragraphs)}
+    references: dict[int, dict[str, Any]] = {}
+    for reference_elm in doc.element.body.iter(qn(f"w:{spec['reference_tag']}")):
+        try:
+            note_id = int(reference_elm.get(qn("w:id")) or "0")
+        except (TypeError, ValueError):
+            continue
+        if note_id in references:
+            continue
+        paragraph_elm = None
+        for ancestor in reference_elm.iterancestors():
+            if _word_local_name(ancestor) == "p":
+                paragraph_elm = ancestor
+                break
+        anchor_text = ""
+        if paragraph_elm is not None:
+            anchor_text = "".join(text.text or "" for text in paragraph_elm.iter(qn("w:t")))[:200]
+        references[note_id] = {
+            "paragraph": paragraph_index.get(id(paragraph_elm)) if paragraph_elm is not None else None,
+            "anchor_text": anchor_text,
+        }
+    output: list[dict[str, Any]] = []
+    for item in root_elm.findall(qn(f"w:{spec['item_tag']}")):
+        raw_id = item.get(qn("w:id"))
+        try:
+            note_id = int(raw_id or "0")
+        except (TypeError, ValueError):
+            continue
+        item_type = item.get(qn("w:type") or "")
+        if note_id < 1 or item_type in {"separator", "continuationSeparator", "continuationNotice"}:
+            continue
+        reference_info = references.get(note_id, {})
+        output.append(
+            {
+                "id": note_id,
+                "type": kind,
+                "text": _word_note_text(item),
+                "paragraph": reference_info.get("paragraph"),
+                "anchor_text": reference_info.get("anchor_text", ""),
+            }
+        )
+    output.sort(key=lambda entry: entry["id"])
+    return output
+
+
+def _word_append_note_reference(paragraph_elm: Any, kind: str, note_id: int) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    spec = _WORD_NOTE_KINDS[kind]
+    run_elm = OxmlElement("w:r")
+    rpr_elm = OxmlElement("w:rPr")
+    style_elm = OxmlElement("w:rStyle")
+    style_elm.set(qn("w:val"), spec["reference_style"])
+    rpr_elm.append(style_elm)
+    run_elm.append(rpr_elm)
+    reference_elm = OxmlElement(f"w:{spec['reference_tag']}")
+    reference_elm.set(qn("w:id"), str(note_id))
+    run_elm.append(reference_elm)
+    paragraph_elm.append(run_elm)
+
+
+def _word_add_note(doc: Any, kind: str, paragraph_elm: Any, text: str) -> int:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    spec = _WORD_NOTE_KINDS[kind]
+    root_elm, _ = _word_note_root(doc, kind, create=True)
+    note_id = _word_note_next_id(root_elm, kind)
+    item_elm = OxmlElement(f"w:{spec['item_tag']}")
+    item_elm.set(qn("w:id"), str(note_id))
+    paragraph_elm_note = OxmlElement("w:p")
+    ppr_elm = OxmlElement("w:pPr")
+    pstyle_elm = OxmlElement("w:pStyle")
+    pstyle_elm.set(qn("w:val"), spec["text_style"])
+    ppr_elm.append(pstyle_elm)
+    paragraph_elm_note.append(ppr_elm)
+    ref_run = OxmlElement("w:r")
+    ref_rpr = OxmlElement("w:rPr")
+    ref_style = OxmlElement("w:rStyle")
+    ref_style.set(qn("w:val"), spec["reference_style"])
+    ref_rpr.append(ref_style)
+    ref_run.append(ref_rpr)
+    ref_run.append(OxmlElement(f"w:{kind}Ref"))
+    paragraph_elm_note.append(ref_run)
+    text_run = OxmlElement("w:r")
+    text_elm = OxmlElement("w:t")
+    text_elm.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+    text_elm.text = f" {text}"
+    text_run.append(text_elm)
+    paragraph_elm_note.append(text_run)
+    item_elm.append(paragraph_elm_note)
+    root_elm.append(item_elm)
+    _word_append_note_reference(paragraph_elm, kind, note_id)
+    return note_id
+
+
+def _word_update_note(doc: Any, kind: str, note_id: int, text: str) -> bool:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    spec = _WORD_NOTE_KINDS[kind]
+    root_elm, _ = _word_note_root(doc, kind, create=False)
+    if root_elm is None:
+        return False
+    target = None
+    for item in root_elm.findall(qn(f"w:{spec['item_tag']}")):
+        if (item.get(qn("w:id")) or "") == str(note_id):
+            target = item
+            break
+    if target is None:
+        return False
+    for child in list(target):
+        target.remove(child)
+    paragraph_elm_note = OxmlElement("w:p")
+    ppr_elm = OxmlElement("w:pPr")
+    pstyle_elm = OxmlElement("w:pStyle")
+    pstyle_elm.set(qn("w:val"), spec["text_style"])
+    ppr_elm.append(pstyle_elm)
+    paragraph_elm_note.append(ppr_elm)
+    ref_run = OxmlElement("w:r")
+    ref_rpr = OxmlElement("w:rPr")
+    ref_style = OxmlElement("w:rStyle")
+    ref_style.set(qn("w:val"), spec["reference_style"])
+    ref_rpr.append(ref_style)
+    ref_run.append(ref_rpr)
+    ref_run.append(OxmlElement(f"w:{kind}Ref"))
+    paragraph_elm_note.append(ref_run)
+    text_run = OxmlElement("w:r")
+    text_elm = OxmlElement("w:t")
+    text_elm.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+    text_elm.text = f" {text}"
+    text_run.append(text_elm)
+    paragraph_elm_note.append(text_run)
+    target.append(paragraph_elm_note)
+    return True
+
+
+def _word_delete_note(doc: Any, kind: str, note_id: int) -> bool:
+    from docx.oxml.ns import qn
+
+    spec = _WORD_NOTE_KINDS[kind]
+    root_elm, _ = _word_note_root(doc, kind, create=False)
+    if root_elm is None:
+        return False
+    target = None
+    for item in root_elm.findall(qn(f"w:{spec['item_tag']}")):
+        if (item.get(qn("w:id")) or "") == str(note_id) and (item.get(qn("w:type")) or "") not in {
+            "separator",
+            "continuationSeparator",
+        }:
+            target = item
+            break
+    if target is None:
+        return False
+    root_elm.remove(target)
+    for reference_elm in list(doc.element.body.iter(qn(f"w:{spec['reference_tag']}"))):
+        if (reference_elm.get(qn("w:id")) or "") != str(note_id):
+            continue
+        run_elm = reference_elm.getparent()
+        parent = run_elm.getparent() if run_elm is not None else None
+        if run_elm is not None and parent is not None:
+            run_elm.remove(reference_elm)
+            remaining = [child for child in run_elm if child.tag != qn("w:rPr")]
+            if not remaining:
+                parent.remove(run_elm)
+    return True
+
+
 def _word_comments_out(doc: Any) -> list[dict[str, Any]]:
     """读取 Word 批注及每条批注在正文中的锚定文字。"""
     from docx.oxml.ns import qn
@@ -5582,8 +7742,10 @@ def _word_comments_out(doc: Any) -> list[dict[str, Any]]:
         comments = list(doc.comments)
     except Exception:  # noqa: BLE001
         return output
+    threads = _word_comment_threads(doc)
     for comment in comments:
         timestamp = getattr(comment, "timestamp", None)
+        thread = threads.get(comment.comment_id, {})
         output.append(
             {
                 "id": comment.comment_id,
@@ -5592,6 +7754,9 @@ def _word_comments_out(doc: Any) -> list[dict[str, Any]]:
                 "text": _as_text(comment.text or ""),
                 "date": timestamp.isoformat() if timestamp else "",
                 "anchor_text": "".join(anchors.get(comment.comment_id, []))[:200],
+                "parent_id": thread.get("parent_id"),
+                "thread_id": thread.get("thread_id", comment.comment_id),
+                "resolved": bool(thread.get("resolved", False)),
             }
         )
     return output
@@ -5962,6 +8127,14 @@ def _word_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         image_count=len(images_out),
         comments=comments_out,
         comment_count=len(comments_out),
+        watermarks=_word_watermarks(doc),
+        revisions=_word_revisions_out(doc),
+        revision_count=len(_word_revisions_out(doc)),
+        track_changes=_word_track_changes_enabled(doc),
+        footnotes=_word_notes_out(doc, "footnote"),
+        endnotes=_word_notes_out(doc, "endnote"),
+        footnote_count=len(_word_notes_out(doc, "footnote")),
+        endnote_count=len(_word_notes_out(doc, "endnote")),
         hyperlinks=hyperlinks_out,
         hyperlink_count=len(hyperlinks_out),
         properties=properties_out,
@@ -6201,11 +8374,27 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     comments_added = 0
     comments_deleted = 0
     comments_updated = 0
+    comments_replied = 0
+    comments_resolved = 0
     hyperlinks_deleted = 0
     paragraph_shadings = 0
     paragraph_borders = 0
     page_borders = 0
     page_backgrounds = 0
+    watermarks_set = 0
+    revisions_accepted = 0
+    revisions_rejected = 0
+    tracked_replacements = 0
+    compare_inserted = 0
+    compare_deleted = 0
+    compare_unchanged = 0
+    track_changes_updated = 0
+    footnotes_added = 0
+    endnotes_added = 0
+    footnotes_updated = 0
+    endnotes_updated = 0
+    footnotes_deleted = 0
+    endnotes_deleted = 0
 
     def word_image_at(raw_index: Any, operation_index: int) -> tuple[Any | None, dict[str, Any] | None]:
         if raw_index is None:
@@ -8687,6 +10876,290 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             else:
                 doc.add_section(start_type_map[start_type_key])
             section_breaks_total += 1
+        elif op in {"add_footnote", "add_endnote"}:
+            note_kind = "footnote" if op == "add_footnote" else "endnote"
+            note_label = "脚注" if note_kind == "footnote" else "尾注"
+            raw_index = raw_op.get("index")
+            if raw_index is None or isinstance(raw_index, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 index", operation=op_index
+                )
+            try:
+                note_index = int(raw_index)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                )
+            if isinstance(raw_index, float) and raw_index != note_index:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 index 必须是整数", operation=op_index
+                )
+            note_text = _as_text(raw_op.get("text"))
+            if not note_text.strip():
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少{note_label}内容 text", operation=op_index
+                )
+            if len(note_text) > 2000:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的{note_label}内容不能超过 2000 字", operation=op_index
+                )
+            paragraphs_now = _word_body_paragraphs(doc)
+            if note_index < 0 or note_index >= len(paragraphs_now):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"operations[{op_index}] 的段落索引 {note_index} 超出范围（当前非空段落数 {len(paragraphs_now)}）",
+                    operation=op_index,
+                )
+            _word_add_note(doc, note_kind, paragraphs_now[note_index]._p, note_text)
+            if note_kind == "footnote":
+                footnotes_added += 1
+            else:
+                endnotes_added += 1
+        elif op in {"update_footnote", "update_endnote", "delete_footnote", "delete_endnote"}:
+            note_kind = "footnote" if op.endswith("_footnote") else "endnote"
+            note_label = "脚注" if note_kind == "footnote" else "尾注"
+            raw_note_id = raw_op.get("id")
+            if raw_note_id is None:
+                raw_note_id = raw_op.get("note")
+            if raw_note_id is None or isinstance(raw_note_id, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 id", operation=op_index
+                )
+            try:
+                target_note_id = int(raw_note_id)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 id 必须是整数", operation=op_index
+                )
+            if isinstance(raw_note_id, float) and raw_note_id != target_note_id:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 id 必须是整数", operation=op_index
+                )
+            if op.startswith("update_"):
+                updated_note_text = _as_text(raw_op.get("text"))
+                if not updated_note_text.strip():
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 缺少{note_label}内容 text", operation=op_index
+                    )
+                if len(updated_note_text) > 2000:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 的{note_label}内容不能超过 2000 字",
+                        operation=op_index,
+                    )
+                if not _word_update_note(doc, note_kind, target_note_id, updated_note_text):
+                    return _error(
+                        tool, "NOTE_NOT_FOUND", f"operations[{op_index}] 未找到{note_label} {target_note_id}", operation=op_index
+                    )
+                if note_kind == "footnote":
+                    footnotes_updated += 1
+                else:
+                    endnotes_updated += 1
+            else:
+                if not _word_delete_note(doc, note_kind, target_note_id):
+                    return _error(
+                        tool, "NOTE_NOT_FOUND", f"operations[{op_index}] 未找到{note_label} {target_note_id}", operation=op_index
+                    )
+                if note_kind == "footnote":
+                    footnotes_deleted += 1
+                else:
+                    endnotes_deleted += 1
+        elif op == "set_track_changes":
+            if "enabled" not in raw_op or not isinstance(raw_op.get("enabled"), bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 enabled 必须是布尔值", operation=op_index
+                )
+            _word_set_track_changes(doc, raw_op["enabled"])
+            track_changes_updated += 1
+        elif op == "track_replace":
+            find_text = _as_text(raw_op.get("find"))
+            if not find_text:
+                return _error(tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 find", operation=op_index)
+            replacement_text = (
+                _as_text(raw_op.get("replace")) if raw_op.get("replace") is not None else ""
+            )
+            track_scope = _as_text(raw_op.get("scope") or "all").strip().lower()
+            if track_scope not in {"all", "body", "tables"}:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 的 scope 仅支持 all/body/tables",
+                    operation=op_index,
+                )
+            track_author = _as_text(raw_op.get("author") or "").strip() or "AI助手"
+            if len(track_author) > 50:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 author 不能超过 50 字", operation=op_index
+                )
+            revision_date = _word_revision_now()
+            track_id_counter = _word_revision_id_counter(doc)
+            track_count = 0
+            target_paragraphs: list[Any] = []
+            if track_scope in {"all", "body"}:
+                target_paragraphs.extend(doc.paragraphs)
+            if track_scope in {"all", "tables"}:
+                seen_paragraphs: set[int] = set()
+                for table in doc.tables:
+                    for row in table.rows:
+                        for cell in row.cells:
+                            for para in cell.paragraphs:
+                                key = id(para._p)
+                                if key in seen_paragraphs:
+                                    continue
+                                seen_paragraphs.add(key)
+                                target_paragraphs.append(para)
+            for para in target_paragraphs:
+                if find_text not in para.text:
+                    continue
+                replaced_in_para = _word_tracked_replace_paragraph(
+                    para._p,
+                    find_text,
+                    replacement_text,
+                    track_author,
+                    revision_date,
+                    track_id_counter,
+                )
+                if replaced_in_para < 0:
+                    return _error(
+                        tool,
+                        "INVALID_INPUT",
+                        f"operations[{op_index}] 目标段落包含图片、制表符或超链接等复杂内容，暂不支持修订替换",
+                        operation=op_index,
+                    )
+                track_count += replaced_in_para
+            if track_count == 0:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 正文或表格中未找到要替换的文字: {find_text}",
+                    operation=op_index,
+                )
+            tracked_replacements += track_count
+        elif op in {"accept_changes", "reject_changes"}:
+            accepted_flag = op == "accept_changes"
+            processed_changes = _word_apply_changes(doc, accepted_flag)
+            if accepted_flag:
+                revisions_accepted += processed_changes
+            else:
+                revisions_rejected += processed_changes
+        elif op == "compare_document":
+            raw_compare = _as_text(raw_op.get("compare_path")).strip()
+            if not raw_compare:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少 compare_path", operation=op_index
+                )
+            compare_arguments = dict(arguments)
+            compare_arguments["compare_path"] = raw_compare
+            baseline_path, baseline_err = _resolve_read_path(
+                compare_arguments, "compare_path", _WORD_EXTS, WORD_EDIT_TOOL
+            )
+            if baseline_err:
+                return baseline_err
+            compare_author = _as_text(raw_op.get("author") or "").strip() or "IHUI 文档比较"
+            if len(compare_author) > 50:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 author 不能超过 50 字", operation=op_index
+                )
+            from docx import Document
+
+            try:
+                baseline_doc = Document(str(baseline_path))
+            except Exception as exc:  # noqa: BLE001
+                return _error(
+                    tool, "READ_FAILED", f"operations[{op_index}] 比较基准文档读取失败: {exc}", operation=op_index
+                )
+            compare_stats = _word_compare_documents(
+                doc, baseline_doc, compare_author, _word_revision_now()
+            )
+            compare_inserted += compare_stats["inserted"]
+            compare_deleted += compare_stats["deleted"]
+            compare_unchanged += compare_stats["unchanged"]
+        elif op == "set_watermark":
+            raw_text = raw_op.get("text")
+            watermark_text = _as_text(raw_text).strip()
+            if len(watermark_text) > 80:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的水印文字不能超过 80 字", operation=op_index
+                )
+            watermark_color = "C0C0C0"
+            if watermark_text:
+                if "color" in raw_op and raw_op.get("color") is not None:
+                    raw_color = _as_text(raw_op.get("color")).strip().lstrip("#").upper()
+                    if not re.fullmatch(r"[0-9A-F]{6}", raw_color):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 的 color 必须是 6 位十六进制颜色",
+                            operation=op_index,
+                        )
+                    watermark_color = raw_color
+                watermark_opacity: Any = 50
+                if "opacity" in raw_op and raw_op.get("opacity") is not None:
+                    raw_opacity = raw_op.get("opacity")
+                    if isinstance(raw_opacity, bool) or not isinstance(raw_opacity, (int, float)):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 opacity 必须是 0-100 的数字", operation=op_index
+                        )
+                    if raw_opacity < 0 or raw_opacity > 100:
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 opacity 必须在 0-100 之间", operation=op_index
+                        )
+                    watermark_opacity = int(raw_opacity) if float(raw_opacity).is_integer() else round(float(raw_opacity), 2)
+                watermark_rotation: Any = -45
+                if "rotation" in raw_op and raw_op.get("rotation") is not None:
+                    raw_rotation = raw_op.get("rotation")
+                    if isinstance(raw_rotation, bool) or not isinstance(raw_rotation, (int, float)):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 rotation 必须是 -180 到 180 的数字", operation=op_index
+                        )
+                    if raw_rotation < -180 or raw_rotation > 180:
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 rotation 必须在 -180 到 180 之间", operation=op_index
+                        )
+                    watermark_rotation = int(raw_rotation) if float(raw_rotation).is_integer() else round(float(raw_rotation), 2)
+                watermark_font_size: Any = 72
+                if "font_size" in raw_op and raw_op.get("font_size") is not None:
+                    raw_font_size = raw_op.get("font_size")
+                    if isinstance(raw_font_size, bool) or not isinstance(raw_font_size, (int, float)):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 必须是 6-300 的数字", operation=op_index
+                        )
+                    if raw_font_size < 6 or raw_font_size > 300:
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 font_size 必须在 6-300 之间", operation=op_index
+                        )
+                    watermark_font_size = int(raw_font_size) if float(raw_font_size).is_integer() else round(float(raw_font_size), 2)
+            for header_part in _word_header_parts(doc):
+                _word_remove_watermarks(_word_header_root(header_part))
+            if watermark_text:
+                specs = {
+                    "text": watermark_text,
+                    "color": watermark_color,
+                    "opacity": watermark_opacity,
+                    "rotation": watermark_rotation,
+                    "font_size": watermark_font_size,
+                }
+                unique_headers: list[Any] = []
+                seen_header_keys: set[str] = set()
+                for section in doc.sections:
+                    section_header = section.header
+                    try:
+                        _ = section_header.paragraphs
+                        header_key = str(section_header.part.partname)
+                    except Exception:  # noqa: BLE001
+                        continue
+                    if header_key in seen_header_keys:
+                        continue
+                    seen_header_keys.add(header_key)
+                    unique_headers.append(section_header)
+                for serial, section_header in enumerate(unique_headers, start=1):
+                    if not _word_add_watermark(section_header, specs, serial):
+                        return _error(
+                            tool, "WRITE_FAILED", f"operations[{op_index}] 写入水印失败", operation=op_index
+                        )
+            watermarks_set += 1
         elif op == "add_comment":
             raw_index = raw_op.get("index")
             if raw_index is None or isinstance(raw_index, bool):
@@ -8756,6 +11229,113 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 p_el.append(end_el)
                 p_el.append(ref_run)
             comments_added += 1
+        elif op == "reply_comment":
+            raw_comment_id = raw_op.get("comment")
+            if raw_comment_id is None:
+                raw_comment_id = raw_op.get("id")
+            if raw_comment_id is None or isinstance(raw_comment_id, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 comment", operation=op_index
+                )
+            try:
+                reply_parent_id = int(raw_comment_id)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 comment 必须是整数", operation=op_index
+                )
+            if isinstance(raw_comment_id, float) and raw_comment_id != reply_parent_id:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 comment 必须是整数", operation=op_index
+                )
+            reply_text = _as_text(raw_op.get("text"))
+            if not reply_text.strip():
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少回复内容 text", operation=op_index
+                )
+            if len(reply_text) > 2000:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的回复内容不能超过 2000 字", operation=op_index
+                )
+            reply_author = _as_text(raw_op.get("author") or "").strip() or "AI助手"
+            if len(reply_author) > 50:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 author 不能超过 50 字", operation=op_index
+                )
+            if "initials" in raw_op and raw_op.get("initials") is not None:
+                reply_initials = _as_text(raw_op.get("initials")).strip()
+            else:
+                reply_initials = "AI"
+            if len(reply_initials) > 10:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 initials 不能超过 10 字", operation=op_index
+                )
+            parent_elm = _word_comment_elm(doc, reply_parent_id)
+            if parent_elm is None:
+                return _error(
+                    tool,
+                    "COMMENT_NOT_FOUND",
+                    f"operations[{op_index}] 未找到批注 {reply_parent_id}",
+                    operation=op_index,
+                )
+            thread_meta = _word_comment_threads(doc).get(reply_parent_id, {})
+            root_id = int(thread_meta.get("thread_id", reply_parent_id))
+            root_elm = _word_comment_elm(doc, root_id)
+            if root_elm is None:
+                root_elm = parent_elm
+            root_para_id = _word_comment_para_id(doc, root_elm)
+            reply_comment = doc.comments.add_comment(
+                reply_text, author=reply_author, initials=reply_initials
+            )
+            reply_elm = _word_comment_elm(doc, reply_comment.comment_id)
+            reply_para_id = _word_comment_para_id(doc, reply_elm)
+            ex_entry = _word_comment_ex_entry(doc, reply_para_id, create=True)
+            if ex_entry is not None:
+                ex_entry.set(f"{{{_WORD_W15_NS}}}paraIdParent", root_para_id)
+            comments_replied += 1
+        elif op == "resolve_comment":
+            raw_comment_id = raw_op.get("comment")
+            if raw_comment_id is None:
+                raw_comment_id = raw_op.get("id")
+            if raw_comment_id is None or isinstance(raw_comment_id, bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 缺少整数 comment", operation=op_index
+                )
+            try:
+                resolve_comment_id = int(raw_comment_id)
+            except (TypeError, ValueError):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 comment 必须是整数", operation=op_index
+                )
+            if isinstance(raw_comment_id, float) and raw_comment_id != resolve_comment_id:
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 comment 必须是整数", operation=op_index
+                )
+            if "resolved" in raw_op and not isinstance(raw_op.get("resolved"), bool):
+                return _error(
+                    tool, "INVALID_INPUT", f"operations[{op_index}] 的 resolved 必须是布尔值", operation=op_index
+                )
+            resolve_flag = raw_op.get("resolved", True)
+            target_elm = _word_comment_elm(doc, resolve_comment_id)
+            if target_elm is None:
+                return _error(
+                    tool,
+                    "COMMENT_NOT_FOUND",
+                    f"operations[{op_index}] 未找到批注 {resolve_comment_id}",
+                    operation=op_index,
+                )
+            thread_meta = _word_comment_threads(doc).get(resolve_comment_id, {})
+            root_id = int(thread_meta.get("thread_id", resolve_comment_id))
+            root_elm = _word_comment_elm(doc, root_id)
+            if root_elm is None:
+                root_elm = target_elm
+            root_para_id = _word_comment_para_id(doc, root_elm)
+            ex_entry = _word_comment_ex_entry(doc, root_para_id, create=True)
+            if ex_entry is not None:
+                if resolve_flag:
+                    ex_entry.set(f"{{{_WORD_W15_NS}}}done", "1")
+                else:
+                    ex_entry.attrib.pop(f"{{{_WORD_W15_NS}}}done", None)
+            comments_resolved += 1
         elif op == "delete_comment":
             raw_comment_id = raw_op.get("comment")
             if raw_comment_id is None:
@@ -8785,25 +11365,41 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     f"operations[{op_index}] 未找到批注 {comment_id}",
                     operation=op_index,
                 )
-            comments_elm.remove(comment_elm)
-            target_id = str(comment_id)
-            for el in list(doc.element.body.iter()):
-                if el.tag in {qn("w:commentRangeStart"), qn("w:commentRangeEnd")}:
-                    if el.get(qn("w:id")) == target_id and el.getparent() is not None:
-                        el.getparent().remove(el)
-                elif el.tag == qn("w:commentReference") and el.get(qn("w:id")) == target_id:
-                    run_el = el.getparent()
-                    if run_el is not None and run_el.tag == qn("w:r") and run_el.getparent() is not None:
-                        has_content = any(
-                            child.tag in {qn("w:t"), qn("w:drawing"), qn("w:br"), qn("w:tab")}
-                            for child in run_el
-                        )
-                        if not has_content:
-                            run_el.getparent().remove(run_el)
-                            continue
-                    if el.getparent() is not None:
-                        el.getparent().remove(el)
-            comments_deleted += 1
+            thread_meta = _word_comment_threads(doc)
+            delete_ids = [comment_id]
+            own_meta = thread_meta.get(comment_id, {})
+            if own_meta.get("parent_id") is None:
+                delete_ids.extend(
+                    cid
+                    for cid, meta in thread_meta.items()
+                    if cid != comment_id and meta.get("thread_id") == comment_id
+                )
+            for delete_id in delete_ids:
+                target_elm = comments_elm.get_comment_by_id(delete_id)
+                if target_elm is None:
+                    continue
+                target_para = _word_comment_last_para(target_elm)
+                para_id = target_para.get(qn("w14:paraId")) if target_para is not None else ""
+                comments_elm.remove(target_elm)
+                _word_remove_comment_ex(doc, para_id)
+                target_id = str(delete_id)
+                for el in list(doc.element.body.iter()):
+                    if el.tag in {qn("w:commentRangeStart"), qn("w:commentRangeEnd")}:
+                        if el.get(qn("w:id")) == target_id and el.getparent() is not None:
+                            el.getparent().remove(el)
+                    elif el.tag == qn("w:commentReference") and el.get(qn("w:id")) == target_id:
+                        run_el = el.getparent()
+                        if run_el is not None and run_el.tag == qn("w:r") and run_el.getparent() is not None:
+                            has_content = any(
+                                child.tag in {qn("w:t"), qn("w:drawing"), qn("w:br"), qn("w:tab")}
+                                for child in run_el
+                            )
+                            if not has_content:
+                                run_el.getparent().remove(run_el)
+                                continue
+                        if el.getparent() is not None:
+                            el.getparent().remove(el)
+                comments_deleted += 1
         elif op == "update_comment":
             raw_comment_id = raw_op.get("comment")
             if raw_comment_id is None:
@@ -9336,11 +11932,32 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         comments_added=comments_added,
         comments_deleted=comments_deleted,
         comments_updated=comments_updated,
+        comments_replied=comments_replied,
+        comments_resolved=comments_resolved,
         hyperlinks_deleted=hyperlinks_deleted,
         paragraph_shadings=paragraph_shadings,
         paragraph_borders=paragraph_borders,
         page_borders=page_borders,
         page_backgrounds=page_backgrounds,
+        watermarks_set=watermarks_set,
+        watermark_count=len(_word_watermarks(doc)),
+        revisions_accepted=revisions_accepted,
+        revisions_rejected=revisions_rejected,
+        tracked_replacements=tracked_replacements,
+        compare_inserted=compare_inserted,
+        compare_deleted=compare_deleted,
+        compare_unchanged=compare_unchanged,
+        track_changes_updated=track_changes_updated,
+        track_changes=_word_track_changes_enabled(doc),
+        revision_count=len(_word_revisions_out(doc)),
+        footnotes_added=footnotes_added,
+        endnotes_added=endnotes_added,
+        footnotes_updated=footnotes_updated,
+        endnotes_updated=endnotes_updated,
+        footnotes_deleted=footnotes_deleted,
+        endnotes_deleted=endnotes_deleted,
+        footnote_count=len(_word_notes_out(doc, "footnote")),
+        endnote_count=len(_word_notes_out(doc, "endnote")),
         hyperlink_count=len(_word_hyperlinks_out(doc)),
         comment_count=len(list(doc.comments)),
         image_count=len(doc.inline_shapes),
@@ -13624,7 +16241,7 @@ def _excel_read_tool() -> MCPTool:
     return MCPTool(
         name=EXCEL_READ_TOOL,
         description=(
-            "读取本地 Excel(.xlsx/.xlsm)或 CSV。返回每张工作表的 headers、values、公式清单和截断标记，xlsx 还会返回每表 charts 元数据（含数值轴刻度 value_axis、数值轴数字格式 axis_number_format、数据标签数字格式 data_labels_number_format、系列 color 与单点配色 point_colors）。"
+            "读取本地 Excel(.xlsx/.xlsm)或 CSV。返回每张工作表的 headers、values、公式清单和截断标记，xlsx 还会返回每表 charts 元数据（含数值轴刻度 value_axis、次坐标轴 secondary_axis（enabled/series/title/min/max/major_unit/gridlines）、数值轴数字格式 axis_number_format、数据标签数字格式 data_labels_number_format、系列 color、单点配色 point_colors 与 secondary_axis 标记），以及 pivot_tables 数据透视表列表（name、location、source_sheet、source_range、row_fields、column_fields、value_fields）。"
             "默认第一条为表头；读大表先传 max_rows/max_cols。只读，不需要审批。"
         ),
         input_schema={
@@ -13839,12 +16456,13 @@ def _excel_edit_tool() -> MCPTool:
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
             "delete_chart（按 0 起 index 删除本表图表）、add_chart_series（给柱状/条形/折线/面积/雷达图按 index 追加数据系列：name 系列名可选，缺省自动命名；values_range 为单行或单列数据范围，支持 D2:D5 或 数据!D2:D5（可带 $ 绝对引用），数据点数需与现有系列一致；饼图不支持追加）、delete_chart_series（按 index 与从 0 起 series 序号删除数据系列，至少保留一个系列）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
-            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
+            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、set_chart_value_axis（按 index 设置数值轴刻度：min/max 最小最大值、major_unit 主要刻度单位、gridlines 是否显示主要网格线，数值传 auto/null 恢复自动）、set_chart_secondary_axis（按 index 为柱状/条形/折线/面积图设置次坐标轴：series 为放到次坐标轴的数据系列序号数组（从 0 起，按 excel_read 的 series 顺序），至少保留一个主坐标轴系列；传空数组清除次坐标轴；每次调整都会先合并再重新分配）、set_chart_number_format（按 index 设置数值轴刻度格式 axis_format 与数据标签数字格式 data_labels_format，格式代码如 0.0%、#,##0.00，传空字符串或 general 恢复常规）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
             "delete_image（按 index 0 起的图片序号删除本表图片）、"
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
             "set_page_breaks（手动分页符：row_breaks 为行号数组，在该行之后分页；col_breaks 为列字母或列号数组，在该列之后分页；传空数组清除对应方向分页符）、"
             "set_comment（cell 批注，可设 author/width/height，text 为空清除）、"
+            "create_pivot_table（在源数据表创建原生数据透视表并同时写入汇总结果：source_range 默认从 A1 连续区域推断，row_fields 为 1 个行字段列名，column_fields 可选 1 个列字段列名，value_fields 为 1 个汇总值对象 {column 汇总列, aggregate 支持 sum/count/average/max/min, name 可选汇总值标题}，target_sheet 可选目标工作表默认同源表，destination 目标起始单元格如 F2（默认源表右侧空两列），name 透视表名称默认自动编号；源表与目标表同表时目标区域不能与源区域重叠）、"
             "merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "set_freeze_panes（冻结窗格，cell 为空/none 取消）、set_auto_filter（自动筛选，range 为空取消）、"
             "set_sheet_view（gridlines 网格线显示、zoom 缩放 10-400）、"
@@ -13883,6 +16501,8 @@ def _excel_edit_tool() -> MCPTool:
                         "{op:'set_visibility',sheet:'Sheet1',rows:'2:4',cols:['C'],hidden:true},"
                         "{op:'add_chart',sheet:'Sheet1',range:'A1:C5',chart_type:'column',title:'月度经营',anchor:'F2'},"
                         "{op:'add_chart',sheet:'Sheet1',data_range:'B1:C5',categories_range:'A2:A5',chart_type:'line',anchor:'F20'},"
+                        "{op:'set_chart_secondary_axis',sheet:'Sheet1',index:0,series:[1]},"
+                        "{op:'create_pivot_table',sheet:'Sheet1',source_range:'A1:C5',row_fields:['部门'],column_fields:['月份'],value_fields:[{column:'金额',aggregate:'sum'}],destination:'F24',name:'部门月度汇总'},"
                         "{op:'add_image',sheet:'Sheet1',image_path:'logo.png',anchor:'E2',width:240},"
                         "{op:'delete_image',sheet:'Sheet1',index:0},"
                         "{op:'set_print_setup',sheet:'Sheet1',paper:'A4',orientation:'landscape',fit_to_width:1,print_area:'A1:C5',print_title_rows:'1:1',header_text:'内部资料',footer_text:'第 {page} 页 / 共 {pages} 页'},"
@@ -13969,7 +16589,7 @@ def _word_read_tool() -> MCPTool:
     return MCPTool(
         name=WORD_READ_TOOL,
         description=(
-            "读取 Word(.docx) 的段落（含样式、底纹 shading 与段落边框 borders）、表格、批注（id/作者/批注内容/时间/锚定文字）、外部超链接列表 hyperlinks（index/text/url/所在非空段落 paragraph_index）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，顶部返回页面背景色 page_background（未设置时为空字符串），内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏、页面边框 page_borders 与 page_border_offset_from）；用于按公司模板改合同/报告。"
+            "读取 Word(.docx) 的段落（含样式、底纹 shading 与段落边框 borders）、表格、批注（id/作者/批注内容/时间/锚定文字，以及线程字段 parent_id 父批注、thread_id 根批注、resolved 是否已解决）、外部超链接列表 hyperlinks（index/text/url/所在非空段落 paragraph_index）、文档属性（标题/主题/作者/关键词/说明/分类/语言/版本/最后修改人）和正文，顶部返回页面背景色 page_background（未设置时为空字符串）、每页文字水印列表 watermarks（text/color/opacity/rotation/font_size）、未处理修订列表 revisions（id/type insert 或 delete/text/author/date/paragraph）、修订模式开关 track_changes，脚注 footnotes 与尾注 endnotes（id/type/text/所在非空段落 paragraph/anchor_text），内联图片返回宽高与裁剪 crop（四边百分比），以及每节页面设置（纸张、方向、页宽页高、页边距、页眉页脚与链接状态、首页不同开关与首页页眉页脚文本、奇偶页不同开关与偶数页页眉页脚文本、页码格式与起始页码、分栏、页面边框 page_borders 与 page_border_offset_from）；用于按公司模板改合同/报告。"
             "只读，不需要审批；不处理 .doc 旧格式。"
         ),
         input_schema={
@@ -13998,6 +16618,9 @@ def _word_edit_tool() -> MCPTool:
             "set_paragraph_border（给指定非空段落设边框：index、borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制，space 间距 0-31 磅）/ "
             "set_page_border（设置页面边框：borders 同段落边框规则，可用 section 指定第几节（从 1 起，缺省全部节），offset_from 支持 page/text）/ "
             "set_page_background（设置页面背景色：color 为 6 位十六进制颜色或 none 清除）/ "
+            "set_watermark（设置或清除每页文字水印：text 水印文字，空字符串清除已有水印；可选 color 6 位十六进制默认 C0C0C0、opacity 0-100 默认 50、rotation -180 到 180 默认 -45、font_size 6-300 磅默认 72）/ "
+            "set_track_changes（开关修订模式：enabled 布尔值）/ track_replace（带修订留痕替换文字：find、replace 默认空串、scope 可选 all/body/tables、author 默认 AI助手；生成 w:del 删除与 w:ins 插入修订，原文字样式保留）/ accept_changes（接受文档全部修订）/ reject_changes（拒绝文档全部修订并还原原文）/ compare_document（把当前文档视为修订稿、compare_path 指向原稿，按段落差异写入修订标记，可设 author 默认 IHUI 文档比较）/ "
+            "add_footnote（在指定非空段落末尾插入脚注：index、text 脚注内容）/ update_footnote（按 id 修改脚注内容 text）/ delete_footnote（按 id 删除脚注及正文引用）/ add_endnote（在指定非空段落末尾插入尾注：index、text 尾注内容）/ update_endnote（按 id 修改尾注内容 text）/ delete_endnote（按 id 删除尾注及正文引用）/ "
             "add_image（插入本地 PNG/JPG：image_path、width/height 厘米 0.5-30、align、caption 图注、index 指定插在非空段落前，缺省追加末尾）/ "
             "set_image_size（按 index 调整内联图片宽高：width/height 厘米 0.5-30，至少一项；只给一项时等比缩放）/ "
             "set_image_crop（按 index 裁剪内联图片：crop 含 left/right/top/bottom 百分比 0 到小于 100，至少一项，未给出的边保留原值，左右与上下裁剪合计须分别小于 100%）/ "
@@ -14006,7 +16629,7 @@ def _word_edit_tool() -> MCPTool:
             "set_table_cell_style（表格单元格字体、加粗/斜体、字号、颜色、底纹填充、水平/垂直对齐，fill 填 none 清除底纹）/ "
             "set_table_cell_borders（设置单元格四边边框：borders 对象按 top/left/bottom/right 指定，样式 single/double/dashed/dotted/thick 或 none，size 磅 0.25-6，color 十六进制）/ "
             "insert_page_break（插入分页符，可用 index 指定插在对应非空段落之前，缺省追加末尾）/ "
-            "add_comment（给指定非空段落加批注：index、text 批注内容、author 作者默认 AI助手、initials 缩写默认 AI，按整段文字锚定）/ update_comment（按批注 id 修改批注内容 text、作者 author 或缩写 initials，至少提供一项）/ delete_comment（按批注 id 删除批注及其锚点）/ "
+            "add_comment（给指定非空段落加批注：index、text 批注内容、author 作者默认 AI助手、initials 缩写默认 AI，按整段文字锚定）/ reply_comment（按批注 comment 追加线程回复：text 回复内容、author、initials，可回复主批注或已有回复，统一归入该批注线程）/ resolve_comment（按 comment 将批注线程标记为已解决，resolved 传 false 可重新打开；对线程内任一回复操作均作用于整个线程）/ update_comment（按批注 id 修改批注内容 text、作者 author 或缩写 initials，至少提供一项）/ delete_comment（按批注 id 删除批注及其锚点；删除主批注时连同线程内所有回复一并删除）/ "
             "set_document_properties（文档属性：title/subject/author/keywords/description/category/language/version/last_modified_by，空值可清除）/ "
             "set_page_setup（纸张 A4/A3/A5/B5/Letter、横向/纵向、页边距、页眉页脚文本、首页不同 different_first_page 与首页页眉页脚文本 first_page_header_text/first_page_footer_text、奇偶页不同 odd_and_even_pages 与偶数页页眉页脚文本 even_page_header_text/even_page_footer_text、{page}/{pages} 页码域、页码格式 page_number_format 支持 decimal/lower_roman/upper_roman/lower_letter/upper_letter/auto、起始页码 page_number_start 1-9999 或 auto）/ "
             "set_section_columns（分栏：columns 1-6、spacing_cm 栏间距 0-10、separator 分隔线，可用 section 指定节）/ "
@@ -14039,6 +16662,7 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'set_paragraph_border',index:1,borders:{bottom:{style:'single',size:1.5,color:'1F4E79',space:2},left:'none'}},"
                         "{op:'set_page_border',borders:{top:{style:'double',size:1.5,color:'1F4E79'},bottom:{style:'double',size:1.5,color:'1F4E79'}},offset_from:'page'},"
                         "{op:'set_page_background',color:'F7F9FC'},"
+                        "{op:'set_watermark',text:'内部机密',color:'C0C0C0',opacity:35,rotation:-45,font_size:60},"
                         "{op:'add_image',image_path:'chart.png',width:12,align:'center',caption:'图 1 销售趋势'},"
                         "{op:'set_image_size',index:0,width:8},"
                         "{op:'set_image_crop',index:0,crop:{left:10,right:5,top:2,bottom:3}},"
@@ -14053,8 +16677,16 @@ def _word_edit_tool() -> MCPTool:
                         "{op:'delete_table_column',table:0,col:1},"
                         "{op:'insert_page_break',index:2},"
                         "{op:'add_comment',index:1,text:'请核对金额',author:'审阅人'},"
+                        "{op:'reply_comment',comment:0,text:'已核对，金额无误',author:'财务'},"
+                        "{op:'resolve_comment',comment:0,resolved:true},"
                         "{op:'update_comment',comment:0,text:'已核对无误',author:'审阅人'},"
                         "{op:'delete_comment',comment:0},"
+                        "{op:'set_track_changes',enabled:true},"
+                        "{op:'track_replace',find:'一百元',replace:'二百元',author:'审阅人'},"
+                        "{op:'accept_changes'},"
+                        "{op:'compare_document',compare_path:'原稿.docx',author:'比对员'},"
+                        "{op:'add_footnote',index:1,text:'数据来源说明'},"
+                        "{op:'add_endnote',index:2,text:'术语解释'},"
                         "{op:'set_document_properties',title:'2026 年度报告',author:'智汇AI',keywords:'年度,报告'},"
                         "{op:'set_page_setup',paper:'A4',orientation:'landscape',margins:{top:2.2,bottom:2.2,left:2.4,right:2.4},header_text:'公司内部资料',footer_text:'第 {page} 页 / 共 {pages} 页',page_number:true,page_number_format:'decimal',page_number_start:1},"
                         "{op:'set_section_columns',columns:2,spacing_cm:1.27,separator:true},"
