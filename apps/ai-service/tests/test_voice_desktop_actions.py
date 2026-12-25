@@ -2696,6 +2696,53 @@ def test_live_screen_frame_context_clear_discards_inflight_and_allows_new_frame(
     assert stats == (2, 1)
 
 
+def test_live_screen_frame_context_foreground_unavailable_blocks_late_frames(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    seen_tags: list[str] = []
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        seen_tags.append(tag)
+        return {"ok": True, "analysis": f"看到{tag}"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def wait_summary(ctx, expected: str) -> None:
+        for _ in range(100):
+            if ctx.summary() == expected:
+                return
+            await asyncio.sleep(0.01)
+
+    async def run() -> tuple[bool, bool, list[str]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAAA", 0)
+        await wait_summary(ctx, "看到AAAA")
+        # 前台进入隐私屏蔽/读不到窗口:立即清空旧摘要,并拒绝隐私期间晚到的旧帧。
+        ctx.set_foreground_available(False)
+        after_block = ctx.summary()
+        late_ok = await ctx.submit("data:image/png;base64,BBBB", 0)
+        await asyncio.sleep(0.05)
+        during_block = (ctx.summary(), ctx.stats)
+        # 前台恢复可读后才重新放行新帧。
+        ctx.set_foreground_available(True)
+        accepted = await ctx.submit("data:image/png;base64,CCCC", 0)
+        await wait_summary(ctx, "看到CCCC")
+        restored = (ctx.summary(), ctx.stats)
+        await ctx.close()
+        assert after_block == ""
+        assert late_ok is True
+        assert during_block == ("", (1, 1))
+        assert accepted is True
+        assert restored == ("看到CCCC", (2, 2))
+        return late_ok, accepted, seen_tags
+
+    _, _, tags = asyncio.run(run())
+    assert tags == ["AAAA", "CCCC"]
+
+
 def test_ws_screen_frame_summary_cleared_when_foreground_unreadable_after_privacy(
     monkeypatch,
 ) -> None:
@@ -2714,7 +2761,13 @@ def test_ws_screen_frame_summary_cleared_when_foreground_unreadable_after_privac
             return ""
         return "前台窗口：「记事本」（应用：记事本）"
 
-    async def fake_vision(_arguments: dict) -> dict:
+    vision_tags: list[str] = []
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        vision_tags.append(tag)
+        if tag == "CCCC":
+            return {"ok": True, "analysis": "恢复看屏后的新画面"}
         return {"ok": True, "analysis": "记事本里刚打完一行待办"}
 
     async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
@@ -2757,8 +2810,34 @@ def test_ws_screen_frame_summary_cleared_when_foreground_unreadable_after_privac
         # 前台切到隐私屏蔽应用/读不到当前窗口:ScreenWatcher 报空焦点,立即清旧画面摘要。
         screen_state["allowed"] = False
         time.sleep(0.3)
+        # 隐私屏蔽期间晚到的旧帧必须被静默拒绝,不能把旧画面摘要重新写回来。
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,BBBB",
+                "displayIndex": 0,
+                "changedRatio": 0.25,
+            }
+        )
+        time.sleep(0.2)
         _send_text_collect(ws, "现在屏幕上是什么")
         latest_context = direct_calls[-1]["screen_context"]
         assert "连续看屏最新画面" not in latest_context
         assert "记事本里刚打完一行待办" not in latest_context
         assert "隐私窗口之前的旧画面" not in latest_context
+        assert "BBBB" not in vision_tags
+        # 前台恢复可读后,ScreenWatcher 重新上报非空焦点,新帧才能重新生成摘要。
+        screen_state["allowed"] = True
+        time.sleep(0.3)
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,CCCC",
+                "displayIndex": 0,
+                "changedRatio": 0.25,
+            }
+        )
+        time.sleep(0.25)
+        _send_text_collect(ws, "现在屏幕上是什么")
+        assert "恢复看屏后的新画面" in direct_calls[-1]["screen_context"]
+        assert vision_tags == ["AAAA", "CCCC"]
