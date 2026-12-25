@@ -131,11 +131,25 @@ class FakeScriptProcessor {
   disconnect() {}
 }
 
+class FakeBufferSource {
+  buffer: unknown = null
+  onended: (() => void) | null = null
+  stopped = false
+  connect() {}
+  start() {}
+  stop() {
+    this.stopped = true
+  }
+}
+
 class FakeAudioContext {
   static last: FakeAudioContext | null = null
+  static decodeShouldResolve = false
   sampleRate = 16000
+  currentTime = 0
   destination = {}
   proc: FakeScriptProcessor | null = null
+  sources: FakeBufferSource[] = []
 
   constructor() {
     FakeAudioContext.last = this
@@ -162,8 +176,23 @@ class FakeAudioContext {
     return Promise.resolve()
   }
 
+  createGain() {
+    return {
+      gain: { setValueAtTime() {}, linearRampToValueAtTime() {} },
+      connect() {},
+    }
+  }
+
+  createBufferSource() {
+    const source = new FakeBufferSource()
+    this.sources.push(source)
+    return source
+  }
+
   decodeAudioData() {
-    return Promise.reject(new Error('unused'))
+    return FakeAudioContext.decodeShouldResolve
+      ? Promise.resolve({ duration: 0.4 } as AudioBuffer)
+      : Promise.reject(new Error('unused'))
   }
 }
 
@@ -220,6 +249,8 @@ describe('useRealtimeVoice', () => {
     FakeSocket.instances = []
     FakeSocket.failConnectOnce = false
     FakeSocket.failConnectRemaining = 0
+    FakeAudioContext.last = null
+    FakeAudioContext.decodeShouldResolve = false
     quickHandlerRef.current = null
     voiceTextHandlerRef.current = null
     vi.stubGlobal('WebSocket', FakeSocket as unknown as typeof WebSocket)
@@ -681,6 +712,40 @@ describe('useRealtimeVoice', () => {
     expect(binaryFrames).toHaveLength(1)
     expect(binaryFrames[0]!.byteLength).toBe(REALTIME_VOICE_FRAME_BYTES)
     expect(getUserMedia).toHaveBeenCalledTimes(1)
+  })
+
+  it('断线重连等待期不打断已收到的回复音频，重连后等播完再回聆听态', async () => {
+    FakeAudioContext.decodeShouldResolve = true
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+    vi.stubGlobal('webkitAudioContext', FakeAudioContext)
+    const { result } = renderHook(() =>
+      useRealtimeVoice({ reconnectDelaysMs: [80, 80, 80] }),
+    )
+    await act(async () => {
+      await result.current.start()
+    })
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]!
+    await act(async () => {
+      sock.onmessage?.({ data: new ArrayBuffer(16) })
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    await waitFor(() => expect(result.current.state).toBe('speaking'))
+    const source = FakeAudioContext.last!.sources[0]!
+    expect(source.stopped).toBe(false)
+    act(() => sock.drop())
+    expect(result.current.state).toBe('connecting')
+    // 重连清理不能把已经在播的音频源停掉或清空
+    expect(FakeAudioContext.last!.sources[0]).toBe(source)
+    expect(source.stopped).toBe(false)
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
+    // 新连接已恢复,但上一段还没播完,不能提前把状态压回 listening
+    expect(result.current.state).toBe('speaking')
+    act(() => {
+      source.onended?.()
+    })
+    await waitFor(() => expect(result.current.state).toBe('listening'))
   })
 
   it('自动重连三次都失败后进入错误态，用户可手动重新开始', async () => {
