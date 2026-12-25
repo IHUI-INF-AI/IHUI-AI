@@ -3185,6 +3185,7 @@
     "apiKeyLabel": "模型金鑰",
     "apiKeyPlaceholder": "貼上或輸入你的模型金鑰",
     "apiKeyHelp": "模型金鑰是模型廠商發給你的呼叫憑證，用於呼叫 AI 模型。在廠商官網註冊後即可取得。",
+"stepPasteKey": "第 2 步：貼上模型金鑰",
     "getApiKey": "取得模型金鑰",
     "pasteFailed": "貼上失敗,請手動輸入",
     "freeBadge": "免費",
