@@ -2,10 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// i18n-content-exempt-file: 管理员内部看板单语言交付(中文),豁免至 2027-06-30
-
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -39,15 +38,13 @@ interface FunnelSummary {
   totalAmountCents: number
 }
 
-const STAGE_LABEL: Record<string, string> = {
-  exposure: '曝光',
-  detail: '详情',
-  order: '下单',
-  paid: '支付',
-  activated: '激活',
+const STAGE_KEY: Record<string, string> = {
+  exposure: 'stageExposure',
+  detail: 'stageDetail',
+  order: 'stageOrder',
+  paid: 'stagePaid',
+  activated: 'stageActivated',
 }
-
-const labelOf = (stage: string) => STAGE_LABEL[stage] ?? stage
 
 /**
  * 转化漏斗看板（管理员）。
@@ -55,6 +52,11 @@ const labelOf = (stage: string) => STAGE_LABEL[stage] ?? stage
  * 否则看板和接口会各说一套。
  */
 export default function AdminVipFunnelPage() {
+  const t = useTranslations('admin.vipFunnel') as unknown as (key: string, values?: Record<string, string | number>) => string
+  const labelOf = (stage: string) => {
+    const key = STAGE_KEY[stage]
+    return key ? t(key) : stage
+  }
   const [days, setDays] = useState(7)
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -68,7 +70,7 @@ export default function AdminVipFunnelPage() {
     <PageShell className="space-y-sm">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle>会员转化漏斗</CardTitle>
+          <CardTitle>{t('title')}</CardTitle>
           <div className="flex items-center gap-2">
             {[7, 30].map((d) => (
               <Button
@@ -77,7 +79,7 @@ export default function AdminVipFunnelPage() {
                 variant={days === d ? 'default' : 'outline'}
                 onClick={() => setDays(d)}
               >
-                {d} 天
+                {t('daysCount', { days: d })}
               </Button>
             ))}
           </div>
@@ -86,12 +88,12 @@ export default function AdminVipFunnelPage() {
           {isLoading ? (
             <div className="font-[weight:inherit] flex items-center gap-2 text-body text-text-secondary">
               <Loader2 className="h-4 w-4 animate-spin" />
-              读取中
+              {t('loading')}
             </div>
           ) : error ? (
             <ErrorState
               dense
-              message="会员转化漏斗加载失败"
+              message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
@@ -105,7 +107,7 @@ export default function AdminVipFunnelPage() {
                       <div className="font-[weight:inherit] flex items-center justify-between text-body">
                         <span className="font-medium">{labelOf(row.stage)}</span>
                         <span className="tabular-nums text-text-secondary">
-                          {row.events} 次
+                          {t('eventsCount', { count: row.events })}
                           {row.amountCents > 0 ? ` · ${formatYuan(row.amountCents)}` : ''}
                         </span>
                       </div>
@@ -117,12 +119,10 @@ export default function AdminVipFunnelPage() {
                 })}
               </div>
 
-              <div className="space-y-2">{renderConversions(data)}</div>
+              <div className="space-y-2">{renderConversions(data, labelOf)}</div>
 
               <div className="font-[weight:inherit] rounded-lg bg-muted/30 p-3 text-body text-text-secondary">
-                {days} 天内共收 {formatYuan(data?.totalAmountCents ?? 0)}
-                。曝光与详情由 Web 端上报，下单/支付/激活由后端在真实链路里写，
-                所以后三层不会因前端漏点而失真。
+                {t('summaryNote', { days, amount: formatYuan(data?.totalAmountCents ?? 0) })}
               </div>
             </>
           )}
@@ -133,7 +133,7 @@ export default function AdminVipFunnelPage() {
 }
 
 /** 层间转化率由接口给出，这里只做展示，不重算。 */
-function renderConversions(data?: FunnelSummary) {
+function renderConversions(data: FunnelSummary | undefined, labelOf: (stage: string) => string) {
   if (!data) return null
   return data.conversions.map((row) => (
     <div
