@@ -94,7 +94,7 @@ export default function TagsPage() {
                   TAG_COLORS[i % TAG_COLORS.length],
                 )}
                 style={{ fontSize: `${fontSize(tag.usageCount)}px` }}
-                data-tooltip={t('usageCount', { count: tag.usageCount })}
+                title={t('usageCount', { count: tag.usageCount })}
               >
                 <Tag className="h-3 w-3" />
                 {tag.name}

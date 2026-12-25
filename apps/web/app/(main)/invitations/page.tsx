@@ -128,7 +128,9 @@ export default function InvitationsPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <UserPlus className="h-6 w-6 text-primary" />
-            <h1 className="page-heading">{t('title')}</h1>
+            <h1 className="page-heading">
+              {t('title')}
+            </h1>
           </div>
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
@@ -211,7 +213,7 @@ export default function InvitationsPage() {
                     </div>
                     <p
                       className="truncate rounded bg-muted/30 px-2 py-1 text-label text-muted-foreground"
-                      data-tooltip={inviteUrl}
+                      title={inviteUrl}
                     >
                       {inviteUrl}
                     </p>

@@ -27,6 +27,11 @@ import {
 } from './filing-return-service.js'
 import type { AutoCheckFinding } from './filing-return-auto-check.js'
 import { autoCheckBriefOf, type FinTaxAutoCheckBrief } from './filing-automation-service.js'
+import {
+  assertReconcilePassed,
+  readReconcile,
+  type ReconcileResult,
+} from './filing-reconcile-service.js'
 import { selectActionableFilingTasks } from './ai-workflow-service.js'
 import { taxTypeLabel } from './filing-prep-guide.js'
 import { ymd } from '../../utils/ymd.js'
@@ -123,6 +128,72 @@ export interface AiReturnApproveResult {
   scanned: number
   approved: AiReturnResultItem[]
   failed: AiReturnSubmitFailureItem[]
+}
+
+export interface AiPrefillReturnItem {
+  returnId: string
+  taskId: string
+  taxType: string
+  taxTypeName: string
+  period: string
+  formCode: string
+  formName: string
+  taxAmount: string | null
+  status: string
+  reconcileOk: boolean
+  reconcile: ReconcileResult | null
+}
+
+export interface AiPrefillPendingResult {
+  total: number
+  pendingCount: number
+  items: AiPrefillReturnItem[]
+}
+
+/**
+ * 列出本期已提交复核的申报表及税局预填数比对状态，供 AI 流程页引导补做预填比对。
+ * 只读，不修改申报表；真正写入仍走既有 /filing/returns/:id/prefill-compare。
+ */
+export async function listSubmittedForPrefill(
+  clientId: string,
+): Promise<AiPrefillPendingResult> {
+  await getClient(clientId)
+  const rows = await db
+    .select()
+    .from(finFilingReturn)
+    .where(
+      and(
+        eq(finFilingReturn.clientId, clientId),
+        eq(finFilingReturn.status, 'submitted'),
+      ),
+    )
+  const sorted = [...rows].sort(
+    (a, b) =>
+      a.period.localeCompare(b.period) ||
+      a.taxType.localeCompare(b.taxType) ||
+      a.formCode.localeCompare(b.formCode),
+  )
+  const items: AiPrefillReturnItem[] = sorted.map((row) => {
+    const reconcile = readReconcile(row.payload)
+    return {
+      returnId: row.id,
+      taskId: row.taskId,
+      taxType: row.taxType,
+      taxTypeName: taxTypeLabel(row.taxType),
+      period: row.period,
+      formCode: row.formCode,
+      formName: row.formName,
+      taxAmount: row.taxAmount ?? null,
+      status: row.status,
+      reconcileOk: reconcile?.ok === true,
+      reconcile,
+    }
+  })
+  return {
+    total: items.length,
+    pendingCount: items.filter((item) => !item.reconcileOk).length,
+    items,
+  }
 }
 
 function messageOf(error: unknown): string {
@@ -495,6 +566,9 @@ async function runApproveSubmittedReturns(params: {
       version: row.version,
     }
     try {
+      // 复核通过前必须先有通过的税局预填数比对；否则即使通过也无法通过正式报送硬闸门，
+      // 会留下“已复核通过却永远不能报送”的死状态，所以在此直接拦住并逐表说明原因。
+      assertReconcilePassed(row.payload)
       const saved = await reviewReturn({
         id: row.id,
         approve: true,

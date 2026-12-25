@@ -178,7 +178,7 @@ export function NewsAlertRuleForm({
                     aria-pressed={active}
                     onClick={() => toggleTopic(topic.slug)}
                     className={cn(
-                      'rounded-md px-2 py-1 text-caption font-medium transition-colors',
+                      'rounded-lg px-2 py-1 text-caption font-medium transition-colors',
                       active
                         ? 'bg-foreground text-background'
                         : 'bg-muted text-muted-foreground hover:text-foreground',
@@ -208,7 +208,7 @@ export function NewsAlertRuleForm({
           <NativeSelect
             value={minScore}
             onChange={(event) => setMinScore(event.target.value)}
-            className="h-8 rounded-md bg-background px-2 text-body-sm text-foreground outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-line-focus"
+            className="h-8 rounded-lg bg-background px-2 text-body-sm text-foreground outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-line-focus"
           >
             <option value="0">{t('scoreAny')}</option>
             <option value="60">{t('scoreAbove', { score: 60 })}</option>
@@ -233,7 +233,7 @@ export function NewsAlertRuleForm({
                 aria-checked={active}
                 onClick={() => toggleChannel(channel)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body-sm font-medium transition-colors',
+                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-body-sm font-medium transition-colors',
                   active
                     ? 'bg-foreground text-background'
                     : 'bg-background text-muted-foreground hover:text-foreground',

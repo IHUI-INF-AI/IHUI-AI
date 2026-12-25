@@ -33,14 +33,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  ArrowUpToLine,
-  ChevronDown,
-  GripVertical,
-  ListTodo,
-  Pencil,
-  Undo2,
-} from 'lucide-react'
+import { GripVertical } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import {
@@ -111,8 +104,6 @@ interface QueueInteractionBarProps {
   onEditDriftChange?: (drifted: boolean) => void
   className?: string
   'data-testid'?: string
-  /** 初始是否展开(默认折叠,对齐豆包工作输入框上方的"消息队列 N"一行) */
-  initiallyExpanded?: boolean
 }
 
 /** 三条被拒提示的展示顺序(D69 动作序) */
@@ -134,7 +125,6 @@ export function QueueInteractionBar({
   onEditDriftChange,
   className,
   'data-testid': testId,
-  initiallyExpanded = false,
 }: QueueInteractionBarProps) {
   const t = useTranslations(QUEUE_OPS_NAMESPACE)
   // 单点消费(2026-09-24 收口):deniedNotice 三枚拒绝键的唯一文案本体在 D69
@@ -156,13 +146,8 @@ export function QueueInteractionBar({
     [tn],
   )
 
-  const [expanded, setExpanded] = React.useState(initiallyExpanded)
   const [dragIndex, setDragIndex] = React.useState<number | null>(null)
   const [editingId, setEditingId] = React.useState<string | null>(null)
-  // 队列清空后回到默认折叠态,下一批排队重新从一行摘要开始
-  React.useEffect(() => {
-    if (items.length === 0) setExpanded(initiallyExpanded)
-  }, [items.length, initiallyExpanded])
   // 进入编辑态后把光标交给输入框。不用 autoFocus:jsx-a11y/no-autofocus 判红(键盘导航用户
   // 会被抢走焦点),且同一时刻只有一行在编辑,ref + effect 等价且可测。
   const editInputRef = React.useRef<HTMLInputElement | null>(null)
@@ -296,180 +281,146 @@ export function QueueInteractionBar({
     <div
       role="group"
       aria-label={t('ariaLabel')}
-      className={cn(
-        'flex flex-col overflow-hidden rounded-xl border border-line-container bg-background',
-        className,
-      )}
+      className={cn('flex flex-col gap-1 rounded-md bg-muted/30 p-2', className)}
       data-testid={testId}
       data-queue-ops=""
     >
-      <button
-        type="button"
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/40"
-        aria-expanded={expanded}
-        aria-label={t(expanded ? 'collapseQueue' : 'expandQueue')}
-        data-queue-header=""
-        data-queue-toggle=""
-        onClick={() => setExpanded((prev) => !prev)}
-      >
-        <ListTodo className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span className="min-w-0 flex-1 truncate">
-          {t('queueTitle', { count: items.length })}
-        </span>
-        <ChevronDown
-          className={cn('h-3.5 w-3.5 shrink-0 transition-transform', expanded && 'rotate-180')}
-          aria-hidden
-        />
-      </button>
-      {expanded ? (
-        <div className="flex flex-col gap-1 border-t border-line-divider px-2 pb-2 pt-1.5">
-          {items.map((item, index) => {
-            const editing = editingId === item.id
-            return (
-              <div
-                key={item.id}
-                className="flex items-center gap-1.5"
-                data-queued-item={item.id}
-                data-queued-index={index}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => handleDrop(event, index)}
-              >
-                <Tooltip content={blockedTitleOf('reorder') ?? t('reorderAria')}>
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    draggable={actionAllowed('reorder')}
-                    aria-label={t('reorderAria')}
-                    aria-disabled={!actionAllowed('reorder')}
-                    data-blocked-reason={blockedReasonOf('reorder')}
-                    className={cn(
-                      'cursor-grab select-none text-label text-muted-foreground',
-                      !actionAllowed('reorder') && 'cursor-not-allowed opacity-40',
-                    )}
-                    data-queue-op="reorderHandle"
-                    data-item-id={item.id}
-                    data-index={index}
-                    onDragStart={() => actionAllowed('reorder') && setDragIndex(index)}
-                    onKeyDown={(event) => handleReorderKey(event, index)}
-                  >
-                    <GripVertical className="h-3.5 w-3.5" aria-hidden />
-                  </span>
-                </Tooltip>
-                {editing ? (
-                  <>
-                    <Input
-                      className="min-w-0 flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label h-auto"
-                      value={editDraft}
-                      ref={editInputRef}
-                      data-queue-op="editInput"
-                      data-item-id={item.id}
-                      onChange={(event) => setEditDraft(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') confirmEdit()
-                        else if (event.key === 'Escape') cancelEdit()
-                      }}
-                    />
-                    <Tooltip content={blockedTitleOf('edit')}>
-                      <button
-                        type="button"
-                        className="text-label text-primary"
-                        aria-disabled={!actionAllowed('edit')}
-                        data-blocked-reason={blockedReasonOf('edit')}
-                        data-queue-op="editConfirm"
-                        data-item-id={item.id}
-                        onClick={confirmEdit}
-                      >
-                        {t('editConfirm')}
-                      </button>
-                    </Tooltip>
-                    <button
-                      type="button"
-                      className="text-label text-muted-foreground"
-                      data-queue-op="editCancel"
-                      data-item-id={item.id}
-                      onClick={cancelEdit}
-                    >
-                      {t('editCancel')}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <span
-                      className="min-w-0 flex-1 truncate text-label"
-                      data-queued-text={item.text}
-                    >
-                      {item.text}
-                    </span>
-                    <button
-                      type="button"
-                      className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
-                      aria-label={t('guideAria')}
-                      data-queue-op="guide"
-                      data-item-id={item.id}
-                      onClick={() => onGuide?.(item.id)}
-                    >
-                      {t('guide')}
-                    </button>
-                    {index > 0 ? (
-                      <Tooltip content={blockedTitleOf('undo') ?? t('sendNowAria')}>
-                        <button
-                          type="button"
-                          className={cn(
-                            'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
-                            !actionAllowed('undo') && 'opacity-40',
-                          )}
-                          aria-label={t('sendNowAria')}
-                          aria-disabled={!actionAllowed('undo')}
-                          data-blocked-reason={blockedReasonOf('undo')}
-                          data-queue-op="sendNow"
-                          data-item-id={item.id}
-                          onClick={() => tryMoveToFront(index)}
-                        >
-                          <ArrowUpToLine className="h-3.5 w-3.5" aria-hidden />
-                        </button>
-                      </Tooltip>
-                    ) : null}
-                    <Tooltip content={blockedTitleOf('undo') ?? t('undo')}>
-                      <button
-                        type="button"
-                        className={cn(
-                          'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
-                          !actionAllowed('undo') && 'opacity-40',
-                        )}
-                        aria-label={t('undo')}
-                        aria-disabled={!actionAllowed('undo')}
-                        data-blocked-reason={blockedReasonOf('undo')}
-                        data-queue-op="undo"
-                        data-item-id={item.id}
-                        onClick={() => actionAllowed('undo') && onUndo?.(item.id)}
-                      >
-                        <Undo2 className="h-3.5 w-3.5" aria-hidden />
-                      </button>
-                    </Tooltip>
-                    <Tooltip content={blockedTitleOf('edit') ?? t('edit')}>
-                      <button
-                        type="button"
-                        className={cn(
-                          'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
-                          !actionAllowed('edit') && 'opacity-40',
-                        )}
-                        aria-label={t('edit')}
-                        aria-disabled={!actionAllowed('edit')}
-                        data-blocked-reason={blockedReasonOf('edit')}
-                        data-queue-op="edit"
-                        data-item-id={item.id}
-                        onClick={() => startEdit(item.id, item.text)}
-                      >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden />
-                      </button>
-                    </Tooltip>
-                  </>
+      <div className="px-0.5 text-size-caption text-muted-foreground" data-queue-header="">
+        {t('queueTitle', { count: items.length })}
+      </div>
+      {items.map((item, index) => {
+        const editing = editingId === item.id
+        return (
+          <div
+            key={item.id}
+            className="flex items-center gap-1.5"
+            data-queued-item={item.id}
+            data-queued-index={index}
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => handleDrop(event, index)}
+          >
+            <Tooltip content={blockedTitleOf('reorder')}>
+              <span
+                role="button"
+                tabIndex={0}
+                draggable={actionAllowed('reorder')}
+                aria-label={t('reorderAria')}
+                aria-disabled={!actionAllowed('reorder')}
+                data-blocked-reason={blockedReasonOf('reorder')}
+                className={cn(
+                  'cursor-grab select-none text-label text-muted-foreground',
+                  !actionAllowed('reorder') && 'cursor-not-allowed opacity-40',
                 )}
-              </div>
-            )
-          })}
-        </div>
-      ) : null}
+                data-queue-op="reorderHandle"
+                data-item-id={item.id}
+                data-index={index}
+                onDragStart={() => actionAllowed('reorder') && setDragIndex(index)}
+                onKeyDown={(event) => handleReorderKey(event, index)}
+              >
+                <GripVertical className="h-3.5 w-3.5" aria-hidden />
+              </span>
+            </Tooltip>
+            {editing ? (
+              <>
+                <Input
+                  className="min-w-0 flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label h-auto"
+                  value={editDraft}
+                  ref={editInputRef}
+                  data-queue-op="editInput"
+                  data-item-id={item.id}
+                  onChange={(event) => setEditDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') confirmEdit()
+                    else if (event.key === 'Escape') cancelEdit()
+                  }}
+                />
+                <Tooltip content={blockedTitleOf('edit')}>
+                  <button
+                    type="button"
+                    className="text-label text-primary"
+                    aria-disabled={!actionAllowed('edit')}
+                    data-blocked-reason={blockedReasonOf('edit')}
+                    data-queue-op="editConfirm"
+                    data-item-id={item.id}
+                    onClick={confirmEdit}
+                  >
+                    {t('editConfirm')}
+                  </button>
+                </Tooltip>
+                <button
+                  type="button"
+                  className="text-label text-muted-foreground"
+                  data-queue-op="editCancel"
+                  data-item-id={item.id}
+                  onClick={cancelEdit}
+                >
+                  {t('editCancel')}
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="min-w-0 flex-1 truncate text-label" data-queued-text={item.text}>
+                  {item.text}
+                </span>
+                <button
+                  type="button"
+                  className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
+                  aria-label={t('guideAria')}
+                  data-queue-op="guide"
+                  data-item-id={item.id}
+                  onClick={() => onGuide?.(item.id)}
+                >
+                  {t('guide')}
+                </button>
+                {index > 0 ? (
+                  <Tooltip content={blockedTitleOf('undo')}>
+                    <button
+                      type="button"
+                      className="text-label text-primary/80 hover:text-primary"
+                      aria-label={t('sendNowAria')}
+                      aria-disabled={!actionAllowed('undo')}
+                      data-blocked-reason={blockedReasonOf('undo')}
+                      data-queue-op="sendNow"
+                      data-item-id={item.id}
+                      onClick={() => tryMoveToFront(index)}
+                    >
+                      {t('sendNow')}
+                    </button>
+                  </Tooltip>
+                ) : null}
+                <Tooltip content={blockedTitleOf('undo')}>
+                  <button
+                    type="button"
+                    className="text-label text-muted-foreground hover:text-foreground"
+                    aria-disabled={!actionAllowed('undo')}
+                    data-blocked-reason={blockedReasonOf('undo')}
+                    data-queue-op="undo"
+                    data-item-id={item.id}
+                    onClick={() => actionAllowed('undo') && onUndo?.(item.id)}
+                  >
+                    {t('undo')}
+                  </button>
+                </Tooltip>
+                <Tooltip content={blockedTitleOf('edit')}>
+                  <button
+                    type="button"
+                    className="text-label text-muted-foreground hover:text-foreground"
+                    aria-disabled={!actionAllowed('edit')}
+                    data-blocked-reason={blockedReasonOf('edit')}
+                    data-queue-op="edit"
+                    data-item-id={item.id}
+                    onClick={() => startEdit(item.id, item.text)}
+                  >
+                    {t('edit')}
+                  </button>
+                </Tooltip>
+              </>
+            )}
+          </div>
+        )
+      })}
+
+      {/* 被拒动作显式渲染 deniedKey(D69 同键;静默 = 把"为什么不行"藏起来) */}
       {DENIED_HINT_KINDS.map((kind) => {
         const verdict = verdicts[kind]
         const specific = blockedByKey ? blockedByKey[kind] : null

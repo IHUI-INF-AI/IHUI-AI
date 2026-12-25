@@ -66,7 +66,7 @@ export default function HistoryImportButton({ accountId }: { accountId: string }
       return
     }
     try {
-      importMutation.mutate(parseHistoryRows(await file.text(), t))
+      importMutation.mutate(parseHistoryRows(await file.text()))
     } catch (error) {
       setNotice(toFriendlyOr(error, t('parseFailed')))
     }

@@ -25,14 +25,11 @@ export default defineAppConfig({
     'pages/company/index',
     'pages/agent-market/index',
     'pages/news/index',
+    // 2026-12-04:AI 总管入口页。放主包 —— 它是"整个应用的总入口",与 agent-market 同级,
+    // 不是某个业务域的二级页;屏体是共享的 @ihui/rn-app/features/master,字节很小。
+    'pages/master/index',
   ],
   subPackages: [
-    {
-      // 2026-12-24:AI 总管入口页下沉独立分包(路由串 pages/master/index 保持不变)。
-      // 放主包会把 MasterScreen 专属依赖全部拉进主包,把主包顶过微信 2MB 硬上限。
-      root: 'pages/master',
-      pages: ['index'],
-    },
     {
       // 2026-11-25:pages/share 整体下沉本分包(它自 11-24 起已不占 tab 位),主包因此
       // 回收 46,756 B。目录内 import 全是同级 ./components/*,整目录搬迁零断链。

@@ -250,7 +250,7 @@ export function NewsEngineClusterDialog({
                 value={classifyModel}
                 onChange={(e) => setClassifyModel(e.target.value)}
                 placeholder={t('classifyPlaceholder')}
-                className="h-8 w-full rounded-md bg-background px-2 text-body-sm text-foreground outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus"
+                className="h-8 w-full rounded-md bg-background px-2 text-body-sm text-foreground outline-none ring-1 ring-border focus:ring-2 focus:ring-primary/40"
               />
             </label>
             <label className="space-y-1 text-caption text-muted-foreground">
@@ -259,7 +259,7 @@ export function NewsEngineClusterDialog({
                 value={reviewModel}
                 onChange={(e) => setReviewModel(e.target.value)}
                 placeholder={t('reviewPlaceholder')}
-                className="h-8 w-full rounded-md bg-background px-2 text-body-sm text-foreground outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus"
+                className="h-8 w-full rounded-md bg-background px-2 text-body-sm text-foreground outline-none ring-1 ring-border focus:ring-2 focus:ring-primary/40"
               />
             </label>
             <label className="space-y-1 text-caption text-muted-foreground">
@@ -270,7 +270,7 @@ export function NewsEngineClusterDialog({
                 max={120}
                 value={budget}
                 onChange={(e) => setBudget(Math.max(1, Number(e.target.value) || 1))}
-                className="h-8 w-full rounded-md bg-background px-2 text-body-sm tabular-nums text-foreground outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus"
+                className="h-8 w-full rounded-md bg-background px-2 text-body-sm tabular-nums text-foreground outline-none ring-1 ring-border focus:ring-2 focus:ring-primary/40"
               />
             </label>
           </div>

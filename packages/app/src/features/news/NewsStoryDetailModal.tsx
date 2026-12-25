@@ -5,7 +5,7 @@
 import { formatNewsTime as formatTime } from './news-format'
 import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { AppModal, Button, DIALOG_HEIGHT_RATIOS, useDialogMaxHeightStyle } from '@ihui/ui-native'
+import { AppModal, Button } from '@ihui/ui-native'
 import { useNewsStoryDetail } from '@ihui/shared/hooks/use-news-story-detail'
 import { normalizeNewsStoryStatus, type NewsStoryDetail } from '@ihui/shared/news'
 import { getTokens } from '../../theme/tokens'
@@ -38,13 +38,12 @@ export function NewsStoryDetailModal({
 }: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsStoriesStyles(tk), [tk])
-  const sheetMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
   const { data, isLoading, error, refresh } = useNewsStoryDetail(storyId)
 
   return (
     <AppModal visible={Boolean(storyId)} variant="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={[styles.sheet, sheetMaxStyle]}>
+        <View style={styles.sheet}>
           <View style={styles.actionRow}>
             <Text style={styles.sectionTitle}>{t('aiNews.newsStories.detailTitle')}</Text>
             <Button variant="tertiary" size="mini" onPress={onClose}>

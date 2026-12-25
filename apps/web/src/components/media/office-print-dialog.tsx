@@ -71,7 +71,7 @@ interface OfficePrintDialogProps {
 }
 
 const SELECT_CLASS =
-  'h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected'
+  'h-8 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected'
 
 function kindTitle(kind: OfficePrintSource['kind'], t: (key: string) => string): string {
   switch (kind) {
@@ -329,7 +329,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
           </DialogTitle>
         </DialogHeader>
         <div className="mt-3 space-y-3 text-label">
-          <section className="space-y-2 rounded-md bg-muted/30 p-3">
+          <section className="space-y-2 rounded-md border border-border bg-muted/30 p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium">{t('printer')}</span>
               <Button
@@ -701,7 +701,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
             </label>
           ) : null}
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-divider pt-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
             <Button variant="ghost" size="sm" disabled={busyAny} onClick={onClose}>
               {t('cancel')}
             </Button>

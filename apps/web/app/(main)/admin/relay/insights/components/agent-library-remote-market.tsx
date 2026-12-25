@@ -152,7 +152,7 @@ export function AgentLibraryRemoteMarket() {
           <NativeSelect
             value={kind}
             onChange={(e) => setKind(e.target.value)}
-            className="h-8 rounded-md border border-line-container bg-background px-2 text-label"
+            className="h-8 rounded-lg border border-line-container bg-background px-2 text-label"
             aria-label={t('filterAria')}
           >
             <option value="">{t('allTypes')}</option>

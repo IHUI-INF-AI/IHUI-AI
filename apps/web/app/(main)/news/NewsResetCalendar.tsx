@@ -141,8 +141,8 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
                       {hasPending ? (
                         <span
                           className={cn(
-                            'h-1.5 w-1.5 rounded-full',
-                            selected ? 'bg-background' : 'bg-orange-500',
+                            'h-1.5 w-1.5 rounded-full border',
+                            selected ? 'border-background' : 'border-orange-500',
                           )}
                         />
                       ) : null}

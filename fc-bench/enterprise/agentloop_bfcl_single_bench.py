@@ -388,9 +388,7 @@ class DiskCachedLLM:
         return result
 
 
-def _decode_calls(
-    result: dict[str, Any], allowed_names: set[str] | None = None
-) -> list[dict[str, Any]]:
+def _decode_calls(result: dict[str, Any]) -> list[dict[str, Any]]:
     decoded: list[dict[str, Any]] = []
     for call in result.get("tool_calls") or []:
         name = str(call.get("name") or "").strip()
@@ -400,49 +398,6 @@ def _decode_calls(
         if not isinstance(args, dict):
             args = {}
         decoded.append({name: args})
-    if not decoded and allowed_names:
-        decoded.extend(
-            _recover_textual_tool_calls(
-                str(result.get("content") or ""), allowed_names
-            )
-        )
-    return decoded
-
-
-def _recover_textual_tool_calls(
-    content: str, allowed_names: set[str]
-) -> list[dict[str, Any]]:
-    """无原生 tool_calls 时复用生产网关文本工具调用解析器。"""
-    if not content or not allowed_names:
-        return []
-    ai_root = ROOT / "apps" / "ai-service"
-    try:
-        if str(ai_root) not in sys.path:
-            sys.path.insert(0, str(ai_root))
-        from app.core.llm_gateway import _parse_text_tool_calls
-
-        _, calls = _parse_text_tool_calls(content, set(allowed_names))
-    except Exception:  # pragma: no cover - 生产解析器不可用时保留原结果
-        return []
-    decoded: list[dict[str, Any]] = []
-    for call in calls:
-        fn = call.get("function") if isinstance(call, dict) else None
-        if not isinstance(fn, dict):
-            continue
-        name = str(fn.get("name") or "").strip()
-        if not name or name not in allowed_names:
-            continue
-        raw_args = fn.get("arguments")
-        args: Any = {}
-        if isinstance(raw_args, str):
-            try:
-                args = json.loads(raw_args) if raw_args.strip() else {}
-            except (json.JSONDecodeError, TypeError):
-                args = {}
-        elif isinstance(raw_args, dict):
-            args = raw_args
-        if isinstance(args, dict):
-            decoded.append({name: args})
     return decoded
 
 
@@ -712,7 +667,6 @@ def _coerce_calls_for_scoring(
     restore_declared_endpoint_defaults = None
     normalize_untyped_map_parameters = None
     is_ungrounded_math_sum_call = None
-    fill_missing_react_context = None
     try:
         enum_path = ai_root / "app" / "utils" / "enum_aliases.py"
         espec = importlib.util.spec_from_file_location(
@@ -745,7 +699,6 @@ def _coerce_calls_for_scoring(
                 emod.normalize_untyped_map_parameters
             )
             is_ungrounded_math_sum_call = emod.is_ungrounded_math_sum_call
-            fill_missing_react_context = emod.fill_missing_react_context
     except Exception:  # pragma: no cover - 枚举模块不可用时保留类型纠偏
         restore_measure_unit_defaults = None
         restore_max_results_defaults = None
@@ -765,7 +718,6 @@ def _coerce_calls_for_scoring(
         restore_declared_endpoint_defaults = None
         normalize_untyped_map_parameters = None
         is_ungrounded_math_sum_call = None
-        fill_missing_react_context = None
     functions = {
         str(fn.get("name")): fn
         for fn in (item.get("function") or [])
@@ -793,8 +745,6 @@ def _coerce_calls_for_scoring(
                     coerced = normalize_untyped_map_parameters(
                         params, coerced, user_text
                     )
-                if fill_missing_react_context is not None and user_text:
-                    coerced = fill_missing_react_context(params, coerced, user_text)
                 if restore_measure_unit_defaults is not None and user_text:
                     coerced = restore_measure_unit_defaults(params, coerced, user_text)
                 if restore_max_results_defaults is not None and user_text:
@@ -1015,12 +965,7 @@ async def _score_one(
                     await asyncio.sleep(2.0 * (attempt + 1))
                     continue
     elapsed_ms = (time.perf_counter() - started) * 1000
-    allowed_names = {
-        str(fn.get("name") or "").strip()
-        for fn in functions
-        if isinstance(fn, dict) and fn.get("name")
-    }
-    model_output = _decode_calls(result, allowed_names)
+    model_output = _decode_calls(result)
     if error:
         verdict = {"valid": False, "error_type": "infra:llm_error", "error": error}
     else:

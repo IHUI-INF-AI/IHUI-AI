@@ -64,31 +64,19 @@ describe('D38 许可门 interactionAllowed(复用 D69 queueInteractionPerms,正�
     }
   })
 
-  it('流式中:reorder 放行(队列等待中允许改序),并发变更才拒', () => {
+  it('流式中:reorder 被拒 → deniedKey 与 D69 deniedNotice("reorder","streaming") 同键', () => {
     const perms = queueInteractionPerms({
       runtimeSupportsInterjection: true,
       streaming: true,
       hasQueuedMessages: true,
     })
     const verdict = interactionAllowed('reorder', perms)
-    expect(verdict).toEqual({ allowed: true, deniedKey: null, causeKey: null })
+    expect(verdict.allowed).toBe(false)
+    expect(verdict.deniedKey).toBe('denied.reorder')
+    expect(verdict.deniedKey).toBe(deniedNotice('reorder', 'streaming'))
     // 流式不锁撤回/编辑(D69 判据:canUndo 只看队列存在性)
     expect(interactionAllowed('undo', perms).allowed).toBe(true)
     expect(interactionAllowed('edit', perms).allowed).toBe(true)
-
-    const changed = queueInteractionPerms({
-      runtimeSupportsInterjection: true,
-      streaming: true,
-      hasQueuedMessages: true,
-      queueChanged: true,
-    })
-    const denied = interactionAllowed('reorder', changed)
-    expect(denied).toEqual({
-      allowed: false,
-      deniedKey: 'denied.reorder',
-      causeKey: 'denied.cause.queueChanged',
-    })
-    expect(denied.deniedKey).toBe(deniedNotice('reorder', 'queueChanged'))
   })
 
   it('队列空:undo / edit 被拒同族键 denied.undo;reorder 亦拒', () => {

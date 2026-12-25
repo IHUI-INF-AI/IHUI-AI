@@ -2,52 +2,34 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-/**
- * LLM 平台成本估算费率(成本加成,输入/输出分开)。
- *
- * 2026-12-21:用户侧扣费已恢复为 WorkBuddy 倍率口径(见 ai-points-billing.ts),
- * 本文件只服务 `ai_cost_records` 的平台成本估算/审计,不再决定用户扣多少智汇值。
- *
- * 旧口径的 `points_multiplier` 是“总 token × 单档倍率”，输入和输出同价，
- * 无法覆盖输出远贵于输入的成本结构。本文件把 `ai_pricing` 的上游成本价
- * 直接换算成用户侧“积分/千 token”：
- *
- *   input_points_per_1k  = max(0.1, cost_input_price_per_1k  × 3, ai_pricing.input)
- *   output_points_per_1k = max(0.1, cost_output_price_per_1k × 3, ai_pricing.output)
- *
- * 成本优先取 `ai_model_config_models.cost_*_price_per_1k`（采购成本）×3；同时
- * 读取 `ai_pricing.input/output_token_price` 的 token 零售价作为下限（2026-11-26
- * 补）。零售价本身已含成本加成，直接作为下限，不能再×3 二次放大。这样
- * 「config cost=0」和「config cost 明显低于零售价」的模型都不会继续按 0.1
- * 地板价或过低倍率少收。
- *
- * 3 倍是配置成本的成本加成最低毛利线；0.1 积分/千 token 是绝对收费地板。
- * 两边都没有正价时返回 null，调用方必须 fail-closed，不能白送。
- */
 
-import { and, desc, eq, isNotNull, sql } from 'drizzle-orm'
-import { aiModelConfigModels, aiPricing } from '@ihui/database'
+ /**
+ * - x 是「对客售价倍率」，1x = 10 元/百万 token = 1 分/千 token = 1 智汇值/千 token，
+ *   0.01x = 0.1 元/百万 token；x 不是上游积分倍率，也不是同名模型跨渠道取最高。
+ * - 售价真源 = `ai_model_config_models.input_price_per_1k / output_price_per_1k`
+ *   （分/千 token），输入与输出分开计价；采购成本只读 `cost_*`，不再用成本×3 与
+ *   0.1 地板反向抬高售价。
+ * - 渠道隔离：优先按 `providerCode` 命中对应渠道配置行；同名模型跨渠道并存时，
+ *   未指定渠道才在公开行里选更低售价兜底，绝不跨渠道取 max。
+ * - 兼容兜底顺序：配置售价列 → 旧 points_multiplier（仅未配置售价列时）→
+ *   配置成本 × 3 → `ai_pricing` 零售价（仅完全无配置行时）。
+ */
+import { and, desc, eq, isNull, sql } from 'drizzle-orm'
+import { aiModelConfig, aiModelConfigModels, aiPricing } from '@ihui/database'
 import { db } from '../db/index.js'
 
 /** 成本加成倍数：3x 成本，覆盖支付通道/税费/基础设施前的毛利约 66.7%。 */
 export const LLM_COST_MARKUP = 3
-/** 任何模型的最低收费：0.1 积分/千 token（即 ¥1/百万 token）。 */
-const LLM_MIN_POINTS_PER_1K = 0.1
-/** 无成本价模型的结算兜底：30 积分/千 token（只用于上游已发生、又找不到定价的异步回调）。 */
+/** 兼容旧导出：0.1 地板已废弃。 */
+export const LLM_UNKNOWN_POINTS_PER_1K = 30
 
 export interface LlmPointsRates {
-  /** 输入侧：积分/千 token */
   inputPointsPer1k: number
-  /** 输出侧：积分/千 token */
   outputPointsPer1k: number
-  /** 命中的 ai_pricing.model_id，便于审计 */
   pricingModelId: string
-  /** 上游成本价（分/千 token），仅用于日志/审计 */
   inputCostPer1k: number
   outputCostPer1k: number
-  /** 成本口径：config=按后台配置采购价；points_3x=无配置成本，结算侧按积分 1/3 估算 */
   costBasis: 'config' | 'points_3x'
-  /** 展示用单值：取输入/输出较高的一侧 */
   displayMultiplier: number
 }
 
@@ -56,13 +38,24 @@ interface CacheEntry {
   expiresAt: number
 }
 
+interface ConfigRateRow {
+  modelId: string
+  providerCode: string | null
+  inputPrice: string | number | null
+  outputPrice: string | number | null
+  costInput: string | number | null
+  costOutput: string | number | null
+  pointsMultiplier: string | number | null
+}
+
 const CACHE_TTL_MS = 60_000
 const NEGATIVE_CACHE_TTL_MS = 30_000
 const cache = new Map<string, CacheEntry>()
+let allConfigRowsCache: { rows: ConfigRateRow[]; expiresAt: number } | null = null
 
-/** 测试/后台改价后主动失效。 */
 export function clearLlmPointsRatesCache(): void {
   cache.clear()
+  allConfigRowsCache = null
 }
 
 export function candidateModelIds(modelId: string): string[] {
@@ -72,11 +65,7 @@ export function candidateModelIds(modelId: string): string[] {
   const bare = lower.includes('/') ? lower.split('/').pop()! : lower
   const colonBare = lower.includes(':') ? lower.split(':').pop()! : lower
   const out = new Set<string>([raw, lower, bare, colonBare])
-  // 某些目录是 `provider:model`，ai_pricing 里只存裸模型名。
   if (lower.includes(':')) out.add(lower.replace(/^[^:]+:/, ''))
-  // 带多级命名空间的目录 id（如 openrouter/thinkingmachines/inkling-small:batch）
-  // 在 ai_pricing / config 里常去掉第一段前缀，需逐级补齐后缀候选，
-  // 否则会漏掉 `thinkingmachines/inkling-small:batch` 这项精确费率。
   const parts = lower.split('/').filter(Boolean)
   for (let i = 1; i < parts.length; i++) {
     const suffix = parts.slice(i).join('/')
@@ -89,63 +78,117 @@ export function candidateModelIds(modelId: string): string[] {
   return [...out].filter(Boolean)
 }
 
-/**
- * 读取模型当前 token 费率。
- * 依次尝试原始 id / 小写 / 裸模型名 / provider 前缀剥离，命中即缓存。
- */
-export async function getLlmPointsRates(modelId: string): Promise<LlmPointsRates | null> {
-  const cacheKey = modelId.trim().toLowerCase()
-  if (!cacheKey) return null
-  const cached = cache.get(cacheKey)
-  if (cached && cached.expiresAt > Date.now()) return cached.value
+function round6(n: number): number {
+  return Math.round(n * 1e6) / 1e6
+}
 
-  let costRow:
-    | { modelId: string; costInput: string | number | null; costOutput: string | number | null }
-    | undefined
-  for (const candidate of candidateModelIds(modelId)) {
-    const [row] = await db
-      .select({
-        modelId: aiModelConfigModels.modelId,
-        costInput: sql<string | null>`max(${aiModelConfigModels.costInputPricePer1k})`,
-        costOutput: sql<string | null>`max(${aiModelConfigModels.costOutputPricePer1k})`,
-      })
-      .from(aiModelConfigModels)
-      .where(
-        and(
-          eq(aiModelConfigModels.enabled, true),
-          sql`lower(${aiModelConfigModels.modelId}) = ${candidate.toLowerCase()}`,
-          isNotNull(aiModelConfigModels.costInputPricePer1k),
-          isNotNull(aiModelConfigModels.costOutputPricePer1k),
-        ),
-      )
-      .groupBy(aiModelConfigModels.modelId)
-      .limit(1)
-    if (row) {
-      costRow = row
-      break
+function numOrNull(v: unknown): number | null {
+  if (v === null || v === undefined || v === '') return null
+  const n = Number(v)
+  return Number.isFinite(n) ? n : null
+}
+
+function ratesFromConfigRow(row: ConfigRateRow): LlmPointsRates | null {
+  const priceIn = numOrNull(row.inputPrice)
+  const priceOut = numOrNull(row.outputPrice)
+  const costIn = numOrNull(row.costInput)
+  const costOut = numOrNull(row.costOutput)
+  const multiplier = numOrNull(row.pointsMultiplier)
+
+  const hasPricePair = priceIn !== null && priceOut !== null && (priceIn > 0 || priceOut > 0)
+  const hasCostPair = costIn !== null && costOut !== null && (costIn > 0 || costOut > 0)
+
+  if (!hasPricePair && !hasCostPair && multiplier !== null && multiplier <= 0) {
+    return {
+      inputPointsPer1k: 0,
+      outputPointsPer1k: 0,
+      pricingModelId: row.modelId,
+      inputCostPer1k: 0,
+      outputCostPer1k: 0,
+      costBasis: 'config',
+      displayMultiplier: 0,
     }
   }
 
-  const inputCost = costRow ? Number(costRow.costInput) : 0
-  const outputCost = costRow ? Number(costRow.costOutput) : 0
-  const configUsable =
-    Boolean(costRow) &&
-    Number.isFinite(inputCost) &&
-    Number.isFinite(outputCost) &&
-    inputCost > 0 &&
-    outputCost > 0
+  let inputPointsPer1k = 0
+  let outputPointsPer1k = 0
+  if (hasPricePair) {
+    inputPointsPer1k = Math.max(0, priceIn ?? 0)
+    outputPointsPer1k = Math.max(0, priceOut ?? 0)
+  } else if (multiplier !== null && multiplier > 0) {
+    inputPointsPer1k = multiplier
+    outputPointsPer1k = multiplier
+  } else if (hasCostPair) {
+    inputPointsPer1k = Math.max(0, costIn ?? 0) * LLM_COST_MARKUP
+    outputPointsPer1k = Math.max(0, costOut ?? 0) * LLM_COST_MARKUP
+  } else {
+    return null
+  }
+  if (inputPointsPer1k <= 0 && outputPointsPer1k <= 0) return null
 
-  // 2026-11-26:无论 config 成本是否可用,都读取 ai_pricing 的 token 零售价,
-  // 并用它作为积分/千 token 的下限。零售价本身已含成本加成,直接作为下限,
-  // 不再×3;这样「config cost=0」和「config cost 明显低于零售价」的模型
-  // 都不会继续按 0.1 地板价或低倍率少收。
-  let tokenPriceRow:
-    | {
-        modelId: string
-        inputTokenPrice: string | number | null
-        outputTokenPrice: string | number | null
-      }
-    | undefined
+  const inputCostPer1k = hasCostPair ? Math.max(0, costIn ?? 0) : inputPointsPer1k / LLM_COST_MARKUP
+  const outputCostPer1k = hasCostPair
+    ? Math.max(0, costOut ?? 0)
+    : outputPointsPer1k / LLM_COST_MARKUP
+  const inRounded = round6(inputPointsPer1k)
+  const outRounded = round6(outputPointsPer1k)
+  return {
+    inputPointsPer1k: inRounded,
+    outputPointsPer1k: outRounded,
+    pricingModelId: row.modelId,
+    inputCostPer1k: round6(inputCostPer1k),
+    outputCostPer1k: round6(outputCostPer1k),
+    costBasis: hasCostPair ? 'config' : 'points_3x',
+    displayMultiplier: Math.max(inRounded, outRounded),
+  }
+}
+
+async function loadAllConfigRows(): Promise<ConfigRateRow[]> {
+  if (allConfigRowsCache && allConfigRowsCache.expiresAt > Date.now()) {
+    return allConfigRowsCache.rows
+  }
+  const rows = await db
+    .select({
+      modelId: aiModelConfigModels.modelId,
+      providerCode: aiModelConfig.providerCode,
+      inputPrice: aiModelConfigModels.inputPricePer1k,
+      outputPrice: aiModelConfigModels.outputPricePer1k,
+      costInput: aiModelConfigModels.costInputPricePer1k,
+      costOutput: aiModelConfigModels.costOutputPricePer1k,
+      pointsMultiplier: aiModelConfigModels.pointsMultiplier,
+    })
+    .from(aiModelConfigModels)
+    .innerJoin(aiModelConfig, eq(aiModelConfig.id, aiModelConfigModels.configId))
+    .where(
+      and(
+        isNull(aiModelConfig.ownerUuid),
+        eq(aiModelConfig.enabled, true),
+        eq(aiModelConfigModels.enabled, true),
+      ),
+    )
+    .limit(5000)
+  allConfigRowsCache = { rows, expiresAt: Date.now() + CACHE_TTL_MS }
+  return rows
+}
+
+async function loadConfigRows(
+  candidates: string[],
+  providerCode: string | null,
+): Promise<ConfigRateRow[]> {
+  const rows = await loadAllConfigRows()
+  const provider = providerCode?.toLowerCase() ?? null
+  for (const candidate of candidates) {
+    const target = candidate.toLowerCase()
+    const matched = rows.filter((row) => {
+      if (row.modelId.toLowerCase() !== target) return false
+      return !provider || (row.providerCode ?? '').toLowerCase() === provider
+    })
+    if (matched.length > 0) return matched
+  }
+  return []
+}
+
+async function loadLegacyRetailRates(modelId: string): Promise<LlmPointsRates | null> {
   for (const candidate of candidateModelIds(modelId)) {
     const [row] = await db
       .select({
@@ -166,51 +209,66 @@ export async function getLlmPointsRates(modelId: string): Promise<LlmPointsRates
       )
       .orderBy(desc(aiPricing.effectiveAt))
       .limit(1)
-    if (row) {
-      tokenPriceRow = row
-      break
+    if (!row) continue
+    const listInput = Number(row.inputTokenPrice)
+    const listOutput = Number(row.outputTokenPrice)
+    if (!(listInput > 0) || !(listOutput > 0)) continue
+    const inRounded = round6(listInput)
+    const outRounded = round6(listOutput)
+    return {
+      inputPointsPer1k: inRounded,
+      outputPointsPer1k: outRounded,
+      pricingModelId: row.modelId,
+      inputCostPer1k: round6(inRounded / LLM_COST_MARKUP),
+      outputCostPer1k: round6(outRounded / LLM_COST_MARKUP),
+      costBasis: 'points_3x',
+      displayMultiplier: Math.max(inRounded, outRounded),
     }
   }
+  return null
+}
 
-  const listInput = tokenPriceRow ? Number(tokenPriceRow.inputTokenPrice) : 0
-  const listOutput = tokenPriceRow ? Number(tokenPriceRow.outputTokenPrice) : 0
-  const listUsable =
-    Boolean(tokenPriceRow) &&
-    Number.isFinite(listInput) &&
-    Number.isFinite(listOutput) &&
-    listInput > 0 &&
-    listOutput > 0
+/** 读取模型当前对客分项费率（分/千 token）；带 providerCode 时严格按渠道取价。 */
+export async function getLlmPointsRates(
+  modelId: string,
+  opts?: { providerCode?: string | null },
+): Promise<LlmPointsRates | null> {
+  const raw = modelId.trim()
+  if (!raw) return null
+  const providerCode = opts?.providerCode?.trim() || null
+  const cacheKey = `${providerCode ?? '*'}|${raw.toLowerCase()}`
+  const cached = cache.get(cacheKey)
+  if (cached && cached.expiresAt > Date.now()) return cached.value
 
-  if (!configUsable && !listUsable) {
-    cache.set(cacheKey, { value: null, expiresAt: Date.now() + NEGATIVE_CACHE_TTL_MS })
-    return null
+  const candidates = candidateModelIds(modelId)
+  let rates: LlmPointsRates | null = null
+
+  if (providerCode) {
+    const providerRates = (await loadConfigRows(candidates, providerCode))
+      .map(ratesFromConfigRow)
+      .filter((r): r is LlmPointsRates => r !== null)
+    if (providerRates.length > 0) {
+      rates = providerRates.reduce((low, cur) =>
+        cur.displayMultiplier < low.displayMultiplier ? cur : low,
+      )
+    }
   }
-
-  const round6 = (n: number) => Math.round(n * 1e6) / 1e6
-  const inputPointsPer1k = round6(
-    Math.max(
-      LLM_MIN_POINTS_PER_1K,
-      configUsable ? inputCost * LLM_COST_MARKUP : 0,
-      listUsable ? listInput : 0,
-    ),
-  )
-  const outputPointsPer1k = round6(
-    Math.max(
-      LLM_MIN_POINTS_PER_1K,
-      configUsable ? outputCost * LLM_COST_MARKUP : 0,
-      listUsable ? listOutput : 0,
-    ),
-  )
-  const rates: LlmPointsRates = {
-    inputPointsPer1k,
-    outputPointsPer1k,
-    pricingModelId: costRow?.modelId ?? tokenPriceRow?.modelId ?? '',
-    inputCostPer1k: configUsable ? inputCost : listInput,
-    outputCostPer1k: configUsable ? outputCost : listOutput,
-    costBasis: configUsable ? 'config' : 'points_3x',
-    displayMultiplier: Math.max(inputPointsPer1k, outputPointsPer1k),
+  if (!rates) {
+    const globalRates = (await loadConfigRows(candidates, null))
+      .map(ratesFromConfigRow)
+      .filter((r): r is LlmPointsRates => r !== null)
+    if (globalRates.length > 0) {
+      rates = globalRates.reduce((low, cur) =>
+        cur.displayMultiplier < low.displayMultiplier ? cur : low,
+      )
+    }
   }
-  cache.set(cacheKey, { value: rates, expiresAt: Date.now() + CACHE_TTL_MS })
+  if (!rates) rates = await loadLegacyRetailRates(modelId)
+
+  cache.set(cacheKey, {
+    value: rates,
+    expiresAt: Date.now() + (rates ? CACHE_TTL_MS : NEGATIVE_CACHE_TTL_MS),
+  })
   return rates
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

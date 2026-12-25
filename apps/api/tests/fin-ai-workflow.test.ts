@@ -195,6 +195,31 @@ describe('AI 财税工作流', () => {
     expect(view.insights.join('\n')).toContain('AI 复核审批')
   })
 
+  it('已提交复核但未完成税局预填比对时先引导补比对，不能直接复核通过', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: [{ ...TASKS[0]!, status: 'submitted' }],
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 2,
+      inPeriodInvoiceCount: 2,
+      bankStatementCount: 5,
+      voucherCount: 2,
+      returnStatusCounts: { draft: 0, submitted: 1, approved: 0, rejected: 0, filed: 0 },
+      pendingPrefillCount: 1,
+      today: '2026-12-25',
+    })
+
+    expect(view.metrics.pendingReviewReturnCount).toBe(1)
+    expect(view.metrics.pendingPrefillCount).toBe(1)
+    const submitStep = view.steps.find((s) => s.key === 'submit')
+    expect(submitStep?.status).toBe('active')
+    expect(submitStep?.description).toContain('还没完成税局预填数比对')
+    expect(submitStep?.description).toContain('再点「AI 复核审批」')
+    expect(view.insights.join('\n')).toContain('税局预填数比对')
+  })
+
   it('申报表复核通过后工作流提示正式报送并保留当前步骤', () => {
     const view = buildFinanceWorkflow({
       client: CLIENT,

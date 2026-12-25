@@ -77,7 +77,6 @@ export function NewsModelDeskView({
             className="flex h-11 w-11 items-center justify-center rounded-xl text-cyan-200"
             style={{
               background: 'rgba(255,255,255,0.06)',
-              // 豁免类别：模型中心空态图标内描边，非层级投影
               boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.1)',
             }}
           >

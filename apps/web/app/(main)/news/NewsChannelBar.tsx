@@ -40,11 +40,7 @@ interface Props {
 export function NewsChannelBar({ active, onChange, className }: Props) {
   const t = useTranslations('newsChannels')
   return (
-    <nav
-      aria-label={t('aria')}
-      data-tooltip={t(CHANNEL_CAPTION_KEYS[active])}
-      className={className}
-    >
+    <nav aria-label={t('aria')} title={t(CHANNEL_CAPTION_KEYS[active])} className={className}>
       <div role="tablist" aria-label={t('aria')} className="flex flex-wrap items-center gap-1">
         {NEWS_CHANNELS.map((channel) => {
           const on = channel.id === active

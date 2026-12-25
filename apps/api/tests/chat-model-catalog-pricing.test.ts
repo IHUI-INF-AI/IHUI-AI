@@ -115,7 +115,7 @@ describe('applyPromotionToCatalogGroup', () => {
       undefined,
       splitRates,
     )
-    expect(result?.inputPricePerMillion).toBe(51.8)
+    expect(result?.inputPricePerMillion).toBe(51.84)
     expect(result?.outputPricePerMillion).toBe(259.2)
     expect(result?.points_multiplier).toBe(25.92)
     expect(result?.base_points_multiplier).toBe(43.2)
@@ -151,7 +151,7 @@ describe('applyPromotionToCatalogGroup', () => {
     )
     expect(result?.inputPricePerMillion).toBe(3.24)
     expect(result?.outputPricePerMillion).toBe(9.72)
-    expect(result?.points_multiplier).toBe(0.97)
+    expect(result?.points_multiplier).toBe(0.972)
     expect(result?.promotion).toBeUndefined()
   })
 

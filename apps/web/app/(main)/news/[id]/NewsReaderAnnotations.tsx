@@ -34,7 +34,7 @@ import {
 const ANNOTATION_STYLE = `
   #news-reader-body mark[data-news-annotation-id] {
     color: inherit;
-    border-radius: var(--radius-xs,2px);
+    border-radius: 2px;
     padding: 0 1px;
     cursor: pointer;
     box-decoration-break: clone;
@@ -43,22 +43,18 @@ const ANNOTATION_STYLE = `
   }
   #news-reader-body mark[data-news-annotation-id][data-news-annotation-color='yellow'] {
     background-color: rgba(245, 185, 66, 0.34);
-    /* 豁免类别：新闻正文批注黄色下划线内阴影，效果光非层级投影 */
     box-shadow: inset 0 -2px 0 rgba(217, 148, 20, 0.7);
   }
   #news-reader-body mark[data-news-annotation-id][data-news-annotation-color='green'] {
     background-color: rgba(63, 169, 122, 0.26);
-    /* 豁免类别：新闻正文批注绿色下划线内阴影，效果光非层级投影 */
     box-shadow: inset 0 -2px 0 rgba(36, 138, 96, 0.65);
   }
   #news-reader-body mark[data-news-annotation-id][data-news-annotation-color='blue'] {
     background-color: rgba(79, 143, 236, 0.24);
-    /* 豁免类别：新闻正文批注蓝色下划线内阴影，效果光非层级投影 */
     box-shadow: inset 0 -2px 0 rgba(55, 114, 204, 0.62);
   }
   #news-reader-body mark[data-news-annotation-id][data-news-annotation-color='pink'] {
     background-color: rgba(232, 111, 154, 0.24);
-    /* 豁免类别：新闻正文批注粉色下划线内阴影，效果光非层级投影 */
     box-shadow: inset 0 -2px 0 rgba(207, 76, 126, 0.62);
   }
 `
