@@ -98,6 +98,7 @@ import {
   getAgents,
   getMessages,
   getModelContextCapacity,
+  regenerateConversation,
   normalizeContextLength,
   getMyCreation,
   getMyCreationDetail,
@@ -122,6 +123,8 @@ import {
 } from '@ihui/api-client'
 import { formatModelDisplayLabel } from '@ihui/shared/chat/model-picker'
 import { appendFlowQuote } from '@ihui/shared/chat/flow-canvas-model'
+import { projectActiveMessages } from '@ihui/shared/chat/message-version-family'
+import { buildVersionInfoByMessageId } from '@ihui/shared/chat/message-version-family-index'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 // D136(2026-10-01 立, 承 V4 #94/D84):高危工具审批 —— 面板 + 常驻待审批胶囊, // 三档 once/session/always 逐档对齐 web(tool-approval-dialog.tsx), 默认 once 最小特权。
 import { useToolApprovalQueue } from '../components/ai/ToolApprovalSheet'
@@ -132,10 +135,7 @@ import { useBusinessFormQueue } from '../components/ai/BusinessFormSheet'
 // reorderQueue/applyQueueEdit), 端内不另立第二套判定;
 // 组件形态对齐 web queue-interaction-bar.tsx(hover → 按压态, 拖拽 → ↑/↓ 重排)。
 import { QueueInteractionBar } from '../components/ai/QueueInteractionBar'
-import {
-  planQueuedSteer,
-  steerCapabilityOf,
-} from '@ihui/shared/chat/steer-admission'
+import { planQueuedSteer, steerCapabilityOf } from '@ihui/shared/chat/steer-admission'
 import { applyQueueEdit, reorderQueue } from '@ihui/shared/chat/queue-interactions'
 // 差距①第 ① 腿:发送准入回执的稳定输入 ID —— 生成的唯一实现在共享层, 端内不造第二源。
 import { createInputId } from '@ihui/shared/chat/send-admission'
@@ -179,6 +179,7 @@ import {
   ChatCompactionBanner,
   ContextUsagePanel,
   ErrorState,
+  FlowVersionSwitcher,
   HeaderIconButton,
   type ChatScreenMessage,
   type ChatScreenModel,
@@ -369,12 +370,22 @@ interface PanelItem {
 // steerNotices 是端内瞬时态:@ihui/shared ChatMessage 无此字段(types 包只读不扩),
 // 交集类型承载(live 由 onSteer 累积,历史由 metadata.steerApplied 读回)
 type ChatMessageWithSteer = ChatMessage & {
+  /** 历史行真实库 id（无 `-${idx}` 显示后缀）；live 行缺省即 m.id */
+  flagTargetId?: string
   steerNotices?: SteerNotice[]
   /** D64⑤ 历史回放:metadata.elementPack 读回后的归并视图(流式消息无此字段) */
   elementPack?: SubagentReplayItem[]
   /** 历史/远端同步的执行面快照;渲染统一走 executionVizById,该字段只作投影源。 */
   executionViz?: AssistantExecutionViz
 }
+
+/** send() 的重新生成模式：不追加新用户消息，新回复按版本族 sibling 坐标入族。 */
+interface SendOptions {
+  regenerateVersion?: { rootId: string; siblingIndex: number }
+}
+
+/** 版本族判定统一用服务端真实消息 id（RN 历史行显示 id 带 `-${idx}` 后缀）。 */
+const versionRawIdOf = (m: ChatMessage): string => (m as ChatMessageWithSteer).flagTargetId ?? m.id
 
 /**
  * D135(承 V4 #93)交互帧的承接形状(契约见 api-client StreamChatOptions.onQuestion)。
@@ -671,7 +682,9 @@ const toChatScreenMessage = (m: ChatMessageWithSteer): ChatScreenMessageWithReas
   // 那两把标记在本屏就是隐形的(与本屏 reasoning/citations 的透传纪律同型)。
   pinnedAt: m.pinnedAt ?? null,
   bookmarkedAt: m.bookmarkedAt ?? null,
-  flagTargetId: m.id,
+  flagTargetId: m.flagTargetId ?? m.id,
+  parentMessageId: m.parentMessageId ?? null,
+  siblingIndex: m.siblingIndex ?? null,
   // 推理过程随消息一起透传(历史/流式消息均可能带 reasoning,渲染思考过程展开块用)
   reasoning: m.reasoning,
   // G-166:交代字段同样透传(历史消息由 metadata 水合,流式消息由 SSE 回调累积)
@@ -908,6 +921,46 @@ export function ChatScreen() {
     multiline: true,
   })
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  // 版本切换只改读投影指针，不写库、不发请求（与 Web activeVersionByRoot / 小程序同义）。
+  const [activeVersionByRoot, setActiveVersionByRoot] = useState<Record<string, string>>({})
+  // 版本族判定/投影/位置索引全部来自 @ihui/shared 单一真相源；RN 显示 id 与服务端 raw id
+  // 的差异在这里一次性归一，不把后缀 id 泄漏进族坐标。
+  const versionRawRows = messages.map((m) => ({
+    id: versionRawIdOf(m),
+    parentMessageId: m.parentMessageId ?? null,
+    siblingIndex: m.siblingIndex ?? null,
+  }))
+  const visibleRawIds = new Set(
+    projectActiveMessages(versionRawRows, activeVersionByRoot).map((m) => m.id),
+  )
+  const visibleMessages = messages.filter((m) => visibleRawIds.has(versionRawIdOf(m)))
+  const rawIdToDisplayId = new Map<string, string>()
+  for (const m of messages) {
+    const rawId = versionRawIdOf(m)
+    if (!rawIdToDisplayId.has(rawId)) rawIdToDisplayId.set(rawId, m.id)
+  }
+  const versionDisplayRows = messages.map((m) => {
+    const parentRawId = m.parentMessageId ?? null
+    return {
+      id: m.id,
+      parentMessageId: parentRawId ? (rawIdToDisplayId.get(parentRawId) ?? parentRawId) : null,
+      siblingIndex: m.siblingIndex ?? null,
+      content: m.content,
+    }
+  })
+  const versionInfoByDisplayId = buildVersionInfoByMessageId(versionDisplayRows)
+  const handleSelectMessageVersion = useCallback(
+    (rootDisplayId: string, targetDisplayId: string): void => {
+      const rootMsg = messages.find((m) => m.id === rootDisplayId)
+      const targetMsg = messages.find((m) => m.id === targetDisplayId)
+      const rootKey = rootMsg ? versionRawIdOf(rootMsg) : rootDisplayId
+      const targetKey = targetMsg ? versionRawIdOf(targetMsg) : targetDisplayId
+      setActiveVersionByRoot((prev) =>
+        prev[rootKey] === targetKey ? prev : { ...prev, [rootKey]: targetKey },
+      )
+    },
+    [messages],
+  )
   const [isStreaming, setIsStreaming] = useState(false)
   /** 本轮流式 assistant 消息 ID（对齐 Web streamingAssistantId，Steer 寻址与「打断并发送」许可门共用）。 */
   const [streamingAssistantId, setStreamingAssistantId] = useState<string | null>(null)
@@ -971,7 +1024,8 @@ export function ChatScreen() {
   }, [models, model])
   // 推理强度轴：当前模型的展示名/能力位/上游声明档位与 Web reasoning-effort-input-axis 同口径
   const reasoningAxisMeta = useMemo(() => {
-    if (model === 'auto') return { name: t('chat.modelAuto'), capabilities: undefined, efforts: undefined }
+    if (model === 'auto')
+      return { name: t('chat.modelAuto'), capabilities: undefined, efforts: undefined }
     const hit = modelsRaw.find((m) => m.id === model)
     const efforts = Array.isArray(hit?.reasoning_efforts) ? hit.reasoning_efforts : undefined
     return {
@@ -1521,18 +1575,14 @@ export function ChatScreen() {
         if (cancelled) return
         const list = res?.models?.length ? res.models : FALLBACK_MODELS
         setModelsRaw(list)
-        const scope =
-          isAdmin
-            ? (route.params?.modelPoolScope ??
-              (route.params?.modelId ? poolScopeForModelId(list, route.params.modelId) : 'ops'))
-            : 'ops'
+        const scope = isAdmin
+          ? (route.params?.modelPoolScope ??
+            (route.params?.modelId ? poolScopeForModelId(list, route.params.modelId) : 'ops'))
+          : 'ops'
         setPoolScope(scope)
         // 默认值只从选择器过滤后的可选对话档里挑（2026-12-24）：服务端 default 可能
         // 带厂商前缀别名或指向已隐藏档，不能直接信，也绝不回落到 modelsRaw[0]。
-        const picked = pickDefaultRnChatModel(list, scope, [
-          route.params?.modelId,
-          res.default,
-        ])
+        const picked = pickDefaultRnChatModel(list, scope, [route.params?.modelId, res.default])
         if (!picked) {
           setModelsRaw(FALLBACK_MODELS)
           setModelChannel('platform')
@@ -1737,7 +1787,11 @@ export function ChatScreen() {
     }
   }
 
-  const send = async (overrideText?: string, baseHistory?: ChatMessage[]): Promise<void> => {
+  const send = async (
+    overrideText?: string,
+    baseHistory?: ChatMessage[],
+    options?: SendOptions,
+  ): Promise<void> => {
     // 发送即收起滑出面板(对齐 Uniapp handleSendMessageabc:isShowIcon = false)
     setInputPanelVisible(false)
     // 登录校验:未登录提示并跳转 Login。
@@ -1775,18 +1829,41 @@ export function ChatScreen() {
     // baseHistory:失败轮重试时显式传入"截到上一次提问之前"的历史,避免用渲染闭包里的旧 messages
     const text = (typeof overrideText === 'string' ? overrideText : prompt).trim()
     if (!text) return
+    const regenerateVersion = options?.regenerateVersion
     if (isStreaming) {
+      if (regenerateVersion) return
       // 对齐豆包/Trae/Qoder:运行中发送一律先进队列;要中途补充就点该条的「引导」。
       enqueueRunningFollowUp(text)
       return
     }
     setPrompt('')
-    const userMsg: ChatMessage = { id: nextId(), role: 'user', content: text }
-    const aiMsg: ChatMessage = { id: nextId(), role: 'assistant', content: '' }
+    const userMsg: ChatMessage | null = regenerateVersion
+      ? null
+      : { id: nextId(), role: 'user', content: text }
+    const aiMsg: ChatMessage = {
+      id: nextId(),
+      role: 'assistant',
+      content: '',
+      ...(regenerateVersion
+        ? {
+            parentMessageId: regenerateVersion.rootId,
+            siblingIndex: regenerateVersion.siblingIndex,
+          }
+        : {}),
+    }
     // D77:本轮表单锚点在此锁定(回调里读 state 会拿到闭包旧值,与折叠键同一口径)。
     formAnchorIdRef.current = aiMsg.id
-    const history = [...(baseHistory ?? messages), userMsg]
-    setMessages([...history, aiMsg])
+    const history = [
+      ...(baseHistory ?? (regenerateVersion ? visibleMessages : messages)),
+      ...(userMsg ? [userMsg] : []),
+    ]
+    if (regenerateVersion) {
+      // 函数式追加：接在 retryFlowMessage 给族根补 siblingIndex=0 的 updater 之后，避免旧闭包覆盖根坐标。
+      setMessages((prev) => [...prev, aiMsg])
+      setActiveVersionByRoot((prev) => ({ ...prev, [regenerateVersion.rootId]: aiMsg.id }))
+    } else {
+      setMessages([...history, aiMsg])
+    }
     // D135:折叠键在 send() 里就锁到本轮那条 assistant 消息(不在回调里现算"最后一条",
     // 否则流式期间再来一条消息,帧就会折到错误的卡上)
     const turnAssistantId = aiMsg.id
@@ -1842,7 +1919,7 @@ export function ChatScreen() {
       .map((m) => ({ role: m.role, content: m.content }))
     // AI 操控本端(2026-09-21):只对"这一句"做意图判定,system/历史不参与 ——
     // 否则提示词里的"打开/进入"字样会让每次请求都带上工具,打字机流式首字延迟被拖进 tool 往返。
-    const agentTools = onDeviceIntent.resolveTools(text)
+    const agentTools = regenerateVersion ? [] : onDeviceIntent.resolveTools(text)
     // 票 68:把 payload 交出去之前复核一次档位 —— streamChat 在触达网关前仍有 await,这期间用户
     // 换了档就得跟到新档(而不是拿入口快照发新一轮);最新档为空(回填中间态)则退回入口档。
     const roundModel = resolveRoundModel(model, modelRef.current)
@@ -1914,7 +1991,20 @@ export function ChatScreen() {
         mode: 'build',
         ...(mergedSystemPrompt ? { systemPrompt: mergedSystemPrompt } : {}),
       },
-      ...(conversationId ? { metadata: { conversationId, messageId: aiMsg.id } } : {}),
+      ...(conversationId
+        ? {
+            metadata: {
+              conversationId,
+              messageId: aiMsg.id,
+              ...(regenerateVersion
+                ? {
+                    parentMessageId: regenerateVersion.rootId,
+                    siblingIndex: regenerateVersion.siblingIndex,
+                  }
+                : {}),
+            },
+          }
+        : {}),
       // 不命中意图时连字段都不出现,请求体与改造前逐字节一致
       ...(agentTools.length > 0 ? { agentTools } : {}),
       signal: controller.signal,
@@ -2458,6 +2548,8 @@ export function ChatScreen() {
   /** 失败轮重试:重发最后一条用户提问,并把历史截到它之前(失败轮不留进上下文)
    *  send 未包 useCallback(每轮渲染重建),故经 ref 间接调用,免得 retryLastTurn 身份每轮都变 */
   const sendRef = useRef(send)
+  /** 重新生成链（先取版本族坐标再起流）的防重入锁，避免连点两下发两条同族请求。 */
+  const regeneratePendingRef = useRef(false)
   useEffect(() => {
     sendRef.current = send
   })
@@ -2497,20 +2589,57 @@ export function ChatScreen() {
     void sendRef.current(text, base)
   }, [messages])
 
-  /** 画布错误节点重试:按消息定位上一条用户输入,截断失败轮后重发 */
+  /** 画布错误节点重试 / 最新回答重新生成：
+   *  - 失败轮/纯本地新聊/未落库消息：沿用旧链路（截断后普通重发），不伪造版本族；
+   *  - 已落库会话：与 Web/小程序同一契约先 POST /regenerate 取 rootId/nextSiblingIndex，
+   *    再以 sibling 坐标复用 send 的流式链路（不重复追加用户消息、旧回复保留可切换）。 */
   const retryFlowMessage = useCallback(
-    (messageId: string): void => {
+    async (messageId: string): Promise<void> => {
+      if (isStreaming || regeneratePendingRef.current) return
       const targetIdx = messages.findIndex((m) => m.id === messageId)
       const target = targetIdx >= 0 ? messages[targetIdx] : undefined
       if (!target || target.role !== 'assistant') return
-      let userIdx = targetIdx - 1
-      while (userIdx >= 0 && messages[userIdx]?.role !== 'user') userIdx -= 1
+      const visibleTargetIdx = visibleMessages.findIndex((m) => m.id === target.id)
+      const source = visibleTargetIdx >= 0 ? visibleMessages : messages
+      const idx = visibleTargetIdx >= 0 ? visibleTargetIdx : targetIdx
+      let userIdx = idx - 1
+      while (userIdx >= 0 && source[userIdx]?.role !== 'user') userIdx -= 1
       if (userIdx < 0) return
-      const text = messages[userIdx]?.content?.trim()
+      const text = source[userIdx]?.content?.trim()
       if (!text) return
-      void sendRef.current(text, messages.slice(0, userIdx))
+      if (isErrorTurn(target) || !conversationId) {
+        void sendRef.current(text, source.slice(0, userIdx))
+        return
+      }
+      regeneratePendingRef.current = true
+      try {
+        const rawTargetId = versionRawIdOf(target)
+        const res = await regenerateConversation(conversationId, rawTargetId)
+        if (!res.success || !res.data) throw new Error(res.error || 'regenerate rejected')
+        const { rootId, nextSiblingIndex } = res.data
+        // 族根首次开族时服务端补 siblingIndex=0；本地同步补坐标，投影/rootInSet 防御才认得出族根。
+        setMessages((prev) =>
+          prev.map((m) =>
+            versionRawIdOf(m) === rootId &&
+            (m.siblingIndex === null || m.siblingIndex === undefined)
+              ? { ...m, parentMessageId: null, siblingIndex: 0 }
+              : m,
+          ),
+        )
+        const context = source.slice(0, userIdx + 1)
+        void sendRef
+          .current(text, context, {
+            regenerateVersion: { rootId, siblingIndex: nextSiblingIndex },
+          })
+          .finally(() => {
+            regeneratePendingRef.current = false
+          })
+      } catch {
+        regeneratePendingRef.current = false
+        showToast('error', t('ai.messageVersion.regenerateFailed'))
+      }
     },
-    [messages],
+    [messages, visibleMessages, conversationId, isStreaming, showToast, t],
   )
 
   // ── 素材库(「我的创作」) ──
@@ -2915,6 +3044,7 @@ export function ChatScreen() {
         style: 'destructive',
         onPress: () => {
           setMessages([])
+          setActiveVersionByRoot({})
           // 清空对话是破坏性语义:内存清空 + 盘上记录一并抹掉(见 resetNotices)
           resetNotices(null)
           setMaterialCards([])
@@ -3294,39 +3424,61 @@ export function ChatScreen() {
 
   // ── 单条消息渲染:抽至 ChatMessageItem(ChatMessageList.tsx,D99 富文本锚点) ──
   const renderMessage = useCallback(
-    (item: ChatScreenMessage, _index: number): React.ReactNode => (
-      <ChatMessageItem
-        item={item}
-        messages={messages}
-        isStreaming={isStreaming}
-        expandedCodeBlocks={expandedCodeBlocks}
-        setExpandedCodeBlocks={setExpandedCodeBlocks}
-        expandedThinking={expandedThinking}
-        setExpandedThinking={setExpandedThinking}
-        executionVizById={effectiveExecutionVizById}
-        maybeTriggerFirstShareReward={maybeTriggerFirstShareReward}
-        showToast={showToast}
-        onLongPressMessage={handleLongPressMessage}
-        rateMessage={rateMessage}
-        retryLastTurn={retryLastTurn}
-        toggleMessageFlag={toggleMessageFlag}
-        t={t}
-        conversationId={conversationId}
-        messageRefs={messageRefs}
-        setPreviewImageUrl={setPreviewImageUrl}
-        workspaceTier={workspaceTier}
-        onActionAnchor={(anchor) => {
-          // D99 宿主分发:openurl 且 payload 为 http(s) 走系统浏览器;其余类型回落「填入输入框」
-          if (anchor.type === 'openurl' && anchor.payload && /^https?:\/\//.test(anchor.payload)) {
-            void openExternal(anchor.payload, () => appAlert(t('common.cannotOpenLink')))
-            return
+    (item: ChatScreenMessage, _index: number): React.ReactNode => {
+      const versionInfo =
+        item.role === 'assistant' ? versionInfoByDisplayId.get(item.id) : undefined
+      return (
+        <ChatMessageItem
+          item={item}
+          messages={visibleMessages}
+          versionMenuSlot={
+            versionInfo ? (
+              <FlowVersionSwitcher
+                t={t}
+                info={versionInfo}
+                colorScheme={resolvedTheme}
+                onSelect={handleSelectMessageVersion}
+                testID={`message-version-menu-${item.id}`}
+              />
+            ) : undefined
           }
-          setPrompt((p) => (p ? `${p} ${anchor.label}` : anchor.label))
-        }}
-      />
-    ),
+          isStreaming={isStreaming}
+          expandedCodeBlocks={expandedCodeBlocks}
+          setExpandedCodeBlocks={setExpandedCodeBlocks}
+          expandedThinking={expandedThinking}
+          setExpandedThinking={setExpandedThinking}
+          executionVizById={effectiveExecutionVizById}
+          maybeTriggerFirstShareReward={maybeTriggerFirstShareReward}
+          showToast={showToast}
+          onLongPressMessage={handleLongPressMessage}
+          rateMessage={rateMessage}
+          retryLastTurn={retryLastTurn}
+          toggleMessageFlag={toggleMessageFlag}
+          t={t}
+          conversationId={conversationId}
+          messageRefs={messageRefs}
+          setPreviewImageUrl={setPreviewImageUrl}
+          workspaceTier={workspaceTier}
+          onActionAnchor={(anchor) => {
+            // D99 宿主分发:openurl 且 payload 为 http(s) 走系统浏览器;其余类型回落「填入输入框」
+            if (
+              anchor.type === 'openurl' &&
+              anchor.payload &&
+              /^https?:\/\//.test(anchor.payload)
+            ) {
+              void openExternal(anchor.payload, () => appAlert(t('common.cannotOpenLink')))
+              return
+            }
+            setPrompt((p) => (p ? `${p} ${anchor.label}` : anchor.label))
+          }}
+        />
+      )
+    },
     [
-      messages,
+      visibleMessages,
+      versionInfoByDisplayId,
+      handleSelectMessageVersion,
+      resolvedTheme,
       isStreaming,
       expandedCodeBlocks,
       expandedThinking,
@@ -3621,6 +3773,7 @@ export function ChatScreen() {
   }
   const handleDrawerCreateNewChat = (): void => {
     setMessages([])
+    setActiveVersionByRoot({})
     // 新会话:只归零 draft 键(上一个未绑定会话的残留),不碰任何历史会话的留痕
     resetDraftNotices()
     setPrompt('')
@@ -3693,6 +3846,8 @@ export function ChatScreen() {
             pinnedAt: m.pinnedAt ?? null,
             bookmarkedAt: m.bookmarkedAt ?? null,
             flagTargetId: m.id,
+            parentMessageId: m.parentMessageId ?? null,
+            siblingIndex: m.siblingIndex ?? null,
             // 历史消息思考过程透传(chat_messages.reasoning,供思考过程展开块渲染)
             reasoning: m.reasoning,
             ...(citations && citations.length > 0 ? { citations } : {}),
@@ -3703,6 +3858,7 @@ export function ChatScreen() {
           }
         })
         setMessages(loaded)
+        setActiveVersionByRoot({})
         // 切会话:上一会话的提示留痕不带到新会话(先清屏,待 id 就位后从盘上读回本会话的)
         setNotices([])
         noticeReadyKeyRef.current = null
@@ -3754,12 +3910,7 @@ export function ChatScreen() {
     if (isStreaming) return
     autoSendDoneRef.current = true
     void sendRef.current(promptText)
-  }, [
-    route.params?.autoSendPrompt,
-    route.params?.conversationId,
-    conversationId,
-    isStreaming,
-  ])
+  }, [route.params?.autoSendPrompt, route.params?.conversationId, conversationId, isStreaming])
 
   /**
    * 2026-10-16 录音消息(HomeScreen 入口):在首页大输入框长按录音 → 上传 →
@@ -3858,6 +4009,7 @@ export function ChatScreen() {
           )
           const msgRes = await getMessages(conversationId, { direction: 'initial', pageSize: 100 })
           if (msgRes.success) {
+            setActiveVersionByRoot({})
             setMessages(
               msgRes.data.messages.map((m, idx) => ({
                 id: `${m.id}-${idx}`,
@@ -4042,7 +4194,7 @@ export function ChatScreen() {
 
   // ── 共享组件数据准备 ──
   const sharedModels: ChatScreenModel[] = models.map(toChatScreenModel)
-  const sharedMessages: ChatScreenMessageWithReasoning[] = messages
+  const sharedMessages: ChatScreenMessageWithReasoning[] = visibleMessages
     .filter((m) => m.role !== 'system')
     .map(toChatScreenMessage)
 
@@ -4219,6 +4371,8 @@ export function ChatScreen() {
             flowQuote={handleFlowQuote}
             flowCopy={handleFlowCopy}
             flowRetry={retryFlowMessage}
+            flowVersionInfoByMessageId={versionInfoByDisplayId}
+            flowSelectMessageVersion={handleSelectMessageVersion}
             onFlowCanvasToggle={() => setFlowCanvasMode((v) => !v)}
             renderMessage={renderMessage}
             renderListHeader={
@@ -4285,7 +4439,9 @@ export function ChatScreen() {
                 <QueueInteractionBar
                   items={sideQueue}
                   streaming={isStreaming}
-                  runtimeSupportsInterjection={steerCapabilityOf(runtimeInterjection) !== 'unsupported'}
+                  runtimeSupportsInterjection={
+                    steerCapabilityOf(runtimeInterjection) !== 'unsupported'
+                  }
                   // G-171a:待决审批事实喂入许可门(真实来源 = useToolApprovalQueue 的 pending 非空)
                   awaitingApproval={toolApproval.awaitingApproval}
                   onReorder={handleQueueReorder}
@@ -4437,7 +4593,9 @@ export function ChatScreen() {
           isShowIcon={inputPanelVisible}
           // D43 票③ RN 会话屏挂载位:语音笔记按 Web 信息架构收进「+」面板(不再常驻工具条)
           voiceNoteConversationId={conversationId}
-          onVoiceNoteInsert={(text) => setPrompt((prev) => (prev.trim() ? `${prev} ${text}` : text))}
+          onVoiceNoteInsert={(text) =>
+            setPrompt((prev) => (prev.trim() ? `${prev} ${text}` : text))
+          }
         />
       </KeyboardAware>
 

@@ -28,7 +28,6 @@ import {
 import { AppModal, Button, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 
-
 /**
  * 浮动箭头的水平居中锚点(左 50% + 负半宽)。数字与结构唯一来自 scroll-jump-spec,
  * 本层不得再写 `'50%'` / `-16`。单位恒等:RN 的 dp 与逻辑 px 1:1。
@@ -88,6 +87,8 @@ export function ChatScreen({
   flowQuote,
   flowCopy,
   flowRetry,
+  flowVersionInfoByMessageId,
+  flowSelectMessageVersion,
   onFlowCanvasToggle,
   renderMessage,
   renderListHeader,
@@ -230,39 +231,43 @@ export function ChatScreen({
           onQuote={flowQuote}
           onCopy={flowCopy}
           onRetry={flowRetry}
+          versionInfoByMessageId={flowVersionInfoByMessageId}
+          onSelectMessageVersion={flowSelectMessageVersion}
           onShowClassic={onFlowCanvasToggle}
           style={flatListStyle}
         />
       ) : (
         <>
           <ChatMessageList
-        t={t}
-        colorScheme={colorScheme}
-        data={messages}
-        isStreaming={isStreaming}
-        renderItem={renderMessage}
-        headerNode={renderListHeader}
-        renderFooter={renderListFooter === undefined ? undefined : () => <>{renderListFooter}</>}
-        showThinkingPlaceholder={messageListSlots?.showThinkingPlaceholder ?? false}
-        tailNodes={messageListSlots?.tailNodes}
-        orphanTailNode={messageListSlots?.orphanTailNode}
-        thinkingNode={messageListSlots?.thinkingNode}
-        className={messageListSlots?.className}
-        scrollTop={messageListSlots?.scrollTop}
-        scrollWithAnimation={messageListSlots?.scrollWithAnimation}
-        followStream={messageListSlots?.followStream}
-        onScroll={messageListSlots?.onScroll}
-        onEndReached={messageListSlots?.onEndReached}
-        onScrollGeometry={handleJumpGeometry}
-        onLongPressMessage={onLongPressMessage}
-        onMessageRef={onMessageRef}
-        onListRef={(ref) => {
-          listRef.current = ref
-          onListRef?.(ref)
-        }}
-        itemSeparator={itemSeparatorComponent}
-        style={flatListStyle}
-      />
+            t={t}
+            colorScheme={colorScheme}
+            data={messages}
+            isStreaming={isStreaming}
+            renderItem={renderMessage}
+            headerNode={renderListHeader}
+            renderFooter={
+              renderListFooter === undefined ? undefined : () => <>{renderListFooter}</>
+            }
+            showThinkingPlaceholder={messageListSlots?.showThinkingPlaceholder ?? false}
+            tailNodes={messageListSlots?.tailNodes}
+            orphanTailNode={messageListSlots?.orphanTailNode}
+            thinkingNode={messageListSlots?.thinkingNode}
+            className={messageListSlots?.className}
+            scrollTop={messageListSlots?.scrollTop}
+            scrollWithAnimation={messageListSlots?.scrollWithAnimation}
+            followStream={messageListSlots?.followStream}
+            onScroll={messageListSlots?.onScroll}
+            onEndReached={messageListSlots?.onEndReached}
+            onScrollGeometry={handleJumpGeometry}
+            onLongPressMessage={onLongPressMessage}
+            onMessageRef={onMessageRef}
+            onListRef={(ref) => {
+              listRef.current = ref
+              onListRef?.(ref)
+            }}
+            itemSeparator={itemSeparatorComponent}
+            style={flatListStyle}
+          />
           {onFlowCanvasToggle ? (
             <Button
               variant="secondary"

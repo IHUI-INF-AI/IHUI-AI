@@ -359,6 +359,8 @@ interface ChatMessageItemProps {
    * 宿主**必须**按 anchor.type 二次白名单校验后再执行(payload 为不透明字符串,可能来自模型输出)。
    */
   onActionAnchor?: (anchor: ActionAnchor) => void
+  /** 版本切换器槽（多版本回答时由宿主注入；组件只渲染，不复制判族逻辑） */
+  versionMenuSlot?: ReactNode
 }
 
 /**
@@ -387,6 +389,7 @@ export function ChatMessageItem({
   setPreviewImageUrl,
   workspaceTier,
   onActionAnchor,
+  versionMenuSlot,
 }: ChatMessageItemProps): ReactNode {
   const share = useShare()
   const isUser = item.role === 'user'
@@ -686,6 +689,7 @@ export function ChatMessageItem({
         {!isUser && !isFailed ? <Text style={styles.aiGeneratedLabel}>内容由 AI 生成</Text> : null}
         {showActions ? (
           <View style={styles.msgActions}>
+            {versionMenuSlot}
             <Button
               variant="icon-muted"
               size="icon-3xs"
