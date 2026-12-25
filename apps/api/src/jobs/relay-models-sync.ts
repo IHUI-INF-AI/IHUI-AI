@@ -162,11 +162,43 @@ export function isPointsMultiplierLocked(metadata: unknown): boolean {
   )
 }
 
+/** WorkBuddy 上游积分消耗（credits/千 token）× 0.25 分/积分 × 3 倍成本。
+ *  与迁移 20261225120000_provider_true_cost_pricing.sql 的定价规则保持同一口径；
+ *  credits<=0（限时免费/无价 SKU）不自动定价，仍由人工决策是否上架。 */
+export function workbuddyCreditsPricing(creditsPer1k: number): {
+  costInputPricePer1k: string
+  costOutputPricePer1k: string
+  inputPricePer1k: string
+  outputPricePer1k: string
+  pointsMultiplier: string
+  metadata: Record<string, unknown>
+} | null {
+  if (!Number.isFinite(creditsPer1k) || creditsPer1k <= 0) return null
+  const cost = Math.round(creditsPer1k * 0.25 * 1e6) / 1e6
+  const price = Math.round(cost * 3 * 1e6) / 1e6
+  if (!(cost > 0) || !(price > 0)) return null
+  return {
+    costInputPricePer1k: cost.toFixed(6),
+    costOutputPricePer1k: cost.toFixed(6),
+    inputPricePer1k: price.toFixed(6),
+    outputPricePer1k: price.toFixed(6),
+    pointsMultiplier: Math.max(0.01, Math.round(price * 100) / 100).toFixed(2),
+    metadata: {
+      pricingRule: 'workbuddy-credits-x3-v1',
+      pricingBasis: '真实积分采购价 0.25 分/积分 × 3 倍成本',
+      creditCostCents: 0.25,
+      upstreamCreditRate: creditsPer1k,
+      upstreamCreditUnit: 'credits/千 token（总量）',
+    },
+  }
+}
+
 /** 单模型 upsert:按 (config_id, model_id) 唯一约束。
  *  2026-11-26 全收费闸门:
- *  - 新行按 enabled=false / is_relay_public=false 写入;若无 ai_pricing 正价,
- *    数据库准入触发器会直接拒绝该行(连登记行都不落库)。同步腿拿不到可核实
- *    成本价,所以自动同步的未定价模型不会再污染售卖面。
+ *  - 新行按 enabled=false / is_relay_public=false 写入;无正价会被数据库准入触发器
+ *    拒绝(连登记行都不落库)。WorkBuddy 新模型若带可核实的正积分价，按统一真实成本
+ *    规则写入成本/售价，保证自动同步能落登记行；其余拿不到可核实价的模型仍不自动
+ *    定价、不开售，并且写入被触发器拒绝时必须显式报错，不得伪装成「已存在」。
  *  - 已存在行绝不动 enabled / isRelayPublic / 定价 / relay 展示名,仅当上游这次
  *    真的返回了元数据字段且与库内现值不同,才更新这些事实字段(2026-12-20 立:
  *    此前 onConflictDoNothing 导致倍率/上下文/能力永远停在首轮猜测值)。
@@ -175,6 +207,7 @@ async function upsertRelayModel(
   configId: number,
   modelId: string,
   detail?: UpstreamModelDetail,
+  providerCode?: RelayProviderCode,
 ): Promise<RelayModelWriteOutcome> {
   // 非聊天模型(embedding/rerank/图像/视频/音频/翻译/审核)与 free 变体
   // 不进 LLM 售卖面。这里在写入前拦截,避免上游清单每 15 分钟又把它们插回来。
@@ -183,8 +216,14 @@ async function upsertRelayModel(
   }
   const realMultiplier = upstreamMultiplier(detail)
   // 上游 pointsMultiplier 语义是「积分数/千 token」的采购消耗率，不是我方售价倍率；
-  // 新行只记录 metadata.upstreamCreditRate，points_multiplier 用售价基准推断。
+  // 新行记录 metadata.upstreamCreditRate，WorkBuddy 另按统一真实成本规则落成本/售价。
   const upstreamCreditRate = realMultiplier !== null ? Number(realMultiplier) : null
+  // WorkBuddy 的限时免费 SKU（credits=0）不自动定价/不落库，由人工决定是否单独上架。
+  if (providerCode === 'workbuddy' && upstreamCreditRate === 0) return 'exists'
+  const wbPricing =
+    providerCode === 'workbuddy' && upstreamCreditRate !== null
+      ? workbuddyCreditsPricing(upstreamCreditRate)
+      : null
   const displayName = (detail?.name ?? '').trim().slice(0, 256) || modelId
   const rows = await db
     .insert(aiModelConfigModels)
@@ -194,8 +233,20 @@ async function upsertRelayModel(
       displayName,
       enabled: false,
       isRelayPublic: false,
-      pointsMultiplier: inferPointsMultiplier(modelId).toFixed(2),
-      ...(upstreamCreditRate !== null ? { metadata: { upstreamCreditRate } } : {}),
+      pointsMultiplier: wbPricing?.pointsMultiplier ?? inferPointsMultiplier(modelId).toFixed(2),
+      ...(wbPricing
+        ? {
+            costInputPricePer1k: wbPricing.costInputPricePer1k,
+            costOutputPricePer1k: wbPricing.costOutputPricePer1k,
+            inputPricePer1k: wbPricing.inputPricePer1k,
+            outputPricePer1k: wbPricing.outputPricePer1k,
+          }
+        : {}),
+      ...(wbPricing
+        ? { metadata: wbPricing.metadata }
+        : upstreamCreditRate !== null
+          ? { metadata: { upstreamCreditRate } }
+          : {}),
       ...(typeof detail?.contextLength === 'number' && detail.contextLength > 0
         ? { contextLength: detail.contextLength }
         : {}),
@@ -217,7 +268,6 @@ async function upsertRelayModel(
     .returning({ id: aiModelConfigModels.id })
   if (rows.length > 0) return 'inserted'
 
-  if (!detail) return 'exists'
   const [existing] = await db
     .select({
       id: aiModelConfigModels.id,
@@ -237,7 +287,15 @@ async function upsertRelayModel(
       ),
     )
     .limit(1)
-  if (!existing) return 'exists'
+  if (!existing) {
+    // onConflictDoNothing 只会在「唯一键冲突」时返回 0 行；查不到旧行说明 INSERT 被
+    // 准入触发器拒绝（未定价/零价）。旧实现返回 'exists' 会把拒绝伪装成成功，
+    // 新模型在同步统计里彻底消失（如 WorkBuddy hy4.1-flash-paid 曾漏同步）。
+    throw new Error(
+      `模型 ${modelId} 未落库：被定价准入触发器拒绝或写入异常（请检查上游定价是否可核实）`,
+    )
+  }
+  if (!detail) return 'exists'
 
   const changed: Partial<typeof aiModelConfigModels.$inferInsert> = {}
   // displayName 是上游展示名元数据(不是管理员自设的 relayDisplayName),上游给出真实名
@@ -507,9 +565,11 @@ export async function syncRelayProviderModels(options: {
   }
 
   // 把平台码绑进默认 writer(2026-11-26 起全平台新行统一不公开/不启用;
+  // WorkBuddy 新行可按可核实积分价自动落成本/售价，但仍不自动开售；
   // 显式注入 options.write 的调用方(测试/admin)仍完全掌控写入语义。
   const write: RelayModelWriter =
-    options.write ?? ((cid, mid, detail) => upsertRelayModel(cid, mid, detail))
+    options.write ??
+    ((cid, mid, detail) => upsertRelayModel(cid, mid, detail, providerCode))
 
   // 1. 现拉上游清单。默认走富清单(倍率/上下文/能力一并拿),老调用方传 fetchUpstream
   //    时继续按纯 id 运行(测试/运维兼容),新逻辑优先 fetchDetailedUpstream。
@@ -551,7 +611,7 @@ export async function syncRelayProviderModels(options: {
   // 2. 父表行(缺则自动建)
   const { configId, created } = await ensureProviderConfigRow(providerCode)
 
-  // 3. 串行 upsert(新增 / 已有行元数据更新;绝不碰 enabled/定价)
+  // 3. 串行 upsert(新增兜底定价但不开售 / 已有行元数据更新;绝不改已有行 enabled/定价)
   const stats = await persistModels(configId, upstreamModels, write)
   const upstreamIds = upstreamModels.map((m) => m.id)
 
