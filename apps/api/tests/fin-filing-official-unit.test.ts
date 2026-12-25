@@ -215,6 +215,35 @@ describe('电子税务局页面扫描与 AI 校准提示', () => {
     expect(() => new Function(`return ${TAX_PAGE_SCAN_EXPRESSION}`)).not.toThrow()
   })
 
+  it('采集可见按钮时传入真实元素生成定位器,不引用未定义变量', () => {
+    const button = {
+      tagName: 'BUTTON',
+      id: 'btn-submit',
+      innerText: '提交申报',
+      disabled: false,
+      getAttribute: () => null,
+      getBoundingClientRect: () => ({ width: 80, height: 32 }),
+    }
+    const doc = {
+      body: { innerText: '增值税申报' },
+      title: '增值税申报',
+      location: { href: 'https://etax.chinatax.gov.cn/declare' },
+      defaultView: {
+        getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }),
+      },
+      querySelectorAll: (selector: string) => {
+        if (selector === '#btn-submit' || selector.startsWith('button,')) return [button]
+        return []
+      },
+      getElementsByTagName: () => [],
+    }
+    Object.assign(button, { ownerDocument: doc })
+    const scan = new Function('document', `return ${TAX_PAGE_SCAN_EXPRESSION}`)(doc)
+    expect(scan.buttons).toEqual([
+      { text: '提交申报', tag: 'button', disabled: false, selector: '#btn-submit' },
+    ])
+  })
+
   it('规整扫描结果:裁剪、去重、过滤密码框与不完整数据', () => {
     const scan = normalizeTaxPageScan({
       url: ' https://etax.chinatax.gov.cn/declare ',
