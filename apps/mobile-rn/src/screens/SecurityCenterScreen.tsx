@@ -518,9 +518,9 @@ export default function SecurityCenterScreen() {
           onPress={() => navigation.navigate('SecuritySettings')}
           accessibilityLabel={t('securityCenter.openSwitches')}
         >
-          <ShieldCheck size={ICON_SIZES.md} color={tokens.text.secondary} />
+          <ShieldCheck size={ICON_SIZES.sm} color={tokens.text.secondary} />
           <Text style={styles.linkText}>{t('securityCenter.openSwitches')}</Text>
-          <ChevronRight size={ICON_SIZES.md} color={tokens.text.secondary} />
+          <ChevronRight size={ICON_SIZES.sm} color={tokens.text.secondary} />
         </Button>
 
         {!twoFactor?.enabled && !setup ? (

@@ -249,7 +249,7 @@ export function ModelIncomeScreen({
       {cashEntry ? (
         <Button variant="ghost" size="mini" onPress={cashEntry.onPress} style={styles.cashEntry}>
           <Text style={styles.cashEntryLabel}>{cashEntry.label}</Text>
-          <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
+          <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
         </Button>
       ) : null}
 

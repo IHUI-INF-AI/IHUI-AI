@@ -155,7 +155,7 @@ export function MessageCenterScreen({
                       msg.self ? styles.chatBubbleSelf : styles.chatBubbleOther,
                     ]}
                   >
-                    <Text style={[styles.chatText, msg.self ? styles.chatTextSelf : null]}>
+                    <Text style={[styles.chatText, msg.self ? styles.chatBubbleSelfText : null]}>
                       {msg.content}
                     </Text>
                     {msg.createdAt ? (
@@ -183,7 +183,7 @@ export function MessageCenterScreen({
               style={styles.chatInput}
             />
             <Button
-              variant="primary"
+              variant="default"
               size="regular"
               disabled={!privateChat.inputValue.trim()}
               onPress={privateChat.onSend}
@@ -542,7 +542,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     convAvatarWrap: { position: 'relative' },
-    convUnread: { position: 'absolute', top: -4, right: -4 },
+    convUnread: { position: 'absolute', top: -rnSpacing.xs, right: -rnSpacing.xs },
     convContent: { flex: 1, minWidth: 0 },
     convHeaderRow: {
       flexDirection: 'row',
@@ -590,13 +590,17 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     chatBubbleOther: { ...cardSurface(tk) },
-    chatBubbleSelf: { backgroundColor: tk.brand.cta },
+    chatBubbleSelf: {
+      backgroundColor: tk.brand.cta,
+    },
     chatText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    chatTextSelf: { color: tk.brand.ctaForeground },
+    chatBubbleSelfText: {
+      color: tk.brand.ctaForeground,
+    },
     chatTime: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.label.size,

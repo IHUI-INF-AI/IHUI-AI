@@ -28,6 +28,7 @@ import {
   TYPE_TRACKING,
   rnCssLight,
 } from '@ihui/design-tokens'
+import { QR_SURFACE_COLOR } from '../_shared/qr-surface'
 import type { LoginScreenProps, TFunction } from '../../types'
 // LoginTab / QrLoginConfig / QrLoginStatus / ThirdPartyLoginOption / ThirdPartyPlatform
 // 仅在 @ihui/types 定义,packages/app/src/types.ts 未 re-export(任务约束禁止修改),
@@ -104,7 +105,7 @@ const imageStyles = StyleSheet.create({
   qrImage: {
     width: 200,
     height: 200,
-    backgroundColor: rnCssLight.surfaceLight,
+    backgroundColor: QR_SURFACE_COLOR,
   },
   qrPlatformIcon: {
     width: 20,

@@ -275,7 +275,7 @@ export function AiPaidPolicyCard() {
                     type="button"
                     disabled={saveMut.isPending}
                     onClick={() => saveMut.mutate()}
-                    className="rounded-md bg-primary px-3 py-1 text-label text-primary-foreground disabled:opacity-50"
+                    className="rounded-md bg-cta px-3 py-1 text-label text-cta-foreground disabled:opacity-50"
                   >
                     {saveMut.isPending ? t('saving') : t('save')}
                   </button>

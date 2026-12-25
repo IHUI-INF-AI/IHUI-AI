@@ -167,7 +167,7 @@ export default function IntelligentAssistant({
     <View style={styles.container}>
       <View style={styles.welcomeCard}>
         {/* 暖金底纹 + 小方身后的柔光晕(裁在卡片圆角内,不溢出) */}
-        <View style={styles.decorClip} pointerEvents="none">
+        <View style={[StyleSheet.absoluteFill, styles.decorClip]} pointerEvents="none">
           <Svg width="100%" height="100%" viewBox="0 0 320 180" preserveAspectRatio="none">
             <Defs>
               <LinearGradient
@@ -283,9 +283,8 @@ const styles = StyleSheet.create({
     position: 'relative',
     marginTop: IA_MARGIN_PX,
     marginBottom: IA_MARGIN_PX,
-    borderRadius: rnRadiusFor.panel,
-    backgroundColor: tokens.surface.card,
   },
+  // card-border-exempt: 暖金助手卡品牌金描边用于身份识别，非静息卡片默认描边
   welcomeCard: {
     ...cardSurface(tokens),
     borderRadius: rnRadiusFor.panel,
@@ -295,11 +294,6 @@ const styles = StyleSheet.create({
     overflow: 'visible',
   },
   decorClip: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
     borderRadius: rnRadiusFor.panel,
     overflow: 'hidden',
   },

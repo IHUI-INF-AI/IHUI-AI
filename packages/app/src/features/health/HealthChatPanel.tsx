@@ -69,7 +69,7 @@ export function HealthChatPanel({
             key={`${msg.role}-${index}`}
             style={[styles.bubble, msg.role === 'user' ? styles.bubbleUser : null]}
           >
-            <Text style={[styles.bubbleText, msg.role === 'user' ? styles.bubbleTextUser : null]}>
+            <Text style={[styles.bubbleText, msg.role === 'user' ? styles.bubbleUserText : null]}>
               {msg.content}
             </Text>
           </View>

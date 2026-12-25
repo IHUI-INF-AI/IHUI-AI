@@ -834,14 +834,20 @@ export function Drawer(props: DrawerProps) {
         }))
     const filtered = q
       ? patched.filter(
-          (c) =>
-            c.title.toLowerCase().includes(q) || (c.remark ?? '').toLowerCase().includes(q),
+          (c) => c.title.toLowerCase().includes(q) || (c.remark ?? '').toLowerCase().includes(q),
         )
       : patched
     return [...filtered].sort((a, b) =>
       historyNewestFirst ? b.createdAt - a.createdAt : a.createdAt - b.createdAt,
     )
-  }, [conversations, favOverrides, titleOverrides, remarkOverrides, historyQuery, historyNewestFirst])
+  }, [
+    conversations,
+    favOverrides,
+    titleOverrides,
+    remarkOverrides,
+    historyQuery,
+    historyNewestFirst,
+  ])
   const dateGroups = useMemo(() => groupByDate(visibleConversations), [visibleConversations])
   const historyCount = historyTotal ?? conversations.length
 
@@ -1771,7 +1777,7 @@ export function Drawer(props: DrawerProps) {
                             justifyContent: 'flex-start',
                           }}
                         >
-                          <Plus size={ICON_SIZES.xl} color={tokens.text.secondary} />
+                          <Plus size={ICON_SIZES.sm} color={tokens.text.secondary} />
                           <Text
                             numberOfLines={1}
                             style={{

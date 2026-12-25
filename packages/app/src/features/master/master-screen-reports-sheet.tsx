@@ -322,10 +322,13 @@ export function MasterReportsSheet({
           })),
         })
       }
-      const summary = reportHandleAllSummary({
-        execute: execOutcome.result,
-        followup: followupOutcome.result,
-      }, t)
+      const summary = reportHandleAllSummary(
+        {
+          execute: execOutcome.result,
+          followup: followupOutcome.result,
+        },
+        t,
+      )
       setExecuteNotice({ ok: execOutcome.ok && followupOutcome.ok, text: summary })
     } finally {
       setAutoHandling(false)
@@ -430,7 +433,7 @@ export function MasterReportsSheet({
               onPress={() => void handleCopyBriefing()}
               accessibilityLabel={t('master.reports.copyBriefingA11y')}
             >
-              <Copy size={ICON_SIZES.md} color={tk.text.secondary} />
+              <Copy size={ICON_SIZES.sm} color={tk.text.secondary} />
               <Text style={styles.headerActionText}>{t('master.reports.copy')}</Text>
             </Button>
           ) : null}
@@ -479,10 +482,15 @@ export function MasterReportsSheet({
             <View style={styles.reportSummary}>
               <Text style={styles.reportSummaryStrong}>
                 {partial
-                  ? t('master.reports.summaryPartialRecent', { shown: fullDigest.total, today: fullDigest.todayTotal })
+                  ? t('master.reports.summaryPartialRecent', {
+                      shown: fullDigest.total,
+                      today: fullDigest.todayTotal,
+                    })
                   : t('master.reports.summaryToday', { today: fullDigest.todayTotal })}
               </Text>
-              <Text style={styles.reportSummaryText}>{t('master.reports.summarySuccess', { ok: fullDigest.todayOk })}</Text>
+              <Text style={styles.reportSummaryText}>
+                {t('master.reports.summarySuccess', { ok: fullDigest.todayOk })}
+              </Text>
               {/* error-presentation-exempt: 报告摘要中的今日未跑成轮数统计，属于统计数值而非请求提示 */}
               <Text
                 style={
@@ -491,10 +499,15 @@ export function MasterReportsSheet({
               >
                 {t('master.reports.summaryFailed', { failed: fullDigest.todayFailed })}
               </Text>
-              <Text style={styles.reportSummaryText}>{t('master.reports.summaryCumulative', { total: totalCount })}</Text>
+              <Text style={styles.reportSummaryText}>
+                {t('master.reports.summaryCumulative', { total: totalCount })}
+              </Text>
               {execution ? (
                 <Text style={styles.reportSummaryText}>
-                  {t('master.reports.summaryRemaining', { remaining: execution.remaining, limit: execution.dailyLimit })}
+                  {t('master.reports.summaryRemaining', {
+                    remaining: execution.remaining,
+                    limit: execution.dailyLimit,
+                  })}
                 </Text>
               ) : null}
             </View>
@@ -523,7 +536,10 @@ export function MasterReportsSheet({
                       setFilter(option.value)
                       setExpandedKey(null)
                     }}
-                    accessibilityLabel={t('master.reports.filterChipA11y', { label: optionLabel, count })}
+                    accessibilityLabel={t('master.reports.filterChipA11y', {
+                      label: optionLabel,
+                      count,
+                    })}
                     label={`${optionLabel} ${count}`}
                     variant="outline"
                     palette={chipPalette}
@@ -534,7 +550,7 @@ export function MasterReportsSheet({
                 <Button
                   variant="outline"
                   size="mini"
-                                    onPress={() => void handleAllPending()}
+                  onPress={() => void handleAllPending()}
                   disabled={
                     autoHandling ||
                     batchExecuting ||
@@ -544,21 +560,27 @@ export function MasterReportsSheet({
                     !onRequestFollowups
                   }
                   accessibilityRole="button"
-                  accessibilityLabel={t('master.reports.handleAllA11y', { count: batchTargets.length + batchFollowupTargets.length })}
+                  accessibilityLabel={t('master.reports.handleAllA11y', {
+                    count: batchTargets.length + batchFollowupTargets.length,
+                  })}
                 >
                   {autoHandling
                     ? t('master.reports.handleAllBusy')
-                    : t('master.reports.handleAll', { count: batchTargets.length + batchFollowupTargets.length })}
+                    : t('master.reports.handleAll', {
+                        count: batchTargets.length + batchFollowupTargets.length,
+                      })}
                 </Button>
               ) : null}
               {batchTargets.length > 0 ? (
                 <Button
                   variant="outline"
                   size="mini"
-                                    onPress={() => void handleExecuteBatch()}
+                  onPress={() => void handleExecuteBatch()}
                   disabled={batchExecuting || autoHandling || !onExecuteBatch}
                   accessibilityRole="button"
-                  accessibilityLabel={t('master.reports.executeBatchA11y', { count: batchTargets.length })}
+                  accessibilityLabel={t('master.reports.executeBatchA11y', {
+                    count: batchTargets.length,
+                  })}
                 >
                   {batchExecuting
                     ? t('master.reports.executeBatchBusy')
@@ -569,7 +591,7 @@ export function MasterReportsSheet({
                 <Button
                   variant="outline"
                   size="mini"
-                                    onPress={() => void handleFollowupBatch()}
+                  onPress={() => void handleFollowupBatch()}
                   disabled={
                     batchFollowupExecuting ||
                     followupId !== null ||
@@ -577,7 +599,9 @@ export function MasterReportsSheet({
                     !onRequestFollowups
                   }
                   accessibilityRole="button"
-                  accessibilityLabel={t('master.reports.followupBatchA11y', { count: batchFollowupTargets.length })}
+                  accessibilityLabel={t('master.reports.followupBatchA11y', {
+                    count: batchFollowupTargets.length,
+                  })}
                 >
                   {batchFollowupExecuting
                     ? t('master.reports.followupBatchBusy')
@@ -606,7 +630,9 @@ export function MasterReportsSheet({
                     onPress={() => setBatchReceipt(null)}
                     accessibilityLabel={t('master.reports.collapseBatchA11y')}
                   >
-                    <Text style={styles.reportBatchNoticeCloseText}>{t('master.reports.collapse')}</Text>
+                    <Text style={styles.reportBatchNoticeCloseText}>
+                      {t('master.reports.collapse')}
+                    </Text>
                   </Button>
                 </View>
                 <ScrollView style={styles.reportBatchReceiptScroll}>
@@ -640,7 +666,9 @@ export function MasterReportsSheet({
                     onPress={() => setFollowupReceipt(null)}
                     accessibilityLabel={t('master.reports.collapseFollowupA11y')}
                   >
-                    <Text style={styles.reportBatchNoticeCloseText}>{t('master.reports.collapse')}</Text>
+                    <Text style={styles.reportBatchNoticeCloseText}>
+                      {t('master.reports.collapse')}
+                    </Text>
                   </Button>
                 </View>
                 <ScrollView style={styles.reportBatchReceiptScroll}>
@@ -734,7 +762,9 @@ export function MasterReportsSheet({
                               highlightStyle={styles.reportHighlight}
                             />
                           </Text>
-                          <Text style={styles.reportGroupKind}>{reportKindLabel(group.kind, t)}</Text>
+                          <Text style={styles.reportGroupKind}>
+                            {reportKindLabel(group.kind, t)}
+                          </Text>
                         </View>
                         {/* error-presentation-exempt: 报告分组中的今日未跑成轮数统计，属于统计数值而非请求提示 */}
                         <Text style={styles.reportGroupMeta}>
@@ -744,7 +774,10 @@ export function MasterReportsSheet({
                                 failed: group.todayFailed,
                                 total: group.total,
                               })
-                            : t('master.reports.groupMeta', { today: group.todayTotal, total: group.total })}
+                            : t('master.reports.groupMeta', {
+                                today: group.todayTotal,
+                                total: group.total,
+                              })}
                         </Text>
                         <View style={styles.reportLatestRow}>
                           <View
@@ -834,7 +867,7 @@ export function MasterReportsSheet({
                                   <Button
                                     variant="outline"
                                     size="mini"
-                                                                        onPress={() => void handleExecute(item)}
+                                    onPress={() => void handleExecute(item)}
                                     disabled={running || executed}
                                     accessibilityRole="button"
                                     accessibilityLabel={
@@ -843,7 +876,9 @@ export function MasterReportsSheet({
                                         : executed
                                           ? t('master.reports.execDoneA11y', { title: item.title })
                                           : failedReason
-                                            ? t('master.reports.execRetryA11y', { title: item.title })
+                                            ? t('master.reports.execRetryA11y', {
+                                                title: item.title,
+                                              })
                                             : t('master.reports.execA11y', { title: item.title })
                                     }
                                   >
@@ -861,7 +896,9 @@ export function MasterReportsSheet({
                                 {isExecutableReport(item) && liveRunning ? (
                                   <Text style={styles.reportItemSummary}>
                                     {t('master.reports.runningNotice', {
-                                      elapsed: elapsed ? t('master.reports.elapsedParen', { elapsed }) : '',
+                                      elapsed: elapsed
+                                        ? t('master.reports.elapsedParen', { elapsed })
+                                        : '',
                                     })}
                                   </Text>
                                 ) : null}
@@ -883,7 +920,12 @@ export function MasterReportsSheet({
                                                 ? styles.reportItemStatusOk
                                                 : styles.reportItemStatusDanger
                                             }
-                                          >{t('master.reports.attemptIndex', { index: index + 1, status: reportStatusLabel(attempt.ok, t) })}</Text>
+                                          >
+                                            {t('master.reports.attemptIndex', {
+                                              index: index + 1,
+                                              status: reportStatusLabel(attempt.ok, t),
+                                            })}
+                                          </Text>
                                           {`${duration ? t('master.reports.attemptDuration', { duration }) : ''}${
                                             attempt.createdAt
                                               ? ` · ${formatRunTime(attempt.createdAt)}`
@@ -898,15 +940,21 @@ export function MasterReportsSheet({
                                   <Button
                                     variant="outline"
                                     size="mini"
-                                                                        onPress={() => void handleRequestFollowup(item)}
+                                    onPress={() => void handleRequestFollowup(item)}
                                     disabled={followupBusy}
                                     accessibilityRole="button"
                                     accessibilityLabel={
                                       followupId === item.id || liveSuggestingRunning
-                                        ? t('master.reports.followupRunningA11y', { title: item.title })
+                                        ? t('master.reports.followupRunningA11y', {
+                                            title: item.title,
+                                          })
                                         : suggested
-                                          ? t('master.reports.followupDoneA11y', { title: item.title })
-                                          : t('master.reports.followupAskA11y', { title: item.title })
+                                          ? t('master.reports.followupDoneA11y', {
+                                              title: item.title,
+                                            })
+                                          : t('master.reports.followupAskA11y', {
+                                              title: item.title,
+                                            })
                                     }
                                   >
                                     {followupId === item.id || liveSuggestingRunning
@@ -920,7 +968,9 @@ export function MasterReportsSheet({
                                   <Text style={styles.reportItemSummary}>
                                     {t('master.reports.suggestingItemNotice', {
                                       elapsed: suggestionElapsed
-                                        ? t('master.reports.elapsedParen', { elapsed: suggestionElapsed })
+                                        ? t('master.reports.elapsedParen', {
+                                            elapsed: suggestionElapsed,
+                                          })
                                         : '',
                                     })}
                                   </Text>
@@ -931,7 +981,9 @@ export function MasterReportsSheet({
                                     size="mini"
                                     onPress={() => void handleCopyReport(item)}
                                     accessibilityRole="button"
-                                    accessibilityLabel={t('master.reports.copyReportA11y', { title: item.title })}
+                                    accessibilityLabel={t('master.reports.copyReportA11y', {
+                                      title: item.title,
+                                    })}
                                   >
                                     {t('master.reports.copyThis')}
                                   </Button>
@@ -952,9 +1004,13 @@ export function MasterReportsSheet({
                               )
                             }
                             accessibilityRole="button"
-                            accessibilityLabel={t('master.reports.moreA11y', { count: group.items.length - recent.length })}
+                            accessibilityLabel={t('master.reports.moreA11y', {
+                              count: group.items.length - recent.length,
+                            })}
                           >
-                            {t('master.reports.more', { count: group.items.length - recent.length })}
+                            {t('master.reports.more', {
+                              count: group.items.length - recent.length,
+                            })}
                           </Button>
                         </View>
                       ) : null}
@@ -970,33 +1026,40 @@ export function MasterReportsSheet({
                   ? t('master.reports.footerHasMore', { shown: items.length, total })
                   : filter === 'all'
                     ? t('master.reports.footerOnlyRecent', { shown: items.length })
-                    : t('master.reports.footerFiltered', { shown: filteredItems.length, total: items.length })}
+                    : t('master.reports.footerFiltered', {
+                        shown: filteredItems.length,
+                        total: items.length,
+                      })}
               </Text>
               <View style={styles.reportActionRow}>
                 {hasMore && onLoadMore ? (
                   <Button
                     variant="outline"
                     size="mini"
-                                        onPress={onLoadMore}
+                    onPress={onLoadMore}
                     disabled={loadingMore}
                     accessibilityRole="button"
                     accessibilityLabel={
                       loadingMore
                         ? t('master.reports.loadingEarlierA11y')
-                        : t('master.reports.loadEarlierA11y', { count: Math.max(0, total - items.length) })
+                        : t('master.reports.loadEarlierA11y', {
+                            count: Math.max(0, total - items.length),
+                          })
                     }
                   >
                     <Text style={styles.reportActionText}>
                       {loadingMore
                         ? t('master.reports.loadingEarlier')
-                        : t('master.reports.loadEarlier', { count: Math.max(0, total - items.length) })}
+                        : t('master.reports.loadEarlier', {
+                            count: Math.max(0, total - items.length),
+                          })}
                     </Text>
                   </Button>
                 ) : null}
                 <Button
                   variant="outline"
                   size="mini"
-                                    onPress={() => void onMarkAllRead?.()}
+                  onPress={() => void onMarkAllRead?.()}
                   disabled={marking || unread <= 0 || !onMarkAllRead}
                   accessibilityRole="button"
                   accessibilityLabel={t('master.reports.markAllRead')}
