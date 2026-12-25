@@ -337,7 +337,7 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
     insights.push('本期还没有录入发票；如果只是还没拍照，可以直接在下方拍照录入，已有票据不用再手工敲一遍。')
   }
   if (draftedTasks.length > 0) {
-    insights.push(`有 ${draftedTasks.length} 项申报表草稿已生成，提交前请重点确认收入、成本费用和税额。`)
+    insights.push(`有 ${draftedTasks.length} 项申报表草稿已生成，可先点「AI 复核草稿申报表」检查金额与表体一致，提交前请重点确认收入、成本费用和税额。`)
   }
   if (overdueTasks.length > 0) {
     insights.push(`有 ${overdueTasks.length} 项申报任务已过截止日，请优先处理，避免逾期风险。`)

@@ -377,6 +377,7 @@ export function AiWorkflowTab({
     },
     onSuccess: (res) => {
       setReturnResult(res)
+      setReturnReviewResult(null)
       if (res.generated.length > 0) {
         toast.success(`已生成 ${res.generated.length} 张草稿申报表`)
       } else if (res.reused.length > 0) {
