@@ -723,11 +723,103 @@ fn container_mobile_hide_desktop_apis(
 struct ContainerApiVersionGate {
     hide_device_posture: bool,
     hide_viewport_segments: bool,
+    /// 第 118 批：容器 UA 声明的 Chrome 主版本低于本表最高规则版本时，
+    /// 在页面/Worker 全局按 BCD 起版版本隐藏高于声明版本的新版 JS 内置与 Web API。
+    hide_post_ua_apis: bool,
+    /// 容器 UA 声明的 Chrome 主版本；无法解析时按 0 从严隐藏全部新版接口。
+    claimed_chrome_major: u32,
+}
+
+/// 第 118 批：内置规则表覆盖的 Chrome 最高起版版本（与 API_VERSION_GATE_RULES 的 max 对齐）。
+const API_VERSION_GATE_MAX_CHROME_VERSION: u32 = 160;
+/// 第 118 批：MDN Browser Compat Data 8.1.14 中 Chrome 131 之后新增的 JS 内置与 Web API 规则（单一真相源）。
+const API_VERSION_GATE_RULES: &str = r#"{"max":160,"js":[{"v":134,"k":"g","n":"AsyncDisposableStack"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"adopt"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"defer"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"disposeAsync"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"disposed"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"move"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"use"},{"v":133,"k":"m","o":"Atomics","n":"pause"},{"v":135,"k":"m","o":"DataView","n":"getFloat16"},{"v":135,"k":"m","o":"DataView","n":"setFloat16"},{"v":144,"k":"m","o":"Date","n":"toTemporalInstant"},{"v":134,"k":"g","n":"DisposableStack"},{"v":134,"k":"m","o":"DisposableStack","n":"adopt"},{"v":134,"k":"m","o":"DisposableStack","n":"defer"},{"v":134,"k":"m","o":"DisposableStack","n":"dispose"},{"v":134,"k":"m","o":"DisposableStack","n":"disposed"},{"v":134,"k":"m","o":"DisposableStack","n":"move"},{"v":134,"k":"m","o":"DisposableStack","n":"use"},{"v":134,"k":"m","o":"Error","n":"isError"},{"v":135,"k":"g","n":"Float16Array"},{"v":146,"k":"m","o":"Iterator","n":"concat"},{"v":154,"k":"m","o":"Iterator","n":"includes"},{"v":153,"k":"m","o":"Iterator","n":"join"},{"v":153,"k":"m","o":"Iterator","n":"zip"},{"v":153,"k":"m","o":"Iterator","n":"zipKeyed"},{"v":145,"k":"m","o":"Map","n":"getOrInsert"},{"v":145,"k":"m","o":"Map","n":"getOrInsertComputed"},{"v":135,"k":"m","o":"Math","n":"f16round"},{"v":147,"k":"m","o":"Math","n":"sumPrecise"},{"v":136,"k":"m","o":"RegExp","n":"escape"},{"v":134,"k":"g","n":"SuppressedError"},{"v":134,"k":"m","o":"SuppressedError","n":"error"},{"v":134,"k":"m","o":"SuppressedError","n":"suppressed"},{"v":144,"k":"g","n":"Temporal"},{"v":140,"k":"m","o":"Uint8Array","n":"fromBase64"},{"v":140,"k":"m","o":"Uint8Array","n":"fromHex"},{"v":140,"k":"m","o":"Uint8Array","n":"setFromBase64"},{"v":140,"k":"m","o":"Uint8Array","n":"setFromHex"},{"v":140,"k":"m","o":"Uint8Array","n":"toBase64"},{"v":140,"k":"m","o":"Uint8Array","n":"toHex"},{"v":145,"k":"m","o":"WeakMap","n":"getOrInsert"},{"v":145,"k":"m","o":"WeakMap","n":"getOrInsertComputed"},{"v":134,"k":"s","o":"Iterator","n":"dispose"},{"v":134,"k":"s","o":"AsyncIterator","n":"asyncDispose"}],"apiNew":[["AnimationTrigger",146],["AudioPlaybackStats",146],["CSSFunctionDeclarations",139],["CSSFunctionDescriptors",139],["CSSFunctionRule",139],["CSSPseudoElement",149],["CanvasPaintEvent",157],["ClipboardChangeEvent",144],["CommandEvent",135],["CrashReportContext",145],["CreateMonitor",138],["DevicePosture",132],["DigitalCredential",141],["ElementGeometryUpdateEvent",157],["ElementImage",157],["FetchLaterResult",135],["FileSystemObserver",133],["HTMLCameraElement",153],["HTMLGeolocationElement",144],["HTMLInstallElement",158],["HTMLMicrophoneElement",153],["HTMLSelectedContentElement",135],["HTMLUserMediaElement",151],["IDBRecord",141],["InstallResultEvent",158],["InteractionContentfulPaint",151],["InterestEvent",142],["LanguageDetector",138],["LanguageModel",148],["NavigationPrecommitController",141],["NodeRange",152],["Observable",135],["Origin",145],["PerformanceSoftNavigation",151],["PerformanceTimingConfidence",145],["PermissionsPolicy",152],["PushSubscriptionChangeEvent",138],["QuotaExceededError",138],["RTCRtpScriptTransform",141],["RTCRtpScriptTransformer",141],["RTCTransformEvent",141],["RestrictionTarget",132],["Sanitizer",146],["SharedStorageAppendMethod",134],["SharedStorageClearMethod",134],["SharedStorageDeleteMethod",134],["SharedStorageModifierMethod",134],["SharedStorageSetMethod",134],["SpeechRecognitionPhrase",142],["Subscriber",135],["Summarizer",138],["TimelineTrigger",146],["TimelineTriggerRange",146],["TimelineTriggerRangeList",146],["Translator",138],["TrustedHTMLParserOptions",157],["Viewport",138],["WEBGL_shader_pixel_local_storage",158],["WebTransportDatagramsWritable",159],["WebTransportReceiveStream",159],["WebTransportSendGroup",159],["WebTransportSendStream",159],["XRCompositionLayer",147],["XRCubeLayer",147],["XRCylinderLayer",147],["XREquirectLayer",147],["XRLayerEvent",147],["XRPlane",147],["XRPlaneSet",147],["XRProjectionLayer",147],["XRQuadLayer",147],["XRSubImage",147],["XRVisibilityMaskChangeEvent",144],["XRWebGLSubImage",147]],"apiMem":[["Animation","overallProgress",133,0],["AnimationEvent","animation",151,0],["AudioContext","playbackStats",146,0],["AudioWorklet","port",160,0],["BaseAudioContext","renderQuantumSize",153,0],["Blob","bytes",144,0],["Blob","textStream",151,0],["BrowserCaptureMediaStreamTrack","restrictTo",132,0],["CSSContainerRule","conditions",150,0],["CanvasRenderingContext2D","drawElementImage",157,0],["CanvasRenderingContext2D","lang",136,0],["CaptureController","decreaseZoomLevel",136,0],["CaptureController","forwardWheel",136,0],["CaptureController","getSupportedZoomLevels",136,0],["CaptureController","increaseZoomLevel",136,0],["CaptureController","resetZoomLevel",136,0],["CaptureController","zoomLevel",136,0],["CharacterData","afterHTML",157,0],["CharacterData","afterHTMLUnsafe",157,0],["CharacterData","beforeHTML",157,0],["CharacterData","beforeHTMLUnsafe",157,0],["CharacterData","replaceWithHTML",157,0],["CharacterData","replaceWithHTMLUnsafe",157,0],["CharacterData","streamAfterHTML",157,0],["CharacterData","streamAfterHTMLUnsafe",157,0],["CharacterData","streamBeforeHTML",157,0],["CharacterData","streamBeforeHTMLUnsafe",157,0],["CharacterData","streamReplaceWithHTML",157,0],["CharacterData","streamReplaceWithHTMLUnsafe",157,0],["Credential","isConditionalMediationAvailable",148,1],["CustomElementRegistry","CustomElementRegistry",146,0],["CustomElementRegistry","initialize",146,0],["DeviceMotionEvent","requestPermission",152,1],["DeviceOrientationEvent","requestPermission",152,1],["Document","activeViewTransition",142,0],["Document","ariaNotify",141,0],["Document","customElementRegistry",146,0],["Document","moveBefore",133,0],["Document","parseHTML",146,1],["DocumentFragment","moveBefore",133,0],["Element","activeViewTransition",147,0],["Element","afterHTML",157,0],["Element","afterHTMLUnsafe",157,0],["Element","appendHTML",157,0],["Element","appendHTMLUnsafe",157,0],["Element","ariaActionsElements",151,0],["Element","ariaActiveDescendantElement",135,0],["Element","ariaControlsElements",135,0],["Element","ariaDescribedByElements",135,0],["Element","ariaDetailsElements",135,0],["Element","ariaErrorMessageElements",135,0],["Element","ariaFlowToElements",135,0],["Element","ariaLabelledByElements",135,0],["Element","ariaNotify",141,0],["Element","beforeHTML",157,0],["Element","beforeHTMLUnsafe",157,0],["Element","customElementRegistry",146,0],["Element","moveBefore",133,0],["Element","prependHTML",157,0],["Element","prependHTMLUnsafe",157,0],["Element","pseudo",149,0],["Element","replaceWithHTML",157,0],["Element","replaceWithHTMLUnsafe",157,0],["Element","setHTML",146,0],["Element","startViewTransition",147,0],["Element","streamAfterHTML",157,0],["Element","streamAfterHTMLUnsafe",157,0],["Element","streamAppendHTML",157,0],["Element","streamAppendHTMLUnsafe",157,0],["Element","streamBeforeHTML",157,0],["Element","streamBeforeHTMLUnsafe",157,0],["Element","streamHTML",157,0],["Element","streamHTMLUnsafe",157,0],["Element","streamPrependHTML",157,0],["Element","streamPrependHTMLUnsafe",157,0],["Element","streamReplaceWithHTML",157,0],["Element","streamReplaceWithHTMLUnsafe",157,0],["ElementInternals","ariaActiveDescendantElement",135,0],["ElementInternals","ariaControlsElements",135,0],["ElementInternals","ariaDescribedByElements",135,0],["ElementInternals","ariaDetailsElements",135,0],["ElementInternals","ariaErrorMessageElements",135,0],["ElementInternals","ariaFlowToElements",135,0],["ElementInternals","ariaLabelledByElements",135,0],["EventTarget","when",135,0],["FontFace","variationSettings",140,0],["FontFace","width",154,0],["GPUAdapterInfo","isFallbackAdapter",136,0],["GPUAdapterInfo","subgroupMaxSize",134,0],["GPUAdapterInfo","subgroupMinSize",134,0],["GPUComputePassEncoder","setImmediates",150,0],["GPUDevice","adapterInfo",132,0],["GPUQueue","drawElementImageToTexture",157,0],["GPURenderBundleEncoder","setImmediates",150,0],["GPURenderPassEncoder","setImmediates",150,0],["GPUSupportedLimits","maxImmediateSize",150,0],["GPUSupportedLimits","maxStorageBuffersInFragmentStage",146,0],["GPUSupportedLimits","maxStorageBuffersInVertexStage",146,0],["GPUSupportedLimits","maxStorageTexturesInFragmentStage",146,0],["GPUSupportedLimits","maxStorageTexturesInVertexStage",146,0],["GPUTexture","textureBindingViewDimension",146,0],["HTMLAnchorElement","interestForElement",142,0],["HTMLAreaElement","attributionSrc",133,0],["HTMLAreaElement","interestForElement",142,0],["HTMLButtonElement","command",135,0],["HTMLButtonElement","commandForElement",135,0],["HTMLButtonElement","interestForElement",142,0],["HTMLCanvasElement","captureElementImage",157,0],["HTMLCanvasElement","clearElementGeometry",157,0],["HTMLCanvasElement","content",157,0],["HTMLCanvasElement","getElementImageDefaultSize",157,0],["HTMLCanvasElement","getElementTransform",157,0],["HTMLCanvasElement","requestPaint",157,0],["HTMLCanvasElement","updateElementGeometry",157,0],["HTMLDialogElement","closedBy",134,0],["HTMLDialogElement","requestClose",134,0],["HTMLElement","autocorrect",153,0],["HTMLElement","focusGroup",150,0],["HTMLElement","focusGroupStart",150,0],["HTMLMediaElement","loading",148,0],["HTMLTemplateElement","htmlFor",150,0],["HTMLTemplateElement","shadowRootCustomElementRegistry",146,0],["HTMLTemplateElement","shadowRootReferenceTarget",152,0],["HTMLTemplateElement","shadowRootSlotAssignment",152,0],["HighlightRegistry","highlightsFromPoint",140,0],["IDBIndex","getAllRecords",141,0],["IDBObjectStore","getAllRecords",141,0],["IdentityCredential","configURL",136,0],["IdentityProvider","resolve",132,1],["ImageData","pixelFormat",137,0],["LargestContentfulPaint","paintTime",145,0],["LargestContentfulPaint","presentationTime",145,0],["MediaStreamTrackProcessor","discardedFrames",150,0],["MediaStreamTrackProcessor","totalFrames",150,0],["NavigateEvent","sourceElement",135,0],["NavigationTransition","committed",141,0],["NavigationTransition","to",145,0],["Navigator","cpuPerformance",152,0],["Navigator","devicePosture",132,0],["Navigator","getInterestGroupAdAuctionData",132,0],["Navigator","globalPrivacyControl",159,0],["Navigator","install",158,0],["OfflineAudioContext","close",158,0],["OffscreenCanvas","clearElementGeometry",157,0],["OffscreenCanvas","getElementImageDefaultSize",157,0],["OffscreenCanvas","updateElementGeometry",157,0],["OffscreenCanvasRenderingContext2D","drawElementImage",157,0],["OffscreenCanvasRenderingContext2D","getContextAttributes",134,0],["OffscreenCanvasRenderingContext2D","lang",136,0],["PaintRenderingContext2D","imageSmoothingQuality",134,0],["PaymentRequest","getSecurePaymentConfirmationCapabilities",148,1],["PaymentRequest","securePaymentConfirmationAvailability",139,1],["Performance","interactionCount",144,0],["PerformanceElementTiming","paintTime",145,0],["PerformanceElementTiming","presentationTime",145,0],["PerformanceEntry","navigationId",151,0],["PerformanceLongAnimationFrameTiming","layoutDuration",158,0],["PerformanceLongAnimationFrameTiming","paintTime",145,0],["PerformanceLongAnimationFrameTiming","presentationTime",145,0],["PerformanceLongAnimationFrameTiming","styleDuration",158,0],["PerformanceNavigationTiming","confidence",145,0],["PerformancePaintTiming","paintTime",145,0],["PerformancePaintTiming","presentationTime",145,0],["PerformanceResourceTiming","contentEncoding",143,0],["PerformanceResourceTiming","contentType",148,0],["PerformanceResourceTiming","finalResponseHeadersStart",133,0],["PerformanceResourceTiming","workerCacheLookupStart",140,0],["PerformanceResourceTiming","workerFinalRouterSource",158,0],["PerformanceResourceTiming","workerFinalSourceType",140,0],["PerformanceResourceTiming","workerMatchedRouterSource",158,0],["PerformanceResourceTiming","workerMatchedSourceType",140,0],["PerformanceResourceTiming","workerRouterEvaluationStart",140,0],["PerformanceScriptTiming","forcedLayoutDuration",158,0],["PerformanceScriptTiming","forcedStyleDuration",158,0],["ProcessingInstruction","getAttribute",150,0],["ProcessingInstruction","getAttributeNames",150,0],["ProcessingInstruction","hasAttribute",150,0],["ProcessingInstruction","hasAttributes",150,0],["ProcessingInstruction","removeAttribute",150,0],["ProcessingInstruction","setAttribute",150,0],["ProcessingInstruction","toggleAttribute",150,0],["PublicKeyCredential","getClientCapabilities",133,1],["PublicKeyCredential","signalAllAcceptedCredentials",132,1],["PublicKeyCredential","signalCurrentUserDetails",132,1],["PublicKeyCredential","signalUnknownCredential",132,1],["PushMessageData","bytes",132,0],["RTCPeerConnection","cancelDiagnosticLogging",156,1],["RTCPeerConnection","startDiagnosticLogging",156,1],["RTCPeerConnection","stopDiagnosticLogging",156,1],["RTCRtpReceiver","transform",141,0],["RTCRtpSender","transform",141,0],["Request","bytes",132,0],["Request","isReloadNavigation",150,0],["Request","targetAddressSpace",142,0],["Request","textStream",151,0],["Response","bytes",132,0],["Response","textStream",151,0],["SVGAElement","download",142,0],["SVGAElement","hreflang",144,0],["SVGAElement","interestForElement",142,0],["SVGAElement","ping",144,0],["SVGAElement","referrerPolicy",144,0],["SVGAElement","rel",136,0],["SVGAElement","relList",136,0],["SVGAElement","type",144,0],["SVGElement","focusGroup",150,0],["SVGElement","focusGroupStart",150,0],["SVGScriptElement","async",142,0],["SVGTextPathElement","side",158,0],["Selection","direction",137,0],["Selection","getComposedRanges",137,0],["ShadowRoot","appendHTML",157,0],["ShadowRoot","appendHTMLUnsafe",157,0],["ShadowRoot","customElementRegistry",146,0],["ShadowRoot","prependHTML",157,0],["ShadowRoot","prependHTMLUnsafe",157,0],["ShadowRoot","referenceTarget",152,0],["ShadowRoot","setHTML",146,0],["ShadowRoot","streamAppendHTML",157,0],["ShadowRoot","streamAppendHTMLUnsafe",157,0],["ShadowRoot","streamHTML",157,0],["ShadowRoot","streamHTMLUnsafe",157,0],["ShadowRoot","streamPrependHTML",157,0],["ShadowRoot","streamPrependHTMLUnsafe",157,0],["SharedStorage","batchUpdate",134,0],["SharedStorageWorkletGlobalScope","interestGroups",134,0],["SpeechRecognition","available",139,1],["SpeechRecognition","install",139,1],["SpeechRecognition","phrases",142,0],["SpeechRecognition","processLocally",139,0],["SpeechRecognition","unspokenPunctuation",151,0],["SubtleCrypto","decapsulateBits",155,0],["SubtleCrypto","decapsulateKey",155,0],["SubtleCrypto","encapsulateBits",155,0],["SubtleCrypto","encapsulateKey",155,0],["SubtleCrypto","getPublicKey",155,0],["SubtleCrypto","supports",155,1],["ToggleEvent","source",140,0],["TransitionEvent","animation",151,0],["TrustedTypePolicy","createParserOptions",157,0],["VideoFrame","flip",138,0],["VideoFrame","metadata",145,0],["VideoFrame","rotation",138,0],["ViewTransition","transitionRoot",147,0],["ViewTransition","waitUntil",144,0],["WebGL2RenderingContext","texElementSubImage2D",157,0],["WebGLRenderingContext","texElementSubImage2D",157,0],["WebTransport","anticipatedConcurrentIncomingBidirectionalStreams",158,0],["WebTransport","anticipatedConcurrentIncomingUnidirectionalStreams",158,0],["WebTransport","congestionControl",159,0],["WebTransport","createSendGroup",159,0],["WebTransport","draining",158,0],["WebTransport","exportKeyingMaterial",159,0],["WebTransport","getStats",160,0],["WebTransport","protocol",143,0],["WebTransport","reliability",157,0],["WebTransport","responseHeaders",157,0],["WebTransport","supportsReliableOnly",157,1],["WebTransportDatagramDuplexStream","createWritable",159,0],["WebTransportDatagramDuplexStream","incomingMaxBufferedDatagrams",151,0],["WebTransportDatagramDuplexStream","outgoingMaxBufferedDatagrams",151,0],["WheelEvent","momentum",151,0],["Window","browser",148,0],["Window","crashReport",145,0],["Window","fetchLater",135,0],["Window","requestResize",154,0],["Window","viewport",138,0],["WorkerNavigator","globalPrivacyControl",159,0],["XRDepthInformation","projectionMatrix",139,0],["XRDepthInformation","transform",139,0],["XRFrame","detectedPlanes",147,0],["XRRenderState","layers",147,0],["XRSession","depthActive",139,0],["XRSession","depthType",139,0],["XRSession","initiateRoomCapture",147,0],["XRSession","maxRenderLayers",147,0],["XRSession","pauseDepthSensing",139,0],["XRSession","resumeDepthSensing",139,0],["XRView","index",144,0],["XRWebGLBinding","createCubeLayer",147,0],["XRWebGLBinding","createCylinderLayer",147,0],["XRWebGLBinding","createEquirectLayer",147,0],["XRWebGLBinding","createProjectionLayer",147,0],["XRWebGLBinding","createQuadLayer",147,0],["XRWebGLBinding","getSubImage",147,0],["XRWebGLBinding","getViewSubImage",147,0],["XRWebGLBinding","nativeProjectionScaleFactor",147,0],["XRWebGLBinding","usesDepthValues",147,0]]}"#;
+const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
+  if (typeof __ihuiGuard !== 'undefined' && __ihuiGuard && __ihuiGuard['__ihuiApiVersionGate']) return;
+  try { if (typeof __ihuiGuard !== 'undefined' && __ihuiGuard) __ihuiGuard['__ihuiApiVersionGate'] = true; } catch (e) {}
+  const CLAIMED = __CHROME_MAJOR__;
+  const RULES = __API_RULES__;
+  if (typeof CLAIMED !== 'number' || !RULES || !RULES.js) return;
+  const G = (typeof window !== 'undefined' && window) ? window : ((typeof self !== 'undefined' && self) ? self : this);
+  if (!G) return;
+  const IS_WORKER = (typeof WorkerGlobalScope !== 'undefined') && (G instanceof WorkerGlobalScope);
+  const drop = function (obj, key) {
+    if (!obj) return;
+    try { delete obj[key]; } catch (e) {}
+    try {
+      if (Object.prototype.hasOwnProperty.call(obj, key)) {
+        Object.defineProperty(obj, key, { value: undefined, configurable: true, writable: true, enumerable: false });
+      }
+    } catch (e) {}
+  };
+  const dropGlobal = function (name) {
+    drop(G, name);
+    try { if (G.Window && G.Window.prototype) drop(G.Window.prototype, name); } catch (e) {}
+    try { if (G.WorkerGlobalScope && G.WorkerGlobalScope.prototype) drop(G.WorkerGlobalScope.prototype, name); } catch (e) {}
+  };
+  /* JavaScript 语言内置对象与静态/原型成员：按 BCD 起版版本逐项隐藏高于容器 UA 版本的新增项 */
+  for (let i = 0; i < RULES.js.length; i++) {
+    const r = RULES.js[i];
+    if (r.v <= CLAIMED) continue;
+    try {
+      if (r.k === 'g') {
+        dropGlobal(r.n);
+      } else if (r.k === 'm') {
+        const O = G[r.o];
+        if (!O) continue;
+        drop(O, r.n);
+        if (O.prototype) drop(O.prototype, r.n);
+      } else if (r.k === 's') {
+        const O = G[r.o];
+        const S = G.Symbol && G.Symbol[r.n];
+        if (O && O.prototype && S) drop(O.prototype, S);
+      }
+    } catch (e) {}
+  }
+  /* 新增全局 Web API 接口构造器/命名空间 */
+  for (let i = 0; i < RULES.apiNew.length; i++) {
+    const r = RULES.apiNew[i];
+    if (r[1] <= CLAIMED) continue;
+    try { dropGlobal(r[0]); } catch (e) {}
+  }
+  /* 既有 Web API 接口上新增的成员：静态、原型与 Navigator/Window 特例 */
+  for (let i = 0; i < RULES.apiMem.length; i++) {
+    const r = RULES.apiMem[i];
+    const iface = r[0], name = r[1], v = r[2], isStatic = r[3];
+    if (v <= CLAIMED) continue;
+    try {
+      const Ctor = G[iface];
+      if (iface === 'Window') {
+        if (!IS_WORKER) {
+          drop(G, name);
+          try { if (G.Window && G.Window.prototype) drop(G.Window.prototype, name); } catch (e) {}
+        }
+        continue;
+      }
+      if (iface === 'Navigator' || iface === 'WorkerNavigator') {
+        try { if (G.navigator) drop(G.navigator, name); } catch (e) {}
+        if (Ctor && Ctor.prototype) drop(Ctor.prototype, name);
+        continue;
+      }
+      if (!Ctor) continue;
+      if (isStatic) {
+        drop(Ctor, name);
+      } else if (Ctor.prototype) {
+        drop(Ctor.prototype, name);
+      }
+    } catch (e) {}
+  }
+})();"#;
+
+fn api_version_gate_script(chrome_major: u32) -> String {
+    API_VERSION_GATE_TEMPLATE
+        .replace("__CHROME_MAJOR__", &chrome_major.to_string())
+        .replace("__API_RULES__", API_VERSION_GATE_RULES)
 }
 
 impl ContainerApiVersionGate {
     fn any(self) -> bool {
-        self.hide_device_posture || self.hide_viewport_segments
+        self.hide_device_posture || self.hide_viewport_segments || self.hide_post_ua_apis
     }
 }
 
@@ -750,6 +842,8 @@ fn container_api_version_gate(spec: &DockContainer) -> ContainerApiVersionGate {
     ContainerApiVersionGate {
         hide_device_posture: below(132),
         hide_viewport_segments: below(138),
+        hide_post_ua_apis: below(API_VERSION_GATE_MAX_CHROME_VERSION),
+        claimed_chrome_major: chrome_major.unwrap_or(0),
     }
 }
 
@@ -5444,6 +5538,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__HIDE_DP__", if api_gate.hide_device_posture { "true" } else { "false" })
             .replace("__HIDE_VP__", if api_gate.hide_viewport_segments { "true" } else { "false" });
         js.push_str(&versioned_surface);
+        if api_gate.hide_post_ua_apis {
+            js.push_str(&api_version_gate_script(api_gate.claimed_chrome_major));
+        }
     }
     if container_spec_is_mobile(spec) {
         let (hide_win, hide_nav) = container_mobile_hide_desktop_apis(spec);
@@ -8453,7 +8550,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             }
             None => String::new(),
         };
-        let worker_prelude = r#"(function __ihuiWorkerPrelude() {
+        let mut worker_prelude = r#"(function __ihuiWorkerPrelude() {
   __NATIVE_MASK_SETUP__
   const __ihuiGuard = Object.create(null);
   const __ihuiSeen = function (key) { let s = __ihuiGuard['s:' + key]; if (!s) s = __ihuiGuard['s:' + key] = new WeakSet(); return s; };
@@ -9357,6 +9454,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__WVENDOR__", &worker_vendor_json)
             .replace("__WRENDERER__", &worker_renderer_json)
             .replace("__WWEBGPU_PATCH__", &worker_webgpu_patch_js);
+        if api_gate.hide_post_ua_apis {
+            worker_prelude.push_str(&api_version_gate_script(api_gate.claimed_chrome_major));
+        }
         // Worker 前置脚本同时供请求拦截层合成 SharedWorker 引导脚本，
         // 让不出现在页面 Worker 构造链上的 SharedWorker 也命中同一容器指纹。
         // ServiceWorker 脚本下载不经 WebView2 请求拦截层，不在此列。
@@ -24271,10 +24371,36 @@ mod tests {
     }
 
     #[test]
+    fn api_version_gate_script_embeds_rules_and_claim() {
+        let s = api_version_gate_script(131);
+        assert!(s.contains("const CLAIMED = 131;"));
+        assert!(!s.contains("__API_RULES__"));
+        assert!(!s.contains("__CHROME_MAJOR__"));
+        assert!(s.contains("\"apiNew\""));
+        assert!(s.contains("\"RegExp\""));
+        assert!(s.contains("\"Temporal\""));
+        assert!(s.contains("\"WebTransportSendStream\""));
+        let mut c = default_container();
+        c.user_agent = Some("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36".to_string());
+        let g = container_api_version_gate(&c);
+        assert_eq!(g.claimed_chrome_major, 131);
+        assert!(g.hide_post_ua_apis);
+        assert!(g.any());
+        c.user_agent = Some("Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Mobile Safari/537.36".to_string());
+        let g = container_api_version_gate(&c);
+        assert_eq!(g.claimed_chrome_major, 160);
+        assert!(!g.hide_post_ua_apis);
+        let mut no_ua = default_container();
+        no_ua.user_agent = None;
+        assert!(!container_api_version_gate(&no_ua).any());
+    }
+
+    #[test]
     fn rewrite_css_gated_media_rules_hides_new_features() {
         let both = ContainerApiVersionGate {
             hide_device_posture: true,
             hide_viewport_segments: true,
+            ..Default::default()
         };
         let css = "@media (device-posture: continuous){.a{color:red}} @media (not (device-posture: folded)){.b{color:blue}} @media (horizontal-viewport-segments: 1){.c{color:green}} @media (prefers-reduced-transparency: reduce){.d{color:#000}} @import url(\"x.css\") (vertical-viewport-segments: 1);";
         let out = rewrite_css_gated_media_rules(css, both);
@@ -24287,6 +24413,8 @@ mod tests {
         let vp_only = ContainerApiVersionGate {
             hide_device_posture: false,
             hide_viewport_segments: true,
+            hide_post_ua_apis: false,
+            claimed_chrome_major: 132,
         };
         let out132 = rewrite_css_gated_media_rules(css, vp_only);
         assert!(out132.contains("@media (device-posture: continuous){.a{color:red}}"));
