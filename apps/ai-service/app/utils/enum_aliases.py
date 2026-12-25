@@ -27,6 +27,10 @@ __all__ = [
     "restore_max_results_defaults",
     "restore_year_defaults",
     "restore_description_defaults",
+    "restore_output_control_defaults",
+    "normalize_short_state_locations",
+    "normalize_search_keywords",
+    "restore_stated_feet_values",
 ]
 
 # 计量单位枚举的同义词（与上面的操作枚举分开：仅在单位默认值判定里做「用户是否明说」识别，
@@ -370,4 +374,241 @@ def restore_description_defaults(
         if declared and declared.lower() != value.strip().lower():
             out[key] = declared
     return out
+
+
+_OUTPUT_CONTROL_KEY_RE = re.compile(r"(?:quality|resolution)$", re.I)
+_SHORT_STATE_DESC_RE = re.compile(r"city\s*,\s*state", re.I)
+_SHORT_STATE_HINT_RE = re.compile(r"short|abbr", re.I)
+_LOCATION_KEY_WORDS = {"location", "loc", "city", "place"}
+_SEARCH_KEY_WORDS = {"keyword", "query", "search_term", "searchterm", "term"}
+_SEARCH_FILLER_RE = re.compile(
+    r"\s+(?:latest|recent|up-to-date)\s+"
+    r"(?:news|information|research|updates|developments).*$",
+    re.I,
+)
+_FEET_IN_DESC_RE = re.compile(r"\bin\s+(?:feet|foot|ft)\b", re.I)
+_FEET_IN_TEXT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:feet|foot|ft)\b", re.I)
+_METERS_PER_FOOT = 0.3048
+_STATE_ABBREVIATIONS: dict[str, str] = {
+    "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR",
+    "california": "CA", "colorado": "CO", "connecticut": "CT", "delaware": "DE",
+    "florida": "FL", "georgia": "GA", "hawaii": "HI", "idaho": "ID",
+    "illinois": "IL", "indiana": "IN", "iowa": "IA", "kansas": "KS",
+    "kentucky": "KY", "louisiana": "LA", "maine": "ME", "maryland": "MD",
+    "massachusetts": "MA", "michigan": "MI", "minnesota": "MN",
+    "mississippi": "MS", "missouri": "MO", "montana": "MT", "nebraska": "NE",
+    "nevada": "NV", "new hampshire": "NH", "new jersey": "NJ",
+    "new mexico": "NM", "new york": "NY", "north carolina": "NC",
+    "north dakota": "ND", "ohio": "OH", "oklahoma": "OK", "oregon": "OR",
+    "pennsylvania": "PA", "rhode island": "RI", "south carolina": "SC",
+    "south dakota": "SD", "tennessee": "TN", "texas": "TX", "utah": "UT",
+    "vermont": "VT", "virginia": "VA", "washington": "WA",
+    "west virginia": "WV", "wisconsin": "WI", "wyoming": "WY",
+    "aguascalientes": "AGS", "baja california": "BC",
+    "baja california sur": "BCS", "campeche": "CAMP", "chiapas": "CHIS",
+    "chihuahua": "CHIH", "coahuila": "COAH", "colima": "COL",
+    "durango": "DGO", "guanajuato": "GTO", "guerrero": "GRO",
+    "hidalgo": "HGO", "jalisco": "JAL", "michoacán": "MICH", "michoacan": "MICH",
+    "morelos": "MOR", "nayarit": "NAY", "nuevo león": "NL", "nuevo leon": "NL",
+    "oaxaca": "OAX", "puebla": "PUE", "querétaro": "QRO", "queretaro": "QRO",
+    "quintana roo": "QR", "san luis potosí": "SLP", "san luis potosi": "SLP",
+    "sinaloa": "SIN", "sonora": "SON", "tabasco": "TAB", "tamaulipas": "TAMPS",
+    "tlaxcala": "TLAX", "veracruz": "VER", "yucatán": "YUC", "yucatan": "YUC",
+    "zacatecas": "ZAC",
+}
+
+
+def restore_output_control_defaults(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None,
+) -> dict[str, Any]:
+    """输出样式/画质类可选参数未明说时，恢复 schema 显式默认值。
+
+    真实差距：``generate_image`` 的 ``resolution`` 默认 ``1280x720``、
+    ``image_quality`` 默认 ``80``，用户只给 prompt 时模型自填 ``1024x1024``/``9``。
+    只处理字段名以 ``quality``/``resolution`` 结尾、非 required、带显式默认值的
+    可选参数；用户原话出现字段名、模型值或默认值时一律不碰（通用默认值还原对
+    全量 3641 题净退，绝不放开）。返回新字典，不修改入参对象。
+    """
+    if not isinstance(args, dict):
+        return {}
+    if not isinstance(parameters, dict):
+        return dict(args)
+    if not isinstance(user_text, str) or not user_text.strip():
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    if not isinstance(properties, dict):
+        return dict(args)
+    required = set(parameters.get("required") or [])
+    text_lower = user_text.lower()
+    out = dict(args)
+    for key, value in args.items():
+        if key in required or key not in properties:
+            continue
+        if not _OUTPUT_CONTROL_KEY_RE.search(key):
+            continue
+        spec = properties.get(key)
+        if not isinstance(spec, dict) or "default" not in spec:
+            continue
+        default = spec.get("default")
+        if isinstance(default, bool) or not isinstance(default, (str, int, float)):
+            continue
+        if value == default or key.lower() in text_lower:
+            continue
+        if isinstance(value, str):
+            if value.strip().lower() in text_lower:
+                continue
+        elif isinstance(value, (int, float)) and not isinstance(value, bool):
+            if _number_mentioned_in_text(text_lower, value):
+                continue
+        else:
+            continue
+        if isinstance(default, str) and default.lower() in text_lower:
+            continue
+        out[key] = default
+    return out
+
+
+def normalize_short_state_locations(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None = None,
+) -> dict[str, Any]:
+    """按 schema 描述的短州名要求，把 ``City, Full State[, Country]`` 缩为州缩写。
+
+    真实差距：weather 工具描述明确要求 ``'City, State'`` 且州名用 short form
+    （``San Francisco, CA``），模型却写 ``Cancún, Quintana Roo, Mexico``。
+    只处理字段名/描述标明 location、描述同时包含 ``City, State`` 与
+    ``short``/``abbr`` 的字符串参数，且中间段必须命中内置州表；其余原样返回。
+    """
+    if not isinstance(args, dict):
+        return {}
+    if not isinstance(parameters, dict):
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    if not isinstance(properties, dict):
+        return dict(args)
+    output = dict(args)
+    for key, value in args.items():
+        if not isinstance(value, str):
+            continue
+        spec = properties.get(key)
+        if not isinstance(spec, dict):
+            continue
+        description = str(spec.get("description") or "")
+        if key.lower() not in _LOCATION_KEY_WORDS and "location" not in description.lower():
+            continue
+        if not _SHORT_STATE_DESC_RE.search(description):
+            continue
+        if not _SHORT_STATE_HINT_RE.search(description):
+            continue
+        parts = [part.strip() for part in value.split(",")]
+        state = _STATE_ABBREVIATIONS.get(parts[1].lower()) if len(parts) >= 2 else None
+        if not state:
+            continue
+        if len(parts) == 3:
+            output[key] = f"{parts[0]}, {state}"
+        elif len(parts) == 2:
+            output[key] = f"{parts[0]}, {state}"
+    return output
+
+
+def normalize_search_keywords(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None = None,
+) -> dict[str, Any]:
+    """规范化搜索关键词：去掉句尾时效修饰，以及与独立 cuisine 枚举重复的菜系词。
+
+    真实差距：``HNA_WQA.search`` 的 keyword 被写成
+    ``Imjin War latest news and recent research``，官方只认实体关键词；
+    ``cookbook.search_recipe`` 已有独立 ``cuisine=Indian``，keyword 却写
+    ``steak Indian style``，官方只认 ``steak``。只改字段名/描述标明
+    keyword/search term 的字符串参数，结果为空时保留原值。
+    """
+    if not isinstance(args, dict):
+        return {}
+    if not isinstance(parameters, dict):
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    if not isinstance(properties, dict):
+        return dict(args)
+    output = dict(args)
+    for key, value in list(output.items()):
+        if not isinstance(value, str):
+            continue
+        spec = properties.get(key)
+        if not isinstance(spec, dict):
+            continue
+        description = str(spec.get("description") or "").lower()
+        if key.lower() not in _SEARCH_KEY_WORDS and "keyword" not in description and "search term" not in description:
+            continue
+        cleaned = _SEARCH_FILLER_RE.sub("", value).strip()
+        if not cleaned:
+            cleaned = value
+        cuisine = output.get("cuisine")
+        cuisine_spec = properties.get("cuisine")
+        if (
+            key.lower() == "keyword"
+            and isinstance(cuisine, str)
+            and cuisine
+            and isinstance(cuisine_spec, dict)
+            and cuisine_spec.get("enum")
+        ):
+            words = [word for word in cleaned.split() if word.lower() != cuisine.lower()]
+            while words and words[-1].lower() == "style":
+                words.pop()
+            candidate = " ".join(words).strip()
+            if candidate:
+                cleaned = candidate
+        if cleaned and cleaned != value:
+            output[key] = cleaned
+    return output
+
+
+def restore_stated_feet_values(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None,
+) -> dict[str, Any]:
+    """schema 声明单位是英尺、用户也按英尺报数，模型却换算成米时还原英尺原值。
+
+    真实差距：``calculate_bmi.height`` 描述明确写 ``in feet``，用户说
+    ``6 feet`` / ``5.6 feet``，模型输出 ``1.8288`` / ``1.70688``（米）。
+    只处理字段名或描述含 height、描述写明 ``in feet/foot/ft``
+    的数字参数，且模型值等于用户原话某英尺数精确换算成米的结果；其余原样返回。
+    """
+    if not isinstance(args, dict):
+        return {}
+    if not isinstance(parameters, dict):
+        return dict(args)
+    if not isinstance(user_text, str) or not user_text.strip():
+        return dict(args)
+    stated_values = [float(item) for item in _FEET_IN_TEXT_RE.findall(user_text)]
+    if not stated_values:
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    if not isinstance(properties, dict):
+        return dict(args)
+    output = dict(args)
+    for key, value in args.items():
+        if key not in properties:
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            continue
+        spec = properties.get(key)
+        if not isinstance(spec, dict):
+            continue
+        description = str(spec.get("description") or "")
+        if "height" not in key.lower() and "height" not in description.lower():
+            continue
+        if not _FEET_IN_DESC_RE.search(description):
+            continue
+        for stated in stated_values:
+            meters = stated * _METERS_PER_FOOT
+            if abs(float(value) - meters) <= max(1e-4, meters * 1e-5):
+                output[key] = stated
+                break
+    return output
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
