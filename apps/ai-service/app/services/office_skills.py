@@ -318,6 +318,31 @@ def _apply_number_format(ws: Any, spec: str, fmt: str) -> None:
         return
 
 
+def _excel_series_point_count(series: Any) -> int:
+    for attr in ("val", "cat"):
+        container = getattr(series, attr, None)
+        if container is None:
+            continue
+        ref = getattr(container, "numRef", None) or getattr(container, "strRef", None)
+        formula = getattr(ref, "f", None) if ref is not None else None
+        if formula:
+            try:
+                from openpyxl.utils import range_boundaries
+
+                range_part = _as_text(formula).rsplit("!", 1)[-1].replace("$", "")
+                min_col, min_row, max_col, max_row = range_boundaries(range_part)
+                return max(max_row - min_row + 1, max_col - min_col + 1)
+            except Exception:  # noqa: BLE001
+                pass
+        cache = (
+            getattr(ref, "numCache", None) if ref is not None else None
+        ) or (getattr(ref, "strCache", None) if ref is not None else None)
+        points = getattr(cache, "pt", None) if cache is not None else None
+        if points:
+            return len(points)
+    return 0
+
+
 def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
     from openpyxl import load_workbook
     from openpyxl.utils import get_column_letter
@@ -441,7 +466,9 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             return ""
 
         def excel_chart_series_info(chart: Any) -> list[dict[str, Any]]:
-            is_line_chart = type(chart).__name__ in {"LineChart", "LineChart3D"}
+            chart_type_name = excel_chart_type_name(chart)
+            is_line_chart = chart_type_name == "line"
+            point_color_chart = chart_type_name in {"bar", "column", "pie", "doughnut"}
             series_out: list[dict[str, Any]] = []
             for series in list(getattr(chart, "series", []) or [])[:10]:
                 item: dict[str, Any] = {
@@ -451,6 +478,7 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     "categories_ref": "",
                     "values": [],
                     "color": "",
+                    "point_colors": [],
                 }
                 tx = getattr(series, "tx", None)
                 if tx is not None:
@@ -503,6 +531,29 @@ def _excel_read_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                             item["color"] = excel_color_hex(getattr(line_props, "solidFill", None))
                     else:
                         item["color"] = excel_color_hex(getattr(graphical, "solidFill", None))
+                if point_color_chart:
+                    point_map: dict[int, str] = {}
+                    for data_point in list(getattr(series, "dPt", None) or []):
+                        raw_idx = getattr(data_point, "idx", None)
+                        if isinstance(raw_idx, bool) or not isinstance(raw_idx, int):
+                            continue
+                        if raw_idx < 0 or raw_idx >= 50:
+                            continue
+                        point_props = getattr(data_point, "spPr", None) or getattr(
+                            data_point, "graphicalProperties", None
+                        )
+                        if point_props is None:
+                            continue
+                        point_color = excel_color_hex(getattr(point_props, "solidFill", None))
+                        if point_color:
+                            point_map[raw_idx] = point_color
+                    if point_map:
+                        point_count = max(
+                            _excel_series_point_count(series),
+                            len(item["values"]),
+                            max(point_map) + 1,
+                        )
+                        item["point_colors"] = [point_map.get(index, "") for index in range(point_count)]
                 series_out.append(item)
             return series_out
 
@@ -3526,6 +3577,90 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 else:
                     graphical.solidFill = color_value
             series.graphicalProperties = graphical
+        elif op == "set_chart_point_color":
+            from openpyxl.chart.marker import DataPoint
+            from openpyxl.chart.shapes import GraphicalProperties
+
+            ws, chart, chart_index, err = resolve_sheet_chart(raw_op, op_index)
+            if err:
+                return err
+            if type(chart).__name__ not in {
+                "BarChart",
+                "BarChart3D",
+                "PieChart",
+                "PieChart3D",
+                "DoughnutChart",
+            }:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 仅柱状/条形/饼图支持设置数据点颜色（折线图请使用 set_chart_series_color）",
+                    operation=op_index,
+                )
+            raw_series_index = raw_op.get("series")
+            if isinstance(raw_series_index, bool) or not isinstance(raw_series_index, int):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少整数 series",
+                    operation=op_index,
+                )
+            chart_series = list(getattr(chart, "series", []) or [])
+            if raw_series_index < 0 or raw_series_index >= len(chart_series):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"系列索引 {raw_series_index} 超出范围（当前共 {len(chart_series)} 个系列）",
+                    operation=op_index,
+                )
+            series = chart_series[raw_series_index]
+            raw_point_index = raw_op.get("point")
+            if isinstance(raw_point_index, bool) or not isinstance(raw_point_index, int):
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少整数 point",
+                    operation=op_index,
+                )
+            point_count = _excel_series_point_count(series)
+            if raw_point_index < 0 or (point_count and raw_point_index >= point_count):
+                return _error(
+                    tool,
+                    "INDEX_OUT_OF_RANGE",
+                    f"数据点索引 {raw_point_index} 超出范围（当前共 {point_count} 个数据点）",
+                    operation=op_index,
+                )
+            if "color" not in raw_op or raw_op.get("color") is None:
+                return _error(
+                    tool,
+                    "INVALID_INPUT",
+                    f"operations[{op_index}] 缺少 color（清除可传 none 或空字符串）",
+                    operation=op_index,
+                )
+            raw_color = _as_text(raw_op.get("color")).strip()
+            data_points = list(getattr(series, "dPt", None) or [])
+            target = next(
+                (item for item in data_points if getattr(item, "idx", None) == raw_point_index), None
+            )
+            if raw_color.lower() in {"", "none"}:
+                if target is not None:
+                    point_props = getattr(target, "spPr", None)
+                    if point_props is not None:
+                        point_props.solidFill = None
+            else:
+                color_value, err = parse_hex_color(raw_color, "color", op_index)
+                if err:
+                    return err
+                if target is None:
+                    target = DataPoint(idx=raw_point_index)
+                    data_points.append(target)
+                point_props = getattr(target, "spPr", None)
+                if point_props is None:
+                    point_props = GraphicalProperties()
+                    target.spPr = point_props
+                point_props.solidFill = color_value
+            data_points.sort(key=lambda item: getattr(item, "idx", 0) or 0)
+            series.dPt = data_points
         elif op == "add_image":
             from openpyxl.drawing.image import Image as XLImage
             from PIL import Image
@@ -10557,7 +10692,7 @@ def _excel_read_tool() -> MCPTool:
     return MCPTool(
         name=EXCEL_READ_TOOL,
         description=(
-            "读取本地 Excel(.xlsx/.xlsm)或 CSV。返回每张工作表的 headers、values、公式清单和截断标记。"
+            "读取本地 Excel(.xlsx/.xlsm)或 CSV。返回每张工作表的 headers、values、公式清单和截断标记，xlsx 还会返回每表 charts 元数据（含系列 color 与单点配色 point_colors）。"
             "默认第一条为表头；读大表先传 max_rows/max_cols。只读，不需要审批。"
         ),
         input_schema={
@@ -10772,7 +10907,7 @@ def _excel_edit_tool() -> MCPTool:
             "set_hyperlink（cell 或 range 设超链接，url 为空清除）、set_visibility（rows/cols 隐藏或取消隐藏）、"
             "add_chart（原生柱状/条形/折线/饼图：range 自动推断首行表头首列分类，或用 data_range+categories_range 指定）、"
             "delete_chart（按 0 起 index 删除本表图表）、set_chart_title（按 index 改/清标题）、set_chart_legend（按 index 显示或隐藏图例，可设 bottom/top/left/right/corner）、"
-            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、"
+            "set_chart_position（按 index 移动/缩放图表：anchor 单元格、width/height 厘米 2-60）、set_chart_axis_titles（按 index 设或清 x_title/y_title）、set_chart_data_labels（按 index 开关 show，可设 show_value/show_series_name/show_category_name/show_percent/show_legend_key 与 position）、set_chart_series_color（按 index 与 series 0 起序号设置系列颜色，柱/条/饼设置填充色，折线设置线条色，color 为 6 位十六进制，none 或空字符串清除）、set_chart_point_color（按 index、series 与 point 0 起序号设置单个数据点颜色，仅柱/条/饼图，color 为 6 位十六进制，none 或空字符串清除）、"
             "add_image（插入本地 PNG/JPG 图片：image_path、anchor 默认 E2、width/height 像素 16-2000，等比缩放）、"
             "delete_image（按 index 0 起的图片序号删除本表图片）、"
             "set_print_setup（纸张/横向纵向/缩放或适应页宽/打印区域/打印标题行列/页边距/居中/打印网格线/页眉页脚含 {page}、{pages}）、"
