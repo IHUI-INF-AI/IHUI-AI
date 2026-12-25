@@ -5654,6 +5654,10 @@
     "markAllRead": "Mark all read"
   },
   "ai": {
+    "messageVersion": {
+      "history": "History",
+      "regenerateFailed": "Failed to regenerate"
+    },
     "pane": {
       "businessForms": {
         "ariaLabel": "Business form card",

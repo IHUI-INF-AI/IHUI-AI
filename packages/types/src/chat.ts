@@ -94,10 +94,13 @@ export interface ChatMessage {
   bookmarkedAt?: string | null
   role: ChatRole
   content: string
-  /** 2026-09-13 立,W16 消息树地基:父消息 id。
-   *  线性会话中 = 前一条消息;重新生成/编辑重跑时 = 触发的用户消息。
-   *  W17 Fork(消息分叉)与编辑历史追溯将基于此字段扩展为真正的消息树。 */
-  parentMessageId?: string
+  /** 消息树/版本族坐标:服务端盖章下发。
+   *  版本族里非空 = 所属族根消息 id;null/缺失 = 非族成员。
+   *  与 W16 live 本地链同字段不同义:本地链写的 parentMessageId(=前一条)不带 siblingIndex,
+   *  版本族投影只认 siblingIndex 非 null 的行,故 live 链不受影响。 */
+  parentMessageId?: string | null
+  /** 版本族序号:0 为族根,重新生成按递增序号入族;null/缺失 = 不参与族投影。 */
+  siblingIndex?: number | null
   /** 创建时间戳(ms),用于排序 + 分享 */
   createdAt?: number
   /** 生成该消息所用模型 ID(assistant 消息) */

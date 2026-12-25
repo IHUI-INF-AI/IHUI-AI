@@ -279,6 +279,14 @@ export interface NoticeDetailSheetProps {
 
 /** 批次 29(2026-07-29):AI 主聊天屏 + 开发者入口屏(2 屏迁移自 mobile-rn) */
 
+/** 消息版本族的位置读数（与 @ihui/shared/chat/message-version-family-index 同形）。 */
+export interface MessageVersionInfo {
+  rootId: string
+  index: number
+  total: number
+  entries: { id: string; ordinal: number; summary: string }[]
+}
+
 /** AI 聊天消息(平台无关镜像,字段对齐 @ihui/shared ChatMessage) */
 export interface ChatScreenMessage {
   id: string
@@ -304,6 +312,10 @@ export interface ChatScreenMessage {
   streamCompleted?: boolean
   /** 流式无限画布透传:工具调用列表(拆成工具节点框) */
   toolCalls?: readonly ToolCall[]
+  /** 版本族坐标：所属族根消息 id（服务端盖章下发；未开族的消息缺省） */
+  parentMessageId?: string | null
+  /** 版本族序号：0 为族根，后续重新生成按递增序号入族（服务端盖章下发） */
+  siblingIndex?: number | null
 }
 
 /** AI 模型选项(平台无关镜像,字段对齐 @ihui/api-client LlmModel) */
@@ -483,6 +495,10 @@ export interface ChatScreenProps {
   flowCopy?: (text: string) => void
   /** 画布错误节点「重试」(传了才在错误卡片上显示重试按钮) */
   flowRetry?: (messageId: string) => void
+  /** 画布版本位置索引（键为消息 id，仅含多版本族；来自共享 buildVersionInfoByMessageId） */
+  flowVersionInfoByMessageId?: ReadonlyMap<string, MessageVersionInfo>
+  /** 画布版本切换回调（rootId + 目标消息 id；宿主只切读投影，不写库） */
+  flowSelectMessageVersion?: (rootId: string, messageId: string) => void
   /** 画布 ↔ 经典消息列表切换;传了才显示切换入口(宿主持久化自己的偏好) */
   onFlowCanvasToggle?: () => void
   /** 自定义消息渲染(覆盖默认气泡) */

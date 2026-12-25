@@ -5654,6 +5654,10 @@
     "markAllRead": "すべて既読"
   },
   "ai": {
+    "messageVersion": {
+      "history": "履歴",
+      "regenerateFailed": "再生成に失敗しました"
+    },
     "pane": {
       "businessForms": {
         "ariaLabel": "業務フォームカード",

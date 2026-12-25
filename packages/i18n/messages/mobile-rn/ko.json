@@ -5654,6 +5654,10 @@
     "markAllRead": "모두 읽음"
   },
   "ai": {
+    "messageVersion": {
+      "history": "이전 버전",
+      "regenerateFailed": "다시 생성 실패"
+    },
     "pane": {
       "businessForms": {
         "ariaLabel": "업무 폼 카드",
