@@ -1346,6 +1346,128 @@ def _excel_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                         cell.alignment = Alignment()
                         cell.number_format = "General"
             cells_changed += height * width
+        elif op in {"fill_range", "fill_series"}:
+            ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
+            if err:
+                return err
+            r1, c1, r2, c2, err = parse_range(raw_op.get("range"), op_index)
+            if err:
+                return err
+            if r1 != r2 and c1 != c2:
+                return _error(
+                    tool,
+                    "INVALID_RANGE",
+                    f"operations[{op_index}] 的 range 仅支持单行或单列",
+                    operation=op_index,
+                )
+            if r1 == r2 and c1 == c2:
+                return _error(
+                    tool, "INVALID_RANGE", f"operations[{op_index}] 的 range 至少包含两个单元格", operation=op_index
+                )
+            target_cells = [
+                ws.cell(row=r, column=c)
+                for r in range(r1, r2 + 1)
+                for c in range(c1, c2 + 1)
+                if not isinstance(ws.cell(row=r, column=c), MergedCell)
+            ]
+            if len(target_cells) < 2:
+                return _error(
+                    tool, "INVALID_RANGE", f"operations[{op_index}] 的可填充单元格不足两个", operation=op_index
+                )
+            if op == "fill_range":
+                from openpyxl.formula.translate import Translator
+
+                raw_source = raw_op.get("source")
+                if raw_source is None or not _as_text(raw_source).strip():
+                    source_cell = target_cells[0]
+                else:
+                    sr, sc, err = parse_cell(raw_source, op_index)
+                    if err:
+                        return err
+                    source_cell = ws.cell(row=sr, column=sc)
+                source_value = source_cell.value
+                if source_value is None:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 source 单元格没有值", operation=op_index
+                    )
+                source_coord = source_cell.coordinate
+                source_format = source_cell.number_format
+                translated: list[Any] = []
+                for cell in target_cells:
+                    if isinstance(source_value, str) and source_value.startswith("="):
+                        try:
+                            new_value = Translator(source_value, origin=source_coord).translate_formula(
+                                cell.coordinate
+                            )
+                        except Exception as exc:  # noqa: BLE001
+                            return _error(
+                                tool,
+                                "INVALID_INPUT",
+                                f"operations[{op_index}] 的公式无法平移: {exc}",
+                                operation=op_index,
+                            )
+                    else:
+                        new_value = source_value
+                    translated.append(new_value)
+                for cell, new_value in zip(target_cells, translated):
+                    cell.value = new_value
+                    if source_format:
+                        cell.number_format = source_format
+            else:
+                raw_start = raw_op.get("start")
+                if raw_start is None:
+                    first_value = target_cells[0].value
+                    if isinstance(first_value, bool) or not isinstance(first_value, (int, float)):
+                        return _error(
+                            tool,
+                            "INVALID_INPUT",
+                            f"operations[{op_index}] 缺少数字 start（或先在首个单元格填起始值）",
+                            operation=op_index,
+                        )
+                    start = float(first_value)
+                else:
+                    if isinstance(raw_start, bool):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 start 必须是数字", operation=op_index
+                        )
+                    try:
+                        start = float(raw_start)
+                    except (TypeError, ValueError):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 start 必须是数字", operation=op_index
+                        )
+                if start != start or start in (float("inf"), float("-inf")):
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 start 必须是有效数字", operation=op_index
+                    )
+                raw_step = raw_op.get("step")
+                if raw_step is None:
+                    step = 1.0
+                else:
+                    if isinstance(raw_step, bool):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 step 必须是数字", operation=op_index
+                        )
+                    try:
+                        step = float(raw_step)
+                    except (TypeError, ValueError):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 step 必须是数字", operation=op_index
+                        )
+                    if step != step or step in (float("inf"), float("-inf")):
+                        return _error(
+                            tool, "INVALID_INPUT", f"operations[{op_index}] 的 step 必须是有效数字", operation=op_index
+                        )
+                if step == 0:
+                    return _error(
+                        tool, "INVALID_INPUT", f"operations[{op_index}] 的 step 不能为 0", operation=op_index
+                    )
+                for idx, cell in enumerate(target_cells):
+                    value = start + step * idx
+                    if value.is_integer():
+                        value = int(value)
+                    cell.value = value
+            cells_changed += len(target_cells)
         elif op in {"insert_rows", "delete_rows"}:
             ws, err = resolve_sheet(raw_op.get("sheet"), op_index)
             if err:
@@ -3772,7 +3894,9 @@ def _excel_edit_tool() -> MCPTool:
         description=(
             "原地编辑已有 Excel(.xlsx/.xlsm)：先用 excel_read 读清工作表名与单元格，再用 operations 批次修改。"
             "支持 set_cell（可带 number_format）、set_cell_style（cell 或 range，可设 bold/italic/font_color/fill/horizontal/vertical/wrap_text/border/border_color/number_format）、"
-            "set_range（A1:C3 二维 values）、clear_range（清空 contents 内容或 all 内容与格式）、merge_cells/unmerge_cells、set_column_width/set_row_height、"
+            "set_range（A1:C3 二维 values）、clear_range（清空 contents 内容或 all 内容与格式）、"
+            "fill_range（单行/单列按源单元格自动填充，公式自动平移引用）、fill_series（按 start/step 填数字序列）、"
+            "merge_cells/unmerge_cells、set_column_width/set_row_height、"
             "set_freeze_panes（冻结窗格，cell 为空/none 取消）、set_auto_filter（自动筛选，range 为空取消）、"
             "set_sheet_view（gridlines 网格线显示、zoom 缩放 10-400）、"
             "insert_rows / delete_rows、insert_cols / delete_cols、rename_sheet、add_sheet、delete_sheet。"
@@ -3790,6 +3914,8 @@ def _excel_edit_tool() -> MCPTool:
                         "[{op:'set_cell',sheet:'Sheet1',cell:'C2',value:'=B2*100',number_format:'#,##0.00'},"
                         "{op:'set_range',sheet:'Sheet1',range:'A2:B3',values:[['1月',10],['2月',20]]},"
                         "{op:'clear_range',sheet:'Sheet1',range:'B2:B3',mode:'contents'},"
+                        "{op:'fill_range',sheet:'Sheet1',range:'C2:C10',source:'C2'},"
+                        "{op:'fill_series',sheet:'Sheet1',range:'A2:A10',start:1,step:1},"
                         "{op:'set_cell_style',sheet:'Sheet1',range:'A1:B1',bold:true,fill:'1F4E79',font_color:'FFFFFF',horizontal:'center',border:'thin'},"
                         "{op:'set_freeze_panes',sheet:'Sheet1',cell:'A2'},"
                         "{op:'set_auto_filter',sheet:'Sheet1',range:'A1:B3'},"
