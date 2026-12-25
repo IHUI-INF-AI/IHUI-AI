@@ -91,7 +91,7 @@ describe('FamilyNavBar', () => {
     expect(missing).toEqual([])
   })
 
-  it('/knowledge-base 归知识族:三页主干齐全(原记忆搜索门户已删),当前页只有一枚且为「知识库管理」', () => {
+  it('/knowledge-base 归知识族:六页同族齐全(知识库管理/智能检索知识库/知识图谱/SAG2/知识卡片/代码仓库百科),当前页只有一枚且为「知识库管理」', () => {
     mockPathname.value = '/knowledge-base'
     const { container } = render(<FamilyNavBar />)
     const nav = container.querySelector('nav')
@@ -101,11 +101,66 @@ describe('FamilyNavBar', () => {
     const labels = [...container.querySelectorAll('a, span[aria-current="page"]')].map(
       (el) => el.textContent,
     )
-    expect(labels).toEqual(['知识库管理', '智能检索知识库', '知识图谱'])
+    expect(labels).toEqual([
+      '知识库管理',
+      '智能检索知识库',
+      '知识图谱',
+      'SAG2 词法多跳检索',
+      '知识卡片',
+      '代码仓库百科',
+    ])
 
     const current = container.querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)
     expect(current[0]?.textContent).toBe('知识库管理')
+  })
+
+  it('/workflows 归自动化族:14 个同族页一键互跳且仅当前页高亮', () => {
+    mockPathname.value = '/workflows'
+    const { container } = render(<FamilyNavBar />)
+    expect(container.querySelector('nav')?.getAttribute('aria-label')).toBe('自动化导航')
+    const links = [...container.querySelectorAll('a')]
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/workflows',
+      '/automations',
+      '/orchestration',
+      '/hooks',
+      '/schedule',
+      '/agent-plan',
+      '/agent-timeline',
+      '/agent-workbench',
+      '/a2a',
+      '/deep-research',
+      '/forge',
+      '/openclaw',
+      '/computer-use',
+      '/agent-runtime',
+    ])
+    const current = container.querySelectorAll('[aria-current="page"]')
+    expect(current).toHaveLength(1)
+    expect(current[0]?.textContent).toBe('工作流')
+  })
+
+  it('/vip 归会员与订阅族:16 个同族页一键互跳且仅当前页高亮', () => {
+    mockPathname.value = '/vip'
+    const { container } = render(<FamilyNavBar />)
+    expect(container.querySelector('nav')?.getAttribute('aria-label')).toBe('会员与定价导航')
+    const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+    for (const href of [
+      '/vip/details',
+      '/vip/enterprise',
+      '/vip/license',
+      '/vip/refund',
+      '/subscriptions',
+      '/orders',
+      '/refund',
+      '/earnings',
+    ]) {
+      expect(hrefs, href).toContain(href)
+    }
+    const current = container.querySelectorAll('[aria-current="page"]')
+    expect(current).toHaveLength(1)
+    expect(current[0]?.textContent).toBe('会员中心')
   })
 
   it('市场导航收敛为四个找能力主入口,旧附属市场页不再并列在标签条', () => {
@@ -174,7 +229,7 @@ describe('FamilyNavBar', () => {
     expect(current[0]?.textContent).toBe('我的工资条')
   })
 
-  it('简洁模式隐藏档位入口:知识导航只余三枚主干,智能体导航只余智能体与超级智能体两枚', () => {
+  it('简洁模式隐藏档位入口:知识导航只余四枚(知识卡片/代码仓库百科为实验档隐藏),智能体导航只余智能体与超级智能体两枚', () => {
     useNavVisibilityStore.setState({
       hiddenTiers: ['developer', 'relayOps', 'advancedAi', 'experimental'],
     })
@@ -183,7 +238,7 @@ describe('FamilyNavBar', () => {
     const labels = [...container.querySelectorAll('a, span[aria-current="page"]')].map(
       (el) => el.textContent,
     )
-    expect(labels).toEqual(['知识库管理', '智能检索知识库', '知识图谱'])
+    expect(labels).toEqual(['知识库管理', '智能检索知识库', '知识图谱', 'SAG2 词法多跳检索'])
 
     // 简洁模式下 子智能体/云端智能体(高级 AI 档)被隐藏,智能体条只余两枚主干标签
     cleanup()
