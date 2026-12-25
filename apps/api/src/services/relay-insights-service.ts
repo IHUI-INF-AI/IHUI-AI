@@ -242,7 +242,7 @@ async function detectFreeUsage(): Promise<Insight[]> {
       title: `${rows.length} 个模型有成功调用但计费成本为 0`,
       detail: `近 24 小时:${detail}。可能原因:定价未配置(calculateCost 走 default 0 价)、免费渠道未标注、或计费链路异常。`,
       suggestion:
-        '在模型管理核对这些模型的定价行与中转倍率;确认属免费策略的可在目录标注 free,避免被误判为计费漏洞。',
+        '在模型管理核对这些模型的定价行与网关倍率;确认属免费策略的可在目录标注 free,避免被误判为计费漏洞。',
     })
   }
   return out

@@ -13161,7 +13161,7 @@
       "clearDesc": "아티팩트 \"{title}\"의 {label}을(를) 모두 비웁니다. 되돌릴 수 없습니다. 계속할까요?"
     },
     "modelDetailDrawer": {
-      "sourceRelay": "중계 과금",
+      "sourceRelay": "게이트웨이 과금",
       "sourceGateway": "플랫폼 게이트웨이",
       "sourceMedia": "미디어 생성",
       "statusHealthy": "정상",

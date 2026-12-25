@@ -13131,7 +13131,7 @@
       "clearDesc": "將清空製品「{title}」的全部{label}，此操作無法復原。確定繼續嗎？"
     },
     "modelDetailDrawer": {
-      "sourceRelay": "中轉計費",
+      "sourceRelay": "網關計費",
       "sourceGateway": "平台閘道",
       "sourceMedia": "媒體生成",
       "statusHealthy": "健康",

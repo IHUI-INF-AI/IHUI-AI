@@ -13131,7 +13131,7 @@
       "clearDesc": "将清空制品「{title}」的全部{label}，此操作无法恢复。确定继续吗？"
     },
     "modelDetailDrawer": {
-      "sourceRelay": "中转计费",
+      "sourceRelay": "网关计费",
       "sourceGateway": "平台网关",
       "sourceMedia": "媒体生成",
       "statusHealthy": "健康",
