@@ -211,8 +211,8 @@ describe('floatToPcm16', () => {
     expect(REALTIME_VOICE_FRAME_BYTES).toBe(3200)
   })
 
-  it('看屏自适应节拍:画面有变化时下一拍比静态快', () => {
-    expect(VOICE_WATCH_ACTIVE_INTERVAL_MS).toBe(1200)
+  it('看屏连续取帧节拍:画面有变化时下一拍立即续拍,静态仍保持慢节拍', () => {
+    expect(VOICE_WATCH_ACTIVE_INTERVAL_MS).toBe(0)
     expect(VOICE_WATCH_IDLE_INTERVAL_MS).toBe(2500)
     expect(VOICE_WATCH_ACTIVE_INTERVAL_MS).toBeLessThan(VOICE_WATCH_IDLE_INTERVAL_MS)
   })
@@ -558,6 +558,48 @@ describe('useRealtimeVoice', () => {
     )
     expect(captureDesktopWatchFrame).toHaveBeenNthCalledWith(1, undefined)
     expect(captureDesktopWatchFrame).toHaveBeenNthCalledWith(2, 0)
+  })
+
+  it('画面有变化后立即续拍下一帧，不等旧 1.2 秒活跃间隔', async () => {
+    vi.mocked(captureDesktopWatchFrame).mockReset()
+    vi.mocked(captureDesktopWatchFrame)
+      .mockResolvedValueOnce({
+        changed: true,
+        image: 'data:image/png;base64,EEEE',
+        displayIndex: 0,
+        changedRatio: 0.5,
+        displayCount: 1,
+      })
+      .mockResolvedValueOnce({
+        changed: false,
+        displayIndex: 0,
+        changedRatio: 0,
+        displayCount: 1,
+      })
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    const sock = FakeSocket.instances[0]!
+    const startedAt = Date.now()
+    act(() => {
+      sock.emit({
+        type: 'ready',
+        sessionId: 'vsl_watch_continuous',
+        sampleRate: 16000,
+        frameMs: 100,
+        frameBytes: 3200,
+      })
+      sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' })
+    })
+    await waitFor(
+      () => {
+        expect(captureDesktopWatchFrame.mock.calls.length).toBeGreaterThanOrEqual(2)
+      },
+      { timeout: 900 },
+    )
+    expect(Date.now() - startedAt).toBeLessThan(900)
+    expect(captureDesktopWatchFrame.mock.calls.slice(0, 2)).toEqual([[undefined], [undefined]])
   })
 
   it('同一拍内把多块屏都取完，副屏不再等到下一拍才刷新', async () => {
