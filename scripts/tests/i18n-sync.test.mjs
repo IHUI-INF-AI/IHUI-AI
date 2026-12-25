@@ -368,7 +368,8 @@ test('ICU 语法校验：原生端 mustache 归一，web 仅监控原始模板�
     for (const lang of locales) {
       writeMsg(root, 'mobile-rn', lang, {
         raw: 'Hi {{name}}',
-        broken: 'Bad {name',
+        literalJson: '例:{"a":1}',
+        badIcu: 'Bad {count, plural, one {x}',
       })
     }
     for (const lang of locales) {
@@ -380,7 +381,7 @@ test('ICU 语法校验：原生端 mustache 归一，web 仅监控原始模板�
     const fakeCtor = class {
       constructor(value) {
         if (value.includes('{{')) throw new Error('MUSTACHE')
-        if (value.includes('{name') && !value.includes('}')) throw new Error('UNCLOSED_BRACE')
+        if (value.includes('Bad {count, plural')) throw new Error('BAD_ICU')
       }
     }
     const sortedLocales = ['en', 'ja', 'ko', 'zh-CN', 'zh-TW']
@@ -391,7 +392,7 @@ test('ICU 语法校验：原生端 mustache 归一，web 仅监控原始模板�
     })
     assert.deepEqual(
       native.errors.map((e) => e.id),
-      sortedLocales.map((lang) => `mobile-rn/${lang}/broken`),
+      sortedLocales.map((lang) => `mobile-rn/${lang}/badIcu`),
     )
     const web = await collectIcuErrors({ root, target: 'web', IntlMessageFormat: fakeCtor })
     assert.deepEqual(

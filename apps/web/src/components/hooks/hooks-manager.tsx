@@ -440,7 +440,7 @@ function HookEditor({
             </Field>
 
             {/* 条件表达式 */}
-            <Field label={t('fieldCondition')} hint={t.raw('conditionHint') as string}>
+            <Field label={t('fieldCondition')} hint={t('conditionHint')}>
               <Textarea
                 className="flex min-h-[80px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 value={draft.condition}
