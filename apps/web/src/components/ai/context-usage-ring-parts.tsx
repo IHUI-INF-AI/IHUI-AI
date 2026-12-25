@@ -168,7 +168,7 @@ function UsageRingGauge({
   size,
   strokeWidth,
   colorClass,
-  fontSize,
+  fontSizeClass,
   suffix = '',
   trackOpacityClass,
   ariaHidden,
@@ -177,7 +177,7 @@ function UsageRingGauge({
   size: number
   strokeWidth: number
   colorClass: string
-  fontSize: number
+  fontSizeClass: string
   suffix?: string
   trackOpacityClass: string
   ariaHidden?: boolean
@@ -226,9 +226,7 @@ function UsageRingGauge({
         y={size / 2}
         textAnchor="middle"
         dominantBaseline="central"
-        fontSize={fontSize}
-        fontWeight="600"
-        className="fill-foreground"
+        className={cn('fill-foreground font-semibold', fontSizeClass)}
         style={{ fontVariantNumeric: 'tabular-nums' }}
       >
         {percent}
@@ -262,7 +260,7 @@ export function TriggerRing({ ratio, usedTokens, maxTokens, level }: TriggerRing
         size={TRIGGER_SIZE}
         strokeWidth={TRIGGER_STROKE}
         colorClass={style.text}
-        fontSize={8}
+        fontSizeClass="text-size-badge"
         trackOpacityClass="opacity-20"
         ariaHidden
       />
@@ -303,7 +301,7 @@ export function PanelRing({ ratio, usedTokens, maxTokens }: PanelRingProps) {
           size={PANEL_SIZE}
           strokeWidth={PANEL_STROKE}
           colorClass={style.text}
-          fontSize={16}
+          fontSizeClass="text-size-title"
           suffix="%"
           trackOpacityClass="opacity-15"
         />

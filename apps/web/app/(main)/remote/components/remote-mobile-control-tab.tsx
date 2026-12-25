@@ -70,7 +70,7 @@ export function ControlTab({
             />
           ))}
         </div>
-        <p className="mt-1.5 px-0.5 text-[0.625rem] leading-relaxed text-white/40">
+        <p className="mt-1.5 px-0.5 text-size-badge leading-relaxed text-white/40">
           {t(MODE_HINT_KEYS[touchMode])}
         </p>
       </div>

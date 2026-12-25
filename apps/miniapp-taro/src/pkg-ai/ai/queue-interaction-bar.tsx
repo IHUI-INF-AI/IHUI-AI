@@ -166,7 +166,7 @@ export default function QueueInteractionBar({
       </View>
 
       {expanded ? (
-        <View className="border-t border-line-divider px-[12rpx] py-[8rpx]">
+        <View className="px-[12rpx] py-[8rpx]">
           {items.map((item, index) => {
             const editing = editingId === item.id
             return (
@@ -258,7 +258,7 @@ export default function QueueInteractionBar({
                       data-testid={`queue-op-guide-${item.id}`}
                       ariaRole="button"
                       ariaLabel={t(qk('guideAria'))}
-                      className="ml-[8rpx] flex min-h-[56rpx] items-center rounded-full bg-primary/10 px-[16rpx]"
+                      className="ml-[8rpx] flex min-h-[56rpx] items-center rounded-md bg-primary/10 px-[16rpx]"
                       hoverClass="opacity-60"
                       onClick={() => onGuide?.(item.id)}
                     >
@@ -266,7 +266,6 @@ export default function QueueInteractionBar({
                     </View>
                     <View
                       data-testid={`queue-op-undo-${item.id}`}
-                      title={t(qk('undo'))}
                       ariaRole="button"
                       ariaLabel={t(qk('undo'))}
                       className="ml-[4rpx] flex min-h-[64rpx] min-w-[64rpx] items-center justify-center"
@@ -283,7 +282,6 @@ export default function QueueInteractionBar({
                     </View>
                     <View
                       data-testid={`queue-op-edit-${item.id}`}
-                      title={t(qk('edit'))}
                       ariaRole="button"
                       ariaLabel={t(qk('edit'))}
                       className="ml-[4rpx] flex min-h-[64rpx] min-w-[64rpx] items-center justify-center"

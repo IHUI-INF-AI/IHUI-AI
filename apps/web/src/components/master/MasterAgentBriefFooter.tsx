@@ -35,7 +35,7 @@ export function MasterAgentBriefFooter({
   t: BriefT
 }) {
   return (
-    <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line-divider px-4 py-3">
+    <footer className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-3">
       {canDispatch ? (
         <MasterDispatchButton
           agentName={title}

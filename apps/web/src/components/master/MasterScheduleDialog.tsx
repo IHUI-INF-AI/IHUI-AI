@@ -90,7 +90,7 @@ function MasterScheduleDialogBody({
         ref={panelRef}
         className="flex max-h-[80vh] w-full max-w-[560px] flex-col overflow-hidden rounded-xl border border-line-container bg-master-surface shadow-elevation-lg"
       >
-        <header className="flex h-11 shrink-0 items-center justify-between border-b border-line-container px-3">
+        <header className="flex h-11 shrink-0 items-center justify-between px-3">
           <span className="inline-flex items-center gap-1.5 text-body font-medium text-master-ink">
             <Clock className="h-4 w-4 text-master-ink-muted" aria-hidden />
             {t('todo')}
@@ -133,7 +133,7 @@ function MasterScheduleDialogBody({
         {/* 待办合流(2026-12-12):定时任务和「待你确认」本来是两个入口,进来先看见今天压着的事。
             条数来自右栏同一份读数;读不到(number 之外)就不显示,不拿 0 冒充「没有」。 */}
         {typeof pendingCount === 'number' && pendingCount > 0 && onOpenApprovals ? (
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-container bg-master-gold-soft px-3 py-1.5">
+          <div className="flex shrink-0 items-center justify-between gap-2 bg-master-gold-soft px-3 py-1.5">
             <span className="inline-flex items-center gap-1 text-size-badge text-master-gold">
               <ShieldCheck className="h-3 w-3" aria-hidden />
               {t('pendingConfirm', { count: pendingCount })}
@@ -150,7 +150,7 @@ function MasterScheduleDialogBody({
         ) : null}
 
         {s.composing ? (
-          <div className="shrink-0 border-b border-line-container bg-master-soft-4">
+          <div className="shrink-0 bg-master-soft-4">
             <MasterScheduleComposer
               key={s.editing?.taskId ?? 'new'}
               initial={s.editing}
@@ -168,7 +168,7 @@ function MasterScheduleDialogBody({
         ) : null}
 
         {s.ordered.length > 1 ? (
-          <div className="flex shrink-0 items-center gap-1 border-b border-line-container px-3 py-1.5">
+          <div className="flex shrink-0 items-center gap-1 px-3 py-1.5">
             {(
               [
                 { key: 'all', label: t('filterAll', { count: s.ordered.length }) },
@@ -191,7 +191,9 @@ function MasterScheduleDialogBody({
                 {chip.label}
               </TapTarget>
             ))}
-            <span className="ml-auto text-size-badge text-master-ink-subtle">{t('soonestFirst')}</span>
+            <span className="ml-auto text-size-badge text-master-ink-subtle">
+              {t('soonestFirst')}
+            </span>
           </div>
         ) : null}
 
@@ -203,9 +205,7 @@ function MasterScheduleDialogBody({
             </p>
           ) : s.unavailable ? (
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-size-label leading-5 text-master-ink-subtle">
-                {t('unavailable')}
-              </p>
+              <p className="text-size-label leading-5 text-master-ink-subtle">{t('unavailable')}</p>
               <TapTarget
                 type="button"
                 onClick={() => {
@@ -219,13 +219,9 @@ function MasterScheduleDialogBody({
               </TapTarget>
             </div>
           ) : s.items && s.items.length === 0 ? (
-            <p className="text-size-label leading-5 text-master-ink-subtle">
-              {t('emptyAll')}
-            </p>
+            <p className="text-size-label leading-5 text-master-ink-subtle">{t('emptyAll')}</p>
           ) : s.visible.length === 0 ? (
-            <p className="text-size-label leading-5 text-master-ink-subtle">
-              {t('emptyFiltered')}
-            </p>
+            <p className="text-size-label leading-5 text-master-ink-subtle">{t('emptyFiltered')}</p>
           ) : (
             <ul className="space-y-2">
               {s.visible.map((item) => (

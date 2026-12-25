@@ -143,10 +143,7 @@ export function HomeComparison() {
                 const cursor = t(rowKey?.Cursor ?? 'rowUnknown')
                 const chatgpt = t(rowKey?.Chatgpt ?? 'rowUnknown')
                 return (
-                  <tr
-                    key={n}
-                    className="border-t border-line-divider transition-colors hover:bg-muted/30"
-                  >
+                  <tr key={n} className="transition-colors hover:bg-muted/30">
                     <td className="px-3 py-3 font-medium min-[640px]:px-4">
                       <span className="font-edix mr-1.5 text-size-badge text-muted-foreground/50">
                         {String(n).padStart(2, '0')}

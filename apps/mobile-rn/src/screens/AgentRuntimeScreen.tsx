@@ -288,7 +288,7 @@ export function AgentRuntimeScreen() {
           </Button>
 
           {probeResult ? (
-            <View className="mt-3 border-t border-line-divider pt-3">
+            <View className="mt-3 pt-3">
               <Text className="text-xs text-foreground">
                 {t('agentRuntime.probeTool')}: {probeResult.toolName}
               </Text>

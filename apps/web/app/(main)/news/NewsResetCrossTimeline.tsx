@@ -7,6 +7,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { Layers } from 'lucide-react'
 import type { NewsResetOverview, NewsResetProviderId } from '@ihui/shared/news'
+import { Button } from '@ihui/ui-react'
 
 function dayLabel(day: string | null, locale: string, fallback: string): string {
   if (!day) return fallback
@@ -38,7 +39,8 @@ export function NewsResetCrossTimeline({ overview, onSwitchProvider }: Props) {
       <ul className="mt-2 space-y-1.5">
         {overview.timeline.slice(0, 12).map((item) => (
           <li key={`${item.provider}-${item.eventId}`}>
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={() => onSwitchProvider(item.provider)}
               className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted"
@@ -53,7 +55,7 @@ export function NewsResetCrossTimeline({ overview, onSwitchProvider }: Props) {
               <span className="ml-auto shrink-0 text-caption text-muted-foreground">
                 {t(item.kind === 'credit' ? 'resetMonitor.kindCredit' : 'resetMonitor.kindReset')}
               </span>
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

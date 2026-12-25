@@ -49,38 +49,38 @@ export function RelayImportProviders() {
   })
   const items = q.data?.providers ?? []
 
-  const queryBalance = React.useCallback(async (code: string) => {
-    setBusy(code)
-    try {
-      const result = await libraryRequest<RelayImportBalanceResult>(
-        '/api/admin/relay/import/balance',
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ code }),
-        },
-      )
-      setBalances((prev) => ({ ...prev, [code]: result }))
-    } catch (err) {
-      setBalances((prev) => ({
-        ...prev,
-        [code]: {
-          code,
-          ok: false,
-          status: 0,
-          error: toFriendlyOr(err, t('queryBalanceFailed')),
-        },
-      }))
-    } finally {
-      setBusy(null)
-    }
-  }, [t])
+  const queryBalance = React.useCallback(
+    async (code: string) => {
+      setBusy(code)
+      try {
+        const result = await libraryRequest<RelayImportBalanceResult>(
+          '/api/admin/relay/import/balance',
+          {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ code }),
+          },
+        )
+        setBalances((prev) => ({ ...prev, [code]: result }))
+      } catch (err) {
+        setBalances((prev) => ({
+          ...prev,
+          [code]: {
+            code,
+            ok: false,
+            status: 0,
+            error: toFriendlyOr(err, t('queryBalanceFailed')),
+          },
+        }))
+      } finally {
+        setBusy(null)
+      }
+    },
+    [t],
+  )
 
   return (
-    <section
-      className="space-y-2 border-t border-line-divider pt-3"
-      data-testid="relay-import-providers"
-    >
+    <section className="space-y-2 pt-3" data-testid="relay-import-providers">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-body font-medium">
@@ -89,9 +89,7 @@ export function RelayImportProviders() {
               {t('webOnly')}
             </span>
           </h3>
-          <p className="text-label text-muted-foreground">
-            {t('providersDesc')}
-          </p>
+          <p className="text-label text-muted-foreground">{t('providersDesc')}</p>
         </div>
         <Button size="sm" variant="outline" onClick={() => q.refetch()} disabled={q.isFetching}>
           <RefreshCw className={q.isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden />
@@ -170,7 +168,9 @@ export function RelayImportProviders() {
                       {t('queryBalance')}
                     </Button>
                     {!p.balanceConfigured ? (
-                      <span className="text-label text-muted-foreground">{t('balanceNotConfigured')}</span>
+                      <span className="text-label text-muted-foreground">
+                        {t('balanceNotConfigured')}
+                      </span>
                     ) : null}
                   </div>
                   {balance ? (

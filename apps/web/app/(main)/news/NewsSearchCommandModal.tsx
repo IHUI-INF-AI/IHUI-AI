@@ -169,7 +169,7 @@ export function NewsSearchCommandModal({
         onKeyDown={handleContentKeyDown}
       >
         <DialogTitle className="sr-only">{tSearch('dialogTitle')}</DialogTitle>
-        <form onSubmit={handleSubmit} className="border-b border-line-divider">
+        <form onSubmit={handleSubmit} className="">
           <div className="flex items-center gap-2 px-4 py-2 pr-11">
             <SearchInput
               ref={inputRef}
@@ -235,7 +235,7 @@ export function NewsSearchCommandModal({
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-divider px-4 py-2 text-caption text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-caption text-muted-foreground">
           <span className="hidden items-center gap-1.5 sm:flex">
             <kbd className="rounded-md bg-muted px-1">↑</kbd>
             <kbd className="rounded-md bg-muted px-1">↓</kbd>

@@ -64,10 +64,7 @@ export function RelayRemoteMagpiePanel() {
   }
 
   return (
-    <section
-      className="space-y-2 border-t border-line-divider pt-3"
-      data-testid="relay-remote-magpie-panel"
-    >
+    <section className="space-y-2 pt-3" data-testid="relay-remote-magpie-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-body font-medium">
@@ -76,9 +73,7 @@ export function RelayRemoteMagpiePanel() {
               {t('platformOnly')}
             </span>
           </h3>
-          <p className="text-label text-muted-foreground">
-            {t('desc')}
-          </p>
+          <p className="text-label text-muted-foreground">{t('desc')}</p>
         </div>
         <Button size="sm" variant="outline" onClick={() => q.refetch()} disabled={q.isFetching}>
           <RefreshCw className={q.isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden />
@@ -134,9 +129,7 @@ export function RelayRemoteMagpiePanel() {
           )}
           {t('connect')}
         </Button>
-        <span className="text-label text-muted-foreground">
-          {t('keyHint')}
-        </span>
+        <span className="text-label text-muted-foreground">{t('keyHint')}</span>
       </div>
 
       {q.isLoading ? (

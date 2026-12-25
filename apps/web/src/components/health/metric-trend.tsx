@@ -26,7 +26,9 @@ export function MetricTrend({ metric, records }: MetricTrendProps) {
   const points = React.useMemo(
     () =>
       records
-        .filter((r) => r.metric === metric && typeof r.value === 'number' && Number.isFinite(r.value))
+        .filter(
+          (r) => r.metric === metric && typeof r.value === 'number' && Number.isFinite(r.value),
+        )
         .sort((a, b) => new Date(a.measuredAt).getTime() - new Date(b.measuredAt).getTime())
         .slice(-40),
     [records, metric],
@@ -50,9 +52,15 @@ export function MetricTrend({ metric, records }: MetricTrendProps) {
       min -= 1
     }
     const span = max - min
-    const x = (i: number) => (points.length === 1 ? W / 2 : PAD_X + (i / (points.length - 1)) * (W - PAD_X * 2))
+    const x = (i: number) =>
+      points.length === 1 ? W / 2 : PAD_X + (i / (points.length - 1)) * (W - PAD_X * 2)
     const y = (v: number) => PAD_Y + (1 - (v - min) / span) * (H - PAD_Y * 2)
-    const coords = points.map((p, i) => ({ x: x(i), y: y(p.value as number), value: p.value as number, at: p.measuredAt }))
+    const coords = points.map((p, i) => ({
+      x: x(i),
+      y: y(p.value as number),
+      value: p.value as number,
+      at: p.measuredAt,
+    }))
     const band =
       def.normalLow !== null && def.normalHigh !== null
         ? { top: y(def.normalHigh), bottom: y(def.normalLow) }
@@ -64,7 +72,12 @@ export function MetricTrend({ metric, records }: MetricTrendProps) {
 
   return (
     <div className="w-full">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-[120px] w-full text-primary" role="img" aria-label={def.zhName}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="h-[120px] w-full text-primary"
+        role="img"
+        aria-label={def.zhName}
+      >
         {layout.band ? (
           <rect
             x={PAD_X}
@@ -85,10 +98,16 @@ export function MetricTrend({ metric, records }: MetricTrendProps) {
           />
         ) : null}
         {layout.coords.map((c, i) => (
-          <circle key={i} cx={c.x} cy={c.y} r={i === layout.coords.length - 1 ? 3.2 : 2.2} fill="currentColor" />
+          <circle
+            key={i}
+            cx={c.x}
+            cy={c.y}
+            r={i === layout.coords.length - 1 ? 3.2 : 2.2}
+            fill="currentColor"
+          />
         ))}
       </svg>
-      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+      <div className="flex items-center justify-between text-size-caption text-muted-foreground">
         <span>
           {layout.min}
           {def.unit}

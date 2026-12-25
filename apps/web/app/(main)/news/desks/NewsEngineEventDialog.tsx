@@ -7,7 +7,14 @@
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Check, Clock3, Copy, ExternalLink, Layers, Sparkles } from 'lucide-react'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Button,
+} from '@ihui/ui-react'
 import {
   buildNewsEngineEventBrief,
   buildNewsEngineEventMarkdown,
@@ -173,7 +180,7 @@ export function NewsEngineEventDialog({
               tone: 'text-amber-600 dark:text-amber-300',
             },
           ].map((item) => (
-            <div key={item.label} className="rounded-xl bg-card px-3 py-2 shadow-sm">
+            <div key={item.label} className="rounded-xl bg-card px-3 py-2 shadow-elevation-sm">
               <p className="text-badge text-muted-foreground">{item.label}</p>
               <p className={cn('mt-0.5 text-title-sm font-semibold tabular-nums', item.tone)}>
                 {item.value}
@@ -198,9 +205,9 @@ export function NewsEngineEventDialog({
                     {t('coverageValue', { sources: item.sources, items: item.items })}
                   </span>
                 </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-xs bg-background">
                   <div
-                    className={cn('h-full rounded-full', TIER_BAR[item.tier])}
+                    className={cn('h-full rounded-xs', TIER_BAR[item.tier])}
                     style={{ width: `${Math.round((item.sources / maxSources) * 100)}%` }}
                   />
                 </div>
@@ -268,7 +275,8 @@ export function NewsEngineEventDialog({
               className="flex rounded-lg bg-muted/60 p-0.5"
             >
               {ORDER_OPTIONS.map((option) => (
-                <button
+                <Button
+                  variant="bare"
                   key={option.value}
                   type="button"
                   aria-pressed={order === option.value}
@@ -276,12 +284,12 @@ export function NewsEngineEventDialog({
                   className={cn(
                     'rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
                     order === option.value
-                      ? 'bg-card text-foreground shadow-sm'
+                      ? 'bg-card text-foreground shadow-elevation-sm'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   {t(option.labelKey)}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -322,7 +330,7 @@ export function NewsEngineEventDialog({
           </ol>
         </section>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-divider pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
           <p role="status" className="text-caption text-muted-foreground">
             {copyState === 'copied'
               ? t('copied')
@@ -330,7 +338,8 @@ export function NewsEngineEventDialog({
                 ? t('copyFailed')
                 : t('copyHint')}
           </p>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={handleCopy}
             className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-3 text-caption font-medium text-background transition-opacity hover:opacity-90"
@@ -341,7 +350,7 @@ export function NewsEngineEventDialog({
               <Copy className="h-3.5 w-3.5" aria-hidden />
             )}
             {t('copyButton')}
-          </button>
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

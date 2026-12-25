@@ -16,6 +16,7 @@ import {
 } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { SubscriptionCopyIcon } from './NewsSubscriptionCards'
+import { Button } from '@ihui/ui-react'
 
 interface CopyProps {
   copiedKey: string
@@ -63,7 +64,8 @@ export function NewsFeedStreamCard({
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        <button
+        <Button
+          variant="bare"
           type="button"
           onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
           className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
@@ -72,7 +74,7 @@ export function NewsFeedStreamCard({
           {copiedKey === copyKey
             ? t('feedStream.copied')
             : t('feedStream.copy', { format: formatLabel })}
-        </button>
+        </Button>
         <a
           href={primary.path}
           target="_blank"
@@ -92,7 +94,7 @@ export function NewsFeedStreamCard({
                 href={link.path}
                 target="_blank"
                 rel="noreferrer"
-                title={`${option.label} · ${link.path}`}
+                data-tooltip={`${option.label} · ${link.path}`}
                 className={cn(
                   'rounded-md px-1.5 py-1 text-badge font-medium transition-colors',
                   active
@@ -142,7 +144,7 @@ export function NewsFeedTopicCard({
             href={newsFeedLinkFor(topic, option.id).path}
             target="_blank"
             rel="noreferrer"
-            title={`${option.label} · ${topic.label}`}
+            data-tooltip={`${option.label} · ${topic.label}`}
             className={cn(
               'rounded-md px-1.5 py-1 text-badge font-medium transition-colors',
               option.id === format
@@ -153,14 +155,15 @@ export function NewsFeedTopicCard({
             {option.shortLabel}
           </a>
         ))}
-        <button
+        <Button
+          variant="bare"
           type="button"
           aria-label={t('feedTopic.copyAria', { topic: topic.label, format: formatLabel })}
           onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
           className="ml-0.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <SubscriptionCopyIcon active={copiedKey === copyKey} />
-        </button>
+        </Button>
       </div>
     </article>
   )

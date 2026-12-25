@@ -65,7 +65,11 @@ export default function BankCardsPage() {
         if (!r.success) throw new Error(r.error || tb('loadFailed'))
         setItems(Array.isArray(r.data) ? r.data : [])
       } catch (err) {
-        setError(err instanceof Error && toUserFriendlyMessage(err) ? toUserFriendlyMessage(err) : tb('loadFailed'))
+        setError(
+          err instanceof Error && toUserFriendlyMessage(err)
+            ? toUserFriendlyMessage(err)
+            : tb('loadFailed'),
+        )
       } finally {
         setLoading(false)
         setRefreshing(false)
@@ -414,7 +418,7 @@ export default function BankCardsPage() {
                           </Button>
                         </div>
                       ) : editable ? (
-                        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-divider pt-3">
+                        <div className="flex flex-wrap items-center justify-end gap-2 pt-3">
                           {!item.isDefault ? (
                             <Button
                               type="button"

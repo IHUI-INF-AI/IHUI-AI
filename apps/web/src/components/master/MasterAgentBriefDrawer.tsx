@@ -135,9 +135,9 @@ export function MasterAgentBriefDrawer({
         aria-modal="true"
         aria-label={t('briefAria', { name: label.title })}
         data-testid="agent-brief-drawer"
-        className="relative flex h-full w-full max-w-[520px] flex-col border-l border-line-divider bg-master-surface shadow-elevation-xl"
+        className="relative flex h-full w-full max-w-[520px] flex-col bg-master-surface shadow-elevation-xl"
       >
-        <header className="flex shrink-0 items-center gap-3 border-b border-line-divider px-4 py-3">
+        <header className="flex shrink-0 items-center gap-3 px-4 py-3">
           <AgentAvatar
             name={label.title}
             status={agentAvatarStatus({

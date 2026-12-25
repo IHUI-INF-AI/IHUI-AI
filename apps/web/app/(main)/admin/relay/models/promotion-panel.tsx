@@ -239,7 +239,7 @@ export function PromotionPanel() {
         ) : (
           <AdminTable className="w-full text-label">
             <thead>
-              <tr className="border-b border-line-divider text-left text-muted-foreground">
+              <tr className="text-left text-muted-foreground">
                 <th className="py-2 pr-3 font-medium">{t('colName')}</th>
                 <th className="py-2 pr-3 font-medium">{t('colScope')}</th>
                 <th className="py-2 pr-3 font-medium">{t('colDiscount')}</th>
@@ -252,7 +252,7 @@ export function PromotionPanel() {
               {list.map((item) => {
                 const st = statusOf(item, nowMs)
                 return (
-                  <tr key={item.id} className="border-b border-line-divider last:border-b-0">
+                  <tr key={item.id} className="border-line-divider last:border-b-0">
                     <td className="py-2 pr-3 font-medium">{item.name}</td>
                     <td className="py-2 pr-3 text-muted-foreground">
                       {item.modelId ? item.modelId : t('allModels')}

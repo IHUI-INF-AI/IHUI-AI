@@ -257,7 +257,7 @@ export function PluginMarketPanel() {
           ) : null}
         </div>
 
-        <div className="space-y-2 border-t border-line-divider pt-3">
+        <div className="space-y-2 pt-3">
           <div className="text-label font-medium text-muted-foreground">
             {t('installedTitle', {
               count: installed.isLoading ? t('loading') : installedList.length,

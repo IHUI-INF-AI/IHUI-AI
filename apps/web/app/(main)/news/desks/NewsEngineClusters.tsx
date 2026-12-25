@@ -12,6 +12,7 @@ import type { NewsEngineCluster } from '@ihui/shared/news'
 import { EngineHeatBadge, EngineTierBadge, useEngineTime } from './NewsEngineBadges'
 import { NewsEngineEventDialog } from './NewsEngineEventDialog'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 
 function ClusterCard({
   cluster,
@@ -107,7 +108,8 @@ function ClusterCard({
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={() => onOpenEvent(cluster)}
               aria-label={t('newsEngine.clusterOpenAria', { title: cluster.title })}
@@ -115,8 +117,9 @@ function ClusterCard({
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
               {t('newsEngine.clusterOpenRoom')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
               type="button"
               aria-expanded={expanded}
               onClick={() => setExpanded((prev) => !prev)}
@@ -130,7 +133,7 @@ function ClusterCard({
               {expanded
                 ? t('newsEngine.clusterCollapseReports')
                 : t('newsEngine.clusterExpandReports', { count: cluster.itemCount })}
-            </button>
+            </Button>
             {cluster.representativeUrl ? (
               <a
                 href={cluster.representativeUrl}
@@ -147,7 +150,7 @@ function ClusterCard({
       </div>
 
       {expanded ? (
-        <ul className="mt-3 space-y-2 border-t border-line-divider pt-3">
+        <ul className="mt-3 space-y-2 pt-3">
           {cluster.items.map((item) => (
             <li key={item.id} className="flex flex-wrap items-start gap-2 text-caption">
               <EngineTierBadge tier={item.sourceTier} />
@@ -227,7 +230,8 @@ export function NewsEngineClusters({
             ))}
           </div>
           {clusters.length > 4 ? (
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={() => setShowAll((prev) => !prev)}
               className="inline-flex h-8 items-center gap-1 rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
@@ -235,7 +239,7 @@ export function NewsEngineClusters({
               {showAll
                 ? t('newsEngine.clusterCollapseBoard')
                 : t('newsEngine.clusterViewAll', { count: clusters.length })}
-            </button>
+            </Button>
           ) : null}
         </>
       )}

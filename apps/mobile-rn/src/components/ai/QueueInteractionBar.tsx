@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronUp, ListTodo, Pencil, Undo2 } from 'lucide-react-native'
 import {
   queueOpsKey as qk,
@@ -21,6 +21,7 @@ import {
 import { ICON_SIZES, rnControlHeight, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useQueueEdit } from '@ihui/shared/hooks/use-queue-edit'
 import { TextField } from '@ihui/rn-app'
+import { Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { Button, BUTTON_DISABLED_OPACITY, cardSurface } from '@ihui/ui-native'
@@ -155,7 +156,7 @@ export function QueueInteractionBar({
       accessibilityLabel={t(qk('ariaLabel'))}
       testID="queue-interaction-bar"
     >
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel={t(qk(expanded ? 'collapseQueue' : 'expandQueue'))}
         accessibilityState={{ expanded }}
@@ -170,7 +171,7 @@ export function QueueInteractionBar({
         <View style={expanded ? styles.chevronUp : undefined}>
           <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
         </View>
-      </Pressable>
+      </Tappable>
 
       {expanded ? (
         <View style={styles.list}>
@@ -342,8 +343,6 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: rnSpacing['2xs'],
-    borderTopWidth: 1,
-    borderTopColor: tokens.line.divider,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
@@ -362,7 +361,6 @@ const styles = StyleSheet.create({
   },
   guideBtn: {
     minHeight: rnControlHeight.mini,
-    borderRadius: 999,
     paddingHorizontal: rnSpacing['xs-loose'],
   },
   opBtn: {

@@ -126,7 +126,7 @@ function HotMeta({ topic }: { topic: NewsHotTopic }) {
                   key={`${p.sourceId}-${idx}`}
                   src={p.iconUrl}
                   alt=""
-                  className="h-3.5 w-3.5 rounded-md bg-muted object-cover ring-1 ring-card"
+                  className="h-3.5 w-3.5 rounded-md bg-muted object-cover"
                 />
               ) : (
                 <span
@@ -242,7 +242,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot }: Props) {
           </button>
         </div>
         {hotList.length > 0 ? (
-          <ol className="mt-2 divide-y divide-line-divider">
+          <ol className="mt-2">
             {hotList.map((topic, index) => {
               const displayRank = index + 1
               return (

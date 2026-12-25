@@ -155,11 +155,7 @@ export default function PageClient() {
       ) : null}
 
       {readOnlyOcr ? (
-        <Alert
-          variant="info"
-          title={t('ocrTitle')}
-          description={t('ocrDesc')}
-        />
+        <Alert variant="info" title={t('ocrTitle')} description={t('ocrDesc')} />
       ) : null}
 
       <AccountsPanel
@@ -312,7 +308,7 @@ export default function PageClient() {
               aria-hidden
             />
           </summary>
-          <div className="mt-3 border-t border-line-divider pt-3">
+          <div className="mt-3 pt-3">
             <CapabilitiesStrip capabilities={capabilitiesQuery.data} />
           </div>
         </details>
@@ -322,9 +318,7 @@ export default function PageClient() {
         <DialogContent className="max-h-[88vh] w-[calc(100vw-2rem)] max-w-3xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t('dialogTitle')}</DialogTitle>
-            <DialogDescription>
-              {t('dialogDesc')}
-            </DialogDescription>
+            <DialogDescription>{t('dialogDesc')}</DialogDescription>
           </DialogHeader>
           <MasterReportingCard embedded />
         </DialogContent>

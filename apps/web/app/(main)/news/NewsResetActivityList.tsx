@@ -19,14 +19,14 @@ export function NewsResetActivityList({ activities }: { activities: NewsResetAct
         <Radio className="h-4 w-4 text-emerald-600" aria-hidden />
         {t('resetMonitor.activityTitle')}
       </h3>
-      <p className="mt-0.5 text-caption text-muted-foreground">
-        {t('resetMonitor.activityDesc')}
-      </p>
+      <p className="mt-0.5 text-caption text-muted-foreground">{t('resetMonitor.activityDesc')}</p>
       <ol className="mt-2 space-y-2">
         {visible.map((item) => (
-          <li key={item.id} className="border-t border-line-divider pt-2 first:border-t-0 first:pt-0">
+          <li key={item.id} className="border-line-divider pt-2 first:border-t-0 first:pt-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
-              {item.author ? <span className="font-medium text-foreground">@{item.author}</span> : null}
+              {item.author ? (
+                <span className="font-medium text-foreground">@{item.author}</span>
+              ) : null}
               {item.publishedAt ? (
                 <span className="tabular-nums">{formatNewsDateTime(item.publishedAt)}</span>
               ) : null}

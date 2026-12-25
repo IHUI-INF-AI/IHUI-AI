@@ -40,7 +40,7 @@ import {
 } from '@/hooks/use-message-references'
 import { WebMasterComposerHeader } from './web-master-composer-header'
 import { describeRejections } from './web-master-composer-utils'
-import { Textarea } from '@ihui/ui-react'
+import { Textarea, Button } from '@ihui/ui-react'
 
 const RealtimeVoiceDialog = dynamic(
   () => import('@/components/chat/realtime-voice-dialog').then((m) => m.RealtimeVoiceDialog),
@@ -320,20 +320,22 @@ export function WebMasterComposer({
               className="block w-full resize-none border-0 bg-transparent pr-3 text-body leading-snug shadow-none outline-none placeholder:text-muted-foreground"
             />
             {value.length > 0 ? (
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={() => setValue('')}
                 aria-label={t('clearInputAriaLabel')}
                 className="absolute right-0 top-1 inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>
 
         <div className="flex items-center gap-1 px-2 pb-2 pt-1">
-          <button
+          <Button
+            variant="bare"
             type="button"
             data-testid="master-composer-plus"
             aria-label={menuOpen ? tm('menuCollapseAria') : tm('menuExpandAria')}
@@ -343,8 +345,9 @@ export function WebMasterComposer({
             className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition hover:bg-muted disabled:opacity-40 ${menuOpen ? 'bg-muted text-foreground' : 'text-muted-foreground'}`}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
             ref={voiceBtnRef}
             type="button"
             data-testid="master-composer-voice"
@@ -353,9 +356,9 @@ export function WebMasterComposer({
             className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
           >
             <Mic className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Button>
 
-          <div className="mx-1 h-5 w-px bg-line-divider" aria-hidden="true" />
+          <div className="mx-1 h-5" aria-hidden="true" />
           {modelSlot}
 
           <div className="ml-auto flex items-center gap-1">
@@ -365,7 +368,8 @@ export function WebMasterComposer({
               </span>
             ) : null}
             {isStreaming ? (
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 data-testid="master-composer-stop"
                 data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
@@ -374,9 +378,10 @@ export function WebMasterComposer({
                 className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90"
               >
                 <Square className="h-4 w-4" aria-hidden="true" />
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 data-testid="master-composer-send"
                 aria-label={t('send')}
@@ -385,7 +390,7 @@ export function WebMasterComposer({
                 className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
               >
                 <ArrowUp className="h-4 w-4" aria-hidden="true" />
-              </button>
+              </Button>
             )}
           </div>
         </div>

@@ -9,12 +9,13 @@ import { Power } from 'lucide-react'
 
 import { QUALITY_PRESETS, type QualityKey } from '../remote-shared'
 import type { RemoteFloatingPanelProps } from './remote-mobile-types'
+import { Button } from '@ihui/ui-react'
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-white/[0.06] px-1 py-2.5">
-      <span className="text-[0.625rem] leading-none text-white/45">{label}</span>
-      <span className="max-w-full truncate text-[0.8125rem] font-semibold leading-none">
+      <span className="text-size-badge leading-none text-white/45">{label}</span>
+      <span className="max-w-full truncate text-size-body-sm font-semibold leading-none">
         {value}
       </span>
     </div>
@@ -54,7 +55,7 @@ export function LinkTab({
         <Metric label={t('linkShort')} value={linkLabel} />
       </div>
 
-      <div className="rounded-xl bg-white/[0.06] px-3 py-2.5 text-[0.6875rem] leading-relaxed text-white/55">
+      <div className="rounded-xl bg-white/[0.06] px-3 py-2.5 text-size-caption leading-relaxed text-white/55">
         <div>{t('currentQuality', { quality: qualityLabel })}</div>
         {stats.width > 0 && (
           <div className="mt-0.5">
@@ -68,7 +69,8 @@ export function LinkTab({
         )}
       </div>
 
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={() => {
           if (!confirmOff) {
@@ -79,7 +81,7 @@ export function LinkTab({
           onPanelOpenChange(false)
         }}
         className={
-          'mt-auto flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-md px-3 text-[0.8125rem] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] ' +
+          'mt-auto flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-md px-3 text-size-body-sm font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] ' +
           (confirmOff
             ? 'bg-red-500 text-white hover:bg-red-500/90'
             : 'bg-red-500/15 text-red-300 hover:bg-red-500/25')
@@ -87,7 +89,7 @@ export function LinkTab({
       >
         <Power className="h-4 w-4 shrink-0" />
         <span className="truncate">{confirmOff ? t('confirmDisconnect') : t('disconnectNow')}</span>
-      </button>
+      </Button>
     </div>
   )
 }

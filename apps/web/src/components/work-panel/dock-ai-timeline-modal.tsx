@@ -531,11 +531,11 @@ export function DockAiTimelineModal({
         data-testid="dock-ai-timeline-modal"
         className="flex max-h-[76vh] w-[min(680px,95%)] flex-col overflow-y-auto rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
       >
-        <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-line-container bg-shell-panel px-4 py-3">
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-2 bg-shell-panel px-4 py-3">
           <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">
             <Activity aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span className="truncate">{t('aiTimelineTitle')}</span>
-            <span className="shrink-0 text-[10px] font-normal text-muted-foreground">
+            <span className="shrink-0 text-size-badge font-normal text-muted-foreground">
               {t('aiTimelineCount', { count: newestFirst.length })}
             </span>
           </div>
@@ -573,9 +573,9 @@ export function DockAiTimelineModal({
           </div>
         </div>
 
-        <div className="border-b border-line-container px-4 py-3">
+        <div className="px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-background/70 px-2 py-1 text-[10px] text-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-background/70 px-2 py-1 text-size-badge text-foreground">
               <span
                 aria-hidden="true"
                 className={cn('h-1.5 w-1.5 shrink-0 rounded-full', phaseTone(phase))}
@@ -583,7 +583,7 @@ export function DockAiTimelineModal({
               {phaseLabel(phase, t)}
             </span>
             {control?.owner ? (
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-size-badge text-muted-foreground">
                 {t('aiTimelineOwner', {
                   owner:
                     control.owner === 'agent'
@@ -595,12 +595,12 @@ export function DockAiTimelineModal({
               </span>
             ) : null}
             {control?.lastAction ? (
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-size-badge text-muted-foreground">
                 {t('aiTimelineLastAction', { action: actionLabel(control.lastAction, t) })}
               </span>
             ) : null}
             {control?.message ? (
-              <span className="truncate text-[10px] text-foreground">{control.message}</span>
+              <span className="truncate text-size-badge text-foreground">{control.message}</span>
             ) : null}
           </div>
           <div className="mt-2 flex flex-col gap-2">
@@ -613,7 +613,7 @@ export function DockAiTimelineModal({
                 data-testid="dock-ai-timeline-search"
                 wrapperClassName="min-w-0 flex-1"
               />
-              <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground">
+              <span className="inline-flex shrink-0 items-center gap-1 text-size-badge text-muted-foreground">
                 <Clock3 aria-hidden="true" className="h-3 w-3" />
                 {t('aiTimelineNewestFirst')}
               </span>
@@ -672,12 +672,12 @@ export function DockAiTimelineModal({
           </div>
         </div>
 
-        <div className="border-b border-line-container px-4 py-2.5" data-testid="dock-ai-workflows">
+        <div className="px-4 py-2.5" data-testid="dock-ai-workflows">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5 text-label font-medium text-foreground">
               <Workflow aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{t('aiWorkflowTitle')}</span>
-              <span className="shrink-0 text-[10px] font-normal text-muted-foreground">
+              <span className="shrink-0 text-size-badge font-normal text-muted-foreground">
                 {t('aiWorkflowCount', { count: workflows.length })}
               </span>
             </div>
@@ -701,7 +701,7 @@ export function DockAiTimelineModal({
           {wfRecording ? (
             <div
               role="status"
-              className="mt-1.5 text-[10px] text-amber-600"
+              className="mt-1.5 text-size-badge text-amber-600"
               data-testid="dock-ai-workflow-recording"
             >
               {t('aiWorkflowRecording', { count: wfDraftSteps })}
@@ -709,12 +709,14 @@ export function DockAiTimelineModal({
             </div>
           ) : null}
           {wfRunning ? (
-            <div role="status" className="mt-1.5 text-[10px] text-muted-foreground">
+            <div role="status" className="mt-1.5 text-size-badge text-muted-foreground">
               {t('aiWorkflowRunningStatus')}
             </div>
           ) : null}
           {workflows.length === 0 ? (
-            <div className="mt-1.5 text-[10px] text-muted-foreground">{t('aiWorkflowEmpty')}</div>
+            <div className="mt-1.5 text-size-badge text-muted-foreground">
+              {t('aiWorkflowEmpty')}
+            </div>
           ) : (
             <div className="mt-1.5 space-y-1" data-testid="dock-ai-workflow-list">
               {workflows.map((workflow) => {
@@ -727,12 +729,12 @@ export function DockAiTimelineModal({
                   >
                     <div className="min-w-0 flex-1">
                       <div
-                        className="truncate text-[11px] font-medium text-foreground"
-                        title={workflow.name}
+                        className="truncate text-size-caption font-medium text-foreground"
+                        data-tooltip={workflow.name}
                       >
                         {workflow.name}
                       </div>
-                      <div className="text-[10px] text-muted-foreground">
+                      <div className="text-size-badge text-muted-foreground">
                         {t('aiWorkflowStepCount', { count: workflow.stepCount ?? 0 })}
                       </div>
                     </div>
@@ -769,7 +771,7 @@ export function DockAiTimelineModal({
               })}
             </div>
           )}
-          <div className="mt-1.5 text-[10px] text-muted-foreground">{t('aiWorkflowHint')}</div>
+          <div className="mt-1.5 text-size-badge text-muted-foreground">{t('aiWorkflowHint')}</div>
         </div>
 
         <DockNetworkDebugPanel
@@ -781,7 +783,7 @@ export function DockAiTimelineModal({
 
         <div className="p-3">
           {loading ? (
-            <div className="py-8 text-center text-[10px] text-muted-foreground">
+            <div className="py-8 text-center text-size-badge text-muted-foreground">
               {t('aiTimelineLoading')}
             </div>
           ) : loadError ? (
@@ -829,18 +831,18 @@ export function DockAiTimelineModal({
                         </span>
                         <span
                           className={cn(
-                            'text-[10px]',
+                            'text-size-badge',
                             failed ? 'text-danger' : 'text-muted-foreground',
                           )}
                         >
                           {failed ? t('aiTimelineFailed') : t('aiTimelineOk')}
                         </span>
                         {item.seq !== undefined ? (
-                          <span className="text-[10px] tabular-nums text-muted-foreground">
+                          <span className="text-size-badge tabular-nums text-muted-foreground">
                             #{item.seq}
                           </span>
                         ) : null}
-                        <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[10px] tabular-nums text-muted-foreground">
+                        <span className="ml-auto flex shrink-0 items-center gap-1.5 text-size-badge tabular-nums text-muted-foreground">
                           {typeof item.durationMs === 'number' ? (
                             <span>
                               {item.durationMs < 1000
@@ -855,14 +857,14 @@ export function DockAiTimelineModal({
                       </div>
                       {item.target ? (
                         <div
-                          className="mt-0.5 truncate text-[10px] text-muted-foreground"
-                          title={item.target}
+                          className="mt-0.5 truncate text-size-badge text-muted-foreground"
+                          data-tooltip={item.target}
                         >
                           {item.target}
                         </div>
                       ) : null}
                       {failed && (item.code || item.error) ? (
-                        <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-danger">
+                        <div className="mt-1 flex flex-wrap items-center gap-1 text-size-badge text-danger">
                           {item.code ? (
                             <span className="rounded-xs bg-danger/10 px-1 py-0.5 font-medium">
                               {item.code}
@@ -879,9 +881,7 @@ export function DockAiTimelineModal({
           )}
         </div>
 
-        <div className="border-t border-line-container px-4 py-2 text-[10px] text-muted-foreground">
-          {t('aiTimelineHint')}
-        </div>
+        <div className="px-4 py-2 text-size-badge text-muted-foreground">{t('aiTimelineHint')}</div>
       </div>
     </div>
   )

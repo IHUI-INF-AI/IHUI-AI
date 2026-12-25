@@ -17,6 +17,7 @@ import {
   rememberWorkspaceScroll,
 } from '@/lib/workspace-scroll-memory'
 import { useFlushWorkspaceScrollMemory } from '@/hooks/use-flush-workspace-scroll-memory'
+import { Button } from '@ihui/ui-react'
 
 const BACK_TO_TOP_THRESHOLD = 480
 
@@ -227,16 +228,17 @@ export function WorkspaceScrollArea({
         {children}
       </div>
       {showBackToTop && backToTopVisible ? (
-        <button
+        <Button
+          variant="bare"
           type="button"
           data-workspace-back-to-top=""
           aria-label={t('backToTop')}
-          title={t('backToTop')}
+          data-tooltip={t('backToTop')}
           onClick={handleBackToTop}
           className="bg-background/95 text-foreground border-line-container hover:bg-background absolute right-4 bottom-4 z-10 flex h-9 w-9 items-center justify-center rounded-md border shadow-elevation-sm backdrop-blur transition-colors"
         >
           <ArrowUp className="h-4 w-4" aria-hidden="true" />
-        </button>
+        </Button>
       ) : null}
     </div>
   )

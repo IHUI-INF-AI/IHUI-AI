@@ -141,7 +141,7 @@ export function PdfToolsScreen() {
                 onPress={onShare}
               />
             </View>
-            <View className="mt-2 border-t border-line-divider pt-2">
+            <View className="mt-2 pt-2">
               <Text selectable className="text-xs leading-4 text-foreground">
                 {markdown}
               </Text>

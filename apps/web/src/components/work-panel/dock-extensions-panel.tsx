@@ -121,7 +121,7 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
             <Puzzle aria-hidden="true" className="h-3.5 w-3.5" />
             {t('extensionsHeading')}
           </div>
-          <div className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+          <div className="mt-0.5 text-size-caption leading-relaxed text-muted-foreground">
             {t('extensionsHint')}
           </div>
         </div>
@@ -181,7 +181,10 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-label font-medium text-foreground">{ext.name}</div>
-                  <div className="truncate text-[10px] text-muted-foreground" data-tooltip={ext.id}>
+                  <div
+                    className="truncate text-size-badge text-muted-foreground"
+                    data-tooltip={ext.id}
+                  >
                     {t('extensionsId', { id: ext.id })}
                   </div>
                 </div>
@@ -220,8 +223,8 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
                 <span
                   className={
                     ext.enabled
-                      ? 'shrink-0 text-[10px] text-foreground'
-                      : 'shrink-0 text-[10px] text-muted-foreground'
+                      ? 'shrink-0 text-size-badge text-foreground'
+                      : 'shrink-0 text-size-badge text-muted-foreground'
                   }
                 >
                   {ext.enabled ? t('extensionsStatusEnabled') : t('extensionsStatusDisabled')}

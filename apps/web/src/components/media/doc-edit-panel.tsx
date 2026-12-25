@@ -2041,7 +2041,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-divider px-4 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">{t('headerTitle')}</span>
           <span className="mx-1.5">·</span>
@@ -3787,7 +3787,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   })}
                 </ul>
               )}
-              <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-line-divider pt-2 text-size-badge">
+              <div className="mt-3 flex flex-wrap items-end gap-2 pt-2 text-size-badge">
                 <label className="flex flex-col gap-1 text-muted-foreground">
                   {t('controlType')}
                   <NativeSelect

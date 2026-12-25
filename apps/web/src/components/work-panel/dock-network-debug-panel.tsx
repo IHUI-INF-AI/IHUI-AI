@@ -444,15 +444,12 @@ export function DockNetworkDebugPanel({
   }
 
   return (
-    <section
-      className="border-b border-line-container px-4 py-2.5"
-      data-testid="dock-network-debug"
-    >
+    <section className="px-4 py-2.5" data-testid="dock-network-debug">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5 text-label font-medium text-foreground">
           <Network aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{t('aiNetworkTitle')}</span>
-          <span className="shrink-0 text-[10px] font-normal text-muted-foreground">
+          <span className="shrink-0 text-size-badge font-normal text-muted-foreground">
             {t('aiNetworkRuleCount', { count: rules.length })}
           </span>
         </div>
@@ -496,7 +493,10 @@ export function DockNetworkDebugPanel({
         </div>
       </div>
 
-      <div className="mt-1.5 text-[10px] text-muted-foreground" data-testid="dock-network-stats">
+      <div
+        className="mt-1.5 text-size-badge text-muted-foreground"
+        data-testid="dock-network-stats"
+      >
         {t('aiNetworkSummary', {
           blocked: stats.blockedTotal,
           mocked: stats.mockedTotal,
@@ -640,13 +640,13 @@ export function DockNetworkDebugPanel({
       ) : null}
 
       {loading ? (
-        <div className="mt-1.5 text-[10px] text-muted-foreground">{t('aiNetworkLoading')}</div>
+        <div className="mt-1.5 text-size-badge text-muted-foreground">{t('aiNetworkLoading')}</div>
       ) : loadError ? (
-        <div role="alert" className="mt-1.5 text-[10px] text-danger">
+        <div role="alert" className="mt-1.5 text-size-badge text-danger">
           {t('aiNetworkLoadFailed', { error: loadError })}
         </div>
       ) : rules.length === 0 ? (
-        <div className="mt-1.5 text-[10px] text-muted-foreground">{t('aiNetworkEmpty')}</div>
+        <div className="mt-1.5 text-size-badge text-muted-foreground">{t('aiNetworkEmpty')}</div>
       ) : (
         <div
           className="mt-1.5 max-h-[180px] space-y-1 overflow-y-auto"
@@ -659,26 +659,29 @@ export function DockNetworkDebugPanel({
             >
               <span
                 className={cn(
-                  'shrink-0 rounded-xs px-1 py-0.5 text-[10px] font-medium',
+                  'shrink-0 rounded-xs px-1 py-0.5 text-size-badge font-medium',
                   actionBadgeTone(rule.action),
                 )}
               >
                 {ruleSummary(rule)}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[11px] text-foreground" data-tooltip={rule.pattern}>
+                <div
+                  className="truncate text-size-caption text-foreground"
+                  data-tooltip={rule.pattern}
+                >
                   {rule.pattern}
                 </div>
                 {rule.bodyPreview ? (
                   <div
-                    className="truncate text-[10px] text-muted-foreground"
+                    className="truncate text-size-badge text-muted-foreground"
                     data-tooltip={rule.bodyPreview}
                   >
                     {rule.bodyPreview}
                   </div>
                 ) : null}
               </div>
-              <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+              <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
                 {t('aiNetworkHits', { count: rule.hits })}
               </span>
               <Button
@@ -699,7 +702,7 @@ export function DockNetworkDebugPanel({
           ))}
         </div>
       )}
-      <div className="mt-1.5 text-[10px] text-muted-foreground">{t('aiNetworkHint')}</div>
+      <div className="mt-1.5 text-size-badge text-muted-foreground">{t('aiNetworkHint')}</div>
     </section>
   )
 }

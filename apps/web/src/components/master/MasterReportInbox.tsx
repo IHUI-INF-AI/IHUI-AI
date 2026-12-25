@@ -83,7 +83,9 @@ export function MasterReportInbox({
           onClick={closeInbox}
         />
       ) : null}
-      <TapTarget
+      <Button
+        variant="bare"
+        size="2xs"
         ref={triggerRef}
         type="button"
         onClick={() => {
@@ -110,7 +112,7 @@ export function MasterReportInbox({
             </span>
           </Tooltip>
         ) : null}
-      </TapTarget>
+      </Button>
 
       {open ? (
         <div
@@ -230,7 +232,7 @@ export function MasterReportInbox({
               <MasterReportNotices v={v} b={b} />
               <MasterReportGroups v={v} onCopyReport={(item) => void clip.copyReport(item)} />
 
-              <div className="mt-2 flex items-center justify-between gap-2 border-t border-line-divider px-1 pt-2">
+              <div className="mt-2 flex items-center justify-between gap-2 px-1 pt-2">
                 <span className="text-size-caption text-master-ink-faint">
                   {v.hasMoreReports
                     ? v.filter === 'all'

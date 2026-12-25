@@ -193,7 +193,9 @@ function HotPanel({ brief }: { brief: AiWorldNewsBrief | undefined }) {
       {(brief?.hotTopics.length ?? 0) > 0 ? (
         <HotTopicListFromBrief brief={brief} />
       ) : (
-        <div className="py-5 text-center text-label text-muted-foreground">{t('hotEmptyShort')}</div>
+        <div className="py-5 text-center text-label text-muted-foreground">
+          {t('hotEmptyShort')}
+        </div>
       )}
     </div>
   )
@@ -376,7 +378,8 @@ export function NewsFeed() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('searchNewsPlaceholder')}
           />
-          <button
+          <Button
+            variant="bare"
             type="button"
             aria-pressed={onlyUnread}
             onClick={() => setOnlyUnread((v) => !v)}
@@ -390,7 +393,7 @@ export function NewsFeed() {
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
             {t('onlyUnread')}
             {unreadCount > 0 ? ` ${unreadCount}` : ''}
-          </button>
+          </Button>
         </div>
 
         {scope !== 'all' && (
@@ -398,7 +401,8 @@ export function NewsFeed() {
             {CATEGORY_OPTIONS.map((option) => {
               const active = category === option.key
               return (
-                <button
+                <Button
+                  variant="bare"
                   key={option.key || 'all'}
                   type="button"
                   aria-pressed={active}
@@ -412,7 +416,7 @@ export function NewsFeed() {
                 >
                   <span className={cn('h-1.5 w-1.5 rounded-full', option.dot)} aria-hidden />
                   {t(option.labelKey)}
-                </button>
+                </Button>
               )
             })}
           </div>
@@ -479,7 +483,7 @@ export function NewsFeed() {
                   <span className="text-caption text-muted-foreground">
                     {t('dayCount', { count: group.items.length })}
                   </span>
-                  <span aria-hidden className="h-px flex-1 bg-line-divider" />
+                  <span aria-hidden className="h-px flex-1" />
                 </div>
                 <div className="space-y-2.5">
                   {group.items.map((item, index) => (

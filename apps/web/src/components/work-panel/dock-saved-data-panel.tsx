@@ -148,7 +148,7 @@ export function DockSavedDataPanel({
   if (loading) {
     return (
       <div
-        className="mt-2 rounded-xl border border-line-container bg-background/60 p-3 text-[10px] text-muted-foreground"
+        className="mt-2 rounded-xl border border-line-container bg-background/60 p-3 text-size-badge text-muted-foreground"
         data-testid="dock-saved-data-panel"
       >
         {t('savedDataLoading')}
@@ -185,7 +185,9 @@ export function DockSavedDataPanel({
       {feedback ? (
         <div
           role={feedback.ok ? 'status' : 'alert'}
-          className={feedback.ok ? 'text-[10px] text-muted-foreground' : 'text-[10px] text-danger'}
+          className={
+            feedback.ok ? 'text-size-badge text-muted-foreground' : 'text-size-badge text-danger'
+          }
         >
           {feedback.text}
         </div>
@@ -195,10 +197,12 @@ export function DockSavedDataPanel({
         <div className="flex items-center gap-1.5 text-label font-medium text-foreground">
           <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
           {t('savedDataPasswordsTitle')}
-          <span className="text-[10px] font-normal text-muted-foreground">{passwords.length}</span>
+          <span className="text-size-badge font-normal text-muted-foreground">
+            {passwords.length}
+          </span>
         </div>
         {passwords.length === 0 ? (
-          <div className="mt-1.5 text-[10px] text-muted-foreground">
+          <div className="mt-1.5 text-size-badge text-muted-foreground">
             {t('savedDataNoPasswords')}
           </div>
         ) : (
@@ -215,12 +219,12 @@ export function DockSavedDataPanel({
                     <div className="truncate text-label text-foreground">
                       {formatOrigin(item.originUrl)}
                     </div>
-                    <div className="truncate text-[10px] text-muted-foreground">
+                    <div className="truncate text-size-badge text-muted-foreground">
                       {item.username || t('savedDataNoUsername')}
                       {lastUsed ? ` · ${t('savedDataLastUsed', { time: lastUsed })}` : ''}
                     </div>
                     {plain !== undefined ? (
-                      <div className="mt-1 break-all font-mono text-[10px] text-foreground">
+                      <div className="mt-1 break-all font-mono text-size-badge text-foreground">
                         {plain}
                       </div>
                     ) : null}
@@ -265,10 +269,14 @@ export function DockSavedDataPanel({
       <div>
         <div className="flex items-center gap-1.5 text-label font-medium text-foreground">
           <span>{t('savedDataAutofillTitle')}</span>
-          <span className="text-[10px] font-normal text-muted-foreground">{autofill.length}</span>
+          <span className="text-size-badge font-normal text-muted-foreground">
+            {autofill.length}
+          </span>
         </div>
         {autofill.length === 0 ? (
-          <div className="mt-1.5 text-[10px] text-muted-foreground">{t('savedDataNoAutofill')}</div>
+          <div className="mt-1.5 text-size-badge text-muted-foreground">
+            {t('savedDataNoAutofill')}
+          </div>
         ) : (
           <div className="mt-1.5 space-y-1.5">
             {autofill.map((item) => {
@@ -283,9 +291,11 @@ export function DockSavedDataPanel({
                     <div className="truncate text-label text-foreground">
                       {item.name || t('savedDataAutofillField')}
                     </div>
-                    <div className="break-all text-[10px] text-muted-foreground">{item.value}</div>
+                    <div className="break-all text-size-badge text-muted-foreground">
+                      {item.value}
+                    </div>
                     {lastUsed ? (
-                      <div className="text-[10px] text-muted-foreground">
+                      <div className="text-size-badge text-muted-foreground">
                         {t('savedDataLastUsed', { time: lastUsed })}
                       </div>
                     ) : null}
@@ -307,7 +317,7 @@ export function DockSavedDataPanel({
         )}
       </div>
 
-      <div className="text-[10px] text-muted-foreground">{t('savedDataHint')}</div>
+      <div className="text-size-badge text-muted-foreground">{t('savedDataHint')}</div>
     </div>
   )
 }

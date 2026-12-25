@@ -126,7 +126,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     divider: {
       marginVertical: rnSpacing.md,
-      height: 1,
       backgroundColor: tk.success.DEFAULT,
     },
     label: {

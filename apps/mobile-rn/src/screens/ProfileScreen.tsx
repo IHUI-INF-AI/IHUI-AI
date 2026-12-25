@@ -21,7 +21,6 @@ import { BottomPops, appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   rnGeometry,
   rnRadius,
@@ -2847,7 +2846,6 @@ const styles = StyleSheet.create({
     color: tokens.text.tertiary,
   },
   editProfileAccountDivider: {
-    height: STROKE_WIDTH.hairline,
     backgroundColor: tokens.line.divider,
   },
   editProfileBtnRow: {

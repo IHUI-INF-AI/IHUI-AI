@@ -27,7 +27,7 @@ export function RoutinesPanel({ routines, onToggle, onRun }: RoutinesPanelProps)
   const t = useTranslations('aiChat')
   return (
     <div className="rounded-xl bg-card">
-      <div className="bg-muted/40 px-4 py-2.5">
+      <div className="rounded-t-xl bg-muted/40 px-4 py-2.5">
         <h3 className="section-title-sm">{t('routinesTitle')}</h3>
       </div>
       <ul className="space-y-1">

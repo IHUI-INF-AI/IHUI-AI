@@ -5,12 +5,13 @@
 
 import * as React from 'react'
 import { Check } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 
 /** 面板与侧栏共用的一套暗色玻璃控件：内容与装饰分离，所有可点区域至少 44px 高。 */
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-1.5 px-0.5 text-[0.625rem] font-medium tracking-wide text-white/45">
+    <div className="mb-1.5 px-0.5 text-size-badge font-medium tracking-wide text-white/45">
       {children}
     </div>
   )
@@ -34,14 +35,15 @@ export function StackTile({
   ariaLabel?: string
 }) {
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       aria-label={ariaLabel ?? label}
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
       className={
-        'flex flex-col items-center justify-center gap-1.5 rounded-md px-1 text-[0.6875rem] font-medium leading-none transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35 ' +
+        'flex flex-col items-center justify-center gap-1.5 rounded-md px-1 text-size-caption font-medium leading-none transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35 ' +
         (tall ? 'h-14 ' : 'h-12 ') +
         (active
           ? 'bg-white text-black shadow-elevation-sm'
@@ -50,7 +52,7 @@ export function StackTile({
     >
       {icon && <span className="[&>svg]:h-[1.125rem] [&>svg]:w-[1.125rem]">{icon}</span>}
       <span className="max-w-full truncate">{label}</span>
-    </button>
+    </Button>
   )
 }
 
@@ -72,7 +74,8 @@ export function RowTile({
   ariaLabel?: string
 }) {
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       aria-label={ariaLabel ?? label}
       aria-pressed={active}
@@ -98,7 +101,7 @@ export function RowTile({
         {sub && (
           <span
             className={
-              'mt-0.5 block truncate text-[0.625rem] leading-tight ' +
+              'mt-0.5 block truncate text-size-badge leading-tight ' +
               (active ? 'text-black/55' : 'text-white/40')
             }
           >
@@ -107,7 +110,7 @@ export function RowTile({
         )}
       </span>
       {active && <Check className="h-3.5 w-3.5 shrink-0" />}
-    </button>
+    </Button>
   )
 }
 
@@ -121,13 +124,14 @@ export function KeyTile({
   onClick: () => void
 }) {
   return (
-    <button
+    <Button
+      variant="bare"
       type="button"
       disabled={disabled}
       onClick={onClick}
       className="flex h-11 items-center justify-center rounded-md bg-white/[0.06] px-2 text-xs font-semibold tracking-wide text-white/85 transition-colors hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
     >
       {label}
-    </button>
+    </Button>
   )
 }

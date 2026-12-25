@@ -684,7 +684,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
           <Button variant="ghost" size="sm" onPress={() => setSheet('palette')}>
             添加
           </Button>
-          <View style={[styles.toolbarDivider, { backgroundColor: tk.line.divider }]} />
+          <View style={[styles.toolbarDivider, {}]} />
           <Button variant="ghost" size="sm" onPress={() => handleZoomBy(1 / 1.2)}>
             −
           </Button>
@@ -713,14 +713,14 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
           >
             整理
           </Button>
-          <View style={[styles.toolbarDivider, { backgroundColor: tk.line.divider }]} />
+          <View style={[styles.toolbarDivider, {}]} />
           <Button variant="ghost" size="sm" disabled={!canUndo} onPress={() => store.undo()}>
             撤销
           </Button>
           <Button variant="ghost" size="sm" disabled={!canRedo} onPress={() => store.redo()}>
             重做
           </Button>
-          <View style={[styles.toolbarDivider, { backgroundColor: tk.line.divider }]} />
+          <View style={[styles.toolbarDivider, {}]} />
           <Button variant="secondary" size="sm" onPress={handleImportAiPanel}>
             导入 AI 面板
           </Button>

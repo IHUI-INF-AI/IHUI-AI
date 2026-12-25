@@ -53,7 +53,7 @@ export function TaskListPanel({ tasks, onToggle }: TaskListPanelProps) {
   const t = useTranslations('aiChat.taskList')
   return (
     <div className="rounded-xl bg-card">
-      <div className="bg-muted/40 px-4 py-2.5">
+      <div className="rounded-t-xl bg-muted/40 px-4 py-2.5">
         <h3 className="section-title-sm">{t('title')}</h3>
       </div>
       <ul className="space-y-1">

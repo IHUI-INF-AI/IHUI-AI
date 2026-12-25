@@ -91,7 +91,8 @@ for (const full of files) {
       `${rel}: 发现第二份 MoneyNumberText 定义，两端实现只能是 ${RN_IMPL} / ${WEB_IMPL}`,
     )
   }
-  if (!IMPLS.has(rel) && /\bstartHighlight\b|\bhighlightColor\b/.test(src)) {
+  const codeOnly = src.replace(/(['"`])(?:\\.|(?!\1)[^\\])*\1/gs, "''")
+  if (!IMPLS.has(rel) && /\bstartHighlight\b|\bhighlightColor\b/.test(codeOnly)) {
     violations.push(`${rel}: 金色高亮逻辑只允许住在金额数字唯一实现，禁止在业务侧另写扫金`)
   }
   if (rel === WEB_LEGACY_WRAPPER && !/MoneyNumberText/.test(src)) {

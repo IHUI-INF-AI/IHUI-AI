@@ -30,6 +30,7 @@ import { tokens } from '../theme/active-tokens'
 import { useLaunchRevealed } from '../context/LaunchRevealContext'
 
 import {
+  FONT_WEIGHTS,
   ICON_SIZES,
   rnRadiusFor,
   rnSpacing,
@@ -290,7 +291,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.panel,
     padding: IA_PADDING_PX,
     borderWidth: STROKE_WIDTH.base,
-    borderColor: withAlpha(tokens.vip.goldEnd, 0.36),
+    borderColor: withAlpha(tokens.vip.goldEnd, 0.36), // stroke-exempt: 暖金助手卡品牌装饰描边
     overflow: 'visible',
   },
   decorClip: {
@@ -335,7 +336,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     backgroundColor: withAlpha(tokens.vip.gold, 0.16),
     borderWidth: STROKE_WIDTH.base,
-    borderColor: withAlpha(tokens.vip.goldEnd, 0.42),
+    borderColor: withAlpha(tokens.vip.goldEnd, 0.42), // stroke-exempt: 暖金助手卡品牌装饰描边
   },
   badgeText: {
     ...badgeTextStyle,
@@ -352,7 +353,7 @@ const styles = StyleSheet.create({
     marginTop: IA_TEXT_GAP_PX,
     fontSize: IA_SUBTITLE_FONT_PX,
     lineHeight: rnType.label.lineHeight,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   },
   balancePanel: {
@@ -367,7 +368,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.panel,
     backgroundColor: withAlpha(tokens.vip.gold, 0.1),
     borderWidth: STROKE_WIDTH.base,
-    borderColor: withAlpha(tokens.vip.goldEnd, 0.32),
+    borderColor: withAlpha(tokens.vip.goldEnd, 0.32), // stroke-exempt: 暖金助手卡品牌装饰描边
   },
   balanceCopy: {
     flex: 1,

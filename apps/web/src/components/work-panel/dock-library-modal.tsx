@@ -187,7 +187,7 @@ export function DockLibraryModal({
         data-testid="dock-library-modal"
         className="flex max-h-[78vh] w-[min(760px,95%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
       >
-        <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
+        <div className="flex items-center justify-between gap-2 px-4 py-3">
           <div
             role="tablist"
             aria-label={t('libraryTitle')}
@@ -210,7 +210,7 @@ export function DockLibraryModal({
             >
               <Bookmark aria-hidden="true" className="h-3.5 w-3.5" />
               {t('libraryBookmarks')}
-              <span className="text-[10px] text-muted-foreground">{data.bookmarks.length}</span>
+              <span className="text-size-badge text-muted-foreground">{data.bookmarks.length}</span>
             </Button>
             <Button
               id={historyTabId}
@@ -227,7 +227,7 @@ export function DockLibraryModal({
             >
               <History aria-hidden="true" className="h-3.5 w-3.5" />
               {t('libraryHistory')}
-              <span className="text-[10px] text-muted-foreground">{data.history.length}</span>
+              <span className="text-size-badge text-muted-foreground">{data.history.length}</span>
             </Button>
             <Button
               id={extensionsTabId}
@@ -245,7 +245,7 @@ export function DockLibraryModal({
               <Puzzle aria-hidden="true" className="h-3.5 w-3.5" />
               {t('libraryExtensions')}
               {extensionCount !== null && (
-                <span className="text-[10px] text-muted-foreground">{extensionCount}</span>
+                <span className="text-size-badge text-muted-foreground">{extensionCount}</span>
               )}
             </Button>
           </div>
@@ -261,7 +261,7 @@ export function DockLibraryModal({
         </div>
 
         {tab !== 'extensions' && (
-          <div className="flex items-center gap-2 border-b border-line-container px-4 py-2">
+          <div className="flex items-center gap-2 px-4 py-2">
             <SearchInput
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -435,13 +435,15 @@ export function DockLibraryModal({
                               {b.title || b.url}
                             </button>
                           </Tooltip>
-                          <div className="truncate text-[10px] text-muted-foreground">{b.url}</div>
+                          <div className="truncate text-size-badge text-muted-foreground">
+                            {b.url}
+                          </div>
                         </>
                       )}
                     </div>
                     {editingId !== b.id && (
                       <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                        <span className="mr-1 text-[10px] tabular-nums text-muted-foreground">
+                        <span className="mr-1 text-size-badge tabular-nums text-muted-foreground">
                           {formatTime(b.createdAt)}
                         </span>
                         <Button
@@ -497,9 +499,9 @@ export function DockLibraryModal({
                     <div className="truncate text-xs text-foreground hover:underline">
                       {h.title || h.url}
                     </div>
-                    <div className="truncate text-[10px] text-muted-foreground">{h.url}</div>
+                    <div className="truncate text-size-badge text-muted-foreground">{h.url}</div>
                   </button>
-                  <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                  <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
                     {formatTime(h.visitedAt)}
                   </span>
                   <RowDeleteButton
@@ -519,9 +521,9 @@ export function DockLibraryModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-line-container px-4 py-2.5">
+        <div className="flex items-center justify-between gap-2 px-4 py-2.5">
           {tab === 'extensions' ? (
-            <div className="min-w-0 flex-1 text-[11px] text-muted-foreground">
+            <div className="min-w-0 flex-1 text-size-caption text-muted-foreground">
               {t('extensionsFooterHint')}
             </div>
           ) : (

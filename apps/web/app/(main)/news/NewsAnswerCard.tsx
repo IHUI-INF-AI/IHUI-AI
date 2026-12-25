@@ -9,6 +9,7 @@ import { RefreshCw, Search, Sparkles } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useNewsAsk } from '@ihui/shared/hooks/use-news-ask'
 import { createDateFormatter } from '@/lib/date-format'
+import { Button } from '@ihui/ui-react'
 
 function formatSourceDate(iso: string | null): string {
   if (!iso) return ''
@@ -66,14 +67,15 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
       {!isLoading && error && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
           <span>情报直答暂时不可用，下方普通搜索结果仍可查看。</span>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={retry}
             className="inline-flex items-center gap-1 rounded-md bg-muted px-2.5 py-1 text-caption font-medium text-foreground transition-colors hover:bg-muted/80"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             重试
-          </button>
+          </Button>
         </div>
       )}
 
@@ -164,7 +166,8 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-caption text-muted-foreground">继续追问</span>
               {data.followUps.map((followUp) => (
-                <button
+                <Button
+                  variant="bare"
                   key={followUp.query}
                   type="button"
                   disabled={!onAsk}
@@ -172,21 +175,22 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
                   className="rounded-md bg-muted px-2.5 py-1 text-caption font-medium text-foreground transition-colors enabled:hover:bg-muted/80 disabled:cursor-default"
                 >
                   {followUp.label}
-                </button>
+                </Button>
               ))}
             </div>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
             <span>以上结论仅引用站内已发布资讯的标题与摘要，请点击来源核对原文。</span>
-            <button
+            <Button
+              variant="bare"
               type="button"
               onClick={retry}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-foreground transition-colors hover:bg-muted"
             >
               <RefreshCw className="h-3 w-3" aria-hidden />
               刷新直答
-            </button>
+            </Button>
           </div>
         </div>
       )}

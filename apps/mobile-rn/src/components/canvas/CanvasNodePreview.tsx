@@ -215,7 +215,7 @@ export function CanvasNodePreview({
         </View>
       ) : kind === 'timeline' ? (
         <View style={[styles.timeline, { backgroundColor: tk.surface.card }]}>
-          <View style={[styles.timelineRail, { backgroundColor: tk.line.divider }]} />
+          <View style={[styles.timelineRail, {}]} />
           {[0, 1, 2].map((item) => (
             <View key={item} style={styles.timelineRow}>
               <View

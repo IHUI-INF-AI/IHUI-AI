@@ -286,7 +286,8 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                 {NEWS_CHRONOLOGY_OPTIONS.map((option) => {
                   const active = chronology === option.value
                   return (
-                    <button
+                    <Button
+                      variant="bare"
                       key={option.value}
                       type="button"
                       aria-pressed={active}
@@ -299,7 +300,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                       )}
                     >
                       {option.label}
-                    </button>
+                    </Button>
                   )
                 })}
               </div>

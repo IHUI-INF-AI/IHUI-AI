@@ -166,7 +166,6 @@ const PANEL_FLOATING_WIDTH = 520
 // 面板内比常驻条更从容一档:高度 44、字号 17、放大镜 20,输入区是这张卡片唯一的主角
 // (2026-12-19 第 12 轮:去掉灰底输入井,改成无框大字号输入行 —— 见 panelInputArea 注释)
 const PANEL_ROW_HEIGHT = 44
-const PANEL_INPUT_FONT_SIZE = 17
 const CLEAR_BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const VOICE_TOGGLE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const SEARCH_ICON_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 8 } as const
@@ -866,7 +865,7 @@ const styles = StyleSheet.create({
     gap: CONTAINER_GAP,
   },
   panelInput: {
-    fontSize: PANEL_INPUT_FONT_SIZE,
+    fontSize: rnType.titleLg.size,
   },
   panelClose: {
     height: rnControlHeight.compact,

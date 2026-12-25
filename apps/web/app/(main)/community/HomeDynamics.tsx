@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { excerptOf, formatCommunityDate } from './_shared/format'
 import { CommunityCover, LoginRequiredCard } from './_shared/ui'
 import type { CommunityAsk, CommunityCircle } from './_shared/types'
+import { Button } from '@ihui/ui-react'
 
 export interface HomeCategory {
   categoryId: string
@@ -220,7 +221,8 @@ export function HomeCategoryChips({
         {categories.slice(0, 12).map((c) => {
           const active = activeCategoryId === c.categoryId
           return (
-            <button
+            <Button
+              variant="bare"
               key={c.categoryId}
               type="button"
               aria-pressed={active}
@@ -235,7 +237,7 @@ export function HomeCategoryChips({
               {/* 分类接口的 icon 是语义名(code/edit/...),不是图片 URL;
                   旧实现塞进 <img> 会留下 16px 空白占位,这里只渲染文字,与小程序一致 */}
               {c.name}
-            </button>
+            </Button>
           )
         })}
       </div>

@@ -23,6 +23,7 @@ import { NewsSubscriptionDiscovery } from './NewsSubscriptionDiscovery'
 import { NewsFeedStreamCard } from './NewsSubscriptionStreamCards'
 import { NewsSubscriptionChannels } from './NewsSubscriptionChannels'
 import { NewsSubscriptionTopics } from './NewsSubscriptionTopics'
+import { Button } from '@ihui/ui-react'
 
 /** AI 订阅中心：6 个内容流 + 9 个频道流（普通/全文）+ 44 个主题流 + OPML 2.0 全量包。 */
 export function NewsSubscriptionsDesk() {
@@ -92,13 +93,14 @@ export function NewsSubscriptionsDesk() {
       ) : error && !data ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-card px-5 py-12 text-center shadow-elevation-sm">
           <p className="text-body-sm text-muted-foreground">{error}</p>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={refresh}
             className="rounded-md bg-foreground px-3 py-1.5 text-caption font-medium text-background"
           >
             {t('subscriptionDesk.retry')}
-          </button>
+          </Button>
         </div>
       ) : data ? (
         <>
@@ -111,7 +113,8 @@ export function NewsSubscriptionsDesk() {
               {NEWS_FEED_FORMAT_OPTIONS.map((option) => {
                 const active = format === option.id
                 return (
-                  <button
+                  <Button
+                    variant="bare"
                     key={option.id}
                     type="button"
                     aria-pressed={active}
@@ -124,7 +127,7 @@ export function NewsSubscriptionsDesk() {
                     )}
                   >
                     {option.label}
-                  </button>
+                  </Button>
                 )
               })}
             </div>
@@ -136,14 +139,15 @@ export function NewsSubscriptionsDesk() {
                 })}
                 {data.channels.items.length > 0 ? ` · ${data.channels.items.length} 个频道` : ''}
               </span>
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 onClick={refresh}
                 aria-label={t('subscriptionDesk.refreshAria')}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} aria-hidden />
-              </button>
+              </Button>
             </div>
           </div>
 

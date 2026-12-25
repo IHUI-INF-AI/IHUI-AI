@@ -268,7 +268,8 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
       >
         <InputShellProvider>
           <div className="flex h-7 w-full items-center gap-1.5 rounded-md bg-background px-2.5 transition-colors focus-within:ring-1 focus-within:ring-line-focus">
-            <button
+            <Button
+              variant="bare"
               type="button"
               data-dock-site-info-trigger=""
               aria-label={tw('siteInfoTitle')}
@@ -284,16 +285,13 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
               className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus disabled:cursor-default"
             >
               {isSecure === false ? (
-                <AlertTriangle
-                  aria-hidden
-                  className="h-3 w-3 shrink-0 text-amber-500"
-                />
+                <AlertTriangle aria-hidden className="h-3 w-3 shrink-0 text-amber-500" />
               ) : isSecure ? (
                 <Lock aria-hidden className="h-3 w-3 shrink-0 text-emerald-500" />
               ) : (
                 <Globe aria-hidden className="h-3 w-3 shrink-0 text-muted-foreground" />
               )}
-            </button>
+            </Button>
             <Input
               ref={inputRef}
               data-ihui-address-input=""
@@ -399,9 +397,11 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs text-foreground">{item.title}</span>
-                <span className="block truncate text-[10px] text-muted-foreground">{item.url}</span>
+                <span className="block truncate text-size-badge text-muted-foreground">
+                  {item.url}
+                </span>
               </span>
-              <span className="shrink-0 text-[10px] text-muted-foreground">
+              <span className="shrink-0 text-size-badge text-muted-foreground">
                 {item.kind === 'bookmark'
                   ? tw('addressSuggestBookmarks')
                   : tw('addressSuggestHistory')}
@@ -409,7 +409,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
             </button>
           ))}
           {hasQuery ? (
-            <div role="presentation" className="mt-1 border-t border-line-divider pt-1">
+            <div role="presentation" className="mt-1 pt-1">
               <div role="presentation" className="flex items-center gap-1">
                 <button
                   id={optionId(suggestItems.length)}

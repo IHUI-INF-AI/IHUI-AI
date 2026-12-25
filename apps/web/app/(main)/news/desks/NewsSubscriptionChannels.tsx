@@ -14,6 +14,7 @@ import {
 } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { SubscriptionCopyIcon } from './NewsSubscriptionCards'
+import { Button } from '@ihui/ui-react'
 
 interface Props {
   channels: NewsFeedChannelDescriptor[]
@@ -72,22 +73,24 @@ export function NewsSubscriptionChannels({
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <button
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
                   className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
                 >
                   <SubscriptionCopyIcon active={copiedKey === copyKey} />
                   {copiedKey === copyKey ? '已复制' : `复制${formatLabel}`}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="bare"
                   type="button"
                   onClick={() => onCopy(full.url || resolveUrl(full.path), fullCopyKey)}
                   className="inline-flex h-8 items-center gap-1.5 rounded-md bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent"
                 >
                   <SubscriptionCopyIcon active={copiedKey === fullCopyKey} />
                   {copiedKey === fullCopyKey ? '已复制' : '复制全文版'}
-                </button>
+                </Button>
                 <a
                   href={full.path}
                   target="_blank"
@@ -108,7 +111,7 @@ export function NewsSubscriptionChannels({
                       href={link.path}
                       target="_blank"
                       rel="noreferrer"
-                      title={`${option.label} · ${link.path}`}
+                      data-tooltip={`${option.label} · ${link.path}`}
                       className={cn(
                         'rounded-md px-1.5 py-1 text-badge font-medium transition-colors',
                         active

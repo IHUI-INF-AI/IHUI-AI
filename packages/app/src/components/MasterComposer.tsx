@@ -343,7 +343,7 @@ export function MasterComposer({
       return [
         base,
         {
-          fontFamily: 'inherit',
+          fontFamily: 'var(--font-sans)',
           resize: 'none',
           outlineStyle: 'none',
         } as unknown as TextStyle,

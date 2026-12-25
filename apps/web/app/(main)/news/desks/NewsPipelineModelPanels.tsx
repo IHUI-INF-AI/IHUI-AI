@@ -15,6 +15,7 @@ import {
 } from '@ihui/shared/news'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 
 function pct(value: number | null): string {
   return value === null ? '—' : `${Math.round(value * 100)}%`
@@ -58,7 +59,7 @@ function StepStatCard({ stat }: { stat: NewsModelStepStats }) {
       </div>
       <p
         className="truncate text-caption text-muted-foreground"
-        title={stat.currentModel || '未配置模型'}
+        data-tooltip={stat.currentModel || '未配置模型'}
       >
         当前模型：{stat.currentModel || '未配置'}
       </p>
@@ -162,7 +163,8 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
               {useModel ? '；模型通道已开启' : '；当前走规则回退'}
             </p>
           </div>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => void loadStats()}
             disabled={statsLoading}
@@ -170,7 +172,7 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
           >
             <RefreshCw className={cn('h-3.5 w-3.5', statsLoading && 'animate-spin')} aria-hidden />
             刷新统计
-          </button>
+          </Button>
         </div>
         {statsError ? (
           <p
@@ -216,7 +218,8 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
             aria-label="待对比的模型列表"
             className="h-8 min-w-0 flex-1 rounded-md bg-background px-2.5 text-caption outline-none focus:ring-2 focus:ring-line-focus"
           />
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={() => void handleCompare()}
             disabled={comparing}
@@ -224,7 +227,7 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
           >
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
             {comparing ? '正在对比…' : '开始对比'}
-          </button>
+          </Button>
         </div>
         {compareError ? (
           <p
@@ -254,7 +257,7 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
                 key={entry.model}
                 className="grid grid-cols-2 gap-2 rounded-xl bg-background/70 px-3 py-2 text-caption sm:grid-cols-4 lg:grid-cols-7"
               >
-                <span className="truncate font-medium" title={entry.model}>
+                <span className="truncate font-medium" data-tooltip={entry.model}>
                   #{entry.rank} {entry.model}
                 </span>
                 <span className="tabular-nums">{pct(entry.report.f1)}</span>

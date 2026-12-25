@@ -36,16 +36,14 @@ export function AgentChatDrawerHeader({
 }) {
   const t = useTranslations('masterChat')
   return (
-    <header className="flex shrink-0 items-center gap-3 border-b border-line-divider px-4 py-3">
+    <header className="flex shrink-0 items-center gap-3 px-4 py-3">
       <AgentAvatar name={displayName} size="md" />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5">
           <p className="truncate text-size-body font-semibold text-master-ink">{displayName}</p>
           <AgentChatManageMenu items={manageItems ?? []} />
         </div>
-        <p className="truncate text-size-caption text-master-ink-subtle">
-          {t('drawerSubtitle')}
-        </p>
+        <p className="truncate text-size-caption text-master-ink-subtle">{t('drawerSubtitle')}</p>
       </div>
       {sending && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-master-ink-faint" />}
       {/* 交给总管（2026-12-16）：单聊里聊清楚了、该派活了，不用自己再开面板敲 @名字 ——

@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { SelectableChip } from '@ihui/ui-react'
+import { SelectableChip, Button } from '@ihui/ui-react'
 import {
   LEADERBOARD_SLICES,
   applyLeaderboardSlice,
@@ -110,7 +110,8 @@ export function LeaderboardSliceBar({
             const selected = activeVendor === row.vendor
             const primaryCategory = row.categories[0] ?? null
             return (
-              <button
+              <Button
+                variant="bare"
                 key={row.vendor}
                 type="button"
                 aria-pressed={selected}
@@ -131,7 +132,7 @@ export function LeaderboardSliceBar({
                 {row.domestic ? (
                   <span className="opacity-80">{t('leaderboardInsights.domesticBadge')}</span>
                 ) : null}
-              </button>
+              </Button>
             )
           })}
         </div>

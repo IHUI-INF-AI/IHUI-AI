@@ -22,6 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
   NativeSelect,
+  Button,
 } from '@ihui/ui-react'
 import { newsIssueToMarkdown, type NewsEngineIssue, type NewsIssueKind } from '@ihui/shared/news'
 import { fetchApi } from '@/lib/api'
@@ -239,7 +240,8 @@ export function NewsEngineIssueDialog({
               className="h-8 w-40 rounded-md bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus disabled:opacity-50"
             />
           </label>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={handleGenerate}
             disabled={busy !== ''}
@@ -247,8 +249,9 @@ export function NewsEngineIssueDialog({
           >
             <MagicIcon className="h-3.5 w-3.5" aria-hidden />
             {busy === 'generate' ? t('generating') : t('generate')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
             type="button"
             onClick={handleScheduled}
             disabled={busy !== ''}
@@ -259,7 +262,7 @@ export function NewsEngineIssueDialog({
               aria-hidden
             />
             {busy === 'scheduled' ? t('scheduling') : t('scheduled')}
-          </button>
+          </Button>
         </section>
 
         <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
@@ -281,7 +284,8 @@ export function NewsEngineIssueDialog({
                   const selected = active?.kind === issue.kind && active?.period === issue.period
                   return (
                     <li key={`${issue.kind}:${issue.period}`}>
-                      <button
+                      <Button
+                        variant="bare"
                         type="button"
                         onClick={() => setActive(issue)}
                         className={cn(
@@ -295,10 +299,10 @@ export function NewsEngineIssueDialog({
                             {t('itemCount', { count: issue.itemCount })}
                           </span>
                         </span>
-                        <span className="mt-1 block text-[11px] text-muted-foreground">
+                        <span className="mt-1 block text-size-caption text-muted-foreground">
                           {t('generatedAt', { time: formatTime(issue.generatedAt, locale) })}
                         </span>
-                      </button>
+                      </Button>
                     </li>
                   )
                 })}
@@ -321,14 +325,15 @@ export function NewsEngineIssueDialog({
                       {active.model ? t('modelUsed', { model: active.model }) : t('ruleEngine')}
                     </p>
                   </div>
-                  <button
+                  <Button
+                    variant="bare"
                     type="button"
                     onClick={handleCopy}
                     className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-background px-3 text-caption font-medium"
                   >
                     <Copy className="h-3.5 w-3.5" aria-hidden />
                     {t('copyMarkdown')}
-                  </button>
+                  </Button>
                 </div>
                 {active.overview ? (
                   <p className="rounded-xl bg-background/70 p-3 text-body-sm leading-relaxed">
@@ -350,7 +355,7 @@ export function NewsEngineIssueDialog({
                         {section.items.map((item, index) => (
                           <li key={item.id} className="rounded-xl bg-background/75 p-3">
                             <div className="flex items-start gap-2">
-                              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/12 text-[11px] font-semibold text-primary">
+                              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/12 text-size-caption font-semibold text-primary">
                                 {index + 1}
                               </span>
                               <div className="min-w-0 flex-1">
@@ -366,7 +371,7 @@ export function NewsEngineIssueDialog({
                                 <p className="mt-1 text-caption leading-relaxed text-muted-foreground">
                                   {item.summary}
                                 </p>
-                                <p className="mt-1 text-[11px] text-muted-foreground">
+                                <p className="mt-1 text-size-caption text-muted-foreground">
                                   {item.sourceName} · {item.sourceTier} ·{' '}
                                   {t('score', { score: item.score })}
                                   {item.recurring
@@ -402,7 +407,7 @@ export function NewsEngineIssueDialog({
                             >
                               {item.title}
                             </a>
-                            <span className="shrink-0 text-[11px] text-muted-foreground">
+                            <span className="shrink-0 text-size-caption text-muted-foreground">
                               {item.sourceName}
                               {item.reason ? ` · ${item.reason}` : ''}
                             </span>

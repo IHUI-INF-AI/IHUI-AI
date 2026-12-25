@@ -118,7 +118,8 @@ export default function SubscriptionsPage() {
 
       <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
         {TABS.map((tabItem) => (
-          <button
+          <Button
+            variant="bare"
             key={tabItem.value}
             onClick={() => setTab(tabItem.value)}
             className={cn(
@@ -129,7 +130,7 @@ export default function SubscriptionsPage() {
             )}
           >
             {t(TAB_KEY[tabItem.value] ?? 'tabs.unknown')}
-          </button>
+          </Button>
         ))}
       </div>
 

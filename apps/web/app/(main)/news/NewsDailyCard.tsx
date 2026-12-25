@@ -8,6 +8,7 @@ import { Sparkles } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import type { NewsIntelligencePayload } from '@ihui/shared/news'
 import { createDateFormatter } from '@/lib/date-format'
+import { Button } from '@ihui/ui-react'
 
 function formatPeriod(period: string | null | undefined, locale: string): string {
   if (!period) return ''
@@ -55,26 +56,28 @@ export function NewsDailyCard({ intelligence, onOpenDaily }: Props) {
               {daily.summary}
             </p>
           )}
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={onOpenDaily}
             className="relative mt-3 inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-caption font-medium text-white transition-colors hover:bg-white/20"
           >
             {t('viewDailyReport')}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-          </button>
+          </Button>
         </>
       ) : (
         <div className="relative mt-3">
           <p className="text-caption text-slate-300">{feedT('briefEmpty')}</p>
-          <button
+          <Button
+            variant="bare"
             type="button"
             onClick={onOpenDaily}
             className="mt-3 inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-caption font-medium text-white transition-colors hover:bg-white/20"
           >
             {t('viewDaily')}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-          </button>
+          </Button>
         </div>
       )}
     </article>

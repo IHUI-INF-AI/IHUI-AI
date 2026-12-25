@@ -44,6 +44,7 @@ import {
   FONT_WEIGHTS,
   ICON_SIZES,
   RN_FONT_FAMILIES,
+  STROKE_WIDTH,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -215,18 +216,18 @@ function estimateNodeHeight(node: FlowNode, cardWidth: number, collapsed: boolea
 function kindTone(
   kind: FlowNodeKind,
   tk: AppThemeTokens,
-): { fg: string; bg: string; border: string } {
+): { fg: string; bg: string; lineBorder: string } {
   switch (kind) {
     case 'user':
-      return { fg: tk.brand.ctaForeground, bg: tk.brand.cta, border: tk.brand.cta }
+      return { fg: tk.brand.ctaForeground, bg: tk.brand.cta, lineBorder: tk.brand.cta } // stroke-exempt: 用户节点品牌实底同色描边
     case 'error':
-      return { fg: tk.error.onBg, bg: tk.error.bg, border: tk.error.text }
+      return { fg: tk.error.onBg, bg: tk.error.bg, lineBorder: tk.error.text }
     case 'pending':
-      return { fg: tk.text.secondary, bg: tk.surface.card, border: tk.line.container }
+      return { fg: tk.text.secondary, bg: tk.surface.card, lineBorder: tk.line.container }
     case 'reasoning':
-      return { fg: tk.text.secondary, bg: tk.surface.muted, border: tk.line.divider }
+      return { fg: tk.text.secondary, bg: tk.surface.muted, lineBorder: tk.line.divider }
     default:
-      return { fg: tk.text.primary, bg: tk.surface.card, border: tk.line.container }
+      return { fg: tk.text.primary, bg: tk.surface.card, lineBorder: tk.line.container }
   }
 }
 
@@ -330,7 +331,7 @@ function FlowNodeBody({
                   {
                     backgroundColor: tk.surface.card,
                     borderColor: tk.line.divider,
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base, // stroke-exempt: 错误原始明细代码区块描边
                   },
                 ]}
               >
@@ -373,7 +374,10 @@ function FlowNodeBody({
           segment.code ? (
             <View
               key={`code-${index}`}
-              style={[cardStyles.codeBox, { borderColor: tk.line.container, borderWidth: 1 }]}
+              style={[
+                cardStyles.codeBox,
+                { borderColor: tk.line.container, borderWidth: STROKE_WIDTH.base },
+              ]}
             >
               <Text style={[cardStyles.codeText, { color: tk.text.primary }]} selectable>
                 {segment.text}
@@ -484,8 +488,8 @@ const FlowNodeCard = memo(function FlowNodeCard({
             cardStyles.card,
             {
               backgroundColor: tone.bg,
-              borderColor: highlighted ? tk.brand.DEFAULT : tone.border,
-              borderWidth: highlighted ? 2 : 1,
+              borderColor: highlighted ? tk.line.selected : tone.lineBorder,
+              borderWidth: highlighted ? STROKE_WIDTH.emphasis : STROKE_WIDTH.base,
             },
             node.kind === 'pending' ? cardStyles.cardPending : null,
           ]}
@@ -510,7 +514,11 @@ const FlowNodeCard = memo(function FlowNodeCard({
               testID={`flow-node-match-${node.id}`}
               style={[
                 stylesStatic.matchBox,
-                { backgroundColor: tk.surface.card, borderColor: tk.line.divider, borderWidth: 1 },
+                {
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.line.divider,
+                  borderWidth: STROKE_WIDTH.base, // stroke-exempt: 搜索命中高亮提示框描边
+                },
               ]}
             >
               <Text style={[stylesStatic.matchLabel, { color: tk.text.secondary }]}>
@@ -1305,7 +1313,11 @@ export function ChatFlowCanvas({
           <View
             style={[
               stylesStatic.searchNavCard,
-              { backgroundColor: tk.surface.card, borderColor: tk.line.divider, borderWidth: 1 },
+              {
+                backgroundColor: tk.surface.card,
+                borderColor: tk.line.divider,
+                borderWidth: STROKE_WIDTH.base, // stroke-exempt: 画布搜索导航浮层卡片描边
+              },
             ]}
           >
             <Button
@@ -1425,7 +1437,7 @@ export function ChatFlowCanvas({
                 {
                   backgroundColor: tk.surface.card,
                   borderColor: tk.line.container,
-                  borderWidth: 1,
+                  borderWidth: STROKE_WIDTH.base, // stroke-exempt: 画布空态引导浮层卡片描边
                 },
               ]}
             >
@@ -1530,12 +1542,7 @@ export function ChatFlowCanvas({
             onAccessibilityEscape={closeDirectory}
             style={[stylesStatic.dirSheet, dirSheetMaxStyle, { backgroundColor: tk.surface.card }]}
           >
-            <View
-              style={[
-                stylesStatic.dirHead,
-                { borderBottomColor: tk.line.divider, borderBottomWidth: 1 },
-              ]}
-            >
+            <View style={[stylesStatic.dirHead, { borderBottomColor: tk.line.divider }]}>
               <View style={stylesStatic.dirHeadText}>
                 <Text style={[stylesStatic.dirTitle, { color: tk.text.primary }]}>
                   {t('chat.flowCanvas.directory')}
@@ -1602,14 +1609,10 @@ export function ChatFlowCanvas({
                 />
               </View>
             </View>
-            <View
-              style={[
-                stylesStatic.dirSearchRow,
-                { borderBottomColor: tk.line.divider, borderBottomWidth: 1 },
-              ]}
-            >
+            <View style={[stylesStatic.dirSearchRow, { borderBottomColor: tk.line.divider }]}>
               <SearchInput
                 inline
+                colorScheme={colorScheme}
                 voiceEnabled={false}
                 value={dirQuery}
                 onChangeText={setDirQuery}
@@ -1629,10 +1632,7 @@ export function ChatFlowCanvas({
               horizontal
               showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
-              style={[
-                stylesStatic.dirKindWrap,
-                { borderBottomColor: tk.line.divider, borderBottomWidth: 1 },
-              ]}
+              style={[stylesStatic.dirKindWrap, { borderBottomColor: tk.line.divider }]}
               contentContainerStyle={stylesStatic.dirKindRow}
             >
               {FLOW_DIRECTORY_FILTERS.map((kind) => {
@@ -1711,10 +1711,7 @@ export function ChatFlowCanvas({
                   return (
                     <View
                       key={node.id}
-                      style={[
-                        stylesStatic.dirItem,
-                        { borderColor: tk.line.divider, borderBottomWidth: 1 },
-                      ]}
+                      style={[stylesStatic.dirItem, {}]}
                       onLayout={(event) => {
                         const y = event.nativeEvent.layout.y
                         dirItemOffsetsRef.current[node.id] = y
@@ -1736,7 +1733,11 @@ export function ChatFlowCanvas({
                         <View
                           style={[
                             badgeBox,
-                            { backgroundColor: tone.bg, borderColor: tone.border, borderWidth: 1 },
+                            {
+                              backgroundColor: tone.bg,
+                              borderColor: tone.lineBorder,
+                              borderWidth: STROKE_WIDTH.base,
+                            },
                           ]}
                         >
                           <Text style={[badgeTextStyle, { color: tone.fg }]}>{nodeKindLabel}</Text>
@@ -1784,14 +1785,9 @@ export function ChatFlowCanvas({
                           </Text>
                         </View>
                         {current ? (
-                          <View
-                            style={[
-                              stylesStatic.dirCurrentBadge,
-                              { backgroundColor: tk.surface.muted },
-                            ]}
-                          >
+                          <View style={[badgeBox, { backgroundColor: tk.surface.muted }]}>
                             <Text
-                              style={[stylesStatic.dirCurrentBadgeText, { color: tk.text.primary }]}
+                              style={[badgeTextStyle, { color: tk.text.primary }]}
                               testID={`flow-directory-current-${node.id}`}
                             >
                               {t('chat.flowCanvas.searchCurrent')}
@@ -2099,35 +2095,30 @@ const stylesStatic = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
   },
+  // error-presentation-exempt: 对话流错误节点是节点卡片内嵌内容，需要保留重试与原文折叠，不是页面级错误提示条
   errorGuide: {
     gap: rnSpacing.xs,
   },
+  // error-presentation-exempt: 错误节点卡内标题字重，不承担独立错误提示出口
   errorGuideTitle: {
     fontWeight: FONT_WEIGHTS.semibold,
   },
+  // error-presentation-exempt: 错误节点内重试与原文折叠行布局，非独立错误提示条
   errorDetailWrap: {
     alignItems: 'flex-start',
     gap: rnSpacing.xs,
   },
+  // error-presentation-exempt: 错误节点内原始错误文本折叠容器，需随节点展示
   errorRawBox: {
     alignSelf: 'stretch',
     borderRadius: rnRadiusFor.popover,
     padding: rnSpacing.sm,
   },
+  // error-presentation-exempt: 错误节点内原始错误文本等宽字样式，仅用于详情展示
   errorRawText: {
     fontFamily: RN_FONT_FAMILIES.mono,
     fontSize: rnType.label.size,
     lineHeight: rnType.bodySm.lineHeight,
-  },
-  dirCurrentBadge: {
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: rnSpacing.xs,
-    paddingVertical: rnSpacing['2xs'],
-  },
-  dirCurrentBadgeText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
   },
   dirItemTime: {
     fontSize: rnType.label.size,

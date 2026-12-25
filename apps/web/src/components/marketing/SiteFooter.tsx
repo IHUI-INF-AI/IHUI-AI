@@ -29,7 +29,7 @@ import { Tooltip } from '@/components/feedback'
 import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CHROME_CLASS } from '@ihui/ui-react/tooltip'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { toMediaImageUrl } from '@/lib/media-proxy'
-import { QrImage, TapTarget } from '@ihui/ui-react'
+import { QrImage, TapTarget, Button } from '@ihui/ui-react'
 import {
   BUSINESS_LICENSE_PUBLIC,
   BusinessLicenseLink,
@@ -455,7 +455,8 @@ export function SiteFooter({ className }: { className?: string }) {
           <div className="site-footer-ecosystem space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className={SECTION_TITLE}>{t('ecosystem')}</h4>
-              <button
+              <Button
+                variant="bare"
                 type="button"
                 aria-expanded={showIcons}
                 aria-controls="site-footer-ecosystem-panel"
@@ -469,7 +470,7 @@ export function SiteFooter({ className }: { className?: string }) {
                   className={`h-3.5 w-3.5 transition-transform ${showIcons ? 'rotate-180' : ''}`}
                   aria-hidden="true"
                 />
-              </button>
+              </Button>
             </div>
             <div className="space-y-1">
               <h5 className="text-size-caption font-medium text-foreground/50">

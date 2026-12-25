@@ -5,10 +5,7 @@
 
 import { AlertCircle, CheckCircle2, Cloud, RefreshCw } from 'lucide-react'
 import { Button, Switch } from '@ihui/ui-react'
-import type {
-  DockBrowserSyncController,
-  DockSyncErrorCode,
-} from '@/hooks/use-dock-browser-sync'
+import type { DockBrowserSyncController, DockSyncErrorCode } from '@/hooks/use-dock-browser-sync'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
@@ -49,7 +46,7 @@ export function DockSyncPanel({ t, controller }: DockSyncPanelProps) {
           : t('settingsSyncIdle')
 
   return (
-    <div className="border-t border-line-divider pt-3" data-testid="dock-sync-panel">
+    <div className="pt-3" data-testid="dock-sync-panel">
       <div className="flex items-center gap-1.5 text-label font-medium text-foreground">
         <Cloud aria-hidden="true" className="h-3.5 w-3.5" />
         {t('settingsSyncTitle')}
@@ -59,7 +56,7 @@ export function DockSyncPanel({ t, controller }: DockSyncPanelProps) {
           <label htmlFor="dock-set-sync-enabled" className="text-label font-medium text-foreground">
             {t('settingsSyncEnabled')}
           </label>
-          <div className="mt-0.5 text-[10px] text-muted-foreground">
+          <div className="mt-0.5 text-size-badge text-muted-foreground">
             {t('settingsSyncEnabledHint')}
           </div>
         </div>
@@ -79,7 +76,10 @@ export function DockSyncPanel({ t, controller }: DockSyncPanelProps) {
           onClick={() => void syncNow()}
           className="gap-1"
         >
-          <RefreshCw aria-hidden="true" className={syncing ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} />
+          <RefreshCw
+            aria-hidden="true"
+            className={syncing ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'}
+          />
           {syncing ? t('settingsSyncSyncing') : t('settingsSyncNow')}
         </Button>
         <span
@@ -88,8 +88,8 @@ export function DockSyncPanel({ t, controller }: DockSyncPanelProps) {
           data-testid="dock-sync-status"
           className={
             state === 'error'
-              ? 'flex items-center gap-1 text-[10px] text-destructive'
-              : 'flex items-center gap-1 text-[10px] text-muted-foreground'
+              ? 'flex items-center gap-1 text-size-badge text-destructive'
+              : 'flex items-center gap-1 text-size-badge text-muted-foreground'
           }
         >
           {state === 'error' ? (
@@ -100,7 +100,7 @@ export function DockSyncPanel({ t, controller }: DockSyncPanelProps) {
           {statusText}
         </span>
       </div>
-      <div className="mt-1 text-[10px] text-muted-foreground">{t('settingsSyncHint')}</div>
+      <div className="mt-1 text-size-badge text-muted-foreground">{t('settingsSyncHint')}</div>
     </div>
   )
 }

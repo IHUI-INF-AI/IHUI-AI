@@ -71,14 +71,16 @@ export function LifecycleTimeline({
               </span>
               {i < SPEC_LIFECYCLE_STAGES.length - 1 && (
                 <span
-                  className={`mt-1 flex-1 border-l ${i < currentIndex ? 'border-line-container-strong' : 'border-line-container'}`}
+                  className={`mt-1 flex-1  ${i < currentIndex ? 'border-line-container-strong' : 'border-line-container'}`}
                   style={{ minHeight: '0.75rem' }}
                 />
               )}
             </div>
             <div className="flex-1 min-w-0 pb-3">
               <div className="flex items-center gap-2">
-                <span className="text-body font-medium text-foreground">{t(STAGE_LABEL_KEYS[meta.value])}</span>
+                <span className="text-body font-medium text-foreground">
+                  {t(STAGE_LABEL_KEYS[meta.value])}
+                </span>
                 {isCurrent && (
                   <span
                     className={`font-[weight:inherit] rounded-md px-1.5 py-0.5 text-label ${meta.color}`}

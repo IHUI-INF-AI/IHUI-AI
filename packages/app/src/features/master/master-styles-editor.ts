@@ -63,7 +63,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-editorPromptInput: { minHeight: 160, textAlignVertical: 'top' },
+    editorPromptInput: { minHeight: 160, textAlignVertical: 'top' },
     editorListInput: { minHeight: 72, textAlignVertical: 'top' },
     editorChipRow: {
       flexDirection: 'row',
@@ -132,8 +132,6 @@ editorPromptInput: { minHeight: 160, textAlignVertical: 'top' },
       justifyContent: 'flex-end',
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
-      borderTopWidth: STROKE_WIDTH.base,
-      borderTopColor: tk.line.container,
     },
     editorSaveButton: { borderColor: tk.line.selected, backgroundColor: tk.brand.cta },
   })

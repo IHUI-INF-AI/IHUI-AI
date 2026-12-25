@@ -14,6 +14,8 @@
  * Rust 侧 `badge_glyphs` 与本模块的 `UNREAD_BADGE_MAX_COUNT` 对齐（999+ 四字形），
  * 改这里必须同步改 `apps/desktop/src-tauri/src/lib.rs` 的 `BADGE_MAX_UNREAD`。
  */
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
+
 export const UNREAD_BADGE_MAX_COUNT = 999
 
 /**
@@ -37,9 +39,9 @@ export const UNREAD_BADGE_STYLE = {
   paddingX: 4,
   radius: 6,
   ringWidth: 2,
-  fontSize: 10,
+  fontSize: rnType.badge.size,
   lineHeight: 1,
-  fontWeight: 600,
+  fontWeight: FONT_WEIGHTS.semibold,
   red: '#ef4444',
   ring: '#f5f5f5',
   text: '#ffffff',

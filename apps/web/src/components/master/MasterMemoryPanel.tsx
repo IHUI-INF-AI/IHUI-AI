@@ -45,7 +45,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
           <Brain className="h-4 w-4 text-master-ink-muted" aria-hidden />
           <span className="text-body font-medium text-master-ink">{t('title')}</span>
           {m.total > 0 ? (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-soft px-1 text-[10px] font-semibold leading-none tabular-nums text-master-ink-muted">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-soft px-1 text-size-badge font-semibold leading-none tabular-nums text-master-ink-muted">
               {m.total}
             </span>
           ) : null}
@@ -184,36 +184,35 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
                     {group.items
                       .slice(0, m.expanded[group.key] ? group.items.length : perGroupLimit)
                       .map((item) => {
-                          const editing =
-                            m.editTarget?.group.key === group.key &&
-                            m.editTarget.item.id === item.id
-                          return (
-                            <MasterMemoryItemRow
-                              key={item.id}
-                              item={item}
-                              editing={editing}
-                              editBusy={m.editBusy}
-                              editError={editing ? m.editError : null}
-                              onForget={() => {
-                                m.setForgetTarget({ group, item })
-                                m.setForgetError(null)
-                              }}
-                              onEdit={
-                                group.source === 'pg'
-                                  ? () => {
-                                      m.setEditTarget({ group, item })
-                                      m.setEditError(null)
-                                    }
-                                  : undefined
-                              }
-                              onCancelEdit={() => {
-                                m.setEditTarget(null)
-                                m.setEditError(null)
-                              }}
-                              onSaveEdit={(text) => void m.saveEdit(text)}
-                            />
-                          )
-                        })}
+                        const editing =
+                          m.editTarget?.group.key === group.key && m.editTarget.item.id === item.id
+                        return (
+                          <MasterMemoryItemRow
+                            key={item.id}
+                            item={item}
+                            editing={editing}
+                            editBusy={m.editBusy}
+                            editError={editing ? m.editError : null}
+                            onForget={() => {
+                              m.setForgetTarget({ group, item })
+                              m.setForgetError(null)
+                            }}
+                            onEdit={
+                              group.source === 'pg'
+                                ? () => {
+                                    m.setEditTarget({ group, item })
+                                    m.setEditError(null)
+                                  }
+                                : undefined
+                            }
+                            onCancelEdit={() => {
+                              m.setEditTarget(null)
+                              m.setEditError(null)
+                            }}
+                            onSaveEdit={(text) => void m.saveEdit(text)}
+                          />
+                        )
+                      })}
                   </ul>
                 )}
                 {group.items.length > perGroupLimit && !m.expanded[group.key] ? (

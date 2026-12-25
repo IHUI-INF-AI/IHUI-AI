@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Check, Copy } from 'lucide-react'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
+import { Button } from '@ihui/ui-react'
 
 /** Agent 接入中心通用代码块：等宽可横向滚动，右上角一键复制。 */
 export function NewsAgentCopyBlock({
@@ -34,9 +35,7 @@ export function NewsAgentCopyBlock({
   return (
     <div className={cn('relative min-w-0 overflow-hidden rounded-xl bg-muted/55', className)}>
       {label ? (
-        <div className="border-b border-line-divider px-3 py-1.5 text-badge font-medium text-muted-foreground">
-          {label}
-        </div>
+        <div className="px-3 py-1.5 text-badge font-medium text-muted-foreground">{label}</div>
       ) : null}
       <pre
         className={cn(
@@ -46,7 +45,8 @@ export function NewsAgentCopyBlock({
       >
         <code>{value}</code>
       </pre>
-      <button
+      <Button
+        variant="bare"
         type="button"
         onClick={() => void handleCopy()}
         aria-label={copied ? t('copied') : t('copy')}
@@ -58,7 +58,7 @@ export function NewsAgentCopyBlock({
           <Copy className="h-3.5 w-3.5" aria-hidden />
         )}
         <span>{copied ? t('copied') : t('copy')}</span>
-      </button>
+      </Button>
     </div>
   )
 }

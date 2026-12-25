@@ -8,6 +8,7 @@ import { StyleSheet } from 'react-native'
 import {
   FONT_WEIGHTS,
   STROKE_WIDTH,
+  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -72,8 +73,6 @@ export function createStyles(tk: AppThemeTokens) {
     listItem: {
       paddingVertical: rnSpacing.sm,
       gap: rnSpacing.xs,
-      borderBottomWidth: STROKE_WIDTH.hairline,
-      borderBottomColor: tk.line.divider,
     },
     recordRow: {
       flexDirection: 'row',
@@ -81,8 +80,6 @@ export function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-      borderBottomWidth: STROKE_WIDTH.hairline,
-      borderBottomColor: tk.line.divider,
     },
     metricValue: {
       fontSize: rnType.strong.size,
@@ -143,8 +140,6 @@ export function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.sm,
     },
     reportHistory: {
-      borderTopWidth: STROKE_WIDTH.hairline,
-      borderTopColor: tk.line.divider,
       paddingTop: rnSpacing.sm,
       gap: rnSpacing.xs,
     },
