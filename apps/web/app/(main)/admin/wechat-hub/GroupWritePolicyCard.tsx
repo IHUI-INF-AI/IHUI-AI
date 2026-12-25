@@ -41,6 +41,7 @@ export default function GroupWritePolicyCard({
   loading,
 }: GroupWritePolicyCardProps) {
   const t = useTranslations('admin.wechatGroupWritePolicy')
+  const te = useTranslations('admin.wechatGroupActionErrors')
   const qc = useQueryClient()
   const [targetsDraft, setTargetsDraft] = React.useState('')
   const [actionsDraft, setActionsDraft] = React.useState('')
@@ -68,7 +69,7 @@ export default function GroupWritePolicyCard({
       // 上限改了，审计卡上的「本小时还剩 N 次」跟着变，一起刷
       void qc.invalidateQueries({ queryKey: ['wechat-hub', 'group-write-audit', accountId] })
     },
-    onError: (e) => setPolicyError(describeGroupActionError(e)),
+    onError: (e) => setPolicyError(describeGroupActionError(e, (key) => te(key))),
   })
 
   if (loading && !policy) {

@@ -46,6 +46,7 @@ export default function GroupActionCard({
   writeEnabled?: boolean
 }) {
   const t = useTranslations('admin.wechatGroupActionCard')
+  const te = useTranslations('admin.wechatGroupActionErrors')
   const qc = useQueryClient()
   const [action, setAction] = React.useState<WechatGroupActionInput['action']>('create')
   const [conversationId, setConversationId] = React.useState('')
@@ -95,7 +96,7 @@ export default function GroupActionCard({
     },
     onError: (e) => {
       setPlan(null)
-      setError(describeGroupActionError(e))
+      setError(describeGroupActionError(e, (key) => te(key)))
     },
   })
 
@@ -122,7 +123,7 @@ export default function GroupActionCard({
     },
     onError: (e) => {
       setResult(null)
-      setError(describeGroupActionError(e))
+      setError(describeGroupActionError(e, (key) => te(key)))
       // 被闸拦下也会记一条审计（带错误码），这里同样刷新
       void qc.invalidateQueries({ queryKey: ['wechat-hub', 'group-write-audit', accountId] })
     },

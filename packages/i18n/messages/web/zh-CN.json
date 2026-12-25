@@ -12797,6 +12797,16 @@
       "siteMapTitle": "全站页面索引 · 管理后台",
       "siteMapDesc": "IHUI 全站页面只读索引：按路径深度与业务桶查找已有页面，链接全部指回原页面。",
       "monitorTitle": "监控面板 — IHUI AI"
+    },
+    "wechatGroupActionErrors": {
+      "groupWritesDisabled": "群写动作未开启，请先在群管理面板打开",
+      "confirmRequired": "缺少确认令牌，请先重新预览影响面",
+      "confirmExpired": "预览已过期，请重新预览后再执行",
+      "targetsExceeded": "本次操作人数超过单次上限，请减少目标成员后重试",
+      "rateLimited": "操作过于频繁，每小时次数已达上限，请稍后再试",
+      "conversationRequired": "缺少目标群，请先选择要操作的群",
+      "accountNotFound": "账号不存在或已离线，请刷新账号列表后重试",
+      "unknown": "群动作失败"
     }
   },
   "connectors": {
