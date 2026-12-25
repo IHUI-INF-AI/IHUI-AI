@@ -12,7 +12,6 @@
  * 绝不跳到一个像的名字上去。
  */
 export const RN_ROUTE_MAP: Record<string, string> = {
-    AskCreate: '/pages/ask/create',
   A2AConsole: '/pkg-mirror3/a2-a-console/index',
   AIMultimodal: '/pkg-user/ai-multimodal/index',
   About: '/pkg-about/about/index',
@@ -68,6 +67,7 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   ArticleList: '/pkg-content/news/list',
   ArtifactPreview: '/pkg-mirror3/artifact-preview/index',
   Artifacts: '/pkg-user/artifacts/index',
+  AskCreate: '/pages/ask/create',
   AskDetail: '/pages/ask/detail',
   AskEdit: '/pkg-mirror3/ask-edit/index',
   AskList: '/pages/ask/list',
@@ -376,7 +376,6 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   SecuritySettings: '/pkg-mirror3/security-settings/index',
   SelfMedia: '/pkg-mirror3/self-media/index',
   Services: '/pkg-user/services/index',
-  SetNeed: '/pkg-content/plaza/set-need/index',
   Settings: '/pages/setting/index',
   SettingsAccount: '/pkg-mirror3/settings-account/index',
   SettingsActivity: '/pkg-mirror3/settings-activity/index',
