@@ -9262,8 +9262,8 @@
       "colModel": "模型",
       "colVendor": "厂商",
       "colContext": "上下文",
-      "colMultiplier": "倍率",
-      "colPoints": "智汇值倍数",
+      "colMultiplier": "网关加价",
+      "colPoints": "官方价倍率（输入/输出）",
       "colSort": "排序",
       "colStatus": "状态",
       "colUpdatedAt": "更新时间",
@@ -9293,9 +9293,9 @@
       "editTitle": "编辑模型",
       "displayName": "展示名",
       "displayNamePlaceholder": "留空则用默认名称",
-      "pointsLabel": "日常智汇值倍率",
-      "pointsHint": "日常基准按成本×3 固定；限时活动可下调，展示价=实际扣费价",
-      "priceLabel": "售价倍率",
+      "pointsLabel": "日常售价档（内部计价值）",
+      "pointsHint": "按分项售价折算，页面倍率 = 售价 ÷ 厂商官方牌价（官方价 = 1x）；限时活动可下调",
+      "priceLabel": "网关加价倍数",
       "sortLabel": "排序值（小的在前）",
       "cancel": "取消",
       "save": "保存"
@@ -29083,6 +29083,7 @@
   },
   "models": {
     "relay": {
+      "officialMultiplier": "官方价倍率",
       "timeRules": "分时定价",
       "timeRuleAllModels": "全部模型",
       "timeRuleAllDays": "每天",

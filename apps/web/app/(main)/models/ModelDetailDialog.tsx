@@ -116,6 +116,15 @@ export function ModelDetailDialog({
       model.relayOutputPricePer1k ??
       model.relayOfficialOutputPricePer1k,
   )
+  const officialRateIn = model.relayOfficialInputMultiplier ?? null
+  const officialRateOut = model.relayOfficialOutputMultiplier ?? null
+  const formatRate = (v: number) => `${v.toFixed(v >= 0.1 ? 2 : 3)}x`
+  const rateBadge =
+    officialRateIn !== null && officialRateOut !== null
+      ? Math.abs(officialRateIn - officialRateOut) < 0.005
+        ? formatRate(officialRateIn)
+        : `${t('market.inputPrice')} ${formatRate(officialRateIn)} / ${t('market.outputPrice')} ${formatRate(officialRateOut)}`
+      : `×${relayMultiplier.toFixed(2)}`
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -245,7 +254,7 @@ export function ModelDetailDialog({
                   <Cable className="h-3 w-3" />
                   <span>{t('market.relayPricingTitle')}</span>
                   <span className="ml-auto rounded bg-sky-200/60 px-1.5 py-0.5 text-size-badge text-sky-800 dark:bg-sky-900 dark:text-sky-300">
-                    ×{relayMultiplier.toFixed(2)}
+                    {rateBadge}
                   </span>
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-size-caption">

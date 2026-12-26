@@ -200,5 +200,6 @@ describe('POST /api/office/slide-rewrite 演示文稿单页 AI 改写', () => {
     expect(prompt).not.toContain('标'.repeat(121))
     expect(prompt).toContain('- 1' + '要'.repeat(199))
     expect(prompt).not.toContain('- 9')
+    expect(prompt).toContain('补充要求：保留原意')
   })
 })

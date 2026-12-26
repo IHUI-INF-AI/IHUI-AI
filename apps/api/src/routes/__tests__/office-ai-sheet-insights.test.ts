@@ -91,7 +91,7 @@ describe('POST /api/office/sheet-insights 表格 AI 分析', () => {
     expect(body.temperature).toBe(0.2)
     expect(body.metadata.source).toBe('office-sheet-insights')
     expect(body.messages[1]?.content).toContain('工作表：销售表')
-    expect(body.messages[1]?.content).toContain('分析问题：重点看销量变化')
+    expect(body.messages[1]?.content).toContain('补充问题：重点看销量变化')
     expect(body.messages[1]?.content).toContain('表头：月份 | 销量 | 利润')
     expect(body.messages[1]?.content).toContain('第 2 行：一月 | 100 | 30')
   })

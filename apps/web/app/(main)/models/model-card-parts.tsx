@@ -35,7 +35,12 @@ import { cn } from '@/lib/utils'
 import { formatCny, formatUsd } from '@/lib/display-currency'
 import { formatDateOnly } from '@ihui/shared/utils/date-utils'
 import { MODEL_CATEGORY_META, normalizeCategory, type ModelUsageCategory } from '@ihui/shared'
-import { RelayMeteredInline, RelayMeteredPanel, RelayMeteredSummary, isMeteredRelay } from './RelayMeteredPrice'
+import {
+  RelayMeteredInline,
+  RelayMeteredPanel,
+  RelayMeteredSummary,
+  isMeteredRelay,
+} from './RelayMeteredPrice'
 import type { Model } from './types'
 
 function ModelUsageBadge({ category }: { category?: ModelUsageCategory }) {
@@ -622,7 +627,13 @@ export function ProviderEmptyState({ onViewAll }: { onViewAll: () => void }) {
 }
 
 /** 被「只看最新最强」全部折叠时的空态:给出真实原因与一键切换出口(2026-12-16 立) */
-export function TierHiddenEmptyState({ count, onShowAll }: { count: number; onShowAll: () => void }) {
+export function TierHiddenEmptyState({
+  count,
+  onShowAll,
+}: {
+  count: number
+  onShowAll: () => void
+}) {
   const t = useTranslations('models')
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted/30 py-8 text-center">
@@ -724,6 +735,12 @@ function toYuanPerMillion(centsPer1k: number): number {
  * 价格统一换算为「¥/百万 token」,与卡片上方既有价格行口径一致。
  * 仅在模型已上架网关(relayPublic)时渲染。
  */
+function formatOfficialRate(value: number): string {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return '—'
+  return `${n.toFixed(n >= 0.1 ? 2 : 3)}x`
+}
+
 function RelayPriceCompare({ model }: { model: Model }) {
   const t = useTranslations('models')
   // 媒体/动态成本模型没有 token 单价,不能走“标准价/实付价”这一套 token 展示。
@@ -738,12 +755,21 @@ function RelayPriceCompare({ model }: { model: Model }) {
   const isPeak = peak > 1.001
   const isOffPeak = peak < 0.999
   const cheaper = officialIn > 0 && paidIn > 0 && paidIn < officialIn
+  const officialMultiplierIn = model.relayOfficialInputMultiplier ?? null
+  const officialMultiplierOut = model.relayOfficialOutputMultiplier ?? null
+  const hasOfficialRate = officialMultiplierIn !== null && officialMultiplierOut !== null
+  const sameOfficialRate =
+    hasOfficialRate && Math.abs((officialMultiplierIn ?? 0) - (officialMultiplierOut ?? 0)) < 0.005
 
   return (
     <div className="space-y-1 rounded-md bg-sky-500/5 px-2 py-1.5 text-label">
       {officialIn > 0 && (
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">{t('relay.officialPrice')}</span>
+          <span className="text-muted-foreground">
+            {model.relayOfficialPriceVerified
+              ? t('relay.officialPrice')
+              : t('relay.referencePrice')}
+          </span>
           <span className="tabular-nums text-muted-foreground" suppressHydrationWarning>
             {formatCny(toYuanPerMillion(officialIn))}
             <span className="ml-0.5">{t('perMillion')}</span>
@@ -771,9 +797,19 @@ function RelayPriceCompare({ model }: { model: Model }) {
         </span>
       </div>
       <div className="flex items-center justify-between">
-        <span className="text-muted-foreground">{t('relay.multiplier')}</span>
+        <span className="text-muted-foreground">
+          {hasOfficialRate ? t('relay.officialMultiplier') : t('relay.multiplier')}
+        </span>
         <span className="inline-flex items-center gap-1.5 tabular-nums">
-          <span>×{(model.relayPriceMultiplier ?? 1).toFixed(2)}</span>
+          {hasOfficialRate ? (
+            <span suppressHydrationWarning>
+              {sameOfficialRate
+                ? formatOfficialRate(officialMultiplierIn ?? 0)
+                : `${t('market.inputPrice')} ${formatOfficialRate(officialMultiplierIn ?? 0)} / ${t('market.outputPrice')} ${formatOfficialRate(officialMultiplierOut ?? 0)}`}
+            </span>
+          ) : (
+            <span>×{(model.relayPriceMultiplier ?? 1).toFixed(2)}</span>
+          )}
           {isPeak && (
             <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-size-badge font-medium text-amber-700 dark:bg-amber-950 dark:text-amber-400">
               {t('relay.peak')} ×{peak.toFixed(2)}

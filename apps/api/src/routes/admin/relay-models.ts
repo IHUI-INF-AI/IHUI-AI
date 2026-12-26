@@ -52,6 +52,7 @@ import {
   lookupMediaModelPricing,
 } from '../../services/media-model-pricing.js'
 import { assertPricedForPublish } from '../../services/model-pricing-admin.js'
+import { computeOfficialRate } from '../../services/pricing/official-list-price.js'
 
 const listQuerySchema = paginationSchema.extend({
   /** 上架状态:all / public / private */
@@ -201,10 +202,29 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
               : null
           let base: number
           let effective: number
+          let officialFields: Record<string, number> = {}
           if (splitRates) {
             base = Math.max(splitRates.inputPointsPer1k, splitRates.outputPointsPer1k)
             const promoted = applySplitTokenPromotion(splitRates, promo?.discountMultiplier)
             effective = Math.max(promoted.inputPointsPer1k, promoted.outputPointsPer1k)
+            const baseOfficial = computeOfficialRate(row.modelId, {
+              inputPer1k: splitRates.inputPointsPer1k,
+              outputPer1k: splitRates.outputPointsPer1k,
+            })
+            const effectiveOfficial = computeOfficialRate(row.modelId, {
+              inputPer1k: promoted.inputPointsPer1k,
+              outputPer1k: promoted.outputPointsPer1k,
+            })
+            if (baseOfficial && effectiveOfficial) {
+              officialFields = {
+                officialInputPricePer1k: baseOfficial.officialInputPer1k,
+                officialOutputPricePer1k: baseOfficial.officialOutputPer1k,
+                officialBaseInputMultiplier: baseOfficial.inputMultiplier,
+                officialBaseOutputMultiplier: baseOfficial.outputMultiplier,
+                officialInputMultiplier: effectiveOfficial.inputMultiplier,
+                officialOutputMultiplier: effectiveOfficial.outputMultiplier,
+              }
+            }
           } else {
             const canonical = lookupPointsMultiplierForProvider(
               overrides,
@@ -226,6 +246,7 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
             ...publicRow,
             pointsMultiplier: effective.toFixed(4),
             basePointsMultiplier: base.toFixed(4),
+            ...officialFields,
             ...(promo && effective !== base ? { promotion: toPublicPointsPromotion(promo) } : {}),
           }
         }),

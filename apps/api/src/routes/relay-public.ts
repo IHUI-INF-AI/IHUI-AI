@@ -37,6 +37,10 @@ import {
   resolvePublicDisplayBasePrices,
   resolveRelayPriceMultiplier,
 } from '../services/relay-pricing-consistency.js'
+import {
+  computeOfficialRate,
+  lookupOfficialListPrice,
+} from '../services/pricing/official-list-price.js'
 
 /** prompt cache 折扣系数(与 relay-billing-service 计费保持一致,勿单独调整) */
 const CACHE_READ_FACTOR = 0.1
@@ -56,10 +60,16 @@ interface PublicRelayModelItem {
   inputPricePer1k: number
   /** 基础输出价(分/千 token) */
   outputPricePer1k: number
-  /** 官方/上游参考输入价(分/千 token,与 inputPricePer1k 同值,语义化为对比锚点) */
+  /** 官方/上游参考输入价(分/千 token;未核实官方牌价时与 inputPricePer1k 同值,仅作参考) */
   officialInputPricePer1k: number
   /** 官方/上游参考输出价(分/千 token) */
   officialOutputPricePer1k: number
+  /** 是否已核实并收录厂商官方牌价(未收录时官方价字段仅为参考价,倍率为 null) */
+  officialPriceVerified: boolean
+  /** 官方价基准倍率(输入):实付价 ÷ 厂商官方牌价,官方价 = 1x;未收录为 null */
+  officialInputMultiplier: number | null
+  /** 官方价基准倍率(输出) */
+  officialOutputMultiplier: number | null
   /** 网关定价倍率(1.0=原价,1.2=加价 20%) */
   relayPriceMultiplier: number
   /** 网关输入价(分/千 token,= 基础价 × 倍率) */
@@ -260,6 +270,14 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
         // 分时倍率(2026-09-16):逐模型解析当前生效值;无规则 = 1,不影响原有展示与计费。
         const peak = await resolvePeakMultiplier(r.modelId)
         const peakMultiplier = peak.multiplier
+        const officialQuote = lookupOfficialListPrice(r.modelId)
+        const officialRate =
+          officialQuote !== null
+            ? computeOfficialRate(r.modelId, {
+                inputPer1k: inputBase * multiplier * peakMultiplier,
+                outputPer1k: outputBase * multiplier * peakMultiplier,
+              })
+            : null
 
         items.push({
           modelId: r.modelId,
@@ -268,8 +286,11 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
           contextLength: toNumber(r.contextLength, 0),
           inputPricePer1k: inputBase,
           outputPricePer1k: outputBase,
-          officialInputPricePer1k: inputBase,
-          officialOutputPricePer1k: outputBase,
+          officialInputPricePer1k: officialQuote?.inputPer1k ?? inputBase,
+          officialOutputPricePer1k: officialQuote?.outputPer1k ?? outputBase,
+          officialPriceVerified: officialQuote !== null,
+          officialInputMultiplier: officialRate?.inputMultiplier ?? null,
+          officialOutputMultiplier: officialRate?.outputMultiplier ?? null,
           relayPriceMultiplier: multiplier,
           // 2026-09-13: 价格列已 numeric,小数分价是常态;Math.round 会把 0.0126 抹成 0
           relayInputPricePer1k: inputBase * multiplier,
