@@ -32,7 +32,9 @@
     "paginationSummary": "총 {total}개 · {page} / {pageCount} 페이지",
     "prevPageAriaLabel": "이전 페이지",
     "pageAriaLabel": "{page} 페이지",
-    "nextPageAriaLabel": "다음 페이지"
+    "nextPageAriaLabel": "다음 페이지",
+    "prevPage": "이전 페이지",
+    "nextPage": "다음 페이지"
   },
   "onboarding": {
     "capabilityMarket": "기능 마켓",

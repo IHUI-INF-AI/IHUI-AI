@@ -32,7 +32,9 @@
     "paginationSummary": "全 {total} 件 · {page} / {pageCount} ページ",
     "prevPageAriaLabel": "前のページ",
     "pageAriaLabel": "{page} ページ",
-    "nextPageAriaLabel": "次のページ"
+    "nextPageAriaLabel": "次のページ",
+    "prevPage": "前へ",
+    "nextPage": "次へ"
   },
   "onboarding": {
     "capabilityMarket": "機能マーケット",
