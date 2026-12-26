@@ -8,6 +8,7 @@ import {
   financeWorkflowView,
   hrOverviewView,
   pickPrimaryFinanceClient,
+  workflowTodoSummaryView,
 } from '../company-ai-workflow'
 
 describe('company-ai-workflow 共享整理层', () => {
@@ -56,5 +57,21 @@ describe('company-ai-workflow 共享整理层', () => {
       probationDue: 0,
       hiringGap: 0,
     })
+  })
+
+  it('提取流程待办摘要并兼容异常值', () => {
+    expect(workflowTodoSummaryView({ open: 5, blocker: 2, warn: 1, info: 2 })).toEqual({
+      open: 5,
+      blocker: 2,
+      warn: 1,
+      info: 2,
+    })
+    expect(workflowTodoSummaryView({ open: 'x', blocker: -1 })).toEqual({
+      open: 0,
+      blocker: 0,
+      warn: 0,
+      info: 0,
+    })
+    expect(workflowTodoSummaryView(null)).toEqual({ open: 0, blocker: 0, warn: 0, info: 0 })
   })
 })

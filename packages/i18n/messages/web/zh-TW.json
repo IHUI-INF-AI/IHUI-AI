@@ -47784,7 +47784,15 @@
     "noCapabilitiesDesc": "目前帳號沒有該部門的管理權限。可以讓 AI 以主管部門身分接手，或聯絡管理員開通權限。",
     "aiTakeover": "讓 AI 接手",
     "deptFooter": "能力卡只做入口整合：點主頁面直達，展開「另有 N 個頁面」可看同一能力的其他入口。所有頁面都在；找不到時到能力庫「全部頁面」按部門檢索。",
-    "deptPrompt": "請以我的公司 OPC 的「{dept}」負責人身分，盤點這個部門的 {count} 項能力與全部保留頁面，找出最影響結果的 3 個缺口，並直接開始執行第一件。需要我確認的地方再問我。"
+    "deptPrompt": "請以我的公司 OPC 的「{dept}」負責人身分，盤點這個部門的 {count} 項能力與全部保留頁面，找出最影響結果的 3 個缺口，並直接開始執行第一件。需要我確認的地方再問我。",
+    "aiFlowTakeoverHint": "點頂部「讓 AI 接手公司」時，會帶上以上真實進度。",
+    "aiFlowPromptIntro": "公司目前真實進度：",
+    "aiFlowPromptOutro": "請依據以上真實進度，依輕重緩急說明今天先做什麼、需要我準備什麼或確認什麼，並從對應的現有部門流程開始；涉及提交申報、扣款或對外發送前先徵得我確認。",
+    "todoSummaryLabel": "流程待辦",
+    "customTodoNone": "暫無待處理流程待辦",
+    "customTodoOpen": "目前有 {count} 項待處理流程待辦",
+    "customTodoBlocker": "其中 {count} 項為阻斷事項",
+    "customTodoAction": "去處理待辦"
   },
   "documentAnnotations": {
     "loadFailed": "批註載入失敗",

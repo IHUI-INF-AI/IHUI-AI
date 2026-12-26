@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useMemo } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, Building2, Sparkles } from 'lucide-react'
@@ -32,12 +33,18 @@ import { COMPANY_USER_PAGE_TOTAL, companyDeptRouteCount } from '@/data/company/r
 import { CompanyAiButton } from './company-ai-button'
 import { CompanyAiWorkflows } from './company-ai-workflows'
 import { useCompanyAccess } from './company-access'
+import { useCompanyAiFlowBrief } from './use-company-ai-flow'
 
 export function CompanyOverview() {
   const t = useTranslations('nav')
   const tp = useTranslations('companyPage')
   const access = useCompanyAccess()
+  const flow = useCompanyAiFlowBrief()
   const companyPrompt = tp('companyPrompt', { count: COMPANY_DEPARTMENTS.length })
+  const takeoverPrompt = useMemo(() => {
+    if (!flow.context) return companyPrompt
+    return `${companyPrompt}\n\n${flow.context}\n\n${tp('aiFlowPromptOutro')}`
+  }, [companyPrompt, flow.context, tp])
 
   return (
     <div className="space-y-6 px-4 py-6 min-[768px]:px-6 min-[768px]:py-8">
@@ -62,7 +69,7 @@ export function CompanyOverview() {
             <Button asChild size="sm" variant="outline">
               <Link href="/company/capabilities">{tp('capabilityLibrary')}</Link>
             </Button>
-            <CompanyAiButton prompt={companyPrompt} label={tp('aiTakeoverCompany')} />
+            <CompanyAiButton prompt={takeoverPrompt} label={tp('aiTakeoverCompany')} />
           </div>
           <p className="mt-2 text-label text-muted-foreground">
             {tp('cantFindPage')}
