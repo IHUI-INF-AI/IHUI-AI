@@ -640,7 +640,7 @@
     "payFailed": "支払い失敗",
     "createFailed": "支払い注文作成失敗",
     "wechatNotInstalled": "WeChatがインストールされていません",
-    "nativeUnavailable": "微信支付は利用できません。アプリを再ビルドする必要があります",
+    "nativeUnavailable": "WeChat Payは利用できません。アプリを再ビルドする必要があります",
     "payType": {
       "freeuse": "無料で使う",
       "freetime": "期間限定無料",
@@ -2065,7 +2065,7 @@
     "loadFailed": "読み込み失敗",
     "total": "合計",
     "selectAll": "すべて選択",
-    "checkoutConfirm": "選択した商品を確認し、微信支付で支払います",
+    "checkoutConfirm": "選択した商品を確認し、WeChat Payで支払います",
     "saveFailed": "カートの保存に失敗しました。再試行してください"
   },
   "carte": {
