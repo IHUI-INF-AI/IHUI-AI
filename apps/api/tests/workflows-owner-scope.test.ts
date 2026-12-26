@@ -589,9 +589,9 @@ function scanWiring(src: string): string[] {
   for (const m of instCalls) {
     if (!/userId:\s*request\.userId!/.test(m[1] ?? '')) violations.push('findInstances 调用未带 userId')
   }
-  // 裸取实体只允许出现在两个归属 helper(+ trigger 的自建实例回读)
-  if ((src.match(/await findInstanceById\(/g) ?? []).length !== 2) {
-    violations.push('findInstanceById 裸调用数量异常(只允许 helper 内 1 处 + trigger 自建实例回读 1 处)')
+  // 裸取实体只允许出现在两个归属 helper；触发派发已收口到 workflow-dispatch 服务，不再需要在路由里回读实例
+  if ((src.match(/await findInstanceById\(/g) ?? []).length !== 1) {
+    violations.push('findInstanceById 裸调用数量异常(只允许 helper 内 1 处)')
   }
   if ((src.match(/await findWorkflowById\(/g) ?? []).length !== 2) {
     violations.push('findWorkflowById 裸调用数量异常(只允许两个 helper 内各 1 处)')

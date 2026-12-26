@@ -12,7 +12,7 @@
 // 2026-12-06 追加:形态必须是覆盖层 —— 外层 `position:fixed` 且不占文档流,
 // 出现/消失不得推动下方页面(用户实报"横幅把下面的容器搞窜位置")。
 
-import { render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ConnectivityBannerKind, ConnectivityReason } from '@ihui/shared/utils/connectivity'
@@ -36,14 +36,21 @@ vi.mock('@/lib/tauri-bridge', () => ({
   isTauri: () => tauriState.isTauri,
 }))
 
-import { ConnectivityBanner } from '../ConnectivityBanner'
+import { ConnectivityBanner, UNCONFIRMED_BANNER_DELAY_MS } from '../ConnectivityBanner'
 
 function bannerOf(kind: ConnectivityBannerKind, reason: ConnectivityReason = 'no-sample') {
   hookState.banner = kind
   hookState.reason = reason
-  return render(<ConnectivityBanner />).container.querySelector(
-    '[data-testid="connectivity-banner"]',
-  )
+  if (kind === 'unconfirmed') vi.useFakeTimers()
+  const view = render(<ConnectivityBanner />)
+  if (kind === 'unconfirmed') {
+    act(() => {
+      vi.advanceTimersByTime(UNCONFIRMED_BANNER_DELAY_MS)
+    })
+  }
+  const el = view.container.querySelector('[data-testid="connectivity-banner"]')
+  if (kind === 'unconfirmed') vi.useRealTimers()
+  return el
 }
 
 beforeEach(() => {
@@ -74,6 +81,23 @@ describe('票85④ / ConnectivityBanner 四档', () => {
     const el = bannerOf('slow', 'slow-response')
     expect(el?.getAttribute('data-kind')).toBe('slow')
     expect(el?.textContent).not.toContain('connectivity.hostLocalAvailable')
+  })
+
+  it('unconfirmed 档设 8 秒宽限，短暂抖动恢复时不弹误报', () => {
+    vi.useFakeTimers()
+    hookState.banner = 'unconfirmed'
+    hookState.reason = 'probe-target-unreachable'
+    const view = render(<ConnectivityBanner />)
+    expect(view.container.querySelector('[data-testid="connectivity-banner"]')).toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(UNCONFIRMED_BANNER_DELAY_MS - 1)
+    })
+    expect(view.container.querySelector('[data-testid="connectivity-banner"]')).toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(view.container.querySelector('[data-testid="connectivity-banner"]')).not.toBeNull()
+    vi.useRealTimers()
   })
 
   it('unconfirmed + 目标不可达 ⇒ 说"连不上服务器,网络正常",绝不写成"你没网"', () => {

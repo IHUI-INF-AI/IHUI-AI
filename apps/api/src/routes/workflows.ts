@@ -12,39 +12,18 @@ import {
   findWorkflowById,
   updateWorkflow,
   deleteWorkflow,
-  createInstance,
   findInstances,
   findInstanceById,
   updateInstanceStatus,
   cancelInstance,
-  createTasks,
   findTasks,
   resetTasksForRetry,
   createLog,
   findLogs,
-  type CreateTaskInput,
 } from '../db/workflow-queries.js'
+import { dispatchWorkflowInstance } from '../services/workflow-dispatch.js'
 import type { Workflow, WorkflowInstance } from '@ihui/database'
 import { success, error } from '../utils/response.js'
-
-// =============================================================================
-// 条件求值（简化版）
-//   支持: "true" / "false" / "field==value" 形式
-//   其他字符串按真值判断
-// =============================================================================
-
-function evaluateCondition(condition: string, context: unknown): boolean {
-  if (condition === 'true') return true
-  if (condition === 'false') return false
-  const match = condition.match(/^(\w+)\s*==\s*(.+)$/)
-  if (match && context && typeof context === 'object') {
-    const ctx = context as Record<string, unknown>
-    const field = match[1] as string
-    const value = match[2] as string
-    return String(ctx[field]) === value.trim().replace(/^['"]|['"]$/g, '')
-  }
-  return Boolean(condition)
-}
 import { buildResponseSchema, paginationQuerySchema } from '../utils/api-schemas.js'
 
 // =============================================================================
@@ -52,31 +31,6 @@ import { buildResponseSchema, paginationQuerySchema } from '../utils/api-schemas
 // =============================================================================
 
 const TRIGGER_TYPES = WORKFLOW_TRIGGER_TYPES
-const STEP_TYPES = [
-  'echo',
-  'skill',
-  'llm',
-  'condition',
-  'delay',
-  'loop',
-  'parallel',
-  'tool',
-  'action',
-] as const
-
-const EXECUTABLE_STEP_TYPES = ['echo', 'skill', 'llm', 'tool', 'action'] as const
-
-/** 任务输入：skill 需要保留技能标识，其余步骤原样带 input/config。 */
-function taskInputOf(step: Record<string, unknown>, type: string): unknown {
-  const base = step.input ?? step.config
-  if (type === 'skill') {
-    return {
-      skill: typeof step.skill === 'string' ? step.skill : '',
-      input: base ?? '',
-    }
-  }
-  return base
-}
 
 const paginationQuery = {
   page: z.coerce.number().int().min(1).default(1),
@@ -528,164 +482,12 @@ export const workflowRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, '工作流未启用'))
       }
 
-      // 合并 triggerConfig.timeout 到实例上下文，供超时检查端点使用
-      const triggerConfig = (workflow.triggerConfig ?? {}) as Record<string, unknown>
-      const triggerContext = (body.data.context ?? {}) as Record<string, unknown>
-      const instanceContext: Record<string, unknown> = { ...triggerContext }
-      const timeoutMs =
-        typeof triggerConfig.timeout === 'number' && triggerConfig.timeout > 0
-          ? triggerConfig.timeout
-          : null
-      if (timeoutMs !== null) {
-        instanceContext.timeout = timeoutMs
-      }
-
-      // 创建实例（初始 pending）
-      const instance = await createInstance({
-        workflowId: workflow.id,
+      const dispatched = await dispatchWorkflowInstance(workflow, {
         projectId: body.data.projectId,
-        context: instanceContext,
+        context: body.data.context,
+        trigger: 'manual',
       })
-
-      // 配置了超时则进入 running 并记录开始时间，供超时检查端点判断
-      if (timeoutMs !== null) {
-        await updateInstanceStatus(instance.id, 'running', { startedAt: new Date() })
-      }
-
-      // 触发后按步骤定义派发任务（condition/delay/action/loop）
-      const steps = Array.isArray(workflow.steps) ? (workflow.steps as unknown[]) : []
-      const taskInputs: CreateTaskInput[] = []
-      let stepIdx = 0
-
-      for (const raw of steps) {
-        const step = (raw ?? {}) as Record<string, unknown>
-        const type =
-          typeof step.type === 'string' && (STEP_TYPES as readonly string[]).includes(step.type)
-            ? step.type
-            : 'echo'
-
-        const stepName =
-          typeof step.name === 'string' && step.name.length > 0 ? step.name : `step-${stepIdx + 1}`
-        const stepInput = step.input ?? step.config
-
-        // echo / skill / llm / tool / action 均创建可执行任务
-        if (
-          type === 'echo' ||
-          type === 'skill' ||
-          type === 'llm' ||
-          type === 'tool' ||
-          type === 'action'
-        ) {
-          taskInputs.push({
-            instanceId: instance.id,
-            stepIndex: stepIdx++,
-            name: stepName,
-            type,
-            input: taskInputOf(step, type),
-          })
-        } else if (type === 'condition') {
-          const conditionStr = typeof step.condition === 'string' ? step.condition : ''
-          const condResult = evaluateCondition(conditionStr, triggerContext)
-          await createLog({
-            instanceId: instance.id,
-            level: 'info',
-            message: `条件 ${conditionStr} = ${condResult}`,
-          })
-          const branchSteps = condResult ? step.thenSteps : step.elseSteps
-          if (Array.isArray(branchSteps)) {
-            for (const bs of branchSteps) {
-              const b = (bs ?? {}) as Record<string, unknown>
-              const bName =
-                typeof b.name === 'string' && b.name.length > 0 ? b.name : `action-${stepIdx + 1}`
-              const rawBType = typeof b.type === 'string' ? b.type : ''
-              const bType = (EXECUTABLE_STEP_TYPES as readonly string[]).includes(rawBType)
-                ? rawBType
-                : 'action'
-              taskInputs.push({
-                instanceId: instance.id,
-                stepIndex: stepIdx++,
-                name: bName,
-                type: bType,
-                input: taskInputOf(b, bType),
-              })
-            }
-          }
-        } else if (type === 'delay') {
-          const duration = typeof step.duration === 'number' ? step.duration : 0
-          await createLog({
-            instanceId: instance.id,
-            level: 'info',
-            message: `延迟 ${duration}ms`,
-          })
-        } else if (type === 'loop') {
-          const count = typeof step.count === 'number' ? step.count : 0
-          for (let i = 0; i < count; i++) {
-            taskInputs.push({
-              instanceId: instance.id,
-              stepIndex: stepIdx++,
-              name: `${stepName}[${i}]`,
-              type: 'loop',
-              input: stepInput,
-            })
-          }
-        } else if (type === 'parallel' && Array.isArray(step.steps)) {
-          let parallelCount = 0
-          for (const subRaw of step.steps) {
-            const subStep = (subRaw ?? {}) as Record<string, unknown>
-            const subType =
-              typeof subStep.type === 'string' &&
-              (STEP_TYPES as readonly string[]).includes(subStep.type)
-                ? subStep.type
-                : 'echo'
-            const subName =
-              typeof subStep.name === 'string' && subStep.name.length > 0
-                ? subStep.name
-                : `parallel-${stepIdx + 1}`
-            taskInputs.push({
-              instanceId: instance.id,
-              stepIndex: stepIdx++,
-              name: subName,
-              type: subType,
-              input: taskInputOf(subStep, subType),
-            })
-            parallelCount++
-          }
-          await createLog({
-            instanceId: instance.id,
-            level: 'info',
-            message: `并行执行 ${parallelCount} 个任务`,
-          })
-        }
-      }
-
-      const tasks = await createTasks(taskInputs)
-
-      await createLog({
-        instanceId: instance.id,
-        level: 'info',
-        message: `工作流 "${workflow.name}" 已被手动触发，共 ${tasks.length} 个任务`,
-        data: { workflowId: workflow.id, taskCount: tasks.length },
-      })
-
-      // 只有条件/延迟等未派生出可执行任务的实例直接收口，避免永久停在 pending。
-      if (tasks.length === 0) {
-        await updateInstanceStatus(instance.id, 'completed', {
-          startedAt: instance.startedAt ?? new Date(),
-          completedAt: new Date(),
-          error: null,
-        })
-        await createLog({
-          instanceId: instance.id,
-          level: 'info',
-          message: '工作流没有需要后台执行的步骤，已直接完成',
-        })
-      }
-
-      // 重新查询以反映 running 状态变更。
-      // 这里刻意用裸 findInstanceById：instance 是上面本请求刚在**已通过归属判定**的
-      // workflow 下创建的，id 不来自入参，不存在"读他人"的可能(全文件唯一允许的裸取实例)。
-      const finalInstance = await findInstanceById(instance.id)
-      return reply.status(201).send(success({ instance: finalInstance ?? instance, tasks }))
+      return reply.status(201).send(success(dispatched))
     },
   )
 }
