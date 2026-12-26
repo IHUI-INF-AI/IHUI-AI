@@ -3369,7 +3369,8 @@
           "loadFailed": "採点待ち記録の読み込みに失敗しました",
           "detailLoadFailed": "解答詳細の読み込みに失敗しました",
           "scoreRequired": "第 {index} 問の点数を入力してください",
-          "scoreInvalid": "第 {index} 問の点数は 0〜{max} の数値で入力してください"
+          "scoreInvalid": "第 {index} 問の点数は 0〜{max} の数値で入力してください",
+          "retry": "再試行"
         },
         "index": {
           "cancel": "キャンセル",

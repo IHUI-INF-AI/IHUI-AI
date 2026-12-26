@@ -46,7 +46,7 @@ export default function EduExamGradesPage() {
     refetch: refetchDetail,
   } = useQuery({
     queryKey: ['edu', 'exam', 'record', gradeId],
-    queryFn: () => eduApi<RecordDetail>(`/api/admin/exam/records/${gradeId}`),
+    queryFn: () => eduApi<RecordDetail>(`/api/admin/exam/records/${encodeURIComponent(gradeId ?? '')}`),
     enabled: !!gradeId,
     retry: false,
   })
