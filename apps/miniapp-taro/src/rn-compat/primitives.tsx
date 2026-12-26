@@ -454,12 +454,21 @@ function ViewInner(props: RNCompatProps, ref: ForwardedRef<ViewInstance>) {
   const probeId = useLayoutBridge(p, ref !== null && ref !== undefined)
   useMeasureHandle(ref, probeId)
   const className = typeof p.className === 'string' ? p.className : undefined
-  const mergedStyle = merged(p.style, VIEW_BASE, className)
+  // pointerEvents='none' 的透明占位层常被共享屏用来“只占位、不拦截触摸”（如社区页
+  // BarHaloBlurTarget 之后的 flex:1 占位 View）。小程序 View 不认识 RN 的 pointerEvents
+  // prop：此前直接丢弃 ⇒ 透明层照常吃掉整屏滚动/点击。Weapp 的 webview 支持 CSS
+  // pointer-events:none，这里既转进样式又挂全局类（双保险，类规则在 wxss 里优先级稳定）。
+  const pointerNone = p.pointerEvents === 'none'
+  const pointerClassName = pointerNone ? 'rn-pointer-events-none' : ''
+  const mergedClassName = [className, pointerClassName].filter(Boolean).join(' ') || undefined
+  const pointerStyle =
+    pointerNone ? ({ pointerEvents: 'none' } as unknown as ViewStyle) : undefined
+  const mergedStyle = merged(p.style, VIEW_BASE, mergedClassName, pointerStyle)
   // 2026-12-14 纯色化后顶栏/底栏/弹层都是不透明卡面,不再产生玻璃底色或 backdropFilter,
   // 原先给"玻璃面节点补 0.92 实底"的探测分支(isGlassSurface + .rn-glass-surface)随之删除。
   return (
     <TaroView
-      className={className || undefined}
+      className={mergedClassName}
       style={toTaroStyle(mergedStyle)}
       id={probeId}
       ariaRole={p.accessibilityRole as never}

@@ -1881,3 +1881,9 @@ image {
   opacity: 0.55;
   border-radius: 50%;
 }
+
+/* RN `pointerEvents="none"` 在小程序宿主的运行时落点（rn-compat ViewInner 自动挂类）。
+   透明占位层要能穿透触摸，不能挡住下方正文的滚动与点击。 */
+.rn-pointer-events-none {
+  pointer-events: none !important;
+}
