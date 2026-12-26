@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  companyFinanceStepHref,
+  companyFlowNextAction,
   companyFlowPriority,
   financeDueStatus,
   financeWorkflowTargetTab,
@@ -254,5 +256,63 @@ describe('company-ai-workflow 共享整理层', () => {
     expect(financeDueStatus('2026-12-25', now)).toEqual({ days: -1, overdue: true })
     expect(financeDueStatus('2027/01/15', now)).toBeNull()
     expect(financeDueStatus(null, now)).toBeNull()
+  })
+
+  it('财务下一步会生成带筛选条件的财务页签链接', () => {
+    const finance = financeWorkflowView({
+      clientId: 'c1',
+      selectedLedgerId: 'l1',
+      period: '2026-10',
+      nextStepKey: 'bank',
+      steps: [{ key: 'bank', title: '导入本期银行流水', status: 'active', targetTab: 'docs' }],
+    })
+    expect(companyFinanceStepHref(finance)).toBe(
+      '/finance-accounting?tab=docs&client=c1&ledger=l1&period=2026-10',
+    )
+    expect(companyFinanceStepHref({ ...finance, nextStepTargetTab: null })).toBeNull()
+    expect(
+      companyFinanceStepHref({ ...finance, clientId: null, selectedLedgerId: null, period: null }),
+    ).toBe('/finance-accounting?tab=docs')
+  })
+
+  it('把优先级结果翻成总管可直接转述的下一步动作与链接', () => {
+    const finance = financeWorkflowView({
+      clientId: 'c1',
+      selectedLedgerId: 'l1',
+      period: '2026-10',
+      nextStepKey: 'bank',
+      steps: [
+        {
+          key: 'bank',
+          title: '导入本期银行流水',
+          status: 'active',
+          actionLabel: '去导入流水',
+          targetTab: 'docs',
+        },
+      ],
+    })
+    expect(
+      companyFlowNextAction({ kind: 'finance-next', step: '导入本期银行流水' }, finance),
+    ).toEqual({
+      label: '去导入流水',
+      href: '/finance-accounting?tab=docs&client=c1&ledger=l1&period=2026-10',
+    })
+    expect(companyFlowNextAction({ kind: 'finance-setup' }, null)).toEqual({
+      label: '去建立公司档案',
+      href: '/finance-accounting',
+    })
+    expect(companyFlowNextAction({ kind: 'hr-alerts', count: 2 }, finance)).toEqual({
+      label: '处理人事提醒',
+      href: '/admin/hr-lifecycle',
+    })
+    expect(companyFlowNextAction({ kind: 'todo-blocker', count: 1 }, finance)).toEqual({
+      label: '去处理流程待办',
+      href: '/admin/hr-data#todo',
+    })
+    expect(companyFlowNextAction({ kind: 'finance-overdue', count: 1 }, finance)).toEqual({
+      label: '去导入流水',
+      href: '/finance-accounting?tab=docs&client=c1&ledger=l1&period=2026-10',
+    })
+    expect(companyFlowNextAction({ kind: 'none' }, finance)).toBeNull()
   })
 })

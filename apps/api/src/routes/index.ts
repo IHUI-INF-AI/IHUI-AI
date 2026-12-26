@@ -285,6 +285,7 @@ import { hrCompRoutes } from './hr-comp.js'
 // 财务代账账套(RP-48,2026-11-23 立):客户/账套/科目/期初/凭证/余额/结账/报表。
 // 与 AI 工具的分工:工具负责算,本路由负责把结果落成可跨期连续的账。
 import { finAccountingRoutes } from './fin-accounting.js'
+import { companyOpsRoutes } from './company-ops.js'
 import { workflowTodoRoutes } from './workflow-todo.js'
 import { aiTaskTemplatesRoutes } from './ai-task-templates.js'
 // 教育食堂采购记账(2026-09-19 立):AI 小票三轮核对 + 台账/供应商/统计/导出
@@ -1270,6 +1271,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(finAccountingRoutes, { prefix: '/api/fin-accounting' })
   // 流程待办(HR-6 第 4 期,2026-11-13 立):需人工决策的点 → 可认领/可结清的条目
   server.register(workflowTodoRoutes, { prefix: '/api/workflow-todos' })
+  // 一人公司总管运营入口(2026-12-26):只读复用财务/人事/待办服务,供公司页与总管统一调用。
+  server.register(companyOpsRoutes, { prefix: '/api/company' })
   // 教育食堂采购记账：AI 小票三轮核对 + 台账/供应商/统计/导出（2026-09-19 立）
   server.register(eduCanteenRoutes, { prefix: '/api/edu-canteen' })
 

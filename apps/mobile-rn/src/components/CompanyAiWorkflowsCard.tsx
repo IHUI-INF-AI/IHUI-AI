@@ -201,7 +201,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
 
   const takeoverPrompt = useMemo(() => {
     if (loading) {
-      return '请以我的公司 OPC 的总管身份，接手当前跨部门流程：按紧要程度说明今天先做什么、需要我准备什么或确认什么，并从对应的现有部门流程开始；涉及提交申报、扣款或对外发送前先征得我确认。'
+      return '请以我的公司 OPC 的总管身份，先核对十个部门的完整能力目录与当前真实进度，再接手跨部门流程：按紧要程度说明今天先做什么、需要我准备什么或确认什么，并统一调用对应的现有部门能力与流程；涉及提交申报、扣款或对外发送前先征得我确认。'
     }
     const lines: string[] = ['公司当前真实进度：']
     if (priorityText) lines.push(`- 今天先办：${priorityText}`)
