@@ -3823,7 +3823,12 @@
           "title": "作業學習",
           "titleRequired": "標題不能為空",
           "total": "共 {total} 條",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "fieldLesson": "所屬課程",
+          "lessonRequired": "請先選擇課程",
+          "selectLesson": "請選擇課程",
+          "noLessons": "暫無可選課程，請先建立課程",
+          "loadFailed": "作業列表載入失敗"
         },
         "index": {
           "allCategories": "全部分類",

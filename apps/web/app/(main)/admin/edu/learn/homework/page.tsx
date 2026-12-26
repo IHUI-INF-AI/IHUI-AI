@@ -8,7 +8,6 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
-  createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
@@ -19,8 +18,8 @@ import { toast } from '@/components/common/Toaster'
 
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 
-import { EMPTY, PAGE_SIZE, homeworkToForm } from './helpers'
-import type { Homework, HForm } from './types'
+import { EMPTY, PAGE_SIZE, homeworkToForm, toIsoDateOrNull } from './helpers'
+import type { Homework, HForm, LessonOption } from './types'
 import { HomeworkFilter } from './HomeworkFilter'
 import { HomeworkTable } from './HomeworkTable'
 import { HomeworkDialog } from './HomeworkDialog'
@@ -36,7 +35,7 @@ export default function EduLearnHomeworkPage() {
   const [form, setForm] = React.useState<HForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'learn', 'homework', page],
     queryFn: () =>
       eduApi<PageData<Homework>>(
@@ -45,13 +44,30 @@ export default function EduLearnHomeworkPage() {
     retry: false,
   })
 
+  const { data: lessons = [], isLoading: lessonsLoading } = useQuery({
+    queryKey: ['edu', 'learn', 'homework', 'lessons'],
+    queryFn: async () => {
+      const all: LessonOption[] = []
+      for (let p = 1; p <= 50; p++) {
+        const d = await eduApi<{ list?: LessonOption[]; total?: number }>(
+          `/api/admin/learn/lessons${buildQs({ page: p, pageSize: 100 })}`,
+        )
+        const pageRows = d.list ?? []
+        all.push(...pageRows)
+        if (pageRows.length < 100 || all.length >= (d.total ?? all.length)) break
+      }
+      return all
+    },
+    retry: false,
+  })
+
   const saveMut = useMutation({
     mutationFn: () => {
       const body = {
         title: form.title.trim(),
         description: form.description.trim() || null,
-        lessonId: form.lessonId || null,
-        dueDate: form.dueDate || null,
+        lessonId: form.lessonId,
+        dueDate: toIsoDateOrNull(form.dueDate),
         status: form.status,
       }
       if (editing)
@@ -89,16 +105,27 @@ export default function EduLearnHomeworkPage() {
     })
   }
   const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  const submit = createRequiredFormSubmit({
-    setErr,
-    requiredValue: form.title,
-    requiredMessage: t('titleRequired'),
-    onSubmit: () => saveMut.mutate(),
-  })
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!form.title.trim()) {
+      setErr(t('titleRequired'))
+      return
+    }
+    if (!form.lessonId) {
+      setErr(t('lessonRequired'))
+      return
+    }
+    setErr(null)
+    saveMut.mutate()
+  }
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
+
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
 
   return (
     <AdminPageContainer>
@@ -113,6 +140,7 @@ export default function EduLearnHomeworkPage() {
           confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(h.id))
         }}
         deletePending={deleteMut.isPending}
+        onRetry={() => void refetch()}
       />
       <ListPager
         summary={t('total', { total })}
@@ -122,12 +150,14 @@ export default function EduLearnHomeworkPage() {
         prevLabel={t('prev')}
         nextLabel={t('next')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
       <HomeworkDialog
         open={open}
         editing={editing}
         form={form}
+        lessons={lessons}
+        lessonsLoading={lessonsLoading}
         onFormChange={(patch) => setForm({ ...form, ...patch })}
         onClose={closeDialog}
         onSubmit={submit}
