@@ -12,6 +12,7 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $VenvPy = Join-Path $RepoRoot 'apps\desktop\remote-host\.venv\Scripts\pythonw.exe'
 $HostPy = Join-Path $RepoRoot 'apps\desktop\remote-host\host.py'
+$RefreshScript = Join-Path $PSScriptRoot 'remote-host-refresh-token.mjs'
 $StateDir = Join-Path $env:USERPROFILE '.ihui'
 $CredFile = Join-Path $StateDir 'remote-host-cred.json'
 $LogDir = Join-Path $StateDir 'logs'
@@ -20,15 +21,54 @@ $ErrFile = Join-Path $LogDir 'remote-host.err.log'
 $KeepFile = Join-Path $LogDir 'remote-host.daemon.log'
 $MutexName = 'IHUI-RemoteHost-Daemon'
 
-$cred = $null
-if (Test-Path -LiteralPath $CredFile) {
+function Read-Cred {
   try {
-    $cred = Get-Content -LiteralPath $CredFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    return Get-Content -LiteralPath $CredFile -Raw -Encoding UTF8 | ConvertFrom-Json
   } catch {
-    $cred = $null
+    return $null
   }
 }
-if (-not $cred -or -not $cred.account -or -not $cred.password) {
+
+function Resolve-NodeExe {
+  $candidates = @(
+    (Join-Path $env:ProgramFiles 'nodejs\node.exe'),
+    (Join-Path $env:LOCALAPPDATA 'Programs\nodejs\node.exe')
+  )
+  foreach ($p in $candidates) {
+    if ($p -and (Test-Path -LiteralPath $p)) { return $p }
+  }
+  $cmd = Get-Command node -ErrorAction SilentlyContinue
+  if ($cmd) { return $cmd.Source }
+  return $null
+}
+
+function Update-HostToken([string]$reason) {
+  if (-not (Test-Path -LiteralPath $RefreshScript)) {
+    Add-Content -LiteralPath $KeepFile -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [daemon] 缺少凭据刷新脚本：$RefreshScript" -Encoding UTF8
+    return $false
+  }
+  $node = Resolve-NodeExe
+  if (-not $node) {
+    Add-Content -LiteralPath $KeepFile -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [daemon] 找不到 node，无法刷新主机凭据" -Encoding UTF8
+    return $false
+  }
+  $out = & $node $RefreshScript 2>&1
+  Add-Content -LiteralPath $KeepFile -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [daemon] 刷新主机凭据（$reason）：$($out -join ' | ')" -Encoding UTF8
+  return $LASTEXITCODE -eq 0
+}
+
+$cred = Read-Cred
+$hostTokenMode = [bool]($cred -and $cred.hostTokenMode)
+if ($hostTokenMode) {
+  $expiresAt = 0
+  try { $expiresAt = [int64]$cred.hostTokenExpiresAt } catch { $expiresAt = 0 }
+  $needRefresh = (-not $cred.hostToken) -or ($expiresAt -le ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + 7 * 24 * 3600 * 1000))
+  if ($needRefresh) {
+    $okToken = Update-HostToken '启动前检查'
+    if (-not $okToken) { exit 2 }
+    $cred = Read-Cred
+  }
+} elseif (-not $cred -or -not $cred.account -or -not $cred.password) {
   $message = "凭据文件不存在或格式错误：$CredFile（先双击「启动远程被控端.cmd」完成一次配置）"
   Set-Content -LiteralPath $ErrFile -Value $message -Encoding UTF8 -ErrorAction SilentlyContinue
   exit 2
@@ -41,8 +81,9 @@ if (-not (Test-Path -LiteralPath $VenvPy) -or -not (Test-Path -LiteralPath $Host
 New-Item -ItemType Directory -Force -Path $StateDir, $LogDir | Out-Null
 $deviceId = ($env:COMPUTERNAME.ToLower() + '-desktop')
 $name = "$env:COMPUTERNAME 桌面"
-$env:IHUI_REMOTE_ACCOUNT = [string]$cred.account
-$env:IHUI_REMOTE_PASSWORD = [string]$cred.password
+$env:IHUI_REMOTE_ACCOUNT = if ($hostTokenMode) { '' } else { [string]$cred.account }
+$env:IHUI_REMOTE_PASSWORD = if ($hostTokenMode) { '' } else { [string]$cred.password }
+$env:IHUI_REMOTE_NO_POWER = if ($cred.noPower) { '1' } else { '' }
 $env:PYTHONIOENCODING = 'utf-8'
 $backoff = 3
 $hadMutex = $false
@@ -75,12 +116,21 @@ try {
         '--fps', '30', '--bitrate', '8', '--lanes', '3',
         '--name', ('"' + $name + '"'), '--device-id', $deviceId
       )
+      if ($hostTokenMode) { $argList += @('--host-token-file', $CredFile) }
       $proc = Start-Process -FilePath $VenvPy -ArgumentList $argList -WindowStyle Hidden `
         -RedirectStandardOutput $LogFile -RedirectStandardError $ErrFile -PassThru
       Add-Content -LiteralPath $KeepFile -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [daemon] 启动被控端 PID=$($proc.Id) deviceId=$deviceId" -Encoding UTF8
       Wait-Process -Id $proc.Id -ErrorAction SilentlyContinue
       $code = $proc.ExitCode
       Add-Content -LiteralPath $KeepFile -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [daemon] 被控端退出 code=$code，准备重启" -Encoding UTF8
+      if ($hostTokenMode -and ($code -eq 3 -or $code -eq 1 -or $code -eq 2)) {
+        $expiresAt = 0
+        try { $expiresAt = [int64](Read-Cred).hostTokenExpiresAt } catch { $expiresAt = 0 }
+        if ($code -eq 3 -or $expiresAt -le ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + 7 * 24 * 3600 * 1000)) {
+          $okToken = Update-HostToken "被控端退出 code=$code"
+          if (-not $okToken) { Start-Sleep -Seconds 30 }
+        }
+      }
       if (((Get-Date) - $startedAt).TotalMinutes -gt 5) { $backoff = 3 }
     } catch {
       Add-Content -LiteralPath $KeepFile -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [daemon] 启动/看护失败：$($_.Exception.Message)" -Encoding UTF8
