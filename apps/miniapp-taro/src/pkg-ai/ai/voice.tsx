@@ -11,6 +11,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { voiceChat, type ChatMessage } from '@/api'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
+import Button from '@/components/Button'
 
 type RecorderManager = ReturnType<typeof Taro.getRecorderManager>
 type Speed = 'normal' | 'fast' | 'slow'
@@ -253,13 +254,15 @@ export default function VoicePage() {
     <ThemeRoot className="flex flex-col h-screen bg-background">
       <View className="flex items-center justify-between pt-[120rpx] px-[32rpx] pb-[24rpx] bg-card">
         <Text className="text-title-lg text-foreground">{tt('ai.voice.title', 'AI 语音对话')}</Text>
-        <View
+        <Button
+          variant="ghost"
+          style={{ height: 'auto', padding: 0 }}
           className="text-body-sm leading-[normal] text-muted-foreground"
           hoverClass="opacity-60"
           onClick={onClear}
         >
           <Text>{tt('ai.voice.clearChat', '清空对话')}</Text>
-        </View>
+        </Button>
       </View>
 
       <ScrollView className="flex-1 py-[24rpx] px-[32rpx]" scrollY scrollTop={scrollTop}>
@@ -272,7 +275,9 @@ export default function VoicePage() {
               className={`max-w-[78%] mx-[20rpx] py-[20rpx] px-[28rpx] rounded-2xl ${m.role === 'user' ? 'bg-[var(--color-brand)]' : 'bg-card'}`}
             >
               {m.isVoice ? (
-                <View
+                <Button
+                  variant="ghost"
+                  style={{ height: 'auto', padding: 0 }}
                   className="flex items-center gap-[12rpx]"
                   onClick={() => onPlayAudio(m, i)}
                   hoverClass="opacity-60"
@@ -292,7 +297,7 @@ export default function VoicePage() {
                       />
                     ))}
                   </View>
-                </View>
+                </Button>
               ) : (
                 <Text
                   className={`text-strong leading-[40rpx] ${m.role === 'user' ? 'text-[var(--color-surface-light)]' : 'text-foreground'}`}
@@ -332,14 +337,16 @@ export default function VoicePage() {
             {tt('ai.voice.speed', '语速')}
           </Text>
           {SPEEDS.map((s) => (
-            <View
+            <Button
+              variant="ghost"
+              style={{ height: 'auto' }}
               key={s}
               className={`py-[12rpx] px-[20rpx] rounded-lg text-label ${speed === s ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
               onClick={() => setSpeed(s)}
               hoverClass="opacity-60"
             >
               <Text>{tt(SPEED_KEY[s] ?? 'aiVoice.q1', speedLabel[s])}</Text>
-            </View>
+            </Button>
           ))}
         </View>
         <View className="flex items-center gap-[12rpx] mb-[12rpx] last:mb-none">
@@ -347,14 +354,16 @@ export default function VoicePage() {
             {tt('ai.voice.timbre', '音色')}
           </Text>
           {TIMBRES.map((tb) => (
-            <View
+            <Button
+              variant="ghost"
+              style={{ height: 'auto' }}
               key={tb}
               className={`py-[12rpx] px-[20rpx] rounded-lg text-label ${timbre === tb ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
               onClick={() => setTimbre(tb)}
               hoverClass="opacity-60"
             >
               <Text>{tt(TIMBRE_KEY[tb] ?? 'aiVoice.q4', timbreLabel[tb])}</Text>
-            </View>
+            </Button>
           ))}
         </View>
       </View>

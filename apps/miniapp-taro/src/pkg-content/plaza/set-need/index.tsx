@@ -10,6 +10,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { get, post } from '@/api'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
+import SharedButton from '@/components/Button'
 
 const CATEGORY_KEYS = [
   'writing',
@@ -103,7 +104,9 @@ export default function SetNeed() {
             const key = CATEGORY_KEYS[i] || label
             const active = selected.includes(key)
             return (
-              <View
+              <SharedButton
+                variant="ghost"
+                style={{ height: 'auto' }}
                 key={key}
                 className={`px-[24rpx] py-[28rpx] rounded-xl ${active ? 'bg-primary' : 'bg-muted'}`}
                 onClick={() => toggleCategory(key)}
@@ -114,7 +117,7 @@ export default function SetNeed() {
                 >
                   {label}
                 </Text>
-              </View>
+              </SharedButton>
             )
           })}
         </View>
@@ -128,7 +131,9 @@ export default function SetNeed() {
           {levels.map((lv) => {
             const active = level === lv
             return (
-              <View
+              <SharedButton
+                variant="ghost"
+                style={{ height: 'auto' }}
                 key={lv}
                 className={`px-[24rpx] py-[28rpx] rounded-xl ${active ? 'bg-primary' : 'bg-muted'}`}
                 onClick={() => setLevel(lv)}
@@ -139,7 +144,7 @@ export default function SetNeed() {
                 >
                   {lv}
                 </Text>
-              </View>
+              </SharedButton>
             )
           })}
         </View>
@@ -153,7 +158,9 @@ export default function SetNeed() {
           {budgets.map((b) => {
             const active = budget === b
             return (
-              <View
+              <SharedButton
+                variant="ghost"
+                style={{ height: 'auto' }}
                 key={b}
                 className={`px-[24rpx] py-[28rpx] rounded-xl ${active ? 'bg-primary' : 'bg-muted'}`}
                 onClick={() => setBudget(b)}
@@ -164,7 +171,7 @@ export default function SetNeed() {
                 >
                   {b}
                 </Text>
-              </View>
+              </SharedButton>
             )
           })}
         </View>
