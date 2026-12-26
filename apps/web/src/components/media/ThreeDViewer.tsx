@@ -95,13 +95,52 @@ function ThreeDViewerImpl({ url, format = 'glb', className }: ThreeDViewerProps)
     }
   }, [url, format])
 
+  const fit = React.useMemo(() => {
+    if (!model) return null
+    model.updateWorldMatrix(true, true)
+    const box = new THREE.Box3().setFromObject(model)
+    if (box.isEmpty()) {
+      const center = new THREE.Vector3()
+      return {
+        center,
+        gridY: 0,
+        position: [3, 3, 3] as [number, number, number],
+        gridSpan: 20,
+        cellSize: 0.5,
+        far: 1000,
+        near: 0.1,
+        radius: 1,
+      }
+    }
+    const size = box.getSize(new THREE.Vector3())
+    const center = box.getCenter(new THREE.Vector3())
+    const span = Math.max(size.x, size.y, size.z, 0.001)
+    const radius = Math.max(size.length() * 0.5, 0.001)
+    const offset = new THREE.Vector3(1, 0.75, 1).normalize().multiplyScalar(radius * 2.3)
+    const gridSpan = Math.max(span * 4, 2)
+    return {
+      center,
+      gridY: box.min.y,
+      position: [center.x + offset.x, center.y + offset.y, center.z + offset.z] as [
+        number,
+        number,
+        number,
+      ],
+      gridSpan,
+      cellSize: gridSpan / 20,
+      far: Math.max(radius * 30, 1000),
+      near: Math.max(radius / 1000, 0.001),
+      radius,
+    }
+  }, [model])
+
   return (
     <div className={cn('relative h-full w-full bg-muted/30', className)}>
       {failed ? (
         <div className="flex min-h-[320px] h-full w-full items-center justify-center p-4">
           <PreviewErrorCard failure="corrupt" ext={format} href={url} className="max-w-md" />
         </div>
-      ) : !model ? (
+      ) : !model || !fit ? (
         <div className="flex min-h-[320px] h-full w-full items-center justify-center gap-2 p-4 text-body text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
           <span>正在解析 3D 模型…</span>
@@ -115,27 +154,29 @@ function ThreeDViewerImpl({ url, format = 'glb', className }: ThreeDViewerProps)
             </div>
           }
         >
-          <Canvas camera={{ position: [3, 3, 3], fov: 50 }}>
+          <Canvas camera={{ position: fit.position, fov: 50, near: fit.near, far: fit.far }}>
             <ambientLight intensity={0.6} />
             <directionalLight position={[5, 5, 5]} intensity={1.2} />
             <primitive object={model} />
             <Grid
-              args={[20, 20]}
-              cellSize={0.5}
+              position={[fit.center.x, fit.gridY, fit.center.z]}
+              args={[fit.gridSpan, fit.gridSpan]}
+              cellSize={fit.cellSize}
               cellThickness={0.5}
               cellColor="#d1d5db"
-              sectionSize={2.5}
+              sectionSize={fit.cellSize * 5}
               sectionThickness={1}
               sectionColor="#6b7280"
-              fadeDistance={25}
+              fadeDistance={fit.gridSpan * 2}
               infiniteGrid
             />
             <OrbitControls
+              target={fit.center}
               autoRotate={autoRotate}
               autoRotateSpeed={1.5}
               enablePan={false}
-              minDistance={1}
-              maxDistance={20}
+              minDistance={fit.radius * 0.1}
+              maxDistance={fit.radius * 10}
             />
           </Canvas>
         </ErrorBoundary>
