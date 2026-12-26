@@ -72,7 +72,7 @@ interface ButtonProps extends Omit<ComponentProps<typeof View>, 'onClick'> {
   size?: ButtonSize
   loading?: boolean
   disabled?: boolean
-  onClick?: () => void
+  onClick?: ComponentProps<typeof View>['onClick']
   children?: ReactNode
   /** 覆盖内层文字样式(默认 text-body font-medium leading-none) */
   textClassName?: string
