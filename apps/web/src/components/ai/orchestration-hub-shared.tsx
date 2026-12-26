@@ -8,7 +8,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { AlertCircle, AlertTriangle, Loader2 } from 'lucide-react'
-import { clampPercent } from '@ihui/shared/utils/clamp-percent'
+import { ProgressBar as SharedProgressBar } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { getRelativeTimeParts } from '@/lib/format'
@@ -281,6 +281,7 @@ export function Unavailable({ message }: { message: string }) {
   )
 }
 
+/** 编排中心细进度条：轨道/填充/钳制统一走共享 ProgressBar，本包装只固定尺寸与显式配色档。 */
 export function ProgressBar({
   value,
   max,
@@ -290,13 +291,14 @@ export function ProgressBar({
   max: number
   className?: string
 }) {
-  const pct = max > 0 ? clampPercent((value / max) * 100) : 0
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-xs bg-muted">
-      <div
-        className={cn('h-full rounded transition-all', className ?? 'bg-primary')}
-        style={{ width: `${pct}%` }}
-      />
-    </div>
+    <SharedProgressBar
+      value={value}
+      max={max}
+      size="xs"
+      rounded="xs"
+      autoVariant={false}
+      barClassName={className ?? 'bg-primary'}
+    />
   )
 }

@@ -271,6 +271,13 @@ export type { CategoryBarItem, CategoryBarProps } from './components/category-ba
 
 export { Avatar } from './components/avatar'
 export type { AvatarProps } from './components/avatar'
+export { ProgressBar } from './components/progress-bar'
+export type {
+  ProgressBarProps,
+  ProgressBarRounded,
+  ProgressBarSize,
+  ProgressBarVariant,
+} from './components/progress-bar'
 export { QrImage } from './components/qr-image'
 export type { QrImageProps, QrImageSize } from './components/qr-image'
 export { DocumentImage } from './components/document-image'
