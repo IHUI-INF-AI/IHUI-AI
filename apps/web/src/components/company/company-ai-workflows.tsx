@@ -9,11 +9,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, ClipboardCheck, RefreshCw, UserRound, Wallet } from 'lucide-react'
 
-import {
-  SECTION_COUNT,
-  SECTION_DOT,
-  SECTION_TITLE,
-} from '@/components/layout/workspace-tokens'
+import { SECTION_COUNT, SECTION_DOT, SECTION_TITLE } from '@/components/layout/workspace-tokens'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 import { useCompanyAccess } from './company-access'
@@ -59,9 +55,7 @@ export function CompanyAiWorkflows() {
             <h2 className={SECTION_TITLE}>{t('aiFlowTitle')}</h2>
             <span className={SECTION_COUNT}>3</span>
           </div>
-          <p className="mt-1 text-label leading-relaxed text-muted-foreground">
-            {t('aiFlowDesc')}
-          </p>
+          <p className="mt-1 text-label leading-relaxed text-muted-foreground">{t('aiFlowDesc')}</p>
         </div>
         <button
           type="button"
@@ -139,9 +133,7 @@ export function CompanyAiWorkflows() {
           </div>
           <div className="mt-3 flex-1 space-y-1.5 text-label leading-relaxed text-muted-foreground">
             <p className="line-clamp-2">{t('customDesc')}</p>
-            {access.isAdmin && (
-              <p className="font-medium text-foreground/80">{flow.todoStatus}</p>
-            )}
+            {access.isAdmin && <p className="font-medium text-foreground/80">{flow.todoStatus}</p>}
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <Link

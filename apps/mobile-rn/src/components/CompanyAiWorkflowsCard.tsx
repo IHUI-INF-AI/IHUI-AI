@@ -65,8 +65,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
             setFinancePeriod(wf.period)
             setFinanceDue(wf.dueDate)
             setFinanceDesc(
-              wf.headline ||
-                (wf.nextStepTitle ? `当前先做：${wf.nextStepTitle}` : '尚未设置账期'),
+              wf.headline || (wf.nextStepTitle ? `当前先做：${wf.nextStepTitle}` : '尚未设置账期'),
             )
           } catch {
             setFinancePeriod(null)
@@ -151,9 +150,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
       <View style={styles.head}>
         <View style={styles.headText}>
           <Text style={[styles.title, { color: tk.text.primary }]}>AI 公司流程总览</Text>
-          <Text style={[styles.subtitle, muted]}>
-            自动汇总当前最需要处理的跨部门事项。
-          </Text>
+          <Text style={[styles.subtitle, muted]}>自动汇总当前最需要处理的跨部门事项。</Text>
         </View>
         <Tappable
           onPress={() => void load()}
@@ -174,16 +171,12 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
         <View style={styles.rowMain}>
           <View style={styles.rowHead}>
             <Text style={[styles.rowTitle, { color: tk.text.primary }]}>财务报税</Text>
-            {financePeriod ? (
-              <Text style={[styles.chip, faint]}>{financePeriod}</Text>
-            ) : null}
+            {financePeriod ? <Text style={[styles.chip, faint]}>{financePeriod}</Text> : null}
           </View>
           <Text style={[styles.rowDesc, muted]} numberOfLines={3}>
             {loading ? '正在汇总最新进度…' : financeDesc}
           </Text>
-          {financeDue ? (
-            <Text style={[styles.meta, faint]}>最近截止 {financeDue}</Text>
-          ) : null}
+          {financeDue ? <Text style={[styles.meta, faint]}>最近截止 {financeDue}</Text> : null}
         </View>
         <Text style={[styles.arrow, faint]}>›</Text>
       </Tappable>

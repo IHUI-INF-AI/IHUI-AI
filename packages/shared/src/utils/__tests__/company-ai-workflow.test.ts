@@ -13,9 +13,19 @@ import {
 
 describe('company-ai-workflow 共享整理层', () => {
   it('选出第一个未归档客户，兼容裸数组与 rows 形状', () => {
-    expect(pickPrimaryFinanceClient({ rows: [{ id: 'a', status: 'archived' }, { id: 'b', name: '爱智汇' }] }))
-      .toEqual({ id: 'b', name: '爱智汇', status: undefined })
-    expect(pickPrimaryFinanceClient([{ id: 'c' }])).toEqual({ id: 'c', name: 'c', status: undefined })
+    expect(
+      pickPrimaryFinanceClient({
+        rows: [
+          { id: 'a', status: 'archived' },
+          { id: 'b', name: '爱智汇' },
+        ],
+      }),
+    ).toEqual({ id: 'b', name: '爱智汇', status: undefined })
+    expect(pickPrimaryFinanceClient([{ id: 'c' }])).toEqual({
+      id: 'c',
+      name: 'c',
+      status: undefined,
+    })
     expect(pickPrimaryFinanceClient({ list: [] })).toBeNull()
     expect(pickPrimaryFinanceClient(null)).toBeNull()
   })

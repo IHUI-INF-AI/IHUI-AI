@@ -79,8 +79,7 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
 
   const hrQ = useQuery({
     queryKey: ['company-ai-flow', 'hr-overview'],
-    queryFn: async () =>
-      hrOverviewView(await api<unknown>('/api/hr-lifecycle/overview')),
+    queryFn: async () => hrOverviewView(await api<unknown>('/api/hr-lifecycle/overview')),
     enabled: allow && access.isAdmin,
     retry: false,
     staleTime: 60_000,
@@ -88,8 +87,7 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
 
   const todosQ = useQuery({
     queryKey: ['company-ai-flow', 'todo-summary'],
-    queryFn: async () =>
-      workflowTodoSummaryView(await api<unknown>('/api/workflow-todos/summary')),
+    queryFn: async () => workflowTodoSummaryView(await api<unknown>('/api/workflow-todos/summary')),
     enabled: allow && access.isAdmin,
     retry: false,
     staleTime: 60_000,
