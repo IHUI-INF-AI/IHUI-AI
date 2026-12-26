@@ -15,6 +15,7 @@ import {
 } from '@ihui/api-client'
 import { cn } from '@ihui/design-tokens'
 import { DrawerComponent, ModelList, type ModelItem } from '@/components'
+import Button from '@/components/Button'
 import type { ChatMessage } from '@/api'
 // 2026-11-23:历史脏标题兜底 —— 与 web 侧栏、RN 抽屉同一份净化规则(住共享层)。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
@@ -94,7 +95,10 @@ export function ModelDrawer({
         style={{ display: isAdmin ? 'flex' : 'none' }}
       >
         <View
-          className={cn('model-scope-option', poolScope === 'personal' && 'model-scope-option-active')}
+          className={cn(
+            'model-scope-option',
+            poolScope === 'personal' && 'model-scope-option-active',
+          )}
           role="radio"
           aria-checked={poolScope === 'personal'}
           hoverClass={personalAvailable ? 'opacity-60' : 'none'}
@@ -102,7 +106,9 @@ export function ModelDrawer({
             if (personalAvailable) onPoolScopeChange?.('personal')
           }}
         >
-          <Text className={cn('model-scope-text', !personalAvailable && 'model-scope-text-disabled')}>
+          <Text
+            className={cn('model-scope-text', !personalAvailable && 'model-scope-text-disabled')}
+          >
             {t('ai.chatDrawers.poolScopePersonal')}
           </Text>
         </View>
@@ -116,7 +122,12 @@ export function ModelDrawer({
           <Text className="model-scope-text">{t('ai.chatDrawers.poolScopePlatformOps')}</Text>
         </View>
       </View>
-      <ModelList models={visibleModels} selectedId={selectedId} onSelect={onSelect} loading={loading} />
+      <ModelList
+        models={visibleModels}
+        selectedId={selectedId}
+        onSelect={onSelect}
+        loading={loading}
+      />
     </DrawerComponent>
   )
 }
@@ -223,9 +234,21 @@ export function HistoryDrawer({
         </View>
       )}
       {histories.length ? (
-        <View className="history-clear-btn" onClick={handleClear} hoverClass="opacity-60">
-          <Text>{t('ai.clear')}</Text>
-        </View>
+        <Button
+          variant="ghost"
+          className="history-clear-btn"
+          style={{
+            height: 'auto',
+            padding: 'var(--spacing-md)',
+            borderRadius: 0,
+            color: 'var(--color-destructive)',
+          }}
+          onClick={handleClear}
+          hoverClass="opacity-60"
+          textClassName="font-normal"
+        >
+          {t('ai.clear')}
+        </Button>
       ) : null}
     </DrawerComponent>
   )
