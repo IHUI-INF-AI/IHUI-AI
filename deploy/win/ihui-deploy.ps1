@@ -7672,6 +7672,21 @@ foreach ($ctn in @('IHUI-Boot-Status-Refresh-Boot', 'IHUI-AI env-egress-probe', 
         Log "TASK-HEAL catch-up $ctn 已触发"
     } catch { Log "WARN  TASK-HEAL catch-up $ctn 未触发:$($_.Exception.Message)" }
 }
+# ── [2026-12-26] 换机后审计策略基线漂移自愈（补齐器自带改前备份与重读自证）───────────────
+# 立因:换机后本机审计策略回到默认(22 条关键子类只双开 3 条),每 6 小时哨兵判 breach 并周期性发信。
+# 部署环以 LocalSystem 身份运行,借其权限执行仓库既有补齐器(--apply --include-standard 恢复 22/22 双开)。
+# **失败绝不影响本轮发布**:任何异常只记 WARN,由哨兵照常告警。
+try {
+    $auditNode = Resolve-NodeExe
+    $auditScript = Join-Path $Root 'scripts\security\check-audit-policy.mjs'
+    if ($auditNode -and (Test-Path -LiteralPath $auditScript)) {
+        $auditOut = @(& $auditNode $auditScript --apply --include-standard 2>&1 | ForEach-Object { [string]$_ })
+        $auditExit = $LASTEXITCODE
+        $auditTail = (($auditOut | Select-Object -Last 3) -join ' ;; ')
+        if ($auditExit -eq 0) { Log "TASK-HEAL audit-policy 已补齐并重读自证(exit=0); $auditTail" }
+        else { Log "WARN  TASK-HEAL audit-policy 未清零(exit=$auditExit):$auditTail" }
+    } else { Log 'WARN  TASK-HEAL audit-policy 跳过(node 或脚本取不到)' }
+} catch { Log "WARN  TASK-HEAL audit-policy 异常(不影响本轮发布):$($_.Exception.Message)" }
 if ($script:DbMigrateDegraded) {
     Log "WARN  本轮收尾:DB 迁移未落地(发布按设计继续),状态见 deploy\win\.migrate-alert-state.json;-diagnose 的 [7b] 会复述落后条数"
 }
