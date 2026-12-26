@@ -82,6 +82,15 @@
       "empty": "目前會話為空，無需複製",
       "done": "已複製為新會話：{id}（{count} 則訊息），目前會話不變"
     },
+    "name": {
+      "menu": "為目前會話命名（/sessions 列表與恢復後均可辨識）",
+      "usage": "/name <名稱>",
+      "noSession": "目前沒有會話，無法命名",
+      "tooLong": "會話名稱過長，最多 {max} 個字元",
+      "done": "會話已命名為：{name}",
+      "show": "目前會話名稱：{name}",
+      "unnamed": "目前會話尚未命名（使用 /name <名稱> 命名）"
+    },
     "export": {
       "menu": "匯出目前會話快照（Markdown / HTML / JSON，本地離線可讀）",
       "usage": "/export [markdown|html|json]",
