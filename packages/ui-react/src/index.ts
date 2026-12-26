@@ -177,7 +177,10 @@ export type { WorkPanelProps, WorkPanelTabItem, WorkPanelLabels } from './compon
 export { AuthShell, AuthShellCompact } from './components/auth-shell'
 export type { AuthShellProps } from './components/auth-shell'
 // CloseButton 全项目统一关闭按钮(2026-09-16 立,样式 token 来自 @ihui/design-tokens close-button.ts)
-export { CloseButton } from './components/close-button'
+// Alert 全端统一提示条(2026-12-27 收敛)：唯一实现 = ./components/alert.tsx，禁止页面再手写警示条布局。
+  export { Alert } from './components/alert'
+  export type { AlertProps, AlertVariant } from './components/alert'
+  export { CloseButton } from './components/close-button'
 export type { CloseButtonProps } from './components/close-button'
 // IconButton 全项目统一图标按钮(2026-09-17 立,样式 token 来自 @ihui/design-tokens icon-button.ts)
 // 尺寸两档 sm(28×28)/ md(32×32,默认),标题栏/工具栏/面板控制图标按钮一律用本组件,
