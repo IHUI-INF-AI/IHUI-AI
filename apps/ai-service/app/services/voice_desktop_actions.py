@@ -1690,6 +1690,7 @@ class BackgroundActionScheduler:
         self._last_revision = -1
         self._last_acted_at = 0.0
         self._error_count = 0
+        self._config_seq = 0
         self._closed = False
 
     @property
@@ -1707,6 +1708,9 @@ class BackgroundActionScheduler:
             self._history.clear()
             self._last_revision = -1
             self._last_acted_at = 0.0
+        # 第九十一批:每次实际重配/重臂递增代次;在途规划或执行返回后发现代次变了,
+        # 必须作废旧条件的决策,不能把旧条件算出的动作落到新条件或新授权上。
+        self._config_seq += 1
         self._goal = clean
         self._enabled = True
         self._error_count = 0
@@ -1721,6 +1725,7 @@ class BackgroundActionScheduler:
     async def stop(self) -> None:
         # 已进入 done/paused/failed 终态时调度器已外显关闭,不能因守候任务尚未退出再补发一次 off。
         was_active = self._enabled or bool(self._goal)
+        self._config_seq += 1
         self._enabled = False
         self._goal = ""
         self._history.clear()
@@ -1777,6 +1782,7 @@ class BackgroundActionScheduler:
         """处理一次最新摘要变化;测试可直接调用,无需等待轮询定时器。"""
         if not self.enabled:
             return {"state": "off"}
+        config_seq = self._config_seq
         if not self._is_active():
             return {"state": "paused"}
         revision, summary = self._live_screen.summary_snapshot()
@@ -1804,6 +1810,8 @@ class BackgroundActionScheduler:
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - 模型/格式失败要给用户明确状态并限次暂停
+            if config_seq != self._config_seq:
+                return {"state": "paused"}
             self._error_count += 1
             message = f"后台主动动作判断失败: {str(exc)[:160]}"
             await self._emit({"enabled": True, "state": "failed", "message": message})
@@ -1818,17 +1826,23 @@ class BackgroundActionScheduler:
                     }
                 )
             return {"state": "failed", "message": message}
+        # 第九十批:模型规划已成功返回就应清零连续失败计数,即使决策因画面变化被作废;
+        # 否则“失败 → 成功但画面变化作废 → 失败”会被误判连续失败而提前暂停。
+        self._error_count = 0
         # 第八十九批:只有规划成功且画面仍是规划时那一帧才消费修订号;规划是异步慢操作,
         # 期间屏幕可能已变化,旧画面算出的动作/完成结论必须作废,下一拍按最新画面重新规划。
         latest_revision, _latest_summary = self._live_screen.summary_snapshot()
         if latest_revision != revision:
             return {"state": "stale"}
-        self._last_revision = revision
+        # 规划期间条件被改写/重新授权或停止过:旧条件的决策直接作废,且不能覆盖新条件
+        # 刚重置的 _last_revision;新条件下一拍会按当前画面自行规划。
+        if config_seq != self._config_seq:
+            return {"state": "paused"}
         # 规划期间授权可能被收回、看屏失效或连接被新连接接管(如 superseded),
         # 规划结果必须作废,绝不能拿过期授权继续执行桌面动作。
         if not self.enabled or not self._is_active():
             return {"state": "paused"}
-        self._error_count = 0
+        self._last_revision = revision
         if not isinstance(decision, dict) or decision.get("wait") is True:
             return {"state": "wait"}
         if decision.get("done") is True:
@@ -1865,6 +1879,10 @@ class BackgroundActionScheduler:
                 "error": str(exc)[:160],
                 "errorCode": "EXECUTION_FAILED",
             }
+        # 动作执行是异步慢操作;期间用户换了条件/重新授权时,旧动作结果不能记账到新条件,
+        # 也不能外显成新条件的 acted/failed 事件。
+        if config_seq != self._config_seq:
+            return {"state": "paused"}
         ok = bool(isinstance(result, dict) and result.get("ok"))
         entry: dict[str, Any] = {
             "index": len(self._history) + 1,
