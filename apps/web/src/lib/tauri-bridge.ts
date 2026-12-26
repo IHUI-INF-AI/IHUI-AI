@@ -929,6 +929,8 @@ interface DockedBrowserRect {
   height: number
   /** 内容区底部圆角（CSS px）。原生侧按它裁剪宿主窗口的下两角，上两角保持直角。 */
   radius?: number
+  /** 盖在停靠宿主之上的 HTML 浮层矩形；原生侧用窗口区域把它们从子窗里挖掉。 */
+  occluders?: Array<[number, number, number, number]>
 }
 
 /**
@@ -973,16 +975,38 @@ export async function openDockedBrowser(
 }
 
 /** 跟随工作面板布局变化调整停靠浏览器矩形;未打开时静默成功。 */
+let dockBoundsOccludersSupported = true
 export async function setDockedBrowserBounds(rect: DockedBrowserRect): Promise<void> {
   if (!isTauri()) return
+  const legacyPayload = {
+    x: rect.x,
+    y: rect.y,
+    width: rect.width,
+    height: rect.height,
+    radius: rect.radius,
+  }
+  if (dockBoundsOccludersSupported) {
+    try {
+      await invokeDockIpc<null>('embedded_browser_dock_bounds', {
+        ...legacyPayload,
+        occluders: rect.occluders ?? [],
+      })
+      return
+    } catch (first) {
+      // 旧桌面端不认识 occluders 参数：退回旧契约再试一次，保证几何同步不被打断。
+      try {
+        await invokeDockIpc<null>('embedded_browser_dock_bounds', legacyPayload)
+        dockBoundsOccludersSupported = false
+        return
+      } catch {
+        const err = first instanceof DesktopIpcError ? first : toDesktopIpcError(first)
+        console.warn('[embedded-browser] dock bounds failed:', err.code, err.message)
+        return
+      }
+    }
+  }
   try {
-    await invokeDockIpc<null>('embedded_browser_dock_bounds', {
-      x: rect.x,
-      y: rect.y,
-      width: rect.width,
-      height: rect.height,
-      radius: rect.radius,
-    })
+    await invokeDockIpc<null>('embedded_browser_dock_bounds', legacyPayload)
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
     console.warn('[embedded-browser] dock bounds failed:', err.code, err.message)
