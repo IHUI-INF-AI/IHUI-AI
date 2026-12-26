@@ -119,6 +119,14 @@ test('活跃文档不再把日语残留门禁描述为 warn-only', () => {
   }
 })
 
+test('活跃 i18n 脚本不再把 ja 残留检测写成 warnOnly 模式', () => {
+  assert.doesNotMatch(
+    read('i18n-diff.mjs'),
+    /scan-i18n-zh-residue\.mjs\s+warnOnly/,
+    'i18n-diff.mjs 仍把 ja 残留检测描述为 warnOnly',
+  )
+})
+
 test('scripts/README i18n 索引中的脚本全部真实存在', () => {
   const readme = fs.readFileSync(path.join(SCRIPTS_DIR, 'README.md'), 'utf8')
   const start = readme.indexOf('## 一、i18n')
