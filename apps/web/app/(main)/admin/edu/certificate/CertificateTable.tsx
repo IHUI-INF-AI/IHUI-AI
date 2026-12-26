@@ -144,7 +144,7 @@ export function CertificateTable({
         message={t('issuedLoadFailed')}
         hint={toUserFriendlyMessage(error)}
         onRetry={onRetry}
-              retryLabel={t('retry')}
+        retryLabel={t('retry')}
       />
     )
   }

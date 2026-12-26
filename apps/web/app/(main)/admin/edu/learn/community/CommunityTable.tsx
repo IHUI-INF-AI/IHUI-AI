@@ -43,7 +43,7 @@ export function CommunityTable({
         message={t('loadFailed')}
         hint={toUserFriendlyMessage(error)}
         onRetry={onRetry}
-            retryLabel={t('retry')}
+        retryLabel={t('retry')}
       />
     )
   }
