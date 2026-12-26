@@ -546,7 +546,7 @@ export function NewsEnginePipelineDialog({
                         type="button"
                         onClick={() => handleFeedback(article)}
                         disabled={busy !== ''}
-                        className="rounded-md bg-foreground px-2.5 font-medium text-background disabled:opacity-60"
+                        className="rounded-md bg-foreground px-2.5 font-medium text-[length:inherit] text-background disabled:opacity-60"
                       >
                         {t('saveFeedback')}
                       </Button>

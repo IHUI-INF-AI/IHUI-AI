@@ -50,5 +50,23 @@ describe('Button bare 档:基座默认必须可被调用方压掉', () => {
     expect(merged).not.toMatch(/hover:text-accent-foreground/)
     expect(merged).toMatch(/hover:bg-muted\/70/)
   })
+
+  it('2026-12-27:44/48/56 大触控档在位,且尺寸档自带的 text-xs 可被调用方字号覆盖', () => {
+    expect(buttonVariants({ variant: 'bare', size: 'xl' })).toMatch(/(^|\s)h-11(\s|$)/)
+    expect(buttonVariants({ variant: 'bare', size: '2xl' })).toMatch(/(^|\s)h-12(\s|$)/)
+    expect(buttonVariants({ variant: 'bare', size: '3xl' })).toMatch(/(^|\s)h-14(\s|$)/)
+
+    // 密集工具条靠 className 的字号档(如 text-caption)压掉 size 档的 text-xs,视觉才不变
+    const caption = cn(buttonVariants({ variant: 'bare', size: 'sm' }), 'px-2 text-caption')
+    expect(caption).not.toMatch(/(^|\s)text-xs(\s|$)/)
+    expect(caption).not.toMatch(/(^|\s)px-3(\s|$)/)
+    expect(caption).toMatch(/\btext-caption\b/)
+    expect(caption).toMatch(/\bpx-2\b/)
+
+    // 原本继承父级字号的按钮:用 text-[length:inherit] 压掉档位默认字号,保持零视觉变化
+    const inherited = cn(buttonVariants({ variant: 'bare', size: 'xs' }), 'text-[length:inherit]')
+    expect(inherited).not.toMatch(/(^|\s)text-xs(\s|$)/)
+    expect(inherited).toMatch(/text-\[length:inherit\]/)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
