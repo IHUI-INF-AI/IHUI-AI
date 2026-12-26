@@ -78,6 +78,15 @@ test('message 文件按无 BOM UTF-8 写(BOM 会排在正文第一个字符前)'
   )
 })
 
+test('未送达标记也按无 BOM UTF-8 写(5.1 的 Set-Content -Encoding utf8 会写 BOM → JSON.parse 首字符报错)', () => {
+  assert.ok(
+    /\[System\.IO\.File\]::WriteAllText\(\$AlertUndeliveredFile,\s*\(\$payload \| ConvertTo-Json -Depth 4\),\s*\[System\.Text\.UTF8Encoding\]::new\(\$false\)\)/.test(
+      SRC,
+    ),
+    '未送达标记必须显式无 BOM,不得靠读取方兜底(2026-12-25 实测被误判成 JSON 坏并整夜刷信)',
+  )
+})
+
 test('node 由绝对路径候选解析(服务身份读机器级 PATH,里面有死路径)', () => {
   assert.ok(SRC.includes('function Resolve-NodeExe'), '丢了 Resolve-NodeExe 就会在服务里静默落空')
   assert.ok(SRC.includes('$node = Resolve-NodeExe'), '发信前必须解析 node')

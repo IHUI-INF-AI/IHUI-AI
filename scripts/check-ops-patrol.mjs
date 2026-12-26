@@ -555,7 +555,9 @@ function checkUndeliveredAlertMarkers({ repoRoot = REPO } = {}) {
   for (const f of files) {
     let parsed = null
     try {
-      parsed = JSON.parse(readFileSync(join(dir, f), 'utf8'))
+      // 与 apps/api ops-watch-reader 同口径:UTF-8 BOM 是编码签名(Windows PowerShell 5.1 写文件会留),
+      // 不是坏 JSON —— 不剥掉就会把一份正常标记误判成"解析不出"。
+      parsed = JSON.parse(readFileSync(join(dir, f), 'utf8').replace(/^\uFEFF/, ''))
     } catch (e) {
       broken.push(`${f}:${e?.code || e?.message || '解析失败'}`)
       continue
@@ -3177,6 +3179,9 @@ function undeliveredMarkerFixture() {
     writeFileSync(marker, '{不是 JSON', 'utf8')
     const broken = checkUndeliveredAlertMarkers({ repoRoot: repo })
     if (broken.state !== 'undetermined' || !broken.detail.includes('pg-backup-alert-UNDELIVERED.json')) return { ok: false, why: '坏 JSON 未落未判定或未点名文件' }
+    writeFileSync(marker, '\uFEFF' + JSON.stringify({ producer: 'deploy/win/ihui-pg-backup.ps1', alertId: 'pg-backup-failure', title: '数据库备份失败', reason: '双通道未送达', at }), 'utf8')
+    const bom = checkUndeliveredAlertMarkers({ repoRoot: repo })
+    if (bom.state !== 'finding' || bom.detail.includes('解析不出')) return { ok: false, why: '带 BOM 的正常标记被误判成坏 JSON(2026-12-25 实测刷屏根因)' }
     rmSync(marker, { force: true })
     const absent = checkUndeliveredAlertMarkers({ repoRoot: join(base, 'no-such-repo') })
     if (absent.state !== 'undetermined') return { ok: false, why: '目录取不到应判未判定' }

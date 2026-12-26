@@ -185,7 +185,10 @@ function Write-AlertUndeliveredMark {
             reason   = (Protect-AlertOutput $Why)
             at       = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz')
         }
-        $payload | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $AlertUndeliveredFile -Encoding utf8
+        # 显式无 BOM UTF-8(与 msgFile 同写法):Set-Content -Encoding utf8 在 Windows PowerShell 5.1
+        # 下会写 BOM,读方 JSON.parse 在首字符报 Unexpected token —— 2026-12-25 实测把一份正常的
+        # 未送达标记判成"JSON 坏"并整夜重复发信。
+        [System.IO.File]::WriteAllText($AlertUndeliveredFile, ($payload | ConvertTo-Json -Depth 4), [System.Text.UTF8Encoding]::new($false))
         Write-Host "[ERROR] 告警未送达,已留痕: $AlertUndeliveredFile" -ForegroundColor Red
     } catch {
         # 连标记都写不了也不能静默 —— 至少在日志里喊出来

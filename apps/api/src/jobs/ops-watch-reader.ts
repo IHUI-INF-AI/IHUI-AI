@@ -102,7 +102,7 @@ export class OpsWatchDedupStore {
 
   constructor(file?: string) {
     // 索引访问在 noUncheckedIndexedAccess 下是 string|undefined;状态目录恒非空,给一个同值兜底
-    const [stateDir = 'D:\\DevEnv\\state'] = defaultStateDirs()
+    const [stateDir = resolve(REPO_ROOT, '..', 'state')] = defaultStateDirs()
     this.file = file ?? join(stateDir, 'ops-watch-dedup.json')
   }
 
@@ -125,7 +125,7 @@ export class OpsWatchDedupStore {
     }
     let obj: unknown
     try {
-      obj = JSON.parse(raw) as unknown
+      obj = JSON.parse(raw.replace(/^\uFEFF/, '')) as unknown
     } catch (e) {
       logger.warn('[ops-watch] 去重文件读取失败,拒绝按空记录覆盖', {
         file: this.file,
@@ -249,7 +249,10 @@ export function scanUndeliveredDir(dir: string, stat: typeof statSync = statSync
     const p = join(dir, f)
     let parsed: unknown = null
     try {
-      parsed = JSON.parse(readFileSync(p, 'utf8'))
+      // UTF-8 BOM 是编码签名,不是坏 JSON:Windows PowerShell 5.1 的 Set-Content -Encoding utf8
+      // 会写 BOM,读方不剥就在首字符报 Unexpected token(2026-12-25 实测把一份正常的备份
+      // 未送达标记载成"JSON 坏",整夜重复告警)。剥掉再解析,与 deploy/win 各读方的口径一致。
+      parsed = JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
     } catch (e) {
       out.push({
         key: `undelivered-broken:${p}`,
@@ -341,10 +344,16 @@ async function defaultPush(f: WatchFinding): Promise<void> {
   })
 }
 
-/** 状态目录缺省:alertbridge 默认 STATE_FILE 所在目录(其 UNDEL_FILE 与之同目录)。 */
+/**
+ * 状态目录缺省:与仓库同级的 `<DevEnvRoot>/state`(本机 = C:\DevEnv\state)。
+ * 旧缺省 D:\DevEnv\state 是换盘前的死路径:目录不存在 ⇒ persist() 直接 return,去重只剩内存,
+ * 每次 API 重启/蓝绿切换下次扫描就把同一笔欠账重发一遍(2026-12-26 实测刷屏的放大器之一)。
+ */
 function defaultStateDirs(): string[] {
   const envDir = process.env.OPS_WATCH_STATE_DIR
-  return envDir ? [envDir] : ['D:\\DevEnv\\state']
+  if (envDir) return [envDir]
+  const devEnvRoot = process.env.IHUI_DEVENV_ROOT?.trim()
+  return [devEnvRoot ? join(devEnvRoot, 'state') : resolve(REPO_ROOT, '..', 'state')]
 }
 
 /**
@@ -427,7 +436,10 @@ export async function runOpsWatchTick(deps: OpsWatchDeps = {}): Promise<WatchFin
     // 收件人拿不到任何新动作 = 假报警。标记被成功投递清除后 key 会被 442 行清掉,
     // 下一次再出现才会重新报 —— 不是静默,是同一笔债不再复读。
     const prev = store.get(f.key)
-    const onceUntilCleared = f.key.startsWith('undelivered:')
+    // undelivered: / undelivered-broken: / undelivered-dir: 同属"未送达"这一笔债:清除前只发一次。
+    // 过去只认 `undelivered:` 前缀,坏标记前缀 `undelivered-broken:` 落到 1h 冷却档 ⇒ 同一枚
+    // 解析不出的标记每小时重寄、整夜复读(2026-12-25 实测 70+ 封)。统一按 onceUntilCleared 收口。
+    const onceUntilCleared = f.key.startsWith('undelivered')
     if (prev && prev.fp === fp && (onceUntilCleared || t - prev.at < ALERT_COOLDOWN_MS)) continue
     try {
       await push(f)
