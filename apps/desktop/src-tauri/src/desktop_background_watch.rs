@@ -785,4 +785,71 @@ mod tests {
             "原生后台看屏引擎未在 20 秒内产出真实变化帧: {snapshot}"
         );
     }
+
+    /// 真实 WGC 租约失活验收:取帧后不再消费,原生引擎应在租约到期后自动停采并释放全部会话。
+    #[test]
+    #[ignore = "需要真实桌面会话与 IHUI_DESKTOP_COMPUTER_CONTROL=1 / IHUI_DESKTOP_BACKGROUND_WATCH_REAL_E2E=1"]
+    fn real_engine_auto_stops_after_consumer_lease_expires() {
+        if std::env::var("IHUI_DESKTOP_BACKGROUND_WATCH_REAL_E2E").as_deref() != Ok("1") {
+            return;
+        }
+        assert!(
+            crate::computer_control_enabled(),
+            "真实引擎验收需要 IHUI_DESKTOP_COMPUTER_CONTROL=1"
+        );
+        start(Some("wc_real_lease_e2e")).expect("start real lease engine");
+        let frame_deadline = Instant::now() + Duration::from_secs(20);
+        let mut saw_frame = false;
+        while Instant::now() < frame_deadline {
+            let frame = take_next(None).expect("take frame");
+            let has_image = frame["screenshot"]
+                .as_str()
+                .map(|image| !image.is_empty())
+                .unwrap_or(false);
+            if frame["changed"].as_bool() == Some(true) && has_image {
+                saw_frame = true;
+                break;
+            }
+            thread::sleep(Duration::from_millis(400));
+        }
+        assert!(
+            saw_frame,
+            "原生后台看屏引擎未在 20 秒内产出真实变化帧: {}",
+            status()
+        );
+
+        // 最后一次 take_next 已续约;此后停止取帧,等待主循环按租约自动停采。
+        let lease_deadline = Instant::now() + Duration::from_secs(25);
+        let mut snapshot = status();
+        while Instant::now() < lease_deadline {
+            snapshot = status();
+            if snapshot["active"].as_bool() == Some(false)
+                && snapshot["activeCaptures"].as_u64() == Some(0)
+            {
+                break;
+            }
+            thread::sleep(Duration::from_millis(500));
+        }
+        if snapshot["active"].as_bool() == Some(true) {
+            let _ = stop();
+        }
+        assert_eq!(
+            snapshot["active"],
+            Value::Bool(false),
+            "租约到期后引擎仍在运行: {snapshot}"
+        );
+        assert_eq!(
+            snapshot["activeCaptures"],
+            json!(0),
+            "租约到期后仍持有采集会话: {snapshot}"
+        );
+        assert_eq!(snapshot["streamMode"], Value::Bool(false));
+        assert_eq!(
+            snapshot["lastError"].as_str(),
+            Some("后台看屏页面已停止取帧，原生引擎已自动停采")
+        );
+        let after = take_next(None).expect("take after lease stop");
+        assert_eq!(after["engineActive"], Value::Bool(false));
+        assert_eq!(after["changed"], Value::Bool(false));
+    }
 }
