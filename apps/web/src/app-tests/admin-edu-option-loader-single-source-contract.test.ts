@@ -21,3 +21,17 @@ describe('教育后台下拉选项全量加载单一来源守护', () => {
     }
   })
 })
+
+describe('教育后台学期与班级下拉全量加载守护', () => {
+  it('班级页与排课页复用统一全量选项助手，不再只取首百条', () => {
+    const lib = read('apps/web/src/lib/edu.ts')
+    expect(lib).toContain('export async function fetchAllTerms')
+    expect(lib).toContain('export async function fetchAllClasses')
+    const classPage = read('apps/web/app/(main)/admin/edu/class/page.tsx')
+    const schedulePage = read('apps/web/app/(main)/admin/edu/class/schedule/page.tsx')
+    expect(classPage).toContain('fetchAllTerms<TermOption>()')
+    expect(classPage).not.toContain('/api/edu-ai-management/term?page=1&pageSize=100')
+    expect(schedulePage).toContain('fetchAllClasses<ClassOption>()')
+    expect(schedulePage).not.toContain('/api/admin/edu/classes?page=1&pageSize=100')
+  })
+})
