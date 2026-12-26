@@ -23,7 +23,11 @@ describe('教育后台已发证书页可用性守护', () => {
     const route = read('apps/api/src/routes/certificate.ts')
     const queries = read('apps/api/src/db/certificate-queries.ts')
     const page = read('apps/web/app/(main)/admin/edu/certificate/issued/page.tsx')
-    expect(route).toContain('source: z.string().max(20).optional()')
+    const certificatesSchema = route.match(/const certificatesQuerySchema = z\.object\(\{([\s\S]*?)\n\}\)/)?.[1] ?? ''
+    expect(certificatesSchema).toContain('source: z.string().max(20).optional()')
+    const templatesSchema = route.match(/const templatesQuerySchema = z\.object\(\{([\s\S]*?)\n\}\)/)?.[1] ?? ''
+    expect(templatesSchema).not.toContain('source:')
+    expect(route).toContain('findCertificates(parsed.data)')
     expect(queries).toContain('eq(certificates.source, opts.source)')
     expect(page).toContain('isError: countsError')
     expect(page).toContain("countsLoading ? '…' : countsError ? '—' : bySource.exam")
