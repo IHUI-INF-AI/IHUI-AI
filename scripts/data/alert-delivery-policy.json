@@ -90,6 +90,17 @@
     "evidence": "git-guardian.mjs:6679 名字模板 `公网入口隧道腿异常:${dim}` / node scripts/check-tunnel-leg-health.mjs --json"
   },
   {
+    "id": "tunnel-leg-deprecated-source",
+    "prefix": "公网入口隧道腿异常:deprecated-source",
+    "cooldownMs": 86400000,
+    "standing": true,
+    "standingReminderMs": 604800000,
+    "reason": "隧道出口 IPv6 源地址约 12h 自然退化一次，属节律性存量结构态而非新故障；重启 Cloudflared 会造成约 3 分钟公网入口 530，代价高于告警本身。原 8h 族窗叠加 6h/24h 持续档仍会每次退化重复发信，改为长前缀独立策略：首报后按存量结构态 7 天提醒，判据与自愈行为不变。",
+    "owner": "git-guardian",
+    "reviewBy": "2027-01-25",
+    "evidence": "git-guardian.mjs:6679 名字模板 `公网入口隧道腿异常:${dim}` / node scripts/check-tunnel-leg-health.mjs --json"
+  },
+  {
     "id": "merge-swallow-red",
     "prefix": "合并吞并对账判红",
     "cooldownMs": 28800000,
