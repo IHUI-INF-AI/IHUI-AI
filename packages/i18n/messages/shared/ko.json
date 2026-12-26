@@ -3061,7 +3061,7 @@
     "title": "API 키 원클릭 설정",
     "subtitle": "4단계로 모델 API 키를 입력하고 빠르게 시작하세요",
     "step1Title": "프로바이더 선택",
-    "step1Desc": "사용할 AI 프로바이더를 선택하세요. 무료 provider는 무료",
+    "step1Desc": "사용할 AI 프로바이더를 선택하세요. 무료 프로바이더는 추가 요금이 없습니다",
     "step2Title": "Key 입력",
     "step2Desc": "API Key를 입력하세요. 암호화 저장, 플랫폼은 평문을 볼 수 없습니다",
     "step3Title": "인증",
@@ -3076,7 +3076,7 @@
     "pasteFailed": "붙여넣기 실패, 수동으로 입력하세요",
     "freeBadge": "무료",
     "paidBadge": "유료",
-    "freeNoKey": "이 무료 provider는 API Key가 필요 없습니다",
+    "freeNoKey": "이 무료 프로바이더는 API 키가 필요 없습니다",
     "startVerify": "인증 시작",
     "verifying": "인증 중",
     "verified": "인증 성공",
@@ -4648,7 +4648,7 @@
         },
         "BAD_MAX_TOKENS": {
           "title": "maxTokens가 정수가 아닙니다",
-          "action": "maxTokens에 양의 정수를 넣어 트리 렌더링을 다시 실행"
+          "action": "최대 토큰 수에 양의 정수를 입력한 뒤 디렉터리 트리를 다시 렌더링하세요"
         },
         "INSTANCE_NOT_VISIBLE": {
           "title": "워크플로 인스턴스를 찾을 수 없거나 표시할 수 없습니다",

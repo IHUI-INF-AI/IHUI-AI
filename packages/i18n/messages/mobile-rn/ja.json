@@ -640,7 +640,7 @@
     "payFailed": "支払い失敗",
     "createFailed": "支払い注文作成失敗",
     "wechatNotInstalled": "WeChatがインストールされていません",
-    "nativeUnavailable": "WeChat Pay利用不可,リビルドが必要",
+    "nativeUnavailable": "微信支付は利用できません。アプリを再ビルドする必要があります",
     "payType": {
       "freeuse": "無料で使う",
       "freetime": "期間限定無料",
@@ -1912,7 +1912,7 @@
     "valueCrossTitle": "6クライアント1コード",
     "valueCrossDesc": "Web / デスクトップ / ミニプログラム / ブラウザ拡張 / React Native / CLI、1コードベース、1回リリース、全プラットフォーム対応。",
     "valueFreeTitle": "個人版永久無料",
-    "valueFreeDesc": "毎月1,000クレジット、全モデル利用可能、6クライアント同時リリース。Pro版 ¥49/月〜、Enterprise版はセルフホスト対応。",
+    "valueFreeDesc": "毎月1,000クレジット、全モデル利用可能、6クライアント同時リリース。Pro版 ¥49/月〜、エンタープライズ版はセルフホスト対応。",
     "valueEnterpriseTitle": "エンタープライズ級セキュリティ",
     "valueEnterpriseDesc": "SSO/OAuth、監査ログ、ロール権限、セルフホスト展開、複数の上場企業にサービス提供。",
     "platformTitle": "フルスタック AI オペレーティングシステム",
@@ -2065,7 +2065,7 @@
     "loadFailed": "読み込み失敗",
     "total": "合計",
     "selectAll": "すべて選択",
-    "checkoutConfirm": "選択した商品を確認して、WeChat Payで支払います",
+    "checkoutConfirm": "選択した商品を確認し、微信支付で支払います",
     "saveFailed": "カートの保存に失敗しました。再試行してください"
   },
   "carte": {

@@ -293,7 +293,7 @@
     "saveFailed": "저장 실패"
   },
   "repoWiki": {
-    "title": "Repo Wiki",
+    "title": "저장소 위키",
     "description": "로컬 저장소에서 아키텍처·모듈 문서 자동 생성",
     "generateSection": "Wiki 생성",
     "repoNameLabel": "저장소 이름",
@@ -1256,7 +1256,7 @@
     "valueCrossTitle": "6개 클라이언트, 하나의 코드",
     "valueEnterpriseDesc": "SSO/OAuth, 감사 로그, 역할 기반 권한, 자체 호스팅, 다수의 상장 기업 서비스.",
     "valueEnterpriseTitle": "엔터프라이즈급 보안",
-    "valueFreeDesc": "월 1,000 크레딧, 모든 모델, 6개 클라이언트 모두 사용 가능. Pro ¥49/월부터, Enterprise는 자체 호스팅 지원.",
+    "valueFreeDesc": "월 1,000 크레딧, 모든 모델, 6개 클라이언트 모두 사용 가능. Pro ¥49/월부터, 엔터프라이즈는 자체 호스팅 지원.",
     "valueFreeTitle": "개인용 영구 무료",
     "valueOpenDesc": "Apache 2.0 라이선스, 핵심 코드 공개, 상업적 사용 허용, 자체 호스팅 비용 0원.",
     "valueOpenTitle": "완전 오픈 소스"
@@ -1275,7 +1275,7 @@
     "rulesLabel": "판매 규칙",
     "subtitle": "활동에 참여하고 보상을 받으세요",
     "title": "활동 센터",
-    "viewDetail": "View상세",
+    "viewDetail": "상세 보기",
     "status": {
       "active": "활성",
       "ended": "종료됨",
@@ -2538,10 +2538,10 @@
       "page": "{page} / {total} 페이지",
       "prev": "이전",
       "reason": "사유",
-      "reasonRequired": "reason필수",
+      "reasonRequired": "사유를 입력하세요",
       "reject": "거부됨",
       "rejectSuccess": "완료거부됨",
-      "rejectTitle": "거부됨Reason",
+      "rejectTitle": "반려 사유",
       "subtitle": "수요 광장 콘텐츠 심사",
       "title": "요구광장",
       "total": "총 {total}건",
@@ -2629,7 +2629,7 @@
         "api": "API 문서",
         "development": "개발",
         "faq": "게주의 묻는 질문",
-        "guide": "guide제목"
+        "guide": "사용자 가이드"
       },
       "colActions": "작업",
       "colCategory": "카테고리",
@@ -5261,7 +5261,7 @@
       "newPasswordPlaceholder": "새 비밀번호를 입력하세요",
       "newPasswordRequired": "새 비밀번호를 입력하세요",
       "next": "다음",
-      "noData": "없음Members",
+      "noData": "회원이 없습니다",
       "noLevel": "등급 없음",
       "page": "{page} / {total} 페이지",
       "passwordRequired": "비밀번호를 입력하세요",
@@ -14848,7 +14848,7 @@
       "total": "총 {count}개"
     },
     "apiUsage": {
-      "avgLatency": "Avg지연",
+      "avgLatency": "평균 지연",
       "colCalls": "호출",
       "colDate": "날짜",
       "colEndpoint": "엔드포인트",
@@ -15146,7 +15146,7 @@
     },
     "performance": {
       "avgResponse": "평균 응답",
-      "colAvgLatency": "Avg지연",
+      "colAvgLatency": "평균 지연",
       "colCalls": "호출",
       "colEndpoint": "엔드포인트",
       "colErrorRate": "오류률",
@@ -19983,7 +19983,7 @@
     "adoptHint": "선택한 후보 내용을 현재 대화에 기록"
   },
   "myQuests": {
-    "title": "My Quests 보드",
+    "title": "내 작업 보드",
     "total": "총 {count}개 작업",
     "currentWorkspace": "현재 작업 공간",
     "empty": "등록된 작업이 없습니다 (목표 설정 시 자동 등록)",
@@ -20030,7 +20030,7 @@
     "resumeFailed": "재개 실패: {message}"
   },
   "memoryCards": {
-    "title": "Typed Memory 메모리",
+    "title": "유형별 메모리",
     "rule": "규칙",
     "fact": "사실",
     "preference": "선호",
@@ -22882,23 +22882,23 @@
       "rankings": {
         "categories": {
           "agent": "Agent",
-          "chinese": "Chinese",
-          "coding": "Coding",
-          "creative": "Creative",
-          "english": "English",
-          "expert": "Expert",
-          "hard-prompts": "Hard Prompts",
-          "instruction": "Instruction",
-          "knowledge": "Knowledge",
-          "long-text": "Long Text",
-          "longer-query": "Longer Query",
-          "math": "Math",
-          "multimodal": "Multimodal",
-          "multiturn": "Multiturn",
-          "open-source": "Open Source",
-          "overall": "Overall",
-          "reasoning": "Reasoning",
-          "safety": "Safety"
+          "chinese": "중국어",
+          "coding": "프로그래밍",
+          "creative": "크리에이티브",
+          "english": "영어",
+          "expert": "전문가",
+          "hard-prompts": "고난도 프롬프트",
+          "instruction": "지시 준수",
+          "knowledge": "지식",
+          "long-text": "장문",
+          "longer-query": "장문 쿼리",
+          "math": "수학",
+          "multimodal": "멀티모달",
+          "multiturn": "멀티턴 대화",
+          "open-source": "오픈소스",
+          "overall": "종합",
+          "reasoning": "추론",
+          "safety": "안전"
         },
         "columns": {
           "details": "세부 점수",
@@ -24248,7 +24248,7 @@
     "withdrawSummary": "Withdraw Records",
     "withdrawTitle": "출금",
     "withdrawnAmount": "출금된 금액",
-    "withdrawnCommission": "Withdrawn커미션",
+    "withdrawnCommission": "출금 완료 커미션",
     "monthNew": "이번 달 신규",
     "loginRequired": "분배 센터를 보려면 로그인해 주세요",
     "loadError": "분배 데이터를 불러오지 못했습니다",
@@ -25176,7 +25176,7 @@
       "subtitle": "오케스트레이션 허브 상태·대시보드·이벤트 모니터링",
       "success": "성공",
       "time": "시간",
-      "title": "Orchestration 허브",
+      "title": "오케스트레이션 허브",
       "total": "합계",
       "type": "유형",
       "unhealthy": "비정상",
@@ -25225,7 +25225,7 @@
       "searchPlaceholder": "페르소나 검색...",
       "selectPersona": "페르소나를 선택하여 상세 보기",
       "subtitle": "AI 페르소나 정의와 입출력 계약 조회",
-      "title": "Personas 허브"
+      "title": "페르소나 허브"
     },
     "policy": {
       "active": "유효",
@@ -26209,7 +26209,7 @@
       "title": "SDK 마켓",
       "viewDocs": "문서 보기"
     },
-    "title": "오픈 플랫폼 Feature Center",
+    "title": "오픈 플랫폼 기능 센터",
     "navOverview": "개요",
     "navDocuments": "문서",
     "navModels": "모델",
@@ -27831,7 +27831,7 @@
     "search": "강사 검색",
     "subtitle": "우수한 강사, 전문 지도",
     "title": "강사관리",
-    "viewDetail": "View상세",
+    "viewDetail": "상세 보기",
     "liveNow": "라이브 중",
     "unknownLecturer": "알 수 없는 강사",
     "viewCount": "{count}회 시청"
@@ -28997,7 +28997,7 @@
   "members": {
     "allLevels": "모든구분",
     "allStatus": "모든상태",
-    "empty": "없음Members",
+    "empty": "회원이 없습니다",
     "growthValue": "성장치",
     "level": "레벨",
     "loading": "로딩 중...",
@@ -29797,7 +29797,7 @@
   },
   "myAsks": {
     "delete": "삭제",
-    "deleteConfirm": "확인삭제Question？",
+    "deleteConfirm": "이 질문을 삭제하시겠습니까?",
     "subtitle": "내 질문 관리",
     "title": "내 질문"
   },
@@ -29808,7 +29808,7 @@
     "title": "내 서클"
   },
   "myResources": {
-    "deleteConfirm": "확인삭제Resource？",
+    "deleteConfirm": "이 리소스를 삭제하시겠습니까?",
     "subtitle": "내 자원 관리",
     "title": "내 자원"
   },
@@ -29891,7 +29891,7 @@
     "startFailed": "시작 실패"
   },
   "computerUse": {
-    "title": "컴퓨터 사용 콕핏",
+    "title": "브라우저 제어 콕핏",
     "statusClosed": "브라우저가 열리지 않음",
     "opFailed": "작업 실패",
     "openFailed": "열기 실패",
@@ -30321,7 +30321,7 @@
     "eduAiMetaLearner": "메타 러너",
     "eduAiOrch": "오케스트레이션",
     "eduAiOutbound": "아웃바운드",
-    "eduAiPersonas": "Personas",
+    "eduAiPersonas": "페르소나",
     "eduAiPolicy": "AI 정책 라이브러리",
     "eduAiShop": "강좌 쇼핑",
     "eduAiStock": "AI 주식 분석",
@@ -30421,7 +30421,7 @@
     "recruitment": "채용",
     "registry": "레지스트리",
     "relayParamOps": "매개변수 오버라이드",
-    "repoWiki": "Repo Wiki",
+    "repoWiki": "저장소 위키",
     "resources": "리소스",
     "restore": "복원",
     "schedule": "일정",
@@ -32614,7 +32614,7 @@
     "allCategories": "All categories",
     "backToList": "뒤로Resource목록",
     "category": "카테고리",
-    "detailContent": "Resource상세",
+    "detailContent": "리소스 상세",
     "download": "다운로드",
     "downloadCount": "{count} 다운로드",
     "empty": "없음리소스",
@@ -33506,7 +33506,7 @@
     "aiGenerated": "Zhihui AI 생성",
     "defaultModelName": "AI 스마트 대화",
     "modelIconAlt": "모델 아이콘",
-    "tokenCostLabel": "Zhihui값 소모: {cost}",
+    "tokenCostLabel": "크레딧 소모: {cost}",
     "auditReportTitle": "실행 트레이스 감사 보고서",
     "auditQuestion": "작업",
     "auditExportedAt": "내보낸 시각",
@@ -34124,7 +34124,7 @@
     "nameRequired": "팀 이름을 입력하세요",
     "newTeam": "새 팀",
     "noInvitations": "초대 없음",
-    "noMembers": "멤버 없음",
+    "noMembers": "멤버가 없습니다",
     "notFound": "팀을 찾을 수 없거나 접근 권한이 없습니다",
     "owner": "소유자",
     "removeMember": "회원 제거",
@@ -34736,7 +34736,7 @@
     "limitedOffer": "한정 특가",
     "loading": "로딩 중...",
     "popular": "인기",
-    "purchaseFail": "purchase실패",
+    "purchaseFail": "구매 실패",
     "purchaseSuccess": "구매성공",
     "renewNow": "지금 갱신",
     "subscribe": "구독",
