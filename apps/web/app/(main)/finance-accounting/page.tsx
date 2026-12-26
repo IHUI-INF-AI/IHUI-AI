@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { financeWorkflowTargetTab } from '@ihui/shared/utils/company-ai-workflow'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
@@ -23,7 +24,14 @@ import {
 
 import { FeaturePageShell } from '@/components/layout'
 import { ErrorState } from '@/components/common/ErrorState'
-import { api, rowsOf, FIN_RESOURCE, fetchAllFinClients, type FinClient, type FinLedger } from './types'
+import {
+  api,
+  rowsOf,
+  FIN_RESOURCE,
+  fetchAllFinClients,
+  type FinClient,
+  type FinLedger,
+} from './types'
 import { SelectableChip } from '@ihui/ui-react'
 
 /** 财务账套各标签页仅在选中时加载:首屏默认只拉客户标签,其余账套/凭证/报表/税务分包按需加载。 */
@@ -97,6 +105,18 @@ export default function FinAccountingPage() {
     ledgerId?: string | null
     period?: string | null
   } | null>(null)
+
+  // 支持从「我的公司」今日待办直达具体财务页签，并自动带入当前客户、账套与账期；参数不认识时保持默认 AI 流程页。
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const target = financeWorkflowTargetTab(params.get('tab'))
+    if (!target) return
+    const clientId = params.get('client')?.trim() || null
+    const ledgerId = params.get('ledger')?.trim() || null
+    const period = params.get('period')?.trim() || null
+    if (clientId || ledgerId || period) setTabFocus({ clientId, ledgerId, period })
+    setTab(target)
+  }, [])
 
   const handleWorkflowNavigate = (
     next: TabKey,

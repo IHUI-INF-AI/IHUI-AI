@@ -13,10 +13,36 @@ export interface CompanyFinanceClientLite {
   status?: string
 }
 
+export const FINANCE_WORKFLOW_TARGET_TABS = [
+  'clients',
+  'ledger',
+  'vouchers',
+  'docs',
+  'reports',
+  'taxprofile',
+  'tax',
+  'gap',
+] as const
+
+export type FinanceWorkflowTargetTab = (typeof FINANCE_WORKFLOW_TARGET_TABS)[number]
+
+/** 只接收白名单里的财务页签，未知值一律当作没有目标页签，避免把脏参数带进地址。 */
+export function financeWorkflowTargetTab(value: unknown): FinanceWorkflowTargetTab | null {
+  if (typeof value !== 'string') return null
+  return (FINANCE_WORKFLOW_TARGET_TABS as readonly string[]).includes(value)
+    ? (value as FinanceWorkflowTargetTab)
+    : null
+}
+
 export interface CompanyFinanceWorkflowView {
+  clientId: string | null
+  selectedLedgerId: string | null
   period: string | null
   dueDate: string | null
+  nextStepKey: string | null
   nextStepTitle: string | null
+  nextStepActionLabel: string | null
+  nextStepTargetTab: FinanceWorkflowTargetTab | null
   headline: string | null
   currentStepNumber: number | null
   doneSteps: number
@@ -76,9 +102,14 @@ export function pickPrimaryFinanceClient(data: unknown): CompanyFinanceClientLit
 export function financeWorkflowView(data: unknown): CompanyFinanceWorkflowView {
   if (!isRecord(data)) {
     return {
+      clientId: null,
+      selectedLedgerId: null,
       period: null,
       dueDate: null,
+      nextStepKey: null,
       nextStepTitle: null,
+      nextStepActionLabel: null,
+      nextStepTargetTab: null,
       headline: null,
       currentStepNumber: null,
       doneSteps: 0,
@@ -88,18 +119,31 @@ export function financeWorkflowView(data: unknown): CompanyFinanceWorkflowView {
     }
   }
   const steps = Array.isArray(data.steps) ? data.steps.filter(isRecord) : []
-  const nextStepKey = typeof data.nextStepKey === 'string' ? data.nextStepKey : null
+  const nextStepKey =
+    typeof data.nextStepKey === 'string' && data.nextStepKey.trim() ? data.nextStepKey.trim() : null
   const nextStepIndex = nextStepKey ? steps.findIndex((step) => step.key === nextStepKey) : -1
   const nextStep = nextStepIndex >= 0 ? steps[nextStepIndex] : undefined
   const metrics = isRecord(data.metrics) ? data.metrics : {}
   const headline = typeof data.headline === 'string' ? data.headline.trim() : ''
+  const nextStepActionLabel =
+    typeof nextStep?.actionLabel === 'string' && nextStep.actionLabel.trim()
+      ? nextStep.actionLabel.trim()
+      : null
   return {
+    clientId: typeof data.clientId === 'string' && data.clientId ? data.clientId : null,
+    selectedLedgerId:
+      typeof data.selectedLedgerId === 'string' && data.selectedLedgerId
+        ? data.selectedLedgerId
+        : null,
     period: typeof data.period === 'string' && data.period ? data.period : null,
     dueDate:
       typeof metrics.currentDueDate === 'string' && metrics.currentDueDate
         ? metrics.currentDueDate
         : null,
+    nextStepKey,
     nextStepTitle: typeof nextStep?.title === 'string' && nextStep.title ? nextStep.title : null,
+    nextStepActionLabel,
+    nextStepTargetTab: financeWorkflowTargetTab(nextStep?.targetTab),
     headline: headline || null,
     currentStepNumber: nextStepIndex >= 0 ? nextStepIndex + 1 : null,
     doneSteps: steps.filter((step) => step.status === 'done').length,
