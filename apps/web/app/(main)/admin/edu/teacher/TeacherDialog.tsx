@@ -70,20 +70,34 @@ export function TeacherDialog({
               />
             </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="t-title">{t('fieldTitle')}</Label>
-            <Input
-              id="t-title"
-              value={form.title}
-              onChange={(e) => onFormChange({ title: e.target.value })}
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="t-email">{t('fieldEmail')}</Label>
+              <Input
+                id="t-email"
+                type="email"
+                value={form.email}
+                onChange={(e) => onFormChange({ email: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="t-password">{t('fieldPassword')}</Label>
+              <Input
+                id="t-password"
+                type="password"
+                autoComplete="new-password"
+                placeholder={editing ? t('passwordKeepHint') : t('passwordMin')}
+                value={form.password}
+                onChange={(e) => onFormChange({ password: e.target.value })}
+              />
+            </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="t-intro">{t('fieldIntro')}</Label>
+            <Label htmlFor="t-bio">{t('fieldBio')}</Label>
             <Input
-              id="t-intro"
-              value={form.intro}
-              onChange={(e) => onFormChange({ intro: e.target.value })}
+              id="t-bio"
+              value={form.bio}
+              onChange={(e) => onFormChange({ bio: e.target.value })}
             />
           </div>
           <div className="space-y-2">
@@ -112,4 +126,3 @@ export function TeacherDialog({
     </Dialog>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

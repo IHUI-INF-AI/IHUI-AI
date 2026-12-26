@@ -21,9 +21,10 @@ import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 interface TeacherDetail {
   id: string
   nickname: string
+  username?: string | null
   phone: string | null
-  title: string
-  intro: string | null
+  email: string | null
+  bio: string | null
   courseCount: number
   studentCount: number
   rating: number
@@ -39,7 +40,7 @@ export default function EduTeacherDetailPage() {
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'teacher', 'detail', id],
-    queryFn: () => eduApi<TeacherDetail>(`/api/admin/users/${id}`),
+    queryFn: () => eduApi<TeacherDetail>(`/api/admin/edu/teachers/${encodeURIComponent(id)}`),
     enabled: !!id,
     retry: false,
   })
@@ -98,7 +99,7 @@ export default function EduTeacherDetailPage() {
       render: (c) => (
         <>
           <span className="inline-flex items-center gap-1">
-            {c.rating.toFixed(1)}
+            {Number(c.rating ?? 0).toFixed(1)}
             <Star className="h-3 w-3 fill-current" />
           </span>
         </>
@@ -120,9 +121,9 @@ export default function EduTeacherDetailPage() {
           <div>
             <AdminPageTitle>{data.nickname}</AdminPageTitle>
             <p className="page-subtitle">
-              {data.title} · {data.phone ?? t('noContact')}
+              {[data.email, data.phone].filter(Boolean).join(' · ') || t('noContact')}
             </p>
-            {data.intro && <p className="page-subtitle">{data.intro}</p>}
+            {data.bio && <p className="page-subtitle">{data.bio}</p>}
           </div>
         </div>
       </div>
@@ -132,7 +133,7 @@ export default function EduTeacherDetailPage() {
             <BookOpen className="h-8 w-8 text-sky-500" />
             <div>
               <div className="text-label text-muted-foreground">{t('courseCount')}</div>
-              <div className="text-heading font-semibold">{data.courseCount}</div>
+              <div className="text-heading font-semibold">{Number(data.courseCount ?? 0)}</div>
             </div>
           </CardContent>
         </Card>
@@ -141,7 +142,7 @@ export default function EduTeacherDetailPage() {
             <Users className="h-8 w-8 text-emerald-500" />
             <div>
               <div className="text-label text-muted-foreground">{t('studentCount')}</div>
-              <div className="text-heading font-semibold">{data.studentCount}</div>
+              <div className="text-heading font-semibold">{Number(data.studentCount ?? 0)}</div>
             </div>
           </CardContent>
         </Card>
@@ -150,7 +151,7 @@ export default function EduTeacherDetailPage() {
             <Star className="h-8 w-8 text-amber-500" />
             <div>
               <div className="text-label text-muted-foreground">{t('rating')}</div>
-              <div className="text-heading font-semibold">{data.rating.toFixed(1)}</div>
+              <div className="text-heading font-semibold">{Number(data.rating ?? 0).toFixed(1)}</div>
             </div>
           </CardContent>
         </Card>
