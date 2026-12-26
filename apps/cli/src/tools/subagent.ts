@@ -42,7 +42,7 @@ import {
 import { reclaimWorktreeMarker } from '../subagents/worktree.js'
 // Worktree 并行隔离层:创建/回收实现已抽到 tools/worktree.ts(会话级 enter/exit 工具共用同一套)
 import { createIsolatedWorktree, removeIsolatedWorktree, type WorktreeManager } from './worktree.js'
-import { PERSONAS_CONTRACTS, type JSONSchema } from '../personas/index.js'
+import { PERSONAS_CONTRACTS, type JSONSchema, type MarkdownAgentDefinition } from '../personas/index.js'
 // G-426 拍板第三件套「超阈值自动后台化」:转后台落档用的中间态词汇,只引用唯一声明处
 import { SUBAGENT_STATUS_DETACHED_IDLE } from '../subagents/types.js'
 import {
@@ -104,6 +104,8 @@ export interface PersonaConfig {
   blockedTools?: string[]
   systemPrompt: string
   maxIterations?: number
+  /** WP1:Markdown 子智能体定义声明的默认模型(仅 dispatch_subagent 非 precedence 路径消费)。 */
+  model?: string
   input_schema?: JSONSchema
   output_schema?: JSONSchema
 }
@@ -199,6 +201,59 @@ export const PERSONAS: Record<SubagentPersona, PersonaConfig> = {
 }
 
 /**
+ * WP1:把 `.ihui/agents/*.md` 解析出的 Markdown 子智能体定义转成 PersonaConfig 表。
+ * 内置 5 角色不可被同名覆盖(冲突项进 skipped,由调用方打可见诊断,不静默吞掉)。
+ */
+export function buildMarkdownPersonaConfigs(
+  definitions: readonly MarkdownAgentDefinition[],
+): { personas: Record<string, PersonaConfig>; skipped: Array<{ name: string; reason: string }> } {
+  const personas: Record<string, PersonaConfig> = {}
+  const skipped: Array<{ name: string; reason: string }> = []
+  for (const definition of definitions) {
+    if (Object.prototype.hasOwnProperty.call(PERSONAS, definition.name)) {
+      skipped.push({ name: definition.name, reason: '与内置角色同名,内置角色不可被覆盖' })
+      continue
+    }
+    personas[definition.name] = {
+      ...(definition.allowedTools ? { allowedTools: [...definition.allowedTools] } : {}),
+      ...(definition.blockedTools ? { blockedTools: [...definition.blockedTools] } : {}),
+      systemPrompt: definition.systemPrompt,
+      ...(definition.model ? { model: definition.model } : {}),
+      ...(definition.maxIterations !== undefined ? { maxIterations: definition.maxIterations } : {}),
+    }
+  }
+  return { personas, skipped }
+}
+
+/** persona 查表:内置优先,其次 Markdown 动态角色;未知返回 undefined。 */
+function personaConfigOf(
+  persona: string,
+  extraPersonas: Readonly<Record<string, PersonaConfig>>,
+): PersonaConfig | undefined {
+  return (PERSONAS as Readonly<Record<string, PersonaConfig>>)[persona] ?? extraPersonas[persona]
+}
+
+/** precedence 的 persona map:内置兜底 + Markdown 动态角色(无动态角色时返回同一份常量,零回归)。 */
+function buildPersonaMapWith(
+  extraPersonas: Readonly<Record<string, PersonaConfig>>,
+): PersonaMap {
+  const extraNames = Object.keys(extraPersonas)
+  if (extraNames.length === 0) return PERSONAS_AS_PERSONA_MAP
+  return {
+    ...PERSONAS_AS_PERSONA_MAP,
+    ...Object.fromEntries(
+      extraNames.map((name) => [
+        name,
+        {
+          name,
+          ...(extraPersonas[name]?.model ? { model: extraPersonas[name]!.model } : {}),
+        },
+      ]),
+    ),
+  }
+}
+
+/**
  * 把现有 PERSONAS 适配为 precedence 模块所需的 PersonaMap 格式(兜底用)。
  * 现有 PersonaConfig 不含 model / instructions / defaultIsolation,这些字段留 undefined,
  * 让 precedence 链在 role / explicit 层未给出值时自然回落到 parent 层(即 parentOpts.modelId 等)。
@@ -220,8 +275,13 @@ const DEFAULT_ROLES: RoleMap = {
   general: { name: 'general', defaultCapabilityMode: 'all' },
 }
 
-export function applyPersona(tools: Tool[], persona: SubagentPersona): Tool[] {
-  const config = PERSONAS[persona]
+export function applyPersona(
+  tools: Tool[],
+  persona: SubagentPersona,
+  extraPersonas: Readonly<Record<string, PersonaConfig>> = {},
+): Tool[] {
+  const config = personaConfigOf(persona, extraPersonas)
+  if (!config) return tools
   let result = tools
   if (config.allowedTools) {
     result = result.filter((t) => config.allowedTools!.includes(t.name))
@@ -379,9 +439,16 @@ export interface SubagentParentOptions {
   customRoles?: RoleMap
   /** 自定义 persona map(覆盖默认 PERSONAS_AS_PERSONA_MAP,仅在 precedenceEnabled=true 时生效) */
   customPersonas?: PersonaMap
+  /**
+   * WP1:Markdown 子智能体定义(.ihui/agents/*.md)转成的动态角色表。
+   * 内置 5 角色优先(同名冲突在装配时已剔除),只影响 dispatch_subagent 的 persona 可选值与查表。
+   */
+  markdownPersonas?: Readonly<Record<string, PersonaConfig>>
 }
 
 export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
+  const markdownPersonas = parentOpts.markdownPersonas ?? {}
+  const personaNames = [...Object.keys(PERSONAS), ...Object.keys(markdownPersonas)]
   return {
     name: 'dispatch_subagent',
     description:
@@ -410,7 +477,7 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
       task: { type: 'string', description: '子任务描述(应清晰、独立、可验证)' },
       persona: {
         type: 'string',
-        enum: ['researcher', 'coder', 'reviewer', 'planner', 'general'],
+        enum: personaNames,
         description: '子代理角色预设,自动配置工具白名单和 system prompt',
       },
       tools: {
@@ -478,7 +545,14 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
       }
 
       const persona = (args.persona as SubagentPersona) ?? 'general'
-      const personaConfig = PERSONAS[persona]
+      const personaConfig = personaConfigOf(persona, markdownPersonas)
+      if (!personaConfig) {
+        return {
+          success: false,
+          output: '',
+          error: `未知 persona: ${String(args.persona)}(可用:${personaNames.join(' / ')})`,
+        }
+      }
       const userMaxIterations = args.maxIterations as number | undefined
       const userTools = args.tools as string[] | undefined
 
@@ -494,9 +568,13 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
       // P1-2 Subagent precedence:feature flag 默认关闭,关闭时走原有逻辑(零回归);
       // 开启时按 4 层短路链(explicit > role > persona > parent)解析 model / capabilityMode / isolation。
       let modelId = parentOpts.modelId
+      // WP1:Markdown 角色声明了默认模型,且调用方没有显式给 model ⇒ 作为默认模型生效。
+      if (parentOpts.precedenceEnabled !== true && args.model === undefined && personaConfig.model) {
+        modelId = personaConfig.model
+      }
       if (parentOpts.precedenceEnabled === true) {
         const roleMap = parentOpts.customRoles ?? DEFAULT_ROLES
-        const personaMap = parentOpts.customPersonas ?? PERSONAS_AS_PERSONA_MAP
+        const personaMap = parentOpts.customPersonas ?? buildPersonaMapWith(markdownPersonas)
         const effective: EffectiveRuntimeConfig = resolveEffectiveOverrides(
           {
             model: args.model as string | undefined,
@@ -691,6 +769,9 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
             apiKey: parentOpts.apiKey,
             allowDangerous: parentOpts.allowDangerous,
             hunkTracker: parentOpts.hunkTracker,
+            ...(parentOpts.markdownPersonas && Object.keys(parentOpts.markdownPersonas).length > 0
+              ? { markdownPersonas: parentOpts.markdownPersonas }
+              : {}),
           },
         })
 
@@ -699,7 +780,7 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
         if (capabilityMode) {
           filteredTools = applyCapabilityMode(savedTools, capabilityMode)
         } else {
-          filteredTools = applyPersona(savedTools, persona)
+          filteredTools = applyPersona(savedTools, persona, markdownPersonas)
         }
         if (userTools && userTools.length > 0) {
           filteredTools = filteredTools.filter((t) => userTools.includes(t.name))

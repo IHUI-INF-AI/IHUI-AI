@@ -12713,6 +12713,16 @@ class AgentLoopV2:
         # 动态装载后的工具面版本(2026-12-09):检索命中高危候选 → 装载 → 版本 +1,
         # 下一轮开场重建 tools schema 发给模型。未装载时版本不动,等于"构造一次"。
         _tools_schema_version = self._tool_surface_version
+        # WP2 工具面变更公告:每轮把当轮下发的工具名交给追踪器,相对模型最后一次已知
+        # 快照有变化时在本轮 LLM 调用前追加一条 developer 提醒(首轮只记快照不产出)。
+        from .tool_surface_delta import ToolSurfaceDeltaTracker
+
+        _tool_surface_tracker = ToolSurfaceDeltaTracker()
+        # WP2 工具面变更公告:每轮把当轮下发的工具名交给追踪器,相对模型最后一次已知
+        # 快照有变化时在本轮 LLM 调用前追加一条 developer 提醒(首轮只记快照不产出)。
+        from .tool_surface_delta import ToolSurfaceDeltaTracker
+
+        _tool_surface_tracker = ToolSurfaceDeltaTracker()
         # 最近一次 checkpoint id(供 tool.after 的 rollback 证据引用;初始 None)
         checkpoint_id: str | None = None
 
@@ -12818,6 +12828,10 @@ class AgentLoopV2:
             if self._tool_surface_version != _tools_schema_version:
                 tools_schema = self._build_tools_schema()
                 _tools_schema_version = self._tool_surface_version
+            # WP2:每轮（含动态装载重建后）把本轮工具面记进追踪器，供本轮 LLM 调用前公告
+            _tool_surface_tracker.observe(tool_names_of(tools_schema))
+            # WP2:每轮（含动态装载重建后）把本轮工具面记进追踪器，供本轮 LLM 调用前公告
+            _tool_surface_tracker.observe(tool_names_of(tools_schema))
 
             # 2026-12-17 非交互工具轮次硬闸:完成预算轮数的工具执行后,
             # 在下一轮 LLM 调用前关闭工具面并注入收尾提示(只触发一次)。
@@ -13074,6 +13088,26 @@ class AgentLoopV2:
                 self._inject_context_fragments(messages)
                 self._inject_session_prefix(messages)
                 self._inject_instructional_fragments(messages)
+                # WP2 工具面变更公告:本轮工具面相对模型最后一次已知快照有变时,在 LLM 调用前
+                # 追加一条 developer 提醒,点名新增/移除了哪些工具;同一变化只报一次。
+                # 本轮已被收尾/预算闸关掉工具面时不发(模型此时本就不该再调工具)。
+                if not self._suppress_tools_for_turn and not _force_final_answer:
+                    try:
+                        _tool_surface_delta_msg = _tool_surface_tracker.take_reminder()
+                        if _tool_surface_delta_msg is not None:
+                            messages.append(_tool_surface_delta_msg)
+                    except Exception as _tsd_err:  # noqa: BLE001 - 提醒失败隔离,不阻塞主链路
+                        logger.warning("工具面变更提醒投递异常(降级跳过): %s", _tsd_err)
+                # WP2 工具面变更公告:本轮工具面相对模型最后一次已知快照有变时,在 LLM 调用前
+                # 追加一条 developer 提醒,点名新增/移除了哪些工具;同一变化只报一次。
+                # 本轮已被收尾/预算闸关掉工具面时不发(模型此时本就不该再调工具)。
+                if not self._suppress_tools_for_turn and not _force_final_answer:
+                    try:
+                        _tool_surface_delta_msg = _tool_surface_tracker.take_reminder()
+                        if _tool_surface_delta_msg is not None:
+                            messages.append(_tool_surface_delta_msg)
+                    except Exception as _tsd_err:  # noqa: BLE001 - 提醒失败隔离,不阻塞主链路
+                        logger.warning("工具面变更提醒投递异常(降级跳过): %s", _tsd_err)
                 # 第七遍对标(2026-11-14):工作区指令链增补注入。接线前是线程启动时
                 # 一次性拼接;本轮读到/写入更深目录或指令文件变动后,下一次请求即生效。
                 self._inject_workspace_instructions(messages)

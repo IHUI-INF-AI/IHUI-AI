@@ -75,6 +75,26 @@
       "modeSet": "✓ 后续输入模式 = {mode}",
       "degradedNote": "(已降级: {reason})"
     },
+    "tree": {
+      "menu": "本地会话树:在任意消息处开支线、切换分支、生成支线摘要",
+      "usage": "用法: /tree new [消息序号] <名字> | /tree list | /tree switch <名字> | /tree merge [名字]",
+      "usageShort": "/tree new [序号] <名字> | /tree list | /tree switch <名字> | /tree merge [名字]",
+      "created": "已创建支线「{name}」(id {id})，从第 {index} 条消息分叉，当前 {count} 条消息",
+      "switched": "已切换到支线「{name}」(id {id})，当前 {count} 条消息",
+      "listHeader": "会话树分支:",
+      "row": "{marker} {name} (id {id}，{count} 条消息)",
+  "merging": "正在把支线「{name}」折叠成摘要，请稍候…",
+  "merged": "已把支线「{name}」的摘要追加回主线并切换到主线，当前 {count} 条消息",
+  "mergeFailed": "摘要生成失败：{error}（会话树未改动）",
+  "mergeEmpty": "模型返回了空摘要，会话树未改动",
+  "mergeMain": "主线无需合并，请指定一条支线",
+  "mergeMissing": "找不到支线「{name}」",
+      "unknownSub": "未知子命令: {sub}（可用: new / list / switch / merge）"
+    },
+    "modelSwitch": {
+      "notCapable": "模型 {id} 未声明支持工具调用，当前编码场景不可用；未切换。可用模型请用 /models 查看。",
+      "emptyList": "当前目录中的模型均未声明支持工具调用，无法列出可用模型。"
+    },
     "branch": {
       "usage": "用法: /branch [标题] | /branch -c <会话id> [标题]",
       "usageShort": "/branch [标题] | /branch -c <会话id> [标题]",

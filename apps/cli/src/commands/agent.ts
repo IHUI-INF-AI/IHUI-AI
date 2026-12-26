@@ -23,6 +23,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import * as path from 'node:path';
+import * as os from 'node:os';
 import chalk from 'chalk';
 import ora from 'ora';
 import { streamChat, setBaseUrl, formatSSEError, getModelContextCapacity, type StreamChatOptions, type SSEErrorInfo, type SSEErrorSeverity, type PlanUpdateEvent, type TerminalDeltaEvent, type ToolDeltaEvent } from '@ihui/api-client';
@@ -91,6 +92,7 @@ import { createNativeToolExecutor, type ToolExecutor, type ToolExecutorKind } fr
 import { createReplayToolExecutor } from '../tools/tool-replay.js';
 import { createToolSearchTool, noteRevealedToolUsage } from '../tools/tool-search.js';
 import { recordToolSurfaceUsage } from '../tools/tool-surface.js';
+import { createToolSurfaceTracker, observeToolSurface, takeToolSurfaceReminder } from '../tools/tool-surface-delta.js';
 import { createToolEmbedder } from '../tools/tool-embedding.js';
 import { composeSystemPrompt } from '../prompts/compose.js';
 import { parseWelcomeMode, parseInteractionMode } from '../prompts/mode-matrix.js';
@@ -124,7 +126,8 @@ import { CODEGRAPH_TOOLS, enableCodegraphIncremental, persistCodegraphCache } fr
 // 会被本函数首行 clearTools() 整族抹掉(2026-10-31 回归:tool-family-registration-after-setup)。
 import { LSP_TOOLS } from '../tools/lsp.js';
 import { MEMORY_TOOLS } from '../tools/memory.js';
-import { createSubagentTool, createSpawnParallelTool, createSubagentMessageTool } from '../tools/subagent.js';
+import { createSubagentTool, createSpawnParallelTool, createSubagentMessageTool, buildMarkdownPersonaConfigs, type PersonaConfig } from '../tools/subagent.js';
+import { discoverMarkdownAgents } from '../personas/markdown-agents.js';
 import { type DangerGate } from '../tools/danger-gate.js';
 import { createAuditedDangerGate } from '../tools/danger-gate-audit.js';
 import {
@@ -636,6 +639,8 @@ interface SetupAgentToolsOptions {
     allowDangerous?: boolean;
     /** 透传 HunkTracker 给 subagent(启用 hunk 级冲突检测 + 改动归属追踪) */
     hunkTracker?: HunkTracker;
+    /** WP1:Markdown 子智能体角色表(外层会话已发现则透传复用;缺省由 setupAgentTools 现发现) */
+    markdownPersonas?: Readonly<Record<string, PersonaConfig>>;
   };
   /** P0-7 Permission rules:白名单/黑名单控制(--tools/--disallowed-tools CLI flag 注入) */
   permissions?: PermissionRules;
@@ -799,6 +804,24 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
   // 不把「配置里写了但没连上」冒充成已加载能力。
   let mcpServers: string[] = [];
   if (opts.subagentParent) {
+    // WP1:Markdown 子智能体角色(.ihui/agents/*.md)。外层已发现过(子代理内再派子代理)就复用
+    // 同一份、不重新扫盘;否则按 [用户主目录, 当前工作区] 发现,工作区同名覆盖用户级。
+    let markdownPersonas: Readonly<Record<string, PersonaConfig>> | undefined =
+      opts.subagentParent.markdownPersonas
+    if (!markdownPersonas) {
+      const discoveredAgents = discoverMarkdownAgents([os.homedir(), opts.workspacePath])
+      const builtPersonas = buildMarkdownPersonaConfigs(discoveredAgents.agents)
+      markdownPersonas = builtPersonas.personas
+      if (!opts.silent) {
+        for (const diagnostic of discoveredAgents.diagnostics) {
+          const detail = [...diagnostic.errors, ...diagnostic.warnings].join('；')
+          console.warn(chalk.yellow(`  ⚠ [agents] ${diagnostic.path}: ${detail}`))
+        }
+        for (const skippedPersona of builtPersonas.skipped) {
+          console.warn(chalk.yellow(`  ⚠ [agents] ${skippedPersona.name}: ${skippedPersona.reason}`))
+        }
+      }
+    }
     const subagentParentOpts = {
       modelId: opts.subagentParent.modelId,
       apiUrl: opts.subagentParent.apiUrl,
@@ -812,6 +835,7 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
       worktreeFastPathEnabled: settings.worktreeFastPath?.enabled === true,
       hunkTracker: opts.subagentParent.hunkTracker,
       precedenceEnabled: settings.subagentPrecedence?.enabled === true,
+      ...(markdownPersonas && Object.keys(markdownPersonas).length > 0 ? { markdownPersonas } : {}),
     };
     registerTools([
       createSubagentTool(subagentParentOpts),
@@ -2221,6 +2245,41 @@ export const COMPACTION_SUMMARY_PROMPT = [
 ].join('\n');
 
 /**
+ * 单回合、无工具的纯文本模型采样：复用 packages/api-client 的 streamChat，
+ * 供上下文压缩摘要与 /tree merge 支线摘要共用（同一模型通道，零第二套调用实现）。
+ */
+export async function sampleOneShotText(opts: {
+  model: string;
+  modelChannel?: 'platform' | 'pool';
+  messages: Array<{ role: string; content: string }>;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}): Promise<string> {
+  let response = '';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 60_000);
+  const onAbort = () => controller.abort();
+  opts.signal?.addEventListener('abort', onAbort, { once: true });
+  try {
+    await streamChat({
+      model: opts.model,
+      ...(opts.modelChannel ? { channel: opts.modelChannel } : {}),
+      messages: sanitizeMessagesForTransport(
+        opts.messages.map((m) => ({ role: m.role as 'system' | 'user' | 'assistant', content: m.content })),
+      ),
+      signal: controller.signal,
+      // 2026-08-16 修复:显式声明流式,避免后端/中间件对 request.stream 做严格字段检测时关闭 SSE。
+      stream: true,
+      onDelta: (delta) => { response += delta; },
+    });
+    return response;
+  } finally {
+    clearTimeout(timer);
+    opts.signal?.removeEventListener('abort', onAbort);
+  }
+}
+
+/**
  * createCompactionSampler:基于 streamChat 构造真实 LLM CompactionSampler。
  * 复用 packages/api-client 的 streamChat(流式 + onDelta 回调),不重新实现 LLM 调用。
  * 超时由 AbortController 触发,V2 的 classifyError 会分类为瞬态 → sampleWithRetry 重试。
@@ -2231,26 +2290,17 @@ export function createCompactionSampler(
 ): CompactionSampler {
   return {
     async sampleCompaction(messages, opts) {
-      let response = '';
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), opts.timeoutMs);
-      try {
-        await streamChat({
+      return {
+        response: await sampleOneShotText({
           model,
-          ...(modelChannel ? { channel: modelChannel } : {}),
-          messages: sanitizeMessagesForTransport([
-            { role: 'system' as const, content: COMPACTION_SUMMARY_PROMPT },
+          ...(modelChannel ? { modelChannel } : {}),
+          messages: [
+            { role: 'system', content: COMPACTION_SUMMARY_PROMPT },
             ...messages.map((m) => ({ role: m.role, content: m.content })),
-          ]),
-          signal: controller.signal,
-          // 2026-08-16 修复:显式声明流式,避免后端/中间件对 request.stream 做严格字段检测时关闭 SSE。
-          stream: true,
-          onDelta: (delta) => { response += delta; },
-        });
-        return { response };
-      } finally {
-        clearTimeout(timer);
-      }
+          ],
+          timeoutMs: opts.timeoutMs,
+        }),
+      };
     },
   };
 }
@@ -2596,6 +2646,8 @@ async function runToolLoopInner(
   const failureStreak = createFailureStreakTracker();
   // P1-2 Reminders:跨迭代持久化已注入的 reminder 类型(避免重复注入)
   const reminderInjected = new Set<string>();
+  // WP2 工具面变更公告:每轮比对当轮可广告工具名与模型已知快照,有变化时在 reminder 注入点报一次
+  const toolSurfaceTracker = createToolSurfaceTracker();
   // P0-3 SamplerActor:连续签名检测器(连续 N 次相同错误签名 / tool_call 模式判定死循环)
   const signatureDetector = new DoomLoopSignatureDetector();
   let signatureDoomDetected = false;
@@ -2982,6 +3034,7 @@ async function runToolLoopInner(
       }
       let nativeToolEvents: ParsedToolCall[] = [];
       const advertisedTools = advertisableTools(listTools());
+      observeToolSurface(toolSurfaceTracker, advertisedTools.map((t) => t.name));
       const useNativeTools = nativeToolsEnabled && advertisedTools.length > 0;
       // P0 tool_choice:缺省不写字段(逐字节兼容);buildNativeToolsBody 空 tools 返回 undefined
       const nativeExtraBody = useNativeTools
@@ -3992,6 +4045,11 @@ async function runToolLoopInner(
       });
       for (const r of reminders) {
         metaParts.push(r);
+      }
+      // WP2 工具面变更公告:与上面 reminders 同一注入点,同一变化只报一次
+      const toolSurfaceReminder = takeToolSurfaceReminder(toolSurfaceTracker);
+      if (toolSurfaceReminder) {
+        metaParts.push(toolSurfaceReminder);
       }
 
       // P2-1 fsnotify:把最近 60s 文件变更事件注入 user 消息(让 LLM 感知外部编辑)
