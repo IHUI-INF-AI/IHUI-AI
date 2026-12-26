@@ -47774,7 +47774,7 @@
     "aiTakeover": "AI에게 맡기기",
     "deptFooter": "역량 카드는 입구만 통합합니다. 대표 페이지를 누르면 바로 이동하고, “외 N개 페이지”를 펼치면 같은 역량의 다른 입구를 볼 수 있습니다. 모든 페이지가 있으며, 못 찾으면 역량 라이브러리의 “전체 페이지”에서 부서별로 검색하세요.",
     "deptPrompt": "내 회사 OPC의 “{dept}” 담당자로서 이 부서의 {count}개 역량과 모든 보존 페이지를 점검하고, 결과에 가장 영향을 주는 3가지 격차를 찾아 첫 번째부터 바로 실행하세요. 확인이 필요한 부분만 저에게 물어보세요.",
-    "aiFlowTakeoverHint": "상단의 「AI에게 회사 맡기기」를 누르면 위의 실제 진행 상황도 함께 전달됩니다.",
+    "aiFlowTakeoverHint": "「AI에게 회사 맡기기」를 누르면 위의 실제 진행 상황도 함께 전달됩니다.",
     "aiFlowPromptIntro": "회사의 현재 실제 진행 상황:",
     "aiFlowPromptOutro": "위의 실제 진행 상황을 바탕으로 오늘 먼저 할 일을 우선순위대로 알려 주고, 제가 준비하거나 확인할 내용을 제시하며, 해당하는 기존 부서 워크플로에서 시작해 주세요. 신고 제출, 결제, 외부 발송 전에는 반드시 제 확인을 받아 주세요.",
     "todoSummaryLabel": "워크플로 할 일",
@@ -47791,7 +47791,14 @@
     "priorityTodoOpen": "대기 중인 워크플로 할 일이 {count}건 있습니다",
     "financeProgress": "{done}/{total}단계 완료",
     "financeOverdue": "기한 초과 {count}건",
-    "financeActiveTax": "{count}개 세목 확정됨"
+    "financeActiveTax": "{count}개 세목 확정됨",
+    "priorityFinanceSetup": "먼저 회사 재무 정보와 장부를 만들면 AI가 상황에 맞는 전용 워크플로를 생성할 수 있습니다",
+    "financeSetupAction": "회사 정보 만들기",
+    "financeDueCountdown": "가장 가까운 마감 {date} (D-{days})",
+    "financeDueToday": "오늘 마감 {date}",
+    "financeDueOverdue": "가장 가까운 마감 {date} ({days}일 초과)",
+    "financeCurrentStep": "현재 {step}단계",
+    "aiFlowTakeoverNow": "오늘 우선순위를 AI에게 맡기기"
   },
   "documentAnnotations": {
     "loadFailed": "댓글을 불러오지 못했습니다",

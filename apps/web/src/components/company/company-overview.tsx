@@ -109,7 +109,7 @@ export function CompanyOverview() {
         ))}
       </section>
 
-      <CompanyAiWorkflows />
+      <CompanyAiWorkflows takeoverPrompt={takeoverPrompt} />
 
       <section className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/40 px-4 py-3">
         <span className="text-label font-semibold text-foreground">{tp('chainTitle')}</span>
