@@ -5,6 +5,8 @@
 'use client'
 
 import { Loader2, FileText } from 'lucide-react'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
 import {
   Button,
@@ -28,6 +30,8 @@ interface Props {
   questions: Question[]
   startPending: boolean
   onStart: () => void
+  error?: Error | null
+  onRetry?: () => void
 }
 
 export function PaperSelectCard({
@@ -38,6 +42,8 @@ export function PaperSelectCard({
   questions,
   startPending,
   onStart,
+  error,
+  onRetry,
 }: Props) {
   const t = useTranslations('admin.edu.answer.online')
   return (
@@ -58,6 +64,15 @@ export function PaperSelectCard({
             </SelectContent>
           </Select>
         </div>
+        {error ? (
+          <ErrorState
+            dense
+            message={t('loadFailed')}
+            hint={toUserFriendlyMessage(error)}
+            onRetry={onRetry}
+            retryLabel={t('retry')}
+          />
+        ) : null}
         {paper && (
           <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3 rounded-md bg-muted/40 px-4 py-3 text-body">
             <div>
@@ -74,7 +89,7 @@ export function PaperSelectCard({
             </div>
           </div>
         )}
-        <Button onClick={onStart} disabled={!paperId || startPending || questions.length === 0}>
+        <Button onClick={onStart} disabled={!paperId || startPending || !!error || questions.length === 0}>
           {startPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (

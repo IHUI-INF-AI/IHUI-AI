@@ -2765,7 +2765,9 @@
           "timeUpAutoSubmit": "Time is up, auto-submitting...",
           "title": "Online Exam",
           "totalScoreLabel": "Total Score:",
-          "wrong": "Wrong"
+          "wrong": "Wrong",
+          "loadFailed": "Failed to load. Please try again.",
+          "retry": "Retry"
         },
         "programming": {
           "back": "Back to Education",
@@ -2790,7 +2792,9 @@
           "submit": "Submit",
           "submitted": "Submitted",
           "subtitle": "Online programming judge and submission",
-          "title": "Programming Exam"
+          "title": "Programming Exam",
+          "loadFailed": "Failed to load. Please try again.",
+          "retry": "Retry"
         }
       },
       "certificate": {
