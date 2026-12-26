@@ -8,12 +8,12 @@
  * i18n messages 修改后 dev server 重启提醒脚本 (2026-07-21 立)
  *
  * 根因:Next.js dev server 的 messages chunk 在 server 启动时被静态嵌入,
- * 修改 `apps/web/messages/*.json` 后浏览器拿到的是旧 chunk,导致
+ * 修改 `packages/i18n/messages/web/*.json` 后浏览器拿到的是旧 chunk,导致
  * `useTranslations('auth')` 找不到新 key,直接渲染 `auth.xxx` i18n key 字符串。
  * 历史上 2026-07-21 协议通知窗事故就是这个原因。
  *
  * 检测:
- *  - staged 文件包含 `apps/web/messages/*.json` → 提醒"如 dev server 在跑,需重启加载新翻译"
+ *  - staged 文件包含 `packages/i18n/messages/web/*.json` → 提醒"如 dev server 在跑,需重启加载新翻译"
  *  - 检测 8801 端口是否有 next-server 进程在跑(只有 dev server 在跑时,提示才相关)
  *  - warn-only(不阻塞 commit,只打印提醒)
  *
@@ -31,17 +31,17 @@ import { pathToFileURL } from 'node:url'
 import { gitRaw } from './lib/face-reader.mjs'
 
 const root = process.cwd()
-const MESSAGES_DIR = join(root, 'apps/web/messages')
+const MESSAGES_DIR = join(root, 'packages/i18n/messages/web')
 const WEB_PORT = 8801
 
-// 1. 检测 staged 中是否有 messages JSON 改动
+// 1. 检测 staged 中是否有 messages JSON 改动（2026-07-25 迁移后统一位于 packages/i18n/messages/）
 function getStagedMessagesFiles() {
   try {
     // 2026-10-26 G-54:git 派生收口到 face-reader(绝对路径二进制 + safe.directory + stdio/windowsHide 统一)。
     const out = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR'], root)
     return out
       .split('\n')
-      .filter((p) => p && p.startsWith('apps/web/messages/') && p.endsWith('.json'))
+      .filter((p) => p && p.startsWith('packages/i18n/messages/web/') && p.endsWith('.json'))
   } catch {
     return []
   }

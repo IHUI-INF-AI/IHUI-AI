@@ -76,9 +76,9 @@ function stageFiles(dir, files) {
   }
 }
 
-// ─── 辅助:创建 apps/web/messages 目录(使 existsSync 通过) ─
+// ─── 辅助:创建 packages/i18n/messages/web 目录(使 existsSync 通过) ─
 function ensureMessagesDir(dir) {
-  mkdirSync(join(dir, 'apps/web/messages'), { recursive: true })
+  mkdirSync(join(dir, 'packages/i18n/messages/web'), { recursive: true })
 }
 
 // ─── 辅助:运行 check-messages-dev-restart.mjs ─────────────
@@ -174,7 +174,7 @@ test('git: staged 非 messages 文件(apps/web/src/foo.ts)→ exit 0(无 message
 })
 
 // ═══════════════════════════════════════════════════════════
-// 边界:路径过滤规则(startsWith('apps/web/messages/') + endsWith('.json'))
+// 边界:路径过滤规则(startsWith('packages/i18n/messages/web/') + endsWith('.json'))
 // ═══════════════════════════════════════════════════════════
 
 // ─── 6. 边界: staged .json 但不在 messages 目录 → exit 0(无 messages 改动) ────
@@ -193,11 +193,11 @@ test('边界: staged apps/web/other.json(不在 messages 目录)→ exit 0(无 m
 })
 
 // ─── 7. 边界: staged 在 messages 目录但非 .json → exit 0(无 messages 改动) ─────
-test('边界: staged apps/web/messages/zh-CN.ts(非 .json)→ exit 0(无 messages 改动)', () => {
+test('边界: staged packages/i18n/messages/web/zh-CN.ts(非 .json)→ exit 0(无 messages 改动)', () => {
   const dir = createTempRepo()
   try {
     ensureMessagesDir(dir)
-    stageFiles(dir, ['apps/web/messages/zh-CN.ts'])
+    stageFiles(dir, ['packages/i18n/messages/web/zh-CN.ts'])
     const r = runScript({ cwd: dir })
     assert.equal(r.status, 0)
     assert.match(r.stdout, /无 messages JSON 改动/)
@@ -207,13 +207,13 @@ test('边界: staged apps/web/messages/zh-CN.ts(非 .json)→ exit 0(无 message
   }
 })
 
-// ─── 8. 边界: staged apps/web/messages-other/foo.json(前缀不匹配)→ exit 0 ──
-// startsWith('apps/web/messages/') 不匹配 'apps/web/messages-other/'(无尾斜杠)
-test('边界: staged apps/web/messages-other/foo.json(前缀不匹配)→ exit 0(无 messages 改动)', () => {
+// ─── 8. 边界: staged packages/i18n/messages/web-other/foo.json(前缀不匹配)→ exit 0 ──
+// startsWith('packages/i18n/messages/web/') 不匹配 'packages/i18n/messages/web-other/'(无尾斜杠)
+test('边界: staged packages/i18n/messages/web-other/foo.json(前缀不匹配)→ exit 0(无 messages 改动)', () => {
   const dir = createTempRepo()
   try {
     ensureMessagesDir(dir)
-    stageFiles(dir, ['apps/web/messages-other/foo.json'])
+    stageFiles(dir, ['packages/i18n/messages/web-other/foo.json'])
     const r = runScript({ cwd: dir })
     assert.equal(r.status, 0)
     assert.match(r.stdout, /无 messages JSON 改动/)
@@ -223,15 +223,15 @@ test('边界: staged apps/web/messages-other/foo.json(前缀不匹配)→ exit 0
   }
 })
 
-// ─── 9. 边界: staged apps/web/messages/sub/foo.json(子目录,startsWith 匹配)→ 触发检测 ──
-// startsWith('apps/web/messages/') 匹配子目录路径(脚本实际行为)
-test('边界: staged apps/web/messages/sub/foo.json(子目录,startsWith 匹配)→ 触发检测', {
+// ─── 9. 边界: staged packages/i18n/messages/web/sub/foo.json(子目录,startsWith 匹配)→ 触发检测 ──
+// startsWith('packages/i18n/messages/web/') 匹配子目录路径(脚本实际行为)
+test('边界: staged packages/i18n/messages/web/sub/foo.json(子目录,startsWith 匹配)→ 触发检测', {
   skip: webDevServerRunning ? 'port 8801 上确有 dev server 在跑(门体自判),"未在跑"分支不可达,跳过' : false,
 }, () => {
   const dir = createTempRepo()
   try {
     ensureMessagesDir(dir)
-    stageFiles(dir, ['apps/web/messages/sub/foo.json'])
+    stageFiles(dir, ['packages/i18n/messages/web/sub/foo.json'])
     const r = runScript({ cwd: dir })
     assert.equal(r.status, 0)
     assert.match(r.stdout, /检测到 1 个 messages JSON 改动/)
@@ -254,7 +254,7 @@ test('git: staged 1 个 messages JSON(dev server 未跑)→ exit 0 + 检测到 1
   const dir = createTempRepo()
   try {
     ensureMessagesDir(dir)
-    stageFiles(dir, ['apps/web/messages/zh-CN.json'])
+    stageFiles(dir, ['packages/i18n/messages/web/zh-CN.json'])
     const r = runScript({ cwd: dir })
     assert.equal(r.status, 0)
     assert.match(r.stdout, /检测到 1 个 messages JSON 改动/)
@@ -275,9 +275,9 @@ test('git: staged 3 个 messages JSON(dev server 未跑)→ exit 0 + 检测到 3
   try {
     ensureMessagesDir(dir)
     stageFiles(dir, [
-      'apps/web/messages/zh-CN.json',
-      'apps/web/messages/en.json',
-      'apps/web/messages/ja.json',
+      'packages/i18n/messages/web/zh-CN.json',
+      'packages/i18n/messages/web/en.json',
+      'packages/i18n/messages/web/ja.json',
     ])
     const r = runScript({ cwd: dir })
     assert.equal(r.status, 0)
@@ -305,7 +305,7 @@ test('dev server 在跑: 绑定 8801 + staged messages JSON → exit 0 + 重启�
   const dir = createTempRepo()
   try {
     ensureMessagesDir(dir)
-    stageFiles(dir, ['apps/web/messages/zh-CN.json'])
+    stageFiles(dir, ['packages/i18n/messages/web/zh-CN.json'])
     const r = runScript({ cwd: dir })
     assert.equal(r.status, 0, 'warn-only 始终 exit 0')
     assert.match(r.stdout, /检测到 1 个 messages JSON 改动/)
@@ -326,7 +326,7 @@ test('dev server 警告内容: 绑定 8801 + staged messages JSON → 验证警�
   const dir = createTempRepo()
   try {
     ensureMessagesDir(dir)
-    stageFiles(dir, ['apps/web/messages/en.json'])
+    stageFiles(dir, ['packages/i18n/messages/web/en.json'])
     const r = runScript({ cwd: dir })
     assert.equal(r.status, 0)
     const out = r.stdout
@@ -356,7 +356,7 @@ test('§22d: 裸 import 门体零副作用(rc 0 + 零输出 + 零 stderr),CLI �
   const dir = createTempRepo()
   try {
     ensureMessagesDir(dir)
-    stageFiles(dir, ['apps/web/messages/zh-CN.json'])
+    stageFiles(dir, ['packages/i18n/messages/web/zh-CN.json'])
     // 夹具本身要让"若守卫缺失则必然打印"成立:该目录下门体直跑一定能打出内容(见下)
     const imp = spawnSync(
       process.execPath,
