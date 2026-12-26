@@ -2765,7 +2765,9 @@
           "timeUpAutoSubmit": "時間到，自動提交中...",
           "title": "在線答題",
           "totalScoreLabel": "總分：",
-          "wrong": "錯誤"
+          "wrong": "錯誤",
+          "loadFailed": "載入失敗，請重試",
+          "retry": "重試"
         },
         "programming": {
           "back": "返回教育後臺",
@@ -2790,7 +2792,9 @@
           "submit": "提交",
           "submitted": "已提交",
           "subtitle": "在線編程判題與提交",
-          "title": "編程答題"
+          "title": "編程答題",
+          "loadFailed": "載入失敗，請重試",
+          "retry": "重試"
         }
       },
       "certificate": {

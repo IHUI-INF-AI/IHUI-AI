@@ -23,6 +23,7 @@ import { ProgrammingQuestion } from './ProgrammingQuestion'
 import { ProgrammingEditor } from './ProgrammingEditor'
 import { PageShell } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { ErrorState } from '@/components/common/ErrorState'
 
 function ProgrammingContent() {
   const t = useTranslations('admin.edu.answer.programming')
@@ -33,13 +34,14 @@ function ProgrammingContent() {
   const [recordId, setRecordId] = React.useState<string | null>(null)
   const [runResult, setRunResult] = React.useState<{ pass: boolean; output: string } | null>(null)
 
-  const { data: papersData } = useQuery({
+  const { data: papersData, error: papersError, refetch: refetchPapers } = useQuery({
     queryKey: ['edu', 'answer', 'prog', 'papers'],
     queryFn: () => fetchAllExams<Paper>().then((list) => ({ list })),
+    retry: false,
   })
   const papers = (papersData?.list ?? []).filter((p) => p.isPublished)
 
-  const { data: questionsData, isLoading } = useQuery({
+  const { data: questionsData, isLoading, error: questionsError, refetch: refetchQuestions } = useQuery({
     queryKey: ['edu', 'answer', 'prog', 'questions', paperId],
     queryFn: async () => {
       const r = await getExamById(paperId)
@@ -49,9 +51,11 @@ function ProgrammingContent() {
       )
     },
     enabled: !!paperId,
+    retry: false,
   })
   const questions = questionsData ?? []
   const current = questions[qIdx]
+  const loadError = papersError ?? questionsError
 
   const startMut = useMutation({
     mutationFn: async () => {
@@ -130,7 +134,20 @@ function ProgrammingContent() {
         startPending={startMut.isPending}
       />
 
-      {recordId && (
+      {loadError ? (
+        <ErrorState
+          dense
+          message={t('loadFailed')}
+          hint={toUserFriendlyMessage(loadError)}
+          onRetry={() => {
+            if (papersError) void refetchPapers()
+            if (questionsError) void refetchQuestions()
+          }}
+          retryLabel={t('retry')}
+        />
+      ) : null}
+
+      {recordId && !loadError && (
         <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
           <ProgrammingQuestion
             current={current}
@@ -174,7 +191,7 @@ export default function EduAnswerProgrammingPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="flex items-center justify-center py-12 text-muted-foreground">
+        <div role="status" className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>

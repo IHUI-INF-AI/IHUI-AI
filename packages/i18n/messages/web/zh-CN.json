@@ -2765,7 +2765,9 @@
           "timeUpAutoSubmit": "时间到，自动提交中...",
           "title": "在线答题",
           "totalScoreLabel": "总分：",
-          "wrong": "错误"
+          "wrong": "错误",
+          "loadFailed": "加载失败，请重试",
+          "retry": "重试"
         },
         "programming": {
           "back": "返回教育后台",
@@ -2790,7 +2792,9 @@
           "submit": "提交",
           "submitted": "已提交",
           "subtitle": "在线编程判题与提交",
-          "title": "编程答题"
+          "title": "编程答题",
+          "loadFailed": "加载失败，请重试",
+          "retry": "重试"
         }
       },
       "certificate": {

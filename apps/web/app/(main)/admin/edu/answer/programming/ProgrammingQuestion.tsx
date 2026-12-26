@@ -30,7 +30,7 @@ export function ProgrammingQuestion({
     <Card>
       <CardContent className="min-[640px]:p-3 p-3">
         {isLoading ? (
-          <div className="py-10 text-center text-muted-foreground">
+          <div role="status" className="py-10 text-center text-muted-foreground">
             <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
             {t('loading')}
           </div>
