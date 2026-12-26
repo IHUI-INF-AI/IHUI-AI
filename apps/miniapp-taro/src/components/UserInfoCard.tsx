@@ -239,8 +239,8 @@ export default function UserInfoCard({
                 {/* 智汇值行:品牌标识位图(保留,理由见声明处)+ tokenDisplay + 文字充值按钮
                     (对齐原项目 token 显示;充值钮此前是烘了汉字的位图按钮,已矢量化/文字化) */}
                 {tokenDisplay ? (
-                  <View
-                    className="flex items-center gap-xs flex-1 min-w-none"
+                  <Button variant="bare"
+                    className="flex items-center gap-xs flex-1 min-w-none justify-start"
                     hoverClass="opacity-85"
                     onClick={
                       showRecharge
@@ -278,7 +278,7 @@ export default function UserInfoCard({
                         </Text>
                       </View>
                     ) : null}
-                  </View>
+                  </Button>
                 ) : null}
               </View>
 
