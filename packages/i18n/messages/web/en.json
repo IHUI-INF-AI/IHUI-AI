@@ -4704,7 +4704,6 @@
       "dialogEditTitle": "Edit Schedule",
       "edit": "Edit",
       "empty": "No schedules",
-      "endpointNotConfigured": "Schedule endpoint not configured",
       "fieldClassId": "Class ID",
       "fieldEndTime": "End Time",
       "fieldLocation": "Location",
@@ -4724,7 +4723,17 @@
       "classPlaceholder": "Select a class",
       "noClassesHint": "No classes available. Add a class in Class Management first.",
       "startTimeRequired": "Please select a start time",
-      "endTimeInvalid": "End time must be later than start time"
+      "endTimeInvalid": "End time must be later than start time",
+      "searchPlaceholder": "Search course, teacher or location...",
+      "allStatus": "All statuses",
+      "fieldStatus": "Status",
+      "colStatus": "Status",
+      "statusScheduled": "Scheduled",
+      "statusOngoing": "Ongoing",
+      "statusCompleted": "Completed",
+      "statusCancelled": "Cancelled",
+      "loadFailed": "Failed to load schedules",
+      "durationInvalid": "Schedule duration cannot exceed 24 hours"
     },
     "eduSettings": {
       "addGroupPlaceholder": "Enter group name to filter",

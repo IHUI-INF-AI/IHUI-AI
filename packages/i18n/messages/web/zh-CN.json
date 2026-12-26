@@ -4704,7 +4704,6 @@
       "dialogEditTitle": "编辑排课",
       "edit": "编辑",
       "empty": "暂无排课",
-      "endpointNotConfigured": "排课端点未配置",
       "fieldClassId": "班级ID",
       "fieldEndTime": "结束时间",
       "fieldLocation": "地点",
@@ -4724,7 +4723,17 @@
       "classPlaceholder": "请选择班级",
       "noClassesHint": "暂无可选班级，请先在班级管理中添加班级",
       "startTimeRequired": "请选择开始时间",
-      "endTimeInvalid": "结束时间必须晚于开始时间"
+      "endTimeInvalid": "结束时间必须晚于开始时间",
+      "searchPlaceholder": "搜索课程、讲师或地点...",
+      "allStatus": "全部状态",
+      "fieldStatus": "状态",
+      "colStatus": "状态",
+      "statusScheduled": "已排课",
+      "statusOngoing": "进行中",
+      "statusCompleted": "已完成",
+      "statusCancelled": "已取消",
+      "loadFailed": "排课列表加载失败",
+      "durationInvalid": "结束时间与开始时间间隔不能超过 24 小时"
     },
     "eduSettings": {
       "addGroupPlaceholder": "输入分组名筛选",
