@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 6a3823a37b03b7b6c4f0efb525f328f0471ecd50
-// inputsSha256: b5174da9a7fa67dd92da1bfa1f3ee5c931beef8aef4ea3e757deebf1a86bc6df
+// sourceCommit: 3a77b25f9e1ada0840029399cdd9d15f90e65ce7
+// inputsSha256: 79d188e274b3c59544c671af87c1014bbd43b12e12cde298b68e9da665412929
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -71,7 +71,7 @@
 // input: apps/web/app/(main)/admin/edu/class/members/page.tsx 0b8e6166905257c004fa9e347d2670ed7eba88b620ea21ea067d82e34e14c399
 // input: apps/web/app/(main)/admin/edu/class/page.tsx 6248c898d245efc79c54e9c184a2a202cfb182124004dbfb15bcf9944b8701b5
 // input: apps/web/app/(main)/admin/edu/class/schedule/page.tsx 8c7137e6ff737cf161adb1a1475be210bfd533bf5e11df3e7d639890f4c4f257
-// input: apps/web/app/(main)/admin/edu/course/categories/page.tsx 748805c33bd66c74244261e98c09c37a6c5790d77036208b62012c7736ce7bf4
+// input: apps/web/app/(main)/admin/edu/course/categories/page.tsx dedb1463b3b72c2823d1cac1b980e1edcac98742b428d52e1b7893cacab35f67
 // input: apps/web/app/(main)/admin/edu/course/chapters/page.tsx db9aa93157ee79972932266b74cb8213b115effad79b7806623761c12dbbb306
 // input: apps/web/app/(main)/admin/edu/course/page.tsx 59732fe08af6a099fc8d41c35419c5500ec671640dedf44d05305d84a8d6028d
 // input: apps/web/app/(main)/admin/edu/course/pay/page.tsx 54317834892a6584fb9397a20a9e79622ba22b1bfb609a330a0e62644228523d
@@ -747,7 +747,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 188b30c20a34f1e4c198ecf451a62f65f0c7141200642d92edcb5dd16c29bd76
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-26T16:12:39.187Z
+// generatedAt: 2026-12-26T16:43:29.542Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
