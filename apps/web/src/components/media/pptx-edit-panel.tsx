@@ -21,6 +21,7 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Sparkles,
   Strikethrough,
   Table2,
   Trash2,
@@ -35,6 +36,8 @@ import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
 import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
 import { OfficeCollabPresence } from './office-collab-presence'
+import { PptxAiOutlinePanel } from './pptx-ai-outline-panel'
+import { buildAiOutlineBlankSlides, type PptxAiOutlineSlide } from './pptx-ai-outline'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
 import {
   defaultPptxImageBox,
@@ -838,6 +841,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
   const [replaceQuery, setReplaceQuery] = React.useState('')
   const [findMatchCase, setFindMatchCase] = React.useState(false)
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
+  const [aiPanelOpen, setAiPanelOpen] = React.useState(false)
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
   const [saving, setSaving] = React.useState(false)
@@ -860,6 +864,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     setOriginalBytes(null)
     setSlides([])
     setActiveSlideKey('')
+    setAiPanelOpen(false)
     setDrafts({})
     setTableOpsDrafts({})
     setTableSelections({})
@@ -2277,6 +2282,73 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     insertAfterActive(nextSlide)
   }
 
+  /**
+   * 把 AI 大纲插入为空白幻灯片：复用 addBlankSlide 的块结构与现有空白页写回方案，
+   * 插入后立即选中第一张生成页，用户可继续编辑文字、样式与顺序。
+   */
+  const insertAiOutlineSlides = (outline: PptxAiOutlineSlide[], position: 'after' | 'end') => {
+    if (!active || outline.length === 0) return
+    const specs = buildAiOutlineBlankSlides(outline, {
+      sessionId: slideKeySession.current,
+      startKey: nextSlideKey.current,
+    })
+    if (specs.length === 0) return
+    nextSlideKey.current += specs.length
+    const slideIndex = activeNumber || 1
+    const newSlides: UiSlide[] = specs.map((spec) => ({
+      key: spec.key,
+      blank: true,
+      title: spec.title,
+      notes: null,
+      background: null,
+      effectiveBackground: '#FFFFFF',
+      transition: null,
+      hidden: false,
+      otherShapeCount: 0,
+      blocks: [
+        {
+          id: `${spec.key}:0`,
+          slideIndex,
+          sourceIndex: 0,
+          name: t('titlePlaceholderName'),
+          text: spec.title,
+          paragraphCount: 1,
+          style: BLANK_TITLE_STYLE,
+          box: { x: 0.07, y: 0.08, w: 0.86, h: 0.18 },
+          patchText: '',
+          patchStyle: BLANK_TITLE_STYLE,
+        },
+        {
+          id: `${spec.key}:1`,
+          slideIndex,
+          sourceIndex: 1,
+          name: t('bodyPlaceholderName'),
+          text: spec.body,
+          paragraphCount: spec.lineCount,
+          style: BLANK_BODY_STYLE,
+          box: { x: 0.07, y: 0.32, w: 0.86, h: 0.55 },
+          patchText: '',
+          patchStyle: BLANK_BODY_STYLE,
+        },
+      ],
+      tables: [],
+      images: [],
+      charts: [],
+      shapes: [],
+    }))
+    const activeKey = active.key
+    setSlides((prev) => {
+      if (position === 'end') return [...prev, ...newSlides]
+      const index = prev.findIndex((slide) => slide.key === activeKey)
+      const next = [...prev]
+      next.splice(index >= 0 ? index + 1 : prev.length, 0, ...newSlides)
+      return next
+    })
+    setActiveSlideKey(newSlides[0]!.key)
+    setAiPanelOpen(false)
+    toast.success(t('aiSlidesInsertedToast', { count: newSlides.length }))
+  }
+
   const duplicateSlide = () => {
     if (!active) return
     const key = `copy-${slideKeySession.current}-${nextSlideKey.current++}`
@@ -3295,6 +3367,18 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   </span>
                 </Tooltip>
               </div>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => setAiPanelOpen((prev) => !prev)}
+                disabled={loading || !!loadError}
+                aria-expanded={aiPanelOpen}
+                data-testid="pptx-ai-outline-toggle"
+                className="mb-2 w-full gap-1"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {t('aiSlidesToggle')}
+              </Button>
               <div className="flex flex-col gap-1">
                 {slides.map((slide, position) => {
                   const modified = slideIsModified(slide)
@@ -3338,6 +3422,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                 <div className="empty-state-center">{t('noEditableSlides')}</div>
               ) : (
                 <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
+                  {aiPanelOpen ? (
+                    <PptxAiOutlinePanel
+                      activeSlideNumber={activeNumber}
+                      onInsert={insertAiOutlineSlides}
+                      onClose={() => setAiPanelOpen(false)}
+                    />
+                  ) : null}
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="text-body font-medium text-foreground">
                       {t('slideNumber', { number: activeNumber })}
