@@ -65,7 +65,7 @@ const EDU_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/meta-learner', labelKey: 'metaLearner' },
 ]
 
-/** 学习管理:课程章节、课程分类、报名批次、批量课次统一入口(「专题」归学习内容的 10 项组,避免同一页出现在两组)。 */
+/** 学习管理:课程章节、课程分类、报名批次、批量课次统一入口(「专题」归学习内容的 9 项组,避免同一页出现在两组)。 */
 const LEARN_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/course/chapters', labelKey: 'eduCourseChapters' },
   { href: '/admin/edu/course/categories', labelKey: 'eduCourseCategories' },
@@ -282,14 +282,13 @@ const DISTRIBUTION_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/distribution/rules', labelKey: 'distributionRules' },
 ]
 
-/** 学习内容:学习主页、直播、录播、资料、作业、记录、计划、地图、专题、提醒、社区统一入口。 */
+/** 学习内容:学习主页、直播、录播、资料、作业、记录、地图、专题、提醒、社区统一入口。 */
 const LEARN_CONTENT_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/learn', labelKey: 'eduLearn' },
   { href: '/admin/edu/learn/recorded', labelKey: 'eduLearnRecorded' },
   { href: '/admin/edu/learn/materials', labelKey: 'eduLearnMaterials' },
   { href: '/admin/edu/learn/homework', labelKey: 'eduLearnHomework' },
   { href: '/admin/edu/learn/records', labelKey: 'eduLearnRecords' },
-  { href: '/admin/edu/learn/plan', labelKey: 'eduLearnPlan' },
   { href: '/admin/edu/learn/maps', labelKey: 'eduLearnMaps' },
   { href: '/admin/edu/learn/topics', labelKey: 'eduLearnTopics' },
   { href: '/admin/edu/learn/remind', labelKey: 'eduLearnRemind' },

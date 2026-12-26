@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-24T17:12:29.564Z",
+  "generatedAt": "2026-12-26T10:31:30.283Z",
   "inputSha256": {
-    "contract": "2a09d032de384f13179e4799b7b4ca0f8f3d68b6f9cf28de42dff3f65d4cdafe",
+    "contract": "8578a4a8530b52712a5ce382b7a1c8d6b41be7c6aa4722675e7906c4ad3a7338",
     "navigator": "14d434814be87e33760ee0bff29fe4c627d7b54034ad6a38d7077ef6a21313c4",
     "overrides": "58912e59fc69c494448dfe8a5541ca11f58accc1e38585c7a9e83f1669daba86"
   },
-  "contractRowsWithRn": 688,
-  "coveredRows": 688,
-  "resolvedRows": 687,
+  "contractRowsWithRn": 683,
+  "coveredRows": 683,
+  "resolvedRows": 682,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 312,
-  "aliasRows": 375,
+  "screenCount": 311,
+  "aliasRows": 371,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -94,7 +94,6 @@
         "admin/edu/learn/homework",
         "admin/edu/learn/maps",
         "admin/edu/learn/materials",
-        "admin/edu/learn/plan",
         "admin/edu/learn/recorded",
         "admin/edu/learn/records",
         "admin/edu/learn/remind",
@@ -307,10 +306,6 @@
       "alias": ["business-card/share/:id"]
     },
     "BusinessCardEdit": "business-card/edit",
-    "Favorites": {
-      "path": "favorites",
-      "alias": ["business-card/favorites", "chat/favorites"]
-    },
     "BusinessLicense": "business-license",
     "CapabilityAppView": "capability-apps/:appId",
     "CapabilityMarket": "capability-market",
@@ -511,6 +506,7 @@
       "path": "faq",
       "alias": ["help", "help/:slug"]
     },
+    "Favorites": "favorites",
     "FeatureCenter": "feature-center",
     "FeatureCenterList": {
       "path": "feature-center/apis",
@@ -537,11 +533,8 @@
       "alias": ["hr/my-expense", "hr/my-leave", "hr/my-payroll", "hr/my-training"]
     },
     "ImageGenCreate": "image-gen",
-    "ImageGenHistory": {
-      "path": "image-gen/history",
-      "alias": ["image-gen/favorites"]
-    },
     "ImageGenGallery": "image-gen/gallery",
+    "ImageGenHistory": "image-gen/history",
     "ImageGenTemplates": "image-gen/templates",
     "Invitations": "invitations",
     "KnowledgeBaseList": "knowledge-base",
@@ -570,6 +563,15 @@
       "path": "purchase",
       "alias": ["learn/buyconfirm"]
     },
+    "Student": "learn/me",
+    "CertList": "learn/me/certificates",
+    "UserArticles": "learn/me/my-articles",
+    "CircleMember": "learn/me/my-circles",
+    "MyLessons": "learn/me/my-lessons",
+    "MyResources": "learn/me/my-resources",
+    "NoteList": "learn/me/notes",
+    "OfflineRecords": "learn/me/offline-records",
+    "MyPapers": "learn/me/papers",
     "Payment": "learn/payment/confirm",
     "LearnReview": "learn/review",
     "LearnTopics": "learn/topic",
@@ -629,7 +631,6 @@
     },
     "AiWorldCreate": "news/ai-world/create",
     "AiWorldEdit": "news/ai-world/edit/:id",
-    "AiWorldFavorites": "news/ai-world/favorites",
     "Announcement": "news/announcements",
     "AnnouncementDetail": "news/announcements/:id",
     "ArticleList": {
@@ -670,6 +671,10 @@
     "PublishAnalytics": "publish/analytics",
     "PublishCalendar": "publish/calendar",
     "Publish": "publish/history",
+    "SelfMedia": {
+      "path": "publish/koubo",
+      "alias": ["publish/wechat"]
+    },
     "AigcPublish": "publish/monitor",
     "PublishNew": "publish/new",
     "DouyinWorkspace": "publish/workspace",
@@ -690,10 +695,6 @@
     "Sag2": "sag2",
     "ScheduleTasks": "schedule",
     "SearchHistory": "search/history",
-    "SelfMedia": {
-      "path": "publish/koubo",
-      "alias": ["publish/wechat"]
-    },
     "Services": "services",
     "Settings": {
       "path": "settings",
@@ -731,15 +732,6 @@
     "Sponsor": "sponsor",
     "Status": "status",
     "StockAnalysis": "stock",
-    "Student": "learn/me",
-    "CertList": "learn/me/certificates",
-    "UserArticles": "learn/me/my-articles",
-    "CircleMember": "learn/me/my-circles",
-    "MyLessons": "learn/me/my-lessons",
-    "MyResources": "learn/me/my-resources",
-    "NoteList": "learn/me/notes",
-    "OfflineRecords": "learn/me/offline-records",
-    "MyPapers": "learn/me/papers",
     "Subagents": {
       "path": "subagents",
       "alias": ["subagents/topology"]

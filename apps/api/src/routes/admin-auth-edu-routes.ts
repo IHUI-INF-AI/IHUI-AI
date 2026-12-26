@@ -3,9 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 管理后台鉴权/教育/学习路由（11 个端点）。
+ * 管理后台鉴权/教育/学习路由（43 个端点）。
  * 替代 admin-missing-routes.ts 中的 registerEmptyStub 空桩。
- * 复用现有 userAuthInfo/zhihuiValueAccounts/captchas/systemConfigs/resources/learnMaps/eduClass/eduTerm/eduClassesSchedules/eduNotification/users 表。
+ * 复用现有 userAuthInfo/zhihuiValueAccounts/captchas/systemConfigs/resources/eduClass/eduTerm/eduClassesSchedules/eduNotification/users 表。
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
@@ -21,7 +21,6 @@ import {
   zhihuiValueAccounts,
   captchas,
   resources,
-  learnMaps,
   eduNotification,
   eduClass,
   eduTerm,
@@ -1241,113 +1240,7 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ id: p.data.id, deleted: removed.length > 0 }))
   })
 
-  // 9. /learn/plans — learnMaps 表 CRUD
-  // 映射: title→title, isPublished→status(active/expired)
-  const mapPlan = (r: typeof learnMaps.$inferSelect) => ({
-    id: r.id,
-    userId: null,
-    userName: null,
-    title: r.title,
-    startDate: null,
-    endDate: null,
-    targetHours: 0,
-    status: r.isPublished ? 'active' : 'expired',
-  })
-
-  server.get('/learn/plans', async (request, reply) => {
-    const q = paginationSchema.safeParse(request.query)
-    if (!q.success) return reply.status(400).send(error(400, '参数错误'))
-    const { page, pageSize, search } = q.data
-    const where = search ? ilike(learnMaps.title, `%${search}%`) : undefined
-    const rows = await db
-      .select()
-      .from(learnMaps)
-      .where(where)
-      .orderBy(desc(learnMaps.createdAt))
-      .limit(pageSize)
-      .offset((page - 1) * pageSize)
-    const total =
-      (
-        await db
-          .select({ c: sql<number>`count(*)::int` })
-          .from(learnMaps)
-          .where(where)
-      )[0]?.c ?? 0
-    return reply.send(success({ list: rows.map(mapPlan), total, page, pageSize }))
-  })
-
-  server.get('/learn/plans/:id', async (request, reply) => {
-    const p = idParamSchema.safeParse(request.params)
-    if (!p.success) return reply.status(400).send(error(400, '参数错误'))
-    if (!isUuidString(p.data.id)) return reply.status(404).send(error(404, '记录不存在'))
-    const [r] = await db.select().from(learnMaps).where(eq(learnMaps.id, p.data.id)).limit(1)
-    if (!r) return reply.status(404).send(error(404, '记录不存在'))
-    return reply.send(success(mapPlan(r)))
-  })
-
-  server.post('/learn/plans', async (request, reply) => {
-    // 2026-08-01 P1 修复:原直接 as 类型断言,补齐 Zod 校验防超长字段。
-    const body = z
-      .object({
-        title: z.string().min(1).max(200),
-      })
-      .safeParse(request.body)
-    if (!body.success) {
-      return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
-    }
-    const [row] = await db
-      .insert(learnMaps)
-      .values({
-        title: body.data.title,
-      })
-      .returning()
-    if (!row) return reply.status(500).send(error(500, '创建失败'))
-    return reply.status(201).send(success(mapPlan(row)))
-  })
-
-  server.put('/learn/plans/:id', async (request, reply) => {
-    const p = idParamSchema.safeParse(request.params)
-    if (!p.success) return reply.status(400).send(error(400, '参数错误'))
-    if (!isUuidString(p.data.id)) return reply.status(400).send(error(400, 'id 格式不正确'))
-    const body = z
-      .object({
-        title: z.string().min(1).max(200).optional(),
-        status: z.enum(['active', 'expired']).optional(),
-      })
-      .safeParse(request.body)
-    if (!body.success) {
-      return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
-    }
-    const [row] = await db
-      .update(learnMaps)
-      .set({
-        ...(body.data.title !== undefined && { title: body.data.title }),
-        ...(body.data.status !== undefined && {
-          isPublished: body.data.status === 'active',
-        }),
-        updatedAt: new Date(),
-      })
-      .where(eq(learnMaps.id, p.data.id))
-      .returning()
-    if (!row) return reply.status(404).send(error(404, '记录不存在'))
-    return reply.send(success(mapPlan(row)))
-  })
-
-  server.delete('/learn/plans/:id', async (request, reply) => {
-    const p = idParamSchema.safeParse(request.params)
-    if (!p.success) return reply.status(400).send(error(400, '参数错误'))
-    // 形状闸(2026-09-28 普查收口):下面这些 :id 最终会被喂进 uuid 列,非 uuid 字面量让 Postgres
-    // 抛 22P02 invalid input syntax for type uuid,而未被兜住就是 500 —— 于是"这条不存在"与
-    // "服务坏了"在响应上完全同形。判据只有一份(utils/uuid.ts 的 isUuidString),闸必须在进 SQL 之前。
-    if (!isUuidString(p.data.id)) return reply.status(400).send(error(400, 'id 格式不正确'))
-    const removed = await db
-      .delete(learnMaps)
-      .where(eq(learnMaps.id, p.data.id))
-      .returning({ id: learnMaps.id })
-    return reply.send(success({ id: p.data.id, deleted: removed.length > 0 }))
-  })
-
-  // 10. /learn/reminds — eduNotification 表 CRUD
+  // 9. /learn/reminds — eduNotification 表 CRUD
   // 映射: memberId→userId, title→title, content→content, notifType→type, isRead→isRead, createdAt→remindAt
   const mapRemind = (r: typeof eduNotification.$inferSelect) => ({
     id: r.id,
@@ -1478,7 +1371,7 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ id: p.data.id, deleted: removed.length > 0 }))
   })
 
-  // 11. /auth-dept — tDepartment 表 CRUD
+  // 10. /auth-dept — tDepartment 表 CRUD
   server.get('/auth-dept', async (request, reply) => {
     const q = paginationSchema.safeParse(request.query)
     if (!q.success) return reply.status(400).send(error(400, '参数错误'))
