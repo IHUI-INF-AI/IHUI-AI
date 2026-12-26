@@ -1833,7 +1833,11 @@
       "refresh": "刷新状态",
       "unsupported": "当前系统不支持（仅 Windows 桌面端提供）。",
       "portLabel": "本地代理端口 {port}",
-      "systemProxyOn": "系统代理已指向本机加速端口"
+      "systemProxyOn": "系统代理已指向本机加速端口",
+      "watch8k": "一键看 8K 在线视频",
+      "watchAgain": "重新选节点看 8K",
+      "watchLoading": "正在准备 8K…",
+      "watchHint": "自动开启加速、挑干净节点并在内置浏览器播 8K"
     },
     "devices": {
       "revokeConfirmTitle": "确认撤销",

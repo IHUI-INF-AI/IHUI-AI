@@ -38,16 +38,16 @@ export interface DesktopFeed {
 }
 
 export const DESKTOP_FEED: DesktopFeed = {
-  version: '1.40.6',
-  releaseDate: '2026-12-26',
+  version: '1.40.7',
+  releaseDate: '2026-12-27',
   githubReleasesUrl: 'https://github.com/IHUI-INF-AI/IHUI-AI/releases',
-  resolvedFromTag: 'desktop-v1.40.6',
-  resolvedAt: '2026-12-26T13:23:24.781Z',
+  resolvedFromTag: 'desktop-v1.40.7',
+  resolvedAt: '2026-12-26T20:29:02.088Z',
   assets: [
-    { href: 'https://www.aizhs.top/dl/update?file=ihui-1.40.6-windows-x86_64.zip', sizeBytes: 87417560, format: 'Windows ZIP', arch: 'x64', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEU3V2tLdXdaemZjc1hWVzhRcUtXOVI0eHMzTyswSFJVdloyaHllbHd3Y1BBTUpoNGtDR1pPT1dGZHl2SUQraE40MmdsaEpYdHhZM1pYNHRNSkEyaUFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MjkxMzc0CWZpbGU6aWh1aS0xLjQwLjYtd2luZG93cy14ODZfNjQuemlwCmN5ZllQL2J6UVBHZ3hEYmxmM2thV0lOaEhKUVkzK0pDTTZzMkVMa0Fibk56Q2tyRTR4V2hkUjY2ZERNREcyQzhXRWpRRm1nRDJDak1IRXo3UjkvaER3PT0K' },
+    { href: 'https://www.aizhs.top/dl/update?file=ihui-1.40.7-windows-x86_64.zip', sizeBytes: 87700565, format: 'Windows ZIP', arch: 'x64', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEVmbW5Uc2p2ZFdRL1ZYMXBPVnUxb2xGeW5Bbjk4cE9Vb1dZNjF3R0phK0lZTmlEbjFQazMrUnJob2dpRFVBZStNeTk3M2J0dXBJSXc2SUpGOWdDdkFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzE2OTE1CWZpbGU6aWh1aS0xLjQwLjctd2luZG93cy14ODZfNjQuemlwClQvNWc0dG00WERVaFpQTVNFSnY0UlZOdVRQMXk3NUFmMmltSUQycUsrUFdUdzJjek1xK1BsSHNObzdLRWk0anNISWhCS0p0OFpKMlRWZngyYzRjSEF3PT0K' },
   ],
   updaterPlatforms: {
-    'windows-x86_64': { url: 'https://www.aizhs.top/dl/update?file=ihui-1.40.6-windows-x86_64.zip', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEU3V2tLdXdaemZjc1hWVzhRcUtXOVI0eHMzTyswSFJVdloyaHllbHd3Y1BBTUpoNGtDR1pPT1dGZHl2SUQraE40MmdsaEpYdHhZM1pYNHRNSkEyaUFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MjkxMzc0CWZpbGU6aWh1aS0xLjQwLjYtd2luZG93cy14ODZfNjQuemlwCmN5ZllQL2J6UVBHZ3hEYmxmM2thV0lOaEhKUVkzK0pDTTZzMkVMa0Fibk56Q2tyRTR4V2hkUjY2ZERNREcyQzhXRWpRRm1nRDJDak1IRXo3UjkvaER3PT0K', size: 87417560, sha256: 'e2dac2b46a12096af034f7526e66b0119b21fdb9ae5ae49a090a4d7d4592aef6' },
+    'windows-x86_64': { url: 'https://www.aizhs.top/dl/update?file=ihui-1.40.7-windows-x86_64.zip', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEVmbW5Uc2p2ZFdRL1ZYMXBPVnUxb2xGeW5Bbjk4cE9Vb1dZNjF3R0phK0lZTmlEbjFQazMrUnJob2dpRFVBZStNeTk3M2J0dXBJSXc2SUpGOWdDdkFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzE2OTE1CWZpbGU6aWh1aS0xLjQwLjctd2luZG93cy14ODZfNjQuemlwClQvNWc0dG00WERVaFpQTVNFSnY0UlZOdVRQMXk3NUFmMmltSUQycUsrUFdUdzJjek1xK1BsSHNObzdLRWk0anNISWhCS0p0OFpKMlRWZngyYzRjSEF3PT0K', size: 87700565, sha256: '761c1ddf299ef261c5d9159331d77dd216d40b607802538f87751d4198fcfc79' },
   },
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -18,93 +18,92 @@
 
 export const DESKTOP_COMMANDS = {
   /** 关闭确认弹窗的选择回填(owner: desktop-prefs-bridge) */
-  resolveCloseChoice: "resolve_close_choice",
+  resolveCloseChoice: 'resolve_close_choice',
   /** 设置任务栏/托盘未读徽标(owner: desktop-prefs-bridge) */
-  setDesktopBadge: "set_desktop_badge",
+  setDesktopBadge: 'set_desktop_badge',
   /** 同步实时语音状态/音量到桌面协作条 HUD(owner: desktop-hud-voice) */
-  desktopHudVoiceUpdate: "desktop_hud_voice_update",
+  desktopHudVoiceUpdate: 'desktop_hud_voice_update',
   /** 上报一条真实模型用量到桌面统计看板(owner: desktop-hud-usage) */
-  desktopHudModelUsageUpdate: "desktop_hud_model_usage_update",
+  desktopHudModelUsageUpdate: 'desktop_hud_model_usage_update',
   /** 通知桌面协作条 HUD 语音会话结束(owner: desktop-hud-voice) */
-  desktopHudVoiceClose: "desktop_hud_voice_close",
+  desktopHudVoiceClose: 'desktop_hud_voice_close',
   /** 读取本机 Skydive 设置:速度/HUD贴角/自定义长期指令(owner: desktop-skydive-settings) */
-  desktopSkydiveSettingsGet: "desktop_skydive_settings_get",
+  desktopSkydiveSettingsGet: 'desktop_skydive_settings_get',
   /** 桌面操控动作:开协作条/设置/急停/恢复/保存速度与快捷键(owner: desktop-hud-action) */
-  desktopHudAction: "desktop_hud_action",
+  desktopHudAction: 'desktop_hud_action',
   /** 读取「网络加速 · 8K」本机状态(owner: desktop-net-accel) */
-  netAccelStatus: "net_accel_status",
+  netAccelStatus: 'net_accel_status',
   /** 一键开启「网络加速 · 8K」(owner: desktop-net-accel) */
-  netAccelEnable: "net_accel_enable",
+  netAccelEnable: 'net_accel_enable',
   /** 一键关闭「网络加速 · 8K」并还原系统代理(owner: desktop-net-accel) */
-  netAccelDisable: "net_accel_disable",
+  netAccelDisable: 'net_accel_disable',
+  /** 一键看 8K 在线视频：自动选干净节点并打开内置 8K 影院播放器(owner: desktop-net-accel) */
+  netAccelWatch8k: 'net_accel_watch_8k',
   /** 打开浏览器画中画窗口(owner: tauri-bridge) */
-  openBrowserPipWindow: "open_browser_pip_window",
+  openBrowserPipWindow: 'open_browser_pip_window',
   /** 关闭浏览器画中画窗口(owner: tauri-bridge) */
-  closeBrowserPipWindow: "close_browser_pip_window",
+  closeBrowserPipWindow: 'close_browser_pip_window',
   /** 把画中画窗口交还给系统浏览器(owner: tauri-bridge) */
-  handoverBrowserPipWindow: "handover_browser_pip_window",
+  handoverBrowserPipWindow: 'handover_browser_pip_window',
   /** 读取内置浏览器 dock 页签(owner: embedded-browser-dock) */
-  embeddedBrowserDockTabs: "embedded_browser_dock_tabs",
+  embeddedBrowserDockTabs: 'embedded_browser_dock_tabs',
   /** 修复停靠浏览器页面:清磁盘缓存(不动 Cookie)后重载(owner: embedded-browser-dock) */
-  embeddedBrowserDockRepair: "embedded_browser_dock_repair",
+  embeddedBrowserDockRepair: 'embedded_browser_dock_repair',
   /** 建立远程传输连接(owner: remote-transport) */
-  remoteTransportConnect: "remote_transport_connect",
+  remoteTransportConnect: 'remote_transport_connect',
   /** 断开远程传输连接(owner: remote-transport) */
-  remoteTransportDisconnect: "remote_transport_disconnect",
+  remoteTransportDisconnect: 'remote_transport_disconnect',
   /** 查询远程传输状态(owner: remote-transport) */
-  remoteTransportStatus: "remote_transport_status",
+  remoteTransportStatus: 'remote_transport_status',
   /** 托盘图标常驻开关(owner: tauri-bridge) */
-  setTrayAlwaysVisible: "set_tray_always_visible",
+  setTrayAlwaysVisible: 'set_tray_always_visible',
   /** 一键设置/取消「首页常驻桌面」(owner: tauri-bridge) */
-  setHomeWallpaperMode: "set_home_wallpaper_mode",
+  setHomeWallpaperMode: 'set_home_wallpaper_mode',
   /** 标题栏按钮明暗主题(owner: tauri-bridge) */
-  setCaptionButtonTheme: "set_caption_button_theme",
+  setCaptionButtonTheme: 'set_caption_button_theme',
   /** 打开管理后台窗口(owner: tauri-bridge) */
-  openAdminWindow: "open_admin_window",
+  openAdminWindow: 'open_admin_window',
   /** 开/关开发者工具(owner: tauri-bridge) */
-  toggleDevtools: "toggle_devtools",
+  toggleDevtools: 'toggle_devtools',
   /** 退出应用(owner: tauri-bridge) */
-  quitApp: "quit_app",
+  quitApp: 'quit_app',
   /** 查询系统通知权限(owner: tauri-bridge) */
-  queryNotificationPermission: "query_notification_permission",
+  queryNotificationPermission: 'query_notification_permission',
   /** 保存窗口位置/尺寸(owner: tauri-bridge) */
-  saveWindowState: "save_window_state",
+  saveWindowState: 'save_window_state',
   /** 恢复窗口位置/尺寸(owner: tauri-bridge) */
-  restoreWindowState: "restore_window_state",
+  restoreWindowState: 'restore_window_state',
   /** 重置窗口位置/尺寸(owner: tauri-bridge) */
-  resetWindowState: "reset_window_state",
+  resetWindowState: 'reset_window_state',
   /** 按增量缩放主窗(网页驱动的 8 方向缩放;owner: tauri-bridge) */
-  resizeWindowBy: "resize_window_by",
+  resizeWindowBy: 'resize_window_by',
   /** 查询主窗显示态 normal/maximized/fullscreen(顶层窗口按钮图标;owner: tauri-bridge) */
-  windowDisplayState: "window_display_state",
+  windowDisplayState: 'window_display_state',
   /** 托盘状态与未读数(owner: tauri-bridge) */
-  setTrayStatus: "set_tray_status",
+  setTrayStatus: 'set_tray_status',
   /** 阻止系统休眠开关(owner: wake-lock) */
-  setSleepPrevention: "set_sleep_prevention",
+  setSleepPrevention: 'set_sleep_prevention',
   /** 同步"开机自启"开关到更新器(owner: tauri-bridge) */
-  updateV2SyncAutostart: "update_v2_sync_autostart",
+  updateV2SyncAutostart: 'update_v2_sync_autostart',
   /** 把已下载更新包置为待安装(owner: tauri-bridge) */
-  updateV2Stage: "update_v2_stage",
+  updateV2Stage: 'update_v2_stage',
   /** 重启并安装更新(owner: tauri-bridge) */
-  updateV2Restart: "update_v2_restart",
+  updateV2Restart: 'update_v2_restart',
   /** 启动握手:取 nativeBridge 版本 + 方法清单/摘要(owner: native-bridge-handshake) */
-  getNativeBridgeManifest: "get_native_bridge_manifest",
+  getNativeBridgeManifest: 'get_native_bridge_manifest',
   /** 查询本应用是否已是系统默认浏览器(owner: tauri-bridge) */
-  defaultBrowserStatus: "default_browser_status",
+  defaultBrowserStatus: 'default_browser_status',
   /** 把本应用注册为系统默认浏览器(owner: tauri-bridge) */
-  defaultBrowserRegister: "default_browser_register",
+  defaultBrowserRegister: 'default_browser_register',
   /** 打开系统「默认应用」设置页让用户手动确认(owner: tauri-bridge) */
-  defaultBrowserOpenSettings: "default_browser_open_settings",
+  defaultBrowserOpenSettings: 'default_browser_open_settings',
   /** 读取用户通过「打开方式」交来的本地文件(owner: tauri-bridge) */
-  readOpenedLocalFile: "read_opened_local_file",
-} as const;
+  readOpenedLocalFile: 'read_opened_local_file',
+} as const
 
-export type DesktopCommand =
-  (typeof DESKTOP_COMMANDS)[keyof typeof DESKTOP_COMMANDS];
+export type DesktopCommand = (typeof DESKTOP_COMMANDS)[keyof typeof DESKTOP_COMMANDS]
 /** 通道名必须是注册表里的值,调用点写变量时用这个类型收口。 */
-export type DesktopCommandName = keyof typeof DESKTOP_COMMANDS;
+export type DesktopCommandName = keyof typeof DESKTOP_COMMANDS
 /** 注册表里的全部 snake_case 命令值(握手比对与 CI 双向校验都读它,别再另抄一份)。 */
-export const DESKTOP_COMMAND_VALUES = Object.values(
-  DESKTOP_COMMANDS,
-) as DesktopCommand[];
+export const DESKTOP_COMMAND_VALUES = Object.values(DESKTOP_COMMANDS) as DesktopCommand[]
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
