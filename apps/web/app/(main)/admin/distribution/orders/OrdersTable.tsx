@@ -10,6 +10,7 @@ import { DataTable, type Column } from '@/components/data'
 import { PAGE_SIZE, STATUS_CLS, STATUS_KEYS, fmtYuan } from './types'
 import type { Order } from './types'
 import { Tooltip } from '@/components/feedback'
+import { Badge } from '@ihui/ui-react'
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
 
@@ -80,14 +81,18 @@ export function OrdersTable({ items, isLoading, total, page, fmtDate, onPageChan
       key: 'status',
       title: t('status'),
       render: (it) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
-            STATUS_CLS[it.status] ?? 'bg-muted text-muted-foreground',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
+              STATUS_CLS[it.status] ?? 'bg-muted text-muted-foreground',
+            ),
           )}
         >
           {STATUS_KEYS[it.status] ? t(STATUS_KEYS[it.status]!) : it.status}
-        </span>
+        </Badge>
       ),
     },
     {

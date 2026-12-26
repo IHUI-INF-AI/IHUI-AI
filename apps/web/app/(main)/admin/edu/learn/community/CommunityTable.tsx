@@ -6,7 +6,7 @@
 
 import { Edit, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -77,14 +77,18 @@ export function CommunityTable({
         }
         return (
           <>
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                st.cls,
+                'h-auto border-transparent hover:bg-transparent',
+                cn(
+                  'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                  st.cls,
+                ),
               )}
             >
               {st.label ? t(st.label) : topic.status}
-            </span>
+            </Badge>
           </>
         )
       },

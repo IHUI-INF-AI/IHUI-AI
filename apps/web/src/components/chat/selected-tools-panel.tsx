@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
-import { TapTarget } from '@ihui/ui-react'
+import { Badge, TapTarget } from '@ihui/ui-react'
 
 export interface SelectedToolItem {
   id: string
@@ -72,14 +72,18 @@ function ToolChip({ tool, onRemove }: { tool: SelectedToolItem; onRemove?: (id: 
             : t('promptOnlyTooltip')
       }
     >
-      <span
+      <Badge
+        variant="outline"
         className={cn(
-          'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium [&>span]:translate-y-[var(--text-vcenter-offset-caption)]',
-          isReal
-            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-            : isModel
-              ? 'bg-blue-500/10 text-blue-700 dark:text-blue-300'
-              : 'bg-muted text-muted-foreground',
+          'h-auto border-transparent hover:bg-transparent',
+          cn(
+            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium [&>span]:translate-y-[var(--text-vcenter-offset-caption)]',
+            isReal
+              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+              : isModel
+                ? 'bg-blue-500/10 text-blue-700 dark:text-blue-300'
+                : 'bg-muted text-muted-foreground',
+          ),
         )}
       >
         <span>{tool.name}</span>
@@ -93,7 +97,7 @@ function ToolChip({ tool, onRemove }: { tool: SelectedToolItem; onRemove?: (id: 
             <X className="h-3 w-3" />
           </TapTarget>
         )}
-      </span>
+      </Badge>
     </Tooltip>
   )
 }

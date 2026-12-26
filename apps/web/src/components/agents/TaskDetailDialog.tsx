@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, ArrowRightCircle } from 'lucide-react'
 import { Button, Input, Label, cn, TapTarget } from '@ihui/ui-react'
 import {
+  Badge,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -271,14 +272,18 @@ export function TaskDetailDialog({
           <div className="space-y-3 text-body">
             {/* 状态 + 优先级 */}
             <div className="flex flex-wrap items-center gap-2">
-              <span
+              <Badge
+                variant="outline"
                 className={cn(
-                  'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                  STATUS_BADGE_CLASS[task.status],
+                  'h-auto border-transparent hover:bg-transparent',
+                  cn(
+                    'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                    STATUS_BADGE_CLASS[task.status],
+                  ),
                 )}
               >
                 {t(task.status)}
-              </span>
+              </Badge>
               <span className="text-label text-muted-foreground">
                 {t('priority')}: {t(level)}
               </span>

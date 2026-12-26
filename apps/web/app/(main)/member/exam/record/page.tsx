@@ -13,7 +13,7 @@ import { Loader2, Award, FileText, CheckCircle, XCircle } from 'lucide-react'
 
 import { getMyRecords, getResult, type ExamResult, type ExamResultDetail } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Badge, Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -137,12 +137,16 @@ export default function MemberExamRecordPage() {
                       </span>
                     </td>
                     <td className="px-3 py-2">
-                      <span
+                      <Badge
+                        variant="outline"
                         className={cn(
-                          'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                          passed
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                            : 'bg-red-500/10 text-red-600 dark:text-red-500',
+                          'h-auto border-transparent hover:bg-transparent',
+                          cn(
+                            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                            passed
+                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                              : 'bg-red-500/10 text-red-600 dark:text-red-500',
+                          ),
                         )}
                       >
                         {passed ? (
@@ -151,7 +155,7 @@ export default function MemberExamRecordPage() {
                           <XCircle className="h-3 w-3" />
                         )}
                         {passed ? t('passed') : t('failed')}
-                      </span>
+                      </Badge>
                     </td>
                     <td className="px-3 py-2 text-right">
                       <Button variant="ghost" size="sm" onClick={() => setDetailId(r.id)}>
@@ -241,16 +245,20 @@ export default function MemberExamRecordPage() {
                         <td className="px-3 py-2">{d.title}</td>
                         <td className="px-3 py-2">{d.score}</td>
                         <td className="px-3 py-2">
-                          <span
+                          <Badge
+                            variant="outline"
                             className={cn(
-                              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                              d.isCorrect
-                                ? 'bg-emerald-500/10 text-emerald-600'
-                                : 'bg-red-500/10 text-red-600',
+                              'h-auto border-transparent hover:bg-transparent',
+                              cn(
+                                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                                d.isCorrect
+                                  ? 'bg-emerald-500/10 text-emerald-600'
+                                  : 'bg-red-500/10 text-red-600',
+                              ),
                             )}
                           >
                             {d.isCorrect ? t('detail.correctLabel') : t('detail.wrongLabel')}
-                          </span>
+                          </Badge>
                         </td>
                       </tr>
                     ))}

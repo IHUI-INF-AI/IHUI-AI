@@ -13,6 +13,7 @@ import { Loader2, Plug, PlugZap, Plus, Server } from 'lucide-react'
 import { toast } from '@/components/common'
 
 import {
+  Badge,
   Button,
   Card,
   CardContent,
@@ -245,16 +246,20 @@ export function McpManager() {
                         {server.url}
                       </div>
                     </div>
-                    <span
+                    <Badge
+                      variant="outline"
                       className={cn(
-                        'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
-                        connected
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-muted text-muted-foreground',
+                        'h-auto border-transparent hover:bg-transparent',
+                        cn(
+                          'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
+                          connected
+                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                            : 'bg-muted text-muted-foreground',
+                        ),
                       )}
                     >
                       {connected ? t('connected') : t('disconnected')}
-                    </span>
+                    </Badge>
                   </div>
                   <div className="mb-3 text-label text-muted-foreground">
                     {t('transport')}:{' '}

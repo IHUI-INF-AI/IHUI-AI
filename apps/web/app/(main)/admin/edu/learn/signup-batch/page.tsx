@@ -16,7 +16,7 @@ import { exportToExcel } from '@/lib/export-utils'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
@@ -39,7 +39,10 @@ const PAGE_SIZE = 10
 
 const STATUS_CFG: Record<string, { labelKey: string; cls: string }> = {
   pending: { labelKey: 'statusPending', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
-  success: { labelKey: 'statusSuccess', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
+  success: {
+    labelKey: 'statusSuccess',
+    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+  },
   failed: { labelKey: 'statusFailed', cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
   processing: { labelKey: 'statusProcessing', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-500' },
 }
@@ -89,14 +92,15 @@ export default function AdminLearnSignupBatchPage() {
       render: (r) => {
         const sc = statusOf(r.status)
         return (
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-              sc.cls,
+              'h-auto border-transparent hover:bg-transparent',
+              cn('inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium', sc.cls),
             )}
           >
             {sc.labelKey ? t(sc.labelKey) : sc.raw || t('statusUnknown')}
-          </span>
+          </Badge>
         )
       },
     },

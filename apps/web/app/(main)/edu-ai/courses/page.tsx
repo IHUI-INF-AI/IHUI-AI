@@ -23,7 +23,20 @@ import { cn } from '@/lib/utils'
 import { ListPager, PageShell } from '@/components/common'
 
 import { AiAlert } from '@/components/ai/ai-assist'
-import { Button, Card, CardContent, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 type Tab = 'k12' | 'university'
 
@@ -174,11 +187,15 @@ export default function EduAICoursesPage() {
         <Card key={item.id} className="transition-colors hover:bg-accent">
           <CardContent className="min-[640px]:p-3 space-y-2 p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={cn('rounded-md px-2 py-0.5 text-label font-medium', stageClass(k.stage))}
+              <Badge
+                variant="outline"
+                className={cn(
+                  'h-auto border-transparent hover:bg-transparent',
+                  cn('rounded-md px-2 py-0.5 text-label font-medium', stageClass(k.stage)),
+                )}
               >
                 {stageLabel(k.stage)}
-              </span>
+              </Badge>
               <h3 className="flex-1 text-body font-medium">{k.courseName}</h3>
               {k.courseType && (
                 <span className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
@@ -209,16 +226,20 @@ export default function EduAICoursesPage() {
         <CardContent className="min-[640px]:p-3 space-y-2 p-3">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="flex-1 text-body font-medium">{u.courseName}</h3>
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                'rounded-md px-2 py-0.5 text-label font-medium',
-                required
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
+                'h-auto border-transparent hover:bg-transparent',
+                cn(
+                  'rounded-md px-2 py-0.5 text-label font-medium',
+                  required
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
+                ),
               )}
             >
               {required ? t('required') : t('elective')}
-            </span>
+            </Badge>
           </div>
           <p className="flex items-center gap-1.5 text-label text-muted-foreground">
             <Building2 className="h-3.5 w-3.5 shrink-0" />

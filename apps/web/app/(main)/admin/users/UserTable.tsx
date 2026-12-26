@@ -24,7 +24,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Button, DataTable, type DataTableColumn, TapTarget } from '@ihui/ui-react'
+import { Badge, Button, DataTable, type DataTableColumn, TapTarget } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 import { cn } from '@/lib/utils'
 
@@ -136,14 +136,18 @@ function SortableUserRow({
         </span>
       </td>
       <td className="px-4 py-2.5">
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-            isBanned
-              ? 'bg-rose-500/10 text-rose-600 dark:text-rose-500'
-              : isActive
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                : 'bg-muted text-muted-foreground',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              isBanned
+                ? 'bg-rose-500/10 text-rose-600 dark:text-rose-500'
+                : isActive
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  : 'bg-muted text-muted-foreground',
+            ),
           )}
         >
           <span
@@ -153,7 +157,7 @@ function SortableUserRow({
             )}
           />
           {isBanned ? t('statusCancelled') : isActive ? t('statusActive') : t('statusDisabled')}
-        </span>
+        </Badge>
       </td>
       <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
         {user.createdAt ? dateFmt.format(new Date(user.createdAt)) : '-'}

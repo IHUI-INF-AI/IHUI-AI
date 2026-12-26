@@ -27,6 +27,7 @@ import { apiOrThrow } from '@/lib/api'
 import { availableZhihuiCents } from '@ihui/api-client'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import {
+  Badge,
   Button,
   Input,
   Label,
@@ -400,18 +401,22 @@ export default function RelayKeysPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-body font-medium">{k.name}</p>
-                        <span
+                        <Badge
+                          variant="outline"
                           className={cn(
-                            'rounded-md px-2 py-0.5 text-label font-medium',
-                            k.status === 'active'
-                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                              : 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+                            'h-auto border-transparent hover:bg-transparent',
+                            cn(
+                              'rounded-md px-2 py-0.5 text-label font-medium',
+                              k.status === 'active'
+                                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                : 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+                            ),
                           )}
                         >
                           {k.status === 'active'
                             ? t('statusActive')
                             : td('capabilities.keyRevoked')}
-                        </span>
+                        </Badge>
                         <span className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
                           {k.rateLimit}/min
                         </span>

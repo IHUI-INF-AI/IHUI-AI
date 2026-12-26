@@ -6,6 +6,7 @@
 
 import { cn } from '@/lib/utils'
 import { STATUS_CLS } from './helpers'
+import { Badge } from '@ihui/ui-react'
 
 /**
  * i18n 静态映射表 — 用于消除 prefix.status 形式的动态拼接
@@ -49,14 +50,18 @@ interface Props {
 
 export function StatusBadge({ status, prefix, t }: Props) {
   return (
-    <span
+    <Badge
+      variant="outline"
       className={cn(
-        'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-        STATUS_CLS[status] ?? 'bg-muted text-muted-foreground',
+        'h-auto border-transparent hover:bg-transparent',
+        cn(
+          'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+          STATUS_CLS[status] ?? 'bg-muted text-muted-foreground',
+        ),
       )}
     >
       {t(STATUS_LABEL_KEY[prefix]?.[status] ?? 'status.unknown')}
-    </span>
+    </Badge>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

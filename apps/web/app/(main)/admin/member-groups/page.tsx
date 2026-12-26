@@ -12,6 +12,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { Loader2, Plus, Users, Pencil } from 'lucide-react'
 import {
+  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -127,16 +128,20 @@ export default function AdminMemberGroupsPage() {
       key: 'status',
       title: t('colStatus'),
       render: (item) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-            item.status === 'active'
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-              : 'bg-muted text-muted-foreground',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              item.status === 'active'
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-muted text-muted-foreground',
+            ),
           )}
         >
           {item.status === 'active' ? t('active') : t('disabled')}
-        </span>
+        </Badge>
       ),
     },
     {
@@ -226,7 +231,8 @@ export default function AdminMemberGroupsPage() {
               disabled={delMut.isPending}
               onClick={() => delId && delMut.mutate(delId)}
             >
-              {delMut.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{t('delete')}
+              {delMut.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              {t('delete')}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -12,7 +12,7 @@ import { MessageSquare, Edit } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { DataTable, type Column } from '@/components/data'
 import {
@@ -65,15 +65,19 @@ export function FeedbackTable({
       render: (fb) => {
         const TypeIcon = TYPE_ICON[fb.type]
         return (
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-              TYPE_BADGE[fb.type],
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                TYPE_BADGE[fb.type],
+              ),
             )}
           >
             <TypeIcon className="h-3 w-3" />
             {tf(`type_${fb.type}`)}
-          </span>
+          </Badge>
         )
       },
     },
@@ -96,28 +100,36 @@ export function FeedbackTable({
       key: 'status',
       title: t('status'),
       render: (fb) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-            STATUS_BADGE[fb.status],
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              STATUS_BADGE[fb.status],
+            ),
           )}
         >
           {tf(STATUS_KEY[fb.status] ?? 'statusUnknown')}
-        </span>
+        </Badge>
       ),
     },
     {
       key: 'priority',
       title: t('priority'),
       render: (fb) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-            PRIORITY_BADGE[fb.priority],
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              PRIORITY_BADGE[fb.priority],
+            ),
           )}
         >
           {tf(PRIORITY_KEY[fb.priority] ?? 'priorityUnknown')}
-        </span>
+        </Badge>
       ),
     },
     {

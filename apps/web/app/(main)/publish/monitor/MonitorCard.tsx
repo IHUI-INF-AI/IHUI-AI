@@ -27,7 +27,7 @@ import {
   BarChart3,
   Loader2,
 } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { CenteredText } from '@/components/common/CenteredText'
 import { fetchApi } from '@/lib/api'
@@ -187,14 +187,15 @@ export function MonitorCard({ item, onChanged }: { item: MonitorItem; onChanged:
             </span>
             <span className="truncate text-body font-medium">{item.title}</span>
           </div>
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
-              STATUS_STYLE[statusKey],
+              'h-auto border-transparent hover:bg-transparent',
+              cn('shrink-0 rounded-md px-2 py-0.5 text-label font-medium', STATUS_STYLE[statusKey]),
             )}
           >
             {statusLabel[item.status] ?? item.status}
-          </span>
+          </Badge>
         </div>
 
         {item.status === 'failed' && item.last_error && (

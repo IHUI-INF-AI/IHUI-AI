@@ -10,7 +10,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { Users, CheckCircle2, XCircle, Ban, Unlock, KeyRound } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { DataTable, type Column } from '@/components/data'
@@ -104,9 +104,15 @@ export function MembersTable({
       title: t('colCompany'),
       render: (member) =>
         member.companyId ? (
-          <span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400">
+          <Badge
+            variant="outline"
+            className={cn(
+              'h-auto border-transparent hover:bg-transparent',
+              'inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400',
+            )}
+          >
             {t('bound')}
-          </span>
+          </Badge>
         ) : (
           <span className="text-muted-foreground">—</span>
         ),
@@ -116,9 +122,15 @@ export function MembersTable({
       title: t('colLevel'),
       render: (member) =>
         member.levelId && levelMap.has(member.levelId) ? (
-          <span className="inline-flex items-center rounded-md bg-violet-500/10 px-2 py-0.5 text-label font-medium text-violet-600 dark:text-violet-400">
+          <Badge
+            variant="outline"
+            className={cn(
+              'h-auto border-transparent hover:bg-transparent',
+              'inline-flex items-center rounded-md bg-violet-500/10 px-2 py-0.5 text-label font-medium text-violet-600 dark:text-violet-400',
+            )}
+          >
             {levelMap.get(member.levelId)}
-          </span>
+          </Badge>
         ) : (
           <span className="text-muted-foreground">—</span>
         ),
@@ -127,15 +139,19 @@ export function MembersTable({
       key: 'status',
       title: t('colStatus'),
       render: (member) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-            statusBadgeClass(member.status),
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              statusBadgeClass(member.status),
+            ),
           )}
         >
           <span className={cn('h-1.5 w-1.5 rounded-full', statusDotClass(member.status))} />
           {statusLabel(member.status)}
-        </span>
+        </Badge>
       ),
     },
     {

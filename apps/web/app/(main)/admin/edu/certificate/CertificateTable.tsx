@@ -6,7 +6,14 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Award } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
+import {
+  Badge,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
 import { SOURCE_LABEL_KEY } from './helpers'
@@ -79,19 +86,23 @@ export function CertificateTable({
         const valid = c.status === 1
         return (
           <>
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                valid
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-500',
+                'h-auto border-transparent hover:bg-transparent',
+                cn(
+                  'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                  valid
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                    : 'bg-rose-500/10 text-rose-600 dark:text-rose-500',
+                ),
               )}
             >
               <span
                 className={cn('h-1.5 w-1.5 rounded-full', valid ? 'bg-emerald-500' : 'bg-rose-500')}
               />
               {valid ? t('statusValid') : t('statusRevoked')}
-            </span>
+            </Badge>
           </>
         )
       },

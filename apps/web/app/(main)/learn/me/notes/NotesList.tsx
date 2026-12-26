@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { StickyNote, Loader2, Globe, Lock, Edit } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { Note } from './types'
 import { formatDateOnly } from '@/lib/date-utils'
@@ -65,17 +65,21 @@ export function NotesList({
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <div className="flex items-start justify-between gap-2">
               <h3 className="font-medium">{note.title || t('titleField')}</h3>
-              <span
+              <Badge
+                variant="outline"
                 className={cn(
-                  'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                  note.isPublic
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                    : 'bg-muted text-muted-foreground',
+                  'h-auto border-transparent hover:bg-transparent',
+                  cn(
+                    'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                    note.isPublic
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                      : 'bg-muted text-muted-foreground',
+                  ),
                 )}
               >
                 {note.isPublic ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
                 {t('isPublic')}
-              </span>
+              </Badge>
             </div>
             <p className="text-body text-muted-foreground">{note.content}</p>
             <div className="flex items-center justify-between text-label text-muted-foreground">

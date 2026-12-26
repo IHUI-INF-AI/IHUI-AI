@@ -6,7 +6,7 @@
 
 import { Edit, Star } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { OssDriver } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -37,21 +37,31 @@ export function OssConfigTable({ list, isLoading, deletePending, onEdit, onDelet
       key: 'driver',
       title: t('colDriver'),
       render: (c) => (
-        <span className="inline-flex rounded-md bg-muted px-2 py-0.5 text-label font-medium">
+        <Badge
+          variant="outline"
+          className={cn(
+            'h-auto border-transparent hover:bg-transparent',
+            'inline-flex rounded-md bg-muted px-2 py-0.5 text-label font-medium',
+          )}
+        >
           {c.driver}
-        </span>
+        </Badge>
       ),
     },
     {
       key: 'isEnabled',
       title: t('colEnabled'),
       render: (c) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-            c.isEnabled
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-              : 'bg-muted text-muted-foreground',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              c.isEnabled
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-muted text-muted-foreground',
+            ),
           )}
         >
           <span
@@ -61,7 +71,7 @@ export function OssConfigTable({ list, isLoading, deletePending, onEdit, onDelet
             )}
           />
           {c.isEnabled ? t('enabled') : t('disabled')}
-        </span>
+        </Badge>
       ),
     },
     {

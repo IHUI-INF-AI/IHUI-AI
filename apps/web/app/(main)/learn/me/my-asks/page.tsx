@@ -14,12 +14,13 @@ import { useTranslations } from 'next-intl'
 import { HelpCircle, Loader2, Eye, MessageSquare, Plus } from 'lucide-react'
 
 import { deleteAsk, getMyAsks } from '@ihui/api-client'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly as fmtDate } from '@/lib/date-utils'
 import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { cn } from '@/lib/utils'
 
 interface MyAsk {
   id: string
@@ -169,13 +170,17 @@ export default function MyAsksPage() {
                         </span>
                         <span>{fmtDate(ask.createdAt)}</span>
                       </div>
-                      <span
-                        className={`inline-flex rounded-md px-2 py-0.5 text-label font-medium ${
-                          STATUS_STYLE[ask.status] ?? STATUS_STYLE[0]
-                        }`}
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          'h-auto border-transparent hover:bg-transparent',
+                          `inline-flex rounded-md px-2 py-0.5 text-label font-medium ${
+                            STATUS_STYLE[ask.status] ?? STATUS_STYLE[0]
+                          }`,
+                        )}
                       >
                         {ta(statusKey)}
-                      </span>
+                      </Badge>
                     </div>
                   </CardContent>
                 </Card>

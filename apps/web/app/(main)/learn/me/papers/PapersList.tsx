@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { FileText, Loader2, Upload } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Badge, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import { STATUS_STYLE, statusKey } from './helpers'
@@ -60,14 +60,18 @@ export function PapersList({ list, isLoading, error, delPending, onDelete, onRet
               <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10">
                 <FileText className="h-5 w-5 text-primary" />
               </div>
-              <span
+              <Badge
+                variant="outline"
                 className={cn(
-                  'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
-                  STATUS_STYLE[paper.status] ?? STATUS_STYLE[0],
+                  'h-auto border-transparent hover:bg-transparent',
+                  cn(
+                    'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+                    STATUS_STYLE[paper.status] ?? STATUS_STYLE[0],
+                  ),
                 )}
               >
                 {t(statusKey(paper.status))}
-              </span>
+              </Badge>
             </div>
             <h3 className="font-medium">{paper.paperTitle}</h3>
             <div className="space-y-1.5 text-label text-muted-foreground">

@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Award, Loader2, Download, Printer } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { STATUS_STYLE } from './helpers'
@@ -81,14 +81,18 @@ export function CertificateList({
                   </p>
                 </div>
               </div>
-              <span
+              <Badge
+                variant="outline"
                 className={cn(
-                  'inline-flex shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
-                  STATUS_STYLE[cert.status] ?? STATUS_STYLE[1],
+                  'h-auto border-transparent hover:bg-transparent',
+                  cn(
+                    'inline-flex shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
+                    STATUS_STYLE[cert.status] ?? STATUS_STYLE[1],
+                  ),
                 )}
               >
                 {statusText[cert.status] ?? t('download.statusValid')}
-              </span>
+              </Badge>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5 text-body">

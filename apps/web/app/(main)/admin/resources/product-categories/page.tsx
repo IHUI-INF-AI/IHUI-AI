@@ -11,7 +11,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, ChevronDown, Package, Loader2 } from 'lucide-react'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Badge, Button, TapTarget } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer } from '@/components/common'
@@ -71,12 +71,16 @@ function TreeRow({ node, depth }: { node: ProductTreeNode; depth: number }) {
         <Package className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="flex-1 truncate text-body font-medium">{node.name}</span>
         <span className="text-body tabular-nums text-muted-foreground">¥{Number(node.price)}</span>
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-            node.isPublished
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-              : 'bg-muted text-muted-foreground',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              node.isPublished
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-muted text-muted-foreground',
+            ),
           )}
         >
           <span
@@ -86,7 +90,7 @@ function TreeRow({ node, depth }: { node: ProductTreeNode; depth: number }) {
             )}
           />
           {node.isPublished ? t('published') : t('unpublished')}
-        </span>
+        </Badge>
         <span className="w-8 text-right text-label tabular-nums text-muted-foreground">
           {node.sort}
         </span>
@@ -111,10 +115,7 @@ export default function AdminProductCategoriesPage() {
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <AdminPageHeading
-          title={t('categoryTreeTitle')}
-          subtitle={t('categoryTreeSubtitle')}
-        />
+        <AdminPageHeading title={t('categoryTreeTitle')} subtitle={t('categoryTreeSubtitle')} />
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/resources">
             <ChevronLeft className="h-4 w-4" />

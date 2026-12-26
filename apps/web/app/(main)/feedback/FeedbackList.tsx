@@ -15,6 +15,7 @@ import { TYPE_ICON, TYPE_BADGE, STATUS_BADGE, STATUS_KEY, TYPE_KEY } from '@/lib
 import type { FeedbackItem } from './types'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { Badge } from '@ihui/ui-react'
 
 interface Props {
   list: FeedbackItem[]
@@ -69,22 +70,30 @@ export function FeedbackList({ list, isLoading, error, onRetry }: Props) {
                 {formatLocalDateTime(fb.createdAt, locale)}
               </p>
             </div>
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                TYPE_BADGE[fb.type],
+                'h-auto border-transparent hover:bg-transparent',
+                cn(
+                  'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                  TYPE_BADGE[fb.type],
+                ),
               )}
             >
               {t(TYPE_KEY[fb.type] ?? 'typeUnknown')}
-            </span>
-            <span
+            </Badge>
+            <Badge
+              variant="outline"
               className={cn(
-                'inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-label font-medium',
-                STATUS_BADGE[fb.status],
+                'h-auto border-transparent hover:bg-transparent',
+                cn(
+                  'inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-label font-medium',
+                  STATUS_BADGE[fb.status],
+                ),
               )}
             >
               {t(STATUS_KEY[fb.status] ?? 'statusUnknown')}
-            </span>
+            </Badge>
           </Link>
         )
       })}

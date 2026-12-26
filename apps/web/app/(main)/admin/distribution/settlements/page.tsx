@@ -18,6 +18,7 @@ import { DataTable, type Column } from '@/components/data'
 import { AdminPageContainer, Empty } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
+import { Badge } from '@ihui/ui-react'
 
 interface Settlement {
   id: string
@@ -75,7 +76,10 @@ export default function AdminDistributionSettlementsPage() {
 
   const fmtPeriod = (it: Settlement) => {
     if (it.period) return it.period
-    const parts = [formatDateTimeYmdHm(it.startDate, locale), formatDateTimeYmdHm(it.endDate, locale)].filter((p) => p !== '-')
+    const parts = [
+      formatDateTimeYmdHm(it.startDate, locale),
+      formatDateTimeYmdHm(it.endDate, locale),
+    ].filter((p) => p !== '-')
     return parts.length ? parts.join(' ~ ') : '-'
   }
 
@@ -111,21 +115,27 @@ export default function AdminDistributionSettlementsPage() {
       key: 'status',
       title: t('colStatus'),
       render: (it) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-            STATUS_CLS[it.status] ?? 'bg-muted text-muted-foreground',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              STATUS_CLS[it.status] ?? 'bg-muted text-muted-foreground',
+            ),
           )}
         >
           {statusLabels[it.status] ?? it.status}
-        </span>
+        </Badge>
       ),
     },
     {
       key: 'processedAt',
       title: t('colProcessedAt'),
       render: (it) => (
-        <span className="text-muted-foreground">{formatDateTimeYmdHm(it.processedAt ?? it.createdAt, locale)}</span>
+        <span className="text-muted-foreground">
+          {formatDateTimeYmdHm(it.processedAt ?? it.createdAt, locale)}
+        </span>
       ),
     },
   ]

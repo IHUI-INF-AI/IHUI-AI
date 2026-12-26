@@ -20,6 +20,7 @@ import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, Edit, FolderTree, Loader2, Plus } from 'lucide-react'
 import {
+  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -132,12 +133,16 @@ export function AdminCategoryTable<T extends AdminCategory>({
         const enabled = cat.status === 1
         return (
           <>
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                enabled
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                  : 'bg-muted text-muted-foreground',
+                'h-auto border-transparent hover:bg-transparent',
+                cn(
+                  'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                  enabled
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                    : 'bg-muted text-muted-foreground',
+                ),
               )}
             >
               <span
@@ -147,7 +152,7 @@ export function AdminCategoryTable<T extends AdminCategory>({
                 )}
               />
               {enabled ? labels.enabled : labels.disabled}
-            </span>
+            </Badge>
           </>
         )
       },

@@ -24,7 +24,7 @@ import {
 
 import { fetchApi } from '@/lib/api'
 import { getHealth } from '@ihui/api-client'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer, Empty } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -94,18 +94,22 @@ export default function BackendHealthPage() {
       key: 'level',
       title: t('backendHealth.colLevel'),
       render: (e) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
-            e.level === 'error'
-              ? 'bg-red-500/10 text-red-600'
-              : e.level === 'warning'
-                ? 'bg-amber-500/10 text-amber-600'
-                : 'bg-emerald-500/10 text-emerald-600',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+              e.level === 'error'
+                ? 'bg-red-500/10 text-red-600'
+                : e.level === 'warning'
+                  ? 'bg-amber-500/10 text-amber-600'
+                  : 'bg-emerald-500/10 text-emerald-600',
+            ),
           )}
         >
           {e.level}
-        </span>
+        </Badge>
       ),
     },
     {
@@ -192,7 +196,11 @@ export default function BackendHealthPage() {
                       <Clock className="h-3 w-3" />
                       {s.latency === null ? '—' : `${s.latency}ms`}
                     </div>
-                    {s.message && <div className="mt-1 text-label text-red-600">{toUserFriendlyMessage(s.message)}</div>}
+                    {s.message && (
+                      <div className="mt-1 text-label text-red-600">
+                        {toUserFriendlyMessage(s.message)}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               )

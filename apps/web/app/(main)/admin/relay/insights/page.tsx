@@ -18,7 +18,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { BrainCircuit, Loader2, RefreshCw } from 'lucide-react'
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ADMIN_INSIGHTS_QUERY_KEY, useAdminInsightsStream } from '@/hooks/use-admin-insights-stream'
@@ -114,9 +114,7 @@ export default function InsightsPage() {
               </span>
             )}
           </AdminPageTitle>
-          <p className="page-subtitle">
-            {t('subtitle')}
-          </p>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>
           <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} aria-hidden />
@@ -149,9 +147,7 @@ export default function InsightsPage() {
           {t('analyzing')}
         </div>
       ) : insights.length === 0 ? (
-        <p className="py-12 text-center text-body text-muted-foreground">
-          {t('allNormal')}
-        </p>
+        <p className="py-12 text-center text-body text-muted-foreground">{t('allNormal')}</p>
       ) : (
         <div className="space-y-3">
           {insights.map((i, idx) => (
@@ -161,14 +157,18 @@ export default function InsightsPage() {
             >
               <CardContent className="min-[640px]:p-3 space-y-1.5 p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span
+                  <Badge
+                    variant="outline"
                     className={cn(
-                      'rounded-md px-2 py-0.5 text-label font-medium',
-                      SEV_STYLE[i.severity].badge,
+                      'h-auto border-transparent hover:bg-transparent',
+                      cn(
+                        'rounded-md px-2 py-0.5 text-label font-medium',
+                        SEV_STYLE[i.severity].badge,
+                      ),
                     )}
                   >
                     {t(SEV_STYLE[i.severity].labelKey)}
-                  </span>
+                  </Badge>
                   <p className="text-body font-medium">{i.title}</p>
                 </div>
                 <p className="text-label text-muted-foreground">{i.detail}</p>

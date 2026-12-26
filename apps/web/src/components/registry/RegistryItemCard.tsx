@@ -104,9 +104,15 @@ export function RegistryItemCard({
               </p>
             )}
           </div>
-          <span className={cn('shrink-0 rounded-md px-2 py-0.5 text-label font-medium', st.cls)}>
+          <Badge
+            variant="outline"
+            className={cn(
+              'h-auto border-transparent hover:bg-transparent',
+              cn('shrink-0 rounded-md px-2 py-0.5 text-label font-medium', st.cls),
+            )}
+          >
             {t(st.labelKey)}
-          </span>
+          </Badge>
         </div>
       </CardHeader>
 

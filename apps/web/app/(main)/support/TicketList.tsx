@@ -12,7 +12,7 @@ import { Loader2, Ticket } from 'lucide-react'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { api, STATUS_LABEL, STATUS_BADGE } from './helpers'
 import type { Ticket as TicketType } from './types'
@@ -77,14 +77,18 @@ export function TicketList({ onSwitchToNew }: { onSwitchToNew: () => void }) {
                   {t.ticketNo} · {formatDate(t.createdAt)}
                 </p>
               </div>
-              <span
+              <Badge
+                variant="outline"
                 className={cn(
-                  'inline-flex shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
-                  STATUS_BADGE[t.status],
+                  'h-auto border-transparent hover:bg-transparent',
+                  cn(
+                    'inline-flex shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
+                    STATUS_BADGE[t.status],
+                  ),
                 )}
               >
                 {STATUS_LABEL[t.status]}
-              </span>
+              </Badge>
             </Button>
           ))}
         </div>

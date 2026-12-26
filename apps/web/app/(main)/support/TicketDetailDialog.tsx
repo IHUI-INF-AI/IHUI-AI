@@ -11,6 +11,7 @@ import { Loader2, Star, Send } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
+  Badge,
   Button,
   Label,
   Dialog,
@@ -106,14 +107,18 @@ export function TicketDetailDialog({
           </DialogTitle>
           <DialogDescription>
             {t('statusPrefix')}
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                'ml-1 inline-flex rounded-md px-2 py-0.5 text-label font-medium',
-                STATUS_BADGE[ticket.status],
+                'h-auto border-transparent hover:bg-transparent',
+                cn(
+                  'ml-1 inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+                  STATUS_BADGE[ticket.status],
+                ),
               )}
             >
               {t(TICKET_STATUS_KEYS[ticket.status]!)}
-            </span>
+            </Badge>
             <span className="ml-2">
               {t('priorityPrefix')}
               {t(TICKET_PRIORITY_KEYS[ticket.priority]!)}

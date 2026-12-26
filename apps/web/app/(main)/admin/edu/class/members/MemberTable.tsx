@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import type { Member } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { Badge } from '@ihui/ui-react'
 
 interface Props {
   rows: Member[]
@@ -69,16 +70,20 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
       title: t('colRole'),
       render: (m) => (
         <>
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-              m.role === 'teacher'
-                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                : 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                m.role === 'teacher'
+                  ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                  : 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+              ),
             )}
           >
             {m.role === 'teacher' ? t('roleTeacher') : t('roleStudent')}
-          </span>
+          </Badge>
         </>
       ),
     },
@@ -92,16 +97,20 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
       title: t('colStatus'),
       render: (m) => (
         <>
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-              m.status === 'active'
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                : 'bg-muted text-muted-foreground',
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                m.status === 'active'
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  : 'bg-muted text-muted-foreground',
+              ),
             )}
           >
             {m.status === 'active' ? t('statusActive') : t('statusLeft')}
-          </span>
+          </Badge>
         </>
       ),
     },

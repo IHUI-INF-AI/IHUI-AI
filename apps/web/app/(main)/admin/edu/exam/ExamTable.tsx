@@ -7,7 +7,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { Edit, FileText, ListChecks } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
@@ -66,12 +66,16 @@ export function ExamTable({ rows, isLoading, error, onEdit, onDelete, deletePend
       title: t('colStatus'),
       render: (p) => (
         <>
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-              p.isPublished
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                : 'bg-muted text-muted-foreground',
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                p.isPublished
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  : 'bg-muted text-muted-foreground',
+              ),
             )}
           >
             <span
@@ -81,7 +85,7 @@ export function ExamTable({ rows, isLoading, error, onEdit, onDelete, deletePend
               )}
             />
             {t(STATUS_KEY[p.isPublished ? 'published' : 'unpublished'] ?? 'status.unknown')}
-          </span>
+          </Badge>
         </>
       ),
     },

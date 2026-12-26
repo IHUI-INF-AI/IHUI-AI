@@ -12,6 +12,7 @@ import { TrendingUp, Loader2, ArrowLeft, RefreshCw } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
+  Badge,
   Button,
   Card,
   CardContent,
@@ -195,15 +196,19 @@ export default function CommissionOrdersPage() {
                           +{fmtYuan(it.commission)}
                         </TableCell>
                         <TableCell className="px-4 py-2.5">
-                          <span
+                          <Badge
+                            variant="outline"
                             className={cn(
-                              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                              view.cls,
+                              'h-auto border-transparent hover:bg-transparent',
+                              cn(
+                                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                                view.cls,
+                              ),
                             )}
                           >
                             <Icon className="h-3.5 w-3.5" />
                             {to(view.key)}
-                          </span>
+                          </Badge>
                         </TableCell>
                         <TableCell className="px-4 py-2.5 text-muted-foreground">
                           {fmtDate(it.paidAt ?? it.createdAt)}

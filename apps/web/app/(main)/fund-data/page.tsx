@@ -12,7 +12,19 @@ import { Calendar, DollarSign, Loader2, Search, TrendingUp } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Button, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
@@ -155,16 +167,20 @@ export default function FundDataPage() {
                         )}
                       </td>
                       <td className="py-2.5 pr-4">
-                        <span
+                        <Badge
+                          variant="outline"
                           className={cn(
-                            'rounded-md px-2 py-0.5 text-label font-medium',
-                            fund.status === 1
-                              ? 'bg-emerald-500/10 text-emerald-600'
-                              : 'bg-muted text-muted-foreground',
+                            'h-auto border-transparent hover:bg-transparent',
+                            cn(
+                              'rounded-md px-2 py-0.5 text-label font-medium',
+                              fund.status === 1
+                                ? 'bg-emerald-500/10 text-emerald-600'
+                                : 'bg-muted text-muted-foreground',
+                            ),
                           )}
                         >
                           {fund.status === 1 ? t('active') : t('inactive')}
-                        </span>
+                        </Badge>
                       </td>
                       <td className="py-2.5 text-right">
                         <Button

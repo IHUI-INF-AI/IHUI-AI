@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { MessageSquare, Eye, CheckCircle2, HelpCircle, Loader2, ArrowRight } from 'lucide-react'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { AskItem } from './types'
 import { Empty } from '@/components/common'
@@ -54,17 +54,21 @@ export function AsksPanel({ isLoading, error, asks, onRetry, emptyTitle }: Props
                   <CardHeader className="p-3 pb-2">
                     <div className="flex items-start justify-between gap-3">
                       <CardTitle className="text-base">{a.title}</CardTitle>
-                      <span
+                      <Badge
+                        variant="outline"
                         className={cn(
-                          'flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                          a.isResolved
-                            ? 'bg-emerald-500/10 text-emerald-600'
-                            : 'bg-amber-500/10 text-amber-600',
+                          'h-auto border-transparent hover:bg-transparent',
+                          cn(
+                            'flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                            a.isResolved
+                              ? 'bg-emerald-500/10 text-emerald-600'
+                              : 'bg-amber-500/10 text-amber-600',
+                          ),
                         )}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {a.isResolved ? ta('resolved') : ta('unresolved')}
-                      </span>
+                      </Badge>
                     </div>
                     {a.tags && a.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1">

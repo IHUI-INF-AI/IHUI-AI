@@ -8,7 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Edit, BookOpen, ListOrdered } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -60,12 +60,16 @@ export function LearnTable({ rows, isLoading, error, onEdit, onDelete, deletePen
       render: (l) => (
         <>
           <div className="flex flex-col gap-1">
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                'inline-flex w-fit items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                l.isPublished
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                  : 'bg-muted text-muted-foreground',
+                'h-auto border-transparent hover:bg-transparent',
+                cn(
+                  'inline-flex w-fit items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                  l.isPublished
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                    : 'bg-muted text-muted-foreground',
+                ),
               )}
             >
               <span
@@ -75,17 +79,21 @@ export function LearnTable({ rows, isLoading, error, onEdit, onDelete, deletePen
                 )}
               />
               {l.isPublished ? t('published') : t('unpublished')}
-            </span>
-            <span
+            </Badge>
+            <Badge
+              variant="outline"
               className={cn(
-                'inline-flex w-fit items-center rounded-md px-2 py-0.5 text-label font-medium',
-                l.isFree
-                  ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+                'h-auto border-transparent hover:bg-transparent',
+                cn(
+                  'inline-flex w-fit items-center rounded-md px-2 py-0.5 text-label font-medium',
+                  l.isFree
+                    ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+                ),
               )}
             >
               {l.isFree ? t('free') : t('paid')}
-            </span>
+            </Badge>
           </div>
         </>
       ),

@@ -18,6 +18,7 @@ import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data'
 import {
+  Badge,
   Button,
   Label,
   Select,
@@ -101,14 +102,18 @@ export default function AdminPointRecordsPage() {
       key: 'type',
       title: t('colType'),
       render: (rec) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-            typeBadgeClass(rec.type),
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              typeBadgeClass(rec.type),
+            ),
           )}
         >
           {typeLabel(rec.type)}
-        </span>
+        </Badge>
       ),
     },
     { key: 'point', title: t('colPoint'), render: (rec) => rec.point },

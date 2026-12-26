@@ -13,7 +13,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { ClipboardList, Loader2, CalendarClock, Lock } from 'lucide-react'
 
 import { getMySignUps, cancelSignUp, submitSignUp } from '@ihui/api-client'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -220,14 +220,18 @@ export default function MemberExamSignUpPage() {
                         )}
                       </td>
                       <td className="px-3 py-2">
-                        <span
+                        <Badge
+                          variant="outline"
                           className={cn(
-                            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                            sc,
+                            'h-auto border-transparent hover:bg-transparent',
+                            cn(
+                              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                              sc,
+                            ),
                           )}
                         >
                           {statusLabel(r.status)}
-                        </span>
+                        </Badge>
                       </td>
                       <td className="px-3 py-2 text-right">
                         {canCancel ? (

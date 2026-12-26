@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Edit } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { TruncatedText } from '@/components/common'
 import { cn } from '@/lib/utils'
 import type { EduSetting } from './types'
@@ -28,9 +28,15 @@ export function EduSettingsTable({ list, isLoading, onEdit, onDelete, deletePend
       key: 'group',
       title: t('colGroup'),
       render: (c) => (
-        <span className="inline-flex rounded-md bg-muted px-2 py-0.5 text-label font-medium">
+        <Badge
+          variant="outline"
+          className={cn(
+            'h-auto border-transparent hover:bg-transparent',
+            'inline-flex rounded-md bg-muted px-2 py-0.5 text-label font-medium',
+          )}
+        >
           {c.group}
-        </span>
+        </Badge>
       ),
     },
     {
@@ -56,21 +62,31 @@ export function EduSettingsTable({ list, isLoading, onEdit, onDelete, deletePend
       key: 'type',
       title: t('colType'),
       render: (c) => (
-        <span className="inline-flex rounded-md bg-muted px-2 py-0.5 text-label font-medium">
+        <Badge
+          variant="outline"
+          className={cn(
+            'h-auto border-transparent hover:bg-transparent',
+            'inline-flex rounded-md bg-muted px-2 py-0.5 text-label font-medium',
+          )}
+        >
           {c.type}
-        </span>
+        </Badge>
       ),
     },
     {
       key: 'isPublic',
       title: t('colPublic'),
       render: (c) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-            c.isPublic
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-              : 'bg-muted text-muted-foreground',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              c.isPublic
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-muted text-muted-foreground',
+            ),
           )}
         >
           <span
@@ -80,7 +96,7 @@ export function EduSettingsTable({ list, isLoading, onEdit, onDelete, deletePend
             )}
           />
           {c.isPublic ? t('public') : t('private')}
-        </span>
+        </Badge>
       ),
     },
     {

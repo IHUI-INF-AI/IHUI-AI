@@ -4,7 +4,7 @@
 
 // Spec 模式面板:评审标签页
 import { Loader2, CheckCircle, Square } from 'lucide-react'
-import { Button, Input } from '@ihui/ui-react'
+import { Badge, Button, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { SpecPanelApi } from './useSpecPanel'
 import { STATUS_BADGE, STATUS_LABEL } from './constants'
@@ -15,14 +15,18 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <span className="text-label text-muted-foreground">{t('currentStatusLabel')}</span>
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'rounded-md px-2 py-0.5 text-label font-medium',
-            STATUS_BADGE[p.currentStatus] || STATUS_BADGE.draft,
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'rounded-md px-2 py-0.5 text-label font-medium',
+              STATUS_BADGE[p.currentStatus] || STATUS_BADGE.draft,
+            ),
           )}
         >
           {t(STATUS_LABEL[p.currentStatus] ?? p.currentStatus)}
-        </span>
+        </Badge>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {(p.currentStatus === 'draft' || p.currentStatus === 'rejected') && (

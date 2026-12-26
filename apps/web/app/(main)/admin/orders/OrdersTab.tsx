@@ -30,6 +30,7 @@ import {
 } from './types'
 import { DataTable, type Column } from '@/components/data'
 import {
+  Badge,
   Button,
   Input,
   Label,
@@ -211,7 +212,12 @@ export function OrdersTab({
     })
   }
 
-  const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
+  const closeDialog = makeCloseFormHandler({
+    pending: saveMut.isPending,
+    setOpen,
+    setEditing,
+    setErr,
+  })
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -260,9 +266,15 @@ export function OrdersTab({
       key: 'orderType',
       title: t('orderType'),
       render: (o) => (
-        <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium">
+        <Badge
+          variant="outline"
+          className={cn(
+            'h-auto border-transparent hover:bg-transparent',
+            'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium',
+          )}
+        >
           {t(ORDER_TYPE_KEY[o.orderType === 'course' ? 'course' : 'card'] ?? o.orderType)}
-        </span>
+        </Badge>
       ),
     },
     {
@@ -286,15 +298,19 @@ export function OrdersTab({
       render: (o) => {
         const sc = ORDER_STATUS_CFG[o.status]
         return (
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-              sc.cls,
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                sc.cls,
+              ),
             )}
           >
             <span className={cn('h-1.5 w-1.5 rounded-full', sc.dot)} />
             {t(ORDER_STATUS_KEY[o.status] ?? 'status_unknown')}
-          </span>
+          </Badge>
         )
       },
     },
