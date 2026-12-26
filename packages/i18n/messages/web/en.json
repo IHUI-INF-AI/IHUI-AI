@@ -47784,7 +47784,17 @@
     "customTodoNone": "No workflow to-dos pending",
     "customTodoOpen": "{count} workflow to-dos pending",
     "customTodoBlocker": "{count} of them are blockers",
-    "customTodoAction": "Open to-dos"
+    "customTodoAction": "Open to-dos",
+    "priorityBadge": "Do first today",
+    "priorityNone": "No urgent items right now — continue with the departments below.",
+    "priorityTodoBlocker": "Handle {count} blocking to-dos first",
+    "priorityFinanceOverdue": "{count} finance filing tasks are overdue — handle overdue items first",
+    "priorityHrAlerts": "{count} HR items need attention first",
+    "priorityFinanceNext": "Finance next: {step}",
+    "priorityTodoOpen": "{count} workflow to-dos pending",
+    "financeProgress": "{done}/{total} steps done",
+    "financeOverdue": "{count} overdue",
+    "financeActiveTax": "{count} taxes assessed"
   },
   "documentAnnotations": {
     "loadFailed": "Failed to load comments",

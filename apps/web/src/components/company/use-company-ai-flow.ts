@@ -11,11 +11,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
 import {
+  companyFlowPriority,
   financeWorkflowView,
   hrOverviewView,
   pickPrimaryFinanceClient,
   workflowTodoSummaryView,
   type CompanyFinanceWorkflowView,
+  type CompanyFlowPriority,
   type CompanyHrOverviewView,
   type CompanyWorkflowTodoView,
 } from '@ihui/shared/utils/company-ai-workflow'
@@ -27,6 +29,8 @@ import { useCompanyAccess } from './company-access'
 export interface CompanyAiFlowBrief {
   finance: CompanyFinanceWorkflowView | null
   financeDesc: string
+  financeProgressText: string
+  financeStatusText: string
   financeLoading: boolean
   financeError: boolean
   hr: CompanyHrOverviewView | null
@@ -37,6 +41,10 @@ export interface CompanyAiFlowBrief {
   todoStatus: string
   todosLoading: boolean
   todosError: boolean
+  priority: CompanyFlowPriority | null
+  priorityText: string
+  priorityHref: string | null
+  priorityActionLabel: string | null
   /** 供顶部「让 AI 接手公司」带入的实时进度上下文；加载中或未登录时为空串。 */
   context: string
   refresh: () => Promise<void>
@@ -141,13 +149,67 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
     }
   }
 
+  const financeProgressText =
+    finance && finance.totalSteps > 0
+      ? t('financeProgress', { done: finance.doneSteps, total: finance.totalSteps })
+      : ''
+  let financeStatusText = ''
+  if (finance?.overdueTaskCount) {
+    financeStatusText = t('financeOverdue', { count: finance.overdueTaskCount })
+  } else if (finance?.activeTaxCount) {
+    financeStatusText = t('financeActiveTax', { count: finance.activeTaxCount })
+  }
+
+  const briefLoading = financeLoading || (access.isAdmin && (hrQ.isLoading || todosQ.isLoading))
+  const priority = React.useMemo(
+    () =>
+      briefLoading ? null : companyFlowPriority({ finance, hr, todos, isAdmin: access.isAdmin }),
+    [access.isAdmin, briefLoading, finance, hr, todos],
+  )
+
+  const priorityText = React.useMemo(() => {
+    if (!priority) return ''
+    switch (priority.kind) {
+      case 'todo-blocker':
+        return t('priorityTodoBlocker', { count: priority.count })
+      case 'finance-overdue':
+        return t('priorityFinanceOverdue', { count: priority.count })
+      case 'hr-alerts':
+        return t('priorityHrAlerts', { count: priority.count })
+      case 'finance-next':
+        return t('priorityFinanceNext', { step: priority.step })
+      case 'todo-open':
+        return t('priorityTodoOpen', { count: priority.count })
+      default:
+        return t('priorityNone')
+    }
+  }, [priority, t])
+
+  let priorityHref: string | null = null
+  let priorityActionLabel: string | null = null
+  if (priority) {
+    if (priority.kind === 'todo-blocker' || priority.kind === 'todo-open') {
+      priorityHref = '/admin/hr-data#todo'
+      priorityActionLabel = t('customTodoAction')
+    } else if (priority.kind === 'finance-overdue' || priority.kind === 'finance-next') {
+      priorityHref = '/finance-accounting'
+      priorityActionLabel = t('financeAction')
+    } else if (priority.kind === 'hr-alerts') {
+      priorityHref = '/admin/hr-lifecycle'
+      priorityActionLabel = t('hrActionAdmin')
+    }
+  }
+
   const context = React.useMemo(() => {
     const adminLoading = access.isAdmin && (hrQ.isLoading || todosQ.isLoading)
     if (!allow || financeLoading || adminLoading) return ''
     const lines: string[] = [t('aiFlowPromptIntro')]
+    if (priorityText) lines.push(`- ${t('priorityBadge')}：${priorityText}`)
     const financeParts: string[] = []
     if (finance?.period) financeParts.push(finance.period)
+    if (financeProgressText) financeParts.push(financeProgressText)
     if (finance?.dueDate) financeParts.push(t('financeDue', { date: finance.dueDate }))
+    if (financeStatusText) financeParts.push(financeStatusText)
     financeParts.push(financeDesc)
     lines.push(`- ${t('financeTitle')}：${financeParts.filter(Boolean).join('；')}`)
     if (access.isAdmin) {
@@ -161,8 +223,11 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
     finance,
     financeDesc,
     financeLoading,
+    financeProgressText,
+    financeStatusText,
     hrDesc,
     hrQ.isLoading,
+    priorityText,
     t,
     todoStatus,
     todosQ.isLoading,
@@ -175,6 +240,8 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
   return {
     finance,
     financeDesc,
+    financeProgressText,
+    financeStatusText,
     financeLoading,
     financeError,
     hr,
@@ -185,6 +252,10 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
     todoStatus,
     todosLoading: todosQ.isLoading,
     todosError: todosQ.isError,
+    priority,
+    priorityText,
+    priorityHref,
+    priorityActionLabel,
     context,
     refresh,
   }

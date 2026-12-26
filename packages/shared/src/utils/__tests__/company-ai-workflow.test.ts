@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  companyFlowPriority,
   financeWorkflowView,
   hrOverviewView,
   pickPrimaryFinanceClient,
@@ -30,26 +31,44 @@ describe('company-ai-workflow 共享整理层', () => {
     expect(pickPrimaryFinanceClient(null)).toBeNull()
   })
 
-  it('提取财务 AI 流程的账期、截止日、下一步与摘要', () => {
+  it('提取财务 AI 流程的账期、截止日、当前步骤进度与关键指标', () => {
     expect(
       financeWorkflowView({
         period: '2026-10',
         headline: ' 导入本期银行流水 ',
         nextStepKey: 'bank',
-        steps: [{ key: 'bank', title: '导入本期银行流水' }],
-        metrics: { currentDueDate: '2027-01-15' },
+        steps: [
+          { key: 'profile', title: '核对税种', status: 'done' },
+          { key: 'ledger', title: '建账', status: 'done' },
+          { key: 'bank', title: '导入本期银行流水', status: 'active' },
+        ],
+        metrics: {
+          currentDueDate: '2027-01-15',
+          activeTaxCount: 2,
+          overdueTaskCount: 1,
+        },
       }),
     ).toEqual({
       period: '2026-10',
       dueDate: '2027-01-15',
       nextStepTitle: '导入本期银行流水',
       headline: '导入本期银行流水',
+      currentStepNumber: 3,
+      doneSteps: 2,
+      totalSteps: 3,
+      activeTaxCount: 2,
+      overdueTaskCount: 1,
     })
     expect(financeWorkflowView({ steps: [] })).toEqual({
       period: null,
       dueDate: null,
       nextStepTitle: null,
       headline: null,
+      currentStepNumber: null,
+      doneSteps: 0,
+      totalSteps: 0,
+      activeTaxCount: 0,
+      overdueTaskCount: 0,
     })
   })
 
@@ -83,5 +102,73 @@ describe('company-ai-workflow 共享整理层', () => {
       info: 0,
     })
     expect(workflowTodoSummaryView(null)).toEqual({ open: 0, blocker: 0, warn: 0, info: 0 })
+  })
+
+  it('按统一优先级选出今天先办，阻断待办优先且非管理员忽略人事与待办', () => {
+    const finance = {
+      period: '2026-10',
+      dueDate: '2027-01-15',
+      nextStepTitle: '导入本期银行流水',
+      headline: null,
+      currentStepNumber: 3,
+      doneSteps: 2,
+      totalSteps: 9,
+      activeTaxCount: 2,
+      overdueTaskCount: 0,
+    }
+    const emptyHr = {
+      expiredContracts: 0,
+      expiringContracts: 0,
+      probationDue: 0,
+      hiringGap: 0,
+    }
+    expect(
+      companyFlowPriority({
+        finance,
+        hr: { ...emptyHr, expiredContracts: 2 },
+        todos: { open: 3, blocker: 1, warn: 1, info: 0 },
+        isAdmin: true,
+      }),
+    ).toEqual({ kind: 'todo-blocker', count: 1 })
+    expect(
+      companyFlowPriority({
+        finance: { ...finance, overdueTaskCount: 2 },
+        hr: { ...emptyHr, expiredContracts: 2 },
+        todos: { open: 3, blocker: 0, warn: 1, info: 0 },
+        isAdmin: true,
+      }),
+    ).toEqual({ kind: 'finance-overdue', count: 2 })
+    expect(
+      companyFlowPriority({
+        finance,
+        hr: { ...emptyHr, expiringContracts: 1, hiringGap: 2 },
+        todos: { open: 0, blocker: 0, warn: 0, info: 0 },
+        isAdmin: true,
+      }),
+    ).toEqual({ kind: 'hr-alerts', count: 3 })
+    expect(
+      companyFlowPriority({
+        finance,
+        hr: emptyHr,
+        todos: { open: 0, blocker: 0, warn: 0, info: 0 },
+        isAdmin: true,
+      }),
+    ).toEqual({ kind: 'finance-next', step: '导入本期银行流水' })
+    expect(
+      companyFlowPriority({
+        finance: null,
+        hr: emptyHr,
+        todos: { open: 2, blocker: 0, warn: 1, info: 1 },
+        isAdmin: true,
+      }),
+    ).toEqual({ kind: 'todo-open', count: 2 })
+    expect(
+      companyFlowPriority({
+        finance: null,
+        hr: { ...emptyHr, expiredContracts: 1 },
+        todos: { open: 2, blocker: 2, warn: 0, info: 0 },
+        isAdmin: false,
+      }),
+    ).toEqual({ kind: 'none' })
   })
 })

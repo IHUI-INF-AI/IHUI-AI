@@ -47783,7 +47783,17 @@
     "customTodoNone": "대기 중인 워크플로 할 일이 없습니다",
     "customTodoOpen": "대기 중인 워크플로 할 일이 {count}건 있습니다",
     "customTodoBlocker": "그중 {count}건은 차단 항목입니다",
-    "customTodoAction": "할 일 처리하기"
+    "customTodoAction": "할 일 처리하기",
+    "priorityBadge": "오늘 먼저 할 일",
+    "priorityNone": "현재 긴급한 항목이 없습니다. 아래 부서부터 계속 진행하세요.",
+    "priorityTodoBlocker": "차단 할 일 {count}건 먼저 처리",
+    "priorityFinanceOverdue": "재무 신고 중 기한이 지난 작업이 {count}건 있습니다. 지연 항목부터 처리하세요",
+    "priorityHrAlerts": "인사에서 우선 처리할 항목이 {count}건 있습니다",
+    "priorityFinanceNext": "재무 신고 다음 단계: {step}",
+    "priorityTodoOpen": "대기 중인 워크플로 할 일이 {count}건 있습니다",
+    "financeProgress": "{done}/{total}단계 완료",
+    "financeOverdue": "기한 초과 {count}건",
+    "financeActiveTax": "{count}개 세목 확정됨"
   },
   "documentAnnotations": {
     "loadFailed": "댓글을 불러오지 못했습니다",
