@@ -4473,7 +4473,19 @@
         "totalItems": "{total}",
         "totalStudents": "受講生総数",
         "updateSuccess": "更新しました",
-        "viewDetail": "詳細を見る"
+        "viewDetail": "詳細を見る",
+        "statusPending": "審査待ち",
+        "statusBanned": "禁止済み",
+        "statusClosed": "退会済み",
+        "loadFailed": "受講生一覧の読み込みに失敗しました",
+        "contactRequired": "電話番号またはメールアドレスのいずれかを入力してください",
+        "passwordMin": "パスワードは6文字以上にしてください",
+        "level": {
+          "normal": "一般",
+          "silver": "シルバー",
+          "gold": "ゴールド",
+          "diamond": "ダイヤモンド"
+        }
       },
       "teacher": {
         "backToEdu": "教育管理に戻る",

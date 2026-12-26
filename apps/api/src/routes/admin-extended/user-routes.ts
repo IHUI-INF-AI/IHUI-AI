@@ -8,7 +8,7 @@
  */
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
-import { eq, and, desc, count, sum, inArray, gte, gt, sql } from 'drizzle-orm'
+import { eq, and, ne, desc, count, sum, inArray, gte, gt, sql } from 'drizzle-orm'
 import { db, dbRead } from '../../db/index.js'
 import {
   users,
@@ -23,11 +23,19 @@ import { idParamSchema } from './_shared.js'
 import { logAction } from '../../services/audit-service.js'
 import { isUuidString } from '../../utils/uuid.js'
 import { auditCtxOf } from '../../utils/audit-context.js'
-import { revokeAllUserRefreshTokens } from '../../db/queries.js'
+import { isSystemAdminUser, revokeAllUserRefreshTokens } from '../../db/queries.js'
+import {
+  decryptPublicContact,
+  encryptUserContact,
+  hashUserContact,
+  normalizeUserContact,
+} from '../../utils/user-contact.js'
 import { notInternalUserSql } from '../../services/external-business-scope.js'
 
 const updateUserSchema = z.strictObject({
   nickname: z.string().min(1).max(64).optional(),
+  phone: z.string().max(20).nullable().optional(),
+  email: z.string().max(255).nullable().optional(),
   avatar: z.string().max(500).optional(),
   bio: z.string().max(500).optional(),
   gender: z.number().int().min(0).max(2).optional(),
@@ -38,6 +46,22 @@ const updateUserSchema = z.strictObject({
   isVip: z.number().int().min(-1).max(2).optional(),
   level: z.number().int().min(0).max(3).optional(),
 })
+
+// 写响应显式白名单投影,绝不把 passwordHash 等敏感列回给前端
+const userResponseColumns = {
+  id: users.id,
+  username: users.username,
+  nickname: users.nickname,
+  phone: users.phone,
+  email: users.email,
+  roleId: users.roleId,
+  status: users.status,
+  level: users.level,
+  isVip: users.isVip,
+  isSystemAdmin: users.isSystemAdmin,
+  createdAt: users.createdAt,
+  updatedAt: users.updatedAt,
+}
 
 const batchStatusSchema = z.object({
   ids: z.array(z.uuid()).min(1, '至少选择 1 条').max(100, '单次最多 100 条'),
@@ -160,7 +184,7 @@ export const userRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(
       success({
         user: {
-          ...row,
+          ...decryptPublicContact(row),
           certCount: certRow?.cnt ?? 0,
           examCount: examRow?.cnt ?? 0,
           signupCount: signupRow?.cnt ?? 0,
@@ -176,12 +200,70 @@ export const userRoutes: FastifyPluginAsync = async (server) => {
     // 抛 22P02 invalid input syntax for type uuid,而未被兜住就是 500 —— 于是"这条不存在"与
     // "服务坏了"在响应上完全同形。判据只有一份(utils/uuid.ts 的 isUuidString),闸必须在进 SQL 之前。
     if (!isUuidString(id)) return reply.status(400).send(error(400, 'id 格式不正确'))
+    if (await isSystemAdminUser(id)) {
+      return reply.status(403).send(error(403, '系统内置管理员不可修改'))
+    }
     const body = parseOrThrow(updateUserSchema, request.body)
+    const { phone, email, ...profile } = body
+    const [existing] = await db
+      .select({ phone: users.phone, email: users.email })
+      .from(users)
+      .where(eq(users.id, id))
+      .limit(1)
+    if (!existing) return reply.status(404).send(error(404, '用户不存在'))
+
+    const sets: Record<string, unknown> = { ...profile, updatedAt: new Date() }
+    let finalPhoneEmpty = existing.phone === null || existing.phone === ''
+    let finalEmailEmpty = existing.email === null || existing.email === ''
+    if (phone !== undefined) {
+      if (phone === null || phone.trim() === '') {
+        sets.phone = null
+        sets.phoneLookup = null
+        finalPhoneEmpty = true
+      } else {
+        const norm = normalizeUserContact('phone', phone)
+        if (norm === '') return reply.status(400).send(error(400, '手机号格式不正确'))
+        const lookup = hashUserContact('phone', norm)
+        const [dup] = await db
+          .select({ id: users.id })
+          .from(users)
+          .where(and(eq(users.phoneLookup, lookup), ne(users.id, id)))
+          .limit(1)
+        if (dup) return reply.status(409).send(error(409, '手机号已被占用'))
+        sets.phone = encryptUserContact(phone) ?? null
+        sets.phoneLookup = lookup
+        finalPhoneEmpty = false
+      }
+    }
+    if (email !== undefined) {
+      if (email === null || email.trim() === '') {
+        sets.email = null
+        sets.emailLookup = null
+        finalEmailEmpty = true
+      } else {
+        const norm = normalizeUserContact('email', email)
+        if (norm === '') return reply.status(400).send(error(400, '邮箱格式不正确'))
+        const lookup = hashUserContact('email', norm)
+        const [dup] = await db
+          .select({ id: users.id })
+          .from(users)
+          .where(and(eq(users.emailLookup, lookup), ne(users.id, id)))
+          .limit(1)
+        if (dup) return reply.status(409).send(error(409, '邮箱已被占用'))
+        sets.email = encryptUserContact(email) ?? null
+        sets.emailLookup = lookup
+        finalEmailEmpty = false
+      }
+    }
+    if (finalPhoneEmpty && finalEmailEmpty) {
+      return reply.status(400).send(error(400, '手机号与邮箱至少保留一个'))
+    }
+
     const [row] = await db
       .update(users)
-      .set({ ...body, updatedAt: new Date() })
+      .set(sets)
       .where(eq(users.id, id))
-      .returning()
+      .returning(userResponseColumns)
     if (!row) return reply.status(404).send(error(404, '用户不存在'))
     // 2026-10-26:把账号改成非启用态时必须同时吊销它全部 refresh token。
     // 此前只写 users.status,而旧 refresh 仍能续签(登录侧 401、OAuth 侧刚补上 403,
@@ -190,7 +272,7 @@ export const userRoutes: FastifyPluginAsync = async (server) => {
     if (typeof body.status === 'number' && body.status !== 1) {
       await revokeAllUserRefreshTokens(id)
     }
-    return reply.send(success(row))
+    return reply.send(success(decryptPublicContact(row)))
   })
   server.post('/admin/users/:id/review', { preHandler: requireAdmin }, async (request, reply) =>
     approvePendingUser(request, reply, 'user.review'),

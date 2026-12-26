@@ -4473,7 +4473,19 @@
         "totalItems": "共 {total} 条",
         "totalStudents": "学员总数",
         "updateSuccess": "更新成功",
-        "viewDetail": "查看详情"
+        "viewDetail": "查看详情",
+        "statusPending": "待审核",
+        "statusBanned": "已封禁",
+        "statusClosed": "已注销",
+        "loadFailed": "学员列表加载失败",
+        "contactRequired": "手机号与邮箱至少填写一个",
+        "passwordMin": "密码至少 6 位",
+        "level": {
+          "normal": "普通",
+          "silver": "白银",
+          "gold": "黄金",
+          "diamond": "钻石"
+        }
       },
       "teacher": {
         "backToEdu": "返回教育后台",

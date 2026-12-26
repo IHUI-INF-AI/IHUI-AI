@@ -9,9 +9,10 @@ import { Edit, GraduationCap, Eye } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
-import { LEVEL_MAP, LEVEL_KEY } from './helpers'
+import { LEVEL_MAP, LEVEL_KEY, STATUS_KEY } from './helpers'
 import type { Student } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
@@ -19,12 +20,21 @@ interface Props {
   rows: Student[]
   isLoading: boolean
   error: Error | null
+  onRetry?: () => void
   onEdit: (s: Student) => void
   onDelete: (s: Student) => void
   deletePending: boolean
 }
 
-export function StudentTable({ rows, isLoading, error, onEdit, onDelete, deletePending }: Props) {
+export function StudentTable({
+  rows,
+  isLoading,
+  error,
+  onRetry,
+  onEdit,
+  onDelete,
+  deletePending,
+}: Props) {
   const t = useTranslations('admin.edu.student')
   const columns: Column<(typeof rows)[number]>[] = [
     {
@@ -35,7 +45,7 @@ export function StudentTable({ rows, isLoading, error, onEdit, onDelete, deleteP
     {
       key: 'c2',
       title: t('colContact'),
-      render: (s) => <>{s.phone ?? s.email ?? '-'}</>,
+      render: (s) => <>{[s.phone, s.email].filter(Boolean).join(' / ') || '-'}</>,
     },
     {
       key: 'c3',
@@ -60,12 +70,12 @@ export function StudentTable({ rows, isLoading, error, onEdit, onDelete, deleteP
     {
       key: 'c4',
       title: t('colSignup'),
-      render: (s) => <>{s.signupCount}</>,
+      render: (s) => <>{s.signupCount ?? 0}</>,
     },
     {
       key: 'c5',
       title: t('colLearnHours'),
-      render: (s) => <>{s.learnHours}h</>,
+      render: (s) => <>{Number(s.learnHours ?? 0)}h</>,
     },
     {
       key: 'c6',
@@ -80,11 +90,13 @@ export function StudentTable({ rows, isLoading, error, onEdit, onDelete, deleteP
                 'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
                 s.status === 1
                   ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                  : 'bg-muted text-muted-foreground',
+                  : s.status === 2
+                    ? 'bg-destructive/10 text-destructive'
+                    : 'bg-muted text-muted-foreground',
               ),
             )}
           >
-            {s.status === 1 ? t('statusActive') : t('statusDisabled')}
+            {t(STATUS_KEY[s.status] ?? 'statusDisabled')}
           </Badge>
         </>
       ),
@@ -124,13 +136,23 @@ export function StudentTable({ rows, isLoading, error, onEdit, onDelete, deleteP
     },
   ]
 
+  if (error) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
+
   return (
     <DataTable<(typeof rows)[number]>
       columns={columns}
       data={rows}
       rowKey={(s, index) => String(s.id ?? index)}
       loading={isLoading}
-      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
         <>
           <GraduationCap className="empty-state-icon" />

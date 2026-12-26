@@ -9,17 +9,25 @@ export const EMPTY: SForm = {
   phone: '',
   email: '',
   password: '',
-  level: '1',
+  level: '0',
   status: 1,
 }
 
 export const PAGE_SIZE = 10
 
+// 与 users.level 真实取值范围 0-3 对齐(普通/白银/黄金/钻石)
 export const LEVEL_MAP: Record<number, string> = {
-  1: 'beginner',
-  2: 'intermediate',
-  3: 'advanced',
-  4: 'expert',
+  0: 'normal',
+  1: 'silver',
+  2: 'gold',
+  3: 'diamond',
+}
+
+export const STATUS_KEY: Record<number, string> = {
+  0: 'statusPending',
+  1: 'statusActive',
+  2: 'statusBanned',
+  3: 'statusClosed',
 }
 
 /**
@@ -30,9 +38,9 @@ export const LEVEL_KEY: Record<string, string> = Object.fromEntries(
 )
 
 /**
- * 学生等级 i18n key 静态映射表(数字枚值,详情页用):level.${num} — 用于消除 `t(\`level.${var}\`)` 动态拼接
+ * 学生等级 i18n key 静态映射表(数字枚值,详情页用):按 0-3 映射到对应名称键
  */
 export const LEVEL_NUM_KEY: Record<number, string> = Object.fromEntries(
-  Object.keys(LEVEL_MAP).map((k) => [Number(k), `level.${k}`]),
+  Object.entries(LEVEL_MAP).map(([k, v]) => [Number(k), `level.${v}`]),
 )
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4,7 +4,14 @@
 
 import { eq, sql, and, or, ilike, isNull, gt, desc, notInArray } from 'drizzle-orm'
 import { db } from './index.js'
-import { users, projects, refreshTokens, newsArticles } from '@ihui/database'
+import {
+  users,
+  projects,
+  refreshTokens,
+  newsArticles,
+  userCourseEnrollments,
+  userLearnRecords,
+} from '@ihui/database'
 // DB-35:phone/email 列存密文;搜索走 lookup 精确匹配,展示投影读出后解密
 import { contactLookupForSearch, decryptPublicContact } from '../utils/user-contact.js'
 import { notInternalUserSql } from '../services/external-business-scope.js'
@@ -43,6 +50,22 @@ export type AdminUser = {
   createdAt: Date | null
   updatedAt: Date | null
 }
+
+// 列表专用投影:在公开字段基础上附带报名数与学习时长聚合(学员管理页统计卡和表格列)
+const userListFields = {
+  ...userPublicFields,
+  signupCount: sql<number>`(
+    SELECT COUNT(*)::int FROM ${userCourseEnrollments}
+    WHERE ${userCourseEnrollments.userId} = ${users.id}
+      AND ${userCourseEnrollments.status} = 1
+  )`,
+  learnHours: sql<number>`(
+    SELECT COALESCE(SUM(${userLearnRecords.studyDuration}), 0)::float8 FROM ${userLearnRecords}
+    WHERE ${userLearnRecords.userId} = ${users.id}
+  )`,
+}
+
+export type AdminUserListItem = AdminUser & { signupCount: number; learnHours: number }
 
 /**
  * 统计用户总数。
@@ -97,7 +120,8 @@ export async function findUsers(
   status?: number,
   includeDeleted = false,
   deptId?: number,
-): Promise<{ list: AdminUser[]; total: number }> {
+  level?: number,
+): Promise<{ list: AdminUserListItem[]; total: number }> {
   const conds = []
   if (search) {
     // DB-35:phone/email 存密文,ilike 中缀模糊不可用;降级为 lookup 精确匹配。
@@ -115,6 +139,7 @@ export async function findUsers(
   }
   if (role !== undefined) conds.push(eq(users.roleId, role))
   if (deptId !== undefined) conds.push(eq(users.deptId, deptId))
+  if (level !== undefined) conds.push(eq(users.level, level))
   if (status !== undefined) {
     conds.push(eq(users.status, status))
   } else if (!includeDeleted) {
@@ -124,7 +149,7 @@ export async function findUsers(
 
   const [list, totalRows] = await Promise.all([
     db
-      .select(userPublicFields)
+      .select(userListFields)
       .from(users)
       .where(where)
       .orderBy(desc(users.createdAt))

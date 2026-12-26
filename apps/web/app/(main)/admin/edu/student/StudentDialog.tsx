@@ -20,7 +20,7 @@ import {
 } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { PasswordInput } from '@/components/ui/password-input'
-import { LEVEL_MAP, LEVEL_KEY } from './helpers'
+import { LEVEL_MAP, LEVEL_KEY, STATUS_KEY } from './helpers'
 import type { Student, SForm } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
@@ -117,8 +117,11 @@ export function StudentDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="1">{t('statusActive')}</SelectItem>
-                  <SelectItem value="0">{t('statusDisabled')}</SelectItem>
+                  {[0, 1, 2, 3].map((v) => (
+                    <SelectItem key={v} value={String(v)}>
+                      {t(STATUS_KEY[v] ?? 'statusDisabled')}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
