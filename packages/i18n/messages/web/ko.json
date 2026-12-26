@@ -3796,7 +3796,7 @@
           "createSuccess": "생성 성공",
           "createTitle": "토픽 게시",
           "delete": "삭제",
-          "deleteConfirm": "삭제하시겠습니까?",
+          "deleteConfirm": "주제 \"{title}\"을(를) 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.",
           "deleteSuccess": "삭제 성공",
           "edit": "편집",
           "editTitle": "토픽 편집",
@@ -3819,7 +3819,15 @@
           "title": "학습 커뮤니티",
           "titleRequired": "제목은 필수입니다",
           "totalItems": "총 {total}건",
-          "updateSuccess": "업데이트 성공"
+          "updateSuccess": "업데이트 성공",
+          "fieldLesson": "연관 강의",
+          "selectLesson": "강의 선택",
+          "noLesson": "강의 연결 안 함",
+          "noLessons": "선택할 수 있는 강의가 없습니다",
+          "allStatus": "전체 상태",
+          "allLessons": "전체 강의",
+          "reset": "초기화",
+          "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요."
         },
         "homework": {
           "backToLearn": "학습 관리로 돌아가기",

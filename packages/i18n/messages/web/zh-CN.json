@@ -3796,7 +3796,7 @@
           "createSuccess": "创建成功",
           "createTitle": "发布话题",
           "delete": "删除",
-          "deleteConfirm": "确定删除？",
+          "deleteConfirm": "确定删除话题「{title}」？删除后不可恢复。",
           "deleteSuccess": "删除成功",
           "edit": "编辑",
           "editTitle": "编辑话题",
@@ -3819,7 +3819,15 @@
           "title": "学习社区",
           "titleRequired": "标题不能为空",
           "totalItems": "共 {total} 条",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "fieldLesson": "关联课程",
+          "selectLesson": "选择课程",
+          "noLesson": "不关联课程",
+          "noLessons": "暂无可选课程",
+          "allStatus": "全部状态",
+          "allLessons": "全部课程",
+          "reset": "重置",
+          "loadFailed": "加载失败，请重试"
         },
         "homework": {
           "backToLearn": "返回学习管理",
