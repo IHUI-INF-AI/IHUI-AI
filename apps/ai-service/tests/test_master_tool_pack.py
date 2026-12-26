@@ -326,4 +326,50 @@ async def test_external_bridge_tools_are_searchable_and_callable_without_pack(
     )
     assert low_role["ok"] is False
     assert low_role["error"]["code"] == "TOOL_PACK_ADMIN_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_search_ranks_bridge_entry_tools_above_longtail(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """数百个长尾端点都含「本服务自身接口」时，稳定入口仍须排进前 20。"""
+    from app.services import mcp_server as mcp_module
+
+    extras = [
+        mcp_module.MCPTool(
+            name=f"ais_aaa_longtail_{index:02d}",
+            description=f"[AIS GET /api/demo/{index}] 演示接口；本服务自身接口",
+            input_schema={"type": "object", "properties": {}},
+        )
+        for index in range(40)
+    ]
+    entries = [
+        mcp_module.MCPTool(
+            name="ais_endpoints_search",
+            description="[本服务桥接] 按关键词搜索 ai-service 自身后端 HTTP 接口，本服务自身接口",
+            input_schema={"type": "object", "properties": {"query": {"type": "string"}}},
+        ),
+        mcp_module.MCPTool(
+            name="ais_endpoint_call",
+            description="[本服务桥接] 调用搜索到的某个 ai-service 自身接口",
+            input_schema={"type": "object", "properties": {"name": {"type": "string"}}},
+        ),
+    ]
+    monkeypatch.setattr(mcp_module, "_TOOLS", [*mcp_module._TOOLS, *extras, *entries])
+    monkeypatch.setattr(
+        mcp_module,
+        "_EXTERNAL_TOOL_NAMES",
+        set(mcp_module._EXTERNAL_TOOL_NAMES)
+        | {tool.name for tool in extras}
+        | {"ais_endpoints_search", "ais_endpoint_call"},
+    )
+    result = await master_tool_pack.handle(
+        {"action": "search", "query": "AI服务接口", "limit": 20},
+        user_id="u-1",
+        user_role=1,
+    )
+    assert result["ok"] is True
+    names = [item["tool"] for item in result["tools"]]
+    assert "ais_endpoints_search" in names
+    assert "ais_endpoint_call" in names
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
