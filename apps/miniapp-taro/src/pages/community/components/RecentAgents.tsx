@@ -19,6 +19,7 @@ import { rpx } from '@/utils/rpx'
 import { FONT_WEIGHTS, rnRadius, taroType } from '@ihui/design-tokens'
 import { resolveWebAssetUrl } from '@/utils/web-asset-url'
 import LineIcon from '@/components/LineIcon'
+import Button from '@/components/Button'
 
 interface RecentAgent {
   id: string
@@ -78,7 +79,7 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
         >
           {tt('communityRecentAgents.text1', '最近使用')}
         </Text>
-        <View
+        <Button variant="bare"
           hoverClass="opacity-60"
           onClick={() =>
             Taro.navigateTo({
@@ -99,7 +100,7 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
             {tt('common.more', '更多')}
           </Text>
           <LineIcon name="chevron-right" size={32} color="var(--color-muted-foreground)" />
-        </View>
+        </Button>
       </View>
 
       <ScrollView scrollX showScrollbar={false} style={{ width: '100%' }}>
@@ -108,7 +109,7 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
             const avatar = resolveWebAssetUrl(agent.agentAvatar)
             const name = agent.agentName || '?'
             return (
-              <View
+              <Button variant="bare"
                 key={agent.id}
                 hoverClass="opacity-60"
                 onClick={() => navigateTo(agent, idx)}
@@ -198,7 +199,7 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
                     </Text>
                   </View>
                 </View>
-              </View>
+              </Button>
             )
           })}
         </View>

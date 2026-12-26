@@ -203,7 +203,7 @@ export default function Email() {
             </Button>
           </View>
         </View>
-        <View
+        <Button variant="bare"
           className={`email-submit ${/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((email || '').trim()) && code.trim().length === 6 && !submitting ? '' : 'disabled'}`}
           hoverClass="opacity-60"
           onClick={onSubmit}
@@ -211,7 +211,7 @@ export default function Email() {
           <Text>
             {submitting ? tt('user.email.binding', '绑定中…') : tt('user.email.bind', '绑定')}
           </Text>
-        </View>
+        </Button>
       </View>
     </ThemeRoot>
   )
