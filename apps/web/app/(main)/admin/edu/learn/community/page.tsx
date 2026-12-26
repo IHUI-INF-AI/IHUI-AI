@@ -19,7 +19,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 
 import { eduApi, buildQs, fetchAllLearnLessons, type PageData } from '@/lib/edu'
-import { isNotFound } from '@/lib/api-error'
 
 import { CommunityFilter } from './CommunityFilter'
 import { CommunityTable } from './CommunityTable'
@@ -112,7 +111,6 @@ export default function EduLearnCommunityPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
-  const noEndpoint = isNotFound(error)
 
   React.useEffect(() => {
     if (page > totalPages) setPage(totalPages)
@@ -144,7 +142,6 @@ export default function EduLearnCommunityPage() {
         isLoading={isLoading}
         error={error as Error | null}
         onRetry={() => void refetch()}
-        noEndpoint={noEndpoint}
         onEdit={openEdit}
         onDelete={(r) => {
           void confirmDialog({ title: t('deleteConfirm', { title: r.title }) }).then((ok) => {
