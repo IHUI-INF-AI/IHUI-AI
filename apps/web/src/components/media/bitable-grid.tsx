@@ -539,7 +539,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   return (
     <div
       className={cn(
-        'flex min-h-0 flex-col gap-2 rounded-lg border border-line-container bg-background p-3',
+        'flex min-h-0 flex-col gap-2 overflow-auto rounded-lg border border-line-container bg-background p-3',
         className,
       )}
       data-testid="bitable-grid"
@@ -1390,7 +1390,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         </div>
       ) : activeView.type === 'kanban' ? (
         <div
-          className="min-h-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-2"
+          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-2"
           data-testid="bitable-kanban"
         >
           <div className="flex min-w-max items-start gap-2">
@@ -1466,7 +1466,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
           </div>
         </div>
       ) : (
-        <div className="min-h-0 overflow-auto rounded-md border border-line-container">
+        <div className="min-h-[160px] flex-1 overflow-auto rounded-md border border-line-container">
           <table className="w-full min-w-max border-separate border-spacing-0 text-body">
             <thead className="sticky top-0 z-10 bg-muted/70">
               <tr>
