@@ -641,7 +641,6 @@ interface DispatchResult {
   reasons: string[]
 }
 
-
 /**
  * 传输顺序:SMTP(齐备即首选)→ 不可用或抛错则回落 Resend。
  * Resend 是 REST 直连,不 import packages/ 的运行时服务(那条路带 DB 审计)。
@@ -1179,7 +1178,10 @@ function parseDedupeState(text: string): { state: DedupeState; problem: string |
   try {
     raw = JSON.parse(text)
   } catch (e) {
-    return { state: {}, problem: `状态文件不是合法 JSON(${errorMessage(e)}),本轮按未寄出处理(宁可重寄)` }
+    return {
+      state: {},
+      problem: `状态文件不是合法 JSON(${errorMessage(e)}),本轮按未寄出处理(宁可重寄)`,
+    }
   }
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     return { state: {}, problem: '状态文件顶层不是对象,本轮按未寄出处理(宁可重寄)' }
@@ -1538,7 +1540,12 @@ async function runCore(argv: readonly string[], env: EnvLike, deps: RunDeps): Pr
     htmlHasDispatchBanner: rendered.html.includes('IHUI-CORE'),
     localeGroups: groups.map((g) => ({ locale: g.locale, count: g.to.length })),
     alertForward: {
-      title: safeAlertTitle(args.title ?? defaultAlertTitle(environment, 'zh'), source, environment, 'zh'),
+      title: safeAlertTitle(
+        args.title ?? defaultAlertTitle(environment, 'zh'),
+        source,
+        environment,
+        'zh',
+      ),
       message: sanitizeAlertMessage(message),
       severity,
       source,
@@ -1928,11 +1935,11 @@ async function main(
 export function shouldForwardAlertToMaster(outcome: RunOutcome): boolean {
   return Boolean(
     outcome.sent &&
-      !outcome.help &&
-      !outcome.dryRun &&
-      !outcome.suppressed &&
-      !outcome.probe &&
-      outcome.alertForward,
+    !outcome.help &&
+    !outcome.dryRun &&
+    !outcome.suppressed &&
+    !outcome.probe &&
+    outcome.alertForward,
   )
 }
 
@@ -1955,10 +1962,15 @@ export function queueMasterAlertForward(
 ): string | null {
   const ctx = outcome.alertForward
   if (!ctx) return null
-  const dir = opts.queueDir ?? resolve(repoRootFromThisScript(), '.ihui-agent', 'tmp', 'master-alert-forward')
-  const scriptPath = opts.scriptPath ?? resolve(repoRootFromThisScript(), 'scripts', 'forward-alert-to-master.mjs')
+  const dir =
+    opts.queueDir ?? resolve(repoRootFromThisScript(), '.ihui-agent', 'tmp', 'master-alert-forward')
+  const scriptPath =
+    opts.scriptPath ?? resolve(repoRootFromThisScript(), 'scripts', 'forward-alert-to-master.mjs')
   mkdirSync(dir, { recursive: true })
-  const file = resolve(dir, `alert-${opts.nowMs?.() ?? Date.now()}-${randomBytes(4).toString('hex')}.json`)
+  const file = resolve(
+    dir,
+    `alert-${opts.nowMs?.() ?? Date.now()}-${randomBytes(4).toString('hex')}.json`,
+  )
   writeFileSync(file, JSON.stringify({ ...ctx, enqueuedAt: new Date().toISOString() }), {
     encoding: 'utf8',
     mode: 0o600,
