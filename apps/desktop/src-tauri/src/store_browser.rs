@@ -312,6 +312,13 @@ fn secret_dir() -> Option<PathBuf> {
             return Some(pb);
         }
     }
+    // 无同步盘时回落到应用数据目录（云端号池登录后回写 seed 的默认落点）。
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        let pb = PathBuf::from(local).join("com.ihui.desktop");
+        if pb.is_dir() {
+            return Some(pb);
+        }
+    }
     None
 }
 
@@ -1807,8 +1814,7 @@ fn platform_page_logged_out(app: &AppHandle, code: &str) -> bool {
     webview_page_logged_out(&wv, code)
 }
 
-fn dump_store_sessions(app: &AppHandle, only_code: Option<&str>, require_verified: bool) -> usize {
-    let _dump_guard = DUMP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+fn store_seed_write_allowed() -> bool {
     // e2e 测试构建(独立 target 目录)绝不能回写真实用户密钥库里的号池种子:
     // 测试常在未登录态打开页面,会把线上几十枚会话票冲成 1~2 枚匿名票,
     // 导致真机扫码登录后下次启动又被坏快照顶掉。测试要写请显式指定独立目录。
@@ -1823,9 +1829,13 @@ fn dump_store_sessions(app: &AppHandle, only_code: Option<&str>, require_verifie
         || exe_lower.contains("e2e_")
         || exe_lower.contains(".ihui-agent\\tmp\\")
         || (exe_name.starts_with("ihui-desktop-") && exe_name != "ihui-desktop.exe");
-    if (is_e2e_build || std::env::var_os("IHUI_E2E").is_some())
-        && std::env::var_os("IHUI_E2E_ALLOW_SECRET_WRITE").is_none()
-    {
+    !((is_e2e_build || std::env::var_os("IHUI_E2E").is_some())
+        && std::env::var_os("IHUI_E2E_ALLOW_SECRET_WRITE").is_none())
+}
+
+fn dump_store_sessions(app: &AppHandle, only_code: Option<&str>, require_verified: bool) -> usize {
+    let _dump_guard = DUMP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if !store_seed_write_allowed() {
         log::info!("[store-browser] e2e 运行时不回写真实号池(保留现有种子)");
         return 0;
     }
@@ -1844,6 +1854,7 @@ fn dump_store_sessions(app: &AppHandle, only_code: Option<&str>, require_verifie
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0);
     let mut written = 0usize;
+    let mut written_codes: Vec<String> = Vec::new();
     for p in STORE_AUTO_OPEN {
         if let Some(only) = only_code {
             if p.provider_code != only {
@@ -2060,6 +2071,7 @@ fn dump_store_sessions(app: &AppHandle, only_code: Option<&str>, require_verifie
                     }
                 }
                 written += 1;
+                written_codes.push(p.provider_code.to_string());
             }
         }
     }
@@ -2102,8 +2114,109 @@ fn dump_store_sessions(app: &AppHandle, only_code: Option<&str>, require_verifie
         }
         hb_stop.store(true, Ordering::Relaxed);
         let _ = hb_handle.join();
+        // 登录态落盘后异步回写云端号池：桌面端不必再为这 19 个平台常驻隐藏页保活。
+        push_store_sessions_to_cloud(app, &root, written_codes);
     }
     written
+}
+
+/// 把刚落盘的内置浏览器登录快照回写云端号池（明文只在内存与 HTTPS 请求里，不打印）。
+fn push_store_sessions_to_cloud(
+    app: &AppHandle,
+    root: &serde_json::Value,
+    codes: Vec<String>,
+) {
+    if codes.is_empty() {
+        return;
+    }
+    let Some(token) = crate::desktop_agent_bridge::agent_token(app) else {
+        log::info!("[store-browser] 当前未登录本站，{} 个平台种子暂只落本机，登录后再次打开会自动回写云端", codes.len());
+        return;
+    };
+    let api = crate::desktop_agent_bridge::api_base(app);
+    let base = api.trim_end_matches('/').to_string();
+    let payloads: Vec<serde_json::Value> = STORE_AUTO_OPEN
+        .iter()
+        .filter(|p| codes.iter().any(|c| c == p.provider_code))
+        .filter_map(|p| {
+            let slot = root.pointer(&format!("/systems/{}", p.provider_code))?;
+            let cookies = slot.get("cookies")?.as_array()?;
+            if cookies.is_empty() {
+                return None;
+            }
+            let now = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_secs() as i64)
+                .unwrap_or(0);
+            let mut body = serde_json::Map::new();
+            body.insert(
+                "providerCode".to_string(),
+                serde_json::Value::String(p.provider_code.to_string()),
+            );
+            body.insert("cookies".to_string(), serde_json::Value::Array(cookies.clone()));
+            if let Some(ls) = slot.get("localStorage").filter(|v| v.is_object()) {
+                body.insert("localStorage".to_string(), ls.clone());
+            }
+            if let Some(ss) = slot.get("sessionStorage").filter(|v| v.is_object()) {
+                body.insert("sessionStorage".to_string(), ss.clone());
+            }
+            let saved = slot.get("savedAt").and_then(|v| v.as_i64()).unwrap_or(now);
+            body.insert("savedAtEpoch".to_string(), serde_json::Value::Number(saved.into()));
+            Some(serde_json::Value::Object(body))
+        })
+        .collect();
+    if payloads.is_empty() {
+        return;
+    }
+    tauri::async_runtime::spawn(async move {
+        let Ok(client) = reqwest::Client::builder()
+            .no_proxy()
+            .timeout(Duration::from_secs(15))
+            .build()
+        else {
+            return;
+        };
+        for payload in payloads {
+            let code = payload
+                .get("providerCode")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let cookie_count = payload
+                .get("cookies")
+                .and_then(|v| v.as_array())
+                .map(|a| a.len())
+                .unwrap_or(0);
+            let url = format!("{}/api/admin/store-session/push", base);
+            match client
+                .post(&url)
+                .bearer_auth(&token)
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .body(payload.to_string())
+                .send()
+                .await
+            {
+                Ok(resp) if resp.status().is_success() => {
+                    log::info!(
+                        "[store-browser] 平台 {} 会话快照已回写云端号池: cookies={}",
+                        code,
+                        cookie_count
+                    );
+                }
+                Ok(resp) => {
+                    log::warn!(
+                        "[store-browser] 平台 {} 回写云端号池失败 HTTP {}",
+                        code,
+                        resp.status().as_u16()
+                    );
+                }
+                Err(e) => {
+                    log::warn!("[store-browser] 平台 {} 回写云端号池请求失败: {e}", code);
+                }
+            }
+        }
+    });
 }
 
 /// 注入每个账号登录窗的页面脚本。
@@ -2612,6 +2725,136 @@ pub async fn open_store_accounts_as_tabs(
     Ok(opened)
 }
 
+/// 从云端号池拉取该平台最新会话快照并合并进本机种子文件，供打开页面前补种。
+async fn pull_cloud_seed_before_open(app: &AppHandle, platform_code: &str) {
+    if platform_code.is_empty() || !store_seed_write_allowed() {
+        return;
+    }
+    let Some(token) = crate::desktop_agent_bridge::agent_token(app) else {
+        return;
+    };
+    let api = crate::desktop_agent_bridge::api_base(app);
+    let url = format!(
+        "{}/api/admin/store-session/pull",
+        api.trim_end_matches('/')
+    );
+    let Ok(client) = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(4))
+        .build()
+    else {
+        return;
+    };
+    let body = serde_json::json!({ "providerCode": platform_code });
+    let Ok(resp) = client
+        .post(&url)
+        .bearer_auth(&token)
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json")
+        .body(body.to_string())
+        .send()
+        .await
+    else {
+        return;
+    };
+    if !resp.status().is_success() {
+        return;
+    }
+    let Ok(text) = resp.text().await else {
+        return;
+    };
+    let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return;
+    };
+    let Some(snapshot) = json.pointer("/data/snapshot").cloned() else {
+        return;
+    };
+    let Some(dir) = secret_dir() else {
+        return;
+    };
+    let _guard = DUMP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let path = dir.join("store-sessions.json");
+    let mut root = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+        .unwrap_or_else(|| serde_json::json!({ "systems": {} }));
+    if !root.get("systems").map(|v| v.is_object()).unwrap_or(false) {
+        root["systems"] = serde_json::json!({});
+    }
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    if let Some(slot) = root
+        .get_mut("systems")
+        .and_then(|v| v.as_object_mut())
+        .map(|m| {
+            m.entry(platform_code.to_string())
+                .or_insert_with(|| serde_json::json!({}))
+        })
+    {
+        if !slot.is_object() {
+            *slot = serde_json::json!({});
+        }
+        if let Some(cookies) = snapshot.get("cookies").filter(|v| v.is_array()) {
+            slot["cookies"] = cookies.clone();
+        }
+        for field in ["localStorage", "sessionStorage"] {
+            if let Some(map) = snapshot.get(field).and_then(|v| v.as_object()) {
+                if !slot.get(field).map(|v| v.is_object()).unwrap_or(false) {
+                    slot[field] = serde_json::json!({});
+                }
+                if let Some(obj) = slot.get_mut(field).and_then(|v| v.as_object_mut()) {
+                    for (k, v) in map {
+                        obj.insert(k.clone(), v.clone());
+                    }
+                }
+            }
+        }
+        slot["savedAt"] = serde_json::Value::Number(now.into());
+        slot["source"] = serde_json::Value::String("cloud-pull".to_string());
+        if slot.get("cookieDomain").and_then(|v| v.as_str()).is_none() {
+            if let Some(p) = STORE_AUTO_OPEN
+                .iter()
+                .find(|p| p.provider_code == platform_code)
+            {
+                slot["cookieDomain"] = serde_json::Value::String(platform_domain(p));
+            }
+        }
+    }
+    if let Ok(text) = serde_json::to_string_pretty(&root) {
+        let tmp = path.with_extension("json.tmp");
+        if std::fs::write(&tmp, text).is_ok() {
+            if let Ok(meta) = std::fs::metadata(&path) {
+                if meta.permissions().readonly() {
+                    let mut perms = meta.permissions();
+                    perms.set_readonly(false);
+                    let _ = std::fs::set_permissions(&path, perms);
+                }
+            }
+            if std::fs::rename(&tmp, &path).is_ok() {
+                if let Ok(meta) = std::fs::metadata(&path) {
+                    let mut perms = meta.permissions();
+                    perms.set_readonly(true);
+                    let _ = std::fs::set_permissions(&path, perms);
+                }
+                let count = root
+                    .pointer(&format!("/systems/{}/cookies", platform_code))
+                    .and_then(|v| v.as_array())
+                    .map(|a| a.len())
+                    .unwrap_or(0);
+                log::info!(
+                    "[store-browser] 平台 {} 已从云端号池拉取最新会话种子: cookies={}",
+                    platform_code,
+                    count
+                );
+            } else {
+                let _ = std::fs::remove_file(&tmp);
+            }
+        }
+    }
+}
+
 /// 在内置浏览器里开(或切到)某个平台的单个标签。
 pub async fn open_single_account_tab(
     app: &AppHandle,
@@ -2629,6 +2872,7 @@ pub async fn open_single_account_tab(
             return Ok(());
         }
     }
+    pull_cloud_seed_before_open(app, platform_code).await;
     let Some((id, _label)) =
         crate::embedded_browser::open_tab_for_url(app.clone(), url.to_string(), Some(title.to_string()))
             .await
@@ -3622,6 +3866,15 @@ pub fn auto_open_store_accounts(app: &AppHandle) -> Result<(), String> {
                 e
             ),
         }
+        return Ok(());
+    }
+    // 默认形态：本地后台保活已整体交由云端号池（服务端轻量 HTTP 定时续期）。
+    // 桌面端不再自动创建 19 个隐藏标签，只在用户点开某个平台时按需打开真实页面。
+    // 故障排查时可用 IHUI_STORE_LOCAL_KEEPALIVE=1 显式恢复旧的本地常驻形态。
+    if std::env::var("IHUI_STORE_LOCAL_KEEPALIVE").ok().as_deref() != Some("1") {
+        log::info!(
+            "[store-browser] 店铺会话保活已交由云端号池托管，桌面端不自动打开后台隐藏标签"
+        );
         return Ok(());
     }
     // 默认形态:在**程序自己的内置浏览器**里一窗多标签打开,不跳出程序外。
