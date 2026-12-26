@@ -784,8 +784,11 @@ function MessageInputImpl(props: MessageInputProps) {
                   }}
                   className={cn(
                     ICON_BUTTON_ACTION_BASE_CLASS,
+                    // px-0 py-0 gap-0 抵消 Button 默认档的内边距/间距,保住 h-8 w-8 方形;
+                    // 禁写 h-auto:twMerge 会用 h-auto 吃掉 h-8,按钮塌成 32×16 扁条
+                    'px-0 py-0 gap-0',
                     isStreaming && ICON_BUTTON_ACTION_DISABLED_CLASS,
-                    workspaceContext && 'h-auto px-0 py-0 gap-0 justify-start bg-muted text-primary',
+                    workspaceContext && 'bg-muted text-primary',
                   )}
                 >
                   <Monitor className="h-4 w-4" aria-hidden />
@@ -1078,8 +1081,10 @@ function MessageInputImpl(props: MessageInputProps) {
                         onClick={onStop}
                         className={cn(
                           ICON_BUTTON_ACTION_BASE_CLASS,
+                          // px-0 py-0 gap-0 抵消 Button 默认档的内边距/间距,保住 h-8 w-8 方形;
+                          // 禁写 h-auto:twMerge 会用 h-auto 吃掉 h-8,按钮塌成 32×16 扁条
                           // relative:让「任务进行中」激光光带贴住本按钮四边;流式结束本键消失,光带随之卸载
-                          'h-auto px-0 py-0 gap-0 justify-start relative bg-cta text-cta-foreground hover:bg-cta/90',
+                          'px-0 py-0 gap-0 relative bg-cta text-cta-foreground hover:bg-cta/90',
                         )}
                         aria-label={stopLabel ?? t('stop')}
                         data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
@@ -1099,8 +1104,11 @@ function MessageInputImpl(props: MessageInputProps) {
                           disabled={!canSend}
                           className={cn(
                             ICON_BUTTON_ACTION_BASE_CLASS,
+                            // px-0 py-0 gap-0 抵消 Button 默认档的内边距/间距,保住 h-8 w-8 方形;
+                            // 禁写 h-auto:twMerge 会用 h-auto 吃掉 h-8,按钮塌成 32×16 扁条
+                            'px-0 py-0 gap-0',
                             canSend
-                              ? 'h-auto px-0 py-0 gap-0 justify-start bg-cta text-cta-foreground hover:bg-cta/90'
+                              ? 'bg-cta text-cta-foreground hover:bg-cta/90'
                               : ICON_BUTTON_ACTION_DISABLED_CLASS,
                           )}
                           aria-label={sendLabel ?? t('send')}
