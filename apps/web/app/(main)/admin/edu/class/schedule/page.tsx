@@ -16,8 +16,8 @@ import { Plus, ChevronLeft } from 'lucide-react'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { Button } from '@ihui/ui-react'
 
-import { EMPTY, PAGE_SIZE } from './helpers'
-import type { Schedule, SForm } from './types'
+import { EMPTY, PAGE_SIZE, toLocalInput } from './helpers'
+import type { ClassOption, Schedule, SForm } from './types'
 import { ScheduleTable } from './ScheduleTable'
 import { ScheduleDialog } from './ScheduleDialog'
 import { ListPager, AdminPageContainer } from '@/components/common'
@@ -40,6 +40,15 @@ export default function EduClassSchedulePage() {
       ),
     retry: false,
   })
+  const { data: classes = [] } = useQuery({
+    queryKey: ['edu', 'class', 'schedule-options'],
+    queryFn: async () => {
+      const res = await eduApi<{ list?: ClassOption[] }>('/api/admin/edu/classes?page=1&pageSize=100')
+      return res.list ?? []
+    },
+    retry: false,
+    staleTime: 60_000,
+  })
 
   const saveMut = useMutation({
     mutationFn: () => {
@@ -48,7 +57,7 @@ export default function EduClassSchedulePage() {
         title: form.title.trim(),
         teacherName: form.teacherName.trim() || null,
         startTime: form.startTime,
-        endTime: form.endTime,
+        endTime: form.endTime || undefined,
         location: form.location.trim() || null,
       }
       if (editing)
@@ -82,13 +91,13 @@ export default function EduClassSchedulePage() {
   function openEdit(s: Schedule) {
     openEditFormDialog({
       item: s,
-      toForm: (s) => ({
-        classId: s.classId,
-        title: s.title,
-        teacherName: s.teacherName ?? '',
-        startTime: s.startTime,
-        endTime: s.endTime,
-        location: s.location ?? '',
+      toForm: (row) => ({
+        classId: row.classId,
+        title: row.title,
+        teacherName: row.teacherName ?? '',
+        startTime: toLocalInput(row.startTime),
+        endTime: toLocalInput(row.endTime),
+        location: row.location ?? '',
       }),
       setEditing,
       setForm,
@@ -102,12 +111,19 @@ export default function EduClassSchedulePage() {
     setErr(null)
     if (!form.title.trim()) return setErr(t('titleRequired'))
     if (!form.classId.trim()) return setErr(t('classIdRequired'))
+    if (!form.startTime) return setErr(t('startTimeRequired'))
+    if (form.endTime && new Date(form.endTime) <= new Date(form.startTime)) {
+      return setErr(t('endTimeInvalid'))
+    }
     saveMut.mutate()
   }
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
+  const classOptions: ClassOption[] = editing && !classes.some((c) => c.id === editing.classId)
+    ? [...classes, { id: editing.classId, name: editing.className ?? editing.classId }]
+    : classes
 
   return (
     <AdminPageContainer>
@@ -142,12 +158,13 @@ export default function EduClassSchedulePage() {
         prevLabel={t('prev')}
         nextLabel={t('next')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
       <ScheduleDialog
         open={open}
         editing={editing}
         form={form}
+        classes={classOptions}
         onFormChange={(patch) => setForm({ ...form, ...patch })}
         onClose={closeDialog}
         onSubmit={submit}
@@ -157,4 +174,3 @@ export default function EduClassSchedulePage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

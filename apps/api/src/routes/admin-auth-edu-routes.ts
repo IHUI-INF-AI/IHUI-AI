@@ -5,7 +5,7 @@
 /**
  * 管理后台鉴权/教育/学习路由（11 个端点）。
  * 替代 admin-missing-routes.ts 中的 registerEmptyStub 空桩。
- * 复用现有 userAuthInfo/zhihuiValueAccounts/captchas/systemConfigs/lessons/lessonChapters/resources/learnMaps/eduNotification/users 表。
+ * 复用现有 userAuthInfo/zhihuiValueAccounts/captchas/systemConfigs/resources/learnMaps/eduClass/eduTerm/eduClassesSchedules/eduNotification/users 表。
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
@@ -20,11 +20,13 @@ import {
   userAuthInfo,
   zhihuiValueAccounts,
   captchas,
-  lessons,
-  lessonChapters,
   resources,
   learnMaps,
   eduNotification,
+  eduClass,
+  eduTerm,
+  eduClassesMembers,
+  eduClassesSchedules,
   users,
   systemConfigs,
   tDepartment,
@@ -732,71 +734,157 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ list }))
   })
 
-  // 6. /edu/classes — lessons 表 CRUD
-  // 映射: title→name, lecturerName→teacherName, signupCount→studentCount, status→status
-  const mapClass = (r: typeof lessons.$inferSelect) => ({
+  // 6. /edu/classes — eduClass + eduTerm + eduClassesMembers 真实表
+  const CLASS_BUSINESS_LINES = [
+    'after_school_care',
+    'kindergarten',
+    'academic',
+    'ai_course',
+    'other',
+  ] as const
+
+  const mapClassView = (r: {
+    id: string
+    termId: string
+    name: string
+    grade: string | null
+    businessLine: string
+    createdAt: Date | string
+    termName: string | null
+    termStart: string | null
+    termEnd: string | null
+    studentCount: number
+  }) => ({
     id: r.id,
-    name: r.title,
-    courseId: null,
-    courseName: null,
-    teacherName: r.lecturerName,
-    studentCount: r.signupCount,
-    startDate: null,
-    endDate: null,
-    status: r.status,
+    termId: r.termId,
+    termName: r.termName,
+    name: r.name,
+    grade: r.grade,
+    businessLine: r.businessLine,
+    studentCount: r.studentCount,
+    startDate: r.termStart,
+    endDate: r.termEnd,
+    createdAt: r.createdAt,
   })
+
+  async function loadClassView(id: string) {
+    const [row] = await db
+      .select({
+        id: eduClass.id,
+        termId: eduClass.termId,
+        name: eduClass.name,
+        grade: eduClass.grade,
+        businessLine: eduClass.businessLine,
+        createdAt: eduClass.createdAt,
+        termName: eduTerm.name,
+        termStart: eduTerm.startDate,
+        termEnd: eduTerm.endDate,
+      })
+      .from(eduClass)
+      .leftJoin(eduTerm, eq(eduClass.termId, eduTerm.id))
+      .where(eq(eduClass.id, id))
+      .limit(1)
+    if (!row) return null
+    const [countRow] = await db
+      .select({ c: sql<number>`count(*)::int` })
+      .from(eduClassesMembers)
+      .where(eq(eduClassesMembers.classId, id))
+    return mapClassView({ ...row, studentCount: countRow?.c ?? 0 })
+  }
 
   server.get('/edu/classes', async (request, reply) => {
     const q = paginationSchema.safeParse(request.query)
     if (!q.success) return reply.status(400).send(error(400, '参数错误'))
     const { page, pageSize, search } = q.data
-    const where = search ? ilike(lessons.title, `%${search}%`) : undefined
+    const where = search ? ilike(eduClass.name, `%${search}%`) : undefined
     const rows = await db
-      .select()
-      .from(lessons)
+      .select({
+        id: eduClass.id,
+        termId: eduClass.termId,
+        name: eduClass.name,
+        grade: eduClass.grade,
+        businessLine: eduClass.businessLine,
+        createdAt: eduClass.createdAt,
+        termName: eduTerm.name,
+        termStart: eduTerm.startDate,
+        termEnd: eduTerm.endDate,
+      })
+      .from(eduClass)
+      .leftJoin(eduTerm, eq(eduClass.termId, eduTerm.id))
       .where(where)
-      .orderBy(desc(lessons.createdAt))
+      .orderBy(desc(eduClass.createdAt))
       .limit(pageSize)
       .offset((page - 1) * pageSize)
+    const ids = rows.map((r) => r.id)
+    const counts = ids.length
+      ? await db
+          .select({ classId: eduClassesMembers.classId, c: sql<number>`count(*)::int` })
+          .from(eduClassesMembers)
+          .where(inArray(eduClassesMembers.classId, ids))
+          .groupBy(eduClassesMembers.classId)
+      : []
+    const countMap = new Map(counts.map((c) => [c.classId, c.c]))
     const total =
       (
         await db
           .select({ c: sql<number>`count(*)::int` })
-          .from(lessons)
+          .from(eduClass)
           .where(where)
       )[0]?.c ?? 0
-    return reply.send(success({ list: rows.map(mapClass), total, page, pageSize }))
+    return reply.send(
+      success({
+        list: rows.map((r) => mapClassView({ ...r, studentCount: countMap.get(r.id) ?? 0 })),
+        total,
+        page,
+        pageSize,
+      }),
+    )
   })
 
   server.get('/edu/classes/:id', async (request, reply) => {
     const p = idParamSchema.safeParse(request.params)
     if (!p.success) return reply.status(400).send(error(400, '参数错误'))
     if (!isUuidString(p.data.id)) return reply.status(404).send(error(404, '记录不存在'))
-    const [r] = await db.select().from(lessons).where(eq(lessons.id, p.data.id)).limit(1)
-    if (!r) return reply.status(404).send(error(404, '记录不存在'))
-    return reply.send(success(mapClass(r)))
+    const view = await loadClassView(p.data.id)
+    if (!view) return reply.status(404).send(error(404, '记录不存在'))
+    return reply.send(success(view))
   })
 
   server.post('/edu/classes', async (request, reply) => {
-    // 2026-08-01 P1 修复:原直接 as 类型断言,补齐 Zod 校验防 NaN/超长字段。
     const body = z
       .object({
-        name: z.string().min(1).max(200),
-        teacherName: z.string().max(100).nullable().optional(),
+        termId: z.string().uuid(),
+        name: z.string().trim().min(1).max(100),
+        grade: z.string().trim().max(50).nullable().optional(),
+        businessLine: z.enum(CLASS_BUSINESS_LINES).optional().default('other'),
       })
       .safeParse(request.body)
     if (!body.success) {
       return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
     }
+    const [term] = await db.select().from(eduTerm).where(eq(eduTerm.id, body.data.termId)).limit(1)
+    if (!term) return reply.status(400).send(error(400, '学期不存在'))
     const [row] = await db
-      .insert(lessons)
+      .insert(eduClass)
       .values({
-        title: body.data.name,
-        lecturerName: body.data.teacherName ?? null,
+        termId: body.data.termId,
+        name: body.data.name,
+        grade: body.data.grade || null,
+        businessLine: body.data.businessLine,
       })
       .returning()
     if (!row) return reply.status(500).send(error(500, '创建失败'))
-    return reply.status(201).send(success(mapClass(row)))
+    return reply.status(201).send(
+      success(
+        mapClassView({
+          ...row,
+          termName: term.name,
+          termStart: term.startDate,
+          termEnd: term.endDate,
+          studentCount: 0,
+        }),
+      ),
+    )
   })
 
   server.put('/edu/classes/:id', async (request, reply) => {
@@ -805,71 +893,113 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     if (!isUuidString(p.data.id)) return reply.status(400).send(error(400, 'id 格式不正确'))
     const body = z
       .object({
-        name: z.string().min(1).max(200).optional(),
-        teacherName: z.string().max(100).nullable().optional(),
+        termId: z.string().uuid().optional(),
+        name: z.string().trim().min(1).max(100).optional(),
+        grade: z.string().trim().max(50).nullable().optional(),
+        businessLine: z.enum(CLASS_BUSINESS_LINES).optional(),
       })
       .safeParse(request.body)
     if (!body.success) {
       return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
     }
-    const [row] = await db
-      .update(lessons)
+    const [existing] = await db.select().from(eduClass).where(eq(eduClass.id, p.data.id)).limit(1)
+    if (!existing) return reply.status(404).send(error(404, '记录不存在'))
+    if (body.data.termId !== undefined) {
+      const [term] = await db.select({ id: eduTerm.id }).from(eduTerm).where(eq(eduTerm.id, body.data.termId)).limit(1)
+      if (!term) return reply.status(400).send(error(400, '学期不存在'))
+    }
+    await db
+      .update(eduClass)
       .set({
-        ...(body.data.name !== undefined && { title: body.data.name }),
-        ...(body.data.teacherName !== undefined && { lecturerName: body.data.teacherName }),
+        ...(body.data.termId !== undefined && { termId: body.data.termId }),
+        ...(body.data.name !== undefined && { name: body.data.name }),
+        ...(body.data.grade !== undefined && { grade: body.data.grade || null }),
+        ...(body.data.businessLine !== undefined && { businessLine: body.data.businessLine }),
         updatedAt: new Date(),
       })
-      .where(eq(lessons.id, p.data.id))
-      .returning()
-    if (!row) return reply.status(404).send(error(404, '记录不存在'))
-    return reply.send(success(mapClass(row)))
+      .where(eq(eduClass.id, p.data.id))
+    const view = await loadClassView(p.data.id)
+    if (!view) return reply.status(404).send(error(404, '记录不存在'))
+    return reply.send(success(view))
   })
 
   server.delete('/edu/classes/:id', async (request, reply) => {
     const p = idParamSchema.safeParse(request.params)
     if (!p.success) return reply.status(400).send(error(400, '参数错误'))
     if (!isUuidString(p.data.id)) return reply.status(400).send(error(400, 'id 格式不正确'))
+    await db.delete(eduClassesMembers).where(eq(eduClassesMembers.classId, p.data.id))
+    await db.delete(eduClassesSchedules).where(eq(eduClassesSchedules.classId, p.data.id))
     const removed = await db
-      .delete(lessons)
-      .where(eq(lessons.id, p.data.id))
-      .returning({ id: lessons.id })
+      .delete(eduClass)
+      .where(eq(eduClass.id, p.data.id))
+      .returning({ id: eduClass.id })
     return reply.send(success({ id: p.data.id, deleted: removed.length > 0 }))
   })
 
-  // 7. /edu/classes/schedules — lessonChapters 表 CRUD
-  // 映射: lessonId→classId, title→title
-  const mapSchedule = (r: typeof lessonChapters.$inferSelect) => ({
-    id: r.id,
-    classId: r.lessonId,
-    className: null,
-    title: r.title,
-    teacherName: null,
-    startTime: null,
-    endTime: null,
-    location: null,
-    status: 1,
-  })
+  // 7. /edu/classes/schedules — eduClassesSchedules 真实表
+  const SCHEDULE_STATUSES = ['scheduled', 'ongoing', 'completed', 'cancelled'] as const
+
+  const mapSchedule = (
+    r: typeof eduClassesSchedules.$inferSelect,
+    className: string | null,
+  ) => {
+    const start = new Date(r.scheduledAt)
+    const end = new Date(start.getTime() + (r.durationMinutes || 60) * 60_000)
+    return {
+      id: r.id,
+      classId: r.classId,
+      className,
+      title: r.lessonName ?? '',
+      teacherName: r.teacherName,
+      startTime: start.toISOString(),
+      endTime: end.toISOString(),
+      location: r.location,
+      status: r.status,
+    }
+  }
+
+  async function loadClassName(classId: string): Promise<string | null> {
+    if (!isUuidString(classId)) return null
+    const [c] = await db.select({ name: eduClass.name }).from(eduClass).where(eq(eduClass.id, classId)).limit(1)
+    return c?.name ?? null
+  }
+
+  function parseScheduleTime(value: string): Date | null {
+    const d = new Date(value)
+    return Number.isNaN(d.getTime()) ? null : d
+  }
+
+  function durationBetween(start: Date, end: Date): number | null {
+    const diff = Math.round((end.getTime() - start.getTime()) / 60_000)
+    return diff >= 1 && diff <= 1440 ? diff : null
+  }
 
   server.get('/edu/classes/schedules', async (request, reply) => {
     const q = paginationSchema.safeParse(request.query)
     if (!q.success) return reply.status(400).send(error(400, '参数错误'))
     const { page, pageSize, search } = q.data
-    const where = search ? ilike(lessonChapters.title, `%${search}%`) : undefined
+    const where = search
+      ? or(
+          ilike(eduClassesSchedules.lessonName, `%${search}%`),
+          ilike(eduClassesSchedules.teacherName, `%${search}%`),
+          ilike(eduClassesSchedules.location, `%${search}%`),
+        )
+      : undefined
     const rows = await db
-      .select()
-      .from(lessonChapters)
+      .select({ row: eduClassesSchedules, className: eduClass.name })
+      .from(eduClassesSchedules)
+      .leftJoin(eduClass, eq(sql`${eduClass.id}::text`, eduClassesSchedules.classId))
       .where(where)
-      .orderBy(desc(lessonChapters.createdAt))
+      .orderBy(desc(eduClassesSchedules.scheduledAt))
       .limit(pageSize)
       .offset((page - 1) * pageSize)
     const total =
       (
-        await db
-          .select({ c: sql<number>`count(*)::int` })
-          .from(lessonChapters)
-          .where(where)
+        await db.select({ c: sql<number>`count(*)::int` }).from(eduClassesSchedules).where(where)
       )[0]?.c ?? 0
-    return reply.send(success({ list: rows.map(mapSchedule), total, page, pageSize }))
+    return reply.send(
+      success({ list: rows.map((r) => mapSchedule(r.row, r.className)), total, page, pageSize }),
+    )
   })
 
   server.get('/edu/classes/schedules/:id', async (request, reply) => {
@@ -877,35 +1007,55 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     if (!p.success) return reply.status(400).send(error(400, '参数错误'))
     if (!isUuidString(p.data.id)) return reply.status(404).send(error(404, '记录不存在'))
     const [r] = await db
-      .select()
-      .from(lessonChapters)
-      .where(eq(lessonChapters.id, p.data.id))
+      .select({ row: eduClassesSchedules, className: eduClass.name })
+      .from(eduClassesSchedules)
+      .leftJoin(eduClass, eq(sql`${eduClass.id}::text`, eduClassesSchedules.classId))
+      .where(eq(eduClassesSchedules.id, p.data.id))
       .limit(1)
     if (!r) return reply.status(404).send(error(404, '记录不存在'))
-    return reply.send(success(mapSchedule(r)))
+    return reply.send(success(mapSchedule(r.row, r.className)))
   })
 
   server.post('/edu/classes/schedules', async (request, reply) => {
-    // 2026-08-01 P1 修复:原直接 as 类型断言,补齐 Zod 校验防 NaN/超长字段。
     const body = z
       .object({
-        // lesson_chapters.lesson_id 是 uuid 列：非 uuid 串会触发 DB 类型转换错误(500)。
-        classId: z.uuid(),
-        title: z.string().min(1).max(200),
+        classId: z.string().trim().min(1).max(64),
+        title: z.string().trim().min(1).max(200),
+        teacherName: z.string().trim().max(100).nullable().optional(),
+        startTime: z.string().min(1),
+        endTime: z.string().optional(),
+        location: z.string().trim().max(200).nullable().optional(),
+        status: z.enum(SCHEDULE_STATUSES).optional().default('scheduled'),
       })
       .safeParse(request.body)
     if (!body.success) {
       return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
     }
+    const start = parseScheduleTime(body.data.startTime)
+    if (!start) return reply.status(400).send(error(400, '开始时间格式不正确'))
+    let duration = 60
+    if (body.data.endTime) {
+      const end = parseScheduleTime(body.data.endTime)
+      if (!end) return reply.status(400).send(error(400, '结束时间格式不正确'))
+      const diff = durationBetween(start, end)
+      if (diff === null) return reply.status(400).send(error(400, '结束时间必须晚于开始时间，且不超过 24 小时'))
+      duration = diff
+    }
     const [row] = await db
-      .insert(lessonChapters)
+      .insert(eduClassesSchedules)
       .values({
-        lessonId: body.data.classId,
-        title: body.data.title,
+        classId: body.data.classId,
+        lessonName: body.data.title,
+        teacherName: body.data.teacherName || null,
+        scheduledAt: start,
+        durationMinutes: duration,
+        location: body.data.location || null,
+        status: body.data.status,
       })
       .returning()
     if (!row) return reply.status(500).send(error(500, '创建失败'))
-    return reply.status(201).send(success(mapSchedule(row)))
+    const className = await loadClassName(row.classId)
+    return reply.status(201).send(success(mapSchedule(row, className)))
   })
 
   server.put('/edu/classes/schedules/:id', async (request, reply) => {
@@ -914,21 +1064,53 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     if (!isUuidString(p.data.id)) return reply.status(400).send(error(400, 'id 格式不正确'))
     const body = z
       .object({
-        title: z.string().min(1).max(200).optional(),
+        classId: z.string().trim().min(1).max(64).optional(),
+        title: z.string().trim().min(1).max(200).optional(),
+        teacherName: z.string().trim().max(100).nullable().optional(),
+        startTime: z.string().min(1).optional(),
+        endTime: z.string().optional(),
+        location: z.string().trim().max(200).nullable().optional(),
+        status: z.enum(SCHEDULE_STATUSES).optional(),
       })
       .safeParse(request.body)
     if (!body.success) {
       return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
     }
+    const [existing] = await db
+      .select()
+      .from(eduClassesSchedules)
+      .where(eq(eduClassesSchedules.id, p.data.id))
+      .limit(1)
+    if (!existing) return reply.status(404).send(error(404, '记录不存在'))
+    const start = body.data.startTime ? parseScheduleTime(body.data.startTime) : new Date(existing.scheduledAt)
+    if (!start) return reply.status(400).send(error(400, '开始时间格式不正确'))
+    let duration = existing.durationMinutes
+    if (body.data.endTime) {
+      const end = parseScheduleTime(body.data.endTime)
+      if (!end) return reply.status(400).send(error(400, '结束时间格式不正确'))
+      const diff = durationBetween(start, end)
+      if (diff === null) return reply.status(400).send(error(400, '结束时间必须晚于开始时间，且不超过 24 小时'))
+      duration = diff
+    }
     const [row] = await db
-      .update(lessonChapters)
+      .update(eduClassesSchedules)
       .set({
-        ...(body.data.title !== undefined && { title: body.data.title }),
+        ...(body.data.classId !== undefined && { classId: body.data.classId }),
+        ...(body.data.title !== undefined && { lessonName: body.data.title }),
+        ...(body.data.teacherName !== undefined && { teacherName: body.data.teacherName || null }),
+        ...((body.data.startTime !== undefined || body.data.endTime !== undefined) && {
+          scheduledAt: start,
+          durationMinutes: duration,
+        }),
+        ...(body.data.location !== undefined && { location: body.data.location || null }),
+        ...(body.data.status !== undefined && { status: body.data.status }),
+        updatedAt: new Date(),
       })
-      .where(eq(lessonChapters.id, p.data.id))
+      .where(eq(eduClassesSchedules.id, p.data.id))
       .returning()
     if (!row) return reply.status(404).send(error(404, '记录不存在'))
-    return reply.send(success(mapSchedule(row)))
+    const className = await loadClassName(row.classId)
+    return reply.send(success(mapSchedule(row, className)))
   })
 
   server.delete('/edu/classes/schedules/:id', async (request, reply) => {
@@ -936,14 +1118,18 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     if (!p.success) return reply.status(400).send(error(400, '参数错误'))
     if (!isUuidString(p.data.id)) return reply.status(400).send(error(400, 'id 格式不正确'))
     const removed = await db
-      .delete(lessonChapters)
-      .where(eq(lessonChapters.id, p.data.id))
-      .returning({ id: lessonChapters.id })
+      .delete(eduClassesSchedules)
+      .where(eq(eduClassesSchedules.id, p.data.id))
+      .returning({ id: eduClassesSchedules.id })
     return reply.send(success({ id: p.data.id, deleted: removed.length > 0 }))
   })
 
   // 8. /learn/materials — resources 表 CRUD
   // 映射: title→title, fileType→type, fileUrl→fileUrl, fileSize→fileSize, downloadCount→downloadCount
+  const materialQuerySchema = paginationSchema.extend({
+    type: z.transform(emptyToUndefined).pipe(z.string().max(50).optional()),
+  })
+
   const mapMaterial = (r: typeof resources.$inferSelect) => ({
     id: r.id,
     title: r.title,
@@ -951,14 +1137,17 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     fileUrl: r.fileUrl,
     fileSize: r.fileSize,
     downloadCount: r.downloadCount,
-    lessonTitle: null,
   })
 
   server.get('/learn/materials', async (request, reply) => {
-    const q = paginationSchema.safeParse(request.query)
+    const q = materialQuerySchema.safeParse(request.query)
     if (!q.success) return reply.status(400).send(error(400, '参数错误'))
-    const { page, pageSize, search } = q.data
-    const where = search ? ilike(resources.title, `%${search}%`) : undefined
+    const { page, pageSize, search, type } = q.data
+    const conditions = [
+      ...(search ? [ilike(resources.title, `%${search}%`)] : []),
+      ...(type ? [eq(resources.fileType, type)] : []),
+    ]
+    const where = conditions.length ? and(...conditions) : undefined
     const rows = await db
       .select()
       .from(resources)
@@ -1162,14 +1351,20 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
   // 映射: memberId→userId, title→title, content→content, notifType→type, isRead→isRead, createdAt→remindAt
   const mapRemind = (r: typeof eduNotification.$inferSelect) => ({
     id: r.id,
-    userId: r.memberId,
+    userId: String(r.memberId),
     userName: null,
     title: r.title,
     content: r.content,
-    remindAt: r.createdAt,
+    remindAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
     type: r.notifType,
     isRead: r.isRead,
   })
+
+  function parseRemindAt(value: string | undefined): Date | null | 'invalid' {
+    if (!value) return null
+    const d = new Date(value)
+    return Number.isNaN(d.getTime()) ? 'invalid' : d
+  }
 
   server.get('/learn/reminds', async (request, reply) => {
     const q = paginationSchema.safeParse(request.query)
@@ -1206,25 +1401,30 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.post('/learn/reminds', async (request, reply) => {
-    // 2026-08-01 P1 修复:原直接 as 类型断言,Number(b.userId ?? 0) 在 userId="abc" 时变 NaN,补齐 Zod 校验。
     const body = z
       .object({
-        userId: z.coerce.number().int().min(0),
-        title: z.string().min(1).max(200),
+        userId: z.coerce.number().int().min(0).optional().default(0),
+        title: z.string().trim().min(1).max(200),
         content: z.string().max(5000).nullable().optional(),
-        type: z.string().max(50).optional().default('system'),
+        type: z.string().trim().max(50).optional().default('system'),
+        remindAt: z.string().optional(),
+        isRead: z.boolean().optional().default(false),
       })
       .safeParse(request.body)
     if (!body.success) {
       return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
     }
+    const remindAt = parseRemindAt(body.data.remindAt)
+    if (remindAt === 'invalid') return reply.status(400).send(error(400, '提醒时间格式不正确'))
     const [row] = await db
       .insert(eduNotification)
       .values({
         memberId: body.data.userId,
         title: body.data.title,
-        content: body.data.content ?? null,
+        content: body.data.content?.trim() || null,
         notifType: body.data.type,
+        isRead: body.data.isRead,
+        ...(remindAt ? { createdAt: remindAt } : {}),
       })
       .returning()
     if (!row) return reply.status(500).send(error(500, '创建失败'))
@@ -1234,27 +1434,35 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
   server.put('/learn/reminds/:id', async (request, reply) => {
     const p = idParamSchema.safeParse(request.params)
     if (!p.success) return reply.status(400).send(error(400, '参数错误'))
+    const id = Number(p.data.id)
+    if (!Number.isInteger(id) || id < 1) return reply.status(400).send(error(400, 'id 格式不正确'))
     const body = z
       .object({
-        title: z.string().min(1).max(200).nullable().optional(),
+        userId: z.coerce.number().int().min(0).optional(),
+        title: z.string().trim().min(1).max(200).optional(),
         content: z.string().max(5000).nullable().optional(),
-        type: z.string().max(50).optional(),
+        type: z.string().trim().max(50).optional(),
+        remindAt: z.string().optional(),
         isRead: z.boolean().optional(),
       })
       .safeParse(request.body)
     if (!body.success) {
       return reply.status(400).send(error(400, body.error.issues[0]?.message ?? '参数错误'))
     }
+    const remindAt = parseRemindAt(body.data.remindAt)
+    if (remindAt === 'invalid') return reply.status(400).send(error(400, '提醒时间格式不正确'))
     const [row] = await db
       .update(eduNotification)
       .set({
+        ...(body.data.userId !== undefined && { memberId: body.data.userId }),
         ...(body.data.title !== undefined && { title: body.data.title }),
-        ...(body.data.content !== undefined && { content: body.data.content }),
+        ...(body.data.content !== undefined && { content: body.data.content?.trim() || null }),
         ...(body.data.type !== undefined && { notifType: body.data.type }),
         ...(body.data.isRead !== undefined && { isRead: body.data.isRead }),
+        ...(remindAt ? { createdAt: remindAt } : {}),
         updatedAt: new Date(),
       })
-      .where(eq(eduNotification.id, Number(p.data.id)))
+      .where(eq(eduNotification.id, id))
       .returning()
     if (!row) return reply.status(404).send(error(404, '记录不存在'))
     return reply.send(success(mapRemind(row)))

@@ -20,7 +20,8 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { selectClass } from '@/lib/edu'
-import type { ClassGroup, CForm } from './types'
+import type { ClassGroup, CForm, TermOption } from './types'
+import { BUSINESS_LINES, BUSINESS_LINE_KEY } from './helpers'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
@@ -28,6 +29,7 @@ interface Props {
   editing: ClassGroup | null
   form: CForm
   setForm: React.Dispatch<React.SetStateAction<CForm>>
+  terms: TermOption[]
   err: string | null
   savePending: boolean
   onSubmit: (e: React.FormEvent) => void
@@ -39,6 +41,7 @@ export function EduClassDialog({
   editing,
   form,
   setForm,
+  terms,
   err,
   savePending,
   onSubmit,
@@ -54,6 +57,25 @@ export function EduClassDialog({
           </DialogHeader>
           {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
+            <Label htmlFor="cls-term">{t('fieldTerm')}</Label>
+            <Select value={form.termId} onValueChange={(v) => setForm({ ...form, termId: v })}>
+              <SelectTrigger className={selectClass} id="cls-term">
+                <SelectValue placeholder={t('termPlaceholder')} />
+              </SelectTrigger>
+              <SelectContent>
+                {terms.map((term) => (
+                  <SelectItem key={term.id} value={term.id}>
+                    {term.name}
+                    {term.isCurrent ? ` (${t('currentTerm')})` : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {terms.length === 0 && (
+              <p className="text-label text-muted-foreground">{t('noTermsHint')}</p>
+            )}
+          </div>
+          <div className="space-y-2">
             <Label htmlFor="cls-name">{t('fieldName')}</Label>
             <Input
               id="cls-name"
@@ -63,55 +85,32 @@ export function EduClassDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="cls-course">{t('fieldCourseId')}</Label>
+              <Label htmlFor="cls-grade">{t('fieldGrade')}</Label>
               <Input
-                id="cls-course"
-                value={form.courseId}
-                onChange={(e) => setForm({ ...form, courseId: e.target.value })}
-                placeholder={t('courseIdPlaceholder')}
+                id="cls-grade"
+                value={form.grade}
+                onChange={(e) => setForm({ ...form, grade: e.target.value })}
+                placeholder={t('gradePlaceholder')}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="cls-teacher">{t('fieldTeacher')}</Label>
-              <Input
-                id="cls-teacher"
-                value={form.teacherName}
-                onChange={(e) => setForm({ ...form, teacherName: e.target.value })}
-              />
+              <Label htmlFor="cls-business">{t('fieldBusinessLine')}</Label>
+              <Select
+                value={form.businessLine}
+                onValueChange={(v) => setForm({ ...form, businessLine: v })}
+              >
+                <SelectTrigger className={selectClass} id="cls-business">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {BUSINESS_LINES.map((line) => (
+                    <SelectItem key={line} value={line}>
+                      {t(BUSINESS_LINE_KEY[line] ?? 'business.other')}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="cls-start">{t('fieldStartDate')}</Label>
-              <Input
-                id="cls-start"
-                type="date"
-                value={form.startDate}
-                onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="cls-end">{t('fieldEndDate')}</Label>
-              <Input
-                id="cls-end"
-                type="date"
-                value={form.endDate}
-                onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="cls-status">{t('fieldStatus')}</Label>
-            <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
-              <SelectTrigger className={selectClass} id="cls-status">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="active">{t('statusActive')}</SelectItem>
-                <SelectItem value="pending">{t('statusPending')}</SelectItem>
-                <SelectItem value="ended">{t('statusEnded')}</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
           <FormDialogFooter
             pending={savePending}
@@ -124,4 +123,3 @@ export function EduClassDialog({
     </Dialog>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -2852,17 +2852,12 @@
         "issuedLoadFailed": "発行記録の読み込みに失敗しました"
       },
       "class": {
-        "active": "進行中",
         "backToEdu": "教育管理に戻る",
         "cancel": "キャンセル",
         "colActions": "操作",
         "colClass": "クラス",
-        "colCourse": "コース",
         "colPeriod": "サイクル",
-        "colStatus": "ステータス",
         "colStudents": "受講生数",
-        "colTeacher": "講師",
-        "courseIdPlaceholder": "任意",
         "create": "クラス",
         "createSuccess": "作成しました",
         "createTitle": "クラス",
@@ -2874,12 +2869,7 @@
         "editTitle": "クラス",
         "empty": "クラスがありません",
         "endpointNotConfigured": "クラスエンドポイントが設定されていません",
-        "fieldCourseId": "コースID",
-        "fieldEndDate": "終了日付",
         "fieldName": "クラス",
-        "fieldStartDate": "開始日付",
-        "fieldStatus": "ステータス",
-        "fieldTeacher": "講師",
         "loading": "読み込み中...",
         "nameRequired": "クラスはです",
         "next": "次のページ",
@@ -2887,14 +2877,29 @@
         "prev": "前のページ",
         "save": "保存",
         "searchPlaceholder": "クラスを検索...",
-        "statusActive": "進行中",
-        "statusEnded": "已終了",
-        "statusPending": "未開始",
         "subtitle": "クラス・受講者・時間割を管理",
         "title": "クラス",
         "total": "クラス",
         "totalItems": "{total}",
-        "updateSuccess": "更新しました"
+        "updateSuccess": "更新しました",
+        "colGrade": "学年",
+        "colBusinessLine": "事業ライン",
+        "colTerm": "学期",
+        "fieldTerm": "学期",
+        "termPlaceholder": "学期を選択してください",
+        "currentTerm": "現学期",
+        "noTermsHint": "選択できる学期がありません。先に学期管理で学期を追加してください。",
+        "fieldGrade": "学年",
+        "gradePlaceholder": "任意（例：3年生）",
+        "fieldBusinessLine": "事業ライン",
+        "termRequired": "学期を選択してください",
+        "business": {
+          "after_school_care": "放課後預かり",
+          "kindergarten": "幼稚園",
+          "academic": "文化科目",
+          "ai_course": "AI授業",
+          "other": "その他"
+        }
       },
       "course": {
         "audit": {
@@ -3977,7 +3982,13 @@
           "titleRequired": "タイトルはです",
           "totalItems": "{total}",
           "typeAriaLabel": "タイプ",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "typePdf": "PDF",
+          "typeVideo": "動画",
+          "typeAudio": "音声",
+          "typeDoc": "ドキュメント",
+          "typeImage": "画像",
+          "typeOther": "その他"
         },
         "plan": {
           "backToLearn": "学習管理に戻る",
@@ -4206,8 +4217,12 @@
             "homework": "宿題",
             "live": "ライブ",
             "study": "学習",
-            "system": "システム"
-          }
+            "system": "システム",
+            "unknown": "不明"
+          },
+          "fieldUserId": "受信会員ID",
+          "userIdInvalid": "会員IDは0以上の整数で入力してください",
+          "remindAtHint": "空欄の場合はすぐに通知します"
         },
         "topics": {
           "backToLearn": "学習管理に戻る",
@@ -4657,7 +4672,11 @@
       "title": "クラススケジュール",
       "titleRequired": "タイトルはです",
       "total": "{total}",
-      "updateSuccess": "更新しました"
+      "updateSuccess": "更新しました",
+      "classPlaceholder": "クラスを選択してください",
+      "noClassesHint": "選択できるクラスがありません。先にクラス管理でクラスを追加してください。",
+      "startTimeRequired": "開始時刻を選択してください",
+      "endTimeInvalid": "終了時刻は開始時刻より後にしてください"
     },
     "eduSettings": {
       "addGroupPlaceholder": "グループでりみ",
