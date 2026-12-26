@@ -35368,7 +35368,11 @@
       "steps": "ステップ定義",
       "submit": "作成",
       "title": "ワークフロー新規作成",
-      "triggerType": "トリガータイプ"
+      "triggerType": "トリガータイプ",
+      "scheduleInterval": "自動実行間隔（分）",
+      "scheduleIntervalPlaceholder": "例：30",
+      "scheduleIntervalInvalid": "1〜43200 の整数（分）を入力してください",
+      "scheduleHint": "時刻になるとバックグラウンドで自動実行されます。編集時に空欄のままにすると既存の詳細スケジュールを保持します"
     },
     "detail": {
       "activate": "有効化",

@@ -39,6 +39,7 @@ export interface WorkflowRow {
   name: string
   description?: string
   triggerType: WorkflowTriggerType
+  triggerConfig?: Record<string, unknown> | null
   steps?: unknown[]
   isActive: boolean
   createdAt: string
@@ -121,14 +122,16 @@ export interface CreateWorkflowInput {
   name: string
   description?: string
   triggerType: WorkflowTriggerType
+  triggerConfig?: Record<string, unknown>
   steps?: unknown[]
 }
 
-/** 更新工作流补丁(名称/描述/触发类型/步骤/启停,均可选)。 */
+/** 更新工作流补丁(名称/描述/触发类型/触发配置/步骤/启停,均可选)。 */
 export interface UpdateWorkflowInput {
   name?: string
   description?: string
   triggerType?: WorkflowTriggerType
+  triggerConfig?: Record<string, unknown>
   steps?: unknown[]
   isActive?: boolean
 }

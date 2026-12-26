@@ -16,6 +16,7 @@ import {
   COMPANY_PLAN_REGISTERED_PAGES,
   COMPANY_PLAN_TOTAL_CAPABILITIES,
   COMPANY_PLAN_TOTAL_PAGES,
+  COMPANY_PUBLIC_ASSETS,
 } from '../data/company'
 
 export interface CompanyOpsDepartmentExecution {
@@ -204,6 +205,22 @@ export interface CompanyOpsDepartment {
   sections: CompanyOpsSection[]
 }
 
+/** 公司页一并展示的公共资源（不属于某个部门，但同样属于一人公司可调用的能力入口）。 */
+export interface CompanyOpsPublicAsset {
+  href: string
+  labelKey: string
+  name: string
+}
+
+/** 公共资源中文名与 Web 端 i18n 文案同义，供总管总览与检索直接使用。 */
+const PUBLIC_ASSET_LABELS: Record<string, string> = {
+  market: '智能体市场',
+  plaza: '广场',
+  pluginMarket: '插件市场',
+  allFeatures: '全部功能',
+  settings: '设置',
+}
+
 export interface CompanyOpsCatalog {
   totals: {
     departments: number
@@ -211,6 +228,7 @@ export interface CompanyOpsCatalog {
     registeredPages: number
     listedPages: number
   }
+  publicAssets: CompanyOpsPublicAsset[]
   departments: CompanyOpsDepartment[]
 }
 
@@ -290,6 +308,11 @@ export function buildCompanyOpsCatalog(): CompanyOpsCatalog {
       registeredPages: COMPANY_PLAN_REGISTERED_PAGES,
       listedPages: COMPANY_PLAN_TOTAL_PAGES,
     },
+    publicAssets: COMPANY_PUBLIC_ASSETS.map((item) => ({
+      href: item.href,
+      labelKey: item.labelKey,
+      name: PUBLIC_ASSET_LABELS[item.labelKey] ?? item.labelKey,
+    })),
     departments,
   }
 }

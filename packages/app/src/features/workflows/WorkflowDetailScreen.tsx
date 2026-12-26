@@ -38,12 +38,19 @@ import {
   BUTTON_DISABLED_OPACITY,
 } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
+import {
+  buildWorkflowIntervalTriggerConfig,
+  hasWorkflowScheduleRule,
+  parseWorkflowScheduleInterval,
+  workflowScheduleIntervalText,
+} from '@ihui/shared/utils/workflow-schedule-input'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 export interface WorkflowInfoInput {
   name: string
   description: string
   triggerType: WfTriggerType
+  triggerConfig?: Record<string, unknown>
 }
 
 interface WorkflowDetailScreenProps {
@@ -122,6 +129,7 @@ export function WorkflowDetailScreen({
   const [editName, setEditName] = useState('')
   const [editDesc, setEditDesc] = useState('')
   const [editTrigger, setEditTrigger] = useState<WfTriggerType>('manual')
+  const [editInterval, setEditInterval] = useState('')
   const [editStepsMode, setEditStepsMode] = useState(false)
   const [stepsText, setStepsText] = useState('[]')
   const [actionErr, setActionErr] = useState<string | null>(null)
@@ -175,6 +183,7 @@ export function WorkflowDetailScreen({
     setEditName(wf.name)
     setEditDesc(wf.description ?? '')
     setEditTrigger(wf.triggerType)
+    setEditInterval(workflowScheduleIntervalText(wf.triggerConfig))
     setEditInfoMode(true)
     setActionErr(null)
   }
@@ -206,8 +215,28 @@ export function WorkflowDetailScreen({
       setActionErr(t('workflowsPage.nameRequired'))
       return
     }
+    const existingConfig = wf.triggerConfig
+    let triggerConfig: Record<string, unknown> | undefined
+    if (editTrigger === 'schedule') {
+      if (editInterval.trim()) {
+        const interval = parseWorkflowScheduleInterval(editInterval)
+        if (!interval.ok) {
+          setActionErr(t('workflowsPage.scheduleIntervalInvalid'))
+          return
+        }
+        triggerConfig = buildWorkflowIntervalTriggerConfig(existingConfig, interval.minutes)
+      } else if (!hasWorkflowScheduleRule(existingConfig)) {
+        setActionErr(t('workflowsPage.scheduleIntervalInvalid'))
+        return
+      }
+    }
     const ok = await runAction(() =>
-      onSaveInfo({ name: editName.trim(), description: editDesc.trim(), triggerType: editTrigger }),
+      onSaveInfo({
+        name: editName.trim(),
+        description: editDesc.trim(),
+        triggerType: editTrigger,
+        ...(triggerConfig ? { triggerConfig } : {}),
+      }),
     )
     if (ok) setEditInfoMode(false)
   }
@@ -301,6 +330,21 @@ export function WorkflowDetailScreen({
                   />
                 ))}
               </View>
+              {editTrigger === 'schedule' ? (
+                <>
+                  <Text style={styles.fieldLabel}>{t('workflowsPage.scheduleInterval')}</Text>
+                  <TextField
+                    colorScheme={colorScheme}
+                    style={styles.input}
+                    value={editInterval}
+                    onChangeText={setEditInterval}
+                    keyboardType="number-pad"
+                    placeholder={t('workflowsPage.scheduleIntervalPlaceholder')}
+                    placeholderTextColor={tk.text.secondary}
+                  />
+                  <Text style={styles.metaText}>{t('workflowsPage.scheduleHint')}</Text>
+                </>
+              ) : null}
               <View style={styles.formActions}>
                 <Button
                   variant="secondary"

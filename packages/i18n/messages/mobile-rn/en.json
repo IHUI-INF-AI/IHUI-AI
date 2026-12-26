@@ -6928,7 +6928,11 @@
     "allLevels": "All levels",
     "input": "Input",
     "output": "Output",
-    "error": "Error"
+    "error": "Error",
+    "scheduleInterval": "Auto-run interval (minutes)",
+    "scheduleIntervalPlaceholder": "e.g. 30",
+    "scheduleIntervalInvalid": "Enter a whole number of minutes from 1 to 43200",
+    "scheduleHint": "Runs in the background when due; leave blank while editing to keep the existing advanced schedule"
   },
   "aiWorldDetailPage": {
     "title": "Details",

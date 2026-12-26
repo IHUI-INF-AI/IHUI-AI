@@ -12,6 +12,7 @@ import {
   COMPANY_PLAN_TOTAL_CAPABILITIES,
   COMPANY_PLAN_TOTAL_PAGES,
   COMPANY_PLAN_REGISTERED_PAGES,
+  COMPANY_PUBLIC_ASSETS,
 } from '../../data/company'
 import {
   buildCompanyOpsCatalog,
@@ -38,6 +39,19 @@ describe('company-ops 总管运营目录', () => {
     )
     expect(ids).toHaveLength(COMPANY_PLAN_TOTAL_CAPABILITIES)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('公共资源与公司页同源进入总管目录，不漏入口也不带空名称', () => {
+    expect(catalog.publicAssets).toHaveLength(COMPANY_PUBLIC_ASSETS.length)
+    expect(catalog.publicAssets.map((item) => item.href)).toEqual(
+      COMPANY_PUBLIC_ASSETS.map((item) => item.href),
+    )
+    for (const asset of catalog.publicAssets) {
+      expect(asset.name.length).toBeGreaterThan(0)
+      expect(asset.labelKey.length).toBeGreaterThan(0)
+      expect(asset.href.startsWith('/')).toBe(true)
+    }
+    expect(catalog.publicAssets.some((item) => item.name === '全部功能')).toBe(true)
   })
 
   it('每个部门都有可执行的工具通道，且部门名与元数据一致', () => {

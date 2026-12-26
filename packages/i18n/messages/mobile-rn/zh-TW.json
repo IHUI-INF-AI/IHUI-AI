@@ -6928,7 +6928,11 @@
     "allLevels": "全部級別",
     "input": "輸入",
     "output": "輸出",
-    "error": "錯誤資訊"
+    "error": "錯誤資訊",
+    "scheduleInterval": "自動執行間隔（分鐘）",
+    "scheduleIntervalPlaceholder": "例如 30",
+    "scheduleIntervalInvalid": "請輸入 1 到 43200 之間的整數分鐘",
+    "scheduleHint": "到點後由後台自動執行；編輯時留空將保留原有進階定時配置"
   },
   "aiWorldDetailPage": {
     "title": "條目詳情",

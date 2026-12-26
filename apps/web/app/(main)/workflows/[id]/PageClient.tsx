@@ -5,6 +5,12 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import {
+  buildWorkflowIntervalTriggerConfig,
+  hasWorkflowScheduleRule,
+  parseWorkflowScheduleInterval,
+  workflowScheduleIntervalText,
+} from '@ihui/shared/utils/workflow-schedule-input'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -75,6 +81,7 @@ interface Workflow {
   name: string
   description?: string
   triggerType: TriggerType
+  triggerConfig?: Record<string, unknown> | null
   steps?: unknown[]
   isActive: boolean
   createdAt: string
@@ -114,10 +121,10 @@ export default function WorkflowDetailPage() {
 
   const wfQ = useQuery({
     queryKey: ['workflows', id],
-    queryFn: async () => {
+    queryFn: async (): Promise<Workflow> => {
       const r = await getWorkflow(id)
       if (!r.success) throw new Error(r.error)
-      return r.data.workflow
+      return r.data.workflow as unknown as Workflow
     },
     enabled: allow,
   })
@@ -201,7 +208,12 @@ export default function WorkflowDetailPage() {
   })
 
   const saveInfoMut = useMutation({
-    mutationFn: async (data: { name: string; description: string; triggerType: TriggerType }) => {
+    mutationFn: async (data: {
+      name: string
+      description: string
+      triggerType: TriggerType
+      triggerConfig?: Record<string, unknown>
+    }) => {
       const r = await updateWorkflow(id, data)
       if (!r.success) throw new Error(r.error)
       return r.data
@@ -220,6 +232,8 @@ export default function WorkflowDetailPage() {
   const [editName, setEditName] = React.useState('')
   const [editDesc, setEditDesc] = React.useState('')
   const [editTrigger, setEditTrigger] = React.useState<TriggerType>('manual')
+  const [editInterval, setEditInterval] = React.useState('')
+  const [editInfoErr, setEditInfoErr] = React.useState<string | null>(null)
 
   const handleStartEditSteps = () => {
     const raw = wfQ.data?.steps ?? []
@@ -234,7 +248,34 @@ export default function WorkflowDetailPage() {
     setEditName(wf.name)
     setEditDesc(wf.description ?? '')
     setEditTrigger(wf.triggerType)
+    setEditInterval(workflowScheduleIntervalText(wf.triggerConfig))
+    setEditInfoErr(null)
     setEditInfoMode(true)
+  }
+
+  const handleSaveInfo = () => {
+    setEditInfoErr(null)
+    const existingConfig = wfQ.data?.triggerConfig
+    let triggerConfig: Record<string, unknown> | undefined
+    if (editTrigger === 'schedule') {
+      if (editInterval.trim()) {
+        const interval = parseWorkflowScheduleInterval(editInterval)
+        if (!interval.ok) {
+          setEditInfoErr(t('create.scheduleIntervalInvalid'))
+          return
+        }
+        triggerConfig = buildWorkflowIntervalTriggerConfig(existingConfig, interval.minutes)
+      } else if (!hasWorkflowScheduleRule(existingConfig)) {
+        setEditInfoErr(t('create.scheduleIntervalInvalid'))
+        return
+      }
+    }
+    saveInfoMut.mutate({
+      name: editName,
+      description: editDesc,
+      triggerType: editTrigger,
+      ...(triggerConfig ? { triggerConfig } : {}),
+    })
   }
 
   const dateFmt = createDateFormatter(locale, 'yearMonthDayTimeSeconds')
@@ -338,7 +379,10 @@ export default function WorkflowDetailPage() {
         open={editInfoMode}
         onOpenChange={(open) => {
           setEditInfoMode(open)
-          if (!open) saveInfoMut.reset()
+          if (!open) {
+            saveInfoMut.reset()
+            setEditInfoErr(null)
+          }
         }}
       >
         <DialogContent>
@@ -387,7 +431,23 @@ export default function WorkflowDetailPage() {
                 </SelectContent>
               </Select>
             </div>
+            {editTrigger === 'schedule' && (
+              <div className="space-y-2">
+                <Label htmlFor="edit-schedule-interval">{t('create.scheduleInterval')}</Label>
+                <Input
+                  id="edit-schedule-interval"
+                  type="number"
+                  min={1}
+                  max={43200}
+                  value={editInterval}
+                  onChange={(e) => setEditInterval(e.target.value)}
+                  placeholder={t('create.scheduleIntervalPlaceholder')}
+                />
+                <p className="text-label text-muted-foreground">{t('create.scheduleHint')}</p>
+              </div>
+            )}
           </div>
+          {editInfoErr && <div className="form-error">{editInfoErr}</div>}
           {saveInfoMut.isError && (
             <ErrorState
               dense
@@ -403,16 +463,7 @@ export default function WorkflowDetailPage() {
             >
               {t('editor.cancel')}
             </Button>
-            <Button
-              onClick={() =>
-                saveInfoMut.mutate({
-                  name: editName,
-                  description: editDesc,
-                  triggerType: editTrigger,
-                })
-              }
-              disabled={saveInfoMut.isPending || !editName.trim()}
-            >
+            <Button onClick={handleSaveInfo} disabled={saveInfoMut.isPending || !editName.trim()}>
               {saveInfoMut.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (

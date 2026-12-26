@@ -66,6 +66,7 @@ export function WorkflowListScreen() {
         name: input.name,
         description: input.description,
         triggerType: input.triggerType,
+        ...(input.triggerConfig ? { triggerConfig: input.triggerConfig } : {}),
         steps: input.steps,
       })
       if (res.success) return res.data.workflow?.id ?? null
