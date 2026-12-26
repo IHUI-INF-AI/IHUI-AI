@@ -3283,7 +3283,16 @@
           "subtitle": "試験日時・会場・監督を管理",
           "title": "スケジュール",
           "totalItems": "{total}",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "fieldTitle": "試験名",
+          "titlePlaceholder": "例：高等数学期末試験",
+          "fieldDuration": "試験時間（分）",
+          "colDuration": "時間（分）",
+          "titleRequired": "試験名を入力してください",
+          "timeRequired": "開始時間と終了時間を入力してください",
+          "timeRangeInvalid": "終了時間は開始時間より後にしてください",
+          "durationInvalid": "試験時間は正の整数（分）で入力してください",
+          "loadFailed": "試験日程の読み込みに失敗しました"
         },
         "categories": {
           "backToExam": "試験管理に戻る",

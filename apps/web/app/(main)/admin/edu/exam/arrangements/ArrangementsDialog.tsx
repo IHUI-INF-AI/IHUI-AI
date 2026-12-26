@@ -1,7 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 
 import * as React from 'react'
@@ -47,6 +46,15 @@ export function ArrangementsDialog({
   onClose,
 }: Props) {
   const t = useTranslations('admin.edu.exam.arrangements')
+  const paperOptions = React.useMemo(() => {
+    if (editing?.paperId && !papers.some((p) => p.id === editing.paperId)) {
+      return [
+        ...papers,
+        { id: editing.paperId, title: editing.paperTitle || editing.paperId.slice(0, 8) },
+      ]
+    }
+    return papers
+  }, [papers, editing])
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : onClose())}>
       <DialogContent>
@@ -62,13 +70,22 @@ export function ArrangementsDialog({
                 <SelectValue placeholder={t('selectPaperPlaceholder')} />
               </SelectTrigger>
               <SelectContent>
-                {papers.map((p) => (
+                {paperOptions.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.title}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="a-title">{t('fieldTitle')}</Label>
+            <Input
+              id="a-title"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder={t('titlePlaceholder')}
+            />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
@@ -95,8 +112,8 @@ export function ArrangementsDialog({
               <Label htmlFor="a-room">{t('fieldRoom')}</Label>
               <Input
                 id="a-room"
-                value={form.room}
-                onChange={(e) => setForm({ ...form, room: e.target.value })}
+                value={form.location}
+                onChange={(e) => setForm({ ...form, location: e.target.value })}
                 placeholder={t('roomPlaceholder')}
               />
             </div>
@@ -109,19 +126,31 @@ export function ArrangementsDialog({
               />
             </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="a-status">{t('fieldStatus')}</Label>
-            <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
-              <SelectTrigger className={selectClass} id="a-status">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="scheduled">{t('statusScheduled')}</SelectItem>
-                <SelectItem value="ongoing">{t('statusOngoing')}</SelectItem>
-                <SelectItem value="finished">{t('statusFinished')}</SelectItem>
-                <SelectItem value="cancelled">{t('statusCancelled')}</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="a-duration">{t('fieldDuration')}</Label>
+              <Input
+                id="a-duration"
+                type="number"
+                min={1}
+                value={form.duration}
+                onChange={(e) => setForm({ ...form, duration: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="a-status">{t('fieldStatus')}</Label>
+              <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
+                <SelectTrigger className={selectClass} id="a-status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="scheduled">{t('statusScheduled')}</SelectItem>
+                  <SelectItem value="ongoing">{t('statusOngoing')}</SelectItem>
+                  <SelectItem value="finished">{t('statusFinished')}</SelectItem>
+                  <SelectItem value="cancelled">{t('statusCancelled')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <FormDialogFooter
             pending={savePending}
@@ -134,4 +163,3 @@ export function ArrangementsDialog({
     </Dialog>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

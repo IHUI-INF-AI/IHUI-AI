@@ -3283,7 +3283,16 @@
           "subtitle": "管理考試時間、考場與監考",
           "title": "考試安排",
           "totalItems": "共 {total} 條",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "fieldTitle": "考試名稱",
+          "titlePlaceholder": "如：高等數學期末考試",
+          "fieldDuration": "考試時長（分鐘）",
+          "colDuration": "時長（分鐘）",
+          "titleRequired": "請填寫考試名稱",
+          "timeRequired": "請填寫開始時間和結束時間",
+          "timeRangeInvalid": "結束時間必須晚於開始時間",
+          "durationInvalid": "考試時長必須為正整數（分鐘）",
+          "loadFailed": "考試安排載入失敗"
         },
         "categories": {
           "backToExam": "返回考試管理",

@@ -3283,7 +3283,16 @@
           "subtitle": "Manage exam time, rooms and invigilators",
           "title": "Exam Arrangements",
           "totalItems": "{total} items in total",
-          "updateSuccess": "Updated successfully"
+          "updateSuccess": "Updated successfully",
+          "fieldTitle": "Exam name",
+          "titlePlaceholder": "e.g. Final Exam of Advanced Mathematics",
+          "fieldDuration": "Duration (minutes)",
+          "colDuration": "Duration (min)",
+          "titleRequired": "Please enter the exam name",
+          "timeRequired": "Please enter the start and end time",
+          "timeRangeInvalid": "The end time must be later than the start time",
+          "durationInvalid": "Duration must be a positive whole number of minutes",
+          "loadFailed": "Failed to load exam arrangements"
         },
         "categories": {
           "backToExam": "Back to exam management",
