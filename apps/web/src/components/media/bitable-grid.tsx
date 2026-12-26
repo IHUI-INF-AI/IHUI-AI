@@ -424,7 +424,8 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             {options.map((option) => {
               const active = selected.includes(option)
               return (
-                <button
+                <Button
+                  variant="bare"
                   key={option}
                   type="button"
                   aria-pressed={active}
@@ -441,14 +442,14 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                     )
                   }
                   className={cn(
-                    'rounded-full border px-2 py-0.5 text-label transition-colors',
+                    'h-auto rounded-full border px-2 py-0.5 text-label transition-colors',
                     active
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-line-container bg-background text-muted-foreground hover:bg-muted',
                   )}
                 >
                   {option}
-                </button>
+                </Button>
               )
             })}
           </div>

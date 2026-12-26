@@ -66,7 +66,8 @@ export function PptxBeautifyPanel({
         {PPTX_BEAUTIFY_THEMES.map((item) => {
           const active = item.id === themeId
           return (
-            <button
+            <Button
+              variant="bare"
               key={item.id}
               type="button"
               onClick={() => setThemeId(item.id)}
@@ -74,8 +75,8 @@ export function PptxBeautifyPanel({
               data-testid={`pptx-beautify-theme-${item.id}`}
               className={
                 active
-                  ? 'rounded-md border border-line-selected bg-primary/5 p-2 text-left ring-1 ring-primary'
-                  : 'rounded-md border border-line-divider p-2 text-left hover:bg-muted/40'
+                  ? 'block h-auto w-full rounded-md border border-line-selected bg-primary/5 p-2 text-left ring-1 ring-primary'
+                  : 'block h-auto w-full rounded-md border border-line-divider bg-transparent p-2 text-left hover:bg-muted/40'
               }
             >
               <span
@@ -92,7 +93,7 @@ export function PptxBeautifyPanel({
               <span className="mt-1.5 block truncate text-label text-foreground">
                 {t(item.labelKey)}
               </span>
-            </button>
+            </Button>
           )
         })}
       </div>
@@ -136,12 +137,13 @@ export function PptxBeautifyPanel({
         <p className="mt-0.5 text-size-badge text-muted-foreground">{t('templateHint')}</p>
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {PPTX_SLIDE_TEMPLATES.map((template) => (
-            <button
+            <Button
+              variant="bare"
               key={template.id}
               type="button"
               onClick={() => onInsertTemplate(template.id, themeId)}
               data-testid={`pptx-template-${template.id}`}
-              className="group rounded-md border border-line-divider p-2 text-left hover:border-line-selected hover:bg-muted/30"
+              className="group block h-auto w-full rounded-md border border-line-divider bg-transparent p-2 text-left hover:border-line-selected hover:bg-muted/30"
             >
               <span
                 className="flex h-14 flex-col justify-center gap-1 overflow-hidden rounded border border-line-divider px-2"
@@ -166,7 +168,7 @@ export function PptxBeautifyPanel({
                 {t(template.labelKey)}
                 <Plus className="h-3 w-3 text-muted-foreground group-hover:text-foreground" />
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       </div>

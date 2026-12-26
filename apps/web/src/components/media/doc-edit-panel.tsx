@@ -3722,7 +3722,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       {t('commentMentionHint')}
                     </span>
                     {commentMentionNames.map((peerName, index) => (
-                      <button
+                      <Button
+                        variant="bare"
                         key={peerName}
                         type="button"
                         data-testid={`doc-edit-comment-mention-${index}`}
@@ -3733,10 +3734,10 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             return `${prefix}@${peerName} `
                           })
                         }
-                        className="rounded border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
+                        className="h-auto rounded border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
                       >
                         @{peerName}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
