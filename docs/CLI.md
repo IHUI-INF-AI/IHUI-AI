@@ -232,6 +232,24 @@ ihui import history
 | `planner` | 任务分解、规划 |
 | `general` | 通用助手 |
 
+### 自定义 Markdown 子智能体（`.ihui/agents/*.md`）
+
+在 `~/.ihui/agents/`（用户级）或 `<工作区>/.ihui/agents/`（工作区级）放置 Markdown 文件即可新增子智能体角色，工作区同名文件覆盖用户级，内置 5 个角色不可被同名覆盖。`dispatch_subagent` 与 `spawn_parallel` 的 `persona` 枚举会自动追加这些角色，未指定 `model` / `max-iterations` 时使用角色默认值。
+
+```markdown
+---
+name: security-reviewer
+description: 安全审查专家（什么时候该派它）
+model: auto
+tools: [read_file, grep, glob]
+blocked-tools: [write_file, run_command]
+max-iterations: 8
+---
+你是一名安全审查专家……
+```
+
+`name` 与 `description` 必填，正文即系统提示词；`tools` / `blocked-tools` 为行内数组，`max-iterations` 取 1–100 的整数。未知顶层键只产生告警、不拦截；坏文件不会阻塞其他角色加载。
+
 ### 调用示例
 
 ```bash
@@ -406,9 +424,19 @@ await registry.runTeardowns()
 | --- | --- |
 | `index.ts` | 会话创建 / 列表 / 加载 / 持久化 |
 | `state-store.ts` | 会话状态存储(JSON 文件) |
+| `session-tree.ts` | 本地会话树：开分支 / 切换 / 摘要提示词 / 树与历史一致性校验 |
 | `types.ts` | ChatMessage / Session 类型 |
 
-会话持久化到 `~/.ihui/sessions/`,支持 `--resume` / `--continue` 恢复。
+会话持久化到 `~/.ihui/sessions/`,支持 `--resume` / `--continue` 恢复。本地会话树会随旧会话文件与 sessions 状态一并保存，`--resume`、`--continue`、`/sessions resume` 恢复后保留旁支并可继续切换；树与激活支线历史不一致时自动回退按线性历史重建。
+
+REPL 内 `/tree` 命令族（与既有 `/fork` 截断拷贝、`/branch` 服务端分叉互不影响）：
+
+| 命令 | 说明 |
+| --- | --- |
+| `/tree list` | 列出各支线、消息数与当前激活标记 |
+| `/tree new <序号> <名字>` | 在当前分支的第 N 条消息处开新支线 |
+| `/tree switch <名字或 id>` | 切换激活支线，当前历史投影为对应路径 |
+| `/tree merge [支线名]` | 把指定支线折叠为摘要，追加回主线 |
 
 ### tui 终端 UI(`src/tui/`)
 

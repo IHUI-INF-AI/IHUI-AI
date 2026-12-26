@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { resolvePtyModule, settleExitCode, spawnPtyCompat, type PtyModule, type TuiPtySession } from './helpers/pty-fixture.js'
 import { buildTreeFromHistory, forkAt, switchBranch } from '../src/sessions/session-tree.js'
 import { saveSession as saveSessionState } from '../src/sessions/index.js'
+import { createSession, saveSession as saveLegacySession } from '../src/commands/session.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const appsCliRoot = path.resolve(here, '..')
@@ -20,7 +21,13 @@ const stripAnsi = (s: string): string =>
     .replace(/\u001b\][^\u0007]*(?:\u0007|\u001b\\)/g, '')
     .replace(/\r/g, '')
 
-function spawnRepl(pty: PtyModule, env: Record<string, string>, workspace: string, cwd: string): TuiPtySession {
+function spawnRepl(
+  pty: PtyModule,
+  env: Record<string, string>,
+  workspace: string,
+  cwd: string,
+  extraArgs: string[] = [],
+): TuiPtySession {
   const argv = [
     '--import',
     'tsx',
@@ -34,6 +41,7 @@ function spawnRepl(pty: PtyModule, env: Record<string, string>, workspace: strin
     'http://127.0.0.1:9',
     '--api-key',
     'pty-probe-not-a-secret',
+    ...extraArgs,
   ]
   const baseOpts = { name: 'xterm-256color', cols: 100, rows: 30, cwd, env }
   const child = spawnPtyCompat(pty, process.execPath, argv, baseOpts)
@@ -157,7 +165,6 @@ suite('REPL /tree × 真 PTY 交互验收', () => {
       env.IHUI_SESSION_STATE_DIR = stateDir
       env.IHUI_CLI_SESSIONS_DIR = cliSessionsDir
       env.IHUI_SESSION_PRUNE_DISABLED = '1'
-      env.IHUI_CLI_SESSIONS_DIR = cliSessionsDir
 
       cleanups.push(() => fs.rmSync(temp, { recursive: true, force: true }))
       const session = spawnRepl(pty, env, workspace, appsCliRoot)
@@ -213,6 +220,95 @@ suite('REPL /tree × 真 PTY 交互验收', () => {
         }
       }
       expect(persistedNames).toEqual(expect.arrayContaining(['main', 'side', '新支线']))
+    },
+    180_000,
+  )
+
+  it(
+    '冷启动 --resume 仍保留会话树旁支:/tree list 可见 main 与 side 并可切换',
+    async () => {
+      const pty = ptyModule!
+      const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ihui-repl-tree-pty-resume-'))
+      const workspace = path.join(temp, 'workspace')
+      const home = path.join(temp, 'home')
+      const stateDir = path.join(temp, 'state-sessions')
+      const cliSessionsDir = path.join(temp, 'cli-sessions')
+      for (const dir of [workspace, path.join(home, '.ihui'), stateDir, cliSessionsDir]) {
+        fs.mkdirSync(dir, { recursive: true })
+      }
+      fs.writeFileSync(path.join(home, '.ihui', 'settings.json'), JSON.stringify({ offline: true }), 'utf-8')
+
+      const prevCliDir = process.env.IHUI_CLI_SESSIONS_DIR
+      process.env.IHUI_CLI_SESSIONS_DIR = cliSessionsDir
+      try {
+        const base = buildTreeFromHistory([
+          { role: 'user', content: 'u1' },
+          { role: 'assistant', content: 'a1' },
+          { role: 'user', content: 'u2' },
+          { role: 'assistant', content: 'a2' },
+        ])
+        const forked = forkAt(base, 'n2', 'side')
+        if (!forked.ok) throw new Error(forked.error)
+        const backMain = switchBranch(forked.tree, 'main')
+        if (!backMain.ok) throw new Error(backMain.error)
+        const legacy = createSession(workspace, 'auto', 'platform')
+        legacy.id = 'sess-pty-resume'
+        legacy.history = [
+          { id: 'm1', role: 'user', content: 'u1' },
+          { id: 'm2', role: 'assistant', content: 'a1' },
+          { id: 'm3', role: 'user', content: 'u2' },
+          { id: 'm4', role: 'assistant', content: 'a2' },
+        ]
+        legacy.tree = backMain.tree
+        saveLegacySession(legacy)
+      } finally {
+        if (prevCliDir === undefined) delete process.env.IHUI_CLI_SESSIONS_DIR
+        else process.env.IHUI_CLI_SESSIONS_DIR = prevCliDir
+      }
+
+      const env: Record<string, string> = {}
+      for (const [k, v] of Object.entries(process.env)) {
+        if (typeof v === 'string') env[k] = v
+      }
+      env.TERM = 'xterm-256color'
+      env.HOME = home
+      env.USERPROFILE = home
+      env.IHUI_NO_UPDATE_CHECK = '1'
+      env.IHUI_LOCALE = 'zh-CN'
+      env.IHUI_SESSION_STATE_DIR = stateDir
+      env.IHUI_CLI_SESSIONS_DIR = cliSessionsDir
+      env.IHUI_SESSION_PRUNE_DISABLED = '1'
+
+      cleanups.push(() => fs.rmSync(temp, { recursive: true, force: true }))
+      const session = spawnRepl(pty, env, workspace, appsCliRoot, ['--resume', 'sess-pty-resume'])
+      sessions.push(session)
+
+      await session.waitFor(/快捷键:/, 0, 90_000)
+
+      let from = session.mark()
+      session.write('/tree list\r')
+      await session.waitFor(/会话树分支:/, from, 15_000)
+      await session.waitFor(/side/, from, 15_000)
+      const listText = session.stream.slice(from)
+      expect(listText).toContain('main')
+      expect(listText).toContain('4 条消息')
+      expect(listText).toContain('2 条消息')
+
+      from = session.mark()
+      session.write('/tree switch side\r')
+      await session.waitFor(/已切换到支线「side」/, from, 15_000)
+
+      from = session.mark()
+      session.write('/exit\r')
+      const exitInfo = await settleExitCode(session, 10_000)
+      expect(exitInfo.exitCode).toBe(0)
+
+      // 切支线后旧会话文件也要同步落盘：再次 --resume 才能恢复到最后所在支线。
+      const savedLegacy = JSON.parse(
+        fs.readFileSync(path.join(cliSessionsDir, 'sess-pty-resume.json'), 'utf-8'),
+      ) as { tree?: { activeBranchId?: string; branches?: Array<{ name?: string }> } }
+      expect(savedLegacy.tree?.branches?.map((b) => b.name)).toEqual(expect.arrayContaining(['main', 'side']))
+      expect(savedLegacy.tree?.activeBranchId).not.toBe('main')
     },
     180_000,
   )
