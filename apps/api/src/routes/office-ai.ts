@@ -2157,7 +2157,10 @@ function normalizeMinutesTitleCandidate(raw: string, fallbackTitle: string): str
   const plain = plainInline(raw)
     .replace(/^会议纪要\s*[:：]\s*/, '')
     .trim()
-  const stripped = plain.replace(/[\s　]*会议纪要$/, '').trim()
+  const stripped = plain
+    .replace(/[\s　]*会议纪要$/, '')
+    .replace(/[\s　·•|｜:：\-—]+$/, '')
+    .trim()
   if (!stripped || stripped === '会议纪要' || stripped.length < 2) {
     return fallbackTitle || '会议纪要'
   }
@@ -2263,6 +2266,7 @@ function parseMinutesMarkdown(raw: string, fallbackTitle: string): MeetingMinute
   for (const line of markdownLinesOf(raw)) {
     if (!line) continue
     if (/^```/.test(line)) continue
+    if (/^>/.test(line)) continue
     if (isOfficeChatter(plainInline(line))) break
     const nextSection = matchMinutesSection(line)
     if (nextSection) {
@@ -2336,17 +2340,15 @@ function parseMinutesMarkdown(raw: string, fallbackTitle: string): MeetingMinute
           tableColumns = {
             task: taskIndex,
             owner: ownerIndex,
-            due: Math.max(
-              0,
-              cells.findIndex((cell) => /截止|完成时间|时限|时间/.test(cell)),
-            ),
+            due: cells.findIndex((cell) => /截止|完成(?:时间|日期|时限)|时限|时间|日期/.test(cell)),
           }
           continue
         }
         if (cells.length >= 2) {
           const task = cells[tableColumns ? tableColumns.task : 0] ?? ''
           const owner = cells[tableColumns ? tableColumns.owner : 1] ?? ''
-          const due = cells[tableColumns ? tableColumns.due : 2] ?? ''
+          const due =
+            tableColumns && tableColumns.due >= 0 ? (cells[tableColumns.due] ?? '') : ''
           if (task && !isMinutesPlaceholder(task)) {
             actionItems.push({
               task: task.slice(0, MINUTES_TASK_CHARS),

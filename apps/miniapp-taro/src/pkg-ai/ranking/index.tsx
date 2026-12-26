@@ -14,6 +14,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 // 屏幕状态四件套的小程序镜像件(对齐 RN 端 packages/app/src/components/ScreenStates.tsx)
 import { EmptyState, ErrorState, ScreenSkeleton } from '@/components/ScreenStates.taro'
 import { WEB_BASE_URL } from '@/constants/web-portal'
+import Button from '@/components/Button'
 
 /** AI 工具榜单条目(后端字段命名不统一,pick 函数兼容多命名) */
 interface ToolItem {
@@ -160,7 +161,9 @@ export default function RankingIndex() {
           <Text className="text-display font-bold text-foreground">
             {tt('ranking.listTitle', 'AI榜单')}
           </Text>
-          <View
+          <Button
+            variant="ghost"
+            style={{ height: 'auto' }}
             className="inline-flex items-center justify-center py-[10rpx] px-[20rpx] ui-chip rounded-md bg-card"
             onClick={() => {
               const title = tt('aiWorld.title', 'AI 世界')
@@ -175,7 +178,7 @@ export default function RankingIndex() {
             <Text className="text-label text-muted-foreground">
               {tt('aiWorld.fullWorld', '完整 AI 世界')}
             </Text>
-          </View>
+          </Button>
         </View>
       </View>
 
@@ -192,7 +195,9 @@ export default function RankingIndex() {
       <ScrollView scrollX className="whitespace-nowrap">
         <View className="whitespace-nowrap flex flex-row py-[16rpx] px-[20rpx]">
           {FILE_TABS(tt).map((tab) => (
-            <View
+            <Button
+              variant="ghost"
+              style={{ height: 'auto' }}
               key={tab.key}
               className={`inline-flex items-center justify-center py-[12rpx] px-[24rpx] mr-[12rpx] ui-chip rounded-md ${
                 fileType === tab.key ? 'bg-primary' : 'bg-card'
@@ -207,7 +212,7 @@ export default function RankingIndex() {
               >
                 {tt(tab.labelKey, tab.fallback)}
               </Text>
-            </View>
+            </Button>
           ))}
         </View>
       </ScrollView>
@@ -226,7 +231,9 @@ export default function RankingIndex() {
             const price = pick(raw, ['price']) || tt('ranking.free', '免费')
             return (
               <ThemeRoot key={item.id}>
-                <View
+                <Button
+                  variant="ghost"
+                  style={{ height: 'auto' }}
                   className="flex items-center bg-background border border-solid border-line-container rounded-lg p-[28rpx] mb-[16rpx]"
                   onClick={() => goDetail(item.id)}
                   hoverClass="opacity-60"
@@ -259,7 +266,7 @@ export default function RankingIndex() {
                       </Text>
                     </View>
                   </View>
-                </View>
+                </Button>
               </ThemeRoot>
             )
           })}
