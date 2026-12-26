@@ -19,4 +19,13 @@ describe('教育后台已发证书页可用性守护', () => {
     expect(page).toContain('if (page > totalPages) setPage(totalPages)')
     expect(page).toContain("retryLabel={t('retry')}")
   })
+  it('后端证书列表支持按来源筛选，来源统计加载失败不冒充 0', () => {
+    const route = read('apps/api/src/routes/certificate.ts')
+    const queries = read('apps/api/src/db/certificate-queries.ts')
+    const page = read('apps/web/app/(main)/admin/edu/certificate/issued/page.tsx')
+    expect(route).toContain('source: z.string().max(20).optional()')
+    expect(queries).toContain('eq(certificates.source, opts.source)')
+    expect(page).toContain('isError: countsError')
+    expect(page).toContain("countsLoading ? '…' : countsError ? '—' : bySource.exam")
+  })
 })

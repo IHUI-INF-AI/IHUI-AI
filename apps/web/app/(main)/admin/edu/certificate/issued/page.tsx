@@ -63,7 +63,11 @@ export default function EduCertificateIssuedPage() {
       ),
     retry: false,
   })
-  const { data: sourceCounts, isLoading: countsLoading } = useQuery({
+  const {
+    data: sourceCounts,
+    isLoading: countsLoading,
+    isError: countsError,
+  } = useQuery({
     queryKey: ['edu', 'cert', 'issued', 'source-counts', debounced],
     queryFn: async () => {
       const sources = ['exam', 'learn', 'manual'] as const
@@ -168,19 +172,19 @@ export default function EduCertificateIssuedPage() {
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="text-body text-muted-foreground">{t('sourceExam')}</div>
-            <div className="mt-1 text-display font-semibold text-sky-600">{countsLoading ? '…' : bySource.exam}</div>
+            <div className="mt-1 text-display font-semibold text-sky-600">{countsLoading ? '…' : countsError ? '—' : bySource.exam}</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="text-body text-muted-foreground">{t('sourceLearn')}</div>
-            <div className="mt-1 text-display font-semibold text-emerald-600">{countsLoading ? '…' : bySource.learn}</div>
+            <div className="mt-1 text-display font-semibold text-emerald-600">{countsLoading ? '…' : countsError ? '—' : bySource.learn}</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="text-body text-muted-foreground">{t('sourceManual')}</div>
-            <div className="mt-1 text-display font-semibold text-amber-600">{countsLoading ? '…' : bySource.manual}</div>
+            <div className="mt-1 text-display font-semibold text-amber-600">{countsLoading ? '…' : countsError ? '—' : bySource.manual}</div>
           </CardContent>
         </Card>
       </div>

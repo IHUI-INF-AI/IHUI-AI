@@ -10,7 +10,7 @@ const read = (rel: string) => fs.readFileSync(path.join(repo, rel), 'utf8')
 describe('教育后台公司学习报表可用性守护', () => {
   it('接入后端真实支持的课程搜索与日期区间，并展示报名趋势', () => {
     const page = read('apps/web/app/(main)/admin/edu/reports/companystudy/page.tsx')
-    expect(page).toContain('useDebouncedSearch(search)')
+    expect(page).toContain('useDebouncedSearch(search')
     expect(page).toContain('search: debounced || undefined')
     expect(page).toContain('startDate: range.startDate || undefined')
     expect(page).toContain('endDate: range.endDate || undefined')

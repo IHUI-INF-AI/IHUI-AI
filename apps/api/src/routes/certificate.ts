@@ -34,6 +34,7 @@ const templatesQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().max(200).optional(),
   status: z.coerce.number().int().min(0).max(1).optional(),
+  source: z.string().max(20).optional(),
 })
 
 const certificatesQuerySchema = z.object({
