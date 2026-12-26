@@ -119,7 +119,12 @@ export function CertTemplateTable({
       loading={isLoading}
       errorState={
         error ? (
-          <ErrorState dense message={t('templateLoadFailed')} hint={error} onRetry={onRetry}             retryLabel={t('retry')}
+          <ErrorState
+            dense
+            message={t('templateLoadFailed')}
+            hint={error}
+            onRetry={onRetry}
+            retryLabel={t('retry')}
           />
         ) : undefined
       }

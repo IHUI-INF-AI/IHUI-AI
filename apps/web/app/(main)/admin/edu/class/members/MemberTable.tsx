@@ -61,7 +61,7 @@ export function MemberTable({
   }
   if (isLoading) {
     return (
-      <div className="rounded-lg empty-state">
+      <div role="status" className="rounded-lg empty-state">
         <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
         {t('loading')}
       </div>

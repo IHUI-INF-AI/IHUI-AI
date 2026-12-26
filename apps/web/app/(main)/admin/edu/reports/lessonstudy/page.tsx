@@ -53,6 +53,10 @@ export default function EduReportsLessonStudyPage() {
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
   const totalSignups = rows.reduce((a, r) => a + r.signupCount, 0)
   const totalCompleted = rows.reduce((a, r) => a + r.completedCount, 0)
   const avgProgress =
