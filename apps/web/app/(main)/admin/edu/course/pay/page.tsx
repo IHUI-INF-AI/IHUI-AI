@@ -55,7 +55,7 @@ export default function EduCoursePayPage() {
         status: Number(form.status),
       }
       return editing
-        ? eduApi(`/api/admin/zhs-legacy/pay/${editing.id}`, {
+        ? eduApi(`/api/admin/zhs-legacy/pay/${encodeURIComponent(String(editing.id))}`, {
             method: 'PUT',
             body: JSON.stringify(body),
           })
@@ -69,7 +69,7 @@ export default function EduCoursePayPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: number) => eduApi(`/api/admin/zhs-legacy/pay/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: number) => eduApi(`/api/admin/zhs-legacy/pay/${encodeURIComponent(String(id))}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'course-pay'] })

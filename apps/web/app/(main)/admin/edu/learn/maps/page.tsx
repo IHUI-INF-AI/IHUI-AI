@@ -62,7 +62,7 @@ export default function EduLearnMapsPage() {
         isPublished: form.isPublished,
       }
       if (editing)
-        return eduApi(`/api/admin/learn/maps/${editing.id}`, {
+        return eduApi(`/api/admin/learn/maps/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -76,7 +76,7 @@ export default function EduLearnMapsPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/learn/maps/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`/api/admin/learn/maps/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'learn', 'maps'] })

@@ -71,7 +71,7 @@ export default function EduCourseCategoriesPage() {
         sort: Number(form.sort) || 0,
       }
       return editing
-        ? eduApi(`${API}/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) })
+        ? eduApi(`${API}/${encodeURIComponent(editing.id)}`, { method: 'PUT', body: JSON.stringify(body) })
         : eduApi(API, { method: 'POST', body: JSON.stringify(body) })
     },
     onSuccess: () => {
@@ -82,7 +82,7 @@ export default function EduCourseCategoriesPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`${API}/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`${API}/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: (_res, id) => {
       toast.success(t('deleteSuccess'))
       setIds((prev) => prev.filter((x) => x !== id))

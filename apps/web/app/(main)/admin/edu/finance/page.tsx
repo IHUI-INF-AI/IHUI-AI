@@ -53,7 +53,7 @@ export default function EduFinancePage() {
         detail: form.detail.trim(),
       }
       return editing
-        ? eduApi(`${API}/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) })
+        ? eduApi(`${API}/${encodeURIComponent(String(editing.id))}`, { method: 'PUT', body: JSON.stringify(body) })
         : eduApi(API, { method: 'POST', body: JSON.stringify(body) })
     },
     onSuccess: () => {
@@ -64,7 +64,7 @@ export default function EduFinancePage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: number | string) => eduApi(`${API}/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: number | string) => eduApi(`${API}/${encodeURIComponent(String(id))}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'course-pay-log'] })
@@ -72,7 +72,7 @@ export default function EduFinancePage() {
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const batchDeleteMut = useMutation({
-    mutationFn: (ids: string[]) => eduApi(`${API}/${ids.join(',')}`, { method: 'DELETE' }),
+    mutationFn: (ids: string[]) => eduApi(`${API}/${ids.map(encodeURIComponent).join(',')}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('batchDeleteSuccess'))
       setIds([])

@@ -84,7 +84,7 @@ export default function EduCertificatePage() {
   })
   const statusMut = useMutation({
     mutationFn: ({ id, next }: { id: string; next: number }) =>
-      eduApi(`/api/admin/certificates/${id}/status`, {
+      eduApi(`/api/admin/certificates/${encodeURIComponent(id)}/status`, {
         method: 'PUT',
         body: JSON.stringify({ status: next }),
       }),
@@ -95,7 +95,7 @@ export default function EduCertificatePage() {
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/certificates/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`/api/admin/certificates/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'cert'] })

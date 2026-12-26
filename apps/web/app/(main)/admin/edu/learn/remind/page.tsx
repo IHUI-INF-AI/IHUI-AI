@@ -56,7 +56,7 @@ export default function EduLearnRemindPage() {
         isRead: form.isRead,
       }
       if (editing)
-        return eduApi(`/api/admin/learn/reminds/${editing.id}`, {
+        return eduApi(`/api/admin/learn/reminds/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -70,7 +70,7 @@ export default function EduLearnRemindPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/learn/reminds/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`/api/admin/learn/reminds/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'learn', 'remind'] })
