@@ -3369,7 +3369,8 @@
           "loadFailed": "待批阅记录加载失败",
           "detailLoadFailed": "答题详情加载失败",
           "scoreRequired": "请填写第 {index} 题的评分",
-          "scoreInvalid": "第 {index} 题评分需为 0 到 {max} 之间的数字"
+          "scoreInvalid": "第 {index} 题评分需为 0 到 {max} 之间的数字",
+          "retry": "重试"
         },
         "index": {
           "cancel": "取消",

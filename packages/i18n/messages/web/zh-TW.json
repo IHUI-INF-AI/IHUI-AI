@@ -3369,7 +3369,8 @@
           "loadFailed": "待批閱記錄載入失敗",
           "detailLoadFailed": "答題詳情載入失敗",
           "scoreRequired": "請填寫第 {index} 題的評分",
-          "scoreInvalid": "第 {index} 題評分需為 0 到 {max} 之間的數字"
+          "scoreInvalid": "第 {index} 題評分需為 0 到 {max} 之間的數字",
+          "retry": "重試"
         },
         "index": {
           "cancel": "取消",
