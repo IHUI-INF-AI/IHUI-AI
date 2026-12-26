@@ -1,7 +1,7 @@
-// 边缘动态资产共享盘缓存：flight（公开/登录动态页）与 i18n 脚本按内容哈希命名，
+// 边缘匿名动态资产共享盘缓存：公开匿名页的 flight / flight-live 与 i18n 脚本按内容哈希命名，
 // 落盘后 443 主源（IHUI-LOCAL-EDGE）与 8443 备源（IHUI-PUBLIC-EDGE）可互相读取；
 // 既消除入口转发器竞速/故障切换时的跨实例 404，也让进程重启后浏览器/Service Worker
-// 已缓存的旧 HTML 仍能取回对应哈希的脚本。
+// 已缓存的旧 HTML 仍能取回对应哈希的脚本。登录态管理/教务外壳资产只留进程内存，禁止写入本目录。
 import crypto from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, existsSync } from 'node:fs'
 import { promises as fsp } from 'node:fs'
