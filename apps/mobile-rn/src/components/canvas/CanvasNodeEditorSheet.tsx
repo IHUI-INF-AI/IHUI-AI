@@ -6,19 +6,25 @@
  * 节点属性底部面板:标题、媒体内容/地址、AI 面板组件说明、尺寸增减、复制/置顶/删除、
  * 以及该节点上下游连线管理。所有编辑直接写入共享 CanvasStore(带撤销事务)。
  */
-import { useMemo } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { useEffect, useMemo, useState } from 'react'
+import { Linking, StyleSheet, Text, View } from 'react-native'
+import * as DocumentPicker from 'expo-document-picker'
 import { AppImage, Button, Input } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
 import { rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { resolveFileUrl, uploadFileMultipart } from '@ihui/api-client'
 import type { CanvasEdge, CanvasNode, CanvasStore } from '@ihui/shared/canvas'
 import {
   CANVAS_ACTION_NODE_TYPE,
+  CANVAS_FILE_NODE_TYPE,
   aiPanelTabOfNodeType,
   canvasConfigFieldsOf,
+  canvasFileNameFromUrl,
+  canvasFileNodeInfoOf,
   canvasNodeSummaryOf,
   getCanvasNodeSpec,
   isAiPanelNodeType,
+  normalizeCanvasFileUrl,
 } from '@ihui/shared/canvas'
 import { useTheme } from '../../context/ThemeContext'
 import { CanvasSheet, useCanvasSheetStyles } from './CanvasSheet'
@@ -57,8 +63,108 @@ export function CanvasNodeEditorSheet({
   const promptValue = stringOf(node.data.prompt)
   const urlValue = stringOf(node.data.url)
   const configFields = useMemo(() => canvasConfigFieldsOf(node.type), [node.type])
+  const isFileNode = node.type === CANVAS_FILE_NODE_TYPE
   const isMediaNode = ['text', 'script', 'image', 'video', 'audio'].includes(node.type)
-  const isGenericWorkNode = !isAiPanel && !isMediaNode
+  const isGenericWorkNode = !isAiPanel && !isMediaNode && !isFileNode
+  const fileInfo = isFileNode ? canvasFileNodeInfoOf(node) : null
+  const [fileBusy, setFileBusy] = useState(false)
+  const [fileError, setFileError] = useState('')
+  const [fileUrlDraft, setFileUrlDraft] = useState(() => fileInfo?.url ?? '')
+  useEffect(() => {
+    setFileUrlDraft(fileInfo?.url ?? '')
+  }, [fileInfo?.url, node.id])
+  const handlePickFile = async () => {
+    if (fileBusy) return
+    setFileError('')
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: '*/*',
+        copyToCacheDirectory: true,
+        multiple: false,
+      })
+      if (result.canceled || !result.assets?.length) return
+      const asset = result.assets[0]!
+      setFileBusy(true)
+      const uploaded = await uploadFileMultipart(
+        {
+          uri: asset.uri,
+          type: asset.mimeType ?? 'application/octet-stream',
+          name: asset.name ?? `file-${Date.now()}`,
+        },
+        { maxSize: 100 * 1024 * 1024 },
+      )
+      if (!uploaded.success) throw new Error(uploaded.error || '文件上传失败')
+      const normalized = normalizeCanvasFileUrl(resolveFileUrl(uploaded.data.path))
+      if (!normalized) throw new Error('上传成功但未返回可用文件地址')
+      const fileName = uploaded.data.name || asset.name || '未命名文件'
+      store.beginTransaction()
+      store.updateNode(
+        node.id,
+        { title: node.title.trim() && node.title !== '文件' ? node.title : fileName },
+        { history: false },
+      )
+      store.setNodeData(
+        node.id,
+        {
+          url: normalized,
+          filename: fileName,
+          mimeType: uploaded.data.mimeType || asset.mimeType || '',
+          size: Number(uploaded.data.size) || Number(asset.size) || 0,
+          source: 'upload',
+          workspaceFileId: String(uploaded.data.id ?? ''),
+          uploadId: String(uploaded.data.id ?? ''),
+        },
+        { history: false },
+      )
+      store.endTransaction()
+    } catch (error) {
+      setFileError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setFileBusy(false)
+    }
+  }
+  const handleBindFileUrl = () => {
+    const normalized = normalizeCanvasFileUrl(fileUrlDraft)
+    if (!normalized) {
+      setFileError('请输入 /uploads/...、/api/... 或 http(s):// 开头的有效文件地址')
+      return
+    }
+    setFileError('')
+    const fileName = canvasFileNameFromUrl(normalized)
+    store.beginTransaction()
+    store.updateNode(
+      node.id,
+      { title: node.title.trim() && node.title !== '文件' ? node.title : fileName },
+      { history: false },
+    )
+    store.setNodeData(
+      node.id,
+      {
+        url: normalized,
+        filename: fileName,
+        mimeType: '',
+        size: 0,
+        source: 'url',
+        workspaceFileId: '',
+        uploadId: '',
+      },
+      { history: false },
+    )
+    store.endTransaction()
+    setFileUrlDraft(normalized)
+  }
+  const handleOpenFile = async () => {
+    if (!fileInfo?.url) return
+    setFileError('')
+    try {
+      const target = /^https?:\/\//i.test(fileInfo.url)
+        ? fileInfo.url
+        : resolveFileUrl(fileInfo.url)
+      await Linking.openURL(target)
+    } catch {
+      setFileError('无法直接打开文件，请复制文件地址到浏览器打开')
+    }
+  }
   const relatedEdges = useMemo(
     () => edges.filter((edge) => edge.source === node.id || edge.target === node.id),
     [edges, node.id],
@@ -205,6 +311,66 @@ export function CanvasNodeEditorSheet({
             </View>
           ) : null}
         </>
+      ) : null}
+
+      {isFileNode ? (
+        <View style={panelStyles.listCard}>
+          <Text style={panelStyles.itemTitle}>{spec.label}</Text>
+          <Text style={panelStyles.hintText}>{spec.description}</Text>
+          <Text style={panelStyles.itemMeta}>{canvasNodeSummaryOf(node)}</Text>
+          {fileInfo?.url ? (
+            <Text style={panelStyles.itemMeta} numberOfLines={2}>
+              {fileInfo.url}
+            </Text>
+          ) : null}
+          <View style={panelStyles.row}>
+            {fileInfo?.url ? (
+              <Button
+                variant="default"
+                size="sm"
+                disabled={fileBusy}
+                onPress={() => void handleOpenFile()}
+              >
+                打开文件
+              </Button>
+            ) : null}
+            <Button
+              variant={fileInfo?.url ? 'outline' : 'default'}
+              size="sm"
+              disabled={fileBusy}
+              onPress={() => void handlePickFile()}
+            >
+              {fileBusy ? '上传中…' : fileInfo?.url ? '更换文件' : '上传文件'}
+            </Button>
+          </View>
+          <Text style={panelStyles.fieldLabel}>文件地址</Text>
+          <Input
+            plain
+            value={fileUrlDraft}
+            onChangeText={(value) => setFileUrlDraft(value)}
+            placeholder="/uploads/... 或 https://"
+            placeholderTextColor={tk.text.tertiary}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            style={panelStyles.fieldTall}
+          />
+          <View style={panelStyles.row}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!fileUrlDraft.trim()}
+              onPress={handleBindFileUrl}
+            >
+              绑定地址
+            </Button>
+          </View>
+          <Text style={panelStyles.hintText}>
+            移动端点击「打开文件」交给系统浏览器或文件应用查看；完整 AI 解读、AI 修订、打印与编辑在
+            Web 端同一文件的统一查看器中完成。
+          </Text>
+          {fileError ? <Text style={panelStyles.itemMeta}>{fileError}</Text> : null}
+        </View>
       ) : null}
 
       {isAiPanel ? (

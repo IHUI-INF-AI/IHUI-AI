@@ -18,13 +18,18 @@
  */
 
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
+import { readFile, stat } from 'node:fs/promises'
 import { z } from 'zod'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { aiCanvases } from '@ihui/database'
 import {
   CANVAS_AI_ACTION_IDS,
+  CANVAS_FILE_NODE_TYPE,
   CANVAS_NODE_SPECS,
   canvasCapabilityCounts,
+  canvasFileExtOf,
+  canvasFileNodeInfoOf,
+  canvasFileNameFromUrl,
   canvasInputPortsOf,
   canvasOutputPortsOf,
   createAiPanelBoardDocument,
@@ -42,6 +47,14 @@ import { success, error } from '../utils/response.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { toUserFriendlyMessage } from '@ihui/shared'
 import { asTrimmedString as trimmedField } from '@ihui/shared/utils/trim-string'
+import { resolveUploadedDiskPath } from '../utils/upload-paths.js'
+import {
+  DOCUMENT_TEXT_EXTS,
+  OfficeConversionError,
+  UnsupportedFormatError,
+  extractDocumentText,
+  FileTooLargeError,
+} from '../services/document-text-extract.js'
 import { CanvasAiOperationError, applyCanvasAiOperations } from '../services/canvas-ai-ops.js'
 
 /** POST /run 请求体:对齐 web CanvasDag(宽松透传 position 等额外字段) */
@@ -106,6 +119,13 @@ const aiActionSchema = z.looseObject({
   /** action=capabilities 的检索词与类别过滤 */
   query: z.string().max(200).optional(),
   kind: z.enum(['all', 'screen', 'panel', 'style', 'action', 'node']).optional(),
+  /** action=read_file 的文件定位与提取参数字段 */
+  nodeId: z.string().max(120).optional(),
+  url: z.string().max(2048).optional(),
+  name: z.string().max(240).optional(),
+  filename: z.string().max(240).optional(),
+  mimeType: z.string().max(120).optional(),
+  maxChars: z.number().int().min(200).max(60_000).optional(),
 })
 
 const MAX_CANVAS_DOCUMENT_BYTES = 2_000_000
@@ -632,6 +652,111 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
           capabilities,
         }),
       )
+    }
+
+    if (body.action === 'read_file') {
+      let canvasProjectId: string | null = null
+      let nodeId: string | null = null
+      let fileUrl = ''
+      let fileName = ''
+      let mimeType = ''
+      if (body.nodeId) {
+        const resolved = await resolveCanvasRow(userId, body.projectId, body.projectTitle)
+        if (!resolved.row) {
+          return reply
+            .status(resolved.status ?? 404)
+            .send(error(resolved.status ?? 404, resolved.message ?? '画布不存在'))
+        }
+        const document = normalizeCanvasDocument(resolved.row.document)
+        const node = document.nodes.find((item) => item.id === body.nodeId)
+        if (!node) return reply.status(404).send(error(404, '文件节点不存在'))
+        if (node.type !== CANVAS_FILE_NODE_TYPE) {
+          return reply.status(400).send(error(400, '该节点不是文件节点(file:asset)'))
+        }
+        const info = canvasFileNodeInfoOf(node)
+        canvasProjectId = resolved.row.id
+        nodeId = node.id
+        fileUrl = info.url
+        fileName = info.filename
+        mimeType = info.mimeType
+        if (!fileUrl) return reply.status(400).send(error(400, '该文件节点尚未绑定文件'))
+      } else if (body.url) {
+        fileUrl = trimmedField(body.url)
+      } else {
+        return reply.status(400).send(error(400, 'read_file 需要 nodeId 或 url'))
+      }
+      const storedUrl = trimmedField(body.url)
+      if (storedUrl && nodeId) fileUrl = storedUrl
+      fileName =
+        trimmedField(body.filename) ||
+        trimmedField(body.name) ||
+        fileName ||
+        canvasFileNameFromUrl(fileUrl)
+      mimeType = trimmedField(body.mimeType) || mimeType
+      const ext = canvasFileExtOf(fileName)
+      if (!ext || !DOCUMENT_TEXT_EXTS.has(ext)) {
+        return reply
+          .status(400)
+          .send(
+            error(
+              400,
+              `文件格式 .${ext || '(无后缀)'} 暂不支持提取纯文本；请在画布文件节点中打开统一文件查看器查看，或在节点中下载后转换`,
+            ),
+          )
+      }
+      const diskPath = resolveUploadedDiskPath(fileUrl)
+      if (!diskPath) {
+        return reply.status(400).send(error(400, '仅支持读取本系统上传的文件（/uploads/... 地址）'))
+      }
+      let size = 0
+      try {
+        size = (await stat(diskPath)).size
+      } catch {
+        return reply.status(404).send(error(404, '文件不存在或已被清理'))
+      }
+      if (size > 20 * 1024 * 1024) {
+        return reply.status(413).send(error(413, '文件超过 20MB，暂不支持提取正文'))
+      }
+      try {
+        const buffer = await readFile(diskPath)
+        const fullText = (await extractDocumentText(buffer, fileName, mimeType)).trim()
+        if (!fullText) {
+          return reply.status(422).send(error(422, '文件未提取到正文文本'))
+        }
+        const maxChars = body.maxChars ?? 12_000
+        const truncated = fullText.length > maxChars
+        const text = truncated ? fullText.slice(0, maxChars) : fullText
+        return reply.send(
+          success({
+            action: 'read_file',
+            projectId: canvasProjectId,
+            nodeId,
+            file: {
+              name: fileName,
+              url: fileUrl,
+              ext,
+              mimeType,
+              size,
+            },
+            text,
+            chars: fullText.length,
+            returnedChars: text.length,
+            truncated,
+          }),
+        )
+      } catch (err) {
+        if (err instanceof FileTooLargeError) {
+          return reply.status(413).send(error(413, '文件过大，暂不支持提取正文'))
+        }
+        if (err instanceof UnsupportedFormatError) {
+          return reply.status(415).send(error(415, '文件格式暂不支持提取正文'))
+        }
+        if (err instanceof OfficeConversionError) {
+          return reply.status(422).send(error(422, 'Office 文件转换失败，请先打开文件确认内容'))
+        }
+        request.log.error({ err }, 'agent-canvas read_file failed')
+        return reply.status(422).send(error(422, `读取文件失败：${toUserFriendlyMessage(err)}`))
+      }
     }
 
     if (body.action === 'list') {

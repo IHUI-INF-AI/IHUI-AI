@@ -19,6 +19,7 @@ import {
   Image as ImageIcon,
   Lock,
   Music,
+  Paperclip,
   SlidersHorizontal,
   Sparkles,
   Terminal,
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react'
 import {
   CANVAS_ACTION_NODE_TYPE,
+  CANVAS_FILE_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
   canvasInputPortsOf,
   canvasOutputPortsOf,
@@ -40,6 +42,7 @@ import {
 import { useCanvasWorkbench } from './canvas-context'
 import { CANVAS_TONE_ICON_CLASS } from './canvas-appearance'
 import { CanvasActionNodeBody } from './canvas-action-node-body'
+import { CanvasFileNodeBody } from './canvas-file-node-body'
 import { CanvasMediaNodeBody } from './canvas-media-node-body'
 import { CanvasAiPanelNodeBody } from './canvas-ai-panel-body'
 import { CanvasAiPanelTabIcon } from './canvas-ai-panel-icon'
@@ -84,6 +87,7 @@ function NodeIcon({ node }: { node: CanvasNode }) {
   if (node.type === 'image') return <ImageIcon className={cls} />
   if (node.type === 'video') return <Video className={cls} />
   if (node.type === 'audio') return <Music className={cls} />
+  if (node.type === CANVAS_FILE_NODE_TYPE) return <Paperclip className={cls} />
   if (node.type === 'script') return <FileText className={cls} />
   const spec = getCanvasNodeSpec(node.type)
   const Icon = CATEGORY_ICON[spec.category] ?? Type
@@ -128,6 +132,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
   const isAiPanel = node.type.startsWith('ai-panel:')
   const isSurface = node.type === CANVAS_SURFACE_NODE_TYPE
   const isAction = node.type === CANVAS_ACTION_NODE_TYPE
+  const isFile = node.type === CANVAS_FILE_NODE_TYPE
   const isMedia = MEDIA_TYPES.has(node.type)
   // AI 面板画布默认总览态只显示内容型摘要卡片;单独选中或放大到 175% 以上才挂载完整组件。
   const live = Boolean(selected) || liveZoom
@@ -234,6 +239,8 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
             <CanvasSurfaceNodeBody node={node} live={live} />
           ) : isAction ? (
             <CanvasActionNodeBody node={node} live={live} />
+          ) : isFile ? (
+            <CanvasFileNodeBody node={node} />
           ) : isMedia ? (
             <CanvasMediaNodeBody node={node} />
           ) : (

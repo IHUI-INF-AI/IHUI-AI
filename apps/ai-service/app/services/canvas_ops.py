@@ -30,10 +30,13 @@ CANVAS_OPS_DESCRIPTION = (
     "rename(重命名); duplicate(复制画布); delete(删除画布,必须明确 projectId 或 projectTitle); "
     "set_active(切换当前画布); undo(撤销上一次 AI 修改); "
     "apply(原子执行 operations 数组,任一失败整批不落库,成功后会保存并让网页画布自动刷新); "
+    "read_file(读取画布文件节点 nodeId 或已上传文件 url 的正文文本,支持 PDF/Word/Excel/PPT/ODT/RTF/EPUB/CSV/TSV/HTML/TXT/Markdown/JSON 等,返回 text 与 truncated); "
     "generate_media(用 Agnes 免费模型生成图片/视频并直接写入新建或已有 nodeId 节点)。"
     "apply 支持 op: add_node(type,title?,x?,y?,width?,height?,data?,accent?,locked?,capability?;"
     "capability 可直接传 action=capabilities 返回的能力 ID,如 screen:EduSchedule、style:compact、action:apply,"
-    "系统自动选节点类型并预填 route/preset/action)、"
+    "系统自动选节点类型并预填 route/preset/action;"
+    "通用文件节点用 type='file:asset',data 可传 url(站内 /uploads/... 或 https 链接)、filename、mimeType、size,"
+    "用户可在画布文件节点里上传任意文件并打开统一文件查看器预览/AI 解读/修订/编辑/下载)、"
     "update_node(nodeId,title?,x?,y?,width?,height?,data?,accent?,locked?,bringToFront?,sendToBack?)、"
     "delete_node(nodeId 或 nodeIds)、duplicate_node(nodeId 或 nodeIds,offset?)、"
     "connect(sourceId,targetId,sourcePort?,targetPort?)、disconnect(edgeId 或 sourceId+targetId)、"
@@ -85,6 +88,7 @@ CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
                 "set_active",
                 "apply",
                 "undo",
+                "read_file",
                 "generate_media",
             ],
             "description": "要执行的画布动作",
@@ -175,7 +179,20 @@ CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
         },
         "nodeId": {
             "type": "string",
-            "description": "generate_media 写入已有节点时提供;不传则自动新建图片/视频节点",
+            "description": "generate_media 写入已有节点时提供;不传则自动新建图片/视频节点;read_file 读取画布文件节点时提供 file:asset 节点 ID",
+        },
+        "url": {
+            "type": "string",
+            "description": "read_file 直接读取本系统上传文件(/uploads/... 地址)时提供;与 nodeId 二选一",
+        },
+        "filename": {
+            "type": "string",
+            "description": "read_file 直接传 url 时的文件名(决定扩展名解析);仅传 nodeId 时自动取节点文件名",
+        },
+        "mimeType": {"type": "string", "description": "read_file 可选的 MIME 类型"},
+        "maxChars": {
+            "type": "integer",
+            "description": "read_file 返回文本的最大字符数(默认 12000,最大 60000)",
         },
         "prompt": {"type": "string", "description": "generate_media 的画面描述"},
         "size": {"type": "string", "description": "generate_media 尺寸:图片默认 1024x1024;视频默认 720P"},
@@ -767,6 +784,12 @@ async def handle_canvas_ops(arguments: dict[str, Any]) -> dict[str, Any]:
         "compact",
         "nodeType",
         "setActive",
+        "nodeId",
+        "url",
+        "filename",
+        "name",
+        "mimeType",
+        "maxChars",
     ):
         value = arguments.get(key)
         if value is not None and value != "":

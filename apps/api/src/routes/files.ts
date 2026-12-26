@@ -22,7 +22,11 @@ import {
 import { findTagsByTarget, attachTag, detachTag } from '../db/social-queries.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
-import { publicUploadsDir, privateUploadsDir } from '../utils/upload-paths.js'
+import {
+  privateUploadsDir,
+  publicUploadsDir,
+  resolveUploadedDiskPath,
+} from '../utils/upload-paths.js'
 import {
   convertToMarkdownDetailed,
   extractDocumentAssets,
@@ -62,12 +66,7 @@ function resolvePublicUrl(fileId: string): string {
 // 此前这里把 UPLOAD_DIR 当 public 目录本身,与 server.ts 的"根"语义相反。
 function resolveDiskPath(filePath: string): string {
   if (existsSync(filePath)) return filePath
-  const base = filePath.split(/[\\/]/).pop() ?? filePath
-  const candidates = [join(publicUploadsDir(), base), join(privateUploadsDir(), base)]
-  for (const c of candidates) {
-    if (existsSync(c)) return c
-  }
-  return filePath // 未命中:交由服务层返回"文件不存在"
+  return resolveUploadedDiskPath(filePath) ?? filePath // 未命中:交由服务层返回"文件不存在"
 }
 
 // =============================================================================

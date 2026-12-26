@@ -8,6 +8,7 @@ import {
   AI_PANEL_TOOL_TABS,
   CANVAS_ACTION_NODE_TYPE,
   CANVAS_AI_ACTION_IDS,
+  CANVAS_AI_ASYNC_ACTION_IDS,
   CANVAS_CAPABILITIES,
   CANVAS_FUNCTION_ACTIONS,
   CANVAS_NODE_SPECS,
@@ -41,10 +42,15 @@ describe('全域能力目录:从现有单一真相源派生', () => {
     )
     const ids = CANVAS_CAPABILITIES.map((capability) => capability.id)
     expect(new Set(ids).size).toBe(ids.length)
-    // 功能动作与 API action 枚举同源
+    // 功能动作与 API action 枚举同源(服务端异步动作 read_file 只走 API / AI 对话,不进前端功能调用节点)
+    const asyncIds = new Set<string>(CANVAS_AI_ASYNC_ACTION_IDS)
     expect(CANVAS_FUNCTION_ACTIONS.map((action) => action.id).sort()).toEqual(
-      [...CANVAS_AI_ACTION_IDS].sort(),
+      CANVAS_AI_ACTION_IDS.filter((id) => !asyncIds.has(id)).sort(),
     )
+    expect(CANVAS_AI_ACTION_IDS).toContain('read_file')
+    const fileCap = searchCanvasCapabilities('file:asset')[0]
+    expect(fileCap?.id).toBe('node:file:asset')
+    expect(fileCap?.prefill).toEqual({})
   })
 
   it('三类全域节点已注册规格:功能界面可连线、画布样式无端口、功能调用产出结果', () => {

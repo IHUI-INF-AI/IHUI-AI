@@ -16,6 +16,7 @@ import { CANVAS_FUNCTION_ACTIONS } from './actions'
 import {
   CANVAS_ACTION_NODE_TYPE,
   CANVAS_AI_PANEL_DEFAULT_ASPECT,
+  CANVAS_FILE_NODE_TYPE,
   CANVAS_GRID_GAP,
   CANVAS_MAX_EDGES,
   CANVAS_MAX_NODES,
@@ -27,6 +28,7 @@ import {
   CANVAS_SCHEMA_VERSION,
 } from './constants'
 import { clampZoom } from './geometry'
+import { canvasFileNodeSummaryOf } from './file-node'
 import { chooseAutoLayoutColumns } from './grid'
 import type {
   CanvasDocument,
@@ -94,6 +96,7 @@ export function defaultNodeData(type: string): Record<string, unknown> {
 
 /** 节点配置摘要(两端通用的卡片摘要,最多取两个已填字段) */
 export function canvasNodeSummaryOf(node: CanvasNode): string {
+  if (node.type === CANVAS_FILE_NODE_TYPE) return canvasFileNodeSummaryOf(node)
   if (node.type === CANVAS_ACTION_NODE_TYPE) {
     const action = CANVAS_FUNCTION_ACTIONS.find((item) => item.id === String(node.data.action ?? ''))
     const base = action ? `功能调用：${action.label}` : '功能调用'
