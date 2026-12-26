@@ -4225,7 +4225,7 @@
           "nextPage": "下一頁",
           "pageInfo": "第 {page} / {totalPages} 頁",
           "prevPage": "上一頁",
-          "searchPlaceholder": "搜索記錄...",
+          "searchPlaceholder": "按標題搜尋記錄...",
           "subtitle": "學員學習與線下活動記錄",
           "title": "學習記錄",
           "totalItems": "共 {count} 條",
@@ -4238,7 +4238,8 @@
             "study": "學習",
             "unknown": "未知"
           },
-          "loadFailed": "學習記錄載入失敗"
+          "loadFailed": "學習記錄載入失敗",
+          "reset": "重設"
         },
         "remind": {
           "backToLearn": "返回學習管理",

@@ -5,6 +5,7 @@
 import { eq, and, desc, sql, ilike } from 'drizzle-orm'
 import { db } from './index.js'
 import {
+  users,
   eduNotes,
   eduOfflineRecords,
   eduUploadedCerts,
@@ -110,24 +111,29 @@ export async function deleteNote(id: string): Promise<string[]> {
 // OfflineRecords - 线下学习记录
 // =============================================================================
 
+export interface OfflineRecordListRow extends EduOfflineRecord {
+  userName: string | null
+}
+
 export async function findOfflineRecordsList(opts: {
   page: number
   pageSize: number
   userId?: string
   type?: string
   search?: string
-}): Promise<{ list: EduOfflineRecord[]; total: number; page: number; pageSize: number }> {
+}): Promise<{ list: OfflineRecordListRow[]; total: number; page: number; pageSize: number }> {
   const conds = []
   if (opts.userId) conds.push(eq(eduOfflineRecords.userId, opts.userId))
   if (opts.type) conds.push(eq(eduOfflineRecords.type, opts.type))
   if (opts.search) conds.push(ilike(eduOfflineRecords.title, `%${opts.search}%`))
   const where = conds.length ? and(...conds) : undefined
-  const [list, totalRows] = await Promise.all([
+  const [listRows, totalRows] = await Promise.all([
     db
-      .select()
+      .select({ record: eduOfflineRecords, userName: users.nickname })
       .from(eduOfflineRecords)
+      .leftJoin(users, eq(users.id, eduOfflineRecords.userId))
       .where(where)
-      .orderBy(desc(eduOfflineRecords.occurredAt), desc(eduOfflineRecords.createdAt))
+      .orderBy(sql`${eduOfflineRecords.occurredAt} DESC NULLS LAST`, desc(eduOfflineRecords.createdAt))
       .limit(opts.pageSize)
       .offset((opts.page - 1) * opts.pageSize),
     db
@@ -135,6 +141,10 @@ export async function findOfflineRecordsList(opts: {
       .from(eduOfflineRecords)
       .where(where),
   ])
+  const list: OfflineRecordListRow[] = listRows.map((row) => ({
+    ...row.record,
+    userName: row.userName ?? null,
+  }))
   return { list, total: totalRows[0]?.count ?? 0, page: opts.page, pageSize: opts.pageSize }
 }
 

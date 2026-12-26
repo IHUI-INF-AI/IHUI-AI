@@ -4225,7 +4225,7 @@
           "nextPage": "다음",
           "pageInfo": "{page} / {totalPages} 페이지",
           "prevPage": "이전",
-          "searchPlaceholder": "기록 검색...",
+          "searchPlaceholder": "제목으로 기록 검색...",
           "subtitle": "학생 학습 및 오프라인 활동 기록",
           "title": "학습 기록",
           "totalItems": "{count}건",
@@ -4238,7 +4238,8 @@
             "study": "학습",
             "unknown": "알 수 없음"
           },
-          "loadFailed": "학습 기록을 불러오지 못했습니다"
+          "loadFailed": "학습 기록을 불러오지 못했습니다",
+          "reset": "초기화"
         },
         "remind": {
           "backToLearn": "학습 관리로 돌아가기",

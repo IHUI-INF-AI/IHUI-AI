@@ -4225,7 +4225,7 @@
           "nextPage": "下一页",
           "pageInfo": "第 {page} / {totalPages} 页",
           "prevPage": "上一页",
-          "searchPlaceholder": "搜索记录...",
+          "searchPlaceholder": "按标题搜索记录...",
           "subtitle": "学员学习与线下活动记录",
           "title": "学习记录",
           "totalItems": "共 {count} 条",
@@ -4238,7 +4238,8 @@
             "study": "学习",
             "unknown": "未知"
           },
-          "loadFailed": "学习记录加载失败"
+          "loadFailed": "学习记录加载失败",
+          "reset": "重置"
         },
         "remind": {
           "backToLearn": "返回学习管理",

@@ -4225,7 +4225,7 @@
           "nextPage": "Next",
           "pageInfo": "Page {page} / {totalPages}",
           "prevPage": "Previous",
-          "searchPlaceholder": "Search records...",
+          "searchPlaceholder": "Search records by title...",
           "subtitle": "Student learning and offline activity records",
           "title": "Learning Records",
           "totalItems": "{count} items",
@@ -4238,7 +4238,8 @@
             "study": "Study",
             "unknown": "Unknown"
           },
-          "loadFailed": "Failed to load learning records"
+          "loadFailed": "Failed to load learning records",
+          "reset": "Reset"
         },
         "remind": {
           "backToLearn": "Back to Learning",
