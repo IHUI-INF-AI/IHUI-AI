@@ -32,10 +32,8 @@
     "paginationSummary": "共 {total} 条 · 第 {page} / {pageCount} 页",
     "prevPageAriaLabel": "上一页",
     "pageAriaLabel": "第 {page} 页",
-    "nextPageAriaLabel": "下一页"
-,
-    "prevPage": "上一页"
-,
+    "nextPageAriaLabel": "下一页",
+    "prevPage": "上一页",
     "nextPage": "下一页"
   },
   "onboarding": {
@@ -24483,6 +24481,11 @@
       "versionHistory": "历史版本",
       "versionEmpty": "还没有版本记录，保存一次 AI 修订后会出现在这里",
       "versionDownload": "下载此版本",
+      "versionRestore": "恢复此版本",
+      "versionRestoring": "正在恢复…",
+      "versionRestoreLog": "恢复自 v{version}",
+      "versionRestoreSuccess": "已恢复为最新 v{version}",
+      "versionRestoreFailed": "恢复版本失败，请稍后重试",
       "versionLoadFailed": "版本加载失败，请稍后重试",
       "reviseNoChanges": "AI 没有给出需要修改的内容，当前版本已经符合要求。",
       "reviseLoadProjectsFailed": "项目列表加载失败",
@@ -25016,8 +25019,7 @@
       "noMembers": "暂无成员",
       "memberLoadFailed": "成员加载失败",
       "loadingMembers": "加载成员中...",
-      "retry": "重试"
-,
+      "retry": "重试",
       "confirmRemoveMember": "确定要将该成员移出群组吗？"
     },
     "letters": {
@@ -25038,8 +25040,7 @@
       "loginRequired": "请先登录后查看私信",
       "sendFailed": "私信发送失败",
       "deleteSuccess": "已删除私信",
-      "deleteFailed": "删除私信失败，请稍后重试"
-,
+      "deleteFailed": "删除私信失败，请稍后重试",
       "loadOlder": "加载更早的消息"
     },
     "live": {
@@ -30890,18 +30891,12 @@
     "learnNavAria": "学习导航",
     "eduAiNavAria": "AI 教学工具导航",
     "eduServicesNavAria": "教育服务导航",
-    "pendingCountAria": "{count} 条待确认"
-,
-    "agentPlanNav": "智能体计划"
-,
-    "openclawWorkspace": "OpenClaw 工作台"
-,
-    "vipDetails": "VIP 详情"
-,
-    "vipEnterprise": "企业版"
-,
-    "vipLicense": "授权说明"
-,
+    "pendingCountAria": "{count} 条待确认",
+    "agentPlanNav": "智能体计划",
+    "openclawWorkspace": "OpenClaw 工作台",
+    "vipDetails": "VIP 详情",
+    "vipEnterprise": "企业版",
+    "vipLicense": "授权说明",
     "vipRefund": "退款说明"
   },
   "news": {
@@ -32121,8 +32116,7 @@
       "rescheduleSave": "保存新时间",
       "rescheduled": "已改期到 {time}",
       "cancelPrompt": "确认取消这条任务的排期？取消后不会发布。",
-      "cancelled": "已取消"
-,
+      "cancelled": "已取消",
       "loadFailed": "加载发布历史失败，请稍后重试"
     },
     "new": {

@@ -6,12 +6,13 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Download, Loader2 } from 'lucide-react'
+import { Download, Loader2, RotateCcw } from 'lucide-react'
 import { fetchApi, fetchRaw } from '@/lib/api'
 import { downloadBlob } from '@/lib/download'
 import { formatDateTimeWithSeconds } from '@/lib/format'
 import { TapTarget, Button } from '@ihui/ui-react'
 import { formatFileSize } from '@ihui/shared/utils/format'
+import { toast } from '@/components/common'
 
 /**
  * 文件版本历史(2026-11-28 立)。
@@ -30,11 +31,21 @@ interface VersionRow {
 
 const formatBytes = formatFileSize
 
-export function FileVersionHistory({ fileId, name }: { fileId: string; name?: string }) {
+export function FileVersionHistory({
+  fileId,
+  name,
+  onRestored,
+}: {
+  fileId: string
+  name?: string
+  /** 恢复旧版本成功后把旧版本字节交给查看器，立即刷新当前预览。 */
+  onRestored?: (blob: Blob, version: number) => void
+}) {
   const t = useTranslations('docs.projectFiles')
   const [rows, setRows] = React.useState<VersionRow[] | null>(null)
   const [failed, setFailed] = React.useState(false)
   const [downloading, setDownloading] = React.useState<number | null>(null)
+  const [restoring, setRestoring] = React.useState<number | null>(null)
 
   const load = React.useCallback(async () => {
     setFailed(false)
@@ -71,6 +82,55 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
       // 下载失败不弹窗打断阅读:按钮回弹即可,用户可重试
     } finally {
       setDownloading(null)
+    }
+  }
+
+  const restore = async (row: VersionRow) => {
+    if (restoring !== null) return
+    setRestoring(row.version)
+    try {
+      // 恢复不是覆盖历史：把旧版本字节追加成一条最新版本，旧版本仍完整保留。
+      const oldBlob = await fetchRaw(
+        `/api/workspace/files/${encodeURIComponent(fileId)}/versions/${row.version}/content`,
+      )
+      const mimeType = oldBlob.type || 'application/octet-stream'
+      const fileName = name || `v${row.version}`
+      let restoredVersion: number | null = null
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          const form = new FormData()
+          form.append('changeLog', t('versionRestoreLog', { version: row.version }))
+          form.append('file', new File([oldBlob], fileName, { type: mimeType }))
+          const result = await fetchApi<{ version?: { version: number } }>(
+            `/api/workspace/files/${encodeURIComponent(fileId)}/versions`,
+            { method: 'POST', body: form },
+          )
+          if (result.success) {
+            restoredVersion = result.data?.version?.version ?? 0
+            break
+          }
+        } catch {
+          // 并发保存撞版本号或网络抖动时重试
+        }
+        if (attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)))
+        }
+      }
+      if (restoredVersion === null) throw new Error('VERSION_RESTORE_FAILED')
+      onRestored?.(oldBlob, restoredVersion)
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('ihui:project-files-changed'))
+      }
+      toast.success(t('versionRestoreSuccess', { version: restoredVersion }))
+      try {
+        setRows(await load())
+      } catch {
+        // 列表刷新失败不回滚已成功的恢复，用户可手动重试加载
+      }
+    } catch {
+      toast.error(t('versionRestoreFailed'))
+    } finally {
+      setRestoring(null)
     }
   }
 
@@ -117,7 +177,7 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
       className="rounded-lg border border-line-container space-y-2"
       data-testid="file-version-list"
     >
-      {rows.map((row) => (
+      {rows.map((row, index) => (
         <li
           key={row.id}
           className="font-[weight:inherit] flex items-center gap-3 px-4 py-3 text-body"
@@ -131,10 +191,27 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
               {formatBytes(row.size)} · {formatDateTimeWithSeconds(row.createdAt, { locale: null })}
             </p>
           </div>
+          {index > 0 ? (
+            <TapTarget
+              type="button"
+              onClick={() => void restore(row)}
+              disabled={restoring !== null || downloading !== null}
+              aria-label={`${t('versionRestore')} v${row.version}`}
+              data-testid={`file-version-restore-${row.version}`}
+              data-tooltip={restoring === row.version ? t('versionRestoring') : t('versionRestore')}
+              className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
+            >
+              {restoring === row.version ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RotateCcw className="h-4 w-4" />
+              )}
+            </TapTarget>
+          ) : null}
           <TapTarget
             type="button"
             onClick={() => void download(row)}
-            disabled={downloading === row.version}
+            disabled={downloading === row.version || restoring !== null}
             aria-label={`${t('versionDownload')} v${row.version}`}
             data-tooltip={t('versionDownload')}
             className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"

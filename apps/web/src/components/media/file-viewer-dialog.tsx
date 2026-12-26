@@ -206,8 +206,8 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     a.remove()
   }
 
-  /** 编辑稿保存后立即替换预览字节，用户不用关掉重开才能看到改后的内容。 */
-  const handleEditedSaved = (nextBlob: Blob) => {
+  /** 用新字节替换当前预览，不必关掉重开查看器。 */
+  const replacePreviewBlob = (nextBlob: Blob) => {
     const nextUrl = URL.createObjectURL(nextBlob)
     setUrl((previous) => {
       if (previous) URL.revokeObjectURL(previous)
@@ -215,6 +215,11 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     })
     setBlob(nextBlob)
     setSize(nextBlob.size)
+  }
+
+  /** 编辑稿保存后立即替换预览字节，用户不用关掉重开才能看到改后的内容。 */
+  const handleEditedSaved = (nextBlob: Blob) => {
+    replacePreviewBlob(nextBlob)
     setPanel(null)
     // 工作区文件:编辑稿同时保存为服务端新版本;并发保存撞版本号时自动重取最新版本号重试,
     // 旧版本 blob 全部保留,不覆盖他人已保存的版本。
@@ -250,6 +255,11 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
       }
       toast.error(collabT('saveToWorkspaceFailed'))
     })()
+  }
+
+  /** 历史版本恢复为新版本后，预览同步切换到恢复出的字节。 */
+  const handleVersionRestored = (nextBlob: Blob) => {
+    replacePreviewBlob(nextBlob)
   }
 
   /**
@@ -613,7 +623,11 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
           </DialogHeader>
           {panel === 'versions' && target?.fileId ? (
             <div className="min-h-0 overflow-y-auto">
-              <FileVersionHistory fileId={target.fileId} name={target.name} />
+              <FileVersionHistory
+                fileId={target.fileId}
+                name={target.name}
+                onRestored={handleVersionRestored}
+              />
             </div>
           ) : panel === 'edit' && blob && target ? (
             isSpreadsheetEditExt(editableExt) ? (
