@@ -48838,7 +48838,11 @@
     "cropLeft": "왼쪽",
     "cropTop": "위",
     "cropRight": "오른쪽",
-    "cropBottom": "아래"
+    "cropBottom": "아래",
+    "commentMentionHint": "@이름을 입력하면 온라인 협업자에게 알림을 보냅니다",
+    "commentMentionAria": "{name} 멘션",
+    "commentMentionToast": "{from}님이 댓글에서 회원님을 멘션했습니다: {text}",
+    "commentMentionSent": "댓글 알림을 보냈습니다: {names}"
   },
   "pptxEdit": {
     "aiSlidesToggle": "AI 슬라이드",

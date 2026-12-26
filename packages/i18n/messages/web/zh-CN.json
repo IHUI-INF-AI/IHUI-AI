@@ -48848,7 +48848,11 @@
     "cropLeft": "左",
     "cropTop": "上",
     "cropRight": "右",
-    "cropBottom": "下"
+    "cropBottom": "下",
+    "commentMentionHint": "输入 @姓名 可提醒在线协作者",
+    "commentMentionAria": "提及 {name}",
+    "commentMentionToast": "{from} 在评论中提到了你：{text}",
+    "commentMentionSent": "已发送评论提醒：{names}"
   },
   "pptxEdit": {
     "aiSlidesToggle": "AI 生成幻灯片",

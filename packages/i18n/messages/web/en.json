@@ -48833,7 +48833,11 @@
     "cropLeft": "Left",
     "cropTop": "Top",
     "cropRight": "Right",
-    "cropBottom": "Bottom"
+    "cropBottom": "Bottom",
+    "commentMentionHint": "Type @name to notify an online collaborator",
+    "commentMentionAria": "Mention {name}",
+    "commentMentionToast": "{from} mentioned you in a comment: {text}",
+    "commentMentionSent": "Comment reminder sent to {names}"
   },
   "pptxEdit": {
     "aiSlidesToggle": "AI slides",
