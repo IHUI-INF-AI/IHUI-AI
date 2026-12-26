@@ -1,21 +1,18 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
-//! 官方 Skydive 对齐第七十六批:原生后台看屏引擎(平台独占:Windows 桌面端)。
+//! 官方 Skydive 对齐第七十七批:原生持续帧流引擎(平台独占:Windows 桌面端)。
 //!
-//! 第六十九批的显式后台看屏由网页定时器调用桌面桥逐屏取帧;网页重载、WebView
-//! 销毁或主窗口隐藏到托盘时采集会跟着停。本模块把后台看屏的节拍、显示器轮询与
-//! 变化帧缓存下沉到 Rust 原生线程:
-//! - 网页只通过既有 `desktop_hud_action` 窄桥提交显式开启/关闭意图,待命时从原生
-//!   最新帧缓存取帧并经既有 VoiceStream 上送;
-//! - 原生线程独立于 WebView 持续按 1.2 秒(有变化)/2.5 秒(静态)节拍采前 4 块屏;
-//! - 每块屏只保留最新一帧变化画面(有界队列,Web 重载后直接取到最新画面,不补放旧帧);
-//! - 截屏复用 `desktop_computer::capture_watch_frame_sync`(同一 WGC 采集、隐私屏蔽、
-//!   控制总开关与变化帧签名缓存),不另建第二套截屏实现;
-//! - 隐私窗口出现时立即清空缓存并暂停,权限/显示器全部沿用现有桌面安全内核。
+//! 第七十六批把显式后台看屏下沉为 Rust 原生线程,但每个节拍仍重新创建 WGC 会话并等待
+//! 新帧。本模块在第七十六批窄桥动作串不变的前提下,把采集升级为每块屏一条持久 WGC 会话:
+//! - 原生线程常驻逐帧排空 WGC 帧池,按最高 10 帧/秒做 256×160 灰度签名采样与变化检测;
+//! - 变化画面最多 5 帧/秒编码成 960 宽 PNG 写入每屏最新帧槽,高速画面只保留最新一帧;
+//! - 所有采集继续复用 `desktop_computer::WatchCaptureStream` 同一控制总开关、隐私屏蔽、
+//!   变化签名门控与 PNG 编码;隐私屏蔽立即关闭采集会话、清空队列并暂停,恢复后重建;
+//! - 显示器布局每秒核对,拔插/分辨率变化只重建采集会话并裁掉越界屏帧。
 //!
-//! 边界:这是原生后台轮询采集与最新帧队列,不是逐帧 30fps 视频流,也不在应用进程
-//! 退出后继续采集;后台主动动作调度仍未在本模块实现。
+//! 边界:这是应用进程内的连续帧采样流(最高 10fps 签名采样、5fps 变化帧发布),不是 30fps
+//! 视频编码流,也不在应用进程退出后继续采集;后台主动动作调度仍未在本模块实现。
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -25,13 +22,16 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Value};
 
-/// 后台轮询最多前 4 块屏,与网页看屏上限保持一致。
+/// 后台看屏最多前 4 块屏,与网页看屏上限保持一致。
 const MAX_ENGINE_DISPLAYS: usize = 4;
-/// 本拍有变化:下一拍 1.2 秒后续采;静态画面回落 2.5 秒低开销节拍。
-const ACTIVE_INTERVAL_MS: u64 = 1200;
-const IDLE_INTERVAL_MS: u64 = 2500;
-/// 空闲等待粒度:不忙等,关闭后最多 120ms 内退出当前等待。
-const LOOP_SLEEP_MS: u64 = 120;
+/// 持续帧流签名采样上限:每块屏最高 10 帧/秒(100ms 一拍)。
+const STREAM_SAMPLE_INTERVAL_MS: u64 = 100;
+/// 显示器布局核对周期:布局变化或拔插后清空并重建 WGC 采集会话。
+const STREAM_LAYOUT_CHECK_MS: u64 = 1000;
+/// 单屏采集会话打开失败后的重试冷却,避免坏屏每 40ms 重建一次。
+const STREAM_OPEN_RETRY_MS: u64 = 2000;
+/// 空闲等待粒度:不忙等,关闭后最多 40ms 内退出本轮并释放 WGC 会话。
+const LOOP_SLEEP_MS: u64 = 40;
 const MAX_SESSION_ID_CHARS: usize = 128;
 
 #[derive(Clone, Debug)]
@@ -43,16 +43,23 @@ struct QueuedFrame {
 #[derive(Debug, Default)]
 struct EngineState {
     active: bool,
+    stream_mode: bool,
     session: String,
     generation: u64,
     queued: BTreeMap<usize, QueuedFrame>,
     display_count: usize,
+    active_captures: usize,
+    stream_rebuilds: u64,
     privacy_paused: bool,
     last_error: Option<String>,
     captures: u64,
     changed_frames: u64,
+    drained_frames: u64,
     last_capture_ms: u64,
     last_change_ms: u64,
+    window_started_ms: u64,
+    window_samples: u64,
+    sample_fps: f64,
     seq: u64,
 }
 
@@ -63,25 +70,37 @@ impl EngineState {
             return;
         }
         self.active = true;
+        self.stream_mode = true;
         self.session = session.to_string();
         self.generation = self.generation.saturating_add(1);
         self.queued.clear();
         self.privacy_paused = false;
         self.last_error = None;
+        self.active_captures = 0;
+        self.stream_rebuilds = 0;
         self.captures = 0;
         self.changed_frames = 0;
+        self.drained_frames = 0;
         self.last_capture_ms = 0;
         self.last_change_ms = 0;
+        self.window_started_ms = 0;
+        self.window_samples = 0;
+        self.sample_fps = 0.0;
         self.seq = 0;
     }
 
     fn stop(&mut self) {
         self.active = false;
+        self.stream_mode = false;
         self.generation = self.generation.saturating_add(1);
         self.session.clear();
         self.queued.clear();
         self.privacy_paused = false;
+        self.active_captures = 0;
         self.last_error = None;
+        self.window_started_ms = 0;
+        self.window_samples = 0;
+        self.sample_fps = 0.0;
     }
 
     fn enqueue(&mut self, display_index: usize, mut value: Value) -> u64 {
@@ -91,14 +110,39 @@ impl EngineState {
         let seq = self.seq;
         self.seq = self.seq.saturating_add(1);
         self.changed_frames = self.changed_frames.saturating_add(1);
+        self.last_change_ms = now_ms();
         if let Some(obj) = value.as_object_mut() {
             obj.insert("engine".to_string(), Value::Bool(true));
             obj.insert("engineSeq".to_string(), json!(seq));
             obj.insert("engineCapturedAtMs".to_string(), json!(now_ms()));
+            obj.insert("engineStream".to_string(), Value::Bool(true));
         }
         self.queued
             .insert(display_index, QueuedFrame { value, seq });
         seq
+    }
+
+    /// 记录一次签名采样与排空帧数,并按约 1 秒窗口滚动计算实际采样帧率。
+    fn record_sample(&mut self, now_ms: u64, drained: u32) {
+        self.captures = self.captures.saturating_add(1);
+        self.drained_frames = self.drained_frames.saturating_add(drained as u64);
+        self.last_capture_ms = now_ms;
+        if self.window_started_ms == 0 {
+            self.window_started_ms = now_ms;
+        }
+        self.window_samples = self.window_samples.saturating_add(1);
+        let elapsed = now_ms.saturating_sub(self.window_started_ms);
+        if elapsed >= 1000 {
+            self.sample_fps = (self.window_samples as f64 * 1000.0) / elapsed as f64;
+            self.window_started_ms = now_ms;
+            self.window_samples = 0;
+        }
+    }
+
+    /// 显示器布局变化或屏数减少时更新屏数,顺手裁掉越界屏的最新帧。
+    fn set_display_count(&mut self, count: usize) {
+        self.display_count = count;
+        self.queued.retain(|index, _| *index < count);
     }
 
     /// 取走某块屏的最新变化帧;未指定显示器时取全局最新的一帧(自动跟随首拍)。
@@ -145,14 +189,19 @@ impl EngineState {
         json!({
             "active": self.active,
             "sessionPresent": !self.session.is_empty(),
+            "streamMode": self.stream_mode,
             "generation": self.generation,
             "queuedFrames": self.queued.len(),
             "queuedDisplays": self.queued.keys().copied().collect::<Vec<_>>(),
             "displayCount": self.display_count,
+            "activeCaptures": self.active_captures,
+            "streamRebuilds": self.stream_rebuilds,
             "privacyPaused": self.privacy_paused,
             "lastError": self.last_error,
             "captures": self.captures,
             "changedFrames": self.changed_frames,
+            "drainedFrames": self.drained_frames,
+            "sampleFps": self.sample_fps,
             "lastCaptureMs": self.last_capture_ms,
             "lastChangeMs": self.last_change_ms,
         })
@@ -273,7 +322,23 @@ fn engine_is_current(generation: u64) -> bool {
     state.active && state.generation == generation
 }
 
+fn layout_signature() -> Vec<(usize, String, i32, i32)> {
+    crate::remote::capture::list_monitors()
+        .into_iter()
+        .take(MAX_ENGINE_DISPLAYS)
+        .map(|monitor| (monitor.index, monitor.name, monitor.width, monitor.height))
+        .collect()
+}
+
 fn engine_loop() {
+    let mut streams: BTreeMap<usize, crate::desktop_computer::WatchCaptureStream> = BTreeMap::new();
+    let mut last_samples: BTreeMap<usize, Instant> = BTreeMap::new();
+    let mut retry_after: BTreeMap<usize, Instant> = BTreeMap::new();
+    let mut stream_errors: BTreeMap<usize, String> = BTreeMap::new();
+    let mut layout: Option<Vec<(usize, String, i32, i32)>> = None;
+    let mut last_layout_check: Option<Instant> = None;
+    let mut streamed_generation: u64 = 0;
+
     loop {
         thread::sleep(Duration::from_millis(LOOP_SLEEP_MS));
         let (active, generation) = {
@@ -281,95 +346,218 @@ fn engine_loop() {
             (state.active, state.generation)
         };
         if !active {
+            if !streams.is_empty() || layout.is_some() {
+                streams.clear();
+                last_samples.clear();
+                retry_after.clear();
+                stream_errors.clear();
+                layout = None;
+                last_layout_check = None;
+            }
+            streamed_generation = generation;
+            let mut state = lock_engine();
+            if !state.active {
+                state.active_captures = 0;
+            }
             continue;
         }
-        let tick_started = Instant::now();
-        let display_count = crate::remote::capture::list_monitors()
-            .len()
-            .min(MAX_ENGINE_DISPLAYS);
-        let mut any_changed = false;
-        let mut capture_attempted = false;
-        let mut privacy_reason: Option<String> = None;
-        let mut last_error: Option<String> = None;
-
-        if display_count == 0 {
-            last_error = Some("没有可用显示器".to_string());
+        if streamed_generation != generation {
+            streams.clear();
+            last_samples.clear();
+            retry_after.clear();
+            stream_errors.clear();
+            layout = None;
+            last_layout_check = None;
+            streamed_generation = generation;
         }
+        if !crate::computer_control_enabled() {
+            streams.clear();
+            last_samples.clear();
+            retry_after.clear();
+            stream_errors.clear();
+            let mut state = lock_engine();
+            if state.active && state.generation == generation {
+                state.active_captures = 0;
+                state.set_display_count(0);
+                state.queued.clear();
+                state.privacy_paused = false;
+                state.last_error = Some(
+                    "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启"
+                        .to_string(),
+                );
+            }
+            continue;
+        }
+        if let Some(reason) = crate::desktop_privacy::active_shield_reason() {
+            streams.clear();
+            last_samples.clear();
+            retry_after.clear();
+            stream_errors.clear();
+            layout = None;
+            last_layout_check = None;
+            let mut state = lock_engine();
+            if state.active && state.generation == generation {
+                state.active_captures = 0;
+                state.privacy_paused = true;
+                state.queued.clear();
+                state.last_error = Some(reason);
+            }
+            continue;
+        }
+        let now = Instant::now();
+        let layout_due = layout.is_none()
+            || last_layout_check
+                .map(|checked| {
+                    now.duration_since(checked) >= Duration::from_millis(STREAM_LAYOUT_CHECK_MS)
+                })
+                .unwrap_or(true);
+        if layout_due {
+            last_layout_check = Some(now);
+            let current = layout_signature();
+            if layout.as_ref() != Some(&current) {
+                streams.clear();
+                last_samples.clear();
+                retry_after.clear();
+                stream_errors.clear();
+                let mut state = lock_engine();
+                if state.active && state.generation == generation {
+                    state.stream_rebuilds = state.stream_rebuilds.saturating_add(1);
+                    state.set_display_count(current.len());
+                }
+                layout = Some(current);
+            }
+        }
+        let display_count = layout.as_ref().map(Vec::len).unwrap_or(0);
+        if display_count == 0 {
+            let mut state = lock_engine();
+            if state.active && state.generation == generation {
+                state.active_captures = 0;
+                state.privacy_paused = false;
+                state.last_error = Some("没有可用显示器".to_string());
+            }
+            continue;
+        }
+        let mut privacy_reason: Option<String> = None;
+        let mut control_required: Option<String> = None;
         for index in 0..display_count {
             if !engine_is_current(generation) {
                 break;
             }
-            match crate::desktop_computer::capture_watch_frame_sync(Some(index)) {
-                Ok(value) => {
-                    capture_attempted = true;
-                    let changed = value
-                        .get("changed")
-                        .and_then(Value::as_bool)
-                        .unwrap_or(true);
-                    let has_image = value
-                        .get("screenshot")
-                        .and_then(Value::as_str)
-                        .map(|image| !image.is_empty())
-                        .unwrap_or(false);
-                    if changed && has_image {
-                        let mut state = lock_engine();
-                        if state.active && state.generation == generation {
-                            state.enqueue(index, value);
-                            state.last_change_ms = now_ms();
-                            any_changed = true;
-                        }
+            if !streams.contains_key(&index) {
+                if let Some(until) = retry_after.get(&index) {
+                    if Instant::now() < *until {
+                        continue;
                     }
                 }
+                match crate::desktop_computer::WatchCaptureStream::open(index) {
+                    Ok(stream) => {
+                        streams.insert(index, stream);
+                        retry_after.remove(&index);
+                        stream_errors.remove(&index);
+                        last_samples.insert(
+                            index,
+                            Instant::now() - Duration::from_millis(STREAM_SAMPLE_INTERVAL_MS),
+                        );
+                    }
+                    Err(error) if error.code == "PRIVACY_SHIELDED" => {
+                        privacy_reason = Some(error.message);
+                        break;
+                    }
+                    Err(error) if error.code == "COMPUTER_CONTROL_REQUIRED" => {
+                        control_required = Some(error.message);
+                        break;
+                    }
+                    Err(error) => {
+                        retry_after.insert(
+                            index,
+                            Instant::now() + Duration::from_millis(STREAM_OPEN_RETRY_MS),
+                        );
+                        stream_errors.insert(index, error.message);
+                        continue;
+                    }
+                }
+            }
+            let due = last_samples
+                .get(&index)
+                .map(|sampled| {
+                    sampled.elapsed() >= Duration::from_millis(STREAM_SAMPLE_INTERVAL_MS)
+                })
+                .unwrap_or(true);
+            if !due {
+                continue;
+            }
+            last_samples.insert(index, Instant::now());
+            let polled = match streams.get_mut(&index) {
+                Some(stream) => stream.poll_latest(),
+                None => continue,
+            };
+            match polled {
+                Ok(Some(sample)) => {
+                    let mut state = lock_engine();
+                    if state.active && state.generation == generation {
+                        if sample.changed && sample.has_image {
+                            state.enqueue(index, sample.value);
+                        }
+                        state.record_sample(now_ms(), sample.drained_frames);
+                        stream_errors.remove(&index);
+                    }
+                }
+                Ok(None) => {}
                 Err(error) if error.code == "PRIVACY_SHIELDED" => {
                     privacy_reason = Some(error.message);
                     break;
                 }
                 Err(error) if error.code == "COMPUTER_CONTROL_REQUIRED" => {
-                    last_error = Some(error.message);
+                    control_required = Some(error.message);
                     break;
                 }
-                // 静态副屏 WGC 不会持续送新帧:这一拍按“没变化”处理,与网页取帧路径一致。
-                Err(error)
-                    if error.code == "EXECUTION_FAILED" && error.message.contains("WGC 在") =>
-                {
-                    capture_attempted = true;
-                }
                 Err(error) => {
-                    last_error = Some(error.message);
+                    streams.remove(&index);
+                    last_samples.remove(&index);
+                    retry_after.insert(
+                        index,
+                        Instant::now() + Duration::from_millis(STREAM_OPEN_RETRY_MS),
+                    );
+                    stream_errors.insert(index, error.message);
                 }
             }
         }
-
-        {
+        if let Some(reason) = privacy_reason {
+            streams.clear();
+            last_samples.clear();
+            retry_after.clear();
+            stream_errors.clear();
+            layout = None;
+            last_layout_check = None;
             let mut state = lock_engine();
             if state.active && state.generation == generation {
-                state.display_count = display_count;
-                state.queued.retain(|index, _| *index < display_count);
-                if let Some(reason) = privacy_reason {
-                    state.privacy_paused = true;
-                    state.queued.clear();
-                    state.last_error = Some(reason);
-                } else {
-                    state.privacy_paused = false;
-                    state.last_error = last_error;
-                }
-                if capture_attempted {
-                    state.captures = state.captures.saturating_add(1);
-                }
-                state.last_capture_ms = now_ms();
+                state.active_captures = 0;
+                state.privacy_paused = true;
+                state.queued.clear();
+                state.last_error = Some(reason);
             }
+            continue;
         }
-
-        // 单屏静态保持 2.5 秒一拍;多屏串行取帧时按屏数折算整轮周期,避免静态屏的
-        // 1.8 秒 WGC 等待首尾相接把空闲轮询变成连续占满 CPU/GPU 的后台空转。
-        let target = if any_changed {
-            ACTIVE_INTERVAL_MS
-        } else {
-            IDLE_INTERVAL_MS.saturating_mul(display_count.max(1) as u64)
-        };
-        let remaining = Duration::from_millis(target).saturating_sub(tick_started.elapsed());
-        if !remaining.is_zero() {
-            thread::sleep(remaining);
+        if let Some(message) = control_required {
+            streams.clear();
+            last_samples.clear();
+            retry_after.clear();
+            stream_errors.clear();
+            let mut state = lock_engine();
+            if state.active && state.generation == generation {
+                state.active_captures = 0;
+                state.set_display_count(0);
+                state.queued.clear();
+                state.privacy_paused = false;
+                state.last_error = Some(message);
+            }
+            continue;
+        }
+        let mut state = lock_engine();
+        if state.active && state.generation == generation {
+            state.active_captures = streams.len();
+            state.privacy_paused = false;
+            state.last_error = stream_errors.values().next().cloned();
         }
     }
 }
@@ -399,6 +587,7 @@ mod tests {
         let status_value = status();
         assert_eq!(status_value["active"], Value::Bool(true));
         assert_eq!(status_value["sessionPresent"], Value::Bool(true));
+        assert_eq!(status_value["streamMode"], Value::Bool(true));
         assert!(handle_action("watch-engine:start:bad session")
             .expect("start")
             .is_err());
@@ -436,6 +625,32 @@ mod tests {
         assert_eq!(empty["changed"], Value::Bool(false));
         assert_eq!(empty["displayIndex"], json!(1));
         assert_eq!(empty["engineActive"], Value::Bool(true));
+    }
+
+    #[test]
+    fn stream_status_tracks_samples_fps_and_prunes_removed_display() {
+        let mut state = EngineState::default();
+        state.start("wc_stream");
+        let started = state.status_value();
+        assert_eq!(started["streamMode"], Value::Bool(true));
+        assert_eq!(started["sampleFps"], json!(0.0));
+        state.enqueue(0, changed_frame("zero", 0));
+        state.enqueue(1, changed_frame("one", 1));
+        state.set_display_count(1);
+        assert_eq!(state.queued.len(), 1);
+        assert!(state.queued.contains_key(&0));
+        state.record_sample(1000, 3);
+        state.record_sample(1500, 1);
+        state.record_sample(2100, 2);
+        assert_eq!(state.captures, 3);
+        assert_eq!(state.drained_frames, 6);
+        assert!(state.sample_fps > 2.0 && state.sample_fps < 3.0);
+        assert_eq!(state.status_value()["drainedFrames"], json!(6));
+        state.stop();
+        let stopped = state.status_value();
+        assert_eq!(stopped["streamMode"], Value::Bool(false));
+        assert_eq!(stopped["activeCaptures"], json!(0));
+        assert_eq!(stopped["sampleFps"], json!(0.0));
     }
 
     #[test]

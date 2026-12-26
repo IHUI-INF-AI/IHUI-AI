@@ -13,7 +13,7 @@
  *   · PCM 量化是否满足 s16le 边界(±1 不溢出,静音为 0)。
  * 真麦克风与真播放只能由人在有登录态的浏览器里点,这里不假装测过。
  */
-import { renderHook, waitFor, act } from '@testing-library/react'
+import { renderHook, waitFor, act, cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -24,6 +24,7 @@ import {
   REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY,
   VOICE_WATCH_ACTIVE_INTERVAL_MS,
   VOICE_WATCH_IDLE_INTERVAL_MS,
+  VOICE_WATCH_STREAM_POLL_MS,
 } from '@/hooks/use-realtime-voice'
 import {
   captureDesktopWatchFrame,
@@ -71,6 +72,10 @@ vi.mock('@/lib/desktop-hud-voice', () => ({
     displayCount: 1,
     captures: 0,
     changedFrames: 0,
+    streamMode: true,
+    sampleFps: 10,
+    drainedFrames: 0,
+    activeCaptures: 1,
   })),
   stopDesktopBackgroundWatch: vi.fn(async () => ({
     active: false,
@@ -79,6 +84,10 @@ vi.mock('@/lib/desktop-hud-voice', () => ({
     displayCount: 0,
     captures: 0,
     changedFrames: 0,
+    streamMode: false,
+    sampleFps: 0,
+    drainedFrames: 0,
+    activeCaptures: 0,
   })),
   takeDesktopBackgroundWatchFrame: vi.fn(async () => null),
   MAX_DESKTOP_WATCH_DISPLAYS: 4,
@@ -236,7 +245,9 @@ describe('floatToPcm16', () => {
   it('看屏连续取帧节拍:画面有变化时下一拍立即续拍,静态仍保持慢节拍', () => {
     expect(VOICE_WATCH_ACTIVE_INTERVAL_MS).toBe(0)
     expect(VOICE_WATCH_IDLE_INTERVAL_MS).toBe(2500)
-    expect(VOICE_WATCH_ACTIVE_INTERVAL_MS).toBeLessThan(VOICE_WATCH_IDLE_INTERVAL_MS)
+    expect(VOICE_WATCH_STREAM_POLL_MS).toBe(200)
+    expect(VOICE_WATCH_ACTIVE_INTERVAL_MS).toBeLessThan(VOICE_WATCH_STREAM_POLL_MS)
+    expect(VOICE_WATCH_STREAM_POLL_MS).toBeLessThan(VOICE_WATCH_IDLE_INTERVAL_MS)
   })
 })
 
@@ -294,6 +305,7 @@ describe('useRealtimeVoice', () => {
   })
 
   afterEach(() => {
+    cleanup()
     window.localStorage.clear()
     vi.unstubAllGlobals()
     vi.useRealTimers()
@@ -1018,30 +1030,67 @@ describe('useRealtimeVoice', () => {
     expect(vi.mocked(navigator.mediaDevices.getUserMedia).mock.calls.length).toBe(micCallsAfterVoice)
   })
 
-  it('显式后台看屏把待命采集交给原生引擎：开启启动、进语音停止、回待命重启、关闭停引擎', async () => {
+  it('显式后台看屏全程交给原生持续帧流引擎：开启启动、进语音不停止且仍从引擎取帧、关闭停引擎', async () => {
     const { result } = renderHook(() => useRealtimeVoice())
     expect(vi.mocked(startDesktopBackgroundWatch)).not.toHaveBeenCalled()
     act(() => result.current.toggleBackgroundWatch())
     await waitFor(() => expect(vi.mocked(startDesktopBackgroundWatch)).toHaveBeenCalledTimes(1))
     expect(vi.mocked(startDesktopBackgroundWatch).mock.calls[0]![0]).toEqual(expect.any(String))
     expect(result.current.state).toBe('idle')
+    // 挂载期后台看屏默认关闭,effect 会先调一次停引擎归零;以进入语音前的次数为基线。
+    const stopsBeforeVoice = vi.mocked(stopDesktopBackgroundWatch).mock.calls.length
 
     await act(async () => {
       await result.current.start()
     })
-    await waitFor(() => expect(vi.mocked(stopDesktopBackgroundWatch)).toHaveBeenCalled())
     expect(result.current.state).toBe('listening')
+    // 第七十七批起语音会话活跃也不再停掉原生持续帧流引擎，同一采集流持续供帧。
+    await Promise.resolve()
+    expect(vi.mocked(stopDesktopBackgroundWatch).mock.calls.length).toBe(stopsBeforeVoice)
 
     act(() => result.current.stop())
-    await waitFor(() => expect(vi.mocked(startDesktopBackgroundWatch)).toHaveBeenCalledTimes(2))
     expect(result.current.state).toBe('idle')
+    expect(vi.mocked(startDesktopBackgroundWatch)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(stopDesktopBackgroundWatch).mock.calls.length).toBe(stopsBeforeVoice)
 
     act(() => result.current.toggleBackgroundWatch())
-    await waitFor(() => {
-      const stops = vi.mocked(stopDesktopBackgroundWatch).mock.calls.length
-      expect(stops).toBeGreaterThanOrEqual(2)
-    })
+    await waitFor(() =>
+      expect(vi.mocked(stopDesktopBackgroundWatch).mock.calls.length).toBe(stopsBeforeVoice + 1),
+    )
     expect(result.current.backgroundWatchEnabled).toBe(false)
+  })
+
+  it('原生持续帧流待命按 200ms 取最新变化帧而不是等 2.5 秒', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    act(() => result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]!
+    await waitFor(() =>
+      expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
+    )
+    await waitFor(() => expect(vi.mocked(startDesktopBackgroundWatch)).toHaveBeenCalledTimes(1))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    vi.mocked(takeDesktopBackgroundWatchFrame)
+      .mockResolvedValueOnce({ changed: false, displayIndex: 0, displayCount: 1 })
+      .mockResolvedValueOnce({
+        changed: true,
+        image: 'data:image/png;base64,BBBB',
+        displayIndex: 0,
+        changedRatio: 0.4,
+        displayCount: 1,
+      })
+    act(() => sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
+    await waitFor(
+      () =>
+        expect(
+          sock.sent.some((s) => typeof s === 'string' && s.includes('"type":"screen_frame"')),
+        ).toBe(true),
+      { timeout: 1600 },
+    )
+    expect(vi.mocked(takeDesktopBackgroundWatchFrame).mock.calls.length).toBeGreaterThanOrEqual(2)
+    expect(vi.mocked(captureDesktopWatchFrame)).not.toHaveBeenCalled()
   })
 
   it('再点一次后台看屏开关立即断开看屏连接并收起 HUD 常驻指示', async () => {

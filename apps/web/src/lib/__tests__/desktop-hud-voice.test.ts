@@ -153,6 +153,10 @@ describe('HUD 本地口令命中事件桥', () => {
       active: true,
       queuedFrames: 0,
       displayCount: 2,
+      activeCaptures: 2,
+      streamMode: true,
+      sampleFps: 9.8,
+      drainedFrames: 42,
       captures: 1,
       changedFrames: 0,
       privacyPaused: false,
@@ -164,6 +168,10 @@ describe('HUD 本地口令命中事件桥', () => {
       displayCount: 2,
       captures: 1,
       changedFrames: 0,
+      streamMode: true,
+      sampleFps: 9.8,
+      drainedFrames: 42,
+      activeCaptures: 2,
     })
     expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', {
       action: 'watch-engine:start:wc_test-1',
