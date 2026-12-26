@@ -278,6 +278,61 @@ describe('POST /api/office/minutes 会议纪要', () => {
     }
   })
 
+  it('兼容带序号、交付成果、状态列的纪要表格与概览表格', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-26T04:00:00Z'))
+    try {
+      aiServiceFetchMock.mockResolvedValueOnce(
+        llmResponse(
+          [
+            '# 三季度经营复盘会会议纪要',
+            '## 一、会议概览',
+            '| 项目 | 内容 |',
+            '| --- | --- |',
+            '| 会议名称 | 三季度经营复盘会 |',
+            '| 会议时间 | 待确认 |',
+            '## 二、议题要点',
+            '1. **发布检查安排**：会议就发布前检查作出安排。',
+            '## 三、决议事项',
+            '| 序号 | 决议内容 |',
+            '| --- | --- |',
+            '| 1 | 发布检查工作由王五负责。 |',
+            '## 四、行动项',
+            '| 序号 | 行动项 | 负责人 | 截止时间 | 交付成果 | 状态 |',
+            '| --- | --- | --- | --- | --- | --- |',
+            '| 1 | 完成发布检查 | 王五 | 下周五前 | 发布检查结果及问题清单 | 待完成 |',
+            '| 2 | 整理客户反馈 | 张三 | 未明确（待确认） | 客户反馈汇总 | 待完成 |',
+            '## 五、风险与待确认',
+            '**风险**',
+            '- 客户反馈整理未明确截止时间。',
+          ].join('\n'),
+        ),
+      )
+      const res = await generate({
+        transcript:
+          '今天召开三季度经营复盘会，决定下周五前由王五完成发布检查，张三负责整理客户反馈。',
+        title: '三季度经营复盘会',
+      })
+      expect(res.statusCode).toBe(200)
+      const minutes = res.json().data.minutes as {
+        title: string
+        overview: string
+        actionItems: Array<{ task: string; owner: string; dueDate: string }>
+        risks: string[]
+      }
+      expect(minutes.title).toBe('三季度经营复盘会')
+      expect(minutes.overview).toContain('会议名称：三季度经营复盘会')
+      expect(minutes.overview).not.toContain('---')
+      expect(minutes.actionItems).toEqual([
+        { task: '完成发布检查', owner: '王五', dueDate: '2027-01-01' },
+        { task: '整理客户反馈', owner: '张三', dueDate: '未确定' },
+      ])
+      expect(minutes.risks.join(' ')).toContain('客户反馈整理未明确截止时间')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('支持上传会议文档，由服务端提取正文后生成纪要', async () => {
     aiServiceFetchMock.mockResolvedValueOnce(llmResponse(MINUTES_JSON))
     const res = await generateFromDocument('周会记录')
