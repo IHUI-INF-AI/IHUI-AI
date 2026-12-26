@@ -3349,7 +3349,13 @@
           "submit": "채점 제출",
           "subtitle": "주관식 문제를 수동 채점하여 평가 완료",
           "title": "채점",
-          "totalItems": "총 {total}건"
+          "totalItems": "총 {total}건",
+          "studentAnswer": "학생 답안",
+          "noAnswer": "미응답",
+          "loadFailed": "채점 대기 기록을 불러오지 못했습니다",
+          "detailLoadFailed": "답안 상세를 불러오지 못했습니다",
+          "scoreRequired": "{index}번 문제 점수를 입력하세요",
+          "scoreInvalid": "{index}번 문제 점수는 0에서 {max} 사이의 숫자여야 합니다"
         },
         "index": {
           "cancel": "취소",

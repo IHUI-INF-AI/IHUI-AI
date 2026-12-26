@@ -3349,7 +3349,13 @@
           "submit": "Submit Grades",
           "subtitle": "Manually review subjective questions and complete grading",
           "title": "Grade Review",
-          "totalItems": "{total} items in total"
+          "totalItems": "{total} items in total",
+          "studentAnswer": "Student answer",
+          "noAnswer": "No answer",
+          "loadFailed": "Failed to load records pending grading",
+          "detailLoadFailed": "Failed to load answer details",
+          "scoreRequired": "Please enter a score for question {index}",
+          "scoreInvalid": "Score for question {index} must be between 0 and {max}"
         },
         "index": {
           "cancel": "Cancel",

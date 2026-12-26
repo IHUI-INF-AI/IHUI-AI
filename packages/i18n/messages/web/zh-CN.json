@@ -3349,7 +3349,13 @@
           "submit": "提交评分",
           "subtitle": "人工批阅主观题并完成评分",
           "title": "成绩批阅",
-          "totalItems": "共 {total} 条"
+          "totalItems": "共 {total} 条",
+          "studentAnswer": "学生作答",
+          "noAnswer": "未作答",
+          "loadFailed": "待批阅记录加载失败",
+          "detailLoadFailed": "答题详情加载失败",
+          "scoreRequired": "请填写第 {index} 题的评分",
+          "scoreInvalid": "第 {index} 题评分需为 0 到 {max} 之间的数字"
         },
         "index": {
           "cancel": "取消",
