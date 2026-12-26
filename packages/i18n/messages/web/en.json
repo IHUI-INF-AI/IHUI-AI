@@ -4542,8 +4542,8 @@
           "colAction": "Action",
           "colApplicant": "Applicant",
           "colAppliedAt": "Applied At",
-          "colIntro": "Introduction",
-          "colTitle": "Title",
+          "colIntro": "Bio",
+          "colTitle": "Email",
           "endpointNotConfigured": "Review endpoint not configured",
           "loading": "Loading...",
           "nextPage": "Next",
@@ -4564,7 +4564,15 @@
         "title": "Teacher Management",
         "totalItems": "Total {total} items",
         "updateSuccess": "Updated successfully",
-        "viewDetail": "View details"
+        "viewDetail": "View details",
+        "colEmail": "Email",
+        "fieldEmail": "Email",
+        "fieldBio": "Bio",
+        "fieldPassword": "Password",
+        "passwordKeepHint": "Leave blank to keep current password",
+        "passwordMin": "Password must be at least 6 characters",
+        "contactRequired": "Phone or email is required",
+        "loadFailed": "Failed to load, please retry"
       },
       "title": "Education Management"
     },
