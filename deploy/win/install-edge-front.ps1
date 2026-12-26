@@ -31,8 +31,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = (Resolve-Path -LiteralPath (Join-Path $here '..\..')).Path
+. (Join-Path $repoRoot 'scripts\lib\nssm-path.ps1')
 $frontScript = Join-Path $here 'ihui-edge-front.mjs'
-$nssm = Join-Path $env:SystemRoot 'System32\nssm.exe'
+$nssm = Get-IhuiNssmExePath
 $logDir = Join-Path $repoRoot 'logs'
 $frontOut = Join-Path $logDir 'edge-front.log'
 $frontErr = Join-Path $logDir 'edge-front.err'

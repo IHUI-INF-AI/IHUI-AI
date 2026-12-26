@@ -29,9 +29,10 @@ $ErrorActionPreference = 'Stop'
 # 因为生效的那一份在注册表里,不在仓库里。根一律从本文件位置推导。
 . (Join-Path $PSScriptRoot 'ihui-root-common.ps1')
 $Root = Resolve-IhuiProjectRoot -StartDir $PSScriptRoot
+. (Join-Path $Root 'scripts\lib\nssm-path.ps1')
 
 $svc      = 'IHUI-DEPLOYLOOP'
-$nssm     = 'C:\windows\system32\nssm.exe'
+$nssm     = Get-IhuiNssmExePath
 $pwshPath = 'C:\Program Files\PowerShell\7\pwsh.exe'
 $loopPath = Join-Path $Root 'deploy\win\ihui-deploy-loop.ps1'
 # 日志根按仓库根所在盘现读推导,不写死盘符(IHUI_DEVENV_ROOT 可显式覆盖;

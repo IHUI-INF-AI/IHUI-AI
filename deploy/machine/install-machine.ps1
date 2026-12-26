@@ -44,6 +44,7 @@ if (-not $Manifest) { $Manifest = Join-Path $RepoRoot 'deploy/win/autonomy-manif
 if (-not $InstallMap) { $InstallMap = Join-Path $RepoRoot 'deploy/machine/install-map.json' }
 if (-not $Disposition) { $Disposition = Join-Path $RepoRoot 'deploy/machine/asset-disposition.json' }
 $devenvRoot = if ($env:IHUI_DEVENV_ROOT) { $env:IHUI_DEVENV_ROOT } elseif ($IsWindows) { (Split-Path -Qualifier $RepoRoot) + '\DevEnv' } else { Join-Path (Split-Path -Parent $RepoRoot) 'DevEnv' }
+. (Join-Path $RepoRoot 'scripts\lib\nssm-path.ps1')
 
 if (-not (Test-Path -LiteralPath $Manifest)) {
     Write-Output "[install-machine] 清单不存在: $Manifest"
@@ -359,16 +360,12 @@ if ($Register) {
 
 # -RegisterServices：用 nssm 把清单里 ready 的服务注册成 Windows 服务（机主 2026-12-17 拍板：先全部设为手动启动、不启动；逐项验证后再切回清单原启动方式）。
 #   跳过：已注册同名服务、已存在同名计划任务（当前线上载体）、no-ref / missing-file / disposed-drop 条目。
-#   nssm 位置 = <devenv>\tools\nssm\win64\nssm.exe。
+#   nssm 位置 = <devenv>\tools\nssm\nssm-2.24\win64\nssm.exe（2026-12-27 统一唯一路径，不再使用 System32/旧 win64 副本）。
 $svcLog = New-Object System.Collections.ArrayList
 $svcCounts = [ordered]@{
     total = 0; installed = 0; wouldInstall = 0; alreadyRegistered = 0; skippedTaskCollision = 0; skippedNotReady = 0; failed = 0
 }
-$nssmPath = ''
-foreach ($cand in @((Join-Path $devenvRoot 'tools\nssm\win64\nssm.exe'), (Join-Path $devenvRoot 'tools\nssm\nssm-2.24\win64\nssm.exe'))) {
-    if (Test-Path -LiteralPath $cand) { $nssmPath = $cand; break }
-}
-if (-not $nssmPath) { $nssmPath = Join-Path $devenvRoot 'tools\nssm\win64\nssm.exe' }
+$nssmPath = Get-IhuiNssmExePath -RepoRoot $RepoRoot
 $svcStatusByName = @{}
 foreach ($x in $services) { $svcStatusByName[$x.name] = $x.status }
 if ($RegisterServices) {

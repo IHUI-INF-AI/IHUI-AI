@@ -38,8 +38,8 @@ $RepoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 $RepoParent = Split-Path -Parent $RepoRoot
 if ((Split-Path -Leaf $RepoParent) -ieq 'DevEnv') { $DevEnvRoot = $RepoParent }
 else { $DevEnvRoot = Join-Path $RepoParent 'DevEnv' }
-if ($env:IHUI_NSSM_PATH) { $NssmExe = $env:IHUI_NSSM_PATH }
-else { $NssmExe = Join-Path $DevEnvRoot 'tools\nssm\nssm-2.24\win64\nssm.exe' }
+. (Join-Path $RepoRoot 'scripts\lib\nssm-path.ps1')
+$NssmExe = Get-IhuiNssmExePath -RepoRoot $RepoRoot
 
 function Expand-CatalogText {
   param([string]$Text)

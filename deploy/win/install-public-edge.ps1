@@ -20,8 +20,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $here)) 'scripts\lib\nssm-path.ps1')
 $script = Join-Path $here 'ihui-local-edge.mjs'
-$nssm = Join-Path $env:SystemRoot 'System32\nssm.exe'
+$nssm = Get-IhuiNssmExePath
 
 function Assert-Admin {
   $id = [Security.Principal.WindowsIdentity]::GetCurrent()

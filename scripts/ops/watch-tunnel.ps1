@@ -10,7 +10,8 @@ param([switch]$Once)
 $ErrorActionPreference = 'SilentlyContinue'
 $log = 'D:\DevEnv\logs\svc-tunnel-watch.log'
 function W($m) { ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] ' + $m) | Out-File -LiteralPath $log -Append -Encoding UTF8 }
-$nssm = 'C:\Windows\System32\nssm.exe'
+. (Join-Path $PSScriptRoot '..\lib\nssm-path.ps1')
+$nssm = Get-IhuiNssmExePath
 
 while ($true) {
   foreach ($svc in 'Cloudflared', 'CloudflaredApi') {

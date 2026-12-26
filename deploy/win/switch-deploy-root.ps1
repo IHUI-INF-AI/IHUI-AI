@@ -271,12 +271,11 @@ function Get-IhuiRootCandidate {
     return $found
 }
 
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts\lib\nssm-path.ps1')
 function Get-IhuiNssmExe {
-    # nssm 定位:优先 PATH,回退 install-* 里用的 System32 固定落点。
-    $cmd = Get-Command nssm.exe -ErrorAction SilentlyContinue
-    if ($cmd) { return $cmd.Source }
-    $fallback = Join-Path $env:SystemRoot 'System32\nssm.exe'
-    if (Test-Path -LiteralPath $fallback) { return $fallback }
+    # 2026-12-27 统一：与全仓共用 scripts\lib\nssm-path.ps1 的单一真相源。
+    $p = Get-IhuiNssmExePath
+    if (Test-Path -LiteralPath $p) { return $p }
     return $null
 }
 

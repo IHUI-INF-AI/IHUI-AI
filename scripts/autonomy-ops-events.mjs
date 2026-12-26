@@ -21,11 +21,12 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import tls from 'node:tls'
 import { makeCondRecorder } from './lib/selftest-registrant.mjs'
+import { NSSM_EXE } from './lib/nssm-path.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const STATE_FILE = join(ROOT, '.ihui-agent/state/ops-events-state.json')
 const INCIDENT_FILE = join(ROOT, '.ihui-agent/state/ops-incidents.jsonl')
-const NSSM = 'C:/Windows/System32/nssm.exe'
+const NSSM = NSSM_EXE
 const WINDOW_MS = 3 * 60_000
 const COOLDOWN_MS = 30 * 60_000
 

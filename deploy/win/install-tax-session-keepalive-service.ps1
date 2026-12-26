@@ -17,6 +17,7 @@ $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'ihui-root-common.ps1')
 $Root = Resolve-IhuiProjectRoot -StartDir $PSScriptRoot
+. (Join-Path $Root 'scripts\lib\nssm-path.ps1')
 
 $svc      = 'TaxSessionKeepalive'
 $pwshPath = 'C:\Program Files\PowerShell\7\pwsh.exe'
@@ -25,15 +26,8 @@ $appDir   = Join-Path $Root 'apps\api'
 $DevEnvRoot = if ($env:IHUI_DEVENV_ROOT) { $env:IHUI_DEVENV_ROOT } else { (Split-Path -Qualifier $Root) + '\DevEnv' }
 $logDir   = Join-Path $DevEnvRoot 'logs'
 
-$nssm = $null
-foreach ($candidate in @(
-    'C:\DevEnv\tools\nssm\nssm-2.24\win64\nssm.exe',
-    'C:\Windows\System32\nssm.exe',
-    'C:\windows\system32\nssm.exe'
-)) {
-    if (Test-Path -LiteralPath $candidate) { $nssm = $candidate; break }
-}
-if (-not $nssm) { throw '找不到 nssm.exe（候选：C:\DevEnv\tools\nssm\... / C:\Windows\System32\nssm.exe）' }
+$nssm = Get-IhuiNssmExePath
+if (-not (Test-Path -LiteralPath $nssm)) { throw "找不到统一路径的 nssm.exe: $nssm" }
 foreach ($p in @($pwshPath, $appDir)) {
     if (-not (Test-Path -LiteralPath $p)) { throw "缺失依赖: $p" }
 }

@@ -60,10 +60,9 @@ $logDir = 'D:\DevEnv\logs'
 function Clean-Nssm([object]$o) { (($o | Out-String) -replace "`0", '').Trim() }
 
 # --- 0. 依赖定位 --------------------------------------------------------------
-$nssmCands = @((Get-Command nssm.exe -ErrorAction SilentlyContinue).Source,
-  (Join-Path $env:SystemRoot 'System32\nssm.exe')) | Where-Object { $_ -and (Test-Path $_) }
-if (-not $nssmCands.Count) { throw "找不到 nssm.exe(PATH 与 $env:SystemRoot\System32 都没有)" }
-$nssm = $nssmCands[0]
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $here)) 'scripts\lib\nssm-path.ps1')
+$nssm = Get-IhuiNssmExePath
+if (-not (Test-Path -LiteralPath $nssm)) { throw "找不到统一路径的 nssm.exe: $nssm" }
 
 foreach ($p in @($serverJs, $root)) {
   if (-not (Test-Path $p)) { throw "缺失依赖: $p" }
@@ -94,7 +93,7 @@ $appArgs = '"{0}" --root "{1}" --http-port {2}' -f $serverJs, $root, $HttpPort
 function Get-ManagedHostPid {
   # 判据取 Win32_Service.ProcessId(nssm 托管服务的宿主 pid)。
   # 不能用「nssm.exe 的命令行里找服务名」:实测 nssm 宿主的命令行就只有
-  # C:\windows\System32\nssm.exe,不含任何服务名 ⇒ 那种写法恒返回空,
+  # 统一 nssm.exe 路径,不含任何服务名 ⇒ 那种写法恒返回空,
   # 于是服务自己的子进程被当成"计划任务遗留"杀掉,常规复跑等于一次无谓的 :80 空窗。
   (Get-CimInstance Win32_Service -Filter "Name='$ServiceName'" -ErrorAction SilentlyContinue).ProcessId
 }
