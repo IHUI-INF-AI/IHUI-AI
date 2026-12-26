@@ -18,6 +18,7 @@ import type { ChatMessage } from '../src/commands/session.js';
 
 const { handleSlashCommand } = await import('../src/commands/repl.js');
 const { createSession, loadSession } = await import('../src/commands/session.js');
+const { listSessions: listSessionStates, loadSession: loadSessionState } = await import('../src/sessions/index.js');
 
 let dir = '';
 const savedEnv: Record<string, string | undefined> = {};
@@ -31,15 +32,20 @@ function makeState(): ReplState {
     opts: { workspacePath: dir, modelId: 'test-model', modelChannel: 'platform' },
     history,
     session: createSession(dir, 'test-model', 'platform'),
+    rewindStack: [],
+    toolLog: [],
+    toolResultMetadata: {},
+    queueInterruptOnce: false,
   } as unknown as ReplState;
 }
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ihui-repl-export-'));
-  for (const k of ['IHUI_CLI_SESSIONS_DIR', 'IHUI_CLI_TURNS_DIR', 'IHUI_CLI_GOALS_DIR']) {
+  for (const k of ['IHUI_CLI_SESSIONS_DIR', 'IHUI_CLI_TURNS_DIR', 'IHUI_CLI_GOALS_DIR', 'IHUI_SESSION_STATE_DIR']) {
     savedEnv[k] = process.env[k];
   }
   process.env.IHUI_CLI_SESSIONS_DIR = path.join(dir, 'sessions');
+  process.env.IHUI_SESSION_STATE_DIR = path.join(dir, 'states');
   process.env.IHUI_CLI_TURNS_DIR = path.join(dir, 'turns');
   process.env.IHUI_CLI_GOALS_DIR = path.join(dir, 'goals');
 });
@@ -128,5 +134,42 @@ describe('/name 会话命名', () => {
     expect(out).toContain('最多 80');
     expect(state.session!.name).toBe('原名称');
     expect(loadSession(state.session!.id)?.name).toBe('原名称');
+  });
+});
+
+describe('/new 开启全新会话', () => {
+  it('保存旧会话文件与状态快照后切到全新空会话', async () => {
+    const state = makeState();
+    await run(state, '/name 旧会话');
+    const oldId = state.session!.id;
+    const out = await run(state, '/new');
+    const match = /新会话[：:]\s*([^\s（(]+)/.exec(out);
+    expect(match?.[1]).toBeTruthy();
+    const freshId = match![1]!;
+    expect(freshId).not.toBe(oldId);
+    expect(state.session!.id).toBe(freshId);
+    expect(state.history).toEqual([]);
+    expect(state.session!.history ?? []).toEqual([]);
+    const oldSaved = loadSession(oldId);
+    expect(oldSaved?.name).toBe('旧会话');
+    expect(oldSaved?.history.map((m) => m.content)).toEqual(['帮我看下导出功能', '已经支持导出。']);
+    const snapshots = listSessionStates();
+    expect(snapshots).toHaveLength(1);
+    const snapshot = loadSessionState(snapshots[0]!.id) as (ReturnType<typeof loadSessionState> & { name?: string });
+    expect(snapshot?.sessionId).toBe(oldId);
+    expect(snapshot?.messages.map((m) => m.content)).toEqual(['帮我看下导出功能', '已经支持导出。']);
+    expect(snapshot?.name).toBe('旧会话');
+    const listOut = await run(state, '/sessions');
+    expect(listOut).toContain('旧会话');
+  });
+
+  it('空会话直接切新 id，不产生多余状态快照', async () => {
+    const state = makeState();
+    state.history = [];
+    const before = state.session!.id;
+    const out = await run(state, '/new');
+    expect(state.session!.id).not.toBe(before);
+    expect(out).toContain('新会话');
+    expect(listSessionStates()).toHaveLength(0);
   });
 });
