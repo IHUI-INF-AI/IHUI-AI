@@ -194,8 +194,13 @@ export default function AdminRelayModelsPage() {
         const effIn = m.officialInputMultiplier
         const effOut = m.officialOutputMultiplier
         if (effIn === undefined || effOut === undefined) {
+          const emptyTip = !m.enabled
+            ? '该模型已停用，不生成官方价倍率'
+            : !m.configEnabled
+              ? '所属渠道配置已停用，不生成官方价倍率'
+              : '该渠道未配置有效分项售价，或未收录厂商官方牌价，暂不显示倍率'
           return (
-            <Tooltip content="未收录该模型的厂商官方牌价，暂不显示倍率">
+            <Tooltip content={emptyTip}>
               <span className="tabular-nums text-muted-foreground">—</span>
             </Tooltip>
           )
@@ -257,15 +262,16 @@ export default function AdminRelayModelsPage() {
       title: t('colStatus'),
       render: (m) => (
         <span
+          title={!m.configEnabled ? '所属渠道配置已停用，前台不可用' : undefined}
           className={`rounded-md px-2 py-0.5 text-label ${
-            !m.enabled
+            !m.enabled || !m.configEnabled
               ? 'bg-muted text-muted-foreground'
               : m.isRelayPublic
                 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                 : 'bg-muted text-muted-foreground'
           }`}
         >
-          {!m.enabled
+          {!m.enabled || !m.configEnabled
             ? t('statusDisabled')
             : m.isRelayPublic
               ? t('statusPublic')

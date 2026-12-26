@@ -8,6 +8,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import {
   companyFlowPriority,
+  financeDueStatus,
   financeWorkflowView,
   hrOverviewView,
   pickPrimaryFinanceClient,
@@ -34,6 +35,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
 
   const [loading, setLoading] = useState(true)
   const [financeDesc, setFinanceDesc] = useState('')
+  const [hasFinanceClient, setHasFinanceClient] = useState(false)
   const [financePeriod, setFinancePeriod] = useState<string | null>(null)
   const [financeDue, setFinanceDue] = useState<string | null>(null)
   const [financeView, setFinanceView] = useState<CompanyFinanceWorkflowView | null>(null)
@@ -55,12 +57,15 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
       }
 
       if (financeReadFailed) {
+        // 读取失败不等于没有客户，避免误报成“该去建档”。
+        setHasFinanceClient(true)
         setFinancePeriod(null)
         setFinanceDue(null)
         setFinanceView(null)
         setFinanceDesc('暂时无法读取，进入页面查看')
       } else {
         const client = pickPrimaryFinanceClient(clientsRes)
+        setHasFinanceClient(Boolean(client))
         if (!client) {
           setFinancePeriod(null)
           setFinanceDue(null)
@@ -141,8 +146,9 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
             hr: isAdmin ? hrView : null,
             todos: isAdmin ? todoView : null,
             isAdmin,
+            hasFinanceClient,
           }),
-    [financeView, hrView, isAdmin, loading, todoView],
+    [financeView, hasFinanceClient, hrView, isAdmin, loading, todoView],
   )
 
   const priorityText = useMemo(() => {
@@ -152,6 +158,9 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
       return `财务报税有 ${priority.count} 项申报任务已逾期，先处理逾期事项`
     }
     if (priority.kind === 'hr-alerts') return `人事有 ${priority.count} 项需优先处理`
+    if (priority.kind === 'finance-setup') {
+      return '先建立公司财务档案和账套，AI 才能按你的情况生成专属流程'
+    }
     if (priority.kind === 'finance-next') return `财务报税当前先做：${priority.step}`
     if (priority.kind === 'todo-open') return `有 ${priority.count} 项流程待办待处理`
     return '当前没有紧急事项，可按下方继续推进'
@@ -160,6 +169,9 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
   const financeMeta = useMemo(() => {
     if (!financeView) return ''
     const parts: string[] = []
+    if (financeView.currentStepNumber) {
+      parts.push(`当前第 ${financeView.currentStepNumber} 步`)
+    }
     if (financeView.totalSteps > 0) {
       parts.push(`已完成 ${financeView.doneSteps}/${financeView.totalSteps} 步`)
     }
@@ -170,6 +182,15 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
     }
     return parts.join(' · ')
   }, [financeView])
+
+  const financeDueText = useMemo(() => {
+    if (!financeDue) return ''
+    const due = financeDueStatus(financeDue)
+    if (!due) return `最近截止 ${financeDue}`
+    if (due.days < 0) return `最近截止 ${financeDue}（已逾期 ${-due.days} 天）`
+    if (due.days === 0) return `今天截止 ${financeDue}`
+    return `最近截止 ${financeDue}（还剩 ${due.days} 天）`
+  }, [financeDue])
 
   const financePercent =
     financeView && financeView.totalSteps > 0
@@ -185,7 +206,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
     const financeParts: string[] = []
     if (financePeriod) financeParts.push(`账期 ${financePeriod}`)
     if (financeMeta) financeParts.push(financeMeta)
-    if (financeDue) financeParts.push(`最近截止 ${financeDue}`)
+    if (financeDueText) financeParts.push(financeDueText)
     financeParts.push(financeDesc || '尚未设置账期')
     lines.push(`- 财务报税：${financeParts.join('；')}`)
     if (isAdmin) {
@@ -199,7 +220,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
     return lines.join('\n')
   }, [
     financeDesc,
-    financeDue,
+    financeDueText,
     financeMeta,
     financePeriod,
     hrDesc,
@@ -236,7 +257,12 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
       </View>
 
       {!loading && priorityText ? (
-        <View style={[styles.priorityRow, { borderTopColor: tk.line.container }]}>
+        <Tappable
+          onPress={openAiTakeover}
+          accessibilityRole="button"
+          accessibilityLabel={`让 AI 按今天先办接手：${priorityText}`}
+          style={[styles.priorityRow, { borderTopColor: tk.line.container }]}
+        >
           <Text
             style={[
               styles.priorityBadge,
@@ -248,7 +274,8 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
           <Text style={[styles.priorityText, { color: tk.text.primary }]} numberOfLines={2}>
             {priorityText}
           </Text>
-        </View>
+          <Text style={[styles.priorityAction, muted]}>AI 接手 ›</Text>
+        </Tappable>
       ) : null}
 
       <Tappable
@@ -267,7 +294,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
           </Text>
           {financeView && financeView.totalSteps > 0 ? (
             <View style={styles.progressWrap}>
-              <Text style={[styles.progressText, faint]} numberOfLines={1}>
+              <Text style={[styles.progressText, faint]} numberOfLines={2}>
                 {financeMeta}
               </Text>
               <View style={[styles.progressTrack, { backgroundColor: tk.line.container }]}>
@@ -283,7 +310,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
               </View>
             </View>
           ) : null}
-          {financeDue ? <Text style={[styles.meta, faint]}>最近截止 {financeDue}</Text> : null}
+          {financeDue ? <Text style={[styles.meta, faint]}>{financeDueText}</Text> : null}
         </View>
         <Text style={[styles.arrow, faint]}>›</Text>
       </Tappable>
@@ -399,6 +426,10 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
+  priorityAction: {
+    fontSize: rnType.caption.size,
     fontWeight: FONT_WEIGHTS.medium,
   },
   row: {

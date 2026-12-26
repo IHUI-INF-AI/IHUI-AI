@@ -47790,7 +47790,7 @@
     "aiTakeover": "让 AI 接手",
     "deptFooter": "能力卡只做入口整合：点主页面直达，展开「另有 N 个页面」可看同一能力的其他入口。所有页面都在；找不到时到能力库「全部页面」按部门检索。",
     "deptPrompt": "请以我的公司 OPC 的「{dept}」负责人身份，盘点这个部门的 {count} 项能力与全部保留页面，找出最影响结果的 3 个缺口，并直接开始执行第一件。需要我确认的地方再问我。",
-    "aiFlowTakeoverHint": "点顶部「让 AI 接手公司」时，会带上以上真实进度。",
+    "aiFlowTakeoverHint": "点「让 AI 接手公司」时，会带上以上真实进度。",
     "aiFlowPromptIntro": "公司当前真实进度：",
     "aiFlowPromptOutro": "请基于以上真实进度，按紧要程度说明今天先做什么、需要我准备什么或确认什么，并从对应的现有部门流程开始；涉及提交申报、扣款或对外发送前先征得我确认。",
     "todoSummaryLabel": "流程待办",
@@ -47807,7 +47807,14 @@
     "priorityTodoOpen": "有 {count} 项流程待办待处理",
     "financeProgress": "已完成 {done}/{total} 步",
     "financeOverdue": "逾期 {count} 项",
-    "financeActiveTax": "已核定 {count} 个税种"
+    "financeActiveTax": "已核定 {count} 个税种",
+    "priorityFinanceSetup": "先建立公司财务档案和账套，AI 才能按你的情况生成专属流程",
+    "financeSetupAction": "去建公司档案",
+    "financeDueCountdown": "最近截止 {date}（还剩 {days} 天）",
+    "financeDueToday": "今天截止 {date}",
+    "financeDueOverdue": "最近截止 {date}（已逾期 {days} 天）",
+    "financeCurrentStep": "当前第 {step} 步",
+    "aiFlowTakeoverNow": "让 AI 按今天先办接手"
   },
   "documentAnnotations": {
     "loadFailed": "批注加载失败",

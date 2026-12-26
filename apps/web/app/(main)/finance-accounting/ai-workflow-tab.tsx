@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { financeDueStatus } from '@ihui/shared/utils/company-ai-workflow'
 import * as React from 'react'
 import Image from 'next/image'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -955,14 +956,11 @@ export function AiWorkflowTab({
   const nextStep = workflow?.steps.find((s) => s.key === workflow.nextStepKey) ?? null
   const overdueCount = workflow?.metrics.overdueTaskCount ?? 0
   const dueDate = workflow?.metrics.currentDueDate ?? null
+  const dueStatus = financeDueStatus(dueDate)
   let dueInfo: { text: string; overdue: boolean } | null = null
   if (dueDate) {
-    const matched = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dueDate)
-    if (matched) {
-      const now = new Date()
-      const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
-      const dueUtc = Date.UTC(Number(matched[1]), Number(matched[2]) - 1, Number(matched[3]))
-      const days = Math.round((dueUtc - todayUtc) / 86400000)
+    if (dueStatus) {
+      const days = dueStatus.days
       dueInfo = {
         text:
           days < 0
