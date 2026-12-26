@@ -1074,7 +1074,7 @@ export default function UserIndex() {
                 />
               </View>
               {/* 分享按钮 */}
-              <View
+              <Button variant="bare"
                 ariaRole="button"
                 ariaLabel={tt('share.title', '分享')}
                 className="ml-[20rpx] flex-shrink-0 w-[72rpx] h-[72rpx] rounded-lg flex items-center justify-center border border-solid border-line-container"
@@ -1088,7 +1088,7 @@ export default function UserIndex() {
                   size={32}
                   color="var(--color-muted-foreground)"
                 />
-              </View>
+              </Button>
             </View>
           ) : (
             <View className="flex items-center" hoverClass="opacity-60" onClick={goLogin}>
@@ -1430,7 +1430,7 @@ export default function UserIndex() {
                       </View>
                       <View className="flex-row items-center gap-[12rpx]">
                         {/* 播放/暂停按钮(对齐 RN audioPlayBtn 36dp→72rpx 圆角 16rpx) */}
-                        <View
+                        <Button variant="bare"
                           ariaRole="button"
                           ariaLabel={audioPlayStates[index] ? t('ai.stop') : t('livePlayback.play')}
                           className="w-[72rpx] h-[72rpx] rounded-lg flex items-center justify-center"
@@ -1444,7 +1444,7 @@ export default function UserIndex() {
                             color="var(--color-primary-foreground)"
                             className="w-[32rpx] h-[32rpx]"
                           />
-                        </View>
+                        </Button>
                         {/* 进度条 */}
                         <View className="flex-1" style={{ minWidth: 0 }}>
                           <Slider
@@ -1605,9 +1605,9 @@ export default function UserIndex() {
               hoverClass="opacity-60"
             >
               {/* 关闭按钮(对齐 RN sharePopupCloseText) */}
-              <View className="share-popup-close" hoverClass="opacity-60" onClick={closeSharePopup}>
+              <Button variant="bare" className="share-popup-close" hoverClass="opacity-60" onClick={closeSharePopup}>
                 <Text className="share-popup-close-text">×</Text>
-              </View>
+              </Button>
               {/* 分享卡片预览 */}
               <View className="share-popup-image">
                 <Text className="share-popup-title">

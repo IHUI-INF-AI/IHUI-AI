@@ -6,6 +6,7 @@ import { useTt, type TtFn } from '@/i18n'
 import { PHONE_AREA_CODES, type PhoneAreaCodeKey } from '@ihui/types'
 import { View, Text, ScrollView } from '@tarojs/components'
 import { useState, type ReactElement } from 'react'
+import Button from '@/components/Button'
 
 /**
  * 手机区号选择器共享组件 — 对齐 zhs_app-ZZ login.vue 的 xiaicc + nation-box
@@ -60,14 +61,14 @@ export default function PhoneAreaCodePicker({
 
   return (
     <>
-      <View
+      <Button variant="bare"
         className={`xiaicc ${focused ? 'xiaicc-focused' : ''}`}
         onClick={() => setNationShow((v) => !v)}
         hoverClass="opacity-60"
       >
         <Text className="input-area-code">{value}</Text>
         <View className="xiaicc-img" />
-      </View>
+      </Button>
       {nationShow ? (
         <View className="nation-box" catchMove>
           <View className="nation-boo">
