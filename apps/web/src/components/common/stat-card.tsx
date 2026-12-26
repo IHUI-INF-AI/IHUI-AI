@@ -5,9 +5,12 @@
 'use client'
 
 import * as React from 'react'
-import { Card, CardContent } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
+import { StatCard as SharedStatCard } from '@ihui/ui-react'
 
+/**
+ * 后台统计卡的兼容薄壳：实现统一收敛到 @ihui/ui-react 的 StatCard(media 版式)。
+ * 保留 icon/label/value/gradient 既有调用协议，全项目只此一份布局实现。
+ */
 export function StatCard({
   icon: Icon,
   label,
@@ -20,22 +23,12 @@ export function StatCard({
   gradient: string
 }) {
   return (
-    <Card>
-      <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3">
-        <div
-          className={cn(
-            'flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-white',
-            gradient,
-          )}
-        >
-          <Icon className="h-7 w-7" />
-        </div>
-        <div className="min-w-0">
-          <div className="text-body whitespace-nowrap text-muted-foreground">{label}</div>
-          <div className="mt-1 text-display font-semibold tabular-nums tracking-tight">{value}</div>
-        </div>
-      </CardContent>
-    </Card>
+    <SharedStatCard
+      appearance="media"
+      icon={<Icon className="h-7 w-7" />}
+      iconClassName={gradient}
+      label={label}
+      value={value}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
