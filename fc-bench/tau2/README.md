@@ -77,11 +77,11 @@ by_domain/cells/trials…`），由官方 `tau2.metrics.benchmark.export_submiss
    - 结论：**trae 路由不能用于 τ²-bench 这类「系统提示给领域政策」的基准**；实测
      冒烟里 agent 和用户模拟器都开始说「请告诉我你要做什么 / /workspace」。
    - 干净通道：`deepseek-v4.1-flash`（账号池「豆包免费通道优先、WorkBuddy 兜底」；
-     WorkBuddy 适配器「system 原样放行 + tools 原生透传」）。**2026-12-27 01:16 实测**：
-     豆包池 1 个账号冷却到 01:46:11；WorkBuddy 账号被上游风控 403
-     `code 11140 request illegal / account restricted due to unusual activity`；
-     8805 生产 API 被并席在飞改动打崩（`points-multiplier.js` 缺导出）无法走 `/v1`。
-     ⇒ **通道可用前跑不出有效 τ²-bench 分，不许拿 trae 冒烟数当分。**
+     WorkBuddy 适配器「system 原样放行 + tools 原生透传」）。**2026-12-27 03:00 实测通过**：
+     之前只看到「号池 1 个账号冷却 / 403 风控」是因为迷你网关没带 `POOL_GATEWAY_OWNER_USER_ID`，
+     匿名请求只进公开运营池（1 个号）；带上李总的账号归属用户后，个人池 12 个豆包 + 6 个
+     WorkBuddy 等全部进入候选。探针实测 system 保真 `ACME-OK-42`、工具调用 `get_flight_status`
+     正确；英文 airline 1 题冒烟官方口径 1/1 = 1.0。
 3. **迷你网关的提示词覆盖插件**：`RELAY_PLUGIN_MIDDLEWARE=1` 时
    `~/.ihui-relay/plugins/prompt-override` 会把所有请求 system 整段替换成预设
    （实测 18815 带上它、裸 `hi` 也是 ~17.9k）。跑 τ²-bench 请用
@@ -91,6 +91,8 @@ by_domain/cells/trials…`），由官方 `tau2.metrics.benchmark.export_submiss
 
 ```powershell
 $env:POOL_GATEWAY_PORT='18816'; $env:POOL_GATEWAY_MAX_CONCURRENCY='2'; $env:RELAY_PLUGIN_MIDDLEWARE='0'
+# 关键：必须带号池归属用户，否则只选公开运营池（1 个号），个人池那 12+6 个号全部看不到
+$env:POOL_GATEWAY_OWNER_USER_ID='30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'
 # 工作目录 apps/api，node + tsx 跑 scripts/pool-mini-gateway.ts（静默 Start-Process -WindowStyle Hidden）
 ```
 
@@ -99,4 +101,5 @@ $env:POOL_GATEWAY_PORT='18816'; $env:POOL_GATEWAY_MAX_CONCURRENCY='2'; $env:RELA
 ```powershell
 apps/ai-service/.venv/Scripts/python.exe -m pytest fc-bench/tau2/test_run_tau2_bench.py -q
 ```
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
