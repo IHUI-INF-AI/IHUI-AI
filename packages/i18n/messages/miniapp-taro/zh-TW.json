@@ -330,28 +330,15 @@
   },
   "community": {
     "posts": "貼文",
-    "text1": "智匯AI使用者",
     "text2": "智匯AI",
-    "text3": "AI 應用 · 智匯AI社區",
-    "failed6": "獲取價格資訊失敗",
-    "like7": "已按讚",
     "text8": "頁面未設定",
     "copy9": "連結已複製,請在瀏覽器開啟",
     "failed10": "複製失敗,請重試",
     "text11": "對話頁未設定",
     "confirm12": "確定刪除此對話?",
-    "search13": "語音搜尋請在完整版使用",
-    "search14": "圖片搜尋請在完整版使用",
-    "text15": "智慧體推薦",
     "detail16": "分類詳情頁未設定",
-    "success17": "支付成功(mock)",
-    "pay18": "支付參數異常",
-    "m3": "搜尋智慧體",
-    "y1": "{p1}時長",
-    "y2": "購買智慧體:{p1}",
     "follow": "關注",
     "follower": "粉絲",
-    "loadFailedTapRetry": "載入失敗，點擊重試",
     "title": "智匯AI",
     "subtitle": "智能體社群：發現並用好每一個 AI",
     "categories": "分類",
@@ -369,7 +356,6 @@
   },
   "agent": {
     "title": "智慧體",
-    "empty": "暫無智慧體",
     "createTitle": "創建智能體",
     "fieldName": "名稱",
     "fieldCategory": "分類",
@@ -5671,15 +5657,6 @@
     "cancelJoin": "取消報名"
   },
   "chatSettingsPage": {
-    "followUpMode": {
-      "title": "執行中傳送訊息",
-      "subtitle": "選擇 AI 回覆過程中你傳送新訊息時的處理方式",
-      "localHint": "僅儲存在目前裝置，切換後立即生效",
-      "queue": "排隊等待",
-      "queueDesc": "等這輪回答結束後，再依序傳送",
-      "steer": "插話優先",
-      "steerDesc": "目前回覆支援時立刻插入提醒 AI；不支援時自動轉為排隊並提示"
-    },
     "model": "模型"
   },
   "eduProgressPage": {
@@ -6087,9 +6064,6 @@
     "favoriteAdd": "收藏",
     "favoriteSaved": "已收藏",
     "favoriteCancel": "取消收藏",
-    "favoritesEmpty": "還沒收藏文章",
-    "favoritesEmptyHint": "在資訊卡右上角或詳情頁點擊「收藏」，就會出現在這裡，隨時回來繼續閱讀。",
-    "favoritesLoadFailed": "收藏清單載入失敗，請稍後重試",
     "sortLatest": "最新",
     "sortScore": "評分優先",
     "statsArticles": "已收錄",
@@ -6117,8 +6091,6 @@
     "overview": "總覽",
     "updatedAt": "更新於 {time}",
     "onlyUnread": "只看未讀",
-    "unreadEmptyHint": "可以翻到下一頁繼續看，或關閉「只看未讀」查看本頁全部內容。",
-    "unreadEmptyTitle": "本頁暫時沒有未讀文章",
     "answerTitle": "情報直答",
     "answerHint": "站內資訊自動彙整 · 附原文",
     "answerLoading": "正在檢索站內資訊…",
@@ -7108,7 +7080,6 @@
     "refresh": "重新整理"
   },
   "bab": {
-    "modelConfig": "模型配置",
     "camera": "相機"
   },
   "chatAlert": {

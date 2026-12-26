@@ -388,6 +388,56 @@ test('i18n-report --fail-on-pending：存在待译返回失败，补齐后返回
   }
 })
 
+test('i18n-report --fail-on-ledger-gap：语言齐备但账本未登记也判红，重建账本后通过', () => {
+  const root = mkScratch('ihui-i18n-report-ledger-gap-')
+  try {
+    const reportScript = path.join(REPO_ROOT, 'scripts', 'i18n-report.mjs')
+    writeMsg(root, 'web', 'zh-CN', { hello: '你好' })
+    writeMsg(root, 'web', 'en', { hello: 'Hello' })
+    writeMsg(root, 'web', 'ja', { hello: 'こんにちは' })
+    writeMsg(root, 'web', 'ko', { hello: '안녕하세요' })
+    writeMsg(root, 'web', 'zh-TW', { hello: '你好' })
+    const gap = spawnSync(
+      process.execPath,
+      [
+        reportScript,
+        `--root=${root}`,
+        '--target=web',
+        '--fail-on-pending',
+        '--fail-on-ledger-gap',
+        '--json',
+      ],
+      { cwd: REPO_ROOT, encoding: 'utf8' },
+    )
+    assert.equal(gap.status, 1, gap.stderr + gap.stdout)
+    const gapJson = JSON.parse(gap.stdout)
+    assert.equal(gapJson.totals.pendingTotal, 0)
+    assert.equal(gapJson.totals.ledgerMissing, 1)
+    const built = spawnSync(
+      process.execPath,
+      [SYNC_SCRIPT, `--root=${root}`, '--target=web', '--baseline', '--apply', '--json'],
+      { cwd: REPO_ROOT, encoding: 'utf8', env: { ...process.env, IHUI_I18N_SYNC_WAIT_MS: '0' } },
+    )
+    assert.equal(built.status, 0, built.stderr + built.stdout)
+    const ok = spawnSync(
+      process.execPath,
+      [
+        reportScript,
+        `--root=${root}`,
+        '--target=web',
+        '--fail-on-pending',
+        '--fail-on-ledger-gap',
+        '--json',
+      ],
+      { cwd: REPO_ROOT, encoding: 'utf8' },
+    )
+    assert.equal(ok.status, 0, ok.stderr + ok.stdout)
+    assert.equal(JSON.parse(ok.stdout).totals.ledgerMissing, 0)
+  } finally {
+    rmScratch(root)
+  }
+})
+
 test('ICU 语法校验：可注入解析器、基线差分只拦新增并统计已修复', async () => {
   const root = mkScratch('ihui-i18n-icu-')
   try {

@@ -37584,9 +37584,7 @@
     "backToHome": "Back to Home"
   },
   "mcpProjects": {
-    "title": "Extension workbench",
-    "store": "Tool extensions",
-    "description": "Connect and call external tools"
+    "title": "Extension workbench"
   },
   "rules": {
     "totalRulesSorted": "Total {n} rules, sorted by priority descending",
@@ -49882,36 +49880,6 @@
     "colFingerprint": "Fingerprint",
     "certificatesEmpty": "No archived certificates for this period. Certificates are registered automatically after you retrieve tax payment certificates via official agency services.",
     "certificatesHint": "Only official originals are accepted for tax payment certificates and company/employee contribution records. Use \"Issue tax/contribution certificate\" under \"Official agency services\" for the index."
-  },
-  "aiApprovedRules": {
-    "revokeConfirmTitle": "Revoke approval rule",
-    "revokeConfirmContentNetwork": "Revoke the approval rule for network target \"{target}\"? Future access will require approval again.",
-    "revokeConfirmContent": "Revoke the approval rule for command prefix \"{prefix}\"? Future commands will require approval again.",
-    "sectionCommands": "Command prefixes",
-    "sectionNetwork": "Network targets",
-    "title": "Active approval rules",
-    "refresh": "Refresh",
-    "description": "Temporary rules created after approval. Review and revoke them here at any time.",
-    "loadFailed": "Failed to load approval rules",
-    "empty": "No active approval rules",
-    "createdAtHeader": "Created",
-    "expiresAtHeader": "Expires",
-    "neverExpires": "Never expires",
-    "revoke": "Revoke"
-  },
-  "conversationDetailMode": {
-    "label": "Message detail view",
-    "steps": "Steps",
-    "commands": "Commands",
-    "narrative": "Narrative"
-  },
-  "taskMonitor": {
-    "sections": {
-      "progress": "Progress & context",
-      "activity": "Activity",
-      "results": "Results & sources",
-      "auxiliary": "Auxiliary"
-    }
   },
   "officeCollab": {
     "online": "{count} online",

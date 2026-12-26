@@ -37593,9 +37593,7 @@
     "backToHome": "返回首頁"
   },
   "mcpProjects": {
-    "title": "擴充工作臺",
-    "store": "工具擴充",
-    "description": "外部工具接入與呼叫管理"
+    "title": "擴充工作臺"
   },
   "rules": {
     "totalRulesSorted": "共 {n} 條規則,按優先級降序排列",
@@ -49891,36 +49889,6 @@
     "colFingerprint": "指紋",
     "certificatesEmpty": "本期還沒有歸檔證明。用官方渠道代辦取回完稅證明後會自動登記。",
     "certificatesHint": "完稅證明與單位、職工繳費記錄只收官方原件；索引用「官方渠道代辦」裡的「開具完稅/繳費證明」。"
-  },
-  "aiApprovedRules": {
-    "revokeConfirmTitle": "撤銷放行規則",
-    "revokeConfirmContentNetwork": "撤銷網路目標「{target}」的放行規則？之後存取該目標將重新發起審批。",
-    "revokeConfirmContent": "撤銷命令前綴「{prefix}」的放行規則？之後執行同類命令將重新發起審批。",
-    "sectionCommands": "命令前綴",
-    "sectionNetwork": "網路目標",
-    "title": "已生效的放行規則",
-    "refresh": "重新整理",
-    "description": "審批通過後產生的臨時放行規則，可在此查看並隨時撤銷。",
-    "loadFailed": "載入放行規則失敗",
-    "empty": "暫無生效中的放行規則",
-    "createdAtHeader": "建立時間",
-    "expiresAtHeader": "到期時間",
-    "neverExpires": "永不過期",
-    "revoke": "撤銷"
-  },
-  "conversationDetailMode": {
-    "label": "訊息顯示檔位",
-    "steps": "步驟",
-    "commands": "指令",
-    "narrative": "敘述"
-  },
-  "taskMonitor": {
-    "sections": {
-      "progress": "進度與上下文",
-      "activity": "執行活動",
-      "results": "結果與來源",
-      "auxiliary": "輔助入口"
-    }
   },
   "officeCollab": {
     "online": "{count} 人在線",
