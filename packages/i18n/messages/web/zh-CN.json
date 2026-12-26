@@ -3023,7 +3023,6 @@
           "updateSuccess": "更新成功"
         },
         "chapters": {
-          "backToCourse": "返回课程管理",
           "cancel": "取消",
           "confirmDelete": "确定删除？",
           "course": "课程",
@@ -3050,7 +3049,19 @@
           "titleLabel": "标题",
           "titleRequired": "标题不能为空",
           "updateSuccess": "更新成功",
-          "expand": "展开"
+          "expand": "展开",
+          "backToLearn": "返回学习内容",
+          "loadFailed": "章节加载失败",
+          "sectionsTitle": "小节",
+          "createSection": "新增小节",
+          "editSection": "编辑小节",
+          "confirmDeleteSection": "确定删除该小节？",
+          "sectionsLoadFailed": "小节加载失败",
+          "durationLabel": "时长（分钟）",
+          "durationInvalid": "时长需为非负整数分钟",
+          "sortOrderInvalid": "排序需为非负整数",
+          "videoUrlLabel": "视频地址（可选）",
+          "videoUrlTooLong": "视频地址不能超过 512 个字符"
         },
         "index": {
           "allStages": "全部阶段",
@@ -3107,14 +3118,23 @@
           "stage": {
             "0": "初级",
             "1": "中级",
-            "2": "高级"
+            "2": "高级",
+            "unknown": "未知阶段"
           },
           "subtitle": "管理课程CRUD、分类、章节",
           "title": "课程管理",
           "titleRequired": "标题不能为空",
           "totalItems": "共{count}条",
           "updateSuccess": "更新成功",
-          "videoManageTitle": "视频管理"
+          "videoManageTitle": "视频管理",
+          "audit": {
+            "0": "待审核",
+            "1": "审核中",
+            "2": "待整改",
+            "3": "已驳回",
+            "4": "已通过",
+            "unknown": "未知状态"
+          }
         },
         "pay": {
           "ID": "ID",
@@ -3202,16 +3222,12 @@
         "trash": {
           "backToCourse": "返回课程管理",
           "colAction": "操作",
-          "colCategory": "分类",
           "colDeletedAt": "删除时间",
-          "colLecturer": "讲师",
-          "colPrice": "价格",
           "colTitle": "标题",
           "confirmDestroy": "彻底删除后无法恢复，确定？",
           "destroy": "彻底删除",
           "destroySuccess": "已彻底删除",
           "empty": "回收站为空",
-          "free": "免费",
           "loading": "加载中...",
           "nextPage": "下一页",
           "pageInfo": "第 {page} / {totalPages} 页",

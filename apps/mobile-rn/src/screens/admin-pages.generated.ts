@@ -71,7 +71,7 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   'edu/course/categories': { label: '课程分类', endpoint: '', static: true },
   'edu/course/chapters': { label: '课程章节', endpoint: '/api/admin/learn/lessons' },
   'edu/course/pay': { label: '课程付费配置', endpoint: '/api/admin/zhs-legacy/pay' },
-  'edu/course/trash': { label: '回收站', endpoint: '/api/admin/courses' },
+  'edu/course/trash': { label: '回收站', endpoint: '/api/admin/zhs-legacy/courses?status=trash&page=1&pageSize=30' },
   'edu/exam': { label: '管理后台', endpoint: '/api/admin/exam/papers' },
   'edu/exam/arrangements': { label: '考试', endpoint: '/api/admin/edu/exam/arrangements' },
   'edu/exam/categories': { label: '考试分类', endpoint: '/api/admin/exam/categories' },

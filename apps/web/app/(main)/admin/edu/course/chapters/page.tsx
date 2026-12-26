@@ -21,14 +21,15 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
-
+import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
+import { AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { EMPTY_CH } from './helpers'
 import type { Lesson, Chapter, ChForm } from './types'
 import { ChapterList } from './ChapterList'
 import { ChapterDialog } from './ChapterDialog'
-import { AdminPageContainer } from '@/components/common'
-import { AdminPageHeading } from '@/components/admin/admin-page-heading'
-import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
+import { SectionDialog } from './SectionDialog'
+import { useSectionCrud } from './useSectionCrud'
 
 export default function EduCourseChaptersPage() {
   const t = useTranslations('admin.edu.course.chapters')
@@ -44,6 +45,12 @@ export default function EduCourseChaptersPage() {
     const id = new URLSearchParams(window.location.search).get('lessonId')
     if (id) setLessonId(id)
   }, [])
+
+  React.useEffect(() => {
+    setExpanded(new Set())
+    setChOpen(false)
+    setEditingCh(null)
+  }, [lessonId])
 
   const { data: lessonsData } = useQuery({
     queryKey: ['edu', 'course', 'chapters', 'lessons'],
@@ -66,32 +73,35 @@ export default function EduCourseChaptersPage() {
     data: chapters,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['edu', 'course', 'chapters', lessonId],
     queryFn: async () => {
-      const list = await eduApi<Chapter[]>(`/api/learn/lessons/${lessonId}`)
-      return list ?? []
+      const res = await eduApi<{ list?: Chapter[] } | Chapter[]>(
+        `/api/admin/learn/lessons/${lessonId}/chapters`,
+      )
+      return Array.isArray(res) ? res : (res.list ?? [])
     },
     enabled: !!lessonId,
     retry: false,
   })
 
+  const chaptersKey = ['edu', 'course', 'chapters', lessonId]
+  const sectionCrud = useSectionCrud(lessonId, () =>
+    qc.invalidateQueries({ queryKey: chaptersKey }),
+  )
+
   const saveChMut = useMutation({
     mutationFn: () => {
       const body = { title: chForm.title.trim(), sortOrder: Number(chForm.sortOrder) || 0 }
-      if (editingCh)
-        return eduApi(`/api/admin/learn/lessons/${lessonId}/chapters/${editingCh.id}`, {
-          method: 'PUT',
-          body: JSON.stringify(body),
-        })
-      return eduApi(`/api/admin/learn/lessons/${lessonId}/chapters`, {
-        method: 'POST',
-        body: JSON.stringify(body),
-      })
+      const base = `/api/admin/learn/lessons/${lessonId}/chapters`
+      return editingCh
+        ? eduApi(`${base}/${editingCh.id}`, { method: 'PUT', body: JSON.stringify(body) })
+        : eduApi(base, { method: 'POST', body: JSON.stringify(body) })
     },
     onSuccess: () => {
       toast.success(editingCh ? t('updateSuccess') : t('createSuccess'))
-      qc.invalidateQueries({ queryKey: ['edu', 'course', 'chapters', lessonId] })
+      qc.invalidateQueries({ queryKey: chaptersKey })
       closeChDialog()
     },
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
@@ -101,7 +111,7 @@ export default function EduCourseChaptersPage() {
       eduApi(`/api/admin/learn/lessons/${lessonId}/chapters/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
-      qc.invalidateQueries({ queryKey: ['edu', 'course', 'chapters', lessonId] })
+      qc.invalidateQueries({ queryKey: chaptersKey })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -138,9 +148,9 @@ export default function EduCourseChaptersPage() {
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
-          <Link href="/admin/edu/course">
+          <Link href="/admin/edu/learn">
             <ChevronLeft className="h-4 w-4" />
-            {t('backToCourse')}
+            {t('backToLearn')}
           </Link>
         </Button>
         <div className="w-full max-w-xs">
@@ -181,7 +191,12 @@ export default function EduCourseChaptersPage() {
             if (ok) deleteChMut.mutate(c.id)
           })
         }}
+        onCreateSection={sectionCrud.openCreateSec}
+        onEditSection={sectionCrud.openEditSec}
+        onDeleteSection={sectionCrud.deleteSection}
+        onRetry={() => void refetch()}
         deletePending={deleteChMut.isPending}
+        sectionDeletePending={sectionCrud.deletePending}
       />
       <ChapterDialog
         open={chOpen}
@@ -193,7 +208,16 @@ export default function EduCourseChaptersPage() {
         pending={saveChMut.isPending}
         err={err}
       />
+      <SectionDialog
+        open={sectionCrud.secOpen}
+        editing={sectionCrud.editingSec}
+        form={sectionCrud.secForm}
+        onFormChange={(patch) => sectionCrud.setSecForm({ ...sectionCrud.secForm, ...patch })}
+        onClose={sectionCrud.closeSecDialog}
+        onSubmit={sectionCrud.submitSec}
+        pending={sectionCrud.savePending}
+        err={sectionCrud.secErr}
+      />
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
