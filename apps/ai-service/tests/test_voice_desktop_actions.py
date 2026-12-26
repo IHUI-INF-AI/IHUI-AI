@@ -3695,3 +3695,96 @@ def test_ws_new_watch_owner_revokes_old_connection_frames(monkeypatch) -> None:
         assert len(store) == 0
     finally:
         store.clear()
+def test_run_desktop_goal_incremental_payload_contains_flag_and_observer(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    captured: dict = {}
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        captured.update(arguments)
+        return {
+            "ok": True,
+            "steps": [
+                {"index": 1, "action": "launch_app", "ok": True, "result": {"launched": "记事本"}},
+            ],
+        }
+
+    async def observer() -> str:
+        return "前台窗口：记事本"
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "打开记事本",
+            user_id=_USER,
+            observation="初始桌面",
+            incremental=True,
+            step_observer=observer,
+        )
+    )
+    assert reply == "好了，打开了「记事本」。"
+    assert captured["incremental"] is True
+    assert captured["_step_observer"] is observer
+    assert captured["goal"] == "打开记事本"
+
+
+def test_voice_turn_watching_uses_incremental_goal_with_fresh_screen_observer(monkeypatch) -> None:
+    captured: dict = {}
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def fake_goal(
+        _goal: str,
+        *,
+        user_id: str,
+        observation: str = "",
+        incremental: bool = False,
+        step_observer=None,
+    ) -> str:
+        captured.update(
+            user_id=user_id,
+            observation=observation,
+            incremental=incremental,
+            observer=step_observer,
+        )
+        return "好了，点了「确定」。"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", fake_goal)
+
+    async def scenario() -> tuple[list[str], str]:
+        cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+        watcher = voice_desktop_actions.ScreenWatcher(
+            cache, user_id=_USER, reader=fake_screen
+        )
+        live_screen = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        live_screen.restore_continuity({0: "记事本里写着草稿"}, 1)
+        await watcher.start()
+        try:
+            pieces = [
+                piece
+                async for piece in voice_stream._voice_turn_stream(
+                    "th_watch_incremental",
+                    "点确定",
+                    _USER,
+                    0,
+                    cache,
+                    watcher,
+                    live_screen,
+                )
+            ]
+            observer = captured["observer"]
+            fresh = await observer() if callable(observer) else ""
+        finally:
+            await watcher.stop()
+            await live_screen.close()
+        return pieces, fresh
+
+    pieces, fresh = asyncio.run(scenario())
+    assert pieces == ["好了，点了「确定」。"]
+    assert captured["incremental"] is True and captured["user_id"] == _USER
+    assert "无标题 - 记事本" in captured["observation"]
+    assert callable(captured["observer"])
+    assert "无标题 - 记事本" in fresh
+    assert "连续看屏最新画面：记事本里写着草稿" in fresh

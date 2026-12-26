@@ -27,7 +27,7 @@ import os
 import re
 import time
 from collections import OrderedDict
-from typing import Any, Callable
+from typing import Any, Awaitable, Callable
 
 logger = logging.getLogger(__name__)
 
@@ -2050,11 +2050,19 @@ async def _drain_in_flight_desktop_goal(
         return False
 
 
-async def run_desktop_goal(goal: str, *, user_id: str, observation: str = "") -> str | None:
+async def run_desktop_goal(
+    goal: str,
+    *,
+    user_id: str,
+    observation: str = "",
+    incremental: bool = False,
+    step_observer: Callable[[], Awaitable[str]] | None = None,
+) -> str | None:
     """把语音指令交给既有 desktop_act(goal) 快判并执行。
 
     返回 None 表示快判认为这不是桌面操作,调用方回落普通语音聊天;
     返回字符串则是可直接播报的口语结果或人话失败原因。
+    显式看屏中由调用方开启 incremental 并传入 step_observer:每步成功后重读最新观察再规划下一步。
     """
     from . import mcp_server
     from .agent_security_prefs import security_principal_scope
@@ -2062,6 +2070,10 @@ async def run_desktop_goal(goal: str, *, user_id: str, observation: str = "") ->
     payload: dict[str, Any] = {"goal": goal}
     if observation:
         payload["observation"] = observation
+    if incremental:
+        payload["incremental"] = True
+        if step_observer is not None:
+            payload["_step_observer"] = step_observer
     activity = mcp_server._DesktopGoalActivity()
     token = mcp_server._DESKTOP_GOAL_ACTIVITY.set(activity)
     try:
