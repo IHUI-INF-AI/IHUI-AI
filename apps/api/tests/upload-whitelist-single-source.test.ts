@@ -49,7 +49,17 @@ function ftypBox(brand: string): Buffer {
  * 两者与 txt/csv/md 同族 ⇒ 显式进本豁免数组,由下面「需要魔数判据的扩展名清单与正样本表逐项对齐」
  * 那条牙拦"加了白名单忘了登记豁免"的静默漏。
  */
-const MAGIC_EXEMPT: readonly string[] = ['txt', 'csv', 'md', 'markdown', 'text', 'tsv', 'json']
+const MAGIC_EXEMPT: readonly string[] = [
+  'txt',
+  'csv',
+  'md',
+  'markdown',
+  'text',
+  'tsv',
+  'json',
+  // 2026-12-26 多维表格：.ibase 是统一办公自有的 JSON 结构化文本文件，无容器头。
+  'ibase',
+]
 
 /** 每个需要魔数判据的扩展名的正样本(必须与"并集 - MAGIC_EXEMPT"逐项对齐)。 */
 const MAGIC_FIXTURES: Record<string, Buffer> = {
@@ -221,6 +231,12 @@ describe('既有路由接受面不缩小', () => {
     const body = Buffer.from('{"k":1}', 'utf8')
     expect(validateUploadFile(body, 'data.json', 'application/json').ok).toBe(true)
     expect(validateUploadFile(body, 'data.json', 'text/plain').ok).toBe(true)
+  })
+
+  it('validator 端到端放行 ibase 多维表格(application/json 与 text/plain 两种声明值)', () => {
+    const body = Buffer.from('{"version":1,"name":"任务","tables":[]}', 'utf8')
+    expect(validateUploadFile(body, '任务.ibase', 'application/json').ok).toBe(true)
+    expect(validateUploadFile(body, '任务.ibase', 'text/plain').ok).toBe(true)
   })
 
   // odp/ods 与 odt 同族(ZIP 容器 + anydoc 主路径),正样本走 PK\x03\x04 头;

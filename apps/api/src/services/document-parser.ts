@@ -219,7 +219,7 @@ function detectByExt(filename: string): string {
   if (ext === 'xls') return XLS_MIME
   if (ext === 'csv') return CSV_MIME
   if (ext === 'tsv') return TSV_MIME
-  if (ext === 'json') return JSON_MIME
+  if (ext === 'json' || ext === 'ibase') return JSON_MIME
   return ''
 }
 

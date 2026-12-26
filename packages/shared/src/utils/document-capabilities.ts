@@ -41,6 +41,7 @@ export const AI_ANALYZE_EXTS: ReadonlySet<string> = new Set([
   'md',
   'markdown',
   'json',
+  'ibase',
   'html',
   'htm',
 ])
