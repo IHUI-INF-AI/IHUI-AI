@@ -20,6 +20,7 @@ import {
   canUsePlatformEnv,
   envPlatformCredentials,
   importEnvPlatformCredentials,
+  resolvePlatformEnvRedirectUri,
   TENANT_PLATFORM_IDS,
 } from '../src/services/tenant-platform-apps.js'
 
@@ -56,6 +57,30 @@ describe('租户平台应用凭据：环境凭据映射', () => {
       appId: 'wx-mp-app',
       appSecret: 'mp-secret',
     })
+  })
+
+  it('生产环境残留 localhost 回调时回落到已登记的生产回调', () => {
+    expect(resolvePlatformEnvRedirectUri('dingtalk', 'http://localhost:8801/callback?platform=dingtalk', true)).toBe(
+      'https://aizhs.top/callback?platform=dingtalk',
+    )
+    expect(resolvePlatformEnvRedirectUri('wecom', 'http://127.0.0.1:8801/callback?platform=enterpriseWechat', true)).toBe(
+      'https://aizhs.top/callback?platform=enterpriseWechat',
+    )
+    expect(resolvePlatformEnvRedirectUri('feishu', undefined, true)).toBe(
+      'https://bsm.aizhs.top/callback?platform=feishu',
+    )
+    expect(resolvePlatformEnvRedirectUri('wechat', '', true)).toBe(
+      'https://aizhs.top/callback?platform=wechat',
+    )
+  })
+
+  it('开发环境保留 localhost，生产环境尊重显式公网回调', () => {
+    expect(resolvePlatformEnvRedirectUri('dingtalk', 'http://localhost:8801/callback?platform=dingtalk', false)).toBe(
+      'http://localhost:8801/callback?platform=dingtalk',
+    )
+    expect(resolvePlatformEnvRedirectUri('dingtalk', 'https://sso.example.com/callback?platform=dingtalk', true)).toBe(
+      'https://sso.example.com/callback?platform=dingtalk',
+    )
   })
 })
 
