@@ -18,7 +18,7 @@ import {
   zhsUserPlatform,
   zhsOperateTokenFlow,
 } from '@ihui/database'
-import { eq, sql, and, desc, ilike } from 'drizzle-orm'
+import { eq, sql, and, desc, ilike, inArray } from 'drizzle-orm'
 import { toYuanDecimal } from '../utils/money.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { error, success } from '../utils/response.js'
@@ -27,6 +27,13 @@ const pageQuery = {
   // P1 修复(2026-08-06): 分页 pageSize 补上限
   page: z.coerce.number().int().min(1).optional().default(1),
   pageSize: z.coerce.number().int().min(1).max(100).optional().default(20),
+}
+
+/** 解析单 ID 或逗号分隔的批量 ID；含非法值时返回 null */
+function parseIdList(raw: string): number[] | null {
+  const ids = raw.split(',').map((part) => Number(part.trim()))
+  if (ids.length === 0 || ids.some((n) => !Number.isInteger(n) || n < 1)) return null
+  return [...new Set(ids)]
 }
 
 /**
@@ -141,17 +148,19 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
     return updated
   })
 
-  fastify.delete('/courses/:id', async (request) => {
-    const { id } = z.object({ id: z.coerce.number().int().min(1) }).parse(request.params)
+  fastify.delete('/courses/:id', async (request, reply) => {
+    const { id: rawId } = z.object({ id: z.string().min(1) }).parse(request.params)
+    const ids = parseIdList(rawId)
+    if (!ids) return reply.status(400).send(error(400, '无效的 ID'))
     const removed = await db
       .update(zhsCourse)
       .set({
         isDel: 1,
         updatedAt: new Date(),
       })
-      .where(and(eq(zhsCourse.id, id), eq(zhsCourse.isDel, 0)))
+      .where(and(inArray(zhsCourse.id, ids), eq(zhsCourse.isDel, 0)))
       .returning({ id: zhsCourse.id })
-    return { deleted: removed.length > 0 }
+    return { deleted: removed.length > 0, count: removed.length }
   })
 
   // ========== 课程视频 CRUD (10端点) ==========
@@ -353,14 +362,16 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
     return updated
   })
 
-  // 删除视频
-  fastify.delete('/videos/:video_id', async (request) => {
+  // 删除视频（支持单 ID 与逗号分隔批量 ID）
+  fastify.delete('/videos/:video_id', async (request, reply) => {
     const { video_id } = videoIdParam.parse(request.params)
+    const ids = parseIdList(video_id)
+    if (!ids) return reply.status(400).send(error(400, '无效的 ID'))
     const removed = await db
       .delete(zhsCourseVideo)
-      .where(eq(zhsCourseVideo.id, Number(video_id)))
+      .where(inArray(zhsCourseVideo.id, ids))
       .returning({ id: zhsCourseVideo.id })
-    return { deleted: removed.length > 0 }
+    return { deleted: removed.length > 0, count: removed.length }
   })
 
   // 移动视频（调整课程归属）
@@ -742,14 +753,16 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
     return updated
   })
 
-  // 删除支付日志
-  fastify.delete('/pay-logs/:id', async (request) => {
-    const { id } = z.object({ id: z.coerce.number().int() }).parse(request.params)
+  // 删除支付日志（支持单 ID 与逗号分隔批量 ID）
+  fastify.delete('/pay-logs/:id', async (request, reply) => {
+    const { id: rawId } = z.object({ id: z.string().min(1) }).parse(request.params)
+    const ids = parseIdList(rawId)
+    if (!ids) return reply.status(400).send(error(400, '无效的 ID'))
     const removed = await db
       .delete(zhsCoursePayLog)
-      .where(eq(zhsCoursePayLog.id, id))
+      .where(inArray(zhsCoursePayLog.id, ids))
       .returning({ id: zhsCoursePayLog.id })
-    return { deleted: removed.length > 0 }
+    return { deleted: removed.length > 0, count: removed.length }
   })
 
   // ========== 课程评论 (4端点) ==========
