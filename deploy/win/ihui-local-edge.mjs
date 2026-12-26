@@ -8236,9 +8236,10 @@ const INACTIVE_TARGET_WARM_INTERVAL_MS = 2000
 // 切流后首访还要新进程现编译路由，实测 1.7~2.7 秒。20 核机器上提高到 8 路并优先公开内容页，
 // 让切流前把公开导航真的会点到的内容路由全部编译好。
 const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 16) || 16)
+// 注意:/dl/desktop 及其查询参数是安装包 302 分流入口(上游探测可达秒级/超时),由 DESKTOP_LEG_PREWARM_PATHS 单独预热，绝不并入页面渲染预热队列。
 const INACTIVE_TARGET_CORE_PUBLIC_ROUTES = [
   '/', '/login', '/pricing', '/news', '/models', '/docs', '/use-cases', '/compare', '/community',
-  '/all', '/vip', '/download/desktop', '/download/android-apk', '/dl/desktop', '/dl/desktop?file=update', '/models/pricing', '/status',
+  '/all', '/vip', '/download/desktop', '/download/android-apk', '/models/pricing', '/status',
   '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register',
   '/m/master', '/master-float', '/company-float',
 ]
@@ -8269,7 +8270,6 @@ let inactiveTargetWarmLastCheckAt = 0
 let inactiveTargetWarmSeenKey = ''
 const INACTIVE_TARGET_PRIORITY_ROUTES = [
   '/', '/login', '/pricing', '/news', '/all', '/vip', '/download/desktop', '/download/android-apk',
-  '/dl/desktop?file=update',
   '/dashboard', '/assets', '/workspace', '/settings', '/apps', '/knowledge-base', '/workflows',
   '/agent-workbench', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
   '/status', '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register', '/models/pricing',
