@@ -24795,7 +24795,11 @@
       "bitableExportCsv": "导出 CSV",
       "bitableImportCsv": "导入 CSV",
       "bitableImportDone": "已导入 {records} 条记录，新增 {fields} 个字段",
-      "bitableImportFailed": "导入失败，请检查 CSV 文件"
+      "bitableImportFailed": "导入失败，请检查 CSV 文件",
+      "bitableFilterAnd": "全部满足（且）",
+      "bitableFilterOr": "任一满足（或）",
+      "bitableFilterAdd": "添加筛选条件",
+      "bitableFilterRemove": "删除筛选条件"
     },
     "navAgent": "Agent 开发",
     "navApi": "API 参考",

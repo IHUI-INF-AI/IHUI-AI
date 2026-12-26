@@ -17,6 +17,7 @@ import {
   Search,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react'
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -47,6 +48,8 @@ import {
   type BitableDoc,
   type BitableField,
   type BitableFieldType,
+  type BitableFilterCondition,
+  type BitableFilterLogic,
   type BitableFilterOperator,
   type BitableRecord,
   type BitableViewType,
@@ -105,8 +108,23 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   if (!table || !activeView) return null
 
   const activeViewIndex = views.findIndex((view) => view.id === activeView.id)
-  const filterOperator: BitableFilterOperator = activeView.filterOp ?? 'contains'
-  const needsFilterValue = filterOperator !== 'is_empty' && filterOperator !== 'is_not_empty'
+  const filterConditions: BitableFilterCondition[] =
+    activeView.filters && activeView.filters.length > 0
+      ? activeView.filters
+      : activeView.filterFieldId
+        ? [
+            {
+              fieldId: activeView.filterFieldId,
+              operator: activeView.filterOp ?? 'contains',
+              value: activeView.filterValue ?? '',
+            },
+          ]
+        : []
+  const filterRows: BitableFilterCondition[] =
+    filterConditions.length > 0
+      ? filterConditions
+      : [{ fieldId: '', operator: 'contains', value: '' }]
+  const filterLogic: BitableFilterLogic = activeView.filterLogic ?? 'and'
   const visibleRecords = queryBitableRecords(table, activeView, viewQuery)
   const summary = summarizeBitableRecords(table, visibleRecords)
   const singleSelectFields = table.fields.filter((field) => field.type === 'single_select')
@@ -152,6 +170,57 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const patch = (updater: (current: BitableDoc) => BitableDoc): void => {
     onChange?.(updater)
   }
+
+  const commitFilterConditions = (conditions: BitableFilterCondition[]): void => {
+    const cleaned = conditions.filter((condition) => condition.fieldId)
+    patch((current) => {
+      if (cleaned.length >= 2) {
+        return updateBitableView(current, table.id, activeView.id, {
+          filters: cleaned,
+          filterLogic: filterLogic === 'or' ? 'or' : 'and',
+        })
+      }
+      const first = cleaned[0]
+      return updateBitableView(current, table.id, activeView.id, {
+        filters: null,
+        filterLogic: null,
+        filterFieldId: first?.fieldId ?? null,
+        filterOp: first?.operator ?? null,
+        filterValue: first?.value ?? null,
+      })
+    })
+  }
+
+  const updateFilterRow = (
+    index: number,
+    update: Partial<BitableFilterCondition>,
+    sourceRows: BitableFilterCondition[] = filterRows,
+  ): void => {
+    const next = sourceRows.map((condition, position) =>
+      position === index ? { ...condition, ...update } : condition,
+    )
+    commitFilterConditions(next)
+  }
+
+  const removeFilterRow = (index: number): void => {
+    commitFilterConditions(filterRows.filter((_, position) => position !== index))
+  }
+
+  const addFilterCondition = (): void => {
+    const firstField = table.fields[0]?.id ?? ''
+    if (!firstField) return
+    if (filterConditions.length === 0) {
+      commitFilterConditions([{ fieldId: firstField, operator: 'contains', value: '' }])
+      return
+    }
+    commitFilterConditions([
+      ...filterConditions,
+      { fieldId: firstField, operator: 'contains', value: '' },
+    ])
+  }
+
+  const filterNeedsValue = (operator: BitableFilterOperator): boolean =>
+    operator !== 'is_empty' && operator !== 'is_not_empty'
 
   const exportCsv = (): void => {
     if (
@@ -512,71 +581,131 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             className="h-8 w-full pl-7 text-body"
           />
         </label>
-        <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
-          {t('bitableFilterField')}
-          <NativeSelect
-            aria-label={t('bitableFilterField')}
-            data-testid="bitable-filter-field"
-            value={activeView.filterFieldId ?? ''}
-            onChange={(event) =>
-              patch((current) =>
-                updateBitableView(current, table.id, activeView.id, {
-                  filterFieldId: event.target.value || null,
-                }),
-              )
-            }
-            className="h-8 w-28 text-body"
-          >
-            <option value="">{t('bitableFilterNone')}</option>
-            {table.fields.map((field) => (
-              <option key={field.id} value={field.id}>
-                {field.name}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
-        {activeView.filterFieldId ? (
-          <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
-            {t('bitableFilterOp')}
-            <NativeSelect
-              aria-label={t('bitableFilterOp')}
-              data-testid="bitable-filter-op"
-              value={filterOperator}
-              onChange={(event) =>
-                patch((current) =>
-                  updateBitableView(current, table.id, activeView.id, {
-                    filterOp: event.target.value as BitableFilterOperator,
-                  }),
-                )
-              }
-              className="h-8 w-28 text-body"
-            >
-              {BITABLE_FILTER_OPERATORS.map((operator) => (
-                <option key={operator} value={operator}>
-                  {filterOperatorLabel(operator)}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-        ) : null}
-        {activeView.filterFieldId && needsFilterValue ? (
-          <label className="flex min-w-[8rem] flex-1 flex-col gap-0.5 text-label text-muted-foreground">
-            {t('bitableFilterValue')}
-            <Input
-              aria-label={t('bitableFilterValue')}
-              data-testid="bitable-filter-value"
-              value={activeView.filterValue ?? ''}
-              onChange={(event) =>
-                patch((current) =>
-                  updateBitableView(current, table.id, activeView.id, {
-                    filterValue: event.target.value,
-                  }),
-                )
-              }
-              className="h-8 w-full text-body"
-            />
-          </label>
-        ) : null}
+        <div
+          className="flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-background/60 p-2"
+          data-testid="bitable-filter-panel"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-label font-medium text-foreground">{t('bitableFilterField')}</span>
+            {filterConditions.length >= 2 ? (
+              <NativeSelect
+                aria-label={t('bitableFilterAnd')}
+                data-testid="bitable-filter-logic"
+                value={filterLogic}
+                onChange={(event) => {
+                  const nextLogic: BitableFilterLogic =
+                    event.target.value === 'or' ? 'or' : 'and'
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      filterLogic: nextLogic,
+                    }),
+                  )
+                }}
+                className="h-7 w-32 text-label"
+              >
+                <option value="and">{t('bitableFilterAnd')}</option>
+                <option value="or">{t('bitableFilterOr')}</option>
+              </NativeSelect>
+            ) : null}
+            {editable ? (
+              <Button
+                variant="outline"
+                size="xs"
+                data-testid="bitable-filter-add"
+                onClick={addFilterCondition}
+                disabled={table.fields.length === 0}
+                className="ml-auto"
+              >
+                <Plus className="mr-1 h-3 w-3" />
+                {t('bitableFilterAdd')}
+              </Button>
+            ) : null}
+          </div>
+          {filterRows.map((condition, index) => {
+            const operator = condition.operator ?? 'contains'
+            const fieldTestId =
+              index === 0 ? 'bitable-filter-field' : `bitable-filter-field-${index}`
+            const opTestId = index === 0 ? 'bitable-filter-op' : `bitable-filter-op-${index}`
+            const valueTestId =
+              index === 0 ? 'bitable-filter-value' : `bitable-filter-value-${index}`
+            const removeTestId =
+              index === 0 ? 'bitable-filter-remove' : `bitable-filter-remove-${index}`
+            return (
+              <div key={index} className="flex flex-wrap items-end gap-2">
+                <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+                  {t('bitableFilterField')}
+                  <NativeSelect
+                    aria-label={t('bitableFilterField')}
+                    data-testid={fieldTestId}
+                    value={condition.fieldId}
+                    onChange={(event) =>
+                      updateFilterRow(index, { fieldId: event.target.value })
+                    }
+                    className="h-8 w-28 text-body"
+                  >
+                    <option value="">{t('bitableFilterNone')}</option>
+                    {table.fields.map((field) => (
+                      <option key={field.id} value={field.id}>
+                        {field.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </label>
+                {condition.fieldId ? (
+                  <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+                    {t('bitableFilterOp')}
+                    <NativeSelect
+                      aria-label={t('bitableFilterOp')}
+                      data-testid={opTestId}
+                      value={operator}
+                      onChange={(event) =>
+                        updateFilterRow(index, {
+                          operator: event.target.value as BitableFilterOperator,
+                        })
+                      }
+                      className="h-8 w-28 text-body"
+                    >
+                      {BITABLE_FILTER_OPERATORS.map((item) => (
+                        <option key={item} value={item}>
+                          {filterOperatorLabel(item)}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </label>
+                ) : null}
+                {condition.fieldId && filterNeedsValue(operator) ? (
+                  <label className="flex min-w-[8rem] flex-1 flex-col gap-0.5 text-label text-muted-foreground">
+                    {t('bitableFilterValue')}
+                    <Input
+                      aria-label={t('bitableFilterValue')}
+                      data-testid={valueTestId}
+                      value={condition.value ?? ''}
+                      onChange={(event) =>
+                        updateFilterRow(index, { value: event.target.value })
+                      }
+                      className="h-8 w-full text-body"
+                    />
+                  </label>
+                ) : null}
+                {editable && (condition.fieldId || index > 0) ? (
+                  <Tooltip content={t('bitableFilterRemove')}>
+                    <span className="inline-flex">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        data-testid={removeTestId}
+                        aria-label={t('bitableFilterRemove')}
+                        onClick={() => removeFilterRow(index)}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </span>
+                  </Tooltip>
+                ) : null}
+              </div>
+            )
+          })}
+        </div>
         <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
           {t('bitableSortField')}
           <NativeSelect

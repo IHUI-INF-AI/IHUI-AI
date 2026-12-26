@@ -24780,7 +24780,11 @@
       "bitableExportCsv": "Export CSV",
       "bitableImportCsv": "Import CSV",
       "bitableImportDone": "Imported {records} records and added {fields} fields",
-      "bitableImportFailed": "Import failed. Check the CSV file."
+      "bitableImportFailed": "Import failed. Check the CSV file.",
+      "bitableFilterAnd": "Match all (AND)",
+      "bitableFilterOr": "Match any (OR)",
+      "bitableFilterAdd": "Add filter condition",
+      "bitableFilterRemove": "Remove filter condition"
     },
     "navAgent": "Agent Development",
     "navApi": "API Reference",

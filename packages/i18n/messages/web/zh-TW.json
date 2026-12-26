@@ -24795,7 +24795,11 @@
       "bitableExportCsv": "匯出 CSV",
       "bitableImportCsv": "匯入 CSV",
       "bitableImportDone": "已匯入 {records} 筆記錄，新增 {fields} 個欄位",
-      "bitableImportFailed": "匯入失敗，請檢查 CSV 檔案"
+      "bitableImportFailed": "匯入失敗，請檢查 CSV 檔案",
+      "bitableFilterAnd": "全部符合（且）",
+      "bitableFilterOr": "任一符合（或）",
+      "bitableFilterAdd": "新增篩選條件",
+      "bitableFilterRemove": "刪除篩選條件"
     },
     "navAgent": "Agent 開發",
     "navApi": "API 參考",

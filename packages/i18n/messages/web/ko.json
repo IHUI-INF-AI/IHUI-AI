@@ -24785,7 +24785,11 @@
       "bitableExportCsv": "CSV 내보내기",
       "bitableImportCsv": "CSV 가져오기",
       "bitableImportDone": "레코드 {records}개를 가져오고 필드 {fields}개를 추가했습니다",
-      "bitableImportFailed": "가져오기에 실패했습니다. CSV 파일을 확인하세요"
+      "bitableImportFailed": "가져오기에 실패했습니다. CSV 파일을 확인하세요",
+      "bitableFilterAnd": "모두 일치(AND)",
+      "bitableFilterOr": "하나라도 일치(OR)",
+      "bitableFilterAdd": "필터 조건 추가",
+      "bitableFilterRemove": "필터 조건 삭제"
     },
     "navAgent": "Agent 개발",
     "navApi": "API 레퍼런스",
