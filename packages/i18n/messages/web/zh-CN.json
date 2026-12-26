@@ -2900,7 +2900,8 @@
           "academic": "文化课",
           "ai_course": "AI课",
           "other": "其他"
-        }
+        },
+        "members": "成员"
       },
       "course": {
         "audit": {
@@ -4676,7 +4677,11 @@
       "subtitle": "管理班级学员名单",
       "title": "班级成员",
       "total": "共 {total} 条",
-      "userIdRequired": "用户ID不能为空"
+      "userIdRequired": "用户ID不能为空",
+      "labelRole": "角色",
+      "roleAssistant": "助教",
+      "loadFailed": "班级成员加载失败",
+      "userIdInvalid": "用户ID格式不正确"
     },
     "eduClassSchedule": {
       "backToClass": "返回班级管理",

@@ -1385,11 +1385,14 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
   server.get('/edu/classes/:id/members', async (request, reply) => {
     try {
       const idParsed = z
-        .object({ id: z.string().min(1, '班级 ID 不能为空') })
+        .object({ id: z.uuid({ error: '无效的班级 ID' }) })
         .safeParse(request.params)
       if (!idParsed.success) {
         return reply.status(400).send(error(400, idParsed.error.issues[0]?.message ?? '参数错误'))
       }
+      const rawQuery = (request.query ?? {}) as { page?: string | number; pageSize?: string | number }
+      const page = Math.max(1, Math.floor(Number(rawQuery.page) || 1))
+      const pageSize = Math.min(100, Math.max(1, Math.floor(Number(rawQuery.pageSize) || 10)))
       const { eduClassesMembers, users } = await import('@ihui/database')
       const { dbRead } = await import('../db/index.js')
       const { eq, desc, sql } = await import('drizzle-orm')
@@ -1409,7 +1412,8 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
           .leftJoin(users, eq(eduClassesMembers.userId, users.id))
           .where(eq(eduClassesMembers.classId, idParsed.data.id))
           .orderBy(desc(eduClassesMembers.joinedAt))
-          .limit(100),
+          .limit(pageSize)
+          .offset((page - 1) * pageSize),
         dbRead
           .select({ count: sql<number>`count(*)::int` })
           .from(eduClassesMembers)
@@ -1419,9 +1423,9 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
         success({
           list,
           total: totalRows[0]?.count ?? 0,
+          page,
+          pageSize,
           classId: idParsed.data.id,
-          _stub: false,
-          _r81: '真实化 edu_classes_members',
         }),
       )
     } catch (e) {

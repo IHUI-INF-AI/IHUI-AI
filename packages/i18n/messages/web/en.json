@@ -2900,7 +2900,8 @@
           "academic": "Academic",
           "ai_course": "AI Course",
           "other": "Other"
-        }
+        },
+        "members": "Members"
       },
       "course": {
         "audit": {
@@ -4676,7 +4677,11 @@
       "subtitle": "Manage class student roster",
       "title": "Class Members",
       "total": "{total} items in total",
-      "userIdRequired": "User ID is required"
+      "userIdRequired": "User ID is required",
+      "labelRole": "Role",
+      "roleAssistant": "Assistant",
+      "loadFailed": "Failed to load class members",
+      "userIdInvalid": "Invalid user ID format"
     },
     "eduClassSchedule": {
       "backToClass": "Back to Classes",
