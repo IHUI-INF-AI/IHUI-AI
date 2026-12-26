@@ -57,6 +57,155 @@ export function taskInputOf(step: Record<string, unknown>, type: string): unknow
   return base
 }
 
+/** 单次触发最多展开的任务数，避免误配超大循环把实例队列打爆。 */
+const MAX_EXPANDED_TASKS = 200
+
+interface ExpandState {
+  instanceId: string
+  triggerContext: Record<string, unknown>
+  taskInputs: CreateTaskInput[]
+  nextStep: number
+  truncated: boolean
+}
+
+interface ExpandOptions {
+  depth: number
+  prefix?: string
+  /** 顶层未知类型按 echo 兜底；条件分支/循环内部按 action 兜底（与历史行为一致）。 */
+  fallbackType: 'echo' | 'action'
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function subStepsOf(step: Record<string, unknown>): unknown[] {
+  if (Array.isArray(step.steps)) return step.steps
+  if (Array.isArray(step.subSteps)) return step.subSteps
+  return []
+}
+
+/**
+ * 递归展开步骤列表为可执行任务。
+ * - echo/skill/llm/tool/action：生成真实任务；
+ * - condition：按触发上下文求值后展开命中的分支（支持再嵌套条件/循环/并行）；
+ * - loop：按次数展开 steps 内的子步骤，满足 `name[i]-子步骤名` 命名；
+ * - parallel：展开 steps 内的子步骤（复合节点同样递归展开）；
+ * - delay/trigger：仅记录日志，不生成会卡住的任务。
+ */
+async function expandStepList(
+  steps: unknown[],
+  state: ExpandState,
+  options: ExpandOptions,
+): Promise<void> {
+  if (options.depth > 8) {
+    await createLog({
+      instanceId: state.instanceId,
+      level: 'warn',
+      message: `步骤嵌套超过 8 层，已忽略更深层子步骤`,
+    })
+    return
+  }
+  for (const raw of steps) {
+    if (state.taskInputs.length >= MAX_EXPANDED_TASKS) {
+      state.truncated = true
+      return
+    }
+    const step = isRecord(raw) ? raw : {}
+    const rawType = typeof step.type === 'string' ? step.type : ''
+    const type = (WORKFLOW_STEP_TYPES as readonly string[]).includes(rawType)
+      ? rawType
+      : options.fallbackType
+    const baseName =
+      typeof step.name === 'string' && step.name.trim().length > 0
+        ? step.name.trim()
+        : options.fallbackType === 'echo'
+          ? `step-${state.nextStep + 1}`
+          : `action-${state.nextStep + 1}`
+    const stepName = options.prefix ? `${options.prefix}-${baseName}` : baseName
+
+    if ((EXECUTABLE_STEP_TYPES as readonly string[]).includes(type)) {
+      state.taskInputs.push({
+        instanceId: state.instanceId,
+        stepIndex: state.nextStep++,
+        name: stepName,
+        type,
+        input: taskInputOf(step, type),
+      })
+      continue
+    }
+
+    if (type === 'condition') {
+      const conditionStr = typeof step.condition === 'string' ? step.condition : ''
+      const condResult = evaluateCondition(conditionStr, state.triggerContext)
+      await createLog({
+        instanceId: state.instanceId,
+        level: 'info',
+        message: `条件 ${conditionStr} = ${condResult}`,
+      })
+      const branchSteps = condResult ? step.thenSteps : step.elseSteps
+      if (Array.isArray(branchSteps)) {
+        await expandStepList(branchSteps, state, {
+          depth: options.depth + 1,
+          prefix: options.prefix,
+          fallbackType: 'action',
+        })
+      }
+      continue
+    }
+
+    if (type === 'delay') {
+      const duration = typeof step.duration === 'number' ? step.duration : 0
+      await createLog({
+        instanceId: state.instanceId,
+        level: 'info',
+        message: `延迟 ${duration}ms`,
+      })
+      continue
+    }
+
+    if (type === 'loop') {
+      const rawCount = typeof step.count === 'number' ? step.count : 0
+      const count = Math.max(0, Math.trunc(rawCount))
+      const children = subStepsOf(step)
+      await createLog({
+        instanceId: state.instanceId,
+        level: 'info',
+        message:
+          children.length > 0
+            ? `循环 ${stepName} 执行 ${count} 次，每次 ${children.length} 个子步骤`
+            : `循环 ${stepName} 未配置子步骤，跳过 ${count} 次迭代`,
+      })
+      if (children.length === 0) continue
+      for (let i = 0; i < count; i++) {
+        await expandStepList(children, state, {
+          depth: options.depth + 1,
+          prefix: `${stepName}[${i}]`,
+          fallbackType: 'action',
+        })
+        if (state.truncated) return
+      }
+      continue
+    }
+
+    if (type === 'parallel') {
+      const children = subStepsOf(step)
+      await createLog({
+        instanceId: state.instanceId,
+        level: 'info',
+        message: `并行执行 ${children.length} 个任务`,
+      })
+      if (children.length > 0) {
+        await expandStepList(children, state, {
+          depth: options.depth + 1,
+          prefix: options.prefix,
+          fallbackType: 'echo',
+        })
+      }
+    }
+  }
+}
+
 export interface DispatchWorkflowOptions {
   projectId?: string
   context?: unknown
@@ -104,105 +253,25 @@ export async function dispatchWorkflowInstance(
     await updateInstanceStatus(instance.id, 'running', { startedAt: new Date() })
   }
 
-  // 触发后按步骤定义派发任务（condition/delay/action/loop）
+  // 触发后按步骤定义递归展开任务；条件分支/循环/并行里的可执行子步骤都落成真实任务，
+  // 避免再把 loop/condition/delay 这类复合节点当成可执行任务写入队列导致永久 pending。
   const steps = Array.isArray(workflow.steps) ? (workflow.steps as unknown[]) : []
-  const taskInputs: CreateTaskInput[] = []
-  let stepIdx = 0
-
-  for (const raw of steps) {
-    const step = (raw ?? {}) as Record<string, unknown>
-    const type =
-      typeof step.type === 'string' &&
-      (WORKFLOW_STEP_TYPES as readonly string[]).includes(step.type)
-        ? step.type
-        : 'echo'
-
-    const stepName =
-      typeof step.name === 'string' && step.name.length > 0 ? step.name : `step-${stepIdx + 1}`
-
-    // echo / skill / llm / tool / action 均创建可执行任务
-    if ((EXECUTABLE_STEP_TYPES as readonly string[]).includes(type)) {
-      taskInputs.push({
-        instanceId: instance.id,
-        stepIndex: stepIdx++,
-        name: stepName,
-        type,
-        input: taskInputOf(step, type),
-      })
-    } else if (type === 'condition') {
-      const conditionStr = typeof step.condition === 'string' ? step.condition : ''
-      const condResult = evaluateCondition(conditionStr, triggerContext)
-      await createLog({
-        instanceId: instance.id,
-        level: 'info',
-        message: `条件 ${conditionStr} = ${condResult}`,
-      })
-      const branchSteps = condResult ? step.thenSteps : step.elseSteps
-      if (Array.isArray(branchSteps)) {
-        for (const bs of branchSteps) {
-          const b = (bs ?? {}) as Record<string, unknown>
-          const bName =
-            typeof b.name === 'string' && b.name.length > 0 ? b.name : `action-${stepIdx + 1}`
-          const rawBType = typeof b.type === 'string' ? b.type : ''
-          const bType = (EXECUTABLE_STEP_TYPES as readonly string[]).includes(rawBType)
-            ? rawBType
-            : 'action'
-          taskInputs.push({
-            instanceId: instance.id,
-            stepIndex: stepIdx++,
-            name: bName,
-            type: bType,
-            input: taskInputOf(b, bType),
-          })
-        }
-      }
-    } else if (type === 'delay') {
-      const duration = typeof step.duration === 'number' ? step.duration : 0
-      await createLog({
-        instanceId: instance.id,
-        level: 'info',
-        message: `延迟 ${duration}ms`,
-      })
-    } else if (type === 'loop') {
-      const count = typeof step.count === 'number' ? step.count : 0
-      for (let i = 0; i < count; i++) {
-        taskInputs.push({
-          instanceId: instance.id,
-          stepIndex: stepIdx++,
-          name: `${stepName}[${i}]`,
-          type: 'loop',
-          input: taskInputOf(step, type),
-        })
-      }
-    } else if (type === 'parallel' && Array.isArray(step.steps)) {
-      let parallelCount = 0
-      for (const subRaw of step.steps) {
-        const subStep = (subRaw ?? {}) as Record<string, unknown>
-        const subType =
-          typeof subStep.type === 'string' &&
-          (WORKFLOW_STEP_TYPES as readonly string[]).includes(subStep.type)
-            ? subStep.type
-            : 'echo'
-        const subName =
-          typeof subStep.name === 'string' && subStep.name.length > 0
-            ? subStep.name
-            : `parallel-${stepIdx + 1}`
-        taskInputs.push({
-          instanceId: instance.id,
-          stepIndex: stepIdx++,
-          name: subName,
-          type: subType,
-          input: taskInputOf(subStep, subType),
-        })
-        parallelCount++
-      }
-      await createLog({
-        instanceId: instance.id,
-        level: 'info',
-        message: `并行执行 ${parallelCount} 个任务`,
-      })
-    }
+  const state: ExpandState = {
+    instanceId: instance.id,
+    triggerContext,
+    taskInputs: [],
+    nextStep: 0,
+    truncated: false,
   }
+  await expandStepList(steps, state, { depth: 0, fallbackType: 'echo' })
+  if (state.truncated) {
+    await createLog({
+      instanceId: instance.id,
+      level: 'warn',
+      message: `步骤展开数量超过上限 ${MAX_EXPANDED_TASKS}，多余步骤已忽略`,
+    })
+  }
+  const taskInputs = state.taskInputs
 
   const tasks = await createTasks(taskInputs)
 
