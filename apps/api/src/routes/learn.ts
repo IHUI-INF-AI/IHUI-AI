@@ -1838,6 +1838,7 @@ export const adminLearnRoutes: FastifyPluginAsync = async (server) => {
     pageSize: z.coerce.number().int().min(1).max(100).default(10),
     search: z.string().optional(),
     status: z.string().optional(),
+    lessonId: z.uuid().optional(),
   })
   const createCommunitySchema = z.object({
     title: z.string().min(1).max(200),
