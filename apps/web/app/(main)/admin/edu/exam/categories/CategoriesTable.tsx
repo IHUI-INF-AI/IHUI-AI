@@ -12,13 +12,16 @@
  */
 
 import { useTranslations } from 'next-intl'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { AdminCategoryTable } from '@/components/admin/category-admin'
+import { ErrorState } from '@/components/common/ErrorState'
 import type { Category } from './types'
 
 interface Props {
   categories: Category[]
   isLoading: boolean
   error: Error | null
+  onRetry?: () => void
   deletePending: boolean
   onEdit: (c: Category) => void
   onDelete: (id: string) => void
@@ -28,11 +31,22 @@ export function CategoriesTable({
   categories,
   isLoading,
   error,
+  onRetry,
   deletePending,
   onEdit,
   onDelete,
 }: Props) {
   const t = useTranslations('admin.edu.exam.categories')
+  if (error) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
   return (
     <AdminCategoryTable
       list={categories}
