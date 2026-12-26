@@ -67,17 +67,29 @@ $totalFreed = 0
 Write-Log ("===== 开始滚动清理{0} =====" -f $(if ($DryRun) { '（预演）' } else { '' }))
 
 # 1. web 历史构建目录
+# 蓝绿槽位与正在发布/灰度/构建的目录绝不能被当作历史构建清理：2026-12-26 实测清理扫描后
+# 与部署换位交错，按旧路径删掉了刚换入的 .next-blue(3.4GB)，导致目标色 500 与预热卡死。
+# 因此只允许清理 .next-*.stale-* 备份目录（部署换位时明确让开的旧目录），
+# 且蓝/绿槽位、staging/canary 与 .next/.next-dev 永久受保护。
 $webRoot = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'apps\web'
 if (Test-Path $webRoot) {
-    $protected = @('.next', '.next-dev')
-    $candidates = Get-ChildItem -LiteralPath $webRoot -Directory -Force |
-        Where-Object { $_.Name -like '.next-*' -and $protected -notcontains $_.Name } |
-        Sort-Object LastWriteTime -Descending
-    $drop = $candidates | Select-Object -Skip $KeepNext
+    $protected = @('.next', '.next-dev', '.next-blue', '.next-green', '.next-staging', '.next-canary')
+    try {
+        $bgState = Get-Content -LiteralPath (Join-Path $repoRoot 'deploy\run\web-bluegreen.json') -Raw -ErrorAction Stop | ConvertFrom-Json
+        if ($bgState.active -match '^(blue|green)$') {
+            $otherColor = if ($bgState.active -eq 'blue') { 'green' } else { 'blue' }
+            $protected += ".next-$($bgState.active)"
+            $protected += ".next-$otherColor"
+        }
+    } catch { }
+    $allNext = @(Get-ChildItem -LiteralPath $webRoot -Directory -Force | Where-Object { $_.Name -like '.next-*' })
+    $candidates = @($allNext | Where-Object { $protected -notcontains $_.Name -and $_.Name -match '^\.next-(blue|green)\.stale-\d{14}$' } | Sort-Object LastWriteTime -Descending)
+    $drop = @($candidates | Select-Object -Skip $KeepNext)
     foreach ($d in $drop) {
         $totalFreed += Remove-Target $d.FullName ("web 历史构建，保留最近 {0} 份" -f $KeepNext)
     }
-    Write-Log ("web 构建目录：共 {0} 个，保留 {1} 个，处理 {2} 个" -f $candidates.Count, [Math]::Min($KeepNext, $candidates.Count), $drop.Count)
+    $protectedCount = @($allNext | Where-Object { $protected -contains $_.Name }).Count
+    Write-Log ("web 构建目录：共 {0} 个，受保护 {1} 个，历史备份 {2} 个，保留 {3} 个，处理 {4} 个" -f $allNext.Count, $protectedCount, $candidates.Count, [Math]::Min($KeepNext, $candidates.Count), $drop.Count)
 }
 
 # 2. 生产构建快照
