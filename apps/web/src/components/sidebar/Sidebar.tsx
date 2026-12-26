@@ -120,13 +120,20 @@ const Sidebar = React.memo(function Sidebar({
     onToggleCollapse()
   }, [isNarrowViewport, onOpenMobile, onToggleCollapse])
 
+  // 预水合折叠偏好恢复结果(2026-12-27):挂载那一拍读一次 localStorage 并留痕。
+  // 不能在水合兜底 effect 里事后重读 —— 紧随其后的「持久化 effect」会在挂载同拍用初始
+  // state(false) 回写 sidebar-collapsed='false',重读会把已存折叠偏好误判成未存而提前撤兜底。
+  const savedCollapsedRef = React.useRef<boolean | null>(null)
+
   // 挂载时从 localStorage 恢复折叠偏好(与 GlobalShell 旧逻辑一致)
   React.useEffect(() => {
     try {
       const saved = localStorage.getItem('sidebar-collapsed')
+      savedCollapsedRef.current = saved === 'true'
       if (saved === 'true') setCollapsed(true)
     } catch {
       // localStorage 不可用
+      savedCollapsedRef.current = false
     }
   }, [])
 
@@ -148,13 +155,9 @@ const Sidebar = React.memo(function Sidebar({
   React.useEffect(() => {
     const root = document.documentElement
     if (!root.hasAttribute('data-sidebar-prehydrate-collapsed')) return
-    let savedCollapsed = false
-    try {
-      savedCollapsed = localStorage.getItem('sidebar-collapsed') === 'true'
-    } catch {
-      // localStorage 不可用:按未保存折叠处理
-    }
-    if (!savedCollapsed || collapsed || isNarrowViewport) {
+    // 恢复 effect 还没记录偏好(极端时序)⇒ 本拍不撤,等依赖变化后的下一拍再判
+    if (savedCollapsedRef.current === null) return
+    if (!savedCollapsedRef.current || collapsed || isNarrowViewport) {
       root.removeAttribute('data-sidebar-prehydrate-collapsed')
     }
   }, [collapsed, isNarrowViewport])
