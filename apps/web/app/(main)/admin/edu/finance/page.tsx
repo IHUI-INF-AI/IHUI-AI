@@ -41,9 +41,10 @@ export default function EduFinancePage() {
   const [payOpen, setPayOpen] = React.useState(false)
 
   const params = { page, pageSize: PAGE_SIZE, ...q }
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'course-pay-log', params],
     queryFn: () => eduApi<PageData<PayLog>>(`${API}${buildQs(params)}`),
+    retry: false,
   })
   const saveMut = useMutation({
     mutationFn: () => {
@@ -65,8 +66,9 @@ export default function EduFinancePage() {
   })
   const deleteMut = useMutation({
     mutationFn: (id: number | string) => eduApi(`${API}/${encodeURIComponent(String(id))}`, { method: 'DELETE' }),
-    onSuccess: () => {
+    onSuccess: (_res, id) => {
       toast.success(t('deleteSuccess'))
+      setIds((prev) => prev.filter((x) => x !== String(id)))
       qc.invalidateQueries({ queryKey: ['edu', 'course-pay-log'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -118,6 +120,9 @@ export default function EduFinancePage() {
     setIds,
   )
   const toggleOne = makeToggleOneHandler(setIds)
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
   function changePage(next: number) {
     setIds([])
     setPage(next)
@@ -160,6 +165,7 @@ export default function EduFinancePage() {
         rows={rows}
         isLoading={isLoading}
         error={error as Error | null}
+        onRetry={() => void refetch()}
         ids={ids}
         allChecked={allChecked}
         onToggleAll={toggleAll}
