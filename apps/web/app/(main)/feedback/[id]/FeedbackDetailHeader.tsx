@@ -23,7 +23,7 @@ import {
 import type { FeedbackItem } from './types'
 import { Badge } from '@ihui/ui-react'
 
-function Badge({ className, children }: { className: string; children: React.ReactNode }) {
+function FeedbackBadge({ className, children }: { className: string; children: React.ReactNode }) {
   return (
     <Badge
       variant="outline"
@@ -64,13 +64,15 @@ export function FeedbackDetailHeader({ fb }: Props) {
           <h1 className="page-heading">{fb.title}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-body text-muted-foreground">
-          <Badge className={TYPE_BADGE[fb.type]}>{t(TYPE_KEY[fb.type] ?? 'typeUnknown')}</Badge>
-          <Badge className={STATUS_BADGE[fb.status]}>
+          <FeedbackBadge className={TYPE_BADGE[fb.type]}>
+            {t(TYPE_KEY[fb.type] ?? 'typeUnknown')}
+          </FeedbackBadge>
+          <FeedbackBadge className={STATUS_BADGE[fb.status]}>
             {t(STATUS_KEY[fb.status] ?? 'statusUnknown')}
-          </Badge>
-          <Badge className={PRIORITY_BADGE[fb.priority]}>
+          </FeedbackBadge>
+          <FeedbackBadge className={PRIORITY_BADGE[fb.priority]}>
             {t(PRIORITY_KEY[fb.priority] ?? 'priorityUnknown')}
-          </Badge>
+          </FeedbackBadge>
           <span>·</span>
           <span>{formatLocalDateTime(fb.createdAt, locale)}</span>
         </div>
