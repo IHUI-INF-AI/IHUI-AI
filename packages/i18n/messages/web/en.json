@@ -3369,7 +3369,8 @@
           "loadFailed": "Failed to load records pending grading",
           "detailLoadFailed": "Failed to load answer details",
           "scoreRequired": "Please enter a score for question {index}",
-          "scoreInvalid": "Score for question {index} must be between 0 and {max}"
+          "scoreInvalid": "Score for question {index} must be between 0 and {max}",
+          "retry": "Retry"
         },
         "index": {
           "cancel": "Cancel",
