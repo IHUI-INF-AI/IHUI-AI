@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { ArrowLeft, Upload, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Alert } from '@/components/feedback'
+import { ProgressBar as SharedProgressBar } from '@ihui/ui-react'
 import { pdfServiceResultUrl, uploadFileBase64 } from '@ihui/api-client'
 import {
   PROGRESS_TICKER_CEILING,
@@ -92,11 +93,16 @@ export function UploadArea({
   )
 }
 
+/** PDF 工具进度条薄壳：统一走共享 ProgressBar，固定主色不按百分比自动变色。 */
 export function ProgressBar({ value }: { value: number }) {
   return (
-    <div className="h-2 w-full overflow-hidden rounded-xs bg-muted">
-      <div className="h-full bg-primary transition-all" style={{ width: `${value}%` }} />
-    </div>
+    <SharedProgressBar
+      value={value}
+      size="md"
+      rounded="xs"
+      autoVariant={false}
+      barClassName="bg-primary"
+    />
   )
 }
 

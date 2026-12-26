@@ -68,5 +68,10 @@
 
 ## 四、本轮处置
 
-- 只读盘点，未改任何业务代码（工作树中另有 4 个 master 文件处于未提交状态，非本轮产生，未触碰）。
-- 建议下一步按 P1-1 → P1-2 一次做完（同一批改动覆盖两端），再做 P2-4 实时感。
+- **P1-1 已落地（2026-12-27，提交 `9352348746`，三端同批）**：总管「更多」新增一组「智能体运营」——
+  - Web：`apps/web/src/components/master/master-quick-links.ts` 的 `MASTER_QUICK_LINKS` 增 4 项（subagents `/subagents`、orchestration `/orchestration`、agentRuntime `/agent-runtime`、agentTimeline `/agent-timeline`），`MASTER_MORE_GROUPS` 增 `groupAgentOps` 组（顺序：团队与人手 → 智能体运营 → 运营与计划）；消费方 `MasterAssistantPanel` 与 `/m/master` 自动生效，未另建入口清单。
+  - 共享包 `packages/app/src/features/master/`：`MasterMoreSheet` 增 4 个可选回调 + 5 个文案 props（不注入就不出）与 `agentOps` 分组；`master-screen-types.ts`、`master-screen-overlays.tsx` 透传。
+  - RN 宿主 `apps/mobile-rn/src/screens/MasterScreen.tsx` 注入 `Subagents / AiOrchestration / AgentRuntime / AgentTimeline` 四个原生路由；小程序 `apps/miniapp-taro/src/pages/master/index.tsx` 注入四个分包页面。
+  - i18n：web 五语言 `masterQuickLinks` + shared 五语言 `master.more` 各增 5 个键。
+  - 验证：共享包 master 测试 4 passed；web `MasterAssistantPanel` 8 passed；`@ihui/i18n` 131 passed；web tsc 0 错；真实页面（桌面 AI 面板总管模式 + `/m/master`）截图确认「智能体运营」组与四个入口，点「子智能体派单」落在 `/subagents`。
+- **下一步（未动）**：P1-2（把「键 + 分组」沉淀到 `@ihui/shared` 单一真相源）、P2-3（巨组件拆分）、P2-4（实时感卡片化）、P3（三端对账）。

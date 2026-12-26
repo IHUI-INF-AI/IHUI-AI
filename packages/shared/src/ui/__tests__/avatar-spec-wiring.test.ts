@@ -7,9 +7,10 @@
  *
  * 钉四组不变量,全都挡"不会让 typecheck 红"的失效:
  *  ① 数值表自证(AVATAR_PX / AVATAR_TEXT_PX / AVATAR_TAILWIND 同序同集,且类名换算等于 px);
- *  ② 各端留在自己文件里的类名表**换算回 px 后必须等于唯一表** —— 类名不能搬进 shared,
- *     因为 `apps/miniapp-taro/tailwind.config.ts` 的 content 只扫 `./src/**`,
- *     写进包里就进不了产物,头像会静默失去尺寸(所以只能这样对账,不能只 import);
+ *  ② 各端留在可扫描文件里的类名表**换算回 px 后必须等于唯一表** ——
+ *     web 唯一实现位于 @ihui/ui-react(web globals.css 已 @source 该包),web 薄壳只注入媒体代理;
+ *     `apps/miniapp-taro/tailwind.config.ts` 的 content 只扫 `./src/**`,
+ *     小程序类名表留在本地,写进包里就进不了产物,头像会静默失去尺寸;
  *  ③ 键集齐全:web 必须覆盖五档;小程序端若存在 Avatar 组件也必须覆盖五档,少一档 =
  *     该档调用点回退到 undefined 类名(小程序缺席时走 ②b 的具名豁免,不是静默跳过);
  *  ④ 变异自证:把在场端改回旧档(56)必须被本把尺子判红,否则锁是装饰。
@@ -103,7 +104,8 @@ function diffAgainstSpec(table: Record<string, string>, label: string): string[]
   return bad
 }
 
-const WEB = 'apps/web/src/components/data/Avatar.tsx'
+const WEB_WRAPPER = 'apps/web/src/components/data/Avatar.tsx'
+const WEB_SHARED = 'packages/ui-react/src/components/avatar.tsx'
 const TARO = 'apps/miniapp-taro/src/components/Avatar.tsx'
 
 /**
@@ -139,12 +141,21 @@ describe('Avatar 跨端唯一表接线', () => {
     expect(avatarSpecSelfCheck()).toEqual({ ok: true })
   })
 
-  it('② web 与小程序各自留在可扫描文件里的类名表,换算回 px 等于唯一表', () => {
-    const web = classTable(stripComments(readFileSync(resolve(REPO, WEB), 'utf8')), 'sizeMap')
+  it('② web 唯一实现与小程序各自留在可扫描文件里的类名表,换算回 px 等于唯一表', () => {
+    const web = classTable(stripComments(readFileSync(resolve(REPO, WEB_SHARED), 'utf8')), 'SIZE_CLASS')
     expect(diffAgainstSpec(web, 'web')).toEqual([])
     if (!taroLockApplicable()) return
     const taro = classTable(stripComments(readFileSync(resolve(REPO, TARO), 'utf8')), 'SIZES')
     expect(diffAgainstSpec(taro, 'taro')).toEqual([])
+  })
+
+  it('②c web 头像薄壳委托共享实现,且 Tailwind 扫描共享包,不再自留尺寸类表', () => {
+    const wrapper = stripComments(readFileSync(resolve(REPO, WEB_WRAPPER), 'utf8'))
+    expect(wrapper).toContain("from '@ihui/ui-react'")
+    expect(wrapper).toContain('toMediaImageUrl')
+    expect(wrapper).not.toMatch(/sizeMap|SIZE_CLASS|rounded-md|rounded-lg/)
+    const css = readFileSync(resolve(REPO, 'apps/web/app/globals.css'), 'utf8')
+    expect(css).toContain("'../../../packages/ui-react/src'")
   })
 
   it('②b 小程序缺席豁免随组件到场退场:文件不存在才可豁免,在场必须接回共享规格锁', () => {
@@ -161,7 +172,7 @@ describe('Avatar 跨端唯一表接线', () => {
   })
 
   it('③ 键集五档齐全(少一档会让该档调用点拿到 undefined 类名)', () => {
-    const web = classTable(stripComments(readFileSync(resolve(REPO, WEB), 'utf8')), 'sizeMap')
+    const web = classTable(stripComments(readFileSync(resolve(REPO, WEB_SHARED), 'utf8')), 'SIZE_CLASS')
     expect(Object.keys(web).sort()).toEqual(['lg', 'md', 'sm', 'xl', 'xs'])
     if (!taroLockApplicable()) return
     const taro = classTable(stripComments(readFileSync(resolve(REPO, TARO), 'utf8')), 'SIZES')
@@ -174,7 +185,7 @@ describe('Avatar 跨端唯一表接线', () => {
       expect(src).toMatch(/@ihui\/shared\/ui\/avatar-spec/)
       expect(src).not.toMatch(/^type AvatarSize =/m)
     }
-    check(WEB)
+    check(WEB_SHARED)
     if (taroLockApplicable()) check(TARO)
   })
 
@@ -182,7 +193,7 @@ describe('Avatar 跨端唯一表接线', () => {
     // 小程序组件存在时测小程序;缺席豁免生效时改测仍在场的 web,避免这条变成空跑。
     const target = taroLockApplicable()
       ? { label: 'taro', file: TARO, table: 'SIZES' }
-      : { label: 'web', file: WEB, table: 'sizeMap' }
+      : { label: 'web', file: WEB_SHARED, table: 'SIZE_CLASS' }
     const src = stripComments(readFileSync(resolve(REPO, target.file), 'utf8'))
     const brokenSrc = src.replace(/xl: 'h-16 w-16 text-xl'/, "xl: 'w-14 h-14 text-lg'")
     expect(brokenSrc, `变异未命中 ${target.label} 的 xl 档`).not.toBe(src)
@@ -211,7 +222,7 @@ describe('Avatar 跨端唯一表接线', () => {
       expect([...steps].sort()).toEqual(['lg', 'md'])
       for (const s of Object.values(AVATAR_SHAPE_STEP)) expect(steps.has(s)).toBe(true)
     }
-    check(WEB)
+    check(WEB_SHARED)
     if (taroLockApplicable()) check(TARO)
   })
 })

@@ -158,6 +158,8 @@ export interface WorkPanelProps {
   /** 内容区(各端注入 WebViewFrame 或自定义实现) */
   children?: React.ReactNode
   className?: string
+  /** 内容区附加 class（停靠原生浏览器时传 p-0，让宿主铺满工具条以下整块区域） */
+  contentClassName?: string
 }
 
 /** i18n 文案接口(P4-3:统一收口界面文案,供跨端/跨语言注入) */
@@ -280,6 +282,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
       labels: labelsProp,
       children,
       className,
+      contentClassName,
     },
     ref,
   ) => {
@@ -895,7 +898,12 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
             - 2026-08-01 bg-background → bg-transparent:让外层 WebWorkPanel bg-shell-panel 透出来
               (对齐 AI 对话框背景色,用户反馈"背景色应该跟 ai 对话框背景色一致")
               外层 WebWorkPanel 已有 bg-shell-panel 不透明,内容区无需再设 bg */}
-        <div className="work-panel-content hover-scroll flex-1 overflow-hidden bg-transparent p-2">
+        <div
+          className={cn(
+            'work-panel-content hover-scroll flex-1 overflow-hidden bg-transparent',
+            contentClassName ?? 'p-2',
+          )}
+        >
           {children}
         </div>
       </div>

@@ -16,6 +16,8 @@ export interface AvatarProps {
   shape?: AvatarShape
   className?: string
   loading?: 'eager' | 'lazy'
+  /** 图片地址适配：Web 端注入站内媒体代理，扩展端不传时原样使用 */
+  transformSrc?: (src: string) => string
 }
 
 const SIZE_CLASS: Record<AvatarSize, string> = {
@@ -34,9 +36,9 @@ function initialsOf(name?: string | null): string {
 }
 
 /**
- * Web/浏览器扩展共用头像。几何与 Web `components/data/Avatar` 同源：
+ * Web/浏览器扩展唯一头像实现。几何骨架：
  * 五档尺寸取 `@ihui/shared/ui/avatar-spec`，圆角只许 rounded-md/rounded-lg，
- * 禁止描边、禁止正圆/胶囊。
+ * 禁止描边、禁止正圆/胶囊；Web 端经 `transformSrc` 注入媒体代理，不另写第二套。
  */
 export function Avatar({
   src,
@@ -46,11 +48,15 @@ export function Avatar({
   shape = 'circle',
   className,
   loading = 'lazy',
+  transformSrc,
 }: AvatarProps) {
   const [error, setError] = React.useState(false)
   React.useEffect(() => {
     setError(false)
   }, [src])
+
+  const resolvedSrc = src ? (transformSrc ? transformSrc(src) : src) : undefined
+  const showImage = Boolean(resolvedSrc && !error)
 
   return (
     <span
@@ -61,17 +67,21 @@ export function Avatar({
         className,
       )}
     >
-      {src && !error ? (
+      <span
+        className="flex h-full w-full select-none items-center justify-center"
+        aria-hidden={showImage}
+      >
+        {fallback ?? initialsOf(name)}
+      </span>
+      {showImage && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={src}
+          src={resolvedSrc}
           alt={name ?? 'avatar'}
           loading={loading}
-          className="h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover"
           onError={() => setError(true)}
         />
-      ) : (
-        (fallback ?? initialsOf(name))
       )}
     </span>
   )
