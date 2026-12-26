@@ -8,7 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { Edit, Tag } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -66,12 +66,16 @@ export function ResourceTagTable({
         const enabled = tag.status === 1
         return (
           <>
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                enabled
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                  : 'bg-muted text-muted-foreground',
+                'h-auto border-transparent hover:bg-transparent',
+                cn(
+                  'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                  enabled
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                    : 'bg-muted text-muted-foreground',
+                ),
               )}
             >
               <span
@@ -81,7 +85,7 @@ export function ResourceTagTable({
                 )}
               />
               {enabled ? t('enabled') : t('disabled')}
-            </span>
+            </Badge>
           </>
         )
       },

@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Activity, Loader2, RefreshCw } from 'lucide-react'
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 import { formatRelativeElapsed } from '@ihui/shared/utils/date-utils'
@@ -107,14 +107,15 @@ export default function ChannelStatusClient() {
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-body font-medium">{c.displayName}</p>
-                    <span
+                    <Badge
+                      variant="outline"
                       className={cn(
-                        'rounded-md px-2 py-0.5 text-label font-medium',
-                        STATUS_STYLE[c.status],
+                        'h-auto border-transparent hover:bg-transparent',
+                        cn('rounded-md px-2 py-0.5 text-label font-medium', STATUS_STYLE[c.status]),
                       )}
                     >
                       {t(c.status)}
-                    </span>
+                    </Badge>
                   </div>
                   <dl className="grid grid-cols-3 gap-2 text-label">
                     <div>

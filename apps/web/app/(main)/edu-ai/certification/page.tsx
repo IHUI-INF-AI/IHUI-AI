@@ -7,7 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { BadgeCheck, Building2, CalendarDays, Clock, Users } from 'lucide-react'
 
-import { Card, CardContent } from '@ihui/ui-react'
+import { Badge, Card, CardContent } from '@ihui/ui-react'
 import { EduAiDirectoryPage } from '../_components/EduAiDirectoryPage'
 import { cn } from '@/lib/utils'
 
@@ -96,14 +96,18 @@ export default function EduAiCertificationPage() {
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10">
                 <BadgeCheck className="h-5 w-5 text-primary" />
               </div>
-              <span
+              <Badge
+                variant="outline"
                 className={cn(
-                  'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
-                  levelClass(item.level),
+                  'h-auto border-transparent hover:bg-transparent',
+                  cn(
+                    'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
+                    levelClass(item.level),
+                  ),
                 )}
               >
                 {levelLabel(item.level)}
-              </span>
+              </Badge>
             </div>
             <div className="space-y-1">
               <p className="line-clamp-1 font-medium">{item.certName}</p>

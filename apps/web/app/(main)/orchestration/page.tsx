@@ -24,7 +24,7 @@ import {
   RefreshCw,
   XCircle,
 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 
 import { fetchAiServiceJson } from '@/lib/api'
 import { formatPercent } from '@/lib/format'
@@ -259,16 +259,20 @@ export default function OrchestrationPage() {
                   )}
                 />
                 <p className="text-label text-muted-foreground">{t('status')}</p>
-                <span
+                <Badge
+                  variant="outline"
                   className={cn(
-                    'rounded-md px-2 py-0.5 text-label font-medium',
-                    status.running
-                      ? 'bg-emerald-500/10 text-emerald-600'
-                      : 'bg-muted text-muted-foreground',
+                    'h-auto border-transparent hover:bg-transparent',
+                    cn(
+                      'rounded-md px-2 py-0.5 text-label font-medium',
+                      status.running
+                        ? 'bg-emerald-500/10 text-emerald-600'
+                        : 'bg-muted text-muted-foreground',
+                    ),
                   )}
                 >
                   {status.running ? t('running') : t('unknown')}
-                </span>
+                </Badge>
               </div>
               <div className={statItemClass}>
                 <Radio className="h-5 w-5 text-primary" />
@@ -283,16 +287,20 @@ export default function OrchestrationPage() {
               <div className={statItemClass}>
                 <Database className="h-5 w-5 text-primary" />
                 <p className="text-label text-muted-foreground">{t('module')}</p>
-                <span
+                <Badge
+                  variant="outline"
                   className={cn(
-                    'rounded-md px-2 py-0.5 text-label font-medium',
-                    status.redis_mode
-                      ? 'bg-emerald-500/10 text-emerald-600'
-                      : 'bg-amber-500/10 text-amber-600',
+                    'h-auto border-transparent hover:bg-transparent',
+                    cn(
+                      'rounded-md px-2 py-0.5 text-label font-medium',
+                      status.redis_mode
+                        ? 'bg-emerald-500/10 text-emerald-600'
+                        : 'bg-amber-500/10 text-amber-600',
+                    ),
                   )}
                 >
                   {status.redis_mode ? t('healthy') : t('unhealthy')}
-                </span>
+                </Badge>
               </div>
             </div>
           ) : null}

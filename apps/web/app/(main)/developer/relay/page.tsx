@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Zap, Key, Activity, Coins, TrendingUp, Loader2, ArrowRight, Bot } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { Badge, Card, CardContent, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
@@ -247,16 +247,20 @@ export default function RelayOverviewPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate text-body font-medium">{k.name}</p>
-                    <span
+                    <Badge
+                      variant="outline"
                       className={cn(
-                        'rounded-md px-2 py-0.5 text-label font-medium',
-                        k.status === 'active'
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+                        'h-auto border-transparent hover:bg-transparent',
+                        cn(
+                          'rounded-md px-2 py-0.5 text-label font-medium',
+                          k.status === 'active'
+                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                            : 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+                        ),
                       )}
                     >
                       {k.status === 'active' ? t('statusActive') : t('statusRevoked')}
-                    </span>
+                    </Badge>
                   </div>
                   <p className="mt-0.5 text-label text-muted-foreground">
                     {t('keyLine', {

@@ -18,6 +18,7 @@ import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 import {
+  Badge,
   Button,
   Select,
   SelectContent,
@@ -112,9 +113,15 @@ export default function EduFinanceInvoicesPage() {
       key: 'type',
       title: t('colType'),
       render: (inv) => (
-        <span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400">
+        <Badge
+          variant="outline"
+          className={cn(
+            'h-auto border-transparent hover:bg-transparent',
+            'inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400',
+          )}
+        >
           {t(TYPE_KEY[inv.type] ?? 'type.unknown')}
-        </span>
+        </Badge>
       ),
     },
     {
@@ -126,14 +133,18 @@ export default function EduFinanceInvoicesPage() {
       key: 'status',
       title: t('colStatus'),
       render: (inv) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-            STATUS_CLS[inv.status] ?? 'bg-muted text-muted-foreground',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              STATUS_CLS[inv.status] ?? 'bg-muted text-muted-foreground',
+            ),
           )}
         >
           {t(STATUS_KEY[inv.status] ?? 'status.unknown')}
-        </span>
+        </Badge>
       ),
     },
     {

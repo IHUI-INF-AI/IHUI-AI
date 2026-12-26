@@ -8,7 +8,7 @@ import { localizedMeta } from '@/lib/localized-meta'
 import { PUBLIC_PAGE_META } from '@/lib/public-page-meta'
 import type { Metadata } from 'next'
 import { Activity, AlertTriangle, Clock, Server, ShieldAlert } from 'lucide-react'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Badge, Card, CardContent } from '@ihui/ui-react'
 import { IconSectionCard as Section } from '@/components/common/icon-section-card'
 import { getTranslations } from 'next-intl/server'
 import { cn } from '@/lib/utils'
@@ -238,9 +238,15 @@ function SeverityBadge({ severity }: { severity: IncidentSeverity }) {
     critical: '严重故障',
   }
   return (
-    <span className={cn('rounded-md px-2 py-0.5 text-label font-medium', styles[severity])}>
+    <Badge
+      variant="outline"
+      className={cn(
+        'h-auto border-transparent hover:bg-transparent',
+        cn('rounded-md px-2 py-0.5 text-label font-medium', styles[severity]),
+      )}
+    >
       {labels[severity]}
-    </span>
+    </Badge>
   )
 }
 

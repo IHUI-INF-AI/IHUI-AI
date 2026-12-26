@@ -23,7 +23,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatDateOnly } from '@/lib/date-utils'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export default function AdminMemberCompanyTypesPage() {
@@ -88,7 +88,12 @@ export default function AdminMemberCompanyTypesPage() {
       setOpen,
     })
   }
-  const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
+  const closeDialog = makeCloseFormHandler({
+    pending: saveMut.isPending,
+    setOpen,
+    setEditing,
+    setErr,
+  })
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)
@@ -108,7 +113,11 @@ export default function AdminMemberCompanyTypesPage() {
   const types = data?.list ?? []
 
   const columns: Column<CompanyType>[] = [
-    { key: 'name', title: t('colName'), render: (row) => <span className="font-medium">{row.name}</span> },
+    {
+      key: 'name',
+      title: t('colName'),
+      render: (row) => <span className="font-medium">{row.name}</span>,
+    },
     { key: 'description', title: t('colDesc'), render: (row) => row.description ?? '—' },
     { key: 'sort', title: t('colSort'), render: (row) => row.sort },
     {
@@ -117,12 +126,16 @@ export default function AdminMemberCompanyTypesPage() {
       render: (row) => {
         const enabled = row.status === 1
         return (
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-              enabled
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                : 'bg-muted text-muted-foreground',
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                enabled
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  : 'bg-muted text-muted-foreground',
+              ),
             )}
           >
             <span
@@ -132,7 +145,7 @@ export default function AdminMemberCompanyTypesPage() {
               )}
             />
             {enabled ? t('active') : t('disabled')}
-          </span>
+          </Badge>
         )
       },
     },

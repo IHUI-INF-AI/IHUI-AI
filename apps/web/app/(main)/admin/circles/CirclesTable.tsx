@@ -7,7 +7,7 @@
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 import { Edit, Users, EyeOff } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -93,12 +93,16 @@ export function CirclesTable({
       title: t('colStatus'),
       render: (item) => (
         <>
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-              item.isPublished
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                : 'bg-muted text-muted-foreground',
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                item.isPublished
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  : 'bg-muted text-muted-foreground',
+              ),
             )}
           >
             <span
@@ -108,7 +112,7 @@ export function CirclesTable({
               )}
             />
             {item.isPublished ? t('published') : t('draft')}
-          </span>
+          </Badge>
         </>
       ),
     },

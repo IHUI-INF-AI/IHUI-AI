@@ -16,7 +16,7 @@ import { toast } from '@/components/common/Toaster'
 import { Plus, Edit, FileText } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 import { TitleDialog } from './TitleDialog'
@@ -103,7 +103,12 @@ export default function AdminInvoiceTitlesPage() {
       setOpen,
     })
   }
-  const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
+  const closeDialog = makeCloseFormHandler({
+    pending: saveMut.isPending,
+    setOpen,
+    setEditing,
+    setErr,
+  })
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)
@@ -131,16 +136,20 @@ export default function AdminInvoiceTitlesPage() {
       key: 'titleType',
       title: t('colType'),
       render: (row) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-            row.titleType === 'company'
-              ? 'bg-primary/10 text-primary'
-              : 'bg-muted text-muted-foreground',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              row.titleType === 'company'
+                ? 'bg-primary/10 text-primary'
+                : 'bg-muted text-muted-foreground',
+            ),
           )}
         >
           {row.titleType === 'company' ? t('company') : t('individual')}
-        </span>
+        </Badge>
       ),
     },
     {
@@ -155,9 +164,15 @@ export default function AdminInvoiceTitlesPage() {
       title: t('colDefault'),
       render: (row) =>
         row.isDefault ? (
-          <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600">
+          <Badge
+            variant="outline"
+            className={cn(
+              'h-auto border-transparent hover:bg-transparent',
+              'inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600',
+            )}
+          >
             {t('isDefault')}
-          </span>
+          </Badge>
         ) : (
           <span className="text-label text-muted-foreground">—</span>
         ),

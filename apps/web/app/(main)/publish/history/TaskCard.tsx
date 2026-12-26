@@ -15,7 +15,7 @@
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Badge, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatScheduledDistance } from './schedule-helpers'
 import { createDateFormatter } from '@/lib/date-format'
@@ -50,14 +50,18 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="truncate text-body font-medium">{task.title}</span>
-              <span
+              <Badge
+                variant="outline"
                 className={cn(
-                  'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
-                  STATUS_STYLE[statusKey],
+                  'h-auto border-transparent hover:bg-transparent',
+                  cn(
+                    'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
+                    STATUS_STYLE[statusKey],
+                  ),
                 )}
               >
                 {STATUS_LABEL[task.status] ?? task.status}
-              </span>
+              </Badge>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-label text-muted-foreground">
               <span>

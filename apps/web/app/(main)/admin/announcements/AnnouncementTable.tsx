@@ -7,7 +7,7 @@
 import { useTranslations, useLocale } from 'next-intl'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { Pin, Edit } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { TYPE_BADGE } from './helpers'
@@ -51,14 +51,15 @@ export function AnnouncementTable({
       key: 'type',
       title: t('colType'),
       render: (a) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
-            TYPE_BADGE[a.type],
+            'h-auto border-transparent hover:bg-transparent',
+            cn('inline-flex rounded-md px-2 py-0.5 text-label font-medium', TYPE_BADGE[a.type]),
           )}
         >
           {t(ANN_TYPE_KEY[a.type] ?? 'types.unknown')}
-        </span>
+        </Badge>
       ),
     },
     {
@@ -72,12 +73,16 @@ export function AnnouncementTable({
       key: 'published',
       title: t('colPublished'),
       render: (a) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-            a.isPublished
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-              : 'bg-muted text-muted-foreground',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              a.isPublished
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-muted text-muted-foreground',
+            ),
           )}
         >
           <span
@@ -87,7 +92,7 @@ export function AnnouncementTable({
             )}
           />
           {a.isPublished ? t('published') : t('draft')}
-        </span>
+        </Badge>
       ),
     },
     {

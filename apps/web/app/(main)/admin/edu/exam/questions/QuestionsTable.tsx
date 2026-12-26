@@ -7,7 +7,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, ListChecks } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { TYPE_BADGE, TYPE_KEY } from './helpers'
 import { Tooltip } from '@/components/feedback'
@@ -40,14 +40,18 @@ export function QuestionsTable({
       title: t('colType'),
       render: (q) => (
         <>
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-              TYPE_BADGE[q.type],
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                TYPE_BADGE[q.type],
+              ),
             )}
           >
             {t(TYPE_KEY[q.type] ?? 'type.unknown')}
-          </span>
+          </Badge>
         </>
       ),
     },

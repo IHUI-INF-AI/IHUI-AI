@@ -66,14 +66,18 @@ export default function AnnouncementsPage() {
               <Card className="transition-colors hover:bg-accent/40">
                 <CardContent className="space-y-2 p-4 min-[640px]:p-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span
+                    <Badge
+                      variant="outline"
                       className={cn(
-                        'rounded-md px-2 py-0.5 text-label font-medium',
-                        ANN_TYPE_BADGE[a.type] ?? ANN_TYPE_BADGE.info,
+                        'h-auto border-transparent hover:bg-transparent',
+                        cn(
+                          'rounded-md px-2 py-0.5 text-label font-medium',
+                          ANN_TYPE_BADGE[a.type] ?? ANN_TYPE_BADGE.info,
+                        ),
                       )}
                     >
                       {tA((ANN_TYPE_KEY[a.type] ?? 'types.unknown') as AnnTypeKey)}
-                    </span>
+                    </Badge>
                     {a.isPinned ? (
                       <Badge variant="secondary" className="gap-1">
                         <Pin className="h-3 w-3" aria-hidden="true" />

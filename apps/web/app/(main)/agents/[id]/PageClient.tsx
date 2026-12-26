@@ -17,7 +17,7 @@ import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import { Badge, Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { Avatar, VipBadge } from '@/components/data'
 import { toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -339,14 +339,18 @@ export default function AgentDetailPage() {
                     {agent.name}
                   </h1>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span
+                    <Badge
+                      variant="outline"
                       className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                        statusClass,
+                        'h-auto border-transparent hover:bg-transparent',
+                        cn(
+                          'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                          statusClass,
+                        ),
                       )}
                     >
                       {t(statusKey)}
-                    </span>
+                    </Badge>
                     {agent.isVipExclusive && <VipBadge size="md" />}
                     {agent.categoryId && (
                       <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">

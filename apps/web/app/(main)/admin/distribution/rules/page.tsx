@@ -15,7 +15,7 @@ import { toast } from '@/components/common/Toaster'
 import { Pencil, Plus } from 'lucide-react'
 
 import { fetchApi, fetchApiOrFallback as safeFetch } from '@/lib/api'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Badge, Button, Input, Label } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Drawer } from '@/components/feedback'
 import { cn } from '@/lib/utils'
@@ -121,16 +121,20 @@ export default function AdminDistributionRulesPage() {
       title: t('colStatus'),
       render: (it) => (
         <>
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-              it.status === 'disabled'
-                ? 'bg-muted text-muted-foreground'
-                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                it.status === 'disabled'
+                  ? 'bg-muted text-muted-foreground'
+                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+              ),
             )}
           >
             {it.status === 'disabled' ? t('statusDisabled') : t('statusEnabled')}
-          </span>
+          </Badge>
         </>
       ),
     },

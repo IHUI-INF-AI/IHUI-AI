@@ -21,6 +21,7 @@ import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data'
 import {
+  Badge,
   Button,
   Label,
   Select,
@@ -61,10 +62,16 @@ const PAGE_SIZE = 10
 
 const STATUS_CFG: Record<InvoiceAppStatus, { labelKey: string; cls: string }> = {
   pending: { labelKey: 'statusPending', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
-  approved: { labelKey: 'statusApproved', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
+  approved: {
+    labelKey: 'statusApproved',
+    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+  },
   rejected: { labelKey: 'statusRejected', cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
   invoicing: { labelKey: 'statusInvoicing', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-500' },
-  invoiced: { labelKey: 'statusInvoiced', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
+  invoiced: {
+    labelKey: 'statusInvoiced',
+    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+  },
   canceled: { labelKey: 'statusCanceled', cls: 'bg-muted text-muted-foreground' },
 }
 
@@ -134,7 +141,8 @@ export default function AdminInvoiceApplicationsPage() {
     onSubmit: () => mut.mutate(),
   })
 
-  const typeLabelOf = (v: string) => (v === 'company' ? t('typeCompany') : v === 'personal' ? t('typePersonal') : v)
+  const typeLabelOf = (v: string) =>
+    v === 'company' ? t('typeCompany') : v === 'personal' ? t('typePersonal') : v
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
@@ -147,9 +155,15 @@ export default function AdminInvoiceApplicationsPage() {
       render: (a) => {
         const typeLabel = typeLabelOf(a.invoiceType)
         return (
-          <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium">
+          <Badge
+            variant="outline"
+            className={cn(
+              'h-auto border-transparent hover:bg-transparent',
+              'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium',
+            )}
+          >
             {typeLabel}
-          </span>
+          </Badge>
         )
       },
     },
@@ -169,14 +183,15 @@ export default function AdminInvoiceApplicationsPage() {
       render: (a) => {
         const sc = STATUS_CFG[a.status] ?? STATUS_CFG.pending
         return (
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-              sc.cls,
+              'h-auto border-transparent hover:bg-transparent',
+              cn('inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium', sc.cls),
             )}
           >
             {t(sc.labelKey)}
-          </span>
+          </Badge>
         )
       },
     },
@@ -255,7 +270,8 @@ export default function AdminInvoiceApplicationsPage() {
               <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
                 <div className="font-medium">{currencyFmt.format(Number(target.amount))}</div>
                 <div className="mt-0.5 text-label text-muted-foreground">
-                  {typeLabelOf(target.invoiceType)} · {t((STATUS_CFG[target.status] ?? STATUS_CFG.pending).labelKey)}
+                  {typeLabelOf(target.invoiceType)} ·{' '}
+                  {t((STATUS_CFG[target.status] ?? STATUS_CFG.pending).labelKey)}
                 </div>
               </div>
             )}
@@ -284,7 +300,8 @@ export default function AdminInvoiceApplicationsPage() {
                 {t('cancel')}
               </Button>
               <Button type="submit" disabled={mut.isPending}>
-                {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}{t('save')}
+                {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {t('save')}
               </Button>
             </DialogFooter>
           </form>

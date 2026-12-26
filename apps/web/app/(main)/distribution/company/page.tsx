@@ -26,7 +26,7 @@ import {
   getDayMonthSummary,
   type DayMonthSummary,
 } from '@ihui/api-client'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { Avatar } from '@/components/data'
 import { useAuthStore } from '@/stores/auth'
 import { AuthGatePrompt } from '@/components/common'
@@ -34,10 +34,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
-import {
-  formatYuanMoneyNumber,
-  formatYuanMoneyNumberCount,
-} from '@/lib/display-currency'
+import { formatYuanMoneyNumber, formatYuanMoneyNumberCount } from '@/lib/display-currency'
 
 async function apiDayMonth(): Promise<DayMonthSummary> {
   const r = await getDayMonthSummary()
@@ -198,15 +195,19 @@ export default function DistributionCompanyPage() {
                 )}
                 <div className="space-y-1">
                   <div className="section-title">{user?.nickname ?? '-'}</div>
-                  <span
+                  <Badge
+                    variant="outline"
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                      'bg-primary/10 text-primary',
+                      'h-auto border-transparent hover:bg-transparent',
+                      cn(
+                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                        'bg-primary/10 text-primary',
+                      ),
                     )}
                   >
                     <Crown className="h-3 w-3" />
                     {t('levelLabel')}: {level}
-                  </span>
+                  </Badge>
                 </div>
               </div>
               <Link href="/assets?tab=fiat">

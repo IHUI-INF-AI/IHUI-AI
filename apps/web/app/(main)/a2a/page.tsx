@@ -21,6 +21,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import {
+  Badge,
   Button,
   Card,
   CardContent,
@@ -604,10 +605,14 @@ export default function A2APage() {
               <CardContent className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-body font-medium">{currentTask.name ?? '-'}</span>
-                  <span
+                  <Badge
+                    variant="outline"
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                      STATUS_CLASSES[currentTask.status],
+                      'h-auto border-transparent hover:bg-transparent',
+                      cn(
+                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                        STATUS_CLASSES[currentTask.status],
+                      ),
                     )}
                   >
                     {currentTask.status === 'completed' ? (
@@ -618,7 +623,7 @@ export default function A2APage() {
                       <Loader2 className={cn('h-3.5 w-3.5', 'animate-spin')} />
                     )}
                     {t(STATUS_LABEL_KEYS[currentTask.status])}
-                  </span>
+                  </Badge>
                 </div>
 
                 {currentTask.assigned_agent_id && (

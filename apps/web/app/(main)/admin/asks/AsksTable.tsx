@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Edit, CheckCircle2 } from 'lucide-react'
-import { Button, DataTable, type DataTableColumn } from '@ihui/ui-react'
+import { Badge, Button, DataTable, type DataTableColumn } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
@@ -117,14 +117,18 @@ export function AsksTable({
           // 查表恒命中,不允许也不需要 `?? 默认` 兜底 —— 漏档应在编译期红,而非运行时吞。
           const meta = STATUS_META[row.original.status]
           return (
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                meta.cls,
+                'h-auto border-transparent hover:bg-transparent',
+                cn(
+                  'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                  meta.cls,
+                ),
               )}
             >
               {t(meta.label)}
-            </span>
+            </Badge>
           )
         },
       },

@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { HelpCircle, Loader2, MessageSquare, Eye, CheckCircle2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
+import { Badge, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { AskItem } from './types'
 import { Empty } from '@/components/common'
@@ -60,17 +60,21 @@ export function AsksList({ list, isLoading, error, onRetry }: Props) {
               <CardHeader className="p-3 pb-2">
                 <div className="flex items-start justify-between gap-3">
                   <CardTitle className="text-base">{a.title}</CardTitle>
-                  <span
+                  <Badge
+                    variant="outline"
                     className={cn(
-                      'flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                      a.isResolved
-                        ? 'bg-emerald-500/10 text-emerald-600'
-                        : 'bg-amber-500/10 text-amber-600',
+                      'h-auto border-transparent hover:bg-transparent',
+                      cn(
+                        'flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                        a.isResolved
+                          ? 'bg-emerald-500/10 text-emerald-600'
+                          : 'bg-amber-500/10 text-amber-600',
+                      ),
                     )}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {a.isResolved ? t('resolved') : t('unresolved')}
-                  </span>
+                  </Badge>
                 </div>
                 {excerpt ? (
                   <p className="line-clamp-2 text-label text-muted-foreground">{excerpt}</p>

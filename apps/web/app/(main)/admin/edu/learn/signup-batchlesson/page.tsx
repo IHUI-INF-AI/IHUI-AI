@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import {
+  Badge,
   Button,
   Select,
   SelectContent,
@@ -112,14 +113,15 @@ export default function AdminLearnSignupBatchLessonPage() {
       render: (r) => {
         const sc = statusOf(r.status)
         return (
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-              sc.cls,
+              'h-auto border-transparent hover:bg-transparent',
+              cn('inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium', sc.cls),
             )}
           >
             {sc.labelKey ? t(sc.labelKey) : sc.label}
-          </span>
+          </Badge>
         )
       },
     },

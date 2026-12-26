@@ -6,7 +6,7 @@
 
 import { Edit, FolderTree, Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -43,13 +43,17 @@ export function MaterialsTable({
       title: t('colType'),
       render: (m) => (
         <>
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400',
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400',
+              ),
             )}
           >
             {TYPE_MAP[m.type] ? t(TYPE_MAP[m.type] as string) : m.type}
-          </span>
+          </Badge>
         </>
       ),
     },

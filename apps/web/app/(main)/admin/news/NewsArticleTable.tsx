@@ -13,6 +13,7 @@ import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
 import {
+  Badge,
   Button,
   Select,
   SelectContent,
@@ -115,12 +116,16 @@ export function NewsArticleTable(props: Props) {
       render: (article) => {
         const published = article.isPublished
         return (
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
-              published
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                : 'bg-muted text-muted-foreground',
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
+                published
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  : 'bg-muted text-muted-foreground',
+              ),
             )}
           >
             <span
@@ -130,7 +135,7 @@ export function NewsArticleTable(props: Props) {
               )}
             />
             {published ? t('published') : t('unpublished')}
-          </span>
+          </Badge>
         )
       },
     },

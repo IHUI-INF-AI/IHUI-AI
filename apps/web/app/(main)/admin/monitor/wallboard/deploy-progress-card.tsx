@@ -13,6 +13,7 @@ import { AlertTriangle, CheckCircle2, Clock3, Rocket } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { Badge } from '@ihui/ui-react'
 
 interface DeployWindow {
   runId?: string | null
@@ -86,18 +87,22 @@ export function DeployProgressCard() {
         <h2 className="wb-display text-size-body-sm font-semibold tracking-[0.18em] text-foreground uppercase">
           {t('title')}
         </h2>
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'ml-auto rounded-md px-2 py-0.5 text-label font-medium',
-            readFailed
-              ? 'bg-destructive/10 text-destructive'
-              : d?.active
-                ? 'bg-info/10 text-info-text'
-                : 'bg-muted text-muted-foreground',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'ml-auto rounded-md px-2 py-0.5 text-label font-medium',
+              readFailed
+                ? 'bg-destructive/10 text-destructive'
+                : d?.active
+                  ? 'bg-info/10 text-info-text'
+                  : 'bg-muted text-muted-foreground',
+            ),
           )}
         >
           {readFailed ? t('unreadable') : d?.active ? t('active') : t('closed')}
-        </span>
+        </Badge>
       </header>
 
       <div className="font-[weight:inherit] min-h-0 flex-1 overflow-auto p-3 pt-1 text-body">
@@ -141,7 +146,11 @@ export function DeployProgressCard() {
                     {t('lastDeploy', { result: resultText(d.result) })}
                   </p>
                   <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-                    {t('closedLine', { head: fmtHead(d.head), closedAt: fmtTime(d.closedAt), runId: d.runId ?? '—' })}
+                    {t('closedLine', {
+                      head: fmtHead(d.head),
+                      closedAt: fmtTime(d.closedAt),
+                      runId: d.runId ?? '—',
+                    })}
                   </p>
                   {d.reason ? (
                     <p className="font-[weight:inherit] mt-1 line-clamp-2 text-label text-muted-foreground">
@@ -155,9 +164,7 @@ export function DeployProgressCard() {
                 <Clock3 className="mt-0.5 size-4 shrink-0" />
                 <div>
                   <p className="font-medium text-foreground">{t('noWindow')}</p>
-                  <p className="font-[weight:inherit] mt-1 text-label">
-                    {t('noWindowDesc')}
-                  </p>
+                  <p className="font-[weight:inherit] mt-1 text-label">{t('noWindowDesc')}</p>
                 </div>
               </div>
             )}
@@ -173,7 +180,9 @@ export function DeployProgressCard() {
 
             {data?.recentDeployEvents?.length ? (
               <div>
-                <p className="mb-1 text-label font-medium text-muted-foreground">{t('recentEvents')}</p>
+                <p className="mb-1 text-label font-medium text-muted-foreground">
+                  {t('recentEvents')}
+                </p>
                 <ul className="space-y-1">
                   {data.recentDeployEvents.slice(-8).map((ev, i) => (
                     <li

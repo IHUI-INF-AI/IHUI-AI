@@ -14,7 +14,7 @@ import { BookOpen, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Badge, Card, CardContent } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { AuthGatePrompt, Empty, ListPager, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -122,14 +122,18 @@ export default function MyLessonsPage() {
                           />
                         </div>
                       </div>
-                      <span
+                      <Badge
+                        variant="outline"
                         className={cn(
-                          'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
-                          STATUS_STYLE[item.status] ?? STATUS_STYLE[1],
+                          'h-auto border-transparent hover:bg-transparent',
+                          cn(
+                            'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+                            STATUS_STYLE[item.status] ?? STATUS_STYLE[1],
+                          ),
                         )}
                       >
                         {t(statusKey)}
-                      </span>
+                      </Badge>
                     </CardContent>
                   </Card>
                 </Link>

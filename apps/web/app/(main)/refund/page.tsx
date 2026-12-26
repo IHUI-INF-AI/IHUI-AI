@@ -12,7 +12,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, RotateCcw, Clock, CheckCircle, XCircle, Wallet } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { Badge, Card, CardContent, Button } from '@ihui/ui-react'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -125,15 +125,19 @@ export default function RefundPage() {
                       <span className="font-mono text-label text-muted-foreground">
                         {item.orderNo}
                       </span>
-                      <span
+                      <Badge
+                        variant="outline"
                         className={cn(
-                          'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                          sc.cls,
+                          'h-auto border-transparent hover:bg-transparent',
+                          cn(
+                            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                            sc.cls,
+                          ),
                         )}
                       >
                         <StatusIcon className="h-3 w-3" />
                         {t(sc.labelKey)}
-                      </span>
+                      </Badge>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="section-title text-primary">

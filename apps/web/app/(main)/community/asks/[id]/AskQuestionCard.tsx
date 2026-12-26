@@ -6,7 +6,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { CheckCircle2, Eye, MessageSquare } from 'lucide-react'
-import { Card, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Badge, Card, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatCommunityDate } from '../../_shared/format'
 import type { CommunityAsk } from '../../_shared/types'
@@ -26,17 +26,21 @@ export function AskQuestionCard({
       <CardHeader className="p-3">
         <div className="flex items-start justify-between gap-3">
           <CardTitle className="text-heading">{ask.title}</CardTitle>
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-              ask.isResolved
-                ? 'bg-emerald-500/10 text-emerald-600'
-                : 'bg-amber-500/10 text-amber-600',
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                ask.isResolved
+                  ? 'bg-emerald-500/10 text-emerald-600'
+                  : 'bg-amber-500/10 text-amber-600',
+              ),
             )}
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
             {ask.isResolved ? t('accepted') : ta('unresolved')}
-          </span>
+          </Badge>
         </div>
         {ask.content && (
           <p className="mt-2 whitespace-pre-wrap text-body text-muted-foreground">{ask.content}</p>

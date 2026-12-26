@@ -6,7 +6,7 @@
 
 import { Edit, CalendarDays } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -60,14 +60,18 @@ export function PlanTable({ rows, isLoading, noEndpoint, onEdit, onDelete, delet
         }
         return (
           <>
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                st.cls,
+                'h-auto border-transparent hover:bg-transparent',
+                cn(
+                  'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                  st.cls,
+                ),
               )}
             >
               {t(st.label)}
-            </span>
+            </Badge>
           </>
         )
       },

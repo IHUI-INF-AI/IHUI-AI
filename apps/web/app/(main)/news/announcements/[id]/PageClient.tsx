@@ -12,7 +12,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, ArrowLeft, ArrowRight, Megaphone, CheckCheck, Pin } from 'lucide-react'
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
@@ -139,7 +139,9 @@ export default function AnnouncementDetailPage() {
             {isRead ? tAnn('markedRead') : tAnn('markRead')}
           </Button>
           {readMut.isError ? (
-            <span className="text-label text-destructive">{toUserFriendlyMessage(readMut.error)}</span>
+            <span className="text-label text-destructive">
+              {toUserFriendlyMessage(readMut.error)}
+            </span>
           ) : null}
         </div>
       </div>
@@ -148,14 +150,18 @@ export default function AnnouncementDetailPage() {
         <CardContent className="space-y-4 p-4 min-[640px]:p-6">
           <header className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span
+              <Badge
+                variant="outline"
                 className={cn(
-                  'rounded-md px-2 py-0.5 text-label font-medium',
-                  ANN_TYPE_BADGE[a.type] ?? ANN_TYPE_BADGE.info,
+                  'h-auto border-transparent hover:bg-transparent',
+                  cn(
+                    'rounded-md px-2 py-0.5 text-label font-medium',
+                    ANN_TYPE_BADGE[a.type] ?? ANN_TYPE_BADGE.info,
+                  ),
                 )}
               >
                 {tAnn(ANN_TYPE_KEY[a.type] ?? 'types.unknown')}
-              </span>
+              </Badge>
               <Megaphone className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               {a.isPinned ? (
                 <span className="inline-flex items-center gap-1 text-label text-primary">

@@ -11,7 +11,7 @@ import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data/Avatar'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { resolveAgentAvatarPath } from '@ihui/shared/constants'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
@@ -81,14 +81,18 @@ export function AgentsTable({
       title: t('colStatus'),
       render: (a) => (
         <>
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-              STATUS_CLASS[a.status] ?? STATUS_CLASS.pending,
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                STATUS_CLASS[a.status] ?? STATUS_CLASS.pending,
+              ),
             )}
           >
             {t(STATUS_KEY[a.status] ?? 'statusUnknown')}
-          </span>
+          </Badge>
         </>
       ),
     },

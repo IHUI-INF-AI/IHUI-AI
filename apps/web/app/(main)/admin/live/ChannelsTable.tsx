@@ -10,7 +10,7 @@ import { confirmDeleteAction } from '@/components/feedback'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { Edit, Radio } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -78,17 +78,27 @@ export function ChannelsTable({
           <>
             <div className="flex flex-col gap-1">
               {live ? (
-                <span className="inline-flex w-fit items-center gap-1 rounded-md bg-rose-500/10 px-2 py-0.5 text-label font-medium text-rose-600 dark:text-rose-500">
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    'h-auto border-transparent hover:bg-transparent',
+                    'inline-flex w-fit items-center gap-1 rounded-md bg-rose-500/10 px-2 py-0.5 text-label font-medium text-rose-600 dark:text-rose-500',
+                  )}
+                >
                   <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                   {t('liveNow')}
-                </span>
+                </Badge>
               ) : null}
-              <span
+              <Badge
+                variant="outline"
                 className={cn(
-                  'inline-flex w-fit items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                  published
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                    : 'bg-muted text-muted-foreground',
+                  'h-auto border-transparent hover:bg-transparent',
+                  cn(
+                    'inline-flex w-fit items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                    published
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                      : 'bg-muted text-muted-foreground',
+                  ),
                 )}
               >
                 <span
@@ -98,7 +108,7 @@ export function ChannelsTable({
                   )}
                 />
                 {published ? t('published') : t('unpublished')}
-              </span>
+              </Badge>
             </div>
           </>
         )

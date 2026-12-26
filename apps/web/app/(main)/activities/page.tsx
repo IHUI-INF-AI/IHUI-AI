@@ -13,7 +13,7 @@ import { Loader2, Calendar, Gift, Clock, ArrowRight, UserPlus } from 'lucide-rea
 import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -53,7 +53,6 @@ export default function ActivitiesPage() {
     queryKey: ['activities'],
     queryFn: () => apiOrThrow<{ list: Activity[] }>('/api/activities').then((d) => d.list ?? []),
   })
-
 
   // 根据时间计算展示态：upcoming（未开始）/ active（进行中）/ ended（已结束）
   const computeStatus = (startAt: string, endAt: string): Status => {
@@ -124,14 +123,18 @@ export default function ActivitiesPage() {
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col gap-3 p-3">
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="text-base font-semibold">{a.title}</h2>
-                    <span
+                    <Badge
+                      variant="outline"
                       className={cn(
-                        'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
-                        STATUS_STYLE[displayStatus],
+                        'h-auto border-transparent hover:bg-transparent',
+                        cn(
+                          'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
+                          STATUS_STYLE[displayStatus],
+                        ),
                       )}
                     >
                       {t(STATUS_KEY[displayStatus] ?? 'status.unknown')}
-                    </span>
+                    </Badge>
                   </div>
                   <p className="flex-1 text-body text-muted-foreground">{a.description ?? ''}</p>
                   <div className="flex items-center gap-1 text-label text-muted-foreground">

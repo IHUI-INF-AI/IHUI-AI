@@ -14,6 +14,7 @@ import { Award, ChevronLeft } from 'lucide-react'
 import { eduApi, buildQs, selectClass, type PageData } from '@/lib/edu'
 import { cn } from '@/lib/utils'
 import {
+  Badge,
   Button,
   Card,
   CardContent,
@@ -85,14 +86,18 @@ export default function EduCertificateIssuedPage() {
       key: 'source',
       title: t('colSource'),
       render: (c) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-            c.source === 'exam'
-              ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
-              : c.source === 'learn'
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              c.source === 'exam'
+                ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                : c.source === 'learn'
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+            ),
           )}
         >
           {c.source === 'exam'
@@ -102,7 +107,7 @@ export default function EduCertificateIssuedPage() {
               : c.source === 'manual'
                 ? t('sourceManualShort')
                 : (c.source ?? '-')}
-        </span>
+        </Badge>
       ),
     },
     {

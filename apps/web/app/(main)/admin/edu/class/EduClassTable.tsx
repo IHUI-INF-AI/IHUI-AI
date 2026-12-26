@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Users, Edit } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -77,14 +77,15 @@ export function EduClassTable({
                 : c.status
         return (
           <>
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                stCls,
+                'h-auto border-transparent hover:bg-transparent',
+                cn('inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium', stCls),
               )}
             >
               {stLabel}
-            </span>
+            </Badge>
           </>
         )
       },

@@ -12,7 +12,15 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { eduApi, buildQs } from '@/lib/edu'
 import { cn } from '@/lib/utils'
-import { Button, CheckCircle2, ChevronLeft, ClipboardList, Loader2, XCircle } from '@ihui/ui-react'
+import {
+  Badge,
+  Button,
+  CheckCircle2,
+  ChevronLeft,
+  ClipboardList,
+  Loader2,
+  XCircle,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { type PageData } from '@ihui/api-client'
@@ -105,17 +113,21 @@ function RecordsContent() {
       title: t('colPassed'),
       render: (r) => (
         <>
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-              r.isPassed
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                : 'bg-rose-500/10 text-rose-600 dark:text-rose-500',
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                r.isPassed
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-500',
+              ),
             )}
           >
             {r.isPassed ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
             {r.isPassed ? t('passed') : t('notPassed')}
-          </span>
+          </Badge>
         </>
       ),
     },
@@ -126,14 +138,15 @@ function RecordsContent() {
         const cls = STATUS_CLS[r.status] ?? 'bg-muted text-muted-foreground'
         return (
           <>
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                cls,
+                'h-auto border-transparent hover:bg-transparent',
+                cn('inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium', cls),
               )}
             >
               {t(STATUS_KEY[r.status] ?? 'status.unknown')}
-            </span>
+            </Badge>
           </>
         )
       },

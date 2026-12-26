@@ -14,7 +14,7 @@ import { Loader2, UserPlus, Copy, Gift, Clock, Check, Users, ExternalLink } from
 
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data/Avatar'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -192,14 +192,18 @@ export default function InvitationsPage() {
                       <code className="rounded bg-muted/50 px-2 py-0.5 font-mono text-body">
                         {c.code}
                       </code>
-                      <span
+                      <Badge
+                        variant="outline"
                         className={cn(
-                          'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
-                          STATUS_STYLE[c.status],
+                          'h-auto border-transparent hover:bg-transparent',
+                          cn(
+                            'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
+                            STATUS_STYLE[c.status],
+                          ),
                         )}
                       >
                         {t(INVITATION_STATUS_KEYS[c.status]!)}
-                      </span>
+                      </Badge>
                     </div>
                     <div className="flex items-center gap-1 text-label text-muted-foreground">
                       <Gift className="h-3.5 w-3.5" />

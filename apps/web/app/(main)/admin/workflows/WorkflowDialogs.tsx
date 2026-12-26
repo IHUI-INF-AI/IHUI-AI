@@ -10,6 +10,7 @@ import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import {
+  Badge,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -48,14 +49,18 @@ export function WorkflowViewDialog({ item, onClose }: WorkflowViewDialogProps) {
                 <Workflow className="h-4 w-4" />
               </div>
               <span className="font-medium">{item.name}</span>
-              <span
+              <Badge
+                variant="outline"
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                  (STATUS_BADGE[item.isActive ? 'active' : 'draft'] ?? STATUS_BADGE.draft).cls,
+                  'h-auto border-transparent hover:bg-transparent',
+                  cn(
+                    'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                    (STATUS_BADGE[item.isActive ? 'active' : 'draft'] ?? STATUS_BADGE.draft).cls,
+                  ),
                 )}
               >
                 {t(STATUS_KEY[item.isActive ? 'active' : 'draft'] ?? 'status_unknown')}
-              </span>
+              </Badge>
             </div>
             {item.description ? <p className="text-muted-foreground">{item.description}</p> : null}
             <div className="flex items-center gap-2 text-label text-muted-foreground">

@@ -13,12 +13,13 @@ import { useTranslations } from 'next-intl'
 import { FileText, Loader2, Eye, Download } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Badge, Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly as fmtDate } from '@/lib/date-utils'
 import { formatFileSizeOrDash } from '@/lib/file-size'
 import { AuthGatePrompt, Empty, ListPager, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { cn } from '@/lib/utils'
 
 interface MyResource {
   id: string
@@ -151,13 +152,17 @@ export default function MyResourcesPage() {
                       )}
                       <span>{fmtDate(resource.createdAt)}</span>
                     </div>
-                    <span
-                      className={`inline-flex rounded-md px-2 py-0.5 text-label font-medium ${
-                        STATUS_STYLE[resource.status] ?? STATUS_STYLE[0]
-                      }`}
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        'h-auto border-transparent hover:bg-transparent',
+                        `inline-flex rounded-md px-2 py-0.5 text-label font-medium ${
+                          STATUS_STYLE[resource.status] ?? STATUS_STYLE[0]
+                        }`,
+                      )}
                     >
                       {tr(statusKey)}
-                    </span>
+                    </Badge>
                   </CardContent>
                 </Card>
               )

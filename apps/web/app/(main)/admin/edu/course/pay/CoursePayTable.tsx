@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, CreditCard } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -43,18 +43,22 @@ export function CoursePayTable({ list, isLoading, error, deletePending, onEdit, 
       title: t('payTypeLabel'),
       render: (r) => (
         <>
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-              r.payType === 0
-                ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                : r.payType === 2
-                  ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                r.payType === 0
+                  ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                  : r.payType === 2
+                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                    : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+              ),
             )}
           >
             {t(PAY_TYPE_KEY[r.payType] ?? 'payType.unknown')}
-          </span>
+          </Badge>
         </>
       ),
     },

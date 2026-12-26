@@ -18,6 +18,7 @@ import { AuthGatePrompt, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import {
+  Badge,
   Card,
   CardContent,
   Table,
@@ -28,10 +29,7 @@ import {
   TableCell,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import {
-  formatYuanMoneyNumber,
-  formatYuanMoneyNumberCount,
-} from '@/lib/display-currency'
+import { formatYuanMoneyNumber, formatYuanMoneyNumberCount } from '@/lib/display-currency'
 import { Avatar } from '@/components/data/Avatar'
 
 interface TeamCenterData {
@@ -225,16 +223,20 @@ export default function DistributionTeamPage() {
                           </div>
                         </TableCell>
                         <TableCell className="px-4 py-2.5">
-                          <span
+                          <Badge
+                            variant="outline"
                             className={cn(
-                              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                              it.isVip >= 1
-                                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-500'
-                                : 'bg-muted text-muted-foreground',
+                              'h-auto border-transparent hover:bg-transparent',
+                              cn(
+                                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                                it.isVip >= 1
+                                  ? 'bg-amber-500/10 text-amber-600 dark:text-amber-500'
+                                  : 'bg-muted text-muted-foreground',
+                              ),
                             )}
                           >
                             {it.isVip >= 1 ? t('levelVip') : t('levelNormal')}
-                          </span>
+                          </Badge>
                         </TableCell>
                         <TableCell className="px-4 py-2.5 text-muted-foreground">
                           {formatDateTimeYmdHm(it.createdAt, locale)}

@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { Loader2, MessageSquare, Eye, X } from 'lucide-react'
 import {
+  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -95,16 +96,20 @@ export function CommentsTable({
       key: 'status',
       title: t('colStatus'),
       render: (item) => (
-        <span
+        <Badge
+          variant="outline"
           className={cn(
-            'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
-            item.isDeleted
-              ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-              : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+            'h-auto border-transparent hover:bg-transparent',
+            cn(
+              'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
+              item.isDeleted
+                ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+            ),
           )}
         >
           {item.isDeleted ? t('statusDeleted') : t('statusNormal')}
-        </span>
+        </Badge>
       ),
     },
     {

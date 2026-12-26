@@ -11,7 +11,7 @@ import { Award, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Badge, Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
 import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -90,14 +90,18 @@ export default function MyCertificatesPage() {
                     <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10">
                       <Award className="h-5 w-5 text-primary" />
                     </div>
-                    <span
+                    <Badge
+                      variant="outline"
                       className={cn(
-                        'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
-                        STATUS_STYLE[cert.status] ?? STATUS_STYLE[1],
+                        'h-auto border-transparent hover:bg-transparent',
+                        cn(
+                          'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+                          STATUS_STYLE[cert.status] ?? STATUS_STYLE[1],
+                        ),
                       )}
                     >
                       {t(statusKey)}
-                    </span>
+                    </Badge>
                   </div>
                   <div className="space-y-1.5 text-body">
                     <div className="flex items-center justify-between">

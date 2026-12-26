@@ -5,7 +5,7 @@
 'use client'
 import { Edit, ClipboardList } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
 import { isNotFound } from '@/lib/api-error'
@@ -57,14 +57,18 @@ export function HomeworkTable({ rows, isLoading, error, onEdit, onDelete, delete
         }
         return (
           <>
-            <span
+            <Badge
+              variant="outline"
               className={cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                st.cls,
+                'h-auto border-transparent hover:bg-transparent',
+                cn(
+                  'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                  st.cls,
+                ),
               )}
             >
               {st.labelKey ? t(st.labelKey) : h.status}
-            </span>
+            </Badge>
           </>
         )
       },

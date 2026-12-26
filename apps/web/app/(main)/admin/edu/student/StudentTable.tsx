@@ -7,7 +7,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { Edit, GraduationCap, Eye } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
@@ -42,12 +42,18 @@ export function StudentTable({ rows, isLoading, error, onEdit, onDelete, deleteP
       title: t('colLevel'),
       render: (s) => (
         <>
-          <span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400">
+          <Badge
+            variant="outline"
+            className={cn(
+              'h-auto border-transparent hover:bg-transparent',
+              'inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400',
+            )}
+          >
             {(() => {
               const lv = LEVEL_MAP[s.level]
               return lv ? t(LEVEL_KEY[lv] ?? 'level.unknown') : `L${s.level}`
             })()}
-          </span>
+          </Badge>
         </>
       ),
     },
@@ -66,16 +72,20 @@ export function StudentTable({ rows, isLoading, error, onEdit, onDelete, deleteP
       title: t('colStatus'),
       render: (s) => (
         <>
-          <span
+          <Badge
+            variant="outline"
             className={cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-              s.status === 1
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                : 'bg-muted text-muted-foreground',
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                s.status === 1
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  : 'bg-muted text-muted-foreground',
+              ),
             )}
           >
             {s.status === 1 ? t('statusActive') : t('statusDisabled')}
-          </span>
+          </Badge>
         </>
       ),
     },
