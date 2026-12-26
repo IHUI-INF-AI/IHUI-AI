@@ -53,9 +53,10 @@ export function LevelDialog({
               <Input
                 id="lv-level"
                 type="number"
-                min="1"
-                value={form.level}
-                onChange={(e) => onFormChange({ level: e.target.value })}
+                min="0"
+                step="1"
+                value={form.sort}
+                onChange={(e) => onFormChange({ sort: e.target.value })}
               />
             </div>
             <div className="space-y-2">
@@ -65,33 +66,22 @@ export function LevelDialog({
                 type="number"
                 min="0"
                 max="1"
-                step="0.1"
+                step="0.05"
                 value={form.discount}
                 onChange={(e) => onFormChange({ discount: e.target.value })}
               />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="lv-min">{t('minScore')}</Label>
-              <Input
-                id="lv-min"
-                type="number"
-                min="0"
-                value={form.minScore}
-                onChange={(e) => onFormChange({ minScore: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="lv-max">{t('maxScore')}</Label>
-              <Input
-                id="lv-max"
-                type="number"
-                min="0"
-                value={form.maxScore}
-                onChange={(e) => onFormChange({ maxScore: e.target.value })}
-              />
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="lv-min">{t('minScore')}</Label>
+            <Input
+              id="lv-min"
+              type="number"
+              min="0"
+              step="1"
+              value={form.growthValue}
+              onChange={(e) => onFormChange({ growthValue: e.target.value })}
+            />
           </div>
           <FormDialogFooter
             pending={pending}

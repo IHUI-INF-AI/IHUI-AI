@@ -8,7 +8,6 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
-  createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
@@ -36,7 +35,7 @@ export default function EduStudentLevelsPage() {
   const [form, setForm] = React.useState<LForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'student', 'levels'],
     queryFn: () => eduApi<PageData<Level>>(`/api/admin/member-levels`),
     retry: false,
@@ -46,10 +45,9 @@ export default function EduStudentLevelsPage() {
     mutationFn: () => {
       const body = {
         name: form.name.trim(),
-        level: Number(form.level),
-        minScore: Number(form.minScore),
-        maxScore: Number(form.maxScore),
-        discount: Number(form.discount),
+        growthValue: Number(form.growthValue),
+        discount: form.discount.trim(),
+        sort: Number(form.sort),
       }
       if (editing)
         return eduApi(`/api/admin/member-levels/${editing.id}`, {
@@ -80,10 +78,9 @@ export default function EduStudentLevelsPage() {
       item: l,
       toForm: (l) => ({
         name: l.name,
-        level: String(l.level),
-        minScore: String(l.minScore),
-        maxScore: String(l.maxScore),
+        growthValue: String(l.growthValue),
         discount: String(l.discount),
+        sort: String(l.sort),
       }),
       setEditing,
       setForm,
@@ -92,12 +89,19 @@ export default function EduStudentLevelsPage() {
     })
   }
   const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  const submit = createRequiredFormSubmit({
-    setErr,
-    requiredValue: form.name,
-    requiredMessage: t('nameRequired'),
-    onSubmit: () => saveMut.mutate(),
-  })
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setErr(null)
+    if (!form.name.trim()) return setErr(t('nameRequired'))
+    const growthValue = Number(form.growthValue)
+    const sort = Number(form.sort)
+    const discount = Number(form.discount)
+    if (!Number.isInteger(growthValue) || growthValue < 0) return setErr(t('growthInvalid'))
+    if (!Number.isInteger(sort) || sort < 0) return setErr(t('sortInvalid'))
+    if (!Number.isFinite(discount) || discount < 0 || discount > 1)
+      return setErr(t('discountInvalid'))
+    saveMut.mutate()
+  }
 
   const rows = data?.list ?? []
 
@@ -120,6 +124,7 @@ export default function EduStudentLevelsPage() {
         rows={rows}
         isLoading={isLoading}
         error={error}
+        onRetry={() => void refetch()}
         onEdit={openEdit}
         onDelete={(l) => {
           void confirmDialog({ title: t('confirmDelete') }).then((ok) => {
