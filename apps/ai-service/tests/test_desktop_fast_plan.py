@@ -193,3 +193,131 @@ def test_desktop_act_schema_exposes_goal_and_default_stream_reuses_gateway(monke
     assert events[0] == {"type": "chunk", "content": '{"action":"screenshot_screen"}\n'}
     assert seen["model"] == "pool/glm-fast"
     assert seen["kwargs"]["temperature"] == 0 and seen["kwargs"]["max_tokens"] == 700
+def test_incremental_next_desktop_step_uses_latest_observation_history_and_done() -> None:
+    import app.services.desktop_fast_plan as fast_plan
+
+    seen: list[dict[str, Any]] = []
+    outputs = [
+        '{"action":"launch_app","name":"记事本"}\n{"action":"keyboard_type","text":"不该一次规划"}\n',
+        '{"done":true,"reason":"已完成"}\n',
+    ]
+
+    def fake_stream(messages: list[dict[str, Any]], model: str) -> AsyncIterator[dict[str, Any]]:
+        seen.append({"messages": messages, "model": model})
+        content = outputs[len(seen) - 1]
+
+        async def gen() -> AsyncIterator[dict[str, Any]]:
+            yield {"type": "chunk", "content": content}
+            yield {"type": "done", "model": model}
+
+        return gen()
+
+    async def scenario() -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+        first = await fast_plan.next_desktop_step(
+            "打开记事本",
+            observation="前台窗口：桌面",
+            history=[],
+            model="pool/glm-fast",
+            stream_fn=fake_stream,
+        )
+        second = await fast_plan.next_desktop_step(
+            "打开记事本",
+            observation="前台窗口：记事本",
+            history=[{"index": 1, "action": "launch_app", "ok": True}],
+            model="pool/glm-fast",
+            stream_fn=fake_stream,
+        )
+        return first, second
+
+    first, second = asyncio.run(scenario())
+    assert first == {"action": "launch_app", "name": "记事本"}
+    assert second is None, "done 表示目标已完成,不再产出动作"
+    assert len(seen) == 2
+    assert "增量调度模型" in seen[0]["messages"][0]["content"]
+    assert "最新观察摘要: 前台窗口：记事本" in seen[1]["messages"][1]["content"]
+    assert "已执行步骤:\n1. launch_app 成功" in seen[1]["messages"][1]["content"]
+
+    legacy_stream = _chunk_stream(['{"done":true}\n'])
+    with pytest.raises(fast_plan.DesktopPlanError) as done_error:
+        _collect(fast_plan.stream_desktop_plan("目标", stream_fn=legacy_stream))
+    assert done_error.value.code == "PLAN_FORMAT_INVALID", "旧流式模式不接受 done 行"
+
+
+def test_desktop_act_incremental_replans_after_each_step_with_fresh_observation(monkeypatch) -> None:
+    import app.services.desktop_fast_plan as fast_plan
+    import app.services.mcp_server as mcp_server
+
+    calls: list[dict[str, Any]] = []
+    fail_action: dict[str, str | None] = {"action": None}
+    observations: list[str] = []
+    histories: list[int] = []
+    screens = iter(["前台窗口：记事本", "前台窗口：另存为"])
+
+    async def observer() -> str:
+        return next(screens)
+
+    async def fake_act(arguments: dict[str, Any]) -> dict[str, Any]:
+        calls.append(dict(arguments))
+        if arguments.get("action") == fail_action["action"]:
+            return {"ok": False, "error": "目标窗口不对，已停手", "errorCode": "WINDOW_MISMATCH"}
+        return {"ok": True, "result": {"action": arguments.get("action")}}
+
+    steps: list[dict[str, Any] | None] = [
+        {"action": "launch_app", "name": "记事本"},
+        {"action": "keyboard_type", "text": "你好"},
+        None,
+    ]
+
+    async def fake_next(
+        goal: str,
+        *,
+        observation: str = "",
+        history: list[dict[str, Any]] | None = None,
+        model: str | None = None,
+        stream_fn: Any = None,
+    ) -> dict[str, Any] | None:
+        observations.append(observation)
+        histories.append(len(history or []))
+        return steps[len(histories) - 1]
+
+    original_act = mcp_server._tool_desktop_act
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    monkeypatch.setattr(fast_plan, "next_desktop_step", fake_next)
+    monkeypatch.setattr(fast_plan, "fast_plan_model", lambda: "pool/glm-fast")
+
+    result = asyncio.run(
+        original_act(
+            {
+                "goal": "打开记事本并输入你好",
+                "observation": "初始桌面",
+                "incremental": True,
+                "_step_observer": observer,
+            }
+        )
+    )
+    assert result["ok"] is True and result["mode"] == "goal"
+    assert result["model"] == "pool/glm-fast"
+    assert result["totalSteps"] == 2 and result["completedSteps"] == 2
+    assert observations == ["初始桌面", "前台窗口：记事本", "前台窗口：另存为"]
+    assert histories == [0, 1, 2]
+    assert [call["action"] for call in calls] == ["launch_app", "keyboard_type"]
+
+    calls.clear()
+    observations.clear()
+    histories.clear()
+    fail_action["action"] = "keyboard_type"
+    screens = iter(["前台窗口：记事本"])
+    failed = asyncio.run(
+        original_act(
+            {
+                "goal": "打开记事本并输入你好",
+                "observation": "初始桌面",
+                "incremental": True,
+                "_step_observer": observer,
+            }
+        )
+    )
+    assert failed["ok"] is False and failed["partial"] is True
+    assert failed["completedSteps"] == 1 and failed["failedStep"] == 2
+    assert failed["errorCode"] == "WINDOW_MISMATCH"
+    assert [call["action"] for call in calls] == ["launch_app", "keyboard_type"]

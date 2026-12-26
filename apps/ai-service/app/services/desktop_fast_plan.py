@@ -35,6 +35,17 @@ FAST_PLAN_SYSTEM_PROMPT = """你是 IHUI 桌面操作的快判与流式规划模
 可用动作: launch_app{name}; activate_window{window}; click_index{index,double}; click_label{label}; hover_label{label}; hover_index{index}; mouse_click{x,y,button,count}; mouse_drag{x,y,toX,toY,button,durationMs}; drag_label{fromLabel,toLabel,toX,toY,button,durationMs}; mouse_move{x,y,absolute}; keyboard_type{text}; mouse_scroll{deltaX,deltaY}; keyboard_press{key}; keyboard_hotkey{keys}; active_window{}; minimize_window{}; maximize_window{}; restore_window{}; topmost_window{enabled}; move_window{x,y,width,height,dx,dy,dw,dh,center,monitor,displayIndex,anchor}; close_window{}; show_desktop{}; clipboard_get{}; clipboard_set{content}; screenshot_screen{displayIndex?}(不填跟随前台窗口所在屏幕,找不到看主屏).
 规则: 不要编造屏幕坐标或控件序号,拿不准坐标/序号就用 launch_app/activate_window/click_label 等确定动作或输出 desktop:false; 不输出删除、清空、付款、转账、密码、验证码、发送、提交、关机等危险动作,这些交回主模型与本机确认; 最多 8 步。"""
 
+# 增量调度复用同一套动作白名单/安全规则,只把“一次列完整计划”改成“每步按最新观察只给下一步”。
+INCREMENTAL_PLAN_SYSTEM_PROMPT = (
+    FAST_PLAN_SYSTEM_PROMPT.replace("快判与流式规划模型", "快判与增量调度模型")
+    .replace(
+        "是就直接输出动作行,每行一个对象,例如:",
+        "是就只输出下一步的一个动作 JSON 对象,不要一次列出完整计划,例如:",
+    )
+    + "\n增量模式: 每次只规划下一步;已执行步骤和最新观察摘要会附在用户消息里,必须按最新画面决定下一步,不要重复已经成功的动作;"
+    "如果最新画面显示目标已经完成,只输出一行: {\"done\":true}; 如果这不是桌面操作,按上面的约定输出 {\"desktop\":false,\"reason\":\"简短原因\"}。"
+)
+
 
 class DesktopPlanError(Exception):
     """模型流无法解析成安全动作计划;调用方应停止并如实回报。"""
@@ -50,6 +61,14 @@ class NotDesktopGoal(DesktopPlanError):
         super().__init__("NOT_DESKTOP_GOAL", reason or "快判模型认为这不是一句可直接执行的桌面操作")
 
 
+class DesktopGoalDone(Exception):
+    """增量调度中模型确认目标已经完成;只允许增量模式解析。"""
+
+    def __init__(self, reason: str = "") -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
 StreamFn = Callable[[list[dict[str, Any]], str], AsyncIterator[dict[str, Any]]]
 
 
@@ -58,8 +77,33 @@ def fast_plan_model() -> str:
     return resolve_master_model("fast")
 
 
-def build_fast_plan_messages(goal: str, observation: str = "") -> list[dict[str, Any]]:
+def build_fast_plan_messages(
+    goal: str,
+    observation: str = "",
+    *,
+    incremental: bool = False,
+    history: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
     user = f"用户目标: {goal.strip()}"
+    if incremental:
+        if observation.strip():
+            user += f"\n最新观察摘要: {observation.strip()[:MAX_OBSERVATION_CHARS]}"
+        lines: list[str] = []
+        for fallback_index, item in enumerate((history or [])[-MAX_PLAN_STEPS:], 1):
+            if not isinstance(item, dict):
+                continue
+            action = str(item.get("action") or "").strip()[:60]
+            if not action:
+                continue
+            ok = "成功" if item.get("ok") else "失败"
+            lines.append(f"{item.get('index') or fallback_index}. {action} {ok}")
+        if lines:
+            user += "\n已执行步骤:\n" + "\n".join(lines)[-MAX_OBSERVATION_CHARS:]
+        user += '\n请只输出下一步动作 JSON,或 {"done":true}。'
+        return [
+            {"role": "system", "content": INCREMENTAL_PLAN_SYSTEM_PROMPT},
+            {"role": "user", "content": user},
+        ]
     if observation.strip():
         user += f"\n当前观察摘要: {observation.strip()[:MAX_OBSERVATION_CHARS]}"
     return [
@@ -87,7 +131,7 @@ def _allowed_actions() -> frozenset[str]:
     return frozenset(_DESKTOP_ACT_ALLOWED_ACTIONS)
 
 
-def _parse_plan_line(line: str, step_index: int) -> dict[str, Any] | None:
+def _parse_plan_line(line: str, step_index: int, *, allow_done: bool = False) -> dict[str, Any] | None:
     text = line.strip()
     if not text or text.startswith("```"):
         return None
@@ -97,6 +141,10 @@ def _parse_plan_line(line: str, step_index: int) -> dict[str, Any] | None:
         raise DesktopPlanError("PLAN_FORMAT_INVALID", f"快判模型第 {step_index} 行不是合法 JSON 动作: {text[:120]}") from exc
     if not isinstance(obj, dict):
         raise DesktopPlanError("PLAN_FORMAT_INVALID", f"快判模型第 {step_index} 行必须是 JSON 对象")
+    if obj.get("done") is True:
+        if not allow_done or "action" in obj:
+            raise DesktopPlanError("PLAN_FORMAT_INVALID", f"快判模型第 {step_index} 行不能用 done 代替动作")
+        raise DesktopGoalDone(str(obj.get("reason") or "").strip()[:160])
     if obj.get("desktop") is False:
         reason = str(obj.get("reason") or "").strip()[:160]
         raise NotDesktopGoal(reason)
@@ -120,12 +168,16 @@ async def stream_desktop_plan(
     observation: str = "",
     model: str | None = None,
     stream_fn: StreamFn | None = None,
+    incremental: bool = False,
+    history: list[dict[str, Any]] | None = None,
+    single_step: bool = False,
 ) -> AsyncIterator[dict[str, Any]]:
     """让快判模型流式输出动作,凑齐一行就产出一条事件。
 
     事件:
       {"type": "start", "model": model}
       {"type": "step", "index": n, "step": {...}}
+      {"type": "done", "reason": ...}(仅增量模式,模型确认目标已完成)
     """
     clean_goal = (goal or "").strip()
     if not clean_goal:
@@ -133,35 +185,88 @@ async def stream_desktop_plan(
     if len(clean_goal) > MAX_GOAL_CHARS:
         raise DesktopPlanError("PARAM_INVALID", f"goal 最多 {MAX_GOAL_CHARS} 字")
     used_model = (model or "").strip() or fast_plan_model()
-    messages = build_fast_plan_messages(clean_goal, observation or "")
+    messages = build_fast_plan_messages(
+        clean_goal,
+        observation or "",
+        incremental=incremental,
+        history=history if incremental else None,
+    )
     stream = (stream_fn or _default_stream)(messages, used_model)
     yield {"type": "start", "model": used_model}
     buffer = ""
     step_count = 0
-    async for event in stream:
-        kind = str(event.get("type") or "")
-        if kind == "error":
-            raise DesktopPlanError("PLAN_MODEL_ERROR", str(event.get("message") or "快判模型调用失败")[:200])
-        if kind != "chunk":
-            continue
-        buffer += str(event.get("content") or "")
-        while "\n" in buffer:
-            line, buffer = buffer.split("\n", 1)
-            if not line.strip() or line.strip().startswith("```"):
+    try:
+        async for event in stream:
+            kind = str(event.get("type") or "")
+            if kind == "error":
+                raise DesktopPlanError("PLAN_MODEL_ERROR", str(event.get("message") or "快判模型调用失败")[:200])
+            if kind != "chunk":
                 continue
-            step = _parse_plan_line(line, step_count + 1)
-            if step is None:
-                continue
-            step_count += 1
-            if step_count > MAX_PLAN_STEPS:
-                raise DesktopPlanError("PLAN_TOO_MANY_STEPS", f"快判模型超过最多 {MAX_PLAN_STEPS} 步")
-            yield {"type": "step", "index": step_count, "step": step}
-    if buffer.strip() and not buffer.strip().startswith("```"):
-        step = _parse_plan_line(buffer, step_count + 1)
-        if step is not None:
-            step_count += 1
-            if step_count > MAX_PLAN_STEPS:
-                raise DesktopPlanError("PLAN_TOO_MANY_STEPS", f"快判模型超过最多 {MAX_PLAN_STEPS} 步")
-            yield {"type": "step", "index": step_count, "step": step}
-    if step_count == 0:
-        raise DesktopPlanError("PLAN_EMPTY", "快判模型没有给出任何桌面动作")
+            buffer += str(event.get("content") or "")
+            while "\n" in buffer:
+                line, buffer = buffer.split("\n", 1)
+                if not line.strip() or line.strip().startswith("```"):
+                    continue
+                try:
+                    step = _parse_plan_line(line, step_count + 1, allow_done=incremental)
+                except DesktopGoalDone as done:
+                    yield {"type": "done", "reason": done.reason}
+                    return
+                if step is None:
+                    continue
+                step_count += 1
+                if step_count > MAX_PLAN_STEPS:
+                    raise DesktopPlanError("PLAN_TOO_MANY_STEPS", f"快判模型超过最多 {MAX_PLAN_STEPS} 步")
+                yield {"type": "step", "index": step_count, "step": step}
+                if single_step:
+                    return
+        if buffer.strip() and not buffer.strip().startswith("```"):
+            try:
+                step = _parse_plan_line(buffer, step_count + 1, allow_done=incremental)
+            except DesktopGoalDone as done:
+                yield {"type": "done", "reason": done.reason}
+                return
+            if step is not None:
+                step_count += 1
+                if step_count > MAX_PLAN_STEPS:
+                    raise DesktopPlanError("PLAN_TOO_MANY_STEPS", f"快判模型超过最多 {MAX_PLAN_STEPS} 步")
+                yield {"type": "step", "index": step_count, "step": step}
+        if step_count == 0:
+            raise DesktopPlanError("PLAN_EMPTY", "快判模型没有给出任何桌面动作")
+    finally:
+        closer = getattr(stream, "aclose", None)
+        if callable(closer):
+            try:
+                await closer()
+            except Exception:
+                pass
+
+
+async def next_desktop_step(
+    goal: str,
+    *,
+    observation: str = "",
+    history: list[dict[str, Any]] | None = None,
+    model: str | None = None,
+    stream_fn: StreamFn | None = None,
+) -> dict[str, Any] | None:
+    """增量调度:按最新观察只决定下一步动作;模型确认目标已完成时返回 None。"""
+    plan = stream_desktop_plan(
+        goal,
+        observation=observation,
+        model=model,
+        stream_fn=stream_fn,
+        incremental=True,
+        history=history,
+        single_step=True,
+    )
+    try:
+        async for event in plan:
+            if event.get("type") == "done":
+                return None
+            if event.get("type") == "step":
+                step = event.get("step")
+                return step if isinstance(step, dict) else None
+        return None
+    finally:
+        await plan.aclose()

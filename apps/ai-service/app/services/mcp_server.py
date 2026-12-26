@@ -9113,6 +9113,8 @@ async def _tool_desktop_run_goal(arguments: dict[str, Any]) -> dict[str, Any]:
 
     只复用现有 `_tool_desktop_act` 单步转发与 `_validate_desktop_plan` 校验,
     不新增第二套桌面动作通道;模型拿不准、格式错、非法动作或某步失败立即停。
+    显式看屏时调用方可带内部 `incremental=True` 与 `_step_observer` 可调用对象:
+    每步成功后重读最新屏幕观察,让同一快判模型只规划下一步并据此增量调度。
     """
     import app.services.desktop_fast_plan as fast_plan
 
@@ -9120,6 +9122,8 @@ async def _tool_desktop_run_goal(arguments: dict[str, Any]) -> dict[str, Any]:
     activity = _DESKTOP_GOAL_ACTIVITY.get()
     goal = str(args.get("goal") or "").strip()
     observation = str(args.get("observation") or "").strip()
+    incremental = bool(args.get("incremental"))
+    step_observer = args.get("_step_observer")
     if not goal or len(goal) > fast_plan.MAX_GOAL_CHARS:
         return {
             "tool": "desktop_act",
@@ -9167,6 +9171,122 @@ async def _tool_desktop_run_goal(arguments: dict[str, Any]) -> dict[str, Any]:
             out["failedAction"] = failed_action
         return out
 
+    async def execute_step(raw_step: Any) -> tuple[dict[str, Any] | None, float]:
+        """复用现有安全门执行一步;成功返回 (None, 该步后的等待秒数),失败返回 (结果, 0)。"""
+        nonlocal total_planned
+        if activity is not None and activity.stop_requested:
+            return failed("用户改口，已停在当前步骤", "INTERRUPTED"), 0.0
+        plan, error = _validate_desktop_plan([raw_step])
+        if error:
+            throw_action = str(raw_step.get("action") or "") if isinstance(raw_step, dict) else ""
+            return (
+                failed(
+                    f"快判模型第 {total_planned + 1} 步不合法: {error}",
+                    "PARAM_INVALID",
+                    failed_action=throw_action,
+                    failed_step=total_planned + 1,
+                ),
+                0.0,
+            )
+        item = plan[0]
+        action = item["action"]
+        total_planned += 1
+        if activity is not None:
+            activity.started += 1
+            activity.in_flight += 1
+        try:
+            result = await _tool_desktop_act({"action": action, **item["args"]})
+        except asyncio.CancelledError:
+            if activity is not None:
+                activity.cancelled_in_flight = True
+            raise
+        finally:
+            if activity is not None:
+                activity.in_flight = max(0, activity.in_flight - 1)
+        ok = bool(result.get("ok"))
+        entry: dict[str, Any] = {"index": total_planned, "action": action, "ok": ok}
+        if ok:
+            if activity is not None:
+                activity.completed += 1
+            if "result" in result:
+                entry["result"] = result.get("result")
+            executed.append(entry)
+            return None, item["delayMs"] / 1000.0
+        entry["error"] = result.get("error") or f"第 {total_planned} 步执行失败"
+        entry["errorCode"] = result.get("errorCode") or "EXECUTION_FAILED"
+        return (
+            failed(
+                entry["error"],
+                entry["errorCode"],
+                failed_action=action,
+                failed_step=total_planned,
+                failed_entry=entry,
+            ),
+            0.0,
+        )
+
+    if incremental:
+        try:
+            model = fast_plan.fast_plan_model()
+            while True:
+                if activity is not None and activity.stop_requested:
+                    return failed("用户改口，已停在当前步骤", "INTERRUPTED")
+                at_step_limit = total_planned >= fast_plan.MAX_PLAN_STEPS
+                try:
+                    raw_step = await fast_plan.next_desktop_step(
+                        goal,
+                        observation=observation,
+                        history=executed,
+                        model=model,
+                    )
+                except fast_plan.NotDesktopGoal as exc:
+                    if executed:
+                        break
+                    return failed(exc.message, exc.code)
+                if raw_step is None:
+                    if executed:
+                        break
+                    return failed("快判模型没有给出可执行的桌面动作", "PLAN_EMPTY")
+                if at_step_limit:
+                    return failed(
+                        f"增量执行已达最多 {fast_plan.MAX_PLAN_STEPS} 步，模型仍给出下一步，已停在当前步骤",
+                        "PLAN_TOO_MANY_STEPS",
+                    )
+                failure, delay = await execute_step(raw_step)
+                if failure is not None:
+                    return failure
+                if activity is not None and activity.stop_requested:
+                    return failed("用户改口，已停在当前步骤", "INTERRUPTED")
+                if delay > 0:
+                    await asyncio.sleep(delay)
+                if activity is not None and activity.stop_requested:
+                    return failed("用户改口，已停在当前步骤", "INTERRUPTED")
+                if callable(step_observer):
+                    try:
+                        observed = await step_observer()
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as exc:  # noqa: BLE001 - 读不到最新画面不能吞掉已执行动作结果
+                        logger.info("[desktop-goal] 增量调度刷新画面观察失败: %s", exc)
+                        observed = ""
+                    observation = str(observed or "").strip()
+        except fast_plan.DesktopPlanError as exc:
+            return failed(exc.message, exc.code)
+        except Exception as exc:  # noqa: BLE001 - 增量规划异常必须如实回报,不能拖垮对话
+            return failed(f"快判模型规划失败: {str(exc)[:160]}", "PLAN_FAILED")
+        return {
+            "tool": "desktop_act",
+            "ok": True,
+            "mode": "goal",
+            "goal": goal,
+            "plannedBy": "fast",
+            "model": model,
+            "totalSteps": total_planned,
+            "completedSteps": len(executed),
+            "partial": False,
+            "steps": executed,
+        }
+
     try:
         async for event in fast_plan.stream_desktop_plan(goal, observation=observation):
             kind = str(event.get("type") or "")
@@ -9178,45 +9298,15 @@ async def _tool_desktop_run_goal(arguments: dict[str, Any]) -> dict[str, Any]:
             if activity is not None and activity.stop_requested:
                 return failed("用户改口，已停在当前步骤", "INTERRUPTED")
             raw_step = event.get("step")
-            plan, error = _validate_desktop_plan([raw_step])
-            if error:
-                throw_action = str(raw_step.get("action") or "") if isinstance(raw_step, dict) else ""
-                return failed(f"快判模型第 {total_planned + 1} 步不合法: {error}", "PARAM_INVALID", failed_action=throw_action, failed_step=total_planned + 1)
             if pending_delay > 0:
                 await asyncio.sleep(pending_delay)
                 pending_delay = 0.0
+            failure, delay = await execute_step(raw_step)
+            if failure is not None:
+                return failure
             if activity is not None and activity.stop_requested:
                 return failed("用户改口，已停在当前步骤", "INTERRUPTED")
-            item = plan[0]
-            action = item["action"]
-            total_planned += 1
-            if activity is not None:
-                activity.started += 1
-                activity.in_flight += 1
-            try:
-                result = await _tool_desktop_act({"action": action, **item["args"]})
-            except asyncio.CancelledError:
-                if activity is not None:
-                    activity.cancelled_in_flight = True
-                raise
-            finally:
-                if activity is not None:
-                    activity.in_flight = max(0, activity.in_flight - 1)
-            ok = bool(result.get("ok"))
-            entry: dict[str, Any] = {"index": total_planned, "action": action, "ok": ok}
-            if ok:
-                if activity is not None:
-                    activity.completed += 1
-                if "result" in result:
-                    entry["result"] = result.get("result")
-                executed.append(entry)
-                if activity is not None and activity.stop_requested:
-                    return failed("用户改口，已停在当前步骤", "INTERRUPTED")
-                pending_delay = item["delayMs"] / 1000.0
-                continue
-            entry["error"] = result.get("error") or f"第 {total_planned} 步执行失败"
-            entry["errorCode"] = result.get("errorCode") or "EXECUTION_FAILED"
-            return failed(entry["error"], entry["errorCode"], failed_action=action, failed_step=total_planned, failed_entry=entry)
+            pending_delay = delay
     except fast_plan.NotDesktopGoal as exc:
         return failed(exc.message, exc.code)
     except fast_plan.DesktopPlanError as exc:
