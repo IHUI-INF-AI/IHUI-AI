@@ -30839,18 +30839,12 @@
     "learnNavAria": "學習導航",
     "eduAiNavAria": "AI 教學工具導航",
     "eduServicesNavAria": "教育服務導航",
-    "pendingCountAria": "{count} 則待確認"
-,
-    "agentPlanNav": "智能體計畫"
-,
-    "openclawWorkspace": "OpenClaw 工作臺"
-,
-    "vipDetails": "VIP 詳情"
-,
-    "vipEnterprise": "企業版"
-,
-    "vipLicense": "授權說明"
-,
+    "pendingCountAria": "{count} 則待確認",
+    "agentPlanNav": "智能體計畫",
+    "openclawWorkspace": "OpenClaw 工作臺",
+    "vipDetails": "VIP 詳情",
+    "vipEnterprise": "企業版",
+    "vipLicense": "授權說明",
     "vipRefund": "退款說明"
   },
   "news": {
@@ -49303,7 +49297,7 @@
     "aiInsightsTitle": "AI 分析表格",
     "aiInsightsHint": "將分析「{sheet}」前 30 行、最多 15 列（第一行視為表頭），結論僅供參考。",
     "aiInsightsClose": "關閉 AI 分析",
-    "aiInsightsPlaceholder": "可選：輸入你想重點了解的問題，例如：哪些月份銷量異常？",
+    "aiInsightsPlaceholder": "可選：輸入你想重點瞭解的問題，例如：哪些月份銷量異常？",
     "aiInsightsRun": "開始分析",
     "aiInsightsRunning": "分析中...",
     "aiInsightsRegenerate": "重新分析",
