@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { eduApi, buildQs, fetchAllAdminExamPapers } from '@/lib/edu'
 import { cn } from '@/lib/utils'
+import { formatDateTime } from '@/lib/format'
 import {
   Badge,
   Button,
@@ -23,6 +24,7 @@ import {
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { type PageData } from '@ihui/api-client'
 import { ListPager, PageShell } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -31,7 +33,9 @@ import { useDebounce } from '@/hooks/use-debounce'
 interface ExamRecord {
   id: string
   paperId: string
+  paperTitle?: string | null
   userId: string
+  nickname?: string | null
   score: string
   isPassed: boolean
   status: string
@@ -78,12 +82,13 @@ function RecordsContent() {
     }
   }, [debouncedSearch, router])
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'exam', 'records', page, debouncedSearch],
     queryFn: () =>
       eduApi<PageData<ExamRecord>>(
         `/api/admin/exam/records${buildQs({ page, pageSize: PAGE_SIZE, search: debouncedSearch })}`,
       ),
+    retry: false,
   })
   const { data: papersData } = useQuery({
     queryKey: ['edu', 'exam', 'papers', 'all'],
@@ -99,16 +104,20 @@ function RecordsContent() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const records = data?.list ?? []
 
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
   const columns: Column<(typeof records)[number]>[] = [
     {
       key: 'c1',
       title: t('colUser'),
-      render: (r) => <>{r.userId.slice(0, 8)}…</>,
+      render: (r) => <>{r.nickname ?? `${r.userId.slice(0, 8)}…`}</>,
     },
     {
       key: 'c2',
       title: t('colPaper'),
-      render: (r) => <>{paperMap.get(r.paperId) ?? t('unknownPaper')}</>,
+      render: (r) => <>{r.paperTitle ?? paperMap.get(r.paperId) ?? t('unknownPaper')}</>,
     },
     {
       key: 'c3',
@@ -161,7 +170,7 @@ function RecordsContent() {
     {
       key: 'c6',
       title: t('colSubmittedAt'),
-      render: (r) => <>{r.submittedAt ?? '-'}</>,
+      render: (r) => <>{formatDateTime(r.submittedAt) || '-'}</>,
     },
   ]
 
@@ -188,12 +197,20 @@ function RecordsContent() {
         data={records}
         rowKey={(r, index) => String(r.id ?? index)}
         loading={isLoading}
-        errorState={error ? <>{toUserFriendlyMessage(error)}</> : undefined}
         emptyState={
-          <>
-            <ClipboardList className="empty-state-icon" />
-            {t('noRecords')}
-          </>
+          error ? (
+            <ErrorState
+              dense
+              message={t('loadFailed')}
+              hint={toUserFriendlyMessage(error)}
+              onRetry={() => void refetch()}
+            />
+          ) : records.length === 0 ? (
+            <>
+              <ClipboardList className="empty-state-icon" />
+              {t('noRecords')}
+            </>
+          ) : null
         }
         rowClassName="hover:bg-muted/30"
       />
@@ -215,7 +232,7 @@ function RecordsContent() {
           />
         }
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
     </PageShell>
   )

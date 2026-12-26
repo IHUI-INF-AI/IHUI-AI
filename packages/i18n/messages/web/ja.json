@@ -3590,7 +3590,8 @@
           "selectPaper": "試験問題を選択",
           "selectPaperFirst": "先にテストを選択してください",
           "subtitle": "テストごとの成績順位を表示",
-          "title": "ランキング"
+          "title": "ランキング",
+          "loadFailed": "成績順位の読み込みに失敗しました"
         },
         "records": {
           "backToExam": "試験管理に戻る",
@@ -3619,7 +3620,8 @@
             "pending": "解答中",
             "submitted": "提出済み",
             "unknown": "不明"
-          }
+          },
+          "loadFailed": "解答記録の読み込みに失敗しました"
         }
       },
       "finance": {

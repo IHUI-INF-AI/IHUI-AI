@@ -3590,7 +3590,8 @@
           "selectPaper": "Select paper",
           "selectPaperFirst": "Please select a paper first",
           "subtitle": "View score rankings by paper",
-          "title": "Score Ranking"
+          "title": "Score Ranking",
+          "loadFailed": "Failed to load exam rankings"
         },
         "records": {
           "backToExam": "Back to Exams",
@@ -3619,7 +3620,8 @@
             "pending": "In Progress",
             "submitted": "Submitted",
             "unknown": "Unknown"
-          }
+          },
+          "loadFailed": "Failed to load exam records"
         }
       },
       "finance": {
