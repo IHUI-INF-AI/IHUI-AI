@@ -137,6 +137,11 @@ const SELF_AUTHENTICATED_PREFIXES: readonly string[] = [
   // routes/internal-ai-marking-pool.ts:87/120/141),匿名/错票/无 scope 一律 401;不豁免
   // 会被本闸在 handler 之前 401 Authentication required,批改无法调个人号池。
   '/api/internal/ai-marking/',
+  // 2026-12-26:ai-service 的 company_ops 工具用内部票调一人公司运营接口
+  // /api/company/ops/overview 与 /api/company/ops/catalog。每条路由 handler 首行是
+  // checkAuthOrInternalService(同时接受用户 JWT 与内部票),不豁免会被本闸在 handler
+  // 之前 401 Authentication required,总管无法读取公司实时运营进度与能力目录。
+  '/api/company/ops/',
 ]
 
 /**

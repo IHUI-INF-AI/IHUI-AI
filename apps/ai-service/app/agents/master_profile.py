@@ -30,6 +30,7 @@ MASTER_TOOL_NAMES: Final = (
     "subagent_roles",
     "master_memory",
     "master_schedule",
+    "company_ops",
     "create_artifact",
     "tool_pack",
 )

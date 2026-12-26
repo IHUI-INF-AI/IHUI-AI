@@ -279,6 +279,7 @@ _ALL_EXCLUDED = {
     "subagent_roles",
     "master_memory",
     "master_schedule",
+    "company_ops",
     "subagent_tools",
 }
 

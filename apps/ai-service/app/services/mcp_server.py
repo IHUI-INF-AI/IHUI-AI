@@ -24399,6 +24399,16 @@ def _install_master_tools() -> None:
     from .master_tools.schedule import (
         master_schedule_tool,
     )
+    # 一人公司总管统一入口（2026-12-26）：十部门能力目录 + 财务/人事/待办实时进度与流程待办管理。
+    from .master_tools.company import (
+        DESCRIPTION as _company_ops_desc,
+    )
+    from .master_tools.company import (
+        INPUT_SCHEMA as _company_ops_schema,
+    )
+    from .master_tools.company import (
+        company_ops_tool,
+    )
     from .master_tools.subagent_pack import (
         DESCRIPTION as _subagent_desc,
     )
@@ -24565,6 +24575,17 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "master_schedule",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
 
+    async def _tool_company_ops(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "company_ops",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await company_ops_tool.handle(arguments, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "company_ops",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
     async def _tool_master_scheduled_dispatch(arguments: dict[str, Any]) -> dict[str, Any]:
         """调度器到点回调的内部工具：以任务归属人身份真派一单，并把结果汇报回总管会话。
 
@@ -24715,6 +24736,7 @@ def _install_master_tools() -> None:
             _master_schedule_schema,
             _tool_master_schedule,
         ),
+        ("company_ops", _company_ops_desc, _company_ops_schema, _tool_company_ops),
     )
     for name, desc, schema, handler in entries:
         if name in _TOOL_HANDLERS:
