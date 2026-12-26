@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
-import { isNotFound } from '@/lib/api-error'
 import { Tooltip } from '@/components/feedback'
 import { ErrorState } from '@/components/common/ErrorState'
 import { STATUS_MAP } from './helpers'
@@ -21,6 +20,7 @@ interface Props {
   rows: Homework[]
   isLoading: boolean
   error: unknown
+  noEndpoint: boolean
   onEdit: (h: Homework) => void
   onDelete: (h: Homework) => void
   deletePending: boolean
@@ -31,13 +31,13 @@ export function HomeworkTable({
   rows,
   isLoading,
   error,
+  noEndpoint,
   onEdit,
   onDelete,
   deletePending,
   onRetry,
 }: Props) {
   const t = useTranslations('admin.edu.learn.homework')
-  const noEndpoint = isNotFound(error)
   const showError = !!error && !noEndpoint
   const columns: Column<(typeof rows)[number]>[] = [
     {
@@ -94,13 +94,22 @@ export function HomeworkTable({
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" onClick={() => onEdit(h)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onEdit(h)}
+                aria-label={`${t('edit')}：${h.title}`}
+              >
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <RowDeleteButton onClick={() => onDelete(h)} disabled={deletePending} />
+                <RowDeleteButton
+                  onClick={() => onDelete(h)}
+                  disabled={deletePending}
+                  aria-label={`${t('delete')}：${h.title}`}
+                />
               </span>
             </Tooltip>
           </div>
@@ -139,4 +148,3 @@ export function HomeworkTable({
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

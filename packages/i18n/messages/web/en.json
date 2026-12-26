@@ -3842,7 +3842,7 @@
           "createSuccess": "Created successfully",
           "createTitle": "New Homework",
           "delete": "Delete",
-          "deleteConfirm": "Confirm delete?",
+          "deleteConfirm": "Delete homework \"{title}\"? This cannot be undone.",
           "deleteSuccess": "Deleted successfully",
           "edit": "Edit",
           "editTitle": "Edit Homework",
@@ -3869,7 +3869,11 @@
           "lessonRequired": "Please select a lesson",
           "selectLesson": "Select a lesson",
           "noLessons": "No lessons available. Create a lesson first.",
-          "loadFailed": "Failed to load homework list"
+          "loadFailed": "Failed to load homework list",
+          "searchPlaceholder": "Search homework by title",
+          "allLessons": "All lessons",
+          "reset": "Reset",
+          "lessonsLoadFailed": "Failed to load lessons. Please try again later."
         },
         "index": {
           "allCategories": "All Categories",

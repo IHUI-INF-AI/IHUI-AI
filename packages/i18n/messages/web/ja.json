@@ -3842,7 +3842,7 @@
           "createSuccess": "作成しました",
           "createTitle": "新建課題",
           "delete": "削除",
-          "deleteConfirm": "削除しますか？",
+          "deleteConfirm": "課題「{title}」を削除しますか？削除すると元に戻せません。",
           "deleteSuccess": "削除しました",
           "edit": "編集",
           "editTitle": "宿題を編集",
@@ -3858,7 +3858,7 @@
           "prev": "前のページ",
           "save": "保存",
           "statusActive": "進行中",
-          "statusClosed": "クローズみ",
+          "statusClosed": "クローズ",
           "statusDraft": "下書き",
           "subtitle": "コースの宿題と提出状況を管理",
           "title": "課題学習",
@@ -3869,7 +3869,11 @@
           "lessonRequired": "コースを選択してください",
           "selectLesson": "コースを選択",
           "noLessons": "選択できるコースがありません。先にコースを作成してください。",
-          "loadFailed": "課題一覧の読み込みに失敗しました"
+          "loadFailed": "課題一覧の読み込みに失敗しました",
+          "searchPlaceholder": "タイトルで課題を検索",
+          "allLessons": "すべてのコース",
+          "reset": "リセット",
+          "lessonsLoadFailed": "コース一覧の読み込みに失敗しました。後でもう一度お試しください。"
         },
         "index": {
           "allCategories": "すべてのカテゴリー",

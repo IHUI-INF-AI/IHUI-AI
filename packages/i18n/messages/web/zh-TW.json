@@ -3842,7 +3842,7 @@
           "createSuccess": "創建成功",
           "createTitle": "新建作業",
           "delete": "刪除",
-          "deleteConfirm": "確定刪除？",
+          "deleteConfirm": "確定刪除作業「{title}」嗎？刪除後不可恢復。",
           "deleteSuccess": "刪除成功",
           "edit": "編輯",
           "editTitle": "編輯作業",
@@ -3869,7 +3869,11 @@
           "lessonRequired": "請先選擇課程",
           "selectLesson": "請選擇課程",
           "noLessons": "暫無可選課程，請先建立課程",
-          "loadFailed": "作業列表載入失敗"
+          "loadFailed": "作業列表載入失敗",
+          "searchPlaceholder": "按標題搜尋作業",
+          "allLessons": "全部課程",
+          "reset": "重設",
+          "lessonsLoadFailed": "課程列表載入失敗，請稍後重試"
         },
         "index": {
           "allCategories": "全部分類",
