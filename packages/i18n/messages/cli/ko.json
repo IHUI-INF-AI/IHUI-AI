@@ -227,7 +227,27 @@
     "questionResolved": "질문이 종료되었습니다",
     "questionNoSession": "세션 키가 없어 답변을 제출할 수 없습니다",
     "questionFailed": "답변 제출 실패, 다시 시도하세요",
-    "questionLegacy": "이 서버는 블로킹 질문을 지원하지 않아 답변이 반영되지 않았습니다"
+    "questionLegacy": "이 서버는 블로킹 질문을 지원하지 않아 답변이 반영되지 않았습니다",
+    "thinking": {
+      "menu": "모델 추론 강도 전환 (/thinking 으로 확인/설정)",
+      "usage": "/thinking [minimal|low|medium|high|xhigh|max|ultra|default]"
+    },
+    "sessionInfo": {
+      "menu": "현재 세션 요약 표시 (이름/ID/메시지 수/컨텍스트 사용량)",
+      "usage": "/session"
+    },
+    "resume": {
+      "menu": "저장된 세션 재개 (ID 생략 시 목록 표시)",
+      "usage": "/resume [id]"
+    },
+    "reload": {
+      "menu": "AGENTS.md, skills, memory, plugins 다시 불러오기 (다음 메시지에 적용)",
+      "usage": "/reload"
+    },
+    "compact": {
+      "menu": "현재 대화 수동 압축 (88% 자동 임계값 무시)",
+      "usage": "/compact [사용자 지정 압축 지시]"
+    }
   },
   "waiting": {
     "agent": {

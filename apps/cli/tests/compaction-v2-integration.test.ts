@@ -75,7 +75,7 @@ vi.mock('../src/audit.js', () => ({
 }));
 
 // Mock 后再 import,确保 mock 生效
-import { createCompactionSampler, decideCompaction } from '../src/commands/agent.js';
+import { createCompactionSampler, decideCompaction, COMPACTION_SUMMARY_PROMPT, buildCompactionSystemPrompt } from '../src/commands/agent.js';
 import { saveSettingsTemplate, getSettingsPath, type Settings } from '../src/commands/settings.js';
 
 // ==================== 测试辅助 ====================
@@ -136,6 +136,22 @@ describe('createCompactionSampler', () => {
     expect(callOpts.messages[0]!.content).toContain('上下文压缩器');
     // 验证用户消息被透传
     expect(callOpts.messages[1]).toEqual({ role: 'user', content: 'test' });
+  });
+
+  it('自定义压缩要求追加进 system prompt，默认四段式要求保留；空要求时逐字不变', async () => {
+    streamChatMock.mockImplementation(async (opts: StreamChatOpts) => {
+      opts.onDelta('ok');
+    });
+    expect(buildCompactionSystemPrompt('   ')).toBe(COMPACTION_SUMMARY_PROMPT);
+    const sampler = createCompactionSampler('test-model');
+    await sampler.sampleCompaction([{ role: 'user', content: 'test' }], {
+      timeoutMs: 5000,
+      customInstructions: '只保留文件路径和未完成事项',
+    });
+    const callOpts = streamChatMock.mock.calls[0]![0];
+    expect(callOpts.messages[0]!.role).toBe('system');
+    expect(callOpts.messages[0]!.content).toContain(COMPACTION_SUMMARY_PROMPT);
+    expect(callOpts.messages[0]!.content).toContain('只保留文件路径和未完成事项');
   });
 
   it('mock streamChat 抛错,sampler 抛错(由 V2 sampleWithRetry 处理重试)', async () => {
@@ -219,6 +235,20 @@ describe('decideCompaction feature flag 切换', () => {
     expect(compressContextV2Mock).toHaveBeenCalledTimes(1);
     const manualArgs = compressContextV2Mock.mock.calls[0]![1];
     expect(manualArgs.maxAttempts).toBe(1);
+  });
+
+  it('自定义压缩要求透传 compressContextV2，且跳过预压缩缓存', async () => {
+    compressContextV2Mock.mockResolvedValue(FAKE_COMPRESSION_RESULT);
+    const settings: Settings = { compactionV2: { enabled: true, model: 'gpt-4' } };
+    await decideCompaction(makeMessages(10), settings, {
+      contextLimit: 8000,
+      modelId: 'm1',
+      customInstructions: '只保留关键决策与文件路径',
+    });
+    expect(compressContextV2Mock).toHaveBeenCalledTimes(1);
+    const v2Args = compressContextV2Mock.mock.calls[0]![1];
+    expect(v2Args.customInstructions).toBe('只保留关键决策与文件路径');
+    expect(v2Args.cachedSummary).toBeUndefined();
   });
 
   it('G-815992 层1:Auto 触发 → 不透传 maxAttempts(V2 内建默认 3 次)', async () => {

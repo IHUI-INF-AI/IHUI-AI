@@ -227,7 +227,27 @@
     "questionResolved": "该提问已结算",
     "questionNoSession": "无会话主键,无法提交答复",
     "questionFailed": "答复提交失败,请重试",
-    "questionLegacy": "服务端不支持阻塞式提问,本次答复未生效"
+    "questionLegacy": "服务端不支持阻塞式提问,本次答复未生效",
+    "thinking": {
+      "menu": "切换模型思考深度（/thinking 查看或设置）",
+      "usage": "/thinking [minimal|low|medium|high|xhigh|max|ultra|default]"
+    },
+    "sessionInfo": {
+      "menu": "查看当前会话摘要（名称/ID/消息数/上下文用量）",
+      "usage": "/session"
+    },
+    "resume": {
+      "menu": "恢复历史会话（不带编号时列出可恢复会话）",
+      "usage": "/resume [id]"
+    },
+    "reload": {
+      "menu": "重新加载 AGENTS.md、skills、memory 与 plugins（下一条消息生效）",
+      "usage": "/reload"
+    },
+    "compact": {
+      "menu": "立即手动压缩当前对话上下文（无视 88% 自动阈值）",
+      "usage": "/compact [自定义压缩要求]"
+    }
   },
   "waiting": {
     "agent": {

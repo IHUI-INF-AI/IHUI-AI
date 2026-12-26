@@ -55,7 +55,7 @@ type CompactionTrigger = 'ratio' | 'absolute' | 'none';
 export interface CompactionSampler {
   sampleCompaction(
     messages: ChatMessage[],
-    opts: { timeoutMs: number },
+    opts: { timeoutMs: number; customInstructions?: string },
   ): Promise<{ response: string; thinking?: string }>;
 }
 
@@ -115,6 +115,8 @@ interface CompactionV2Options {
    * (缓存产物与 sampler 实时生成同源——由 primeCompactionSummary 复用同一 sampler 路径生成)。
    */
   cachedSummary?: string;
+  /** 用户自定义压缩要求（来自 /compact <instructions>）；非空时忽略预压缩缓存并透传给 sampler */
+  customInstructions?: string;
   /** 可选观察者 */
   observer?: CompactionObserver;
   /** 透传给 fallback 的 compressContextIfNeeded */
@@ -327,7 +329,7 @@ export function reductionGuard(
 export async function sampleWithRetry(
   messages: ChatMessage[],
   sampler: CompactionSampler,
-  opts: { maxAttempts?: number; retryDelayMs?: number; samplingTimeoutMs?: number },
+  opts: { maxAttempts?: number; retryDelayMs?: number; samplingTimeoutMs?: number; customInstructions?: string },
 ): Promise<{ response: string; attempts: number; statusLabel: string }> {
   const maxAttempts = opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
   const retryDelayMs = opts.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS;
@@ -338,7 +340,10 @@ export async function sampleWithRetry(
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      const result = await sampler.sampleCompaction(messages, { timeoutMs: samplingTimeoutMs });
+      const result = await sampler.sampleCompaction(messages, {
+        timeoutMs: samplingTimeoutMs,
+        ...(opts.customInstructions?.trim() ? { customInstructions: opts.customInstructions } : {}),
+      });
       return { response: result.response, attempts: attempt, statusLabel: 'ok' };
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
@@ -485,7 +490,8 @@ export async function compressContextV2(
   // 4. 分割 head/tail
   //    cachedSummary 命中时:强制按"非 system 除最后 6 条"切分,保证 head 与缓存摘要
   //    的 toCompress 范围一致(prime 与 getCached 均用同一 keepRecent=6 序列化),条数标记准确。
-  const hasCachedSummary = typeof opts.cachedSummary === 'string' && opts.cachedSummary.trim().length > 0;
+  const hasCustomInstructions = typeof opts.customInstructions === 'string' && opts.customInstructions.trim().length > 0;
+  const hasCachedSummary = !hasCustomInstructions && typeof opts.cachedSummary === 'string' && opts.cachedSummary.trim().length > 0;
   let headToCompact: ChatMessage[];
   let tailToKeep: ChatMessage[];
   if (hasCachedSummary) {
@@ -521,6 +527,7 @@ export async function compressContextV2(
         maxAttempts,
         retryDelayMs,
         samplingTimeoutMs,
+        ...(opts.customInstructions?.trim() ? { customInstructions: opts.customInstructions } : {}),
       });
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
