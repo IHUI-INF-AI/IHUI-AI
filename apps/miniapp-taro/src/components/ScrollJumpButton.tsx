@@ -4,7 +4,7 @@
 
 import type { CSSProperties } from 'react';
 
-import { View, type ITouchEvent } from '@tarojs/components';
+import { type ITouchEvent } from '@tarojs/components';
 
 import { TARO_RPX_PER_PX } from '@ihui/design-tokens';
 
@@ -17,6 +17,7 @@ import { useTt } from '@/i18n';
 import { toUnit } from '@/utils/rpx';
 
 import './ScrollJumpButton.css'
+import Button from '@/components/Button'
 
 /**
  * 滚动方向浮动按钮(「返回顶部 / 跳到最新」)的小程序端唯一实现。
@@ -77,7 +78,7 @@ export default function ScrollJumpButton({
 }: ScrollJumpButtonProps) {
   const tt = useTt()
   return (
-    <View
+    <Button variant="bare"
       className={`scroll-jump ${className ?? ''}`.trim()}
       ariaRole="button"
       ariaLabel={tt(labelKey, '返回顶部')}
@@ -95,7 +96,7 @@ export default function ScrollJumpButton({
         size={ICON_SIZE}
         color="var(--color-foreground)"
       />
-    </View>
+    </Button>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

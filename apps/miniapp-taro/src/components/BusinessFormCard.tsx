@@ -42,6 +42,7 @@ import {
   type FormStatePhase,
 } from '@ihui/shared/chat/business-forms'
 import './BusinessFormCard.css'
+import Button from '@/components/Button'
 
 /** 拒绝理由最大长度(与 web host 的 REJECT_REASON_MAX 同值) */
 const REJECT_REASON_MAX = 200
@@ -230,7 +231,7 @@ export default function BusinessFormCard({
             </Text>
           ))}
           {fold.foldNeeded ? (
-            <View
+            <Button variant="bare"
               className="bfc-fold-btn"
               hoverClass="bfc-hover"
               data-attendees-expand={attendeesExpanded ? '' : '1'}
@@ -243,7 +244,7 @@ export default function BusinessFormCard({
                       count: fold.overflowCount,
                     })}
               </Text>
-            </View>
+            </Button>
           ) : null}
         </View>
       ) : null}
