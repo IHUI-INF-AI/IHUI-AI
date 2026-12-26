@@ -131,7 +131,10 @@ export function SidebarQuickActions({
             <span className="min-w-0 whitespace-nowrap text-left">{tchat('masterTitle')}</span>
             {/* 快捷键可发现性(2026-12-07):Ctrl+U 原先只活在注册表里,用户不知道;
                 角标常驻展示,不弹窗不打扰。 */}
-            <kbd className="ml-auto shrink-0 rounded border border-line-divider px-1 py-0.5 font-mono text-badge leading-none text-muted-foreground">
+            <kbd
+              data-sidebar-expanded-only
+              className="ml-auto shrink-0 rounded border border-line-divider px-1 py-0.5 font-mono text-badge leading-none text-muted-foreground"
+            >
               Ctrl+U
             </kbd>
             {masterPending !== null && masterPending > 0 && (

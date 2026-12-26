@@ -916,6 +916,7 @@ export function SidebarUserRow({
   const loginTrigger = (
     <TapTarget
       type="button"
+      data-sidebar-rail-trigger
       aria-label={tc('login')}
       className={cn(
         // 2026-10-16 CLS 修复:旧值 p-1(text-sm + h-3.5 图标 ⇒ 内容 20px + 上下各 4px = 28px),
@@ -935,19 +936,21 @@ export function SidebarUserRow({
         //    footer 在 nav 之外,60px 宽里当场被裁成半截;
         // ② 外框固定 w-full+px-2.5,60px 条里是 44px 宽,图标靠左、右侧空一截,
         //    与已登录态 userTrigger(collapsed ? w-9 居中)不是一套几何。
-        // 现在:span 打 data-sidebar-collapsed-hide 供 CSS 兜底;折叠态与头像行同档 36×36 居中。
+        // 现在:文字 span 打 data-sidebar-expanded-only 供折叠兜底(窄视口/桌面预水合折叠态整块隐藏);
+        // 触发器本层打 data-sidebar-rail-trigger,折叠态与头像行同档 36×36 居中。
         'flex h-9 items-center rounded-md text-body font-medium transition-colors bg-foreground text-background hover:bg-foreground/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
         collapsed ? 'mx-auto w-9 justify-center px-0' : 'w-full gap-2.5 px-2.5',
       )}
     >
       <LogIn className="h-5 w-5 shrink-0" />
-      {!collapsed && <span data-sidebar-collapsed-hide>{tc('login')}</span>}
+      {!collapsed && <span data-sidebar-expanded-only>{tc('login')}</span>}
     </TapTarget>
   )
 
   // 已登录态 trigger:头像 + 用户名整行,任意位置点击都打开菜单(承继 v4 结构)。
   const userTrigger = (
     <TapTarget
+      data-sidebar-rail-trigger
       aria-label={user?.nickname ?? 'User'}
       className={cn(
         // 整行 row 容器样式:与 NAV_ITEM_BASE_CLASS 对齐 —— h-9 + px-2.5 + gap-2.5 +
@@ -985,7 +988,7 @@ export function SidebarUserRow({
       </span>
       {!collapsed && (
         <span
-          data-sidebar-collapsed-hide
+          data-sidebar-expanded-only
           className={cn(
             'min-w-0 truncate text-body font-medium text-foreground/70 transition-colors group-hover/row:text-foreground',
           )}
@@ -1062,7 +1065,11 @@ export function SidebarUserRow({
           />
         </div>
         {/* 2026-12-18 李总纠偏：重启胶囊嵌进用户行右侧，不再单独占一排（与 RN 抽屉用户行同构）。 */}
-        {!collapsed && <UpdateReadyMini />}
+        {!collapsed && (
+          <span data-sidebar-expanded-only className="contents">
+            <UpdateReadyMini />
+          </span>
+        )}
       </div>
       {/* 站内消息弹窗(承继原 SidebarActions MessageCenter 的 PortalPanel):
           NotificationCenter 为"裸内容"组件,自带"通知中心"头部 + 全部已读 + max-h-60vh 滚动,

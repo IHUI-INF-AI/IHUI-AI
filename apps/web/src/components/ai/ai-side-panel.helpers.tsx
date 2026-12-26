@@ -61,11 +61,25 @@ export function BrandIconDeferred({ size = 16, className, vendor, fallbackIcon }
   return (
     <React.Suspense
       fallback={
+        // 2026-12-27 李总截图根治:预水合 / 分包未到时的占位不再留空方块
+        // (旧占位是暗色面板里与底色几乎同色的灰底方块,面板标题左侧的 logo 槽肉眼就是一个空洞)。
+        // 改为按同尺寸直出项目真实品牌图(纯图标 logo-36.png,与 BrandIcon 无厂商时的默认兜底同源),
+        // 前端尺寸/对齐零跳动,SSR 字节稳定(不走 next/image 客户端优化)。
         <span
           aria-hidden
-          className={cn('inline-block shrink-0 rounded bg-muted', className)}
+          className={cn('inline-block shrink-0', className)}
           style={{ width: size, height: size }}
-        />
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- 预水合占位须 SSR 直出真实图,与真实图标同尺寸 */}
+          <img
+            src="/images/logo-36.png?v=20261203"
+            alt=""
+            width={size}
+            height={size}
+            draggable={false}
+            className="h-full w-full select-none object-contain"
+          />
+        </span>
       }
     >
       <BrandIconLazy
