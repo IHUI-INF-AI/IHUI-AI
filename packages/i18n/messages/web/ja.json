@@ -49281,7 +49281,21 @@
     "aiFormulaInstructionRequired": "計算方法を先に入力してください。",
     "aiFormulaFailed": "数式の生成に失敗しました。時間をおいて再試行するか、表現を変えてください。",
     "aiFormulaRangeChanged": "選択範囲が変更されました。もう一度生成してから適用してください。",
-    "aiFormulaApplied": "数式を適用しました。編集版を保存してください。"
+    "aiFormulaApplied": "数式を適用しました。編集版を保存してください。",
+    "aiInsights": "AI 分析",
+    "aiInsightsTitle": "AI シート分析",
+    "aiInsightsHint": "「{sheet}」の先頭 30 行・最大 15 列を分析します（1 行目をヘッダーとして扱います）。結果は参考情報です。",
+    "aiInsightsClose": "AI 分析を閉じる",
+    "aiInsightsPlaceholder": "任意：特に知りたい内容を入力（例：売上が異常な月は？）",
+    "aiInsightsRun": "分析を開始",
+    "aiInsightsRunning": "分析中...",
+    "aiInsightsRegenerate": "再分析",
+    "aiInsightsEmpty": "このシートには分析できるデータがまだありません。",
+    "aiInsightsFailed": "AI 分析に失敗しました。しばらくしてから再試行するか、質問を変えてください。",
+    "aiInsightsResultTitle": "分析結果",
+    "aiInsightsFindings": "主な発見",
+    "aiInsightsSuggestions": "実行できる提案",
+    "aiInsightsDisclaimer": "分析はシートのサンプルに基づく AI の結果です。実際のデータで確認してからご利用ください。"
   },
   "socialInsuranceAssist": {
     "registerRef": "受理番号を登録",

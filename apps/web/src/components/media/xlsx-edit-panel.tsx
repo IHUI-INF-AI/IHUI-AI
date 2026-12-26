@@ -131,6 +131,7 @@ import { xlsxColumnRef } from './office-preview-helpers'
 import { useOfficeCollab, type OfficeCollabRemoteCell } from '@/hooks/use-office-collab'
 import { OfficeCollabPresence } from './office-collab-presence'
 import { SpreadsheetPrintDialog } from './spreadsheet-print-dialog'
+import { SheetAiInsightsPanel, type SheetInsightsPayload } from './sheet-ai-insights-panel'
 import { XlsxChartPreview } from './xlsx-chart-view'
 
 const XLSX_COLLAB_MAX_CELL_DIFFS = 200
@@ -935,6 +936,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
     'cond' | 'validate' | 'chart' | 'pivot' | null
   >(null)
   const [formulaAiOpen, setFormulaAiOpen] = React.useState(false)
+  const [insightsOpen, setInsightsOpen] = React.useState(false)
   const [formulaAiInstruction, setFormulaAiInstruction] = React.useState('')
   const [formulaAiBusy, setFormulaAiBusy] = React.useState(false)
   const [formulaAiResult, setFormulaAiResult] = React.useState<{
@@ -1111,6 +1113,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
     setFilterCriteria({ sheetId: '', columns: {} })
     setFeaturePanel(null)
     setFormulaAiOpen(false)
+    setInsightsOpen(false)
     setFormulaAiInstruction('')
     setFormulaAiBusy(false)
     setFormulaAiResult(null)
@@ -1528,6 +1531,39 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
       headers,
       sampleRows,
     }
+  }
+
+  function buildSheetInsightsRequest(): SheetInsightsPayload | null {
+    const sheet = activeSheetOf(stateRef.current)
+    if (!sheet) return null
+    const rawRows = sheet.rows.slice(0, 31)
+    let colCount = 0
+    for (const row of rawRows) {
+      const limit = Math.min(15, row.length)
+      for (let c = 0; c < limit; c++) {
+        if (String(row[c] ?? '').trim()) colCount = Math.max(colCount, c + 1)
+      }
+    }
+    if (colCount === 0) return { sheetName: sheet.name, headers: [], sampleRows: [] }
+    const headers = Array.from({ length: colCount }, (_, c) =>
+      String(sheet.rows[0]?.[c] ?? '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 80),
+    )
+    const sampleRows = sheet.rows
+      .slice(1, 31)
+      .map((row) =>
+        Array.from({ length: colCount }, (_, c) =>
+          String(row[c] ?? '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 80),
+        ),
+      )
+      .filter((row) => row.some(Boolean))
+      .slice(0, 30)
+    return { sheetName: sheet.name, headers, sampleRows }
   }
 
   async function runFormulaAi() {
@@ -4121,7 +4157,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               }}
               className="h-7 min-w-0 flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
             />
-<Button
+            <Button
               variant="ghost"
               size="sm"
               type="button"
@@ -4129,7 +4165,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               aria-expanded={formulaAiOpen}
               aria-label={t('aiFormulaTitle')}
               onClick={() => {
-                setFormulaAiOpen((prev) => !prev)
+                setFormulaAiOpen((prev) => {
+                  if (!prev) setInsightsOpen(false)
+                  return !prev
+                })
                 setFormulaAiResult(null)
               }}
               disabled={!activePoint}
@@ -4137,6 +4176,29 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             >
               <Sparkles className="h-3.5 w-3.5" />
               {t('aiFormula')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              data-testid="xlsx-edit-ai-insights-toggle"
+              aria-expanded={insightsOpen}
+              aria-label={t('aiInsightsTitle')}
+              onClick={() => {
+                setInsightsOpen((prev) => {
+                  const next = !prev
+                  if (next) {
+                    setFormulaAiOpen(false)
+                    setFormulaAiResult(null)
+                  }
+                  return next
+                })
+              }}
+              disabled={!activeSheet}
+              className="h-7 shrink-0 gap-1 px-2 text-size-badge"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {t('aiInsights')}
             </Button>
             <span className="mx-0.5 h-5 shrink-0" />
             <label
@@ -4430,6 +4492,17 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   </div>
                 </div>
               ) : null}
+            </div>
+          ) : null}
+
+          {insightsOpen ? (
+            <div className="border-b border-line-divider bg-muted/20 px-3 py-2">
+              <SheetAiInsightsPanel
+                sheetKey={activeSheet?.id ?? ''}
+                sheetName={activeSheet?.name ?? 'Sheet1'}
+                getPayload={buildSheetInsightsRequest}
+                onClose={() => setInsightsOpen(false)}
+              />
             </div>
           ) : null}
 
