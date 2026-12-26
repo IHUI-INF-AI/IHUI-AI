@@ -14,6 +14,8 @@ import { pdfBodyFontName, pdfBoldFontName, registerPdfChineseFonts } from '../pd
 
 /** 各类停保事项官方要求的参保材料上限（服务端唯一口径）。 */
 const STOP_MATERIAL_LIMITS: Record<string, number> = {
+  personnel_stop: 3,
+  medical_stop: 3,
   resident_medical_stop: 3,
 }
 
@@ -50,6 +52,9 @@ interface GeneratedStopMaterial {
 }
 
 function documentTitle(input: StopApplicationMaterialInput): string {
+  // 人社：平台要求上传解除或终止劳动合同证明书；医保：要求上传加盖公章的《职工基本医疗保险参保登记表》
+  if (input.jobType === 'personnel_stop') return '单位职工停保登记申请材料'
+  if (input.jobType === 'medical_stop') return '职工基本医疗保险参保登记表（暂停参保）'
   if (input.jobType === 'resident_medical_stop') return '城乡居民基本医疗保险停保申请材料'
   if (input.jobType === 'flexible_hrss_stop') return '灵活就业人员企业职工基本养老保险停保申请材料'
   if (input.jobType === 'flexible_medical_stop') return '灵活就业人员职工基本医疗保险停保申请材料'
@@ -57,6 +62,12 @@ function documentTitle(input: StopApplicationMaterialInput): string {
 }
 
 function applicationText(input: StopApplicationMaterialInput): string {
+  if (input.jobType === 'personnel_stop') {
+    return '申请办理单位职工停保登记（企业职工基本养老保险、失业保险、工伤保险暂停缴费）'
+  }
+  if (input.jobType === 'medical_stop') {
+    return '申请办理单位职工基本医疗保险暂停参保（减员）'
+  }
   if (input.jobType === 'resident_medical_stop') {
     return '申请办理城乡居民基本医疗保险暂停参保（停保）'
   }
@@ -70,6 +81,8 @@ function applicationText(input: StopApplicationMaterialInput): string {
 }
 
 function insuredTypeText(input: StopApplicationMaterialInput): string {
+  if (input.jobType === 'personnel_stop') return '单位职工（企业职工基本养老保险、失业保险、工伤保险）'
+  if (input.jobType === 'medical_stop') return '单位职工（职工基本医疗保险、生育保险）'
   if (input.jobType === 'resident_medical_stop') return '城乡居民基本医疗保险'
   if (input.jobType === 'flexible_hrss_stop') return '灵活就业人员（企业职工基本养老保险）'
   if (input.jobType === 'flexible_medical_stop') return '灵活就业人员（职工基本医疗保险）'

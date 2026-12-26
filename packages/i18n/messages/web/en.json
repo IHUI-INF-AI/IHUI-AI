@@ -49886,7 +49886,15 @@
     "emptyState": "No service tasks in this period.",
     "evidenceDownloadName": "social-insurance-{period}-{label}.{ext}",
     "evidenceDownloaded": "Official evidence downloaded",
-    "evidenceDownloadFail": "Failed to download official evidence"
+    "evidenceDownloadFail": "Failed to download official evidence",
+    "unitPortalHrssLabel": "Jilin Social Insurance Public Service Platform (Employer Portal)",
+    "unitPortalMedicalLabel": "Jilin Medical Security Information Platform Online Service Hall (Employer Portal)",
+    "openPortal": "Open portal",
+    "openBrowserFail": "Failed to open built-in browser: {msg}",
+    "autoOpened": "The official portal is open. Sign in; processing will continue automatically",
+    "autoOpenFail": "Could not open the official portal automatically. Click “Open portal” and sign in; processing will continue automatically",
+    "readLoginFail": "Failed to read official portal sign-in status. Try again later",
+    "precheckDone": "“{label}” was prechecked and calibrated automatically; processing now"
   },
   "socialInsuranceScript": {
     "stepTitle": "“{label}” steps",

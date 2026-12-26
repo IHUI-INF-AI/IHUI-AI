@@ -146,6 +146,23 @@ export function useOfficialScript(
     setConfirmed(false)
   }
 
+  /**
+   * 未校准的步骤脚本先在官方页面预检（停在提交前，不发送业务申请），通过后保存为已校准。
+   * 已校准直接返回 false；本次做了预检校准返回 true（提示文案由各面板按自己的命名空间给出）。
+   */
+  const ensureCalibrated = async (jobType: string, jobId: string): Promise<boolean> => {
+    const res = await api<{ script: ScriptState }>(`${apiBase}/scripts/${jobType}`)
+    if (res.script.calibrated) return false
+    await api<{ ok: boolean; logLines: string[] }>(`${apiBase}/jobs/${jobId}/preflight`, {
+      method: 'POST',
+    })
+    await api(`${apiBase}/scripts/${jobType}`, {
+      method: 'PUT',
+      body: JSON.stringify({ steps: res.script.steps, note: res.script.note }),
+    })
+    return true
+  }
+
   const markCalibrated = async () => {
     if (!scriptFor || !script) return
     if (!confirmed) {
@@ -177,6 +194,7 @@ export function useOfficialScript(
     loadScript,
     preflightAndCalibrate,
     markCalibrated,
+    ensureCalibrated,
     closeScript,
   }
 }

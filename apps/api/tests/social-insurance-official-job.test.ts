@@ -367,6 +367,10 @@ describe('全部官方事项的脚本初稿', () => {
     expect(hrssText).toContain('${subjectIdCard}')
     expect(hrssText).toContain('${subjectName}')
     expect(hrssText).toContain('${stopReason}')
+    expect(hrssText).toContain('${material1}')
+    expect(
+      hrss.steps.filter((step) => step.type === 'uploadFile' && step.optional).length,
+    ).toBe(3)
     expect(hrss.steps.some((step) => step.type === 'extract' && step.name === 'officialRef')).toBe(
       true,
     )
@@ -376,9 +380,26 @@ describe('全部官方事项的脚本初稿', () => {
       type: 'goto',
       url: 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/unitLogin',
     })
+    // 官方口径：单位业务 → 职工暂停参保（兼容旧版「参保人员暂停缴费」）→ 查询 → 行内「减员申报」
     expect(
-      medical.steps.some((step) => step.type === 'clickText' && step.text === '参保人员暂停缴费'),
+      medical.steps.some(
+        (step) =>
+          step.type === 'clickAnyText' &&
+          step.texts?.includes('职工暂停参保') &&
+          step.texts?.includes('参保人员暂停缴费'),
+      ),
     ).toBe(true)
+    expect(
+      medical.steps.some(
+        (step) => step.type === 'clickAnyText' && step.texts?.includes('减员申报'),
+      ),
+    ).toBe(true)
+    expect(
+      medical.steps.some((step) => step.type === 'selectOptionalByLabel' && step.label === '原因'),
+    ).toBe(true)
+    expect(
+      medical.steps.filter((step) => step.type === 'uploadFile' && step.optional).length,
+    ).toBe(3)
     expect(
       medical.steps.some((step) => step.type === 'extract' && step.name === 'officialRef'),
     ).toBe(true)

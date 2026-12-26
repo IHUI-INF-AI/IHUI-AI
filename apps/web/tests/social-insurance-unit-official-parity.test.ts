@@ -1,0 +1,72 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const ROOT = join(__dirname, '..')
+const read = (...parts: string[]) => readFileSync(join(ROOT, ...parts), 'utf8')
+const UNIT_PANEL = read('src/components/social-insurance/unit-official-panel.tsx')
+const PERSONAL_PANEL = read('src/components/social-insurance/personal-official-panel.tsx')
+const SCRIPT_HOOK = read('src/components/social-insurance/official-script.ts')
+const LOCALES = ['zh-CN', 'en', 'zh-TW', 'ja', 'ko']
+const NEW_KEYS = [
+  'unitPortalHrssLabel',
+  'unitPortalMedicalLabel',
+  'openPortal',
+  'openBrowserFail',
+  'autoOpened',
+  'autoOpenFail',
+  'readLoginFail',
+  'precheckDone',
+]
+
+describe('单位官方代办补齐：打开网厅 / 登录轮询 / 登录后自动续办 / 自动预检校准', () => {
+  it('单位网厅入口用单位登录页：医保走 unitLogin，人社走平台首页，不混用个人登录页', () => {
+    expect(UNIT_PANEL).toContain('https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/unitLogin')
+    expect(UNIT_PANEL).toContain('https://ggfw.jlsi.jl.gov.cn/#/index')
+    expect(UNIT_PANEL).not.toContain('personLogin')
+  })
+
+  it('单位面板具备打开网厅按钮、登录态轮询与登录后续办', () => {
+    expect(UNIT_PANEL).toContain('openPortal')
+    expect(UNIT_PANEL).toContain('openEmbeddedBrowser')
+    expect(UNIT_PANEL).toContain('arePortalChannelsLoggedIn')
+    expect(UNIT_PANEL).toContain('isPreCommitLoginFailure')
+    expect(UNIT_PANEL).toContain('queueLoginResume')
+    expect(UNIT_PANEL).toContain('ensurePortalLogin')
+    expect(UNIT_PANEL).toContain('autoResumed: true')
+  })
+
+  it('预检校准只有一份实现（useOfficialScript.ensureCalibrated），两个面板都委托它', () => {
+    expect(SCRIPT_HOOK).toContain('const ensureCalibrated = async')
+    expect(PERSONAL_PANEL).toContain('scriptController.ensureCalibrated(')
+    expect(UNIT_PANEL).toContain('scriptController.ensureCalibrated(')
+    expect(PERSONAL_PANEL).not.toContain('/preflight`')
+    expect(UNIT_PANEL).not.toContain('/preflight`')
+  })
+
+  it('单位面板接入参保材料选择与上传，与个人面板共用同一份实现', () => {
+    expect(UNIT_PANEL).toContain('checkOfficialMaterialFiles')
+    expect(UNIT_PANEL).toContain('uploadOfficialJobMaterials')
+    expect(UNIT_PANEL).toContain('materialsLabel')
+    expect(PERSONAL_PANEL).toContain('uploadOfficialJobMaterials')
+    expect(PERSONAL_PANEL).toContain('checkOfficialMaterialFiles')
+    expect(PERSONAL_PANEL).not.toContain('/material`')
+    expect(UNIT_PANEL).not.toContain('/material`')
+  })
+
+  it('新增文案五语齐全', () => {
+    for (const locale of LOCALES) {
+      const msgs = JSON.parse(
+        read('..', '..', 'packages', 'i18n', 'messages', 'web', `${locale}.json`),
+      ) as { socialInsuranceAssist?: Record<string, string> }
+      for (const key of NEW_KEYS) {
+        const value = msgs.socialInsuranceAssist?.[key]
+        expect(typeof value, `${locale}.${key}`).toBe('string')
+        expect(value?.length ?? 0, `${locale}.${key}`).toBeGreaterThan(0)
+      }
+    }
+  })
+})
