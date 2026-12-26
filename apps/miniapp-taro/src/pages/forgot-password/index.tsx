@@ -17,6 +17,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import BackChevron from '@/components/BackChevron'
 import './index.css'
 import { onToast } from '@/host/on-toast'
+import Button from '@/components/Button'
 
 /**
  * 找回密码页 — 视觉对齐 RN SharedChangePwdScreen(2026-09-08 样式迁移)
@@ -238,13 +239,17 @@ export default function ForgotPassword() {
           <View className="back-row">
             {step === 2 ? (
               /* back-label-exempt: 步骤回退文字链接,非页头返回键 until 2026-12-31 */
-              <View hoverClass="opacity-60" onClick={() => setStep(1)}>
+              <Button
+                variant="ghost"
+                style={{ height: 'auto', padding: 0 }} hoverClass="opacity-60" onClick={() => setStep(1)}>
                 <Text className="back-link">{t('forgot.back')}</Text>
-              </View>
+              </Button>
             ) : (
-              <View hoverClass="opacity-60" onClick={backToLogin}>
+              <Button
+                variant="ghost"
+                style={{ height: 'auto', padding: 0 }} hoverClass="opacity-60" onClick={backToLogin}>
                 <Text className="back-link">{t('forgot.backLogin')}</Text>
-              </View>
+              </Button>
             )}
           </View>
         </View>

@@ -20,6 +20,7 @@ import { formatZhihui } from '@ihui/shared/utils/format';
 import LineIcon from './LineIcon';
 
 import type { UserInfo, UserInfoCardMinimalProps } from '@ihui/types';
+import Button from '@/components/Button'
 
 /// 档位数字唯一源在 @ihui/shared/ui/user-info-card-spec(与 RN 端同表);本文件只做 rpx 换算 + 挂 Taro 原语。
 /// 书写形态:**本族全部档位经 `toUnit(具名档)` 内联**,端内不落第二个数字。
@@ -164,16 +165,17 @@ export default function UserInfoCard({
           (此前写 `py-3` = 12 与 RN 分叉,后改等值类名 `py-3.5`,现收进常量)。
           全宽条形态是本端与 RN 胶囊的机制差异,按 spec 文件末差异登记第 1 条保持不动。 */}
       {!isLogged && onLogin ? (
-        <View
+        <Button
+          variant="ghost"
           className="flex items-center justify-center w-full rounded-md"
-          style={LOGIN_BTN_STYLE}
+          style={{ ...LOGIN_BTN_STYLE, height: 'auto' }}
           hoverClass="opacity-85"
           onClick={onLogin}
         >
           <Text className="text-primary-foreground font-medium" style={LOGIN_FONT_STYLE}>
             {tt('UserInfoCard.login1', '一键登录')}
           </Text>
-        </View>
+        </Button>
       ) : (
         <View hoverClass="opacity-85" onClick={onClick}>
           <View className="flex items-center" style={HEADER_GAP_STYLE}>
@@ -320,12 +322,13 @@ export default function UserInfoCard({
                   /* 品牌 CTA 实底(2026-11-25 机主拍板):底/字成对取 --color-cta / --color-cta-foreground,
                      亮档黑底白字、暗档白底黑字;此前是 `var(--color-primary)` 实底,与「充值」同档看不出主次。
                      底与字都落在 style 对象里(不写 JSX 内联覆盖),对齐守门 83 的归属口径。 */
-                  <View
+                  <Button
+                    variant="ghost"
                     className="rounded-md"
-                    style={{
+                    style={{ ...{
                       ...ACTION_PAD_STYLE,
                       background: 'var(--color-cta)',
-                    }}
+                    }, height: 'auto' }}
                     onClick={(e) => {
                       e.stopPropagation()
                       onOpenVip()
@@ -338,13 +341,14 @@ export default function UserInfoCard({
                     >
                       {tt('vipTrader.openTitle', '开通会员')}
                     </Text>
-                  </View>
+                  </Button>
                 ) : null}
                 {/* 退订按钮(仅 isVip 显示,对齐原项目 unsubscribe) */}
                 {isVip && onUnsubscribe ? (
-                  <View
+                  <Button
+                    variant="ghost"
                     className="rounded-md border border-line-container"
-                    style={ACTION_PAD_STYLE}
+                    style={{ ...ACTION_PAD_STYLE, height: 'auto' }}
                     onClick={(e) => {
                       e.stopPropagation()
                       onUnsubscribe()
@@ -354,13 +358,14 @@ export default function UserInfoCard({
                     <Text className="text-muted-foreground" style={SMALL_FONT_STYLE}>
                       {tt('UserInfoCard.text2', '退订')}
                     </Text>
-                  </View>
+                  </Button>
                 ) : null}
                 {/* 充值按钮(onWallet 且智汇值行未显示时兜底),次按钮档同上一枚 */}
                 {showRecharge && !tokenDisplay ? (
-                  <View
+                  <Button
+                    variant="ghost"
                     className="rounded-md border border-line-divider"
-                    style={ACTION_PAD_STYLE}
+                    style={{ ...ACTION_PAD_STYLE, height: 'auto' }}
                     onClick={(e) => {
                       e.stopPropagation()
                       onWallet?.()
@@ -370,7 +375,7 @@ export default function UserInfoCard({
                     <Text className="text-muted-foreground font-medium" style={SMALL_FONT_STYLE}>
                       {tt('wallet.recharge', '充值')}
                     </Text>
-                  </View>
+                  </Button>
                 ) : null}
               </View>
             </View>
