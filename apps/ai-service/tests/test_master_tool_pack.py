@@ -135,6 +135,65 @@ def test_every_local_tool_is_reachable_in_a_pack() -> None:
     assert not missing, f"这些本地工具还没归入任何工具包: {missing}"
 
 
+def test_computer_pack_includes_desktop_collab_tools() -> None:
+    """桌面观察/操作/标注/会话控制六个能力必须归入 computer 包，总管才能直接调用。"""
+    assert {
+        "desktop_observe",
+        "desktop_act",
+        "overlay_annotate",
+        "session_status",
+        "session_resume",
+        "session_stop",
+    } <= set(PACKS["computer"])
+
+
+@pytest.mark.asyncio
+async def test_search_finds_project_tools_by_keyword() -> None:
+    result = await master_tool_pack.handle(
+        {"action": "search", "query": "desktop"}, user_id="u-1", user_role=1
+    )
+    assert result["ok"] is True
+    by_name = {item["tool"]: item for item in result["tools"]}
+    assert {"desktop_observe", "desktop_act"} <= set(by_name)
+    assert by_name["desktop_observe"]["packs"] == ["computer"]
+    assert by_name["desktop_observe"]["description"]
+    assert result["total"] >= 2
+
+
+@pytest.mark.asyncio
+async def test_search_requires_query() -> None:
+    result = await master_tool_pack.handle(
+        {"action": "search"}, user_id="u-1", user_role=1
+    )
+    assert result["ok"] is False
+    assert result["error"]["code"] == "TOOL_PACK_QUERY_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_call_falls_back_to_all_for_registered_tool_without_named_pack(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """新增工具即使暂时漏归具名包，也不能对总管失联：自动走全量目录分派。"""
+    from app.services.mcp_server import mcp_server
+    from app.services.master_tools import tool_pack as tool_pack_module
+
+    captured: dict[str, object] = {}
+
+    async def fake_call(tool, arguments, *, user_id, session_id, user_role):
+        captured["tool"] = tool
+        return {"ok": True, "tool": tool}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    monkeypatch.delitem(tool_pack_module._TOOL_TO_PACK, "desktop_observe")
+    result = await master_tool_pack.handle(
+        {"action": "call", "tool": "desktop_observe", "arguments": {}},
+        user_id="u-1",
+        user_role=1,
+    )
+    assert result == {"ok": True, "tool": "desktop_observe"}
+    assert captured["tool"] == "desktop_observe"
+
+
 def test_every_pack_tool_name_is_actually_registered() -> None:
     """反向防漏：工具包/提示词里写出的名字必须真在注册表，杜绝“契约有、实现有、注册表没有”。"""
     from app.services.mcp_server import _EXTERNAL_TOOL_NAMES, _TOOL_HANDLERS, _TOOLS
