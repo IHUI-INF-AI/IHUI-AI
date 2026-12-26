@@ -5444,6 +5444,10 @@ function publicPagePickedMessages(orig, routePath, locale) {
   // HTML Brotli 再降 56%~78%；缺键仍由客户端 /i18n-messages?ns= 定向补丁自愈。
   const keyMasked = pickPublicKeyMaskedMessages(orig, routePath)
   if (keyMasked) return injectChatTemplateAliases(keyMasked, orig)
+  // 未列入 routeExtras 的公开路由不得按 globalShell 硬裁：页面自身命名空间（如 /models 的 models）
+  // 会被裁掉，SSR 文案完整而客户端缺词触发 React #418 +「文案暂不可用」。交回上游路由切片原样下发。
+  const routeExtras = Array.isArray(config.routeExtras?.[routePath]) ? config.routeExtras[routePath] : []
+  if (routeExtras.length === 0) return null
   // 2026-12-17 第四轮：线上 CORE 切片把 shared 全量 187 个命名空间都塞进公开页 RSC
   // （/pricing 原始 initialMessages 212 个命名空间、Brotli 112.8KB，占整页 HTML 85%）。
   // 按「全局壳实测命名空间 + 本页 route-ns-map + WEB_SHELL_KEYS」整命名空间白名单裁剪；
@@ -5451,7 +5455,7 @@ function publicPagePickedMessages(orig, routePath, locale) {
   // 第八轮：公开页走 publicShell（全局壳实测 36 个命名空间）+ 本页 routeExtras；
   // 实测 20 路由水合缺词 0，较 fullBase+globalShell 再省约 31.5% HTML Brotli。
   if (Array.isArray(config.publicShell)) {
-    const allowed = new Set([...config.publicShell, ...(config.routeExtras[routePath] || [])])
+    const allowed = new Set([...config.publicShell, ...routeExtras])
     const picked = {}
     for (const ns of Object.keys(orig)) {
       if (allowed.has(ns)) picked[ns] = orig[ns]
@@ -5459,7 +5463,7 @@ function publicPagePickedMessages(orig, routePath, locale) {
     return injectChatTemplateAliases(picked, orig)
   }
   if (Array.isArray(config.globalShell)) {
-    const allowed = new Set([...config.fullBase, ...(config.routeExtras[routePath] || []), ...config.globalShell])
+    const allowed = new Set([...config.fullBase, ...routeExtras, ...config.globalShell])
     const picked = {}
     for (const ns of Object.keys(orig)) {
       if (allowed.has(ns)) picked[ns] = orig[ns]
@@ -5468,7 +5472,7 @@ function publicPagePickedMessages(orig, routePath, locale) {
   }
   const mask = loadPublicI18nMask(locale)
   if (!mask) return null
-  const fullKeys = new Set([...config.fullBase, ...(config.routeExtras[routePath] || [])])
+  const fullKeys = new Set([...config.fullBase, ...routeExtras])
   const picked = {}
   for (const ns of Object.keys(orig)) {
     if (fullKeys.has(ns)) {

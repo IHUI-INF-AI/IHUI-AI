@@ -34,7 +34,7 @@ export interface PtyModule {
   spawn(
     command: string,
     args: string[],
-    opts: { name: string; cols: number; rows: number; cwd: string; env: { [key: string]: string } },
+    opts: { name: string; cols: number; rows: number; cwd: string; env: { [key: string]: string }; useConpty?: boolean },
   ): PtyChild
 }
 
@@ -112,6 +112,25 @@ export async function settleExitCode(session: TuiPtySession, pollMs = 3_000): Pr
   }
   const code = typeof agent?.exitCode === 'number' ? agent.exitCode : first.exitCode
   return { exitCode: typeof code === 'number' ? code : null, signal: first.signal }
+}
+
+/**
+ * 起真 PTY:优先 ConPTY;无交互控制台挂载的自动化会话（如服务型 shell）里
+ * ConPTY 原生启动可能抛 "Cannot launch conpty"，此时退回 node-pty 自带 winpty 后端——
+ * 仍是真实伪终端，只换 Windows 后端，不降级成管道/假终端。
+ */
+export function spawnPtyCompat(
+  pty: PtyModule,
+  command: string,
+  args: string[],
+  opts: { name: string; cols: number; rows: number; cwd: string; env: { [key: string]: string } },
+): PtyChild {
+  try {
+    return pty.spawn(command, args, opts)
+  } catch (error) {
+    if (!/Cannot launch conpty/i.test(String(error))) throw error
+    return pty.spawn(command, args, { ...opts, useConpty: false })
+  }
 }
 
 /** 起一个真 PTY 里的 `ihui tui` 会话(等价手工:终端下 `ihui tui`)。 */
