@@ -2,10 +2,11 @@
 
 /**
  * 旧 i18n 工具链收口回归：
- *   1) 仍在使用的旧入口统一指向 packages/i18n/messages/web，不再访问已删除的 apps/web/messages；
+ *   1) 仍在使用的入口统一指向 packages/i18n/messages/，不再访问已删除的 apps/web/messages；
  *   2) 官方写盘入口必须带语言包写锁与原子写；
  *   3) 付费批量翻译入口已退役，不发起网络请求、不读写文件，调用返回 exit 2；
- *   4) pre-deploy 与 dev-server 重启提醒均已迁移到新语言包路径。
+ *   4) pre-deploy、dev-server 重启提醒与 guardian 失败提示均已迁移到新路径；
+ *   5) 活跃文档与 scripts/README 索引不再指向已删除脚本或旧路径。
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -16,23 +17,32 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SCRIPTS_DIR = path.resolve(HERE, '..')
+const ROOT = path.resolve(SCRIPTS_DIR, '..')
 const read = (name) => fs.readFileSync(path.join(SCRIPTS_DIR, name), 'utf8')
+const OLD_MESSAGE_PATH_RE = /apps\/(?:web|extension)\/messages/
 
-test('旧工作流脚本统一迁移到 packages/i18n/messages/web，不残留已删除旧路径', () => {
+test('旧工作流脚本统一迁移到 packages/i18n/messages，不残留已删除旧路径', () => {
   for (const name of [
     'apply-brand-glossary.mjs',
     'apply-i18n-translations.mjs',
     'export-untranslated-i18n.mjs',
+    'verify-i18n.mjs',
+    'guardian-runner.mjs',
+    'check-i18n-keys.mjs',
+    'scan-i18n-zh-residue.mjs',
+    'fix-zh-tw-residue.mjs',
+    'audit-i18n-unused-keys.mjs',
+    'lib/i18n-message-faces.mjs',
   ]) {
     const src = read(name)
-    assert.match(src, /packages\/i18n\/messages\/web/, `${name} 未指向新语言包目录`)
-    assert.doesNotMatch(src, /apps\/web\/messages/, `${name} 仍引用已删除旧路径`)
+    assert.match(src, /packages\/i18n\/messages(?:\/|\b)/, `${name} 未指向新语言包目录`)
+    assert.doesNotMatch(src, OLD_MESSAGE_PATH_RE, `${name} 仍引用已删除旧路径`)
   }
 
   for (const name of ['pre-deploy.mjs', 'check-messages-dev-restart.mjs']) {
     const src = read(name)
     assert.match(src, /packages\/i18n\/messages\//, `${name} 未指向新语言包目录`)
-    assert.doesNotMatch(src, /apps\/web\/messages/, `${name} 仍引用已删除旧路径`)
+    assert.doesNotMatch(src, OLD_MESSAGE_PATH_RE, `${name} 仍引用已删除旧路径`)
   }
 })
 
@@ -56,4 +66,38 @@ test('付费批量翻译入口已退役：无外部调用、exit 2、不写文�
   })
   assert.equal(r.status, 2)
   assert.match(r.stderr, /已退役/)
+})
+
+test('活跃文档不再把开发者指向已删除的旧词包路径', () => {
+  for (const rel of [
+    'docs/I18N.md',
+    'docs/FAQ.md',
+    'docs/CONTRIBUTING.md',
+    'docs/guardian-reference.md',
+    'docs/AI_LEADERBOARD.md',
+    'docs/engineering/readme-04-architecture-and-modules.md',
+    'docs/marketing/en-launch-post.md',
+    'README.md',
+    'README.en.md',
+    'README.ja.md',
+    'README.ko.md',
+  ]) {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8')
+    assert.doesNotMatch(src, OLD_MESSAGE_PATH_RE, `${rel} 仍引用已删除的旧词包路径`)
+  }
+})
+
+test('scripts/README i18n 索引中的脚本全部真实存在', () => {
+  const readme = fs.readFileSync(path.join(SCRIPTS_DIR, 'README.md'), 'utf8')
+  const start = readme.indexOf('## 一、i18n')
+  const end = readme.indexOf('## 二、', start)
+  assert.ok(start >= 0 && end > start, 'scripts/README.md 缺少 i18n 索引段')
+  const section = readme.slice(start, end)
+  const names = [...section.matchAll(/^\|\s*([a-zA-Z0-9_-]+\.(?:mjs|js|cjs))\s*\|/gm)].map(
+    (m) => m[1],
+  )
+  assert.equal(names.length, 25, 'i18n 索引脚本数量变化时请同步更新表头与清单')
+  for (const name of names) {
+    assert.ok(fs.existsSync(path.join(SCRIPTS_DIR, name)), `scripts/README 索引指向不存在的脚本: ${name}`)
+  }
 })

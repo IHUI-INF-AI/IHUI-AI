@@ -26,11 +26,10 @@
  *   node scripts/fix-zh-tw-residue.mjs --target=all              (修复全部七个面)
  *   node scripts/fix-zh-tw-residue.mjs --dry-run                 (只打印改动,不写文件)
  *
- * 2026-10-05 修:三个面指向 2026-07-25 i18n 单一来源迁移**之前**的旧址
- * (apps/web/messages/ · apps/extension/messages/ · apps/miniapp-taro/src/i18n/zh-TW.ts),
+ * 2026-10-05 修:三个面曾指向 2026-07-25 i18n 单一来源迁移**之前**的旧址（均已删除），
  * 全部命中"跳过(不存在)",末行却打"总计: 0 个文件, 0 行改动" —— 与"无残留"同形,
  * 于是这台正牌出口静默失效,残留只能靠人手改。现面清单与路径拼法取自
- * lib/i18n-message-faces.mjs(与扫描器同一份);目标文件不存在一律 **报错退出**,不再跳过。
+ * lib/i18n-message-faces.mjs(与扫描器同一份，统一位于 packages/i18n/messages/<face>/);目标文件不存在一律 **报错退出**,不再跳过。
  *
  * 依赖:opencc-js(仓库根 node_modules,pnpm 已就绪)
  *

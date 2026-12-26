@@ -969,15 +969,15 @@ LiteLLM 게이트웨이로 통합 연동, 스마트 라우팅 + 60% 캐시 적�
 
 #### E3. 국제화(5개 언어 parity)
 
-5개 언어 parity(키 셋 강건 일관성), 4 게이트 스크립트 + 19 i18n 툴체인으로 품질 보장:
+5개 언어 parity(키 셋 강건 일관성), 가드 스크립트 + 현행 i18n 툴체인으로 품질 보장:
 
 | 언어  | 파일                           | 게이트                                             |
 | ----- | ------------------------------ | -------------------------------------------------- |
-| zh-CN | `apps/web/messages/zh-CN.json` | 기준 언어                                          |
-| zh-TW | `apps/web/messages/zh-TW.json` | opencc 자형 변환 감지로 간체자 잔류(블로킹)        |
-| en    | `apps/web/messages/en.json`    | 깨진 기계번역 영어 감지(블로킹)                    |
-| ko    | `apps/web/messages/ko.json`    | 문자 범위 감지로 중국어 잔류(블로킹)               |
-| ja    | `apps/web/messages/ja.json`    | 중국어 잔류 감지(warn-only, 일본 한자어 오탐 방지) |
+| zh-CN | `packages/i18n/messages/web/zh-CN.json` | 기준 언어                                          |
+| zh-TW | `packages/i18n/messages/web/zh-TW.json` | opencc 자형 변환 감지로 간체자 잔류(블로킹)        |
+| en    | `packages/i18n/messages/web/en.json`    | 깨진 기계번역 영어 감지(블로킹)                    |
+| ko    | `packages/i18n/messages/web/ko.json`    | 문자 범위 감지로 중국어 잔류(블로킹)               |
+| ja    | `packages/i18n/messages/web/ja.json`    | 중국어 잔류 감지(상용한자표 2136자 + 간체자형 특징) |
 
 **i18n 툴체인 스크립트**(`scripts/`):i18n-add-keys / i18n-sync / i18n-report / i18n-apply / deep-i18n-audit / verify-i18n / scan-i18n-zh-residue / check-i18n-icu-syntax / check-i18n-glossary / check-i18n-parity / check-i18n-production-preflight / apply-brand-glossary / apply-i18n-translations / apply-translation-fallback / export-untranslated-i18n / fix-zh-tw-residue / analyze-unique-i18n-values / audit-i18n-unused-keys / scan-hardcoded-zh (구 `fix-i18n-deep` / `fix-zh-tw-simp` / `fix-zhtw-parity` / `translate-i18n-batch` / `sync-i18n-fixes` / `generate-i18n` 는 삭제 또는 폐기)
 
@@ -1441,7 +1441,7 @@ node apps/api/scripts/pg-backup.mjs
 
 ## 국제화
 
-5개 언어 parity(키 셋 강건 일관성), 4 게이트 스크립트 + 19 i18n 툴체인으로 품질 보장:
+5개 언어 parity(키 셋 강건 일관성), 가드 스크립트 + 현행 i18n 툴체인으로 품질 보장:
 
 상세 목록은 [핵심 역량 E3절](#e3-국제화5개-언어-parity) 참조.
 

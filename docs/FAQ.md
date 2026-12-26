@@ -165,12 +165,12 @@ pnpm dev   # 同时启动 web(8801)+ api(8802)+ ai-service(8803)
 
 ### Q26:如何加新语言(i18n)?
 
-1. `apps/web/messages/<locale>.json` 新建语言文件
-2. `apps/cli/src/i18n/messages/<locale>.ts` 同步 CLI 翻译
-3. 在 `scripts/scan-i18n-zh-residue.mjs` 的 `LOCALE_CONFIG` 加配置
-4. 跑 `node scripts/check-i18n-keys.mjs` 确认 parity
+1. 在 `packages/types/src/locale.ts` 与 `packages/i18n/src/types.ts` 登记语言码、展示名与徽标
+2. 按 `packages/i18n/messages/<端>/<locale>.json` 补齐七端词包（含 CLI 的 `packages/i18n/messages/cli/<locale>.json`）
+3. 在 `apps/web/src/i18n/locale-messages.server.ts` 的 `LOADERS` 与 `scripts/scan-i18n-zh-residue.mjs` 的 `LOCALE_CONFIG` 增加配置
+4. 同步语种校验清单并跑 `node scripts/check-i18n-parity.mjs` / `node scripts/check-i18n-keys.mjs` 确认 parity
 
-详见 [I18N.md](./I18N.md) 与根 AGENTS.md §20。
+完整步骤与代码示例见 [I18N.md](./I18N.md) §8。
 
 ### Q27:如何加新守门?
 
@@ -387,13 +387,7 @@ Taro 4.2 支持构建 weapp(微信)/ alipay(支付宝)/ swan(百度)/ tt(抖音)
 
 ### Q64:添加新语言流程?
 
-1. `apps/web/messages/<locale>.json` 新建,从 zh-CN.json 复制并翻译
-2. `apps/cli/src/i18n/messages/<locale>.ts` 同步 CLI 翻译
-3. `scripts/scan-i18n-zh-residue.mjs` 的 `LOCALE_CONFIG` 加配置
-4. 跑 parity 检查确认 key 一致
-5. 在语言选择器加入口
-
-详见 [I18N.md](./I18N.md)(补全计划历史已归档,见 docs/README.md 索引)。
+与 Q26 同一流程：登记共享语言清单 → 补齐 `packages/i18n/messages/<端>/<locale>.json` 七端词包 → 接入 Web 加载器（`apps/web/src/i18n/locale-messages.server.ts`）与 `LOCALE_CONFIG` → 同步语种校验清单并跑 parity/无残留检查。完整步骤见 [I18N.md](./I18N.md) §8。
 
 ---
 

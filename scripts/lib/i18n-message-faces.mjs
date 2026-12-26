@@ -8,8 +8,8 @@
  * 为什么单拎一份:扫描器 `scan-i18n-zh-residue.mjs` 与修复器 `fix-zh-tw-residue.mjs`
  * 是同一件事的两头(一个判、一个修),此前各带一份面清单与路径拼法 —— 2026-10-05 实测:
  * 扫描器已认全部 7 面并指向 `packages/i18n/messages/<face>/<locale>.json`,
- * 而修复器仍指向 2026-07-25 迁移前的 `apps/web/messages/`、`apps/extension/messages/`、
- * `apps/miniapp-taro/src/i18n/zh-TW.ts` ⇒ `--target=web/extension/miniapp-taro` 三条
+ * 而修复器仍指向 2026-07-25 迁移前的旧目录（web / extension / miniapp-taro）⇒
+ * `--target=web/extension/miniapp-taro` 三条
  * 全部"跳过(不存在)",末行却打"总计: 0 个文件, 0 行改动",读起来与"无残留"同形。
  * 后果:zh-TW 残留只能靠人手改,而修复器这台正牌出口静默失效了三个月。
  *

@@ -157,7 +157,7 @@
 
 ## 4. i18n
 
-5 语言同步(`apps/web/messages/<locale>.json` 的 `aiNews` 命名空间):
+5 语言同步(`packages/i18n/messages/<locale>.json` 的 `aiNews` 命名空间):
 
 | 子命名空间 | 键数 | 用途 |
 |---|---|---|

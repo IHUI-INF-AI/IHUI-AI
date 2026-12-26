@@ -7,7 +7,7 @@
  * i18n 键完整性检查守门脚本。
  *
  * 改进点(相比旧版):
- * - 全语言覆盖: 动态扫描 apps/web/messages/*.json 全部语言文件,以 zh-CN 为基准做 parity
+ * - 全语言覆盖: 动态扫描 packages/i18n/messages/<target>/*.json 全部语言文件,以 zh-CN 为基准做 parity
  * - 扩大扫描范围: 扫描 apps/web/ 下所有 .ts/.tsx(含 app/、src/components/、src/lib/ 等)
  *   排除 messages/、.next/、node_modules/、.git/
  * - 识别 getTranslations: 同时识别 useTranslations('ns') 和 getTranslations('ns')(含 await)
@@ -19,7 +19,7 @@
  *   (2026-09-28 G-304:此前 `--target=api` 与 `--target=nosuch-xyz` 打印的是 web 那一族的
  *    读数,账面像"扫过了";api 族在门 [2] 上因此一直没有 parity 覆盖。i18n-diff / i18n-apply
  *    在 2026-09-25 已按同一口径修过,本门随本次补上)
- *   (web 默认 apps/web/messages/; extension packages/i18n/messages/extension/; shared packages/i18n/messages/shared/)
+ *   (web 默认 packages/i18n/messages/web/; extension packages/i18n/messages/extension/; shared packages/i18n/messages/shared/)
  *   extension / shared 模式只做 key parity 校验,跳过源码使用检测与翻译完整性检测
  *   (extension 用 useI18n(),namespace 提取逻辑不适用;shared 为跨端共享基础 key 无源码消费方)
  *   mobile-rn / miniapp-taro 模式(2026-09):除 parity 外还做「端内 t()/tt() 引用键缺失检测」——

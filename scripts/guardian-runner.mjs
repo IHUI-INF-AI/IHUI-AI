@@ -212,7 +212,7 @@ const checks = [
       '     2. AI agent 翻译 → .ihui-agent/tmp/i18n-translations.json',
       '     3. node scripts/i18n-apply.mjs --check-first  (先对账再应用翻译)',
       '     4. node scripts/check-i18n-keys.mjs    (验证 parity)',
-      '     5. git add apps/web/messages/{en,ja,ko,zh-TW}.json 重新 commit',
+      '     5. git add packages/i18n/messages/web/{en,ja,ko,zh-TW}.json 重新 commit',
       '',
     ].join('\n'),
   },

@@ -34,8 +34,7 @@ const ROOT = process.cwd()
 // ============================================================
 // 目标配置
 // ============================================================
-// 注:任务规格中的路径(apps/web/messages/、apps/miniapp-taro/src/i18n/zh-CN.ts)
-// 已于 2026-07-25 迁移到 packages/i18n/messages/{web,miniapp-taro}/zh-CN.json
+// 注:迁移前的旧词包路径已删除，词包统一位于 packages/i18n/messages/{web,miniapp-taro}/zh-CN.json
 // (单一来源,各端通过 @ihui/i18n 包导入)。本脚本按实际路径扫描。
 // 2026-07-25 第十一轮:扩展覆盖 extension + mobile-rn 两端,避免基于"键集合差异"误判无引用 key。
 const TARGET_CONFIG = {
