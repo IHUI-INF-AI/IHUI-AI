@@ -922,6 +922,21 @@ const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
       const cssConditionBlocked = function (cond) {
         const low = String(cond || '').toLowerCase().replace(/\s+/g, ' ').trim();
         if (!low) return false;
+        /* 第 125 批：@container 条件查询按 BCD 起版版本门控（scroll-state 133/144、anchored 143、style 范围 142、可选查询 148） */
+        try {
+          if (/(^|[-\s;(])scroll-state\s*\(/.test(low)) {
+            if (CLAIMED < 133) return true;
+            if (/(^|[-\s;(])scrolled\s*:/.test(low) && CLAIMED < 144) return true;
+          }
+          if (/(^|[-\s;(])anchored\s*\(/.test(low) && CLAIMED < 143) return true;
+          var sre125 = /style\s*\(([^)]*)\)/g;
+          var sm125;
+          while ((sm125 = sre125.exec(low))) {
+            var si125 = sm125[1];
+            if (/[<>]/.test(si125) && CLAIMED < 142) return true;
+            if (/^\s*--[a-z0-9_-]+\s*$/.test(si125) && CLAIMED < 148) return true;
+          }
+        } catch (e) {}
         if (exprVer[low] && exprVer[low] > CLAIMED) return true;
         try { if (selectorBlocked122(low)) return true; } catch (e) {}
         try { if (cssValueTextBlocked122(low)) return true; } catch (e) {}
@@ -944,7 +959,12 @@ const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
               if (arguments.length >= 2) {
                 if (cssValueBlocked(arguments[0], arguments[1])) return false;
               } else if (arguments.length === 1) {
-                if (cssConditionBlocked(arguments[0])) return false;
+                var one125 = String(arguments[0] || '');
+                var ci125 = one125.indexOf(':');
+                if (ci125 > 0 && one125.charAt(0) !== '(' && one125.indexOf('(') !== 0) {
+                  if (cssValueBlocked(one125.slice(0, ci125), one125.slice(ci125 + 1))) return false;
+                }
+                if (cssConditionBlocked(one125)) return false;
               }
             } catch (e) {}
             return origSupports.apply(this, arguments);
@@ -1126,8 +1146,24 @@ const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
           }
           return out;
         };
+        const fontFaceBlocked126 = function (name) {
+          const n = String(name || '').toLowerCase();
+          if (CLAIMED < 140 && (n === 'font-feature-settings' || n === 'font-variation-settings')) return true;
+          if (CLAIMED < 154 && n === 'font-width') return true;
+          return false;
+        };
+        const filterFontFaceDeclText126 = function (body) {
+          return String(body || '').replace(/(^|;)(\s*)([-a-zA-Z0-9]+)(\s*):([^;]*)/g, function (m, sep, ws, name) {
+            return fontFaceBlocked126(name) ? sep : m;
+          });
+        };
         const filterCssText120 = function (text) {
           let src = stripSupportsBlock120(text);
+          try {
+            src = src.replace(/(@font-face\b[^{]*\{)([^{}]*)\}/gi, function (m, head, body) {
+              return head + filterFontFaceDeclText126(body) + '}';
+            });
+          } catch (e) {}
           let prev;
           let guard = 0;
           do {
@@ -1314,7 +1350,7 @@ const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
               if (!blocked) {
                 try {
                   const cn = rule.constructor && rule.constructor.name;
-                  if (rule.type === 12 || cn === 'CSSSupportsRule') {
+                  if (rule.type === 12 || cn === 'CSSSupportsRule' || cn === 'CSSContainerRule') {
                     if (cssConditionBlocked(rule.conditionText || '')) blocked = true;
                   }
                 } catch (e) {}
@@ -1326,6 +1362,13 @@ const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
                 } catch (e) {}
                 continue;
               }
+              try {
+                const cn126 = rule.constructor && rule.constructor.name;
+                if ((rule.type === 5 || cn126 === 'CSSFontFaceRule') && rule.style) {
+                  try { if (CLAIMED < 140) { rule.style.removeProperty('font-feature-settings'); rule.style.removeProperty('font-variation-settings'); } } catch (e) {}
+                  try { if (CLAIMED < 154) rule.style.removeProperty('font-width'); } catch (e) {}
+                }
+              } catch (e) {}
               try { if (rule.style) rewriteStyleDecl123(rule.style); } catch (e) {}
               try { const kids = rule.cssRules; if (kids && kids.length) sanitizeRuleList123(rule, kids, depth + 1); } catch (e) {}
               try { if (rule.styleSheet) sanitizeSheet123(rule.styleSheet, depth + 1); } catch (e) {}
@@ -4953,6 +4996,52 @@ fn css_condition_decl_blocked123(cond_low: &str, rules: &CssGateRules123) -> boo
     false
 }
 
+fn css_container_style_query_blocked125(inner: &str, claimed: u32) -> bool {
+    let t = inner.trim();
+    if claimed < 142 && (t.contains('<') || t.contains('>')) {
+        return true;
+    }
+    if claimed < 148 && t.starts_with("--") && !t.contains(':') && !t.contains('<') && !t.contains('>') {
+        return true;
+    }
+    false
+}
+
+fn css_container_condition_blocked125(cond: &str, claimed: u32) -> bool {
+    let low = css_norm_ws_lower123(cond);
+    if low.is_empty() {
+        return false;
+    }
+    if low.contains("scroll-state") {
+        if claimed < 133 {
+            return true;
+        }
+        if low.contains("scrolled") && claimed < 144 {
+            return true;
+        }
+    }
+    if low.contains("anchored") && claimed < 143 {
+        return true;
+    }
+    let mut pos = 0usize;
+    while let Some(rel) = low[pos..].find("style(") {
+        let start = pos + rel + 6;
+        let mut end = start;
+        let bytes = low.as_bytes();
+        while end < bytes.len() && bytes[end] != b')' {
+            end += 1;
+        }
+        if css_container_style_query_blocked125(&low[start..end], claimed) {
+            return true;
+        }
+        pos = if end < bytes.len() { end + 1 } else { bytes.len() };
+        if pos >= bytes.len() {
+            break;
+        }
+    }
+    false
+}
+
 fn css_condition_blocked123(cond: &str, rules: &CssGateRules123) -> bool {
     let low = css_norm_ws_lower123(cond);
     if low.is_empty() {
@@ -5094,11 +5183,19 @@ fn css_find_decl_colon123(seg: &str) -> Option<usize> {
     None
 }
 
-fn css_sanitize_decl_stmt123(seg: &str, rules: &CssGateRules123) -> String {
+fn css_sanitize_decl_stmt123(seg: &str, rules: &CssGateRules123, font_face: bool) -> String {
     let body = seg.strip_suffix(';').unwrap_or(seg);
     if let Some(colon) = css_find_decl_colon123(body) {
         let prop = css_strip_comments123(&body[..colon]).trim().to_ascii_lowercase();
         let val = body[colon + 1..].trim();
+        if font_face {
+            if rules.claimed < 140 && (prop == "font-feature-settings" || prop == "font-variation-settings") {
+                return String::new();
+            }
+            if rules.claimed < 154 && prop == "font-width" {
+                return String::new();
+            }
+        }
         if css_gate_value_blocked123(rules, &prop, val) {
             return String::new();
         }
@@ -5122,7 +5219,7 @@ fn css_at_rule_is_decl_block123(name: &str) -> bool {
     )
 }
 
-fn css_sanitize_seq123(text: &str, rules: &CssGateRules123, decl_mode: bool, depth: u32) -> String {
+fn css_sanitize_seq123(text: &str, rules: &CssGateRules123, decl_mode: bool, font_face: bool, depth: u32) -> String {
     if depth > 32 || text.is_empty() {
         return text.to_string();
     }
@@ -5158,7 +5255,7 @@ fn css_sanitize_seq123(text: &str, rules: &CssGateRules123, decl_mode: bool, dep
         if paren == 0 && bracket == 0 && c == b';' {
             let seg = &text[start..=i];
             if decl_mode {
-                out.push_str(&css_sanitize_decl_stmt123(seg, rules));
+                out.push_str(&css_sanitize_decl_stmt123(seg, rules, font_face));
             } else {
                 out.push_str(seg);
             }
@@ -5175,6 +5272,7 @@ fn css_sanitize_seq123(text: &str, rules: &CssGateRules123, decl_mode: bool, dep
             let trimmed = stripped.trim();
             let mut keep_rule = true;
             let mut body_decl_mode = decl_mode;
+            let mut body_font_face = font_face;
             if trimmed.starts_with('@') {
                 let name = css_at_rule_name123(trimmed);
                 if name == "supports" {
@@ -5183,21 +5281,30 @@ fn css_sanitize_seq123(text: &str, rules: &CssGateRules123, decl_mode: bool, dep
                         keep_rule = false;
                     }
                     body_decl_mode = false;
+                } else if name == "container" {
+                    let cond = trimmed[10..].trim();
+                    if css_container_condition_blocked125(cond, rules.claimed) {
+                        keep_rule = false;
+                    }
+                    body_decl_mode = false;
                 } else if css_at_rule_is_decl_block123(&name) {
                     body_decl_mode = true;
+                    body_font_face = name == "font-face";
                 } else {
                     body_decl_mode = false;
+                    body_font_face = false;
                 }
             } else {
                 if css_selector_blocked123(trimmed, rules) {
                     keep_rule = false;
                 }
                 body_decl_mode = true;
+                body_font_face = false;
             }
             if keep_rule {
                 out.push_str(prelude);
                 out.push('{');
-                out.push_str(&css_sanitize_seq123(body, rules, body_decl_mode, depth + 1));
+                out.push_str(&css_sanitize_seq123(body, rules, body_decl_mode, body_font_face, depth + 1));
                 out.push('}');
             }
             i = if close < len { close + 1 } else { len };
@@ -5215,7 +5322,7 @@ fn css_sanitize_seq123(text: &str, rules: &CssGateRules123, decl_mode: bool, dep
     if start < len {
         let tail = &text[start..];
         if decl_mode && !tail.trim().is_empty() {
-            out.push_str(&css_sanitize_decl_stmt123(tail, rules));
+            out.push_str(&css_sanitize_decl_stmt123(tail, rules, font_face));
         } else {
             out.push_str(tail);
         }
@@ -5229,7 +5336,7 @@ fn rewrite_css_gated_rules123(text: &str, gate: ContainerApiVersionGate) -> Stri
         return text.to_string();
     }
     let rules = css_gate_rules123(gate.claimed_chrome_major);
-    css_sanitize_seq123(text, &rules, false, 0)
+    css_sanitize_seq123(text, &rules, false, false, 0)
 }
 
 /// 原生样式表清洗字节入口（第 97 批字体 local 屏蔽 + 第 116 批版本门控媒体特性）：
