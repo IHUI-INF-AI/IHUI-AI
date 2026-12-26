@@ -29,12 +29,18 @@ import {
   addBitableView,
   BITABLE_FIELD_TYPES,
   BITABLE_FILTER_OPERATORS,
+  BITABLE_PIVOT_AGGREGATIONS,
   bitableRecordTitle,
+  bitableResolvedText,
   bitableTableToCsv,
+  buildBitableGantt,
+  buildBitablePivot,
   duplicateBitableView,
   groupBitableRecords,
   importBitableCsv,
+  isSafeAttachmentUrl,
   moveBitableView,
+  parseBitableAttachments,
   queryBitableRecords,
   removeBitableField,
   removeBitableRecord,
@@ -51,6 +57,7 @@ import {
   type BitableFilterCondition,
   type BitableFilterLogic,
   type BitableFilterOperator,
+  type BitablePivotAggregation,
   type BitableRecord,
   type BitableViewType,
 } from './bitable-model'
@@ -69,6 +76,16 @@ function splitOptions(text: string): string[] {
     .filter(Boolean)
 }
 
+function formatGanttDate(ms: number): string {
+  return new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(new Date(ms))
+}
+
+function formatPivotNumber(value: number): string {
+  if (!Number.isFinite(value)) return '0'
+  if (Number.isInteger(value)) return String(value)
+  return value.toFixed(2).replace(/\.?0+$/, '')
+}
+
 /**
  * 多维表格网格（预览与编辑共用同一渲染）。
  * 预览态只读展示；编辑态提供数据表/字段/记录增删改，保存由外层编辑面板负责。
@@ -82,6 +99,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [newFieldName, setNewFieldName] = React.useState('')
   const [newFieldType, setNewFieldType] = React.useState<BitableFieldType>('text')
   const [newFieldOptions, setNewFieldOptions] = React.useState('')
+  const [newFieldFormula, setNewFieldFormula] = React.useState('')
   const [fieldError, setFieldError] = React.useState('')
   const [csvStatus, setCsvStatus] = React.useState<{ kind: 'ok' | 'error'; text: string } | null>(
     null,
@@ -134,6 +152,12 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     activeView.type === 'kanban'
       ? groupBitableRecords(table, visibleRecords, activeView.groupBy)
       : []
+  const dateFields = table.fields.filter((field) => field.type === 'date')
+  const numberFields = table.fields.filter((field) => field.type === 'number')
+  const ganttData =
+    activeView.type === 'gantt' ? buildBitableGantt(table, visibleRecords, activeView) : null
+  const pivotData =
+    activeView.type === 'pivot' ? buildBitablePivot(table, visibleRecords, activeView) : null
 
   const fieldTypeLabel = (type: BitableFieldType): string => {
     switch (type) {
@@ -143,10 +167,31 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         return t('bitableFieldTypeNumber')
       case 'single_select':
         return t('bitableFieldTypeSingleSelect')
+      case 'multi_select':
+        return t('bitableFieldTypeMultiSelect')
       case 'date':
         return t('bitableFieldTypeDate')
       case 'checkbox':
         return t('bitableFieldTypeCheckbox')
+      case 'attachment':
+        return t('bitableFieldTypeAttachment')
+      case 'formula':
+        return t('bitableFieldTypeFormula')
+    }
+  }
+
+  const pivotAggregationLabel = (aggregation: BitablePivotAggregation): string => {
+    switch (aggregation) {
+      case 'count':
+        return t('bitablePivotCount')
+      case 'sum':
+        return t('bitablePivotSum')
+      case 'avg':
+        return t('bitablePivotAvg')
+      case 'min':
+        return t('bitablePivotMin')
+      case 'max':
+        return t('bitablePivotMax')
     }
   }
 
@@ -275,11 +320,13 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         newFieldName.trim(),
         newFieldType,
         splitOptions(newFieldOptions),
+        newFieldFormula.trim(),
       ),
     )
     setNewFieldName('')
     setNewFieldType('text')
     setNewFieldOptions('')
+    setNewFieldFormula('')
     setFieldError('')
     setFieldFormOpen(false)
   }
@@ -344,6 +391,124 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         <span className="inline-flex rounded-full bg-secondary px-2 py-0.5 text-label">
           {value}
         </span>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      )
+    }
+    if (field.type === 'formula') {
+      const computed = bitableResolvedText(table, field, record)
+      const isError = computed === '#公式错误'
+      return (
+        <span
+          data-testid="bitable-formula-cell"
+          className={cn('whitespace-pre-wrap', isError && 'text-destructive')}
+        >
+          {computed || '—'}
+        </span>
+      )
+    }
+    if (field.type === 'multi_select') {
+      const selected = Array.isArray(raw) ? raw : []
+      const options = Array.from(new Set([...(field.options ?? []), ...selected]))
+      if (editable) {
+        return (
+          <div
+            role="group"
+            aria-label={label}
+            className="flex min-w-[9rem] flex-wrap gap-1"
+            data-testid="bitable-multi-select"
+          >
+            {options.length === 0 ? (
+              <span className="text-label text-muted-foreground">—</span>
+            ) : null}
+            {options.map((option) => {
+              const active = selected.includes(option)
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={active}
+                  data-testid="bitable-multi-option"
+                  onClick={() =>
+                    patch((current) =>
+                      updateBitableCell(
+                        current,
+                        table.id,
+                        record.id,
+                        field.id,
+                        active ? selected.filter((item) => item !== option) : [...selected, option],
+                      ),
+                    )
+                  }
+                  className={cn(
+                    'rounded-full border px-2 py-0.5 text-label transition-colors',
+                    active
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-line-container bg-background text-muted-foreground hover:bg-muted',
+                  )}
+                >
+                  {option}
+                </button>
+              )
+            })}
+          </div>
+        )
+      }
+      return selected.length > 0 ? (
+        <div className="flex flex-wrap gap-1">
+          {selected.map((item) => (
+            <span
+              key={item}
+              className="inline-flex rounded-full bg-secondary px-2 py-0.5 text-label"
+            >
+              {item}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      )
+    }
+    if (field.type === 'attachment') {
+      const value = typeof raw === 'string' ? raw : ''
+      if (editable) {
+        return (
+          <textarea
+            aria-label={label}
+            data-testid="bitable-attachment-input"
+            value={value}
+            onChange={(event) =>
+              patch((current) =>
+                updateBitableCell(current, table.id, record.id, field.id, event.target.value),
+              )
+            }
+            placeholder={t('bitableAttachmentPlaceholder')}
+            rows={2}
+            className="min-h-14 w-full min-w-[10rem] resize-y rounded-md border border-line-container bg-background px-2 py-1 text-body outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        )
+      }
+      const attachments = parseBitableAttachments(value)
+      return attachments.length > 0 ? (
+        <div className="grid gap-0.5">
+          {attachments.map((item, index) =>
+            isSafeAttachmentUrl(item.url) ? (
+              <a
+                key={`${item.url}-${index}`}
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-label text-primary underline-offset-2 hover:underline"
+              >
+                {item.name}
+              </a>
+            ) : (
+              <span key={`${item.url}-${index}`} className="text-label text-muted-foreground">
+                {item.name}
+              </span>
+            ),
+          )}
+        </div>
       ) : (
         <span className="text-muted-foreground">—</span>
       )
@@ -537,6 +702,34 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             >
               <Plus className="mr-1 h-3.5 w-3.5" />
               {t('bitableViewKanban')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="bitable-add-gantt-view"
+              onClick={() => {
+                const next = addBitableView(doc, table.id, 'gantt')
+                const added = next.tables.find((item) => item.id === table.id)?.views.at(-1)
+                patch(() => next)
+                if (added) setActiveViewId(added.id)
+              }}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {t('bitableViewGantt')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="bitable-add-pivot-view"
+              onClick={() => {
+                const next = addBitableView(doc, table.id, 'pivot')
+                const added = next.tables.find((item) => item.id === table.id)?.views.at(-1)
+                patch(() => next)
+                if (added) setActiveViewId(added.id)
+              }}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {t('bitableViewPivot')}
             </Button>
             <Tooltip content={t('bitableDeleteView')}>
               <span className="inline-flex">
@@ -794,8 +987,159 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             >
               <option value="grid">{t('bitableViewGrid')}</option>
               <option value="kanban">{t('bitableViewKanban')}</option>
+              <option value="gantt">{t('bitableViewGantt')}</option>
+              <option value="pivot">{t('bitableViewPivot')}</option>
             </NativeSelect>
           </label>
+        ) : null}
+        {activeView.type === 'gantt' ? (
+          <>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitableGanttStart')}
+              <NativeSelect
+                aria-label={t('bitableGanttStart')}
+                data-testid="bitable-gantt-start"
+                value={activeView.startFieldId ?? ''}
+                disabled={!editable || dateFields.length === 0}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      startFieldId: event.target.value || null,
+                    }),
+                  )
+                }
+                className="h-8 w-32 text-body"
+              >
+                {dateFields.map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitableGanttEnd')}
+              <NativeSelect
+                aria-label={t('bitableGanttEnd')}
+                data-testid="bitable-gantt-end"
+                value={activeView.endFieldId ?? ''}
+                disabled={!editable || dateFields.length === 0}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      endFieldId: event.target.value || null,
+                    }),
+                  )
+                }
+                className="h-8 w-32 text-body"
+              >
+                {dateFields.map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+          </>
+        ) : null}
+        {activeView.type === 'pivot' ? (
+          <>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitablePivotRow')}
+              <NativeSelect
+                aria-label={t('bitablePivotRow')}
+                data-testid="bitable-pivot-row"
+                value={activeView.pivotRowFieldId ?? ''}
+                disabled={!editable}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      pivotRowFieldId: event.target.value || null,
+                    }),
+                  )
+                }
+                className="h-8 w-28 text-body"
+              >
+                {table.fields.map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitablePivotColumn')}
+              <NativeSelect
+                aria-label={t('bitablePivotColumn')}
+                data-testid="bitable-pivot-column"
+                value={activeView.pivotColumnFieldId ?? ''}
+                disabled={!editable}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      pivotColumnFieldId: event.target.value || null,
+                    }),
+                  )
+                }
+                className="h-8 w-28 text-body"
+              >
+                <option value="">{t('bitablePivotNone')}</option>
+                {table.fields.map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitablePivotValue')}
+              <NativeSelect
+                aria-label={t('bitablePivotValue')}
+                data-testid="bitable-pivot-value"
+                value={activeView.pivotValueFieldId ?? ''}
+                disabled={!editable}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      pivotValueFieldId: event.target.value || null,
+                      ...(event.target.value ? {} : { pivotAggregation: 'count' as const }),
+                    }),
+                  )
+                }
+                className="h-8 w-28 text-body"
+              >
+                <option value="">{t('bitablePivotCount')}</option>
+                {numberFields.map((field) => (
+                  <option key={field.id} value={field.id}>
+                    {field.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+              {t('bitablePivotAggregation')}
+              <NativeSelect
+                aria-label={t('bitablePivotAggregation')}
+                data-testid="bitable-pivot-aggregation"
+                value={activeView.pivotAggregation ?? 'count'}
+                disabled={!editable || !activeView.pivotValueFieldId}
+                onChange={(event) =>
+                  patch((current) =>
+                    updateBitableView(current, table.id, activeView.id, {
+                      pivotAggregation: event.target.value as BitablePivotAggregation,
+                    }),
+                  )
+                }
+                className="h-8 w-24 text-body"
+              >
+                {BITABLE_PIVOT_AGGREGATIONS.map((aggregation) => (
+                  <option key={aggregation} value={aggregation}>
+                    {pivotAggregationLabel(aggregation)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+          </>
         ) : null}
       </div>
 
@@ -834,7 +1178,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               ))}
             </NativeSelect>
           </div>
-          {newFieldType === 'single_select' ? (
+          {newFieldType === 'single_select' || newFieldType === 'multi_select' ? (
             <div className="grid min-w-[12rem] flex-1 gap-1">
               <label htmlFor={`${formId}-options`} className="text-label text-muted-foreground">
                 {t('bitableFieldOptions')}
@@ -845,6 +1189,21 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                 value={newFieldOptions}
                 onChange={(event) => setNewFieldOptions(event.target.value)}
                 placeholder={t('bitableFieldOptions')}
+                className="h-8 text-body"
+              />
+            </div>
+          ) : null}
+          {newFieldType === 'formula' ? (
+            <div className="grid min-w-[14rem] flex-1 gap-1">
+              <label htmlFor={`${formId}-formula`} className="text-label text-muted-foreground">
+                {t('bitableFieldFormula')}
+              </label>
+              <Input
+                id={`${formId}-formula`}
+                data-testid="bitable-new-field-formula"
+                value={newFieldFormula}
+                onChange={(event) => setNewFieldFormula(event.target.value)}
+                placeholder={t('bitableFieldFormulaPlaceholder')}
                 className="h-8 text-body"
               />
             </div>
@@ -868,7 +1227,168 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         </div>
       ) : null}
 
-      {activeView.type === 'kanban' ? (
+      {activeView.type === 'gantt' && ganttData ? (
+        <div
+          className="min-h-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-3"
+          data-testid="bitable-gantt"
+        >
+          {dateFields.length === 0 ? (
+            <div
+              className="rounded border border-dashed border-line-container px-3 py-8 text-center text-body text-muted-foreground"
+              data-testid="bitable-gantt-empty"
+            >
+              {t('bitableGanttNoDateField')}
+            </div>
+          ) : ganttData.items.length === 0 ? (
+            <div
+              className="rounded border border-dashed border-line-container px-3 py-8 text-center text-body text-muted-foreground"
+              data-testid="bitable-gantt-empty"
+            >
+              {t('bitableGanttEmpty')}
+            </div>
+          ) : (
+            <div className="grid gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-label text-muted-foreground">
+                <span>
+                  {table.fields.find((field) => field.id === ganttData.startFieldId)?.name ?? ''}
+                  {' → '}
+                  {table.fields.find((field) => field.id === ganttData.endFieldId)?.name ?? ''}
+                </span>
+                <span data-testid="bitable-gantt-range">
+                  {formatGanttDate(ganttData.minMs)} – {formatGanttDate(ganttData.maxMs)}
+                </span>
+              </div>
+              <div className="grid gap-1">
+                {ganttData.items.map((item) => {
+                  const hasDates = item.startMs !== undefined && item.endMs !== undefined
+                  const totalRange = Math.max(1, ganttData.maxMs - ganttData.minMs)
+                  const rawLeft = hasDates
+                    ? ((item.startMs! - ganttData.minMs) / totalRange) * 100
+                    : 0
+                  const left = Math.max(0, Math.min(97, rawLeft))
+                  const rawWidth = hasDates ? ((item.endMs! - item.startMs!) / totalRange) * 100 : 0
+                  const width = Math.max(3, Math.min(100 - left, rawWidth))
+                  return (
+                    <div
+                      key={item.recordId}
+                      className="flex items-center gap-2 rounded-md border border-line-container bg-background p-1.5"
+                      data-testid="bitable-gantt-row"
+                    >
+                      <div
+                        className="w-36 shrink-0 truncate text-body font-medium"
+                        title={item.title}
+                      >
+                        {item.title || t('bitableUntitledRecord')}
+                      </div>
+                      <div className="relative h-7 min-w-0 flex-1 overflow-hidden rounded bg-secondary/60">
+                        {hasDates ? (
+                          <div
+                            data-testid="bitable-gantt-bar"
+                            className="absolute top-1 flex h-5 items-center rounded bg-primary px-1.5 text-label text-primary-foreground"
+                            style={{ left: `${left}%`, width: `${width}%` }}
+                            title={`${item.start} ~ ${item.end}`}
+                          >
+                            <span className="truncate">
+                              {formatGanttDate(item.startMs!)} – {formatGanttDate(item.endMs!)}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="flex h-full items-center px-2 text-label text-muted-foreground">
+                            {t('bitableGanttNoDate')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : activeView.type === 'pivot' && pivotData ? (
+        <div
+          className="min-h-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-2"
+          data-testid="bitable-pivot"
+        >
+          {pivotData.rows.length === 0 ? (
+            <div
+              className="rounded border border-dashed border-line-container px-3 py-8 text-center text-body text-muted-foreground"
+              data-testid="bitable-pivot-empty"
+            >
+              {t('bitablePivotEmptyRecords')}
+            </div>
+          ) : (
+            <table className="w-full min-w-max border-separate border-spacing-0 text-body">
+              <thead>
+                <tr>
+                  <th className="border-b border-line-container bg-muted/60 px-2 py-1.5 text-left text-label font-medium">
+                    {table.fields.find((field) => field.id === pivotData.rowFieldId)?.name ?? ''}
+                  </th>
+                  {pivotData.columns.map((columnKey) => (
+                    <th
+                      key={columnKey}
+                      className="border-b border-l border-line-container bg-muted/60 px-2 py-1.5 text-left text-label font-medium"
+                      data-testid={`bitable-pivot-col-${columnKey}`}
+                    >
+                      {columnKey === '__all__'
+                        ? t('bitablePivotResult')
+                        : columnKey || t('bitablePivotEmptyKey')}
+                    </th>
+                  ))}
+                  <th className="border-b border-l border-line-container bg-muted/60 px-2 py-1.5 text-left text-label font-medium">
+                    {t('bitablePivotTotal')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {pivotData.rows.map((rowKey) => (
+                  <tr key={rowKey} data-testid={`bitable-pivot-row-${rowKey || 'empty'}`}>
+                    <th
+                      scope="row"
+                      className="border-b border-line-container px-2 py-1.5 text-left font-medium"
+                    >
+                      {rowKey || t('bitablePivotEmptyKey')}
+                    </th>
+                    {pivotData.columns.map((columnKey) => (
+                      <td
+                        key={columnKey}
+                        className="border-b border-l border-line-container px-2 py-1.5"
+                        data-testid="bitable-pivot-cell"
+                      >
+                        {formatPivotNumber(pivotData.cells[rowKey]?.[columnKey] ?? 0)}
+                      </td>
+                    ))}
+                    <td
+                      className="border-b border-l border-line-container px-2 py-1.5 font-medium"
+                      data-testid="bitable-pivot-row-total"
+                    >
+                      {formatPivotNumber(pivotData.rowTotals[rowKey] ?? 0)}
+                    </td>
+                  </tr>
+                ))}
+                <tr className="bg-muted/30 font-medium">
+                  <th className="px-2 py-1.5 text-left">{t('bitablePivotTotal')}</th>
+                  {pivotData.columns.map((columnKey) => (
+                    <td
+                      key={columnKey}
+                      className="border-l border-line-container px-2 py-1.5"
+                      data-testid="bitable-pivot-col-total"
+                    >
+                      {formatPivotNumber(pivotData.columnTotals[columnKey] ?? 0)}
+                    </td>
+                  ))}
+                  <td
+                    className="border-l border-line-container px-2 py-1.5"
+                    data-testid="bitable-pivot-grand-total"
+                  >
+                    {formatPivotNumber(pivotData.grandTotal)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          )}
+        </div>
+      ) : activeView.type === 'kanban' ? (
         <div
           className="min-h-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-2"
           data-testid="bitable-kanban"
@@ -1010,7 +1530,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                             </span>
                           </Tooltip>
                         </div>
-                        {field.type === 'single_select' ? (
+                        {field.type === 'single_select' || field.type === 'multi_select' ? (
                           <FieldOptionsInput
                             field={field}
                             placeholder={t('bitableFieldOptions')}
@@ -1019,6 +1539,22 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                                 updateBitableField(current, table.id, field.id, { options }),
                               )
                             }
+                          />
+                        ) : null}
+                        {field.type === 'formula' ? (
+                          <Input
+                            aria-label={`${t('bitableFieldFormula')} ${field.name}`}
+                            data-testid="bitable-field-formula"
+                            value={field.formula ?? ''}
+                            onChange={(event) =>
+                              patch((current) =>
+                                updateBitableField(current, table.id, field.id, {
+                                  formula: event.target.value,
+                                }),
+                              )
+                            }
+                            placeholder={t('bitableFieldFormulaPlaceholder')}
+                            className="h-7 text-label"
                           />
                         ) : null}
                       </div>
@@ -1140,6 +1676,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                 setNewFieldName('')
                 setNewFieldType('text')
                 setNewFieldOptions('')
+                setNewFieldFormula('')
                 setFieldError('')
                 setFieldFormOpen(true)
               }}

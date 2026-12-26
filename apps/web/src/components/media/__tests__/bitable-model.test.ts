@@ -9,6 +9,9 @@ import {
   addBitableTable,
   addBitableView,
   bitableTableToCsv,
+  bitableResolvedText,
+  buildBitableGantt,
+  buildBitablePivot,
   BitableFormatError,
   bitableRecordTitle,
   bitableToPlainText,
@@ -423,6 +426,166 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(view.filters).toBeUndefined()
     expect(view.filterFieldId).toBe(fields[1]!.id)
     expect(queryBitableRecords(doc.tables[0]!, view)).toHaveLength(1)
+  })
+
+  it('多选、附件与公式字段可编辑求值并完整往返，CSV 与筛选兼容', () => {
+    let doc = createBitableDoc('高级字段')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '标签', 'multi_select', ['紧急', '重要', '常规'])
+    doc = addBitableField(doc, tableId, '附件', 'attachment')
+    doc = addBitableField(doc, tableId, '数量', 'number')
+    doc = addBitableField(doc, tableId, '单价', 'number')
+    doc = addBitableField(doc, tableId, '金额', 'formula', [], '{数量} * {单价}')
+    doc = addBitableField(
+      doc,
+      tableId,
+      '状态文案',
+      'formula',
+      [],
+      'IF({已完成}, "已完成", "未完成")',
+    )
+    const table = doc.tables[0]!
+    const field = (name: string) => table.fields.find((item) => item.name === name)!
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, recordId, field('任务名称').id, '采购设备')
+    doc = updateBitableCell(doc, tableId, recordId, field('标签').id, ['紧急', '重要'])
+    doc = updateBitableCell(
+      doc,
+      tableId,
+      recordId,
+      field('附件').id,
+      '报价单|https://aizhs.top/quote.pdf',
+    )
+    doc = updateBitableCell(doc, tableId, recordId, field('数量').id, '3')
+    doc = updateBitableCell(doc, tableId, recordId, field('单价').id, '4')
+    doc = updateBitableCell(doc, tableId, recordId, field('已完成').id, true)
+
+    let nextTable = doc.tables[0]!
+    const record = nextTable.records[0]!
+    expect(bitableResolvedText(nextTable, field('金额'), record)).toBe('12')
+    expect(bitableResolvedText(nextTable, field('状态文案'), record)).toBe('已完成')
+    expect(filterBitableRecords(nextTable, { query: '紧急' })).toHaveLength(1)
+    expect(
+      filterBitableRecords(nextTable, {
+        fieldId: field('金额').id,
+        operator: 'equals',
+        value: '12',
+      }),
+    ).toHaveLength(1)
+    const csv = bitableTableToCsv(nextTable)
+    expect(csv).toContain('紧急、重要')
+    expect(csv).toContain('报价单|https://aizhs.top/quote.pdf')
+    expect(csv).toContain(',12,')
+
+    const parsed = parseBitable(serializeBitable(doc))
+    nextTable = parsed.tables[0]!
+    const parsedField = (name: string) => nextTable.fields.find((item) => item.name === name)!
+    expect(parsedField('标签').type).toBe('multi_select')
+    expect(parsedField('标签').options).toEqual(['紧急', '重要', '常规'])
+    expect(parsedField('附件').type).toBe('attachment')
+    expect(parsedField('金额').formula).toBe('{数量} * {单价}')
+    expect(nextTable.records[0]?.cells[parsedField('标签').id]).toEqual(['紧急', '重要'])
+    expect(bitableResolvedText(nextTable, parsedField('金额'), nextTable.records[0]!)).toBe('12')
+    expect(bitableToPlainText(parsed)).toContain('紧急、重要')
+
+    // 公式缺少引用或字段被删除时显示错误，不崩溃
+    doc = updateBitableField(doc, tableId, field('金额').id, { formula: '{不存在} + 1' })
+    const brokenField = doc.tables[0]!.fields.find((item) => item.id === field('金额').id)!
+    expect(bitableResolvedText(doc.tables[0]!, brokenField, doc.tables[0]!.records[0]!)).toBe(
+      '#公式错误',
+    )
+  })
+
+  it('甘特与透视视图配置可往返，时间轴与交叉聚合结果正确', () => {
+    let doc = createBitableDoc('视图增强')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '开始日期', 'date')
+    doc = addBitableField(doc, tableId, '结束日期', 'date')
+    doc = addBitableField(doc, tableId, '工时', 'number')
+    doc = addBitableField(doc, tableId, '优先级', 'single_select', ['高', '低'])
+    let table = doc.tables[0]!
+    const field = (name: string) => table.fields.find((item) => item.name === name)!
+    const add = (
+      title: string,
+      status: string,
+      priority: string,
+      start: string,
+      end: string,
+      hours: string,
+    ): void => {
+      doc = addBitableRecord(doc, tableId)
+      const recordId = doc.tables[0]!.records.at(-1)!.id
+      doc = updateBitableCell(doc, tableId, recordId, field('任务名称').id, title)
+      doc = updateBitableCell(doc, tableId, recordId, field('状态').id, status)
+      doc = updateBitableCell(doc, tableId, recordId, field('优先级').id, priority)
+      doc = updateBitableCell(doc, tableId, recordId, field('开始日期').id, start)
+      doc = updateBitableCell(doc, tableId, recordId, field('结束日期').id, end)
+      doc = updateBitableCell(doc, tableId, recordId, field('工时').id, hours)
+    }
+    add('设计', '进行中', '高', '2026-12-01', '2026-12-05', '4')
+    add('开发', '进行中', '高', '2026-12-03', '2026-12-10', '6')
+    add('验收', '已完成', '低', '2026-12-08', '2026-12-09', '2')
+
+    doc = addBitableView(doc, tableId, 'gantt')
+    doc = addBitableView(doc, tableId, 'pivot')
+    table = doc.tables[0]!
+    const ganttView = table.views.find((view) => view.type === 'gantt')!
+    const pivotView = table.views.find((view) => view.type === 'pivot')!
+    expect(ganttView.name).toBe('甘特视图')
+    expect(ganttView.startFieldId).toBe(field('开始日期').id)
+    expect(ganttView.endFieldId).toBe(field('结束日期').id)
+    const gantt = buildBitableGantt(table, table.records, ganttView)
+    expect(gantt.items).toHaveLength(3)
+    expect(gantt.items.map((item) => item.title)).toEqual(['设计', '开发', '验收'])
+    expect(gantt.minMs).toBe(Date.parse('2026-12-01'))
+    expect(gantt.maxMs).toBe(Date.parse('2026-12-10'))
+
+    doc = updateBitableView(doc, tableId, pivotView.id, {
+      pivotRowFieldId: field('状态').id,
+      pivotColumnFieldId: field('优先级').id,
+      pivotValueFieldId: field('工时').id,
+      pivotAggregation: 'sum',
+    })
+    table = doc.tables[0]!
+    const pivot = buildBitablePivot(
+      table,
+      table.records,
+      table.views.find((view) => view.id === pivotView.id)!,
+    )
+    expect(pivot.rows).toEqual(['进行中', '已完成'])
+    expect(pivot.columns).toEqual(['高', '低'])
+    expect(pivot.cells['进行中']?.['高']).toBe(10)
+    expect(pivot.cells['已完成']?.['低']).toBe(2)
+    expect(pivot.rowTotals['进行中']).toBe(10)
+    expect(pivot.grandTotal).toBe(12)
+
+    const parsed = parseBitable(serializeBitable(doc)).tables[0]!
+    const parsedPivot = parsed.views.find((view) => view.type === 'pivot')!
+    const parsedGantt = parsed.views.find((view) => view.type === 'gantt')!
+    expect(parsedPivot.pivotAggregation).toBe('sum')
+    expect(parsedPivot.pivotColumnFieldId).toBe(field('优先级').id)
+    expect(parsedGantt.startFieldId).toBe(field('开始日期').id)
+
+    // 透视切换为计数与平均值
+    doc = updateBitableView(doc, tableId, pivotView.id, { pivotAggregation: 'count' })
+    table = doc.tables[0]!
+    expect(
+      buildBitablePivot(
+        table,
+        table.records,
+        table.views.find((v) => v.id === pivotView.id)!,
+      ).grandTotal,
+    ).toBe(3)
+    doc = updateBitableView(doc, tableId, pivotView.id, { pivotAggregation: 'avg' })
+    table = doc.tables[0]!
+    expect(
+      buildBitablePivot(
+        table,
+        table.records,
+        table.views.find((v) => v.id === pivotView.id)!,
+      ).grandTotal,
+    ).toBe(4)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

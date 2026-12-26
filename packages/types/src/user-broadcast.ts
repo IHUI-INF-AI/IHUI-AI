@@ -1540,7 +1540,7 @@ export interface OfficeCollabOpData {
   at: string
 }
 
-export const OFFICE_COLLAB_SCOPES = ['xlsx', 'docx', 'pptx'] as const
+export const OFFICE_COLLAB_SCOPES = ['xlsx', 'docx', 'pptx', 'ibase'] as const
 export type OfficeCollabScope = (typeof OFFICE_COLLAB_SCOPES)[number]
 export const OFFICE_COLLAB_STATE_MAX_BYTES = 12_000_000
 

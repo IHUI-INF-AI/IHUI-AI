@@ -4,7 +4,12 @@ import { z } from 'zod'
 import { eq } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { projectMembers, projects } from '@ihui/database'
-import { OFFICE_COLLAB_SCOPES, officeCollabEvent, officeCollabStateEvent } from '@ihui/types'
+import {
+  OFFICE_COLLAB_SCOPES,
+  officeCollabEvent,
+  officeCollabStateEvent,
+  type OfficeCollabScope,
+} from '@ihui/types'
 import { findFileById } from '../db/workspace-queries.js'
 import { canAccessFile } from '../db/file-queries.js'
 import { success, error } from '../utils/response.js'
@@ -165,7 +170,7 @@ export const workspaceCollabRoutes: FastifyPluginAsync = async (server) => {
       if (!auth) return
       const parsed = stateBody.safeParse(request.body ?? {})
       if (!parsed.success) return reply.status(400).send(error(400, '文档状态补丁不合法'))
-      let applied: { seq: number; scope: 'xlsx' | 'docx' | 'pptx'; fields: Record<string, unknown> }
+      let applied: { seq: number; scope: OfficeCollabScope; fields: Record<string, unknown> }
       try {
         applied = officeCollabHub.applyState(auth.fileId, parsed.data)
       } catch (err) {

@@ -85,6 +85,7 @@ vi.mock('next-intl', () => ({
 import { BitableEditPanel } from '../bitable-edit-panel'
 import { BitablePreview } from '../bitable-preview'
 import {
+  addBitableField,
   addBitableRecord,
   createBitableDoc,
   parseBitable,
@@ -365,6 +366,146 @@ describe('BitableEditPanel 多维表格编辑面板', () => {
       />,
     )
     expect(await screen.findByText('文件格式异常，无法打开多维表格')).toBeTruthy()
+  })
+
+  it('支持多选、附件与公式字段的编辑、实时求值并保存', async () => {
+    let doc = createBitableDoc('高级字段')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '标签', 'multi_select', ['紧急', '重要'])
+    doc = addBitableField(doc, tableId, '附件', 'attachment')
+    doc = addBitableField(doc, tableId, '数量', 'number')
+    doc = addBitableField(doc, tableId, '单价', 'number')
+    doc = addBitableField(doc, tableId, '金额', 'formula', [], '{数量} * {单价}')
+    const fields = doc.tables[0]!.fields
+    const fieldId = (name: string): string => fields.find((field) => field.name === name)!.id
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, recordId, fieldId('任务名称'), '采购设备')
+    doc = updateBitableCell(doc, tableId, recordId, fieldId('标签'), ['紧急'])
+    doc = updateBitableCell(
+      doc,
+      tableId,
+      recordId,
+      fieldId('附件'),
+      '旧报价|https://aizhs.top/old.pdf',
+    )
+    doc = updateBitableCell(doc, tableId, recordId, fieldId('数量'), '3')
+    doc = updateBitableCell(doc, tableId, recordId, fieldId('单价'), '4')
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel file={blob} name="高级字段.ibase" onClose={vi.fn()} onSaved={onSaved} />,
+    )
+
+    expect(await screen.findByTestId('bitable-view-bar')).toBeTruthy()
+    expect(screen.getByTestId('bitable-formula-cell').textContent).toBe('12')
+    const important = screen.getAllByRole('button', { name: '重要' })[0]!
+    expect(important.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(important)
+    fireEvent.change(screen.getByLabelText('附件 · 1'), {
+      target: { value: '新报价|https://aizhs.top/new.pdf' },
+    })
+    fireEvent.change(screen.getByLabelText('数量 · 1'), { target: { value: '5' } })
+    expect(screen.getByTestId('bitable-formula-cell').textContent).toBe('20')
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const savedTable = saved.tables[0]!
+    const savedRecord = savedTable.records[0]!
+    expect(savedRecord.cells[fieldId('标签')]).toEqual(['紧急', '重要'])
+    expect(savedRecord.cells[fieldId('附件')]).toBe('新报价|https://aizhs.top/new.pdf')
+    expect(savedTable.fields.find((field) => field.name === '金额')?.formula).toBe(
+      '{数量} * {单价}',
+    )
+
+    // 预览态展示多选标签、附件链接与公式结果
+    cleanup()
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () => serializeBitable(saved),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<BitablePreview src="/api/workspace/files/advanced" />)
+    expect(await screen.findByText('紧急')).toBeTruthy()
+    expect(screen.getByRole('link', { name: '新报价' }).getAttribute('href')).toBe(
+      'https://aizhs.top/new.pdf',
+    )
+    expect(screen.getByTestId('bitable-formula-cell').textContent).toBe('20')
+  })
+
+  it('支持甘特视图与透视视图的创建、配置、汇总渲染并保存', async () => {
+    let doc = createBitableDoc('视图增强')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '开始日期', 'date')
+    doc = addBitableField(doc, tableId, '结束日期', 'date')
+    doc = addBitableField(doc, tableId, '工时', 'number')
+    doc = addBitableField(doc, tableId, '优先级', 'single_select', ['高', '低'])
+    const fields = doc.tables[0]!.fields
+    const fieldId = (name: string): string => fields.find((field) => field.name === name)!.id
+    const addRecord = (
+      title: string,
+      status: string,
+      priority: string,
+      start: string,
+      end: string,
+      hours: string,
+    ): void => {
+      doc = addBitableRecord(doc, tableId)
+      const recordId = doc.tables[0]!.records.at(-1)!.id
+      doc = updateBitableCell(doc, tableId, recordId, fieldId('任务名称'), title)
+      doc = updateBitableCell(doc, tableId, recordId, fieldId('状态'), status)
+      doc = updateBitableCell(doc, tableId, recordId, fieldId('优先级'), priority)
+      doc = updateBitableCell(doc, tableId, recordId, fieldId('开始日期'), start)
+      doc = updateBitableCell(doc, tableId, recordId, fieldId('结束日期'), end)
+      doc = updateBitableCell(doc, tableId, recordId, fieldId('工时'), hours)
+    }
+    addRecord('设计', '进行中', '高', '2026-12-01', '2026-12-05', '4')
+    addRecord('开发', '进行中', '低', '2026-12-03', '2026-12-10', '6')
+    addRecord('验收', '已完成', '低', '2026-12-08', '2026-12-09', '2')
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel file={blob} name="视图增强.ibase" onClose={vi.fn()} onSaved={onSaved} />,
+    )
+
+    expect(await screen.findByTestId('bitable-view-bar')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bitable-add-gantt-view'))
+    expect(screen.getByTestId('bitable-gantt')).toBeTruthy()
+    expect(screen.getAllByTestId('bitable-gantt-row')).toHaveLength(3)
+    expect(screen.getAllByTestId('bitable-gantt-bar')).toHaveLength(3)
+    expect((screen.getByTestId('bitable-gantt-start') as HTMLSelectElement).value).toBe(
+      fieldId('开始日期'),
+    )
+    expect((screen.getByTestId('bitable-gantt-end') as HTMLSelectElement).value).toBe(
+      fieldId('结束日期'),
+    )
+
+    fireEvent.click(screen.getByTestId('bitable-add-pivot-view'))
+    expect(screen.getByTestId('bitable-pivot')).toBeTruthy()
+    fireEvent.change(screen.getByTestId('bitable-pivot-column'), {
+      target: { value: fieldId('优先级') },
+    })
+    expect(screen.getByTestId('bitable-pivot-col-高')).toBeTruthy()
+    expect(screen.getByTestId('bitable-pivot-col-低')).toBeTruthy()
+    expect(screen.getByTestId('bitable-pivot-grand-total').textContent).toBe('12')
+    fireEvent.change(screen.getByTestId('bitable-pivot-aggregation'), {
+      target: { value: 'avg' },
+    })
+    expect(screen.getByTestId('bitable-pivot-grand-total').textContent).toBe('4')
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const savedViews = saved.tables[0]!.views
+    expect(savedViews.map((view) => view.type)).toEqual(['grid', 'gantt', 'pivot'])
+    const savedGantt = savedViews.find((view) => view.type === 'gantt')!
+    expect(savedGantt.startFieldId).toBe(fieldId('开始日期'))
+    expect(savedGantt.endFieldId).toBe(fieldId('结束日期'))
+    const savedPivot = savedViews.find((view) => view.type === 'pivot')!
+    expect(savedPivot.pivotColumnFieldId).toBe(fieldId('优先级'))
+    expect(savedPivot.pivotAggregation).toBe('avg')
+    expect(savedPivot.pivotValueFieldId).toBe(fieldId('工时'))
   })
 })
 

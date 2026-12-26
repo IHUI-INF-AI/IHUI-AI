@@ -15,14 +15,25 @@ import { parseCsv } from '@/lib/csv-preview'
 
 export const BITABLE_FILE_EXT = 'ibase'
 
-export type BitableFieldType = 'text' | 'number' | 'single_select' | 'date' | 'checkbox'
+export type BitableFieldType =
+  | 'text'
+  | 'number'
+  | 'single_select'
+  | 'multi_select'
+  | 'date'
+  | 'checkbox'
+  | 'attachment'
+  | 'formula'
 
 export const BITABLE_FIELD_TYPES: readonly BitableFieldType[] = [
   'text',
   'number',
   'single_select',
+  'multi_select',
   'date',
   'checkbox',
+  'attachment',
+  'formula',
 ]
 
 export interface BitableField {
@@ -30,13 +41,55 @@ export interface BitableField {
   name: string
   type: BitableFieldType
   options?: string[]
+  /** 仅公式字段使用：支持 {字段名} 引用、四则运算与常用函数。 */
+  formula?: string
 }
 
-export type BitableCellValue = string | boolean
+export type BitableCellValue = string | boolean | string[]
 
-export type BitableViewType = 'grid' | 'kanban'
+export type BitableViewType = 'grid' | 'kanban' | 'gantt' | 'pivot'
 
-export const BITABLE_VIEW_TYPES: readonly BitableViewType[] = ['grid', 'kanban']
+export const BITABLE_VIEW_TYPES: readonly BitableViewType[] = ['grid', 'kanban', 'gantt', 'pivot']
+
+export type BitablePivotAggregation = 'count' | 'sum' | 'avg' | 'min' | 'max'
+
+export const BITABLE_PIVOT_AGGREGATIONS: readonly BitablePivotAggregation[] = [
+  'count',
+  'sum',
+  'avg',
+  'min',
+  'max',
+]
+
+export interface BitablePivotResult {
+  rowFieldId: string
+  columnFieldId?: string
+  valueFieldId?: string
+  aggregation: BitablePivotAggregation
+  rows: string[]
+  columns: string[]
+  cells: Record<string, Record<string, number>>
+  rowTotals: Record<string, number>
+  columnTotals: Record<string, number>
+  grandTotal: number
+}
+
+export interface BitableGanttItem {
+  recordId: string
+  title: string
+  start: string
+  end: string
+  startMs?: number
+  endMs?: number
+}
+
+export interface BitableGanttResult {
+  startFieldId?: string
+  endFieldId?: string
+  items: BitableGanttItem[]
+  minMs: number
+  maxMs: number
+}
 
 export interface BitableViewSort {
   fieldId: string
@@ -87,6 +140,14 @@ export interface BitableView {
   /** 多条件筛选；有值时优先于上面的单条件字段。 */
   filters?: BitableFilterCondition[]
   filterLogic?: BitableFilterLogic
+  /** 甘特视图：开始/结束日期字段。 */
+  startFieldId?: string
+  endFieldId?: string
+  /** 透视视图：行字段、可选列字段、可选数值字段与汇总方式。 */
+  pivotRowFieldId?: string
+  pivotColumnFieldId?: string
+  pivotValueFieldId?: string
+  pivotAggregation?: BitablePivotAggregation
 }
 
 export interface BitableViewFilter {
@@ -163,19 +224,87 @@ export function isBitableFieldType(value: string): value is BitableFieldType {
   return isFieldType(value)
 }
 
+function isViewType(value: unknown): value is BitableViewType {
+  return typeof value === 'string' && (BITABLE_VIEW_TYPES as readonly string[]).includes(value)
+}
+
+function isPivotAggregation(value: unknown): value is BitablePivotAggregation {
+  return (
+    typeof value === 'string' && (BITABLE_PIVOT_AGGREGATIONS as readonly string[]).includes(value)
+  )
+}
+
+function defaultViewName(type: BitableViewType): string {
+  if (type === 'kanban') return '看板视图'
+  if (type === 'gantt') return '甘特视图'
+  if (type === 'pivot') return '透视视图'
+  return '表格视图'
+}
+
+function splitMultiValue(value: string): string[] {
+  return value
+    .split(/[,，、]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function normalizeMultiValue(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter(Boolean)
+  }
+  if (typeof value === 'string') return splitMultiValue(value)
+  return []
+}
+
+function emptyCellValue(type: BitableFieldType): BitableCellValue {
+  if (type === 'checkbox') return false
+  if (type === 'multi_select') return []
+  return ''
+}
+
+export interface BitableAttachmentItem {
+  name: string
+  url: string
+}
+
+/** 附件单元格按“每行一个 名称|链接”存储；无名称时用链接本身作为标题。 */
+export function parseBitableAttachments(raw: string): BitableAttachmentItem[] {
+  const items: BitableAttachmentItem[] = []
+  for (const line of raw.split(/\r?\n/)) {
+    const text = line.trim()
+    if (!text) continue
+    const separator = text.indexOf('|')
+    const rawName = separator >= 0 ? text.slice(0, separator).trim() : ''
+    const rawUrl = separator >= 0 ? text.slice(separator + 1).trim() : text
+    if (!rawUrl) continue
+    items.push({ name: rawName || rawUrl, url: rawUrl })
+    if (items.length >= 50) break
+  }
+  return items
+}
+
+export function isSafeAttachmentUrl(url: string): boolean {
+  return /^(https?:\/\/|mailto:|\/)/i.test(url.trim())
+}
+
 export function createBitableField(
   name: string,
   type: BitableFieldType = 'text',
   options: string[] = [],
+  formula = '',
 ): BitableField {
   const cleanOptions = options.map((item) => item.trim()).filter(Boolean)
   return {
     id: makeId('fld'),
     name: name.trim() || '未命名字段',
     type,
-    ...(type === 'single_select'
+    ...(type === 'single_select' || type === 'multi_select'
       ? { options: cleanOptions.length > 0 ? cleanOptions : ['选项一', '选项二'] }
       : {}),
+    ...(type === 'formula' ? { formula: formula.trim() } : {}),
   }
 }
 
@@ -186,7 +315,7 @@ export function createBitableView(
 ): BitableView {
   return {
     id: makeId('viw'),
-    name: name.trim() || (type === 'kanban' ? '看板视图' : '表格视图'),
+    name: name.trim() || defaultViewName(type),
     type,
     ...(groupBy ? { groupBy } : {}),
   }
@@ -225,11 +354,16 @@ export function serializeBitable(doc: BitableDoc): string {
           ...field,
           name: field.name.trim() || '未命名字段',
         }
-        if (field.type === 'single_select') {
+        if (field.type === 'single_select' || field.type === 'multi_select') {
           const options = (field.options ?? []).map((item) => item.trim()).filter(Boolean)
           next.options = options.length > 0 ? options : ['选项一', '选项二']
         } else {
           delete next.options
+        }
+        if (field.type === 'formula') {
+          next.formula = typeof field.formula === 'string' ? field.formula.trim() : ''
+        } else {
+          delete next.formula
         }
         return next
       }),
@@ -313,24 +447,47 @@ function parseFilterConditions(raw: unknown[], fieldIds: Set<string>): BitableFi
   return conditions
 }
 
+function defaultGanttFields(fields: BitableField[]): {
+  startFieldId?: string
+  endFieldId?: string
+} {
+  const dateFields = fields.filter((field) => field.type === 'date')
+  const startField = dateFields.find((field) => /开始|start/i.test(field.name)) ?? dateFields[0]
+  const endField =
+    dateFields.find(
+      (field) => field.id !== startField?.id && /结束|end|finish/i.test(field.name),
+    ) ??
+    dateFields.find((field) => field.id !== startField?.id && /截止|完成|due/i.test(field.name)) ??
+    dateFields.find((field) => field.id !== startField?.id) ??
+    startField
+  return {
+    ...(startField ? { startFieldId: startField.id } : {}),
+    ...(endField ? { endFieldId: endField.id } : {}),
+  }
+}
+
 function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableView[] {
   const fields = table.fields
   const fieldIds = new Set(fields.map((field) => field.id))
   const selectIds = new Set(
     fields.filter((field) => field.type === 'single_select').map((field) => field.id),
   )
+  const dateFields = fields.filter((field) => field.type === 'date')
+  const dateIds = new Set(dateFields.map((field) => field.id))
+  const numberIds = new Set(
+    fields.filter((field) => field.type === 'number').map((field) => field.id),
+  )
+  const firstSelect = fields.find((field) => field.type === 'single_select')?.id
+  const firstNumber = fields.find((field) => field.type === 'number')?.id
+  const ganttDefaults = defaultGanttFields(fields)
   const source = Array.isArray(table.views) && table.views.length > 0 ? table.views : []
   const views: BitableView[] = []
   for (const raw of source) {
     if (!raw || typeof raw !== 'object') continue
     const view = raw as BitableView
-    const type: BitableViewType = view.type === 'kanban' ? 'kanban' : 'grid'
+    const type: BitableViewType = isViewType(view.type) ? view.type : 'grid'
     const name =
-      typeof view.name === 'string' && view.name.trim()
-        ? view.name.trim()
-        : type === 'kanban'
-          ? '看板视图'
-          : '表格视图'
+      typeof view.name === 'string' && view.name.trim() ? view.name.trim() : defaultViewName(type)
     const next: BitableView = {
       id: typeof view.id === 'string' && view.id ? view.id : makeId('viw'),
       name,
@@ -366,6 +523,42 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
       }
       if (typeof view.filterValue === 'string') next.filterValue = view.filterValue
     }
+    if (type === 'gantt') {
+      const startFieldId =
+        typeof view.startFieldId === 'string' && dateIds.has(view.startFieldId)
+          ? view.startFieldId
+          : ganttDefaults.startFieldId
+      const endFieldId =
+        typeof view.endFieldId === 'string' && dateIds.has(view.endFieldId)
+          ? view.endFieldId
+          : (ganttDefaults.endFieldId ?? startFieldId)
+      if (startFieldId) next.startFieldId = startFieldId
+      if (endFieldId) next.endFieldId = endFieldId
+    }
+    if (type === 'pivot') {
+      const rowFieldId =
+        typeof view.pivotRowFieldId === 'string' && fieldIds.has(view.pivotRowFieldId)
+          ? view.pivotRowFieldId
+          : (firstSelect ?? fields[0]?.id)
+      const columnFieldId =
+        typeof view.pivotColumnFieldId === 'string' && fieldIds.has(view.pivotColumnFieldId)
+          ? view.pivotColumnFieldId
+          : undefined
+      const valueFieldId =
+        typeof view.pivotValueFieldId === 'string' && numberIds.has(view.pivotValueFieldId)
+          ? view.pivotValueFieldId
+          : firstNumber
+      const aggregation = isPivotAggregation(view.pivotAggregation)
+        ? view.pivotAggregation
+        : valueFieldId
+          ? 'sum'
+          : 'count'
+      if (rowFieldId) next.pivotRowFieldId = rowFieldId
+      if (columnFieldId) next.pivotColumnFieldId = columnFieldId
+      if (valueFieldId) next.pivotValueFieldId = valueFieldId
+      next.pivotAggregation =
+        aggregation === 'count' ? 'count' : valueFieldId ? aggregation : 'count'
+    }
     views.push(next)
     if (views.length >= MAX_VIEWS) break
   }
@@ -375,35 +568,7 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
 
 function parseViews(raw: unknown, fields: BitableField[]): BitableView[] {
   if (!Array.isArray(raw)) return normalizeViews({ fields, views: [] })
-  const parsed: BitableView[] = []
-  for (const item of raw) {
-    if (!item || typeof item !== 'object') continue
-    const view = item as Record<string, unknown>
-    const sortRaw =
-      view.sort && typeof view.sort === 'object' ? (view.sort as Record<string, unknown>) : null
-    parsed.push({
-      id: typeof view.id === 'string' && view.id ? view.id : makeId('viw'),
-      name: typeof view.name === 'string' ? view.name : '表格视图',
-      type: view.type === 'kanban' ? 'kanban' : 'grid',
-      ...(typeof view.groupBy === 'string' ? { groupBy: view.groupBy } : {}),
-      ...(sortRaw && typeof sortRaw.fieldId === 'string'
-        ? {
-            sort: {
-              fieldId: sortRaw.fieldId,
-              direction: sortRaw.direction === 'desc' ? 'desc' : 'asc',
-            },
-          }
-        : {}),
-      ...(typeof view.filterFieldId === 'string' ? { filterFieldId: view.filterFieldId } : {}),
-      ...(isBitableFilterOperator(view.filterOp) ? { filterOp: view.filterOp } : {}),
-      ...(typeof view.filterValue === 'string' ? { filterValue: view.filterValue } : {}),
-      ...(Array.isArray(view.filters) ? { filters: view.filters as BitableFilterCondition[] } : {}),
-      ...(view.filterLogic === 'or' || view.filterLogic === 'and'
-        ? { filterLogic: view.filterLogic as BitableFilterLogic }
-        : {}),
-    })
-  }
-  return normalizeViews({ fields, views: parsed })
+  return normalizeViews({ fields, views: raw as BitableView[] })
 }
 
 function parseField(raw: unknown, tableIndex: number, fieldIndex: number): BitableField {
@@ -418,13 +583,16 @@ function parseField(raw: unknown, tableIndex: number, fieldIndex: number): Bitab
     typeof field.name === 'string' && field.name.trim() ? field.name.trim() : '未命名字段'
   const id = typeof field.id === 'string' && field.id ? field.id : makeId('fld')
   const base: BitableField = { id, name, type: field.type }
-  if (field.type === 'single_select') {
+  if (field.type === 'single_select' || field.type === 'multi_select') {
     const options = Array.isArray(field.options)
       ? field.options
           .filter((item): item is string => typeof item === 'string' && item.trim() !== '')
           .map((item) => item.trim())
       : []
     base.options = options.length > 0 ? options : ['选项一', '选项二']
+  }
+  if (field.type === 'formula') {
+    base.formula = typeof field.formula === 'string' ? field.formula : ''
   }
   return base
 }
@@ -443,6 +611,10 @@ function parseRecord(raw: unknown, fields: BitableField[], recordIndex: number):
     const value = rawCells[field.id]
     if (field.type === 'checkbox') {
       cells[field.id] = value === true || value === 'true' || value === '是'
+    } else if (field.type === 'multi_select') {
+      cells[field.id] = normalizeMultiValue(value)
+    } else if (field.type === 'formula') {
+      cells[field.id] = ''
     } else {
       cells[field.id] = typeof value === 'string' || typeof value === 'number' ? String(value) : ''
     }
@@ -482,19 +654,34 @@ export function removeBitableTable(doc: BitableDoc, tableId: string): BitableDoc
   return { ...doc, tables: doc.tables.filter((table) => table.id !== tableId) }
 }
 
+function normalizeCellForField(
+  field: BitableField,
+  value: BitableCellValue | unknown,
+): BitableCellValue {
+  if (field.type === 'checkbox') {
+    return value === true || value === '是' || value === 'true'
+  }
+  if (field.type === 'multi_select') return normalizeMultiValue(value)
+  if (field.type === 'formula') return ''
+  if (Array.isArray(value)) return value.join('、')
+  if (typeof value === 'boolean') return value ? '是' : ''
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : ''
+}
+
 export function addBitableField(
   doc: BitableDoc,
   tableId: string,
   name: string,
   type: BitableFieldType,
   options: string[] = [],
+  formula = '',
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
     if (table.fields.length >= MAX_FIELDS) return table
-    const field = createBitableField(name, type, options)
+    const field = createBitableField(name, type, options, formula)
     const records = table.records.map((record) => ({
       ...record,
-      cells: { ...record.cells, [field.id]: field.type === 'checkbox' ? false : '' },
+      cells: { ...record.cells, [field.id]: emptyCellValue(field.type) },
     }))
     return { ...table, fields: [...table.fields, field], records }
   })
@@ -504,7 +691,7 @@ export function updateBitableField(
   doc: BitableDoc,
   tableId: string,
   fieldId: string,
-  patch: Partial<Pick<BitableField, 'name' | 'type' | 'options'>>,
+  patch: Partial<Pick<BitableField, 'name' | 'type' | 'options' | 'formula'>>,
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
     const fields = table.fields.map((field) => {
@@ -515,7 +702,7 @@ export function updateBitableField(
         name: patch.name !== undefined ? patch.name : field.name,
         type: nextType,
       }
-      if (nextType === 'single_select') {
+      if (nextType === 'single_select' || nextType === 'multi_select') {
         const options = (patch.options ?? field.options ?? ['选项一', '选项二'])
           .map((item) => item.trim())
           .filter(Boolean)
@@ -523,24 +710,28 @@ export function updateBitableField(
       } else {
         delete next.options
       }
+      if (nextType === 'formula') {
+        next.formula =
+          patch.formula !== undefined
+            ? patch.formula
+            : typeof field.formula === 'string'
+              ? field.formula
+              : ''
+      } else {
+        delete next.formula
+      }
       return next
     })
-    const typeChanged = patch.type !== undefined
-    const records = typeChanged
-      ? table.records.map((record) => {
-          const cells = { ...record.cells }
-          for (const field of fields) {
-            if (!(field.id in cells)) continue
-            if (field.type === 'checkbox') {
-              cells[field.id] =
-                cells[field.id] === true || cells[field.id] === '是' || cells[field.id] === 'true'
-            } else if (typeof cells[field.id] === 'boolean') {
-              cells[field.id] = cells[field.id] ? '是' : ''
-            }
-          }
-          return { ...record, cells }
-        })
-      : table.records
+    const records = table.records.map((record) => {
+      const cells = { ...record.cells }
+      if (patch.type !== undefined) {
+        for (const field of fields) {
+          if (!(field.id in cells)) continue
+          cells[field.id] = normalizeCellForField(field, cells[field.id])
+        }
+      }
+      return { ...record, cells }
+    })
     return { ...table, fields, records }
   })
 }
@@ -562,7 +753,7 @@ export function addBitableRecord(doc: BitableDoc, tableId: string): BitableDoc {
   return mapTable(doc, tableId, (table) => {
     if (table.records.length >= MAX_RECORDS) return table
     const cells: Record<string, BitableCellValue> = {}
-    for (const field of table.fields) cells[field.id] = field.type === 'checkbox' ? false : ''
+    for (const field of table.fields) cells[field.id] = emptyCellValue(field.type)
     return { ...table, records: [...table.records, { id: makeId('rec'), cells }] }
   })
 }
@@ -574,12 +765,18 @@ export function updateBitableCell(
   fieldId: string,
   value: BitableCellValue,
 ): BitableDoc {
-  return mapTable(doc, tableId, (table) => ({
-    ...table,
-    records: table.records.map((record) =>
-      record.id === recordId ? { ...record, cells: { ...record.cells, [fieldId]: value } } : record,
-    ),
-  }))
+  return mapTable(doc, tableId, (table) => {
+    const targetField = table.fields.find((field) => field.id === fieldId)
+    const normalized = targetField ? normalizeCellForField(targetField, value) : value
+    return {
+      ...table,
+      records: table.records.map((record) =>
+        record.id === recordId
+          ? { ...record, cells: { ...record.cells, [fieldId]: normalized } }
+          : record,
+      ),
+    }
+  })
 }
 
 export function removeBitableRecord(
@@ -603,13 +800,30 @@ export function addBitableView(
     const views = table.views ?? []
     if (views.length >= MAX_VIEWS) return table
     const sameType = views.filter((view) => view.type === type).length
-    const baseName = type === 'kanban' ? '看板视图' : '表格视图'
+    const baseName = defaultViewName(type)
     const viewName = name?.trim() || (sameType === 0 ? baseName : `${baseName} ${sameType + 1}`)
     const groupBy =
       type === 'kanban'
         ? table.fields.find((field) => field.type === 'single_select')?.id
         : undefined
     const view = createBitableView(viewName, type, groupBy)
+    if (type === 'gantt') {
+      const range = defaultGanttFields(table.fields)
+      if (range.startFieldId) view.startFieldId = range.startFieldId
+      if (range.endFieldId) view.endFieldId = range.endFieldId
+    }
+    if (type === 'pivot') {
+      const rowField =
+        table.fields.find((field) => field.type === 'single_select') ?? table.fields[0]
+      const valueField = table.fields.find((field) => field.type === 'number')
+      if (rowField) view.pivotRowFieldId = rowField.id
+      if (valueField) {
+        view.pivotValueFieldId = valueField.id
+        view.pivotAggregation = 'sum'
+      } else {
+        view.pivotAggregation = 'count'
+      }
+    }
     return { ...table, views: [...views, view] }
   })
 }
@@ -674,6 +888,12 @@ export function updateBitableView(
     filterValue?: string | null
     filters?: BitableFilterCondition[] | null
     filterLogic?: BitableFilterLogic | null
+    startFieldId?: string | null
+    endFieldId?: string | null
+    pivotRowFieldId?: string | null
+    pivotColumnFieldId?: string | null
+    pivotValueFieldId?: string | null
+    pivotAggregation?: BitablePivotAggregation | null
   },
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
@@ -681,12 +901,20 @@ export function updateBitableView(
     const selectIds = new Set(
       table.fields.filter((field) => field.type === 'single_select').map((field) => field.id),
     )
+    const dateIds = new Set(
+      table.fields.filter((field) => field.type === 'date').map((field) => field.id),
+    )
+    const numberIds = new Set(
+      table.fields.filter((field) => field.type === 'number').map((field) => field.id),
+    )
     const views = (table.views ?? []).map((view) => {
       if (view.id !== viewId) return view
+      const previousType = view.type
+      const nextType = patch.type ?? view.type
       const next: BitableView = {
         ...view,
         ...(patch.name !== undefined
-          ? { name: patch.name.trim() || (view.type === 'kanban' ? '看板视图' : '表格视图') }
+          ? { name: patch.name.trim() || defaultViewName(nextType) }
           : {}),
         ...(patch.type !== undefined ? { type: patch.type } : {}),
       }
@@ -697,6 +925,83 @@ export function updateBitableView(
       if (next.type === 'kanban' && !next.groupBy) {
         const fallback = table.fields.find((field) => field.type === 'single_select')?.id
         if (fallback) next.groupBy = fallback
+      }
+      if (patch.startFieldId !== undefined) {
+        if (patch.startFieldId && dateIds.has(patch.startFieldId)) {
+          next.startFieldId = patch.startFieldId
+        } else {
+          delete next.startFieldId
+        }
+      }
+      if (patch.endFieldId !== undefined) {
+        if (patch.endFieldId && dateIds.has(patch.endFieldId)) next.endFieldId = patch.endFieldId
+        else delete next.endFieldId
+      }
+      if (patch.pivotRowFieldId !== undefined) {
+        if (patch.pivotRowFieldId && fieldIds.has(patch.pivotRowFieldId)) {
+          next.pivotRowFieldId = patch.pivotRowFieldId
+        } else {
+          delete next.pivotRowFieldId
+        }
+      }
+      if (patch.pivotColumnFieldId !== undefined) {
+        if (patch.pivotColumnFieldId && fieldIds.has(patch.pivotColumnFieldId)) {
+          next.pivotColumnFieldId = patch.pivotColumnFieldId
+        } else {
+          delete next.pivotColumnFieldId
+        }
+      }
+      if (patch.pivotValueFieldId !== undefined) {
+        if (patch.pivotValueFieldId && numberIds.has(patch.pivotValueFieldId)) {
+          next.pivotValueFieldId = patch.pivotValueFieldId
+        } else {
+          delete next.pivotValueFieldId
+        }
+      }
+      if (patch.pivotAggregation !== undefined) {
+        if (patch.pivotAggregation && isPivotAggregation(patch.pivotAggregation)) {
+          next.pivotAggregation = patch.pivotAggregation
+        } else {
+          delete next.pivotAggregation
+        }
+      }
+      if (next.type === 'gantt') {
+        const range = defaultGanttFields(table.fields)
+        if (!next.startFieldId || !dateIds.has(next.startFieldId)) {
+          if (range.startFieldId) next.startFieldId = range.startFieldId
+          else delete next.startFieldId
+        }
+        if (!next.endFieldId || !dateIds.has(next.endFieldId)) {
+          const fallbackEnd = range.endFieldId ?? range.startFieldId
+          if (fallbackEnd) next.endFieldId = fallbackEnd
+          else delete next.endFieldId
+        }
+      }
+      if (next.type === 'pivot') {
+        if (!next.pivotRowFieldId || !fieldIds.has(next.pivotRowFieldId)) {
+          const fallbackRow =
+            table.fields.find((field) => field.type === 'single_select') ?? table.fields[0]
+          if (fallbackRow) next.pivotRowFieldId = fallbackRow.id
+        }
+        if (!next.pivotAggregation) {
+          next.pivotAggregation = next.pivotValueFieldId ? 'sum' : 'count'
+        }
+        if (next.pivotAggregation !== 'count' && !next.pivotValueFieldId) {
+          next.pivotAggregation = 'count'
+        }
+      }
+      if (
+        previousType !== next.type &&
+        next.type === 'pivot' &&
+        patch.pivotValueFieldId === undefined
+      ) {
+        const valueField = table.fields.find((field) => field.type === 'number')
+        if (valueField) {
+          next.pivotValueFieldId = valueField.id
+          next.pivotAggregation = 'sum'
+        } else {
+          next.pivotAggregation = 'count'
+        }
       }
       if (patch.sort !== undefined) {
         if (patch.sort && fieldIds.has(patch.sort.fieldId)) next.sort = patch.sort
@@ -763,18 +1068,368 @@ export function removeBitableView(doc: BitableDoc, tableId: string, viewId: stri
   })
 }
 
+type FormulaValue = number | string | boolean
+
+interface FormulaToken {
+  type: 'number' | 'string' | 'ref' | 'ident' | 'op' | 'eof'
+  value: string
+  numberValue?: number
+}
+
+interface FormulaContext {
+  table: BitableTable
+  record: BitableRecord
+  seen: Set<string>
+}
+
+function tokenizeBitableFormula(source: string): FormulaToken[] {
+  const tokens: FormulaToken[] = []
+  let cursor = 0
+  const twoCharOps = new Set(['>=', '<=', '!=', '<>', '=='])
+  const oneCharOps = new Set(['+', '-', '*', '/', '%', '^', '(', ')', ',', '=', '<', '>', '&'])
+  while (cursor < source.length) {
+    const ch = source[cursor] ?? ''
+    if (/\s/.test(ch)) {
+      cursor += 1
+      continue
+    }
+    if (ch === '{') {
+      const end = source.indexOf('}', cursor + 1)
+      if (end < 0) throw new Error('公式缺少右花括号')
+      const value = source.slice(cursor + 1, end).trim()
+      if (!value) throw new Error('公式字段引用为空')
+      tokens.push({ type: 'ref', value })
+      cursor = end + 1
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      let value = ''
+      let closed = false
+      cursor += 1
+      while (cursor < source.length) {
+        const nextChar = source[cursor] ?? ''
+        if (nextChar === '\\' && cursor + 1 < source.length) {
+          value += source[cursor + 1] ?? ''
+          cursor += 2
+          continue
+        }
+        if (nextChar === ch) {
+          closed = true
+          cursor += 1
+          break
+        }
+        value += nextChar
+        cursor += 1
+      }
+      if (!closed) throw new Error('公式字符串未闭合')
+      tokens.push({ type: 'string', value })
+      continue
+    }
+    const numeric = source.slice(cursor).match(/^(?:\d+\.?\d*|\.\d+)/)
+    if (numeric) {
+      tokens.push({ type: 'number', value: numeric[0], numberValue: Number(numeric[0]) })
+      cursor += numeric[0].length
+      continue
+    }
+    const ident = source.slice(cursor).match(/^[\p{L}_][\p{L}\p{N}_$]*/u)
+    if (ident) {
+      tokens.push({ type: 'ident', value: ident[0] })
+      cursor += ident[0].length
+      continue
+    }
+    const pair = source.slice(cursor, cursor + 2)
+    if (twoCharOps.has(pair)) {
+      tokens.push({ type: 'op', value: pair === '==' ? '=' : pair === '<>' ? '!=' : pair })
+      cursor += 2
+      continue
+    }
+    if (oneCharOps.has(ch)) {
+      tokens.push({ type: 'op', value: ch })
+      cursor += 1
+      continue
+    }
+    throw new Error(`公式包含无法识别的字符:${ch}`)
+  }
+  tokens.push({ type: 'eof', value: '' })
+  return tokens
+}
+
+function formulaNumber(value: FormulaValue): number {
+  if (typeof value === 'number') return value
+  if (typeof value === 'boolean') return value ? 1 : 0
+  const text = value.trim()
+  if (!text) return 0
+  const parsed = Number(text)
+  if (!Number.isFinite(parsed)) throw new Error('公式需要数字')
+  return parsed
+}
+
+function formatFormulaNumber(value: number): string {
+  if (!Number.isFinite(value)) return '#公式错误'
+  const rounded = Math.round(value * 1e10) / 1e10
+  return String(Object.is(rounded, -0) ? 0 : rounded)
+}
+
+function formulaText(value: FormulaValue): string {
+  if (typeof value === 'boolean') return value ? '是' : '否'
+  if (typeof value === 'number') return formatFormulaNumber(value)
+  return value
+}
+
+function formulaTruthy(value: FormulaValue): boolean {
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'number') return value !== 0
+  return value.trim() !== ''
+}
+
+function formulaEquals(left: FormulaValue, right: FormulaValue): boolean {
+  if (typeof left === 'number' && typeof right === 'number') return left === right
+  return formulaText(left).trim() === formulaText(right).trim()
+}
+
+function formulaCompare(left: FormulaValue, right: FormulaValue, op: string): boolean {
+  if (op === '=') return formulaEquals(left, right)
+  if (op === '!=') return !formulaEquals(left, right)
+  let order: number
+  try {
+    const a = formulaNumber(left)
+    const b = formulaNumber(right)
+    order = a === b ? 0 : a < b ? -1 : 1
+  } catch {
+    order = formulaText(left).localeCompare(formulaText(right), 'zh-CN', { numeric: true })
+  }
+  if (op === '>') return order > 0
+  if (op === '>=') return order >= 0
+  if (op === '<') return order < 0
+  return order <= 0
+}
+
+function callFormulaFunction(name: string, args: FormulaValue[]): FormulaValue {
+  const fn = name.toUpperCase()
+  const numbers = (): number[] => args.map((item) => formulaNumber(item))
+  if (fn === 'SUM') return numbers().reduce((total, item) => total + item, 0)
+  if (fn === 'AVG' || fn === 'AVERAGE') {
+    const list = numbers()
+    return list.length > 0 ? list.reduce((total, item) => total + item, 0) / list.length : 0
+  }
+  if (fn === 'MIN') {
+    const list = numbers()
+    return list.length > 0 ? Math.min(...list) : 0
+  }
+  if (fn === 'MAX') {
+    const list = numbers()
+    return list.length > 0 ? Math.max(...list) : 0
+  }
+  if (fn === 'ABS') return Math.abs(formulaNumber(args[0] ?? 0))
+  if (fn === 'ROUND') {
+    const value = formulaNumber(args[0] ?? 0)
+    const digits = Math.trunc(formulaNumber(args[1] ?? 0))
+    const factor = 10 ** Math.max(-10, Math.min(10, digits))
+    return Math.round(value * factor) / factor
+  }
+  if (fn === 'IF') return formulaTruthy(args[0] ?? false) ? (args[1] ?? '') : (args[2] ?? '')
+  if (fn === 'AND') return args.length > 0 && args.every(formulaTruthy)
+  if (fn === 'OR') return args.some(formulaTruthy)
+  if (fn === 'NOT') return !formulaTruthy(args[0] ?? false)
+  if (fn === 'CONCAT') return args.map(formulaText).join('')
+  if (fn === 'LEN') return formulaText(args[0] ?? '').length
+  throw new Error(`不支持的公式函数:${name}`)
+}
+
+function evaluateBitableFormula(source: string, context: FormulaContext): FormulaValue {
+  const tokens = tokenizeBitableFormula(source)
+  let position = 0
+  const peek = (): FormulaToken => tokens[position] ?? { type: 'eof', value: '' }
+  const advance = (): FormulaToken => {
+    const token = peek()
+    if (position < tokens.length) position += 1
+    return token
+  }
+  const isOp = (token: FormulaToken, ...ops: string[]): boolean =>
+    token.type === 'op' && ops.includes(token.value)
+  const expectOp = (op: string): void => {
+    const token = advance()
+    if (!isOp(token, op)) throw new Error(`公式缺少 ${op}`)
+  }
+  const resolveRef = (reference: string): FormulaValue => {
+    const field = context.table.fields.find(
+      (item) => item.id === reference || item.name === reference,
+    )
+    if (!field) throw new Error(`公式引用了不存在的字段:${reference}`)
+    if (field.type === 'formula' && context.seen.has(field.id)) return '#公式错误'
+    const value = resolveBitableFieldValue(
+      context.table,
+      field,
+      context.record,
+      new Set(context.seen),
+    )
+    if (Array.isArray(value)) return value.join('、')
+    return value
+  }
+  const parsePrimary = (): FormulaValue => {
+    const token = advance()
+    if (token.type === 'number') return token.numberValue ?? 0
+    if (token.type === 'string') return token.value
+    if (token.type === 'ref') return resolveRef(token.value)
+    if (token.type === 'ident') {
+      if (isOp(peek(), '(')) {
+        advance()
+        const args: FormulaValue[] = []
+        if (!isOp(peek(), ')')) {
+          args.push(parseComparison())
+          while (isOp(peek(), ',')) {
+            advance()
+            args.push(parseComparison())
+          }
+        }
+        expectOp(')')
+        return callFormulaFunction(token.value, args)
+      }
+      const upper = token.value.toUpperCase()
+      if (upper === 'TRUE') return true
+      if (upper === 'FALSE') return false
+      if (upper === 'PI') return Math.PI
+      return resolveRef(token.value)
+    }
+    if (isOp(token, '(')) {
+      const value = parseComparison()
+      expectOp(')')
+      return value
+    }
+    throw new Error('公式表达式不完整')
+  }
+  const parseUnary = (): FormulaValue => {
+    if (isOp(peek(), '+')) {
+      advance()
+      return formulaNumber(parseUnary())
+    }
+    if (isOp(peek(), '-')) {
+      advance()
+      return -formulaNumber(parseUnary())
+    }
+    return parsePrimary()
+  }
+  const parsePower = (): FormulaValue => {
+    const base = parseUnary()
+    if (isOp(peek(), '^')) {
+      advance()
+      return Math.pow(formulaNumber(base), formulaNumber(parseUnary()))
+    }
+    return base
+  }
+  const parseMul = (): FormulaValue => {
+    let left = parsePower()
+    while (isOp(peek(), '*', '/', '%')) {
+      const op = advance().value
+      const right = parsePower()
+      const a = formulaNumber(left)
+      const b = formulaNumber(right)
+      left = op === '*' ? a * b : op === '/' ? a / b : a % b
+    }
+    return left
+  }
+  const parseAdd = (): FormulaValue => {
+    let left = parseMul()
+    while (isOp(peek(), '+', '-')) {
+      const op = advance().value
+      const right = parseMul()
+      left =
+        op === '+'
+          ? formulaNumber(left) + formulaNumber(right)
+          : formulaNumber(left) - formulaNumber(right)
+    }
+    return left
+  }
+  const parseConcat = (): FormulaValue => {
+    let left = parseAdd()
+    while (isOp(peek(), '&')) {
+      advance()
+      left = formulaText(left) + formulaText(parseAdd())
+    }
+    return left
+  }
+  function parseComparison(): FormulaValue {
+    let left = parseConcat()
+    while (isOp(peek(), '=', '!=', '>', '>=', '<', '<=')) {
+      const op = advance().value
+      const right = parseConcat()
+      left = formulaCompare(left, right, op)
+    }
+    return left
+  }
+  const result = parseComparison()
+  if (peek().type !== 'eof') throw new Error('公式包含多余内容')
+  return result
+}
+
+/** 计算字段值：普通字段直接返回原始值，公式字段按当前记录计算。 */
+export function resolveBitableFieldValue(
+  table: BitableTable,
+  field: BitableField,
+  record: BitableRecord,
+  seen: Set<string> = new Set(),
+): BitableCellValue {
+  if (field.type !== 'formula') {
+    const raw = record.cells[field.id]
+    if (field.type === 'checkbox') return raw === true
+    if (field.type === 'multi_select') return normalizeMultiValue(raw)
+    return typeof raw === 'string' ? raw : ''
+  }
+  if (seen.has(field.id)) return '#公式错误'
+  const formula = typeof field.formula === 'string' ? field.formula.trim() : ''
+  if (!formula) return ''
+  const nextSeen = new Set(seen)
+  nextSeen.add(field.id)
+  try {
+    const result = evaluateBitableFormula(formula, { table, record, seen: nextSeen })
+    if (typeof result === 'number') return formatFormulaNumber(result)
+    return formulaText(result)
+  } catch {
+    return '#公式错误'
+  }
+}
+
 function bitableCellText(value: BitableCellValue | undefined): string {
+  if (Array.isArray(value)) return value.join('、')
   if (typeof value === 'boolean') return value ? '是' : '否'
   return typeof value === 'string' ? value : ''
 }
 
+/** 表格上下文相关的单元格展示文本：公式字段会自动求值。 */
+export function bitableResolvedText(
+  table: BitableTable,
+  field: BitableField,
+  record: BitableRecord,
+): string {
+  return bitableCellText(resolveBitableFieldValue(table, field, record))
+}
+
+function bitableNumberValue(
+  table: BitableTable,
+  field: BitableField,
+  record: BitableRecord,
+): number | undefined {
+  const text = bitableResolvedText(table, field, record).trim()
+  if (!text) return undefined
+  const parsed = Number(text)
+  return Number.isFinite(parsed) ? parsed : undefined
+}
+
 /** 按全局关键词与字段筛选条件过滤记录；所有字段都参与关键词匹配。 */
 function matchesBitableCondition(
+  table: BitableTable,
   record: BitableRecord,
   condition: BitableFilterCondition,
 ): boolean {
   const operator = condition.operator ?? BITABLE_DEFAULT_FILTER_OPERATOR
-  const cell = bitableCellText(record.cells[condition.fieldId]).trim().toLowerCase()
+  const field = table.fields.find((item) => item.id === condition.fieldId)
+  const cell = (
+    field
+      ? bitableResolvedText(table, field, record)
+      : bitableCellText(record.cells[condition.fieldId])
+  )
+    .trim()
+    .toLowerCase()
   if (operator === 'is_empty') return !cell
   if (operator === 'is_not_empty') return !!cell
   const value = condition.value?.trim().toLowerCase() ?? ''
@@ -806,12 +1461,14 @@ export function filterBitableRecords(
   return table.records.filter((record) => {
     if (query) {
       const hit = table.fields.some((field) =>
-        bitableCellText(record.cells[field.id]).toLowerCase().includes(query),
+        bitableResolvedText(table, field, record).toLowerCase().includes(query),
       )
       if (!hit) return false
     }
     if (conditions.length > 0) {
-      const matched = conditions.map((condition) => matchesBitableCondition(record, condition))
+      const matched = conditions.map((condition) =>
+        matchesBitableCondition(table, record, condition),
+      )
       const ok = filter.logic === 'or' ? matched.some(Boolean) : matched.every(Boolean)
       if (!ok) return false
     }
@@ -828,11 +1485,12 @@ export function sortBitableRecords(
   if (!field || !sort) return records
   const direction = sort.direction === 'desc' ? -1 : 1
   const valueOf = (record: BitableRecord): number | string => {
-    const raw = record.cells[field.id]
+    const raw = resolveBitableFieldValue(table, field, record)
     if (field.type === 'checkbox') return raw === true ? 1 : 0
-    if (field.type === 'number') {
-      const parsed = Number(raw)
-      return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY
+    if (field.type === 'number' || field.type === 'formula') {
+      const parsed = bitableNumberValue(table, field, record)
+      if (parsed !== undefined) return parsed
+      return field.type === 'number' ? Number.NEGATIVE_INFINITY : bitableCellText(raw)
     }
     return bitableCellText(raw)
   }
@@ -873,9 +1531,9 @@ export function bitableTableToCsv(
     lines.push(
       table.fields
         .map((field) => {
-          const raw = record.cells[field.id]
+          const raw = resolveBitableFieldValue(table, field, record)
           if (field.type === 'checkbox') return escapeCsvText(raw === true ? '是' : '否')
-          return escapeCsvText(typeof raw === 'string' ? raw : '')
+          return escapeCsvText(bitableCellText(raw))
         })
         .join(','),
     )
@@ -927,12 +1585,24 @@ export function importBitableCsv(
 
   const addedRecords: BitableRecord[] = dataRows.map((row) => {
     const cells: Record<string, BitableCellValue> = {}
-    for (const field of nextFields) cells[field.id] = field.type === 'checkbox' ? false : ''
+    for (const field of nextFields) cells[field.id] = emptyCellValue(field.type)
     columnFields.forEach((field, columnIndex) => {
       if (!field) return
       const raw = (row[columnIndex] ?? '').trim()
+      if (field.type === 'formula') return
       if (field.type === 'checkbox') {
         cells[field.id] = csvCheckbox(raw)
+        return
+      }
+      if (field.type === 'multi_select') {
+        const values = splitMultiValue(raw)
+        if (values.length > 0) {
+          const options = field.options ?? []
+          const merged = [...options]
+          for (const value of values) if (!merged.includes(value)) merged.push(value)
+          if (merged.length !== options.length) field.options = merged
+        }
+        cells[field.id] = values
         return
       }
       if (field.type === 'single_select' && raw) {
@@ -968,7 +1638,7 @@ export function groupBitableRecords(
   const buckets = new Map<string, BitableRecord[]>()
   for (const option of field.options ?? []) buckets.set(option, [])
   for (const record of records) {
-    const key = bitableCellText(record.cells[field.id]).trim()
+    const key = bitableResolvedText(table, field, record).trim()
     const list = buckets.get(key)
     if (list) list.push(record)
     else buckets.set(key, [record])
@@ -985,9 +1655,12 @@ export function groupBitableRecords(
 }
 
 export function bitableRecordTitle(table: BitableTable, record: BitableRecord): string {
-  const preferred = table.fields.find((field) => field.type === 'text') ?? table.fields[0]
+  const preferred =
+    table.fields.find((field) => field.type === 'text') ??
+    table.fields.find((field) => field.type !== 'formula') ??
+    table.fields[0]
   if (!preferred) return ''
-  const value = bitableCellText(record.cells[preferred.id]).trim()
+  const value = bitableResolvedText(table, preferred, record).trim()
   return value ? value.slice(0, 80) : ''
 }
 
@@ -1004,8 +1677,8 @@ export function summarizeBitableRecords(
     if (field.type === 'number') {
       let sum = 0
       for (const record of records) {
-        const value = Number(record.cells[field.id])
-        if (Number.isFinite(value)) sum += value
+        const value = bitableNumberValue(table, field, record)
+        if (value !== undefined) sum += value
       }
       numbers.push({ fieldId: field.id, name: field.name, sum })
     }
@@ -1023,9 +1696,8 @@ export function bitableToPlainText(doc: BitableDoc): string {
       lines.push(
         table.fields
           .map((field) => {
-            const value = record.cells[field.id]
-            if (field.type === 'checkbox') return value === true ? '是' : '否'
-            return typeof value === 'string' && value ? value : '—'
+            const value = bitableResolvedText(table, field, record)
+            return value ? value : field.type === 'checkbox' ? '否' : '—'
           })
           .join(' | '),
       )
@@ -1033,5 +1705,214 @@ export function bitableToPlainText(doc: BitableDoc): string {
     if (table.records.length === 0) lines.push('（暂无记录）')
   }
   return lines.join('\n')
+}
+
+function aggregatePivotValues(values: number[], aggregation: BitablePivotAggregation): number {
+  if (aggregation === 'count') return values.length
+  if (values.length === 0) return 0
+  if (aggregation === 'sum') return values.reduce((total, value) => total + value, 0)
+  if (aggregation === 'avg') {
+    return values.reduce((total, value) => total + value, 0) / values.length
+  }
+  if (aggregation === 'min') return Math.min(...values)
+  return Math.max(...values)
+}
+
+function orderedPivotKeys(keys: Set<string>, field: BitableField): string[] {
+  const options =
+    field.type === 'single_select' || field.type === 'multi_select' ? (field.options ?? []) : []
+  const ordered: string[] = []
+  for (const option of options) {
+    if (keys.has(option)) {
+      ordered.push(option)
+      keys.delete(option)
+    }
+  }
+  for (const key of Array.from(keys)) {
+    if (key !== '') ordered.push(key)
+  }
+  if (keys.has('')) ordered.push('')
+  return ordered
+}
+
+/** 透视视图：按行字段、可选列字段与汇总字段聚合记录，供交叉表直接渲染。 */
+export function buildBitablePivot(
+  table: BitableTable,
+  records: BitableRecord[],
+  view?: Pick<
+    BitableView,
+    'pivotRowFieldId' | 'pivotColumnFieldId' | 'pivotValueFieldId' | 'pivotAggregation'
+  > | null,
+): BitablePivotResult {
+  const empty: BitablePivotResult = {
+    rowFieldId: '',
+    aggregation: 'count',
+    rows: [],
+    columns: [],
+    cells: {},
+    rowTotals: {},
+    columnTotals: {},
+    grandTotal: 0,
+  }
+  const rowField =
+    table.fields.find((field) => field.id === view?.pivotRowFieldId) ??
+    table.fields.find((field) => field.type === 'single_select') ??
+    table.fields[0]
+  if (!rowField) return empty
+  const columnField = table.fields.find((field) => field.id === view?.pivotColumnFieldId)
+  const valueField = table.fields.find(
+    (field) => field.id === view?.pivotValueFieldId && field.type === 'number',
+  )
+  let aggregation: BitablePivotAggregation = isPivotAggregation(view?.pivotAggregation)
+    ? view.pivotAggregation
+    : valueField
+      ? 'sum'
+      : 'count'
+  if (aggregation !== 'count' && !valueField) aggregation = 'count'
+  const allColumnKey = '__all__'
+  const rowKeySet = new Set<string>()
+  const columnKeySet = new Set<string>()
+  const cellValues = new Map<string, Map<string, number[]>>()
+  const rowValues = new Map<string, number[]>()
+  const columnValues = new Map<string, number[]>()
+  const allValues: number[] = []
+  const addToMap = (map: Map<string, number[]>, key: string, value: number): void => {
+    const list = map.get(key)
+    if (list) list.push(value)
+    else map.set(key, [value])
+  }
+  for (const record of records) {
+    const rowKey = bitableResolvedText(table, rowField, record).trim()
+    const columnKey = columnField
+      ? bitableResolvedText(table, columnField, record).trim()
+      : allColumnKey
+    rowKeySet.add(rowKey)
+    if (columnField) columnKeySet.add(columnKey)
+    let contribution: number | undefined
+    if (aggregation === 'count') {
+      contribution = 1
+    } else if (valueField) {
+      contribution = bitableNumberValue(table, valueField, record)
+    }
+    if (contribution === undefined) continue
+    let rowBuckets = cellValues.get(rowKey)
+    if (!rowBuckets) {
+      rowBuckets = new Map()
+      cellValues.set(rowKey, rowBuckets)
+    }
+    const bucket = rowBuckets.get(columnKey)
+    if (bucket) bucket.push(contribution)
+    else rowBuckets.set(columnKey, [contribution])
+    addToMap(rowValues, rowKey, contribution)
+    addToMap(columnValues, columnKey, contribution)
+    allValues.push(contribution)
+  }
+  const rows = orderedPivotKeys(rowKeySet, rowField)
+  const columns = columnField
+    ? orderedPivotKeys(columnKeySet, columnField)
+    : rows.length > 0
+      ? [allColumnKey]
+      : []
+  const cells: Record<string, Record<string, number>> = {}
+  const rowTotals: Record<string, number> = {}
+  const columnTotals: Record<string, number> = {}
+  for (const rowKey of rows) {
+    cells[rowKey] = {}
+    for (const columnKey of columns) {
+      cells[rowKey]![columnKey] = aggregatePivotValues(
+        cellValues.get(rowKey)?.get(columnKey) ?? [],
+        aggregation,
+      )
+    }
+    rowTotals[rowKey] = aggregatePivotValues(rowValues.get(rowKey) ?? [], aggregation)
+  }
+  for (const columnKey of columns) {
+    columnTotals[columnKey] = aggregatePivotValues(columnValues.get(columnKey) ?? [], aggregation)
+  }
+  return {
+    rowFieldId: rowField.id,
+    ...(columnField ? { columnFieldId: columnField.id } : {}),
+    ...(valueField ? { valueFieldId: valueField.id } : {}),
+    aggregation,
+    rows,
+    columns,
+    cells,
+    rowTotals,
+    columnTotals,
+    grandTotal: aggregatePivotValues(allValues, aggregation),
+  }
+}
+
+function parseDateMs(value: string): number | undefined {
+  const text = value.trim()
+  if (!text) return undefined
+  const parsed = Date.parse(text)
+  return Number.isFinite(parsed) ? parsed : undefined
+}
+
+/** 甘特视图：按开始/结束日期字段生成时间轴条目与统一时间范围。 */
+export function buildBitableGantt(
+  table: BitableTable,
+  records: BitableRecord[],
+  view?: Pick<BitableView, 'startFieldId' | 'endFieldId'> | null,
+): BitableGanttResult {
+  const dateFields = table.fields.filter((field) => field.type === 'date')
+  const defaults = defaultGanttFields(table.fields)
+  const startField =
+    dateFields.find((field) => field.id === view?.startFieldId) ??
+    dateFields.find((field) => field.id === defaults.startFieldId) ??
+    dateFields[0]
+  const endField =
+    dateFields.find((field) => field.id === view?.endFieldId) ??
+    dateFields.find((field) => field.id === defaults.endFieldId) ??
+    startField
+  if (!startField) {
+    return { items: [], minMs: 0, maxMs: 24 * 60 * 60 * 1000 }
+  }
+  const dayMs = 24 * 60 * 60 * 1000
+  const items: BitableGanttItem[] = records.map((record) => {
+    const startText = bitableResolvedText(table, startField, record)
+    const endText =
+      endField && endField.id !== startField.id
+        ? bitableResolvedText(table, endField, record)
+        : startText
+    let startMs = parseDateMs(startText)
+    let endMs = parseDateMs(endText)
+    if (startMs === undefined && endMs !== undefined) startMs = endMs
+    if (endMs === undefined && startMs !== undefined) endMs = startMs
+    if (startMs !== undefined && endMs !== undefined && endMs < startMs) {
+      ;[startMs, endMs] = [endMs, startMs]
+    }
+    return {
+      recordId: record.id,
+      title: bitableRecordTitle(table, record),
+      start: startText,
+      end: endText,
+      ...(startMs !== undefined ? { startMs } : {}),
+      ...(endMs !== undefined ? { endMs } : {}),
+    }
+  })
+  const valid = items.filter(
+    (item): item is BitableGanttItem & { startMs: number; endMs: number } =>
+      item.startMs !== undefined && item.endMs !== undefined,
+  )
+  if (valid.length === 0) {
+    return {
+      startFieldId: startField.id,
+      ...(endField ? { endFieldId: endField.id } : {}),
+      items,
+      minMs: 0,
+      maxMs: dayMs,
+    }
+  }
+  const minMs = Math.min(...valid.map((item) => item.startMs))
+  const rawMax = Math.max(...valid.map((item) => item.endMs))
+  return {
+    startFieldId: startField.id,
+    ...(endField ? { endFieldId: endField.id } : {}),
+    items,
+    minMs,
+    maxMs: rawMax > minMs ? rawMax : minMs + dayMs,
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
