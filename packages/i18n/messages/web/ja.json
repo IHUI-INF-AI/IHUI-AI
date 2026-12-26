@@ -3642,7 +3642,12 @@
             "submitted": "提出済み",
             "unknown": "不明"
           },
-          "loadFailed": "解答記録の読み込みに失敗しました"
+          "loadFailed": "解答記録の読み込みに失敗しました",
+          "allPapers": "すべての試験問題",
+          "allStatuses": "すべての状態",
+          "fieldPaper": "試験問題で絞り込み",
+          "fieldStatus": "状態で絞り込み",
+          "retry": "再試行"
         }
       },
       "finance": {

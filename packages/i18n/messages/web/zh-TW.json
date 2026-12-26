@@ -3642,7 +3642,12 @@
             "submitted": "已提交",
             "unknown": "未知"
           },
-          "loadFailed": "答題記錄載入失敗"
+          "loadFailed": "答題記錄載入失敗",
+          "allPapers": "全部試卷",
+          "allStatuses": "全部狀態",
+          "fieldPaper": "試卷篩選",
+          "fieldStatus": "狀態篩選",
+          "retry": "重試"
         }
       },
       "finance": {

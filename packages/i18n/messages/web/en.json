@@ -3642,7 +3642,12 @@
             "submitted": "Submitted",
             "unknown": "Unknown"
           },
-          "loadFailed": "Failed to load exam records"
+          "loadFailed": "Failed to load exam records",
+          "allPapers": "All papers",
+          "allStatuses": "All statuses",
+          "fieldPaper": "Filter by paper",
+          "fieldStatus": "Filter by status",
+          "retry": "Retry"
         }
       },
       "finance": {
