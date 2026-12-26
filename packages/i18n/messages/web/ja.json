@@ -3323,7 +3323,9 @@
           "statusLabel": "ステータス",
           "subtitle": "テストカテゴリを管理",
           "title": "カテゴリ",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "loadFailed": "試験分類の読み込みに失敗しました",
+          "sortInvalid": "並び順は0以上の整数で入力してください"
         },
         "grades": {
           "backToExam": "試験管理に戻る",
