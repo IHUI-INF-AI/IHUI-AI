@@ -8,6 +8,7 @@ import { AlertCircle, Archive, File as FileIcon, Folder, Loader2 } from 'lucide-
 import { Button } from '@ihui/ui-react'
 import { UniversalFilePreview } from './universal-file-preview'
 import {
+  looksLikeUtf8Text,
   openArchive,
   type ArchiveKind,
   type ArchiveListing,
@@ -102,13 +103,17 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
     try {
       const bytes = await archive.read(entry.path)
       if (requestRef.current !== requestId) return
-      const url = URL.createObjectURL(blobForBytes(bytes, entryExt))
+      // 归档内无后缀条目(如 text.gz 解出的 text)无法按扩展名判型,保守按 UTF-8 文本兜底预览。
+      const textFallback = !entryExt && kind === 'download' && looksLikeUtf8Text(bytes)
+      const resolvedExt = textFallback ? 'txt' : entryExt
+      const resolvedKind = textFallback ? 'text' : kind
+      const url = URL.createObjectURL(blobForBytes(bytes, resolvedExt))
       urlRef.current = url
       setSelected({
         path: entry.path,
         size: bytes.byteLength,
-        ext: entryExt,
-        kind,
+        ext: resolvedExt,
+        kind: resolvedKind,
         url,
         loading: false,
         error: null,
@@ -175,9 +180,7 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
   }
 
   const fileCount = listing.entries.filter((e) => !e.dir).length
-  const previewable = !!selected?.url && selected.kind !== 'download'
-  const nestedArchive =
-    !!selected && ['zip', 'tar', 'tgz', 'gz'].includes(selected.ext.toLowerCase())
+  const previewable = selected?.url && selected.kind !== 'archive' && selected.kind !== 'download'
   return (
     <div className={cn('flex flex-col gap-3 rounded-md bg-muted/20 p-3', className)}>
       <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
@@ -279,10 +282,12 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
                 <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
                   <AlertCircle className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                   <p className="text-body font-medium">
-                    {nestedArchive ? '嵌套压缩包不在此处展开' : '该条目格式暂不支持在线预览'}
+                    {selected.kind === 'archive'
+                      ? '嵌套压缩包不在此处展开'
+                      : '该条目格式暂不支持在线预览'}
                   </p>
                   <p className="text-label text-muted-foreground">
-                    {nestedArchive
+                    {selected.kind === 'archive'
                       ? '请先下载压缩包或该条目到本地，再用智汇AI 单独打开。'
                       : '可以点击右上角“下载此文件”保存到本地，或用桌面端程序尝试打开。'}
                   </p>
