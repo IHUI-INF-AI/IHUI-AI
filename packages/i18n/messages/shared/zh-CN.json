@@ -8027,6 +8027,11 @@
       "groupExec": "执行",
       "groupOps": "一人公司",
       "groupReview": "审批与体检",
+      "subagents": "子智能体派单",
+      "orchestration": "编排监控",
+      "agentRuntime": "运行时可视化",
+      "agentTimeline": "活动时间线",
+      "groupAgentOps": "智能体运营",
       "groupObserve": "观察与设置",
       "rowA11yUnread": "{label}，{count} 条未读",
       "rowA11yPending": "{label}，{count} 条待处理"

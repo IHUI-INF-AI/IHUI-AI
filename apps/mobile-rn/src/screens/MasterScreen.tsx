@@ -406,6 +406,10 @@ export function MasterScreen() {
       onOpenMonetize={() => navigation.navigate('MasterMonetize')}
       onOpenTeams={() => navigation.navigate('MasterTeams')}
       teamsLabel={t('agentTeamBoard.title')}
+      onOpenSubagents={() => navigation.navigate('Subagents')}
+      onOpenOrchestration={() => navigation.navigate('AiOrchestration')}
+      onOpenAgentRuntime={() => navigation.navigate('AgentRuntime')}
+      onOpenAgentTimeline={() => navigation.navigate('AgentTimeline')}
       onOpenAgentChat={(definitionId, name) =>
         navigation.navigate('MasterAgentChat', { agentId: definitionId, name })
       }

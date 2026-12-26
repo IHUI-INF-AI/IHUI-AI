@@ -8026,6 +8026,11 @@
       "groupExec": "執行",
       "groupOps": "一人公司",
       "groupReview": "審批與體檢",
+      "subagents": "子智慧體派單",
+      "orchestration": "編排監控",
+      "agentRuntime": "執行時視覺化",
+      "agentTimeline": "活動時間線",
+      "groupAgentOps": "智慧體營運",
       "groupObserve": "觀察與設定",
       "rowA11yUnread": "{label}，{count} 條未讀",
       "rowA11yPending": "{label}，{count} 條待處理"

@@ -8026,6 +8026,11 @@
       "groupExec": "Execution",
       "groupOps": "One-person company",
       "groupReview": "Approvals & health",
+      "subagents": "Subagent dispatch",
+      "orchestration": "Orchestration",
+      "agentRuntime": "Runtime view",
+      "agentTimeline": "Activity timeline",
+      "groupAgentOps": "Agent operations",
       "groupObserve": "Observe & settings",
       "rowA11yUnread": "{label}, {count} unread",
       "rowA11yPending": "{label}, {count} pending"

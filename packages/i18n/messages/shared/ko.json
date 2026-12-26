@@ -8026,6 +8026,11 @@
       "groupExec": "실행",
       "groupOps": "1인 기업",
       "groupReview": "승인 및 점검",
+      "subagents": "서브에이전트 파견",
+      "orchestration": "오케스트레이션 모니터링",
+      "agentRuntime": "런타임 시각화",
+      "agentTimeline": "활동 타임라인",
+      "groupAgentOps": "에이전트 운영",
       "groupObserve": "관찰 및 설정",
       "rowA11yUnread": "{label}, 읽지 않음 {count}개",
       "rowA11yPending": "{label}, 처리 대기 {count}개"

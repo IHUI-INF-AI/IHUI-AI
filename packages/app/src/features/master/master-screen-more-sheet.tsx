@@ -12,6 +12,7 @@
 import type { ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import {
+  Activity,
   BookOpen,
   Brain,
   ChevronRight,
@@ -22,11 +23,13 @@ import {
   ListTodo,
   Network,
   ScrollText,
+  Server,
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
   Stethoscope,
   Users,
+  Workflow,
 } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
@@ -76,6 +79,16 @@ export function MasterMoreSheet({
   onOpenMonetize,
   teamsLabel,
   onOpenTeams,
+  // 2026-12-27 入口唯一性收敛：智能体运营四页（与 Web 总管「更多」同一组键名）
+  subagentsLabel,
+  onOpenSubagents,
+  orchestrationLabel,
+  onOpenOrchestration,
+  agentRuntimeLabel,
+  onOpenAgentRuntime,
+  agentTimelineLabel,
+  onOpenAgentTimeline,
+  groupAgentOpsLabel,
   onOpenMemory,
   onOpenPersona,
   operationLogLabel,
@@ -121,6 +134,15 @@ export function MasterMoreSheet({
   onOpenMonetize?: () => void
   teamsLabel?: string
   onOpenTeams?: () => void
+  subagentsLabel?: string
+  onOpenSubagents?: () => void
+  orchestrationLabel?: string
+  onOpenOrchestration?: () => void
+  agentRuntimeLabel?: string
+  onOpenAgentRuntime?: () => void
+  agentTimelineLabel?: string
+  onOpenAgentTimeline?: () => void
+  groupAgentOpsLabel?: string
   onOpenMemory?: () => void
   onOpenPersona?: () => void
   operationLogLabel?: string
@@ -146,6 +168,11 @@ export function MasterMoreSheet({
     expandLabel: expandLabel ?? t('master.more.expand'),
     monetizeLabel: monetizeLabel ?? t('master.more.monetize'),
     teamsLabel: teamsLabel ?? t('master.more.teams'),
+    subagentsLabel: subagentsLabel ?? t('master.more.subagents'),
+    orchestrationLabel: orchestrationLabel ?? t('master.more.orchestration'),
+    agentRuntimeLabel: agentRuntimeLabel ?? t('master.more.agentRuntime'),
+    agentTimelineLabel: agentTimelineLabel ?? t('master.more.agentTimeline'),
+    groupAgentOpsLabel: groupAgentOpsLabel ?? t('master.more.groupAgentOps'),
     operationLogLabel: operationLogLabel ?? t('master.more.operationLog'),
     groupExecLabel: groupExecLabel ?? t('master.more.groupExec'),
     opsGroupLabel: opsGroupLabel ?? t('master.more.groupOps'),
@@ -352,10 +379,53 @@ export function MasterMoreSheet({
     )
   }
 
+  const agentOpsRows: MoreRow[] = []
+  if (onOpenSubagents) {
+    agentOpsRows.push(
+      row(
+        'subagents',
+        r.subagentsLabel,
+        <Workflow size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenSubagents,
+      ),
+    )
+  }
+  if (onOpenOrchestration) {
+    agentOpsRows.push(
+      row(
+        'orchestration',
+        r.orchestrationLabel,
+        <Server size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenOrchestration,
+      ),
+    )
+  }
+  if (onOpenAgentRuntime) {
+    agentOpsRows.push(
+      row(
+        'agentRuntime',
+        r.agentRuntimeLabel,
+        <Activity size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenAgentRuntime,
+      ),
+    )
+  }
+  if (onOpenAgentTimeline) {
+    agentOpsRows.push(
+      row(
+        'agentTimeline',
+        r.agentTimelineLabel,
+        <History size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenAgentTimeline,
+      ),
+    )
+  }
+
   const sections = [
     { key: 'exec', title: r.groupExecLabel, rows: execRows },
     { key: 'ops', title: r.opsGroupLabel, rows: opsRows },
     { key: 'review', title: r.groupReviewLabel, rows: reviewRows },
+    { key: 'agentOps', title: r.groupAgentOpsLabel, rows: agentOpsRows },
     { key: 'observe', title: r.groupObserveLabel, rows: observeRows },
   ].filter((section) => section.rows.length > 0)
 
