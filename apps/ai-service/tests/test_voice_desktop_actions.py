@@ -3237,6 +3237,27 @@ def test_screen_continuity_store_bounded_text_only_and_ttl() -> None:
     assert store.restore(_USER, "wc-valid-008") == ({0: "用户A"}, 1)
     assert len(store) == 0
 
+def test_screen_continuity_owner_rejects_stale_connection_writes_and_forgets() -> None:
+    store = voice_desktop_actions.LiveScreenContinuityStore(
+        ttl_s=20.0, max_entries=2, clock=lambda: 100.0
+    )
+    cid = "wc_owner_001"
+    assert store.claim(_USER, cid, "conn-old")
+    assert store.remember(_USER, cid, {0: "旧连接画面"}, 1, owner_id="conn-old")
+    assert store.claim(_USER, cid, "conn-new")
+    assert store.restore(_USER, cid, owner_id="conn-old") is None
+    assert store.restore(_USER, cid, owner_id="conn-new") == ({0: "旧连接画面"}, 1)
+    assert store.remember(_USER, cid, {0: "新连接画面"}, 1, owner_id="conn-new")
+    # 旧连接迟到的显式清理/暂存都不能碰到新连接已暂存的摘要。
+    store.forget(_USER, cid, owner_id="conn-old")
+    assert not store.remember(_USER, cid, {0: "旧连接迟到画面"}, 1, owner_id="conn-old")
+    assert store.claim(_USER, cid, "conn-third")
+    assert store.restore(_USER, cid, owner_id="conn-old") is None
+    assert store.restore(_USER, cid, owner_id="conn-third") == ({0: "新连接画面"}, 1)
+    assert store.remember(_USER, cid, {}, 1, owner_id="conn-third") is False
+    assert store.restore(_USER, cid) is None
+    store.clear()
+
 
 def test_live_screen_context_restore_continuity_respects_privacy_and_display_limit() -> None:
     ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
@@ -3457,6 +3478,109 @@ def test_ws_voice_stop_handoff_to_background_watch_keeps_summary_only_when_flagg
             ws.send_json({"type": "close"})
             while True:
                 closed_ev = ws.receive_json()
+                if closed_ev["type"] == "closed":
+                    break
+        assert len(store) == 0
+    finally:
+        store.clear()
+
+def test_ws_stale_connection_cannot_overwrite_newer_continuity_owner(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    store = voice_desktop_actions._LIVE_SCREEN_CONTINUITY
+    store.clear()
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    _capture_watchers(monkeypatch)
+    direct_calls: list[dict] = []
+    vision_calls = 0
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(arguments: dict) -> dict:
+        nonlocal vision_calls
+        vision_calls += 1
+        tail = str(arguments.get("image_url", ""))[-4:]
+        return {"ok": True, "analysis": f"画面{tail}"}
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "看到了。"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_owner"
+
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    try:
+        with client.websocket_connect("/api/voice/stream?token=t") as ws_old:
+            assert ws_old.receive_json()["type"] == "ready"
+            ws_old.send_json({"type": "watch_start", "continuityId": "wc_owner_ws"})
+            event = ws_old.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            ws_old.send_json(
+                {
+                    "type": "screen_frame",
+                    "image": "data:image/png;base64,AAAA",
+                    "displayIndex": 0,
+                    "changedRatio": 0.25,
+                }
+            )
+            assert _wait_until(lambda: vision_calls == 1)
+            time.sleep(0.15)
+
+            with client.websocket_connect("/api/voice/stream?token=t") as ws_new:
+                assert ws_new.receive_json()["type"] == "ready"
+                # 新连接 claim 同一令牌并成为唯一所有者。
+                ws_new.send_json({"type": "watch_start", "continuityId": "wc_owner_ws"})
+                event = ws_new.receive_json()
+                assert event["type"] == "screen_watch" and event["enabled"] is True
+                ws_new.send_json(
+                    {
+                        "type": "screen_frame",
+                        "image": "data:image/png;base64,BBBB",
+                        "displayIndex": 0,
+                        "changedRatio": 0.25,
+                    }
+                )
+                assert _wait_until(lambda: vision_calls == 2)
+                time.sleep(0.15)
+
+                # 旧连接迟到的“带保留标记关闭”不能把旧摘要写进新连接持有的令牌。
+                ws_old.send_json({"type": "close", "keepScreenContinuity": True})
+                while True:
+                    closed_ev = ws_old.receive_json()
+                    if closed_ev["type"] == "closed":
+                        break
+                assert len(store) == 0
+            # 新连接按异常断开收尾,只有它自己的摘要能进入暂存。
+            assert len(store) == 1
+
+        with client.websocket_connect("/api/voice/stream?token=t") as ws_resumed:
+            assert ws_resumed.receive_json()["type"] == "ready"
+            ws_resumed.send_json({"type": "watch_start", "continuityId": "wc_owner_ws"})
+            event = ws_resumed.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            assert len(store) == 0
+            ws_resumed.send_json({"type": "start", "continuityId": "wc_owner_ws"})
+            assert ws_resumed.receive_json()["type"] == "started"
+            _send_text_collect(ws_resumed, "刚才看到什么")
+            restored_context = direct_calls[-1]["screen_context"]
+            assert "连续看屏最新画面：画面BBBB" in restored_context
+            assert "画面AAAA" not in restored_context
+            assert vision_calls == 2
+            ws_resumed.send_json({"type": "close"})
+            while True:
+                closed_ev = ws_resumed.receive_json()
                 if closed_ev["type"] == "closed":
                     break
         assert len(store) == 0

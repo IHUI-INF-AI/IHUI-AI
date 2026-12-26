@@ -907,6 +907,22 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     watch_continuity_id = ""
     # 异常断线时先暂存摘要再停表;停表回调不得把刚暂存的摘要清掉。
     preserve_screen_continuity = False
+
+    def _bind_watch_continuity(raw_id: Any) -> None:
+        """绑定续接令牌并把当前所有权交给本连接;同连接重复声明不重复抢占。"""
+        nonlocal watch_continuity_id
+        cid = voice_desktop_actions.normalize_screen_continuity_id(raw_id)
+        if not cid or cid == watch_continuity_id:
+            return
+        if watch_continuity_id:
+            voice_desktop_actions.forget_live_screen_continuity(
+                user_id, watch_continuity_id, owner_id=session_id
+            )
+        watch_continuity_id = cid
+        voice_desktop_actions.claim_live_screen_continuity_owner(
+            user_id, cid, session_id
+        )
+
     async def _sync_screen_watch_state(enabled: bool, focus_window: str) -> None:
         """把持续看屏状态同步给桌面 HUD;连接已断/发送失败不影响看屏本身。"""
         # 看屏中突然读不到当前前台窗口(含桌面端 PRIVACY_SHIELDED 隐私屏蔽/读取失败):
@@ -917,14 +933,14 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             if not focus_window:
                 # 隐私屏蔽/读不到窗口时连跨重连暂存也丢弃,不让旧画面在重连后复活。
                 voice_desktop_actions.forget_live_screen_continuity(
-                    user_id, watch_continuity_id
+                    user_id, watch_continuity_id, owner_id=session_id
                 )
         else:
             # 停止看屏也清空画面与摘要:同一会话再次开始看屏不能复用上一次看屏的旧画面。
             if not preserve_screen_continuity:
                 live_screen.clear()
                 voice_desktop_actions.forget_live_screen_continuity(
-                    user_id, watch_continuity_id
+                    user_id, watch_continuity_id, owner_id=session_id
                 )
             live_screen.set_foreground_available(True)
         try:
@@ -1368,11 +1384,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 if thread_id:
                     await conn.text({"type": "error", "stage": "start", "message": "会话已开始"})
                     continue
-                requested_continuity = voice_desktop_actions.normalize_screen_continuity_id(
-                    payload_obj.get("continuityId")
-                )
-                if requested_continuity:
-                    watch_continuity_id = requested_continuity
+                _bind_watch_continuity(payload_obj.get("continuityId"))
                 tts_voice = str(payload_obj.get("ttsVoice") or _VOICE_WHITELIST_FALLBACK)
                 stt_language = payload_obj.get("sttLanguage") or None
                 auto_commit = bool(payload_obj.get("autoCommit", True))
@@ -1457,11 +1469,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
 
             if kind == "watch_start":
                 # 断线重连后客户端恢复此前已开启的持续看屏;幂等,不产生额外对话回复。
-                requested_continuity = voice_desktop_actions.normalize_screen_continuity_id(
-                    payload_obj.get("continuityId")
-                )
-                if requested_continuity:
-                    watch_continuity_id = requested_continuity
+                _bind_watch_continuity(payload_obj.get("continuityId"))
                 if not screen_watcher.enabled:
                     await voice_desktop_actions.run_desktop_watch(
                         "start", watcher=screen_watcher
@@ -1470,11 +1478,11 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     if watch_continuity_id:
                         # 同一续接令牌的短时摘要一次性交给新连接;不同令牌/无令牌不共享。
                         voice_desktop_actions.restore_live_screen_continuity(
-                            user_id, watch_continuity_id, live_screen
+                            user_id, watch_continuity_id, live_screen, owner_id=session_id
                         )
                 else:
                     voice_desktop_actions.forget_live_screen_continuity(
-                        user_id, watch_continuity_id
+                        user_id, watch_continuity_id, owner_id=session_id
                     )
                     await conn.text(
                         {"type": "screen_watch", "enabled": False, "focusWindow": ""}
@@ -1531,7 +1539,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     keep_continuity
                     and watch_continuity_id
                     and voice_desktop_actions.remember_live_screen_continuity(
-                        user_id, watch_continuity_id, live_screen
+                        user_id, watch_continuity_id, live_screen, owner_id=session_id
                     )
                 ):
                     # 停语音但显式后台看屏仍开启:先暂存给同令牌紧接重建的 watch-only 连接;
@@ -1539,7 +1547,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     preserve_screen_continuity = True
                 else:
                     voice_desktop_actions.forget_live_screen_continuity(
-                        user_id, watch_continuity_id
+                        user_id, watch_continuity_id, owner_id=session_id
                     )
                 await screen_watcher.stop()
                 await live_screen.close()
@@ -1563,7 +1571,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             not graceful_close
             and watch_continuity_id
             and voice_desktop_actions.remember_live_screen_continuity(
-                user_id, watch_continuity_id, live_screen
+                user_id, watch_continuity_id, live_screen, owner_id=session_id
             )
         ):
             preserve_screen_continuity = True
