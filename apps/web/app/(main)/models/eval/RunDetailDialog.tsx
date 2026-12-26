@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { BarChart3, Clock, Loader2 } from 'lucide-react'
 
 import {
+  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -18,6 +19,7 @@ import {
   DialogTitle,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -111,13 +113,17 @@ export function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
                   <p className="text-size-badge text-muted-foreground">
                     {t('eval.runs.detail.avgScore')}
                   </p>
-                  <p className="mt-0.5 text-lg font-bold">
-                    <span
-                      className={`inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium ${scoreCls(detail.avg_score)}`}
+                  <div className="mt-0.5 text-lg font-bold">
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        'h-auto border-transparent px-2 py-0.5 text-label font-medium hover:bg-transparent',
+                        scoreCls(detail.avg_score),
+                      )}
                     >
                       {(detail.avg_score * 100).toFixed(0)}%
-                    </span>
-                  </p>
+                    </Badge>
+                  </div>
                 </div>
                 <div>
                   <p className="text-size-badge text-muted-foreground">
