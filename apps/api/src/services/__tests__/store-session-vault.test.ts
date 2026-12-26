@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { storePlatformOf } from '@ihui/shared/constants/store-platforms'
+import { STORE_PLATFORMS, storePlatformOf } from '@ihui/shared/constants/store-platforms'
 import {
   buildStoreCookieHeader,
   classifyStoreProbeResponse,
@@ -111,6 +111,15 @@ describe('store-session-vault 纯逻辑', () => {
     expect(result.cookiesChanged).toBe(true)
     expect(result.cookies.find((c) => c.name === 'session')?.value).toBe('new-token')
     expect(result.cookies.find((c) => c.name === 'session')?.expires).toBe(4_600)
+  })
+
+  it('19 个应用上架平台都登记了可用的云端保活入口', () => {
+    expect(STORE_PLATFORMS).toHaveLength(19)
+    for (const platform of STORE_PLATFORMS) {
+      const target = resolveStoreKeepaliveTarget(platform, { cookies: [] })
+      expect(target, platform.providerCode).not.toBeNull()
+      expect(target?.url.startsWith('https://'), platform.providerCode).toBe(true)
+    }
   })
 
   it('上传快照规范化兼容旧 Cookie 数组且拒绝空快照', () => {
