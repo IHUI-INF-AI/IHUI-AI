@@ -12,7 +12,7 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
-import { requireAdmin } from '../plugins/require-permission.js'
+import { isJwtSystemAdmin, requireAuth } from '../plugins/require-permission.js'
 import { isTaxDesktopDeviceRequest } from '../utils/tax-desktop-device-token.js'
 import { success, error } from '../utils/response.js'
 import {
@@ -55,7 +55,10 @@ const providerSchema = z.object({ providerCode: z.string().min(1).max(64) })
 
 async function requireStorePoolCaller(request: FastifyRequest, reply: FastifyReply): Promise<void> {
   if (isTaxDesktopDeviceRequest(request)) return
-  await requireAdmin(request, reply)
+  await requireAuth(request, reply)
+  if (!isJwtSystemAdmin(request)) {
+    return reply.code(403).send(error(403, '仅管理员可管理店铺会话号池'))
+  }
 }
 
 // 桌面端回写/拉取登录快照走设备凭证，不持有管理员 JWT；server.ts 对 /api/admin/*
@@ -64,7 +67,7 @@ async function requireStorePoolCaller(request: FastifyRequest, reply: FastifyRep
 const STORE_DESKTOP_NETWORK = { network: { allowExternal: true } }
 
 const storeSessionRoutes: FastifyPluginAsync = async (app) => {
-  app.get('/', { preHandler: requireAdmin }, async () => {
+  app.get('/', { preHandler: requireStorePoolCaller }, async () => {
     return success(await listStoreSessionSummaries())
   })
 
@@ -95,7 +98,7 @@ const storeSessionRoutes: FastifyPluginAsync = async (app) => {
     return success(exported)
   })
 
-  app.post('/probe', { preHandler: requireAdmin }, async (req, reply) => {
+  app.post('/probe', { preHandler: requireStorePoolCaller }, async (req, reply) => {
     const parsed = providerSchema.safeParse(req.body ?? {})
     if (!parsed.success) return reply.code(400).send(error(400, '平台标识不合法'))
     const probed = await probeStoreSessionNow(parsed.data.providerCode)
