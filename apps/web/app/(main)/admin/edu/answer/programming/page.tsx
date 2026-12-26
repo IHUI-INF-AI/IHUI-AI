@@ -13,8 +13,8 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { Loader2, ChevronLeft } from 'lucide-react'
-import { eduApi } from '@/lib/edu'
-import { getExamById, getExams, startExam, submitExamRecord } from '@ihui/api-client'
+import { eduApi, fetchAllExams } from '@/lib/edu'
+import { getExamById, startExam, submitExamRecord } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
 
 import type { Paper, Question } from './types'
@@ -35,11 +35,7 @@ function ProgrammingContent() {
 
   const { data: papersData } = useQuery({
     queryKey: ['edu', 'answer', 'prog', 'papers'],
-    queryFn: async () => {
-      const r = await getExams({ page: 1, pageSize: 100 })
-      if (!r.success) throw new Error(r.error)
-      return r.data as unknown as { list: Paper[] }
-    },
+    queryFn: () => fetchAllExams<Paper>().then((list) => ({ list })),
   })
   const papers = (papersData?.list ?? []).filter((p) => p.isPublished)
 

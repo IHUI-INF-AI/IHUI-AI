@@ -40,8 +40,16 @@ export default function AdminResourceProductsPage() {
   const debounced = useDebouncedSearch(search, () => setPage(1))
   const { data: resourcesData } = useQuery({
     queryKey: ['admin', 'resources', 'list', 'all'],
-    queryFn: () =>
-      apiOrThrow<ResourcesData>(`/api/admin/resources?page=1&pageSize=100`).then((d) => d),
+    queryFn: async () => {
+      const all: ResourcesData['list'] = []
+      for (let page = 1; page <= 50; page++) {
+        const d = await apiOrThrow<ResourcesData>(`/api/admin/resources?page=${page}&pageSize=100`)
+        const rows = d.list ?? []
+        all.push(...rows)
+        if (rows.length < 100 || (d.total && all.length >= d.total)) break
+      }
+      return { list: all, total: all.length }
+    },
   })
   const resources = resourcesData?.list ?? []
 
