@@ -2,14 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { View, Text } from '@tarojs/components'
+import { View } from '@tarojs/components'
 import { type ReactNode, type ReactElement } from 'react'
+import Button from './Button'
 
 /**
- * 认证按钮共享组件 — 对齐 zhs_app-ZZ login.vue / register.vue 的 btn
- * 2026-09-03:移除 zcbutton.png 渐变背景覆盖层,底色统一走 design-tokens
- * (login/register 变体均为 var(--color-foreground) 黑底 + var(--color-card) 白字,对齐 web bg-primary)。
- * 圆角:login=radius-xl,register=radius-lg(由各页面 CSS .btn-login/.btn-register 定义)
+ * 认证按钮 —— 委托端内唯一按钮基座 Button(视觉与 RN/Web 同源),
+ * 保留 login/register 两个历史变体与页面 CSS 钩子(login-btn / btn-login / btn-register)。
+ * 外层 login-btn 控制宽度、高度与上边距;内层 Button 撑满并由共享基座统一交互与按压反馈。
  */
 
 interface AuthButtonProps {
@@ -32,14 +32,16 @@ export default function AuthButton({
   const variantClass = variant === 'register' ? 'btn-register' : 'btn-login'
   return (
     <View className="login-btn">
-      <View
-        className={`btn ${variantClass} ${disabled ? 'btn-disabled' : ''}`}
-        onClick={disabled ? undefined : onClick}
+      <Button
+        className={`btn ${variantClass}`}
+        textClassName="text-title font-semibold leading-none"
+        style={{ width: '100%', height: '100%', padding: 0, borderRadius: 'var(--radius-xl)' }}
+        disabled={disabled}
+        onClick={onClick}
         hoverClass="opacity-60"
       >
-        <Text className="btn-text">{children}</Text>
-      </View>
+        {children}
+      </Button>
     </View>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
