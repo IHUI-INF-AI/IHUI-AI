@@ -367,5 +367,62 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(() => importBitableCsv(doc, 'missing', csv)).toThrow(BitableFormatError)
     expect(() => importBitableCsv(doc, tableId, '   \r\n')).toThrow(BitableFormatError)
   })
+
+  it('多条件筛选支持且/或组合、旧单条件兼容与保存往返', () => {
+    let doc = createBitableDoc('多条件筛选')
+    const tableId = doc.tables[0]!.id
+    const fields = doc.tables[0]!.fields
+    const viewId = doc.tables[0]!.views[0]!.id
+    doc = addBitableRecord(doc, tableId)
+    const secondId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, secondId, fields[0]!.id, '写周报')
+    doc = updateBitableCell(doc, tableId, secondId, fields[1]!.id, '进行中')
+    doc = addBitableRecord(doc, tableId)
+    const thirdId = doc.tables[0]!.records[1]!.id
+    doc = updateBitableCell(doc, tableId, thirdId, fields[0]!.id, '周报归档')
+    doc = updateBitableCell(doc, tableId, thirdId, fields[1]!.id, '已完成')
+
+    const conditions = [
+      { fieldId: fields[1]!.id, operator: 'equals' as BitableFilterOperator, value: '进行中' },
+      { fieldId: fields[0]!.id, operator: 'contains' as BitableFilterOperator, value: '周报' },
+    ]
+    doc = updateBitableView(doc, tableId, viewId, { filters: conditions, filterLogic: 'or' })
+    let table = doc.tables[0]!
+    let view = table.views[0]!
+    expect(view.filters).toEqual(conditions)
+    expect(view.filterLogic).toBe('or')
+    expect(view.filterFieldId).toBeUndefined()
+    expect(queryBitableRecords(table, view)).toHaveLength(2)
+
+    doc = updateBitableView(doc, tableId, viewId, { filters: conditions, filterLogic: 'and' })
+    table = doc.tables[0]!
+    view = table.views[0]!
+    expect(view.filterLogic).toBeUndefined()
+    expect(queryBitableRecords(table, view)).toHaveLength(1)
+
+    // 保存后重新解析，多条件与且/或逻辑保持
+    const roundtrip = parseBitable(serializeBitable(doc))
+    const roundtripView = roundtrip.tables[0]!.views[0]!
+    expect(roundtripView.filters).toHaveLength(2)
+    expect(queryBitableRecords(roundtrip.tables[0]!, roundtripView)).toHaveLength(1)
+
+    // 多条件含空值操作符
+    const emptyCheck = filterBitableRecords(roundtrip.tables[0]!, {
+      conditions: [{ fieldId: fields[3]!.id, operator: 'is_empty' }],
+    })
+    expect(emptyCheck).toHaveLength(2)
+
+    // 单条件回落到旧格式，保持旧 .ibase 与既有测试兼容
+    doc = updateBitableView(doc, tableId, viewId, {
+      filters: null,
+      filterFieldId: fields[1]!.id,
+      filterOp: 'equals',
+      filterValue: '已完成',
+    })
+    view = doc.tables[0]!.views[0]!
+    expect(view.filters).toBeUndefined()
+    expect(view.filterFieldId).toBe(fields[1]!.id)
+    expect(queryBitableRecords(doc.tables[0]!, view)).toHaveLength(1)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

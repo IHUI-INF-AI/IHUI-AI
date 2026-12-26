@@ -1261,6 +1261,7 @@ export const adminOpsWallboardRoutes: FastifyPluginAsync = async (server) => {
       relayPool,
       engagement,
       audience,
+      promReachable,
     ] = await Promise.all([
       buildHost(),
       buildServices(),
@@ -1277,6 +1278,9 @@ export const adminOpsWallboardRoutes: FastifyPluginAsync = async (server) => {
       getEngagementLiveSnapshot().catch(() => null),
       // 访客构成(近 24h 新访客/回访)同样是独立腿:首现聚合要扫全表分组,失败只让这一格空。
       getAudienceLiveSnapshot().catch(() => null),
+      // Prometheus 可达性必须独立探测:各业务块在无样本时会返回全 null/空数组的对象,
+      // 不能拿对象非空冒充数据源在线(否则服务停了仍显示绿灯「全域正常」)。
+      promQuery('up'),
     ])
     const edge = buildEdge()
     return reply.send(
@@ -1284,7 +1288,7 @@ export const adminOpsWallboardRoutes: FastifyPluginAsync = async (server) => {
         generatedAt: new Date().toISOString(),
         prometheusUrl: PROMETHEUS_URL,
         sources: {
-          prometheus: http !== null || host !== null ? 'up' : 'down',
+          prometheus: promReachable !== null ? 'up' : 'down',
           alertmanager: alerts !== null && alerts.promActive !== null ? 'up' : 'down',
           database: business !== null ? 'up' : 'down',
           edge: edge !== null ? 'up' : 'down',

@@ -50,7 +50,7 @@ export default function EduExamCategoriesPage() {
         status: form.status ? 1 : 0,
       }
       if (editing)
-        return eduApi(`/api/admin/exam/categories/${editing.id}`, {
+        return eduApi(`/api/admin/exam/categories/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -64,7 +64,7 @@ export default function EduExamCategoriesPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/exam/categories/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`/api/admin/exam/categories/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'exam', 'categories'] })

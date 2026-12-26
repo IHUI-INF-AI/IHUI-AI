@@ -74,6 +74,7 @@ export function GradesTable({ records, isLoading, error, onGrade, onRetry }: Pro
             message={t('loadFailed')}
             hint={toUserFriendlyMessage(error)}
             onRetry={onRetry}
+            retryLabel={t('retry')}
           />
         ) : records.length === 0 ? (
           <>

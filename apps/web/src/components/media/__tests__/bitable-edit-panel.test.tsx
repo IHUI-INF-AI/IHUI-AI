@@ -69,6 +69,10 @@ const MESSAGES: Record<string, string> = {
   bitableImportCsv: '导入 CSV',
   bitableImportDone: '已导入 {records} 条记录，新增 {fields} 个字段',
   bitableImportFailed: '导入失败，请检查 CSV 文件',
+  bitableFilterAnd: '全部满足（且）',
+  bitableFilterOr: '任一满足（或）',
+  bitableFilterAdd: '添加筛选条件',
+  bitableFilterRemove: '删除筛选条件',
 }
 
 vi.mock('next-intl', () => ({
@@ -254,6 +258,68 @@ describe('BitableEditPanel 多维表格编辑面板', () => {
     expect(saved.tables[0]?.views[0]?.filterOp).toBe('not_equals')
     expect(saved.tables[0]?.views[0]?.filterValue).toBe('待开始')
     expect(saved.tables[0]?.views[1]?.filterOp).toBe('equals')
+  })
+
+  it('支持添加多个筛选条件并按且/或组合，保存后保留配置', async () => {
+    let doc = createBitableDoc('多条件筛选')
+    const tableId = doc.tables[0]!.id
+    const fields = doc.tables[0]!.fields
+    const addRecord = (title: string, status: string): void => {
+      doc = addBitableRecord(doc, tableId)
+      const recordId = doc.tables[0]!.records.at(-1)!.id
+      doc = updateBitableCell(doc, tableId, recordId, fields[0]!.id, title)
+      doc = updateBitableCell(doc, tableId, recordId, fields[1]!.id, status)
+    }
+    addRecord('任务甲', '待开始')
+    addRecord('任务乙', '已完成')
+    addRecord('任务丙', '待开始')
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel file={blob} name="多条件筛选.ibase" onClose={vi.fn()} onSaved={onSaved} />,
+    )
+
+    expect(await screen.findByTestId('bitable-filter-panel')).toBeTruthy()
+    fireEvent.change(screen.getByTestId('bitable-filter-field'), {
+      target: { value: fields[1]!.id },
+    })
+    fireEvent.change(screen.getByTestId('bitable-filter-op'), { target: { value: 'equals' } })
+    fireEvent.change(screen.getByTestId('bitable-filter-value'), {
+      target: { value: '待开始' },
+    })
+    expect(screen.getByTestId('bitable-visible-count').textContent).toContain('显示 2 / 3 条')
+    expect(screen.queryByTestId('bitable-filter-logic')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('bitable-filter-add'))
+    expect(screen.getByTestId('bitable-filter-field-1')).toBeTruthy()
+    expect((screen.getByTestId('bitable-filter-logic') as HTMLSelectElement).value).toBe('and')
+    fireEvent.change(screen.getByTestId('bitable-filter-value-1'), {
+      target: { value: '乙' },
+    })
+    expect(screen.getByTestId('bitable-visible-count').textContent).toContain('显示 0 / 3 条')
+
+    fireEvent.change(screen.getByTestId('bitable-filter-logic'), { target: { value: 'or' } })
+    expect(screen.getByTestId('bitable-visible-count').textContent).toContain('显示 3 / 3 条')
+
+    fireEvent.click(screen.getByTestId('bitable-filter-remove-1'))
+    expect(screen.queryByTestId('bitable-filter-logic')).toBeNull()
+    expect(screen.getByTestId('bitable-visible-count').textContent).toContain('显示 2 / 3 条')
+
+    fireEvent.click(screen.getByTestId('bitable-filter-add'))
+    fireEvent.change(screen.getByTestId('bitable-filter-value-1'), {
+      target: { value: '乙' },
+    })
+    fireEvent.change(screen.getByTestId('bitable-filter-logic'), { target: { value: 'or' } })
+    expect(screen.getByTestId('bitable-visible-count').textContent).toContain('显示 3 / 3 条')
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const savedView = saved.tables[0]!.views[0]!
+    expect(savedView.filters).toHaveLength(2)
+    expect(savedView.filters?.[0]?.operator).toBe('equals')
+    expect(savedView.filters?.[1]?.fieldId).toBe(fields[0]!.id)
+    expect(savedView.filterLogic).toBe('or')
   })
 
   it('编辑态可导入 CSV 并提示导入结果', async () => {

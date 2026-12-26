@@ -60,7 +60,7 @@ export function GradesDialog({
     <Dialog
       open={open}
       onOpenChange={(o) => {
-        if (!o) onClose()
+        if (!o && !pending) onClose()
       }}
     >
       <DialogContent className="max-w-xl">
@@ -69,13 +69,17 @@ export function GradesDialog({
         </DialogHeader>
         {err && <div className="form-error">{err}</div>}
         {loading ? (
-          <div className="py-6 text-center text-body text-muted-foreground">{t('loading')}</div>
+          <div role="status" className="flex items-center justify-center gap-2 py-6 text-body text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {t('loading')}
+          </div>
         ) : error ? (
           <ErrorState
             dense
             message={t('detailLoadFailed')}
             hint={toUserFriendlyMessage(error)}
             onRetry={onRetry}
+            retryLabel={t('retry')}
           />
         ) : subjectiveQs.length === 0 ? (
           <div className="py-6 text-center text-body text-muted-foreground">
@@ -121,7 +125,7 @@ export function GradesDialog({
           </div>
         )}
         <DialogFooter>
-          <Button type="button" variant="tertiary" onClick={onClose}>
+          <Button type="button" variant="tertiary" onClick={onClose} disabled={pending}>
             {t('cancel')}
           </Button>
           <Button onClick={onSubmit} disabled={cannotSubmit}>
