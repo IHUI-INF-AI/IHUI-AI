@@ -697,6 +697,31 @@ export const aiUserModelChatRoutes: FastifyPluginAsync = async (server) => {
         ),
       )
     const total = countRows[0]?.count ?? 0
+    // 个人中心「AI 用量」要展示全量累计与最新使用模型；只汇总第一页会让超过 100 条历史的老用户越用数字越小。
+    const activeWhere = and(
+      eq(zhsAiUserModelChatHistory.userId, userId),
+      isNull(zhsAiUserModelChatHistory.archivedAt),
+    )
+    const [usageRow] = await db
+      .select({
+        promptTokens: sql<string>`coalesce(sum(${zhsAiUserModelChatHistory.promptTokens}), 0)::bigint`,
+        completionTokens: sql<string>`coalesce(sum(${zhsAiUserModelChatHistory.completionTokens}), 0)::bigint`,
+        totalTokens: sql<string>`coalesce(sum(${zhsAiUserModelChatHistory.totalTokens}), 0)::bigint`,
+      })
+      .from(zhsAiUserModelChatHistory)
+      .where(activeWhere)
+    const [latestRow] = await db
+      .select({ model: zhsAiUserModelChatHistory.model })
+      .from(zhsAiUserModelChatHistory)
+      .where(activeWhere)
+      .orderBy(desc(zhsAiUserModelChatHistory.createdAt))
+      .limit(1)
+    const stats = {
+      promptTokens: Number(usageRow?.promptTokens ?? 0),
+      completionTokens: Number(usageRow?.completionTokens ?? 0),
+      totalTokens: Number(usageRow?.totalTokens ?? 0),
+      latestModel: latestRow?.model ?? null,
+    }
     /**
      * 出参补齐展示字段(2026-11-23):小程序抽屉与四个页面都按 `title / time / modelName`
      * 取值,而本端点此前原样吐数据库列(content / createdAt / model) ⇒ 抽屉里的标题与时间
@@ -715,7 +740,7 @@ export const aiUserModelChatRoutes: FastifyPluginAsync = async (server) => {
       /* 归档时间(2026-11-24):null = 未归档(与 web `archivedAt` 同口径,这里恒为 null,归档行已被上面的 where 排除) */
       archivedAt: item.archivedAt ? new Date(item.archivedAt).toISOString() : null,
     }))
-    return reply.send(success({ list: items, total, page, pageSize }))
+    return reply.send(success({ list: items, total, page, pageSize, stats }))
   })
 
   /**

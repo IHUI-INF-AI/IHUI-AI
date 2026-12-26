@@ -26,6 +26,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { type PageData } from '@ihui/api-client'
 import { ListPager, PageShell } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { useDebounce } from '@/hooks/use-debounce'
 
 interface ExamRecord {
   id: string
@@ -60,14 +61,28 @@ function RecordsContent() {
   const t = useTranslations('admin.edu.exam.records')
   const router = useRouter()
   const sp = useSearchParams()
-  const search = sp.get('search') ?? ''
+  const [searchInput, setSearchInput] = React.useState(() => sp.get('search') ?? '')
+  const debouncedSearch = useDebounce(searchInput.trim(), 300)
   const [page, setPage] = React.useState(1)
 
+  // 输入防抖 300ms 后再写回地址栏，避免每敲一个字都路由替换并重发列表请求。
+  React.useEffect(() => {
+    setPage(1)
+    const p = new URLSearchParams(window.location.search)
+    if (debouncedSearch) p.set('search', debouncedSearch)
+    else p.delete('search')
+    const next = p.toString()
+    const current = window.location.search.replace(/^\?/, '')
+    if (next !== current) {
+      router.replace(next ? `${window.location.pathname}?${next}` : window.location.pathname)
+    }
+  }, [debouncedSearch, router])
+
   const { data, isLoading, error } = useQuery({
-    queryKey: ['edu', 'exam', 'records', page, search],
+    queryKey: ['edu', 'exam', 'records', page, debouncedSearch],
     queryFn: () =>
       eduApi<PageData<ExamRecord>>(
-        `/api/admin/exam/records${buildQs({ page, pageSize: PAGE_SIZE, search })}`,
+        `/api/admin/exam/records${buildQs({ page, pageSize: PAGE_SIZE, search: debouncedSearch })}`,
       ),
   })
   const { data: papersData } = useQuery({
@@ -83,14 +98,6 @@ function RecordsContent() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const records = data?.list ?? []
-
-  function onSearch(v: string) {
-    const p = new URLSearchParams(sp.toString())
-    if (v) p.set('search', v)
-    else p.delete('search')
-    setPage(1)
-    router.replace(`/admin/edu/exam/records?${p.toString()}`)
-  }
 
   const columns: Column<(typeof records)[number]>[] = [
     {
@@ -200,8 +207,8 @@ function RecordsContent() {
         nextLabel={t('nextPage')}
         extraRight={
           <SearchInput
-            value={search}
-            onChange={(e) => onSearch(e.target.value)}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder={t('searchPlaceholder')}
             size="lg"
             wrapperClassName="w-48"

@@ -17,7 +17,7 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Loader2, Pause, Pencil, Play, Plus, RefreshCw, Zap } from 'lucide-react'
-import { Empty } from '@/components/common'
+import { Empty, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Button, Badge, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import {
@@ -95,13 +95,20 @@ function formatDateTime(value: string | null): string {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString()
 }
 
+/** 自动化列表每页条数：与共享分页器同口径，不再一次只显示前 100 条。 */
+const PAGE_SIZE = 20
+
 export default function AutomationsPage() {
   const t = useTranslations('automations')
+  const tc = useTranslations('common')
+  const tdt = useTranslations('dataTable')
   const toast = useToast()
   // 自媒体定时任务为全站唯一调度器（两条全局内置任务），只对管理员展示，避免普通账号误改全局计划
   const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
 
   const [items, setItems] = React.useState<UserAutomation[]>([])
+  const [total, setTotal] = React.useState(0)
+  const [page, setPage] = React.useState(1)
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState<string | null>(null)
   const [runningId, setRunningId] = React.useState<string | null>(null)
@@ -114,14 +121,15 @@ export default function AutomationsPage() {
     setLoading(true)
     setLoadError(null)
     try {
-      const res = await listAutomations({ limit: 100 })
+      const res = await listAutomations({ limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE })
       setItems(res.items)
+      setTotal(res.total ?? res.items.length)
     } catch (err) {
       setLoadError(toFriendlyOr(err, t('toast.loadFailed')))
     } finally {
       setLoading(false)
     }
-  }, [t])
+  }, [page, t])
 
   React.useEffect(() => {
     void load()
@@ -158,7 +166,8 @@ export default function AutomationsPage() {
       await deleteAutomation(deleting.id)
       toast.success(t('toast.deleted'))
       setDeleting(null)
-      await load()
+      if (items.length === 1 && page > 1) setPage((p) => p - 1)
+      else await load()
     } catch (err) {
       toast.error(t('toast.deleteFailed'), toFriendlyOr(err, ''))
     } finally {
@@ -242,7 +251,11 @@ export default function AutomationsPage() {
               {t('loading')}
             </div>
           ) : loadError ? (
-            <ErrorState message={loadError} onRetry={() => void load()} retryLabel="重试" />
+            <ErrorState
+              message={loadError}
+              onRetry={() => void load()}
+              retryLabel={tc('retry')}
+            />
           ) : items.length === 0 ? (
             <Empty icon={Zap} title={t('empty')} />
           ) : (
@@ -342,6 +355,21 @@ export default function AutomationsPage() {
               ))}
             </div>
           )}
+          {!loading && !loadError && total > PAGE_SIZE ? (
+            <ListPager
+              summary={tdt('paginationSummary', {
+                total,
+                page,
+                pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+              })}
+              page={page}
+              totalPages={Math.max(1, Math.ceil(total / PAGE_SIZE))}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => Math.min(Math.max(1, Math.ceil(total / PAGE_SIZE)), p + 1))}
+              prevLabel={tdt('prevPageAriaLabel')}
+              nextLabel={tdt('nextPageAriaLabel')}
+            />
+          ) : null}
         </TabsContent>
 
         {isAdmin && (

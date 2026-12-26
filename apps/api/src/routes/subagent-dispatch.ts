@@ -672,14 +672,17 @@ export const subagentDispatchRoutes: FastifyPluginAsync = async (server) => {
     const userId = request.userId
     if (!userId) return
 
-    const q = request.query as { status?: unknown; limit?: unknown; offset?: unknown }
+    const q = request.query as { status?: unknown; limit?: unknown; offset?: unknown; id?: unknown }
     const statuses = parseDispatchStatusFilter(q.status)
     const limit = clampDispatchLimit(q.limit)
     const offset = clampDispatchOffset(q.offset)
+    const onlyId = typeof q.id === 'string' && q.id.trim() ? q.id.trim() : null
 
     let dispatches = subagentDispatchService.listAll().slice().reverse()
     dispatches = dispatches.filter((d) => isDispatchVisibleTo(d, userId, isAdminViewer(request)))
     if (statuses) dispatches = dispatches.filter((d) => statuses.includes(d.status))
+    // 详情页按 id 精确取单条：历史派单超过一页列表时也不能「不存在或已结束」。
+    if (onlyId) dispatches = dispatches.filter((d) => d.id === onlyId)
 
     // total = 过滤后、分页前(消费方据此判断"还有没有下一页");分页只切窗口,不改口径
     const total = dispatches.length

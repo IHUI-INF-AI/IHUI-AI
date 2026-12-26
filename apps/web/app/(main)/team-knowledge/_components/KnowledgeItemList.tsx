@@ -45,6 +45,8 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
   const [kindFilter, setKindFilter] = React.useState<TeamKnowledgeKind | ''>('')
   const [statusFilter, setStatusFilter] = React.useState<TeamKnowledgeStatus | ''>('')
   const [keyword, setKeyword] = React.useState('')
+  // 输入框只维护草稿值；点击搜索 / 回车才触发请求，避免每敲一个字都打一次列表接口。
+  const [appliedKeyword, setAppliedKeyword] = React.useState('')
   const [rows, setRows] = React.useState<KnowledgeItemDTO[]>([])
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -62,7 +64,7 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
         await listKnowledgeSpaceItems(space.id, {
           kind: kindFilter || undefined,
           status: statusFilter || undefined,
-          keyword: keyword.trim() || undefined,
+          keyword: appliedKeyword || undefined,
         }),
       )
     } catch (e) {
@@ -70,7 +72,13 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
     } finally {
       setLoading(false)
     }
-  }, [space.id, kindFilter, statusFilter, keyword])
+  }, [space.id, kindFilter, statusFilter, appliedKeyword])
+
+  const submitSearch = React.useCallback(() => {
+    const next = keyword.trim()
+    if (next === appliedKeyword) void load()
+    else setAppliedKeyword(next)
+  }, [appliedKeyword, keyword, load])
 
   React.useEffect(() => {
     void load()
@@ -101,11 +109,18 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
           <SearchInput
             wrapperClassName="w-56"
             value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value
+              setKeyword(value)
+              if (!value.trim() && appliedKeyword) setAppliedKeyword('')
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') submitSearch()
+            }}
             placeholder={t('searchPlaceholder')}
             aria-label={t('searchPlaceholder')}
           />
-          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+          <Button variant="outline" size="sm" onClick={submitSearch} disabled={loading}>
             <Search className="size-4" />
             <span>{t('searchBtn')}</span>
           </Button>

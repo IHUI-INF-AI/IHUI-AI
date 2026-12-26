@@ -17,11 +17,13 @@ import {
   type LibraryStatus,
 } from './agent-library-types'
 import { AgentLibraryCheckSetting } from './agent-library-check-setting'
+import { confirmDialog } from '@/components/feedback'
 
 const KEYS_QUERY_KEY = ['admin', 'relay', 'library', 'api-keys'] as const
 
 export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
   const t = useTranslations('admin.relayAgentLibraryKeys')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const [label, setLabel] = React.useState('')
   const [scope, setScope] = React.useState<'local' | 'any'>('local')
@@ -212,7 +214,16 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => deleteMut.mutate(k.id)}
+                  onClick={() => {
+                    void confirmDialog({
+                      title: tc('delete'),
+                      content: tc('confirmIrreversibleDesc'),
+                      confirmText: tc('delete'),
+                      variant: 'danger',
+                    }).then((ok) => {
+                      if (ok) deleteMut.mutate(k.id)
+                    })
+                  }}
                   disabled={deleteMut.isPending}
                   aria-label={t('keyAria', { id: k.id })}
                 >

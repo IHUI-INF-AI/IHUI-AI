@@ -34,6 +34,7 @@ import type {
 } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { confirmDialog } from '@/components/feedback'
 
 interface RuleForm {
   name: string
@@ -77,6 +78,7 @@ interface Props {
 
 export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, onDeleted }: Props) {
   const t = useTranslations('admin.wechatAutoReplyForm')
+  const tc = useTranslations('common')
   const [form, setForm] = React.useState<RuleForm>(EMPTY_RULE_FORM)
 
   React.useEffect(() => {
@@ -258,7 +260,16 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
               {rule ? (
                 <RowDeleteButton
                   variant="outline"
-                  onClick={() => deleteMutation.mutate()}
+                  onClick={() => {
+                    void confirmDialog({
+                      title: tc('delete'),
+                      content: tc('confirmIrreversibleDesc'),
+                      confirmText: tc('delete'),
+                      variant: 'danger',
+                    }).then((ok) => {
+                      if (ok) deleteMutation.mutate()
+                    })
+                  }}
                   disabled={deleteMutation.isPending}
                   tone="default"
                   iconClassName="mr-1 h-4 w-4"
