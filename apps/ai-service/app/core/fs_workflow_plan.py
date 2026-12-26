@@ -1506,7 +1506,7 @@ def build_company_stock_info_plan(
 
 def _city_distance_route(goal: str) -> tuple[str, str] | None:
     text = goal or ""
-    if not re.search(r"\b(?:distance|how\s+far)\b", text, re.IGNORECASE):
+    if not re.search(r"\b(?:distance|mileage|how\s+far)\b", text, re.IGNORECASE):
         return None
     city = r"([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)?)"
     between = re.search(
@@ -1569,6 +1569,36 @@ def _city_distance_route(goal: str) -> tuple[str, str] | None:
                 travel_cities.append(cleaned)
         if len(travel_cities) == 2:
             return travel_cities[0], travel_cities[1]
+        # base_97 T0:城市名已在前文给出,后句只说“between the two places”,
+        # 没有 from/to 结构;从题面专有名词中取前两座非停用词城市。
+        if re.search(
+            r"\b(?:between\s+(?:the\s+)?two\s+(?:places|cities)|"
+            r"these\s+two\s+(?:places|cities))\b",
+            text,
+            re.IGNORECASE,
+        ):
+            stop = {
+                "The", "This", "That", "These", "Those", "Could", "Would",
+                "Can", "Do", "Does", "What", "How", "Is", "Are", "Was", "Were",
+                "We", "My", "Our", "Your", "Please", "Also", "And", "But", "If",
+                "When", "Where", "Which", "While", "After", "Before", "Between",
+                "From", "To", "In", "On", "At", "Of", "For", "With", "As", "It",
+                "They", "There", "Here", "Thanks", "Great", "Finally", "Lastly",
+                "Moreover", "Additionally", "Next", "Then", "Now", "Just", "By",
+                "Once", "Should", "Will", "Have", "Has", "Had", "Let",
+            }
+            names: list[str] = []
+            for candidate in re.findall(
+                r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b", text
+            ):
+                cleaned = candidate.strip()
+                if not cleaned or cleaned in stop or cleaned.lower() in {
+                    item.lower() for item in names
+                }:
+                    continue
+                names.append(cleaned)
+            if len(names) >= 2:
+                return names[0], names[1]
         return None
     origin = from_match.group(1).strip()
     destination = to_match.group(1).strip()

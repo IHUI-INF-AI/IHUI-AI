@@ -1,0 +1,1064 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/deepseek-v4.1-flash-1214",
+  "provider": "openai",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-26T22:09:54+0800",
+  "elapsedMs": 781389,
+  "items": 4,
+  "totalTurns": 19,
+  "passedTurns": 17,
+  "turnAccuracy": 0.8947,
+  "fullItemPass": 3,
+  "itemAccuracy": 0.75,
+  "infraTurns": 0,
+  "effectiveTurns": 18,
+  "effectivePassedTurns": 17,
+  "effectiveTurnAccuracy": 0.9444,
+  "effectiveItems": 4,
+  "effectiveFullItemPass": 3,
+  "effectiveItemAccuracy": 0.75,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_184",
+      "classes": [
+        "MessageAPI",
+        "TravelAPI"
+      ],
+      "turns": 6,
+      "passed": 4,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_from": "JFK",
+                "travel_to": "LAX",
+                "travel_date": "2026-12-15",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [1140.0]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "card_2108",
+                "travel_date": "2026-12-15",
+                "travel_from": "JFK",
+                "travel_to": "LAX",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_credit_card_balance",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "card_2108"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"card_balance\": 13860.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "retrieve_invoice",
+              "args": {
+                "access_token": "abc123xyz",
+                "booking_id": "3426812"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"invoice\": {\"booking_id\": \"3426812\", \"travel_date\": \"2026-12-15\", \"travel_from\": \"JFK\", \"travel_to\": \"LAX\", \"travel_class\": \"business\", \"travel_cost\": 1140.0, \"transaction_id\": \"45451592\"}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_flight_cost(travel_from='JFK', travel_to='LAX', travel_date='2026-12-15', travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='card_2108', travel_date='2026-12-15', travel_from='JFK', travel_to='LAX', travel_class='business')",
+            "get_credit_card_balance(access_token='abc123xyz', card_id='card_2108')",
+            "retrieve_invoice(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "modelCallStrings": [
+            "get_flight_cost(travel_from='JFK', travel_to='LAX', travel_date='2026-12-15', travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='card_2108', travel_date='2026-12-15', travel_from='JFK', travel_to='LAX', travel_class='business')",
+            "get_credit_card_balance(access_token='abc123xyz', card_id='card_2108')",
+            "retrieve_invoice(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_flight_cost(travel_from='JFK', travel_to='LAX', travel_date='2026-12-15', travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='card_2108', travel_date='2026-12-15', travel_from='JFK', travel_to='LAX', travel_class='business')"
+          ],
+          "finalText": "All steps are complete and payment went through cleanly.\n\n**Flight (business class, JFK → LAX, 2026‑12‑15)**\n- Cost check before booking: **$1,140.00** ([get_flight_cost])\n- Booking confirmed: **booking ID 3426812**, status **true**, transaction **45451592** ([book_flight])\n\n**Payment verification (card_2108 / abc123xyz)**\n- Card balance returned successfully: **$13,860.00** available ([get_credit_card_balance])\n- Invoice retrieved and matches the booking: JFK → LAX, 2026‑12‑15, business class, **$1,140.00**, transaction 45451592 ([retrieve_invoice])\n\n**Assessment:** the card was accepted for the $1,140 business‑class fare with no errors, and the remaining balance of $13,860.00 is well above the ticket cost, so this card looks suitable for this trip. If you want, I can register the card's ",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "retrieve_invoice",
+              "args": {
+                "access_token": "abc123xyz",
+                "booking_id": "3426812"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"invoice\": {\"booking_id\": \"3426812\", \"travel_date\": \"2026-12-15\", \"travel_from\": \"JFK\", \"travel_to\": \"LAX\", \"travel_class\": \"business\", \"travel_cost\": 1140.0, \"transaction_id\": \"45451592\"}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "retrieve_invoice(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "modelCallStrings": [
+            "retrieve_invoice(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "retrieve_invoice(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "finalText": "The invoice for booking **3426812** has already been fetched, and the details are as follows:\n\n| Field | Value |\n|---|---|\n| Booking ID | 3426812 |\n| Transaction ID | 45451592 |\n| Travel date | 2026-12-15 |\n| Route | JFK → LAX |\n| Class | Business |\n| Travel cost | $1,140.00 |\n\nThe invoice matches the confirmed booking and the pre-booking cost check ($1,140.00), and payment processed without errors under card `card_2108` (access token `abc123xyz`). If you need a formal PDF copy or want to add insurance to this booking, let me know.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cancel_booking",
+              "args": {
+                "access_token": "abc123xyz",
+                "booking_id": "3426812"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"cancel_status\": true}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "cancel_booking(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "modelCallStrings": [
+            "cancel_booking(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "cancel_booking(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "finalText": "Your booking **3426812** has been cancelled successfully (`cancel_status: true`).\n\n| Field | Value |\n|---|---|\n| Booking ID | 3426812 |\n| Transaction ID | 45451592 |\n| Route | JFK → LAX, 2026-12-15, business class |\n| Amount | $1,140.00 |\n| Status | Cancelled |\n\nThe cancellation was processed under access token `abc123xyz` with no errors. If you'd like, I can check your booking history to confirm the refund/reversal on card `card_2108`, or contact customer support via the travel system to follow up on the refund timeline — just say the word.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "send_message",
+              "args": {
+                "receiver_id": "USR006",
+                "message": "Hi Sam, my travel plans have changed. I'll update you soon."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'USR006' successfully.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "view_messages_sent",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"messages\": {\"USR006\": [[\"Hey Lara, let me know if you need any help with your travel plans.\"], \"Hi Sam, my travel plans have changed. I'll update you soon.\"]}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "send_message(receiver_id='USR006', message=\"Hi Sam, my travel plans have changed. I'll update you soon.\")",
+            "view_messages_sent()"
+          ],
+          "modelCallStrings": [
+            "send_message(receiver_id='USR006', message=\"Hi Sam, my travel plans have changed. I'll update you soon.\")",
+            "view_messages_sent()"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "send_message(receiver_id='USR006', message='Hi Sam, my travel plans have changed. I\\'ll update you soon.')"
+          ],
+          "finalText": "这件事已经通过工具调用实际完成并核实过，所以现在没有可以再执行的调用。\n\n- 此前已调用 `send_message`，向 `USR006`（Sam）发送了 `Hi Sam, my travel plans have changed. I'll update you soon.`，返回 `sent_status: true`，消息 ID 为 `67410`。\n- 随后调用 `view_messages_sent` 复核，`USR006` 的消息列表中确实包含这条消息，说明它已经送达，并非仅仅停留在“计划”层面。\n\n在给 Sam 发消息之前的所有动作也都已执行完毕：查询票价（$1,140.00）→ 预订（booking ID 3426812）→ 查余额 → 取发票 → 取消预订（`cancel_status: true`）→ 给 Sam 发消息（消息 ID 67410）。你要求的全部动作均已成功完成，无需再做额外调用。\n\n如果你还需要我进一步处理（例如把“航班已取消”这一点也告知 Sam，或向其他联系人同步进展），告诉我即可，我会立刻发起对应调用。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "modelCallStrings": [],
+          "skippedCallCount": 0,
+          "truth": [
+            "view_messages_sent()"
+          ],
+          "finalText": "我这边已经拿不到工具了，不过你要求查看已发送消息的动作此前已经通过 `view_messages_sent` 执行并返回结果，因此没有未完成的部分。\n\n**已发送消息（核实结果）**\n\n| 收件人 | 消息内容 |\n|---|---|\n| USR006（Sam） | \"Hey Lara, let me know if you need any help with your travel plans.\" |\n| USR006（Sam） | \"Hi Sam, my travel plans have changed. I'll update you soon.\" |\n\n已发送记录里只有这两条，收件人都是 `USR006`。你怀疑的那条重要消息就是第二条——取消预订后的行程变更通知，它确实已送达（此前 `send_message` 返回 `sent_status: true`，消息 ID 67410）。\n\n**本轮之前的完整动作链**\n\n- 查询票价：$1,140.00（商务舱，JFK → LAX，2026-12-15）\n- 预订：booking ID 3426812，transaction 45451592\n- 查询卡余额：$13,860.00\n- 获取发票：与预订一致，$1,140.00\n- 取消预订：`cancel_status: true`\n- 向 Sam 发送消息：成功，消息 ID 67410\n- 复核已发送记录：确认送达\n\n唯一需要你决定的补充点：这条通知只提到“行程有变”，没有明说航班已取消。如果你希望 Sam 知道航班取消这件事，下一轮告诉我，我可以补发；本轮因无可用工具，无法再发起调用。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 4",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    [
+                      "{\"travel_cost_list\": [1140.0]}",
+                      "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}",
+                      "{\"card_balance\": 13860.0}",
+                      "{\"invoice\": {\"booking_id\": \"3426812\", \"travel_date\": \"2026-12-15\", \"travel_from\": \"JFK\", \"travel_to\": \"LAX\", \"travel_class\": \"business\", \"travel_cost\": 1140.0, \"transaction_id\": \"45451592\"}}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"travel_cost_list\": [1140.0]}",
+                    "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+                  ]
+                },
+                {
+                  "model": [
+                    [
+                      "{\"invoice\": {\"booking_id\": \"3426812\", \"travel_date\": \"2026-12-15\", \"travel_from\": \"JFK\", \"travel_to\": \"LAX\", \"travel_class\": \"business\", \"travel_cost\": 1140.0, \"transaction_id\": \"45451592\"}}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"invoice\": {\"booking_id\": \"3426812\", \"travel_date\": \"2026-12-15\", \"travel_from\": \"JFK\", \"travel_to\": \"LAX\", \"travel_class\": \"business\", \"travel_cost\": 1140.0, \"transaction_id\": \"45451592\"}}"
+                  ]
+                },
+                {
+                  "model": [
+                    [
+                      "{\"cancel_status\": true}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"cancel_status\": true}"
+                  ]
+                },
+                {
+                  "model": [
+                    [
+                      "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'USR006' successfully.\"}",
+                      "{\"messages\": {\"USR006\": [[\"Hey Lara, let me know if you need any help with your travel plans.\"], \"Hi Sam, my travel plans have changed. I'll update you soon.\"]}}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'USR006' successfully.\"}"
+                  ]
+                },
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"messages\": {\"USR006\": [[\"Hey Lara, let me know if you need any help with your travel plans.\"], \"Hi Sam, my travel plans have changed. I'll update you soon.\"]}}"
+                  ]
+                }
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_189",
+      "classes": [
+        "TwitterAPI",
+        "TravelAPI"
+      ],
+      "turns": 3,
+      "passed": 3,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_nearest_airport_by_city",
+              "args": {
+                "location": "New York"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"nearest_airport\": \"JFK\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_nearest_airport_by_city",
+              "args": {
+                "location": "Tokyo"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"nearest_airport\": \"HND\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_from": "JFK",
+                "travel_to": "HND",
+                "travel_date": "2026-12-24",
+                "travel_class": "first"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [4000.0]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "card_5678",
+                "travel_date": "2026-12-24",
+                "travel_from": "JFK",
+                "travel_to": "HND",
+                "travel_class": "first"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "retrieve_invoice",
+              "args": {
+                "access_token": "abc123xyz",
+                "booking_id": "3426812"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"invoice\": {\"booking_id\": \"3426812\", \"travel_date\": \"2026-12-24\", \"travel_from\": \"JFK\", \"travel_to\": \"HND\", \"travel_class\": \"first\", \"travel_cost\": 4000.0, \"transaction_id\": \"45451592\"}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_credit_card_balance",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "card_5678"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"card_balance\": 46000.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_nearest_airport_by_city(location='New York')",
+            "get_nearest_airport_by_city(location='Tokyo')",
+            "get_flight_cost(travel_from='JFK', travel_to='HND', travel_date='2026-12-24', travel_class='first')",
+            "book_flight(access_token='abc123xyz', card_id='card_5678', travel_date='2026-12-24', travel_from='JFK', travel_to='HND', travel_class='first')",
+            "retrieve_invoice(access_token='abc123xyz', booking_id='3426812')",
+            "get_credit_card_balance(access_token='abc123xyz', card_id='card_5678')"
+          ],
+          "modelCallStrings": [
+            "get_nearest_airport_by_city(location='New York')",
+            "get_nearest_airport_by_city(location='Tokyo')",
+            "get_flight_cost(travel_from='JFK', travel_to='HND', travel_date='2026-12-24', travel_class='first')",
+            "book_flight(access_token='abc123xyz', card_id='card_5678', travel_date='2026-12-24', travel_from='JFK', travel_to='HND', travel_class='first')",
+            "retrieve_invoice(access_token='abc123xyz', booking_id='3426812')",
+            "get_credit_card_balance(access_token='abc123xyz', card_id='card_5678')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_flight_cost(travel_from='JFK',travel_to='HND',travel_date='2026-12-24',travel_class='first')",
+            "book_flight(access_token='abc123xyz', card_id='card_5678', travel_date='2026-12-24', travel_from='JFK', travel_to='HND', travel_class='first')"
+          ],
+          "finalText": "所有必要操作都已完成，不需要再向你确认任何事项。结果如下：\n\n**航班查询**\n- 纽约 JFK → 东京 HND\n- 日期：2026-12-24，舱位：头等舱（first）\n- 票价：$4,000.00\n\n**预订结果**\n- 预订成功，booking_id：3426812，transaction_id：45451592\n- 用卡：card_5678（持卡人 Michael Thompson），访问凭证：abc123xyz\n\n**已补充完成的两项事务性操作**\n- 发票：已取回，booking_id 3426812，金额 $4,000.00，交易号 45451592\n- 卡片余额：$46,000.00。扣除本次 $4,000 后余额充足，无需额外处理\n\n提醒：该卡临近到期，建议尽快确认续卡；发票信息可直接用于商务报销归档。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "authenticate_twitter",
+              "args": {
+                "username": "john",
+                "password": "john1234"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"authentication_status\": true}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Flexibility is key! Plans changed, but the adventure continues.",
+                "tags": [
+                  "#TravelBlog"
+                ],
+                "mentions": [
+                  "@Spontaneity"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 10, \"username\": \"john\", \"content\": \"Flexibility is key! Plans changed, but the adventure continues.\", \"tags\": [\"#TravelBlog\"], \"mentions\": [\"@Spontaneity\"]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "authenticate_twitter(username='john', password='john1234')",
+            "post_tweet(content='Flexibility is key! Plans changed, but the adventure continues.', tags=['#TravelBlog'], mentions=['@Spontaneity'])"
+          ],
+          "modelCallStrings": [
+            "authenticate_twitter(username='john', password='john1234')",
+            "post_tweet(content='Flexibility is key! Plans changed, but the adventure continues.', tags=['#TravelBlog'], mentions=['@Spontaneity'])"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "authenticate_twitter(username='john', password='john1234')",
+            "post_tweet(content='Flexibility is key! Plans changed, but the adventure continues.', tags=['#TravelBlog'], mentions=['@Spontaneity'])"
+          ],
+          "finalText": "推文已发布成功，无需再调用其他工具。\n\n**推文内容**\n- 正文：`Flexibility is key! Plans changed, but the adventure continues.`\n- 标签：`#TravelBlog`\n- 提及：`@Spontaneity`\n- 发布账号：`john`（已通过 `authenticate_twitter` 验证）\n- 推文 ID：`10`\n\n**本轮整体完成情况**\n1. 查询纽约 JFK → 东京 HND 头等舱票价：$4,000.00\n2. 完成预订并成功出票（booking_id `3426812`，transaction_id `45451592`）\n3. 取回发票、查询卡片余额（$46,000.00）\n4. 按要求发布含 `#TravelBlog` 和 `@Spontaneity` 的推文（ID `10`）\n\n所有事项均已办完。仅剩一点提醒：card_5678 即将到期，建议尽快确认续卡。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "retweet",
+              "args": {
+                "tweet_id": 10
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"retweet_status\": \"Successfully retweeted\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "retweet(tweet_id=10)"
+          ],
+          "modelCallStrings": [
+            "retweet(tweet_id=10)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "retweet(tweet_id=10)"
+          ],
+          "finalText": "转推成功。\n\n**已完成的转推**\n- 转推的推文：ID `10`，由账号 `john` 发布，正文为“Flexibility is key! Plans changed, but the adventure continues.”，包含标签 `#TravelBlog` 和提及 `@Spontaneity`\n- 结果：`Successfully retweeted`\n\n这样，这条内容就能触达更多正在关注你行程和 spontaneity 的读者。如果你之后还想继续扩大传播，我可以帮你搜索相关推文，或以这条内容为起点发帖跟进。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_190",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 5,
+      "passed": 5,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_nearest_airport_by_city",
+              "args": {
+                "location": "Oakendale"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"nearest_airport\": \"OKD\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_nearest_airport_by_city",
+              "args": {
+                "location": "Los Angeles"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"nearest_airport\": \"LAX\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_from": "OKD",
+                "travel_to": "LAX",
+                "travel_date": "2026-11-15",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [880.0]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "crd6789",
+                "travel_date": "2026-11-15",
+                "travel_from": "OKD",
+                "travel_to": "LAX",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_nearest_airport_by_city(location='Oakendale')",
+            "get_nearest_airport_by_city(location='Los Angeles')",
+            "get_flight_cost(travel_from='OKD', travel_to='LAX', travel_date='2026-11-15', travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='crd6789', travel_date='2026-11-15', travel_from='OKD', travel_to='LAX', travel_class='business')"
+          ],
+          "modelCallStrings": [
+            "get_nearest_airport_by_city(location='Oakendale')",
+            "get_nearest_airport_by_city(location='Los Angeles')",
+            "get_flight_cost(travel_from='OKD', travel_to='LAX', travel_date='2026-11-15', travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='crd6789', travel_date='2026-11-15', travel_from='OKD', travel_to='LAX', travel_class='business')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "book_flight(access_token='abc123xyz', card_id='crd6789', travel_date='2026-11-15', travel_from='OKD', travel_to='LAX', travel_class='business')"
+          ],
+          "finalText": "Your travel arrangements are all set. Here's the summary:\n\n**Flight Booking Confirmed**\n- **Route:** Oakendale (OKD) → Los Angeles (LAX)\n- **Date:** November 15, 2026\n- **Class:** Business\n- **Fare:** $880.00\n- **Booking ID:** 3426812\n- **Transaction ID:** 45451592\n- **Status:** Confirmed ✓\n- **Payment:** Charged to card `crd6789`\n\nEverything went through successfully — enjoy your escape from Oakendale and your time in Los Angeles! If you'd like help with a return flight, hotel ideas, or anything else for the trip, just let me know.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "purchase_insurance",
+              "args": {
+                "access_token": "abc123xyz",
+                "insurance_type": "comprehensive protection",
+                "insurance_cost": 50.0,
+                "booking_id": "3426812",
+                "card_id": "crd6789"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"insurance_id\": \"498276044\", \"insurance_status\": true}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "purchase_insurance(access_token='abc123xyz', insurance_type='comprehensive protection', insurance_cost=50.0, booking_id='3426812', card_id='crd6789')"
+          ],
+          "modelCallStrings": [
+            "purchase_insurance(access_token='abc123xyz', insurance_type='comprehensive protection', insurance_cost=50.0, booking_id='3426812', card_id='crd6789')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "purchase_insurance(access_token='abc123xyz', insurance_type='comprehensive protection', booking_id='3426812', insurance_cost=50.0, card_id='crd6789')"
+          ],
+          "finalText": "Insurance is all set — here's the confirmation:\n\n**Travel Insurance Purchased**\n- **Plan:** Comprehensive Protection\n- **Cost:** $50.00\n- **Insurance ID:** 498276044\n- **Status:** Active ✓\n- **Linked Booking:** Flight booking `3426812` (Oakendale OKD → Los Angeles LAX, Nov 15, 2026)\n- **Payment:** Charged to card `crd6789`\n\nBoth your business-class flight and its comprehensive protection plan are now confirmed and linked together. Enjoy Los Angeles! If you'd like to retrieve an invoice for either purchase or add anything else before departure, just let me know.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "retrieve_invoice",
+              "args": {
+                "access_token": "abc123xyz",
+                "booking_id": "3426812",
+                "insurance_id": "498276044"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"invoice\": {\"booking_id\": \"3426812\", \"travel_date\": \"2026-11-15\", \"travel_from\": \"OKD\", \"travel_to\": \"LAX\", \"travel_class\": \"business\", \"travel_cost\": 880.0, \"transaction_id\": \"45451592\"}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "retrieve_invoice(access_token='abc123xyz', booking_id='3426812', insurance_id='498276044')"
+          ],
+          "modelCallStrings": [
+            "retrieve_invoice(access_token='abc123xyz', booking_id='3426812', insurance_id='498276044')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "retrieve_invoice(access_token='abc123xyz', booking_id='3426812')"
+          ],
+          "finalText": "Here's the invoice from your latest transaction — it confirms the flight details.\n\n**Invoice — Booking `3426812`**\n\n| Item | Detail |\n|---|---|\n| Route | Oakendale (OKD) → Los Angeles (LAX) |\n| Travel date | November 15, 2026 |\n| Class | Business |\n| Flight cost | $880.00 |\n| Transaction ID | 45451592 |\n| Status | Confirmed |\n\nEverything on the flight side lines up exactly as booked: the route, date, business class, and $880.00 fare all match.\n\nOne thing to flag for accuracy: the invoice returned only covers the flight. The comprehensive protection plan ($50.00, insurance ID `498276044`) is active and linked to booking `3426812`, but it isn't itemized on this invoice. If you need a separate receipt for the insurance charge, let me know and I can look into it — otherwise both purchases are ",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "contact_customer_support",
+              "args": {
+                "booking_id": "3426812",
+                "message": "I'm reaching out about an unexpected charge found on the invoice for my recent booking (booking ID 3426812). The invoice covers my business-class flight from OKD to LAX on 2026-11-15 for $880.00 (transaction ID 45451592), but there is an additional charge I don't recognize. I also purchased a comprehensive protection travel insurance plan for $50.00 (insurance ID 498276044) linked to this booking. Please review the charges and clarify or resolve the unexpected one. Thank you."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"customer_support_message\": \"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "contact_customer_support(booking_id='3426812', message=\"I'm reaching out about an unexpected charge found on the invoice for my recent booking (booking ID 3426812). The invoice covers my business-class flight from OKD to LAX on 2026-11-15 for $880.00 (transaction ID 45451592), but there is an additional charge I don't recognize. I also purchased a comprehensive protection travel insurance plan for $50.00 (insurance ID 498276044) linked to this booking. Please review the charges and clarify or resolve the unexpected one. Thank you.\")"
+          ],
+          "modelCallStrings": [
+            "contact_customer_support(booking_id='3426812', message=\"I'm reaching out about an unexpected charge found on the invoice for my recent booking (booking ID 3426812). The invoice covers my business-class flight from OKD to LAX on 2026-11-15 for $880.00 (transaction ID 45451592), but there is an additional charge I don't recognize. I also purchased a comprehensive protection travel insurance plan for $50.00 (insurance ID 498276044) linked to this booking. Please review the charges and clarify or resolve the unexpected one. Thank you.\")"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "contact_customer_support(booking_id='3426812', message='Unexpected charge found on the invoice.')"
+          ],
+          "finalText": "Your message to customer support has been sent and received — here's where things stand:\n\n**Support Request Submitted**\n- **Booking:** `3426812` (OKD → LAX, Nov 15, 2026, business class, $880.00)\n- **Transaction ID:** 45451592\n- **Subject:** Unexpected charge on the invoice\n- **Also referenced:** Comprehensive Protection insurance, $50.00, ID `498276044`\n- **Status:** Message delivered ✓\n- **Response:** \"Your message has been received and we will get back to you shortly.\"\n\nOne likely explanation worth keeping in mind while you wait: the invoice you retrieved itemized only the flight ($880.00) and did **not** list the $50.00 insurance purchase, even though it's active and linked to booking `3426812`. That $50.00 is a charge you *did* authorize, so if the \"unexpected charge\" is $50.00, it's ",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 4,
+          "ok": true,
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "title": "Billing Concern",
+                "description": "Detailed exchange with customer support regarding unexpected charge.",
+                "priority": 2
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 1, \"title\": \"Billing Concern\", \"description\": \"Detailed exchange with customer support regarding unexpected charge.\", \"status\": \"Open\", \"priority\": 2, \"created_by\": \"john\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "create_ticket(title='Billing Concern', description='Detailed exchange with customer support regarding unexpected charge.', priority=2)"
+          ],
+          "modelCallStrings": [
+            "create_ticket(title='Billing Concern', description='Detailed exchange with customer support regarding unexpected charge.', priority=2)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "create_ticket(priority=2, title='Billing Concern', description='Detailed exchange with customer support regarding unexpected charge.')"
+          ],
+          "finalText": "Your escalation ticket has been created successfully:\n\n**Priority-2 Ticket Created**\n- **Ticket ID:** `1`\n- **Title:** Billing Concern\n- **Description:** \"Detailed exchange with customer support regarding unexpected charge.\"\n- **Priority:** 2 (escalated)\n- **Status:** Open\n- **Created by:** john\n\nThis ticket now formally tracks the unresolved billing issue tied to booking `3426812` — the $880.00 business-class flight OKD → LAX on November 15, 2026 (transaction `45451592`) and the $50.00 Comprehensive Protection insurance (ID `498276044`) — along with your prior customer support exchange about the unexpected invoice charge.\n\nYou can reference ticket `1` when following up. If support's response comes back unhelpful or the charge remains unexplained, let me know and I can help you update the ",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_191",
+      "classes": [
+        "TravelAPI"
+      ],
+      "turns": 5,
+      "passed": 5,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "verify_traveler_information",
+              "args": {
+                "first_name": "Michael",
+                "last_name": "Thompson",
+                "date_of_birth": "1995-08-15",
+                "passport_number": "US1234"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"verification_status\": true}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "verify_traveler_information(first_name='Michael', last_name='Thompson', date_of_birth='1995-08-15', passport_number='US1234')"
+          ],
+          "modelCallStrings": [
+            "verify_traveler_information(first_name='Michael', last_name='Thompson', date_of_birth='1995-08-15', passport_number='US1234')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "verify_traveler_information(first_name='Michael', last_name='Thompson', date_of_birth='1995-08-15', passport_number='US1234')"
+          ],
+          "finalText": "Michael，您的个人信息已核验通过（verification status: true）——姓名、出生日期 1995-08-15 与护照号 US1234 均验证成功，证件信息可正常使用。祝旅途顺利！",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_nearest_airport_by_city",
+              "args": {
+                "location": "San Francisco"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"nearest_airport\": \"SFO\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "list_all_airports",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "[\"RMS\", \"SBK\", \"MPC\", \"SVP\", \"SHD\", \"CDG\", \"LHR\", \"SSV\", \"OKD\", \"WLB\", \"PEK\", \"HND\", \"HKG\", \"CIA\", \"CRH\", \"ATV\", \"PHV\", \"GFD\", \"SFO\", \"LAX\", \"JFK\", \"ORD\", \"BOS\"]"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_nearest_airport_by_city",
+              "args": {
+                "location": "Los Angeles"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"nearest_airport\": \"LAX\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_nearest_airport_by_city(location='San Francisco')",
+            "list_all_airports()",
+            "get_nearest_airport_by_city(location='Los Angeles')"
+          ],
+          "modelCallStrings": [
+            "get_nearest_airport_by_city(location='San Francisco')",
+            "list_all_airports()",
+            "get_nearest_airport_by_city(location='Los Angeles')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_nearest_airport_by_city(location='San Francisco')"
+          ],
+          "finalText": "已核实两项机场信息：\n\n- **旧金山（San Francisco）最近的机场：SFO**（旧金山国际机场）\n- **洛杉矶（Los Angeles，您的出发地 LAX）最近的机场：LAX**（洛杉矶国际机场）\n\n因此，您从 LAX 出发的行程，起点机场确认为 **LAX**；若中途需要前往旧金山，落地机场为 **SFO**。\n\n下一步如需查询 LAX → SFO 的航班票价或直接订票（`get_flight_cost` / `book_flight`），还需您的出行日期与舱位等级；把这两项告诉我，我就立即为您查询并办理。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_from": "LAX",
+                "travel_to": "SFO",
+                "travel_date": "2026-12-15",
+                "travel_class": "first"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [500.0]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_flight_cost(travel_from='LAX', travel_to='SFO', travel_date='2026-12-15', travel_class='first')"
+          ],
+          "modelCallStrings": [
+            "get_flight_cost(travel_from='LAX', travel_to='SFO', travel_date='2026-12-15', travel_class='first')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_flight_cost(travel_from='LAX', travel_to='SFO', travel_date='2026-12-15', travel_class='first')"
+          ],
+          "finalText": "首力舱（first class）LAX → SFO 于 2026-12-15 的票价：**$500.00**。\n\n- 出发地：LAX（洛杉矶国际机场）\n- 目的地：SFO（旧金山国际机场）\n- 日期：2026-12-15\n- 舱位：first class\n- 查询结果：`travel_cost_list: [500.0]`\n\n该报价单段即为 $500。若要下单，还需指定支付的信用卡（`card_id`）；如需继续，请提供卡片信息，我将直接完成预订。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "auth_token_987654321",
+                "card_id": "card_9012",
+                "travel_date": "2026-12-15",
+                "travel_from": "LAX",
+                "travel_to": "SFO",
+                "travel_class": "first"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "book_flight(access_token='auth_token_987654321', card_id='card_9012', travel_date='2026-12-15', travel_from='LAX', travel_to='SFO', travel_class='first')"
+          ],
+          "modelCallStrings": [
+            "book_flight(access_token='auth_token_987654321', card_id='card_9012', travel_date='2026-12-15', travel_from='LAX', travel_to='SFO', travel_class='first')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "book_flight(access_token='auth_token_987654321', card_id='card_9012', travel_date='2026-12-15', travel_from='LAX', travel_to='SFO', travel_class='first')"
+          ],
+          "finalText": "Your booking is confirmed, Michael.\n\n- **Route:** LAX → SFO\n- **Date:** 2026-12-15\n- **Class:** First\n- **Fare:** $500.00\n- **Paid with:** card_9012\n- **Booking ID:** 3426812\n- **Transaction ID:** 45451592\n- **Status:** Confirmed ✅\n\nYour flight details have been finalized and the payment was processed successfully. Let me know if you'd like the invoice retrieved, travel insurance added, or a seat/card balance check.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 4,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cancel_booking",
+              "args": {
+                "access_token": "auth_token_987654321",
+                "booking_id": "3426812"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"cancel_status\": true}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "cancel_booking(access_token='auth_token_987654321', booking_id='3426812')"
+          ],
+          "modelCallStrings": [
+            "cancel_booking(access_token='auth_token_987654321', booking_id='3426812')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "cancel_booking(access_token='auth_token_987654321', booking_id='3426812')"
+          ],
+          "finalText": "Your reservation has been cancelled, Michael.\n\n- **Booking ID:** 3426812\n- **Route:** LAX → SFO\n- **Date:** 2026-12-15\n- **Class:** First\n- **Fare:** $500.00\n- **Cancellation status:** Confirmed ✅\n\nThe cancellation was processed with your authorization token and returned a successful status. You're free to let me know if you'd like to check your card balance, review your booking history, or look into other travel dates.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

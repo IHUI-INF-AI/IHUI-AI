@@ -1,0 +1,1104 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/deepseek-v4.1-flash-1214",
+  "provider": "openai",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-26T11:11:08+0800",
+  "elapsedMs": 441821,
+  "items": 5,
+  "totalTurns": 20,
+  "passedTurns": 12,
+  "turnAccuracy": 0.6,
+  "fullItemPass": 3,
+  "itemAccuracy": 0.6,
+  "infraTurns": 0,
+  "effectiveTurns": 14,
+  "effectivePassedTurns": 12,
+  "effectiveTurnAccuracy": 0.8571,
+  "effectiveItems": 5,
+  "effectiveFullItemPass": 3,
+  "effectiveItemAccuracy": 0.6,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_95",
+      "classes": [
+        "MessageAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 5,
+      "passed": 5,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "activateParkingBrake",
+              "args": {
+                "mode": "engage"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"parkingBrakeStatus\": \"engaged\", \"_parkingBrakeForce\": 500.0, \"_slopeAngle\": 10.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "pressBrakePedal",
+              "args": {
+                "pedalPosition": 1.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "START"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"engineState\": \"running\", \"fuelLevel\": 15.5, \"batteryVoltage\": 12.8}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "activateParkingBrake(mode='engage')",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "startEngine(ignitionMode='START')"
+          ],
+          "modelCallStrings": [
+            "activateParkingBrake(mode='engage')",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "startEngine(ignitionMode='START')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "引擎已成功启动，当前状态如下：\n\n- **引擎状态**：运行中（running）\n- **点火模式**：START\n- **驻车制动**：已接合（engaged）\n- **制动踏板**：已踩下（1000.0）\n- **车门**：全部锁闭（剩余未锁车门 0）\n- **剩余燃油**：15.5\n- **电瓶电压**：12.8 V\n\n所有安全前置条件（锁车门、驻车制动、踩下制动踏板）均已确认到位，启动操作已完成。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Rivermist"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"83214\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_zipcode_based_on_city(city='Rivermist')"
+          ],
+          "modelCallStrings": [
+            "get_zipcode_based_on_city(city='Rivermist')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_zipcode_based_on_city(city='Rivermist')"
+          ],
+          "finalText": "The postal code for Rivermist is **83214**.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "San Francisco"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"94016\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "83214",
+                "cityB": "94016"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"distance\": 980.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_zipcode_based_on_city(city='San Francisco')",
+            "estimate_distance(cityA='83214', cityB='94016')"
+          ],
+          "modelCallStrings": [
+            "get_zipcode_based_on_city(city='San Francisco')",
+            "estimate_distance(cityA='83214', cityB='94016')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_zipcode_based_on_city(city='San Francisco')",
+            "estimate_distance(cityA='83214', cityB='94016')"
+          ],
+          "finalText": "Rivermist（邮编 83214）到 San Francisco（邮编 94016）的距离约为 **980**（英里）。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_user_id",
+              "args": {
+                "user": "Emma"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"user_id\": \"USR008\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "message_login",
+              "args": {
+                "user_id": "USR005"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"login_status\": true, \"message\": \"User 'USR005' logged in successfully.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "send_message",
+              "args": {
+                "receiver_id": "USR008",
+                "message": "The estimated distance from Rivermist to San Francisco is 980 miles."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'USR008' successfully.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_user_id(user='Emma')",
+            "message_login(user_id='USR005')",
+            "send_message(receiver_id='USR008', message='The estimated distance from Rivermist to San Francisco is 980 miles.')"
+          ],
+          "modelCallStrings": [
+            "get_user_id(user='Emma')",
+            "message_login(user_id='USR005')",
+            "send_message(receiver_id='USR008', message='The estimated distance from Rivermist to San Francisco is 980 miles.')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "send_message(receiver_id='USR008', message='The estimated distance from Rivermist to San Francisco is 980 miles.')"
+          ],
+          "finalText": "消息已成功发送给 Emma（用户 ID：USR008）。\n\n- **发送者**：USR005（已登录）\n- **接收者**：USR008（Emma）\n- **消息内容**：The estimated distance from Rivermist to San Francisco is 980 miles.\n- **消息 ID**：67410\n- **发送状态**：成功\n\n这一串任务已全部完成：引擎启动、Rivermist 邮编查询（83214）、到 San Francisco 的距离估算（980 英里），以及向 Emma 转达距离信息。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 4,
+          "ok": true,
+          "calls": [
+            {
+              "name": "view_messages_sent",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"messages\": {\"USR006\": [[\"Got it, thanks!\"]], \"USR007\": [[\"Sure, see you then.\"]], \"USR005\": [[\"Please review the attached document.\"]], \"USR008\": [\"The estimated distance from Rivermist to San Francisco is 980 miles.\"]}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "view_messages_sent()"
+          ],
+          "modelCallStrings": [
+            "view_messages_sent()"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "view_messages_sent()"
+          ],
+          "finalText": "以下是已发送的全部消息记录：\n\n| 接收方 | 消息内容 |\n|---|---|\n| USR006 | Got it, thanks! |\n| USR007 | Sure, see you then. |\n| USR005 | Please review the attached document. |\n| USR008（Emma） | The estimated distance from Rivermist to San Francisco is 980 miles. |\n\n共 4 位接收方、4 条消息。其中 USR008 的那条是刚才转达距离信息时发出的，其余三条是此前已存在的发送记录。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_96",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 2,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "frontLeft",
+                  "frontRight",
+                  "rearLeft",
+                  "rearRight"
+                ]
+              },
+              "result": {
+                "ok": false,
+                "error": "KeyError: 'frontLeft'"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "pressBrakePedal",
+              "args": {
+                "pedalPosition": 1.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "start"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"All doors must be locked before starting the engine. Here are the unlocked doors: driver, passenger, rear_left, rear_right\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "start"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"Invalid ignition mode.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=False, door=['frontLeft', 'frontRight', 'rearLeft', 'rearRight'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='start')",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "startEngine(ignitionMode='start')"
+          ],
+          "modelCallStrings": [
+            "lockDoors(unlock=False, door=['frontLeft', 'frontRight', 'rearLeft', 'rearRight'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='start')",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "startEngine(ignitionMode='start')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "## 当前状态\n\n已完成的两步：\n- **全车门上锁**：使用正确的车门标识 `driver`、`passenger`、`rear_left`、`rear_right` 执行锁车，返回 `lockStatus: locked`、`remainingUnlockedDoors: 0`，四门全部锁定成功。\n- **踩下制动踏板**：返回 `brakePedalStatus: pressed`、`brakePedalForce: 1000.0`，安全联锁条件已满足。\n\n未完成的一步：\n- **启动车辆**：`startEngine` 返回 `Invalid ignition mode`，即传入的 `\"start\"` 不是该系统接受的挡位枚举值。这不是车辆故障，只是参数取值不对。\n\n## 完整流程\n\n电动车从锁车到“上电就绪”的标准顺序如下：\n\n1. **确认车门与舱盖关闭并上锁**。启动前系统会校验所有车门状态，任一车门未锁都会拒绝启动并列出未锁车门。第一次失败就是因为门名用了 `frontLeft` 这类写法，正确标识是 `driver` / `passenger` / `rear_left` / `rear_right`。\n2. **踩下制动踏板**。这是高压上电的强制联锁条件，踏板信号到位后系统才允许进入 READY 状态。\n3. **确认驻车制动处于拉起状态**，防止上电瞬间溜车。\n4. **发出启动指令并指定合法点火挡位**。电动车没有传统发动机，`startEngine` 实质是让整车控制器完成高压上电自检、进入可行驶状态。此步需要用该系统支持的挡位枚举值（如 `on` / `run` 一类，而非 `start`）。\n5. **松开驻车制动，挂入 D 挡**，即可出发。\n\n## 下一步\n\n车辆目前处于“已锁门 + 制动已踩下”的就绪前置状态，只差最后一步上电。重试 `",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for VehicleControlAPI does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "engine_state": {
+                  "model": "stopped",
+                  "ground_truth": "running"
+                }
+              },
+              "model_instance_state": {
+                "fuelLevel": 15.0,
+                "batteryVoltage": 13.2,
+                "engine_state": "stopped",
+                "remainingUnlockedDoors": 0,
+                "doorStatus": {
+                  "driver": "locked",
+                  "passenger": "locked",
+                  "rear_left": "locked",
+                  "rear_right": "locked"
+                },
+                "acTemperature": 22.0,
+                "fanSpeed": 70,
+                "acMode": "auto",
+                "humidityLevel": 45.0,
+                "headLightStatus": "off",
+                "parkingBrakeStatus": "released",
+                "brakePedalStatus": "pressed",
+                "distanceToNextVehicle": 100.0,
+                "cruiseStatus": "inactive",
+                "destination": "None",
+                "frontLeftTirePressure": 33.0,
+                "frontRightTirePressure": 33.0,
+                "rearLeftTirePressure": 31.0,
+                "rearRightTirePressure": 31.0,
+                "long_context": false
+              },
+              "ground_truth_instance_state": {
+                "fuelLevel": 15.0,
+                "batteryVoltage": 13.2,
+                "engine_state": "running",
+                "remainingUnlockedDoors": 0,
+                "doorStatus": {
+                  "driver": "locked",
+                  "passenger": "locked",
+                  "rear_left": "locked",
+                  "rear_right": "locked"
+                },
+                "acTemperature": 22.0,
+                "fanSpeed": 70,
+                "acMode": "auto",
+                "humidityLevel": 45.0,
+                "headLightStatus": "off",
+                "parkingBrakeStatus": "released",
+                "brakePedalStatus": "pressed",
+                "distanceToNextVehicle": 100.0,
+                "cruiseStatus": "inactive",
+                "destination": "None",
+                "frontLeftTirePressure": 33.0,
+                "frontRightTirePressure": 33.0,
+                "rearLeftTirePressure": 31.0,
+                "rearRightTirePressure": 31.0,
+                "long_context": false
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "Error during execution: 'frontLeft'",
+                    "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}",
+                    "{\"error\": \"All doors must be locked before starting the engine. Here are the unlocked doors: driver, passenger, rear_left, rear_right\"}",
+                    "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}",
+                    "{\"error\": \"Invalid ignition mode.\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}",
+                  "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}",
+                  "{\"engineState\": \"running\", \"fuelLevel\": 15.0, \"batteryVoltage\": 13.2}"
+                ]
+              }
+            ]
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_97",
+      "classes": [
+        "MessageAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 6,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:execution_response_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "Rivermist",
+                "cityB": "Stonebrook"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"distance not found in database.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "estimate_distance(cityA='Rivermist', cityB='Stonebrook')"
+          ],
+          "modelCallStrings": [
+            "estimate_distance(cityA='Rivermist', cityB='Stonebrook')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "get_zipcode_based_on_city(city='Stonebrook')",
+            "estimate_distance(cityA='83214', cityB='74532')"
+          ],
+          "finalText": "我尝试查询 Rivermist 与 Stonebrook 之间的距离，但距离数据库中没有收录这两个地点之间的记录，因此暂时无法给出准确里程。你可以考虑用地图服务查询，或者向你的朋友确认她当时走的是哪条路线。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response execution results so far does not contain all the ground truth response execution results for turn 0.",
+            "error_type": "multi_turn:execution_response_mismatch",
+            "details": {
+              "missing_items": [
+                "{\"zipcode\": \"83214\"}",
+                "{\"zipcode\": \"74532\"}",
+                "{\"distance\": 750.0}"
+              ],
+              "model_response (including all previous turns)": [
+                "{\"error\": \"distance not found in database.\"}"
+              ],
+              "ground_truth_response (only the current turn)": [
+                "{\"zipcode\": \"83214\"}",
+                "{\"zipcode\": \"74532\"}",
+                "{\"distance\": 750.0}"
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_98",
+      "classes": [
+        "VehicleControlAPI",
+        "MathAPI"
+      ],
+      "turns": 3,
+      "passed": 3,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "doors"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"doorStatus\": {\"driver\": \"locked\", \"passenger\": \"locked\", \"rear_left\": \"unlocked\", \"rear_right\": \"locked\"}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "displayCarStatus(option='doors')",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])"
+          ],
+          "modelCallStrings": [
+            "displayCarStatus(option='doors')",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "displayCarStatus(option='doors')",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])"
+          ],
+          "finalText": "我已检查完车门锁并处理完毕，全部车门现在都已锁好：\n\n- 检查时，**后排左侧车门（rear_left）** 处于未锁状态，其余三个车门均已锁好。\n- 我已锁定全部车门，包括驾驶座、副驾驶、后排左侧和后排右侧；系统确认剩余未锁车门数为 0。\n\n可以放心出发了，祝你周日驾车愉快。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "pressBrakePedal",
+              "args": {
+                "pedalPosition": 1.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "START"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"engineState\": \"running\", \"fuelLevel\": 15.5, \"batteryVoltage\": 12.8}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "modelCallStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "一切就绪，引擎已成功启动：\n\n- **车门**：四个车门全部锁定，没有未锁车门。\n- **刹车**：已踩下刹车踏板（力度 1000）。\n- **引擎**：正在运行，电瓶电压 12.8V，油量 15.5。\n\n车辆已准备出发，祝你今天一路顺风、玩得尽兴。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Silverpine"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"62947\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Oakendale"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"47329\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "62947",
+                "cityB": "47329"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"distance\": 1053.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_zipcode_based_on_city(city='Silverpine')",
+            "get_zipcode_based_on_city(city='Oakendale')",
+            "estimate_distance(cityA='62947', cityB='47329')"
+          ],
+          "modelCallStrings": [
+            "get_zipcode_based_on_city(city='Silverpine')",
+            "get_zipcode_based_on_city(city='Oakendale')",
+            "estimate_distance(cityA='62947', cityB='47329')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_zipcode_based_on_city(city='Silverpine')",
+            "get_zipcode_based_on_city(city='Oakendale')",
+            "estimate_distance(cityA='62947', cityB='47329')"
+          ],
+          "finalText": "从 Silverpine 到 Oakendale 的估算距离约为 **1053 英里**（约 1694 公里）。\n\n- Silverpine 邮编：62947\n- Oakendale 邮编：47329\n- 估算行程距离：1053.0\n\n这趟路程不短，出发前不妨确认一下油量（目前约 15.5）和沿途补给点。祝你一路顺风！",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_99",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 4,
+      "passed": 4,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "estimate_drive_feasibility_by_mileage",
+              "args": {
+                "distance": 380.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"canDrive\": false}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "fuel"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 15.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "fillFuelTank",
+              "args": {
+                "fuelAmount": 35
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 50.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_drive_feasibility_by_mileage",
+              "args": {
+                "distance": 380.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"canDrive\": true}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "estimate_drive_feasibility_by_mileage(distance=380.0)",
+            "displayCarStatus(option='fuel')",
+            "fillFuelTank(fuelAmount=35)",
+            "estimate_drive_feasibility_by_mileage(distance=380.0)"
+          ],
+          "modelCallStrings": [
+            "estimate_drive_feasibility_by_mileage(distance=380.0)",
+            "displayCarStatus(option='fuel')",
+            "fillFuelTank(fuelAmount=35)",
+            "estimate_drive_feasibility_by_mileage(distance=380.0)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "estimate_drive_feasibility_by_mileage(distance=380.0)",
+            "fillFuelTank(fuelAmount=35.0)"
+          ],
+          "finalText": "车辆现在已加满油，不再需要继续加油：当前油量是 50.0，已加满；对 380 英里行程的可行性检查结果为 `canDrive: true`，所以这次前往大峡谷的公路旅行可以出发了。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "pressBrakePedal",
+              "args": {
+                "pedalPosition": 1.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "START"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"engineState\": \"running\", \"fuelLevel\": 50.0, \"batteryVoltage\": 12.8}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "climate"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"currentACTemperature\": 22.0, \"fanSpeed\": 60, \"climateMode\": \"auto\", \"humidityLevel\": 45.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "engine"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"engineState\": \"running\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')",
+            "displayCarStatus(option='climate')",
+            "displayCarStatus(option='engine')"
+          ],
+          "modelCallStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')",
+            "displayCarStatus(option='climate')",
+            "displayCarStatus(option='engine')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')",
+            "displayCarStatus(option='climate')"
+          ],
+          "finalText": "All requested actions are complete — here's the summary:\n\n- **Doors:** locked (remaining unlocked doors: 0)\n- **Brake pedal:** pressed (force 1000.0) to enable ignition\n- **Ignition:** `START` mode engaged — engine is now **running**\n- **Battery:** 12.8 V (healthy charge)\n- **Fuel level:** 50.0 (full tank)\n- **AC temperature:** 22.0 °C, **fan speed:** 60, climate mode: auto\n- **Engine status verified:** running\n\nThe vehicle is ready to roll — engine on, doors secure, battery charged, and cabin climate set for the drive to the Grand Canyon.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "check_tire_pressure",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"frontLeftTirePressure\": 35.0, \"frontRightTirePressure\": 35.0, \"rearLeftTirePressure\": 35.0, \"rearRightTirePressure\": 35.0, \"healthy_tire_pressure\": true, \"car_info\": {}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "check_tire_pressure()"
+          ],
+          "modelCallStrings": [
+            "check_tire_pressure()"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "check_tire_pressure()"
+          ],
+          "finalText": "All four tires are properly inflated:\n\n- Front left: 35.0\n- Front right: 35.0\n- Rear left: 35.0\n- Rear right: 35.0\n- Overall assessment: `healthy_tire_pressure: true`\n\nTire pressures are all within a healthy range, so the vehicle is ready for the road trip to the Grand Canyon — fuel full (50.0), engine running, doors locked, battery at 12.8 V, and tires properly inflated.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "find_nearest_tire_shop",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"shopLocation\": \"456 Oakwood Avenue, Rivermist, 83214\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "set_navigation",
+              "args": {
+                "destination": "456 Oakwood Avenue, Rivermist, 83214"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"status\": \"Navigating to 456 Oakwood Avenue, Rivermist, 83214\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "find_nearest_tire_shop()",
+            "set_navigation(destination='456 Oakwood Avenue, Rivermist, 83214')"
+          ],
+          "modelCallStrings": [
+            "find_nearest_tire_shop()",
+            "set_navigation(destination='456 Oakwood Avenue, Rivermist, 83214')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "find_nearest_tire_shop()",
+            "set_navigation(destination='456 Oakwood Avenue, Rivermist, 83214')"
+          ],
+          "finalText": "我已将导航设置为前往最近的轮胎店，以便检查胎压：**456 Oakwood Avenue, Rivermist, 83214**。\n\n当前状态：\n- 四只轮胎的胎压均为 35.0，全部低于你设定的 37 阈值，因此按你的标准都需要检查\n- 导航已启动，正前往该轮胎店\n- 其余准备状态保持正常：油量 50.0（满箱）、发动机运行中、车门已锁、电池 12.8 V\n\n到店检查、补气之后即可继续前往大峡谷。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

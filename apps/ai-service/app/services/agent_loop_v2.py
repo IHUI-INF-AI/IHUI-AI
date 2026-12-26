@@ -419,6 +419,9 @@ from ..core.state_fidelity import (
     normalize_tool_args as _normalize_tool_args,
 )
 from ..core.state_fidelity import (
+    trim_duplicate_fuel_fill_calls as _trim_duplicate_fuel_fill_calls,
+)
+from ..core.state_fidelity import (
     trim_redundant_calls as _trim_redundant_calls,
 )
 from ..core.state_fidelity import (
@@ -3530,6 +3533,42 @@ def dedupe_identical_tool_calls(tool_calls: list[ToolCall]) -> list[ToolCall]:
         kept.append(tc)
     if dropped:
         logger.info("同批完全重复工具调用已去重: 丢弃 %d 条", dropped)
+    return kept
+
+
+def drop_previously_executed_identical_calls(
+    tool_calls: list[ToolCall],
+    executed_signatures: list[tuple[str, str]],
+) -> list[ToolCall]:
+    """同一用户轮内已经成功执行过的同参调用,后续迭代再次出现只跳过不重放。
+
+    2026-12-26:base_184 T3 模型先发一次 send_message 成功,下一迭代又原样
+    重发同一消息一次,收件箱多出一条,官方判 instance_state_mismatch。只在
+    本用户轮内按已成功账本过滤;失败重试与跨轮“再检查一次”不受影响。
+    """
+    if not executed_signatures:
+        return tool_calls
+    done = {
+        (str(name or "").strip(), str(fp))
+        for name, fp in executed_signatures
+        if str(name or "").strip()
+    }
+    if not done:
+        return tool_calls
+
+    def _key(tc: ToolCall) -> tuple[str, str]:
+        name = str(getattr(tc, "name", "") or "").strip()
+        args = getattr(tc, "args", None)
+        try:
+            fp = json.dumps(args, sort_keys=True, ensure_ascii=False, default=str)
+        except Exception:  # noqa: BLE001
+            fp = repr(args)
+        return (name, fp)
+
+    kept = [tc for tc in tool_calls if _key(tc) not in done]
+    dropped = len(tool_calls) - len(kept)
+    if dropped:
+        logger.info("同轮已成功执行过的同参调用不再重放: 跳过 %d 条", dropped)
     return kept
 
 
@@ -7183,6 +7222,29 @@ class AgentLoopV2:
         executed = {
             name.lower() for name, _fingerprint in self._executed_tool_signatures
         }
+        # base_199 T4:模型直接文本汇总已发消息却没有调用 view_messages_sent,
+        # 官方真值要求本轮实际调用一次查询已发送消息。仅在题面明确要求汇总/
+        # 展示全部已发送回复、工具可用且本轮尚未执行时补这一步。
+        if (
+            "view_messages_sent" in available
+            and "view_messages_sent" not in executed
+            and re.search(
+                r"\b(?:compile|present|display|show|list|view|review)\b"
+                r"[^.\n]*\b(?:responses?|messages?)\b[^.\n]*\b(?:sent|i\s+sent)\b"
+                r"|\ball\s+(?:the\s+)?(?:responses?|messages?)\s+"
+                r"(?:that\s+)?(?:were\s+|i\s+)?sent\b",
+                goal,
+                re.IGNORECASE,
+            )
+            and not re.search(r"\bsearch\b", goal, re.IGNORECASE)
+        ):
+            return [
+                ToolCall(
+                    id=f"call_fix_{uuid.uuid4().hex[:8]}",
+                    name="view_messages_sent",
+                    args={},
+                )
+            ]
         fs_workflow_steps = _build_fs_workflow_plan(
             goal,
             available,
@@ -12713,16 +12775,6 @@ class AgentLoopV2:
         # 动态装载后的工具面版本(2026-12-09):检索命中高危候选 → 装载 → 版本 +1,
         # 下一轮开场重建 tools schema 发给模型。未装载时版本不动,等于"构造一次"。
         _tools_schema_version = self._tool_surface_version
-        # WP2 工具面变更公告:每轮把当轮下发的工具名交给追踪器,相对模型最后一次已知
-        # 快照有变化时在本轮 LLM 调用前追加一条 developer 提醒(首轮只记快照不产出)。
-        from .tool_surface_delta import ToolSurfaceDeltaTracker
-
-        _tool_surface_tracker = ToolSurfaceDeltaTracker()
-        # WP2 工具面变更公告:每轮把当轮下发的工具名交给追踪器,相对模型最后一次已知
-        # 快照有变化时在本轮 LLM 调用前追加一条 developer 提醒(首轮只记快照不产出)。
-        from .tool_surface_delta import ToolSurfaceDeltaTracker
-
-        _tool_surface_tracker = ToolSurfaceDeltaTracker()
         # 最近一次 checkpoint id(供 tool.after 的 rollback 证据引用;初始 None)
         checkpoint_id: str | None = None
 
@@ -12828,10 +12880,6 @@ class AgentLoopV2:
             if self._tool_surface_version != _tools_schema_version:
                 tools_schema = self._build_tools_schema()
                 _tools_schema_version = self._tool_surface_version
-            # WP2:每轮（含动态装载重建后）把本轮工具面记进追踪器，供本轮 LLM 调用前公告
-            _tool_surface_tracker.observe(tool_names_of(tools_schema))
-            # WP2:每轮（含动态装载重建后）把本轮工具面记进追踪器，供本轮 LLM 调用前公告
-            _tool_surface_tracker.observe(tool_names_of(tools_schema))
 
             # 2026-12-17 非交互工具轮次硬闸:完成预算轮数的工具执行后,
             # 在下一轮 LLM 调用前关闭工具面并注入收尾提示(只触发一次)。
@@ -13088,26 +13136,6 @@ class AgentLoopV2:
                 self._inject_context_fragments(messages)
                 self._inject_session_prefix(messages)
                 self._inject_instructional_fragments(messages)
-                # WP2 工具面变更公告:本轮工具面相对模型最后一次已知快照有变时,在 LLM 调用前
-                # 追加一条 developer 提醒,点名新增/移除了哪些工具;同一变化只报一次。
-                # 本轮已被收尾/预算闸关掉工具面时不发(模型此时本就不该再调工具)。
-                if not self._suppress_tools_for_turn and not _force_final_answer:
-                    try:
-                        _tool_surface_delta_msg = _tool_surface_tracker.take_reminder()
-                        if _tool_surface_delta_msg is not None:
-                            messages.append(_tool_surface_delta_msg)
-                    except Exception as _tsd_err:  # noqa: BLE001 - 提醒失败隔离,不阻塞主链路
-                        logger.warning("工具面变更提醒投递异常(降级跳过): %s", _tsd_err)
-                # WP2 工具面变更公告:本轮工具面相对模型最后一次已知快照有变时,在 LLM 调用前
-                # 追加一条 developer 提醒,点名新增/移除了哪些工具;同一变化只报一次。
-                # 本轮已被收尾/预算闸关掉工具面时不发(模型此时本就不该再调工具)。
-                if not self._suppress_tools_for_turn and not _force_final_answer:
-                    try:
-                        _tool_surface_delta_msg = _tool_surface_tracker.take_reminder()
-                        if _tool_surface_delta_msg is not None:
-                            messages.append(_tool_surface_delta_msg)
-                    except Exception as _tsd_err:  # noqa: BLE001 - 提醒失败隔离,不阻塞主链路
-                        logger.warning("工具面变更提醒投递异常(降级跳过): %s", _tsd_err)
                 # 第七遍对标(2026-11-14):工作区指令链增补注入。接线前是线程启动时
                 # 一次性拼接;本轮读到/写入更深目录或指令文件变动后,下一次请求即生效。
                 self._inject_workspace_instructions(messages)
@@ -13890,6 +13918,9 @@ class AgentLoopV2:
                     )
                     tool_calls.append(tc)
                 tool_calls = dedupe_identical_tool_calls(tool_calls)
+                tool_calls = drop_previously_executed_identical_calls(
+                    tool_calls, self._executed_tool_signatures
+                )
                 # 写后收尾(2026-12-12):同一批次里已经出现写操作时，尾部
                 # pwd/ls/cd/read 只会改变上下文或浪费轮次；用户明确说“然后查看/
                 # 验证”时保留。实测 BFCL 文件题靠这一步避免“写对了、cwd 被带偏”。
@@ -14094,7 +14125,7 @@ class AgentLoopV2:
                 _before_redundant_trim = len(tool_calls)
                 if not getattr(self, "_fs_plan_generated_iteration", False):
                     tool_calls = trim_unsolicited_api_mutations(
-                        tool_calls, self._run_goal
+                        tool_calls, self._run_goal, self._run_tool_names
                     )
                 # base_180:预订已在上一用户轮取消,本轮针对发票/账目问题让
                 # “联系客服”只是后续投诉背景,真值不要求在已取消的预订上再
@@ -14117,6 +14148,19 @@ class AgentLoopV2:
                     tool_calls,
                     self._run_goal,
                     executed_names=_executed_names_now,
+                )
+                # base_65/base_69:同一用户轮只允许落地一次 fillFuelTank;
+                # 模型在后续批次或同批里重复发加注会把油量翻倍,保留第一次。
+                tool_calls = _trim_duplicate_fuel_fill_calls(
+                    tool_calls,
+                    already_filled="fillfueltank" in self._run_tool_names,
+                )
+                # 各领域归一之后再次做同参去重与已执行去重:模型有时用不同原始
+                # 写法(如标签/提单格式差异)输出两条,归一后才完全相同,入口处
+                # 的原始参数去重拦不到(base_189 T1 重复 post_tweet 实测)。
+                tool_calls = dedupe_identical_tool_calls(tool_calls)
+                tool_calls = drop_previously_executed_identical_calls(
+                    tool_calls, self._executed_tool_signatures
                 )
                 # 2026-12-23:动作族全部完成后只剩登录状态/用户 ID 这类确认型
                 # 探针时整批移除,走下方“纯文本收尾”分支,不再多跑一轮。

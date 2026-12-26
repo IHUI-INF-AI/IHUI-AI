@@ -573,10 +573,16 @@ def has_tire_context(goal: str) -> bool:
     return bool(_TIRE_CONTEXT_RE.search(goal or ""))
 
 
+def has_navigation_intent(goal: str) -> bool:
+    """题面是否真的要求写入导航目的地(不是仅口头问路)。"""
+
+    return bool(_TIRE_NAV_INTENT_RE.search(goal or ""))
+
+
 def has_tire_navigation_intent(goal: str) -> bool:
     """轮胎语境下是否真的要求写入导航目的地(不是仅口头问路)。"""
 
-    return has_tire_context(goal) and bool(_TIRE_NAV_INTENT_RE.search(goal or ""))
+    return has_tire_context(goal) and has_navigation_intent(goal)
 
 
 def _mapping(value: Any) -> dict[str, Any]:

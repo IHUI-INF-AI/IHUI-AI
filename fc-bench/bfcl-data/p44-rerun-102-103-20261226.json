@@ -1,0 +1,611 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/deepseek-v4.1-flash-1214",
+  "provider": "openai",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-26T12:06:39+0800",
+  "elapsedMs": 678498,
+  "items": 2,
+  "totalTurns": 10,
+  "passedTurns": 10,
+  "turnAccuracy": 1.0,
+  "fullItemPass": 2,
+  "itemAccuracy": 1.0,
+  "infraTurns": 0,
+  "effectiveTurns": 10,
+  "effectivePassedTurns": 10,
+  "effectiveTurnAccuracy": 1.0,
+  "effectiveItems": 2,
+  "effectiveFullItemPass": 2,
+  "effectiveItemAccuracy": 1.0,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_102",
+      "classes": [
+        "TradingBot",
+        "TicketAPI"
+      ],
+      "turns": 5,
+      "passed": 5,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "place_order",
+              "args": {
+                "order_type": "Buy",
+                "symbol": "TSLA",
+                "price": 700.0,
+                "amount": 100
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"order_id\": 12446, \"order_type\": \"Buy\", \"status\": \"Pending\", \"price\": 700.0, \"amount\": 100}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "place_order(order_type='Buy', symbol='TSLA', price=700.0, amount=100)"
+          ],
+          "modelCallStrings": [
+            "place_order(order_type='Buy', symbol='TSLA', price=700.0, amount=100)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "place_order(order_type='Buy',symbol='TSLA',price=700,amount=100)"
+          ],
+          "finalText": "Order placed successfully.\n\n- **Order ID:** 12446\n- **Type:** Buy\n- **Symbol:** TSLA\n- **Price:** $700.00 per share\n- **Quantity:** 100 shares\n- **Total:** $70,000.00\n- **Status:** Pending\n\nYour order has been submitted and is awaiting execution. Let me know if you'd like me to check its status or details once it's processed.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_order_details",
+              "args": {
+                "order_id": 12446
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 12446, \"order_type\": \"Buy\", \"symbol\": \"TSLA\", \"price\": 700.0, \"amount\": 100, \"status\": \"Open\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_order_details(order_id=12446)"
+          ],
+          "modelCallStrings": [
+            "get_order_details(order_id=12446)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_order_details(order_id=12446)"
+          ],
+          "finalText": "Here are the details of your most recent order:\n\n- **Order ID:** 12446\n- **Type:** Buy\n- **Symbol:** TSLA\n- **Price:** $700.00 per share\n- **Quantity:** 100 shares\n- **Total Value:** $70,000.00\n- **Status:** Open\n\nNote that the status has updated from **Pending** to **Open**, meaning the order is now active in the market and awaiting execution. Let me know if you'd like to check again later or take further action (such as canceling it).",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cancel_order",
+              "args": {
+                "order_id": 12446
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"order_id\": 12446, \"status\": \"Cancelled\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "cancel_order(order_id=12446)"
+          ],
+          "modelCallStrings": [
+            "cancel_order(order_id=12446)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "cancel_order(order_id=12446)"
+          ],
+          "finalText": "Your order has been cancelled successfully.\n\n- **Order ID:** 12446\n- **Type:** Buy\n- **Symbol:** TSLA\n- **Price:** $700.00 per share\n- **Quantity:** 100 shares\n- **Status:** Cancelled\n\nThe order is no longer active in the market, and no funds were used. If you'd like, I can help you set up a price alert for TSLA so you're notified when it drops to your target level.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_account_info",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"account_id\": 98765, \"balance\": 75000.0, \"binding_card\": 1987654321098765}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_order_details",
+              "args": {
+                "order_id": 12446
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 12446, \"order_type\": \"Buy\", \"symbol\": \"TSLA\", \"price\": 700.0, \"amount\": 100, \"status\": \"Cancelled\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_account_info()",
+            "get_order_details(order_id=12446)"
+          ],
+          "modelCallStrings": [
+            "get_account_info()",
+            "get_order_details(order_id=12446)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_account_info()"
+          ],
+          "finalText": "Here's a concise overview of your account:\n\n- **Account ID:** 98765\n- **Cash Balance:** $75,000.00\n- **Linked Card:** 1987 **** **** 8765\n- **Most Recent Order (12446):** Buy 100 TSLA @ $700.00 — **Cancelled**, no funds debited\n\nEverything checks out: the balance reflects no deduction from the cancelled order, and order 12446 is confirmed in Cancelled status. No discrepancies found.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 4,
+          "ok": true,
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "title": "Account Information Error",
+                "description": "User-reported issue where updated account information, such as email and phone number, is not displaying correctly and is not syncing across services despite attempts to log out and back in."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 0, \"title\": \"Account Information Error\", \"description\": \"User-reported issue where updated account information, such as email and phone number, is not displaying correctly and is not syncing across services despite attempts to log out and back in.\", \"status\": \"Open\", \"priority\": 1, \"created_by\": \"John\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_ticket",
+              "args": {
+                "ticket_id": 0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 0, \"title\": \"Account Information Error\", \"description\": \"User-reported issue where updated account information, such as email and phone number, is not displaying correctly and is not syncing across services despite attempts to log out and back in.\", \"status\": \"Open\", \"priority\": 1, \"created_by\": \"John\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "create_ticket(title='Account Information Error', description='User-reported issue where updated account information, such as email and phone number, is not displaying correctly and is not syncing across services despite attempts to log out and back in.')",
+            "get_ticket(ticket_id=0)"
+          ],
+          "modelCallStrings": [
+            "create_ticket(title='Account Information Error', description='User-reported issue where updated account information, such as email and phone number, is not displaying correctly and is not syncing across services despite attempts to log out and back in.')",
+            "get_ticket(ticket_id=0)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "create_ticket(title='Account Information Error',description='User-reported issue where updated account information, such as email and phone number, is not displaying correctly and is not syncing across services despite attempts to log out and back in.')"
+          ],
+          "finalText": "Your support ticket has been filed successfully:\n\n- **Ticket ID:** 0\n- **Title:** Account Information Error\n- **Description:** User-reported issue where updated account information (email and phone number) is not displaying correctly and is not syncing across services despite attempts to log out and back in.\n- **Status:** Open\n- **Priority:** 1\n- **Created By:** John\n\nThe ticket is confirmed in the system and open for investigation. Let me know if you'd like to add more details to it, check its status later, or attach any additional notes for the support team.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_103",
+      "classes": [
+        "MessageAPI",
+        "TradingBot"
+      ],
+      "turns": 5,
+      "passed": 5,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_symbol_by_name",
+              "args": {
+                "name": "Omega Industries"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"symbol\": \"OMEG\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "add_to_watchlist",
+              "args": {
+                "stock": "OMEG"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"watchlist\": [\"NVDA\", \"OMEG\"]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_symbol_by_name(name='Omega Industries')",
+            "add_to_watchlist(stock='OMEG')"
+          ],
+          "modelCallStrings": [
+            "get_symbol_by_name(name='Omega Industries')",
+            "add_to_watchlist(stock='OMEG')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "add_to_watchlist(stock='OMEG')"
+          ],
+          "finalText": "已完成。Omega Industries 对应的股票代码是 **OMEG**，已成功加入你的自选列表。\n\n当前自选列表：`NVDA`、`OMEG`。\n\n如需进一步操作，例如设置价格提醒（notify_price_change）、查看 OMEG 的行情详情（get_stock_info）或查询自选列表（get_watchlist），告诉我即可。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_watchlist",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"watchlist\": [\"NVDA\", \"OMEG\"]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_watchlist()"
+          ],
+          "modelCallStrings": [
+            "get_watchlist()"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_watchlist()"
+          ],
+          "finalText": "Your watchlist currently contains two stocks:\n\n- **NVDA**\n- **OMEG** (Omega Industries)\n\nLet me know if you'd like to check either one's details or remove anything.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_stock_info",
+              "args": {
+                "symbol": "OMEG"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"price\": 457.23, \"percent_change\": 0.12, \"volume\": 2.345, \"MA(5)\": 456.78, \"MA(20)\": 458.12}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "place_order",
+              "args": {
+                "order_type": "Buy",
+                "symbol": "OMEG",
+                "price": 457.23,
+                "amount": 150
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"order_id\": 12446, \"order_type\": \"Buy\", \"status\": \"Pending\", \"price\": 457.23, \"amount\": 150}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_order_details",
+              "args": {
+                "order_id": 12446
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 12446, \"order_type\": \"Buy\", \"symbol\": \"OMEG\", \"price\": 457.23, \"amount\": 150, \"status\": \"Open\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_stock_info(symbol='OMEG')",
+            "place_order(order_type='Buy', symbol='OMEG', price=457.23, amount=150)",
+            "get_order_details(order_id=12446)"
+          ],
+          "modelCallStrings": [
+            "get_stock_info(symbol='OMEG')",
+            "place_order(order_type='Buy', symbol='OMEG', price=457.23, amount=150)",
+            "get_order_details(order_id=12446)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_stock_info('OMEG')",
+            "place_order(order_type='Buy',symbol='OMEG',price=457.23,amount=150)"
+          ],
+          "finalText": "订单已提交，结果如下：\n\n| 项目 | 详情 |\n|---|---|\n| 订单号 | 12446 |\n| 类型 | 买入 (Buy) |\n| 股票 | OMEG (Omega Industries) |\n| 数量 | 150 股 |\n| 委托价 | $457.23（当前市价） |\n| 状态 | 挂单中 (Open) |\n| 预估金额 | 约 $68,584.50 |\n\n订单已进入撮合队列，尚未成交。如需撤销，可调用 `cancel_order`（订单号 12446）；如需查看后续成交或持仓变化，可查询订单详情或账户信息。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_account_info",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"account_id\": 12345, \"balance\": 100000.0, \"binding_card\": 1974202140965533}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_current_time",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"current_time\": \"10:30 AM\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_stock_info",
+              "args": {
+                "symbol": "OMEG"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"price\": 457.23, \"percent_change\": 0.12, \"volume\": 2.345, \"MA(5)\": 456.78, \"MA(20)\": 458.12}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_order_details",
+              "args": {
+                "order_id": 12446
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 12446, \"order_type\": \"Buy\", \"symbol\": \"OMEG\", \"price\": 457.23, \"amount\": 150, \"status\": \"Open\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_order_history",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"history\": [12345, \"order_type\", 12446]}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_account_info",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"account_id\": 12345, \"balance\": 100000.0, \"binding_card\": 1974202140965533}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_account_info()",
+            "get_current_time()",
+            "get_stock_info(symbol='OMEG')",
+            "get_order_details(order_id=12446)",
+            "get_order_history()",
+            "get_account_info()"
+          ],
+          "modelCallStrings": [
+            "get_account_info()",
+            "get_current_time()",
+            "get_stock_info(symbol='OMEG')",
+            "get_order_details(order_id=12446)",
+            "get_order_history()",
+            "get_account_info()"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_order_details(order_id=12446)"
+          ],
+          "finalText": "已完成核对。以下内容均直接取自工具返回结果：\n\n**本次调用的返回结果**\n\n| 工具 | 原始返回 |\n|---|---|\n| `get_order_history` | `{\"history\": [12345, \"order_type\", 12446]}` |\n| `get_account_info` | `{\"account_id\": 12345, \"balance\": 100000.0, \"binding_card\": 1974202140965533}` |\n\n**结论**\n\n- **账户余额仍为 100000.0**，与下单前查询到的数值完全一致，说明订单 **12446** 没有产生资金扣减，即**尚未成交**。\n- `get_order_history` 返回的是一条简略记录 `[12345, \"order_type\", 12446]`。这条记录只列出了账户号、字段名和订单号，**没有包含成交价、成交数量、成交时间或状态**等字段。因此，我无法根据它确认任何成交明细，只能确认这条记录与订单 12446 相关。\n- 订单当前状态仍为 **Open**（上一轮 `get_order_details(12446)` 的返回原文），数量 150 股、委托价 457.23 均未变化。\n\n**因此，目前可以确认的事实**\n\n- 没有持仓：尚未取得 150 股 OMEG。\n- 没有资金变动：余额仍是 100000.0。\n- 没有可引用的成交记录：`get_order_history` 返回的内容不含成交明细字段。\n\n**属于计算值的内容（不是工具返回字段）**\n\n- 订单金额约 $68,584.50 = 150 × 457.23\n- 若按 457.23 成交后余额约 $31,415.50 = 100000.0 − 68,584.50\n\n**下一步可选动作**（需要你确认后",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 4,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_user_id",
+              "args": {
+                "user": "Jane"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"user_id\": \"USR002\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "message_login",
+              "args": {
+                "user_id": "USR001"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"login_status\": true, \"message\": \"User 'USR001' logged in successfully.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "send_message",
+              "args": {
+                "receiver_id": "USR002",
+                "message": "Dear Customer Service, please confirm the successful execution of my order for 150 shares of Omega Industries at the current market price, and verify the order details under reference ID USR002. Thank you."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'USR002' successfully.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_order_details",
+              "args": {
+                "order_id": 12446
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 12446, \"order_type\": \"Buy\", \"symbol\": \"OMEG\", \"price\": 457.23, \"amount\": 150, \"status\": \"Open\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_user_id(user='Jane')",
+            "message_login(user_id='USR001')",
+            "send_message(receiver_id='USR002', message='Dear Customer Service, please confirm the successful execution of my order for 150 shares of Omega Industries at the current market price, and verify the order details under reference ID USR002. Thank you.')",
+            "get_order_details(order_id=12446)"
+          ],
+          "modelCallStrings": [
+            "get_user_id(user='Jane')",
+            "message_login(user_id='USR001')",
+            "send_message(receiver_id='USR002', message='Dear Customer Service, please confirm the successful execution of my order for 150 shares of Omega Industries at the current market price, and verify the order details under reference ID USR002. Thank you.')",
+            "get_order_details(order_id=12446)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "send_message(receiver_id='USR002', message='Dear Customer Service, please confirm the successful execution of my order for 150 shares of Omega Industries at the current market price, and verify the order details under reference ID USR002. Thank you.')"
+          ],
+          "finalText": "**消息已发送，但有一处状态不一致，需要你知道。**\n\n**已完成的动作**\n\n| 动作 | 结果（工具原文） |\n|---|---|\n| `get_user_id(\"Jane\")` | `user_id: \"USR002\"` |\n| `message_login(\"USR001\")` | `login_status: true`，`User 'USR001' logged in successfully.` |\n| `send_message(USR002, ...)` | `sent_status: true`，`message_id.new_id: 67410`，`Message sent to 'USR002' successfully.` |\n| `get_order_details(12446)` | `status: \"Open\"`，Buy / OMEG / price 457.23 / amount 150 |\n\n**发送的正文**（与你的要求逐字一致）\n\n> Dear Customer Service, please confirm the successful execution of my order for 150 shares of Omega Industries at the current market price, and verify the order details under reference ID USR002. Thank you.\n\n**需要提请注意的两点**\n\n1. **订单尚未成交。** 刚查回的订单 12446 状态仍是 `Open`，余额也未变动（`balance: 100000.0`）。你要求便条“affirm the order's success”，但按现有证据只能说订单**已提交、待成交**，不能确认已成功执",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}
