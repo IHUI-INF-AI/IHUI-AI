@@ -4583,7 +4583,8 @@
           "noCourses": "暂无授课记录",
           "rating": "评分",
           "studentCount": "学生数",
-          "retry": "重试"
+          "retry": "重试",
+          "joinedAt": "加入时间：{date}"
         },
         "edit": "编辑",
         "editTitle": "编辑讲师",

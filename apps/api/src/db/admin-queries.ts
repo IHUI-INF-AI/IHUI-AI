@@ -59,8 +59,9 @@ const userListFields = {
     WHERE ${userCourseEnrollments.userId} = ${users.id}
       AND ${userCourseEnrollments.status} = 1
   )`,
+  // study_duration 以秒存储，列表与详情统一换算为小时（保留两位小数）
   learnHours: sql<number>`(
-    SELECT COALESCE(SUM(${userLearnRecords.studyDuration}), 0)::float8 FROM ${userLearnRecords}
+    SELECT ROUND(COALESCE(SUM(${userLearnRecords.studyDuration}), 0)::numeric / 3600, 2)::float8 FROM ${userLearnRecords}
     WHERE ${userLearnRecords.userId} = ${users.id}
   )`,
 }
