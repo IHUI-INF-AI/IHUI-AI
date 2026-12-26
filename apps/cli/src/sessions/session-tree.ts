@@ -85,6 +85,23 @@ export function isSessionTree(value: unknown): value is SessionTree {
   return t.branches.some((b) => (b as SessionTreeBranch).id === t.activeBranchId);
 }
 
+/**
+ * 校验持久化的树能否无损承载一份线性历史：树形状合法、激活支线路径长度与消息条数一致、
+ * 且路径上每条消息的角色与正文逐条相等。任一不满足都判否，调用方回退按历史重建线性树。
+ */
+export function sessionTreeMatchesHistory(
+  tree: unknown,
+  messages: ReadonlyArray<{ role?: unknown; content?: unknown }>,
+): tree is SessionTree {
+  if (!isSessionTree(tree)) return false;
+  const path = pathOf(tree, tree.activeBranchId);
+  if (path.length !== messages.length) return false;
+  return path.every((node, i) => {
+    const msg = messages[i];
+    return msg !== undefined && node.role === msg.role && node.content === msg.content;
+  });
+}
+
 function cloneTree(tree: SessionTree): SessionTree {
   return {
     nodes: tree.nodes.map((n) => ({ ...n })),
