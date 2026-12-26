@@ -34,6 +34,7 @@ export function ScheduleTable({ rows, isLoading, error, onRetry, onEdit, onDelet
         message={t('loadFailed')}
         hint={toUserFriendlyMessage(error)}
         onRetry={onRetry}
+              retryLabel={t('retry')}
       />
     )
   }

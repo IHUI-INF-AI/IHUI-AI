@@ -2735,7 +2735,8 @@
           },
           "colUser": "ユーザー",
           "colPaper": "試験問題",
-          "loadFailed": "解答記録の読み込みに失敗しました"
+          "loadFailed": "解答記録の読み込みに失敗しました",
+          "retry": "再試行"
         },
         "online": {
           "answerPlaceholder": "解答を入力してください",
@@ -2850,7 +2851,8 @@
         "updateSuccess": "更新しました",
         "userId": "ユーザーID",
         "userIdRequired": "ユーザーIDはです",
-        "issuedLoadFailed": "発行記録の読み込みに失敗しました"
+        "issuedLoadFailed": "発行記録の読み込みに失敗しました",
+        "retry": "再試行"
       },
       "class": {
         "backToEdu": "教育管理に戻る",
@@ -2905,7 +2907,8 @@
         "allBusinessLines": "すべての事業ライン",
         "loadFailed": "読み込みに失敗しました。再試行してください。",
         "nameTooLong": "クラス名は 100 文字以内で入力してください",
-        "gradeTooLong": "学年は 50 文字以内で入力してください"
+        "gradeTooLong": "学年は 50 文字以内で入力してください",
+        "retry": "再試行"
       },
       "course": {
         "audit": {
@@ -3028,7 +3031,8 @@
           "loadFailed": "読み込みに失敗しました。再試行してください。",
           "allStatus": "すべての状態",
           "sortInvalid": "並び順は 0 以上の整数で入力してください。",
-          "parentIdInvalid": "親IDは 0 以上の整数で入力してください。"
+          "parentIdInvalid": "親IDは 0 以上の整数で入力してください。",
+          "retry": "再試行"
         },
         "chapters": {
           "cancel": "キャンセル",
@@ -3069,7 +3073,8 @@
           "durationInvalid": "再生時間は0以上の整数（分）で入力してください",
           "sortOrderInvalid": "並び順は0以上の整数で入力してください",
           "videoUrlLabel": "動画URL（任意）",
-          "videoUrlTooLong": "動画URLは512文字以内で入力してください"
+          "videoUrlTooLong": "動画URLは512文字以内で入力してください",
+          "retry": "再試行"
         },
         "index": {
           "allStages": "すべてフェーズ",
@@ -3143,7 +3148,8 @@
             "4": "承認済み",
             "unknown": "不明なステータス"
           },
-          "loadFailed": "読み込みに失敗しました。再試行してください。"
+          "loadFailed": "読み込みに失敗しました。再試行してください。",
+          "retry": "再試行"
         },
         "pay": {
           "ID": "ID",
@@ -3247,7 +3253,8 @@
           "subtitle": "削除したコースを復元または完全削除",
           "title": "コースごみ",
           "totalItems": "{count}",
-          "loadFailed": "ごみ箱のコースの読み込みに失敗しました"
+          "loadFailed": "ごみ箱のコースの読み込みに失敗しました",
+          "retry": "再試行"
         }
       },
       "exam": {
@@ -3337,7 +3344,8 @@
           "title": "カテゴリ",
           "updateSuccess": "更新しました",
           "loadFailed": "試験分類の読み込みに失敗しました",
-          "sortInvalid": "並び順は0以上の整数で入力してください"
+          "sortInvalid": "並び順は0以上の整数で入力してください",
+          "retry": "再試行"
         },
         "grades": {
           "backToExam": "試験管理に戻る",
@@ -3437,7 +3445,8 @@
           "updateSuccess": "更新しました",
           "yes": "はい",
           "loadFailed": "试卷一覧の読み込みに失敗しました",
-          "durationInvalid": "試験時間は 1〜600 の整数（分）で入力してください"
+          "durationInvalid": "試験時間は 1〜600 の整数（分）で入力してください",
+          "retry": "再試行"
         },
         "papersManual": {
           "assemble": "({count})",
@@ -3744,7 +3753,8 @@
             "personal": "個人",
             "unknown": "不明"
           },
-          "loadFailed": "請求申請の読み込みに失敗しました"
+          "loadFailed": "請求申請の読み込みに失敗しました",
+          "retry": "再試行"
         },
         "statistics": {
           "avgOrderAmount": "客単価",
@@ -3839,7 +3849,8 @@
           "allStatus": "すべての状態",
           "allLessons": "すべてのコース",
           "reset": "リセット",
-          "loadFailed": "読み込みに失敗しました。再試行してください。"
+          "loadFailed": "読み込みに失敗しました。再試行してください。",
+          "retry": "再試行"
         },
         "homework": {
           "backToLearn": "学習管理に戻る",
@@ -3885,7 +3896,8 @@
           "searchPlaceholder": "タイトルで課題を検索",
           "allLessons": "すべてのコース",
           "reset": "リセット",
-          "lessonsLoadFailed": "コース一覧の読み込みに失敗しました。後でもう一度お試しください。"
+          "lessonsLoadFailed": "コース一覧の読み込みに失敗しました。後でもう一度お試しください。",
+          "retry": "再試行"
         },
         "index": {
           "allCategories": "すべてのカテゴリー",
@@ -3962,7 +3974,8 @@
           "priceInvalid": "価格の形式が正しくありません（小数2桁まで）",
           "originalPriceInvalid": "定価の形式が正しくありません（小数2桁まで）",
           "sortInvalid": "並び順は0以上の整数で入力してください",
-          "loadFailed": "コース一覧の読み込みに失敗しました"
+          "loadFailed": "コース一覧の読み込みに失敗しました",
+          "retry": "再試行"
         },
         "live": {
           "backToLearn": "学習管理に戻る",
@@ -4038,7 +4051,8 @@
           "searchPlaceholder": "マップのタイトルを検索",
           "allStatus": "すべてのステータス",
           "reset": "リセット",
-          "sortInvalid": "並び順は 0 以上の整数で入力してください。"
+          "sortInvalid": "並び順は 0 以上の整数で入力してください。",
+          "retry": "再試行"
         },
         "materials": {
           "allTypes": "すべてのタイプ",
@@ -4084,7 +4098,8 @@
           "viewFile": "ファイルを表示",
           "fieldFileSize": "ファイルサイズ（KB）",
           "fileSizeInvalid": "ファイルサイズは 0 以上の数値で入力してください。",
-          "loadFailed": "読み込みに失敗しました。再試行してください。"
+          "loadFailed": "読み込みに失敗しました。再試行してください。",
+          "retry": "再試行"
         },
         "progress": {
           "backToLearn": "学習管理に戻る",
@@ -4221,7 +4236,8 @@
           "clearCourseFilter": "コース絞り込みを解除（コース ID：{id}）",
           "courseIdInvalid": "所属コース ID は正の整数で入力してください。",
           "durationInvalid": "再生時間は正の整数（秒）で入力してください。",
-          "sortInvalid": "並び順は 0 以上の整数で入力してください。"
+          "sortInvalid": "並び順は 0 以上の整数で入力してください。",
+          "retry": "再試行"
         },
         "records": {
           "allTypes": "すべてのタイプ",
@@ -4251,7 +4267,8 @@
             "unknown": "不明"
           },
           "loadFailed": "学習記録の読み込みに失敗しました",
-          "reset": "リセット"
+          "reset": "リセット",
+          "retry": "再試行"
         },
         "remind": {
           "backToLearn": "学習管理に戻る",
@@ -4303,7 +4320,8 @@
           "reset": "リセット",
           "colUser": "受信会員",
           "loadFailed": "読み込みに失敗しました。再試行してください。",
-          "remindAtHintEdit": "空欄のままにすると元のリマインド日時を保持します。"
+          "remindAtHintEdit": "空欄のままにすると元のリマインド日時を保持します。",
+          "retry": "再試行"
         },
         "topics": {
           "backToLearn": "学習管理に戻る",
@@ -4352,7 +4370,8 @@
           "priceInvalid": "価格の形式が正しくありません（小数2桁まで）",
           "originalPriceInvalid": "定価の形式が正しくありません（小数2桁まで）",
           "sortInvalid": "並び順は0以上の整数で入力してください",
-          "loadFailed": "トピック一覧の読み込みに失敗しました"
+          "loadFailed": "トピック一覧の読み込みに失敗しました",
+          "retry": "再試行"
         }
       },
       "organization": {
@@ -4536,7 +4555,8 @@
           "growthInvalid": "成長値は0以上の整数で入力してください",
           "sortInvalid": "並び順は0以上の整数で入力してください",
           "discountInvalid": "割引率は0〜1の範囲で入力してください",
-          "loadFailed": "受講生レベルの読み込みに失敗しました"
+          "loadFailed": "受講生レベルの読み込みに失敗しました",
+          "retry": "再試行"
         },
         "loading": "読み込み中...",
         "next": "次のページ",
@@ -4564,7 +4584,8 @@
           "silver": "シルバー",
           "gold": "ゴールド",
           "diamond": "ダイヤモンド"
-        }
+        },
+        "retry": "再試行"
       },
       "teacher": {
         "backToEdu": "教育管理に戻る",
@@ -4651,7 +4672,8 @@
         "passwordKeepHint": "空欄の場合は変更しません",
         "passwordMin": "パスワードは6文字以上で入力してください",
         "contactRequired": "電話番号またはメールを入力してください",
-        "loadFailed": "読み込みに失敗しました。再試行してください"
+        "loadFailed": "読み込みに失敗しました。再試行してください",
+        "retry": "再試行"
       },
       "title": "教育管理"
     },
@@ -4711,7 +4733,8 @@
       "validityPermanent": "永久有効",
       "validityPolicyRequired": "有効期限ポリシーを選択してください",
       "validityThreeYears": "3年",
-      "templateLoadFailed": "証明書テンプレートの読み込みに失敗しました"
+      "templateLoadFailed": "証明書テンプレートの読み込みに失敗しました",
+      "retry": "再試行"
     },
     "eduClassMembers": {
       "add": "追加",
@@ -4750,7 +4773,8 @@
       "roleAssistant": "助教",
       "loadFailed": "クラスメンバーの読み込みに失敗しました",
       "userIdInvalid": "ユーザーIDの形式が正しくありません",
-      "invalidClassId": "クラスIDの形式が正しくありません。完全なクラスIDを入力してください。"
+      "invalidClassId": "クラスIDの形式が正しくありません。完全なクラスIDを入力してください。",
+      "retry": "再試行"
     },
     "eduClassSchedule": {
       "backToClass": "クラスへる",
@@ -4800,7 +4824,8 @@
       "statusCompleted": "完了",
       "statusCancelled": "キャンセル",
       "loadFailed": "スケジュールの読み込みに失敗しました",
-      "durationInvalid": "開始から終了までの時間は24時間以内にしてください"
+      "durationInvalid": "開始から終了までの時間は24時間以内にしてください",
+      "retry": "再試行"
     },
     "eduSettings": {
       "addGroupPlaceholder": "グループでりみ",
@@ -12249,7 +12274,8 @@
       "back": "戻る",
       "endpointMissing": "レポート API が設定されていません",
       "loadFailed": "コース学習レポートの読み込みに失敗しました",
-      "noData": "データなし"
+      "noData": "データなし",
+      "retry": "再試行"
     },
     "adapterConfigForm": {
       "mustEnable": "{label} を有効にする必要があります",
@@ -12512,7 +12538,8 @@
       "searchPlaceholder": "会員名を検索",
       "noEndpoint": "レポート API 未設定",
       "loadFailed": "受講者学習レポートの読み込みに失敗しました",
-      "noData": "データなし"
+      "noData": "データなし",
+      "retry": "再試行"
     },
     "companyStudyReportPage": {
       "totalLessons": "コース総数",

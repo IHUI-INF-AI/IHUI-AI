@@ -115,6 +115,7 @@ export function TopicsTable({
         message={t('loadFailed')}
         hint={toUserFriendlyMessage(error)}
         onRetry={onRetry}
+              retryLabel={t('retry')}
       />
     )
   }

@@ -2735,7 +2735,8 @@
           },
           "colUser": "使用者",
           "colPaper": "試卷",
-          "loadFailed": "答題記錄載入失敗"
+          "loadFailed": "答題記錄載入失敗",
+          "retry": "重試"
         },
         "online": {
           "answerPlaceholder": "請輸入你的解答",
@@ -2850,7 +2851,8 @@
         "updateSuccess": "更新成功",
         "userId": "用戶ID",
         "userIdRequired": "用戶ID不能為空",
-        "issuedLoadFailed": "發放記錄載入失敗"
+        "issuedLoadFailed": "發放記錄載入失敗",
+        "retry": "重試"
       },
       "class": {
         "backToEdu": "返回教育後臺",
@@ -2905,7 +2907,8 @@
         "allBusinessLines": "全部業務線",
         "loadFailed": "載入失敗，請重試",
         "nameTooLong": "班級名稱不能超過 100 個字元",
-        "gradeTooLong": "年級不能超過 50 個字元"
+        "gradeTooLong": "年級不能超過 50 個字元",
+        "retry": "重試"
       },
       "course": {
         "audit": {
@@ -3028,7 +3031,8 @@
           "loadFailed": "載入失敗，請重試",
           "allStatus": "全部狀態",
           "sortInvalid": "排序需為非負整數",
-          "parentIdInvalid": "父ID需為非負整數"
+          "parentIdInvalid": "父ID需為非負整數",
+          "retry": "重試"
         },
         "chapters": {
           "cancel": "取消",
@@ -3069,7 +3073,8 @@
           "durationInvalid": "時長需為非負整數分鐘",
           "sortOrderInvalid": "排序需為非負整數",
           "videoUrlLabel": "影片網址（選填）",
-          "videoUrlTooLong": "影片網址不能超過 512 個字元"
+          "videoUrlTooLong": "影片網址不能超過 512 個字元",
+          "retry": "重試"
         },
         "index": {
           "allStages": "全部階段",
@@ -3143,7 +3148,8 @@
             "4": "已通過",
             "unknown": "未知狀態"
           },
-          "loadFailed": "載入失敗，請重試"
+          "loadFailed": "載入失敗，請重試",
+          "retry": "重試"
         },
         "pay": {
           "ID": "ID",
@@ -3247,7 +3253,8 @@
           "subtitle": "恢復已刪除的課程或徹底清除",
           "title": "課程回收站",
           "totalItems": "共 {count} 條",
-          "loadFailed": "回收站課程載入失敗"
+          "loadFailed": "回收站課程載入失敗",
+          "retry": "重試"
         }
       },
       "exam": {
@@ -3337,7 +3344,8 @@
           "title": "考試分類",
           "updateSuccess": "更新成功",
           "loadFailed": "考試分類載入失敗",
-          "sortInvalid": "排序必須為不小於 0 的整數"
+          "sortInvalid": "排序必須為不小於 0 的整數",
+          "retry": "重試"
         },
         "grades": {
           "backToExam": "返回考試管理",
@@ -3437,7 +3445,8 @@
           "updateSuccess": "更新成功",
           "yes": "是",
           "loadFailed": "試卷列表載入失敗",
-          "durationInvalid": "考試時長需為 1-600 的整數（分鐘）"
+          "durationInvalid": "考試時長需為 1-600 的整數（分鐘）",
+          "retry": "重試"
         },
         "papersManual": {
           "assemble": "組卷 ({count})",
@@ -3744,7 +3753,8 @@
             "personal": "個人",
             "unknown": "未知"
           },
-          "loadFailed": "發票申請載入失敗"
+          "loadFailed": "發票申請載入失敗",
+          "retry": "重試"
         },
         "statistics": {
           "avgOrderAmount": "客單價",
@@ -3839,7 +3849,8 @@
           "allStatus": "全部狀態",
           "allLessons": "全部課程",
           "reset": "重置",
-          "loadFailed": "載入失敗，請重試"
+          "loadFailed": "載入失敗，請重試",
+          "retry": "重試"
         },
         "homework": {
           "backToLearn": "返回學習管理",
@@ -3885,7 +3896,8 @@
           "searchPlaceholder": "按標題搜尋作業",
           "allLessons": "全部課程",
           "reset": "重設",
-          "lessonsLoadFailed": "課程列表載入失敗，請稍後重試"
+          "lessonsLoadFailed": "課程列表載入失敗，請稍後重試",
+          "retry": "重試"
         },
         "index": {
           "allCategories": "全部分類",
@@ -3962,7 +3974,8 @@
           "priceInvalid": "價格格式不正確（最多兩位小數）",
           "originalPriceInvalid": "原價格式不正確（最多兩位小數）",
           "sortInvalid": "排序需為非負整數",
-          "loadFailed": "課程列表載入失敗"
+          "loadFailed": "課程列表載入失敗",
+          "retry": "重試"
         },
         "live": {
           "backToLearn": "返回學習管理",
@@ -4038,7 +4051,8 @@
           "searchPlaceholder": "搜尋地圖標題",
           "allStatus": "全部狀態",
           "reset": "重設",
-          "sortInvalid": "排序必須是非負整數"
+          "sortInvalid": "排序必須是非負整數",
+          "retry": "重試"
         },
         "materials": {
           "allTypes": "全部類型",
@@ -4084,7 +4098,8 @@
           "viewFile": "檢視檔案",
           "fieldFileSize": "檔案大小（KB）",
           "fileSizeInvalid": "檔案大小需為不小於 0 的數字",
-          "loadFailed": "載入失敗，請重試"
+          "loadFailed": "載入失敗，請重試",
+          "retry": "重試"
         },
         "progress": {
           "backToLearn": "返回學習管理",
@@ -4221,7 +4236,8 @@
           "clearCourseFilter": "清除課程篩選（課程 ID：{id}）",
           "courseIdInvalid": "所屬課程 ID 必須是正整數",
           "durationInvalid": "時長必須是正整數（秒）",
-          "sortInvalid": "排序必須是非負整數"
+          "sortInvalid": "排序必須是非負整數",
+          "retry": "重試"
         },
         "records": {
           "allTypes": "全部類型",
@@ -4251,7 +4267,8 @@
             "unknown": "未知"
           },
           "loadFailed": "學習記錄載入失敗",
-          "reset": "重設"
+          "reset": "重設",
+          "retry": "重試"
         },
         "remind": {
           "backToLearn": "返回學習管理",
@@ -4303,7 +4320,8 @@
           "reset": "重置",
           "colUser": "接收會員",
           "loadFailed": "載入失敗，請重試",
-          "remindAtHintEdit": "留空保持原提醒時間"
+          "remindAtHintEdit": "留空保持原提醒時間",
+          "retry": "重試"
         },
         "topics": {
           "backToLearn": "返回學習管理",
@@ -4352,7 +4370,8 @@
           "priceInvalid": "價格格式不正確（最多兩位小數）",
           "originalPriceInvalid": "原價格式不正確（最多兩位小數）",
           "sortInvalid": "排序需為非負整數",
-          "loadFailed": "話題列表載入失敗"
+          "loadFailed": "話題列表載入失敗",
+          "retry": "重試"
         }
       },
       "organization": {
@@ -4536,7 +4555,8 @@
           "growthInvalid": "成長值需為非負整數",
           "sortInvalid": "排序需為非負整數",
           "discountInvalid": "折扣需在 0-1 之間",
-          "loadFailed": "學員等級載入失敗"
+          "loadFailed": "學員等級載入失敗",
+          "retry": "重試"
         },
         "loading": "加載中...",
         "next": "下一頁",
@@ -4564,7 +4584,8 @@
           "silver": "白銀",
           "gold": "黃金",
           "diamond": "鑽石"
-        }
+        },
+        "retry": "重試"
       },
       "teacher": {
         "backToEdu": "返回教育後臺",
@@ -4651,7 +4672,8 @@
         "passwordKeepHint": "留空則不修改密碼",
         "passwordMin": "密碼至少 6 位",
         "contactRequired": "手機號與郵箱至少填寫一個",
-        "loadFailed": "載入失敗，請重試"
+        "loadFailed": "載入失敗，請重試",
+        "retry": "重試"
       },
       "title": "教育管理"
     },
@@ -4711,7 +4733,8 @@
       "validityPermanent": "永久有效",
       "validityPolicyRequired": "請選擇到期策略",
       "validityThreeYears": "三年",
-      "templateLoadFailed": "證書範本載入失敗"
+      "templateLoadFailed": "證書範本載入失敗",
+      "retry": "重試"
     },
     "eduClassMembers": {
       "add": "添加",
@@ -4750,7 +4773,8 @@
       "roleAssistant": "助教",
       "loadFailed": "班級成員載入失敗",
       "userIdInvalid": "使用者ID格式不正確",
-      "invalidClassId": "班級ID格式不正確，請輸入完整的班級ID"
+      "invalidClassId": "班級ID格式不正確，請輸入完整的班級ID",
+      "retry": "重試"
     },
     "eduClassSchedule": {
       "backToClass": "返回班級管理",
@@ -4800,7 +4824,8 @@
       "statusCompleted": "已完成",
       "statusCancelled": "已取消",
       "loadFailed": "排課列表載入失敗",
-      "durationInvalid": "結束時間與開始時間間隔不能超過 24 小時"
+      "durationInvalid": "結束時間與開始時間間隔不能超過 24 小時",
+      "retry": "重試"
     },
     "eduSettings": {
       "addGroupPlaceholder": "輸入分組名篩選",
@@ -12249,7 +12274,8 @@
       "back": "返回",
       "endpointMissing": "報表介面未設定",
       "loadFailed": "課程學習報表載入失敗",
-      "noData": "暫無資料"
+      "noData": "暫無資料",
+      "retry": "重試"
     },
     "adapterConfigForm": {
       "mustEnable": "{label} 必須開啟",
@@ -12512,7 +12538,8 @@
       "searchPlaceholder": "搜尋會員名稱",
       "noEndpoint": "報表介面未設定",
       "loadFailed": "學員學習報表載入失敗",
-      "noData": "暫無資料"
+      "noData": "暫無資料",
+      "retry": "重試"
     },
     "companyStudyReportPage": {
       "totalLessons": "課程總數",

@@ -148,6 +148,7 @@ export function LearnTable({
         message={t('loadFailed')}
         hint={toUserFriendlyMessage(error)}
         onRetry={onRetry}
+              retryLabel={t('retry')}
       />
     )
   }
