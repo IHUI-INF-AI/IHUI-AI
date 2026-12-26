@@ -489,6 +489,7 @@ const createMapSchema = z.object({
   description: z.string().nullable().optional(),
   cover: z.string().max(500).nullable().optional(),
   content: z.any().optional(),
+  sort: z.number().int().min(0).optional(),
   isPublished: z.boolean().optional(),
   topicIds: z.array(z.uuid()).max(100).default([]),
 })
@@ -2081,6 +2082,7 @@ export const adminLearnRoutes: FastifyPluginAsync = async (server) => {
       description: parsed.data.description,
       cover: parsed.data.cover,
       content: parsed.data.content,
+      sort: parsed.data.sort,
       isPublished: parsed.data.isPublished,
     })
     if (parsed.data.topicIds.length > 0) {

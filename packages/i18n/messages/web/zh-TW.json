@@ -3966,7 +3966,8 @@
           "title": "學習地圖",
           "titleRequired": "標題不能為空",
           "total": "共 {total} 條",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "loadFailed": "學習地圖列表載入失敗"
         },
         "materials": {
           "allTypes": "全部類型",

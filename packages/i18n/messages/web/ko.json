@@ -3966,7 +3966,8 @@
           "title": "학습 맵",
           "titleRequired": "제목은 필수입니다",
           "total": "총 {total}건",
-          "updateSuccess": "업데이트 성공"
+          "updateSuccess": "업데이트 성공",
+          "loadFailed": "학습 지도 목록을 불러오지 못했습니다"
         },
         "materials": {
           "allTypes": "전체 유형",
