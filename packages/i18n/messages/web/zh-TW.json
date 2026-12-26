@@ -2862,14 +2862,12 @@
         "create": "新建班級",
         "createSuccess": "創建成功",
         "createTitle": "新建班級",
-        "currentPageStudents": "當前頁學員",
         "delete": "刪除",
-        "deleteConfirm": "確定刪除？",
+        "deleteConfirm": "確定刪除班級「{name}」？該班級的成員和排課記錄將一併清除。",
         "deleteSuccess": "刪除成功",
         "edit": "編輯",
         "editTitle": "編輯班級",
         "empty": "暫無班級",
-        "endpointNotConfigured": "班級端點未配置",
         "fieldName": "班級名稱",
         "loading": "加載中...",
         "nameRequired": "班級名稱不能為空",
@@ -2901,7 +2899,13 @@
           "ai_course": "AI課",
           "other": "其他"
         },
-        "members": "成員"
+        "members": "成員",
+        "totalStudents": "學員總數",
+        "allTerms": "全部學期",
+        "allBusinessLines": "全部業務線",
+        "loadFailed": "載入失敗，請重試",
+        "nameTooLong": "班級名稱不能超過 100 個字元",
+        "gradeTooLong": "年級不能超過 50 個字元"
       },
       "course": {
         "audit": {

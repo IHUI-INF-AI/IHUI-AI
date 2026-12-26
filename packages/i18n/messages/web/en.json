@@ -2862,14 +2862,12 @@
         "create": "New Class",
         "createSuccess": "Created successfully",
         "createTitle": "New Class",
-        "currentPageStudents": "Students on Page",
         "delete": "Delete",
-        "deleteConfirm": "Delete?",
+        "deleteConfirm": "Delete class \"{name}\"? Its members and schedules will also be removed.",
         "deleteSuccess": "Deleted successfully",
         "edit": "Edit",
         "editTitle": "Edit Class",
         "empty": "No classes",
-        "endpointNotConfigured": "Class endpoint not configured",
         "fieldName": "Class Name",
         "loading": "Loading...",
         "nameRequired": "Class name is required",
@@ -2901,7 +2899,13 @@
           "ai_course": "AI Course",
           "other": "Other"
         },
-        "members": "Members"
+        "members": "Members",
+        "totalStudents": "Total Students",
+        "allTerms": "All Terms",
+        "allBusinessLines": "All Business Lines",
+        "loadFailed": "Failed to load. Please retry.",
+        "nameTooLong": "Class name must be at most 100 characters",
+        "gradeTooLong": "Grade must be at most 50 characters"
       },
       "course": {
         "audit": {

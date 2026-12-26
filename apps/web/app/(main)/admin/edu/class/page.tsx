@@ -16,15 +16,14 @@ import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 
-import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { isNotFound } from '@/lib/api-error'
+import { eduApi, buildQs } from '@/lib/edu'
 import { Card, CardContent } from '@ihui/ui-react'
 
 import { EduClassFilter } from './EduClassFilter'
 import { EduClassTable } from './EduClassTable'
 import { EduClassDialog } from './EduClassDialog'
 import { PAGE_SIZE, EMPTY, classToForm } from './helpers'
-import type { ClassGroup, CForm, TermOption } from './types'
+import type { ClassGroup, ClassListData, CForm, TermOption } from './types'
 import { ListPager, AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
@@ -33,17 +32,25 @@ export default function EduClassPage() {
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
+  const [termId, setTermId] = React.useState('all')
+  const [businessLine, setBusinessLine] = React.useState('all')
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<ClassGroup | null>(null)
   const [form, setForm] = React.useState<CForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
   const debounced = useDebouncedSearch(search, () => setPage(1))
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['edu', 'class', debounced, page],
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['edu', 'class', debounced, termId, businessLine, page],
     queryFn: () =>
-      eduApi<PageData<ClassGroup>>(
-        `/api/admin/edu/classes${buildQs({ page, pageSize: PAGE_SIZE, search: debounced })}`,
+      eduApi<ClassListData>(
+        `/api/admin/edu/classes${buildQs({
+          page,
+          pageSize: PAGE_SIZE,
+          search: debounced,
+          termId: termId !== 'all' ? termId : undefined,
+          businessLine: businessLine !== 'all' ? businessLine : undefined,
+        })}`,
       ),
     retry: false,
   })
@@ -112,21 +119,34 @@ export default function EduClassPage() {
       setErr(t('termRequired'))
       return
     }
-    if (!form.name.trim()) {
+    const name = form.name.trim()
+    if (!name) {
       setErr(t('nameRequired'))
+      return
+    }
+    if (name.length > 100) {
+      setErr(t('nameTooLong'))
+      return
+    }
+    if (form.grade.trim().length > 50) {
+      setErr(t('gradeTooLong'))
       return
     }
     setErr(null)
     saveMut.mutate()
   }
   function handleDelete(c: ClassGroup) {
-    confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(c.id))
+    confirmDeleteAction(t('deleteConfirm', { name: c.name }), () => deleteMut.mutate(c.id))
   }
 
   const total = data?.total ?? 0
+  const totalStudents = data?.totalStudents ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
-  const noEndpoint = isNotFound(error)
+
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
 
   return (
     <AdminPageContainer>
@@ -140,18 +160,32 @@ export default function EduClassPage() {
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
-            <div className="text-body text-muted-foreground">{t('currentPageStudents')}</div>
-            <div className="mt-1 text-display font-semibold">
-              {rows.reduce((a, c) => a + c.studentCount, 0)}
-            </div>
+            <div className="text-body text-muted-foreground">{t('totalStudents')}</div>
+            <div className="mt-1 text-display font-semibold">{totalStudents}</div>
           </CardContent>
         </Card>
       </div>
-      <EduClassFilter search={search} onSearchChange={setSearch} onCreate={openCreate} />
+      <EduClassFilter
+        search={search}
+        onSearchChange={setSearch}
+        termId={termId}
+        onTermChange={(v) => {
+          setTermId(v)
+          setPage(1)
+        }}
+        businessLine={businessLine}
+        onBusinessLineChange={(v) => {
+          setBusinessLine(v)
+          setPage(1)
+        }}
+        terms={terms}
+        onCreate={openCreate}
+      />
       <EduClassTable
         list={rows}
         isLoading={isLoading}
-        noEndpoint={noEndpoint}
+        error={error}
+        onRetry={() => void refetch()}
         deletePending={deleteMut.isPending}
         onEdit={openEdit}
         onDelete={handleDelete}

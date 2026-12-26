@@ -742,6 +742,11 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     'other',
   ] as const
 
+  const classQuerySchema = paginationSchema.extend({
+    termId: z.transform(emptyToUndefined).pipe(z.string().uuid().optional()),
+    businessLine: z.transform(emptyToUndefined).pipe(z.enum(CLASS_BUSINESS_LINES).optional()),
+  })
+
   const mapClassView = (r: {
     id: string
     termId: string
@@ -792,10 +797,15 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
   }
 
   server.get('/edu/classes', async (request, reply) => {
-    const q = paginationSchema.safeParse(request.query)
+    const q = classQuerySchema.safeParse(request.query)
     if (!q.success) return reply.status(400).send(error(400, '参数错误'))
-    const { page, pageSize, search } = q.data
-    const where = search ? ilike(eduClass.name, `%${search}%`) : undefined
+    const { page, pageSize, search, termId, businessLine } = q.data
+    const conditions = [
+      ...(search ? [ilike(eduClass.name, `%${search}%`)] : []),
+      ...(termId ? [eq(eduClass.termId, termId)] : []),
+      ...(businessLine ? [eq(eduClass.businessLine, businessLine)] : []),
+    ]
+    const where = conditions.length ? and(...conditions) : undefined
     const rows = await db
       .select({
         id: eduClass.id,
@@ -830,10 +840,19 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
           .from(eduClass)
           .where(where)
       )[0]?.c ?? 0
+    const totalStudents =
+      (
+        await db
+          .select({ c: sql<number>`count(*)::int` })
+          .from(eduClassesMembers)
+          .innerJoin(eduClass, eq(eduClassesMembers.classId, eduClass.id))
+          .where(where)
+      )[0]?.c ?? 0
     return reply.send(
       success({
         list: rows.map((r) => mapClassView({ ...r, studentCount: countMap.get(r.id) ?? 0 })),
         total,
+        totalStudents,
         page,
         pageSize,
       }),

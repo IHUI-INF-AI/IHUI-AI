@@ -2862,14 +2862,12 @@
         "create": "クラス",
         "createSuccess": "作成しました",
         "createTitle": "クラス",
-        "currentPageStudents": "現在のページの受講者",
         "delete": "削除",
-        "deleteConfirm": "削除しますか？",
+        "deleteConfirm": "クラス「{name}」を削除しますか？メンバーと時間割も一緒に削除されます。",
         "deleteSuccess": "削除しました",
         "edit": "編集",
         "editTitle": "クラス",
         "empty": "クラスがありません",
-        "endpointNotConfigured": "クラスエンドポイントが設定されていません",
         "fieldName": "クラス",
         "loading": "読み込み中...",
         "nameRequired": "クラスはです",
@@ -2901,7 +2899,13 @@
           "ai_course": "AI授業",
           "other": "その他"
         },
-        "members": "メンバー"
+        "members": "メンバー",
+        "totalStudents": "受講生総数",
+        "allTerms": "すべての学期",
+        "allBusinessLines": "すべての事業ライン",
+        "loadFailed": "読み込みに失敗しました。再試行してください。",
+        "nameTooLong": "クラス名は 100 文字以内で入力してください",
+        "gradeTooLong": "学年は 50 文字以内で入力してください"
       },
       "course": {
         "audit": {
