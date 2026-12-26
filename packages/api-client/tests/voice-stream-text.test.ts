@@ -143,8 +143,25 @@ describe('VoiceStreamClient.sendScreenFrame', () => {
     const { client, socket } = await connectedClient()
     expect(client.startScreenWatch()).toBe(true)
     expect(socket.jsonFrames().at(-1)).toEqual({ type: 'watch_start' })
+    expect(client.startScreenWatch('wc-continuity-1')).toBe(true)
+    expect(socket.jsonFrames().at(-1)).toEqual({
+      type: 'watch_start',
+      continuityId: 'wc-continuity-1',
+    })
+    // 超长续接令牌不发送，仍保留旧客户端兼容的无令牌恢复帧。
+    expect(client.startScreenWatch('x'.repeat(65))).toBe(true)
+    expect(socket.jsonFrames().at(-1)).toEqual({ type: 'watch_start' })
     client.close()
     expect(client.startScreenWatch()).toBe(false)
+  })
+
+  it('start 帧原样携带看屏续接令牌，让服务端记住断线时应暂存给哪个令牌', async () => {
+    const { client, socket } = await connectedClient()
+    client.start({ autoCommit: true, continuityId: 'wc-continuity-2' })
+    expect(socket.jsonFrames()).toEqual([
+      { type: 'start', autoCommit: true, continuityId: 'wc-continuity-2' },
+    ])
+    client.close()
   })
 
   it('记录服务端 started 回执的对话线程标识，供重连续接上下文', async () => {
@@ -198,6 +215,19 @@ describe('VoiceStreamClient.close lifecycle', () => {
     second.socket.drop()
     expect(duplicateEvents).toEqual(['vsl_graceful'])
     second.client.close()
+  })
+
+  it('close 可显式保留后台看屏续接，默认仍发无附加字段的旧 close', async () => {
+    const first = await connectedClient()
+    first.client.close({ keepScreenContinuity: true })
+    expect(first.socket.jsonFrames().at(-1)).toEqual({
+      type: 'close',
+      keepScreenContinuity: true,
+    })
+
+    const second = await connectedClient()
+    second.client.close()
+    expect(second.socket.jsonFrames().at(-1)).toEqual({ type: 'close' })
   })
 
   it('本地主动 close 不补发 closed 事件', async () => {

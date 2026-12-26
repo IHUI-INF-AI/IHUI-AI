@@ -1,8 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-// 应用广场作者主页。
+// 应用广场作者主页：复用统一卡片，修复空 userId 永久加载、收藏失败无提示与空列表缺少空态。
 
 'use client'
 
@@ -10,72 +9,14 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { ArrowLeft, Heart, Loader2, UserRound } from 'lucide-react'
+import { ArrowLeft, Loader2, UserRound } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data/Avatar'
+import { toast } from '@/components/common/Toaster'
+import { Button } from '@ihui/ui-react'
 import { getSquareAuthor, toggleFavorite } from './client'
+import { SquareAppCard } from './square-app-card'
 import type { GenAppSquareAuthor, GenAppSquareItem } from './types'
-import { Tooltip } from '@/components/feedback'
-
-function AuthorAppCard({
-  item,
-  onToggleFavorite,
-}: {
-  item: GenAppSquareItem
-  onToggleFavorite: (item: GenAppSquareItem) => void
-}) {
-  return (
-    <article className="flex flex-col overflow-hidden rounded-lg border border-line-container bg-white shadow-elevation-sm">
-      <Link
-        href={`/s/${item.shortCode}`}
-        className="block h-28 overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900"
-      >
-        {item.cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={item.cover}
-            alt=""
-            className="h-full w-full object-cover opacity-80"
-            loading="lazy"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-white/30">应用</div>
-        )}
-      </Link>
-      <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-start justify-between gap-2">
-          <Link
-            href={`/s/${item.shortCode}`}
-            className="font-semibold text-slate-900 hover:text-emerald-700"
-          >
-            {item.name}
-          </Link>
-          <Tooltip content={item.favorited ? '取消收藏' : '收藏'}>
-            <button
-              type="button"
-              onClick={() => onToggleFavorite(item)}
-              className={cn(
-                'shrink-0 rounded-md p-1.5 transition',
-                item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400',
-              )}
-            >
-              <Heart className={cn('h-4 w-4', item.favorited && 'fill-current')} />
-            </button>
-          </Tooltip>
-        </div>
-        {item.shortDescription && (
-          <p className="font-[weight:inherit] mt-2 line-clamp-2 text-body text-slate-500">
-            {item.shortDescription}
-          </p>
-        )}
-        <div className="font-[weight:inherit] mt-3 text-label text-slate-400">
-          {item.favoritesCount} 收藏 · {item.submissionsCount} 提交
-        </div>
-      </div>
-    </article>
-  )
-}
 
 export function AppSquareAuthorPage() {
   const params = useParams<{ userId?: string }>()
@@ -83,27 +24,33 @@ export function AppSquareAuthorPage() {
   const [data, setData] = React.useState<GenAppSquareAuthor | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
+  const requestSeq = React.useRef(0)
 
-  React.useEffect(() => {
-    if (!userId) return
-    let cancelled = false
+  const load = React.useCallback(async () => {
+    const seq = ++requestSeq.current
+    if (!userId) {
+      setData(null)
+      setError('作者信息缺失，请从应用广场重新进入。')
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    getSquareAuthor(userId)
-      .then((result) => {
-        if (!cancelled) setData(result)
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setError(toFriendlyOr(err, '作者主页加载失败'))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
+    setError(null)
+    try {
+      const result = await getSquareAuthor(userId)
+      if (seq === requestSeq.current) setData(result)
+    } catch (err) {
+      if (seq === requestSeq.current) setError(toFriendlyOr(err, '作者主页加载失败'))
+    } finally {
+      if (seq === requestSeq.current) setLoading(false)
     }
   }, [userId])
 
-  const handleToggleFavorite = async (item: GenAppSquareItem) => {
+  React.useEffect(() => {
+    void load()
+  }, [load])
+
+  const favorite = async (item: GenAppSquareItem) => {
     try {
       const result = await toggleFavorite(item.id)
       setData((current) =>
@@ -118,8 +65,8 @@ export function AppSquareAuthorPage() {
             }
           : current,
       )
-    } catch {
-      // 收藏失败不打断浏览;列表态以服务端为准,下次进入回刷
+    } catch (err) {
+      toast.error(toFriendlyOr(err, '收藏失败'))
     }
   }
 
@@ -130,18 +77,23 @@ export function AppSquareAuthorPage() {
         className="inline-flex items-center gap-1 text-label font-medium text-slate-500 hover:text-slate-900"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        生成应用广场
+        返回应用广场
       </Link>
       {loading ? (
         <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-20 text-body text-slate-500">
           <Loader2 className="h-5 w-5 animate-spin" />
-          加载中…
+          正在加载作者主页…
         </div>
-      ) : error ? (
+      ) : error || !data ? (
         <div className="font-[weight:inherit] rounded-2xl border border-line-danger bg-rose-50 p-6 text-body text-rose-700">
-          {error}
+          <p>{error || '作者主页加载失败'}</p>
+          {userId && (
+            <Button variant="outline" className="mt-3" onClick={() => void load()}>
+              重新加载
+            </Button>
+          )}
         </div>
-      ) : data ? (
+      ) : (
         <>
           <header className="flex items-center gap-4 rounded-2xl bg-white p-6">
             <Avatar
@@ -160,18 +112,30 @@ export function AppSquareAuthorPage() {
               </p>
             </div>
           </header>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.items.map((item) => (
-              <AuthorAppCard
-                key={item.id}
-                item={item}
-                onToggleFavorite={(entry) => void handleToggleFavorite(entry)}
-              />
-            ))}
-          </div>
+          {data.items.length === 0 ? (
+            <div className="font-[weight:inherit] rounded-2xl bg-white p-10 text-center text-body text-slate-500">
+              <p>这个作者还没有公开应用。</p>
+              <Link
+                href="/app-square"
+                className="mt-3 inline-block text-label font-medium text-slate-900 underline"
+              >
+                去应用广场看看其他应用
+              </Link>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {data.items.map((item) => (
+                <SquareAppCard
+                  key={item.id}
+                  item={item}
+                  onFavorite={(entry) => void favorite(entry)}
+                  showAuthor={false}
+                />
+              ))}
+            </div>
+          )}
         </>
-      ) : null}
+      )}
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -2623,6 +2623,8 @@ def _run_scan_task(task: ScanTask) -> None:
                             )
                             task.completed_at = time.time()
                             _update_qr_screenshot(task, page)
+                            # 登录态快照与其他成功分支一致:漏存会让下次"会话复用"和云端账号存档缺这份登录态
+                            _save_session_cookies(task.platform, context, task=task)
                             _schedule_account_save(task)
                             _persist_task(task)
                             break
