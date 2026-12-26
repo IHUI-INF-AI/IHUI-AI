@@ -361,6 +361,8 @@ export class VoiceStreamClient {
       customInstructions?: string
       /** 本机模型速度档（default / fastest，fastest 让实时语音选快档模型） */
       modelSpeed?: 'default' | 'fastest'
+      /** 看屏续接令牌：同一场看屏会话跨重连沿用，服务端只据此短时续接文字摘要 */
+      continuityId?: string
     } = {},
   ): void {
     this.sendJson({ type: 'start', ...input })
@@ -382,9 +384,12 @@ export class VoiceStreamClient {
   }
 
   /** 重连后恢复用户断线前已开启的持续看屏:服务端幂等,仅连接 open 时发送 */
-  startScreenWatch(): boolean {
+  startScreenWatch(continuityId?: string): boolean {
     if (!this.socket || this.socket.readyState !== 1) return false
-    this.sendJson({ type: 'watch_start' })
+    const id = typeof continuityId === 'string' ? continuityId.trim() : ''
+    this.sendJson(
+      id && id.length <= 64 ? { type: 'watch_start', continuityId: id } : { type: 'watch_start' },
+    )
     return true
   }
 
