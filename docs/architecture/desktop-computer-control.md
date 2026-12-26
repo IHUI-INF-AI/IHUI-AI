@@ -1309,12 +1309,22 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-26 现读)**:Web 隔离切片两文件 `use-realtime-voice.test.ts` + `desktop-hud-voice.test.ts` → **41 passed**(语音 hook 34 例:原 33 例回归 + 新增“原生引擎开启启动/进语音停止/回待命重启/关闭停引擎”;HUD 桥 7 例:原 6 例回归 + 新增“原生引擎动作串/数字 displayCount 解析”);Rust 隔离编译切片 `cargo test --lib desktop_background_watch --no-run` **编译通过**;同源模块隔离逻辑切片 `cargo test --offline --lib` → **3 passed, 1 ignored**;直接启动真实 Tauri crate 测试可执行文件仍报本机已知 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND`(系统 DLL 入口点问题,与第七十二批记录一致),故真实 WGC 引擎验收用例未运行。
 - **未覆盖/边界(如实说明)**:这是把显式后台看屏的采集/节拍/最新帧缓存下沉到 Tauri Rust 主进程原生线程,不是逐帧 30fps 视频流,也不是独立于应用进程的系统守护服务(应用退出即停,下次启动由 Web 恢复偏好后重启引擎);后台主动动作调度仍未实现;服务端暂存仍单进程内存 20 秒 TTL;无新增界面控件与界面截图;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:Windows Tauri 桌面端 Rust + Web 语音 hook;不改 AI 服务端协议。
 
+### 9.28 官方 Skydive 对齐第七十七批:原生持续帧流引擎(持久 WGC 会话 + 逐帧签名采样 + 有界最新帧发布)
+
+- **背景与边界**:第七十六批把后台看屏的节拍与最新帧缓存下沉到了 Rust,但每个采样节拍仍是“新建 WGC 会话→等一帧→关会话”,高刷新画面会反复建链/读回,且语音会话活跃时还要切回网页逐拍直读。第七十七批把显式后台看屏升级为应用进程内的原生持续帧流引擎:每块屏保持一条持久 WGC `ScreenCapture`(Windows 图形捕获会话),由原生线程连续排空帧池、逐帧做轻量签名变化检测,只把发生变化的最新画面按有界频率编码发布到每屏最新帧槽;语音待命与语音会话活跃共用同一条原生采集流,页面不再在两种状态间切换采集路径。仍不是 30fps 视频编码流,也不是应用进程退出后继续运行的系统服务。
+- **持久采集与读回复用**:`desktop_computer.rs` 抽出 `ReadbackScratch` 与 `read_texture_rgba`,复用同一 staging 纹理与 RGBA 缓冲(逐帧不再重建 D3D 读回资源),`capture_frame` 与新增 `WatchCaptureStream` 共用这套读回;抽出 `encode_rgba_png` 让新流与既有截屏共用同一 PNG 编码入口。`WatchCaptureStream::open(display_index)` 建链前统一检查 `computer_control_enabled()` 总开关与 `desktop_privacy::active_shield_reason()` 隐私屏蔽(复用既有错误码 `COMPUTER_CONTROL_REQUIRED` / `PRIVACY_SHIELDED`);`poll_latest()` 每拍最多排空 `WATCH_STREAM_MAX_DRAIN_FRAMES=8` 帧只处理最新帧,复用原有 256×160 灰度签名比较与 `frameKey`,首帧全黑/未就绪时不发布也不写基线,变化发布间隔 `WATCH_STREAM_PUBLISH_INTERVAL_MS=200`(单屏最高 5 帧/秒;节流期间保留旧签名基线,避免漏掉尚未发布的新画面),编码宽上限 `WATCH_STREAM_MAX_WIDTH=960`,输出沿用 `screenshot/changed/changedRatio/dirtyRegion/width/height/displayIndex/frameKey` 画面字段;旧的逐拍同步封装 `capture_watch_frame_sync` 已无调用方,同批删除避免死代码回潮。
+- **原生帧流调度**:`desktop_background_watch.rs` 的引擎线程改为 `BTreeMap<usize, WatchCaptureStream>` 持久会话表,每 40ms 轮询(`LOOP_SLEEP_MS=40`),每屏每 100ms 做一次采样(`STREAM_SAMPLE_INTERVAL_MS=100`,即最高 10 帧/秒签名检测);每秒核对显示器布局签名 `(index,name,width,height)`(`STREAM_LAYOUT_CHECK_MS=1000`),变化时清空会话/重试表/队列并按新布局重建并累计 `streamRebuilds`;单屏建链失败按 2 秒冷却重试(`STREAM_OPEN_RETRY_MS=2000`)并记录错误;总开关关闭或隐私屏蔽时立即清空持久会话与队列并暂停,恢复后重建。`EngineState` 新增 `stream_mode/active_captures/stream_rebuilds/drained_frames/window_started_ms/window_samples/sample_fps`,按 2 秒窗口统计采样帧率,并在显示器数量缩减时裁掉已移除屏的最新帧;`enqueue` 写入 `engineStream:true` 并刷新变化时间;状态诊断新增 `streamMode/activeCaptures/streamRebuilds/drainedFrames/sampleFps`。动作串仍复用既有 `desktop_hud_action` 的 `watch-engine:start[:会话标识]/stop/status/next[:显示器序号]`,不新增 Tauri 命令与界面控件。
+- **Web 接线与兼容**:`desktop-hud-voice.ts` 的引擎状态类型新增可选 `streamMode/sampleFps/drainedFrames/activeCaptures`,`parseEngineStatus` 只在旧壳也返回同名字段时输出,保持旧桌面壳兼容;`use-realtime-voice.ts` 新增 `VOICE_WATCH_STREAM_POLL_MS=200` 与 `watchStreamModeRef`,引擎生命周期 effect 改为只在 `enabled=false`(退出登录)或关闭后台看屏时停引擎,语音待命与语音会话活跃都保持同一原生流;启动时先乐观按持续流 200ms 调度,`startDesktopBackgroundWatch` 返回后以 `status.streamMode===true` 为准,旧壳/未启用引擎时回落 2.5 秒静态节拍。取帧循环在显式后台看屏时待命与语音活跃都从引擎最新帧槽取 `takeDesktopBackgroundWatchFrame`,普通浏览器/未开后台看屏仍走既有 `captureDesktopWatchFrame` 直读;调度为“本拍有变化立即续拍;持续流无变化 200ms;否则 2.5 秒”。服务端 `screen_frame/displayCount` 协议不改。
+- **验证(2026-12-26 现读)**:Web 隔离切片 `use-realtime-voice.test.ts` + `desktop-hud-voice.test.ts` → **42 passed**(语音 hook 35 例:原 34 例回归 + 新增“原生持续帧流待命按 200ms 取最新变化帧而不是等 2.5 秒”,并把引擎生命周期用例改为开启启动、进语音不停止且仍从引擎取帧、关闭停引擎;HUD 桥 7 例全过);测试文件补上 `afterEach cleanup()` 卸载各用例渲染的 hook(该隔离切片未启用 vitest globals,RTL 自动清理不会注册,旧用例的 200ms 轮询定时器会跨用例残留并抢走下一用例的 mock 返回值)。Rust 隔离编译切片 `cargo test --lib desktop_background_watch` **编译通过**(新增持续流代码无专属警告),随后启动真实 Tauri crate 测试可执行文件仍报本机已知 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND`(系统 DLL 入口点问题,与第七十二批记录一致),故真实 WGC 持续流验收用例未运行;同源模块隔离逻辑切片补上 `WatchCaptureStream` 最小桩后 `cargo test` → **4 passed, 1 ignored**(新增“流状态采样帧率统计与裁掉已移除屏最新帧”)。真实物理拔插显示器/真实 WGC 持续帧流 E2E 仍待可运行桌面测试环境。
+- **未覆盖/边界(如实说明)**:当前是应用进程内持久 WGC 会话 + 最高 10 帧/秒签名采样、最高 5 帧/秒变化帧发布(960 宽 PNG),不是 30fps 视频编码流;应用进程退出即停;后台主动动作调度仍未实现;服务端暂存仍单进程内存 20 秒 TTL/64 条上限;无新增界面控件与界面截图;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:Windows Tauri 桌面端 Rust + Web 桌面语音 hook;不改 AI 服务端协议。
+
 ## 9. 验证
 
 ```powershell
 # Rust 单测(需先加载 MSVC 环境)
 cargo test --lib desktop_skydive_settings
 cargo test --lib desktop_computer
+cargo test --lib desktop_background_watch
 cargo test --lib desktop_hud_window
 cargo test --lib desktop_cursor_overlay
 cargo test --lib desktop_quick_commands

@@ -170,7 +170,7 @@ export interface DesktopWatchFrame {
   displayCount?: number
 }
 
-/** 原生后台看屏引擎状态(第七十六批):只用于诊断/单测,不落任何画面内容。 */
+/** 原生后台看屏引擎状态(第七十六批,第七十七批增加持续帧流诊断字段):只用于诊断/单测,不落任何画面内容。 */
 export interface DesktopBackgroundWatchEngineStatus {
   active: boolean
   privacyPaused: boolean
@@ -178,6 +178,11 @@ export interface DesktopBackgroundWatchEngineStatus {
   displayCount: number
   captures: number
   changedFrames: number
+  /** 原生持续帧流引擎标记(旧壳不返回时为 undefined)。 */
+  streamMode?: boolean
+  sampleFps?: number
+  drainedFrames?: number
+  activeCaptures?: number
   lastError?: string
 }
 
@@ -249,6 +254,12 @@ function parseEngineStatus(raw: unknown): DesktopBackgroundWatchEngineStatus | n
   const numberOrZero = (value: unknown) =>
     typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0
   const lastError = typeof record.lastError === 'string' ? record.lastError : undefined
+  const optionalNumber = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
+  const streamMode = typeof record.streamMode === 'boolean' ? record.streamMode : undefined
+  const sampleFps = optionalNumber(record.sampleFps)
+  const drainedFrames = optionalNumber(record.drainedFrames)
+  const activeCaptures = optionalNumber(record.activeCaptures)
   return {
     active: record.active,
     privacyPaused: record.privacyPaused === true,
@@ -256,6 +267,10 @@ function parseEngineStatus(raw: unknown): DesktopBackgroundWatchEngineStatus | n
     displayCount: numberOrZero(record.displayCount),
     captures: numberOrZero(record.captures),
     changedFrames: numberOrZero(record.changedFrames),
+    ...(streamMode !== undefined ? { streamMode } : {}),
+    ...(sampleFps !== undefined ? { sampleFps } : {}),
+    ...(drainedFrames !== undefined ? { drainedFrames } : {}),
+    ...(activeCaptures !== undefined ? { activeCaptures } : {}),
     ...(lastError ? { lastError } : {}),
   }
 }

@@ -4608,6 +4608,81 @@ struct CapturedFrame {
     source_y: u32,
 }
 
+/// 读回暂存:同一路持续采集流复用 staging 纹理与 RGBA 缓冲,不逐帧重建 D3D 纹理。
+#[derive(Default)]
+struct ReadbackScratch {
+    staging: Option<ID3D11Texture2D>,
+    width: u32,
+    height: u32,
+    rgba: Vec<u8>,
+}
+
+/// 把 WGC 纹理读回为 RGBA 像素;纹理尺寸变化时重建 staging 纹理与读回缓冲。
+fn read_texture_rgba(
+    capture: &ScreenCapture,
+    texture: &ID3D11Texture2D,
+    scratch: &mut ReadbackScratch,
+) -> Result<(u32, u32), ComputerError> {
+    let mut desc = D3D11_TEXTURE2D_DESC::default();
+    unsafe { texture.GetDesc(&mut desc) };
+    if desc.Width == 0 || desc.Height == 0 {
+        return Err(ComputerError::execution("采集纹理尺寸为 0"));
+    }
+    if scratch.staging.is_none() || scratch.width != desc.Width || scratch.height != desc.Height {
+        let mut staging_desc = desc;
+        staging_desc.Usage = D3D11_USAGE_STAGING;
+        staging_desc.BindFlags = 0;
+        staging_desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ.0 as u32;
+        staging_desc.MiscFlags = 0;
+        let mut staging: Option<ID3D11Texture2D> = None;
+        unsafe {
+            capture
+                .device()
+                .CreateTexture2D(&staging_desc, None, Some(&mut staging))
+                .map_err(|e| ComputerError::execution(format!("创建读回纹理失败: {e}")))?;
+        }
+        scratch.staging = Some(staging.ok_or_else(|| ComputerError::execution("读回纹理为空"))?);
+        scratch.width = desc.Width;
+        scratch.height = desc.Height;
+        scratch.rgba = vec![0u8; (desc.Width as usize) * (desc.Height as usize) * 4];
+    }
+    let staging = scratch
+        .staging
+        .as_ref()
+        .ok_or_else(|| ComputerError::execution("读回纹理为空"))?;
+    unsafe {
+        capture.context().CopyResource(staging, texture);
+    }
+    let mut mapped = windows::Win32::Graphics::Direct3D11::D3D11_MAPPED_SUBRESOURCE::default();
+    unsafe {
+        capture
+            .context()
+            .Map(staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
+            .map_err(|e| ComputerError::execution(format!("映射读回纹理失败: {e}")))?;
+    }
+    let width = desc.Width as usize;
+    let height = desc.Height as usize;
+    let row_bytes = width * 4;
+    let rgba = &mut scratch.rgba;
+    unsafe {
+        let src = mapped.pData as *const u8;
+        for y in 0..height {
+            let src_row = std::slice::from_raw_parts(src.add(y * mapped.RowPitch as usize), row_bytes);
+            let dst_start = y * row_bytes;
+            for x in 0..width {
+                let si = x * 4;
+                let di = dst_start + x * 4;
+                rgba[di] = src_row[si + 2];
+                rgba[di + 1] = src_row[si + 1];
+                rgba[di + 2] = src_row[si];
+                rgba[di + 3] = 255;
+            }
+        }
+        capture.context().Unmap(staging, 0);
+    }
+    Ok((desc.Width, desc.Height))
+}
+
 fn capture_frame(
     display_index: Option<usize>,
     region: Option<(f64, f64, f64, f64)>,
@@ -4629,47 +4704,8 @@ fn capture_frame(
         std::thread::sleep(Duration::from_millis(16));
     }
     let frame = frame.ok_or_else(|| ComputerError::execution("WGC 在 1.8 秒内没有采到可用画面"))?;
-    let texture = frame.texture();
-    let mut desc = D3D11_TEXTURE2D_DESC::default();
-    unsafe { texture.GetDesc(&mut desc) };
-    if desc.Width == 0 || desc.Height == 0 {
-        return Err(ComputerError::execution("采集纹理尺寸为 0"));
-    }
-    let mut staging_desc = desc;
-    staging_desc.Usage = D3D11_USAGE_STAGING;
-    staging_desc.BindFlags = 0;
-    staging_desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ.0 as u32;
-    staging_desc.MiscFlags = 0;
-    let mut staging: Option<ID3D11Texture2D> = None;
-    unsafe {
-        capture
-            .device()
-            .CreateTexture2D(&staging_desc, None, Some(&mut staging))
-            .map_err(|e| ComputerError::execution(format!("创建读回纹理失败: {e}")))?;
-    }
-    let staging = staging.ok_or_else(|| ComputerError::execution("读回纹理为空"))?;
-    unsafe {
-        capture.context().CopyResource(&staging, texture);
-    }
-    let mut mapped = windows::Win32::Graphics::Direct3D11::D3D11_MAPPED_SUBRESOURCE::default();
-    unsafe {
-        capture
-            .context()
-            .Map(&staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
-            .map_err(|e| ComputerError::execution(format!("映射读回纹理失败: {e}")))?;
-    }
-    let width = desc.Width;
-    let height = desc.Height;
-    let mut bgra = vec![0u8; (width as usize) * (height as usize) * 4];
-    unsafe {
-        let src = mapped.pData as *const u8;
-        for y in 0..height as usize {
-            let src_row = src.add(y * mapped.RowPitch as usize);
-            let dst_row = bgra.as_mut_ptr().add(y * width as usize * 4);
-            std::ptr::copy_nonoverlapping(src_row, dst_row, width as usize * 4);
-        }
-        capture.context().Unmap(&staging, 0);
-    }
+    let mut scratch = ReadbackScratch::default();
+    let (width, height) = read_texture_rgba(&capture, frame.texture(), &mut scratch)?;
     drop(frame);
 
     let (cx, cy, cw, ch) = match region {
@@ -4692,17 +4728,18 @@ fn capture_frame(
         }
         None => (0, 0, width, height),
     };
-    let mut rgba = vec![0u8; (cw as usize) * (ch as usize) * 4];
-    for y in 0..ch as usize {
-        for x in 0..cw as usize {
-            let si = ((cy as usize + y) * width as usize + (cx as usize + x)) * 4;
-            let di = (y * cw as usize + x) * 4;
-            rgba[di] = bgra[si + 2];
-            rgba[di + 1] = bgra[si + 1];
-            rgba[di + 2] = bgra[si];
-            rgba[di + 3] = 255;
+    let rgba = if cx == 0 && cy == 0 && cw == width && ch == height {
+        scratch.rgba
+    } else {
+        let mut cropped = vec![0u8; (cw as usize) * (ch as usize) * 4];
+        for y in 0..ch as usize {
+            let src_start = ((cy as usize + y) * width as usize + cx as usize) * 4;
+            let dst_start = y * cw as usize * 4;
+            cropped[dst_start..dst_start + cw as usize * 4]
+                .copy_from_slice(&scratch.rgba[src_start..src_start + cw as usize * 4]);
         }
-    }
+        cropped
+    };
     Ok(CapturedFrame {
         width: cw,
         height: ch,
@@ -4826,15 +4863,17 @@ fn compare_frame_signatures(
     }
 }
 
-fn encode_frame_png(
-    frame: &CapturedFrame,
+fn encode_rgba_png(
+    rgba: &[u8],
+    width: u32,
+    height: u32,
     max_width: Option<u32>,
 ) -> Result<(String, u32, u32), ComputerError> {
-    let img = image::RgbaImage::from_raw(frame.width, frame.height, frame.rgba.clone())
+    let img = image::RgbaImage::from_raw(width, height, rgba.to_vec())
         .ok_or_else(|| ComputerError::execution("构造截图图像失败"))?;
     let (out_img, out_w, out_h) = match max_width {
-        Some(limit) if frame.width > limit => {
-            let new_h = ((frame.height as f64) * (limit as f64) / (frame.width as f64))
+        Some(limit) if width > limit => {
+            let new_h = ((height as f64) * (limit as f64) / (width as f64))
                 .round()
                 .max(1.0) as u32;
             (
@@ -4843,7 +4882,7 @@ fn encode_frame_png(
                 new_h,
             )
         }
-        _ => (img, frame.width, frame.height),
+        _ => (img, width, height),
     };
     let mut buf = std::io::Cursor::new(Vec::new());
     image::DynamicImage::ImageRgba8(out_img)
@@ -4854,6 +4893,13 @@ fn encode_frame_png(
         out_w,
         out_h,
     ))
+}
+
+fn encode_frame_png(
+    frame: &CapturedFrame,
+    max_width: Option<u32>,
+) -> Result<(String, u32, u32), ComputerError> {
+    encode_rgba_png(&frame.rgba, frame.width, frame.height, max_width)
 }
 
 /// 把截屏结果所需的显示器布局/DPI/坐标原点元数据放进回执,让模型能把截图内像素
@@ -4882,22 +4928,6 @@ fn attach_meta(mut value: Value, meta: &Value) -> Value {
         }
     }
     value
-}
-
-/// 后台看屏原生引擎同步取帧入口:复用同一桌面控制总开关(`IHUI_DESKTOP_COMPUTER_CONTROL=1`)、
-/// 隐私屏蔽判定与变化帧签名缓存(只采变化画面、限制宽 960),不记入动作时间线。
-/// 供 `desktop_background_watch` 原生线程调用,与网页 `watch-frame` 走同一套截屏安全门。
-pub(crate) fn capture_watch_frame_sync(display_index: Option<usize>) -> Result<Value, ComputerError> {
-    if !crate::computer_control_enabled() {
-        return Err(ComputerError::new(
-            "COMPUTER_CONTROL_REQUIRED",
-            "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启",
-        ));
-    }
-    if let Some(reason) = crate::desktop_privacy::active_shield_reason() {
-        return Err(ComputerError::new("PRIVACY_SHIELDED", reason));
-    }
-    capture_screenshot_value(display_index, None, true, Some(960))
 }
 
 fn capture_screenshot_value(
@@ -4970,6 +5000,143 @@ fn capture_screenshot_value(
         "frameKey": frame_key,
     });
     Ok(attach_meta(value, &meta))
+}
+
+const WATCH_STREAM_MAX_WIDTH: u32 = 960;
+/// 变化画面发布上限:单屏最高 5 帧/秒;签名采样仍按原生线程 10 帧/秒运行。
+const WATCH_STREAM_PUBLISH_INTERVAL_MS: u64 = 200;
+/// 单次采样最多排空的 WGC 帧数,避免高刷新画面下无限追旧帧。
+const WATCH_STREAM_MAX_DRAIN_FRAMES: u32 = 8;
+
+/// 原生持续帧流单次采样结果:未变化/被发布节流时 `value` 为 Null,不编码 PNG。
+pub(crate) struct WatchStreamFrame {
+    pub(crate) value: Value,
+    pub(crate) changed: bool,
+    pub(crate) has_image: bool,
+    pub(crate) drained_frames: u32,
+}
+
+/// 单块屏的持久 WGC 采集流:一条 WGC 会话贯穿整个显式后台看屏周期,逐帧排空帧池、
+/// 复用同一读回缓冲、256×160 签名变化检测与 960 宽 PNG 编码;高速画面最多每 200ms
+/// 发布一帧变化图,避免逐帧编码放大 CPU/带宽。
+pub(crate) struct WatchCaptureStream {
+    capture: ScreenCapture,
+    display_index: usize,
+    scratch: ReadbackScratch,
+    previous_signature: Option<Vec<u8>>,
+    frame_key: String,
+    last_publish: Option<Instant>,
+}
+
+impl WatchCaptureStream {
+    pub(crate) fn open(display_index: usize) -> Result<Self, ComputerError> {
+        if !crate::computer_control_enabled() {
+            return Err(ComputerError::new(
+                "COMPUTER_CONTROL_REQUIRED",
+                "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启",
+            ));
+        }
+        if let Some(reason) = crate::desktop_privacy::active_shield_reason() {
+            return Err(ComputerError::new("PRIVACY_SHIELDED", reason));
+        }
+        let capture = ScreenCapture::new(Some(display_index)).map_err(ComputerError::execution)?;
+        Ok(Self {
+            capture,
+            display_index,
+            scratch: ReadbackScratch::default(),
+            previous_signature: None,
+            frame_key: screenshot_frame_key(display_index, None, Some(WATCH_STREAM_MAX_WIDTH)),
+            last_publish: None,
+        })
+    }
+
+    /// 排空 WGC 帧池只处理最新一帧;返回 None 表示这一拍 WGC 尚未送出帧。
+    pub(crate) fn poll_latest(&mut self) -> Result<Option<WatchStreamFrame>, ComputerError> {
+        if !crate::computer_control_enabled() {
+            return Err(ComputerError::new(
+                "COMPUTER_CONTROL_REQUIRED",
+                "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启",
+            ));
+        }
+        if let Some(reason) = crate::desktop_privacy::active_shield_reason() {
+            return Err(ComputerError::new("PRIVACY_SHIELDED", reason));
+        }
+        let mut latest = None;
+        let mut drained = 0u32;
+        while drained < WATCH_STREAM_MAX_DRAIN_FRAMES {
+            match self.capture.try_next_frame() {
+                Some(frame) => {
+                    latest = Some(frame);
+                    drained += 1;
+                }
+                None => break,
+            }
+        }
+        let Some(frame) = latest else {
+            return Ok(None);
+        };
+        let (width, height) = read_texture_rgba(&self.capture, frame.texture(), &mut self.scratch)?;
+        drop(frame);
+        let signature = frame_signature_from_rgba(&self.scratch.rgba, width, height);
+        // 持久会话首帧偶发全黑/未就绪:不发布也不写入变化基线,等下一帧有效画面。
+        if self.previous_signature.is_none() && signature.iter().all(|byte| *byte <= 2) {
+            return Ok(Some(WatchStreamFrame {
+                value: Value::Null,
+                changed: false,
+                has_image: false,
+                drained_frames: drained,
+            }));
+        }
+        let diff = match &self.previous_signature {
+            Some(previous) => compare_frame_signatures(previous, &signature, width, height),
+            None => FrameDiff {
+                changed: true,
+                changed_ratio: 1.0,
+                dirty: Some([0, 0, width, height]),
+            },
+        };
+        if !diff.changed {
+            return Ok(Some(WatchStreamFrame {
+                value: Value::Null,
+                changed: false,
+                has_image: false,
+                drained_frames: drained,
+            }));
+        }
+        let publish_due = self
+            .last_publish
+            .map(|last| last.elapsed() >= Duration::from_millis(WATCH_STREAM_PUBLISH_INTERVAL_MS))
+            .unwrap_or(true);
+        if !publish_due {
+            // 节流期间保留旧签名基线,下一拍仍会与旧基线比较,避免漏掉尚未发布的新画面。
+            return Ok(Some(WatchStreamFrame {
+                value: Value::Null,
+                changed: false,
+                has_image: false,
+                drained_frames: drained,
+            }));
+        }
+        let (png, out_w, out_h) =
+            encode_rgba_png(&self.scratch.rgba, width, height, Some(WATCH_STREAM_MAX_WIDTH))?;
+        let value = json!({
+            "screenshot": png,
+            "changed": true,
+            "changedRatio": diff.changed_ratio,
+            "dirtyRegion": diff.dirty,
+            "width": out_w,
+            "height": out_h,
+            "displayIndex": self.display_index,
+            "frameKey": self.frame_key,
+        });
+        self.previous_signature = Some(signature);
+        self.last_publish = Some(Instant::now());
+        Ok(Some(WatchStreamFrame {
+            value,
+            changed: true,
+            has_image: true,
+            drained_frames: drained,
+        }))
+    }
 }
 
 #[cfg(test)]
