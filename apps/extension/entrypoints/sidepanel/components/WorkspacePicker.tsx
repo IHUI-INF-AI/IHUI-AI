@@ -13,6 +13,7 @@ import {
   type WorkspaceFailure,
   type WorkspaceFailureKind,
 } from '../../../lib/workspace-store'
+import { Button } from '@ihui/ui-react'
 
 /**
  * 侧栏的"选择本地工作区目录"入口(票㉑ 展示层)。
@@ -58,31 +59,31 @@ export function WorkspacePicker() {
         data-testid="ext-workspace-picker"
       >
         <span className="min-w-0 flex-1 truncate text-foreground">{workspace.name}</span>
-        <button
+        <Button variant="bare"
           type="button"
           aria-label={t('agent.clear')}
-          className="shrink-0 cursor-pointer rounded-md border border-line-container bg-transparent p-1 text-muted-foreground hover:bg-muted/60"
+          className="h-auto gap-0 shrink-0 cursor-pointer rounded-md border border-line-container bg-transparent p-1 text-muted-foreground hover:bg-muted/60"
           data-testid="ext-workspace-clear"
           onClick={() => clearActiveWorkspace()}
         >
           <X className="h-3 w-3" aria-hidden />
-        </button>
+        </Button>
       </div>
     )
   }
 
   return (
     <div className="flex flex-col" data-testid="ext-workspace-picker">
-      <button
+      <Button variant="bare"
         type="button"
-        className="w-fit cursor-pointer rounded-md border border-line-container bg-transparent px-2 py-1 text-xs text-muted-foreground hover:bg-muted/60"
+        className="h-auto gap-0 w-fit cursor-pointer rounded-md border border-line-container bg-transparent px-2 py-1 text-xs text-muted-foreground hover:bg-muted/60"
         data-testid="ext-workspace-pick"
         onClick={() => {
           void handlePick()
         }}
       >
         <span>{t('chat.selectWorkspace')}</span>
-      </button>
+      </Button>
       {failure && shouldShowFailure(failure.kind) ? (
         <p
           className={

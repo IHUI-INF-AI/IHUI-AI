@@ -21,7 +21,7 @@ import { useI18n } from '../../../src/i18n'
 import { voiceSttFromBlob, VoiceSttHttpError } from '@ihui/api-client'
 import { DEFAULT_AI_SERVICE_URL } from '../../../lib/config'
 import { getToken } from '../../../lib/token'
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@ihui/ui-react'
+import { Button, Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@ihui/ui-react'
 
 /** Mic 图标 SVG(extension 端不依赖 lucide-react,保持依赖精简)。 */
 function MicIcon({ className }: { className?: string }) {
@@ -245,12 +245,12 @@ export function VoiceInput({ onTranscript, disabled }: VoiceInputProps) {
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <button
+          <Button variant="bare"
             type="button"
             onClick={toggle}
             disabled={disabled}
             aria-label={buttonTitle}
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors ${
+            className={`h-auto gap-0 flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors ${
               recording
                 ? 'bg-red-500 text-white hover:bg-red-500/90'
                 : error
@@ -263,7 +263,7 @@ export function VoiceInput({ onTranscript, disabled }: VoiceInputProps) {
             ) : (
               <MicIcon className="h-4 w-4" />
             )}
-          </button>
+          </Button>
         </TooltipTrigger>
         <TooltipContent>{buttonTitle}</TooltipContent>
       </Tooltip>

@@ -33,7 +33,7 @@ import { useNotificationStateSync } from '../../lib/use-notification-state-sync'
 import { NotificationProvider, useNotificationStore } from '../../lib/notification-store'
 import { isComponentType } from '../../lib/is-component-type'
 import { useI18n } from '../../src/i18n'
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, UnreadCountBadge } from '@ihui/ui-react'
+import { Button, Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, UnreadCountBadge } from '@ihui/ui-react'
 import LoginPage from './pages/LoginPage'
 import ChatPage from './pages/ChatPage'
 import ProfilePage from './pages/ProfilePage'
@@ -347,9 +347,9 @@ function SidepanelInner() {
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
+              <Button variant="bare"
                 type="button"
-                className="relative bg-transparent border-none cursor-pointer p-0.5 text-sm leading-none text-inherit shrink-0 hover:opacity-70"
+                className="h-auto gap-0 relative bg-transparent border-none cursor-pointer p-0.5 text-sm leading-none text-inherit shrink-0 hover:opacity-70"
                 onClick={() => setVisible(true)}
                 aria-label={t('nav.notifications')}
               >
@@ -358,7 +358,7 @@ function SidepanelInner() {
                   count={serverUnread ?? unreadCount}
                   className="absolute -top-0.5 -right-1"
                 />
-              </button>
+              </Button>
             </TooltipTrigger>
             <TooltipContent>{t('nav.notifications')}</TooltipContent>
           </Tooltip>

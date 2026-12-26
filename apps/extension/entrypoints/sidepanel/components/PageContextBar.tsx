@@ -25,6 +25,7 @@ import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
 import { entityIdFromPath, isIhuiWebHost, pageNameFromPath } from '@ihui/shared/chat/page-names'
 
 import { useI18n } from '../../../src/i18n'
+import { Button } from '@ihui/ui-react'
 
 interface ActivePage {
   title: string
@@ -104,14 +105,14 @@ export function PageContextBar({ onPick }: { onPick: (prompt: string) => void })
         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate">{t('chat.pageAssist.looking', { page: page.label })}</span>
       </span>
-      <button
+      <Button variant="bare"
         type="button"
         onClick={handlePick}
-        className="shrink-0 text-size-caption font-medium text-primary hover:underline"
+        className="h-auto gap-0 shrink-0 text-size-caption font-medium text-primary hover:underline"
         data-testid="ext-page-assist-analyze"
       >
         {t('chat.pageAssist.analyze')}
-      </button>
+      </Button>
     </div>
   )
 }
