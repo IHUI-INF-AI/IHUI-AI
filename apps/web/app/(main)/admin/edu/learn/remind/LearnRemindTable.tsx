@@ -4,11 +4,13 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, Bell } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { Tooltip } from '@/components/feedback'
 import type { Remind } from './types'
 import { TYPE_MAP, formatRemindTime } from './helpers'
@@ -17,21 +19,35 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 interface Props {
   list: Remind[]
   isLoading: boolean
+  error: Error | null
+  onRetry?: () => void
   noEndpoint: boolean
   onEdit: (r: Remind) => void
-  onDelete: (id: string) => void
+  onDelete: (r: Remind) => void
   deletePending: boolean
 }
 
 export function LearnRemindTable({
   list,
   isLoading,
+  error,
+  onRetry,
   noEndpoint,
   onEdit,
   onDelete,
   deletePending,
 }: Props) {
   const t = useTranslations('admin.edu.learn.remind')
+  if (error && !noEndpoint) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
   const columns: Column<(typeof list)[number]>[] = [
     {
       key: 'c1',
@@ -47,6 +63,11 @@ export function LearnRemindTable({
     },
     {
       key: 'c2',
+      title: t('colUser'),
+      render: (r) => <>{r.userName ?? r.userId}</>,
+    },
+    {
+      key: 'c3',
       title: t('colType'),
       render: (r) => (
         <Badge
@@ -61,12 +82,12 @@ export function LearnRemindTable({
       ),
     },
     {
-      key: 'c3',
+      key: 'c4',
       title: t('colRemindAt'),
       render: (r) => <>{formatRemindTime(r.remindAt)}</>,
     },
     {
-      key: 'c4',
+      key: 'c5',
       title: t('colRead'),
       render: (r) => (
         <>
@@ -81,19 +102,28 @@ export function LearnRemindTable({
       ),
     },
     {
-      key: 'c5',
+      key: 'c6',
       title: t('colActions'),
       align: 'right',
       render: (r) => (
         <div className="flex items-center justify-end gap-1">
           <Tooltip content={t('edit')}>
-            <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onEdit(r)}
+              aria-label={`${t('edit')}：${r.title}`}
+            >
               <Edit className="h-4 w-4" />
             </Button>
           </Tooltip>
           <Tooltip content={t('delete')}>
             <span className="inline-flex">
-              <RowDeleteButton onClick={() => onDelete(r.id)} disabled={deletePending} />
+              <RowDeleteButton
+                onClick={() => onDelete(r)}
+                disabled={deletePending}
+                aria-label={`${t('delete')}：${r.title}`}
+              />
             </span>
           </Tooltip>
         </div>

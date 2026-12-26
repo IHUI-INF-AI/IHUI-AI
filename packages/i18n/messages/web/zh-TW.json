@@ -4226,7 +4226,7 @@
           "createSuccess": "創建成功",
           "createTitle": "新建提醒",
           "delete": "刪除",
-          "deleteConfirm": "確定刪除？",
+          "deleteConfirm": "確定刪除提醒「{title}」？刪除後不可恢復。",
           "deleteSuccess": "刪除成功",
           "edit": "編輯",
           "editTitle": "編輯提醒",
@@ -4259,7 +4259,12 @@
           },
           "fieldUserId": "接收會員ID",
           "userIdInvalid": "會員ID必須為非負整數",
-          "remindAtHint": "留空表示立即提醒"
+          "remindAtHint": "留空表示立即提醒",
+          "searchPlaceholder": "搜尋標題...",
+          "reset": "重置",
+          "colUser": "接收會員",
+          "loadFailed": "載入失敗，請重試",
+          "remindAtHintEdit": "留空保持原提醒時間"
         },
         "topics": {
           "backToLearn": "返回學習管理",
