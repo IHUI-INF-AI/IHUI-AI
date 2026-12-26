@@ -90,6 +90,20 @@ function Reconnect {
   return (Wait-Ready 90)
 }
 
+# 2026-12-26 实撞（第 2 轮）：一轮换点跑了 24 分钟（最慢一个候选耗 11 分钟），23:53 开始收尾重连时被 25 分钟时限截断（rc=267014）：
+# 没写结尾日志、state 没落盘，warp-heal.lock 残留。从本轮起：
+# ① 自设 18 分钟预算：到点不再开新候选、直接收尾；② 换点前把 rotating=true 写进 state，收尾时清掉；
+# ③ 下轮开头若发现 rotating=true（上轮中途被杀），先把接入点还原成 lastEp 再重连；④ 开头清理死进程留下的旧锁。
+if (Test-Path -LiteralPath $healLock) {
+  $lp = ''
+  try { $m = [regex]::Match((Get-Content -LiteralPath $healLock -Raw), 'pid=(\d+)'); if ($m.Success) { $lp = $m.Groups[1].Value } } catch {}
+  $alive = $false
+  if ($lp) { $alive = [bool](Get-Process -Id ([int]$lp) -ErrorAction SilentlyContinue) }
+  if ($alive) { exit 0 }
+  Remove-Item -LiteralPath $healLock -Force -ErrorAction SilentlyContinue
+  Log ("发现残留的 warp-heal.lock（pid=$lp 已不在运行），已清理")
+}
+
 # 跳过：免费节点抓取或节点测速正在进行时，避免互抢带宽造成误判
 if (Test-Busy) { exit 0 }
 
@@ -97,13 +111,24 @@ if (Test-Busy) { exit 0 }
 # 冲进来重启 CloudflareWARP 服务并断开 WARP，把 warp-heal 的 connect 全打断（3 个接入点全「连接失败」）。
 # 从本轮起：动 WARP 期间持有 warp-heal.lock，另外两个守护见锁让路；测速中途只要抓到抓取/测速起来就作废退出。
 Touch-HealLock
+# 自设 18 分钟预算（任务时限 25 分钟）：实测一个候选（改点+重连+测两次）最慢能吃掉 11 分钟，必须留足收尾重连的余量
+$deadline = (Get-Date).AddMinutes(18)
 
-$state = @{ fails = 0; lastEp = ''; lastTry = '' }
+$state = @{ fails = 0; lastEp = ''; lastTry = ''; rotating = $false }
 if (Test-Path -LiteralPath $stateFile) {
-  try { $j = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json; $state.fails = [int]$j.fails; $state.lastEp = [string]$j.lastEp; $state.lastTry = [string]$j.lastTry } catch {}
+  try { $j = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json; $state.fails = [int]$j.fails; $state.lastEp = [string]$j.lastEp; $state.lastTry = [string]$j.lastTry; if ($j.PSObject.Properties['rotating']) { $state.rotating = [bool]$j.rotating } } catch {}
 }
 
 $st = Get-WarpStatus
+if ($state.rotating) {
+  # 上一轮在换点途中被终止（时限到点被杀/断电）：接入点可能停在没测完的候选上，先还原成上次确认的 lastEp 再重连
+  if ($state.lastEp) { & $warp tunnel endpoint set $state.lastEp 2>&1 | Out-Null }
+  Log ("上一轮换点中途被终止，先把接入点还原为 $($state.lastEp) 并重连")
+  $null = Reconnect
+  $state.rotating = $false
+  $state | ConvertTo-Json -Compress | Set-Content -LiteralPath $stateFile -Encoding UTF8
+  $st = Get-WarpStatus
+}
 if (-not $st.connected) {
   Log ('WARP 未连接（' + $st.raw + '），尝试重连')
   if (-not (Reconnect)) { Log '重连后仍未连上，本轮结束'; Done }
@@ -156,12 +181,19 @@ if ($state.fails -ge 3) {
   Done
 }
 
+# 换点前先落盘 rotating=true：哪怕这轮中途被杀，下一轮开头也能据此把接入点还原回 lastEp
+$state.rotating = $true
+$state | ConvertTo-Json -Compress | Set-Content -LiteralPath $stateFile -Encoding UTF8
+
 $cands = @()
 if ($state.lastEp) { $cands += [string]$state.lastEp }
 foreach ($e in $endpoints) { if ($cands -notcontains $e) { $cands += $e } }
 
-$best = $null; $bestMbps = -1; $ok = $false
+$best = $null; $bestMbps = -1; $ok = $false; $tested = 0
 foreach ($ep in $cands) {
+  # 预算不够再试一个候选（最慢要 ~11 分钟）就停手，把时间留给收尾重连；被时限硬杀会丢收尾日志、锁残留、接入点停在半路
+  if (((Get-Date).AddMinutes(4)) -gt $deadline) { Log ("本轮 18 分钟预算将尽（已试 $tested 个候选），停止轮换，直接收尾"); break }
+  $tested++
   Touch-HealLock
   & $warp tunnel endpoint set $ep 2>&1 | Out-Null
   if (-not (Reconnect)) { Log ("接入点 $ep 连接失败"); continue }
@@ -174,15 +206,23 @@ foreach ($ep in $cands) {
 }
 
 if ($ok) {
-  $state.lastEp = $best; $state.fails = 0; $state.lastTry = ''
+  $state.lastEp = $best; $state.fails = 0; $state.lastTry = ''; $state.rotating = $false
   Log ("自愈成功：接入点 $best，$bestMbps Mbps")
 } else {
   # 全部候选都没达标：必须切回原来能用的接入点并确保重连上，绝不能把隧道丢在最后试过的坏接入点上
   if ($best) { $restore = $best } else { $restore = $state.lastEp; if (-not $restore) { $restore = $endpoints[0] } }
   & $warp tunnel endpoint set $restore 2>&1 | Out-Null
-  $rc = Reconnect
-  if (-not $rc) { Start-Sleep -Seconds 4; $rc = Reconnect }
+  $rc = $false
+  if (((Get-Date).AddMinutes(3)) -lt $deadline) {
+    $rc = Reconnect
+    if (-not $rc -and ((Get-Date).AddMinutes(2)) -lt $deadline) { Start-Sleep -Seconds 4; $rc = Reconnect }
+  } else {
+    # 预算见底：不再等两轮完整重连验证，直接发起 connect 并最多等 25 秒；没连上由下一轮开头或 net-guard 兜底
+    & $warp connect 2>&1 | Out-Null
+    $rc = (Wait-Connected 25)
+  }
   $state.lastEp = $restore
+  $state.rotating = $false
   $bs = if ($best) { [string]$best } else { '无' }
   Log ("自愈未达预期：候选最优 $bs（$bestMbps Mbps），已切回 $restore（重连=$rc）")
 }
