@@ -61,10 +61,32 @@ export default function EduCertificateIssuedPage() {
       eduApi<PageData<IssuedCert>>(
         `/api/admin/certificates${buildQs({ page, pageSize: PAGE_SIZE, search: debounced, status: '1', source: source === 'all' ? '' : source })}`,
       ),
+    retry: false,
+  })
+  const { data: sourceCounts, isLoading: countsLoading } = useQuery({
+    queryKey: ['edu', 'cert', 'issued', 'source-counts', debounced],
+    queryFn: async () => {
+      const sources = ['exam', 'learn', 'manual'] as const
+      const entries = await Promise.all(
+        sources.map(async (src) => {
+          const d = await eduApi<PageData<IssuedCert>>(
+            `/api/admin/certificates${buildQs({ page: 1, pageSize: 1, search: debounced, status: '1', source: src })}`,
+          )
+          return [src, d.total ?? 0] as const
+        }),
+      )
+      return Object.fromEntries(entries) as Record<string, number>
+    },
+    retry: false,
   })
 
   const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
+
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
 
   const columns: Column<IssuedCert>[] = [
     {
@@ -128,9 +150,9 @@ export default function EduCertificateIssuedPage() {
     },
   ]
   const bySource = {
-    exam: rows.filter((r) => r.source === 'exam').length,
-    learn: rows.filter((r) => r.source === 'learn').length,
-    manual: rows.filter((r) => r.source === 'manual').length,
+    exam: sourceCounts?.exam ?? 0,
+    learn: sourceCounts?.learn ?? 0,
+    manual: sourceCounts?.manual ?? 0,
   }
 
   return (
@@ -146,19 +168,19 @@ export default function EduCertificateIssuedPage() {
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="text-body text-muted-foreground">{t('sourceExam')}</div>
-            <div className="mt-1 text-display font-semibold text-sky-600">{bySource.exam}</div>
+            <div className="mt-1 text-display font-semibold text-sky-600">{countsLoading ? '…' : bySource.exam}</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="text-body text-muted-foreground">{t('sourceLearn')}</div>
-            <div className="mt-1 text-display font-semibold text-emerald-600">{bySource.learn}</div>
+            <div className="mt-1 text-display font-semibold text-emerald-600">{countsLoading ? '…' : bySource.learn}</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="text-body text-muted-foreground">{t('sourceManual')}</div>
-            <div className="mt-1 text-display font-semibold text-amber-600">{bySource.manual}</div>
+            <div className="mt-1 text-display font-semibold text-amber-600">{countsLoading ? '…' : bySource.manual}</div>
           </CardContent>
         </Card>
       </div>
@@ -202,7 +224,7 @@ export default function EduCertificateIssuedPage() {
               message={t('issuedLoadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
-                          retryLabel={t('retry')}
+              retryLabel={t('retry')}
             />
           ) : (
             <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
