@@ -128,7 +128,7 @@ export function CertificateTable({
             </Select>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <RowDeleteButton onClick={() => onDelete(c)} disabled={deletePending} />
+                <RowDeleteButton aria-label={t('delete')} onClick={() => onDelete(c)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

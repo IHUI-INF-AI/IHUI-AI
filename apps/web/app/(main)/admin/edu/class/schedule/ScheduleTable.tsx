@@ -86,13 +86,13 @@ export function ScheduleTable({ rows, isLoading, error, onRetry, onEdit, onDelet
       render: (s) => (
         <div className="flex items-center justify-end gap-1">
           <Tooltip content={t('edit')}>
-            <Button variant="ghost" size="sm" onClick={() => onEdit(s)}>
+            <Button variant="ghost" size="sm" aria-label={t('edit')} onClick={() => onEdit(s)}>
               <Edit className="h-4 w-4" />
             </Button>
           </Tooltip>
           <Tooltip content={t('delete')}>
             <span className="inline-flex">
-              <RowDeleteButton onClick={() => onDelete(s)} disabled={deletePending} />
+              <RowDeleteButton aria-label={t('delete')} onClick={() => onDelete(s)} disabled={deletePending} />
             </span>
           </Tooltip>
         </div>
