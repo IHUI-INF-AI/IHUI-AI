@@ -140,9 +140,10 @@ const DINGTALK_CONFIG: ThirdPartyPlatformConfig = {
   enabled: getEnvBool('NEXT_PUBLIC_DINGTALK_ENABLED', true),
   appId: getEnv('NEXT_PUBLIC_DINGTALK_APP_ID'),
   clientId: getEnv('NEXT_PUBLIC_DINGTALK_CLIENT_ID'),
-  redirectUri: getEnv(
-    'NEXT_PUBLIC_DINGTALK_REDIRECT_URI',
-    `${getOrigin()}/callback?platform=dingtalk`,
+  redirectUri: resolveOAuthRedirectUri(
+    'dingtalk',
+    getEnv('NEXT_PUBLIC_DINGTALK_REDIRECT_URI'),
+    getOrigin(),
   ),
   scope: getEnv('NEXT_PUBLIC_DINGTALK_SCOPE', 'openid corpid'),
   authUrl: 'https://login.dingtalk.com/oauth2/auth',
@@ -156,9 +157,10 @@ const ENTERPRISE_WECHAT_CONFIG: ThirdPartyPlatformConfig = {
   enabled: getEnvBool('NEXT_PUBLIC_ENTERPRISE_WECHAT_ENABLED', true),
   appId: getEnv('NEXT_PUBLIC_ENTERPRISE_WECHAT_APP_ID'),
   agentId: getEnv('NEXT_PUBLIC_ENTERPRISE_WECHAT_AGENT_ID'),
-  redirectUri: getEnv(
-    'NEXT_PUBLIC_ENTERPRISE_WECHAT_REDIRECT_URI',
-    `${getOrigin()}/callback?platform=enterpriseWechat`,
+  redirectUri: resolveOAuthRedirectUri(
+    'enterpriseWechat',
+    getEnv('NEXT_PUBLIC_ENTERPRISE_WECHAT_REDIRECT_URI'),
+    getOrigin(),
   ),
   scope: getEnv('NEXT_PUBLIC_ENTERPRISE_WECHAT_SCOPE', 'snsapi_privateinfo'),
   proxyPath: '/api/auth/login/enterprise/pc/wxCode',
@@ -166,12 +168,21 @@ const ENTERPRISE_WECHAT_CONFIG: ThirdPartyPlatformConfig = {
 }
 
 /**
- * 微信开放平台网站应用的注册回调域是 `aizhs.top`(2026-12-19 以 qrconnect 端点实测:
- * 仅 `https://aizhs.top/callback?platform=wechat` 通过校验,www/bsm/fast/localhost 均被拒)。
- * 生产构建机曾把开发用的 localhost 回调烤进客户端 chunk,导致扫码 iframe 报
- * "redirect_uri 参数错误";非本机 origin 一律纠偏到该已登记地址。
+ * 各平台生产已登记的回调地址（2026-12-26 统一收口）。
+ *
+ * 生产构建机曾把开发用的 localhost 回调烤进客户端 chunk 与租户配置：
+ * - 微信：qrconnect 只认 `https://aizhs.top/callback?platform=wechat`；
+ * - 企业微信：实测仅 `https://aizhs.top/callback?platform=enterpriseWechat` 不报域名不一致；
+ * - 钉钉：生产白名单登记 `https://aizhs.top/callback?platform=dingtalk`；
+ * - 飞书：按生产环境登记值用认证子域 `https://bsm.aizhs.top/callback?platform=feishu`。
+ * 非本机 origin 下若配置仍是 localhost，一律纠偏到对应已登记地址。
  */
-const WECHAT_PROD_REDIRECT_URI = 'https://aizhs.top/callback?platform=wechat'
+const PROD_OAUTH_REDIRECT_URIS: Partial<Record<ThirdPartyPlatform, string>> = {
+  wechat: 'https://aizhs.top/callback?platform=wechat',
+  enterpriseWechat: 'https://aizhs.top/callback?platform=enterpriseWechat',
+  dingtalk: 'https://aizhs.top/callback?platform=dingtalk',
+  feishu: 'https://bsm.aizhs.top/callback?platform=feishu',
+}
 
 function isLoopbackHttpUrl(value: string): boolean {
   try {
@@ -182,13 +193,23 @@ function isLoopbackHttpUrl(value: string): boolean {
   }
 }
 
-/** 解析微信扫码 redirect_uri:本机开发保留 localhost,线上拒绝把 localhost 回调发给微信。 */
-export function resolveWechatRedirectUri(configured: string, origin: string): string {
+/** 解析 OAuth 扫码 redirect_uri：本机开发保留 localhost，线上拒绝把 localhost 回调发给厂商。 */
+export function resolveOAuthRedirectUri(
+  platform: ThirdPartyPlatform,
+  configured: string,
+  origin: string,
+): string {
   const nonLocalOrigin = Boolean(origin) && !isLoopbackHttpUrl(origin)
   if (nonLocalOrigin && (!configured || isLoopbackHttpUrl(configured))) {
-    return WECHAT_PROD_REDIRECT_URI
+    const prod = PROD_OAUTH_REDIRECT_URIS[platform]
+    if (prod) return prod
   }
-  return configured || `${origin}/callback?platform=wechat`
+  return configured || `${origin}/callback?platform=${platform}`
+}
+
+/** 兼容既有导出：微信扫码回调地址纠偏（统一走上面的解析器）。 */
+export function resolveWechatRedirectUri(configured: string, origin: string): string {
+  return resolveOAuthRedirectUri('wechat', configured, origin)
 }
 
 /**
@@ -227,7 +248,11 @@ const FEISHU_CONFIG: ThirdPartyPlatformConfig = {
   enabled: getEnvBool('NEXT_PUBLIC_FEISHU_ENABLED', true),
   appId: getEnv('NEXT_PUBLIC_FEISHU_APP_ID'),
   clientId: getEnv('NEXT_PUBLIC_FEISHU_CLIENT_ID'),
-  redirectUri: getEnv('NEXT_PUBLIC_FEISHU_REDIRECT_URI', `${getOrigin()}/callback?platform=feishu`),
+  redirectUri: resolveOAuthRedirectUri(
+    'feishu',
+    getEnv('NEXT_PUBLIC_FEISHU_REDIRECT_URI'),
+    getOrigin(),
+  ),
   scope: getEnv('NEXT_PUBLIC_FEISHU_SCOPE', 'contact:user.base:readonly'),
   authUrl: 'https://passport.feishu.cn/suite/passport/oauth/authorize',
 }
@@ -325,12 +350,21 @@ export function applyTenantProviderConfig(providers: TenantProviderConfig[] | un
     // 租户自己的行缺字段就 fail-closed：绝不把平台环境里的 appId/agentId/redirectUri
     // 借给另一个企业，否则会把用户送到默认租户的回调上。
     const allowBaseFallback = item.source === 'platform_env'
+    const origin = getOrigin()
+    const candidateRedirect = item.extra.redirect_uri || (allowBaseFallback ? base.redirectUri : '')
+    const nonLocalOrigin = Boolean(origin) && !isLoopbackHttpUrl(origin)
+    const redirectUri =
+      nonLocalOrigin && candidateRedirect && isLoopbackHttpUrl(candidateRedirect)
+        ? allowBaseFallback
+          ? (PROD_OAUTH_REDIRECT_URIS[webPlatform] ?? base.redirectUri)
+          : ''
+        : candidateRedirect
     RUNTIME_CONFIGS[webPlatform] = {
       ...base,
       enabled: item.enabled && Boolean(item.appId),
       appId: item.appId || (allowBaseFallback ? base.appId : ''),
       agentId: item.extra.agent_id || (allowBaseFallback ? base.agentId : ''),
-      redirectUri: item.extra.redirect_uri || (allowBaseFallback ? base.redirectUri : ''),
+      redirectUri,
       scope: item.extra.scope || base.scope,
     }
   }
