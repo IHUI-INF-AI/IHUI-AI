@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { CANVAS_HISTORY_LIMIT, CANVAS_MAX_TITLE_LENGTH } from './constants'
+import { runCanvasActionNode, type CanvasActionNodeRunOutcome } from './ai-ops'
 import {
   alignCanvasNodes,
   autoLayoutCanvasNodes,
@@ -343,6 +344,13 @@ export class CanvasStore {
     options?: CanvasMutationOptions,
   ): void {
     this.mutate((doc) => updateCanvasNodeData(doc, nodeId, dataPatch), options)
+  }
+
+  /** 运行「功能调用」节点:结果写回节点并推给下游,整次运行只产生一条撤销记录 */
+  runActionNode(nodeId: string): CanvasActionNodeRunOutcome {
+    const outcome = runCanvasActionNode(this.state.doc, nodeId)
+    if (outcome.document !== this.state.doc) this.commit(outcome.document)
+    return outcome
   }
 
   removeNodes(nodeIds: readonly string[]): void {

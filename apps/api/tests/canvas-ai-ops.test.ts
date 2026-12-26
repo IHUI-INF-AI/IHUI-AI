@@ -122,6 +122,38 @@ describe('applyCanvasAiOperations 画布 AI 原子操作', () => {
     expect(action).toMatchObject({ capabilityId: 'action:apply' })
   })
 
+  it('apply 的 run_node 可运行功能调用节点并回写执行结果', () => {
+    const withAction = applyCanvasAiOperations(createEmptyCanvasDocument('功能调用'), [
+      {
+        op: 'add_node',
+        capability: 'action:apply',
+        x: 40,
+        y: 40,
+        data: {
+          args: JSON.stringify({
+            operations: [{ op: 'add_node', capability: 'style:compact', x: 320, y: 40 }],
+          }),
+        },
+      },
+    ])
+    const actionId = withAction.document.nodes[0]!.id
+    const applied = applyCanvasAiOperations(withAction.document, [
+      { op: 'run_node', nodeId: actionId },
+    ])
+
+    expect(applied.results[0]).toMatchObject({
+      op: 'run_node',
+      nodeId: actionId,
+      action: 'apply',
+      ok: true,
+      status: 'success',
+    })
+    expect(applied.document.nodes.some((node) => node.type === 'style:theme')).toBe(true)
+    const actionNode = applied.document.nodes.find((node) => node.id === actionId)!
+    expect(actionNode.data.runStatus).toBe('success')
+    expect(String(actionNode.data.runSummary)).toContain('已执行 1 个画布操作')
+  })
+
   it('add_node 未知 capability 抛中文错误并提示 action=capabilities', () => {
     const empty = createEmptyCanvasDocument('原始')
     expect(() =>
