@@ -687,18 +687,42 @@ async function buildPgDirect(): Promise<PgSnapshot | null> {
     const returned = numOrNull(row.tup_returned) ?? 0
     const fetched = numOrNull(row.tup_fetched) ?? 0
     const now = Date.now()
+    let baseline = lastPgDirectSample
+    let cur = { at: now, commit, returned, fetched }
+    // 进程内首次采样没有上一轮基线:隔 300ms 再读一次计数器,首屏就能给出真实速率。
+    if (!baseline) {
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      const again = (await dbRead.execute(sql`
+        select xact_commit, tup_returned, tup_fetched
+        from pg_stat_database
+        where datname = current_database()
+        limit 1
+      `)) as unknown as Array<Record<string, unknown>>
+      const second = Array.isArray(again) ? again[0] : undefined
+      const commit2 = numOrNull(second?.xact_commit)
+      const returned2 = numOrNull(second?.tup_returned)
+      const fetched2 = numOrNull(second?.tup_fetched)
+      if (commit2 !== null && returned2 !== null && fetched2 !== null) {
+        baseline = cur
+        cur = { at: Date.now(), commit: commit2, returned: returned2, fetched: fetched2 }
+      }
+    }
     let commitPerSec: number | null = null
     let tupReturnedPerSec: number | null = null
     let tupFetchedPerSec: number | null = null
-    if (lastPgDirectSample && now > lastPgDirectSample.at) {
-      const dt = (now - lastPgDirectSample.at) / 1000
-      if (dt >= 1 && commit >= lastPgDirectSample.commit) {
-        commitPerSec = Number(((commit - lastPgDirectSample.commit) / dt).toFixed(4))
-        tupReturnedPerSec = Number(((returned - lastPgDirectSample.returned) / dt).toFixed(4))
-        tupFetchedPerSec = Number(((fetched - lastPgDirectSample.fetched) / dt).toFixed(4))
+    if (baseline && cur.at > baseline.at) {
+      const dt = (cur.at - baseline.at) / 1000
+      if (cur.commit >= baseline.commit) {
+        commitPerSec = Number(((cur.commit - baseline.commit) / dt).toFixed(4))
+      }
+      if (cur.returned >= baseline.returned) {
+        tupReturnedPerSec = Number(((cur.returned - baseline.returned) / dt).toFixed(4))
+      }
+      if (cur.fetched >= baseline.fetched) {
+        tupFetchedPerSec = Number(((cur.fetched - baseline.fetched) / dt).toFixed(4))
       }
     }
-    lastPgDirectSample = { at: now, commit, returned, fetched }
+    lastPgDirectSample = cur
     return {
       backends,
       sizeBytes,
