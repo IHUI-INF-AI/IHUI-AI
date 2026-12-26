@@ -1719,7 +1719,11 @@
       "refresh": "상태 새로고침",
       "unsupported": "이 시스템은 지원하지 않습니다(Windows 데스크톱만 제공).",
       "portLabel": "로컬 프록시 포트 {port}",
-      "systemProxyOn": "시스템 프록시가 로컬 가속 포트를 가리킵니다"
+      "systemProxyOn": "시스템 프록시가 로컬 가속 포트를 가리킵니다",
+      "watch8k": "8K 온라인 영상 원클릭 보기",
+      "watchAgain": "노드 다시 선택해 8K 보기",
+      "watchLoading": "8K 준비 중…",
+      "watchHint": "가속을 자동으로 켜고 깨끗한 노드를 골라 내장 브라우저에서 8K를 재생합니다"
     },
     "devices": {
       "revokeConfirmTitle": "해제 확인",

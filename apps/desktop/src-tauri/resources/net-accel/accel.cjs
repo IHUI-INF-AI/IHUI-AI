@@ -42,6 +42,7 @@ function parseArgs(argv) {
 const args = parseArgs(process.argv.slice(2))
 const DATA = path.resolve(args.data || __dirname)
 const LISTEN_PORT = Number(args.listen || 18899)
+const FALLBACK_PORT = Number(args['fallback-port'] || 17891)
 const BLOCK = 1024 * 1024
 const AHEAD_BLOCKS = 96
 const LOG = path.join(DATA, 'accel.log')
@@ -59,7 +60,102 @@ try {
 } catch {
   PORTS = []
 }
-const LANES = Math.max(PORTS.length, 1)
+// WARP 免费身份对「单连接」限速约 2~3Mbps，但同一节点开多条并发连接可叠加；
+// 2×端口数通道把 25 个干净节点聚合成 >45Mbps，才够 4320p60 实时播放。
+const LANES = Math.max(PORTS.length * 2, 1)
+const ACTIVE_FILE = path.join(DATA, 'clean-ports.txt')
+let ACTIVE_PORTS = PORTS.slice()
+function refreshActivePorts() {
+  try {
+    if (!fs.existsSync(ACTIVE_FILE)) {
+      ACTIVE_PORTS = PORTS.slice()
+      return
+    }
+    const raw = fs.readFileSync(ACTIVE_FILE, 'utf8').trim()
+    if (!raw) {
+      ACTIVE_PORTS = PORTS.slice()
+      return
+    }
+    const allowed = new Set(PORTS)
+    const next = [...new Set(raw.split(/[\s,]+/).map((x) => parseInt(x, 10)).filter((x) => allowed.has(x)))]
+    if (next.length) ACTIVE_PORTS = next
+  } catch {
+    ACTIVE_PORTS = PORTS.slice()
+  }
+}
+refreshActivePorts()
+setInterval(refreshActivePorts, 2000).unref?.()
+
+// clean-nodes.json：每个干净节点各自的 8K 视频/音轨签名直链（按视频 id + itag 匹配）。
+// 节点直链的 ip= 绑定本节点出口，跨节点复用会被 googlevideo 拒绝成 204/403/416。
+const NODES_FILE = path.join(DATA, 'clean-nodes.json')
+let PORT_ALT = new Map()
+let ALT_KEYS = new Set()
+function parseAltUrl(raw) {
+  try {
+    const u = new URL(raw)
+    // 同一视频每次 InnerTube 解析出的 id=o-... 会变，不能拿 id 当键；
+    // itag(轨道) + clen(字节数) + lmt(内容修改时间) 才是同一片源跨节点的稳定指纹。
+    const itag = u.searchParams.get('itag') || ''
+    const clen = u.searchParams.get('clen') || ''
+    const lmt = u.searchParams.get('lmt') || ''
+    const id = u.searchParams.get('id') || ''
+    if (!itag || (!clen && !id)) return null
+    return {
+      key: clen && lmt ? `${itag}\0${clen}\0${lmt}` : `${id}\0${itag}`,
+      host: u.hostname,
+      path: u.pathname + (u.search || ''),
+      expire: Number(u.searchParams.get('expire') || 0),
+    }
+  } catch {
+    return null
+  }
+}
+function altKeyOf(raw) {
+  try {
+    const u = new URL(raw)
+    const itag = u.searchParams.get('itag') || ''
+    const clen = u.searchParams.get('clen') || ''
+    const lmt = u.searchParams.get('lmt') || ''
+    const id = u.searchParams.get('id') || ''
+    if (!itag) return ''
+    return clen && lmt ? `${itag}\0${clen}\0${lmt}` : id ? `${id}\0${itag}` : ''
+  } catch {
+    return ''
+  }
+}
+function refreshAltUrls() {
+  try {
+    if (!fs.existsSync(NODES_FILE)) {
+      PORT_ALT = new Map()
+      ALT_KEYS = new Set()
+      return
+    }
+    const arr = JSON.parse(fs.readFileSync(NODES_FILE, 'utf8'))
+    const next = new Map()
+    for (const n of Array.isArray(arr) ? arr : []) {
+      const p = Number(n && n.port)
+      if (!Number.isFinite(p)) continue
+      const m = new Map()
+      for (const k of ['videoUrl', 'audioUrl']) {
+        const a = parseAltUrl((n && n[k]) || '')
+        if (a) m.set(a.key, a)
+      }
+      if (m.size) next.set(p, m)
+    }
+    PORT_ALT = next
+    const ks = new Set()
+    for (const m of next.values()) for (const k of m.keys()) ks.add(k)
+    if (ks.size !== ALT_KEYS.size || [...ks].some((k) => !ALT_KEYS.has(k))) {
+      log(`alt map refreshed ports=${next.size} keys=${ks.size}`)
+    }
+    ALT_KEYS = ks
+  } catch {
+    /* 文件正在写入/暂不可读时保留上一份，不影响转发 */
+  }
+}
+refreshAltUrls()
+setInterval(refreshAltUrls, 2000).unref?.()
 
 function log(...parts) {
   try {
@@ -80,11 +176,11 @@ let portRr = 0
 
 function pickPort(exclude) {
   const now = nowSec()
-  const n = PORTS.length
+  const n = ACTIVE_PORTS.length
   if (!n) return null
   let best = null
   for (let i = 0; i < n; i++) {
-    const p = PORTS[(portRr + i) % n]
+    const p = ACTIVE_PORTS[(portRr + i) % n]
     if (exclude && exclude.has(p)) continue
     const h = ph.get(p)
     if (h.badUntil > now) continue
@@ -132,6 +228,7 @@ function getEntry(url, host, path) {
       url,
       host,
       path,
+      altKey: altKeyOf(url),
       blocks: new Map(),
       claimed: new Set(),
       claimT: new Map(),
@@ -444,10 +541,123 @@ function newUpstreamConn(port, host) {
   })
 }
 
+// ---------- 普通 googlevideo 回退（非本影院 8K 视频，例如残留的 YouTube 标签） ----------
+// 这类请求与 clean-nodes 的「节点独立直链」对不上，绝不能塞进 8K 干净端口池轮询：
+// 跨出口 IP 的签名直链会被 googlevideo 回 204/403，把健康端口全部打进冷却。
+// 因此统一经内核 fallback 端口（♻️ 自动选择）原样透传，不再占 8K 通道。
+function openRawTls(port, host) {
+  return new Promise((resolve, reject) => {
+    let settled = false
+    const fail = (e) => {
+      if (settled) return
+      settled = true
+      reject(e)
+    }
+    const req = http.request({
+      host: '127.0.0.1',
+      port,
+      method: 'CONNECT',
+      path: `${host}:443`,
+      headers: { Host: `${host}:443` },
+      agent: false,
+    })
+    req.setTimeout(15000, () => req.destroy(new Error('connect timeout')))
+    req.on('error', (e) => fail(e))
+    req.on('connect', (res, socket, head) => {
+      if (res.statusCode !== 200) {
+        try {
+          socket.destroy()
+        } catch {
+          /* ignore */
+        }
+        return fail(new Error(`CONNECT ${res.statusCode}`))
+      }
+      try {
+        if (head && head.length) socket.unshift(head)
+      } catch {
+        /* ignore */
+      }
+      const tsock = tls.connect({ socket, servername: host, ALPNProtocols: ['http/1.1'] }, () => {
+        if (settled) {
+          try {
+            tsock.destroy()
+          } catch {
+            /* ignore */
+          }
+          return
+        }
+        settled = true
+        resolve(tsock)
+      })
+      tsock.on('error', (e) => fail(e))
+    })
+    req.end()
+  })
+}
+
+async function passthroughVideo(tlsSock, hostname, reqPath, hdrs, method, reader) {
+  try {
+    if (reader) {
+      reader.detach()
+      if (reader.buf && reader.buf.length) tlsSock.write(reader.buf)
+      reader.buf = Buffer.alloc(0)
+    }
+  } catch {
+    /* ignore */
+  }
+  let up
+  try {
+    up = await openRawTls(FALLBACK_PORT, hostname)
+  } catch (e) {
+    log(`passthrough connect fail ${hostname}: ${String((e && e.message) || e).slice(0, 120)}`)
+    try {
+      await writeAll(tlsSock, Buffer.from('HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n'))
+    } catch {
+      /* ignore */
+    }
+    return false
+  }
+  const lines = [
+    `${String(method).toUpperCase()} ${reqPath} HTTP/1.1`,
+    `Host: ${hostname}`,
+    `User-Agent: ${UA}`,
+    `Accept-Encoding: identity`,
+    `Connection: close`,
+  ]
+  const extra = ['range', 'if-range', 'accept', 'referer', 'origin']
+  for (const k of extra) if (hdrs[k]) lines.push(`${k[0].toUpperCase()}${k.slice(1)}: ${hdrs[k]}`)
+  lines.push('', '')
+  await new Promise((resolve) => {
+    let done = false
+    const finish = () => {
+      if (done) return
+      done = true
+      try {
+        up.destroy()
+      } catch {
+        /* ignore */
+      }
+      resolve()
+    }
+    up.on('error', finish)
+    up.on('close', finish)
+    tlsSock.on('close', finish)
+    tlsSock.on('error', finish)
+    up.pipe(tlsSock, { end: true })
+    up.write(lines.join('\r\n'), 'latin1')
+  })
+  log(`passthrough ${hostname} ${String(method).toUpperCase()}`)
+  return false
+}
+
 // ---------- 通道 ----------
+// 每个节点的 googlevideo 调度集群不同：同一视频直链经不同节点请求会各自 302 到该节点
+// 本地集群的 host。重定向结果必须按「端口 + URL」分别缓存，不能跨节点共用，否则会把
+// A 节点的本地 host 拿去给 B 节点请求，换来大量 403/204 并把健康端口打坏。
+const finalByPort = new Map() // `${port}\0${url}` -> { host, path }
+
 async function lane(lid) {
   const conns = new Map() // `${port}\0${host}` -> UpstreamConn
-  const final = new Map() // url -> { host, path }
   while (true) {
     let task = null
     try {
@@ -463,6 +673,7 @@ async function lane(lid) {
     const t0 = nowSec()
     let ok = false
     let err = ''
+    let lastPort = null
     const tried = new Set()
     for (let attempt = 0; attempt < 5; attempt++) {
       let curHost = e.host
@@ -470,39 +681,27 @@ async function lane(lid) {
       let port = null
       let reused = false
       try {
-        if (final.has(e.url)) {
-          const f = final.get(e.url)
+        const now = nowSec()
+        port = pickPort(tried)
+        if (port === null) {
+          await sleep(500)
+          port = pickPort(tried)
+        }
+        if (port === null) throw new Error('no healthy port')
+        const f = finalByPort.get(`${port}\0${e.url}`)
+        if (f) {
           curHost = f.host
           curPath = f.path
-        }
-        // 优先复用这条通道已经连到 curHost 的某个健康端口
-        const now = nowSec()
-        for (const [ck, c] of conns) {
-          if (c.dead || c.closed) {
-            conns.delete(ck)
-            continue
-          }
-          const sep = ck.indexOf('\0')
-          const pp = Number(ck.slice(0, sep))
-          const hh = ck.slice(sep + 1)
-          if (hh === curHost && !tried.has(pp) && ph.get(pp) && ph.get(pp).badUntil <= now) {
-            port = pp
-            break
+        } else if (e.altKey) {
+          // 优先用该端口自己节点解析出的同视频同 itag 直链（ip= 与本节点出口绑定）
+          const am = PORT_ALT.get(port)
+          const alt = am ? am.get(e.altKey) : null
+          if (alt && (!alt.expire || now + 30 < alt.expire)) {
+            curHost = alt.host
+            curPath = alt.path
           }
         }
-        if (port !== null) {
-          const h = ph.get(port)
-          h.busy += 1
-          h.last = now
-          reused = true
-        } else {
-          port = pickPort(tried)
-          if (port === null) {
-            await sleep(500)
-            port = pickPort(tried)
-          }
-          if (port === null) throw new Error('no healthy port')
-        }
+        lastPort = port
         tried.add(port)
         const ck = `${port}\0${curHost}`
         let conn = conns.get(ck)
@@ -514,7 +713,13 @@ async function lane(lid) {
         }
         const tReq = nowSec()
         const start = idx * BLOCK
-        const end = start + BLOCK - 1
+        const end = e.total ? Math.min(start + BLOCK - 1, Math.max(e.total - 1, 0)) : start + BLOCK - 1
+        if (e.total && start >= e.total) {
+          e.blocks.set(idx, Buffer.alloc(0))
+          e.claimed.delete(idx)
+          ok = true
+          break
+        }
         const r = await conn.request({
           path: curPath,
           headers: {
@@ -530,13 +735,17 @@ async function lane(lid) {
           const loc = r.headers.location || ''
           await conn.drainSmallBody()
           if (conn.dead || conn.closed) conns.delete(ck)
-          portRelease(port, true)
+          const usedPort = port
+          portRelease(usedPort, true)
           port = null
           if (loc) {
             try {
               const pu = new URL(loc)
               if (pu.hostname && pu.pathname) {
-                final.set(e.url, { host: pu.hostname, path: pu.pathname + (pu.search || '') })
+                finalByPort.set(`${usedPort}\0${e.url}`, {
+                  host: pu.hostname,
+                  path: pu.pathname + (pu.search || ''),
+                })
               }
               continue
             } catch {
@@ -548,6 +757,7 @@ async function lane(lid) {
         if (stt !== 206) {
           conn.close()
           conns.delete(ck)
+          if (stt === 403 || stt === 410) finalByPort.delete(`${port}\0${e.url}`)
           portRelease(port, false, stt === 403 || stt === 407 || stt === 502)
           port = null
           throw new Error(`status ${stt}`)
@@ -602,7 +812,7 @@ async function lane(lid) {
     if (!ok) {
       e.claimed.delete(idx)
       if ((e.tries.get(idx) || 0) >= 8) e.tries.set(idx, 8)
-      log('lane fail', lid, idx, err, '')
+      log('lane fail', lid, idx, err, lastPort || '', '')
     }
   }
 }
@@ -687,8 +897,17 @@ function writeAll(sock, buf) {
   })
 }
 
-async function serveVideo(tlsSock, hostname, reqPath, hdrs, method) {
+async function serveVideo(tlsSock, hostname, reqPath, hdrs, method, reader) {
   const url = `https://${hostname}${reqPath}`
+  let reqAlt = altKeyOf(url)
+  if (reqAlt && !ALT_KEYS.has(reqAlt)) {
+    // 新一批干净节点直链刚落盘时可能还没到轮询时刻：请求路径上同步补读一次
+    refreshAltUrls()
+    refreshActivePorts()
+  }
+  if (!reqAlt || !ALT_KEYS.has(reqAlt)) {
+    return passthroughVideo(tlsSock, hostname, reqPath, hdrs, method, reader)
+  }
   const e = getEntry(url, hostname, reqPath)
   e.clients += 1
   e.last = nowSec()
@@ -849,7 +1068,7 @@ async function handleClient(conn) {
         }
         break
       }
-      const ok = await serveVideo(tlsSock, hostname, reqPath, hdrs, method)
+      const ok = await serveVideo(tlsSock, hostname, reqPath, hdrs, method, tre)
       if (!ok) break
     }
   } catch (ex) {

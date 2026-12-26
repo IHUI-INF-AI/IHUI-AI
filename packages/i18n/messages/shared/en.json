@@ -1833,7 +1833,11 @@
       "refresh": "Refresh status",
       "unsupported": "Not supported on this system (Windows desktop only).",
       "portLabel": "Local proxy port {port}",
-      "systemProxyOn": "System proxy points to the local accelerator"
+      "systemProxyOn": "System proxy points to the local accelerator",
+      "watch8k": "Watch 8K online",
+      "watchAgain": "Pick another node & watch 8K",
+      "watchLoading": "Preparing 8K…",
+      "watchHint": "Auto-starts boost, picks a clean node, plays 8K in the built-in browser"
     },
     "devices": {
       "revokeConfirmTitle": "Confirm Revoke",

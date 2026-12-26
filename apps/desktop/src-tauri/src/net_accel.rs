@@ -21,17 +21,21 @@
 //! 所有派生进程 `CREATE_NO_WINDOW`（仓库 §0a 16 铁律）；不下载/不执行任何外部脚本。
 
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, Instant};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use futures_util::stream::{FuturesUnordered, StreamExt};
 use tauri::{AppHandle, Manager};
 
 /// 混合代理端口（系统代理指向它）
 pub const MIXED_PORT: u16 = 17890;
+/// 非 8K 影院 googlevideo 动画走的内核普通回退端口（不占 8K 干净节点通路）
+pub const FALLBACK_PORT: u16 = 17891;
 /// mihomo 控制接口端口（只读探活）
 pub const API_PORT: u16 = 19090;
 /// 本地 8K 加速器监听端口（mihomo 把 googlevideo 流量送进来）
@@ -42,6 +46,56 @@ pub const SLOT_BASE: u16 = 35500;
 const WANT_IDS: u32 = 12;
 /// 至少要有这么多身份才允许启用
 const MIN_IDS: u32 = 6;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetAccel8kStatus {
+    /// 是否有一键看 8K 的守护任务在跑
+    pub active: bool,
+    /// idle | enabling | probing | switching | opening | loading | tuning | playing | rotating | error
+    pub phase: String,
+    pub message: String,
+    /// 当前选中的干净节点
+    pub node: String,
+    /// 播放器实际画质标签（如 4320p60 HDR）
+    pub quality: String,
+    pub width: u32,
+    pub height: u32,
+    pub dropped_frames: u64,
+    pub total_frames: u64,
+    pub buffered_secs: f64,
+    pub playing: bool,
+    /// 已探测的节点数
+    pub tried: u32,
+    /// 干净节点总数
+    pub clean_nodes: u32,
+    pub tab_id: Option<u64>,
+    pub url: String,
+    pub updated_at_ms: u64,
+}
+
+impl Default for NetAccel8kStatus {
+    fn default() -> Self {
+        NetAccel8kStatus {
+            active: false,
+            phase: "idle".into(),
+            message: String::new(),
+            node: String::new(),
+            quality: String::new(),
+            width: 0,
+            height: 0,
+            dropped_frames: 0,
+            total_frames: 0,
+            buffered_secs: 0.0,
+            playing: false,
+            tried: 0,
+            clean_nodes: 0,
+            tab_id: None,
+            url: String::new(),
+            updated_at_ms: 0,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -61,6 +115,8 @@ pub struct NetAccelStatus {
     pub accel_port: u16,
     /// 系统代理当前是否指向本机加速端口
     pub system_proxy: bool,
+    /// 一键看 8K 在线视频的守护状态
+    pub watch: NetAccel8kStatus,
 }
 
 impl NetAccelStatus {
@@ -75,6 +131,7 @@ impl NetAccelStatus {
             api_port: API_PORT,
             accel_port: ACCEL_PORT,
             system_proxy: false,
+            watch: NetAccel8kStatus::default(),
         }
     }
 }
@@ -99,6 +156,67 @@ fn set_phase(phase: &str, msg: impl Into<String>) {
         s.phase = phase.to_string();
         s.message = msg;
         s.running = phase == "running";
+    });
+}
+
+// ---------- 一键看 8K：守护状态 / 取消代次 ----------
+
+/// 8K 在线影院演示片：91 秒 4320p60（AV1，约 45 Mbps，比 50~70 Mbps 的 8K HDR 长片更耐抖）
+const YT_VIDEO_ID: &str = "wrFKWVcQYKQ";
+const YT_WATCH_URL: &str = "https://www.youtube.com/watch?v=wrFKWVcQYKQ";
+/// 本地 8K 影院页路径前缀（由桌面端内置回环 HTTP 服务承载）
+const CINEMA_PATH: &str = "/ihui-8k/";
+const GROUP_8K: &str = "🎯 8K 节点";
+const GROUP_YT: &str = "📹 油管视频";
+const GROUP_AUTO: &str = "♻️ 自动选择";
+const GROUP_UPSTREAM: &str = "🛰 整合代理";
+
+fn watch_slot() -> &'static Mutex<NetAccel8kStatus> {
+    static WATCH: OnceLock<Mutex<NetAccel8kStatus>> = OnceLock::new();
+    WATCH.get_or_init(|| Mutex::new(NetAccel8kStatus::default()))
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn watch_snapshot() -> NetAccel8kStatus {
+    watch_slot().lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+fn watch_set(f: impl FnOnce(&mut NetAccel8kStatus)) {
+    let mut g = watch_slot().lock().unwrap_or_else(|e| e.into_inner());
+    f(&mut g);
+    g.updated_at_ms = now_ms();
+}
+
+/// 每次点击「一键看 8K」/关闭加速/退出应用都会自增；旧任务发现代次变了立即停手。
+static WATCH_GEN: AtomicU64 = AtomicU64::new(0);
+
+fn watch_alive(gen: u64) -> bool {
+    WATCH_GEN.load(Ordering::SeqCst) == gen
+}
+
+fn watch_set_phase(gen: u64, phase: &str, msg: impl Into<String>) {
+    if !watch_alive(gen) {
+        return;
+    }
+    let msg = msg.into();
+    watch_set(|w| {
+        w.active = true;
+        w.phase = phase.to_string();
+        w.message = msg;
+        w.playing = phase == "playing";
+    });
+}
+
+fn cancel_watch() {
+    WATCH_GEN.fetch_add(1, Ordering::SeqCst);
+    watch_set(|w| {
+        *w = NetAccel8kStatus::default();
     });
 }
 
@@ -199,6 +317,20 @@ fn wait_port(port: u16, secs: u64) -> bool {
     false
 }
 
+/// 等一组端口全部释放（taskkill 后内核/Node 退出与端口回收有延迟，立刻检查会误判“被占用”）。
+fn wait_ports_free(ports: &[u16], secs: u64) -> bool {
+    let start = Instant::now();
+    loop {
+        if ports.iter().all(|p| port_free(*p)) {
+            return true;
+        }
+        if start.elapsed() >= Duration::from_secs(secs) {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+}
+
 fn op_lock() -> &'static Mutex<()> {
     static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
     LOCK.get_or_init(|| Mutex::new(()))
@@ -209,6 +341,8 @@ static EXITING: AtomicBool = AtomicBool::new(false);
 /// 后台看门狗只起一次。
 #[cfg(windows)]
 static WATCHDOG_STARTED: AtomicBool = AtomicBool::new(false);
+/// 正在执行开启/自动恢复流程（do_enable 持锁期间为 true），看门狗此时不插手，避免重复拉起。
+static ENABLE_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
 
 fn write_enabled_marker(enabled: bool) {
     let _ = std::fs::write(
@@ -332,14 +466,19 @@ mod win {
             .and_then(|t| serde_json::from_str::<ProxyBackup>(&t).ok());
         match restored {
             Some(b) => {
-                let _ = write_values(b.enable, &b.server, &b.over, &b.pac);
+                // 备份本身就指向本机加速端口（历史脏备份）时绝不能还原回去，否则又把用户网络留在死端口
+                if b.server.contains(&format!("127.0.0.1:{}", super::MIXED_PORT)) {
+                    let _ = write_values(0, "", &b.over, &b.pac);
+                } else {
+                    let _ = write_values(b.enable, &b.server, &b.over, &b.pac);
+                }
                 let _ = std::fs::remove_file(&backup_path);
             }
             None => {
-                // 没备份：只把「指向我们」的那一项关掉，别动用户的其它设置
+                // 没备份：只把「指向我们」的那一项关掉并清掉死地址，别动用户的其它设置
                 let now = read_proxy();
                 if now.server.contains(&format!("127.0.0.1:{}", super::MIXED_PORT)) {
-                    let _ = write_values(0, &now.server, &now.over, &now.pac);
+                    let _ = write_values(0, "", &now.over, &now.pac);
                 }
             }
         }
@@ -520,6 +659,8 @@ fn run_setup(app: &AppHandle, data: &Path, res: &Path) -> Result<serde_json::Val
         .arg(API_PORT.to_string())
         .arg("--mixed-port")
         .arg(MIXED_PORT.to_string())
+        .arg("--fallback-port")
+        .arg(FALLBACK_PORT.to_string())
         .stdin(Stdio::null())
         .stdout(Stdio::from(out))
         .stderr(Stdio::from(err));
@@ -597,6 +738,14 @@ fn do_enable(_app: &AppHandle) -> Result<(), String> {
 
 #[cfg(windows)]
 fn do_enable(app: &AppHandle) -> Result<(), String> {
+    struct InFlightGuard;
+    impl Drop for InFlightGuard {
+        fn drop(&mut self) {
+            ENABLE_IN_FLIGHT.store(false, Ordering::SeqCst);
+        }
+    }
+    ENABLE_IN_FLIGHT.store(true, Ordering::SeqCst);
+    let _inflight = InFlightGuard;
     let _guard = op_lock().lock().unwrap_or_else(|e| e.into_inner());
     match do_enable_inner(app) {
         Ok(()) => Ok(()),
@@ -640,12 +789,14 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
         return Err("安装包缺少本地加速器脚本（accel.cjs）".into());
     }
 
-    // 0) 清掉上次残留（pid 来自自己的记录）
+    // 0) 清掉上次残留（pid 来自自己的记录），并等内核/Node 退出、端口真正释放后再做占用检查
     kill_recorded(&data);
+    let _ = wait_ports_free(&[MIXED_PORT, FALLBACK_PORT, API_PORT, ACCEL_PORT], 8);
 
     // 1) 端口占用检查（提示用户关掉占用程序，别悄悄换端口）
     for (p, label) in [
         (MIXED_PORT, "混合代理端口"),
+        (FALLBACK_PORT, "普通视频回退端口"),
         (API_PORT, "内核控制端口"),
         (ACCEL_PORT, "本地加速器端口"),
     ] {
@@ -703,7 +854,13 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
     // 5) 启动本地 8K 加速器（Node，随包运行时）
     let node = find_node(Some(app)).ok_or_else(|| "没找到内置 Node 运行时".to_string())?;
     let mut a = hidden_command(&node);
-    a.arg(&accel_js).arg("--data").arg(&data).arg("--listen").arg(ACCEL_PORT.to_string());
+    a.arg(&accel_js)
+        .arg("--data")
+        .arg(&data)
+        .arg("--listen")
+        .arg(ACCEL_PORT.to_string())
+        .arg("--fallback-port")
+        .arg(FALLBACK_PORT.to_string());
     let accel = spawn_logged(&mut a, &data.join("accel.out.log"))?;
     let accel_pid = accel.id();
     write_pids(&data, Some(mihomo_pid), Some(accel_pid));
@@ -731,12 +888,17 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
 
     // 7) 记住「用户要的是开启态」
     write_enabled_marker(true);
+    write_state(|s| {
+        s.enabled = true;
+        s.running = true;
+    });
     set_phase("running", format!("已启用（本机证书 {thumb}，出口 127.0.0.1:{MIXED_PORT}）"));
     let _ = (mihomo_pid, accel_pid);
     Ok(())
 }
 
 fn do_disable() {
+    cancel_watch();
     let _guard = op_lock().lock().unwrap_or_else(|e| e.into_inner());
     let data = data_dir();
     kill_recorded(&data);
@@ -764,6 +926,8 @@ fn refresh_running() {
 }
 
 /// 后台看门狗：链路断了自动恢复；三次仍失败就断开系统代理，保证用户能正常上网。
+/// 以落盘的开启标记（state.json）为准，不依赖内存里的 phase：只要用户要的是开启态，
+/// 链路不健康或系统代理没指向我们就自愈；正在执行的开启流程由 ENABLE_IN_FLIGHT 让路。
 #[cfg(windows)]
 fn ensure_watchdog(app: &AppHandle) {
     if WATCHDOG_STARTED.swap(true, Ordering::SeqCst) {
@@ -776,9 +940,12 @@ fn ensure_watchdog(app: &AppHandle) {
         loop {
             std::thread::sleep(Duration::from_secs(4));
             let data = data_dir();
-            let st = read_state();
             let enabled = state_enabled();
-            if st.phase == "running" && enabled {
+            if enabled {
+                if ENABLE_IN_FLIGHT.load(Ordering::SeqCst) {
+                    // 开启/恢复流程正在执行（prepare/start），由执行线程负责收尾
+                    continue;
+                }
                 if link_healthy() {
                     if !win::system_proxy_is_ours() {
                         let _ = win::enable_system_proxy(&data, MIXED_PORT);
@@ -805,13 +972,14 @@ fn ensure_watchdog(app: &AppHandle) {
                     continue;
                 }
                 set_phase("preparing", "加速链路异常，正在自动恢复…");
+                ENABLE_IN_FLIGHT.store(true, Ordering::SeqCst);
                 if let Err(e) = do_enable(&app) {
                     set_phase(
                         "error",
                         format!("加速链路异常且自动恢复失败，已断开系统代理恢复上网：{e}"),
                     );
                 }
-            } else if !enabled && win::system_proxy_is_ours() && !link_healthy() {
+            } else if win::system_proxy_is_ours() && !link_healthy() {
                 // 兜底清理：已经不在开启态却还指着我们的死端口，把系统代理撤下来
                 win::restore_system_proxy(&data);
             }
@@ -844,6 +1012,7 @@ pub fn init(app: &AppHandle) {
     {
         ensure_watchdog(app);
         if enabled {
+            ENABLE_IN_FLIGHT.store(true, Ordering::SeqCst);
             let app = app.clone();
             std::thread::spawn(move || {
                 if let Err(e) = do_enable(&app) {
@@ -857,6 +1026,7 @@ pub fn init(app: &AppHandle) {
 /// 应用退出时调用：停子进程 + 还原系统代理（保留开启标记，下次启动自动恢复）。
 pub fn on_app_exit() {
     EXITING.store(true, Ordering::SeqCst);
+    cancel_watch();
     let data = data_dir();
     kill_recorded(&data);
     #[cfg(windows)]
@@ -872,6 +1042,7 @@ pub fn net_accel_status() -> NetAccelStatus {
         s.system_proxy = win::system_proxy_is_ours();
     }
     s.enabled = state_enabled();
+    s.watch = watch_snapshot();
     s
 }
 
@@ -885,6 +1056,7 @@ pub fn net_accel_enable(app: AppHandle) -> Result<NetAccelStatus, String> {
         return Ok(net_accel_status());
     }
     set_phase("preparing", "正在开启网络加速…");
+    ENABLE_IN_FLIGHT.store(true, Ordering::SeqCst);
     write_enabled_marker(true);
     write_state(|s| s.enabled = true);
     let handle = app.clone();
@@ -902,6 +1074,1501 @@ pub fn net_accel_disable() -> Result<NetAccelStatus, String> {
     do_disable();
     Ok(net_accel_status())
 }
+
+#[tauri::command]
+pub fn net_accel_watch_8k(app: AppHandle) -> Result<NetAccelStatus, String> {
+    if !cfg!(windows) {
+        return Err("当前系统暂不支持：一键看 8K 仅 Windows 桌面端提供".into());
+    }
+    let gen = WATCH_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    watch_set(|w| {
+        *w = NetAccel8kStatus {
+            active: true,
+            phase: "enabling".into(),
+            message: "正在准备一键 8K 观看…".into(),
+            url: YT_WATCH_URL.to_string(),
+            ..NetAccel8kStatus::default()
+        };
+        w.updated_at_ms = now_ms();
+    });
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = watch_task(handle, gen).await {
+            if watch_alive(gen) {
+                watch_set(|w| {
+                    w.active = false;
+                    w.phase = "error".into();
+                    w.message = e;
+                    w.playing = false;
+                });
+                if let Ok(api) = api_http() {
+                    restore_auto_selectors(&api).await;
+                }
+            }
+        }
+    });
+    Ok(net_accel_status())
+}
+
+// ---------- 一键看 8K：探测干净节点 / 自动换节点 / 画质守护 ----------
+
+#[derive(Debug, Clone)]
+struct CleanNode {
+    node: String,
+    port: u16,
+    latency_ms: u64,
+    mbps: f64,
+    video_url: String,
+    audio_url: String,
+}
+
+fn now_ms_local() -> u64 {
+    now_ms()
+}
+
+fn short_node(name: &str) -> &str {
+    name.split('-').next().unwrap_or(name)
+}
+
+fn watch_log(line: &str) {
+    use std::io::Write;
+    let data = data_dir();
+    let _ = std::fs::create_dir_all(&data);
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(data.join("watch-8k.log"))
+    {
+        let _ = writeln!(f, "{} {line}", now_ms_local());
+    }
+}
+
+fn api_http() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(6))
+        .build()
+        .map_err(|e| format!("初始化本机内核控制客户端失败: {e}"))
+}
+
+fn read_slot_ports(data: &Path) -> Result<Vec<u16>, String> {
+    let raw = std::fs::read_to_string(data.join("ports.txt"))
+        .map_err(|e| format!("读取节点通道清单失败: {e}"))?;
+    let ports: Vec<u16> = raw
+        .split_whitespace()
+        .filter_map(|s| s.parse::<u16>().ok())
+        .collect();
+    if ports.is_empty() {
+        return Err("节点通道清单为空，请关闭后重新开启网络加速".into());
+    }
+    Ok(ports)
+}
+
+async fn api_get_proxies(client: &reqwest::Client) -> Result<serde_json::Value, String> {
+    let url = format!("http://127.0.0.1:{API_PORT}/proxies");
+    let res = client
+        .get(url)
+        .send()
+        .await
+        .map_err(|e| format!("读取内核节点列表失败: {e}"))?;
+    if !res.status().is_success() {
+        return Err(format!("读取内核节点列表失败 HTTP {}", res.status()));
+    }
+    let text = res.text().await.map_err(|e| format!("读取内核节点列表失败: {e}"))?;
+    serde_json::from_str(&text).map_err(|e| format!("解析内核节点列表失败: {e}"))
+}
+
+async fn api_put_selector(
+    client: &reqwest::Client,
+    group: &str,
+    choice: &str,
+) -> Result<(), String> {
+    let mut url = reqwest::Url::parse(&format!("http://127.0.0.1:{API_PORT}/proxies/"))
+        .map_err(|e| format!("内核控制地址无效: {e}"))?;
+    {
+        let mut seg = url
+            .path_segments_mut()
+            .map_err(|_| "内核控制地址无法编码分组名".to_string())?;
+        seg.pop_if_empty();
+        seg.push(group);
+    }
+    let body = serde_json::json!({ "name": choice }).to_string();
+    let mut last_err = String::new();
+    for attempt in 0..3u32 {
+        match client
+            .put(url.clone())
+            .header("Content-Type", "application/json")
+            .body(body.clone())
+            .send()
+            .await
+        {
+            Ok(res) => {
+                if res.status().is_success() {
+                    return Ok(());
+                }
+                let code = res.status();
+                let text = res.text().await.unwrap_or_default();
+                last_err = format!(
+                    "切换节点分组「{group}」失败 HTTP {code}: {}",
+                    text.chars().take(120).collect::<String>()
+                );
+                // 404/400 说明分组不存在，重试无意义
+                if code.as_u16() == 404 || code.as_u16() == 400 {
+                    return Err(last_err);
+                }
+            }
+            Err(e) => last_err = format!("切换节点分组失败: {e}"),
+        }
+        tokio::time::sleep(Duration::from_millis(250 * (attempt as u64 + 1))).await;
+    }
+    Err(last_err)
+}
+
+/// 切换 8K 节点分组失败不致命：影院页走「一节点一端口 + 独立签名直链」，
+/// 不依赖 mihomo 的选择器分组；选择器只影响普通油管网页标签的出口。
+async fn switch_selector_soft(client: &reqwest::Client, group: &str, choice: &str) {
+    if let Err(e) = api_put_selector(client, group, choice).await {
+        watch_log(&format!("selector switch soft-fail group={group} choice={choice}: {e}"));
+    }
+}
+
+async fn restore_auto_selectors(client: &reqwest::Client) {
+    let _ = api_put_selector(client, GROUP_YT, GROUP_UPSTREAM).await;
+    let _ = api_put_selector(client, GROUP_8K, GROUP_AUTO).await;
+}
+
+fn extract_node_names(proxies: &serde_json::Value) -> Vec<String> {
+    let map = proxies.get("proxies");
+    for group in [GROUP_8K, GROUP_AUTO] {
+        if let Some(arr) = map
+            .and_then(|m| m.get(group))
+            .and_then(|g| g.get("all"))
+            .and_then(serde_json::Value::as_array)
+        {
+            let names: Vec<String> = arr
+                .iter()
+                .filter_map(serde_json::Value::as_str)
+                .filter(|n| n.starts_with('N'))
+                .map(str::to_string)
+                .collect();
+            if !names.is_empty() {
+                return names;
+            }
+        }
+    }
+    Vec::new()
+}
+
+/// YouTube 网页播放器 2026 年起对 4320p 只发 SABR / 受限清单，且网页端直接请求会被风控；
+/// 这里改用 yt-dlp 同款的 VISIONOS（Apple Vision Pro）InnerTube 客户端：先拿访客标识，
+/// 再带 `X-Goog-Visitor-Id` 请求 player API，可直接拿到 4320p 直链（含音轨直链）。
+const YT_VISIONOS_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
+
+fn visionos_player_body(video_id: &str) -> serde_json::Value {
+    serde_json::json!({
+        "context": {
+            "client": {
+                "clientName": "VISIONOS",
+                "clientVersion": "1.02",
+                "deviceMake": "Apple",
+                "deviceModel": "RealityDevice17,1",
+                "userAgent": YT_VISIONOS_UA,
+                "osName": "visionOS",
+                "osVersion": "26.5.23O471",
+                "hl": "en",
+                "timeZone": "UTC",
+                "utcOffsetMinutes": 0
+            }
+        },
+        "videoId": video_id,
+        "contentCheckOk": true,
+        "racyCheckOk": true,
+        "playbackContext": { "contentPlaybackContext": { "html5Preference": "HTML5_PREF_WANTS" } }
+    })
+}
+
+fn slot_proxy_client(port: u16, timeout_secs: u64) -> Result<reqwest::Client, String> {
+    let proxy = reqwest::Proxy::all(format!("http://127.0.0.1:{port}"))
+        .map_err(|e| format!("节点通道地址无效: {e}"))?;
+    reqwest::Client::builder()
+        .proxy(proxy)
+        .connect_timeout(Duration::from_secs(5))
+        .timeout(Duration::from_secs(timeout_secs))
+        .build()
+        .map_err(|e| format!("初始化节点探测客户端失败: {e}"))
+}
+
+async fn visionos_player_json(port: u16, video_id: &str) -> Option<serde_json::Value> {
+    let client = slot_proxy_client(port, 10).ok()?;
+    let url = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false";
+    let body = visionos_player_body(video_id).to_string();
+    let res = client
+        .post(url)
+        .header("Content-Type", "application/json")
+        .header("User-Agent", YT_VISIONOS_UA)
+        .header("Origin", "https://www.youtube.com")
+        .header("X-YouTube-Client-Name", "101")
+        .header("X-YouTube-Client-Version", "1.02")
+        .header("Accept-Language", "en-US,en;q=0.9")
+        .body(body.clone())
+        .send()
+        .await
+        .ok()?;
+    if !res.status().is_success() {
+        return None;
+    }
+    let first: serde_json::Value = serde_json::from_str(&res.text().await.ok()?).ok()?;
+    if first.pointer("/playabilityStatus/status").and_then(|x| x.as_str()) == Some("OK") {
+        return Some(first);
+    }
+    // 首包只用来拿访客标识（与 yt-dlp 行为一致）；带 X-Goog-Visitor-Id + Cookie 再请求一次即可过风控
+    let vd = first
+        .pointer("/responseContext/visitorData")
+        .and_then(|x| x.as_str())
+        .unwrap_or("")
+        .to_string();
+    if vd.is_empty() {
+        return Some(first);
+    }
+    let res2 = client
+        .post(url)
+        .header("Content-Type", "application/json")
+        .header("User-Agent", YT_VISIONOS_UA)
+        .header("Origin", "https://www.youtube.com")
+        .header("X-YouTube-Client-Name", "101")
+        .header("X-YouTube-Client-Version", "1.02")
+        .header("X-Goog-Visitor-Id", &vd)
+        .header(
+            "Cookie",
+            format!(
+                "VISITOR_INFO1_LIVE={vd}; VISITOR_PRIVACY_METADATA=CgJVUxIEGgAgKg%3D%3D"
+            ),
+        )
+        .header("Accept-Language", "en-US,en;q=0.9")
+        .body(body)
+        .send()
+        .await
+        .ok()?;
+    if !res2.status().is_success() {
+        return None;
+    }
+    serde_json::from_str(&res2.text().await.ok()?).ok()
+}
+
+#[derive(Debug, Clone)]
+struct PlayerStreams {
+    video_url: String,
+    audio_url: String,
+    width: u32,
+    height: u32,
+    quality: String,
+    duration: f64,
+    title: String,
+}
+
+fn pick_streams(v: &serde_json::Value) -> Option<PlayerStreams> {
+    if v.pointer("/playabilityStatus/status").and_then(|x| x.as_str()) != Some("OK") {
+        return None;
+    }
+    let arr = v
+        .pointer("/streamingData/adaptiveFormats")
+        .and_then(|x| x.as_array())?;
+    let url_of = |f: &&serde_json::Value| {
+        f.get("url")
+            .and_then(|x| x.as_str())
+            .filter(|s| s.starts_with("https://"))
+            .map(str::to_string)
+    };
+    let mut vids: Vec<&serde_json::Value> = arr
+        .iter()
+        .filter(|f| {
+            url_of(f).is_some()
+                && f.get("height").and_then(|x| x.as_u64()).unwrap_or(0) >= 4320
+                && f.get("mimeType")
+                    .and_then(|x| x.as_str())
+                    .map(|m| m.starts_with("video/"))
+                    .unwrap_or(false)
+        })
+        .collect();
+    if vids.is_empty() {
+        return None;
+    }
+    // 同为 4320p 时优先 SDR（兼容性最好、码率更低），其次码率更低的，尽量让 8K 在线播放更耐抖
+    vids.sort_by_key(|f| {
+        let hdr = f
+            .get("qualityLabel")
+            .and_then(|x| x.as_str())
+            .map(|s| s.contains("HDR"))
+            .unwrap_or(false);
+        let bitrate = f.get("bitrate").and_then(|x| x.as_u64()).unwrap_or(u64::MAX);
+        (if hdr { 1u8 } else { 0u8 }, bitrate)
+    });
+    let vf = vids[0];
+    let mut auds: Vec<&serde_json::Value> = arr
+        .iter()
+        .filter(|f| {
+            url_of(f).is_some()
+                && f.get("mimeType")
+                    .and_then(|x| x.as_str())
+                    .map(|m| m.starts_with("audio/mp4"))
+                    .unwrap_or(false)
+        })
+        .collect();
+    if auds.is_empty() {
+        auds = arr
+            .iter()
+            .filter(|f| {
+                url_of(f).is_some()
+                    && f.get("mimeType")
+                        .and_then(|x| x.as_str())
+                        .map(|m| m.starts_with("audio/"))
+                        .unwrap_or(false)
+            })
+            .collect();
+    }
+    if auds.is_empty() {
+        return None;
+    }
+    auds.sort_by_key(|f| std::cmp::Reverse(f.get("bitrate").and_then(|x| x.as_u64()).unwrap_or(0)));
+    let af = auds[0];
+    let width = vf.get("width").and_then(|x| x.as_u64()).unwrap_or(7680) as u32;
+    let height = vf.get("height").and_then(|x| x.as_u64()).unwrap_or(4320) as u32;
+    let qlabel = vf.get("qualityLabel").and_then(|x| x.as_str()).unwrap_or("").trim();
+    let quality = if qlabel.is_empty() {
+        format!("{height}p")
+    } else {
+        qlabel.to_string()
+    };
+    let duration = v
+        .pointer("/videoDetails/lengthSeconds")
+        .and_then(|x| x.as_str())
+        .and_then(|s| s.parse::<f64>().ok())
+        .or_else(|| {
+            vf.get("approxDurationMs")
+                .and_then(|x| x.as_str())
+                .and_then(|s| s.parse::<f64>().ok())
+                .map(|ms| ms / 1000.0)
+        })
+        .unwrap_or(0.0);
+    let title = v
+        .pointer("/videoDetails/title")
+        .and_then(|x| x.as_str())
+        .unwrap_or("8K 在线影院")
+        .to_string();
+    Some(PlayerStreams {
+        video_url: url_of(&vf)?,
+        audio_url: url_of(&af)?,
+        width,
+        height,
+        quality,
+        duration,
+        title,
+    })
+}
+
+async fn extract_streams(port: u16, video_id: &str) -> Result<PlayerStreams, String> {
+    let v = visionos_player_json(port, video_id)
+        .await
+        .ok_or_else(|| "读取 YouTube 8K 播放信息失败".to_string())?;
+    let status = v
+        .pointer("/playabilityStatus/status")
+        .and_then(|x| x.as_str())
+        .unwrap_or("");
+    if status != "OK" {
+        let reason = v
+            .pointer("/playabilityStatus/reason")
+            .and_then(|x| x.as_str())
+            .unwrap_or("未知原因");
+        return Err(format!("节点被 YouTube 风控：{reason}"));
+    }
+    pick_streams(&v).ok_or_else(|| "该节点未返回 4320p 直链".to_string())
+}
+
+async fn measure_video_mbps(port: u16, url: &str) -> f64 {
+    let Ok(client) = slot_proxy_client(port, 9) else {
+        return 0.0;
+    };
+    let started = Instant::now();
+    let Ok(res) = client
+        .get(url)
+        .header("Range", "bytes=0-1048575")
+        .header("Accept-Encoding", "identity")
+        .send()
+        .await
+    else {
+        return 0.0;
+    };
+    if !res.status().is_success() {
+        return 0.0;
+    }
+    let Ok(bytes) = res.bytes().await else {
+        return 0.0;
+    };
+    let secs = started.elapsed().as_secs_f64().max(0.05);
+    bytes.len() as f64 * 8.0 / 1_000_000.0 / secs
+}
+
+async fn probe_node(port: u16, node: &str) -> Option<CleanNode> {
+    let started = Instant::now();
+    let v = visionos_player_json(port, YT_VIDEO_ID).await?;
+    let streams = pick_streams(&v)?;
+    if streams.height < 4320 || streams.width < 7680 {
+        return None;
+    }
+    let latency_ms = started.elapsed().as_millis() as u64;
+    // 不仅看能不能解析 8K，还要真拉一段 1MiB 媒体块测吞吐：只按接口延迟排序会把
+    // 2Mbps 的龟速节点排到前面，8K 实时播放必卡（45Mbps 码率需要持续高带宽）。
+    let mbps = measure_video_mbps(port, &streams.video_url).await;
+    if mbps < 0.35 {
+        watch_log(&format!(
+            "probe skip slow/fail node={node} port={port} mbps={mbps:.2}"
+        ));
+        return None;
+    }
+    Some(CleanNode {
+        node: node.to_string(),
+        port,
+        latency_ms,
+        mbps,
+        video_url: streams.video_url,
+        audio_url: streams.audio_url,
+    })
+}
+
+// ---------- 本机 8K 影院页（回环 HTTP，零外部依赖） ----------
+
+fn js_json(s: &str) -> String {
+    serde_json::to_string(s)
+        .unwrap_or_else(|_| "\"\"".to_string())
+        .replace('<', "\\u003c")
+}
+
+const CINEMA_HTML: &str = r####"<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智汇AI · 8K 在线影院</title>
+<style>
+  :root { color-scheme: dark; }
+  html,body { margin:0; width:100%; height:100%; background:#000; overflow:hidden; font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; color:#fff; }
+  #stage { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#000; }
+  #ihui8k-video { width:100%; height:100%; object-fit:contain; background:#000; outline:none; }
+  .hud { position:fixed; left:14px; top:14px; display:flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px; background:rgba(10,10,12,.62); border:1px solid rgba(255,255,255,.14); backdrop-filter:blur(10px); font-size:13px; line-height:1; letter-spacing:.2px; pointer-events:none; user-select:none; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.18); }
+  .dot.live { background:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.18); }
+  .sep { opacity:.35; }
+  .muted { color:rgba(255,255,255,.68); }
+  #veil { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:radial-gradient(ellipse at center, rgba(0,0,0,.25), rgba(0,0,0,.72)); z-index:5; cursor:pointer; transition:opacity .25s; }
+  #veil.hidden { opacity:0; pointer-events:none; }
+  .spinner { width:34px; height:34px; border-radius:50%; border:3px solid rgba(255,255,255,.2); border-top-color:#fff; animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #veilText { font-size:15px; color:rgba(255,255,255,.9); text-shadow:0 1px 4px rgba(0,0,0,.6); }
+  #soundTip { position:fixed; left:50%; bottom:74px; transform:translateX(-50%); padding:8px 16px; border-radius:999px; background:rgba(0,0,0,.66); border:1px solid rgba(255,255,255,.16); font-size:13px; color:rgba(255,255,255,.92); z-index:4; cursor:pointer; user-select:none; white-space:nowrap; }
+  #soundTip.hidden { display:none; }
+</style></head>
+<body>
+<div id="stage"><video id="ihui8k-video" autoplay muted playsinline loop preload="auto"></video></div>
+<audio id="ihui8k-audio" preload="auto" loop></audio>
+<div class="hud"><span id="liveDot" class="dot"></span><span>智汇AI · 8K 影院</span><span class="sep">|</span><span id="hudQ">4320p60</span><span class="sep">|</span><span id="hudRes">加载中…</span><span class="sep">|</span><span class="muted" id="hudBuf">缓冲 0s</span></div>
+<div id="veil"><div class="spinner" id="spinner"></div><div id="veilText">正在缓冲 8K 在线视频…</div></div>
+<div id="soundTip">已静音自动播放 · 点击画面开启声音</div>
+<script>
+(function(){
+  var VIDEO_URL = __VIDEO_URL_JSON__;
+  var AUDIO_URL = __AUDIO_URL_JSON__;
+  var NODE_NAME = __NODE_JSON__;
+  var QUALITY = __QUALITY_JSON__;
+  window.__IHUI8K_QUALITY__ = QUALITY;
+  var v = document.getElementById('ihui8k-video');
+  var a = document.getElementById('ihui8k-audio');
+  var veil = document.getElementById('veil');
+  var veilText = document.getElementById('veilText');
+  var spinner = document.getElementById('spinner');
+  var soundTip = document.getElementById('soundTip');
+  var liveDot = document.getElementById('liveDot');
+  var hudQ = document.getElementById('hudQ');
+  var hudRes = document.getElementById('hudRes');
+  var hudBuf = document.getElementById('hudBuf');
+  var soundOn = false;
+  function showSoundTip(text){
+    soundTip.textContent = text;
+    soundTip.classList.remove('hidden');
+  }
+  function setVeil(text, showSpin) {
+    veil.classList.remove('hidden');
+    veilText.textContent = text;
+    spinner.style.display = showSpin ? '' : 'none';
+  }
+  function hideVeil(){ veil.classList.add('hidden'); }
+  function syncAudio(force){
+    if (!a || !a.src) return;
+    if (force || Math.abs((a.currentTime||0) - (v.currentTime||0)) > 0.18) {
+      try { a.currentTime = v.currentTime || 0; } catch (e) {}
+    }
+    a.volume = v.volume;
+    a.muted = !soundOn || v.muted;
+  }
+  function playAudioIfNeeded(force){
+    if (!a || !a.src || !soundOn) return;
+    if (v.paused || v.readyState < 2) { try { a.pause(); } catch (e) {} return; }
+    if (force) { try { a.currentTime = v.currentTime || 0; } catch (e) {} }
+    a.volume = v.volume;
+    a.muted = false;
+    if (!v.paused && a.paused) { try { var p = a.play(); if (p && p.catch) p.catch(function(){}); } catch (e) {} }
+  }
+  function failSound(){
+    soundOn = false;
+    try { v.muted = true; a.muted = true; } catch (e) {}
+    showSoundTip('点击画面开启 8K 声音');
+  }
+  function enableSound(){
+    if (!a || !a.src) return;
+    if (soundOn) { playAudioIfNeeded(true); soundTip.classList.add('hidden'); return; }
+    soundOn = true;
+    try { v.muted = false; v.volume = 1; } catch (e) {}
+    syncAudio(true);
+    try {
+      var p = a.play();
+      if (p && p.then) p.then(function(){ soundTip.classList.add('hidden'); }, failSound);
+      else soundTip.classList.add('hidden');
+    } catch (e) { failSound(); }
+  }
+  // 自动播放阶段必须保持静音：Chrome/WebView2 对「无用户手势取消静音」会直接拦下播放，
+  // 复用旧标签页时尤其会卡在 0 秒。声音由用户点一下画面后 enableSound() 开启。
+  try { v.muted = true; a.muted = true; } catch (e) {}
+  v.src = VIDEO_URL;
+  if (AUDIO_URL) a.src = AUDIO_URL;
+  v.addEventListener('canplay', function(){
+    if (v.paused && v.currentTime === 0 && !v.ended) {
+      try { var p = v.play(); if (p && p.catch) p.catch(function(){}); } catch (e) {}
+    }
+  });
+  v.addEventListener('playing', function(){ syncAudio(true); playAudioIfNeeded(false); });
+  v.addEventListener('pause', function(){ try { a.pause(); } catch (e) {} });
+  v.addEventListener('seeking', function(){ syncAudio(true); });
+  v.addEventListener('seeked', function(){ syncAudio(true); playAudioIfNeeded(false); });
+  v.addEventListener('timeupdate', function(){
+    if (a.src && soundOn && !v.paused && !a.paused && Math.abs(a.currentTime - v.currentTime) > 0.25) syncAudio(true);
+    if (a.src && soundOn && !v.paused && a.paused && a.readyState >= 2) playAudioIfNeeded(false);
+  });
+  v.addEventListener('volumechange', function(){ if (a && a.src) { a.volume = v.volume; a.muted = !soundOn || v.muted; if (!v.muted && soundOn && !v.paused) playAudioIfNeeded(false); } });
+  v.addEventListener('waiting', function(){ try { a.pause(); } catch (e) {} setVeil('8K 缓冲中…', true); });
+  v.addEventListener('stalled', function(){ try { a.pause(); } catch (e) {} setVeil('网络波动，正在重新缓冲…', true); });
+  v.addEventListener('playing', function(){ hideVeil(); liveDot.classList.add('live'); });
+  v.addEventListener('error', function(){ setVeil('8K 播放中断（错误码 ' + (v.error ? v.error.code : '?') + '），正在自动换节点…', false); liveDot.classList.remove('live'); });
+  v.addEventListener('loadedmetadata', function(){
+    hudRes.textContent = (v.videoWidth || 7680) + '×' + (v.videoHeight || 4320);
+    hudQ.textContent = QUALITY + ' · ' + NODE_NAME;
+  });
+  v.addEventListener('click', function(){
+    if (!soundOn) enableSound();
+    if (v.paused) { try { var cp = v.play(); if (cp && cp.catch) cp.catch(function(){}); } catch (e) {} }
+  });
+  soundTip.addEventListener('click', function(e){ e.stopPropagation(); enableSound(); });
+  veil.addEventListener('click', function(){ enableSound(); var p = v.play(); if (p && p.catch) p.catch(function(){}); });
+  function tick(){
+    try {
+      var bf = v.buffered;
+      var ahead = (bf && bf.length) ? Math.max(0, bf.end(bf.length - 1) - v.currentTime) : 0;
+      hudBuf.textContent = '缓冲 ' + ahead.toFixed(1) + 's';
+      if (!v.paused && v.videoWidth > 0) { liveDot.classList.add('live'); }
+      // 声音开启后由同一个 250ms 轮询看住音画：视频缓冲/卡顿时暂停声音，
+      // 任一方漂移超过 0.20s 立即把声音对齐到画面时间，避免只在 timeupdate 时才校正。
+      if (soundOn && a && a.src) {
+        if (v.paused || v.readyState < 3) { if (!a.paused) { try { a.pause(); } catch (e) {} } }
+        else if (!a.paused && Math.abs((a.currentTime || 0) - (v.currentTime || 0)) > 0.20) { syncAudio(true); }
+        else if (a.paused) { playAudioIfNeeded(false); }
+      }
+    } catch (e) {}
+    window.setTimeout(tick, 250);
+  }
+  try {
+    v.muted = true;
+    var pr = v.play();
+    if (pr && pr.catch) pr.catch(function(){
+      setVeil('点击画面开始播放 8K', false);
+      var retry = function(){ if (v.paused && v.currentTime === 0) { try { var p2 = v.play(); if (p2 && p2.catch) p2.catch(function(){}); } catch (e) {} } };
+      v.addEventListener('loadeddata', retry, { once: true });
+      v.addEventListener('canplaythrough', retry, { once: true });
+      window.setTimeout(retry, 1200);
+    });
+  } catch (e) {}
+  tick();
+})();
+</script></body></html>
+"####;
+
+fn build_cinema_html(s: &PlayerStreams, node: &str) -> String {
+    let node_short = short_node(node);
+    CINEMA_HTML
+        .replace("__VIDEO_URL_JSON__", &js_json(&s.video_url))
+        .replace("__AUDIO_URL_JSON__", &js_json(&s.audio_url))
+        .replace("__NODE_JSON__", &js_json(node_short))
+        .replace("__QUALITY_JSON__", &js_json(&s.quality))
+}
+
+/// 极简回环静态页服务：只响应影院页与 favicon，随守护代次变化自动退出。
+async fn start_cinema_server(page: Arc<Mutex<String>>, gen: u64) -> Result<u16, String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .map_err(|e| format!("启动本机 8K 影院页失败: {e}"))?;
+    let port = listener
+        .local_addr()
+        .map_err(|e| format!("读取本机 8K 影院页端口失败: {e}"))?
+        .port();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            if !watch_alive(gen) {
+                break;
+            }
+            let accepted = tokio::time::timeout(Duration::from_millis(500), listener.accept()).await;
+            let Ok(Ok((mut sock, _))) = accepted else { continue };
+            let page_ref = page.clone();
+            tauri::async_runtime::spawn(async move {
+                let mut buf = [0u8; 4096];
+                let n = tokio::time::timeout(Duration::from_secs(2), sock.read(&mut buf))
+                    .await
+                    .ok()
+                    .and_then(|r| r.ok())
+                    .unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let path = req
+                    .lines()
+                    .next()
+                    .and_then(|l| l.split_whitespace().nth(1))
+                    .unwrap_or("/");
+                let (status, ctype, body) = if path.starts_with(CINEMA_PATH) || path == "/" {
+                    let html = page_ref.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                    ("200 OK", "text/html; charset=utf-8", html)
+                } else if path.starts_with("/favicon") {
+                    ("204 No Content", "text/plain; charset=utf-8", String::new())
+                } else {
+                    ("404 Not Found", "text/plain; charset=utf-8", "not found".to_string())
+                };
+                let head = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = sock.write_all(head.as_bytes()).await;
+                if !body.is_empty() {
+                    let _ = sock.write_all(body.as_bytes()).await;
+                }
+                let _ = sock.shutdown().await;
+            });
+        }
+    });
+    Ok(port)
+}
+
+async fn open_watch_tab(app: &AppHandle, player_url: &str) -> Result<u64, String> {
+    // 复用已有 8K 播放标签，避免每次点击都多开一个标签
+    let st = crate::embedded_browser_dock::state_json(app);
+    let tab_url = |t: &serde_json::Value| {
+        t.get("url")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .to_string()
+    };
+    let existing = st
+        .get("tabs")
+        .and_then(serde_json::Value::as_array)
+        .and_then(|tabs| {
+            // 优先复用本机 8K 影院页标签，其次才是历史 YouTube 标签，避免把老标签当成播放器
+            tabs.iter()
+                .find_map(|t| {
+                    if tab_url(t).contains(CINEMA_PATH) {
+                        t.get("id").and_then(serde_json::Value::as_u64)
+                    } else {
+                        None
+                    }
+                })
+                .or_else(|| {
+                    tabs.iter().find_map(|t| {
+                        if tab_url(t).contains("youtube.com/watch") {
+                            t.get("id").and_then(serde_json::Value::as_u64)
+                        } else {
+                            None
+                        }
+                    })
+                })
+        });
+    if let Some(id) = existing {
+        let _ = crate::embedded_browser_dock::switch_tab(app, id);
+        let _ = crate::embedded_browser_dock::navigate_active(app, player_url);
+        crate::reveal_main_window(app, "net_accel_watch_8k", "一键看 8K 在线视频");
+        crate::embedded_browser_dock::reveal_browser_tag(app);
+        // 休眠标签在切换时会按原位置重新物化成新 id，这里以实际活动标签为准
+        let active = crate::embedded_browser_dock::state_json(app)
+            .get("active")
+            .and_then(serde_json::Value::as_u64)
+            .unwrap_or(id);
+        return Ok(active);
+    }
+    let value = crate::embedded_browser_dock::open_link(app.clone(), player_url.to_string()).await?;
+    value
+        .get("active")
+        .and_then(serde_json::Value::as_u64)
+        .ok_or_else(|| "打开右侧浏览器 8K 播放页失败".to_string())
+}
+
+async fn sleep_ms(ms: u64) {
+    tokio::time::sleep(Duration::from_millis(ms)).await;
+}
+
+async fn prepare_next_stream(
+    api: &reqwest::Client,
+    clean: &[CleanNode],
+    tried: &mut HashSet<String>,
+    current: &mut CleanNode,
+    rotations: &mut u32,
+    max_rotations: u32,
+) -> Result<PlayerStreams, String> {
+    loop {
+        if *rotations >= max_rotations {
+            return Err("多个干净节点都无法稳定播放 8K，请稍后重试".into());
+        }
+        let mut next = clean
+            .iter()
+            .find(|c| !tried.contains(&c.node) && c.node != current.node)
+            .cloned();
+        if next.is_none() && !tried.is_empty() {
+            // 一轮干净节点都轮完了：清空已试集合再轮一轮（慢节点可能已恢复）
+            tried.clear();
+            next = clean.iter().find(|c| c.node != current.node).cloned();
+        }
+        let Some(next) = next else {
+            return Err("所有干净节点都已尝试过，8K 播放仍未恢复，请稍后重试".into());
+        };
+        *rotations += 1;
+        tried.insert(next.node.clone());
+        *current = next;
+        let node_name = current.node.clone();
+        let node_short = short_node(&current.node).to_string();
+        watch_set(|w| {
+            w.node = node_name;
+            w.phase = "rotating".into();
+            w.message = format!("正在切换到下一个干净节点 {node_short} 并重新解析 8K 直链…");
+            w.playing = false;
+            w.width = 0;
+            w.height = 0;
+            w.dropped_frames = 0;
+            w.buffered_secs = 0.0;
+        });
+        watch_log(&format!(
+            "rotate -> {} ({:.1}Mbps {}ms)",
+            current.node, current.mbps, current.latency_ms
+        ));
+        switch_selector_soft(api, GROUP_8K, &current.node).await;
+        switch_selector_soft(api, GROUP_YT, GROUP_8K).await;
+        match extract_streams(current.port, YT_VIDEO_ID).await {
+            Ok(s) => return Ok(s),
+            Err(e) => {
+                watch_log(&format!("rotate extract failed on {}: {e}", current.node));
+                continue;
+            }
+        }
+    }
+}
+
+async fn watch_task(app: AppHandle, gen: u64) -> Result<(), String> {
+    if !watch_alive(gen) {
+        return Ok(());
+    }
+    // 1) 确保加速链路在跑；未开启则自动开启并等它起来
+    let st = net_accel_status();
+    if !st.running {
+        let need_start = !st.enabled || st.phase == "error" || st.phase == "idle";
+        if need_start {
+            let _ = net_accel_enable(app.clone());
+        }
+        let start = Instant::now();
+        loop {
+            if !watch_alive(gen) {
+                return Ok(());
+            }
+            let s = net_accel_status();
+            if s.running {
+                break;
+            }
+            if s.phase == "error" {
+                return Err(format!("开启网络加速失败：{}", s.message));
+            }
+            if start.elapsed() > Duration::from_secs(180) {
+                return Err("等待网络加速开启超时（3 分钟）".into());
+            }
+            let msg = if s.message.is_empty() {
+                "正在开启网络加速…".to_string()
+            } else {
+                format!("正在开启网络加速… {}", s.message)
+            };
+            watch_set_phase(gen, "enabling", msg);
+            sleep_ms(800).await;
+        }
+    }
+    if !watch_alive(gen) {
+        return Ok(());
+    }
+
+    // 2) 取节点清单与一节点一端口映射
+    let data = data_dir();
+    let api = api_http()?;
+    let ports = read_slot_ports(&data)?;
+    let mut proxies = api_get_proxies(&api).await?;
+    let mut nodes = extract_node_names(&proxies);
+    if nodes.is_empty() {
+        // 老运行态可能还没热加载新分组：按当前磁盘配置强制重载一次
+        let yaml = data.join("mihomo.yaml");
+        if yaml.is_file() {
+            if let Ok(mut url) = reqwest::Url::parse(&format!(
+                "http://127.0.0.1:{API_PORT}/configs?force=true"
+            )) {
+                let _ = &mut url;
+                let body = serde_json::json!({ "path": yaml.to_string_lossy() }).to_string();
+                let _ = api
+                    .put(url)
+                    .header("Content-Type", "application/json")
+                    .body(body)
+                    .send()
+                    .await;
+                sleep_ms(800).await;
+                proxies = api_get_proxies(&api).await?;
+                nodes = extract_node_names(&proxies);
+            }
+        }
+    }
+    if nodes.is_empty() {
+        return Err("加速内核里没有 8K 节点分组，请先关闭再重新开启网络加速以升级配置".into());
+    }
+    let pairs: Vec<(u16, String)> = ports
+        .into_iter()
+        .zip(nodes.into_iter())
+        .collect();
+    let total = pairs.len();
+    if total == 0 {
+        return Err("没有可探测的 8K 节点通道".into());
+    }
+
+    // 3) 并发探测所有节点：必须同时通过 YouTube 风控并返回 4320p 直链才算干净节点
+    watch_set_phase(
+        gen,
+        "probing",
+        format!("正在并发预检并测速 {total} 个免费节点（YouTube 风控 + 4320p 直链 + 媒体吞吐）…"),
+    );
+    let _ = std::fs::remove_file(data.join("clean-ports.txt"));
+    let _ = std::fs::remove_file(data.join("clean-nodes.json"));
+    let mut futs = FuturesUnordered::new();
+    for (port, node) in pairs.into_iter() {
+        futs.push(async move { probe_node(port, &node).await });
+    }
+    let mut done = 0usize;
+    let mut clean: Vec<CleanNode> = Vec::new();
+    while let Some(res) = futs.next().await {
+        if !watch_alive(gen) {
+            return Ok(());
+        }
+        done += 1;
+        if let Some(c) = res {
+            clean.push(c);
+        }
+        watch_set(|w| {
+            w.active = true;
+            w.phase = "probing".into();
+            w.tried = done as u32;
+            w.clean_nodes = clean.len() as u32;
+            w.message = format!(
+                "正在预检并测速免费节点 {done}/{total}，已筛出 {} 个 8K 干净节点…",
+                clean.len()
+            );
+            w.updated_at_ms = now_ms();
+        });
+    }
+    clean.sort_by(|a, b| {
+        b.mbps
+            .partial_cmp(&a.mbps)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.latency_ms.cmp(&b.latency_ms))
+            .then_with(|| a.port.cmp(&b.port))
+    });
+    if clean.is_empty() {
+        return Err("没有找到能直出 8K 且未被 YouTube 风控的免费节点，请稍后重试".into());
+    }
+    // 把测速通过的干净端口写给本地 8K 加速器：它只在这批端口上并行预取 1MiB 分块，
+    // 不再把请求派给其余被风控/超时的节点去撞 403/超时。
+    let clean_ports = clean
+        .iter()
+        .map(|c| c.port.to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let _ = std::fs::write(data.join("clean-ports.txt"), format!("{clean_ports}\n"));
+    // 每个免费节点解析 4320p 时拿到的是绑定本节点 WARP 出口 IP 的独立签名直链；
+    // 把所有干净节点各自的有效直链交给本地加速器，让它按「视频 id + itag」为每个通路
+    // 匹配自己的直链并行分块，避免拿 A 节点的直链去 B 节点撞 204/403/416。
+    let node_urls: Vec<serde_json::Value> = clean
+        .iter()
+        .map(|c| {
+            serde_json::json!({
+                "port": c.port,
+                "node": c.node,
+                "mbps": c.mbps,
+                "videoUrl": c.video_url,
+                "audioUrl": c.audio_url,
+            })
+        })
+        .collect();
+    if let Ok(raw) = serde_json::to_string_pretty(&node_urls) {
+        let _ = std::fs::write(data.join("clean-nodes.json"), raw);
+    }
+    watch_log(&format!(
+        "probe done total={total} clean={} best={} {:.1}Mbps {}ms",
+        clean.len(),
+        clean[0].node,
+        clean[0].mbps,
+        clean[0].latency_ms
+    ));
+
+    // 4) 从最快的干净节点开始，解析 4320p 视频直链 + 音轨直链（解析失败的节点自动顺延）
+    let mut tried: HashSet<String> = HashSet::new();
+    let mut rotations = 0u32;
+    let max_rotations = ((clean.len() as u32).saturating_mul(2)).max(2);
+    let mut current = clean[0].clone();
+    tried.insert(current.node.clone());
+    switch_selector_soft(&api, GROUP_8K, &current.node).await;
+    switch_selector_soft(&api, GROUP_YT, GROUP_8K).await;
+
+    let mut picked: Option<PlayerStreams> = None;
+    let mut last_err = String::new();
+    let mut pick_idx = 0usize;
+    while pick_idx < clean.len().min(12) {
+        if !watch_alive(gen) {
+            return Ok(());
+        }
+        let cand = clean[pick_idx].clone();
+        if pick_idx > 0 {
+            current = cand.clone();
+            tried.insert(cand.node.clone());
+            let node_name = current.node.clone();
+            let node_short = short_node(&current.node).to_string();
+            watch_set(|w| {
+                w.node = node_name;
+                w.phase = "switching".into();
+                w.message = format!("节点 {node_short} 解析失败，正在切换到下一个干净节点…");
+                w.playing = false;
+                w.width = 0;
+                w.height = 0;
+            });
+            switch_selector_soft(&api, GROUP_8K, &current.node).await;
+            switch_selector_soft(&api, GROUP_YT, GROUP_8K).await;
+        }
+        let node_short = short_node(&current.node).to_string();
+        watch_set(|w| {
+            w.node = current.node.clone();
+            w.phase = "opening".into();
+            w.message = format!("干净节点 {node_short} 已就绪，正在解析 4320p 直链与音轨…");
+            w.playing = false;
+        });
+        match extract_streams(current.port, YT_VIDEO_ID).await {
+            Ok(s) => {
+                watch_log(&format!(
+                    "streams picked node={} {}x{} quality={} duration={:.0}s",
+                    current.node, s.width, s.height, s.quality, s.duration
+                ));
+                picked = Some(s);
+                break;
+            }
+            Err(e) => {
+                last_err = e;
+                watch_log(&format!("extract failed on {}: {last_err}", current.node));
+                pick_idx += 1;
+            }
+        }
+    }
+    let Some(first_streams) = picked else {
+        return Err(format!("没有可用节点能解析 8K 直链（{last_err}）"));
+    };
+
+    // 5) 起本机回环影院页：播放器直接加载 4320p 直链，媒体分块全部经本地 8K 加速器
+    let page: Arc<Mutex<String>> = Arc::new(Mutex::new(build_cinema_html(&first_streams, &current.node)));
+    let server_port = start_cinema_server(page.clone(), gen).await?;
+    let player_url = format!("http://127.0.0.1:{server_port}{CINEMA_PATH}");
+    let tab_id = open_watch_tab(&app, &player_url).await?;
+    let node_short = short_node(&current.node).to_string();
+    watch_set(|w| {
+        w.tab_id = Some(tab_id);
+        w.url = format!("{player_url}?e=0");
+        w.phase = "opening".into();
+        w.message = format!("已打开本机 8K 影院页，正在建立 4320p 视频流（节点 {node_short}）…");
+    });
+    let label = crate::embedded_browser_dock::webview_label(tab_id);
+    let mut streams = first_streams;
+    let mut load_seq: u64 = 0;
+    let mut load_started = Instant::now();
+    let mut tuned_at: Option<Instant> = None;
+    let mut last_time = 0.0f64;
+    let mut last_frames = 0u64;
+    let mut progress_at = Instant::now();
+    let mut rate_at = Instant::now();
+    let mut rate_media = 0.0f64;
+    let mut slow_windows = 0u32;
+
+    // 6) 守护循环：实时统计 / 出错或卡顿自动换节点并重新解析直链 / 暂停由用户控制
+    loop {
+        if !watch_alive(gen) {
+            restore_auto_selectors(&api).await;
+            return Ok(());
+        }
+        let Some(wv) = app.get_webview(&label) else {
+            watch_set(|w| {
+                w.active = false;
+                w.phase = "idle".into();
+                w.message = "8K 播放页已关闭，守护已停止".into();
+                w.playing = false;
+            });
+            restore_auto_selectors(&api).await;
+            return Ok(());
+        };
+        // 确保后台/失焦时也不挂起播放中的 WebView
+        crate::embedded_browser::set_suspend(&wv, false);
+        crate::embedded_browser::set_memory_low(&wv, false);
+        let ev = crate::embedded_browser_agent::eval_json_on(
+            &wv,
+            CINEMA_STATUS_JS,
+            Duration::from_millis(3000),
+        )
+        .await;
+        let v = match ev {
+            Ok(v) => v,
+            Err(_) => {
+                watch_set_phase(
+                    gen,
+                    "loading",
+                    format!(
+                        "正在加载本机 8K 影院页（节点 {}）…",
+                        short_node(&current.node)
+                    ),
+                );
+                watch_set(|w| {
+                    w.playing = false;
+                });
+                sleep_ms(400).await;
+                continue;
+            }
+        };
+        let player = v.get("player").and_then(serde_json::Value::as_bool).unwrap_or(false);
+        if !player {
+            if load_started.elapsed() > Duration::from_secs(30) {
+                watch_log(&format!("cinema page not ready after 30s on {}", current.node));
+                watch_set(|w| {
+                    w.phase = "rotating".into();
+                    w.message = "8K 影院页加载超时，正在自动切换节点…".into();
+                    w.playing = false;
+                });
+                let next_streams = prepare_next_stream(
+                    &api,
+                    &clean,
+                    &mut tried,
+                    &mut current,
+                    &mut rotations,
+                    max_rotations,
+                )
+                .await?;
+                streams = next_streams;
+                {
+                    let mut guard = page.lock().unwrap_or_else(|e| e.into_inner());
+                    *guard = build_cinema_html(&streams, &current.node);
+                }
+                load_seq += 1;
+                load_started = Instant::now();
+                tuned_at = None;
+                last_time = 0.0;
+                last_frames = 0;
+                progress_at = Instant::now();
+                if let Ok(u) = tauri::Url::parse(&format!("{player_url}?e={load_seq}")) {
+                    let _ = wv.navigate(u);
+                }
+                continue;
+            }
+            watch_set_phase(
+                gen,
+                "loading",
+                format!(
+                    "正在加载本机 8K 影院页（节点 {}）…",
+                    short_node(&current.node)
+                ),
+            );
+            sleep_ms(400).await;
+            continue;
+        }
+
+        let width = v.get("width").and_then(serde_json::Value::as_u64).unwrap_or(0) as u32;
+        let height = v.get("height").and_then(serde_json::Value::as_u64).unwrap_or(0) as u32;
+        let paused = v.get("paused").and_then(serde_json::Value::as_bool).unwrap_or(true);
+        let ended = v.get("ended").and_then(serde_json::Value::as_bool).unwrap_or(false);
+        let error_code = v.get("error").and_then(serde_json::Value::as_u64).unwrap_or(0) as u32;
+        let dropped = v.get("dropped").and_then(serde_json::Value::as_u64).unwrap_or(0);
+        let total_frames = v
+            .get("totalFrames")
+            .and_then(serde_json::Value::as_u64)
+            .unwrap_or(0);
+        let buffered = v
+            .get("buffered")
+            .and_then(serde_json::Value::as_f64)
+            .unwrap_or(0.0);
+        let current_time = v
+            .get("currentTime")
+            .and_then(serde_json::Value::as_f64)
+            .unwrap_or(0.0);
+        let quality_label = v
+            .get("quality")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let is_8k = width >= 7680 && height >= 4320;
+        let quality = if !quality_label.is_empty() {
+            quality_label
+        } else if is_8k {
+            format!("{width}×{height}")
+        } else {
+            String::new()
+        };
+        let playing_now = !paused && !ended && height > 0;
+        let node_name = current.node.clone();
+        watch_set(|w| {
+            w.node = node_name;
+            w.width = width;
+            w.height = height;
+            w.quality = quality.clone();
+            w.dropped_frames = dropped;
+            w.total_frames = total_frames;
+            w.buffered_secs = buffered;
+            w.playing = playing_now && is_8k;
+            w.clean_nodes = clean.len() as u32;
+            w.tried = total as u32;
+        });
+
+        if error_code != 0 {
+            watch_log(&format!(
+                "video error code={error_code} node={} size={width}x{height}",
+                current.node
+            ));
+            watch_set(|w| {
+                w.phase = "rotating".into();
+                w.message = format!("8K 播放中断（错误码 {error_code}），正在自动切换节点…");
+                w.playing = false;
+            });
+            let next_streams = prepare_next_stream(
+                &api,
+                &clean,
+                &mut tried,
+                &mut current,
+                &mut rotations,
+                max_rotations,
+            )
+            .await?;
+            streams = next_streams;
+            {
+                let mut guard = page.lock().unwrap_or_else(|e| e.into_inner());
+                *guard = build_cinema_html(&streams, &current.node);
+            }
+            load_seq += 1;
+            load_started = Instant::now();
+            tuned_at = None;
+            last_time = 0.0;
+            last_frames = 0;
+            progress_at = Instant::now();
+            if let Ok(u) = tauri::Url::parse(&format!("{player_url}?e={load_seq}")) {
+                let _ = wv.navigate(u);
+            }
+            watch_set_phase(
+                gen,
+                "loading",
+                format!(
+                    "已切换到干净节点 {}，正在重新加载 8K 影院页…",
+                    short_node(&current.node)
+                ),
+            );
+            sleep_ms(600).await;
+            continue;
+        }
+
+        if is_8k {
+            let t0 = *tuned_at.get_or_insert_with(Instant::now);
+            if paused || ended {
+                watch_set(|w| {
+                    w.phase = "playing".into();
+                    w.playing = false;
+                    w.message = format!(
+                        "8K 已就绪（已暂停）· {} · {}×{} · 点击画面播放",
+                        short_node(&current.node),
+                        width,
+                        height
+                    );
+                });
+                progress_at = Instant::now();
+                sleep_ms(800).await;
+                continue;
+            }
+            if current_time > last_time + 0.05 || total_frames > last_frames {
+                last_time = current_time;
+                last_frames = total_frames;
+                progress_at = Instant::now();
+            }
+            let secs = t0.elapsed().as_secs();
+            watch_set(|w| {
+                w.phase = "playing".into();
+                w.playing = true;
+                w.message = format!(
+                    "正在 8K 实时播放 · {} · {}×{} · 丢帧 {}（已稳定 {} 秒）",
+                    short_node(&current.node),
+                    width,
+                    height,
+                    dropped,
+                    secs
+                );
+            });
+            // 实时性守护：能出画面但只有 0.5 倍速（缓冲反复追不上）也算不合格。
+            // 连续两个 5 秒窗口实际播放速度低于 0.88 倍，就判定该直链源不够快并自动换节点。
+            if current_time + 1.0 < rate_media {
+                rate_media = current_time;
+                rate_at = Instant::now();
+                slow_windows = 0;
+            } else if rate_at.elapsed() >= Duration::from_secs(5) {
+                let dt = rate_at.elapsed().as_secs_f64();
+                let dm = (current_time - rate_media).max(0.0);
+                let ratio = if dt > 0.0 { dm / dt } else { 1.0 };
+                rate_at = Instant::now();
+                rate_media = current_time;
+                if ratio < 0.88 {
+                    slow_windows += 1;
+                } else {
+                    slow_windows = 0;
+                }
+                if slow_windows >= 2 {
+                    watch_log(&format!(
+                        "slow playback {ratio:.2}x at {current_time:.1}s buffered={buffered:.1}s node={}",
+                        current.node
+                    ));
+                    watch_set(|w| {
+                        w.phase = "rotating".into();
+                        w.message = format!(
+                            "8K 实时播放速度只有 {:.2} 倍（45Mbps 码率供不上），正在自动切换更快的节点…",
+                            ratio
+                        );
+                        w.playing = false;
+                    });
+                    let next_streams = prepare_next_stream(
+                        &api,
+                        &clean,
+                        &mut tried,
+                        &mut current,
+                        &mut rotations,
+                        max_rotations,
+                    )
+                    .await?;
+                    streams = next_streams;
+                    {
+                        let mut guard = page.lock().unwrap_or_else(|e| e.into_inner());
+                        *guard = build_cinema_html(&streams, &current.node);
+                    }
+                    load_seq += 1;
+                    load_started = Instant::now();
+                    tuned_at = None;
+                    last_time = 0.0;
+                    last_frames = 0;
+                    progress_at = Instant::now();
+                    rate_media = 0.0;
+                    rate_at = Instant::now();
+                    slow_windows = 0;
+                    if let Ok(u) = tauri::Url::parse(&format!("{player_url}?e={load_seq}")) {
+                        let _ = wv.navigate(u);
+                    }
+                    watch_set_phase(
+                        gen,
+                        "loading",
+                        format!(
+                            "已切换到更快的干净节点 {}，正在重新加载 8K 影院页…",
+                            short_node(&current.node)
+                        ),
+                    );
+                    sleep_ms(600).await;
+                    continue;
+                }
+            }
+            if progress_at.elapsed() > Duration::from_secs(15) {
+                watch_log(&format!(
+                    "stall at {current_time:.1}s frames={total_frames} node={}",
+                    current.node
+                ));
+                watch_set(|w| {
+                    w.phase = "rotating".into();
+                    w.message = "8K 画面卡住超过 15 秒，正在自动切换节点…".into();
+                    w.playing = false;
+                });
+                let next_streams = prepare_next_stream(
+                    &api,
+                    &clean,
+                    &mut tried,
+                    &mut current,
+                    &mut rotations,
+                    max_rotations,
+                )
+                .await?;
+                streams = next_streams;
+                {
+                    let mut guard = page.lock().unwrap_or_else(|e| e.into_inner());
+                    *guard = build_cinema_html(&streams, &current.node);
+                }
+                load_seq += 1;
+                load_started = Instant::now();
+                tuned_at = None;
+                last_time = 0.0;
+                last_frames = 0;
+                progress_at = Instant::now();
+                if let Ok(u) = tauri::Url::parse(&format!("{player_url}?e={load_seq}")) {
+                    let _ = wv.navigate(u);
+                }
+                watch_set_phase(
+                    gen,
+                    "loading",
+                    format!(
+                        "已切换到干净节点 {}，正在重新加载 8K 影院页…",
+                        short_node(&current.node)
+                    ),
+                );
+                sleep_ms(600).await;
+                continue;
+            }
+            sleep_ms(800).await;
+            continue;
+        }
+
+        if height == 0 {
+            if load_started.elapsed() > Duration::from_secs(30) {
+                watch_log(&format!("no first frame after 30s on {}", current.node));
+                watch_set(|w| {
+                    w.phase = "rotating".into();
+                    w.message = "等待 8K 首帧超时，正在自动切换节点…".into();
+                    w.playing = false;
+                });
+                let next_streams = prepare_next_stream(
+                    &api,
+                    &clean,
+                    &mut tried,
+                    &mut current,
+                    &mut rotations,
+                    max_rotations,
+                )
+                .await?;
+                streams = next_streams;
+                {
+                    let mut guard = page.lock().unwrap_or_else(|e| e.into_inner());
+                    *guard = build_cinema_html(&streams, &current.node);
+                }
+                load_seq += 1;
+                load_started = Instant::now();
+                tuned_at = None;
+                last_time = 0.0;
+                last_frames = 0;
+                progress_at = Instant::now();
+                if let Ok(u) = tauri::Url::parse(&format!("{player_url}?e={load_seq}")) {
+                    let _ = wv.navigate(u);
+                }
+                continue;
+            }
+            watch_set_phase(
+                gen,
+                "loading",
+                format!(
+                    "正在等待 8K 解码出画面（节点 {}）…",
+                    short_node(&current.node)
+                ),
+            );
+            sleep_ms(600).await;
+            continue;
+        }
+
+        // 已出画面但不是 4320p：理论上不会发生（直链只选 4320p），给出宽限后自动换节点
+        if load_started.elapsed() > Duration::from_secs(10) {
+            watch_log(&format!(
+                "unexpected non-8k size {width}x{height} on {}",
+                current.node
+            ));
+            watch_set(|w| {
+                w.phase = "rotating".into();
+                w.message = format!(
+                    "当前画面只有 {}×{}，未达到 8K，正在自动切换节点…",
+                    width, height
+                );
+                w.playing = false;
+            });
+            let next_streams = prepare_next_stream(
+                &api,
+                &clean,
+                &mut tried,
+                &mut current,
+                &mut rotations,
+                max_rotations,
+            )
+            .await?;
+            streams = next_streams;
+            {
+                let mut guard = page.lock().unwrap_or_else(|e| e.into_inner());
+                *guard = build_cinema_html(&streams, &current.node);
+            }
+            load_seq += 1;
+            load_started = Instant::now();
+            tuned_at = None;
+            last_time = 0.0;
+            last_frames = 0;
+            progress_at = Instant::now();
+            if let Ok(u) = tauri::Url::parse(&format!("{player_url}?e={load_seq}")) {
+                let _ = wv.navigate(u);
+            }
+            sleep_ms(600).await;
+            continue;
+        }
+        watch_set_phase(
+            gen,
+            "tuning",
+            format!(
+                "正在切到 8K（当前 {}×{}）…",
+                width, height
+            ),
+        );
+        sleep_ms(500).await;
+    }
+}
+
+const CINEMA_STATUS_JS: &str = r##"(function(){
+  try {
+    var v = document.getElementById('ihui8k-video');
+    if (!v) return { ok: true, player: false, href: location.href || '' };
+    var q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null;
+    var buffered = 0;
+    try {
+      var bf = v.buffered;
+      if (bf && bf.length) buffered = Math.max(0, bf.end(bf.length - 1) - v.currentTime);
+    } catch (e1) {}
+    return {
+      ok: true,
+      player: true,
+      href: location.href || '',
+      quality: String(window.__IHUI8K_QUALITY__ || ''),
+      width: v.videoWidth || 0,
+      height: v.videoHeight || 0,
+      paused: !!v.paused,
+      ended: !!v.ended,
+      currentTime: Number(v.currentTime || 0),
+      duration: Number(v.duration || 0),
+      readyState: Number(v.readyState || 0),
+      muted: !!v.muted,
+      dropped: q ? Number(q.droppedVideoFrames || 0) : 0,
+      totalFrames: q ? Number(q.totalVideoFrames || 0) : 0,
+      buffered: buffered,
+      error: v.error ? Number(v.error.code || 1) : 0
+    };
+  } catch (err) {
+    return { ok: false, error: String((err && err.message) || err) };
+  }
+})()"##;
 
 #[allow(dead_code)]
 fn _unused(_: &mut Command) {}

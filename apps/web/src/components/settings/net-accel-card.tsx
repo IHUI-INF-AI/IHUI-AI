@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -14,7 +15,7 @@
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Gauge, Loader2, Power, RefreshCw } from 'lucide-react'
+import { Clapperboard, Gauge, Loader2, Play, Power, RefreshCw } from 'lucide-react'
 
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 
@@ -24,6 +25,8 @@ import {
   enableNetAccel,
   getNetAccelStatus,
   isNetAccelBusyPhase,
+  isNetAccelWatchBusy,
+  watchNetAccel8k,
   type NetAccelStatus,
 } from '@/lib/net-accel'
 import { cn } from '@/lib/utils'
@@ -36,6 +39,7 @@ export function NetAccelCard() {
   const desktop = React.useMemo(() => isTauriRuntime(), [])
   const [status, setStatus] = React.useState<NetAccelStatus | null>(null)
   const [busy, setBusy] = React.useState(false)
+  const [watchBusy, setWatchBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
   const load = React.useCallback(async () => {
@@ -51,8 +55,11 @@ export function NetAccelCard() {
     void load()
   }, [desktop, load])
 
-  // 过渡态（正在准备/启动/停止）每 1.2 秒复读一次，直到出结果；稳定态不轮询
-  const pending = busy || isNetAccelBusyPhase(status?.phase)
+  // 过渡态（正在准备/启动/停止）与 8K 守护进行中每 1.2 秒复读一次，直到出结果
+  const watch = status?.watch
+  const watchLive =
+    watch?.active === true || watch?.phase === 'playing' || isNetAccelWatchBusy(watch?.phase)
+  const pending = busy || isNetAccelBusyPhase(status?.phase) || watchLive
   React.useEffect(() => {
     if (!desktop || !pending) return
     const timer = window.setInterval(() => void load(), POLL_MS)
@@ -72,6 +79,19 @@ export function NetAccelCard() {
     }
   }
 
+  const watch8k = async () => {
+    setWatchBusy(true)
+    setError(null)
+    try {
+      setStatus(await watchNetAccel8k())
+    } catch (e) {
+      setError(errorMessage(e))
+      await load()
+    } finally {
+      setWatchBusy(false)
+    }
+  }
+
   if (!desktop) return null
 
   const supported = status?.supported === true
@@ -79,9 +99,12 @@ export function NetAccelCard() {
   const on = running || status?.enabled === true
   const pendingPhase = isNetAccelBusyPhase(status?.phase)
   const disabled = busy || pendingPhase || status === null || !supported
+  const watchInProgress = watchBusy || isNetAccelWatchBusy(watch?.phase)
+  const watchDisabled = disabled || watchInProgress
   // 服务端 phase=error 时把「开启失败：」前缀去掉，红条标题只要原因
   const phaseError = status?.phase === 'error' ? status.message.replace(/^开启失败：/, '') : null
   const shownError = error ?? phaseError
+  const watchError = watch?.phase === 'error' ? watch.message : null
 
   return (
     <Card className="mt-3">
@@ -170,9 +193,50 @@ export function NetAccelCard() {
                 {status.message}
               </p>
             ) : null}
+            <div className="space-y-2 border-t pt-2" data-testid="net-accel-watch-panel">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  data-testid="net-accel-watch-8k"
+                  disabled={watchDisabled}
+                  onClick={() => void watch8k()}
+                >
+                  {watchInProgress ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : watch?.phase === 'playing' ? (
+                    <Clapperboard className="h-4 w-4" aria-hidden />
+                  ) : (
+                    <Play className="h-4 w-4" aria-hidden />
+                  )}
+                  {watchInProgress
+                    ? t('netAccel.watchLoading')
+                    : watch?.phase === 'playing'
+                      ? t('netAccel.watchAgain')
+                      : t('netAccel.watch8k')}
+                </Button>
+                <span className="text-label text-muted-foreground">{t('netAccel.watchHint')}</span>
+              </div>
+              {watch && watch.phase !== 'idle' && watch.phase !== 'error' ? (
+                <p
+                  data-testid="net-accel-watch-status"
+                  className={cn(
+                    'text-label',
+                    watch.phase === 'playing' ? 'text-emerald-600' : 'text-muted-foreground',
+                  )}
+                >
+                  {watch.message}
+                </p>
+              ) : null}
+              {watchError ? (
+                <p className="text-label text-red-600" data-testid="net-accel-watch-error">
+                  {watchError}
+                </p>
+              ) : null}
+            </div>
           </>
         ) : null}
       </CardContent>
     </Card>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
