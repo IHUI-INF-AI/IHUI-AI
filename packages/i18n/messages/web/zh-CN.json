@@ -3767,7 +3767,6 @@
           "colOrders": "订单数",
           "colRevenue": "收入",
           "colType": "类型",
-          "endpointNotConfigured": "统计端点未配置",
           "loadFailed": "加载失败",
           "loading": "加载中...",
           "month": "本月",
@@ -3781,7 +3780,8 @@
           "totalOrders": "订单总数",
           "totalRevenue": "总收入",
           "week": "本周",
-          "year": "全年"
+          "year": "全年",
+          "retry": "重试"
         }
       },
       "index": {

@@ -3767,7 +3767,6 @@
           "colOrders": "Orders",
           "colRevenue": "Revenue",
           "colType": "Type",
-          "endpointNotConfigured": "Statistics endpoint not configured",
           "loadFailed": "Failed to load",
           "loading": "Loading...",
           "month": "This Month",
@@ -3781,7 +3780,8 @@
           "totalOrders": "Total Orders",
           "totalRevenue": "Total Revenue",
           "week": "This Week",
-          "year": "Full Year"
+          "year": "Full Year",
+          "retry": "Retry"
         }
       },
       "index": {
