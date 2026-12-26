@@ -586,15 +586,16 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
           data-testid="bitable-filter-panel"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-label font-medium text-foreground">{t('bitableFilterField')}</span>
+            <span className="text-label font-medium text-foreground">
+              {t('bitableFilterField')}
+            </span>
             {filterConditions.length >= 2 ? (
               <NativeSelect
                 aria-label={t('bitableFilterAnd')}
                 data-testid="bitable-filter-logic"
                 value={filterLogic}
                 onChange={(event) => {
-                  const nextLogic: BitableFilterLogic =
-                    event.target.value === 'or' ? 'or' : 'and'
+                  const nextLogic: BitableFilterLogic = event.target.value === 'or' ? 'or' : 'and'
                   patch((current) =>
                     updateBitableView(current, table.id, activeView.id, {
                       filterLogic: nextLogic,
@@ -638,9 +639,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                     aria-label={t('bitableFilterField')}
                     data-testid={fieldTestId}
                     value={condition.fieldId}
-                    onChange={(event) =>
-                      updateFilterRow(index, { fieldId: event.target.value })
-                    }
+                    onChange={(event) => updateFilterRow(index, { fieldId: event.target.value })}
                     className="h-8 w-28 text-body"
                   >
                     <option value="">{t('bitableFilterNone')}</option>
@@ -680,9 +679,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                       aria-label={t('bitableFilterValue')}
                       data-testid={valueTestId}
                       value={condition.value ?? ''}
-                      onChange={(event) =>
-                        updateFilterRow(index, { value: event.target.value })
-                      }
+                      onChange={(event) => updateFilterRow(index, { value: event.target.value })}
                       className="h-8 w-full text-body"
                     />
                   </label>

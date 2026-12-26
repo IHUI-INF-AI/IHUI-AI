@@ -276,12 +276,7 @@ describe('BitableEditPanel 多维表格编辑面板', () => {
     const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
     const onSaved = vi.fn()
     render(
-      <BitableEditPanel
-        file={blob}
-        name="多条件筛选.ibase"
-        onClose={vi.fn()}
-        onSaved={onSaved}
-      />,
+      <BitableEditPanel file={blob} name="多条件筛选.ibase" onClose={vi.fn()} onSaved={onSaved} />,
     )
 
     expect(await screen.findByTestId('bitable-filter-panel')).toBeTruthy()
