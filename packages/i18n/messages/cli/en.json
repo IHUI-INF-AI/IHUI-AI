@@ -75,6 +75,26 @@
       "modeSet": "✓ follow-up mode = {mode}",
       "degradedNote": " (degraded: {reason})"
     },
+    "tree": {
+      "menu": "Local session tree: fork a side branch at any message, switch branches, summarize a branch",
+      "usage": "Usage: /tree new [message-index] <name> | /tree list | /tree switch <name> | /tree merge [name]",
+      "usageShort": "/tree new [index] <name> | /tree list | /tree switch <name> | /tree merge [name]",
+      "created": "Created branch \"{name}\" (id {id}) from message #{index}; {count} messages on it now",
+      "switched": "Switched to branch \"{name}\" (id {id}); {count} messages",
+      "listHeader": "Session tree branches:",
+      "row": "{marker} {name} (id {id}, {count} messages)",
+  "merging": "Summarizing branch \"{name}\", please wait...",
+  "merged": "Merged a summary of branch \"{name}\" back into the main line and switched to it; {count} messages now",
+  "mergeFailed": "Summary generation failed: {error} (session tree unchanged)",
+  "mergeEmpty": "The model returned an empty summary; session tree unchanged",
+  "mergeMain": "The main line does not need merging; specify a side branch",
+  "mergeMissing": "Branch \"{name}\" not found",
+      "unknownSub": "Unknown subcommand: {sub} (available: new / list / switch / merge)"
+    },
+    "modelSwitch": {
+      "notCapable": "Model {id} does not declare tool-calling support and is unavailable in this coding session; not switched. Use /models to see available models.",
+      "emptyList": "No model in the catalog declares tool-calling support; no models to list."
+    },
     "branch": {
       "usage": "Usage: /branch [title] | /branch -c <conversation-id> [title]",
       "usageShort": "/branch [title] | /branch -c <conversation-id> [title]",

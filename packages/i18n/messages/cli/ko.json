@@ -75,6 +75,26 @@
       "modeSet": "✓ 후속 입력 모드 = {mode}",
       "degradedNote": " (강등: {reason})"
     },
+    "tree": {
+      "menu": "로컬 세션 트리: 원하는 메시지에서 가지를 만들고, 전환하고, 가지 요약 만들기",
+      "usage": "사용법: /tree new [메시지 번호] <이름> | /tree list | /tree switch <이름> | /tree merge [이름]",
+      "usageShort": "/tree new [번호] <이름> | /tree list | /tree switch <이름> | /tree merge [이름]",
+      "created": "가지 「{name}」(id {id})을(를) 만들었습니다. 메시지 #{index}에서 분기, 현재 {count}개 메시지",
+      "switched": "가지 「{name}」(id {id})(으)로 전환했습니다. 현재 {count}개 메시지",
+      "listHeader": "세션 트리 가지:",
+      "row": "{marker} {name} (id {id}, {count}개 메시지)",
+  "merging": "가지 「{name}」을(를) 요약으로 접는 중입니다. 잠시만 기다려 주세요…",
+  "merged": "가지 「{name}」의 요약을 메인 라인에 추가하고 메인 라인으로 전환했습니다. 현재 {count}개 메시지",
+  "mergeFailed": "요약 생성 실패: {error} (세션 트리는 변경되지 않음)",
+  "mergeEmpty": "모델이 빈 요약을 반환했습니다. 세션 트리는 변경되지 않음",
+  "mergeMain": "메인 라인은 병합이 필요 없습니다. 가지를 지정하세요",
+  "mergeMissing": "가지 「{name}」을(를) 찾을 수 없습니다",
+      "unknownSub": "알 수 없는 하위 명령: {sub} (사용 가능: new / list / switch / merge)"
+    },
+    "modelSwitch": {
+      "notCapable": "모델 {id}은(는) 도구 호출 지원을 선언하지 않아 현재 코딩 환경에서 사용할 수 없습니다. 전환하지 않았습니다. 사용 가능한 모델은 /models에서 확인하세요.",
+      "emptyList": "현재 카탈로그의 모델 중 도구 호출 지원을 선언한 모델이 없습니다."
+    },
     "branch": {
       "usage": "사용법: /branch [제목] | /branch -c <대화 ID> [제목]",
       "usageShort": "/branch [제목] | /branch -c <대화 ID> [제목]",

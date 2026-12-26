@@ -15,12 +15,28 @@ import chalk from 'chalk';
 import { readCliPackage } from '../util/pkg-version.js';
 import inquirer from 'inquirer';
 import { createSession, saveSession, repairSessionHistory, type Session, type ChatMessage } from './session.js';
+import {
+  activeHistory,
+  appendNode,
+  buildSideQuestSummaryPrompt,
+  buildTreeFromHistory,
+  describeBranches,
+  findBranch,
+  forkAtMessageIndex,
+  historyOf,
+  isSessionTree,
+  MAIN_BRANCH_ID,
+  appendNodeToBranch,
+  pathOf,
+  switchBranch,
+  type SessionTree,
+} from '../sessions/session-tree.js';
 import { loadMcpConfig } from './mcp-config.js';
 import { agentsMdExists, writeAgentsMd } from './template.js';
 import { cmdRead, cmdLs, cmdGrep, cmdGlob, cmdBash } from './file-ops.js';
 import { CheckpointManager } from '../checkpoints/index.js';
 import { PlanMachine } from '../plan/index.js';
-import { setupAgentTools, runToolLoop, decideCompaction, createTerminalDeltaSink, type ToolContext, type InterjectionBlock } from './agent.js';
+import { setupAgentTools, runToolLoop, decideCompaction, createTerminalDeltaSink, sampleOneShotText, type ToolContext, type InterjectionBlock } from './agent.js';
 import type { ToolExecutorKind } from '../tools/tool-executor.js';
 import type { PtcBindingCallQuota, PtcBindingConcurrencyQuota } from '../tools/ptc-executor.js';
 import { createAuditedDangerGate } from '../tools/danger-gate-audit.js';
@@ -167,6 +183,7 @@ import {
   cliResolveFollowUpMode,
 } from './queue-ops.js';
 import type { FollowUpMode } from '@ihui/shared/chat/queue-interactions';
+import { filterByCapabilities } from '@ihui/shared/chat/model-picker';
 import { fetchChatModels, getModelContextCapacity, type LlmModel } from '@ihui/api-client';
 // D44 服务端会话分叉:参数解析 / 分叉点判定 / 编排 / 失败文案全在 src/commands/branch-ops.ts,
 // 本处只做宿主(与 queue-ops 同一形态 —— 端内不写第二套判据,不自行拼 fetch)。
@@ -274,6 +291,29 @@ async function loadAvailableModels(): Promise<LlmModel[]> {
   }
 }
 
+/**
+ * 工具调用场景的能力过滤：复用共享单一真相源 `filterByCapabilities(models, ['tools'])`。
+ * 旧后端缺 `capabilities` 对象 ⇒ 按「未知」保留；带能力对象但未声明 tools=true ⇒ 不列出。
+ */
+function filterToolCapableModels(models: LlmModel[]): LlmModel[] {
+  const kept = new Set(
+    filterByCapabilities(
+      models.map((m) => ({
+        value: m.id,
+        id: m.id,
+        label: m.name || m.id,
+        capabilities: m.capabilities,
+      })),
+      ['tools'],
+    ).map((c) => c.value),
+  );
+  return models.filter((m) => kept.has(m.id));
+}
+
+function isToolCapableModel(model: LlmModel): boolean {
+  return filterToolCapableModels([model]).length === 1;
+}
+
 /** 从统一目录行解析通道;id 不在目录/旧后端无 channel ⇒ platform(旧行为)。 */
 function channelOfModel(model: LlmModel): 'platform' | 'pool' {
   return model.channel === 'pool' ? 'pool' : 'platform';
@@ -341,6 +381,8 @@ export interface ReplState {
   statusLine: TaskStatusLine;
   history: ChatMessage[];
   session: Session | null;
+  /** WP3 本地会话树(未启用时为 undefined;首次 /tree 或推送消息时按线性历史惰性建树) */
+  tree?: SessionTree;
   checkpoints: CheckpointManager | null;
   agentReady: boolean;
   systemPrompt: string | null;
@@ -551,6 +593,47 @@ function forkHistory(
   }
   const forkedHistory = history.slice(0, forkIndex).map((m) => ({ ...m }));
   return { ok: true, forkedHistory };
+}
+
+/** WP3:取当前 REPL 的会话树;未启用时优先复用已存树,否则按当前线性历史惰性建树。 */
+function ensureReplTree(state: ReplState): SessionTree {
+  if (state.tree) return state.tree;
+  state.tree = state.session?.tree ?? buildTreeFromHistory(state.history);
+  return state.tree;
+}
+
+/** WP3:线性历史被整段替换(清空/压缩/回退/自愈/恢复)后重建树,避免树与历史漂移。 */
+function resetReplTree(state: ReplState): void {
+  state.tree = buildTreeFromHistory(state.history);
+  if (state.session) state.session.tree = state.tree;
+}
+
+/**
+ * WP3:树已启用时把一条新消息同步进当前分支(必须在 state.history.push 之后调用)。
+ * 树尚未启用则跳过——首次 /tree 会从完整线性历史建树,不会漏消息。
+ */
+function recordTreeMessage(state: ReplState, msg: { role: string; content: string }): void {
+  if (!state.tree && !state.session?.tree) return;
+  const tree = ensureReplTree(state);
+  state.tree = appendNode(tree, { role: msg.role, content: msg.content });
+  if (state.session) state.session.tree = state.tree;
+}
+
+/** WP3:把树投影回 REPL 当前历史与 session 并落盘,返回当前分支消息数。 */
+function applyReplTree(state: ReplState, tree: SessionTree): number {
+  const path = pathOf(tree);
+  state.tree = tree;
+  state.history = path.map((n) => ({
+    id: n.id,
+    role: n.role as ChatMessage['role'],
+    content: n.content,
+  }));
+  if (state.session) {
+    state.session.tree = tree;
+    state.session.history = state.history;
+    saveSession(state.session);
+  }
+  return path.length;
 }
 
 // === P1-4 Memory Hybrid Search 集成(复用现有 /memory search 子命令) ===
@@ -1128,7 +1211,9 @@ export async function startREPL(opts: ReplOptions): Promise<void> {
           // G-109:落库面 —— 只有真发生过裁剪的结果才产条目;空表不写这一格,免得把
           // 水合读侧判成"有条目但都降级"的假账。
           ...(Object.keys(state.toolResultMetadata).length > 0 ? { toolState: { ...state.toolResultMetadata } } : {}),
-        });
+          // WP3:会话树随 sessions 状态落盘，供 /sessions resume 还原各支线（旧读者忽略未知字段）。
+          ...((state.tree ?? state.session?.tree) ? { tree: state.tree ?? state.session?.tree } : {}),
+        } as Parameters<typeof saveSessionState>[0]);
         const msgCount = state.history.length;
         console.info(chalk.dim(`  · session ${stateId.slice(0, 8)} · ${msgCount} 条消息`));
       }
@@ -1246,6 +1331,7 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
 
     case 'clear':
       state.history = [];
+      resetReplTree(state);
       if (state.session) {
         state.session.history = [];
         saveSession(state.session);
@@ -1262,21 +1348,38 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
           console.info(chalk.yellow('用法: /sessions resume <id>'));
           break;
         }
-        const loaded = loadSessionState(id);
+        const loaded = loadSessionState(id) as (ReturnType<typeof loadSessionState> & { tree?: unknown });
         if (!loaded || !loaded.messages || loaded.messages.length === 0) {
           console.info(chalk.yellow(`未找到 session: ${id}(/sessions 查看可用列表)`));
           break;
         }
         // 2026-09-14:ChatMessage 改为 @ihui/types 完整版(id 必填 / role 不含 'tool'),
       // SessionMessage.role 含 'tool' → 断言保留既有恢复行为(repairMessages 入 LLM 前清理)。
-      state.history = loaded.messages.map((m) => ({
-        id: randomUUID(),
-        role: m.role as ChatMessage['role'],
-        content: m.content,
-      }));
+        const resumedTree = isSessionTree(loaded.tree) ? loaded.tree : null;
+        const resumedPath = resumedTree ? pathOf(resumedTree, resumedTree.activeBranchId) : [];
+        const treeMatchesMessages = resumedTree !== null && resumedPath.length === loaded.messages.length;
+        state.history = treeMatchesMessages
+          ? resumedPath.map((n) => ({
+              id: n.id,
+              role: n.role as ChatMessage['role'],
+              content: n.content,
+            }))
+          : loaded.messages.map((m) => ({
+              id: randomUUID(),
+              role: m.role as ChatMessage['role'],
+              content: m.content,
+            }));
         if (state.session) {
           state.session.history = state.history;
+          if (treeMatchesMessages && resumedTree) {
+            state.tree = resumedTree;
+            state.session.tree = resumedTree;
+          } else {
+            resetReplTree(state);
+          }
           saveSession(state.session);
+        } else if (treeMatchesMessages && resumedTree) {
+          state.tree = resumedTree;
         }
         // G-632:会话装配出口(switch 到另一分支)⇒ 代数 +1,使在飞旧轮结果到期作废
         bumpBranchGeneration('sessions-resume');
@@ -1318,6 +1421,10 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
           break;
         }
         const selectedChannel = channelOfModel(selected);
+        if (!isToolCapableModel(selected)) {
+          console.info(chalk.yellow(t('cli.modelSwitch.notCapable', { id: args[0] })));
+          break;
+        }
         state.opts.modelId = args[0];
         state.opts.modelChannel = selectedChannel;
         if (state.session) {
@@ -1760,6 +1867,7 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
         // 运行时安全:state.history 只含 user/assistant(tool 消息仅在 agent 循环内部,
         // 不回填此处),压缩输出不会新增 tool role;shared ChatRole 含 'tool' 而此处类型较窄
         state.history = compactResult.messages as ChatMessage[];
+        resetReplTree(state);
         if (state.session) {
           state.session.history = state.history;
           saveSession(state.session);
@@ -1818,6 +1926,7 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
       const result = rewindHistory(state.history, state.rewindStack, steps);
       state.history = result.history;
       state.rewindStack = result.stack;
+      resetReplTree(state);
       if (state.session) {
         state.session.history = state.history;
         saveSession(state.session);
@@ -1860,12 +1969,123 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
       }
       const newSession = createSession(state.opts.workspacePath, state.opts.modelId, state.opts.modelChannel);
       newSession.history = result.forkedHistory;
+      newSession.tree = buildTreeFromHistory(result.forkedHistory);
       saveSession(newSession);
       // G-632:分支装配出口(fork 出新分支)⇒ 代数 +1,使在飞旧轮结果到期作废
       bumpBranchGeneration('fork');
       console.info(chalk.green(
         `已 fork 新 session: ${newSession.id},从消息 #${forkIndex} 分叉,包含 ${result.forkedHistory.length} 条消息`,
       ));
+      break;
+    }
+
+    case 'tree': {
+      // WP3 本地会话树:在任意消息处开支线/列出/切换/生成支线摘要提示词。
+      // 与服务端 /branch、截断拷贝 /fork 互不重叠,均保持原语义。
+      const sub = args[0] ?? 'list';
+      if (sub === 'list') {
+        const tree = ensureReplTree(state);
+        console.info(chalk.cyan(t('cli.tree.listHeader')));
+        for (const b of describeBranches(tree)) {
+          const marker = b.active ? '●' : '○';
+          console.info(
+            `  ${t('cli.tree.row', { marker, name: b.name, id: b.id, count: b.messageCount })}`,
+          );
+        }
+        break;
+      }
+      if (sub === 'new') {
+        const tree = ensureReplTree(state);
+        const currentPath = activeHistory(tree);
+        let index = currentPath.length;
+        let name = args.slice(1).join(' ').trim();
+        if (args[1] && /^\d+$/.test(args[1])) {
+          index = Number(args[1]);
+          name = args.slice(2).join(' ').trim();
+        }
+        if (!name) {
+          console.info(chalk.yellow(t('cli.tree.usage')));
+          break;
+        }
+        const fired = forkAtMessageIndex(tree, index, name);
+        if (!fired.ok) {
+          console.info(chalk.yellow(fired.error));
+          break;
+        }
+        const count = applyReplTree(state, fired.tree);
+        console.info(chalk.green(
+          t('cli.tree.created', {
+            name: fired.branch.name,
+            id: fired.branch.id,
+            index,
+            count,
+          }),
+        ));
+        break;
+      }
+      if (sub === 'switch') {
+        const target = args.slice(1).join(' ').trim();
+        if (!target) {
+          console.info(chalk.yellow(t('cli.tree.usage')));
+          break;
+        }
+        const tree = ensureReplTree(state);
+        const sw = switchBranch(tree, target);
+        if (!sw.ok) {
+          console.info(chalk.yellow(sw.error));
+          break;
+        }
+        const count = applyReplTree(state, sw.tree);
+        console.info(chalk.green(
+          t('cli.tree.switched', { name: sw.branch.name, id: sw.branch.id, count }),
+        ));
+        break;
+      }
+      if (sub === 'merge') {
+        const tree = ensureReplTree(state);
+        const wanted = args.slice(1).join(' ').trim();
+        const branch = findBranch(tree, wanted || tree.activeBranchId);
+        if (!branch) {
+          console.info(chalk.yellow(t('cli.tree.mergeMissing', { name: wanted })));
+          break;
+        }
+        if (branch.id === MAIN_BRANCH_ID) {
+          console.info(chalk.yellow(t('cli.tree.mergeMain')));
+          break;
+        }
+        const prompt = buildSideQuestSummaryPrompt(historyOf(tree, branch.id));
+        console.info(chalk.cyan(t('cli.tree.merging', { name: branch.name })));
+        let summary = '';
+        try {
+          summary = (await sampleOneShotText({
+            model: state.opts.modelId,
+            modelChannel: state.opts.modelChannel,
+            messages: [{ role: 'user', content: prompt }],
+            timeoutMs: 90_000,
+          })).trim();
+        } catch (err) {
+          console.info(chalk.yellow(t('cli.tree.mergeFailed', { error: errorMessage(err) })));
+          break;
+        }
+        if (!summary) {
+          console.info(chalk.yellow(t('cli.tree.mergeEmpty')));
+          break;
+        }
+        const withSummary = appendNodeToBranch(tree, MAIN_BRANCH_ID, {
+          role: 'system',
+          content: `【支线「${branch.name}」摘要】\n${summary}`,
+        });
+        const onMain = switchBranch(withSummary, MAIN_BRANCH_ID);
+        if (!onMain.ok) {
+          console.info(chalk.yellow(onMain.error));
+          break;
+        }
+        const count = applyReplTree(state, onMain.tree);
+        console.info(chalk.green(t('cli.tree.merged', { name: branch.name, count })));
+        break;
+      }
+      console.info(chalk.yellow(t('cli.tree.unknownSub', { sub })));
+      console.info(chalk.dim(t('cli.tree.usage')));
       break;
     }
 
@@ -1898,6 +2118,7 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
       const before = state.history.length;
       const { repaired, removed, reasons } = repairSessionHistory(state.history);
       state.history = repaired;
+      resetReplTree(state);
       if (state.session) {
         state.session.history = state.history;
         saveSession(state.session);
@@ -2231,7 +2452,11 @@ export function handleCustomCommandSave(rest: string): void {
  */
 async function interactiveModelSelect(state: ReplState): Promise<void> {
   try {
-    const models = await loadAvailableModels();
+    const models = filterToolCapableModels(await loadAvailableModels());
+    if (models.length === 0) {
+      console.info(chalk.yellow(t('cli.modelSwitch.emptyList')));
+      return;
+    }
     const { primary, archived } = splitModelTiers(models);
 
     const toChoice = (m: LlmModel) => ({
@@ -2309,7 +2534,11 @@ async function interactiveModelSelect(state: ReplState): Promise<void> {
  * 末尾"历史模型"区块,不混进主列表。加 `--all` 可查看全量(与 models 命令一致)。
  */
 async function handleModelsList(state: ReplState, showAll = false): Promise<void> {
-  const models = await loadAvailableModels();
+  const models = filterToolCapableModels(await loadAvailableModels());
+  if (models.length === 0) {
+    console.info(chalk.yellow(t('cli.modelSwitch.emptyList')));
+    return;
+  }
   const { primary, archived } = splitModelTiers(models);
   const list = showAll ? models : primary;
 
@@ -3048,7 +3277,9 @@ async function sendToAgent(prompt: string, state: ReplState, depth = 0): Promise
   // avoidSeed 接线:上一轮用户输入 = push 之前 history 里最后一条 user 消息
   // (读既有状态,不新增状态源;首轮为 undefined ⇒ 共享池走"未传"分支)
   const previousPrompt = state.history.findLast((m) => m.role === 'user')?.content;
-  state.history.push({ id: randomUUID(), role: 'user', content: prompt });
+  const userTurn: ChatMessage = { id: randomUUID(), role: 'user', content: prompt };
+  state.history.push(userTurn);
+  recordTreeMessage(state, userTurn);
 
   const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
     { role: 'system', content: state.systemPrompt! },
@@ -3537,7 +3768,9 @@ async function sendToAgent(prompt: string, state: ReplState, depth = 0): Promise
       console.info(chalk.yellow(supersedeNote));
     } else {
       if (result.assistantText) {
-        state.history.push({ id: randomUUID(), role: 'assistant', content: result.assistantText });
+        const assistantTurn: ChatMessage = { id: randomUUID(), role: 'assistant', content: result.assistantText };
+        state.history.push(assistantTurn);
+        recordTreeMessage(state, assistantTurn);
       }
       if (state.session) {
         state.session.history = state.history;
