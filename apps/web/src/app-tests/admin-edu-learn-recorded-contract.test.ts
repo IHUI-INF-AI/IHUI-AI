@@ -49,7 +49,8 @@ describe('教育后台课程视频契约守护', () => {
     expect(filter).toContain('SearchInput')
     expect(filter).toContain("t('clearCourseFilter'")
     expect(table).toContain('ErrorState')
-    expect(table).toContain('noEndpoint')
+    expect(table).toContain("t('loadFailed')")
+    expect(table).not.toContain('noEndpoint')
     expect(table).toContain('aria-label=')
     expect(dialog).toContain('maxLength={f.maxLength}')
     expect(dialog).toContain('id={`v-${f.key}`}')
@@ -76,7 +77,6 @@ describe('教育后台课程视频契约守护', () => {
         'fieldSort',
         'fieldCreator',
         'loadFailed',
-        'noEndpoint',
         'selectAll',
         'selectRow',
         'clearCourseFilter',
@@ -86,6 +86,7 @@ describe('教育后台课程视频契约守护', () => {
       ]) {
         expect(ns[k], `${lang}:${k}`).toBeTruthy()
       }
+      expect(ns.noEndpoint, `${lang}:noEndpoint`).toBeUndefined()
       expect(ns.colHot, `${lang}:colHot`).toBeUndefined()
     }
   })

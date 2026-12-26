@@ -20,7 +20,8 @@ describe('教育后台作业管理接口对齐守护', () => {
     expect(dialog).toContain("form.lessonId")
     expect(dialog).toContain("t('fieldLesson')")
     expect(page).toContain('lessons={lessons}')
-    expect(page).toContain('/api/admin/learn/lessons')
+    expect(page).toContain('fetchAllLearnLessons<LessonOption>()')
+    expect(readRepo('apps/web/src/lib/edu.ts')).toContain('/api/admin/learn/lessons')
     expect(page).toContain('lessonRequired')
   })
 
