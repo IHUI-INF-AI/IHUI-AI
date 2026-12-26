@@ -10,7 +10,8 @@ import { Loader2 } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { eduPaymentRecordCreate, eduStudentRoster } from '@ihui/api-client'
+import { eduPaymentRecordCreate } from '@ihui/api-client'
+import { fetchAllStudentRoster } from '@/lib/edu'
 import {
   Dialog,
   DialogContent,
@@ -48,21 +49,7 @@ export function PaymentRecordDialog({ open, onClose }: Props) {
   const rosterQuery = useQuery({
     queryKey: ['edu-ai-management', 'student-roster', 'payable'],
     enabled: open,
-    queryFn: async () => {
-      const all: RosterEnrollment[] = []
-      for (let page = 1; page <= 50; page++) {
-        const data = unwrapApiResult(
-          await eduStudentRoster<{ list?: RosterEnrollment[]; total?: number }>({
-            page,
-            pageSize: 100,
-          }),
-        )
-        const rows = data.list ?? []
-        all.push(...rows)
-        if (rows.length < 100 || (data.total && all.length >= data.total)) break
-      }
-      return { list: all }
-    },
+    queryFn: async () => ({ list: await fetchAllStudentRoster<RosterEnrollment>() }),
     retry: false,
   })
   const roster = rosterQuery.data?.list ?? []

@@ -12,7 +12,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { Plus, ChevronLeft } from 'lucide-react'
-import { eduApi, buildQs, selectClass } from '@/lib/edu'
+import { eduApi, fetchAllLearnLessons, selectClass } from '@/lib/edu'
 import {
   Button,
   Select,
@@ -59,18 +59,7 @@ export default function EduCourseChaptersPage() {
     refetch: refetchLessons,
   } = useQuery({
     queryKey: ['edu', 'course', 'chapters', 'lessons'],
-    queryFn: async () => {
-      const all: Lesson[] = []
-      for (let page = 1; page <= 50; page++) {
-        const d = await eduApi<{ list?: Lesson[]; total?: number }>(
-          `/api/admin/learn/lessons${buildQs({ page, pageSize: 100 })}`,
-        )
-        const rows = d.list ?? []
-        all.push(...rows)
-        if (rows.length < 100 || (d.total && all.length >= d.total)) break
-      }
-      return { list: all }
-    },
+    queryFn: async () => ({ list: await fetchAllLearnLessons<Lesson>() }),
     retry: false,
   })
   const lessons = lessonsData?.list ?? []
