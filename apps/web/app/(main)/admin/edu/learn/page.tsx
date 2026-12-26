@@ -45,7 +45,7 @@ export default function EduLearnPage() {
     setPage(1)
   }, [categoryId])
 
-  const { data: categoriesData } = useQuery({
+  const { data: categoriesData, isLoading: categoriesLoading, isError: categoriesError } = useQuery({
     queryKey: ['edu', 'learn', 'categories'],
     queryFn: () =>
       eduApi<{ list: Category[] }>(`/api/admin/learn/categories`).then((d) => d.list ?? []),
@@ -168,7 +168,7 @@ export default function EduLearnPage() {
             </div>
             <div>
               <div className="text-body text-muted-foreground">{t('totalCourses')}</div>
-              <div className="mt-1 text-display font-semibold">{total}</div>
+              <div className="mt-1 text-display font-semibold">{isLoading ? '…' : error ? '—' : total}</div>
             </div>
           </CardContent>
         </Card>
@@ -179,7 +179,7 @@ export default function EduLearnPage() {
             </div>
             <div>
               <div className="text-body text-muted-foreground">{t('totalCategories')}</div>
-              <div className="mt-1 text-display font-semibold">{categories.length}</div>
+              <div className="mt-1 text-display font-semibold">{categoriesLoading ? '…' : categoriesError ? '—' : categories.length}</div>
             </div>
           </CardContent>
         </Card>
@@ -190,7 +190,7 @@ export default function EduLearnPage() {
             </div>
             <div>
               <div className="text-body text-muted-foreground">{t('totalSignups')}</div>
-              <div className="mt-1 text-display font-semibold">{totalSignups}</div>
+              <div className="mt-1 text-display font-semibold">{isLoading ? '…' : error ? '—' : totalSignups}</div>
             </div>
           </CardContent>
         </Card>
