@@ -19,6 +19,7 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $VenvPy = Join-Path $RepoRoot 'apps\desktop\remote-host\.venv\Scripts\pythonw.exe'
 $HostPy = Join-Path $RepoRoot 'apps\desktop\remote-host\host.py'
+$DaemonPy = Join-Path $RepoRoot 'apps\desktop\remote-host\daemon.py'
 $DaemonPs1 = Join-Path $PSScriptRoot 'remote-host-daemon.ps1'
 $DaemonVbs = Join-Path $PSScriptRoot 'remote-host-daemon.vbs'
 $StateDir = Join-Path $env:USERPROFILE '.ihui'
@@ -28,6 +29,7 @@ $LogFile = Join-Path $LogDir 'remote-host.log'
 $ErrFile = Join-Path $LogDir 'remote-host.err.log'
 $PairCodeFile = Join-Path $StateDir 'remote-host-pair-code.txt'
 $TaskName = 'IHUI-RemoteHost'
+$WatchdogTask = 'IHUI-RemoteHost-Watchdog'
 $RunKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $RunValueName = 'IHUI-RemoteHost'
 
@@ -44,9 +46,27 @@ function Get-RemoteHostProcesses {
     Where-Object { $_.CommandLine -and $_.CommandLine -like "*$HostPy*" }
 }
 
+function Get-BasePythonW {
+  $cfg = Join-Path $RepoRoot 'apps\desktop\remote-host\.venv\pyvenv.cfg'
+  if (Test-Path -LiteralPath $cfg) {
+    $homeLine = Get-Content -LiteralPath $cfg -ErrorAction SilentlyContinue |
+      Where-Object { $_ -match '^\s*home\s*=' } | Select-Object -First 1
+    if ($homeLine) {
+      $pyHome = ($homeLine -split '=', 2)[1].Trim()
+      $candidate = Join-Path $pyHome 'pythonw.exe'
+      if (Test-Path -LiteralPath $candidate) { return $candidate }
+    }
+  }
+  return $VenvPy
+}
+
 function Get-DaemonProcesses {
-  Get-CimInstance Win32_Process -Filter "Name='pwsh.exe' OR Name='powershell.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.CommandLine -and $_.CommandLine -like "*$DaemonPs1*" }
+  Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe' OR Name='pwsh.exe' OR Name='powershell.exe'" -ErrorAction SilentlyContinue |
+    Where-Object {
+      $_.CommandLine -and (
+        $_.CommandLine -like "*$DaemonPy*" -or $_.CommandLine -like "*$DaemonPs1*"
+      )
+    }
 }
 
 function Show-Status {
@@ -59,6 +79,12 @@ function Show-Status {
   $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
   if ($task) {
     Write-Host "（检测到旧版计划任务 $TaskName，状态 $($task.State)；当前以登录启动项为准，旧任务为单次过期触发器不会重复拉起）"
+  }
+  $wd = Get-ScheduledTask -TaskName $WatchdogTask -ErrorAction SilentlyContinue
+  if ($wd) {
+    Write-Host "防停看护任务（每分钟自愈）：已安装，状态 $($wd.State)"
+  } else {
+    Write-Host '防停看护任务（每分钟自愈）：未安装（运行 -InstallAutostart 安装）'
   }
   $daemon = @(Get-DaemonProcesses)
   $hostp = @(Get-RemoteHostProcesses)
@@ -103,30 +129,36 @@ function Stop-RemoteHost {
 }
 
 function Install-Autostart {
-  if (-not (Test-Path -LiteralPath $VenvPy) -or -not (Test-Path -LiteralPath $HostPy)) {
-    throw "找不到被控端程序：$VenvPy（需要先建 remote-host/.venv）"
-  }
-  if (-not (Test-Path -LiteralPath $DaemonPs1) -or -not (Test-Path -LiteralPath $DaemonVbs)) {
-    throw "找不到守护脚本：$DaemonPs1 / $DaemonVbs"
+  if (-not (Test-Path -LiteralPath $VenvPy) -or -not (Test-Path -LiteralPath $HostPy) -or -not (Test-Path -LiteralPath $DaemonPy)) {
+    throw "找不到被控端程序：$DaemonPy / $HostPy / $VenvPy（需要先建 remote-host/.venv）"
   }
   if (-not (Test-Path -LiteralPath $CredFile)) {
     throw "找不到凭据：$CredFile（先运行一次 -Setup 或双击 启动远程被控端.cmd 完成配置）"
   }
+  $basePythonW = Get-BasePythonW
   New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-  $launch = "`"$(Join-Path $env:SystemRoot 'System32\wscript.exe')`" //B //Nologo `"$DaemonVbs`""
+  $launch = "`"$basePythonW`" `"$DaemonPy`""
   if (-not (Test-Path -Path $RunKey)) { New-Item -Path $RunKey -Force | Out-Null }
   Set-ItemProperty -Path $RunKey -Name $RunValueName -Value $launch
   Write-Host "开机自启已安装：HKCU Run → $RunValueName（用户 $env:USERNAME 登录后自动无窗口后台运行）"
+  try {
+    & schtasks.exe /Create /TN $WatchdogTask /SC MINUTE /MO 1 /TR $launch /F | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "schtasks 退出码 $LASTEXITCODE" }
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+      -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)
+    Set-ScheduledTask -TaskName $WatchdogTask -Settings $settings | Out-Null
+    Write-Host "防停看护已安装：计划任务 $WatchdogTask（每分钟检查，守护被杀后自动拉起）"
+  } catch {
+    Write-Host "防停看护任务安装失败（不影响手动运行）：$($_.Exception.Message)" -ForegroundColor Yellow
+  }
   Stop-RemoteHost
   Start-Sleep -Seconds 1
-  Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\wscript.exe') `
-    -ArgumentList "//B //Nologo `"$DaemonVbs`"" -WindowStyle Hidden
+  Start-Process -FilePath $basePythonW -ArgumentList "`"$DaemonPy`"" -WindowStyle Hidden
 }
 
 function Start-RemoteHost {
-  if (-not (Test-Path -LiteralPath $DaemonVbs)) { throw "找不到守护启动器：$DaemonVbs" }
-  Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\wscript.exe') `
-    -ArgumentList "//B //Nologo `"$DaemonVbs`"" -WindowStyle Hidden
+  if (-not (Test-Path -LiteralPath $DaemonPy)) { throw "找不到守护程序：$DaemonPy" }
+  Start-Process -FilePath (Get-BasePythonW) -ArgumentList "`"$DaemonPy`"" -WindowStyle Hidden
 }
 
 function Wait-Online {
@@ -150,6 +182,7 @@ if ($Status) {
 if ($UninstallAutostart) {
   Stop-RemoteHost
   Remove-ItemProperty -Path $RunKey -Name $RunValueName -ErrorAction SilentlyContinue
+  & schtasks.exe /Delete /TN $WatchdogTask /F 2>$null | Out-Null
   Write-Host '开机自启已卸载（后台进程已停止）。'
   exit 0
 }
