@@ -54,12 +54,13 @@ export default function EduCertificatePage() {
   })
   const templates = tplData ?? []
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'cert', debounced, status, page],
     queryFn: () =>
       eduApi<PageData<Certificate>>(
         `/api/admin/certificates${buildQs({ page, pageSize: PAGE_SIZE, search: debounced, status: status === 'all' ? '' : status })}`,
       ),
+    retry: false,
   })
 
   const createMut = useMutation({
@@ -120,6 +121,10 @@ export default function EduCertificatePage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
 
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
@@ -138,6 +143,7 @@ export default function EduCertificatePage() {
         rows={rows}
         isLoading={isLoading}
         error={error as Error | null}
+        onRetry={() => void refetch()}
         onStatusChange={(c, next) => statusMut.mutate({ id: c.id, next })}
         onDelete={(c) => {
           void confirmDialog({ title: t('confirmDelete') }).then((ok) => {
@@ -154,7 +160,7 @@ export default function EduCertificatePage() {
         prevLabel={t('prevPage')}
         nextLabel={t('nextPage')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
       <CertificateDialog
         open={open}

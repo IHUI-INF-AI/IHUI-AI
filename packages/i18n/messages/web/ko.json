@@ -2825,7 +2825,7 @@
         "prev": "이전",
         "prevPage": "이전",
         "recipientName": "수령자 이름",
-        "searchPlaceholder": "증명서 검색...",
+        "searchPlaceholder": "증명서 번호, 제목 또는 수령자 검색",
         "source": "출처",
         "sourceExam": "시험 출처",
         "sourceExamShort": "시험",
