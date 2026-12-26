@@ -1195,6 +1195,166 @@ async def test_run_master_alert_triage_uses_bounded_tools_and_writes_result(
 
 
 @pytest.mark.asyncio
+async def test_run_master_alert_triage_recovers_conclusion_from_tool_receipts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """首轮只拿到工具回执兜底文本时，补一次无工具总结并采用该结论。"""
+    from app.api.v1 import master_chat as module
+
+    calls: list[dict[str, Any]] = []
+    captured_notify: dict[str, Any] = {}
+    responses = [
+        {
+            "final_response": "已按实际工具回执为你整理结果：\n\n- 已完成工具包调用，结果：ok=True",
+            "tool_calls": [
+                {
+                    "tool": "tool_pack",
+                    "arguments": {"action": "call", "pack": "code", "tool": "list_files"},
+                    "ok": True,
+                    "result": {"ok": True, "data": {"total": 91}},
+                }
+            ],
+        },
+        {
+            "final_response": "故障判断：已自愈。守护进程已在 21:35 重启加载新代码。",
+            "tool_calls": [],
+        },
+    ]
+
+    async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "SYS"
+
+    async def fake_model(_uid: str | None, explicit: str | None) -> str:
+        return "auto" if explicit == "auto" else "primary-model"
+
+    async def fake_tier(_uid: str | None) -> str:
+        return "auto"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        calls.append(dict(kwargs))
+        return object()
+
+    async def fake_clear(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        captured_notify.update(kwargs)
+        return {"ok": True}
+
+    def fake_result_to_dict(_result: object) -> dict[str, Any]:
+        return responses[len(calls) - 1]
+
+    monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
+    monkeypatch.setattr(module, "_master_model_for", fake_model)
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(module.memory_store, "clear", fake_clear)
+    monkeypatch.setattr(module.conversation_service, "result_to_dict", fake_result_to_dict)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+
+    module._ALERT_TRIAGE_RUNNING.add("user-1:email:deploy-2")
+    await module._run_master_alert_triage(
+        user_id="user-1",
+        alert_key="email:deploy-2",
+        title="部署失败",
+        text="构建失败：请核对日志",
+        severity="critical",
+        alert_source="ihui-deployloop",
+        alert_id="deploy-2",
+        user_role=1,
+    )
+
+    assert len(calls) == 2
+    assert calls[0]["allowed_tools"] == list(module.MASTER_TOOL_NAMES)
+    assert calls[0]["user_role"] == 1
+    assert calls[1]["allowed_tools"] == []
+    assert calls[1]["max_iterations"] == 1
+    assert calls[1]["user_role"] == 1
+    assert calls[1]["strict_tool_use"] is False
+    assert calls[1]["model"] == "auto"
+    assert "实际工具回执摘要" in calls[1]["user_input"]
+    assert "list_files" in calls[1]["user_input"]
+    assert "故障判断：已自愈" in captured_notify["text"]
+    assert "已按实际工具回执为你整理结果" not in captured_notify["text"]
+    assert "user-1:email:deploy-2" not in module._ALERT_TRIAGE_RUNNING
+
+
+@pytest.mark.asyncio
+async def test_run_master_alert_triage_keeps_receipt_fallback_when_summary_retry_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """补总结也失败时不崩溃、不重复调工具，保留诚实的工具回执兜底。"""
+    from app.api.v1 import master_chat as module
+
+    calls: list[dict[str, Any]] = []
+    captured_notify: dict[str, Any] = {}
+
+    async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "SYS"
+
+    async def fake_model(_uid: str | None, explicit: str | None) -> str:
+        return "auto" if explicit == "auto" else "primary-model"
+
+    async def fake_tier(_uid: str | None) -> str:
+        return "auto"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        calls.append(dict(kwargs))
+        return object()
+
+    async def fake_clear(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        captured_notify.update(kwargs)
+        return {"ok": True}
+
+    results = iter(
+        [
+            {
+                "final_response": "已按实际工具回执为你整理结果：\n\n- 已完成工具包调用",
+                "tool_calls": [
+                    {
+                        "tool": "tool_pack",
+                        "arguments": {"action": "call"},
+                        "ok": True,
+                        "result": {"ok": True},
+                    }
+                ],
+            },
+            {"final_response": "[LLM 摘要失败] 上游超时", "tool_calls": []},
+        ]
+    )
+
+    monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
+    monkeypatch.setattr(module, "_master_model_for", fake_model)
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(module.memory_store, "clear", fake_clear)
+    monkeypatch.setattr(
+        module.conversation_service, "result_to_dict", lambda _result: next(results)
+    )
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+
+    await module._run_master_alert_triage(
+        user_id="user-1",
+        alert_key="email:deploy-3",
+        title="部署失败",
+        text="构建失败",
+        severity="critical",
+        alert_source="ihui-deployloop",
+        alert_id="deploy-3",
+        user_role=1,
+    )
+
+    assert len(calls) == 2
+    assert calls[1]["allowed_tools"] == []
+    assert calls[1]["strict_tool_use"] is False
+    assert "本轮已实际执行工具操作" in captured_notify["text"]
+    assert "tool_pack" in captured_notify["text"]
+
+
+@pytest.mark.asyncio
 async def test_run_master_auto_followup_writes_suggestion_without_tools(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
