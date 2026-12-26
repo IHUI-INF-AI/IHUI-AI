@@ -1676,11 +1676,8 @@ fn generic_page_logged_out(wv: &tauri::webview::Webview) -> bool {
           && /SIGN\s*IN|登\s*录/i.test(head)) {
         return JSON.stringify({ loggedOut: true, reason: "apkpure-signin" });
       }
-      // Google Play 未登录时控制台 URL 仍停在 /console/developers, 只渲染开发者账号
-      // 选择器(点击后必然跳 accounts.google.com 重新登录),不能把它当登录态回写。
-      if (host === "play.google.com" && text.indexOf("选择开发者账号") >= 0) {
-        return JSON.stringify({ loggedOut: true, reason: "google-account-chooser" });
-      }
+      // Google Play 登录后先显示「选择开发者账号」是正常的开发者选择页（不是掉线），
+      // 由页面脚本自动点选 IHUI AI 开发者进入控制台；真正掉线由上面的 loginUrl 兜住。
       // 快手开放平台未登录时根路径是公开营销首页,带头部「登录/注册」和控制台导航,
       // 根路径 fetch 200 不能当成已登录。
       if (host === "open.kuaishou.com" && /登\s*录\s*\/\s*注\s*册/.test(head)
@@ -2518,6 +2515,34 @@ const STORE_PAGE_SCRIPT: &str = r#"
       rows: rows.slice(0, 12)
     });
   };
+  // Google Play 已登录时首次进入控制台会停在「选择开发者账号」，自动点选 IHUI AI，
+  // 避免后台保活标签一直停在选择页而没有真正进入控制台。
+  (function autoPickGoogleDeveloper() {
+    if (location.hostname !== "play.google.com") return;
+    var attempts = 0;
+    function pick() {
+      try {
+        if (location.pathname.indexOf("/console") !== 0) return;
+        var text = (document.body && document.body.innerText) || "";
+        if (text.indexOf("选择开发者账号") < 0) return;
+        var items = Array.prototype.slice.call(document.querySelectorAll("developer-item"));
+        var target = null;
+        for (var i = 0; i < items.length; i++) {
+          if ((items[i].textContent || "").indexOf("IHUI AI") >= 0) { target = items[i]; break; }
+        }
+        if (!target && items.length === 1) target = items[0];
+        if (target) {
+          ["mousedown", "mouseup", "click"].forEach(function (type) {
+            target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window }));
+          });
+          return;
+        }
+      } catch (e) {}
+      if (++attempts < 30) setTimeout(pick, 1500);
+    }
+    setTimeout(pick, 1000);
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(pick, 800); });
+  })();
   window.__ihuiStoreKeepaliveInstalled = true;
 })();
 "#;

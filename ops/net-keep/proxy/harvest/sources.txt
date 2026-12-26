@@ -1,0 +1,79 @@
+# IHUI-FreeHarvest 免费节点源清单（每行 名称|地址，定期人工维护；失效的会自动跳过）
+# --- 聚合站（每 6 小时更新，已做初步可用筛选）---
+leidahub_all|https://leidahub.top/all_base64.txt
+# --- GitHub 公开免费订阅源（来自节点雷达整理的 38 个活跃源）---
+4n0nymou3|https://raw.githubusercontent.com/4n0nymou3/multi-proxy-config-fetcher/HEAD/configs/proxy_configs.txt
+aliilapro_sub|https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/HEAD/sub.txt
+aliilapro_srv|https://raw.githubusercontent.com/ALIILAPRO/v2rayNG-Config/HEAD/server.txt
+anaer|https://raw.githubusercontent.com/anaer/Sub/HEAD/proxies.yaml
+barabama|https://raw.githubusercontent.com/Barabama/FreeNodes/HEAD/nodes/merged.txt
+barryfar|https://raw.githubusercontent.com/barry-far/V2ray-Config/HEAD/All_Configs_Sub.txt
+chengaopan|https://raw.githubusercontent.com/chengaopan/AutoMergePublicNodes/HEAD/list.txt
+ermaozi|https://raw.githubusercontent.com/ermaozi/get_subscribe/HEAD/subscribe/v2ray.txt
+ermaozi_clash|https://raw.githubusercontent.com/ermaozi/get_subscribe/HEAD/subscribe/clash.yml
+free18|https://raw.githubusercontent.com/free18/v2ray/HEAD/v.txt
+yebekhe_psg|https://raw.githubusercontent.com/itsyebekhe/PSG/HEAD/config.txt
+mahdibland|https://raw.githubusercontent.com/mahdibland/V2RayAggregator/HEAD/sub/sub_merge.txt
+mahdi_eternity|https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/Eternity.txt
+matin|https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/HEAD/subscriptions/v2ray/all_sub.txt
+nomerwalls|https://raw.githubusercontent.com/peasoft/NoMoreWalls/HEAD/list.txt
+rayan|https://raw.githubusercontent.com/Rayan-Config/C-Sub/HEAD/configs/proxy.txt
+roosterkid|https://raw.githubusercontent.com/roosterkid/openproxylist/HEAD/V2RAY_RAW.txt
+shaoyouvip|https://raw.githubusercontent.com/shaoyouvip/free/HEAD/base64.txt
+snakem982_v2|https://raw.githubusercontent.com/snakem982/proxypool/HEAD/source/v2ray-2.txt
+snakem982_clash|https://raw.githubusercontent.com/snakem982/proxypool/HEAD/source/clash-meta-2.yaml
+solispirit_vless|https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/HEAD/Protocols/vless.txt
+solispirit_vmess|https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/HEAD/Protocols/vmess.txt
+solispirit_trojan|https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/HEAD/Protocols/trojan.txt
+solispirit_ss|https://raw.githubusercontent.com/SoliSpirit/v2ray-configs/HEAD/Protocols/ss.txt
+tgparse|https://raw.githubusercontent.com/Surfboardv2ray/TGParse/HEAD/configtg.txt
+v2rayroot_vless|https://raw.githubusercontent.com/V2RayRoot/V2RayConfig/HEAD/Config/vless.txt
+v2rayroot_ss|https://raw.githubusercontent.com/V2RayRoot/V2RayConfig/HEAD/Config/shadowsocks.txt
+zhuhaiuk|https://raw.githubusercontent.com/zhuhaiuk/free-nodes/HEAD/nodes.txt
+# --- 其它每日更新源 ---
+haiwanai_txt|https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.txt
+haiwanai_yaml|https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml
+ripao|https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub
+pawdroid|https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub
+zhangkai|https://raw.githubusercontent.com/zhangkaiitugithub/passcro/main/speednodes.yaml
+patterniha|https://raw.githubusercontent.com/patterniha/Free-Configs/main/configs.txt
+shatakvpn_ssr|https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/e539b23972ff1f80dde93724c70866e7cb36106c/configs/ssr.txt
+# --- 第二轮扩充（2026-12-26 11:22 实测可用）---
+leidahub_top|https://leidahub.top/v2ray.txt
+leidahub_clash|https://leidahub.top/clash.yaml
+leidahub_us|https://leidahub.top/regions/US.txt
+leidahub_jp|https://leidahub.top/regions/JP.txt
+mheidari98|https://raw.githubusercontent.com/mheidari98/.proxy/main/all
+w1770946466|https://raw.githubusercontent.com/w1770946466/Auto_proxy/main/Long_term_subscription_num
+freefq|https://raw.githubusercontent.com/freefq/free/master/v2
+ts_sf_fly|https://raw.githubusercontent.com/ts-sf/fly/main/v2
+mfuu|https://raw.githubusercontent.com/mfuu/FreeProxies/main/sub
+# --- 第三轮扩充（节点雷达 38 源全量对齐，2026-12-26 11:45 实测）---
+aiboboxx_sub|https://raw.githubusercontent.com/aiboboxx/v2rayfree/HEAD/sub
+awesome_vpn|https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/HEAD/all
+leon406_a11|https://raw.githubusercontent.com/Leon406/SubCrawler/HEAD/sub/share/a11
+leon406_ssr|https://raw.githubusercontent.com/Leon406/SubCrawler/HEAD/sub/share/ssr
+mfuu_sub|https://raw.githubusercontent.com/mfuu/v2ray/HEAD/sub
+taheri_mix|https://raw.githubusercontent.com/MhdiTaheri/V2rayCollector/HEAD/sub/mix
+ruk1ng_v2ray|https://raw.githubusercontent.com/Ruk1ng001/freeSub/HEAD/v2ray
+gfpcom_anytls|https://raw.githubusercontent.com/wiki/gfpcom/free-proxy-list/lists/anytls.txt
+gfpcom_ssr|https://raw.githubusercontent.com/wiki/gfpcom/free-proxy-list/lists/ssr.txt
+gfpcom_vless|https://raw.githubusercontent.com/wiki/gfpcom/free-proxy-list/lists/vless.txt
+gfpcom_vmess|https://raw.githubusercontent.com/wiki/gfpcom/free-proxy-list/lists/vmess.txt
+gfpcom_trojan|https://raw.githubusercontent.com/wiki/gfpcom/free-proxy-list/lists/trojan.txt
+gfpcom_ss|https://raw.githubusercontent.com/wiki/gfpcom/free-proxy-list/lists/ss.txt
+
+# --- 第四轮扩充（2026-12-26 12:12 搜索实测）---
+v2rayfree_v2|https://v2rayfree.cc/sub/v2ray.txt
+v2rayfree_clash|https://v2rayfree.cc/sub/clash.yaml
+v2rayfree_ss|https://v2rayfree.cc/sub/shadowrocket.txt
+clashapps_6182_yaml|https://dlconf.clashapps.cc/yaml/6182dc32-07c6-724e-f331-1db8e56a6be8.yaml
+clashapps_6182_conf|https://dlconf.clashapps.cc/conf/6182dc32-07c6-724e-f331-1db8e56a6be8.conf
+clashapps_ef8d_conf|https://dlconf.clashapps.cc/conf/ef8d5f6b-2b78-4d53-2c70-73a609313853.conf
+# --- 第五轮扩充（2026-12-26 13:40 搜索实测：每日重测源 + 15 分钟更新聚合池）---
+haiwanai_txt|https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.txt
+haiwanai_yaml|https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml
+wenxig_txt|https://raw.githubusercontent.com/wenxig/alvin9999-sub/refs/heads/main/data/sub.txt
+pool8080_clash|http://43.207.145.186:8080/clash/proxies
+0xradikal_verified|https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs_base64.txt
+0xradikal_light|https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/light/configs_base64.txt

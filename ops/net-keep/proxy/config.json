@@ -1,0 +1,317 @@
+{
+  "log": {
+    "level": "warn",
+    "timestamp": true,
+    "output": "C:\\ProgramData\\ihui-net-proxy\\sing-box.log"
+  },
+  "dns": {
+    "servers": [
+      {
+        "type": "udp",
+        "tag": "local",
+        "server": "223.5.5.5",
+        "server_port": 53
+      }
+    ],
+    "final": "local",
+    "strategy": "prefer_ipv4"
+  },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "in",
+      "listen": "127.0.0.1",
+      "listen_port": 7890
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "vless",
+      "tag": "n01",
+      "server": "static.134.207.31.2.clients.your-server.de",
+      "server_port": 443,
+      "uuid": "707b87e4-3525-41e8-b4e7-4baeac490f6d",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "static.83.193.233.167.clients.your-server.de",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "n02",
+      "server": "18.171.144.71",
+      "server_port": 443,
+      "method": "2022-blake3-chacha20-poly1305",
+      "password": "Cg2Dw4OhdBZhqbeO9ZTA3g/Gk/AvsrYZGhAJeGnQIx4="
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "n03",
+      "server": "18.193.82.68",
+      "server_port": 443,
+      "method": "2022-blake3-chacha20-poly1305",
+      "password": "8yO3ANWefuuGs1lRKXECQA1FEhxlWFV2ppQMcBaZo5Y="
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "n04",
+      "server": "185.215.133.18",
+      "server_port": 19999,
+      "method": "aes-256-gcm",
+      "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
+    },
+    {
+      "type": "vmess",
+      "tag": "n05",
+      "server": "82.153.62.44",
+      "server_port": 1270,
+      "uuid": "5c040f1d-45db-43bd-8d46-e4950e433735",
+      "security": "auto",
+      "alter_id": 0,
+      "tls": {
+        "enabled": true,
+        "server_name": "xmfhlpy.com",
+        "insecure": false
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "n06",
+      "server": "66.163.123.72",
+      "server_port": 19999,
+      "method": "aes-256-gcm",
+      "password": "ZRpgaBeGxtENIXgvhpkZBKz9GnWRS2dYcx9O+a2iwN4="
+    },
+    {
+      "type": "vless",
+      "tag": "n07",
+      "server": "152.67.255.223",
+      "server_port": 443,
+      "uuid": "21c3e20d-f0e2-4d6c-b489-bc8801686fed",
+      "transport": {
+        "type": "ws",
+        "path": "/",
+        "headers": {
+          "Host": "152.67.255.223"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "n08",
+      "server": "169.197.141.62",
+      "server_port": 52014,
+      "uuid": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "cloudflare.com",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "random"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s",
+          "short_id": "d4b7e8c1a9f2b3e5"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "n09",
+      "server": "209.141.46.247",
+      "server_port": 8443,
+      "uuid": "9b5d497d-06fd-4a0a-b4de-650d1a21e384",
+      "transport": {
+        "type": "ws",
+        "path": "/",
+        "headers": {
+          "Host": "209.141.46.247"
+        }
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "n10",
+      "server": "195.128.101.253",
+      "server_port": 2443,
+      "password": "b652305a-0c63-4527-8cb3-0ea582076124",
+      "tls": {
+        "enabled": true,
+        "server_name": "ka2.freeguard.org",
+        "insecure": true
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "n11",
+      "server": "213.109.192.190",
+      "server_port": 443,
+      "uuid": "20eb78d7-e975-4ec0-8002-aa36cdcde91e",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.ubuntu.com",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "bGs_UYETHOAXGOCA2hw6mr6ELRK83fNkmyXv42-DPhc",
+          "short_id": "4ed57c6cd3bc1096"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "n12",
+      "server": "103.238.227.211",
+      "server_port": 21004,
+      "uuid": "52d2187c-34e1-40fd-a6f5-0a74ff7d3e9a",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.cloudflare.com",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "random"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "EXU8eOS1kf_ROqC68NO-zbzRFGx7U5zE6WvjxRzYeTo",
+          "short_id": "2f34703f16523c80"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "n13",
+      "server": "158.178.233.216",
+      "server_port": 443,
+      "uuid": "1b03a5f0-46c7-4e33-a019-6412935d58ef",
+      "transport": {
+        "type": "ws",
+        "path": "/",
+        "headers": {
+          "Host": "158.178.233.216"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "n14",
+      "server": "146.235.213.231",
+      "server_port": 8443,
+      "uuid": "1a7bd342-f410-4d08-bd52-124ac97f01df",
+      "transport": {
+        "type": "ws",
+        "path": "/",
+        "headers": {
+          "Host": "146.235.213.231"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "n15",
+      "server": "149.28.123.98",
+      "server_port": 443,
+      "uuid": "6f7f8708-5369-4412-9752-1b3b3b1bf39d",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "dl.google.com",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "14OEnWH97v3m1Ci4O-msl8OTwM7f6xt5bvpVKOdPih8",
+          "short_id": "e7024ef6"
+        }
+      }
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    },
+    {
+      "type": "selector",
+      "tag": "auto",
+      "outbounds": [
+        "n01",
+        "n02",
+        "n03",
+        "n04",
+        "n05",
+        "n06",
+        "n07",
+        "n08",
+        "n09",
+        "n10",
+        "n11",
+        "n12",
+        "n13",
+        "n14",
+        "n15"
+      ],
+      "default": "n01"
+    }
+  ],
+  "route": {
+    "rule_set": [
+      {
+        "type": "local",
+        "tag": "geoip-cn",
+        "format": "binary",
+        "path": "C:\\ProgramData\\ihui-net-proxy\\geoip-cn.srs"
+      },
+      {
+        "type": "local",
+        "tag": "geosite-cn",
+        "format": "binary",
+        "path": "C:\\ProgramData\\ihui-net-proxy\\geosite-cn.srs"
+      }
+    ],
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "ip_is_private": true,
+        "outbound": "direct"
+      },
+      {
+        "rule_set": "geosite-cn",
+        "outbound": "direct"
+      },
+      {
+        "rule_set": "geoip-cn",
+        "outbound": "direct"
+      }
+    ],
+    "final": "auto",
+    "default_domain_resolver": "local"
+  },
+  "experimental": {
+    "clash_api": {
+      "external_controller": "127.0.0.1:9090",
+      "default_mode": ""
+    },
+    "cache_file": {
+      "enabled": true
+    }
+  }
+}
