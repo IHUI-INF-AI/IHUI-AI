@@ -4583,7 +4583,8 @@
           "noCourses": "강좌 기록이 없습니다",
           "rating": "평점",
           "studentCount": "학생 수",
-          "retry": "다시 시도"
+          "retry": "다시 시도",
+          "joinedAt": "가입일: {date}"
         },
         "edit": "편집",
         "editTitle": "강사 편집",

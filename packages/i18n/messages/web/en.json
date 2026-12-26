@@ -4583,7 +4583,8 @@
           "noCourses": "No teaching records",
           "rating": "Rating",
           "studentCount": "Students",
-          "retry": "Retry"
+          "retry": "Retry",
+          "joinedAt": "Joined: {date}"
         },
         "edit": "Edit",
         "editTitle": "Edit Teacher",

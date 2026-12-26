@@ -4583,7 +4583,8 @@
           "noCourses": "暫無授課記錄",
           "rating": "評分",
           "studentCount": "學生數",
-          "retry": "重試"
+          "retry": "重試",
+          "joinedAt": "加入時間：{date}"
         },
         "edit": "編輯",
         "editTitle": "編輯講師",

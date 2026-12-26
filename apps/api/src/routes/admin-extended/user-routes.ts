@@ -16,6 +16,7 @@ import {
   examRecords,
   userCourseEnrollments,
   userLearnRecords,
+  lessons,
 } from '@ihui/database'
 import { requireAdmin } from '../../plugins/require-permission.js'
 import { success, error, parseOrThrow } from '../../utils/response.js'
@@ -176,8 +177,13 @@ export const userRoutes: FastifyPluginAsync = async (server) => {
       .from(userLearnRecords)
       .where(eq(userLearnRecords.userId, id))
     const lessonRows = await db
-      .select({ id: userLearnRecords.lessonId, progress: userLearnRecords.progress })
+      .select({
+        id: userLearnRecords.lessonId,
+        title: lessons.title,
+        progress: userLearnRecords.progress,
+      })
       .from(userLearnRecords)
+      .leftJoin(lessons, eq(lessons.id, userLearnRecords.lessonId))
       .where(eq(userLearnRecords.userId, id))
       .orderBy(desc(userLearnRecords.updatedAt))
       .limit(5)
@@ -188,8 +194,8 @@ export const userRoutes: FastifyPluginAsync = async (server) => {
           certCount: certRow?.cnt ?? 0,
           examCount: examRow?.cnt ?? 0,
           signupCount: signupRow?.cnt ?? 0,
-          learnHours: Number(learnRow?.total ?? 0),
-          lessons: lessonRows.map((l) => ({ id: l.id, progress: l.progress })),
+          learnHours: Number(((Number(learnRow?.total ?? 0) || 0) / 3600).toFixed(2)),
+          lessons: lessonRows.map((l) => ({ id: l.id, title: l.title ?? null, progress: l.progress })),
         },
       }),
     )

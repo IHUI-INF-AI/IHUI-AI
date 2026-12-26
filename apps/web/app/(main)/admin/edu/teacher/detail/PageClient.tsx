@@ -4,7 +4,7 @@
 
 'use client'
 
-import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -17,6 +17,8 @@ import { Avatar } from '@/components/data/Avatar'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { formatDateOnly } from '@/lib/date-utils'
+import { cn } from '@/lib/utils'
 
 interface TeacherDetail {
   id: string
@@ -35,52 +37,61 @@ interface TeacherDetail {
 
 export default function EduTeacherDetailPage() {
   const t = useTranslations('admin.edu.teacher.detail')
+  const teacherT = useTranslations('admin.edu.teacher')
   const searchParams = useSearchParams()
   const id = searchParams.get('id') ?? ''
+  const encodedId = encodeURIComponent(id)
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'teacher', 'detail', id],
-    queryFn: () => eduApi<TeacherDetail>(`/api/admin/edu/teachers/${encodeURIComponent(id)}`),
+    queryFn: () => eduApi<TeacherDetail>(`/api/admin/edu/teachers/${encodedId}`),
     enabled: !!id,
     retry: false,
   })
 
+  const backButton = (
+    <Button asChild variant="ghost" size="sm">
+      <Link href="/admin/edu/teacher">
+        <ChevronLeft className="h-4 w-4" />
+        {t('backToTeacherList')}
+      </Link>
+    </Button>
+  )
+
   if (!id)
     return (
-      <div className="space-y-sm">
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/admin/edu/teacher">
-            <ChevronLeft className="h-4 w-4" />
-            {t('backToTeacherList')}
-          </Link>
-        </Button>
+      <PageShell adminSurface className="space-y-sm">
+        {backButton}
         <p className="text-body text-muted-foreground">{t('enterFromList')}</p>
-      </div>
+      </PageShell>
     )
   if (isLoading)
     return (
-      <div className="text-center text-muted-foreground">
-        <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-        {t('loading')}
-      </div>
+      <PageShell adminSurface className="space-y-sm">
+        {backButton}
+        <div role="status" className="text-center text-muted-foreground">
+          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          {t('loading')}
+        </div>
+      </PageShell>
     )
   if (error || !data)
     return (
-      <div className="space-y-sm">
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/admin/edu/teacher">
-            <ChevronLeft className="h-4 w-4" />
-            {t('backToTeacherList')}
-          </Link>
-        </Button>
+      <PageShell adminSurface className="space-y-sm">
+        {backButton}
         <ErrorState
           message={t('loadFailed')}
-          hint={toFriendlyOr(error, '')}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel={t('retry')}
         />
-      </div>
+      </PageShell>
     )
+
+  const courses = Array.isArray(data.courses) ? data.courses : []
+  const contactLine = [data.username ? `@${data.username}` : null, data.email, data.phone]
+    .filter(Boolean)
+    .join(' · ')
 
   const columns: Column<TeacherDetail['courses'][number]>[] = [
     {
@@ -97,31 +108,35 @@ export default function EduTeacherDetailPage() {
       key: 'c3',
       title: t('rating'),
       render: (c) => (
-        <>
-          <span className="inline-flex items-center gap-1">
-            {Number(c.rating ?? 0).toFixed(1)}
-            <Star className="h-3 w-3 fill-current" />
-          </span>
-        </>
+        <span className="inline-flex items-center gap-1">
+          {Number(c.rating ?? 0).toFixed(1)}
+          <Star className="h-3 w-3 fill-current" />
+        </span>
       ),
     },
   ]
 
   return (
     <PageShell adminSurface className="space-y-sm">
-      <Button asChild variant="ghost" size="sm">
-        <Link href="/admin/edu/teacher">
-          <ChevronLeft className="h-4 w-4" />
-          {t('backToTeacherList')}
-        </Link>
-      </Button>
+      {backButton}
       <div className="rounded-lg p-3">
         <div className="flex items-center gap-4">
           <Avatar name={data.nickname} size="xl" />
           <div>
             <AdminPageTitle>{data.nickname}</AdminPageTitle>
-            <p className="page-subtitle">
-              {[data.email, data.phone].filter(Boolean).join(' · ') || t('noContact')}
+            <p className="page-subtitle">{contactLine || t('noContact')}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-muted-foreground">
+              <span
+                className={cn(
+                  'rounded-md px-2 py-0.5',
+                  data.status === 1
+                    ? 'bg-emerald-500/10 text-emerald-600'
+                    : 'bg-muted text-muted-foreground',
+                )}
+              >
+                {teacherT(data.status === 1 ? 'statusActive' : 'statusInactive')}
+              </span>
+              <span>{t('joinedAt', { date: formatDateOnly(data.createdAt) })}</span>
             </p>
             {data.bio && <p className="page-subtitle">{data.bio}</p>}
           </div>
@@ -160,12 +175,12 @@ export default function EduTeacherDetailPage() {
         <h2 className="mb-3 section-title">{t('courseList')}</h2>
         <DataTable<TeacherDetail['courses'][number]>
           columns={columns}
-          data={data.courses}
+          data={courses}
           rowKey={(c, index) => String(c.id ?? index)}
           rowClassName="hover:bg-muted/30"
+          emptyState={<span className="text-body text-muted-foreground">{t('noCourses')}</span>}
         />
       </div>
     </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
