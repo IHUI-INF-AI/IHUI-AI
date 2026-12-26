@@ -22,6 +22,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 
+import { legacyPath } from '../../scripts/lib/legacy-paths.mjs'
+
 import {
   createIpRateLimiter,
   isLoopbackAddress,
@@ -64,10 +66,16 @@ const UPSTREAM_HOST = process.env.IHUI_BG_UPSTREAM_HOST || '127.0.0.1'
 const LISTEN_PORT = Number(
   process.env.IHUI_API_ROUTER_PORT || process.env.IHUI_BG_ROUTER_PORT || 8802,
 )
+// 路由器同时写标准输出与落盘日志:NSSM 服务未配置输出重定向,旧机靠重定向生成
+// svc-web-router.log,新机缺失会让巡检/归因/自查都判定"取不到日志";统一落盘补齐单一来源。
+const ROUTER_LOG_FILE =
+  process.env.IHUI_ROUTER_LOG ||
+  legacyPath(LISTEN_PORT === 8801 ? 'D:\\DevEnv\\logs\\svc-web-router.log' : 'D:\\DevEnv\\logs\\svc-api-router.log')
+let routerLogDirReady = false
 const STATE_FILE =
   process.env.IHUI_API_BG_STATE ||
   process.env.IHUI_BG_STATE ||
-  'D:\\DevEnv\\ihui-prod\\deploy\\run\\api-bluegreen.json'
+  legacyPath('D:\\DevEnv\\ihui-prod\\deploy\\run\\api-bluegreen.json')
 const DEFAULT_PORTS = {
   blue: Number(process.env.IHUI_BG_PORT_BLUE || 8842),
   green: Number(process.env.IHUI_BG_PORT_GREEN || 8843),
@@ -283,9 +291,17 @@ function isV1DirectPath(url) {
 }
 
 function log(level, msg, extra = {}) {
-  process.stdout.write(
-    `${JSON.stringify({ time: new Date().toISOString(), level, msg, ...extra })}\n`,
-  )
+  const line = `${JSON.stringify({ time: new Date().toISOString(), level, msg, ...extra })}\n`
+  process.stdout.write(line)
+  try {
+    if (!routerLogDirReady) {
+      fs.mkdirSync(path.dirname(ROUTER_LOG_FILE), { recursive: true })
+      routerLogDirReady = true
+    }
+    fs.appendFileSync(ROUTER_LOG_FILE, line, 'utf8')
+  } catch {
+    // 日志落盘失败不影响请求处理
+  }
 }
 
 function loadState(fallback = null) {
@@ -410,7 +426,14 @@ function logWaf(ip, waf, url) {
 }
 
 // ── 拦截告知(2026-11-24;二轮:计数 + 批量落盘)──────────────────────────
-const NOTICE_LOG = process.env.IHUI_BLOCK_NOTICE_LOG || 'D:\\DevEnv\\logs\\block-notice.jsonl'
+const NOTICE_LOG = process.env.IHUI_BLOCK_NOTICE_LOG || legacyPath('D:\\DevEnv\\logs\\block-notice.jsonl')
+// 首次启动即创建空日志,避免"从未被攻击"与"日志路径坏了"无法区分
+try {
+  fs.mkdirSync(path.dirname(NOTICE_LOG), { recursive: true })
+  if (!fs.existsSync(NOTICE_LOG)) fs.appendFileSync(NOTICE_LOG, '')
+} catch {
+  // 建文件失败不阻断路由启动,真正的写失败仍由 noticeWriter 兜底
+}
 // 计数从日志尾部重建:router 重启不该让老对手回到"第一次"——那等于每次重启都把账清空。
 const noticeLedger = createNoticeLedger({ logPath: NOTICE_LOG })
 // 批量写:初版每个 403 一次 appendFileSync,500rps 就是 500 次/秒同步 IO,
@@ -422,7 +445,7 @@ process.on('exit', () => noticeWriter.flush())
 // 反直觉但真实:被封的 IP 在防火墙层就被丢了,理论上到不了这里 —— 一旦它到了,
 // 说明规则没生效或只生效了一半,那更该把这件事明说。
 const BLOCKLIST_PATH =
-  process.env.IHUI_BLOCKLIST_PATH || 'D:\\IHUI-AI\\.ihui-agent\\state\\attack-blocklist.json'
+  process.env.IHUI_BLOCKLIST_PATH || legacyPath('D:\\IHUI-AI\\.ihui-agent\\state\\attack-blocklist.json')
 const BLOCKLIST_TTL_MS = 60_000
 let blocklistCache = { at: 0, entries: {} }
 

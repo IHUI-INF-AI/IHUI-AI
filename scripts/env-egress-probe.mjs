@@ -7,20 +7,44 @@
 // 用法：node scripts/env-egress-probe.mjs [url ...]
 //   缺省探测：https://api.ipify.org?format=json（看出口公网 IP）与 https://api.aizhs.top/api/health
 // 退出码：全部通 0；任一不通 1；无网络/参数错 2。
-const urls = process.argv.slice(2)
+// 兼容计划任务沿用的开关参数(--json 等),只把真正像 URL 的参数当作探测目标
+const urls = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 const targets = urls.length ? urls : ['https://api.ipify.org?format=json', 'https://api.aizhs.top/api/health']
+
+// 本机 hosts 把 www/api.aizhs.top 指到 127.0.0.1 的本机边缘(自签证书);
+// 与 warm-prod-cache.mjs 同口径:仅当目标解析全为回环地址时,本只读探测才放宽证书校验。
+async function isLoopbackTarget(url) {
+  try {
+    const { lookup } = await import('node:dns/promises')
+    const addrs = await lookup(new URL(url).hostname, { all: true })
+    return (
+      addrs.length > 0 &&
+      addrs.every((a) => a.address === '127.0.0.1' || a.address === '::1' || a.address.startsWith('127.'))
+    )
+  } catch {
+    return false
+  }
+}
 
 async function probe(url) {
   const started = Date.now()
   const ctl = new AbortController()
   const timer = setTimeout(() => ctl.abort(), 8000)
+  const prevTls = process.env.NODE_TLS_REJECT_UNAUTHORIZED
+  let insecure = false
   try {
+    insecure = await isLoopbackTarget(url)
+    if (insecure) process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
     const res = await fetch(url, { signal: ctl.signal, redirect: 'manual' })
     const body = (await res.text()).slice(0, 160).replace(/\s+/g, ' ')
     return { url, ok: res.status < 400, status: res.status, ms: Date.now() - started, body }
   } catch (err) {
     return { url, ok: false, status: 0, ms: Date.now() - started, body: String(err && err.message ? err.message : err) }
   } finally {
+    if (insecure) {
+      if (prevTls === undefined) delete process.env.NODE_TLS_REJECT_UNAUTHORIZED
+      else process.env.NODE_TLS_REJECT_UNAUTHORIZED = prevTls
+    }
     clearTimeout(timer)
   }
 }
