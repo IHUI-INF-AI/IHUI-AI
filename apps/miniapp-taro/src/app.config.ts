@@ -453,6 +453,7 @@ export default defineAppConfig({
         'my-lessons/index',
         'my-resources/index',
         'offline-records/index',
+        'user/index',
       ],
     },
     {
