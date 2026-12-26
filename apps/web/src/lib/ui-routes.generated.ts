@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: e1257c12a905a3be4699b95f66fa85912e70ed17
-// inputsSha256: a4f634b9e19cb3a353085318ab2041bb882de4c13290e93511d8537feb9ff626
+// sourceCommit: fd97edc77697539185f6f921284b36b9e6521e37
+// inputsSha256: 8523953db48a4b7c08d68e43ab938545c62c484dd4cdc5057c9d737f19e67153
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -65,7 +65,7 @@
 // input: apps/web/app/(main)/admin/edu/answer/card/page.tsx d4487ceb3140a3e02d8c6f696f4296d41e56f72615c04b0d0fb5a7ba3959440e
 // input: apps/web/app/(main)/admin/edu/answer/online/page.tsx b373cc34937bab834ba19d505e8a88820d92dcb786bd3e882b8bfd955ebfb85b
 // input: apps/web/app/(main)/admin/edu/answer/programming/page.tsx 47dc8104bb79725ab1b40d059d4f0eff6e1188cff0157a995e760c5f15f10042
-// input: apps/web/app/(main)/admin/edu/certificate/issued/page.tsx eb7b14ee41b1bb5b1947543eff0944404a5d6e01b75401a151f5cfd0cdd1dcba
+// input: apps/web/app/(main)/admin/edu/certificate/issued/page.tsx 98621f23c7ff48db7beab11f06e0ea5b224227f167e9b66c83f8d354d16d8b74
 // input: apps/web/app/(main)/admin/edu/certificate/page.tsx 8af330acd997550095a304e1126e9686878161f6905eb17a31cd04a56961af43
 // input: apps/web/app/(main)/admin/edu/certificate/templates/page.tsx 9ce74b9b14c018945cae15e1d40aa754f5fee0591a4730b168a6e2a24ce736a6
 // input: apps/web/app/(main)/admin/edu/class/members/page.tsx a50bbad393b638bf5571eb5b18d8f8bd72b51e004f88cfb4211206683e43118d
@@ -745,7 +745,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 188b30c20a34f1e4c198ecf451a62f65f0c7141200642d92edcb5dd16c29bd76
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-26T21:04:57.371Z
+// generatedAt: 2026-12-26T21:56:32.191Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
