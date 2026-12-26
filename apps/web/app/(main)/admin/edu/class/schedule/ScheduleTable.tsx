@@ -4,12 +4,14 @@
 
 'use client'
 import { Edit, CalendarDays } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
+import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
-import { isNotFound } from '@/lib/api-error'
 import { Tooltip } from '@/components/feedback'
-import { formatScheduleRange } from './helpers'
+import { STATUS_LABEL_KEY, STATUS_TONE, formatScheduleRange } from './helpers'
 import type { Schedule } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
@@ -17,14 +19,24 @@ interface Props {
   rows: Schedule[]
   isLoading: boolean
   error: unknown
+  onRetry?: () => void
   onEdit: (s: Schedule) => void
   onDelete: (s: Schedule) => void
   deletePending: boolean
 }
 
-export function ScheduleTable({ rows, isLoading, error, onEdit, onDelete, deletePending }: Props) {
+export function ScheduleTable({ rows, isLoading, error, onRetry, onEdit, onDelete, deletePending }: Props) {
   const t = useTranslations('admin.eduClassSchedule')
-  const noEndpoint = isNotFound(error)
+  if (error) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
@@ -53,6 +65,21 @@ export function ScheduleTable({ rows, isLoading, error, onEdit, onDelete, delete
     },
     {
       key: 'c6',
+      title: t('colStatus'),
+      render: (s) => (
+        <Badge
+          variant="outline"
+          className={cn(
+            'inline-flex h-auto items-center rounded-md border-transparent px-2 py-0.5 text-label font-medium hover:bg-transparent',
+            STATUS_TONE[s.status] ?? 'bg-muted text-muted-foreground',
+          )}
+        >
+          {STATUS_LABEL_KEY[s.status] ? t(STATUS_LABEL_KEY[s.status]) : s.status}
+        </Badge>
+      ),
+    },
+    {
+      key: 'c7',
       title: t('colActions'),
       align: 'right',
       render: (s) => (
@@ -79,17 +106,10 @@ export function ScheduleTable({ rows, isLoading, error, onEdit, onDelete, delete
       rowKey={(s, index) => String(s.id ?? index)}
       loading={isLoading}
       emptyState={
-        noEndpoint ? (
-          <>
-            <CalendarDays className="empty-state-icon" />
-            {t('endpointNotConfigured')}
-          </>
-        ) : (
-          <>
-            <CalendarDays className="empty-state-icon" />
-            {t('empty')}
-          </>
-        )
+        <>
+          <CalendarDays className="empty-state-icon" />
+          {t('empty')}
+        </>
       }
       rowClassName="hover:bg-muted/30"
     />
