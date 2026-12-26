@@ -7,8 +7,10 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Users, Edit } from 'lucide-react'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { BUSINESS_LINE_KEY } from './helpers'
@@ -18,7 +20,8 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 interface Props {
   list: ClassGroup[]
   isLoading: boolean
-  noEndpoint: boolean
+  error: unknown
+  onRetry?: () => void
   deletePending: boolean
   onEdit: (c: ClassGroup) => void
   onDelete: (c: ClassGroup) => void
@@ -27,12 +30,23 @@ interface Props {
 export function EduClassTable({
   list,
   isLoading,
-  noEndpoint,
+  error,
+  onRetry,
   deletePending,
   onEdit,
   onDelete,
 }: Props) {
   const t = useTranslations('admin.edu.class')
+  if (error) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
   const columns: Column<(typeof list)[number]>[] = [
     {
       key: 'c1',
@@ -89,19 +103,31 @@ export function EduClassTable({
         <div className="flex items-center justify-end gap-1">
           <Tooltip content={t('members')}>
             <Button asChild variant="ghost" size="sm">
-              <Link href={`/admin/edu/class/members?classId=${encodeURIComponent(c.id)}`}>
+              <Link
+                href={`/admin/edu/class/members?classId=${encodeURIComponent(c.id)}`}
+                aria-label={`${t('members')}：${c.name}`}
+              >
                 <Users className="h-4 w-4" />
               </Link>
             </Button>
           </Tooltip>
           <Tooltip content={t('edit')}>
-            <Button variant="ghost" size="sm" onClick={() => onEdit(c)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onEdit(c)}
+              aria-label={`${t('edit')}：${c.name}`}
+            >
               <Edit className="h-4 w-4" />
             </Button>
           </Tooltip>
           <Tooltip content={t('delete')}>
             <span className="inline-flex">
-              <RowDeleteButton onClick={() => onDelete(c)} disabled={deletePending} />
+              <RowDeleteButton
+                onClick={() => onDelete(c)}
+                disabled={deletePending}
+                aria-label={`${t('delete')}：${c.name}`}
+              />
             </span>
           </Tooltip>
         </div>
@@ -116,17 +142,10 @@ export function EduClassTable({
       rowKey={(c, index) => String(c.id ?? index)}
       loading={isLoading}
       emptyState={
-        noEndpoint ? (
-          <>
-            <Users className="empty-state-icon" />
-            {t('endpointNotConfigured')}
-          </>
-        ) : list.length === 0 ? (
-          <>
-            <Users className="empty-state-icon" />
-            {t('empty')}
-          </>
-        ) : null
+        <div className="flex flex-col items-center gap-2">
+          <Users className="empty-state-icon" />
+          {t('empty')}
+        </div>
       }
       rowClassName="hover:bg-muted/30"
     />

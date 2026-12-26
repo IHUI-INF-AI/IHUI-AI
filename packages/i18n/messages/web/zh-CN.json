@@ -2862,14 +2862,12 @@
         "create": "新建班级",
         "createSuccess": "创建成功",
         "createTitle": "新建班级",
-        "currentPageStudents": "当前页学员",
         "delete": "删除",
-        "deleteConfirm": "确定删除？",
+        "deleteConfirm": "确定删除班级「{name}」？该班级的成员和排课记录将一并清除。",
         "deleteSuccess": "删除成功",
         "edit": "编辑",
         "editTitle": "编辑班级",
         "empty": "暂无班级",
-        "endpointNotConfigured": "班级端点未配置",
         "fieldName": "班级名称",
         "loading": "加载中...",
         "nameRequired": "班级名称不能为空",
@@ -2901,7 +2899,13 @@
           "ai_course": "AI课",
           "other": "其他"
         },
-        "members": "成员"
+        "members": "成员",
+        "totalStudents": "学员总数",
+        "allTerms": "全部学期",
+        "allBusinessLines": "全部业务线",
+        "loadFailed": "加载失败，请重试",
+        "nameTooLong": "班级名称不能超过 100 个字符",
+        "gradeTooLong": "年级不能超过 50 个字符"
       },
       "course": {
         "audit": {

@@ -79,6 +79,7 @@ export function EduClassDialog({
             <Label htmlFor="cls-name">{t('fieldName')}</Label>
             <Input
               id="cls-name"
+              maxLength={100}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
             />
@@ -88,6 +89,7 @@ export function EduClassDialog({
               <Label htmlFor="cls-grade">{t('fieldGrade')}</Label>
               <Input
                 id="cls-grade"
+                maxLength={50}
                 value={form.grade}
                 onChange={(e) => setForm({ ...form, grade: e.target.value })}
                 placeholder={t('gradePlaceholder')}

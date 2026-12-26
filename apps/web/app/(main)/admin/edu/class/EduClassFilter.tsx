@@ -7,15 +7,40 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, Plus } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import {
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { selectClass } from '@/lib/edu'
+import { BUSINESS_LINES, BUSINESS_LINE_KEY } from './helpers'
+import type { TermOption } from './types'
+
 interface Props {
   search: string
   onSearchChange: (v: string) => void
+  termId: string
+  onTermChange: (v: string) => void
+  businessLine: string
+  onBusinessLineChange: (v: string) => void
+  terms: TermOption[]
   onCreate: () => void
 }
 
-export function EduClassFilter({ search, onSearchChange, onCreate }: Props) {
+export function EduClassFilter({
+  search,
+  onSearchChange,
+  termId,
+  onTermChange,
+  businessLine,
+  onBusinessLineChange,
+  terms,
+  onCreate,
+}: Props) {
   const t = useTranslations('admin.edu.class')
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -32,6 +57,37 @@ export function EduClassFilter({ search, onSearchChange, onCreate }: Props) {
         size="lg"
         wrapperClassName="w-full max-w-xs"
       />
+      <div className="w-full max-w-[180px]">
+        <Select value={termId} onValueChange={onTermChange}>
+          <SelectTrigger className={selectClass} aria-label={t('fieldTerm')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('allTerms')}</SelectItem>
+            {terms.map((term) => (
+              <SelectItem key={term.id} value={term.id}>
+                {term.name}
+                {term.isCurrent ? ` (${t('currentTerm')})` : ''}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="w-full max-w-[180px]">
+        <Select value={businessLine} onValueChange={onBusinessLineChange}>
+          <SelectTrigger className={selectClass} aria-label={t('fieldBusinessLine')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('allBusinessLines')}</SelectItem>
+            {BUSINESS_LINES.map((line) => (
+              <SelectItem key={line} value={line}>
+                {t(BUSINESS_LINE_KEY[line] ?? 'business.other')}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       <Button onClick={onCreate} size="sm" className="ml-auto">
         <Plus className="h-4 w-4" />
         {t('create')}
@@ -39,4 +95,3 @@ export function EduClassFilter({ search, onSearchChange, onCreate }: Props) {
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

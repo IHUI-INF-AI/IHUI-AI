@@ -2862,14 +2862,12 @@
         "create": "새 클래스",
         "createSuccess": "생성 성공",
         "createTitle": "새 클래스",
-        "currentPageStudents": "현재 페이지 학생",
         "delete": "삭제",
-        "deleteConfirm": "삭제하시겠습니까?",
+        "deleteConfirm": "클래스 \"{name}\"을(를) 삭제하시겠습니까? 구성원과 일정도 함께 삭제됩니다.",
         "deleteSuccess": "삭제 성공",
         "edit": "편집",
         "editTitle": "클래스 편집",
         "empty": "클래스가 없습니다",
-        "endpointNotConfigured": "클래스 엔드포인트가 설정되지 않음",
         "fieldName": "클래스 이름",
         "loading": "로딩 중...",
         "nameRequired": "클래스 이름은 필수입니다",
@@ -2901,7 +2899,13 @@
           "ai_course": "AI 수업",
           "other": "기타"
         },
-        "members": "구성원"
+        "members": "구성원",
+        "totalStudents": "전체 학생 수",
+        "allTerms": "전체 학기",
+        "allBusinessLines": "전체 사업 라인",
+        "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요.",
+        "nameTooLong": "클래스 이름은 100자 이하여야 합니다",
+        "gradeTooLong": "학년은 50자 이하여야 합니다"
       },
       "course": {
         "audit": {
