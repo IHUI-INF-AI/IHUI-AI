@@ -239,6 +239,49 @@ function resolveAdminClawbotTarget(env = process.env) {
   return target
 }
 
+/** 解析管理员账号本身（不要求已绑定 ClawBot）：告警转交 AI 总管时复用同一套库连接与管理员口径。 */
+export function resolveAdminUser(env = process.env) {
+  const adminUsername = String(env.IHUI_ADMIN_USERNAME || 'admin').trim()
+  if (!/^[A-Za-z0-9_.-]{1,64}$/.test(adminUsername)) throw new Error('admin 用户名格式不合法')
+  const db = resolveDatabase(env)
+  const sql = `SELECT id, COALESCE(role_id, 0) FROM users WHERE username = '${adminUsername}' LIMIT 1;`
+  const args = [
+    '-X',
+    '-q',
+    '-t',
+    '-A',
+    '-F',
+    '|',
+    '-v',
+    'ON_ERROR_STOP=1',
+    '-h',
+    db.host,
+    '-p',
+    db.port,
+    '-U',
+    db.user,
+    '-d',
+    db.database,
+    '-c',
+    sql,
+  ]
+  const stdout = execFileSync(resolvePsql(env), args, {
+    env: { ...process.env, ...env, PGPASSWORD: db.password },
+    encoding: 'utf8',
+    timeout: 15000,
+    windowsHide: true,
+  })
+  const line = String(stdout ?? '')
+    .split(/\r?\n/)
+    .map((v) => v.trim())
+    .find(Boolean)
+  if (!line) throw new Error(`users 表未找到管理员账号 ${adminUsername}`)
+  const [userId, roleRaw] = line.split('|')
+  if (!UUID_RE.test(String(userId ?? ''))) throw new Error('管理员用户 ID 格式不合法')
+  const roleId = Number.isFinite(Number(roleRaw)) ? Number(roleRaw) : 1
+  return { userId: userId.toLowerCase(), roleId }
+}
+
 export function buildInternalServiceTicket({
   userId,
   secret,
