@@ -5,7 +5,7 @@
     "favorites": "Favorites",
     "history": "History",
     "benchmark": "AI Model Leaderboard",
-    "benchmarkHint": "The in-site ranking and nine-source authority board now share one entry.",
+    "benchmarkHint": "The in-site ranking and nine-source model authority board now share one entry.",
     "openBenchmark": "Open model leaderboard",
     "rankEmpty": "No ranking data yet",
     "searchPlaceholder": "Search tools, apps, news…",
@@ -1152,7 +1152,7 @@
     "activityFoldShowAll": "Show all actions",
     "processNarrationGroup": "Process Narration",
     "turnChanges": {
-      "revertConfirmWithTurns": "Revert {count} changes across {turns} turns",
+      "revertConfirmWithTurns": "Revert {count} changes across {turns} turns of chat",
       "expiredNote": "Change history expires in {hours} hours"
     },
     "modelQuotaExhausted": "Model quota exhausted",
@@ -2617,7 +2617,7 @@
         "model": "All Models"
       }
     },
-    "privileges": "Privileges",
+    "privileges": "Membership privileges",
     "subtitle": "Daily points included — use any model and capability on demand: writing, images, video, agents in one place"
   },
   "login": {
@@ -3037,7 +3037,7 @@
     "loadFailed": "Load failed",
     "back": "Back",
     "detailMembers": "Members ({count})",
-    "detailRecent": "Recent",
+    "detailRecent": "Recent chats",
     "detailEnter": "Enter Group",
     "metaActive": "Active {time}",
     "metaMessages": "Messages {count}",
@@ -3147,12 +3147,12 @@
     "send": "Send"
   },
   "byokGuide": {
-    "cardTitle": "Bring Your Own Key (BYOK)",
-    "cardDesc": "Bring your own provider API key, zero reseller markup, and no platform fee",
-    "feature1": "Supports 50+ provider keys",
+    "cardTitle": "Bring Your Own Model Key (BYOK)",
+    "cardDesc": "Bring your own model provider API key, zero reseller markup, and no platform fee",
+    "feature1": "Supports 50+ model provider keys",
     "feature2": "No platform fee when using your own key",
     "feature3": "Free models are completely free",
-    "cta": "Configure API Key",
+    "cta": "Configure Model API Key",
     "freeNoteTitle": "Free Models at No Cost",
     "freeNoteDesc": "Connect via BYOK to free providers like Cloudflare Workers AI, GitHub Models, or NVIDIA NIM — completely free to use, with no platform charges."
   },
@@ -3185,22 +3185,22 @@
     "mockDataNoteDesc": "Currently showing sample data. Actual earnings will update after API is ready."
   },
   "byokWizard": {
-    "trigger": "One-click API Key Setup",
-    "title": "One-click API Key Setup",
+    "trigger": "One-click model key setup",
+    "title": "One-click model key setup",
     "subtitle": "Add your model API key in 4 steps and get started quickly",
     "step1Title": "Select Provider",
     "step1Desc": "Choose the AI provider you want to use. Free providers have no charges",
     "step2Title": "Enter Key",
-    "step2Desc": "Enter your API Key. Encrypted storage, platform cannot see plaintext",
+    "step2Desc": "Enter the API key you obtained from the model provider. Encrypted storage, platform cannot see plaintext",
     "step3Title": "Verify",
     "step3Desc": "Automatically verify if your API Key is valid",
     "step4Title": "Activate",
     "step4Desc": "Confirm your settings to start calling models with this key",
-    "apiKeyLabel": "API Key",
-    "apiKeyPlaceholder": "Paste or type your API Key",
+    "apiKeyLabel": "Model API Key",
+    "apiKeyPlaceholder": "Paste or type your model API Key",
     "apiKeyHelp": "API Key is a credential issued by the provider to call AI models. Get it after registering on the provider's website.",
     "stepPasteKey": "Step 2: Paste your model key",
-    "getApiKey": "Get API Key",
+    "getApiKey": "Get Model API Key",
     "pasteFailed": "Paste failed, please type manually",
     "freeBadge": "Free",
     "paidBadge": "Paid",
@@ -3213,11 +3213,11 @@
     "verifyUnavailable": "Verification service unavailable",
     "verifyUnavailableDesc": "You can skip verification and activate directly. Auto-verification will run during usage",
     "commissionNote": "After activation, your key is stored encrypted and used for model calls. The platform charges no service fee. Free models are also free.",
-    "providerLabel": "Provider",
+    "providerLabel": "Model provider",
     "activating": "Activating",
     "activate": "Activate Key",
     "activateFailed": "Activation Failed",
-    "successToast": "API key configured successfully — ready to use!",
+    "successToast": "Model key configured successfully — ready to use!",
     "next": "Next",
     "prev": "Back"
   },
@@ -3641,7 +3641,7 @@
       "planBlocked": "Plan blocked",
       "planWriteRequiresApproval": "Plan write requires approval",
       "securityBlocked": "Blocked by security policy",
-      "roleDenied": "Denied by role policy",
+      "roleDenied": "Denied by role permission policy",
       "turnDenied": "Disabled for this turn",
       "rejectedByUser": "Rejected by you",
       "approvalTimeout": "Approval timed out",
@@ -4051,7 +4051,7 @@
           "action": "Retry after the migration completes"
         },
         "47902": {
-          "title": "You have reached the turn limit for this session",
+          "title": "You have reached the chat turn limit for this session",
           "action": "Try again later or upgrade your plan"
         },
         "ACCOUNT_RESTRICTED": {
@@ -4796,7 +4796,7 @@
         },
         "WORKFLOW_NOT_TRIGGERABLE": {
           "title": "This workflow cannot be triggered right now",
-          "action": "Confirm it exists, is enabled and has no running instance, then retry"
+          "action": "Confirm the workflow exists, is enabled and has no running instance, then retry"
         },
         "ADD_JOB_FAILED": {
           "title": "Failed to register the scheduled task",
@@ -4915,7 +4915,7 @@
           "action": "Specify the session and retry"
         },
         "SESSION_SEARCH_UNAUTHORIZED": {
-          "title": "Session search unauthorized",
+          "title": "Session search permission denied",
           "action": "Request access and retry"
         },
         "SHELL_METACHARACTER_BLOCKED": {
@@ -5133,30 +5133,30 @@
     "materialLoadFailed": "Material load failed",
     "agentLoadFailed": "Agent load failed",
     "agent": {
-      "count": "{n}",
+      "count": "{n} agents",
       "empty": "No agents",
       "inputPlaceholder": "Ask a question…",
       "searchPlaceholder": "Search agents"
     },
     "agentDetail": {
-      "runtimeTitle": "Runtime",
+      "runtimeTitle": "Agent runtime",
       "runtimeClear": "Clear",
       "runtimePlan": "Execution plan",
       "runtimePermission": "Permissions",
-      "runtimePermissionTool": "Tool",
-      "runtimePermissionLevel": "Risk level",
-      "runtimePermissionMode": "Mode",
+      "runtimePermissionTool": "Permission tool",
+      "runtimePermissionLevel": "Permission level",
+      "runtimePermissionMode": "Permission mode",
       "runtimeOutput": "Output",
       "runtimeError": "Error",
       "runtimeEmpty": "No runtime records",
       "runtimeInputPlaceholder": "Type a message…",
       "runtimeStop": "Stop",
       "runtimeSend": "Send",
-      "exampleDialog": "Example dialog",
-      "favoriteAgent": "Favorite",
+      "exampleDialog": "Example chat",
+      "favoriteAgent": "Favorite agent",
       "favorited": "Favorited",
-      "permissionAllowed": "Allowed",
-      "permissionDenied": "Not allowed",
+      "permissionAllowed": "Permission allowed",
+      "permissionDenied": "Permission denied",
       "permissionLoading": "Loading permissions…",
       "prologue": "Prologue",
       "promptLabel": "Prompt",
@@ -5165,7 +5165,7 @@
       "tabRuntime": "Runtime",
       "unfavorite": "Unfavorite",
       "vipExclusive": "VIP only",
-      "vipPermissionDenied": "This agent requires VIP"
+      "vipPermissionDenied": "This agent requires VIP permission"
     },
     "agentList": {
       "categories": {
@@ -5297,7 +5297,7 @@
       "placeholder": "Describe the image you want",
       "share": "Share",
       "title": "Image Generation",
-      "tryThese": "Try these",
+      "tryThese": "Try these prompts",
       "vertical": "Portrait 1024×1792",
       "examples": [
         "A cute cat",
@@ -5447,7 +5447,7 @@
       "voiceMessage": "[Voice message]",
       "welcome": "Hi, press and hold the button below to start a voice chat"
     },
-    "welcomeDesc": "How can I help you?",
+    "welcomeDesc": "All-in-one AI hub for chat, image generation, video, voice and agents — everything at your fingertips.",
     "welcomeTitle": "Hi, I'm your IHUI AI assistant",
     "businessForms": {
       "ariaLabel": "Business form card",
@@ -5638,7 +5638,7 @@
     "label4": "Establishment Date",
     "label5": "Business Period",
     "label6": "Registration Authority",
-    "scopeValue": "The full business scope is recorded in Chinese on the business license; refer to the license scan."
+    "scopeValue": "The full business scope is recorded in Chinese on the business license; refer to the license scan. Vocational skill training and other licensed items are subject to the relevant approvals."
   },
   "appPermission": {
     "intro": "IHUI AI needs the following permissions to provide full functionality",
@@ -5664,8 +5664,8 @@
     "desc2": "For voice input and recording",
     "desc3": "For obtaining your geographic location",
     "desc4": "For receiving push notifications",
-    "desc5": "For reading or saving files, caching images and videos, and offline course materials. You can turn it off in system settings at any time; some offline features will be limited.",
-    "desc6": "For finding friends in your contacts, inviting friends, and quick sign-in (only when you take the initiative). You can turn it off in system settings at any time.",
+    "desc5": "For reading or saving files, caching images and videos, and offline course materials. You can turn this permission off in system settings at any time; some offline features will be limited.",
+    "desc6": "For finding friends in your contacts, inviting friends, and quick sign-in (only when you take the initiative). You can turn this permission off in system settings at any time.",
     "desc7": "For quick sign-in and payment verification. It is used only after you enable it and can be turned off anytime in the app security settings."
   },
   "modelRecord": {
@@ -6283,12 +6283,12 @@
     "create": "New"
   },
   "masterVoice": {
-    "handsFree": "Hands-free",
+    "handsFree": "Continuous chat",
     "voiceChat": "Voice chat",
     "endVoice": "End voice",
     "listening": "Listening — stops and sends when you finish",
     "continueAfterReply": "Master will listen again after replying",
-    "unavailable": "No microphone permission, hands-free didn't start",
+    "unavailable": "No microphone permission, continuous chat didn't start",
     "speak": "Read aloud",
     "stopSpeak": "Stop reading"
   },
@@ -6933,7 +6933,7 @@
     "card2Link": "Open console.groq.com",
     "card3Title": "Local OLLAMA (fully offline)",
     "card3Desc": "Desktop users can run local open-source models — data never leaves the machine, zero API cost.",
-    "card3Step1": "Install from ollama.com and pull qwen2.5-coder or similar",
+    "card3Step1": "Install from ollama.com and pull models such as qwen2.5-coder",
     "card3Step2": "Enable the local engine in desktop settings",
     "card3Link": "Open ollama.com",
     "afterFillKey": "After you have the key, go to",
@@ -7255,7 +7255,7 @@
       "steps": {
         "0": {
           "title": "Install the CLI",
-          "desc": "One command installs the OpenClaw CLI."
+          "desc": "One command installs the OpenClaw command-line tool."
         },
         "1": {
           "title": "Sign in",
@@ -7278,7 +7278,7 @@
   },
   "health": {
     "reportTitle": "AI Health Report",
-    "reportEmpty": "Ask the health assistant a question and a report will be generated and saved here automatically.",
+    "reportEmpty": "Ask the health agent a question and a report will be generated and saved here automatically.",
     "reportKindAi": "AI assessment",
     "reportKindLocal": "Local health summary",
     "reportQuestion": "Question",
@@ -7351,7 +7351,7 @@
     "deviceSyncFailed": "Failed to sync device data; please try again later",
     "recordsTitle": "Recent records",
     "bodyTitle": "Choose a body structure",
-    "bodyHint": "Drag to rotate the 3D body; tap organs, meridians, fascia or musculoskeletal structures for details and to ask the health assistant. The Web desktop adds high-detail models.",
+    "bodyHint": "Drag to rotate the 3D body; tap organs, meridians, fascia or musculoskeletal structures for details and to ask the health agent. The Web desktop adds high-detail models.",
     "searchPlaceholder": "Search organs, meridians, fascia and musculoskeletal tissues",
     "noSearchResult": "No matching structure",
     "category": {

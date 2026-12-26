@@ -5,7 +5,7 @@
     "favorites": "즐겨찾기",
     "history": "열람 기록",
     "benchmark": "AI 모델 랭킹",
-    "benchmarkHint": "사이트 내 종합 순위와 9개 권위 리더보드를 하나의 입구로 통합했습니다.",
+    "benchmarkHint": "사이트 내 종합 순위와 9개 권위 모델 리더보드를 하나의 입구로 통합했습니다.",
     "openBenchmark": "모델 랭킹 열기",
     "rankEmpty": "순위 데이터 없음",
     "searchPlaceholder": "도구·앱·뉴스 검색…",
@@ -1038,7 +1038,7 @@
     "activityFoldShowAll": "모든 작업 펼치기",
     "processNarrationGroup": "프로세스 서술",
     "turnChanges": {
-      "revertConfirmWithTurns": "{turns}턴에 걸쳐 {count}개 변경 사항 되돌리기",
+      "revertConfirmWithTurns": "{turns}턴의 대화에 걸쳐 {count}개 변경 사항 되돌리기",
       "expiredNote": "변경 이력은 {hours}시간 후 만료됩니다"
     },
     "modelQuotaExhausted": "모델 쿼터 소진",
@@ -1076,7 +1076,7 @@
     "predictiveEditLine": "{line}행",
     "predictiveEditPreview": "미리보기",
     "predictiveEditSetting": "예측 편집",
-    "predictiveEditSettingDesc": "문맥에 따라 지능형 편집 제안",
+    "predictiveEditSettingDesc": "컨텍스트에 따라 지능형 편집 제안",
     "questionCancelledByStop": "질문 취소됨",
     "exportMenu": {
       "copyMarkdownCopied": "Markdown 복사됨",
@@ -3033,12 +3033,12 @@
     "send": "전송"
   },
   "byokGuide": {
-    "cardTitle": "API Key 직접 입력(BYOK)",
-    "cardDesc": "프로바이더 API 키를 직접 입력, 중간 마진 없음, 플랫폼 수수료 없음",
-    "feature1": "50+ 프로바이더 Key 지원",
+    "cardTitle": "모델 API 키 직접 입력(BYOK)",
+    "cardDesc": "모델 프로바이더 API 키를 직접 입력, 중간 마진 없음, 플랫폼 수수료 없음",
+    "feature1": "50+ 모델 프로바이더 키 지원",
     "feature2": "자체 API 키 사용 시 플랫폼 수수료 0",
     "feature3": "무료 모델은 완전 무료",
-    "cta": "API Key 설정",
+    "cta": "모델 API 키 설정",
     "freeNoteTitle": "무료 모델 무료 사용",
     "freeNoteDesc": "BYOK로 Cloudflare Workers AI, GitHub Models, NVIDIA NIM 등 무료 프로바이더에 연결 — 완전 무료로 사용 가능, 플랫폼 수수료 없음."
   },
@@ -3071,22 +3071,22 @@
     "mockDataNoteDesc": "현재 샘플 데이터를 표시합니다. API 준비 후 실제 수익이 업데이트됩니다"
   },
   "byokWizard": {
-    "trigger": "원클릭 API 키 설정",
-    "title": "API 키 원클릭 설정",
+    "trigger": "원클릭으로 모델 API 키 설정",
+    "title": "모델 API 키 원클릭 설정",
     "subtitle": "4단계로 모델 API 키를 입력하고 빠르게 시작하세요",
     "step1Title": "프로바이더 선택",
     "step1Desc": "사용할 AI 프로바이더를 선택하세요. 무료 provider는 무료",
     "step2Title": "Key 입력",
-    "step2Desc": "API Key를 입력하세요. 암호화 저장, 플랫폼은 평문을 볼 수 없습니다",
+    "step2Desc": "모델 프로바이더에서 발급받은 API 키를 입력하세요. 암호화 저장, 플랫폼은 평문을 볼 수 없습니다",
     "step3Title": "인증",
     "step3Desc": "API Key가 유효한지 자동 인증",
     "step4Title": "활성화",
     "step4Desc": "설정을 확인하면 이 키로 모델을 호출할 수 있습니다",
-    "apiKeyLabel": "API Key",
-    "apiKeyPlaceholder": "API Key를 붙여넣거나 입력하세요",
+    "apiKeyLabel": "모델 API 키",
+    "apiKeyPlaceholder": "모델 API 키를 붙여넣거나 입력하세요",
     "apiKeyHelp": "API Key는 프로바이더가 발급한 키로, AI 모델을 호출하는 데 사용됩니다. 프로바이더 웹사이트에서 가입 후 받을 수 있습니다.",
     "stepPasteKey": "2단계: 모델 키 붙여넣기",
-    "getApiKey": "API Key 받기",
+    "getApiKey": "모델 API 키 받기",
     "pasteFailed": "붙여넣기 실패, 수동으로 입력하세요",
     "freeBadge": "무료",
     "paidBadge": "유료",
@@ -3099,11 +3099,11 @@
     "verifyUnavailable": "인증 서비스를 사용할 수 없습니다",
     "verifyUnavailableDesc": "인증을 건너뛰고 바로 활성화할 수 있습니다. 이후 사용 중 자동으로 검증됩니다",
     "commissionNote": "활성화 후 입력한 API 키는 암호화 저장되어 모델 호출에 사용됩니다. 플랫폼 수수료는 없습니다. 무료 모델도 무료입니다.",
-    "providerLabel": "프로바이더",
+    "providerLabel": "모델 프로바이더",
     "activating": "활성화 중",
     "activate": "키 활성화",
     "activateFailed": "활성화 실패",
-    "successToast": "API 키 설정이 완료되었습니다. 이제 사용할 수 있습니다!",
+    "successToast": "모델 API 키 설정이 완료되었습니다. 이제 사용할 수 있습니다!",
     "next": "다음",
     "prev": "이전"
   },
@@ -3937,7 +3937,7 @@
           "action": "이전이 완료된 후 다시 시도"
         },
         "47902": {
-          "title": "이 세션의 턴 수가 한도에 도달했습니다",
+          "title": "이 세션의 대화 횟수가 한도에 도달했습니다",
           "action": "잠시 후 다시 시도하거나 플랜을 업그레이드"
         },
         "ACCOUNT_RESTRICTED": {
@@ -4682,7 +4682,7 @@
         },
         "WORKFLOW_NOT_TRIGGERABLE": {
           "title": "이 워크플로는 현재 실행할 수 없습니다",
-          "action": "존재 여부와 사용 설정, 실행 중인 인스턴스가 없음을 확인한 후 다시 실행"
+          "action": "워크플로가 존재하고 활성화되어 있으며 실행 중인 인스턴스가 없는지 확인한 후 다시 시도하세요"
         },
         "ADD_JOB_FAILED": {
           "title": "예약 작업 등록에 실패했습니다",
@@ -5019,19 +5019,19 @@
     "materialLoadFailed": "자료 로딩 실패",
     "agentLoadFailed": "에이전트 로딩 실패",
     "agent": {
-      "count": "{n}개",
+      "count": "총 {n}개 에이전트",
       "empty": "에이전트 없음",
       "inputPlaceholder": "질문 입력…",
       "searchPlaceholder": "에이전트 검색"
     },
     "agentDetail": {
-      "runtimeTitle": "런타임",
+      "runtimeTitle": "에이전트 런타임",
       "runtimeClear": "삭제",
       "runtimePlan": "실행 계획",
       "runtimePermission": "권한",
-      "runtimePermissionTool": "도구",
-      "runtimePermissionLevel": "위험도",
-      "runtimePermissionMode": "모드",
+      "runtimePermissionTool": "권한 도구",
+      "runtimePermissionLevel": "권한 수준",
+      "runtimePermissionMode": "권한 모드",
       "runtimeOutput": "출력",
       "runtimeError": "오류",
       "runtimeEmpty": "실행 기록 없음",
@@ -5039,10 +5039,10 @@
       "runtimeStop": "중지",
       "runtimeSend": "전송",
       "exampleDialog": "예시 대화",
-      "favoriteAgent": "즐겨찾기",
+      "favoriteAgent": "즐겨찾기 에이전트",
       "favorited": "즐겨찾기됨",
       "permissionAllowed": "허용됨",
-      "permissionDenied": "거부됨",
+      "permissionDenied": "권한이 거부되었습니다",
       "permissionLoading": "권한 로딩 중…",
       "prologue": "프롤로그",
       "promptLabel": "프롬프트",
@@ -5051,7 +5051,7 @@
       "tabRuntime": "런타임",
       "unfavorite": "즐겨찾기 해제",
       "vipExclusive": "VIP 전용",
-      "vipPermissionDenied": "이 에이전트는 VIP 필요"
+      "vipPermissionDenied": "이 에이전트는 VIP 권한이 필요합니다"
     },
     "agentList": {
       "categories": {
@@ -5183,7 +5183,7 @@
       "placeholder": "생성할 이미지 설명",
       "share": "공유",
       "title": "이미지 생성",
-      "tryThese": "이것들 시도",
+      "tryThese": "이 프롬프트를 사용해 보세요",
       "vertical": "세로 1024×1792",
       "examples": [
         "귀여운 고양이",
@@ -5333,7 +5333,7 @@
       "voiceMessage": "[음성 메시지]",
       "welcome": "안녕하세요, 아래 버튼을 길게 눌러 음성 대화 시작"
     },
-    "welcomeDesc": "무엇을 도와드릴까요?",
+    "welcomeDesc": "원스톱 AI 허브: 대화, 이미지 생성, 동영상, 음성, 에이전트까지 한곳에서 모두 해결하세요.",
     "welcomeTitle": "안녕하세요, IHUI AI 어시스턴트입니다",
     "businessForms": {
       "ariaLabel": "업무 폼 카드",
@@ -5524,13 +5524,13 @@
     "label4": "설립일",
     "label5": "영업기간",
     "label6": "등록기관",
-    "scopeValue": "경영 범위 전체는 영업 허가증의 중국어 원문에 기재되어 있습니다. 영업 허가증 스캔본을 참고하세요."
+    "scopeValue": "경영 범위 전체는 영업 허가증의 중국어 원문에 기재되어 있습니다. 영업 허가증 스캔본을 참고하세요. 직업 스킬 훈련 등 허가가 필요한 항목은 관련 규정에 따라 처리하세요."
   },
   "appPermission": {
     "intro": "IHUI AI는 전체 기능을 위해 다음 권한이 필요",
     "required": "필수",
     "optional": "선택",
-    "footer": "시스템 설정에서 관리 가능",
+    "footer": "권한은 시스템 설정에서 언제든지 관리할 수 있습니다",
     "goSetting": "설정으로 이동",
     "openAllSetting": "시스템 설정 열기",
     "denied": "거부됨",
@@ -5550,8 +5550,8 @@
     "desc2": "음성 입력 및 녹음 기능",
     "desc3": "지리적 위치 정보 획득",
     "desc4": "메시지 푸시 알림 수신",
-    "desc5": "파일 읽기/저장, 이미지·동영상 캐시, 오프라인 강의 자료 등에 사용됩니다. 시스템 설정에서 언제든지 끌 수 있으며, 끄면 일부 오프라인 기능이 제한됩니다.",
-    "desc6": "연락처의 친구 찾기, 친구 초대, 간편 로그인 등에 사용됩니다(직접 조작할 때만). 시스템 설정에서 언제든지 끌 수 있습니다.",
+    "desc5": "파일 읽기/저장, 이미지·동영상 캐시, 오프라인 강의 자료 등에 사용됩니다. 시스템 설정에서 언제든지 이 권한을 끌 수 있으며, 끄면 일부 오프라인 기능이 제한됩니다.",
+    "desc6": "연락처의 친구 찾기, 친구 초대, 간편 로그인 등에 사용됩니다(직접 조작할 때만). 시스템 설정에서 언제든지 이 권한을 끌 수 있습니다.",
     "desc7": "간편 로그인, 결제 인증 등 보안 시나리오에 사용됩니다. 직접 켠 후에만 사용되며 앱 보안 설정에서 언제든지 끌 수 있습니다."
   },
   "modelRecord": {
@@ -6933,7 +6933,7 @@
     "card2Link": "console.groq.com 열기",
     "card3Title": "로컬 OLLAMA(완전 오프라인)",
     "card3Desc": "데스크톱 사용자는 로컬 오픈소스 모델을 실행할 수 있습니다. 데이터가 기기를 벗어나지 않고 API 비용도 없습니다.",
-    "card3Step1": "ollama.com 에서 설치 후 qwen2.5-coder 등 pull",
+    "card3Step1": "ollama.com 에서 설치 후 qwen2.5-coder 등 모델을 pull",
     "card3Step2": "데스크톱 설정에서 로컬 엔진 활성화",
     "card3Link": "ollama.com 열기",
     "afterFillKey": "키를 받은 후",
@@ -7255,7 +7255,7 @@
       "steps": {
         "0": {
           "title": "CLI 설치",
-          "desc": "명령 한 줄로 OpenClaw CLI를 설치합니다."
+          "desc": "명령 한 줄로 OpenClaw 명령줄 도구를 설치합니다."
         },
         "1": {
           "title": "로그인",
@@ -7278,7 +7278,7 @@
   },
   "health": {
     "reportTitle": "AI 건강 리포트",
-    "reportEmpty": "건강 어시스턴트에게 질문하면 리포트가 자동으로 생성되어 여기에 저장됩니다.",
+    "reportEmpty": "건강 에이전트에게 질문하면 리포트가 자동으로 생성되어 여기에 저장됩니다.",
     "reportKindAi": "AI 분석",
     "reportKindLocal": "로컬 건강 요약",
     "reportQuestion": "이번 질문",
@@ -7351,7 +7351,7 @@
     "deviceSyncFailed": "기기 데이터 동기화에 실패했습니다. 잠시 후 다시 시도해 주세요",
     "recordsTitle": "최근 기록",
     "bodyTitle": "신체 구조 선택",
-    "bodyHint": "드래그해 3D 인체를 회전하고 장기·경락·근막·근골격 구조를 탭하면 설명을 보고 건강 어시스턴트에게 질문할 수 있습니다. Web 데스크톱에는 고정밀 모델이 있습니다.",
+    "bodyHint": "드래그해 3D 인체를 회전하고 장기·경락·근막·근골격 구조를 탭하면 설명을 보고 건강 에이전트에게 질문할 수 있습니다. Web 데스크톱에는 고정밀 모델이 있습니다.",
     "searchPlaceholder": "장기·경락·근막·인대 검색",
     "noSearchResult": "일치하는 구조가 없습니다",
     "category": {
@@ -7367,7 +7367,7 @@
     "briefUnavailable": "이 구조의 상세 소개는 아직 없습니다. 에이전트에게 직접 질문할 수 있습니다.",
     "chatTitle": "건강 에이전트",
     "chatNoSelection": "선택된 구조 없음 — 자유롭게 질문하세요",
-    "emptyChat": "신체 구조를 선택하거나 직접 질문하세요. 건강 기록을 바탕으로 답변합니다.",
+    "emptyChat": "신체 구조를 선택하거나 직접 질문하세요. 건강 에이전트가 건강 기록을 바탕으로 답변합니다.",
     "quickQuestions": "이렇게 물어보세요",
     "chatPlaceholder": "불편함이나 궁금한 점을 입력하세요",
     "thinking": "생각 중…",
