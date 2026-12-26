@@ -30,6 +30,8 @@ type WorkflowStatus = 'done' | 'active' | 'todo' | 'warning'
 type WorkflowTabKey =
   'clients' | 'ledger' | 'vouchers' | 'docs' | 'reports' | 'taxprofile' | 'tax' | 'gap'
 
+type WorkflowNavContext = { ledgerId?: string | null; period?: string | null }
+
 interface WorkflowStep {
   key: string
   title: string
@@ -461,7 +463,7 @@ export function AiWorkflowTab({
 }: {
   clients: FinClient[]
   ledgers: FinLedger[]
-  onNavigate?: (tab: WorkflowTabKey) => void
+  onNavigate?: (tab: WorkflowTabKey, context?: WorkflowNavContext) => void
 }) {
   const qc = useQueryClient()
   const [clientId, setClientId] = React.useState(clients[0]?.id ?? '')
@@ -523,6 +525,15 @@ export function AiWorkflowTab({
   })
   const workflow = workflowQ.data
   const activeLedgerId = workflow?.selectedLedgerId ?? ledgerId
+  const goToTab = React.useCallback(
+    (target: WorkflowTabKey) => {
+      onNavigate?.(target, {
+        ledgerId: activeLedgerId || null,
+        period: workflow?.period ?? null,
+      })
+    },
+    [onNavigate, activeLedgerId, workflow?.period],
+  )
   const pendingPrefillCount = workflow?.metrics.pendingPrefillCount ?? 0
   const approvedReturnCount = workflow?.metrics.approvedReturnCount ?? 0
   const filedReturnCount = workflow?.metrics.filedReturnCount ?? 0
@@ -1378,7 +1389,7 @@ export function AiWorkflowTab({
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => onNavigate(step.targetTab!)}
+                            onClick={() => goToTab(step.targetTab!)}
                           >
                             {step.actionLabel}
                           </Button>
@@ -1400,7 +1411,7 @@ export function AiWorkflowTab({
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => onNavigate(step.targetTab!)}
+                            onClick={() => goToTab(step.targetTab!)}
                           >
                             {step.actionLabel}
                           </Button>
@@ -1462,7 +1473,7 @@ export function AiWorkflowTab({
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => onNavigate(step.targetTab!)}
+                            onClick={() => goToTab(step.targetTab!)}
                           >
                             {step.actionLabel}
                           </Button>
@@ -1482,11 +1493,7 @@ export function AiWorkflowTab({
                         {step.actionLabel}
                       </Button>
                     ) : step.targetTab && onNavigate ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => onNavigate(step.targetTab!)}
-                      >
+                      <Button size="sm" variant="outline" onClick={() => goToTab(step.targetTab!)}>
                         {step.actionLabel}
                       </Button>
                     ) : null}

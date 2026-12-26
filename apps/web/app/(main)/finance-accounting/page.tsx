@@ -86,11 +86,26 @@ const AiWorkflowTab = dynamic(() => import('./ai-workflow-tab').then((m) => m.Ai
  * 月度结账、申报日历全靠手工调 API。本页把"会计每月真正要做的一条线"按顺序排开。
  */
 
-type TabKey = 'ai' | 'clients' | 'ledger' | 'vouchers' | 'docs' | 'reports' | 'taxprofile' | 'tax' | 'gap'
+type TabKey =
+  'ai' | 'clients' | 'ledger' | 'vouchers' | 'docs' | 'reports' | 'taxprofile' | 'tax' | 'gap'
 
 export default function FinAccountingPage() {
   const t = useTranslations('finAccounting')
   const [tab, setTab] = React.useState<TabKey>('ai')
+  const [reportFocus, setReportFocus] = React.useState<{
+    ledgerId: string
+    period?: string | null
+  } | null>(null)
+
+  const handleWorkflowNavigate = (
+    next: TabKey,
+    context?: { ledgerId?: string | null; period?: string | null },
+  ) => {
+    if (next === 'reports' && context?.ledgerId) {
+      setReportFocus({ ledgerId: context.ledgerId, period: context.period ?? null })
+    }
+    setTab(next)
+  }
 
   const clientsQ = useQuery({
     queryKey: ['fin', 'clients'],
@@ -157,7 +172,7 @@ export default function FinAccountingPage() {
         </div>
 
         {tab === 'ai' && (
-          <AiWorkflowTab clients={clients} ledgers={ledgers} onNavigate={(next) => setTab(next)} />
+          <AiWorkflowTab clients={clients} ledgers={ledgers} onNavigate={handleWorkflowNavigate} />
         )}
         {tab === 'clients' && (
           <div className="space-y-3">
@@ -184,7 +199,13 @@ export default function FinAccountingPage() {
             <StatementBulkCard ledgers={ledgers} />
           </div>
         )}
-        {tab === 'reports' && <ReportsTab ledgers={ledgers} />}
+        {tab === 'reports' && (
+          <ReportsTab
+            ledgers={ledgers}
+            initialLedgerId={reportFocus?.ledgerId}
+            initialPeriod={reportFocus?.period ?? undefined}
+          />
+        )}
         {tab === 'taxprofile' && (
           <div className="space-y-3">
             <TaxProfileTab clients={clients} ledgers={ledgers} />
