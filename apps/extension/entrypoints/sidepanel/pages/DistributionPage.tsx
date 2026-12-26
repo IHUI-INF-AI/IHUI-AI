@@ -15,7 +15,7 @@ import {
   type CommissionOverview,
   type InviteInfo,
 } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { openInWeb } from '../../../lib/open-in-web'
 import { formatMoney as fmtMoney } from '../../../lib/format-number'
@@ -112,13 +112,13 @@ export default function DistributionPage() {
               <div>{t('page.distribution.guidance2')}</div>
               <div>{t('page.distribution.guidance3')}</div>
             </div>
-            <button
+            <Button variant="bare"
               type="button"
               onClick={() => openInWeb('/distribution')}
-              className="mt-2 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
+              className="h-auto gap-0 mt-2 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
             >
               {t('page.distribution.open')} ↗
-            </button>
+            </Button>
           </CardContent>
         </Card>
       ) : (
@@ -132,13 +132,13 @@ export default function DistributionPage() {
               <div>{t('page.distribution.guidance2')}</div>
               <div>{t('page.distribution.guidance3')}</div>
             </div>
-            <button
+            <Button variant="bare"
               type="button"
               onClick={() => openInWeb('/distribution')}
-              className="mt-2 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
+              className="h-auto gap-0 mt-2 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
             >
               {t('page.distribution.open')} ↗
-            </button>
+            </Button>
           </CardContent>
         </Card>
       )}

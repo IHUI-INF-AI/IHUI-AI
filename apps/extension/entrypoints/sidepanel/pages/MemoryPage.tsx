@@ -10,7 +10,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { fetchApi } from '@ihui/api-client'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { fmtDate } from '../../../lib/date-utils'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
@@ -70,13 +70,13 @@ export default function MemoryPage() {
         <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs text-center">
           {error}
         </div>
-        <button
+        <Button variant="bare"
           type="button"
           onClick={() => void load()}
-          className="px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="h-auto gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           {t('common.retry')}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -85,13 +85,13 @@ export default function MemoryPage() {
     <div className="p-3 md:p-4 flex flex-col gap-2.5">
       <div className="flex items-center justify-between pb-2">
         <h3 className="m-0 text-sm font-semibold">{t('apps.memory')}</h3>
-        <button
+        <Button variant="bare"
           type="button"
           onClick={openNew}
-          className="px-2 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="h-auto gap-0 px-2 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           + {t('apps.memory')}
-        </button>
+        </Button>
       </div>
       {items.length === 0 ? (
         <div className="text-center text-muted-foreground py-8 px-4 text-sm">

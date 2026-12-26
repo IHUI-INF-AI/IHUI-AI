@@ -29,7 +29,7 @@ import {
 import { getMe, logout, type AuthUser } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { classifyRefreshFailureStatus } from '@ihui/shared/auth/auto-login-policy'
-import { AuthShell, LoginForm, type LoginResult } from '@ihui/ui-react'
+import { Button, AuthShell, LoginForm, type LoginResult } from '@ihui/ui-react'
 import { initApi, getToken, getRefreshToken, clearAllTokens } from '../../lib/token'
 import { startAutoRefresh } from '../../lib/token-utils'
 import { createExtensionLoginApiClient } from '../../lib/login-api-client'
@@ -278,13 +278,13 @@ export default function App() {
           />
         </div>
       </div>
-      <button
+      <Button variant="bare"
         type="button"
-        className="bg-card text-destructive border border-line-danger rounded-md px-3.5 py-2 text-size-body-sm cursor-pointer hover:bg-destructive/10"
+        className="h-auto gap-0 bg-card text-destructive border border-line-danger rounded-md px-3.5 py-2 text-size-body-sm cursor-pointer hover:bg-destructive/10"
         onClick={onLogout}
       >
         {t('auth.logout')}
-      </button>
+      </Button>
     </div>
   )
 }

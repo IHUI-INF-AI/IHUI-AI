@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Crown } from 'lucide-react'
 import { getMembershipInfo, type MembershipInfo } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { fmtDateOnly } from '../../../lib/date-utils'
 import { MEMBER_BENEFIT_KEYS } from '../../../lib/member-benefits'
@@ -69,13 +69,13 @@ export default function VipPage() {
               </div>
             </dl>
           ) : null}
-          <button
+          <Button variant="bare"
             type="button"
             onClick={() => openInWeb('/vip')}
-            className="mt-1 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
+            className="h-auto gap-0 mt-1 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
           >
             {t('page.vip.upgrade')} ↗
-          </button>
+          </Button>
         </CardContent>
       </Card>
       <Card>

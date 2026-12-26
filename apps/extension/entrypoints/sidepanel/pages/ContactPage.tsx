@@ -6,7 +6,7 @@
  * ContactPage — 联系我们(/settings/contact,2026-08-21 立)。
  * 展示官方联系方式与意见反馈入口(chrome.tabs.create 打开网页版反馈页)。
  */
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { Mailbox, MessageCircle } from 'lucide-react'
 import { useI18n } from '../../../src/i18n'
 import { openInWeb } from '../../../lib/open-in-web'
@@ -36,13 +36,13 @@ export default function ContactPage() {
             </div>
           </div>
           <div className="text-xs text-muted-foreground">{t('page.contact.serviceTime')}</div>
-          <button
+          <Button variant="bare"
             type="button"
             onClick={() => openInWeb('/feedback')}
-            className="mt-1 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
+            className="h-auto gap-0 mt-1 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
           >
             {t('page.contact.feedback')} ↗
-          </button>
+          </Button>
         </CardContent>
       </Card>
     </div>

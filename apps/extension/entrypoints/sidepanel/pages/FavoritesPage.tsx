@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { Star } from 'lucide-react'
 import { getFavorites, type FavoriteItem } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { fmtDate } from '../../../lib/date-utils'
 
@@ -56,13 +56,13 @@ export default function FavoritesPage() {
     return (
       <div className="m-2 bg-destructive/10 text-destructive px-2.5 py-2 ui-card rounded-lg border border-line-danger text-xs">
         <div className="mb-2">{error}</div>
-        <button
+        <Button variant="bare"
           type="button"
           onClick={load}
-          className="px-2 py-1 rounded-md border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
+          className="h-auto gap-0 px-2 py-1 rounded-md border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
         >
           {t('common.retry')}
-        </button>
+        </Button>
       </div>
     )
   }

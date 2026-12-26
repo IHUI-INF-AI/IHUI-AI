@@ -12,7 +12,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useState, type FormEvent } from 'react'
 import { searchContent, type SearchResult } from '@ihui/api-client'
-import { Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { useI18n } from '../../../src/i18n'
 import { openInWeb as openItemInWeb, openWebUrl } from '../../../lib/open-in-web'
@@ -84,13 +84,13 @@ export default function SearchPage() {
           disabled={loading}
           aria-label={t('common.search')}
         />
-        <button
+        <Button variant="bare"
           type="submit"
           disabled={loading || !query.trim()}
-          className="px-3 py-2 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-auto gap-0 px-3 py-2 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {t('common.search')}
-        </button>
+        </Button>
       </form>
 
       {loading ? (
@@ -102,13 +102,13 @@ export default function SearchPage() {
           <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs text-center">
             {error}
           </div>
-          <button
+          <Button variant="bare"
             type="button"
             onClick={() => void doSearch(submitted)}
-            className="px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+            className="h-auto gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
           >
             {t('common.retry')}
-          </button>
+          </Button>
         </div>
       ) : submitted ? (
         result && result.items.length > 0 ? (

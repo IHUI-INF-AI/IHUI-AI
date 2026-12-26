@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { Bell } from 'lucide-react'
-import { UnreadCountBadge } from '@ihui/ui-react'
+import { Button, UnreadCountBadge } from '@ihui/ui-react'
 import { sendMessage } from '../../lib/message-router'
 import { getToken } from '../../lib/token'
 import { useNotificationStateSync } from '../../lib/use-notification-state-sync'
@@ -75,9 +75,9 @@ export function NotificationBell({ initialCount = 0, onOpen }: NotificationBellP
   })
 
   return (
-    <button
+    <Button variant="bare"
       type="button"
-      className="relative bg-transparent border-none cursor-pointer p-0.5 text-base leading-none text-inherit"
+      className="h-auto gap-0 relative bg-transparent border-none cursor-pointer p-0.5 text-base leading-none text-inherit"
       onClick={onOpen}
       aria-label="通知"
     >
@@ -85,7 +85,7 @@ export function NotificationBell({ initialCount = 0, onOpen }: NotificationBellP
       {count > 0 ? (
         <UnreadCountBadge count={count} className="absolute -top-0.5 -right-1" />
       ) : null}
-    </button>
+    </Button>
   )
 }
 

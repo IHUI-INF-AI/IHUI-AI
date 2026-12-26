@@ -5,7 +5,7 @@
 import { useNotificationStore } from '../../lib/notification-store'
 import { useI18n } from '../../src/i18n'
 import { fmtDate } from '../../lib/date-utils'
-import { CloseButton } from '@ihui/ui-react'
+import { Button, CloseButton } from '@ihui/ui-react'
 
 export default function NotificationPanel() {
   const { t } = useI18n()
@@ -25,20 +25,20 @@ export default function NotificationPanel() {
         <div className="flex items-center justify-between px-3 py-2.5 shrink-0">
           <span className="font-semibold text-size-body-sm">{t('notification.title')}</span>
           <div className="flex items-center gap-1.5">
-            <button
-              className="bg-transparent border border-line-container rounded-md px-2 py-0.5 text-size-caption cursor-pointer text-inherit hover:bg-muted"
+            <Button variant="bare"
+              className="h-auto gap-0 bg-transparent border border-line-container rounded-md px-2 py-0.5 text-size-caption cursor-pointer text-inherit hover:bg-muted"
               onClick={markAllRead}
               type="button"
             >
               {t('notification.markAllRead')}
-            </button>
-            <button
-              className="bg-transparent border border-line-container rounded-md px-2 py-0.5 text-size-caption cursor-pointer text-inherit hover:bg-muted"
+            </Button>
+            <Button variant="bare"
+              className="h-auto gap-0 bg-transparent border border-line-container rounded-md px-2 py-0.5 text-size-caption cursor-pointer text-inherit hover:bg-muted"
               onClick={clearAll}
               type="button"
             >
               {t('notification.clearAll')}
-            </button>
+            </Button>
             {/* 2026-09-16 全项目统一关闭按钮 token(标题栏行内,不加 floating) */}
             <CloseButton aria-label={t('notification.close')} onClick={() => setVisible(false)} />
           </div>

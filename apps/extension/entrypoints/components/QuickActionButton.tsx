@@ -8,7 +8,7 @@
  */
 import { createElement, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { UnreadCountBadge } from '@ihui/ui-react'
+import { Button, UnreadCountBadge } from '@ihui/ui-react'
 import { isComponentType } from '../../lib/is-component-type'
 
 interface QuickActionButtonProps {
@@ -40,11 +40,11 @@ export function QuickActionButton({
   ariaLabel,
 }: QuickActionButtonProps) {
   return (
-    <button
+    <Button variant="bare"
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`${BTN_BASE} ${VARIANT_CLASS[variant]}`}
+      className={`h-auto gap-0 ${BTN_BASE} ${VARIANT_CLASS[variant]}`}
       aria-label={ariaLabel || label}
       data-ihui-action={label}
     >
@@ -55,7 +55,7 @@ export function QuickActionButton({
       </span>
       <span className="flex-1 text-xs truncate">{label}</span>
       {badge !== undefined && badge !== null ? <UnreadCountBadge count={badge} /> : null}
-    </button>
+    </Button>
   )
 }
 

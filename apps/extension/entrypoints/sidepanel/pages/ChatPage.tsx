@@ -1377,33 +1377,33 @@ export default function ChatPage() {
           style={{ display: isAdmin ? undefined : 'none' }}
           className={`inline-flex shrink-0 items-center rounded-md bg-muted p-0.5 ${isAdmin ? '' : 'hidden'}`}
         >
-          <button
+          <Button variant="bare"
             type="button"
             role="radio"
             aria-checked={poolScope === 'personal'}
             disabled={!hasPersonalModels}
             onClick={() => handlePoolScopeChange('personal')}
-            className={`text-xs px-2 py-1 rounded-md border-0 transition-colors ${
+            className={`h-auto gap-0 text-xs px-2 py-1 rounded-md border-0 transition-colors ${
               poolScope === 'personal'
                 ? 'bg-card text-foreground font-medium'
                 : 'bg-transparent text-muted-foreground hover:text-foreground'
             } ${hasPersonalModels ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}
           >
             {t('chat.poolScopePersonal')}
-          </button>
-          <button
+          </Button>
+          <Button variant="bare"
             type="button"
             role="radio"
             aria-checked={poolScope === 'ops'}
             onClick={() => handlePoolScopeChange('ops')}
-            className={`text-xs px-2 py-1 rounded-md border-0 transition-colors ${
+            className={`h-auto gap-0 text-xs px-2 py-1 rounded-md border-0 transition-colors ${
               poolScope === 'ops'
                 ? 'bg-card text-foreground font-medium'
                 : 'bg-transparent text-muted-foreground hover:text-foreground'
             } cursor-pointer`}
           >
             {t('chat.poolScopePlatformOps')}
-          </button>
+          </Button>
         </div>
       </div>
       <div
@@ -1483,17 +1483,17 @@ export default function ChatPage() {
           {error}
           {/* G-152(WorkBuddy 一手对齐):错误必须带**动作**,只说"请稍后重试"等于让用户自己重打 */}
           {retryText ? (
-            <button
+            <Button variant="bare"
               type="button"
               data-testid="retry-last-turn"
-              className="ml-2 rounded-md px-1.5 py-px text-size-caption text-destructive hover:bg-destructive/10"
+              className="h-auto gap-0 ml-2 rounded-md px-1.5 py-px text-size-caption text-destructive hover:bg-destructive/10"
               onClick={() => {
                 setError('')
                 void onSend(retryText)
               }}
             >
               {t('chat.retryMessage')}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}
