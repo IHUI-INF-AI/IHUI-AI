@@ -2978,28 +2978,24 @@
           "codeRequired": "编码不能为空",
           "column": {
             "actions": "操作",
-            "buttonImage": "按钮图",
             "code": "编码",
-            "creator": "创建人",
-            "image": "图片",
             "name": "名称",
             "prentId": "父ID",
             "sort": "排序",
-            "typeId": "类型ID"
+            "typeId": "类型ID",
+            "status": "状态"
           },
-          "confirmBatchDelete": "确定要批量删除{count}条记录吗？",
-          "confirmDelete": "确定删除？",
+          "confirmBatchDelete": "确定删除选中的 {count} 条分类？删除后不可恢复。",
+          "confirmDelete": "确定删除分类「{name}」？删除后不可恢复。",
           "create": "新建",
           "createSuccess": "创建成功",
           "delete": "删除",
           "deleteSuccess": "删除成功",
           "dialog": {
-            "buttonImage": "按钮图",
             "cancel": "取消",
             "codeRequired": "编码 *",
             "createTitle": "新建分类字典",
             "editTitle": "编辑分类字典",
-            "image": "图片",
             "invalid": "失效",
             "isInvalid": "是否失效",
             "name": "名称",
@@ -3028,7 +3024,11 @@
           "title": "课程分类",
           "totalItems": "共{count}条",
           "typeIdRequired": "类型ID不能为空",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "loadFailed": "加载失败，请重试",
+          "allStatus": "全部状态",
+          "sortInvalid": "排序需为非负整数",
+          "parentIdInvalid": "父ID需为非负整数"
         },
         "chapters": {
           "cancel": "取消",

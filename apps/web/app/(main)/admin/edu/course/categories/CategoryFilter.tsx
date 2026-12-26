@@ -8,13 +8,23 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Plus, Download, ChevronLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button, Input } from '@ihui/ui-react'
+import { selectClass } from '@/lib/edu'
+import {
+  Button,
+  Input,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from '@ihui/ui-react'
 import { PERM } from './helpers'
 
 interface CategoryQuery {
   code: string
   name: string
   prentId: string
+  status: string
 }
 
 interface Props {
@@ -24,7 +34,7 @@ interface Props {
   onCreate: () => void
   onBatchDelete: () => void
   onExport: () => void
-  hasSelection: boolean
+  selectionCount: number
 }
 
 export function CategoryFilter({
@@ -34,10 +44,11 @@ export function CategoryFilter({
   onCreate,
   onBatchDelete,
   onExport,
-  hasSelection,
+  selectionCount,
 }: Props) {
   const t = useTranslations('admin.edu.course.categories')
   const inputCls = 'h-9 w-36'
+  const hasSelection = selectionCount > 0
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button asChild variant="ghost" size="sm">
@@ -48,22 +59,41 @@ export function CategoryFilter({
       </Button>
       <Input
         placeholder={t('filter.codePlaceholder')}
+        aria-label={t('filter.codePlaceholder')}
         value={q.code}
         onChange={(e) => onQChange({ code: e.target.value })}
         className={inputCls}
       />
       <Input
         placeholder={t('filter.namePlaceholder')}
+        aria-label={t('filter.namePlaceholder')}
         value={q.name}
         onChange={(e) => onQChange({ name: e.target.value })}
         className={inputCls}
       />
       <Input
         placeholder={t('filter.prentIdPlaceholder')}
+        aria-label={t('filter.prentIdPlaceholder')}
+        inputMode="numeric"
         value={q.prentId}
         onChange={(e) => onQChange({ prentId: e.target.value })}
         className={inputCls}
       />
+      <div className="w-28">
+        <Select
+          value={q.status || 'all'}
+          onValueChange={(v) => onQChange({ status: v === 'all' ? '' : v })}
+        >
+          <SelectTrigger className={selectClass} aria-label={t('column.status')}>
+            <SelectValue placeholder={t('column.status')} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('allStatus')}</SelectItem>
+            <SelectItem value="1">{t('dialog.valid')}</SelectItem>
+            <SelectItem value="0">{t('dialog.invalid')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
       <Button variant="outline" size="sm" onClick={onReset}>
         {t('reset')}
       </Button>
@@ -84,6 +114,7 @@ export function CategoryFilter({
             iconClassName="h-4 w-4"
           >
             {t('batchDelete')}
+            {hasSelection ? ` (${selectionCount})` : ''}
           </RowDeleteButton>
         </HasPermi>
         <HasPermi code={`${PERM}export`}>
@@ -96,4 +127,3 @@ export function CategoryFilter({
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
