@@ -3080,7 +3080,8 @@
           "sortOrderInvalid": "排序需為非負整數",
           "videoUrlLabel": "影片網址（選填）",
           "videoUrlTooLong": "影片網址不能超過 512 個字元",
-          "retry": "重試"
+          "retry": "重試",
+          "lessonsLoadFailed": "課程列表載入失敗"
         },
         "index": {
           "allStages": "全部階段",

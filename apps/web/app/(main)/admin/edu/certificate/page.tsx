@@ -51,6 +51,7 @@ export default function EduCertificatePage() {
       }
       return all
     },
+    retry: false,
   })
   const templates = tplData ?? []
 

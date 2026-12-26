@@ -24,6 +24,7 @@ import {
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { ErrorState } from '@/components/common/ErrorState'
 import { EMPTY_CH } from './helpers'
 import type { Lesson, Chapter, ChForm } from './types'
 import { ChapterList } from './ChapterList'
@@ -52,7 +53,11 @@ export default function EduCourseChaptersPage() {
     setEditingCh(null)
   }, [lessonId])
 
-  const { data: lessonsData } = useQuery({
+  const {
+    data: lessonsData,
+    error: lessonsError,
+    refetch: refetchLessons,
+  } = useQuery({
     queryKey: ['edu', 'course', 'chapters', 'lessons'],
     queryFn: async () => {
       const all: Lesson[] = []
@@ -66,6 +71,7 @@ export default function EduCourseChaptersPage() {
       }
       return { list: all }
     },
+    retry: false,
   })
   const lessons = lessonsData?.list ?? []
 
@@ -178,26 +184,36 @@ export default function EduCourseChaptersPage() {
           </Button>
         )}
       </div>
-      <ChapterList
-        rows={rows}
-        isLoading={isLoading}
-        error={error}
-        lessonId={lessonId}
-        expanded={expanded}
-        onToggleExpand={(id) => setExpanded((prev) => toggleSetValue(prev, id))}
-        onEdit={openEditCh}
-        onDelete={(c) => {
-          void confirmDialog({ title: t('confirmDelete') }).then((ok) => {
-            if (ok) deleteChMut.mutate(c.id)
-          })
-        }}
-        onCreateSection={sectionCrud.openCreateSec}
-        onEditSection={sectionCrud.openEditSec}
-        onDeleteSection={sectionCrud.deleteSection}
-        onRetry={() => void refetch()}
-        deletePending={deleteChMut.isPending}
-        sectionDeletePending={sectionCrud.deletePending}
-      />
+      {lessonsError && !lessonId ? (
+        <ErrorState
+          dense
+          message={t('lessonsLoadFailed')}
+          hint={toUserFriendlyMessage(lessonsError)}
+          onRetry={() => void refetchLessons()}
+          retryLabel={t('retry')}
+        />
+      ) : (
+        <ChapterList
+          rows={rows}
+          isLoading={isLoading}
+          error={error}
+          lessonId={lessonId}
+          expanded={expanded}
+          onToggleExpand={(id) => setExpanded((prev) => toggleSetValue(prev, id))}
+          onEdit={openEditCh}
+          onDelete={(c) => {
+            void confirmDialog({ title: t('confirmDelete') }).then((ok) => {
+              if (ok) deleteChMut.mutate(c.id)
+            })
+          }}
+          onCreateSection={sectionCrud.openCreateSec}
+          onEditSection={sectionCrud.openEditSec}
+          onDeleteSection={sectionCrud.deleteSection}
+          onRetry={() => void refetch()}
+          deletePending={deleteChMut.isPending}
+          sectionDeletePending={sectionCrud.deletePending}
+        />
+      )}
       <ChapterDialog
         open={chOpen}
         editing={editingCh}

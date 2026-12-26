@@ -3080,7 +3080,8 @@
           "sortOrderInvalid": "정렬 순서는 0 이상의 정수로 입력하세요",
           "videoUrlLabel": "동영상 주소(선택)",
           "videoUrlTooLong": "동영상 주소는 512자를 넘을 수 없습니다",
-          "retry": "다시 시도"
+          "retry": "다시 시도",
+          "lessonsLoadFailed": "강좌 목록을 불러오지 못했습니다"
         },
         "index": {
           "allStages": "전체 단계",

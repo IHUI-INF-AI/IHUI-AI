@@ -45,9 +45,10 @@ export default function EduExamPage() {
       eduApi<PageData<Paper>>(`${API}${buildQs({ page, pageSize: PAGE_SIZE, search: debounced })}`),
     retry: false,
   })
-  const { data: allPapers = [], isLoading: statsLoading } = useQuery({
+  const { data: allPapers = [], isLoading: statsLoading, error: statsError } = useQuery({
     queryKey: ['edu', 'exam', 'papers', 'stats'],
     queryFn: () => fetchAllAdminExamPapers<Paper>(),
+    retry: false,
   })
 
   const saveMut = useMutation({
@@ -154,19 +155,19 @@ export default function EduExamPage() {
         <StatCard
           icon={FileText}
           label={t('totalPapers')}
-          value={statsLoading ? '…' : allPapers.length}
+          value={statsLoading ? '…' : statsError ? '—' : allPapers.length}
           gradient="bg-gradient-to-br from-indigo-500 to-purple-700"
         />
         <StatCard
           icon={ListChecks}
           label={t('published')}
-          value={statsLoading ? '…' : allPapers.filter((p) => p.isPublished).length}
+          value={statsLoading ? '…' : statsError ? '—' : allPapers.filter((p) => p.isPublished).length}
           gradient="bg-gradient-to-br from-emerald-500 to-green-400"
         />
         <StatCard
           icon={Settings2}
           label={t('random')}
-          value={statsLoading ? '…' : allPapers.filter((p) => p.isRandom).length}
+          value={statsLoading ? '…' : statsError ? '—' : allPapers.filter((p) => p.isRandom).length}
           gradient="bg-gradient-to-br from-teal-500 to-emerald-600"
         />
       </div>

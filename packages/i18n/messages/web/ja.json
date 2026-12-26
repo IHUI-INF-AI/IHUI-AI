@@ -3080,7 +3080,8 @@
           "sortOrderInvalid": "並び順は0以上の整数で入力してください",
           "videoUrlLabel": "動画URL（任意）",
           "videoUrlTooLong": "動画URLは512文字以内で入力してください",
-          "retry": "再試行"
+          "retry": "再試行",
+          "lessonsLoadFailed": "コース一覧の読み込みに失敗しました"
         },
         "index": {
           "allStages": "すべてフェーズ",
