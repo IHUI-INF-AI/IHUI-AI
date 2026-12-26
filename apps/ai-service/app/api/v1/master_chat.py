@@ -397,6 +397,8 @@ _ALERT_TRIAGE_RUNNING: set[str] = set()
 _ALERT_TRIAGE_DAILY_LIMIT = 8
 _ALERT_TRIAGE_MAX_ITERATIONS = 8
 _ALERT_KEY_DEDUP_HOURS = 24
+# 待处置状态落 Redis 会话（memory_store）：进程重启时恢复在途告警，避免部署/重启静默吞掉任务。
+_ALERT_TRIAGE_STATE_SESSION = "alert-triage-state"
 
 
 def _running_reports(started: dict[str, str], user_id: str | None) -> list[dict[str, Any]]:
@@ -481,6 +483,32 @@ def _alert_key_recently_seen(
         if created is None or now - created <= window:
             return True
     return False
+
+
+async def _record_alert_triage_state(
+    *,
+    user_id: str,
+    alert_key: str,
+    status: str,
+    payload: dict[str, Any] | None = None,
+) -> None:
+    """把告警处置的待处理/已完成状态落到独立会话，供进程重启后恢复在途任务。"""
+    content = (
+        ""
+        if status == "done"
+        else json.dumps(payload or {}, ensure_ascii=False)
+    )
+    await memory_store.add(
+        _ALERT_TRIAGE_STATE_SESSION,
+        f"alert_triage_{status}",
+        content,
+        metadata={
+            "source": "alert-triage-state",
+            "alertKey": alert_key,
+            "status": status,
+        },
+        user_id=memory_store.scope_user_id(_ALERT_TRIAGE_STATE_SESSION, user_id),
+    )
 
 
 def _spawn_master_auto_followup(
@@ -1104,6 +1132,10 @@ async def _run_master_alert_triage(
             },
             push_im=False,
         )
+        try:
+            await _record_alert_triage_state(user_id=user_id, alert_key=alert_key, status="done")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[master-alert-triage] 标记已完成失败 alert=%s: %s", alert_key, exc)
     except Exception as error:  # noqa: BLE001 -- 失败也要留下可读回报，不能静默吞掉
         logger.warning("[master-alert-triage] 自动处置失败 alert=%s: %s", alert_key, error)
         duration_ms = max(0, int((time.monotonic() - started_monotonic) * 1000))
@@ -1124,10 +1156,89 @@ async def _run_master_alert_triage(
                 },
                 push_im=False,
             )
+            try:
+                await _record_alert_triage_state(user_id=user_id, alert_key=alert_key, status="done")
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("[master-alert-triage] 标记已完成失败 alert=%s: %s", alert_key, exc)
         except Exception:  # noqa: BLE001
             logger.warning("[master-alert-triage] 失败回报写入也失败 alert=%s", alert_key)
     finally:
         _ALERT_TRIAGE_RUNNING.discard(run_key)
+
+
+async def resume_pending_alert_triages() -> int:
+    """服务启动时恢复上次进程重启前尚未写回处置结论的告警任务。"""
+    try:
+        sessions = await memory_store.list_sessions()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[master-alert-triage] 启动扫描待恢复任务失败: %s", exc)
+        return 0
+    suffix = f":{_ALERT_TRIAGE_STATE_SESSION}"
+    user_ids = sorted(
+        {
+            session[: -len(suffix)]
+            for session in sessions
+            if isinstance(session, str)
+            and session.endswith(suffix)
+            and session[: -len(suffix)]
+        }
+    )
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(hours=_ALERT_KEY_DEDUP_HOURS)
+    resumed = 0
+    for user_id in user_ids:
+        try:
+            rows = await memory_store.get(
+                _ALERT_TRIAGE_STATE_SESSION, limit=500, user_id=user_id
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[master-alert-triage] 读取待恢复任务失败 user=%s: %s", user_id, exc)
+            continue
+        latest: dict[str, tuple[str, dict[str, Any]]] = {}
+        for row in rows:
+            metadata = row.get("metadata") if isinstance(row, dict) else None
+            if not isinstance(metadata, dict):
+                continue
+            alert_key = str(metadata.get("alertKey") or "").strip()
+            role = str(row.get("role") or "")
+            if not alert_key or role not in {"alert_triage_pending", "alert_triage_done"}:
+                continue
+            latest[alert_key] = ("done" if role.endswith("_done") else "pending", row)
+        for alert_key, (status, row) in latest.items():
+            if status != "pending":
+                continue
+            created = _parse_utc_naive(row.get("timestamp"))
+            if created is not None and created < cutoff:
+                continue
+            try:
+                payload = json.loads(str(row.get("content") or "{}"))
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(payload, dict):
+                continue
+            run_key = f"{user_id}:{alert_key}"
+            if run_key in _ALERT_TRIAGE_RUNNING:
+                continue
+            raw_role = payload.get("user_role", 0)
+            user_role = raw_role if isinstance(raw_role, int) else 0
+            _ALERT_TRIAGE_RUNNING.add(run_key)
+            try:
+                _spawn_master_alert_triage(
+                    user_id=user_id,
+                    alert_key=alert_key,
+                    title=str(payload.get("title") or "生产告警"),
+                    text=str(payload.get("text") or ""),
+                    severity=str(payload.get("severity") or "warning"),
+                    alert_source=str(payload.get("alert_source") or "alert-email"),
+                    alert_id=str(payload.get("alert_id") or ""),
+                    user_role=user_role,
+                )
+            except Exception as exc:  # noqa: BLE001
+                _ALERT_TRIAGE_RUNNING.discard(run_key)
+                logger.warning("[master-alert-triage] 恢复排队失败 alert=%s: %s", alert_key, exc)
+                continue
+            resumed += 1
+            logger.info("[master-alert-triage] 已恢复未完成的告警处置 alert=%s", alert_key)
+    return resumed
 
 
 async def _master_model_for(user_id: str | None, explicit: str | None) -> str:
@@ -2292,6 +2403,23 @@ async def master_chat_alert_ingest(
                 "remaining": max(0, budget["remaining"]),
             },
         }
+
+    try:
+        await _record_alert_triage_state(
+            user_id=user_id,
+            alert_key=alert_key,
+            status="pending",
+            payload={
+                "title": title,
+                "text": text,
+                "severity": severity,
+                "alert_source": alert_source,
+                "alert_id": alert_id,
+                "user_role": resolve_request_role_id(request),
+            },
+        )
+    except Exception as exc:  # noqa: BLE001 -- 持久化失败不阻断本次处置，但重启后无法恢复
+        logger.warning("[master-alert-triage] 保存待处置状态失败 alert=%s: %s", alert_key, exc)
 
     _ALERT_TRIAGE_RUNNING.add(run_key)
     try:

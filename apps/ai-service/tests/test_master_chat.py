@@ -1058,6 +1058,8 @@ async def test_alert_ingest_writes_report_and_spawns_triage_once(
     assert spawned[0]["severity"] == "critical"
     assert spawned[0]["user_role"] == 1
     assert added and added[0][0][1] == "alert_triage_run"
+    assert added[1][0][1] == "alert_triage_pending"
+    assert "部署失败" in added[1][0][2]
 
     rows_holder.append(
         {
@@ -1072,6 +1074,71 @@ async def test_alert_ingest_writes_report_and_spawns_triage_once(
     assert second["data"]["duplicate"] is True
     assert len(notified) == 1
     assert len(spawned) == 1
+
+
+@pytest.mark.asyncio
+async def test_resume_pending_alert_triages_restarts_unfinished_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """服务重启后只恢复最近尚未写回结论的告警任务，已完成与过期的跳过。"""
+    import json
+    from datetime import UTC, datetime, timedelta
+
+    from app.api.v1 import master_chat as module
+
+    now = datetime.now(UTC).replace(tzinfo=None)
+    old = now - timedelta(hours=module._ALERT_KEY_DEDUP_HOURS + 1)
+    payload = {
+        "title": "部署失败",
+        "text": "构建失败：测试未通过",
+        "severity": "critical",
+        "alert_source": "ihui-deployloop",
+        "alert_id": "deploy-9",
+        "user_role": 1,
+    }
+    rows = [
+        {
+            "role": "alert_triage_pending",
+            "content": json.dumps(payload, ensure_ascii=False),
+            "metadata": {"alertKey": "email:deploy-9"},
+            "timestamp": now.isoformat(timespec="seconds"),
+        },
+        {
+            "role": "alert_triage_done",
+            "content": "",
+            "metadata": {"alertKey": "email:deploy-done"},
+            "timestamp": now.isoformat(timespec="seconds"),
+        },
+        {
+            "role": "alert_triage_pending",
+            "content": json.dumps(payload, ensure_ascii=False),
+            "metadata": {"alertKey": "email:deploy-old"},
+            "timestamp": old.isoformat(timespec="seconds"),
+        },
+    ]
+    spawned: list[dict[str, Any]] = []
+
+    async def fake_list_sessions() -> list[str]:
+        return ["user-1:alert-triage-state"]
+
+    async def fake_get(session_id: str, limit: int = 100, *, user_id: str | None = None) -> list[dict[str, Any]]:
+        assert session_id == "alert-triage-state"
+        assert user_id == "user-1"
+        return rows
+
+    monkeypatch.setattr(module.memory_store, "list_sessions", fake_list_sessions)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+    monkeypatch.setattr(module, "_spawn_master_alert_triage", lambda **kw: spawned.append(kw))
+    try:
+        resumed = await module.resume_pending_alert_triages()
+    finally:
+        module._ALERT_TRIAGE_RUNNING.discard("user-1:email:deploy-9")
+
+    assert resumed == 1
+    assert [item["alert_key"] for item in spawned] == ["email:deploy-9"]
+    assert spawned[0]["user_role"] == 1
+    assert spawned[0]["severity"] == "critical"
+    assert spawned[0]["alert_source"] == "ihui-deployloop"
 
 
 @pytest.mark.asyncio
@@ -1146,6 +1213,11 @@ async def test_run_master_alert_triage_uses_bounded_tools_and_writes_result(
         captured_notify.update(kwargs)
         return {"ok": True}
 
+    state_calls: list[tuple[Any, ...]] = []
+
+    async def fake_add(*args: Any, **kwargs: Any) -> None:
+        state_calls.append((args, kwargs))
+
     def fail_followup(**_kwargs: Any) -> None:
         raise AssertionError("告警自动处置不得再触发自动跟进，避免闭环刷屏")
 
@@ -1154,6 +1226,7 @@ async def test_run_master_alert_triage_uses_bounded_tools_and_writes_result(
     monkeypatch.setattr(module, "_master_tier_for", fake_tier)
     monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
     monkeypatch.setattr(module.memory_store, "clear", fake_clear)
+    monkeypatch.setattr(module.memory_store, "add", fake_add)
     monkeypatch.setattr(
         module.conversation_service,
         "result_to_dict",
@@ -1192,6 +1265,7 @@ async def test_run_master_alert_triage_uses_bounded_tools_and_writes_result(
     assert captured_notify["metadata"]["autoHandled"] is True
     assert "已核对并修复" in captured_notify["text"]
     assert "user-1:email:deploy-1" not in module._ALERT_TRIAGE_RUNNING
+    assert state_calls and state_calls[-1][0][1] == "alert_triage_done"
 
 
 @pytest.mark.asyncio
@@ -1251,6 +1325,11 @@ async def test_run_master_alert_triage_recovers_conclusion_from_tool_receipts(
     monkeypatch.setattr(module.memory_store, "clear", fake_clear)
     monkeypatch.setattr(module.conversation_service, "result_to_dict", fake_result_to_dict)
     monkeypatch.setattr(module, "notify_master", fake_notify)
+
+    async def fake_state_add(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    monkeypatch.setattr(module.memory_store, "add", fake_state_add)
 
     module._ALERT_TRIAGE_RUNNING.add("user-1:email:deploy-2")
     await module._run_master_alert_triage(
@@ -1335,6 +1414,11 @@ async def test_run_master_alert_triage_keeps_receipt_fallback_when_summary_retry
         module.conversation_service, "result_to_dict", lambda _result: next(results)
     )
     monkeypatch.setattr(module, "notify_master", fake_notify)
+
+    async def fake_state_add(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    monkeypatch.setattr(module.memory_store, "add", fake_state_add)
 
     await module._run_master_alert_triage(
         user_id="user-1",
