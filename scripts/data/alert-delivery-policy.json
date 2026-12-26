@@ -428,5 +428,57 @@
     "owner": "git-guardian",
     "reviewBy": "2027-01-25",
     "evidence": "node scripts/re-home-junctions.mjs(修复器 exit 2/1 实测)"
+  },
+  {
+    "id": "selfheal-blind-six-hours-family",
+    "prefix": "服务自愈连续六小时量不到这几台",
+    "cooldownMs": 86400000,
+    "standing": true,
+    "reason": "看守层连续六小时量不到若干服务,属存量结构态(服务列表变化会改告警名,原策略表无此族 ⇒ 走 4h 默认窗、名单一变就重报)。收信人当场无法整改,改为同族 24h 窗 + 存量结构态 30 天内只提醒一次,判据照旧逐轮判红并计数。[2026-12-26 立:15:29 首报投递失败,16:24 重试送达;实测同族名随服务清单变化]",
+    "owner": "git-guardian",
+    "reviewBy": "2027-01-25",
+    "evidence": "node scripts/git-guardian.mjs --check(服务自愈连续六小时量不到这几台 判据段)"
+  },
+  {
+    "id": "selfheal-budget-exhausted-family",
+    "prefix": "服务自愈重启预算用完",
+    "cooldownMs": 86400000,
+    "standing": true,
+    "reason": "服务自愈重启预算用完(仍无应答),属需要人工介入的存量故障;原策略表无此族 ⇒ 同指纹每 4h 重报一次、服务名变化即换身份。改为同族 24h 窗 + 存量结构态 30 天内只提醒一次,判据照旧逐轮判红并计数。[2026-12-26 立:16:24 首封送达]",
+    "owner": "git-guardian",
+    "reviewBy": "2027-01-25",
+    "evidence": "node scripts/git-guardian.mjs --check(服务自愈重启预算用完 判据段)"
+  },
+  {
+    "id": "relay-capacity-zero-family",
+    "prefix": "号池容量归零",
+    "cooldownMs": 86400000,
+    "standing": true,
+    "standingReminderMs": 604800000,
+    "reason": "号池容量归零哨兵按新增归零报警,详情里计数变化会改指纹;原策略表无此族 ⇒ 默认 4h 窗会反复寄。改为同族 24h 窗 + 存量结构态 7 天提醒一次,新增归零仍靠台账/计数留痕,判据照旧逐轮判红。[2026-12-26 立:16:25 首封送达]",
+    "owner": "git-guardian",
+    "reviewBy": "2027-01-25",
+    "evidence": "node scripts/check-relay-capacity-zero.mjs --json"
+  },
+  {
+    "id": "prod-deps-critical-high-family",
+    "prefix": "生产依赖出现未豁免的 critical/high",
+    "cooldownMs": 86400000,
+    "standing": true,
+    "standingReminderMs": 604800000,
+    "reason": "生产依赖存在未豁免的 critical/high 漏洞属存量结构态(修复需升级依赖并重新豁免,收信人当场无法整改);原策略表无此族 ⇒ 每次 4h 窗过后重报。改为同族 24h 窗 + 存量结构态 7 天提醒一次,判据照旧逐轮判红。[2026-12-26 立:15:29 首封送达]",
+    "owner": "git-guardian",
+    "reviewBy": "2027-01-25",
+    "evidence": "node scripts/git-guardian.mjs --check(生产依赖出现未豁免的 critical/high 判据段)"
+  },
+  {
+    "id": "client-sync-leg-qoder",
+    "prefix": "Qoder 号池保活腿失效",
+    "cooldownMs": 43200000,
+    "standing": true,
+    "reason": "Qoder 会话回灌腿失效与 WorkBuddy 同型;原策略表只登记了 WorkBuddy 族 ⇒ Qoder 走 4h 默认窗反复重报。按同口径 12h 族窗 + 存量结构态处理,判据照旧逐轮判红。[2026-12-26 立:15:29 首封送达]",
+    "owner": "git-guardian",
+    "reviewBy": "2027-01-25",
+    "evidence": "node scripts/sync-qoder-client-session.mjs(实测 exit 2=未判定) + node scripts/git-guardian.mjs --check"
   }
 ]
