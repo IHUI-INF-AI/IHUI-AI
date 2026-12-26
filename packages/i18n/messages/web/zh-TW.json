@@ -4473,7 +4473,19 @@
         "totalItems": "共 {total} 條",
         "totalStudents": "學員總數",
         "updateSuccess": "更新成功",
-        "viewDetail": "查看詳情"
+        "viewDetail": "查看詳情",
+        "statusPending": "待審核",
+        "statusBanned": "已封禁",
+        "statusClosed": "已註銷",
+        "loadFailed": "學員列表載入失敗",
+        "contactRequired": "手機號與郵箱至少填寫一個",
+        "passwordMin": "密碼至少 6 位",
+        "level": {
+          "normal": "普通",
+          "silver": "白銀",
+          "gold": "黃金",
+          "diamond": "鑽石"
+        }
       },
       "teacher": {
         "backToEdu": "返回教育後臺",

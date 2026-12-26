@@ -36,7 +36,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { formatDateOnly } from '@/lib/date-utils'
 import { toast } from '@/components/common/Toaster'
-import { LEVEL_NUM_KEY } from '../helpers'
+import { LEVEL_NUM_KEY, STATUS_KEY } from '../helpers'
 import { ErrorState } from '@/components/common/ErrorState'
 import { PageShell } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
@@ -50,25 +50,25 @@ interface Detail {
   level: number
   status: number
   createdAt: string
-  // 聚合字段：certCount/examCount 已接入后端真实查询(certificates/exam_records 表)
-  // signupCount/learnHours/lessons 暂无对应新架构表(旧 edu_sign_up/edu_lesson_study_record 用 integer memberId)
+  // 聚合字段：由 /api/admin/users/:id/detail 真实查询 certificates/exam_records/user_course_enrollments/user_learn_records
   signupCount?: number
   learnHours?: number
   examCount?: number
   certCount?: number
-  lessons?: { id: string; title: string; progress: number }[]
+  lessons?: { id: string; title?: string; progress: number }[]
 }
 
 export default function EduStudentDetailPage() {
   const t = useTranslations('admin.edu.student.detail')
+  const studentT = useTranslations('admin.edu.student')
   const searchParams = useSearchParams()
   const id = searchParams.get('id') ?? ''
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'student', 'detail', id],
     queryFn: async () => {
-      // 后端返回 { user: {...} },这里解包
-      const wrapped = await eduApi<{ user: Detail }>(`/api/admin/users/${id}`)
+      // 后端返回 { user: {...} },这里解包(使用带学习统计聚合的详情端点)
+      const wrapped = await eduApi<{ user: Detail }>(`/api/admin/users/${id}/detail`)
       return wrapped.user
     },
     enabled: !!id,
@@ -141,8 +141,8 @@ export default function EduStudentDetailPage() {
       </div>
     )
 
-  const levelLabel = [1, 2, 3, 4].includes(data.level)
-    ? t(LEVEL_NUM_KEY[data.level] ?? 'level.unknown')
+  const levelLabel = LEVEL_NUM_KEY[data.level]
+    ? studentT(LEVEL_NUM_KEY[data.level] ?? 'level.unknown')
     : `L${data.level}`
 
   const columns: Column<NonNullable<Detail['lessons']>[number]>[] = [
@@ -228,7 +228,7 @@ export default function EduStudentDetailPage() {
                     : 'bg-muted text-muted-foreground',
                 )}
               >
-                {data.status === 1 ? t('statusActive') : t('statusDisabled')}
+                {studentT(STATUS_KEY[data.status] ?? 'statusDisabled')}
               </span>
             </p>
             <p className="mt-1 text-label text-muted-foreground">
@@ -246,7 +246,7 @@ export default function EduStudentDetailPage() {
             <BookOpen className="h-8 w-8 text-sky-500" />
             <div>
               <div className="text-label text-muted-foreground">{t('signupCourses')}</div>
-              <div className="text-heading font-semibold">{data.signupCount}</div>
+              <div className="text-heading font-semibold">{data.signupCount ?? 0}</div>
             </div>
           </CardContent>
         </Card>
@@ -255,7 +255,7 @@ export default function EduStudentDetailPage() {
             <TrendingUp className="h-8 w-8 text-emerald-500" />
             <div>
               <div className="text-label text-muted-foreground">{t('learnHours')}</div>
-              <div className="text-heading font-semibold">{data.learnHours}h</div>
+              <div className="text-heading font-semibold">{data.learnHours ?? 0}h</div>
             </div>
           </CardContent>
         </Card>
@@ -264,7 +264,7 @@ export default function EduStudentDetailPage() {
             <Award className="h-8 w-8 text-amber-500" />
             <div>
               <div className="text-label text-muted-foreground">{t('examCount')}</div>
-              <div className="text-heading font-semibold">{data.examCount}</div>
+              <div className="text-heading font-semibold">{data.examCount ?? 0}</div>
             </div>
           </CardContent>
         </Card>
@@ -273,7 +273,7 @@ export default function EduStudentDetailPage() {
             <Award className="h-8 w-8 text-purple-500" />
             <div>
               <div className="text-label text-muted-foreground">{t('certCount')}</div>
-              <div className="text-heading font-semibold">{data.certCount}</div>
+              <div className="text-heading font-semibold">{data.certCount ?? 0}</div>
             </div>
           </CardContent>
         </Card>

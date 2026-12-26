@@ -4473,7 +4473,19 @@
         "totalItems": "Total {total} items",
         "totalStudents": "Total Students",
         "updateSuccess": "Updated successfully",
-        "viewDetail": "View details"
+        "viewDetail": "View details",
+        "statusPending": "Pending review",
+        "statusBanned": "Banned",
+        "statusClosed": "Deactivated",
+        "loadFailed": "Failed to load students",
+        "contactRequired": "Enter at least a phone number or email",
+        "passwordMin": "Password must be at least 6 characters",
+        "level": {
+          "normal": "Normal",
+          "silver": "Silver",
+          "gold": "Gold",
+          "diamond": "Diamond"
+        }
       },
       "teacher": {
         "backToEdu": "Back to Education",
