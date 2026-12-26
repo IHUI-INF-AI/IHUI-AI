@@ -1,7 +1,7 @@
 {
   "$comment": "本机 Windows 服务运行配置的入库真相源(票 G-584 归口)。射程 = 注册表 HKLM:\\SYSTEM\\CurrentControlSet\\Services 下名字匹配 ^(IHUI|Keycloak)$ 的服务;四键 application/appParameters/appDirectory/appStdout 仅 nssmManaged=true 时有值。秘密只存脱敏形态(前6***后2 (len=N)),原始凭据永不入仓。services[].provisioning 是**仓内侧**读数(建服源/使用源/通道/盘符无关模板),回答\"这服务是谁建的\";repoNameRoster + reverseGaps 是**反向面**(仓里点名而本机未装)。重建方式:node scripts/check-service-inventory.mjs --snapshot 重定向覆写本文件;不得手改单条。声明性的\"缺建法\"债住 scripts/data/service-provisioning-gaps.json(带 reviewBy,会到期),不在本文件里手抄。",
-  "generatedAt": "2026-12-24T06:18:30.152Z",
-  "refreshedAt": "2026-12-24T06:18:30.152Z",
+  "generatedAt": "2026-12-26T18:05:32.496Z",
+  "refreshedAt": "2026-12-26T18:05:32.496Z",
   "host": "ADMIN-PC",
   "nssmBinaryPresent": true,
   "comparisonBasis": "脱敏后逐字节等值;两侧同基准归一化",
@@ -15,7 +15,7 @@
       "name": "IHUI-AI-FRONT",
       "displayName": "IHUI-AI-FRONT",
       "start": 2,
-      "imagePath": "C:\\WINDOWS\\System32\\nssm.exe",
+      "imagePath": "\"C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe\"",
       "nssmManaged": true,
       "application": "C:\\DevEnv\\runtimes\\node\\node.exe",
       "appParameters": "C:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-ai-front.mjs",
@@ -27,13 +27,16 @@
       ],
       "provisioning": {
         "channel": "nssm",
-        "imageTemplate": "C:\\WINDOWS\\System32\\nssm.exe",
+        "imageTemplate": "\"C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe\"",
         "bakedRepoPathHits": 0,
         "repoCreateSources": [
-          "deploy/win/install-ai-front.ps1"
+          "deploy/win/install-ai-front.ps1",
+          "deploy/win/nssm-service-reconcile.ps1"
         ],
         "repoRewriteOnlySources": [],
-        "repoUseSources": [],
+        "repoUseSources": [
+          "deploy/win/tunnel-fast-guard.ps1"
+        ],
         "truthStatus": "provisioned-in-repo"
       }
     },
@@ -41,7 +44,7 @@
       "name": "IHUI-AI-SERVICE",
       "displayName": "IHUI-AI-SERVICE",
       "start": 2,
-      "imagePath": "C:\\Windows\\System32\\nssm.exe",
+      "imagePath": "\"C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe\"",
       "nssmManaged": true,
       "application": "C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
       "appParameters": "-NoProfile -ExecutionPolicy Bypass -File C:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\svc\\run-ai.ps1",
@@ -53,10 +56,11 @@
       ],
       "provisioning": {
         "channel": "nssm",
-        "imageTemplate": "C:\\Windows\\System32\\nssm.exe",
+        "imageTemplate": "\"C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe\"",
         "bakedRepoPathHits": 0,
         "repoCreateSources": [
-          "deploy/win/install-ai-front.ps1"
+          "deploy/win/install-ai-front.ps1",
+          "deploy/win/nssm-service-reconcile.ps1"
         ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
@@ -83,7 +87,9 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
           "deploy/win/fix-prod-client-auth.ps1",
@@ -91,7 +97,7 @@
           "deploy/win/ihui-deploy.ps1",
           "deploy/win/ihui-monitor.ps1"
         ],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -110,7 +116,9 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
           "deploy/win/fix-prod-client-auth.ps1",
@@ -118,7 +126,7 @@
           "deploy/win/ihui-deploy.ps1",
           "deploy/win/ihui-monitor.ps1"
         ],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -130,21 +138,23 @@
       "application": "C:\\DevEnv\\runtimes\\node\\node.exe",
       "appParameters": "C:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-router-supervisor.mjs",
       "appDirectory": "C:\\DevEnv\\ihui-prod\\deploy\\win",
-      "appStdout": "",
+      "appStdout": "C:\\DevEnv\\logs\\api-router-nssm.log",
       "referencedByRepoNssmScripts": false,
       "repoNssmRefFiles": [],
       "provisioning": {
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
           "deploy/win/ihui-deploy.ps1",
           "deploy/win/ihui-monitor.ps1",
           "deploy/win/tunnel-fast-guard.ps1"
         ],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -163,10 +173,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -190,12 +202,14 @@
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
         "repoCreateSources": [
-          "deploy/win/install-deploy-loop-service.ps1"
+          "deploy/win/install-deploy-loop-service.ps1",
+          "deploy/win/nssm-service-reconcile.ps1"
         ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
           "deploy/win/ihui-deploy-loop.ps1",
-          "deploy/win/ihui-enable-unattended-intake.ps1"
+          "deploy/win/ihui-enable-unattended-intake.ps1",
+          "deploy/win/refresh-boot-progress.ps1"
         ],
         "truthStatus": "provisioned-in-repo"
       }
@@ -216,17 +230,19 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
       "name": "IHUI-Direct-Gateway",
       "displayName": "IHUI-Direct-Gateway",
-      "start": 2,
-      "imagePath": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
+      "start": 3,
+      "imagePath": "\"C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe\"",
       "nssmManaged": true,
       "application": "C:\\Program Files\\nodejs\\node.exe",
       "appParameters": "C:\\ProgramData\\ihui-direct\\direct-gateway.mjs",
@@ -236,12 +252,14 @@
       "repoNssmRefFiles": [],
       "provisioning": {
         "channel": "nssm",
-        "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
+        "imageTemplate": "\"C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe\"",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -260,17 +278,19 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
       "name": "IHUI-EDGE-FRONT",
       "displayName": "IHUI-EDGE-FRONT",
       "start": 2,
-      "imagePath": "C:\\WINDOWS\\System32\\nssm.exe",
+      "imagePath": "\"C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe\"",
       "nssmManaged": true,
       "application": "C:\\DevEnv\\runtimes\\node\\node.exe",
       "appParameters": "C:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-edge-front.mjs",
@@ -283,11 +303,12 @@
       ],
       "provisioning": {
         "channel": "nssm",
-        "imageTemplate": "C:\\WINDOWS\\System32\\nssm.exe",
+        "imageTemplate": "\"C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe\"",
         "bakedRepoPathHits": 0,
         "repoCreateSources": [
           "deploy/win/install-edge-front.ps1",
-          "deploy/win/install-local-edge.ps1"
+          "deploy/win/install-local-edge.ps1",
+          "deploy/win/nssm-service-reconcile.ps1"
         ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
@@ -313,10 +334,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -326,8 +349,8 @@
       "imagePath": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
       "nssmManaged": true,
       "application": "C:\\DevEnv\\runtimes\\node22-lts\\node.exe",
-      "appParameters": "C:/DevEnv/ihui-prod/scripts/git-guardian.mjs --daemon",
-      "appDirectory": "C:/DevEnv/ihui-prod",
+      "appParameters": "C:\\DevEnv\\ihui-prod\\scripts\\git-guardian.mjs --daemon",
+      "appDirectory": "C:\\DevEnv\\ihui-prod",
       "appStdout": "",
       "referencedByRepoNssmScripts": true,
       "repoNssmRefFiles": [
@@ -338,13 +361,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
-        "repoRewriteOnlySources": [
-          "deploy/win/install-deploy-loop-service.ps1",
-          "deploy/win/switch-deploy-root.ps1"
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
         ],
+        "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -363,10 +385,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -388,7 +412,8 @@
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
         "repoCreateSources": [
-          "deploy/win/install-image-cdn-service.ps1"
+          "deploy/win/install-image-cdn-service.ps1",
+          "deploy/win/nssm-service-reconcile.ps1"
         ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
@@ -411,17 +436,19 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
       "name": "IHUI-LOCAL-EDGE",
       "displayName": "IHUI-LOCAL-EDGE",
       "start": 2,
-      "imagePath": "C:\\WINDOWS\\System32\\nssm.exe",
+      "imagePath": "\"C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe\"",
       "nssmManaged": true,
       "application": "C:\\DevEnv\\runtimes\\node\\node.exe",
       "appParameters": "C:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-local-edge.mjs",
@@ -435,11 +462,12 @@
       ],
       "provisioning": {
         "channel": "nssm",
-        "imageTemplate": "C:\\WINDOWS\\System32\\nssm.exe",
+        "imageTemplate": "\"C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe\"",
         "bakedRepoPathHits": 0,
         "repoCreateSources": [
           "deploy/win/install-edge-front.ps1",
-          "deploy/win/install-local-edge.ps1"
+          "deploy/win/install-local-edge.ps1",
+          "deploy/win/nssm-service-reconcile.ps1"
         ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
@@ -465,10 +493,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -491,18 +521,16 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
-        "repoRewriteOnlySources": [
-          "deploy/scripts/prod-bundle/monitor.ps1",
-          "deploy/win/install-deploy-loop-service.ps1",
-          "monitoring/alertbridge/README.md"
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
         ],
+        "repoRewriteOnlySources": [],
         "repoUseSources": [
           "deploy/scripts/prod-bundle/monitor.ps1",
           "deploy/win/ihui-monitor.ps1",
           "monitoring/alertbridge/README.md"
         ],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -549,7 +577,8 @@
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
         "repoCreateSources": [
-          "deploy/win/install-public-edge.ps1"
+          "deploy/win/install-public-edge.ps1",
+          "deploy/win/nssm-service-reconcile.ps1"
         ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
@@ -575,12 +604,14 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
           "deploy/win/renew-public-edge.ps1"
         ],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -599,10 +630,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -621,10 +654,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -643,10 +678,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -658,19 +695,22 @@
       "application": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
       "appParameters": "-NoProfile -ExecutionPolicy Bypass -File C:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\svc\\run-web.ps1",
       "appDirectory": "C:\\DevEnv\\ihui-prod\\apps\\web",
-      "appStdout": "",
+      "appStdout": "C:\\DevEnv\\logs\\web-blue-nssm.log",
       "referencedByRepoNssmScripts": false,
       "repoNssmRefFiles": [],
       "provisioning": {
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
-          "deploy/win/ihui-monitor.ps1"
+          "deploy/win/ihui-monitor.ps1",
+          "deploy/win/refresh-boot-progress.ps1"
         ],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -682,19 +722,22 @@
       "application": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
       "appParameters": "-NoProfile -ExecutionPolicy Bypass -File C:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\svc\\run-web.ps1",
       "appDirectory": "C:\\DevEnv\\ihui-prod\\apps\\web",
-      "appStdout": "",
+      "appStdout": "C:\\DevEnv\\logs\\web-green-nssm.log",
       "referencedByRepoNssmScripts": false,
       "repoNssmRefFiles": [],
       "provisioning": {
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
-          "deploy/win/ihui-monitor.ps1"
+          "deploy/win/ihui-monitor.ps1",
+          "deploy/win/refresh-boot-progress.ps1"
         ],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -706,7 +749,7 @@
       "application": "C:\\DevEnv\\runtimes\\node\\node.exe",
       "appParameters": "C:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-router-supervisor.mjs",
       "appDirectory": "C:\\DevEnv\\ihui-prod\\deploy\\win",
-      "appStdout": "",
+      "appStdout": "C:\\DevEnv\\logs\\web-router-nssm.log",
       "referencedByRepoNssmScripts": true,
       "repoNssmRefFiles": [
         "deploy/win/install-local-edge.ps1",
@@ -718,7 +761,8 @@
         "bakedRepoPathHits": 0,
         "repoCreateSources": [
           "deploy/win/install-local-edge.ps1",
-          "deploy/win/install-public-edge.ps1"
+          "deploy/win/install-public-edge.ps1",
+          "deploy/win/nssm-service-reconcile.ps1"
         ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
@@ -750,6 +794,7 @@
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
         "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1",
           "monitoring/alertbridge/README.md"
         ],
         "repoRewriteOnlySources": [],
@@ -778,6 +823,7 @@
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
         "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1",
           "monitoring/alertbridge/README.md"
         ],
         "repoRewriteOnlySources": [],
@@ -801,10 +847,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -823,10 +871,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -847,12 +897,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
-        "repoRewriteOnlySources": [
-          "monitoring/alertbridge/README.md"
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
         ],
+        "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -871,10 +921,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -893,10 +945,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -915,10 +969,12 @@
         "channel": "nssm",
         "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/nssm-service-reconcile.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     }
   ],
