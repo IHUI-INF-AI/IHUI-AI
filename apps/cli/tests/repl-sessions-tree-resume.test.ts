@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReplState } from '../src/commands/repl.js';
 
 const { handleSlashCommand } = await import('../src/commands/repl.js');
-const { createSession, saveSession } = await import('../src/commands/session.js');
+const { createSession, loadSession, saveSession } = await import('../src/commands/session.js');
 const { resolveSession } = await import('../src/index.js');
 const { saveSession: saveSessionState } = await import('../src/sessions/index.js');
 const { buildTreeFromHistory, forkAt } = await import('../src/sessions/session-tree.js');
@@ -99,6 +99,33 @@ describe('/sessions resume 保留会话树分支', () => {
 
     await run(state, '/tree switch main');
     expect(state.history.map((m) => m.content)).toEqual(['u1', 'a1', 'u2', 'a2']);
+  });
+
+  it('恢复后当前会话身份切到被恢复 id，切换支线写回同一份会话文件', async () => {
+    const tree = seedTree();
+    saveSessionState({
+      id: 'sess-identity',
+      sessionId: 'sess-identity',
+      createdAt: '2026-12-26T00:00:00.000Z',
+      updatedAt: '2026-12-26T00:00:00.000Z',
+      model: 'test-model',
+      messages: [
+        { role: 'user', content: 'u1' },
+        { role: 'assistant', content: 'a1' },
+      ],
+      status: 'completed',
+      cwd: dir,
+      ...({ tree } as Record<string, unknown>),
+    } as Parameters<typeof saveSessionState>[0]);
+
+    const state = makeState();
+    await run(state, '/sessions resume sess-identity');
+    expect(state.session?.id).toBe('sess-identity');
+
+    await run(state, '/tree switch main');
+    const saved = loadSession('sess-identity');
+    expect(saved?.tree?.activeBranchId).toBe('main');
+    expect(saved?.history.map((m) => m.content)).toEqual(['u1', 'a1', 'u2', 'a2']);
   });
 
   it('旧格式会话（无 tree 字段）仍能正常恢复并惰性建线性树', async () => {
