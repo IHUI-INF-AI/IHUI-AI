@@ -15,12 +15,16 @@
 //
 // 判据唯一真源仍是共享层 `bannerKindFor`(经 useConnectivity 透传),本组件不重判。
 
+import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { CircleAlert, Wifi, WifiOff } from 'lucide-react'
 
 import { isTauri } from '@/lib/tauri-bridge'
 import { useConnectivity } from '@/hooks/use-connectivity'
 import { FloatingBanner } from './FloatingBanner'
+
+/** 未确认档延迟展示宽限：短暂抖动在宽限内恢复就不弹横幅，避免误报“连不上服务器”。 */
+export const UNCONFIRMED_BANNER_DELAY_MS = 8_000
 
 /** 三档语义前景(只作用于图标):玻璃底是统一一档,差异不靠换底色。 */
 const KIND_TONE = {
@@ -43,8 +47,22 @@ const KIND_KEY = {
 export function ConnectivityBanner() {
   const t = useTranslations('connectivity')
   const { banner, reason } = useConnectivity()
+  const [unconfirmedReady, setUnconfirmedReady] = React.useState(false)
+
+  React.useEffect(() => {
+    if (banner !== 'unconfirmed') {
+      setUnconfirmedReady(false)
+      return
+    }
+    const timer = window.setTimeout(
+      () => setUnconfirmedReady(true),
+      UNCONFIRMED_BANNER_DELAY_MS,
+    )
+    return () => window.clearTimeout(timer)
+  }, [banner])
 
   if (banner === 'none') return null
+  if (banner === 'unconfirmed' && !unconfirmedReady) return null
 
   const Icon = KIND_ICON[banner]
   // 未确认档分两句:目标不可达("连不上服务器,您的网络正常")≠ 尺子跑不动("无法确认状态")
