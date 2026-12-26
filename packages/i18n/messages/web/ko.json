@@ -2735,7 +2735,8 @@
           },
           "colUser": "사용자",
           "colPaper": "시험지",
-          "loadFailed": "답안 기록을 불러오지 못했습니다"
+          "loadFailed": "답안 기록을 불러오지 못했습니다",
+          "retry": "다시 시도"
         },
         "online": {
           "answerPlaceholder": "답안을 입력하세요",
@@ -2850,7 +2851,8 @@
         "updateSuccess": "업데이트 성공",
         "userId": "사용자 ID",
         "userIdRequired": "사용자 ID는 필수입니다",
-        "issuedLoadFailed": "발급 기록을 불러오지 못했습니다"
+        "issuedLoadFailed": "발급 기록을 불러오지 못했습니다",
+        "retry": "다시 시도"
       },
       "class": {
         "backToEdu": "교육 관리로 돌아가기",
@@ -2905,7 +2907,8 @@
         "allBusinessLines": "전체 사업 라인",
         "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요.",
         "nameTooLong": "클래스 이름은 100자 이하여야 합니다",
-        "gradeTooLong": "학년은 50자 이하여야 합니다"
+        "gradeTooLong": "학년은 50자 이하여야 합니다",
+        "retry": "다시 시도"
       },
       "course": {
         "audit": {
@@ -3028,7 +3031,8 @@
           "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요.",
           "allStatus": "전체 상태",
           "sortInvalid": "정렬은 0 이상의 정수여야 합니다.",
-          "parentIdInvalid": "상위 ID는 0 이상의 정수여야 합니다."
+          "parentIdInvalid": "상위 ID는 0 이상의 정수여야 합니다.",
+          "retry": "다시 시도"
         },
         "chapters": {
           "cancel": "취소",
@@ -3069,7 +3073,8 @@
           "durationInvalid": "길이는 0 이상의 정수(분)로 입력하세요",
           "sortOrderInvalid": "정렬 순서는 0 이상의 정수로 입력하세요",
           "videoUrlLabel": "동영상 주소(선택)",
-          "videoUrlTooLong": "동영상 주소는 512자를 넘을 수 없습니다"
+          "videoUrlTooLong": "동영상 주소는 512자를 넘을 수 없습니다",
+          "retry": "다시 시도"
         },
         "index": {
           "allStages": "전체 단계",
@@ -3143,7 +3148,8 @@
             "4": "승인됨",
             "unknown": "알 수 없는 상태"
           },
-          "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요."
+          "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요.",
+          "retry": "다시 시도"
         },
         "pay": {
           "ID": "ID",
@@ -3247,7 +3253,8 @@
           "subtitle": "삭제된 코스를 복원하거나 완전히 삭제",
           "title": "코스 휴지통",
           "totalItems": "총 {count}건",
-          "loadFailed": "휴지통 강좌를 불러오지 못했습니다"
+          "loadFailed": "휴지통 강좌를 불러오지 못했습니다",
+          "retry": "다시 시도"
         }
       },
       "exam": {
@@ -3337,7 +3344,8 @@
           "title": "시험 카테고리",
           "updateSuccess": "업데이트 성공",
           "loadFailed": "시험 분류를 불러오지 못했습니다",
-          "sortInvalid": "정렬 순서는 0 이상의 정수여야 합니다"
+          "sortInvalid": "정렬 순서는 0 이상의 정수여야 합니다",
+          "retry": "다시 시도"
         },
         "grades": {
           "backToExam": "시험 관리로 돌아가기",
@@ -3437,7 +3445,8 @@
           "updateSuccess": "수정 성공",
           "yes": "예",
           "loadFailed": "시험지 목록을 불러오지 못했습니다",
-          "durationInvalid": "시험 시간은 1~600 사이의 정수(분)여야 합니다"
+          "durationInvalid": "시험 시간은 1~600 사이의 정수(분)여야 합니다",
+          "retry": "다시 시도"
         },
         "papersManual": {
           "assemble": "조판 ({count})",
@@ -3744,7 +3753,8 @@
             "personal": "개인",
             "unknown": "알 수 없음"
           },
-          "loadFailed": "청구서 신청을 불러오지 못했습니다"
+          "loadFailed": "청구서 신청을 불러오지 못했습니다",
+          "retry": "다시 시도"
         },
         "statistics": {
           "avgOrderAmount": "객단가",
@@ -3839,7 +3849,8 @@
           "allStatus": "전체 상태",
           "allLessons": "전체 강의",
           "reset": "초기화",
-          "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요."
+          "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요.",
+          "retry": "다시 시도"
         },
         "homework": {
           "backToLearn": "학습 관리로 돌아가기",
@@ -3885,7 +3896,8 @@
           "searchPlaceholder": "제목으로 과제 검색",
           "allLessons": "전체 과정",
           "reset": "초기화",
-          "lessonsLoadFailed": "과정 목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요."
+          "lessonsLoadFailed": "과정 목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
+          "retry": "다시 시도"
         },
         "index": {
           "allCategories": "전체 카테고리",
@@ -3962,7 +3974,8 @@
           "priceInvalid": "가격 형식이 올바르지 않습니다(소수 둘째 자리까지)",
           "originalPriceInvalid": "정가 형식이 올바르지 않습니다(소수 둘째 자리까지)",
           "sortInvalid": "정렬 순서는 0 이상의 정수여야 합니다",
-          "loadFailed": "강좌 목록을 불러오지 못했습니다"
+          "loadFailed": "강좌 목록을 불러오지 못했습니다",
+          "retry": "다시 시도"
         },
         "live": {
           "backToLearn": "학습 관리로 돌아가기",
@@ -4038,7 +4051,8 @@
           "searchPlaceholder": "지도 제목 검색",
           "allStatus": "전체 상태",
           "reset": "초기화",
-          "sortInvalid": "정렬은 0 이상의 정수여야 합니다."
+          "sortInvalid": "정렬은 0 이상의 정수여야 합니다.",
+          "retry": "다시 시도"
         },
         "materials": {
           "allTypes": "전체 유형",
@@ -4084,7 +4098,8 @@
           "viewFile": "파일 보기",
           "fieldFileSize": "파일 크기(KB)",
           "fileSizeInvalid": "파일 크기는 0 이상의 숫자여야 합니다.",
-          "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요."
+          "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요.",
+          "retry": "다시 시도"
         },
         "progress": {
           "backToLearn": "학습 관리로 돌아가기",
@@ -4221,7 +4236,8 @@
           "clearCourseFilter": "과정 필터 해제(과정 ID: {id})",
           "courseIdInvalid": "과정 ID는 양의 정수여야 합니다.",
           "durationInvalid": "재생 시간은 양의 정수(초)여야 합니다.",
-          "sortInvalid": "정렬은 0 이상의 정수여야 합니다."
+          "sortInvalid": "정렬은 0 이상의 정수여야 합니다.",
+          "retry": "다시 시도"
         },
         "records": {
           "allTypes": "전체 유형",
@@ -4251,7 +4267,8 @@
             "unknown": "알 수 없음"
           },
           "loadFailed": "학습 기록을 불러오지 못했습니다",
-          "reset": "초기화"
+          "reset": "초기화",
+          "retry": "다시 시도"
         },
         "remind": {
           "backToLearn": "학습 관리로 돌아가기",
@@ -4303,7 +4320,8 @@
           "reset": "초기화",
           "colUser": "수신 회원",
           "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요.",
-          "remindAtHintEdit": "비워 두면 기존 알림 시간이 유지됩니다."
+          "remindAtHintEdit": "비워 두면 기존 알림 시간이 유지됩니다.",
+          "retry": "다시 시도"
         },
         "topics": {
           "backToLearn": "학습 관리로 돌아가기",
@@ -4352,7 +4370,8 @@
           "priceInvalid": "가격 형식이 올바르지 않습니다(소수 둘째 자리까지)",
           "originalPriceInvalid": "정가 형식이 올바르지 않습니다(소수 둘째 자리까지)",
           "sortInvalid": "정렬 순서는 0 이상의 정수여야 합니다",
-          "loadFailed": "토픽 목록을 불러오지 못했습니다"
+          "loadFailed": "토픽 목록을 불러오지 못했습니다",
+          "retry": "다시 시도"
         }
       },
       "organization": {
@@ -4536,7 +4555,8 @@
           "growthInvalid": "성장값은 0 이상의 정수여야 합니다",
           "sortInvalid": "정렬 순서는 0 이상의 정수여야 합니다",
           "discountInvalid": "할인율은 0~1 사이여야 합니다",
-          "loadFailed": "수강생 레벨을 불러오지 못했습니다"
+          "loadFailed": "수강생 레벨을 불러오지 못했습니다",
+          "retry": "다시 시도"
         },
         "loading": "불러오는 중...",
         "next": "다음",
@@ -4564,7 +4584,8 @@
           "silver": "실버",
           "gold": "골드",
           "diamond": "다이아몬드"
-        }
+        },
+        "retry": "다시 시도"
       },
       "teacher": {
         "backToEdu": "교육으로 돌아가기",
@@ -4651,7 +4672,8 @@
         "passwordKeepHint": "비워 두면 비밀번호를 변경하지 않습니다",
         "passwordMin": "비밀번호는 6자 이상이어야 합니다",
         "contactRequired": "전화번호 또는 이메일을 입력하세요",
-        "loadFailed": "불러오지 못했습니다. 다시 시도하세요"
+        "loadFailed": "불러오지 못했습니다. 다시 시도하세요",
+        "retry": "다시 시도"
       },
       "title": "교육 관리"
     },
@@ -4711,7 +4733,8 @@
       "validityPermanent": "영구 유효",
       "validityPolicyRequired": "만료 정책을 선택하세요",
       "validityThreeYears": "3년",
-      "templateLoadFailed": "인증서 템플릿을 불러오지 못했습니다"
+      "templateLoadFailed": "인증서 템플릿을 불러오지 못했습니다",
+      "retry": "다시 시도"
     },
     "eduClassMembers": {
       "add": "추가",
@@ -4750,7 +4773,8 @@
       "roleAssistant": "조교",
       "loadFailed": "반 구성원을 불러오지 못했습니다",
       "userIdInvalid": "사용자 ID 형식이 올바르지 않습니다",
-      "invalidClassId": "클래스 ID 형식이 올바르지 않습니다. 전체 클래스 ID를 입력하세요."
+      "invalidClassId": "클래스 ID 형식이 올바르지 않습니다. 전체 클래스 ID를 입력하세요.",
+      "retry": "다시 시도"
     },
     "eduClassSchedule": {
       "backToClass": "클래스 관리로 돌아가기",
@@ -4800,7 +4824,8 @@
       "statusCompleted": "완료",
       "statusCancelled": "취소됨",
       "loadFailed": "일정 목록을 불러오지 못했습니다",
-      "durationInvalid": "시작부터 종료까지 24시간을 초과할 수 없습니다"
+      "durationInvalid": "시작부터 종료까지 24시간을 초과할 수 없습니다",
+      "retry": "다시 시도"
     },
     "eduSettings": {
       "addGroupPlaceholder": "그룹명으로 필터",
@@ -12249,7 +12274,8 @@
       "back": "뒤로",
       "endpointMissing": "보고서 API가 설정되지 않았습니다",
       "loadFailed": "과정 학습 보고서를 불러오지 못했습니다",
-      "noData": "데이터 없음"
+      "noData": "데이터 없음",
+      "retry": "다시 시도"
     },
     "adapterConfigForm": {
       "mustEnable": "{label}을(를) 활성화해야 합니다",
@@ -12512,7 +12538,8 @@
       "searchPlaceholder": "회원 이름 검색",
       "noEndpoint": "리포트 API 미설정",
       "loadFailed": "수강생 학습 리포트를 불러오지 못했습니다",
-      "noData": "데이터 없음"
+      "noData": "데이터 없음",
+      "retry": "다시 시도"
     },
     "companyStudyReportPage": {
       "totalLessons": "전체 강좌",

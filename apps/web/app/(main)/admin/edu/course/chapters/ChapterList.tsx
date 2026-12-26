@@ -82,6 +82,7 @@ function ChapterSections({
           message={t('sectionsLoadFailed')}
           hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
+                  retryLabel={t('retry')}
         />
       ) : sections.length === 0 ? (
         <p className="py-2 text-label text-muted-foreground">{t('noSections')}</p>
@@ -175,6 +176,7 @@ export function ChapterList({
         message={t('loadFailed')}
         hint={toUserFriendlyMessage(error)}
         onRetry={onRetry}
+              retryLabel={t('retry')}
       />
     )
   }

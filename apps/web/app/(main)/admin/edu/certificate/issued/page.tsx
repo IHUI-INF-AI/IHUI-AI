@@ -202,6 +202,7 @@ export default function EduCertificateIssuedPage() {
               message={t('issuedLoadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
+                          retryLabel={t('retry')}
             />
           ) : (
             <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">

@@ -168,6 +168,7 @@ export default function EduReportsLessonStudyPage() {
               message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
+                          retryLabel={t('retry')}
             />
           ) : (
             <div className="py-3">
