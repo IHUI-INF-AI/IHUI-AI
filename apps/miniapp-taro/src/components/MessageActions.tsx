@@ -5,6 +5,7 @@
 import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import { useState } from 'react'
+import Button from '@/components/Button'
 
 interface MessageActionsProps {
   onMarkRead?: () => void
@@ -34,19 +35,23 @@ export default function MessageActions({
 
   return (
     <View className="relative">
-      <View
+      <Button
+        variant="ghost"
+        style={{ padding: 0 }}
         className="w-7 h-7 flex items-center justify-center rounded-md "
         onClick={() => setExpanded(!expanded)}
         hoverClass="opacity-60"
       >
         <Text className="text-muted-foreground text-body">⋯</Text>
-      </View>
+      </Button>
 
       {expanded && (
         <View className="absolute right-none top-9 z-10 bg-card rounded-lg shadow-elevation-lg py-xs min-w-[240rpx]">
           {/* 与共享屏 spec 同口径:操作位只在给了处理函数时渲染,不挂"点了没反应"的假按钮 */}
           {onMarkRead ? (
-            <View
+            <Button
+              variant="ghost"
+              style={{ height: 'auto' }}
               className="flex items-center px-md py-sm "
               aria-role="button"
               aria-label={markReadLabel ?? tt('messageCenter.markRead', '标记已读')}
@@ -59,10 +64,12 @@ export default function MessageActions({
               <Text className="text-body text-foreground">
                 {markReadLabel ?? tt('messageCenter.markRead', '标记已读')}
               </Text>
-            </View>
+            </Button>
           ) : null}
           {onPin ? (
-            <View
+            <Button
+              variant="ghost"
+              style={{ height: 'auto' }}
               className="flex items-center px-md py-sm "
               aria-role="button"
               aria-label={
@@ -78,10 +85,12 @@ export default function MessageActions({
               <Text className="text-body text-foreground">
                 {pinned ? tt('message.unpin', '取消置顶') : tt('message.pin', '置顶会话')}
               </Text>
-            </View>
+            </Button>
           ) : null}
           {onDelete ? (
-            <View
+            <Button
+              variant="ghost"
+              style={{ height: 'auto' }}
               className="flex items-center px-md py-sm "
               aria-role="button"
               aria-label={deleteLabel ?? tt('messageCenter.deleteConv', '删除会话')}
@@ -94,7 +103,7 @@ export default function MessageActions({
               <Text className="text-body text-destructive">
                 {deleteLabel ?? tt('messageCenter.deleteConv', '删除会话')}
               </Text>
-            </View>
+            </Button>
           ) : null}
         </View>
       )}
