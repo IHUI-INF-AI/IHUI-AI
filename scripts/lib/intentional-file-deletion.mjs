@@ -111,6 +111,39 @@ export function readFileDeletionNotices(repoRoot) {
   }
 }
 
+/**
+ * 批量删除落地时把「有意删除」通知书追加进台账文本(单一格式输出口)。
+ *
+ * 去重口径:台账里已有该路径(含过期条目)就不再追加,保证台账同一路径只有一行
+ * (T14 自洽契约)。reason 不足 NOTICE_REASON_MIN 字或台账坏档 ⇒ `{ ok:false }`,
+ * 调用方不得静默写坏台账。返回新文本与本次新增路径,不改磁盘(由调用方写/入库)。
+ */
+export function appendDeletionNoticeRows(text, paths, { reason, until = null, today = todayIso() } = {}) {
+  const notices = parseFileDeletionNotices(text ?? '')
+  if (notices.broken) return { ok: false, why: `台账坏档:${notices.broken}`, text: text ?? '', added: [] }
+  const reasonText = typeof reason === 'string' ? reason.trim() : ''
+  if (reasonText.length < NOTICE_REASON_MIN)
+    return { ok: false, why: `reason 不足 ${NOTICE_REASON_MIN} 字`, text: text ?? '', added: [] }
+  const untilText = typeof until === 'string' ? until.trim() : ''
+  if (untilText && !/^\d{4}-\d{2}-\d{2}$/.test(untilText))
+    return { ok: false, why: `until 不是 ISO 日期:${untilText}`, text: text ?? '', added: [] }
+  if (untilText && untilText < today)
+    return { ok: false, why: `until 早于今天(${today}):${untilText}`, text: text ?? '', added: [] }
+  const existing = new Set(notices.entries.map((e) => e.path))
+  const added = []
+  for (const raw of paths ?? []) {
+    const p = normalizeNoticePath(raw)
+    if (!p || existing.has(p)) continue
+    existing.add(p)
+    added.push(p)
+  }
+  if (!added.length) return { ok: true, text: text ?? '', added }
+  const base = text ?? ''
+  const sep = base === '' || base.endsWith('\n') ? '' : '\n'
+  const rows = added.map((p) => JSON.stringify({ path: p, reason: reasonText, ...(untilText ? { until: untilText } : {}) }))
+  return { ok: true, text: `${base}${sep}${rows.join('\n')}\n`, added }
+}
+
 /** 今天的 ISO 日期(`YYYY-MM-DD`),时区取本地 —— 与台账 `until` 同口径。 */
 export function todayIso(now = new Date()) {
   return localDayKey(now)

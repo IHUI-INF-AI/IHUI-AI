@@ -252,4 +252,43 @@ test('部署前预检 CLI 与门禁同判据：坏提交 exit 1，基线即目�
     await cleanup(repo.dir);
   }
 });
+
+test('防复活硬门:删后无台账登记 ⇒ 拒推;同批登记 ⇒ 放行;再次复活 ⇒ 拒推', async () => {
+  const repo = makeRepo();
+  const ledger = 'scripts/data/intentional-file-deletions.jsonl';
+  const dead = 'apps/web/src/legacy-dead.ts';
+  try {
+    const base = commitFiles(repo, {
+      [dead]: 'export const dead = 1;\n',
+      [ledger]: '',
+    }, 'base');
+    // 删除但不记账 ⇒ 完备性拦截
+    const deletedNoLedger = commitFiles(repo, { [dead]: null }, 'delete without ledger');
+    const rMissing = await checkPush({ cwd: repo.dir, oldrev: base, newrev: deletedNoLedger, ref: 'refs/heads/main' });
+    assert.equal(rMissing.ok, false);
+    assert.match(rMissing.errors.join('\n'), /本次推送删除.*未登记防复活台账/);
+
+    // 同批补上通知书 ⇒ 放行
+    const deletedWithLedger = commitFiles(repo, {
+      [ledger]: `${JSON.stringify({ path: dead, reason: '测试:旧文件整文件删除并登记防回潮台账', until: '2099-12-31' })}\n`,
+    }, 'declare deletion');
+    const rDeclared = await checkPush({ cwd: repo.dir, oldrev: deletedNoLedger, newrev: deletedWithLedger, ref: 'refs/heads/main' });
+    assert.equal(rDeclared.ok, true, rDeclared.errors.join('\n'));
+
+    // 再把它加回来(整工作区快照回潮)⇒ 直接拦截
+    const resurrected = commitFiles(repo, { [dead]: 'export const dead = 1;\n' }, 'resurrect');
+    const rRevived = await checkPush({ cwd: repo.dir, oldrev: deletedWithLedger, newrev: resurrected, ref: 'refs/heads/main' });
+    assert.equal(rRevived.ok, false);
+    assert.match(rRevived.errors.join('\n'), /回潮拦截/);
+    assert.match(rRevived.errors.join('\n'), /legacy-dead\.ts/);
+
+    // 删掉台账来绕过 ⇒ 同样拦截
+    const killLedger = commitFiles(repo, { [ledger]: null }, 'delete ledger');
+    const rKill = await checkPush({ cwd: repo.dir, oldrev: resurrected, newrev: killLedger, ref: 'refs/heads/main' });
+    assert.equal(rKill.ok, false);
+    assert.match(rKill.errors.join('\n'), /防复活台账.*被删除/);
+  } finally {
+    await cleanup(repo.dir);
+  }
+});
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
