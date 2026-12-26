@@ -193,6 +193,12 @@ jobs:
         if: steps.install.outcome == 'success'
         run: for t in web extension shared; do node scripts/check-i18n-broken-en.mjs --target="$t" || exit 1; done
 
+      # 2026-12-26: 路由命名空间映射属于生产构建预检，纳入每日异步兜底，避免映射漂移只在生产编译暴露。
+      - name: i18n 生产预检(路由命名空间/键 parity/占位符等，失败即判红)
+        id: i18n-production-preflight
+        if: steps.install.outcome == 'success'
+        run: node scripts/check-i18n-production-preflight.mjs
+
       - name: 上传死 key 审计报告
         id: upload-report
         if: always()
@@ -216,7 +222,7 @@ jobs:
         if: failure()
         env:
           TRIAGE_WORKFLOW_FILE: .github/workflows/i18n-dead-key-audit.yml
-          TRIAGE_IDS: checkout setup-node install scan i18n-report i18n-icu i18n-glossary i18n-sync-dry i18n-pending-gate i18n-residue-ja i18n-residue-ko i18n-residue-zh-tw i18n-broken-en upload-report
+          TRIAGE_IDS: checkout setup-node install scan i18n-report i18n-icu i18n-glossary i18n-sync-dry i18n-pending-gate i18n-residue-ja i18n-residue-ko i18n-residue-zh-tw i18n-broken-en i18n-production-preflight upload-report
           O_CHECKOUT: ${{ steps.checkout.outcome }}
           O_SETUP_NODE: ${{ steps.setup-node.outcome }}
           O_INSTALL: ${{ steps.install.outcome }}
@@ -230,6 +236,7 @@ jobs:
           O_I18N_RESIDUE_KO: ${{ steps.i18n-residue-ko.outcome }}
           O_I18N_RESIDUE_ZH_TW: ${{ steps.i18n-residue-zh-tw.outcome }}
           O_I18N_BROKEN_EN: ${{ steps.i18n-broken-en.outcome }}
+          O_I18N_PRODUCTION_PREFLIGHT: ${{ steps.i18n-production-preflight.outcome }}
           O_UPLOAD_REPORT: ${{ steps.upload-report.outcome }}
         run: bash scripts/ci-failure-triage.sh
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

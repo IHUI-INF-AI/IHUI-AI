@@ -4,20 +4,29 @@
 
 // 验证 5 个 i18n JSON 文件语法 + 检测重复键(替代 PowerShell ConvertFrom-Json 假阳性)
 // 用法: node scripts/verify-i18n.mjs
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = join(__dirname, '..')
 
-const files = [
-  'apps/web/messages/en.json',
-  'apps/web/messages/zh-CN.json',
-  'apps/web/messages/zh-TW.json',
-  'apps/web/messages/ja.json',
-  'apps/web/messages/ko.json',
-]
+// 2026-12-26: 词包已统一迁到 packages/i18n/messages/<端>/<locale>.json，动态枚举七端五语，
+// 避免脚本写死旧路径后静默报 ENOENT。
+const LOCALES = ['zh-CN', 'en', 'zh-TW', 'ja', 'ko']
+const messagesRoot = join(root, 'packages', 'i18n', 'messages')
+const files = existsSync(messagesRoot)
+  ? readdirSync(messagesRoot, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .flatMap((d) => LOCALES.map((l) => `packages/i18n/messages/${d.name}/${l}.json`))
+      .sort()
+  : [
+      'apps/web/messages/en.json',
+      'apps/web/messages/zh-CN.json',
+      'apps/web/messages/zh-TW.json',
+      'apps/web/messages/ja.json',
+      'apps/web/messages/ko.json',
+    ]
 
 // 检测 JSON 内重复键(大小写敏感)— Node.js JSON.parse 默认取最后一个,不会报错
 // 这里手动检测,以便提前警告
