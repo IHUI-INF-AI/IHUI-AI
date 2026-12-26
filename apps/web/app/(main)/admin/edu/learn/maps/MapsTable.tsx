@@ -7,10 +7,13 @@
 import { Edit, MapIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
+import { isNotFound } from '@/lib/api-error'
 import { Tooltip } from '@/components/feedback'
+import { ErrorState } from '@/components/common/ErrorState'
 import { STATUS_MAP } from './helpers'
 import type { Map } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -18,14 +21,25 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 interface Props {
   rows: Map[]
   isLoading: boolean
-  noEndpoint: boolean
+  error: unknown
   onEdit: (m: Map) => void
   onDelete: (id: string) => void
   deletePending: boolean
+  onRetry: () => void
 }
 
-export function MapsTable({ rows, isLoading, noEndpoint, onEdit, onDelete, deletePending }: Props) {
+export function MapsTable({
+  rows,
+  isLoading,
+  error,
+  onEdit,
+  onDelete,
+  deletePending,
+  onRetry,
+}: Props) {
   const t = useTranslations('admin.edu.learn.maps')
+  const noEndpoint = isNotFound(error)
+  const showError = !!error && !noEndpoint
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
@@ -113,7 +127,14 @@ export function MapsTable({ rows, isLoading, noEndpoint, onEdit, onDelete, delet
       rowKey={(m, index) => String(m.id ?? index)}
       loading={isLoading}
       emptyState={
-        noEndpoint ? (
+        showError ? (
+          <ErrorState
+            dense
+            message={t('loadFailed')}
+            hint={toUserFriendlyMessage(error)}
+            onRetry={onRetry}
+          />
+        ) : noEndpoint ? (
           <>
             <MapIcon className="empty-state-icon" />
             {t('noEndpoint')}

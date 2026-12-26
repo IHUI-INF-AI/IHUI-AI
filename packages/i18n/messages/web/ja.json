@@ -3966,7 +3966,8 @@
           "title": "マップ",
           "titleRequired": "タイトルはです",
           "total": "{total}",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "loadFailed": "学習マップ一覧の読み込みに失敗しました"
         },
         "materials": {
           "allTypes": "すべてのタイプ",

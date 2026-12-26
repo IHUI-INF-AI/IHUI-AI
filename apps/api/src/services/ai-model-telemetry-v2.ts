@@ -871,6 +871,8 @@ export interface LiveConnectivityRow {
   providerCode: string | null
   source: 'relay' | 'gateway'
   calls: number
+  externalCalls: number
+  internalCalls: number
   successCalls: number
   errors: number
   errorRate: number | null
@@ -903,6 +905,8 @@ export interface LiveConnectivityReport {
   until: string
   summary: {
     calls: number
+    externalCalls: number
+    internalCalls: number
     successCalls: number
     errors: number
     errorRate: number | null
@@ -976,13 +980,15 @@ export interface LiveConnectivityReport {
 
 export async function collectLiveModelConnectivity(
   range: LiveProfitRange,
+  options?: { includeInternal?: boolean },
 ): Promise<LiveConnectivityReport> {
   const since = range.since
   const until = range.until
+  const scopeFilter = options?.includeInternal ? undefined : liveExternalCall
   const baseWhere = and(
     gte(llmCallLogs.createdAt, since),
     lte(llmCallLogs.createdAt, until),
-    liveExternalCall,
+    scopeFilter,
   )
   const sourceExpr = sql<string>`case when ${llmCallLogs.metadata} ->> 'writer' = ${LIVE_CONNECTIVITY_GATEWAY_WRITER} then 'gateway' else 'relay' end`
   const bucketExpr = sql<string>`to_char(date_trunc(${range.bucketTrunc}, ${llmCallLogs.createdAt} at time zone 'Asia/Shanghai'), ${range.bucketFmt})`
@@ -1000,6 +1006,8 @@ export async function collectLiveModelConnectivity(
       dbRead
         .select({
           calls: sql<number>`count(*)::int`,
+          externalCalls: sql<number>`count(*) filter (where ${liveExternalCall})::int`,
+          internalCalls: sql<number>`count(*) filter (where not (${liveExternalCall}))::int`,
           successCalls: sql<number>`count(*) filter (where ${llmCallLogs.status} in ('success', 'partial'))::int`,
           lastCallAt: sql<Date | string | null>`max(${llmCallLogs.createdAt})`,
           lastSuccessAt: sql<
@@ -1021,6 +1029,8 @@ export async function collectLiveModelConnectivity(
           providerCode: sql<string | null>`max(${llmCallLogs.providerCode})`,
           source: sourceExpr,
           calls: sql<number>`count(*)::int`,
+          externalCalls: sql<number>`count(*) filter (where ${liveExternalCall})::int`,
+          internalCalls: sql<number>`count(*) filter (where not (${liveExternalCall}))::int`,
           successCalls: sql<number>`count(*) filter (where ${llmCallLogs.status} in ('success', 'partial'))::int`,
           ...errorCounts,
           ...latencyAgg,
@@ -1087,7 +1097,7 @@ export async function collectLiveModelConnectivity(
           and(
             gte(llmCallLogs.createdAt, new Date(twoHourIso)),
             lte(llmCallLogs.createdAt, until),
-            liveExternalCall,
+            scopeFilter,
           ),
         ),
       dbRead
@@ -1102,7 +1112,7 @@ export async function collectLiveModelConnectivity(
           and(
             gte(llmCallLogs.createdAt, new Date(realtimeStartIso)),
             lte(llmCallLogs.createdAt, until),
-            liveExternalCall,
+            scopeFilter,
           ),
         )
         .groupBy(sql`1`),
@@ -1192,6 +1202,8 @@ export async function collectLiveModelConnectivity(
       providerCode: row.providerCode ?? displayInfo?.providerCode ?? null,
       source,
       calls,
+      externalCalls: toSafeCount(row.externalCalls),
+      internalCalls: toSafeCount(row.internalCalls),
       successCalls,
       errors,
       errorRate,
@@ -1304,6 +1316,8 @@ export async function collectLiveModelConnectivity(
     until: range.untilIso,
     summary: {
       calls: totalCalls,
+      externalCalls: toSafeCount(overall?.externalCalls),
+      internalCalls: toSafeCount(overall?.internalCalls),
       successCalls: toSafeCount(overall?.successCalls),
       errors: totalErrors,
       errorRate: ratio(totalErrors, totalCalls),
