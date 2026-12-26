@@ -201,4 +201,12 @@
 2. **清理 web zh-TW 实际变体残留**：`packages/i18n/messages/web/zh-TW.json` 中 9 处「分布」统一为台湾惯用「分佈」、13 处「占」统一为「佔」；清理后 `scan-i18n-zh-residue.mjs zh-TW --target=web` 通过。
 3. **每日硬门覆盖七端**：`.github/workflows/i18n-dead-key-audit.yml` 的 `i18n-residue-zh-tw` 由「除 web 外六端」扩为 web/extension/shared/api/cli/miniapp-taro/mobile-rn 七端，沿用既有失败分诊步骤，不新增系统计划任务、不加重提交链阻塞。
 4. **验证**：`node --test scripts/tests/scan-i18n-zh-residue.test.mjs scripts/tests/check-i18n-broken-en.test.mjs` 41/41 通过；`node scripts/scan-i18n-zh-residue.mjs zh-TW --target=<面>` 对 web/extension/shared/api/cli/miniapp-taro/mobile-rn 七端全部通过；`node scripts/i18n-report.mjs --target=all --json` 中 web/extension/miniapp-taro/mobile-rn/cli/api 六端待译 0（shared 的 12 条待译来自本轮工作区其他并发会话未提交的新键，与本次改动无关）。全量 ICU 语法门与术语门本轮工作区暂未全绿（`shared` 新增 ICU 探测键和 `workflows.title` 韩文术语由其他并发会话处理），本次未触碰这些键；线上以每日 `i18n-dead-key-audit.yml` 复验为准。
+## 12. 第六阶段：主线回归清理与全量门禁复绿（2026-12-26 继续）
+
+承接第 11 节遗留的主线回归问题，本轮不改架构与调用点，只修复回归值与质量门禁复绿，继续沿用唯一真相源与零付费约束。
+
+1. **shared 待译与 ICU 回归**：为五语种 `chat.icuProbe.flowState` 补齐 select 的 `other` 分支；把 `chat.terminal.promptLabel` / `timeoutNoInput` 占位符统一为 shared 严格 ICU 口径的单花括号（`{prompt}` / `{seconds}`）；恢复 `shared/en/taskStatus.{searchActivity,thinkingActivity,customActivity}` 的标准花括号分支。修复后七端待译全部为 0。
+2. **翻译质量回归清理**：修复 web `workflows` 命名空间日文/韩文错译与破损机翻（含 create、instanceDetail、noData、notFound 等）；修复 miniapp-taro `searchHistoryPage` 日文/韩文/繁体错译；同步清理 web/日文与 shared/日文残留的简体字和中间混用（试卷/复核/热度/城乡居民/办理等改为可读日文），miniapp/mobile 日文 `分佣率`/`掴` 改为 `報酬率`/`つかむ`。
+3. **验证**：`i18n-report --target=all --json --fail-on-pending` 通过（七端 pending 0）；`check-i18n-icu-syntax` 0/0/0；`check-i18n-glossary` 基线 816 / 当前 816 / 新增 0；ja/ko/zh-TW 七端中文残留扫描全部通过；broken-en 三端通过；placeholder-arity 与 parity 通过；定向测试 extension 10/10、cli 11/11、miniapp 3/3 通过。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
