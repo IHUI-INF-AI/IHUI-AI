@@ -54,7 +54,7 @@ interface CompanyStudyResponse {
 export default function EduReportsCompanyStudyPage() {
   const t = useTranslations('admin.companyStudyReportPage')
   const [search, setSearch] = React.useState('')
-  const debounced = useDebouncedSearch(search)
+  const debounced = useDebouncedSearch(search, () => undefined)
   const [startInput, setStartInput] = React.useState('')
   const [endInput, setEndInput] = React.useState('')
   const [range, setRange] = React.useState({ startDate: '', endDate: '' })
