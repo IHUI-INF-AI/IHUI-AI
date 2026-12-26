@@ -77,5 +77,50 @@ describe('多租户登录运行时配置', () => {
     ])
     expect(validatePlatformConfig('feishu').valid).toBe(false)
   })
+
+  it('线上收到 platform_env 的 localhost 回调时纠偏到生产已登记地址，租户自有应用不借平台回调', () => {
+    const desc = Object.getOwnPropertyDescriptor(window, 'location')
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...window.location, origin: 'https://www.aizhs.top' },
+    })
+    try {
+      applyTenantProviderConfig([
+        {
+          platform: 'wecom',
+          enabled: true,
+          appId: 'ww_platform',
+          extra: {
+            agent_id: '1000014',
+            redirect_uri: 'http://localhost:8801/callback?platform=enterpriseWechat',
+          },
+          source: 'platform_env',
+        },
+        {
+          platform: 'dingtalk',
+          enabled: true,
+          appId: 'ding_platform',
+          extra: { redirect_uri: 'http://localhost:8801/callback?platform=dingtalk' },
+          source: 'platform_env',
+        },
+        {
+          platform: 'feishu',
+          enabled: true,
+          appId: 'cli_tenant_loop',
+          extra: { redirect_uri: 'http://localhost:8801/callback?platform=feishu' },
+          source: 'tenant',
+        },
+      ])
+      expect(getPlatformConfig('enterpriseWechat').redirectUri).toBe(
+        'https://aizhs.top/callback?platform=enterpriseWechat',
+      )
+      expect(getPlatformConfig('dingtalk').redirectUri).toBe(
+        'https://aizhs.top/callback?platform=dingtalk',
+      )
+      expect(getPlatformConfig('feishu').redirectUri).toBe('')
+    } finally {
+      if (desc) Object.defineProperty(window, 'location', desc)
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
