@@ -7,6 +7,7 @@ import { View, Text } from '@tarojs/components'
 import { GLYPH_BOX_SIZES, rnRadius, taroType } from '@ihui/design-tokens'
 import { SCREEN_STATES_STATE_BTN_PAD_X_PX, SCREEN_STATES_STATE_MIN_HEIGHT_PX } from '@ihui/shared/ui/screen-states-spec'
 import LineIcon, { type IconName } from './LineIcon'
+import Button from '@/components/Button'
 import './ScreenStates.taro.css'
 
 /**
@@ -169,14 +170,15 @@ export function EmptyState({
       </Text>
       {desc ? <Text className="ihui-state-desc">{desc}</Text> : null}
       {actionLabel && onAction ? (
-        <View
+        <Button
+          variant="ghost"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          style={stateBtnPadXStyle}
+          style={{ ...stateBtnPadXStyle, height: 'auto' }}
           onClick={onAction}
         >
           <Text className="ihui-state-btn-text">{actionLabel}</Text>
-        </View>
+        </Button>
       ) : null}
     </View>
   )
@@ -212,14 +214,15 @@ export function ErrorState({
         {message}
       </Text>
       {onRetry ? (
-        <View
+        <Button
+          variant="ghost"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          style={stateBtnPadXStyle}
+          style={{ ...stateBtnPadXStyle, height: 'auto' }}
           onClick={onRetry}
         >
           <Text className="ihui-state-btn-text">{retryLabel}</Text>
-        </View>
+        </Button>
       ) : null}
     </View>
   )

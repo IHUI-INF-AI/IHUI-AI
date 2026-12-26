@@ -5,6 +5,7 @@
 import Taro from '@tarojs/taro'
 import { t } from '@/i18n'
 import { View, Text } from '@tarojs/components'
+import Button from '@/components/Button'
 
 interface EmptyStateProps {
   text?: string
@@ -36,13 +37,15 @@ export default function EmptyState({
     <View className={`flex flex-col items-center justify-center py-5xl ${className}`}>
       <Text className="text-body text-muted-foreground">{text}</Text>
       {prompt ? (
-        <View
+        <Button
+          variant="ghost"
           className="mt-3 rounded-md border border-line-container px-4 py-1.5"
+          style={{ height: 'auto' }}
           onClick={handleAskAi}
           hoverClass="opacity-60"
         >
           <Text className="text-label text-brand">问 AI</Text>
-        </View>
+        </Button>
       ) : null}
     </View>
   )

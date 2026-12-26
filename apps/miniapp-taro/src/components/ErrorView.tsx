@@ -5,6 +5,7 @@
 import { useTt, t } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
+import Button from '@/components/Button'
 
 interface ErrorViewProps {
   title?: string
@@ -29,13 +30,15 @@ export default function ErrorView({
       <Text className="text-body font-medium text-foreground mb-xs">{title}</Text>
       <Text className="text-label text-muted-foreground mb-lg text-center">{desc}</Text>
       {onRetry && (
-        <View
+        <Button
+          variant="ghost"
           className="px-lg py-sm rounded-md bg-primary/10"
+          style={{ height: 'auto' }}
           onClick={onRetry}
           hoverClass="opacity-60"
         >
           <Text className="text-body text-primary">{tt('common.retry', '重试')}</Text>
-        </View>
+        </Button>
       )}
     </View>
   )
