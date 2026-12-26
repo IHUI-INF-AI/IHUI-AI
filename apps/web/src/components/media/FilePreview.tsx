@@ -38,6 +38,8 @@ import { copyBlobToClipboard } from '@/lib/clipboard'
 import { downloadBlob } from '@/lib/download'
 import { downloadFilenameFor } from '@/lib/file-preview-attachment'
 import { previewExtOf, previewKindOf } from '@/lib/file-preview-kind'
+import { isTiffExt, tiffBlobToPngBlob, tiffFailureOf, type TiffPreviewFailure } from '@/lib/tiff-preview'
+import { PreviewErrorCard } from '@/components/file-preview/preview-error-card'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
 // 外部 http(s) 音视频经 /api/media/stream(CSP media-src 为 'self' blob:,无 https: 通配)
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
@@ -320,8 +322,9 @@ function ImagePreview({
   // ---- G-856:video 分支(单个持久 <video> 元素 + 切项复位/暂停) --------------------------
   // 对位上游 image-preview-dialog:切到别的 item 就 pause()(:222-228);loading/unsupported
   // 三态里解码失败只收口当前 item(:477-478),不能关闭预览或影响相邻媒体。
-  const currentIsVideo =
-    previewKindOf(previewExtOf(current.name || '') || ext || previewExtOf(current.url)) === 'video'
+  const currentExt = previewExtOf(current.name || '') || ext || previewExtOf(current.url)
+  const currentIsVideo = previewKindOf(currentExt) === 'video'
+  const currentIsTiff = !currentIsVideo && isTiffExt(currentExt)
   const videoRef = React.useRef<HTMLVideoElement | null>(null)
   const [videoState, setVideoState] = React.useState<'loading' | 'ready' | 'unsupported'>('loading')
 
@@ -338,6 +341,52 @@ function ImagePreview({
       el?.pause()
     }
   }, [active, current.url])
+
+  // 浏览器 <img> 不能解码 TIFF:取原始字节 → utif 解首帧 → 转 PNG blob 交给统一图片视口。
+  const [tiffState, setTiffState] = React.useState<{
+    sourceUrl: string
+    status: 'loading' | 'ready' | 'error'
+    url?: string
+    failure?: TiffPreviewFailure
+  }>({ sourceUrl: '', status: 'loading' })
+
+  React.useEffect(() => {
+    if (!currentIsTiff) return
+    let cancelled = false
+    let objectUrl: string | null = null
+    setTiffState({ sourceUrl: current.url, status: 'loading' })
+    void (async () => {
+      try {
+        const source = await fetchGatedBlob(current.url)
+        const png = await tiffBlobToPngBlob(source)
+        objectUrl = URL.createObjectURL(png)
+        if (cancelled) {
+          URL.revokeObjectURL(objectUrl)
+          return
+        }
+        setTiffState({ sourceUrl: current.url, status: 'ready', url: objectUrl })
+      } catch (error) {
+        if (!cancelled) {
+          setTiffState({
+            sourceUrl: current.url,
+            status: 'error',
+            failure: tiffFailureOf(error),
+          })
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [current.url, currentIsTiff])
+
+  const tiffStateForCurrent =
+    currentIsTiff && tiffState.sourceUrl === current.url ? tiffState : null
+  const tiffReadyUrl = tiffStateForCurrent?.status === 'ready' ? (tiffStateForCurrent.url ?? null) : null
+  const tiffFailure =
+    tiffStateForCurrent?.status === 'error' ? (tiffStateForCurrent.failure ?? 'failed') : null
+  const tiffLoading = currentIsTiff && tiffReadyUrl === null && tiffFailure === null
 
   const [zoom, setZoom] = React.useState<number>(1)
   const zoomBy = (direction: 'in' | 'out') => setZoom((prev) => zoomStep(prev, direction))
@@ -595,9 +644,20 @@ function ImagePreview({
               </video>
             </>
           )
+        ) : tiffLoading ? (
+          <p role="status" className="text-body text-muted-foreground">
+            {t('loading')}
+          </p>
+        ) : tiffFailure ? (
+          <PreviewErrorCard
+            failure={tiffFailure}
+            ext={currentExt || 'tiff'}
+            href={current.url}
+            className="mx-4 my-auto max-w-xl"
+          />
         ) : (
           <Image
-            src={toMediaImageUrl(current.url)}
+            src={currentIsTiff ? (tiffReadyUrl ?? current.url) : toMediaImageUrl(current.url)}
             alt={current.name ?? 'preview'}
             width={800}
             height={600}

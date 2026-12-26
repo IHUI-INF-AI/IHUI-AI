@@ -1336,6 +1336,9 @@ importers:
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
+      utif:
+        specifier: 2.0.1
+        version: 2.0.1
       xlsx:
         specifier: npm:@e965/xlsx@^0.20.3
         version: '@e965/xlsx@0.20.3'
