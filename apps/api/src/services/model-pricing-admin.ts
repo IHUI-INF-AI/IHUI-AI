@@ -668,7 +668,7 @@ export interface LiveProfitRange {
   bucketLabels: string[]
 }
 
-interface LiveProfitReport {
+export interface LiveProfitReport {
   generatedAt: string
   window: LiveProfitWindow
   since: string
