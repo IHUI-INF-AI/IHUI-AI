@@ -6,8 +6,10 @@
  * 首页入口(主包 tab 页)。
  *
  * 微信主包硬上限 2,097,152 B，而 RN 首页壳连同它的运行时闭包约 700 KB。
- * 首页壳已整体落在 pkg-mirror2/home（同一份 HomeScreen 源、同一套 rn-compat），
- * 这里只保留平台硬性要求的主包入口，挂载后立即 redirectTo 到分包页。
+ * 2026-12-26 李总指出冷启动/首页看到的仍是旧版课程首页(HomeScreen)，与 RN 端
+ * 主 Tab 首屏 CommunityMainScreen 不一致：入口改指向 pkg-mirror2/community，
+ * 与 RN 端「社区」首屏同源同壳；pkg-mirror2/home 仍保留给 Home 栈路由兼容。
+ * 入口只保留平台硬性要求的主包入口，挂载后立即 redirectTo 到分包页。
  *
  * - 视觉仍是 RN 首页壳本体，不在主包重画一遍；
  * - pkg-mirror2 在 app.config.ts 里对本页 preloadRule 预下载，冷启动不额外等待；
@@ -43,7 +45,7 @@ const IS_H5 = process.env.TARO_ENV === 'h5'
  * 三路共用同一枚在飞定时器 + 同一枚时间窗节流,不会重复发起跳转。
  */
 const ENTRY_ROUTE = 'pages/index/index'
-const MIRROR_HOME_URL = '/pkg-mirror2/home/index'
+const MIRROR_HOME_URL = '/pkg-mirror2/community/index'
 const SETTLE_MS = 1200 // 等页面栈建立后再判栈顶
 const THROTTLE_MS = 800 // 同一实例连续渲染时只排一次
 const GUARD_TICK_MS = 1000

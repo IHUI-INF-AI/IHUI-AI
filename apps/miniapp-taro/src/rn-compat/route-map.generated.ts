@@ -147,7 +147,7 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   Distribution: '/pages/distribution/index',
   DistributionCompany: '/pkg-mirror3/distribution-company/index',
   DistributionOrderList: '/pages/distribution/order-list/index',
-  Docs: '/pkg-user/docs/index',
+  Docs: '/pkg-mirror2/docs/index',
   DomainHub: '/pkg-mirror3/domain-hub/index',
   DouyinWorkspace: '/pkg-mirror3/douyin-workspace/index',
   DownloadHub: '/pkg-user/download-hub/index',

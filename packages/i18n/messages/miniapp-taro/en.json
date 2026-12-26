@@ -356,7 +356,16 @@
     "subtitle": "Agent community: discover and get the most out of every AI",
     "categories": "Categories",
     "recentEmpty": "No usage history yet. Pick an agent to get started.",
-    "recentHint": "Recently used"
+    "recentHint": "Recently used",
+    "searchPlaceholder": "Search agents",
+    "banners": "Featured",
+    "recent": "Recently used",
+    "recommendedEmpty": "No matching agents — try another keyword or category",
+    "myAgents": "My agents",
+    "recommended": "Recommended agents",
+    "unknownAgent": "Unknown agent",
+    "voiceHint": "Voice search is unavailable here; type your query instead",
+    "imageHint": "Image search is unavailable here; type your query instead"
   },
   "agent": {
     "title": "Agents",
