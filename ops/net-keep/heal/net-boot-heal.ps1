@@ -17,6 +17,14 @@ function Test-WarpConnected {
   $s = Get-WarpStateText
   return ($s -match 'Status update: Connected' -and $s -notmatch 'Connecting')
 }
+function Test-HealBusy {
+  # warp-heal 正在测速/换点（持有 warp-heal.lock，15 分钟内）→ 让路，不要同时重启服务/断开 WARP
+  $lk = 'C:\ProgramData\ihui-net-proxy\warp-heal.lock'
+  if (Test-Path -LiteralPath $lk) {
+    if (((Get-Date) - (Get-Item -LiteralPath $lk).LastWriteTime).TotalMinutes -lt 15) { return $true }
+  }
+  return $false
+}
 function Repair-Warp {
   # 目标：要么把 WARP 连上（国外可用），要么彻底断开 WARP（保证国内直连一定能上网，避免 WARP 卡死堵死整机网络）
   if (-not (Test-Path -LiteralPath $warpCli)) { return $false }
@@ -73,17 +81,22 @@ $lastWarpTry = [datetime]::MinValue
 Log '开机网络自愈守护启动，观察 15 分钟'
 # 开机阶段：给 WARP 服务最多 30 秒自行连上（开机会自动连接），连不上再出手自愈
 for ($i = 0; $i -lt 6 -and -not (Test-WarpConnected); $i++) { Start-Sleep -Seconds 5 }
-if (-not (Test-WarpConnected)) { Repair-Warp | Out-Null; $lastWarpTry = Get-Date }
+if (-not (Test-WarpConnected) -and -not (Test-HealBusy)) { Repair-Warp | Out-Null; $lastWarpTry = Get-Date }
 while ((Get-Date) -lt $deadline) {
   if (Test-Online) {
     if ($failCount -gt 0) { Log ("连接恢复（此前连续失败 " + $failCount + " 次）") }
     $failCount = 0
-    if (-not (Test-WarpConnected) -and ((Get-Date) - $lastWarpTry).TotalSeconds -ge 60) { Repair-Warp | Out-Null; $lastWarpTry = Get-Date }
+    if (-not (Test-WarpConnected) -and ((Get-Date) - $lastWarpTry).TotalSeconds -ge 60 -and -not (Test-HealBusy)) { Repair-Warp | Out-Null; $lastWarpTry = Get-Date }
   } else {
     $failCount++
     Log ("连通性检测失败（连续第 " + $failCount + " 次）")
     if ($failCount -eq 1 -or $failCount -eq 2) {
-      # 可能是 WARP 卡在连接中堵住网络：先处理 WARP，再复测
+      # 可能是 WARP 卡在连接中堵住网络：先处理 WARP，再复测；warp-heal 正在换点时让路，别抢着重启服务/断开
+      if (Test-HealBusy) {
+        Log '断网但 warp-heal 正在测速/换点（持有自愈锁），本轮跳过 WARP 自愈'
+        Start-Sleep -Seconds 10
+        continue
+      }
       Repair-Warp | Out-Null; $lastWarpTry = Get-Date
       Start-Sleep -Seconds 3
       if (Test-Online) { Log '处理 WARP 后网络恢复'; $failCount = 0; Start-Sleep -Seconds 10; continue }
