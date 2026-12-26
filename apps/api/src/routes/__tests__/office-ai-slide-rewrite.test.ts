@@ -81,9 +81,11 @@ describe('POST /api/office/slide-rewrite 演示文稿单页 AI 改写', () => {
     expect(path).toBe('/api/llm/complete')
     const body = JSON.parse(String(init.body)) as {
       messages: Array<{ role: string; content: string }>
+      model: string
       temperature: number
       metadata: { source: string }
     }
+    expect(body.model).toBe('workbuddy/deepseek-v4-flash')
     expect(body.temperature).toBe(0.4)
     expect(body.metadata.source).toBe('office-slide-rewrite')
     expect(body.messages[0]?.content).toContain('正式专业')
@@ -135,7 +137,7 @@ describe('POST /api/office/slide-rewrite 演示文稿单页 AI 改写', () => {
   it('兼容模型输出的 Markdown 改写结果，只取第一个版本并忽略后续备选', async () => {
     aiServiceFetchMock.mockResolvedValueOnce(
       llmResponse(
-        '# 幻灯片第1页\n**标题：三季度经营情况回顾**\n- 销量同比提升 20%\n- 重点市场存在进一步增长潜力\n\n如果你想要优化版本，我给你两个可选：\n版本一（偏正式汇报）\n标题：另一个版本\n- 不应采用\n',
+        '# 幻灯片第1页\n**标题：三季度经营情况回顾**\n**要点：**\n- 销量同比提升 20%\n- 重点市场存在进一步增长潜力\n\n如果你想要优化版本，我给你两个可选：\n版本一（偏正式汇报）\n标题：另一个版本\n- 不应采用\n',
       ),
     )
     const res = await rewrite({
@@ -201,5 +203,21 @@ describe('POST /api/office/slide-rewrite 演示文稿单页 AI 改写', () => {
     expect(prompt).toContain('- 1' + '要'.repeat(199))
     expect(prompt).not.toContain('- 9')
     expect(prompt).toContain('补充要求：保留原意')
+  })
+
+  it('首选模型拒答或异常时自动切换备用模型', async () => {
+    aiServiceFetchMock
+      .mockResolvedValueOnce(
+        llmResponse('该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal/community_guidelines)，请反馈。'),
+      )
+      .mockResolvedValueOnce(llmResponse('标题：备用模型改写结果\n- 要点一'))
+    const res = await rewrite({ slideNumber: 1, title: '原标题', points: ['要点'] })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data).toMatchObject({ title: '备用模型改写结果', points: ['要点一'] })
+    expect(aiServiceFetchMock).toHaveBeenCalledTimes(2)
+    const first = JSON.parse(String(aiServiceFetchMock.mock.calls[0]![2].body)) as { model: string }
+    const second = JSON.parse(String(aiServiceFetchMock.mock.calls[1]![2].body)) as { model: string }
+    expect(first.model).toBe('workbuddy/deepseek-v4-flash')
+    expect(second.model).toBe('minimax-m4')
   })
 })
