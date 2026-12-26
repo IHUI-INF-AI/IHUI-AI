@@ -231,6 +231,7 @@ export function collectDockOccluders(
       }
       if (hostIndex === 0) continue
       const first = stack[0]
+      if (!first) continue
       if (first === host || host.contains(first)) continue
       if (first === panel || (panel && first.contains(panel))) continue
       add(occluderRectOf(first, host, panel))
