@@ -71,6 +71,16 @@ export interface ExportAllOptions {
   params?: Record<string, string | number | undefined | null>
 }
 
+/** 从列表查询参数中剔除页码与每页条数，保留筛选条件供全量导出复用 */
+export function stripPagingParams(params: Record<string, string>): Record<string, string> {
+  const filters: Record<string, string> = {}
+  for (const [key, value] of Object.entries(params)) {
+    if (key === 'page' || key === 'pageNum' || key === 'pageSize') continue
+    filters[key] = value
+  }
+  return filters
+}
+
 /**
  * 循环分页拉全后导出，避免用超大 pageSize 被后端上限拒绝或静默截断。
  * 仅用于返回 `{ list, total? }` 的列表接口；任一页失败返回 false，不导出半截数据。

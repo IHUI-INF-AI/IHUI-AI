@@ -330,28 +330,15 @@
   },
   "community": {
     "posts": "投稿",
-    "text1": "智匯AIユーザー",
     "text2": "智匯AI",
-    "text3": "AIアプリ · 智匯AIコミュニティ",
-    "failed6": "価格情報の取得に失敗しました",
-    "like7": "いいね済み",
     "text8": "ページ未設定",
     "copy9": "リンクをコピーしました、ブラウザで開いてください",
     "failed10": "コピー失敗、再試行してください",
     "text11": "会話ページ未設定",
     "confirm12": "この会話を削除しますか?",
-    "search13": "音声検索はフル版でご利用ください",
-    "search14": "画像検索はフル版でご利用ください",
-    "text15": "エージェントおすすめ",
     "detail16": "カテゴリ詳細ページが未設定",
-    "success17": "支払い成功(mock)",
-    "pay18": "支払いパラメータ異常",
-    "m3": "検索するエージェント名を入力",
-    "y1": "{p1}時間",
-    "y2": "エージェント購入:{p1}",
     "follow": "フォロー",
     "follower": "フォロワー",
-    "loadFailedTapRetry": "読み込みに失敗しました。タップして再試行",
     "title": "IHUI AI",
     "subtitle": "エージェントコミュニティ：すべてのAIを見つけて活用",
     "categories": "カテゴリ",
@@ -369,7 +356,6 @@
   },
   "agent": {
     "title": "エージェント",
-    "empty": "エージェントはまだありません",
     "createTitle": "エージェント",
     "fieldName": "名称",
     "fieldCategory": "カテゴリ",
@@ -5671,15 +5657,6 @@
     "cancelJoin": "参加をキャンセル"
   },
   "chatSettingsPage": {
-    "followUpMode": {
-      "title": "応答中の送信",
-      "subtitle": "AI が応答している間に新しいメッセージを送ったときの動作を選択します",
-      "localHint": "この端末にのみ保存され、切り替えるとすぐに反映されます",
-      "queue": "順番待ち",
-      "queueDesc": "現在の応答が終わってから順番に送信します",
-      "steer": "割り込み優先",
-      "steerDesc": "対応している場合はすぐに割り込んで AI に伝えます。未対応の場合は順番待ちに切り替えて通知します"
-    },
     "model": "モデル"
   },
   "eduProgressPage": {
@@ -6087,9 +6064,6 @@
     "favoriteAdd": "保存",
     "favoriteSaved": "保存済み",
     "favoriteCancel": "保存を解除",
-    "favoritesEmpty": "保存した記事はまだありません",
-    "favoritesEmptyHint": "ニュースカードまたは記事ページで「保存」をタップすると、ここに表示されます。",
-    "favoritesLoadFailed": "保存した記事を読み込めませんでした。しばらくしてから再度お試しください。",
     "sortLatest": "最新",
     "sortScore": "スコア順",
     "statsArticles": "収録記事",
@@ -6117,8 +6091,6 @@
     "overview": "概要",
     "updatedAt": "更新 {time}",
     "onlyUnread": "未読のみ",
-    "unreadEmptyHint": "別のページへ移動するか、「未読のみ」を解除してすべて表示してください。",
-    "unreadEmptyTitle": "このページに未読記事はありません",
     "answerTitle": "インテリジェンス直答",
     "answerHint": "サイト内ニュースを自動要約 · 原文付き",
     "answerLoading": "サイト内ニュースを検索中…",
@@ -7108,7 +7080,6 @@
     "refresh": "更新"
   },
   "bab": {
-    "modelConfig": "モデル設定",
     "camera": "カメラ"
   },
   "chatAlert": {

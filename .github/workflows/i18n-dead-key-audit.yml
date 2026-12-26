@@ -177,7 +177,7 @@ jobs:
       - name: i18n 每日待译项门禁(每日异步兜底：存在待译/遗漏即判红)
         id: i18n-pending-gate
         if: steps.install.outcome == 'success'
-        run: node scripts/i18n-report.mjs --target=all --json --out=.ihui-agent/tmp/i18n-report.json --fail-on-pending
+        run: node scripts/i18n-report.mjs --target=all --json --out=.ihui-agent/tmp/i18n-report.json --fail-on-pending --fail-on-ledger-gap
 
       # 提交链只拦结构门，以下中文残留与破碎英文检查在提交档延后，每日在这里异步兜底。
       # ja 覆盖七端；ko 纯中文判红、半翻译仅告警；zh-TW 七端均接入（web 面已清理合法异体字误报与残留）。
