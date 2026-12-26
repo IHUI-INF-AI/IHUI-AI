@@ -11,7 +11,7 @@ import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import type { Remind } from './types'
-import { TYPE_MAP } from './helpers'
+import { TYPE_MAP, formatRemindTime } from './helpers'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
@@ -49,25 +49,21 @@ export function LearnRemindTable({
       key: 'c2',
       title: t('colType'),
       render: (r) => (
-        <>
-          <Badge
-            variant="outline"
-            className={cn(
-              'h-auto border-transparent hover:bg-transparent',
-              cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400',
-              ),
-            )}
-          >
-            {t(TYPE_MAP[r.type] ?? 'type.unknown')}
-          </Badge>
-        </>
+        <Badge
+          variant="outline"
+          className={cn(
+            'h-auto border-transparent bg-sky-500/10 text-sky-600 hover:bg-transparent dark:text-sky-400',
+            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+          )}
+        >
+          {t(TYPE_MAP[r.type] ?? 'type.unknown')}
+        </Badge>
       ),
     },
     {
       key: 'c3',
       title: t('colRemindAt'),
-      render: (r) => <>{r.remindAt}</>,
+      render: (r) => <>{formatRemindTime(r.remindAt)}</>,
     },
     {
       key: 'c4',
@@ -89,20 +85,18 @@ export function LearnRemindTable({
       title: t('colActions'),
       align: 'right',
       render: (r) => (
-        <>
-          <div className="flex items-center justify-end gap-1">
-            <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
-                <Edit className="h-4 w-4" />
-              </Button>
-            </Tooltip>
-            <Tooltip content={t('delete')}>
-              <span className="inline-flex">
-                <RowDeleteButton onClick={() => onDelete(r.id)} disabled={deletePending} />
-              </span>
-            </Tooltip>
-          </div>
-        </>
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content={t('edit')}>
+            <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
+              <Edit className="h-4 w-4" />
+            </Button>
+          </Tooltip>
+          <Tooltip content={t('delete')}>
+            <span className="inline-flex">
+              <RowDeleteButton onClick={() => onDelete(r.id)} disabled={deletePending} />
+            </span>
+          </Tooltip>
+        </div>
       ),
     },
   ]
@@ -130,4 +124,3 @@ export function LearnRemindTable({
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

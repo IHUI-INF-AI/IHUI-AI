@@ -7,8 +7,6 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
-  makeOpenFormHandler,
-  createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
@@ -26,7 +24,7 @@ import { EduClassFilter } from './EduClassFilter'
 import { EduClassTable } from './EduClassTable'
 import { EduClassDialog } from './EduClassDialog'
 import { PAGE_SIZE, EMPTY, classToForm } from './helpers'
-import type { ClassGroup, CForm } from './types'
+import type { ClassGroup, CForm, TermOption } from './types'
 import { ListPager, AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
@@ -49,16 +47,23 @@ export default function EduClassPage() {
       ),
     retry: false,
   })
+  const { data: terms = [] } = useQuery({
+    queryKey: ['edu', 'terms', 'class-options'],
+    queryFn: async () => {
+      const res = await eduApi<{ list?: TermOption[] }>('/api/edu-ai-management/term?page=1&pageSize=100')
+      return res.list ?? []
+    },
+    retry: false,
+    staleTime: 60_000,
+  })
 
   const saveMut = useMutation({
     mutationFn: () => {
       const body = {
+        termId: form.termId,
         name: form.name.trim(),
-        courseId: form.courseId || null,
-        teacherName: form.teacherName.trim() || null,
-        startDate: form.startDate,
-        endDate: form.endDate,
-        status: form.status,
+        grade: form.grade.trim() || null,
+        businessLine: form.businessLine,
       }
       if (editing)
         return eduApi(`/api/admin/edu/classes/${editing.id}`, {
@@ -83,7 +88,13 @@ export default function EduClassPage() {
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
-  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY, setErr, setOpen })
+  function openCreate() {
+    const defaultTerm = terms.find((term) => term.isCurrent) ?? terms[0]
+    setEditing(null)
+    setForm({ ...EMPTY, termId: defaultTerm?.id ?? '' })
+    setErr(null)
+    setOpen(true)
+  }
   function openEdit(c: ClassGroup) {
     openEditFormDialog({
       item: c,
@@ -95,12 +106,19 @@ export default function EduClassPage() {
     })
   }
   const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  const submit = createRequiredFormSubmit({
-    setErr,
-    requiredValue: form.name,
-    requiredMessage: t('nameRequired'),
-    onSubmit: () => saveMut.mutate(),
-  })
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!form.termId) {
+      setErr(t('termRequired'))
+      return
+    }
+    if (!form.name.trim()) {
+      setErr(t('nameRequired'))
+      return
+    }
+    setErr(null)
+    saveMut.mutate()
+  }
   function handleDelete(c: ClassGroup) {
     confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(c.id))
   }
@@ -113,19 +131,11 @@ export default function EduClassPage() {
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
-      <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="text-body text-muted-foreground">{t('total')}</div>
             <div className="mt-1 text-display font-semibold">{total}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="min-[640px]:p-3 p-3">
-            <div className="text-body text-muted-foreground">{t('active')}</div>
-            <div className="mt-1 text-display font-semibold">
-              {rows.filter((c) => c.status === 'active').length}
-            </div>
           </CardContent>
         </Card>
         <Card>
@@ -154,13 +164,14 @@ export default function EduClassPage() {
         prevLabel={t('prev')}
         nextLabel={t('next')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
       <EduClassDialog
         open={open}
         editing={editing}
         form={form}
         setForm={setForm}
+        terms={terms}
         err={err}
         savePending={saveMut.isPending}
         onSubmit={submit}
@@ -169,4 +180,3 @@ export default function EduClassPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

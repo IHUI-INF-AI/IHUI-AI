@@ -8,7 +8,6 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
-  createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
@@ -47,9 +46,9 @@ export default function EduLearnRemindPage() {
     mutationFn: () => {
       const body = {
         title: form.title.trim(),
-        userId: form.userId || undefined,
+        userId: Number(form.userId || 0),
         content: form.content.trim() || null,
-        remindAt: form.remindAt,
+        remindAt: form.remindAt || undefined,
         type: form.type,
         isRead: form.isRead,
       }
@@ -88,12 +87,13 @@ export default function EduLearnRemindPage() {
     })
   }
   const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  const submit = createRequiredFormSubmit({
-    setErr,
-    requiredValue: form.title,
-    requiredMessage: t('titleRequired'),
-    onSubmit: () => saveMut.mutate(),
-  })
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!form.title.trim()) return setErr(t('titleRequired'))
+    if (!/^\d+$/.test(form.userId.trim())) return setErr(t('userIdInvalid'))
+    setErr(null)
+    saveMut.mutate()
+  }
   const handleDelete = makeDeleteConfirmHandler(t('deleteConfirm'), (id) => deleteMut.mutate(id))
 
   const total = data?.total ?? 0
@@ -122,7 +122,7 @@ export default function EduLearnRemindPage() {
         prevLabel={t('prev')}
         nextLabel={t('next')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
 
       <LearnRemindDialog
@@ -138,4 +138,3 @@ export default function EduLearnRemindPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

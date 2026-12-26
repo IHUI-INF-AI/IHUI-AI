@@ -3,18 +3,20 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * G-536 / G-431：路由把**未校验的外部字符串**直喂 `uuid` 列 —— 五处真缺陷的行为断言。
+ * G-536 / G-431：路由把**未校验的外部字符串**直喂 `uuid` 列 —— 真缺陷的行为断言。
  *
  * 病灶一型：`req.body` 里一个只约束了"非空/长度"、没约束**格式**的字符串，被直接交给
  * Postgres 的 `uuid` 列 ⇒ `22P02 invalid input syntax for type uuid` ⇒ 客户端拿到 **500**。
  * 症状上"你传错了"与"服务坏了"完全同形。
  *
- * 五处（判定依据：同一 schema 的**其它字段都已校验**，只漏了落 uuid 列的那一个）：
+ * 四处（判定依据：同一 schema 的**其它字段都已校验**，只漏了落 uuid 列的那一个）：
  *   ① `POST /invoices/titles`            `userId`  → `edu_invoice_titles.user_id`
  *   ② `POST /auth-find-info`            `userUuid` → `user_auth_info.user_uuid`
  *   ③ `POST /auth-user-margin`          `userUuid` → `zhihui_value_accounts.user_id`（还是主键）
- *   ④ `POST /edu/classes/schedules`     `classId`  → `lesson_chapters.lesson_id`
- *   ⑤ `POST /agents/charge`             `agentId`  → `zhs_agent_buy.agent_id`（uuid NOT NULL）
+ *   ④ `POST /agents/charge`             `agentId`  → `zhs_agent_buy.agent_id`（uuid NOT NULL）
+ *
+ * 注：原 ④ `POST /edu/classes/schedules` 经 9.144 改为写真实表 `edu_classes_schedules`
+ * （`class_id` 是 varchar(64)，不再写 `lesson_chapters.lesson_id` uuid），已不属本类缺陷，移出目标表。
  *
  * 修法：**在路由输入 schema 层**补 uuid 判据（而不是在每个 SQL 调用点散落 guards）——
  * 后者是本仓记过最多次的失败型"两处实现必漂移"。复用现成惯例 `z.uuid()`（全仓 117 处）。
@@ -23,12 +25,12 @@
  *  ① 畸形值 ⇒ **400**，且 **db.insert 一次都没被调用**
  *     （只断言状态码会放过"先插了再抛"那一型；形状闸必须在进 SQL 之前）；
  *  ② 合法 uuid ⇒ 闸不误拒，正常走到 insert（闸不许把正当请求一起挡掉）；
- *  ③ 五个目标列**现读必须是 uuid**（前置对账：防将来有人把列换成 varchar/text，
+ *  ③ 四个目标列**现读必须是 uuid**（前置对账：防将来有人把列换成 varchar/text，
  *     那时 z.uuid() 就成了误拒 —— 这正是 G-624 在共享 idParamSchema 上踩过的坑）。
  *
  * 判据归属（照 `utils/uuid.ts` 的立论）：本出口答"这串会不会让 uuid 列抛 22P02"，
  * `z.uuid()` 答"这串是不是语义合法的 uuid"，后者**更严**（校验版本位/变体位）。
- * 这里选 `z.uuid()`：与同仓 117 处路由惯例一致，且这五处都已是"每字段都有校验"的 schema，
+ * 这里选 `z.uuid()`：与同仓 117 处路由惯例一致，且这四处都已是"每字段都有校验"的 schema，
  * 在该层加严不构成"把别人的宽判据换窄"。
  *
  * 测试隔离铁律（AGENTS §5）：全程不连生产 PostgreSQL / Redis —— db 层整体桩掉。
@@ -163,10 +165,10 @@ let miniAppApp: FastifyInstance
 /**
  * 镜像 `src/server.ts:145` 的 `errorHandler` 的**状态码判定**那一段。
  *
- * 为什么必须镜像而不是随手写:⑤ 那条路由用的是裸 `.parse()`(不是 `parseOrThrow`),
+ * 为什么必须镜像而不是随手写:④ 那条路由用的是裸 `.parse()`(不是 `parseOrThrow`),
  * 抛的是 `ZodError` 而非 `AppError` —— 它没有 `statusCode`,只有靠全局 handler
  * 那条 `error.name === 'ZodError'` 特判才落到 400。若这里自己写一个"看 statusCode
- * 否则 500"的桩,⑤ 会被误判成"闸没修好",而线上其实是好的 —— 那就是测试在撒谎。
+ * 否则 500"的桩,④ 会被误判成"闸没修好",而线上其实是好的 —— 那就是测试在撒谎。
  * 只抄状态码判定这一段(1:1 对应 server.ts:151-157),不抄中文化/日志分支。
  */
 const errorHandler = (error: any, _request: unknown, reply: any) => {
@@ -219,7 +221,7 @@ beforeEach(() => {
   mocks.dbUpdate.mockClear()
 })
 
-/** 五个缺陷点的路由表：URL + 一个"其余字段都合规"的请求体。 */
+/** 缺陷点的路由表：URL + 一个"其余字段都合规"的请求体。 */
 const TARGETS = [
   {
     name: '① POST /invoices/titles → edu_invoice_titles.user_id',
@@ -243,14 +245,7 @@ const TARGETS = [
     body: (bad: string) => ({ userUuid: bad, tokenQuantity: 1 }),
   },
   {
-    name: '④ POST /edu/classes/schedules → lesson_chapters.lesson_id',
-    app: () => authEduApp,
-    url: '/api/admin/edu/classes/schedules',
-    key: 'classId',
-    body: (bad: string) => ({ classId: bad, title: '第 1 节' }),
-  },
-  {
-    name: '⑤ POST /agents/charge → zhs_agent_buy.agent_id(NOT NULL)',
+    name: '④ POST /agents/charge → zhs_agent_buy.agent_id(NOT NULL)',
     app: () => miniAppApp,
     url: '/api/agents/charge',
     key: 'agentId',
@@ -299,7 +294,7 @@ describe('反向对照 —— 闸不得把正当请求一起挡掉', () => {
   })
 })
 
-describe('③ 前置对账 —— 五个目标列现读必须仍是 uuid 类型', () => {
+describe('③ 前置对账 —— 四个目标列现读必须仍是 uuid 类型', () => {
   const HERE = dirname(fileURLToPath(import.meta.url))
   const REPO = join(HERE, '..', '..', '..')
 
@@ -321,12 +316,6 @@ describe('③ 前置对账 —— 五个目标列现读必须仍是 uuid 类型'
       sym: 'zhihuiValueAccounts',
       col: 'userId',
       label: 'zhihui_value_accounts.user_id',
-    },
-    {
-      file: 'packages/database/src/schema/learn.ts',
-      sym: 'lessonChapters',
-      col: 'lessonId',
-      label: 'lesson_chapters.lesson_id',
     },
     {
       file: 'packages/database/src/schema/agent-commerce.ts',

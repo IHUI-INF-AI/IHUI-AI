@@ -2852,17 +2852,12 @@
         "issuedLoadFailed": "发放记录加载失败"
       },
       "class": {
-        "active": "进行中",
         "backToEdu": "返回教育后台",
         "cancel": "取消",
         "colActions": "操作",
         "colClass": "班级",
-        "colCourse": "课程",
         "colPeriod": "周期",
-        "colStatus": "状态",
         "colStudents": "学员数",
-        "colTeacher": "讲师",
-        "courseIdPlaceholder": "可选",
         "create": "新建班级",
         "createSuccess": "创建成功",
         "createTitle": "新建班级",
@@ -2874,12 +2869,7 @@
         "editTitle": "编辑班级",
         "empty": "暂无班级",
         "endpointNotConfigured": "班级端点未配置",
-        "fieldCourseId": "课程ID",
-        "fieldEndDate": "结束日期",
         "fieldName": "班级名称",
-        "fieldStartDate": "开始日期",
-        "fieldStatus": "状态",
-        "fieldTeacher": "讲师",
         "loading": "加载中...",
         "nameRequired": "班级名称不能为空",
         "next": "下一页",
@@ -2887,14 +2877,29 @@
         "prev": "上一页",
         "save": "保存",
         "searchPlaceholder": "搜索班级...",
-        "statusActive": "进行中",
-        "statusEnded": "已结束",
-        "statusPending": "未开始",
         "subtitle": "管理班级、学员与排课",
         "title": "班级管理",
         "total": "班级总数",
         "totalItems": "共 {total} 条",
-        "updateSuccess": "更新成功"
+        "updateSuccess": "更新成功",
+        "colGrade": "年级",
+        "colBusinessLine": "业务线",
+        "colTerm": "学期",
+        "fieldTerm": "学期",
+        "termPlaceholder": "请选择学期",
+        "currentTerm": "当前学期",
+        "noTermsHint": "暂无可选学期，请先在学期管理中添加学期",
+        "fieldGrade": "年级",
+        "gradePlaceholder": "可选，如三年级",
+        "fieldBusinessLine": "业务线",
+        "termRequired": "请选择学期",
+        "business": {
+          "after_school_care": "托管",
+          "kindergarten": "幼儿园",
+          "academic": "文化课",
+          "ai_course": "AI课",
+          "other": "其他"
+        }
       },
       "course": {
         "audit": {
@@ -3977,7 +3982,13 @@
           "titleRequired": "标题不能为空",
           "totalItems": "共 {total} 条",
           "typeAriaLabel": "类型",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "typePdf": "PDF",
+          "typeVideo": "视频",
+          "typeAudio": "音频",
+          "typeDoc": "文档",
+          "typeImage": "图片",
+          "typeOther": "其他"
         },
         "plan": {
           "backToLearn": "返回学习管理",
@@ -4206,8 +4217,12 @@
             "homework": "作业",
             "live": "直播",
             "study": "学习",
-            "system": "系统"
-          }
+            "system": "系统",
+            "unknown": "未知"
+          },
+          "fieldUserId": "接收会员ID",
+          "userIdInvalid": "会员ID必须为非负整数",
+          "remindAtHint": "留空表示立即提醒"
         },
         "topics": {
           "backToLearn": "返回学习管理",
@@ -4657,7 +4672,11 @@
       "title": "班级排课",
       "titleRequired": "标题不能为空",
       "total": "共 {total} 条",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "classPlaceholder": "请选择班级",
+      "noClassesHint": "暂无可选班级，请先在班级管理中添加班级",
+      "startTimeRequired": "请选择开始时间",
+      "endTimeInvalid": "结束时间必须晚于开始时间"
     },
     "eduSettings": {
       "addGroupPlaceholder": "输入分组名筛选",
