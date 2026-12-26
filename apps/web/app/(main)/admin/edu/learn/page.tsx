@@ -56,7 +56,7 @@ export default function EduLearnPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'learn', 'lessons', debounced, categoryId, page],
     queryFn: () =>
-      eduApi<PageData<Lesson>>(
+      eduApi<PageData<Lesson> & { totalSignups?: number }>(
         `/api/admin/learn/lessons${buildQs({ page, pageSize: PAGE_SIZE, search: debounced, categoryId: categoryId === 'all' ? '' : categoryId })}`,
       ),
     retry: false,
@@ -134,6 +134,7 @@ export default function EduLearnPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const lessons = data?.list ?? []
+  const totalSignups = Number(data?.totalSignups ?? 0)
 
   React.useEffect(() => {
     if (page > totalPages) setPage(totalPages)
@@ -189,9 +190,7 @@ export default function EduLearnPage() {
             </div>
             <div>
               <div className="text-body text-muted-foreground">{t('totalSignups')}</div>
-              <div className="mt-1 text-display font-semibold">
-                {lessons.reduce((a, l) => a + Number(l.signupCount ?? 0), 0)}
-              </div>
+              <div className="mt-1 text-display font-semibold">{totalSignups}</div>
             </div>
           </CardContent>
         </Card>
