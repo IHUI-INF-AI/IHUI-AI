@@ -23944,9 +23944,27 @@ class MCPServer:
         # 内部校验(那仍是最终边界)。
         _tool_def = next((t for t in _TOOLS if getattr(t, "name", None) == name), None)
         _schema_now = getattr(_tool_def, "input_schema", None) if _tool_def is not None else None
-        _required_now = (
+        _required_all = (
             list((_schema_now or {}).get("required") or []) if isinstance(_schema_now, dict) else []
         )
+        if _required_all:
+            # strict 档把原可选参数扩成 nullable 并一起写进 required；这类键缺失或传 null
+            # 等价于“不传”，不能按必填拦下。判据复用 tool_schema._is_nullable（与
+            # validate_tool_arguments 同源），否则外部桥接工具会因可选参数没填被预检误杀。
+            from .tool_schema import _is_nullable
+
+            _props_now = (
+                (_schema_now or {}).get("properties") or {}
+                if isinstance(_schema_now, dict)
+                else {}
+            )
+            _required_now = [
+                key
+                for key in _required_all
+                if not (isinstance(_props_now.get(key), dict) and _is_nullable(_props_now.get(key)))
+            ]
+        else:
+            _required_now = []
         if _required_now:
             _args_now = arguments if isinstance(arguments, dict) else {}
             _alias: dict[str, tuple[str, ...]] = {
@@ -24409,6 +24427,16 @@ def _install_master_tools() -> None:
     from .master_tools.company import (
         company_ops_tool,
     )
+    # 项目自开发运维统一入口（2026-12-27）：项目状态/部署结果/守护检查/服务健康/部署日志与触发自动部署。
+    from .master_tools.project import (
+        DESCRIPTION as _project_ops_desc,
+    )
+    from .master_tools.project import (
+        INPUT_SCHEMA as _project_ops_schema,
+    )
+    from .master_tools.project import (
+        project_ops_tool,
+    )
     from .master_tools.subagent_pack import (
         DESCRIPTION as _subagent_desc,
     )
@@ -24586,6 +24614,21 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "company_ops",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
 
+    async def _tool_project_ops(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "project_ops",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await project_ops_tool.handle(
+                arguments,
+                user_id=user_id,
+                user_role=int(arguments.get("__user_role") or 0),
+            )
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "project_ops",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
     async def _tool_master_scheduled_dispatch(arguments: dict[str, Any]) -> dict[str, Any]:
         """调度器到点回调的内部工具：以任务归属人身份真派一单，并把结果汇报回总管会话。
 
@@ -24737,6 +24780,7 @@ def _install_master_tools() -> None:
             _tool_master_schedule,
         ),
         ("company_ops", _company_ops_desc, _company_ops_schema, _tool_company_ops),
+        ("project_ops", _project_ops_desc, _project_ops_schema, _tool_project_ops),
     )
     for name, desc, schema, handler in entries:
         if name in _TOOL_HANDLERS:
