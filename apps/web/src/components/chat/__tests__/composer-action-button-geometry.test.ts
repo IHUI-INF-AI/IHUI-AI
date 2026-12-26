@@ -15,6 +15,7 @@ import { buttonVariants, cn } from '@ihui/ui-react'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SOURCE = fs.readFileSync(path.resolve(HERE, '..', 'message-input.tsx'), 'utf8')
+const GLOBALS_CSS = fs.readFileSync(path.resolve(HERE, '../../../../app/globals.css'), 'utf8')
 
 /** 与 Button 组件内部一致的真实合并链路:cn(buttonVariants({ variant, size, className })) */
 function merged(className: string): string[] {
@@ -101,5 +102,12 @@ describe('AI 对话框主操作按钮几何回归锁', () => {
   it('停止按钮保留 relative 供激光光带贴边', () => {
     const stop = buttonTagByTestId('stop-button')
     expect(stop).toContain("'relative bg-cta text-cta-foreground hover:bg-cta/90'")
+  })
+
+  it('底栏 40px 最小点击区只作用于触屏设备,桌面窄面板保持 32×32', () => {
+    expect(GLOBALS_CSS).toMatch(
+      /@media \(max-width: 639px\) and \(pointer: coarse\) \{[\s\S]*?\.ai-input-toolbar-send > button[\s\S]*?min-width: 40px;[\s\S]*?min-height: 40px;/,
+    )
+    expect(GLOBALS_CSS).not.toMatch(/@media \(max-width: 639px\) \{\s*\.ai-input-toolbar/)
   })
 })
