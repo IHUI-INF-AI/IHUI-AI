@@ -35,6 +35,7 @@ import { getFinanceAiWorkflow } from '../services/fin-accounting/ai-workflow-ser
 import { listClients } from '../services/fin-accounting/ledger-service.js'
 import { lifecycleOverview } from '../services/hr-lifecycle.js'
 import { todoSummary } from '../services/workflow-todo.js'
+import { findInstances, findWorkflows } from '../db/workflow-queries.js'
 import { error, success } from '../utils/response.js'
 import { logger } from '../utils/logger.js'
 
@@ -84,10 +85,47 @@ export const companyOpsRoutes: FastifyPluginAsync = async (server) => {
     const ownerUserId = isAdmin ? null : (request.userId ?? null)
     const catalog = buildCompanyOpsCatalog()
 
-    const [clientsAttempt, hrAttempt, todoAttempt] = await Promise.all([
+    const [clientsAttempt, hrAttempt, todoAttempt, automationAttempt] = await Promise.all([
       attempt('财务客户列表', listClients({ limit: 50, ownerUserId })),
       isAdmin ? attempt('人事总览', lifecycleOverview()) : Promise.resolve(null),
       isAdmin ? attempt('流程待办摘要', todoSummary()) : Promise.resolve(null),
+      request.userId
+        ? attempt(
+            '自定义自动化',
+            (async () => {
+              const [workflowsResult, recentResult, runningResult] = await Promise.all([
+                findWorkflows({ page: 1, pageSize: 100, userId: request.userId! }),
+                findInstances({ page: 1, pageSize: 5, userId: request.userId! }),
+                findInstances({ page: 1, pageSize: 1, status: 'running', userId: request.userId! }),
+              ])
+              const active = workflowsResult.list.filter((item) => item.isActive).length
+              return {
+                total: workflowsResult.total,
+                active: workflowsResult.total <= workflowsResult.list.length ? active : null,
+                activePartial: workflowsResult.total > workflowsResult.list.length,
+                runningInstances: runningResult.total,
+                items: workflowsResult.list.slice(0, 5).map((item) => ({
+                  id: item.id,
+                  name: item.name,
+                  description: item.description ?? '',
+                  triggerType: item.triggerType,
+                  isActive: item.isActive,
+                  stepCount: Array.isArray(item.steps) ? item.steps.length : 0,
+                  updatedAt: item.updatedAt,
+                })),
+                recentInstances: recentResult.list.map((inst) => ({
+                  id: inst.id,
+                  workflowId: inst.workflowId,
+                  status: inst.status,
+                  createdAt: inst.createdAt,
+                  startedAt: inst.startedAt,
+                  completedAt: inst.completedAt,
+                  error: inst.error,
+                })),
+              }
+            })(),
+          )
+        : Promise.resolve(null),
     ])
 
     const primaryClient = clientsAttempt.ok ? pickPrimaryFinanceClient(clientsAttempt.value) : null
@@ -139,6 +177,29 @@ export const companyOpsRoutes: FastifyPluginAsync = async (server) => {
           }
         : { available: false, restricted: false, overview: null, error: todoAttempt.error }
 
+    const automations = automationAttempt
+      ? automationAttempt.ok
+        ? { available: true, ...automationAttempt.value }
+        : {
+            available: false,
+            total: null,
+            active: null,
+            activePartial: false,
+            runningInstances: null,
+            items: [],
+            recentInstances: [],
+            error: automationAttempt.error,
+          }
+      : {
+          available: false,
+          total: null,
+          active: null,
+          activePartial: false,
+          runningInstances: null,
+          items: [],
+          recentInstances: [],
+        }
+
     const priority = companyFlowPriority({
       finance: workflow,
       hr: hr.overview,
@@ -164,12 +225,14 @@ export const companyOpsRoutes: FastifyPluginAsync = async (server) => {
           ...(finance.error ? [finance.error] : []),
           ...(hr.error ? [hr.error] : []),
           ...(todos.error ? [todos.error] : []),
+          ...(automationAttempt && !automationAttempt.ok ? [automationAttempt.error] : []),
         ],
         totals: catalog.totals,
         departments: departmentSummaries(catalog),
         finance,
         hr,
         todos,
+        automations,
       }),
     )
   })

@@ -6,10 +6,16 @@ export interface Homework {
   id: string
   title: string
   description: string | null
+  lessonId: string
   lessonTitle: string | null
   dueDate: string | null
   status: string
   submitCount: number
+}
+
+export interface LessonOption {
+  id: string
+  title: string
 }
 
 export interface HForm {

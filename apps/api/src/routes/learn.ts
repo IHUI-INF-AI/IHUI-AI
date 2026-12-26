@@ -112,10 +112,10 @@ import {
 import { success, error } from '../utils/response.js'
 import { buildSignedVideoUrl, verifyVideoToken } from '../services/video-sign.js'
 import { db } from '../db/index.js'
-import { learnHomework, LESSON_DIFFICULTIES } from '@ihui/database'
+import { learnHomework, lessons, learnHomeworkRecord, LESSON_DIFFICULTIES } from '@ihui/database'
 import { eduLessonTopicCategories } from '@ihui/database'
 import { learnMaps, userFavorites } from '@ihui/database'
-import { eq, and, asc, sql as dsql } from 'drizzle-orm'
+import { eq, and, asc, inArray, sql as dsql } from 'drizzle-orm'
 
 /** F-504:学习地图收藏在 user_favorites 中的资源类型。 */
 const LEARN_MAP_FAVORITE_TYPE = 'learn_map'
@@ -2320,7 +2320,31 @@ export const adminLearnRoutes: FastifyPluginAsync = async (server) => {
       : listAll
     const total = filtered.length
     const offset = (page - 1) * pageSize
-    const list = filtered.slice(offset, offset + pageSize)
+    const pageRows = filtered.slice(offset, offset + pageSize)
+    const lessonIds = Array.from(new Set(pageRows.map((h) => h.lessonId).filter(Boolean)))
+    const lessonRows = lessonIds.length
+      ? await db
+          .select({ id: lessons.id, title: lessons.title })
+          .from(lessons)
+          .where(inArray(lessons.id, lessonIds))
+      : []
+    const lessonTitleMap = new Map(lessonRows.map((l) => [l.id, l.title]))
+    const submitRows = lessonIds.length
+      ? await db
+          .select({
+            lessonId: learnHomeworkRecord.lessonId,
+            total: dsql<number>`count(*)::int`,
+          })
+          .from(learnHomeworkRecord)
+          .where(inArray(learnHomeworkRecord.lessonId, lessonIds))
+          .groupBy(learnHomeworkRecord.lessonId)
+      : []
+    const submitCountMap = new Map(submitRows.map((r) => [r.lessonId, Number(r.total) || 0]))
+    const list = pageRows.map((h) => ({
+      ...h,
+      lessonTitle: lessonTitleMap.get(h.lessonId) ?? null,
+      submitCount: submitCountMap.get(h.lessonId) ?? 0,
+    }))
     return reply.send(success({ list, total, page, pageSize }))
   })
 
@@ -2354,7 +2378,7 @@ export const adminLearnRoutes: FastifyPluginAsync = async (server) => {
     if (!idParsed.success) {
       return reply.status(400).send(error(400, idParsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const parsed = updateHomeworkSchema.safeParse(request.body)
+    const parsed = updateHomeworkSchema.extend({ lessonId: z.uuid().optional() }).safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
@@ -2362,12 +2386,24 @@ export const adminLearnRoutes: FastifyPluginAsync = async (server) => {
     if (!existing) {
       return reply.status(404).send(error(404, '作业不存在'))
     }
+    if (parsed.data.lessonId && parsed.data.lessonId !== existing.lessonId) {
+      const lesson = await findLessonByIdAdmin(parsed.data.lessonId)
+      if (!lesson) {
+        return reply.status(404).send(error(404, '课程不存在'))
+      }
+    }
     const homework = await updateHomework(idParsed.data.id, {
+      lessonId: parsed.data.lessonId,
       chapterId: parsed.data.chapterId,
       title: parsed.data.title,
       description: parsed.data.description,
       content: parsed.data.content,
-      dueDate: parsed.data.dueDate ? new Date(parsed.data.dueDate) : undefined,
+      dueDate:
+        parsed.data.dueDate === null
+          ? null
+          : parsed.data.dueDate
+            ? new Date(parsed.data.dueDate)
+            : undefined,
       sort: parsed.data.sort,
       status: parsed.data.status,
     })

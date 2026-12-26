@@ -4,12 +4,15 @@
 
 'use client'
 import { Edit, ClipboardList } from 'lucide-react'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
 import { isNotFound } from '@/lib/api-error'
 import { Tooltip } from '@/components/feedback'
+import { ErrorState } from '@/components/common/ErrorState'
 import { STATUS_MAP } from './helpers'
 import type { Homework } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -21,11 +24,21 @@ interface Props {
   onEdit: (h: Homework) => void
   onDelete: (h: Homework) => void
   deletePending: boolean
+  onRetry: () => void
 }
 
-export function HomeworkTable({ rows, isLoading, error, onEdit, onDelete, deletePending }: Props) {
+export function HomeworkTable({
+  rows,
+  isLoading,
+  error,
+  onEdit,
+  onDelete,
+  deletePending,
+  onRetry,
+}: Props) {
   const t = useTranslations('admin.edu.learn.homework')
   const noEndpoint = isNotFound(error)
+  const showError = !!error && !noEndpoint
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
@@ -40,7 +53,7 @@ export function HomeworkTable({ rows, isLoading, error, onEdit, onDelete, delete
     {
       key: 'c3',
       title: t('colDueDate'),
-      render: (h) => <>{h.dueDate ?? '-'}</>,
+      render: (h) => <>{formatDateTime(h.dueDate) || '-'}</>,
     },
     {
       key: 'c4',
@@ -103,7 +116,14 @@ export function HomeworkTable({ rows, isLoading, error, onEdit, onDelete, delete
       rowKey={(h, index) => String(h.id ?? index)}
       loading={isLoading}
       emptyState={
-        noEndpoint ? (
+        showError ? (
+          <ErrorState
+            dense
+            message={t('loadFailed')}
+            hint={toUserFriendlyMessage(error)}
+            onRetry={onRetry}
+          />
+        ) : noEndpoint ? (
           <>
             <ClipboardList className="empty-state-icon" />
             {t('noEndpoint')}

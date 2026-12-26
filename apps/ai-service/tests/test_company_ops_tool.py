@@ -16,6 +16,8 @@ from app.services.master_tools.tool_pack import _ALL_EXCLUDED
 
 _UID = "11111111-1111-1111-1111-111111111111"
 _TODO_ID = "22222222-2222-2222-2222-222222222222"
+_WORKFLOW_ID = "33333333-3333-3333-3333-333333333333"
+_INSTANCE_ID = "44444444-4444-4444-4444-444444444444"
 
 
 def test_company_ops_is_wired_into_master_surface() -> None:
@@ -113,6 +115,89 @@ def test_handle_maps_actions_to_existing_routes(monkeypatch) -> None:
         "note": "已核对并处理",
     }
 
+    asyncio.run(company_ops_tool.handle({"action": "workflows_list"}, user_id=_UID))
+    assert calls[-1]["routes"]["workflows_list"] == ("GET", "/api/workflows")
+    assert calls[-1]["arguments"]["payload"] == {"page": 1, "pageSize": 20}
+
+    asyncio.run(company_ops_tool.handle({"action": "workflow_get", "workflowId": _WORKFLOW_ID}, user_id=_UID))
+    assert calls[-1]["routes"]["workflow_get"] == ("GET", "/api/workflows/:id")
+    assert calls[-1]["arguments"]["payload"] == {"id": _WORKFLOW_ID}
+
+    asyncio.run(
+        company_ops_tool.handle(
+            {
+                "action": "workflow_create",
+                "workflowName": " 每日记账检查 ",
+                "description": " 每晚检查记账进度 ",
+                "triggerType": "schedule",
+                "triggerConfig": {"cron": "0 21 * * *"},
+                "steps": [{"name": "检查记账", "type": "action"}],
+            },
+            user_id=_UID,
+        )
+    )
+    assert calls[-1]["routes"]["workflow_create"] == ("POST", "/api/workflows")
+    assert calls[-1]["arguments"]["payload"] == {
+        "name": "每日记账检查",
+        "description": "每晚检查记账进度",
+        "triggerType": "schedule",
+        "triggerConfig": {"cron": "0 21 * * *"},
+        "steps": [{"name": "检查记账", "type": "action"}],
+    }
+
+    asyncio.run(
+        company_ops_tool.handle(
+            {"action": "workflow_update", "workflowId": _WORKFLOW_ID, "isActive": False, "workflowName": "停用版"},
+            user_id=_UID,
+        )
+    )
+    assert calls[-1]["routes"]["workflow_update"] == ("PATCH", "/api/workflows/:id")
+    assert calls[-1]["arguments"]["payload"] == {"id": _WORKFLOW_ID, "name": "停用版", "isActive": False}
+
+    asyncio.run(
+        company_ops_tool.handle(
+            {"action": "workflow_trigger", "workflowId": _WORKFLOW_ID, "context": {"period": "2026-10"}, "confirm": True},
+            user_id=_UID,
+        )
+    )
+    assert calls[-1]["routes"]["workflow_trigger"] == ("POST", "/api/workflows/:id/trigger")
+    assert calls[-1]["arguments"]["payload"] == {"id": _WORKFLOW_ID, "context": {"period": "2026-10"}}
+
+    asyncio.run(company_ops_tool.handle({"action": "workflow_instances", "status": "failed"}, user_id=_UID))
+    assert calls[-1]["routes"]["workflow_instances"] == ("GET", "/api/workflows/instances")
+    assert calls[-1]["arguments"]["payload"] == {"status": "failed", "page": 1, "pageSize": 20}
+
+    asyncio.run(company_ops_tool.handle({"action": "workflow_instance_get", "instanceId": _INSTANCE_ID}, user_id=_UID))
+    assert calls[-1]["routes"]["workflow_instance_get"] == ("GET", "/api/workflows/instances/:id")
+    assert calls[-1]["arguments"]["payload"] == {"id": _INSTANCE_ID}
+
+    asyncio.run(
+        company_ops_tool.handle(
+            {"action": "workflow_instance_logs", "instanceId": _INSTANCE_ID, "page": 2, "pageSize": 10},
+            user_id=_UID,
+        )
+    )
+    assert calls[-1]["routes"]["workflow_instance_logs"] == ("GET", "/api/workflows/instances/:id/logs")
+    assert calls[-1]["arguments"]["payload"] == {"id": _INSTANCE_ID, "page": 2, "pageSize": 10}
+
+    asyncio.run(
+        company_ops_tool.handle(
+            {"action": "workflow_instance_retry", "instanceId": _INSTANCE_ID, "confirm": True},
+            user_id=_UID,
+        )
+    )
+    assert calls[-1]["routes"]["workflow_instance_retry"] == ("POST", "/api/workflows/instances/:id/retry")
+    assert calls[-1]["arguments"]["payload"] == {"id": _INSTANCE_ID}
+
+    asyncio.run(
+        company_ops_tool.handle(
+            {"action": "workflow_delete", "workflowId": _WORKFLOW_ID, "confirm": True},
+            user_id=_UID,
+        )
+    )
+    assert calls[-1]["routes"]["workflow_delete"] == ("DELETE", "/api/workflows/:id")
+    assert calls[-1]["arguments"]["payload"] == {"id": _WORKFLOW_ID}
+
 
 def test_invalid_resolve_never_calls_dispatch(monkeypatch) -> None:
     async def fake_dispatch(*args: Any, **kwargs: Any):
@@ -124,4 +209,35 @@ def test_invalid_resolve_never_calls_dispatch(monkeypatch) -> None:
     )
     assert result["ok"] is False
     assert result["errorCode"] == "INVALID_RESOLVE_STATUS"
+
+
+def test_workflow_validation_requires_ids_steps_and_confirmation(monkeypatch) -> None:
+    async def fake_dispatch(*args: Any, **kwargs: Any):
+        raise AssertionError("参数不合法时不应发请求")
+
+    monkeypatch.setattr(company, "dispatch", fake_dispatch)
+
+    missing_id = company.validate_arguments("workflow_get", {})
+    assert missing_id and missing_id["errorCode"] == "MISSING_WORKFLOW_ID"
+    missing_instance = company.validate_arguments("workflow_instance_cancel", {"instanceId": ""})
+    assert missing_instance and missing_instance["errorCode"] == "MISSING_INSTANCE_ID"
+    missing_name = company.validate_arguments("workflow_create", {"steps": [{"name": "步骤"}]})
+    assert missing_name and missing_name["errorCode"] == "MISSING_WORKFLOW_NAME"
+    missing_steps = company.validate_arguments("workflow_create", {"workflowName": "检查", "steps": []})
+    assert missing_steps and missing_steps["errorCode"] == "INVALID_WORKFLOW_STEPS"
+    missing_fields = company.validate_arguments("workflow_update", {"workflowId": _WORKFLOW_ID})
+    assert missing_fields and missing_fields["errorCode"] == "MISSING_WORKFLOW_FIELDS"
+    bad_status = company.validate_arguments("workflow_instances", {"status": "open"})
+    assert bad_status and bad_status["errorCode"] == "INVALID_INSTANCE_STATUS"
+    no_confirm = company.validate_arguments("workflow_trigger", {"workflowId": _WORKFLOW_ID})
+    assert no_confirm and no_confirm["errorCode"] == "CONFIRM_REQUIRED"
+
+    result = asyncio.run(
+        company_ops_tool.handle(
+            {"action": "workflow_delete", "workflowId": _WORKFLOW_ID, "confirm": False},
+            user_id=_UID,
+        )
+    )
+    assert result["ok"] is False
+    assert result["errorCode"] == "CONFIRM_REQUIRED"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

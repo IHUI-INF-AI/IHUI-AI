@@ -3823,7 +3823,12 @@
           "title": "課題学習",
           "titleRequired": "タイトルはです",
           "total": "{total}",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "fieldLesson": "コース",
+          "lessonRequired": "コースを選択してください",
+          "selectLesson": "コースを選択",
+          "noLessons": "選択できるコースがありません。先にコースを作成してください。",
+          "loadFailed": "課題一覧の読み込みに失敗しました"
         },
         "index": {
           "allCategories": "すべてのカテゴリー",
