@@ -15,9 +15,9 @@ import { usePathname } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { CalendarCheck, CheckCircle2, Clock, Gift, Loader2 } from 'lucide-react'
+import { CalendarCheck, CheckCircle2, Clock, Gift } from 'lucide-react'
 import { Flame } from '@/components/icons/lucide-safe'
-import { Button, CloseButton } from '@ihui/ui-react'
+import { Button, CloseButton, Loading } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useAuthStore } from '@/stores/auth'
@@ -266,7 +266,7 @@ export function DailyCheckInPrompt() {
                 data-testid="daily-checkin-submit"
               >
                 {signMut.isPending ? (
-                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                  <Loading iconOnly size="sm" className="shrink-0" />
                 ) : (
                   <CalendarCheck className="h-4 w-4 shrink-0" />
                 )}
