@@ -684,10 +684,12 @@ async function main() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
   main()
-    .then((code) => process.exit(code))
+    .then((code) => {
+      process.exitCode = code
+    })
     .catch((e) => {
       console.error(`❌ ${e?.message ?? e}`)
-      process.exit(1)
+      process.exitCode = 1
     })
 }
 

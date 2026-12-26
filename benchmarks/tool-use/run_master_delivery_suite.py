@@ -662,7 +662,11 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--endpoint", default=os.environ.get("IHUI_MASTER_CHAT_URL", DEFAULT_ENDPOINT))
     parser.add_argument("--token", default="")
     parser.add_argument("--token-file", type=Path, default=DEFAULT_TOKEN_FILE)
-    parser.add_argument("--timeout", type=float, default=180.0)
+    # 服务端总管对话有 240 秒硬超时（master_chat.py 的 asyncio.wait_for）。
+    # 客户端读超时必须比它长：旧默认 180 秒会把「服务端慢、240 秒才收口的真实
+    # 失败」提前掐成「传输失败: TimeoutError」计入 infra_error，既判定不了任务
+    # 是否通过，又会被 max-infra-failures 提前停轮。留 60 秒余量给落库/回包。
+    parser.add_argument("--timeout", type=float, default=300.0)
     parser.add_argument("--max-iterations", type=int, default=8)
     parser.add_argument("--model", default=os.environ.get("IHUI_MASTER_MODEL", ""))
     parser.add_argument("--delay", type=float, default=1.0)

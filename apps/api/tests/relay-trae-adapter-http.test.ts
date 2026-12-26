@@ -32,7 +32,7 @@ const seen: Seen[] = []
 let createStatus = 200
 /** 创建会话前 N 次返回 409 operation_in_progress(测临时锁退避重试) */
 let createInProgressRemaining = 0
-let eventsFrames: 'ok' | 'risk' | 'real' | 'tool' | 'tool_summary' = 'ok'
+let eventsFrames: 'ok' | 'risk' | 'real' | 'tool' | 'tool_summary' | 'tool_calls_stall' = 'ok'
 /** 健康检查端点剧本(测三态定级):500 = 上游故障,401 = 凭据被拒 */
 let modelListStatus = 200
 let userTokenStatus = 200
@@ -243,6 +243,17 @@ beforeAll(async () => {
       }
       if (eventsFrames === 'real') return sse(res, REAL_SHAPE_FRAMES)
       if (eventsFrames === 'tool') return sse(res, TOOL_SHAPE_FRAMES)
+      if (eventsFrames === 'tool_calls_stall') {
+        // 复现线上实况:plan_item.thought 是累积快照,吐完完整 tool_calls JSON 后上游既不 done 也不关流。
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' })
+        res.write(
+          `event: plan_item\ndata: ${JSON.stringify({ thought: '{"tool_calls":[{"name":"search_engine_query","arguments":{"query":"北京' })}\n\n`,
+        )
+        res.write(
+          `event: plan_item\ndata: ${JSON.stringify({ thought: '{"tool_calls":[{"name":"search_engine_query","arguments":{"query":"北京天气"}}]}' })}\n\n`,
+        )
+        return
+      }
       if (eventsFrames === 'tool_summary') {
         // 复现线上实况:模型输出完 {"summary","next_action"} 后上游既不 done 也不关流。
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' })
@@ -535,6 +546,155 @@ describe('Trae 协议层 · 真 HTTP 往返(本机假上游)', () => {
       eventsFrames = 'ok'
     }
   })
+
+  it('工具模式带 stop 序列时扣留的尾部余量也参与 summary 识别,不拖到流结束', async () => {
+    const { traeAdapter } = await loadAdapter()
+    seen.length = 0
+    createStatus = 200
+    eventsFrames = 'tool_summary'
+    const req = {
+      model: 'auto',
+      messages: [{ role: 'user', content: '查一下北京天气' }],
+      stream: true,
+      // 长 stop 序列会让过滤器扣留末尾十余个字符(含 summary JSON 的右花括号),
+      // 修前增量缓冲永远不是完整 JSON,只能等停流才在 flush 里发现。
+      stop: ['__END_OF_ANSWER__'],
+      tools: [
+        {
+          type: 'function',
+          function: {
+            name: 'search_engine_query',
+            description: '网页搜索',
+            parameters: {
+              type: 'object',
+              properties: { query: { type: 'string' } },
+              required: ['query'],
+            },
+          },
+        },
+      ],
+      toolChoice: 'auto',
+    } as never
+    try {
+      const started = Date.now()
+      const res = await traeAdapter.executeChat!(makeCtx(), req, {})
+      const chunks: Array<Record<string, unknown>> = []
+      for await (const c of res.stream!) chunks.push(c as Record<string, unknown>)
+      expect(Date.now() - started).toBeLessThan(5000)
+      const choices = chunks.flatMap((c) =>
+        Array.isArray(c.choices) ? (c.choices as Array<Record<string, unknown>>) : [],
+      )
+      const content = choices
+        .map((ch) => (ch.delta as { content?: string } | undefined)?.content ?? '')
+        .join('')
+      expect(content).toBe('北京今天晴，气温 3 到 12 度。')
+      expect(choices.some((ch) => ch.finish_reason === 'stop')).toBe(true)
+    } finally {
+      eventsFrames = 'ok'
+    }
+  }, 10000)
+
+  it('工具模式吐完完整 tool_calls JSON 后上游不关流 → 提前解析并收口,不卡到超时', async () => {
+    const { traeAdapter } = await loadAdapter()
+    seen.length = 0
+    createStatus = 200
+    eventsFrames = 'tool_calls_stall'
+    const req = {
+      model: 'auto',
+      messages: [{ role: 'user', content: '查一下北京天气' }],
+      stream: true,
+      tools: [
+        {
+          type: 'function',
+          function: {
+            name: 'search_engine_query',
+            description: '网页搜索',
+            parameters: {
+              type: 'object',
+              properties: { query: { type: 'string' } },
+              required: ['query'],
+            },
+          },
+        },
+      ],
+      toolChoice: 'auto',
+    } as never
+    try {
+      const started = Date.now()
+      const res = await traeAdapter.executeChat!(makeCtx(), req, {})
+      const chunks: Array<Record<string, unknown>> = []
+      for await (const c of res.stream!) chunks.push(c as Record<string, unknown>)
+      expect(Date.now() - started).toBeLessThan(5000)
+      const choices = chunks.flatMap((c) =>
+        Array.isArray(c.choices) ? (c.choices as Array<Record<string, unknown>>) : [],
+      )
+      const toolDelta = choices.find((ch) =>
+        Array.isArray((ch.delta as { tool_calls?: unknown } | undefined)?.tool_calls),
+      )
+      expect(toolDelta).toBeTruthy()
+      const calls = (toolDelta!.delta as { tool_calls: Array<{ function: { name: string; arguments: string } }> }).tool_calls
+      expect(calls[0]!.function.name).toBe('search_engine_query')
+      expect(JSON.parse(calls[0]!.function.arguments)).toEqual({ query: '北京天气' })
+      expect(choices.some((ch) => ch.finish_reason === 'tool_calls')).toBe(true)
+    } finally {
+      eventsFrames = 'ok'
+    }
+  }, 10000)
+
+  it('非流式已有工具回执时,summary 收尾应答直接返回最终正文,不再追加提醒重发', async () => {
+    const { traeAdapter } = await loadAdapter()
+    seen.length = 0
+    createStatus = 200
+    eventsFrames = 'tool_summary'
+    const req = {
+      model: 'auto',
+      messages: [
+        { role: 'user', content: '查一下北京天气' },
+        {
+          role: 'assistant',
+          content: '',
+          tool_calls: [
+            {
+              id: 'call_1',
+              type: 'function',
+              function: { name: 'search_engine_query', arguments: '{"query":"北京天气"}' },
+            },
+          ],
+        },
+        { role: 'tool', tool_call_id: 'call_1', content: '{"result":"北京今天晴"}' },
+      ],
+      stream: false,
+      tools: [
+        {
+          type: 'function',
+          function: {
+            name: 'search_engine_query',
+            description: '网页搜索',
+            parameters: {
+              type: 'object',
+              properties: { query: { type: 'string' } },
+              required: ['query'],
+            },
+          },
+        },
+      ],
+      toolChoice: 'auto',
+    } as never
+    try {
+      const res = await traeAdapter.executeChat!(makeCtx(), req, {})
+      const completion = res.completion as {
+        choices: Array<{ message: { content: string }; finish_reason: string }>
+      }
+      expect(completion.choices[0]!.message.content).toBe('北京今天晴，气温 3 到 12 度。')
+      expect(completion.choices[0]!.finish_reason).toBe('stop')
+      const creates = seen.filter(
+        (s) => s.path.endsWith('/chat_sessions') && s.method === 'POST',
+      )
+      expect(creates).toHaveLength(1)
+    } finally {
+      eventsFrames = 'ok'
+    }
+  }, 10000)
 
   it('线上真形状:正文住 thought 累积快照(重复帧不重复),推理住 reasoning_content,usage 真字段', async () => {
     const { traeAdapter } = await loadAdapter()

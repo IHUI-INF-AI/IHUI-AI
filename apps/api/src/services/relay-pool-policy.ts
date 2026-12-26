@@ -53,7 +53,41 @@ import { accountRegionOfRow } from './relay-model-route.js'
 // 策略类型与默认值(env 钮名与 §22d 出口)
 // =============================================================================
 
-type RelayPoolStrategy = 'deterministic' | 'weighted_random'
+export type RelayPoolStrategy =
+  | 'deterministic'
+  | 'weighted_random'
+  /** 临期/快续优先：有额度且窗口最快续期的号排前 */
+  | 'smart'
+  /** 用量最少优先：读取 extraMetadata 用量指标，未知视作 0，再按最久未用 */
+  | 'usage'
+  /** 最便宜优先：读取 extraMetadata 单价/成本指标，未知排最后 */
+  | 'cheap'
+  /** 最快优先：读取 extraMetadata 延迟指标，未知排最后 */
+  | 'fast'
+  /** 最小上下文优先：按 requestTokens 选能装下且窗口最小的号 */
+  | 'fit'
+  /** 到期前排空：额度 / 重置小时（pace）最高优先，额度耗尽排最后 */
+  | 'drain'
+
+const VALID_RELAY_POOL_STRATEGIES: ReadonlySet<string> = new Set<RelayPoolStrategy>([
+  'deterministic',
+  'weighted_random',
+  'smart',
+  'usage',
+  'cheap',
+  'fast',
+  'fit',
+  'drain',
+])
+
+const STRATEGY_ALIASES: Readonly<Record<string, RelayPoolStrategy>> = {
+  cheapest: 'cheap',
+  speed: 'fast',
+  small_context: 'fit',
+  pace: 'drain',
+  pace_drain: 'drain',
+  'pace-drain': 'drain',
+}
 
 export interface RelayPoolPolicy {
   /** 选号策略:确定性排序(默认)或有效权重加权随机 */
@@ -143,7 +177,9 @@ function resolveStrategyEnv(
 ): KnobResolution<RelayPoolStrategy> {
   const t = (raw ?? '').trim().toLowerCase()
   if (t === '') return { value: def, invalid: false }
-  if (t === 'weighted_random' || t === 'deterministic') return { value: t, invalid: false }
+  if (VALID_RELAY_POOL_STRATEGIES.has(t)) return { value: t as RelayPoolStrategy, invalid: false }
+  const alias = STRATEGY_ALIASES[t]
+  if (alias) return { value: alias, invalid: false }
   return { value: def, invalid: true }
 }
 
@@ -229,7 +265,7 @@ const RELAY_POOL_KNOB_SPECS: readonly RelayPoolKnobSpec[] = [
     envKey: RELAY_POOL_ENV_KEYS.strategy,
     kind: 'strategy',
     description:
-      '选号策略:deterministic(默认,priority asc → 有效权重 desc → 最久未用 asc)/ weighted_random(按有效权重无放回抽样)',
+      '选号策略:deterministic(默认)/ weighted_random / smart(快续期优先)/ usage(最少使用)/ cheap(最便宜)/ fast(最快)/ fit(最小上下文)/ drain(到期前排空)',
   },
   {
     name: 'idleWeightPerHour',
@@ -574,10 +610,241 @@ function orderWeighted<T extends PoolCandidateRow>(
 }
 
 // =============================================================================
+// 扩展策略(2026-12-20,对标 Magpie 账号/路由组选择:smart / usage / cheap / fast / fit / drain)
+// 全部读取 extraMetadata 可选指标;指标缺失按各策略「未知」纪律排位(绝不编造),
+// 排序结果仍保留全量候选(只换顺序不丢号),同指标用确定性排序兜底。
+// =============================================================================
+
+function metaNumberByKeys(row: PoolCandidateRow, keys: readonly string[]): number | null {
+  const meta = metaObject(row.extraMetadata)
+  if (!meta) return null
+  for (const key of keys) {
+    const n = finiteNumber(meta[key])
+    if (n !== null) return n
+  }
+  return null
+}
+
+function metaTimeByKeys(row: PoolCandidateRow, keys: readonly string[]): number | null {
+  const meta = metaObject(row.extraMetadata)
+  if (!meta) return null
+  for (const key of keys) {
+    const raw = meta[key]
+    if (typeof raw === 'number' && Number.isFinite(raw)) {
+      return raw < 1_000_000_000_000 ? raw * 1000 : raw
+    }
+    if (typeof raw === 'string' && raw.trim()) {
+      const asNumber = Number(raw)
+      if (Number.isFinite(asNumber)) return asNumber < 1_000_000_000_000 ? asNumber * 1000 : asNumber
+      const parsed = Date.parse(raw)
+      if (Number.isFinite(parsed)) return parsed
+    }
+  }
+  return null
+}
+
+/** 额度剩余(取 extraMetadata 优先,再回落积分口径 creditOfRow) */
+export function quotaRemainingOf(row: PoolCandidateRow): number | null {
+  const meta = metaObject(row.extraMetadata)
+  const keys = ['quotaRemaining', 'quotaLeft', 'remainingQuota', 'remaining', 'quota_remaining', 'quota_left'] as const
+  if (meta) {
+    for (const key of keys) {
+      const n = finiteNumber(meta[key])
+      if (n !== null && n >= 0) return n
+    }
+  }
+  return creditOfRow(row)
+}
+
+/** 额度上限(读不到 ⇒ null,pace 按绝对剩余小时耗率排序) */
+export function quotaLimitOf(row: PoolCandidateRow): number | null {
+  const n = metaNumberByKeys(row, ['quotaLimit', 'quotaTotal', 'creditLimit', 'windowLimit', 'totalQuota', 'limit'])
+  return n !== null && n > 0 ? n : null
+}
+
+/** 续期/重置时刻(ms):extraMetadata 常见别称优先,缺失回落账号 tokenExpiresAt */
+export function renewalAtOf(row: PoolCandidateRow): number | null {
+  const t = metaTimeByKeys(row, [
+    'renewsAt', 'renewAt', 'resetsAt', 'resetAt', 'quotaResetAt',
+    'windowResetsAt', 'renew_at', 'reset_at', 'renews_at', 'resets_at',
+  ])
+  if (t !== null) return t
+  return row.tokenExpiresAt ? row.tokenExpiresAt.getTime() : null
+}
+
+/** 用量指标(越少越优先;读不到返 null,按 Magpie「未知视作未使用」处理) */
+export function usageMetricOf(row: PoolCandidateRow): number | null {
+  const n = metaNumberByKeys(row, [
+    'tokensUsed', 'tokensToday', 'usedTokens', 'requestCount', 'usageCount',
+    'tokens_used', 'used_tokens', 'request_count', 'usage_count',
+  ])
+  return n !== null && n >= 0 ? n : null
+}
+
+/** 成本/单价指标(越低越优先) */
+export function unitCostOf(row: PoolCandidateRow): number | null {
+  const n = metaNumberByKeys(row, [
+    'costPerMillion', 'pricePerMillion', 'inputPricePerMillion', 'unitCost', 'inputPrice', 'cost',
+    'cost_per_million', 'price_per_million', 'input_price', 'unit_cost',
+  ])
+  return n !== null && n >= 0 ? n : null
+}
+
+/** 延迟指标 ms(越低越优先;<=0 视为未测量) */
+export function latencyMsOf(row: PoolCandidateRow): number | null {
+  const n = metaNumberByKeys(row, [
+    'latencyMs', 'avgLatencyMs', 'lastLatencyMs', 'ttftMs', 'responseMs',
+    'latency_ms', 'avg_latency_ms', 'last_latency_ms', 'ttft_ms',
+  ])
+  return n !== null && n > 0 ? n : null
+}
+
+/** 上下文窗口 tokens(越小越优先;<=0 视为未知) */
+export function contextWindowOf(row: PoolCandidateRow): number | null {
+  const n = metaNumberByKeys(row, [
+    'contextWindow', 'maxContextTokens', 'contextTokens', 'context_window', 'max_context_tokens', 'ctxWindow',
+  ])
+  return n !== null && n > 0 ? n : null
+}
+
+/** 到期前排空速率 pace = 剩余额度占比(或无上限时按绝对值) / 距重置小时数(至少 1 小时) */
+export function paceOf(row: PoolCandidateRow, nowMs: number): number | null {
+  const remaining = quotaRemainingOf(row)
+  if (remaining === null) return null
+  if (remaining <= 0) return 0
+  const resetAt = renewalAtOf(row)
+  if (resetAt === null) return null
+  const hours = Math.max(1, (resetAt - nowMs) / HOUR_MS)
+  const limit = quotaLimitOf(row)
+  const share = limit !== null ? remaining / limit : remaining
+  return share / hours
+}
+
+function deterministicRankOf<T extends PoolCandidateRow>(
+  rows: T[],
+  nowMs: number,
+  policy: RelayPoolPolicy,
+): Map<T, number> {
+  return new Map(orderDeterministic(rows, nowMs, policy).map((r, i) => [r, i]))
+}
+
+export function orderSmart<T extends PoolCandidateRow>(
+  rows: T[],
+  nowMs: number,
+  policy: RelayPoolPolicy,
+): T[] {
+  const rank = deterministicRankOf(rows, nowMs, policy)
+  return [...rows].sort((a, b) => {
+    const ra = quotaRemainingOf(a)
+    const rb = quotaRemainingOf(b)
+    const depleted = (ra !== null && ra <= 0 ? 1 : 0) - (rb !== null && rb <= 0 ? 1 : 0)
+    if (depleted !== 0) return depleted
+    const ta = renewalAtOf(a)
+    const tb = renewalAtOf(b)
+    if (ta !== null && tb !== null && ta !== tb) return ta - tb
+    if (ta === null && tb !== null) return 1
+    if (ta !== null && tb === null) return -1
+    return (rank.get(a) ?? 0) - (rank.get(b) ?? 0)
+  })
+}
+
+export function orderUsage<T extends PoolCandidateRow>(
+  rows: T[],
+  nowMs: number,
+  policy: RelayPoolPolicy,
+): T[] {
+  const rank = deterministicRankOf(rows, nowMs, policy)
+  return [...rows].sort((a, b) => {
+    const ua = usageMetricOf(a) ?? 0
+    const ub = usageMetricOf(b) ?? 0
+    if (ua !== ub) return ua - ub
+    const la = a.lastUsedAt?.getTime() ?? 0
+    const lb = b.lastUsedAt?.getTime() ?? 0
+    if (la !== lb) return la - lb
+    return (rank.get(a) ?? 0) - (rank.get(b) ?? 0)
+  })
+}
+
+export function orderCheap<T extends PoolCandidateRow>(
+  rows: T[],
+  nowMs: number,
+  policy: RelayPoolPolicy,
+): T[] {
+  const rank = deterministicRankOf(rows, nowMs, policy)
+  return [...rows].sort((a, b) => {
+    const ca = unitCostOf(a)
+    const cb = unitCostOf(b)
+    if (ca !== null && cb !== null && ca !== cb) return ca - cb
+    if (ca === null && cb !== null) return 1
+    if (ca !== null && cb === null) return -1
+    return (rank.get(a) ?? 0) - (rank.get(b) ?? 0)
+  })
+}
+
+export function orderFast<T extends PoolCandidateRow>(
+  rows: T[],
+  nowMs: number,
+  policy: RelayPoolPolicy,
+): T[] {
+  const rank = deterministicRankOf(rows, nowMs, policy)
+  return [...rows].sort((a, b) => {
+    const fa = latencyMsOf(a)
+    const fb = latencyMsOf(b)
+    if (fa !== null && fb !== null && fa !== fb) return fa - fb
+    if (fa === null && fb !== null) return 1
+    if (fa !== null && fb === null) return -1
+    return (rank.get(a) ?? 0) - (rank.get(b) ?? 0)
+  })
+}
+
+export function orderFit<T extends PoolCandidateRow>(
+  rows: T[],
+  nowMs: number,
+  policy: RelayPoolPolicy,
+  requestTokens?: number,
+): T[] {
+  const rank = deterministicRankOf(rows, nowMs, policy)
+  const need = requestTokens && requestTokens > 0 ? requestTokens : 0
+  const bucketOf = (row: T): number => {
+    const w = contextWindowOf(row)
+    if (w === null) return 2
+    if (need > 0 && w < need) return 3
+    return 0
+  }
+  return [...rows].sort((a, b) => {
+    const ba = bucketOf(a)
+    const bb = bucketOf(b)
+    if (ba !== bb) return ba - bb
+    if (ba === 0) {
+      const wa = contextWindowOf(a) as number
+      const wb = contextWindowOf(b) as number
+      if (wa !== wb) return wa - wb
+    }
+    return (rank.get(a) ?? 0) - (rank.get(b) ?? 0)
+  })
+}
+
+export function orderDrain<T extends PoolCandidateRow>(
+  rows: T[],
+  nowMs: number,
+  policy: RelayPoolPolicy,
+): T[] {
+  const rank = deterministicRankOf(rows, nowMs, policy)
+  return [...rows].sort((a, b) => {
+    const pa = paceOf(a, nowMs)
+    const pb = paceOf(b, nowMs)
+    if (pa !== null && pb !== null && pa !== pb) return pb - pa
+    if (pa === null && pb !== null) return 1
+    if (pa !== null && pb === null) return -1
+    return (rank.get(a) ?? 0) - (rank.get(b) ?? 0)
+  })
+}
+
+// =============================================================================
 // 过滤(credit_floor / cross_domain;两者都受"永不排空"纪律约束)
 // =============================================================================
 
-interface FilterOutcome<T> {
+export interface FilterOutcome<T> {
   rows: T[]
   /** true = 过滤会把候选清空,已回落未过滤集(调用方须把这一事实记进日志/结论) */
   fallbackApplied: boolean
@@ -613,9 +880,9 @@ function filterByDomain<T extends PoolCandidateRow>(
 // =============================================================================
 
 /** 过滤回空的标签(日志与结论里的 reason tag 唯一词表) */
-type PoolFallbackTag = 'credit_floor_fallback' | 'cross_domain_fallback'
+export type PoolFallbackTag = 'credit_floor_fallback' | 'cross_domain_fallback'
 
-interface PoolSelectionOptions {
+export interface PoolSelectionOptions {
   policy: RelayPoolPolicy
   /** 时钟注入(默认 Date.now;测试用固定时刻) */
   nowMs?: number
@@ -629,9 +896,11 @@ interface PoolSelectionOptions {
    * 用户/规则已经写明区,再让默认关闭的开关把意图吞掉等于「写了不算」。
    */
   explicitRegion?: 'cn' | 'global' | null
+  /** 请求估算 tokens（fit 策略用来判断哪些号的上下文窗口装得下） */
+  requestTokens?: number
 }
 
-interface PoolSelectionOutcome<T> {
+export interface PoolSelectionOutcome<T> {
   rows: T[]
   /** 命中的"永不排空"回落标签(空 = 全部过滤都按预期生效) */
   fallbacks: PoolFallbackTag[]
@@ -659,10 +928,34 @@ export function selectPoolOrdered<T extends PoolCandidateRow>(
     working = domain.rows
     if (domain.fallbackApplied) fallbacks.push('cross_domain_fallback')
   }
-  const ordered =
-    opts.policy.strategy === 'weighted_random'
-      ? orderWeighted(working, nowMs, opts.policy, opts.rng ?? Math.random)
-      : orderDeterministic(working, nowMs, opts.policy)
+  let ordered: T[]
+  switch (opts.policy.strategy) {
+    case 'weighted_random':
+      ordered = orderWeighted(working, nowMs, opts.policy, opts.rng ?? Math.random)
+      break
+    case 'smart':
+      ordered = orderSmart(working, nowMs, opts.policy)
+      break
+    case 'usage':
+      ordered = orderUsage(working, nowMs, opts.policy)
+      break
+    case 'cheap':
+      ordered = orderCheap(working, nowMs, opts.policy)
+      break
+    case 'fast':
+      ordered = orderFast(working, nowMs, opts.policy)
+      break
+    case 'fit':
+      ordered = orderFit(working, nowMs, opts.policy, opts.requestTokens)
+      break
+    case 'drain':
+      ordered = orderDrain(working, nowMs, opts.policy)
+      break
+    case 'deterministic':
+    default:
+      ordered = orderDeterministic(working, nowMs, opts.policy)
+      break
+  }
   return { rows: ordered, fallbacks, strategy: opts.policy.strategy }
 }
 
@@ -685,6 +978,20 @@ export const __test__ = {
   effectiveWeightOf,
   orderDeterministic,
   orderWeighted,
+  quotaRemainingOf,
+  quotaLimitOf,
+  renewalAtOf,
+  usageMetricOf,
+  unitCostOf,
+  latencyMsOf,
+  contextWindowOf,
+  paceOf,
+  orderSmart,
+  orderUsage,
+  orderCheap,
+  orderFast,
+  orderFit,
+  orderDrain,
   filterCreditFloor,
   filterByDomain,
   selectPoolOrdered,

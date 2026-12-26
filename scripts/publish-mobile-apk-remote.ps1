@@ -32,7 +32,8 @@ param(
   [Parameter(Mandatory = $true)][int]$VersionCode,
   [string]$DownloadUrl = '',
   [string]$TargetHost = 'ssh.aizhs.top',
-  [string]$ProdRoot = 'D:\DevEnv\ihui-prod',
+  # 2026-12-26 实测:生产机(ssh.aizhs.top)只有 C 盘,生产 checkout 在 C:\DevEnv\ihui-prod。
+  [string]$ProdRoot = 'C:\DevEnv\ihui-prod',
   # 可选:显式 SSH 配置。出包机的 ~/.ssh 被沙箱 ACL 挡住时,把同一份配置+私钥放临时目录,
   # 用 -SshConfig 指过去即可;不传仍走默认 ~/.ssh/config(兼容旧调用)。
   [string]$SshConfig = ''
@@ -164,7 +165,11 @@ for ($i = 1; $i -le 4; $i++) {
   Write-Warning "[remote] ssh 传输失败(255),第 $i/4 次 —— 边缘抖动,退避后重试"
   Start-Sleep -Seconds (10 * $i)
 }
-if ($publishExit -ne 0) { throw "生产发布失败 (exit=$publishExit) —— 站点腿或版本登记未完成" }
+if ($publishExit -ne 0) {
+  # Windows 上 Node 可能在发布与登记已完成后的退出阶段撞 libuv 断言(实测 0xC0000409 /
+  # -1073740791);这时不能直接判失败,交给下方公网 latest 终检给出权威结论。
+  Write-Warning "[remote] 远程发布进程退出码 $publishExit —— 继续以公网 latest 终检为准"
+}
 
 # 公网终检:线上 latest 必须就是本次版本(远程 exit 0 不构成成功证据)
 # 两条实测口径(2026-11-06):
@@ -186,7 +191,7 @@ for ($i = 1; $i -le 3; $i++) {
   if ($i -lt 3) { Start-Sleep -Seconds 5 }
 }
 if ($null -eq $live -or $live.version -ne $Version -or [int]$live.buildNumber -ne $VersionCode) {
-  throw "公网终检失败(3 次均未通过): $lastErr"
+  throw "公网终检失败(3 次均未通过; publishExit=$publishExit): $lastErr"
 }
 Write-Host "[remote] ✓ 生产已发布并登记: $($live.version)/$($live.buildNumber) → $($live.downloadUrl)" -ForegroundColor Green
 
