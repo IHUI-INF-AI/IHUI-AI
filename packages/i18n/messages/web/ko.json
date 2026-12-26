@@ -4245,7 +4245,6 @@
         "topics": {
           "backToLearn": "학습 관리로 돌아가기",
           "cancel": "취소",
-          "cidListPlaceholder": "예: uuid1, uuid2",
           "colActions": "작업",
           "colImage": "표지",
           "colPrice": "가격",
@@ -4260,10 +4259,8 @@
           "deleteSuccess": "삭제 성공",
           "edit": "편집",
           "editTitle": "토픽 편집",
-          "fieldCidList": "강의 카테고리（다중 ID 선택）",
           "fieldDescription": "설명",
           "fieldImage": "표지 이미지",
-          "fieldLidList": "학습 레벨（다중 ID 선택）",
           "fieldOriginalPrice": "원가",
           "fieldPrice": "가격",
           "fieldShowIndex": "메인 표시",
@@ -4272,11 +4269,9 @@
           "fieldStatus": "상태",
           "fieldTitle": "제목",
           "imageUploadPlaceholder": "표지 이미지 업로드",
-          "lidListPlaceholder": "예: uuid1, uuid2",
           "loading": "불러오는 중...",
           "next": "다음",
           "noData": "토픽이 없습니다",
-          "noEndpoint": "토픽 엔드포인트가 미설정입니다",
           "pageOf": "{page} / {totalPages} 페이지",
           "prev": "이전",
           "save": "저장",
@@ -4288,7 +4283,13 @@
           "title": "학습 토픽",
           "titleRequired": "제목은 필수입니다",
           "total": "총 {total}건",
-          "updateSuccess": "업데이트 성공"
+          "updateSuccess": "업데이트 성공",
+          "searchPlaceholder": "토픽 검색...",
+          "allStatus": "전체 상태",
+          "priceInvalid": "가격 형식이 올바르지 않습니다(소수 둘째 자리까지)",
+          "originalPriceInvalid": "정가 형식이 올바르지 않습니다(소수 둘째 자리까지)",
+          "sortInvalid": "정렬 순서는 0 이상의 정수여야 합니다",
+          "loadFailed": "토픽 목록을 불러오지 못했습니다"
         }
       },
       "organization": {
