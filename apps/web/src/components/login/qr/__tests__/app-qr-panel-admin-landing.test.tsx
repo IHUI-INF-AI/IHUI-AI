@@ -18,6 +18,7 @@ import { render, cleanup } from '@testing-library/react'
 const h = vi.hoisted(() => {
   const push = vi.fn()
   const requestChoice = vi.fn()
+  const onSuccess = vi.fn()
   const authState: any = {
     user: null,
     setToken: vi.fn(),
@@ -29,6 +30,7 @@ const h = vi.hoisted(() => {
   return {
     push,
     requestChoice,
+    onSuccess,
     router: { push, replace: vi.fn(), prefetch: () => {} },
     authState,
     dialogState,
@@ -65,6 +67,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   h.push.mockReset()
   h.requestChoice.mockReset()
+  h.onSuccess.mockReset()
   h.dialogState.close.mockReset()
   h.fetchApi.mockReset()
   h.authState.user = null
@@ -120,6 +123,15 @@ describe('AppQrPanel 扫码登录落点', () => {
     expect(h.dialogState.close).toHaveBeenCalled()
     expect(h.requestChoice).not.toHaveBeenCalled()
     expect(h.push).not.toHaveBeenCalled()
+  })
+
+  it('独立扫码页传入 onSuccess 时交回调用方跳转,不再只关弹窗停原地', async () => {
+    h.roleId = 0
+    render(<AppQrPanel refreshKey={0} agreementAccepted onSuccess={h.onSuccess} />)
+    await flush()
+    expect(h.dialogState.close).toHaveBeenCalled()
+    expect(h.onSuccess).toHaveBeenCalledTimes(1)
+    expect(h.requestChoice).not.toHaveBeenCalled()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -27,6 +27,11 @@ interface AppQrPanelProps {
    * /qr/confirm 签发 token、/qr/status 交付 token。未同意时不出码。
    */
   agreementAccepted: boolean
+  /**
+   * 独立扫码页(/login?method=qr)的登录成功收尾。弹窗模式不传，沿用关闭弹窗 +
+   * 管理员大屏选择；独立页必须由调用方跳转，否则扫码后只会停在登录页。
+   */
+  onSuccess?: () => void
 }
 
 type QrStatus = 'loading' | 'pending' | 'confirmed' | 'expired' | 'error'
@@ -66,7 +71,7 @@ const QR_SIZE = 220
  *    - confirmed → setToken + invalidateQueries + 关闭弹窗
  *    - expired → 显示"已过期",提供刷新按钮
  */
-export function AppQrPanel({ refreshKey, agreementAccepted }: AppQrPanelProps) {
+export function AppQrPanel({ refreshKey, agreementAccepted, onSuccess }: AppQrPanelProps) {
   const t = useTranslations('auth')
   const qc = useQueryClient()
   const setToken = useAuthStore((s) => s.setToken)
@@ -168,6 +173,10 @@ export function AppQrPanel({ refreshKey, agreementAccepted }: AppQrPanelProps) {
               window.setTimeout(() => {
                 if (cancelled) return
                 closeDialog()
+                if (onSuccess) {
+                  onSuccess()
+                  return
+                }
                 // 2026-10-18(用户要求"让我自己选择"):不再自动跳大屏,交给常驻
                 // WallboardChoiceDialog 二选一(「看大屏」/「先不用」);选择窗挂在
                 // LoginDialog(常驻根布局)里,不随本面板因登录弹窗 close() 卸载而丢失。
@@ -199,7 +208,16 @@ export function AppQrPanel({ refreshKey, agreementAccepted }: AppQrPanelProps) {
       cancelled = true
       if (pollTimer) clearInterval(pollTimer)
     }
-  }, [refreshKey, localRefresh, agreementAccepted, setToken, setUser, qc, closeDialog])
+  }, [
+    refreshKey,
+    localRefresh,
+    agreementAccepted,
+    setToken,
+    setUser,
+    qc,
+    closeDialog,
+    onSuccess,
+  ])
 
   const handleRetry = React.useCallback(() => {
     setLocalRefresh((n) => n + 1)
