@@ -352,8 +352,6 @@
   },
   "wallet": {
     "title": "錢包",
-    "balance": "可用餘額",
-    "totalRecharge": "累計儲值",
     "loadFailed": "載入失敗"
   },
   "contextMenu": {

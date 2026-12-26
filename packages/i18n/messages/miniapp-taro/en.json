@@ -330,28 +330,15 @@
   },
   "community": {
     "posts": "Posts",
-    "text1": "IHUI AI User",
     "text2": "IHUI AI",
-    "text3": "AI Apps · IHUI AI Community",
-    "failed6": "Failed to get price info",
-    "like7": "Liked",
     "text8": "Page not configured",
     "copy9": "Link copied, please open in browser",
     "failed10": "Copy failed, please retry",
     "text11": "Chat page not configured",
     "confirm12": "Delete this conversation?",
-    "search13": "Voice search is available in the full version",
-    "search14": "Image search is available in the full version",
-    "text15": "Agent recommendations",
     "detail16": "Category detail page not configured",
-    "success17": "Payment successful (mock)",
-    "pay18": "Invalid payment parameters",
-    "m3": "Search agents",
-    "y1": "{p1} duration",
-    "y2": "Buy agent: {p1}",
     "follow": "Following",
     "follower": "Followers",
-    "loadFailedTapRetry": "Failed to load, tap to retry",
     "title": "IHUI AI",
     "subtitle": "Agent community: discover and get the most out of every AI",
     "categories": "Categories",
@@ -369,7 +356,6 @@
   },
   "agent": {
     "title": "Agents",
-    "empty": "No agents yet",
     "createTitle": "Create agent",
     "fieldName": "Name",
     "fieldCategory": "Category",
@@ -5671,15 +5657,6 @@
     "cancelJoin": "Cancel registration"
   },
   "chatSettingsPage": {
-    "followUpMode": {
-      "title": "Send while replying",
-      "subtitle": "Choose what happens when you send a new message while the AI is still replying",
-      "localHint": "Saved on this device only. Changes take effect immediately",
-      "queue": "Queue",
-      "queueDesc": "Send in order after the current reply finishes",
-      "steer": "Steer first",
-      "steerDesc": "Insert right away when supported; otherwise it queues and tells you"
-    },
     "model": "Model"
   },
   "eduProgressPage": {
@@ -6087,9 +6064,6 @@
     "favoriteAdd": "Save",
     "favoriteSaved": "Saved",
     "favoriteCancel": "Remove from saved",
-    "favoritesEmpty": "No saved articles yet",
-    "favoritesEmptyHint": "Use Save on a news card or article page to keep it here for later.",
-    "favoritesLoadFailed": "Could not load saved articles. Please try again.",
     "sortLatest": "Latest",
     "sortScore": "Top scored",
     "statsArticles": "Articles",
@@ -6117,8 +6091,6 @@
     "overview": "Overview",
     "updatedAt": "Updated {time}",
     "onlyUnread": "Unread only",
-    "unreadEmptyHint": "Go to another page, or turn off Unread only to see everything here.",
-    "unreadEmptyTitle": "No unread articles on this page",
     "answerTitle": "Intelligence Answer",
     "answerHint": "Auto-summarized from site news · sources included",
     "answerLoading": "Searching site news…",
@@ -7108,7 +7080,6 @@
     "refresh": "Refresh"
   },
   "bab": {
-    "modelConfig": "Model settings",
     "camera": "Camera"
   },
   "chatAlert": {

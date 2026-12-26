@@ -37583,9 +37583,7 @@
     "backToHome": "홈으로"
   },
   "mcpProjects": {
-    "title": "확장 워크벤치",
-    "store": "도구 확장",
-    "description": "외부 도구 연결 및 호출 관리"
+    "title": "확장 워크벤치"
   },
   "rules": {
     "totalRulesSorted": "총 {n}개 규칙, 우선순위 내림차순 정렬",
@@ -49881,36 +49879,6 @@
     "colFingerprint": "지문",
     "certificatesEmpty": "이번 기간 보관 증명이 없습니다. 공식 채널 대행으로 납세증명을 받으면 자동 등록됩니다.",
     "certificatesHint": "납세증명과 단위·직원 납부 기록은 공식 원본만 접수합니다. 색인은「공식 채널 대행」의「납세/납부 증명 발급」을 사용하세요."
-  },
-  "aiApprovedRules": {
-    "revokeConfirmTitle": "승인 규칙 취소",
-    "revokeConfirmContentNetwork": "네트워크 대상 \"{target}\"의 승인 규칙을 취소하시겠습니까? 이후 접근 시 다시 승인이 필요합니다.",
-    "revokeConfirmContent": "명령 접두사 \"{prefix}\"의 승인 규칙을 취소하시겠습니까? 이후 같은 명령 실행 시 다시 승인이 필요합니다.",
-    "sectionCommands": "명령 접두사",
-    "sectionNetwork": "네트워크 대상",
-    "title": "활성 승인 규칙",
-    "refresh": "새로고침",
-    "description": "승인 후 생성된 임시 승인 규칙입니다. 여기에서 확인하고 언제든 취소할 수 있습니다.",
-    "loadFailed": "승인 규칙을 불러오지 못했습니다",
-    "empty": "활성 승인 규칙이 없습니다",
-    "createdAtHeader": "생성 시간",
-    "expiresAtHeader": "만료 시간",
-    "neverExpires": "만료 없음",
-    "revoke": "취소"
-  },
-  "conversationDetailMode": {
-    "label": "메시지 표시 모드",
-    "steps": "단계",
-    "commands": "명령",
-    "narrative": "내러티브"
-  },
-  "taskMonitor": {
-    "sections": {
-      "progress": "진행 및 컨텍스트",
-      "activity": "실행 활동",
-      "results": "결과 및 출처",
-      "auxiliary": "보조 항목"
-    }
   },
   "officeCollab": {
     "online": "{count}명 온라인",

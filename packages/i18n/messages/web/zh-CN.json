@@ -37599,9 +37599,7 @@
     "backToHome": "返回首页"
   },
   "mcpProjects": {
-    "title": "扩展工作台",
-    "store": "工具扩展",
-    "description": "外部工具接入与调用管理"
+    "title": "扩展工作台"
   },
   "rules": {
     "totalRulesSorted": "共 {n} 条规则，按优先级降序排列",
@@ -49897,36 +49895,6 @@
     "colFingerprint": "指纹",
     "certificatesEmpty": "本期还没有归档证明。用官方渠道代办取回完税证明后会自动登记。",
     "certificatesHint": "完税证明与单位、职工缴费记录只收官方原件；索引用「官方渠道代办」里的「开具完税/缴费证明」。"
-  },
-  "aiApprovedRules": {
-    "revokeConfirmTitle": "撤销放行规则",
-    "revokeConfirmContentNetwork": "撤销网络目标「{target}」的放行规则？之后访问该目标将重新发起审批。",
-    "revokeConfirmContent": "撤销命令前缀「{prefix}」的放行规则？之后执行同类命令将重新发起审批。",
-    "sectionCommands": "命令前缀",
-    "sectionNetwork": "网络目标",
-    "title": "已生效的放行规则",
-    "refresh": "刷新",
-    "description": "审批通过后生成的临时放行规则，可在此查看并随时撤销。",
-    "loadFailed": "加载放行规则失败",
-    "empty": "暂无生效中的放行规则",
-    "createdAtHeader": "创建时间",
-    "expiresAtHeader": "过期时间",
-    "neverExpires": "永不过期",
-    "revoke": "撤销"
-  },
-  "conversationDetailMode": {
-    "label": "消息显示档位",
-    "steps": "步骤",
-    "commands": "命令",
-    "narrative": "叙述"
-  },
-  "taskMonitor": {
-    "sections": {
-      "progress": "进度与上下文",
-      "activity": "执行活动",
-      "results": "结果与来源",
-      "auxiliary": "辅助入口"
-    }
   },
   "officeCollab": {
     "online": "{count} 人在线",

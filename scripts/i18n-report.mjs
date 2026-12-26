@@ -19,8 +19,10 @@ import {
   VALID_TARGETS,
   applyReuseToPending,
   collectPending,
+  hasTranslatableValue,
   loadTargetMessages,
 } from './lib/i18n-sync-core.mjs'
+import { collectLeafEntries } from './lib/i18n-tree.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -30,6 +32,7 @@ function parseArgs(argv) {
     json: false,
     out: null,
     failOnPending: false,
+    failOnLedgerGap: false,
     root: ROOT,
     help: false,
   }
@@ -59,6 +62,9 @@ function parseArgs(argv) {
         break
       case '--fail-on-pending':
         out.failOnPending = true
+        break
+      case '--fail-on-ledger-gap':
+        out.failOnLedgerGap = true
         break
       case '--target': {
         const v = valueOf()
@@ -113,6 +119,10 @@ export function buildReport({ root = ROOT, target = 'all' } = {}) {
       continue
     }
     const prevKeys = ledgerTargetView(ledger, t)
+    const translatableKeys = collectLeafEntries(loaded.messages['zh-CN']).filter((e) =>
+      hasTranslatableValue(e.value),
+    )
+    const ledgerMissing = translatableKeys.filter((e) => !(e.key in prevKeys)).length
     const pending = collectPending({ target: t, messages: loaded.messages, ledgerKeys: prevKeys })
     const reuse = applyReuseToPending(pending.items, reuseIndex)
     const baseKeys = pending.baseKeyCount
@@ -143,6 +153,7 @@ export function buildReport({ root = ROOT, target = 'all' } = {}) {
       messagesDir: loaded.dirRel,
       baseKeys,
       ledgerKeyCount: Object.keys(prevKeys).length,
+      ledgerMissing,
       ledgerInvalid: Boolean(ledger.invalid),
       pendingTotal: pending.stats.total,
       byType: pending.stats.byType,
@@ -156,6 +167,7 @@ export function buildReport({ root = ROOT, target = 'all' } = {}) {
     baseKeys: Object.values(rows).reduce((s, r) => s + (r.baseKeys ?? 0), 0),
     pendingTotal: Object.values(rows).reduce((s, r) => s + (r.pendingTotal ?? 0), 0),
     reusedTotal: Object.values(rows).reduce((s, r) => s + (r.reusedTotal ?? 0), 0),
+    ledgerMissing: Object.values(rows).reduce((s, r) => s + (r.ledgerMissing ?? 0), 0),
   }
   return {
     generatedAt: new Date().toISOString(),
@@ -204,6 +216,10 @@ function printTable(report) {
         `${t}\t${lang}\t${(l.coverage * 100).toFixed(2)}%\t${l.missing}\t${l.untranslated}\t${l.stale}\t${l.reuseCandidate}`,
       )
     }
+    if (row.ledgerMissing > 0)
+      console.log(
+        `${t}\t账本覆盖\t缺 ${row.ledgerMissing} 个可翻译键（运行 node scripts/i18n-sync.mjs --target=${t} --baseline --apply）`,
+      )
     if (row.ledgerInvalid)
       console.log(
         `${t}\t账本状态\t不可用（看板照常输出，请修复 scripts/data/i18n-sync-ledger.json.gz）`,
@@ -225,7 +241,7 @@ export async function main(argv = process.argv.slice(2)) {
   const { args, errors } = parseArgs(argv)
   if (args.help) {
     console.log(
-      '用法: node scripts/i18n-report.mjs [--target=all|<端>] [--json] [--out=<file>] [--fail-on-pending] [--root=<目录>]',
+      '用法: node scripts/i18n-report.mjs [--target=all|<端>] [--json] [--out=<file>] [--fail-on-pending] [--fail-on-ledger-gap] [--root=<目录>]',
     )
     return 0
   }
@@ -248,6 +264,16 @@ export async function main(argv = process.argv.slice(2)) {
   if (args.json) console.log(JSON.stringify(report, null, 2))
   else printTable(report)
   if (args.failOnPending && report.totals.pendingTotal > 0) return 1
+  if (
+    args.failOnLedgerGap &&
+    (report.totals.ledgerMissing > 0 ||
+      Object.values(report.targets).some((r) => r.ledgerInvalid || r.error))
+  ) {
+    console.error(
+      `❌ [i18n-report] 源文账本未覆盖全部可翻译键（缺 ${report.totals.ledgerMissing} 个）或账本不可用，请先补齐账本`,
+    )
+    return 1
+  }
   return 0
 }
 
