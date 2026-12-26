@@ -3089,12 +3089,12 @@
           "colStage": "フェーズ",
           "colSubtitle": "サブタイトル",
           "colTitle": "タイトル",
-          "confirmBatchDelete": "選択した{count}件を削除しますか？",
-          "confirmDelete": "削除しますか？",
+          "confirmBatchDelete": "選択した {count} 件のコースをごみ箱に移動しますか？ごみ箱から復元できます。",
+          "confirmDelete": "コース「{title}」をごみ箱に移動しますか？ごみ箱から復元できます。",
           "contentPlaceholder": "コース内容を入力してください",
           "create": "新規作成",
           "createSuccess": "作成しました",
-          "deleteSuccess": "削除しました",
+          "deleteSuccess": "ごみ箱に移動しました",
           "deleteTitle": "削除",
           "dialogCreateTitle": "コース",
           "dialogEditTitle": "コース",
@@ -3142,7 +3142,8 @@
             "3": "却下",
             "4": "承認済み",
             "unknown": "不明なステータス"
-          }
+          },
+          "loadFailed": "読み込みに失敗しました。再試行してください。"
         },
         "pay": {
           "ID": "ID",

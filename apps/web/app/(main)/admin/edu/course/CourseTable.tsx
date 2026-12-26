@@ -10,6 +10,7 @@ import { Edit, BookOpen, Video, CreditCard } from 'lucide-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Checkbox } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
 import { useTranslations } from 'next-intl'
@@ -21,6 +22,7 @@ interface Props {
   rows: Course[]
   isLoading: boolean
   error: Error | null
+  onRetry?: () => void
   ids: string[]
   allChecked: boolean
   onToggleAll: () => void
@@ -34,6 +36,7 @@ export function CourseTable({
   rows,
   isLoading,
   error,
+  onRetry,
   ids,
   allChecked,
   onToggleAll,
@@ -43,6 +46,16 @@ export function CourseTable({
   deletePending,
 }: Props) {
   const t = useTranslations('admin.edu.course.index')
+  if (error) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
@@ -146,7 +159,7 @@ export function CourseTable({
     {
       key: 'c12',
       title: t('colCreator'),
-      render: (r) => <>{r.nickname ?? r.creator ?? '-'}</>,
+      render: (r) => <>{r.creator || '-'}</>,
     },
     {
       key: 'c13',
@@ -157,7 +170,12 @@ export function CourseTable({
           <div className="flex items-center justify-end gap-1">
             <HasPermi code={`${PERM}edit`}>
               <Tooltip content={t('editTitle')}>
-                <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onEdit(r)}
+                  aria-label={`${t('editTitle')}：${r.title}`}
+                >
                   <Edit className="h-4 w-4" />
                 </Button>
               </Tooltip>
@@ -165,7 +183,11 @@ export function CourseTable({
             <HasPermi code={`${PERM}remove`}>
               <Tooltip content={t('deleteTitle')}>
                 <span className="inline-flex">
-                  <RowDeleteButton onClick={() => onDelete(r)} disabled={deletePending} />
+                  <RowDeleteButton
+                    onClick={() => onDelete(r)}
+                    disabled={deletePending}
+                    aria-label={`${t('deleteTitle')}：${r.title}`}
+                  />
                 </span>
               </Tooltip>
             </HasPermi>
@@ -173,7 +195,7 @@ export function CourseTable({
               <Button asChild variant="ghost" size="sm">
                 <Link
                   href={`/admin/edu/learn/recorded?courseId=${r.id}`}
-                  aria-label={t('videoManageTitle')}
+                  aria-label={`${t('videoManageTitle')}：${r.title}`}
                 >
                   <Video className="h-4 w-4" />
                 </Link>
@@ -183,7 +205,7 @@ export function CourseTable({
               <Button asChild variant="ghost" size="sm">
                 <Link
                   href={`/admin/edu/course/pay?courseId=${r.id}`}
-                  aria-label={t('priceManageTitle')}
+                  aria-label={`${t('priceManageTitle')}：${r.title}`}
                 >
                   <CreditCard className="h-4 w-4" />
                 </Link>
@@ -201,7 +223,6 @@ export function CourseTable({
       data={rows}
       rowKey={(r, index) => String(r.id ?? index)}
       loading={isLoading}
-      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
         <>
           <BookOpen className="empty-state-icon" />
@@ -212,4 +233,3 @@ export function CourseTable({
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

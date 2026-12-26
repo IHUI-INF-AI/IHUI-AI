@@ -34,7 +34,7 @@ interface Props {
   onCreate: () => void
   onBatchDelete: () => void
   onExport: () => void
-  hasSelection: boolean
+  selectionCount: number
 }
 
 export function CourseFilter({
@@ -44,10 +44,11 @@ export function CourseFilter({
   onCreate,
   onBatchDelete,
   onExport,
-  hasSelection,
+  selectionCount,
 }: Props) {
   const t = useTranslations('admin.edu.course.index')
   const inputCls = 'h-9 w-32'
+  const hasSelection = selectionCount > 0
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button asChild variant="ghost" size="sm">
@@ -58,6 +59,7 @@ export function CourseFilter({
       </Button>
       <Input
         placeholder={t('filterTitle')}
+        aria-label={t('filterTitle')}
         value={q.title}
         onChange={(e) => onQChange({ title: e.target.value })}
         className={inputCls}
@@ -67,7 +69,7 @@ export function CourseFilter({
           value={q.stage || 'all'}
           onValueChange={(v) => onQChange({ stage: v === 'all' ? '' : v })}
         >
-          <SelectTrigger className={selectClass}>
+          <SelectTrigger className={selectClass} aria-label={t('filterStage')}>
             <SelectValue placeholder={t('filterStage')} />
           </SelectTrigger>
           <SelectContent>
@@ -80,12 +82,14 @@ export function CourseFilter({
       </div>
       <Input
         placeholder={t('filterLabel')}
+        aria-label={t('filterLabel')}
         value={q.label}
         onChange={(e) => onQChange({ label: e.target.value })}
         className={inputCls}
       />
       <Input
         placeholder={t('filterCreator')}
+        aria-label={t('filterCreator')}
         value={q.creator}
         onChange={(e) => onQChange({ creator: e.target.value })}
         className={inputCls}
@@ -110,6 +114,7 @@ export function CourseFilter({
             iconClassName="h-4 w-4"
           >
             {t('batchDelete')}
+            {hasSelection ? ` (${selectionCount})` : ''}
           </RowDeleteButton>
         </HasPermi>
         <HasPermi code={`${PERM}export`}>
@@ -122,4 +127,3 @@ export function CourseFilter({
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

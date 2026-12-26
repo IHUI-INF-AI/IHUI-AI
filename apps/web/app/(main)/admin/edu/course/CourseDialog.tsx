@@ -65,6 +65,7 @@ export function CourseDialog({
               <Label htmlFor="c-title">{t('fieldTitle')}</Label>
               <Input
                 id="c-title"
+                maxLength={200}
                 value={form.title}
                 onChange={(e) => onFormChange({ title: e.target.value })}
               />

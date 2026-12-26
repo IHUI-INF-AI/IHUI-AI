@@ -3089,12 +3089,12 @@
           "colStage": "Stage",
           "colSubtitle": "Subtitle",
           "colTitle": "Title",
-          "confirmBatchDelete": "Are you sure to batch delete {count} records?",
-          "confirmDelete": "Are you sure to delete?",
+          "confirmBatchDelete": "Move {count} selected courses to recycle bin? You can restore them from the recycle bin.",
+          "confirmDelete": "Move course \"{title}\" to recycle bin? You can restore it from the recycle bin.",
           "contentPlaceholder": "Enter course content",
           "create": "Create",
           "createSuccess": "Created successfully",
-          "deleteSuccess": "Deleted successfully",
+          "deleteSuccess": "Moved to recycle bin",
           "deleteTitle": "Delete",
           "dialogCreateTitle": "Create Course",
           "dialogEditTitle": "Edit Course",
@@ -3142,7 +3142,8 @@
             "3": "Rejected",
             "4": "Approved",
             "unknown": "Unknown status"
-          }
+          },
+          "loadFailed": "Failed to load. Please retry."
         },
         "pay": {
           "ID": "ID",
