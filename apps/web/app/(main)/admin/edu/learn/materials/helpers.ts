@@ -6,7 +6,7 @@ import type { MForm, Material } from './types'
 
 export const PAGE_SIZE = 10
 
-export const EMPTY: MForm = { title: '', type: 'pdf', fileUrl: '' }
+export const EMPTY: MForm = { title: '', type: 'pdf', fileUrl: '', fileSizeKb: '0' }
 
 export const TYPE_MAP: Record<string, string> = {
   pdf: 'typePdf',
@@ -18,5 +18,10 @@ export const TYPE_MAP: Record<string, string> = {
 }
 
 export function materialToForm(m: Material): MForm {
-  return { title: m.title, type: m.type, fileUrl: m.fileUrl ?? '' }
+  return {
+    title: m.title,
+    type: m.type,
+    fileUrl: m.fileUrl ?? '',
+    fileSizeKb: m.fileSize > 0 ? String(Math.round(m.fileSize / 102.4) / 10) : '0',
+  }
 }

@@ -376,15 +376,15 @@ async fn api_chain_probe(app: &AppHandle) -> Result<Value, String> {
                     .get("desktopBrowserActions")
                     .and_then(Value::as_u64)
                     .unwrap_or(0);
-                // 31 = 27 个页面/标签动作 + 交收权三动作(control/handoff/resume)+ 页内确认(confirm)。
+                // 65 = 2026-12-22 现行动作面(Rust AGENT_ACTIONS / Web / ai-service 三处对账一致)。
                 // 门槛按现行动作面判:旧壳不认这些动作,模型调会被端侧打成 UNSUPPORTED_ACTION。
-                if a >= 31 {
+                if a >= 65 {
                     actions = a;
                     registered = true;
                     break;
                 }
                 last_err = format!(
-                    "desktop 端上报的 desktopBrowserActions={a}(期望 ≥31:含 press_key/hover/select_option/get_attribute/snapshot/drag/upload_file/console_messages/network_requests/dialog/wait_for/screenshot 与交收权、页内确认;不到说明桌面端没升级)"
+                    "desktop 端上报的 desktopBrowserActions={a}(期望 ≥65:含 2026-12-21/22 补齐的 snapshot/drag/upload_file/console_messages/network_requests/dialog/wait_for/request_rules/network_har/session/workflow/emulate/audit/inspect 等与交收权、页内确认;不到说明桌面端没升级)"
                 );
             }
             None => {

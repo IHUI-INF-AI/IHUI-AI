@@ -4033,7 +4033,7 @@
           "createSuccess": "创建成功",
           "createTitle": "新建资料",
           "delete": "删除",
-          "deleteConfirm": "确定删除？",
+          "deleteConfirm": "确定删除资料「{title}」？删除后不可恢复。",
           "deleteSuccess": "删除成功",
           "edit": "编辑",
           "editTitle": "编辑资料",
@@ -4058,7 +4058,13 @@
           "typeAudio": "音频",
           "typeDoc": "文档",
           "typeImage": "图片",
-          "typeOther": "其他"
+          "typeOther": "其他",
+          "searchPlaceholder": "搜索标题...",
+          "reset": "重置",
+          "viewFile": "查看文件",
+          "fieldFileSize": "文件大小（KB）",
+          "fileSizeInvalid": "文件大小需为不小于 0 的数字",
+          "loadFailed": "加载失败，请重试"
         },
         "progress": {
           "backToLearn": "返回学习管理",

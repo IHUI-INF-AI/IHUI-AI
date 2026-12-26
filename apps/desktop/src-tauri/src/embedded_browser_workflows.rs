@@ -33,6 +33,7 @@ struct Store {
     draft: Vec<Value>,
     draft_last_ms: u64,
     draft_truncated: bool,
+    draft_skipped_sensitive: usize,
 }
 
 static STORE: OnceLock<Mutex<Store>> = OnceLock::new();
@@ -197,12 +198,18 @@ fn summary_of(workflow: &Value) -> Value {
 }
 
 /// 捕获一次成功的页面操作; 不在录制中或非白名单动作直接忽略。
-pub(crate) fn capture_if_recording(action: &str, params: &Value, ok: bool) {
+/// `sensitive` 为真(密码/验证码等敏感输入目标)时不把参数写进草稿,只递增跳过计数,
+/// 避免密码/验证码明文落进本机工作流 JSON。
+pub(crate) fn capture_if_recording(action: &str, params: &Value, ok: bool, sensitive: bool) {
     if !ok || is_running() || !is_recordable_action(action) {
         return;
     }
     let mut guard = store_lock();
     if !guard.recording {
+        return;
+    }
+    if sensitive {
+        guard.draft_skipped_sensitive = guard.draft_skipped_sensitive.saturating_add(1);
         return;
     }
     if guard.draft.len() >= MAX_STEPS {
@@ -230,6 +237,7 @@ fn status_value(guard: &Store) -> Value {
         "draftSteps": guard.draft.len(),
         "draftName": if guard.draft_name.is_empty() { Value::Null } else { json!(guard.draft_name) },
         "draftTruncated": guard.draft_truncated,
+        "draftSkippedSensitive": guard.draft_skipped_sensitive,
         "running": is_running(),
         "workflows": workflows,
     })
@@ -259,6 +267,7 @@ pub(crate) fn workflow_start(params: &Value) -> Value {
     guard.draft.clear();
     guard.draft_last_ms = 0;
     guard.draft_truncated = false;
+    guard.draft_skipped_sensitive = 0;
     guard.draft_name = params
         .get("name")
         .and_then(Value::as_str)
@@ -277,7 +286,7 @@ pub(crate) fn workflow_start(params: &Value) -> Value {
 }
 
 pub(crate) fn workflow_stop(params: &Value) -> Value {
-    let (steps, draft_name, draft_desc, truncated) = {
+    let (steps, draft_name, draft_desc, truncated, skipped_sensitive) = {
         let mut guard = store_lock();
         if !guard.recording {
             return json!({
@@ -291,20 +300,27 @@ pub(crate) fn workflow_stop(params: &Value) -> Value {
         let name = std::mem::take(&mut guard.draft_name);
         let desc = std::mem::take(&mut guard.draft_desc);
         let truncated = std::mem::replace(&mut guard.draft_truncated, false);
-        (steps, name, desc, truncated)
+        let skipped_sensitive = std::mem::take(&mut guard.draft_skipped_sensitive);
+        (steps, name, desc, truncated, skipped_sensitive)
     };
     let save = params.get("save").and_then(Value::as_bool).unwrap_or(true);
     if !save {
         return json!({
             "ok": true, "action": "workflow", "operation": "record_stop",
             "saved": false, "discardedSteps": steps.len(),
+            "skippedSensitive": skipped_sensitive,
         });
     }
     if steps.is_empty() {
         return json!({
             "ok": true, "action": "workflow", "operation": "record_stop",
             "saved": false, "steps": 0, "code": "WORKFLOW_EMPTY",
-            "hint": "没有录到可保存的页面操作。",
+            "skippedSensitive": skipped_sensitive,
+            "hint": if skipped_sensitive > 0 {
+                "只录到敏感输入步骤(密码/验证码等),已全部跳过不落盘;没有可保存的页面操作。"
+            } else {
+                "没有录到可保存的页面操作。"
+            },
         });
     }
     let requested_id = params.get("id").and_then(Value::as_str).map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
@@ -374,6 +390,7 @@ pub(crate) fn workflow_stop(params: &Value) -> Value {
     json!({
         "ok": true, "action": "workflow", "operation": "record_stop",
         "saved": true, "steps": step_count, "truncated": truncated,
+        "skippedSensitive": skipped_sensitive,
         "workflow": workflow,
         "summary": summary_of(&workflow),
     })
@@ -541,6 +558,7 @@ mod tests {
         guard.draft.clear();
         guard.draft_last_ms = 0;
         guard.draft_truncated = false;
+        guard.draft_skipped_sensitive = 0;
         guard.draft_name.clear();
         guard.draft_desc.clear();
         RUNNING.store(false, Ordering::SeqCst);
@@ -592,18 +610,31 @@ mod tests {
         let started = workflow_start(&json!({"name": "测试流程"}));
         assert_eq!(started["ok"], true);
         assert_eq!(started["recording"], true);
-        capture_if_recording("state", &json!({}), true);
-        capture_if_recording("click", &json!({"selector": "#go", "preApproved": true}), true);
-        capture_if_recording("type", &json!({"selector": "#q", "text": "你好"}), false);
-        capture_if_recording("type", &json!({"selector": "#q", "text": "你好"}), true);
+        capture_if_recording("state", &json!({}), true, false);
+        capture_if_recording("click", &json!({"selector": "#go", "preApproved": true}), true, false);
+        capture_if_recording("type", &json!({"selector": "#q", "text": "你好"}), false, false);
+        capture_if_recording("type", &json!({"selector": "#q", "text": "你好"}), true, false);
+        capture_if_recording(
+            "type",
+            &json!({"selector": "#password", "text": "secret-password-123"}),
+            true,
+            true,
+        );
         {
             let guard = store_lock();
             assert_eq!(guard.draft.len(), 2, "应只记录两个成功的页面操作");
+            assert_eq!(guard.draft_skipped_sensitive, 1, "敏感输入必须被跳过而计数");
         }
         let stopped = workflow_stop(&json!({}));
         assert_eq!(stopped["ok"], true);
         assert_eq!(stopped["saved"], true);
         assert_eq!(stopped["steps"], 2);
+        assert_eq!(stopped["skippedSensitive"], 1);
+        let serialized = serde_json::to_string(&stopped).unwrap();
+        assert!(
+            !serialized.contains("secret-password-123"),
+            "敏感输入值不得出现在保存回执：{serialized}"
+        );
         let wf = &stopped["workflow"];
         assert_eq!(wf["name"], "测试流程");
         assert_eq!(wf["steps"][0]["action"], "click");
@@ -626,7 +657,7 @@ mod tests {
         reset_store();
         workflow_start(&json!({}));
         assert!(begin_run());
-        capture_if_recording("click", &json!({"selector": "#x"}), true);
+        capture_if_recording("click", &json!({"selector": "#x"}), true, false);
         end_run();
         {
             let guard = store_lock();
