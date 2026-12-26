@@ -5,6 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { Badge } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 /**
@@ -26,13 +27,19 @@ const STATUS_LABEL_KEY: Record<ServiceStatus, string> = {
   outage: 'outage',
 }
 
-/** 服务状态徽标。 */
+/** 服务状态徽标(委托 `@ihui/ui-react` Badge 外壳,仅按状态覆盖配色档)。 */
 export function StatusBadge({ status }: { status: ServiceStatus }) {
   const t = useTranslations('statusPage')
   return (
-    <span className={cn('rounded-md px-2 py-0.5 text-label font-medium', STATUS_STYLES[status])}>
+    <Badge
+      variant="outline"
+      className={cn(
+        'h-auto rounded-md border-transparent px-2 py-0.5 text-label font-medium hover:bg-transparent',
+        STATUS_STYLES[status],
+      )}
+    >
       {t(STATUS_LABEL_KEY[status])}
-    </span>
+    </Badge>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
