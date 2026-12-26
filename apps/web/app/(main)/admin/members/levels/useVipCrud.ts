@@ -11,7 +11,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { makeCloseFormHandler, openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import { toast } from '@/components/common/Toaster'
 
-import { exportFromApi, exportToExcel } from '@/lib/export-utils'
+import { exportAllFromApi, exportToExcel, stripPagingParams } from '@/lib/export-utils'
 import { PAGE_SIZE, type VipCrudConfig } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { Item, FormState } from './types'
@@ -116,10 +116,12 @@ export function useVipCrud(config: VipCrudConfig) {
   }
   async function handleExport() {
     if (config.exportMode === 'api') {
-      const ok = await exportFromApi(
-        `${config.resource}?${new URLSearchParams(params)}`,
+      const ok = await exportAllFromApi(
+        config.resource,
         config.exportName,
         config.exportColumns,
+        undefined,
+        { pageParam: 'pageNum', params: stripPagingParams(params) },
       )
       if (!ok) toast.error(t('exportFailed'))
     } else {
