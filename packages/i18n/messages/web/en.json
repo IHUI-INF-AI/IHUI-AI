@@ -12542,7 +12542,8 @@
       "searchPlaceholder": "Search member name",
       "loadFailed": "Failed to load member learning report",
       "noData": "No data",
-      "retry": "Retry"
+      "retry": "Retry",
+      "pageCompleted": "Completed on this page"
     },
     "companyStudyReportPage": {
       "totalLessons": "Total Courses",

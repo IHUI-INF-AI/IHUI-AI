@@ -12542,7 +12542,8 @@
       "searchPlaceholder": "搜尋會員名稱",
       "loadFailed": "學員學習報表載入失敗",
       "noData": "暫無資料",
-      "retry": "重試"
+      "retry": "重試",
+      "pageCompleted": "本頁已完成"
     },
     "companyStudyReportPage": {
       "totalLessons": "課程總數",

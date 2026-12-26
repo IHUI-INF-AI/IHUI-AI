@@ -104,7 +104,7 @@ export default function EduReportsMemberStudyPage() {
               <CheckCircle className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-body text-muted-foreground">{t('completed')}</div>
+              <div className="text-body text-muted-foreground">{t('pageCompleted')}</div>
               <div className="mt-0.5 text-heading font-semibold">{totalCompleted}</div>
             </div>
           </CardContent>

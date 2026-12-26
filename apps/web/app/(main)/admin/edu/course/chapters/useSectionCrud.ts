@@ -59,9 +59,9 @@ export function useSectionCrud(lessonId: string, onChanged: () => void) {
         isFree: secForm.isFree,
         videoUrl: videoUrl || null,
       })
-      const base = `/api/admin/learn/lessons/${lessonId}/chapters/${secChapterId}/sections`
+      const base = `/api/admin/learn/lessons/${encodeURIComponent(lessonId)}/chapters/${encodeURIComponent(secChapterId)}/sections`
       return editingSec
-        ? eduApi(`${base}/${editingSec.id}`, { method: 'PUT', body })
+        ? eduApi(`${base}/${encodeURIComponent(editingSec.id)}`, { method: 'PUT', body })
         : eduApi(base, { method: 'POST', body })
     },
     onSuccess: () => {
@@ -75,7 +75,7 @@ export function useSectionCrud(lessonId: string, onChanged: () => void) {
   const deleteMut = useMutation({
     mutationFn: ({ chapterId, sectionId }: { chapterId: string; sectionId: string }) =>
       eduApi(
-        `/api/admin/learn/lessons/${lessonId}/chapters/${chapterId}/sections/${sectionId}`,
+        `/api/admin/learn/lessons/${encodeURIComponent(lessonId)}/chapters/${encodeURIComponent(chapterId)}/sections/${encodeURIComponent(sectionId)}`,
         { method: 'DELETE' },
       ),
     onSuccess: () => {
