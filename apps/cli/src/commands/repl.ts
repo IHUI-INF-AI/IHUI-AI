@@ -108,6 +108,7 @@ import {
 import type { PluginRegistry } from '../plugins/index.js';
 import { clearTodoFile, readTodoList } from '../tools/todo-write.js';
 import { createToolDeltaPreviewStore, pickToolDeltaPreviewText } from '../tools/file-edit-preview.js';
+import { writeClipboardWithOutcome } from '../tools/clipboard.js';
 // G-701:/tool 回看记录的入参必须走键名档出口 —— 值形状档对「键名是凭据而值不像」的入参整类失明
 import { redactObjectDeepKeyed } from '../redact.js';
 // G-729:截断口径只认码点出口(UTF-16 码元 slice 会切出半个代理对,而切坏的串可能恰好躲过脱敏正则)
@@ -1474,6 +1475,27 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
       copied.tree = JSON.parse(JSON.stringify(ensureReplTree(state))) as SessionTree;
       saveSession(copied);
       console.info(chalk.green(t('cli.clone.done', { id: copied.id, count: copied.history.length })));
+      break;
+    }
+
+    case 'copy': {
+      // 对等 Pi `/copy`：复制最后一条 assistant 回复，复用既有跨平台剪贴板写入实现。
+      const lastAssistant = [...state.history].reverse().find(
+        (m) => m.role === 'assistant' && m.content.trim().length > 0,
+      );
+      if (!lastAssistant) {
+        console.info(chalk.yellow(t('cli.copy.empty')));
+        break;
+      }
+      const copied = writeClipboardWithOutcome(lastAssistant.content);
+      if (!copied.ok) {
+        console.info(chalk.yellow(t('cli.copy.failed')));
+        break;
+      }
+      console.info(chalk.green(t('cli.copy.done', { chars: lastAssistant.content.length })));
+      if (copied.truncated) {
+        console.info(chalk.yellow(t('cli.copy.truncated', { dropped: copied.droppedChars })));
+      }
       break;
     }
 

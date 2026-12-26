@@ -82,6 +82,14 @@
       "empty": "Current session is empty; nothing to copy",
       "done": "Copied to new session: {id} ({count} messages); current session unchanged"
     },
+    "copy": {
+      "menu": "Copy the last assistant response to the system clipboard",
+      "usage": "/copy",
+      "empty": "No assistant response to copy in the current session yet",
+      "done": "✓ Copied the last assistant response ({chars} characters)",
+      "truncated": "Response exceeded the one-shot clipboard limit; {dropped} characters were dropped",
+      "failed": "Copy failed: this environment cannot write to the system clipboard"
+    },
     "new": {
       "menu": "Save the current session and start a fresh empty session (without leaving the REPL)",
       "usage": "/new",
