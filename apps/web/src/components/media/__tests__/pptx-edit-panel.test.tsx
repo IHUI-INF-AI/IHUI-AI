@@ -1525,5 +1525,84 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       expect(chart.data.series[0]?.values).toEqual([100, 365])
     }
   })
+
+  it('支持套用演示主题一键美化并写回背景色、标题样式与主题装饰条', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="美化验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+    await screen.findByTestId('pptx-edit-slide-1')
+    const toggle = screen.getByTestId('pptx-beautify-toggle') as HTMLButtonElement
+    await waitFor(() => expect(toggle.disabled).toBe(false))
+    fireEvent.click(toggle)
+    expect(screen.getByTestId('pptx-beautify-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('pptx-beautify-theme-fresh'))
+    fireEvent.click(screen.getByTestId('pptx-beautify-apply'))
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    expect(deck.slides[0]?.backgroundOverride).toBe('#F0FDFA')
+    const title = deck.slides[0]?.shapes.find((shape) => shape.kind === 'text')
+    expect(title?.kind).toBe('text')
+    if (title?.kind === 'text') {
+      expect(title.paragraphs[0]?.runs[0]).toMatchObject({
+        text: '第一页标题',
+        color: '#0F766E',
+        bold: true,
+      })
+      expect(title.paragraphs[0]?.runs[0]?.sizePt).toBeGreaterThanOrEqual(28)
+    }
+    expect(deck.slides[0]?.shapes.some((shape) => shape.name === '主题装饰条')).toBe(true)
+  })
+
+  it('支持按主题插入演示模板页并写回标题、正文与主题背景', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="模板验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+    await screen.findByTestId('pptx-edit-slide-1')
+    const toggle = screen.getByTestId('pptx-beautify-toggle') as HTMLButtonElement
+    await waitFor(() => expect(toggle.disabled).toBe(false))
+    fireEvent.click(toggle)
+    fireEvent.click(screen.getByTestId('pptx-beautify-theme-warm'))
+    fireEvent.click(screen.getByTestId('pptx-template-points'))
+    expect(screen.getAllByTestId(/^pptx-edit-slide-\d+$/)).toHaveLength(3)
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    expect(deck.slides).toHaveLength(3)
+    const slide = deck.slides[1]
+    expect(slide?.backgroundOverride).toBe('#FFFBEB')
+    const texts = (slide?.shapes ?? []).filter((shape) => shape.kind === 'text')
+    expect(texts[0]?.kind === 'text' && texts[0].paragraphs[0]?.runs[0]?.text).toBe('核心要点')
+    expect(texts[1]?.kind === 'text' && texts[1].paragraphs[0]?.runs[0]?.text).toBe('• 要点一')
+    expect(slide?.shapes.some((shape) => shape.name === '主题装饰条')).toBe(true)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
