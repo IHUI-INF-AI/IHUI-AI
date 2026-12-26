@@ -48,7 +48,7 @@
           "appId": { "help": "Feishu アプリの App ID" },
           "appSecret": { "help": "Feishu アプリの App Secret" },
           "webhookSecret": { "help": "イベント購読の検証フィールド" },
-          "useLarkCli": { "label": "Lark CLI ロングコネクションを使用", "help": "有効にすると webhook の代わりに lark-cli SDK を使用します" }
+          "useLarkCli": { "label": "Lark CLI ロングコネクションを使用", "help": "有効にすると、webhook の代わりに lark-cli コマンドラインツールを使用します。" }
         }
       },
       "wecom": {

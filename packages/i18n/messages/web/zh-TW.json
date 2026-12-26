@@ -10855,7 +10855,7 @@
       "replaySafe": "可重放"
     },
     "relaySigninPanel": {
-      "probeMissing": "該代理尚未接入內建瀏覽器探針",
+      "probeMissing": "該智能體尚未接入內建瀏覽器探針",
       "desktopOnlyDesc": "內建瀏覽器登入需在桌面端使用；一般瀏覽器無法讀取登入狀態。",
       "createFailed": "建立登入工作階段失敗",
       "cancelled": "已取消登入",
@@ -10868,7 +10868,7 @@
       "title": "Magpie 登入（內建瀏覽器 + 號池）",
       "exclusive": "平台獨佔：Web 管理端",
       "desc": "複用桌面端內建瀏覽器開啟廠商登入頁，探針驗證成功後自動回呼並把帳號寫入營運號池；工作階段 10 分鐘過期，憑證不回顯。",
-      "agent": "代理",
+      "agent": "智能體",
       "capAvailable": "（可用內建瀏覽器）",
       "capMissing": "（未接內建瀏覽器探針）",
       "loginButton": "用內建瀏覽器登入並匯入號池",
@@ -15491,7 +15491,7 @@
   "agreement": {
     "effectiveDate": "生效日期",
     "staticContent1": "本頁為協議備援文字:協議服務暫時無法使用,未能載入已備查的正式條款。為免誤導,以下如實說明本平臺目前的資料處理口徑(以正式條款為準)。",
-    "staticContent2": "為提供 AI 問答與程式碼輔助服務,您傳送的訊息、輸入的程式碼片段與相關脈絡,會傳送至我們設定的第三方模型服務商(含大型語言模型推論與文字向量服務)處理。模型呼叫紀錄(含提問與回答原文)預設在本機資料庫留存 30 天後自動清除;程式碼語意索引按條目儲存並帶 90 天有效期,到期由排程任務回收。您可隨時於「設定 - 隱私設定」中關閉程式碼索引、關閉自動記憶寫入,或刪除帳號以清除您的資料。",
+    "staticContent2": "為提供 AI 問答與程式碼輔助服務,您傳送的訊息、輸入的程式碼片段與相關上下文,會傳送至我們設定的第三方模型服務商(含大型語言模型推論與文字向量服務)處理。模型呼叫紀錄(含提問與回答原文)預設在本機資料庫留存 30 天後自動清除;程式碼語意索引按條目儲存並帶 90 天有效期,到期由排程任務回收。您可隨時於「設定 - 隱私設定」中關閉程式碼索引、關閉自動記憶寫入,或刪除帳號以清除您的資料。",
     "staticContent3": "如對本協議或資料處理有疑問,或需行使查閱、更正、刪除等權利,請透過客服與我們聯絡。",
     "title": "協議與政策",
     "subtitle": "請仔細閱讀並同意下列條款後繼續",
@@ -18736,7 +18736,7 @@
       "viewMore": "查看全部",
       "channelCategory": "AI 直播"
     },
-    "metaDescription": "聚合國內外 41 個權威信源(微博/知乎/36氪/HackerNews/TechCrunch/OpenAI Blog/Arxiv 等),每 6 小時自動採集,模型/產品/行業/論文分類與趨勢信號實時更新。",
+    "metaDescription": "每日 AI 精選與 24 小時即時 AI 資訊，涵蓋模型、產品、產業、論文與觀點；日報、熱點、全網搜尋與原文直達集中在一個情報台。",
     "metaTitle": "AI 資訊 · 全網實時聚合流",
     "priceChart": {
       "inputPrice": "{name} · 輸入價: {price}",
@@ -21232,7 +21232,7 @@
       "infoModalBullet4": "可訪問互聯網，發送任意網絡請求",
       "infoModalClose": "知道了",
       "infoButtonTitle": "查看完全存取模式說明",
-      "infoButtonLabel": "完全存取模式說明",
+      "infoButtonLabel": "權限模式說明",
       "titleBarAutoRevert": "{time} 後自動恢復",
       "autoRevertIn": "{time} 後自動恢復",
       "cancelAutoRevert": "取消自動恢復",
@@ -22471,7 +22471,7 @@
       "agent": {
         "description": "管理並調度 AI 智能體",
         "keywords": [
-          "代理",
+          "智能體",
           "調度",
           "agent"
         ],
@@ -26732,7 +26732,7 @@
       "gork": "Gork",
       "huawei": "華為",
       "jldx": "吉林大學",
-      "kouzi": "釦子",
+      "kouzi": "智能體",
       "openai": "OpenAI",
       "tencent": "騰訊",
       "yuanbaoxiang": "元寶箱",
@@ -29952,7 +29952,7 @@
     "extractedTextTitle": "提取文字"
   },
   "agentTeams": {
-    "title": "智慧代理團隊",
+    "title": "智能體團隊",
     "refresh": "重新整理",
     "statsTotal": "總執行數",
     "statsActive": "執行中",
@@ -30239,7 +30239,7 @@
     "invoices": "帳單與發票",
     "purchase": "購買 API",
     "availableChannels": "可用渠道",
-    "agentTeams": "智慧代理團隊",
+    "agentTeams": "智能體團隊",
     "about": "關於",
     "activities": "活動",
     "admin": "管理後臺",
@@ -36297,7 +36297,7 @@
     "empty": "暫無私訊"
   },
   "modelEdit": {
-    "headerTitle": "設定智慧代理人",
+    "headerTitle": "編輯模型",
     "labelCategory": "內容種類(多選)",
     "labelDept": "適用部門",
     "labelSaleType": "販售方式",
