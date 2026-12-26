@@ -1400,6 +1400,9 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
               content: m.content,
             }));
         if (state.session) {
+          // 恢复后当前会话身份切到被恢复的 id：后续 /tree 切换与新消息写回同一份会话文件，
+          // 不再落到启动时随机生成的新 id 上，避免恢复后的改动与旧会话脱节。
+          state.session.id = id;
           state.session.history = state.history;
           if (treeMatchesMessages && resumedTree) {
             state.tree = resumedTree;
