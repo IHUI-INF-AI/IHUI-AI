@@ -914,6 +914,70 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(second?.kind === 'text' ? second.x : null).toBeCloseTo(0, 3)
   })
 
+  it('AI 写演讲稿按当前页生成并追加到备注后写回演示文稿', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    fetchApiMock.mockResolvedValueOnce({
+      success: true,
+      data: {
+        script: '各位好，今天先介绍第一页标题。',
+        deliveryTips: ['开场稍作停顿'],
+      },
+    })
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="演讲稿验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slide-1')
+    fireEvent.change(screen.getByTestId('pptx-edit-notes-1'), {
+      target: { value: '已有备注' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-speaker-toggle'))
+    expect(screen.getByTestId('pptx-speaker-notes-panel')).toBeTruthy()
+    fireEvent.change(screen.getByTestId('pptx-speaker-style'), {
+      target: { value: 'lively' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-speaker-duration'), {
+      target: { value: '30' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-speaker-run'))
+
+    await screen.findByTestId('pptx-speaker-result')
+    expect(fetchApiMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchApiMock.mock.calls[0] as [string, { body: string }]
+    expect(url).toBe('/api/office/speaker-notes')
+    expect(JSON.parse(init.body)).toEqual({
+      slideNumber: 1,
+      slideTitle: '第一页标题',
+      points: [],
+      style: 'lively',
+      durationSeconds: 30,
+    })
+
+    fireEvent.click(screen.getByTestId('pptx-speaker-append'))
+    expect(screen.queryByTestId('pptx-speaker-notes-panel')).toBeNull()
+    expect((screen.getByTestId('pptx-edit-notes-1') as HTMLTextAreaElement).value).toBe(
+      '已有备注\n\n各位好，今天先介绍第一页标题。',
+    )
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    expect(deck.slides[0]?.notes).toContain('已有备注')
+    expect(deck.slides[0]?.notes).toContain('各位好，今天先介绍第一页标题。')
+  })
+
   it('支持编辑与复制演讲备注，并写回编辑稿备注页', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []
