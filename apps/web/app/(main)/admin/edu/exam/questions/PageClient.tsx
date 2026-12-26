@@ -42,13 +42,14 @@ function QuestionsContent() {
   })
   const papers = papersData?.list ?? []
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'exam', 'questions', paperId],
     queryFn: () =>
       eduApi<{ list: Question[] }>(`/api/admin/exam/papers/${paperId}/questions`).then(
         (d) => d.list ?? [],
       ),
     enabled: !!paperId,
+    retry: false,
   })
 
   const createMut = useMutation({
@@ -90,12 +91,18 @@ function QuestionsContent() {
     const body: Record<string, unknown> = {
       type: form.type,
       title: form.title.trim(),
-      score: form.score,
-      sortOrder: Number(form.sortOrder) || 0,
+      score: String(Number(form.score)),
+      sortOrder: Number(form.sortOrder),
     }
-    if (form.options.trim()) body.options = JSON.parse(form.options)
-    if (form.answer.trim()) body.answer = JSON.parse(form.answer)
-    if (form.analysis.trim()) body.analysis = form.analysis.trim()
+    const options = form.options.trim()
+    const answer = form.answer.trim()
+    const analysis = form.analysis.trim()
+    if (options) body.options = JSON.parse(options)
+    else if (editing) body.options = null
+    if (answer) body.answer = JSON.parse(answer)
+    else if (editing) body.answer = null
+    if (analysis) body.analysis = analysis
+    else if (editing) body.analysis = null
     return body
   }
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY, setErr, setOpen })
@@ -128,6 +135,10 @@ function QuestionsContent() {
     setErr(null)
     if (!paperId) return setErr(t('paperRequired'))
     if (!form.title.trim()) return setErr(t('titleRequired'))
+    const score = Number(form.score)
+    if (!form.score.trim() || !Number.isFinite(score) || score <= 0) return setErr(t('scoreInvalid'))
+    const sort = Number(form.sortOrder)
+    if (!form.sortOrder.trim() || !Number.isInteger(sort) || sort < 0) return setErr(t('sortInvalid'))
     try {
       if (form.options.trim()) JSON.parse(form.options)
     } catch (e) {
@@ -175,6 +186,7 @@ function QuestionsContent() {
         rows={questions}
         isLoading={isLoading}
         error={error as Error | null}
+        onRetry={() => void refetch()}
         hasPaperId={!!paperId}
         onEdit={openEdit}
         onDelete={handleDelete}
