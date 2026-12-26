@@ -2765,7 +2765,9 @@
           "timeUpAutoSubmit": "、から...",
           "title": "オンライン",
           "totalScoreLabel": "：",
-          "wrong": "不正解"
+          "wrong": "不正解",
+          "loadFailed": "読み込みに失敗しました。再試行してください。",
+          "retry": "再試行"
         },
         "programming": {
           "back": "教育管理に戻る",
@@ -2790,7 +2792,9 @@
           "submit": "送信",
           "submitted": "提出済み",
           "subtitle": "オンラインプログラミングと",
-          "title": "プログラミング"
+          "title": "プログラミング",
+          "loadFailed": "読み込みに失敗しました。再試行してください。",
+          "retry": "再試行"
         }
       },
       "certificate": {

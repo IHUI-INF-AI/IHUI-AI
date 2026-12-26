@@ -25,6 +25,7 @@ import { TYPE_LABEL_KEY } from './helpers'
 import type { Paper, Question } from './types'
 import { PageShell } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { ErrorState } from '@/components/common/ErrorState'
 
 function AnswerOnlineContent() {
   const t = useTranslations('admin.edu.answer.online')
@@ -35,13 +36,14 @@ function AnswerOnlineContent() {
   // W-02:与考试端同型修复,以截止时间戳建模,剩余秒数由墙钟派生
   const [deadline, setDeadline] = React.useState<number | null>(null)
 
-  const { data: papersData } = useQuery({
+  const { data: papersData, error: papersError, refetch: refetchPapers } = useQuery({
     queryKey: ['edu', 'answer', 'papers'],
     queryFn: () => fetchAllExams<Paper>().then((list) => ({ list })),
+    retry: false,
   })
   const papers = (papersData?.list ?? []).filter((p) => p.isPublished)
 
-  const { data: paper } = useQuery({
+  const { data: paper, error: paperError, refetch: refetchPaper } = useQuery({
     queryKey: ['edu', 'answer', 'paper', paperId],
     queryFn: async () => {
       const r = await getExamPaper<{ paper: Paper }>(paperId)
@@ -49,9 +51,10 @@ function AnswerOnlineContent() {
       return r.data.paper
     },
     enabled: !!paperId,
+    retry: false,
   })
 
-  const { data: questionsData, isLoading } = useQuery({
+  const { data: questionsData, isLoading, error: questionsError, refetch: refetchQuestions } = useQuery({
     queryKey: ['edu', 'answer', 'questions', paperId],
     queryFn: async () => {
       const r = await getExamById(paperId)
@@ -59,8 +62,10 @@ function AnswerOnlineContent() {
       return (r.data.questions ?? []) as unknown as Question[]
     },
     enabled: !!paperId,
+    retry: false,
   })
   const questions = questionsData ?? []
+  const selectError = papersError ?? paperError ?? questionsError
 
   const startMut = useMutation({
     mutationFn: async () => {
@@ -138,6 +143,12 @@ function AnswerOnlineContent() {
           questions={questions}
           startPending={startMut.isPending}
           onStart={() => startMut.mutate()}
+          error={selectError}
+          onRetry={() => {
+            if (papersError) void refetchPapers()
+            if (paperError) void refetchPaper()
+            if (questionsError) void refetchQuestions()
+          }}
         />
       ) : (
         <>
@@ -172,10 +183,18 @@ function AnswerOnlineContent() {
           </div>
 
           {isLoading ? (
-            <div className="py-10 text-center text-muted-foreground">
+            <div role="status" className="py-10 text-center text-muted-foreground">
               <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
               {t('loadingQuestions')}
             </div>
+          ) : questionsError ? (
+            <ErrorState
+              dense
+              message={t('loadFailed')}
+              hint={toUserFriendlyMessage(questionsError)}
+              onRetry={() => void refetchQuestions()}
+              retryLabel={t('retry')}
+            />
           ) : (
             <div className="space-y-3">
               {questions.map((q, idx) => (
@@ -216,7 +235,7 @@ export default function EduAnswerOnlinePage() {
   return (
     <React.Suspense
       fallback={
-        <div className="flex items-center justify-center py-12 text-muted-foreground">
+        <div role="status" className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
