@@ -10,13 +10,13 @@
 // scripts/generate-monitor-panels.mjs 生成的 dashboard-config.generated.ts)。
 // Grafana 由此降级为 headless 配置源,用户不再直接接触。
 //
-// 安全:整插件 requireAdmin(与 admin-ops-wallboard 同档);表达式为管理端
+// 安全:整插件管理员鉴权(与 admin-ops-wallboard 同档,无两步验证出口);表达式为管理端
 // 配置文件派生(非用户输入),但长度/条数仍设上限防滥用。
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 
 import { success } from '../utils/response.js'
-import { requireAdmin } from '../plugins/require-permission.js'
+import { requireAdminWithoutTotp } from '../plugins/require-permission.js'
 
 const PROMETHEUS_URL = (process.env.PROMETHEUS_URL ?? 'http://127.0.0.1:8815').replace(/\/$/, '')
 const LOKI_URL = (process.env.LOKI_URL ?? 'http://127.0.0.1:3100').replace(/\/$/, '')
@@ -171,12 +171,13 @@ async function queryLoki(
 
 // 公网可达例外(2026-10-20 定):大屏页面本身由公网域名提供,而 server.ts 的 onRoute 钩子
 // 对 /api/admin/* 强制注入 network.allowExternal:false ⇒ 大屏取数在公网一律 403。
-// 本端点只读、无写副作用,鉴权仍由 preHandler 的 requireAdmin + httpOnly Cookie 裁定,
+// 本端点只读、无写副作用,鉴权仍由 preHandler + httpOnly Cookie 裁定;
+// 属日常运维监控面,按 2026-12-24 机主定案走 requireAdminWithoutTotp(不强制两步验证)。
 // 故显式声明 allowExternal:true 打开公网可达(其余 /api/admin/* 维持强制内网限制)。
 const MONITOR_PANELS_NETWORK = { network: { allowExternal: true } }
 
 export const adminMonitorPanelsRoutes: FastifyPluginAsync = async (server) => {
-  server.addHook('preHandler', requireAdmin)
+  server.addHook('preHandler', requireAdminWithoutTotp)
 
   // POST /monitor-panels/query — 批量执行面板表达式(PromQL / LogQL)
   server.post(

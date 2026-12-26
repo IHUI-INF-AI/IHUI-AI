@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { sql, desc, eq, gte, count, and, ilike, type SQL } from 'drizzle-orm'
 import * as os from 'node:os'
 import { db } from '../db/index.js'
-import { requireAdmin } from '../plugins/require-permission.js'
+import { requireAdminWithoutTotp } from '../plugins/require-permission.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { notInternalUserSql } from '../services/external-business-scope.js'
 import {
@@ -101,11 +101,12 @@ const telemetryCallsQuerySchema = z.object({
 // 装机版桌面端(远程页)打开「操作日志」页 ⇒ 统计全 0 + 该红字;同机对照已例外过的
 // /api/admin/ops-wallboard/overview 返 401「请先登录」(走到鉴权层 ⇒ 例外机制在公网真生效)。
 // 本端点只读、无写副作用,投影列仅 method/path/statusCode/duration/createdAt(无身份、无正文、无密钥),
-// 鉴权仍由下方 preHandler 的 requireAdmin 裁定,响应脱敏不跳过 ⇒ 只显式放行这一条,其余 /api/admin/* 维持内网限制。
+// 鉴权仍由下方 preHandler 裁定,响应脱敏不跳过 ⇒ 只显式放行这一条,其余 /api/admin/* 维持内网限制。
+// 本插件全部为只读监控指标;属 2026-12-24 机主定案的日常运维监控面,走 requireAdminWithoutTotp(不强制两步验证)。
 export const API_LOGS_NETWORK = { network: { allowExternal: true } }
 
 export const adminMonitoringRoutes: FastifyPluginAsync = async (server) => {
-  server.addHook('preHandler', requireAdmin)
+  server.addHook('preHandler', requireAdminWithoutTotp)
 
   /** 服务健康检测:DB(SELECT 1)、Redis(ping);api/web/ai-service 标记运行中 */
   async function checkServiceHealth(srv: typeof server) {
