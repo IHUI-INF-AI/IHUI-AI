@@ -38,6 +38,7 @@ import {
 } from './relay-magpie-artifacts.js'
 import {
   ARTIFACT_LIBS_PATH,
+  bundledArtifactLibNames,
   cleanArtifactLibName,
   readArtifactLib,
 } from './relay-magpie-artifacts-libs.js'
@@ -1651,6 +1652,46 @@ function shareLibRefs(text: string): string[] {
       out.push(name)
     }
   }
+  // 相对路径写法（分享页 _libs/ 或页面内 ./_libs/）同样算离线库依赖。
+  const relative = /(?:^|["'`(\s])_libs\/([A-Za-z0-9._-]+)/g
+  while ((m = relative.exec(text))) {
+    const name = cleanArtifactLibName(m[1] ?? '')
+    if (name && name !== 'manifest.json' && !out.includes(name)) {
+      out.push(name)
+    }
+  }
+  return out
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * 动态拼接的离线库引用（如 `` `/a/_libs/${name}.js` ``、`"/a/_libs/" + lib`、
+ * manifest.json 驱动加载）不会被字面正则命中。这里保守补全：
+ * 1. 文本里出现 `/a/_libs/` 或 `_libs/` 且带模板/拼接痕迹时，收集同文本中出现过的库名
+ *    （含不带扩展名的基名，如 `const names = ['chart', 'pele.js']`）；
+ * 2. 若动态入口是 manifest.json 或找不到任何具体名字，则收入全部捆绑离线库，
+ *    保证分享页离线加载不出现 404。
+ */
+function shareDynamicLibRefs(text: string, known: string[]): string[] {
+  if (!/\/a\/_libs\/|(?:^|["'`(\s])_libs\//.test(text)) return []
+  const dynamic =
+    /\/a\/_libs\/(?:\$\{|["'`]\s*\+)|(?:^|["'`(\s])_libs\/(?:\$\{|["'`]\s*\+)|`[^`]*\/a\/_libs\/[^`]*\$\{/.test(
+      text,
+    )
+  const usesManifest = /\/a\/_libs\/manifest\.json|(?:^|["'`(\s])_libs\/manifest\.json/.test(text)
+  if (!dynamic && !usesManifest) return []
+  const out: string[] = []
+  for (const name of known) {
+    const base = name.replace(/\.(?:js|css|mjs)$/, '')
+    const quoted = new RegExp(`["'\`]${escapeRegExp(name)}["'\`]`)
+    const quotedBase = new RegExp(`["'\`]${escapeRegExp(base)}["'\`]`)
+    const literal = new RegExp(`(?:^|[^A-Za-z0-9._-])${escapeRegExp(name)}(?:$|[^A-Za-z0-9._-])`)
+    if (quoted.test(text) || quotedBase.test(text) || literal.test(text)) out.push(name)
+  }
+  if (usesManifest || out.length === 0) return [...known]
   return out
 }
 
@@ -1699,15 +1740,14 @@ function shareTextContent(path: string, bytes: Buffer): string | null {
   return bytes.toString('utf8')
 }
 
-/** 按文件在包内深度把 `/a/_libs/x` 改为相对路径，导入后从制品自己的 `_libs/x` 加载。 */
+/**
+ * 按文件在包内深度把 `/a/_libs/` 改为相对路径，导入后从制品自己的 `_libs/` 加载。
+ * 只替换前缀，`` `/a/_libs/${name}.js` `` 这类动态拼接同样会被改写到分享包内。
+ */
 function rewriteShareLibRefs(text: string, path: string): string {
   const depth = Math.max(0, path.split('/').length - 1)
   const prefix = `${'../'.repeat(depth)}_libs/`
-  return text.replace(/\/a\/_libs\/([A-Za-z0-9._-]+)/g, (m, name: string) => {
-    const clean = cleanArtifactLibName(name)
-    if (!clean) return m
-    return prefix + clean
-  })
+  return text.replace(/\/a\/_libs\//g, prefix)
 }
 
 export async function readShareBundle(
@@ -1752,9 +1792,12 @@ export async function readShareBundle(
   }
   const textFiles = rawFiles.map(({ path, bytes }) => shareTextContent(path, bytes))
   const rawTexts = textFiles.filter((t): t is string => t !== null)
-  const initialRefs = rawTexts
-    .flatMap((text) => shareLibRefs(text))
-    .filter((name) => !isEsmShimName(name))
+  const knownLibs = bundledArtifactLibNames()
+  const initialRefs = [
+    ...new Set(
+      rawTexts.flatMap((text) => [...shareLibRefs(text), ...shareDynamicLibRefs(text, knownLibs)]),
+    ),
+  ].filter((name) => !isEsmShimName(name))
   const shimMapTexts = [...rawTexts]
   for (const ref of initialRefs) {
     if (!/^importmap(?:-[A-Za-z0-9._-]+)?\.json$/.test(ref)) continue
@@ -1790,7 +1833,11 @@ export async function readShareBundle(
     if (/^text\/(?:css|javascript)/.test(lib.contentType)) {
       const text = lib.data.includes(0) ? null : lib.data.toString('utf8')
       if (text) {
-        for (const next of [...shareLibRefs(text), ...shareShimDependencies(text)]) {
+        for (const next of [
+          ...shareLibRefs(text),
+          ...shareDynamicLibRefs(text, knownLibs),
+          ...shareShimDependencies(text),
+        ]) {
           if (!isEsmShimName(next) || selectedShims.has(next)) {
             if (!seenLibs.has(next)) queue.push(next)
           }
