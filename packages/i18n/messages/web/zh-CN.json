@@ -3089,12 +3089,12 @@
           "colStage": "阶段",
           "colSubtitle": "副标题",
           "colTitle": "标题",
-          "confirmBatchDelete": "确定要批量删除{count}条记录吗？",
-          "confirmDelete": "确定删除？",
+          "confirmBatchDelete": "确定将选中的 {count} 门课程移入回收站？可在回收站恢复。",
+          "confirmDelete": "确定将课程「{title}」移入回收站？可在回收站恢复。",
           "contentPlaceholder": "请输入课程内容",
           "create": "新建",
           "createSuccess": "创建成功",
-          "deleteSuccess": "删除成功",
+          "deleteSuccess": "已移入回收站",
           "deleteTitle": "删除",
           "dialogCreateTitle": "新建课程",
           "dialogEditTitle": "编辑课程",
@@ -3142,7 +3142,8 @@
             "3": "已驳回",
             "4": "已通过",
             "unknown": "未知状态"
-          }
+          },
+          "loadFailed": "加载失败，请重试"
         },
         "pay": {
           "ID": "ID",

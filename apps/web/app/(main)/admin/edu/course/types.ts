@@ -14,7 +14,6 @@ export interface Course {
   label?: string
   auditStatus?: number
   creator?: string
-  nickname?: string
 }
 
 export interface CForm {

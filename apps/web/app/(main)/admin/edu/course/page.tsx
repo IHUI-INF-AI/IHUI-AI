@@ -30,22 +30,33 @@ import { CourseDialog } from './CourseDialog'
 import { ListPager, AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
-
 export default function EduCoursePage() {
   const t = useTranslations('admin.edu.course.index')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
   const [q, setQ] = React.useState({ title: '', stage: '', label: '', creator: '' })
+  const [settledQ, setSettledQ] = React.useState(q)
   const [ids, setIds] = React.useState<string[]>([])
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Course | null>(null)
   const [form, setForm] = React.useState<CForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const params = { page, pageSize: PAGE_SIZE, ...q }
-  const { data, isLoading, error } = useQuery({
+  React.useEffect(() => {
+    if (q === settledQ) return
+    const timer = setTimeout(() => {
+      setSettledQ(q)
+      setPage(1)
+      setIds([])
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [q, settledQ])
+
+  const params = { page, pageSize: PAGE_SIZE, ...settledQ }
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'course', params],
     queryFn: () => eduApi<PageData<Course>>(`${API}${buildQs(params)}`),
+    retry: false,
   })
   const saveMut = useMutation({
     mutationFn: () => {
@@ -73,8 +84,9 @@ export default function EduCoursePage() {
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) => eduApi(`${API}/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
+    onSuccess: (_res, id) => {
       toast.success(t('deleteSuccess'))
+      setIds((prev) => prev.filter((x) => x !== id))
       qc.invalidateQueries({ queryKey: ['edu', 'course'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -118,7 +130,7 @@ export default function EduCoursePage() {
     onSubmit: () => saveMut.mutate(),
   })
   function handleExport() {
-    exportAllFromApi(API, `course_${Date.now()}`, EXPORT_COLS, t, { params: q }).then((ok) =>
+    exportAllFromApi(API, `course_${Date.now()}`, EXPORT_COLS, t, { params: settledQ }).then((ok) =>
       toast[ok ? 'success' : 'error'](ok ? t('exportSuccess') : t('exportFailed')),
     )
   }
@@ -130,19 +142,17 @@ export default function EduCoursePage() {
   const toggleAll = makeToggleAllHandler(allChecked, rows.map((r) => r.id), setIds)
   const toggleOne = makeToggleOneHandler(setIds)
 
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <CourseFilter
         q={q}
-        onQChange={(patch) => {
-          setQ({ ...q, ...patch })
-          setPage(1)
-        }}
-        onReset={() => {
-          setQ({ title: '', stage: '', label: '', creator: '' })
-          setPage(1)
-        }}
+        onQChange={(patch) => setQ({ ...q, ...patch })}
+        onReset={() => setQ({ title: '', stage: '', label: '', creator: '' })}
         onCreate={openCreate}
         onBatchDelete={() => {
           void confirmDialog({ title: t('confirmBatchDelete', { count: ids.length }) }).then(
@@ -152,19 +162,20 @@ export default function EduCoursePage() {
           )
         }}
         onExport={handleExport}
-        hasSelection={ids.length > 0}
+        selectionCount={ids.length}
       />
       <CourseTable
         rows={rows}
         isLoading={isLoading}
         error={error as Error | null}
+        onRetry={() => void refetch()}
         ids={ids}
         allChecked={allChecked}
         onToggleAll={toggleAll}
         onToggleOne={toggleOne}
         onEdit={openEdit}
         onDelete={(r) => {
-          void confirmDialog({ title: t('confirmDelete') }).then((ok) => {
+          void confirmDialog({ title: t('confirmDelete', { title: r.title }) }).then((ok) => {
             if (ok) deleteMut.mutate(r.id)
           })
         }}
@@ -178,7 +189,7 @@ export default function EduCoursePage() {
         prevLabel={t('prevPage')}
         nextLabel={t('nextPage')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
       <CourseDialog
         open={open}
@@ -193,4 +204,3 @@ export default function EduCoursePage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
