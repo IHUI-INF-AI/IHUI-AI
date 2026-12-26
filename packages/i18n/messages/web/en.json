@@ -4225,7 +4225,7 @@
           "nextPage": "Next",
           "pageInfo": "Page {page} / {totalPages}",
           "prevPage": "Previous",
-          "searchPlaceholder": "Search records...",
+          "searchPlaceholder": "Search records by title...",
           "subtitle": "Student learning and offline activity records",
           "title": "Learning Records",
           "totalItems": "{count} items",
@@ -4238,7 +4238,8 @@
             "study": "Study",
             "unknown": "Unknown"
           },
-          "loadFailed": "Failed to load learning records"
+          "loadFailed": "Failed to load learning records",
+          "reset": "Reset"
         },
         "remind": {
           "backToLearn": "Back to Learning",
@@ -4582,7 +4583,8 @@
           "noCourses": "No teaching records",
           "rating": "Rating",
           "studentCount": "Students",
-          "retry": "Retry"
+          "retry": "Retry",
+          "joinedAt": "Joined: {date}"
         },
         "edit": "Edit",
         "editTitle": "Edit Teacher",
@@ -4606,7 +4608,6 @@
           "colAppliedAt": "Applied At",
           "colIntro": "Bio",
           "colTitle": "Email",
-          "endpointNotConfigured": "Review endpoint not configured",
           "loadFailed": "Failed to load",
           "loading": "Loading...",
           "nextPage": "Next",
@@ -4617,7 +4618,10 @@
           "rejectSuccess": "Rejected",
           "subtitle": "Review teacher onboarding applications",
           "title": "Teacher Review",
-          "totalItems": "{count} item(s) in total"
+          "totalItems": "{count} item(s) in total",
+          "searchPlaceholder": "Search nickname, username, bio, phone, or email",
+          "rejectConfirm": "Reject \"{name}\"'s teacher application?",
+          "retry": "Retry"
         },
         "save": "Save",
         "searchPlaceholder": "Search teachers...",
@@ -4708,7 +4712,7 @@
       "colRole": "Role",
       "colStatus": "Status",
       "colStudent": "Student",
-      "confirmRemove": "Confirm remove?",
+      "confirmRemove": "Remove \"{name}\" from this class?",
       "dialogTitle": "Add Class Member",
       "endpointNotConfigured": "Member endpoint not configured",
       "enterClassId": "Please enter class ID",
@@ -4733,7 +4737,8 @@
       "labelRole": "Role",
       "roleAssistant": "Assistant",
       "loadFailed": "Failed to load class members",
-      "userIdInvalid": "Invalid user ID format"
+      "userIdInvalid": "Invalid user ID format",
+      "invalidClassId": "Invalid class ID. Please enter the complete class ID."
     },
     "eduClassSchedule": {
       "backToClass": "Back to Classes",
@@ -9603,52 +9608,6 @@
       "revokeDesc": "The upstream handle will be destroyed immediately and you will need to start over. Existing accounts in the pool are unaffected.",
       "revoke": "Revoke"
     },
-    "eduSignupBatchLesson": {
-      "statusPending": "Pending",
-      "statusSuccess": "Completed",
-      "statusFailed": "Failed",
-      "retryToast": "Resubmitted",
-      "colLesson": "Course",
-      "colBatchNo": "Batch no.",
-      "colCount": "Signups",
-      "colSuccessCount": "Succeeded",
-      "colStatus": "Status",
-      "colCreatedAt": "Created at",
-      "colAction": "Actions",
-      "retry": "Retry",
-      "exportSheet": "Batch course signups",
-      "title": "Batch course signups",
-      "subtitle": "Manage batch course signups with import and retry",
-      "back": "Back",
-      "statusFilterAria": "Status filter",
-      "statusAll": "All statuses",
-      "searchPlaceholder": "Search course or batch no.",
-      "export": "Export",
-      "importAction": "Import signups",
-      "loadFailed": "Endpoint not configured or failed to load",
-      "empty": "No batch course signup records"
-    },
-    "eduSignupBatch": {
-      "statusPending": "Pending",
-      "statusSuccess": "Completed",
-      "statusFailed": "Failed",
-      "statusProcessing": "Processing",
-      "statusUnknown": "Unknown",
-      "colBatchNo": "Batch no.",
-      "colTarget": "Target",
-      "colType": "Type",
-      "colCount": "People",
-      "colStatus": "Status",
-      "colCreatedAt": "Created at",
-      "exportSheet": "Batch signups",
-      "title": "Batch signups",
-      "subtitle": "View batch signup records and export them",
-      "back": "Back",
-      "searchPlaceholder": "Search batch no. or name",
-      "export": "Export",
-      "loadFailed": "Endpoint not configured or failed to load",
-      "empty": "No batch signup records"
-    },
     "genUiDrift": {
       "statusOk": "Consistent",
       "statusWarning": "Warnings",
@@ -13233,7 +13192,14 @@
       "subtitle": "Summary of course signups, completions, active learners and refunds",
       "back": "Back",
       "loading": "Loading...",
-      "noEndpoint": "Report endpoint not configured"
+      "startDate": "Start date",
+      "endDate": "End date",
+      "apply": "Search",
+      "reset": "Reset",
+      "rangeBothRequired": "Please select both a start date and an end date",
+      "invalidRange": "Start date cannot be later than end date",
+      "loadFailed": "Failed to load signup report",
+      "retry": "Retry"
     },
     "wechatDeleteAccount": {
       "deleteFailed": "Delete failed",
@@ -24787,7 +24753,21 @@
       "bitableCheckedCount": "{count} checked",
       "bitableNumberSummary": "{name} total {sum}",
       "bitableUntitledRecord": "Untitled record",
-      "bitableEmptyGroup": "No records yet"
+      "bitableEmptyGroup": "No records yet",
+      "bitableDuplicateView": "Duplicate view",
+      "bitableMoveViewUp": "Move view up",
+      "bitableMoveViewDown": "Move view down",
+      "bitableFilterOp": "Filter condition",
+      "bitableFilterOpContains": "Contains",
+      "bitableFilterOpNotContains": "Does not contain",
+      "bitableFilterOpEquals": "Equals",
+      "bitableFilterOpNotEquals": "Does not equal",
+      "bitableFilterOpIsEmpty": "Is empty",
+      "bitableFilterOpIsNotEmpty": "Is not empty",
+      "bitableExportCsv": "Export CSV",
+      "bitableImportCsv": "Import CSV",
+      "bitableImportDone": "Imported {records} records and added {fields} fields",
+      "bitableImportFailed": "Import failed. Check the CSV file."
     },
     "navAgent": "Agent Development",
     "navApi": "API Reference",
@@ -45188,8 +45168,6 @@
     "metaLearner": "experiential learning",
     "eduCourseChapters": "Course Chapter",
     "eduCourseCategories": "Course classification",
-    "eduLearnSignupBatch": "Registration batch",
-    "eduLearnSignupBatchlesson": "Batch registration (classes)",
     "eduLearnTopics": "Topics",
     "eduStudent": "Student management",
     "eduStudentLevels": "Student level",

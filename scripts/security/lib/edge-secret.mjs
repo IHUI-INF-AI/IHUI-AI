@@ -15,8 +15,9 @@
 //   · 取不到一律返回 `{value:null, source:null}`,由调用方落「未判定」,绝不生成假密钥去试。
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
+import { NSSM_EXE } from '../../lib/nssm-path.mjs'
 
-const NSSM = 'C:/Windows/System32/nssm.exe'
+const NSSM = NSSM_EXE
 const DEFAULT_SERVICE = 'IHUI-WEB-ROUTER'
 const DEFAULT_FILES = ['D:/DevEnv/ihui-prod/apps/api/.env']
 

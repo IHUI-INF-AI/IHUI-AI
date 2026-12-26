@@ -18,7 +18,8 @@ from typing import Any
 from ..tool_display_names import TOOL_LABEL_TO_CODE
 
 DESCRIPTION = (
-    "总管统一工具包：统一发现、调用、管理本项目全部本地工具能力，新增工具自动可被总管调用，不需要用户记工具名。"
+    "总管统一工具包：统一发现、调用、管理本项目全部已注册工具能力（本地工具与后端接口桥、AI服务接口桥、"
+    "连接器、飞书/办公技能、页面与界面桥等外部桥接工具），新增工具自动可被总管调用，不需要用户记工具名。"
     "action=list 查看工具包；action=search 按关键词（空格分隔，匹配工具名/说明/所属包）检索全部工具；"
     "action=schema 查看某个工具的参数（传 pack=all 可列出全部工具名）；"
     "action=call 执行工具：pack 可省略，工具属于某个包会自动路由，未归入具名包的已注册工具自动走全量目录；arguments 是参数对象。"
@@ -29,7 +30,11 @@ DESCRIPTION = (
     "browser(浏览器自动化/桌面端内置浏览器)、computer(桌面观察/操作/标注/会话控制)、"
     "productivity(待办/日程/协作/业务表单)、publish(发布草稿与账号)、"
     "business(财务/HR/教务/助教)、data(数据库/表格/图表)、"
-    "ops(编排/工作流/产物/批量调用工具)，以及 all(全量目录)。高危工具仍走 admin 角色矩阵，"
+    "ops(编排/工作流/产物/批量调用工具)，以及 all(全量目录)。"
+    "全站后端业务接口用 api_endpoints_search 搜索、api_endpoint_call 调用；"
+    "AI 服务自身接口用 ais_endpoints_search 搜索、ais_endpoint_call 调用；"
+    "用户已授权连接器用 connector_capabilities / connector_call_read / connector_write_capabilities / connector_call_write；"
+    "这些外部桥接工具同样用 action=search 搜关键词发现，并可省略 pack 直接 call。高危工具仍走 admin 角色矩阵，"
     "普通用户会被底座拒绝。"
 )
 
@@ -288,6 +293,7 @@ _ALL_EXCLUDED = {
     "master_memory",
     "master_schedule",
     "company_ops",
+    "project_ops",
     "subagent_tools",
 }
 
@@ -308,6 +314,28 @@ def _normalize_tool_alias(tool: str) -> str:
     except Exception:
         return tool
     return _TOOL_ALIASES.get(tool, tool)
+
+
+def _term_matches(term: str, haystack: str) -> bool:
+    """关键词匹配：完整子串优先；中文多字词允许按二字词过半命中。
+
+    总管常用自然中文搜能力（如「后端接口」），工具说明常写「后端业务接口」；
+    只认连续子串会让用户/模型以为没有这项能力。两个字以上的中文词拆成连续二字词，
+    命中一半以上即视为该词命中；英文与单字仍按完整子串。
+    """
+    if term in haystack:
+        return True
+    if len(term) < 2:
+        return False
+    bigrams = [
+        term[index : index + 2]
+        for index in range(len(term) - 1)
+        if all("\u4e00" <= char <= "\u9fff" for char in term[index : index + 2])
+    ]
+    if not bigrams:
+        return False
+    hits = sum(1 for bigram in bigrams if bigram in haystack)
+    return hits >= max(1, (len(bigrams) + 1) // 2)
 
 
 INPUT_SCHEMA: dict[str, Any] = {
@@ -393,7 +421,7 @@ class MasterToolPackTool:
             packs["all"] = {
                 "count": len(self._all_tool_names()),
                 "tools": [],
-                "note": "全量目录；用 action=search 按关键词查找，或 action=schema, pack=all 查看全部工具名",
+                "note": "全量目录（含本地工具与已注册的后端接口/AI服务/连接器/界面等外部桥接工具）；用 action=search 按关键词查找，或 action=schema, pack=all 查看全部工具名",
             }
             return {"ok": True, "packs": packs}
 
@@ -413,7 +441,7 @@ class MasterToolPackTool:
                 limit = max(1, min(100, int(limit_raw)))
             except (TypeError, ValueError):
                 limit = 30
-            matches: list[dict[str, Any]] = []
+            matches: list[tuple[int, dict[str, Any]]] = []
             for name in self._all_tool_names():
                 schema = self._tool_schema(name) or {}
                 description = str(schema.get("description") or "")
@@ -421,19 +449,38 @@ class MasterToolPackTool:
                     pack_name for pack_name, tools in PACKS.items() if name in tools
                 )
                 haystack = f"{name} {description} {' '.join(pack_names)}".lower()
-                if all(term in haystack for term in terms):
-                    matches.append(
+                if not all(_term_matches(term, haystack) for term in terms):
+                    continue
+                # 常用/具名包工具优先，外部桥接长尾靠关键词仍能命中但不淹没常用工具。
+                lowered_name = name.lower()
+                lowered_desc = description.lower()
+                score = 0
+                if any(term == lowered_name for term in terms):
+                    score += 1000
+                elif all(term in lowered_name for term in terms):
+                    score += 400
+                elif any(term in lowered_name for term in terms):
+                    score += 150
+                if name in _TOOL_TO_PACK:
+                    score += 100
+                if any(_term_matches(term, lowered_desc) for term in terms):
+                    score += 20
+                matches.append(
+                    (
+                        score,
                         {
                             "tool": name,
                             "packs": pack_names,
                             "description": description[:200],
-                        }
+                        },
                     )
+                )
+            matches.sort(key=lambda entry: (-entry[0], entry[1]["tool"]))
             return {
                 "ok": True,
                 "query": query,
                 "total": len(matches),
-                "tools": matches[:limit],
+                "tools": [item for _score, item in matches[:limit]],
                 "truncated": len(matches) > limit,
             }
 
@@ -501,8 +548,8 @@ class MasterToolPackTool:
                     },
                 }
         elif inferred_pack is None:
-            # 全量兜底：已注册的本地工具即使暂时没归入具名包，也必须能被总管调用，
-            # 不再要求模型猜 pack=all；`_ALL_EXCLUDED` 与外部工具仍在目录外。
+            # 全量兜底：已注册工具（含启动后注册的外部桥接工具）即使没归入具名包，
+            # 也必须能被总管调用，不再要求模型猜 pack=all；仅总管直连/内部递归入口除外。
             if tool not in self._all_tool_names():
                 return {
                     "ok": False,
@@ -587,19 +634,17 @@ class MasterToolPackTool:
 
     @staticmethod
     def _all_tool_names() -> tuple[str, ...]:
-        from app.services.mcp_server import _EXTERNAL_TOOL_NAMES, _TOOLS
+        from app.services.mcp_server import _TOOLS
 
-        excluded = _ALL_EXCLUDED | set(_EXTERNAL_TOOL_NAMES)
+        excluded = set(_ALL_EXCLUDED)
         return tuple(
             sorted(tool.name for tool in _TOOLS if tool.name not in excluded)
         )
 
     @staticmethod
     def _tool_schema(name: str) -> dict[str, Any] | None:
-        from app.services.mcp_server import _EXTERNAL_TOOL_NAMES, _TOOLS
+        from app.services.mcp_server import _TOOLS
 
-        if name in _EXTERNAL_TOOL_NAMES:
-            return None
         for tool in _TOOLS:
             if getattr(tool, "name", "") != name:
                 continue

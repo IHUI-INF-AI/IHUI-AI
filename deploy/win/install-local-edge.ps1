@@ -26,7 +26,8 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $edgeDir = Join-Path $here 'local-edge'
 $script = Join-Path $here 'ihui-local-edge.mjs'
 $hosts = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
-$nssm = Join-Path $env:SystemRoot 'System32\nssm.exe'
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $here)) 'scripts\lib\nssm-path.ps1')
+$nssm = Get-IhuiNssmExePath
 
 if (-not $NodeExe) {
   foreach ($c in @((Join-Path $here '..\..\runtimes\node\node.exe'), 'C:\DevEnv\runtimes\node\node.exe', 'D:\DevEnv\runtimes\node\node.exe')) {

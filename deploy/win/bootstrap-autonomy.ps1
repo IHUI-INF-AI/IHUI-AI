@@ -15,7 +15,8 @@ param(
 )
 $ErrorActionPreference = 'Continue'
 if (-not $Manifest) { $Manifest = Join-Path $PSScriptRoot 'autonomy-manifest.json' }
-$nssm = 'C:\Windows\System32\nssm.exe'
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts\lib\nssm-path.ps1')
+$nssm = Get-IhuiNssmExePath
 $missing = New-Object System.Collections.ArrayList
 $fixed = New-Object System.Collections.ArrayList
 $failed = New-Object System.Collections.ArrayList

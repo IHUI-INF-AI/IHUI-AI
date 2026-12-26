@@ -1128,10 +1128,10 @@ export function buildMonitorInsights(input: {
       id: 'connectivity-silent',
       level: 'info',
       category: 'connectivity',
-      title: '当前处于静默期：近 1 小时没有新调用',
+      title: '对外业务处于静默期：近 1 小时没有对外调用',
       detail: conn.lastCallAt
-        ? `窗口内仍有 ${conn.calls} 次调用；最近一次调用发生在 ${new Date(conn.lastCallAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })}。实时吞吐为 0 表示低流量静默，不代表服务故障。`
-        : `窗口内累计 ${conn.calls} 次调用，但近 1 小时没有新调用。`,
+        ? `对外窗口内仍有 ${conn.calls} 次调用；最近一次对外调用发生在 ${new Date(conn.lastCallAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })}。实时吞吐为 0 表示低流量静默，不代表服务故障。`
+        : `对外窗口内累计 ${conn.calls} 次调用，但近 1 小时没有对外调用。`,
       suggestion: '保持页面开启即可每 5 秒自动更新；有真实流量时实时吞吐和实时吞吐曲线会自动恢复。',
       link: '/admin/relay/logs',
     })

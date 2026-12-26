@@ -10,6 +10,9 @@
  * 本文件是 .ibase 结构的单一真相源：默认模板、解析校验、不可变增删改都在这里。
  */
 
+import { escapeCsvText } from '@/lib/csv-cell'
+import { parseCsv } from '@/lib/csv-preview'
+
 export const BITABLE_FILE_EXT = 'ibase'
 
 export type BitableFieldType = 'text' | 'number' | 'single_select' | 'date' | 'checkbox'
@@ -41,6 +44,26 @@ export interface BitableViewSort {
 }
 
 /** 数据表视图配置：网格与看板共用同一份记录，切换视图不复制数据。 */
+export type BitableFilterOperator =
+  'contains' | 'not_contains' | 'equals' | 'not_equals' | 'is_empty' | 'is_not_empty'
+
+export const BITABLE_FILTER_OPERATORS: readonly BitableFilterOperator[] = [
+  'contains',
+  'not_contains',
+  'equals',
+  'not_equals',
+  'is_empty',
+  'is_not_empty',
+]
+
+export const BITABLE_DEFAULT_FILTER_OPERATOR: BitableFilterOperator = 'contains'
+
+function isBitableFilterOperator(value: unknown): value is BitableFilterOperator {
+  return (
+    typeof value === 'string' && (BITABLE_FILTER_OPERATORS as readonly string[]).includes(value)
+  )
+}
+
 export interface BitableView {
   id: string
   name: string
@@ -49,6 +72,8 @@ export interface BitableView {
   groupBy?: string
   sort?: BitableViewSort
   filterFieldId?: string
+  /** 缺省等价于「包含」，仅在非默认时落盘以保持旧文件兼容。 */
+  filterOp?: BitableFilterOperator
   filterValue?: string
 }
 
@@ -56,6 +81,7 @@ export interface BitableViewFilter {
   /** 全局关键词，跨所有字段模糊匹配。 */
   query?: string
   fieldId?: string
+  operator?: BitableFilterOperator
   value?: string
 }
 
@@ -68,6 +94,12 @@ export interface BitableRecordSummary {
   total: number
   checked: number
   numbers: Array<{ fieldId: string; name: string; sum: number }>
+}
+
+export interface BitableCsvImportResult {
+  doc: BitableDoc
+  addedRecords: number
+  addedFields: number
 }
 
 export interface BitableRecord {
@@ -262,7 +294,12 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
     if (!raw || typeof raw !== 'object') continue
     const view = raw as BitableView
     const type: BitableViewType = view.type === 'kanban' ? 'kanban' : 'grid'
-    const name = typeof view.name === 'string' && view.name.trim() ? view.name.trim() : type === 'kanban' ? '看板视图' : '表格视图'
+    const name =
+      typeof view.name === 'string' && view.name.trim()
+        ? view.name.trim()
+        : type === 'kanban'
+          ? '看板视图'
+          : '表格视图'
     const next: BitableView = {
       id: typeof view.id === 'string' && view.id ? view.id : makeId('viw'),
       name,
@@ -279,6 +316,12 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
     }
     if (typeof view.filterFieldId === 'string' && fieldIds.has(view.filterFieldId)) {
       next.filterFieldId = view.filterFieldId
+      if (
+        isBitableFilterOperator(view.filterOp) &&
+        view.filterOp !== BITABLE_DEFAULT_FILTER_OPERATOR
+      ) {
+        next.filterOp = view.filterOp
+      }
       if (typeof view.filterValue === 'string') next.filterValue = view.filterValue
     }
     views.push(next)
@@ -295,9 +338,7 @@ function parseViews(raw: unknown, fields: BitableField[]): BitableView[] {
     if (!item || typeof item !== 'object') continue
     const view = item as Record<string, unknown>
     const sortRaw =
-      view.sort && typeof view.sort === 'object'
-        ? (view.sort as Record<string, unknown>)
-        : null
+      view.sort && typeof view.sort === 'object' ? (view.sort as Record<string, unknown>) : null
     parsed.push({
       id: typeof view.id === 'string' && view.id ? view.id : makeId('viw'),
       name: typeof view.name === 'string' ? view.name : '表格视图',
@@ -312,6 +353,7 @@ function parseViews(raw: unknown, fields: BitableField[]): BitableView[] {
           }
         : {}),
       ...(typeof view.filterFieldId === 'string' ? { filterFieldId: view.filterFieldId } : {}),
+      ...(isBitableFilterOperator(view.filterOp) ? { filterOp: view.filterOp } : {}),
       ...(typeof view.filterValue === 'string' ? { filterValue: view.filterValue } : {}),
     })
   }
@@ -526,6 +568,52 @@ export function addBitableView(
   })
 }
 
+/** 复制视图：保留筛选、排序、分组等配置，插在原视图之后并自动避开重名。 */
+export function duplicateBitableView(doc: BitableDoc, tableId: string, viewId: string): BitableDoc {
+  return mapTable(doc, tableId, (table) => {
+    const views = table.views ?? []
+    if (views.length >= MAX_VIEWS) return table
+    const index = views.findIndex((view) => view.id === viewId)
+    if (index < 0) return table
+    const source = views[index]
+    if (!source) return table
+    const names = new Set(views.map((view) => view.name))
+    let name = `${source.name} 副本`
+    let suffix = 2
+    while (names.has(name)) name = `${source.name} 副本 ${suffix++}`
+    const copy: BitableView = {
+      ...source,
+      id: makeId('viw'),
+      name,
+      ...(source.sort ? { sort: { ...source.sort } } : {}),
+    }
+    return {
+      ...table,
+      views: [...views.slice(0, index + 1), copy, ...views.slice(index + 1)],
+    }
+  })
+}
+
+/** 调整视图顺序；已在边界或视图不存在时原样返回。 */
+export function moveBitableView(
+  doc: BitableDoc,
+  tableId: string,
+  viewId: string,
+  direction: 'up' | 'down',
+): BitableDoc {
+  return mapTable(doc, tableId, (table) => {
+    const views = table.views ?? []
+    const index = views.findIndex((view) => view.id === viewId)
+    const target = direction === 'up' ? index - 1 : index + 1
+    if (index < 0 || target < 0 || target >= views.length) return table
+    const next = [...views]
+    const [moved] = next.splice(index, 1)
+    if (!moved) return table
+    next.splice(target, 0, moved)
+    return { ...table, views: next }
+  })
+}
+
 export function updateBitableView(
   doc: BitableDoc,
   tableId: string,
@@ -536,6 +624,7 @@ export function updateBitableView(
     groupBy?: string | null
     sort?: BitableViewSort | null
     filterFieldId?: string | null
+    filterOp?: BitableFilterOperator | null
     filterValue?: string | null
   },
 ): BitableDoc {
@@ -570,7 +659,19 @@ export function updateBitableView(
           next.filterFieldId = patch.filterFieldId
         } else {
           delete next.filterFieldId
+          delete next.filterOp
           delete next.filterValue
+        }
+      }
+      if (patch.filterOp !== undefined) {
+        if (
+          patch.filterOp &&
+          isBitableFilterOperator(patch.filterOp) &&
+          patch.filterOp !== BITABLE_DEFAULT_FILTER_OPERATOR
+        ) {
+          next.filterOp = patch.filterOp
+        } else {
+          delete next.filterOp
         }
       }
       if (patch.filterValue !== undefined) {
@@ -604,6 +705,7 @@ export function filterBitableRecords(
 ): BitableRecord[] {
   const query = filter.query?.trim().toLowerCase() ?? ''
   const fieldValue = filter.value?.trim().toLowerCase() ?? ''
+  const operator = filter.operator ?? BITABLE_DEFAULT_FILTER_OPERATOR
   return table.records.filter((record) => {
     if (query) {
       const hit = table.fields.some((field) =>
@@ -611,9 +713,18 @@ export function filterBitableRecords(
       )
       if (!hit) return false
     }
-    if (filter.fieldId && fieldValue) {
-      const cell = bitableCellText(record.cells[filter.fieldId]).toLowerCase()
-      if (!cell.includes(fieldValue)) return false
+    if (filter.fieldId) {
+      const cell = bitableCellText(record.cells[filter.fieldId]).trim().toLowerCase()
+      if (operator === 'is_empty') {
+        if (cell) return false
+      } else if (operator === 'is_not_empty') {
+        if (!cell) return false
+      } else if (fieldValue) {
+        if (operator === 'not_contains' && cell.includes(fieldValue)) return false
+        if (operator === 'equals' && cell !== fieldValue) return false
+        if (operator === 'not_equals' && cell === fieldValue) return false
+        if (operator === 'contains' && !cell.includes(fieldValue)) return false
+      }
     }
     return true
   })
@@ -653,9 +764,103 @@ export function queryBitableRecords(
   const filtered = filterBitableRecords(table, {
     query,
     fieldId: view?.filterFieldId,
+    operator: view?.filterOp,
     value: view?.filterValue,
   })
   return sortBitableRecords(table, filtered, view?.sort)
+}
+
+/** 导出当前数据表（可传入当前视图筛选排序后的记录）为 RFC 4180 CSV 文本。 */
+export function bitableTableToCsv(
+  table: BitableTable,
+  records: BitableRecord[] = table.records,
+): string {
+  const lines: string[] = [table.fields.map((field) => escapeCsvText(field.name)).join(',')]
+  for (const record of records) {
+    lines.push(
+      table.fields
+        .map((field) => {
+          const raw = record.cells[field.id]
+          if (field.type === 'checkbox') return escapeCsvText(raw === true ? '是' : '否')
+          return escapeCsvText(typeof raw === 'string' ? raw : '')
+        })
+        .join(','),
+    )
+  }
+  return lines.join('\r\n')
+}
+
+function csvCheckbox(raw: string): boolean {
+  const normalized = raw.trim().toLowerCase()
+  return ['是', 'true', '1', 'yes', 'y', '✓', '√'].includes(normalized)
+}
+
+/**
+ * 把 CSV 追加导入指定数据表：同名表头复用现有字段，新表头自动补成文本字段；
+ * 单选字段遇到新值自动补充选项，勾选字段识别常见“是/true/1”写法。
+ */
+export function importBitableCsv(
+  doc: BitableDoc,
+  tableId: string,
+  csvText: string,
+): BitableCsvImportResult {
+  const table = doc.tables.find((item) => item.id === tableId)
+  if (!table) throw new BitableFormatError('数据表不存在')
+  const rows = parseCsv(csvText.replace(/^\ufeff/, ''))
+  if (rows.length === 0) throw new BitableFormatError('CSV 内容为空')
+  const headers = (rows[0] ?? []).map((header) => header.trim())
+  if (!headers.some(Boolean)) throw new BitableFormatError('CSV 缺少表头')
+
+  const nextFields: BitableField[] = table.fields.map((field) => ({
+    ...field,
+    ...(field.options ? { options: [...field.options] } : {}),
+  }))
+  let addedFields = 0
+  const columnFields: Array<BitableField | null> = headers.map((header) => {
+    if (!header) return null
+    const existing = nextFields.find((field) => field.name === header)
+    if (existing) return existing
+    if (nextFields.length >= MAX_FIELDS) throw new BitableFormatError('字段数量超过上限')
+    const field = createBitableField(header, 'text')
+    nextFields.push(field)
+    addedFields += 1
+    return field
+  })
+
+  const dataRows = rows.slice(1).filter((row) => row.some((cell) => cell.trim() !== ''))
+  if (table.records.length + dataRows.length > MAX_RECORDS) {
+    throw new BitableFormatError('记录数量超过上限')
+  }
+
+  const addedRecords: BitableRecord[] = dataRows.map((row) => {
+    const cells: Record<string, BitableCellValue> = {}
+    for (const field of nextFields) cells[field.id] = field.type === 'checkbox' ? false : ''
+    columnFields.forEach((field, columnIndex) => {
+      if (!field) return
+      const raw = (row[columnIndex] ?? '').trim()
+      if (field.type === 'checkbox') {
+        cells[field.id] = csvCheckbox(raw)
+        return
+      }
+      if (field.type === 'single_select' && raw) {
+        const options = field.options ?? []
+        if (!options.includes(raw)) field.options = [...options, raw]
+      }
+      cells[field.id] = raw
+    })
+    return { id: makeId('rec'), cells }
+  })
+
+  const nextTable: BitableTable = {
+    ...table,
+    fields: nextFields,
+    records: [...table.records, ...addedRecords],
+  }
+  return {
+    doc: { ...doc, tables: doc.tables.map((item) => (item.id === tableId ? nextTable : item)) },
+    addedRecords: addedRecords.length,
+    addedFields,
+  }
 }
 
 export function groupBitableRecords(
@@ -687,8 +892,7 @@ export function groupBitableRecords(
 }
 
 export function bitableRecordTitle(table: BitableTable, record: BitableRecord): string {
-  const preferred =
-    table.fields.find((field) => field.type === 'text') ?? table.fields[0]
+  const preferred = table.fields.find((field) => field.type === 'text') ?? table.fields[0]
   if (!preferred) return ''
   const value = bitableCellText(record.cells[preferred.id]).trim()
   return value ? value.slice(0, 80) : ''

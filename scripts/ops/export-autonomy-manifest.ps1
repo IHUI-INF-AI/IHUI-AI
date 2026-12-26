@@ -15,12 +15,14 @@ if (-not $Out) {
   $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
   $Out = Join-Path (Join-Path (Join-Path $repoRoot 'deploy') 'win') 'autonomy-manifest.json'
 }
-$nssm = 'C:\Windows\System32\nssm.exe'
-
+# 查 NSSM 服务配置一律读注册表（2026-12-27）：nssm.exe 2.24 在无控制台隐藏会话里调用会弹帮助/错误窗口并挂住会话；
+# 这里只读 Parameters 键，不启动任何子进程。与 deploy/win/nssm-service-reconcile.ps1 同一取数面。
 function NssmGet([string]$svc, [string]$key) {
-  $v = & $nssm get $svc $key 2>$null
-  if ($LASTEXITCODE -ne 0) { return $null }
-  return ($v | Out-String).Trim()
+  $p = Get-ItemProperty -LiteralPath ("HKLM:\SYSTEM\CurrentControlSet\Services\$svc\Parameters") -ErrorAction SilentlyContinue
+  if ($null -eq $p) { return $null }
+  $v = $p.$key
+  if ($null -eq $v) { return $null }
+  return ([string]$v).Trim()
 }
 
 $services = @()

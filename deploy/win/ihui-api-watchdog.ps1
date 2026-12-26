@@ -20,7 +20,8 @@
 
 $ErrorActionPreference = 'SilentlyContinue'
 
-$Nssm = 'C:\windows\system32\nssm.exe'
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts\lib\nssm-path.ps1')
+$Nssm = Get-IhuiNssmExePath
 $LogPath = 'D:\DevEnv\logs\svc-api-watchdog.log'
 $StatePath = 'D:\DevEnv\ihui-prod\deploy\run\api-watchdog-state.json'
 $IntervalSec = 30

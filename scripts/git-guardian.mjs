@@ -6,6 +6,7 @@
 /* eslint-disable no-console -- CLI 工具,需 console 输出诊断信息 */
 /** 〈原 36 行头注已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-24.md#git-guardian-L7〉 git-guardian.mjs — `.git` 存活守护 + 秒级自愈(2026-09-12 立)。 */
 import { finiteNumberOrNull, sleepSync, isDryRunChannelReady, packAllRefs } from './lib/script-utils.mjs'
+import { resolveNssmExe } from './lib/nssm-path.mjs'
 import { isNestedRef } from './lib/git-paths.mjs'
 import { LOG, log as guardianLog, makeRetryStamper, makeTickStamper } from './lib/git-guardian-log.mjs'
 export const log = guardianLog
@@ -399,7 +400,7 @@ const SELF_RESTART_AUDIT = join(
   'guardian-self-restart-audit.jsonl',
 )
 /** 温和重启的执行器:本机既有托管是 nssm(`sc` 只认 nssm.exe 包装器)⇒ 只走 `nssm restart`。 */
-const NSSM_EXE = process.env.IHUI_NSSM_EXE || 'C:\\Windows\\System32\\nssm.exe'
+const NSSM_EXE = resolveNssmExe()
 
 // —— 收敛器收尾对齐停摆 → 到人(2026-09-25 票 O74)——
 // git-sync-converge 的 alignWorktreeAfterHeadMove 失败原先"只记日志":锁被长期占用时,

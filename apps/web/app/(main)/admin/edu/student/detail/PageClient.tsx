@@ -4,7 +4,7 @@
 
 'use client'
 
-import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 
 import * as React from 'react'
 import Link from 'next/link'
@@ -63,12 +63,13 @@ export default function EduStudentDetailPage() {
   const studentT = useTranslations('admin.edu.student')
   const searchParams = useSearchParams()
   const id = searchParams.get('id') ?? ''
+  const encodedId = encodeURIComponent(id)
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'student', 'detail', id],
     queryFn: async () => {
       // 后端返回 { user: {...} },这里解包(使用带学习统计聚合的详情端点)
-      const wrapped = await eduApi<{ user: Detail }>(`/api/admin/users/${id}/detail`)
+      const wrapped = await eduApi<{ user: Detail }>(`/api/admin/users/${encodedId}/detail`)
       return wrapped.user
     },
     enabled: !!id,
@@ -84,7 +85,9 @@ export default function EduStudentDetailPage() {
       // 2026-09-09 0-5 直接 fetch 清单化迁移:blob 下载走共享 fetchRaw,
       // 鉴权/CSRF/设备指纹/超时由共享层统一承担(失败自动抛错,走 catch toast)。
       // 文件名按 format 前端构造(与后端 Content-Disposition 等价,均为 id 前 8 位)。
-      const blob = await fetchRaw(`/api/admin/edu/students/${id}/report/export?format=${format}`)
+      const blob = await fetchRaw(
+        `/api/admin/edu/students/${encodeURIComponent(id)}/report/export?format=${format}`,
+      )
       const ext = format === 'pdf' ? 'pdf' : format === 'excel' ? 'xlsx' : 'json'
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -118,10 +121,18 @@ export default function EduStudentDetailPage() {
 
   if (isLoading)
     return (
-      <div className="text-center text-muted-foreground">
-        <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-        {t('loading')}
-      </div>
+      <PageShell adminSurface className="space-y-sm">
+        <Button asChild variant="ghost" size="sm">
+          <Link href="/admin/edu/student">
+            <ChevronLeft className="h-4 w-4" />
+            {t('backToList')}
+          </Link>
+        </Button>
+        <div role="status" className="text-center text-muted-foreground">
+          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          {t('loading')}
+        </div>
+      </PageShell>
     )
   if (error || !data)
     return (
@@ -134,7 +145,7 @@ export default function EduStudentDetailPage() {
         </Button>
         <ErrorState
           message={t('loadFailed')}
-          hint={toFriendlyOr(error, '')}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel={t('retry')}
         />
@@ -285,6 +296,7 @@ export default function EduStudentDetailPage() {
           data={data.lessons ?? []}
           rowKey={(l, index) => String(l.id ?? index)}
           rowClassName="hover:bg-muted/30"
+          emptyState={<span className="text-body text-muted-foreground">{t('noLessons')}</span>}
         />
       </div>
     </PageShell>

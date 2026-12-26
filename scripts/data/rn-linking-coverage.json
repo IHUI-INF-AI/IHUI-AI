@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-26T10:31:30.283Z",
+  "generatedAt": "2026-12-26T18:13:03.865Z",
   "inputSha256": {
-    "contract": "8578a4a8530b52712a5ce382b7a1c8d6b41be7c6aa4722675e7906c4ad3a7338",
+    "contract": "b7fd828ff6db2771c97506b2fe51ee84975358e89428676737b89510ab7f9972",
     "navigator": "14d434814be87e33760ee0bff29fe4c627d7b54034ad6a38d7077ef6a21313c4",
     "overrides": "58912e59fc69c494448dfe8a5541ca11f58accc1e38585c7a9e83f1669daba86"
   },
-  "contractRowsWithRn": 683,
-  "coveredRows": 683,
-  "resolvedRows": 682,
+  "contractRowsWithRn": 681,
+  "coveredRows": 681,
+  "resolvedRows": 680,
   "aliasMerged": 1,
   "unresolvedRows": 0,
   "screenCount": 311,
-  "aliasRows": 371,
+  "aliasRows": 369,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -97,8 +97,6 @@
         "admin/edu/learn/recorded",
         "admin/edu/learn/records",
         "admin/edu/learn/remind",
-        "admin/edu/learn/signup-batch",
-        "admin/edu/learn/signup-batchlesson",
         "admin/edu/learn/topics",
         "admin/edu/reports/companystudy",
         "admin/edu/reports/lessonstudy",

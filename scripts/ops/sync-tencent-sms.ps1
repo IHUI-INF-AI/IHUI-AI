@@ -24,7 +24,8 @@ try {
   Add-Content -LiteralPath $log -Value ("[{0}] changed={1}`n{2}" -f (& $stamp), $changed, $text) -Encoding UTF8
 
   if ($changed) {
-    & 'C:\windows\system32\nssm.exe' restart IHUI-API-BLUE 2>&1 | Out-Null
+    . (Join-Path $PSScriptRoot '..\lib\nssm-path.ps1')
+    & (Get-IhuiNssmExePath) restart IHUI-API-BLUE 2>&1 | Out-Null
     $ok = $false
     for ($i = 0; $i -lt 12; $i++) {
       Start-Sleep -Seconds 3

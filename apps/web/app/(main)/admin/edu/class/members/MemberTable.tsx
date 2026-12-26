@@ -8,17 +8,19 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import type { Member } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Badge } from '@ihui/ui-react'
+import { formatLocalDateTime } from '@/lib/date-utils'
 
 interface Props {
   rows: Member[]
   isLoading: boolean
   error: unknown
   classId: string
+  invalidClassId?: boolean
   onRetry?: () => void
   onRemove: (m: Member) => void
   removePending: boolean
@@ -36,14 +38,24 @@ function roleTone(role: string): string {
   return 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
 }
 
-export function MemberTable({ rows, isLoading, error, classId, onRetry, onRemove, removePending }: Props) {
+export function MemberTable({
+  rows,
+  isLoading,
+  error,
+  classId,
+  invalidClassId,
+  onRetry,
+  onRemove,
+  removePending,
+}: Props) {
   const t = useTranslations('admin.eduClassMembers')
+  const locale = useLocale()
 
   if (!classId) {
     return (
       <div className="rounded-lg empty-state">
         <Users className="empty-state-icon" />
-        {t('enterClassId')}
+        {invalidClassId ? t('invalidClassId') : t('enterClassId')}
       </div>
     )
   }
@@ -80,7 +92,7 @@ export function MemberTable({ rows, isLoading, error, classId, onRetry, onRemove
       title: t('colStudent'),
       render: (m) => (
         <div className="flex flex-col">
-          <span>{m.userNickname ?? m.userEmail ?? m.userId.slice(0, 8)}</span>
+          <span>{m.userNickname ?? m.userEmail ?? (m.userId ? m.userId.slice(0, 8) : '-')}</span>
           {m.userNickname && m.userEmail ? (
             <span className="text-label text-muted-foreground">{m.userEmail}</span>
           ) : null}
@@ -105,7 +117,7 @@ export function MemberTable({ rows, isLoading, error, classId, onRetry, onRemove
     {
       key: 'c3',
       title: t('colJoinedAt'),
-      render: (m) => <>{m.joinedAt}</>,
+      render: (m) => <>{formatLocalDateTime(m.joinedAt, locale)}</>,
     },
     {
       key: 'c4',

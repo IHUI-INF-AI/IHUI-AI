@@ -15,7 +15,7 @@
  *   HEAD**(green 自 12:43 起就没换过代码,而 web 侧已部署 22:48 的 HEAD)。
  *
  * 根治路径(不做 workaround):改用 Node 直跑(不受 PowerShell 嵌套策略约束),服务控制改走
- * nssm(C:\Windows\System32\nssm.exe,实测 status/start/stop 全可用,SYSTEM 账户亦可)。
+ * nssm(统一路径由 scripts/lib/nssm-path.mjs 解析,实测 status/start/stop 全可用,SYSTEM 账户亦可)。
  *
  * 语义与原 .ps1 逐条对齐,不新增判据:
  *   0. 状态自愈:active 色不健康而另一色健康 ⇒ 改写 active(开机只有 blue 自启的场景)
@@ -65,13 +65,14 @@
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { pad2 } from '../../scripts/lib/pad.mjs'
+import { NSSM_EXE } from '../../scripts/lib/nssm-path.mjs'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const NSSM =
-  process.env.IHUI_NSSM || path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'nssm.exe')
+// 路径唯一真相源：scripts/lib/nssm-path.mjs（支持 IHUI_NSSM / IHUI_NSSM_PATH 覆盖，测试注入假 nssm 仍生效）
+const NSSM = NSSM_EXE
 
 function parseArgs(argv) {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')

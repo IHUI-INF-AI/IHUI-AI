@@ -19,10 +19,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = (Resolve-Path -LiteralPath (Join-Path $here '..\..')).Path
+. (Join-Path $repoRoot 'scripts\lib\nssm-path.ps1')
 $frontScript = Join-Path $here 'ihui-ai-front.mjs'
 $aiScript = Join-Path $repoRoot 'deploy\prod-bundle\svc\run-ai.ps1'
-$nssm = Join-Path $env:SystemRoot 'System32\nssm.exe'
-if (-not (Test-Path -LiteralPath $nssm)) { $nssm = 'C:\DevEnv\tools\nssm\win64\nssm.exe' }
+$nssm = Get-IhuiNssmExePath
 $logDir = Join-Path $repoRoot 'logs'
 $frontOut = Join-Path $logDir 'ai-front.log'
 $frontErr = Join-Path $logDir 'ai-front.err'
