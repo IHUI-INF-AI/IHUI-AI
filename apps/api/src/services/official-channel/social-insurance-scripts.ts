@@ -454,6 +454,10 @@ function personnelStopDraft(): OfficialStep[] {
     { type: 'clickText', text: '${subjectName}' },
     { type: 'sleep', ms: 800 },
     { type: 'selectByLabel', label: '原因', value: '${stopReason}' },
+    // 平台要求上传解除或终止劳动合同证明书；有材料就自动上传，没有就留给用户后续补传
+    { type: 'uploadFile', index: 0, value: '${material1}', optional: true },
+    { type: 'uploadFile', index: 1, value: '${material2}', optional: true },
+    { type: 'uploadFile', index: 2, value: '${material3}', optional: true },
     { type: 'clickAnyText', texts: ['提交', '保存'], commit: true },
     { type: 'waitForAnyText', texts: ['成功', '受理'], timeoutMs: 45000 },
     { type: 'extract', name: 'officialRef', expression: STOP_REF_EXPRESSION, expect: '^[A-Za-z0-9-]{6,}$', optional: true },
@@ -469,13 +473,16 @@ function medicalPreamble(): OfficialStep[] {
   ]
 }
 
-/** 吉林省医疗保障信息平台网上服务大厅 → 参保人员暂停缴费(医疗、生育) */
+/**
+ * 吉林省医疗保障信息平台网上服务大厅（单位网厅）→ 职工暂停参保（旧版界面文案为「参保人员暂停缴费」）。
+ * 官方口径：按证件号码查询 → 列表行内点「减员申报」→ 弹窗填人员信息 → 材料上传 → 提交。
+ */
 function medicalStopDraft(): OfficialStep[] {
   return [
     ...medicalPreamble(),
-    { type: 'clickText', text: '业务办理' },
+    { type: 'clickAnyText', texts: ['单位业务', '更多服务'] },
     { type: 'sleep', ms: 1200 },
-    { type: 'clickText', text: '参保人员暂停缴费' },
+    { type: 'clickAnyText', texts: ['职工暂停参保', '参保人员暂停缴费'] },
     { type: 'waitFor', expression: "document.body.innerText.includes('证件号码')", timeoutMs: 30000 },
     { type: 'typeByLabel', label: '证件号码', value: '${subjectIdCard}' },
     { type: 'clickText', text: '查询' },
@@ -484,9 +491,20 @@ function medicalStopDraft(): OfficialStep[] {
       expression: "document.body.innerText.includes('${subjectName}')",
       timeoutMs: 30000,
     },
-    { type: 'clickText', text: '${subjectName}' },
+    // 官方列表行内按钮为「减员申报」，兼容旧版直接点人员姓名进入
+    { type: 'clickAnyText', texts: ['减员申报', '${subjectName}'] },
     { type: 'sleep', ms: 800 },
-    { type: 'selectByLabel', label: '原因', value: '${stopReason}' },
+    {
+      type: 'waitForAnyText',
+      texts: ['人员信息', '减员申报信息', '停保原因', '暂停原因'],
+      timeoutMs: 30000,
+    },
+    { type: 'selectOptionalByLabel', label: '原因', value: '${stopReason}' },
+    { type: 'typeOptionalByLabel', label: '备注', value: '${stopNote}' },
+    // 官方要求上传加盖公章的《职工基本医疗保险参保登记表》等材料；有材料就自动上传
+    { type: 'uploadFile', index: 0, value: '${material1}', optional: true },
+    { type: 'uploadFile', index: 1, value: '${material2}', optional: true },
+    { type: 'uploadFile', index: 2, value: '${material3}', optional: true },
     { type: 'clickAnyText', texts: ['提交', '保存'], commit: true },
     { type: 'waitForAnyText', texts: ['成功', '受理'], timeoutMs: 45000 },
     { type: 'extract', name: 'officialRef', expression: STOP_REF_EXPRESSION, expect: '^[A-Za-z0-9-]{6,}$', optional: true },
@@ -640,13 +658,13 @@ export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note
   if (jobType === 'personnel_stop') {
     return {
       steps: personnelStopDraft(),
-      note: '人社渠道：吉林省社会保险公共服务平台 → 单位业务 → 参保登记 → 单位职工停保登记（养老、失业、工伤）。需先用吉事办扫码登录并确认单位，再对照真实页面校准按钮文字；按平台要求上传解除或终止劳动合同证明书。',
+      note: '人社渠道：吉林省社会保险公共服务平台 → 单位业务 → 参保登记 → 单位职工停保登记（养老、失业、工伤）。需先用吉事办扫码登录并确认单位，再对照真实页面校准按钮文字；按平台要求上传解除或终止劳动合同证明书（办理时选好的参保材料会自动上传）。',
     }
   }
   if (jobType === 'medical_stop') {
     return {
       steps: medicalStopDraft(),
-      note: '医保渠道：吉林省医疗保障信息平台网上服务大厅 → 业务办理 → 参保人员暂停缴费（医疗、生育）。需先用单位经办人账号登录并确认单位；每月 1—20 日办理，盖章的《职工基本医疗保险参保登记表》和身份证复印件在页面现场上传。',
+      note: '医保渠道：吉林省医疗保障信息平台网上服务大厅 → 单位业务 → 职工暂停参保（旧版文案「参保人员暂停缴费」）→ 按证件号码查询 → 点「减员申报」→ 填人员信息并上传加盖公章的《职工基本医疗保险参保登记表》等材料 → 提交。需先用单位经办人账号登录并确认单位；先预检校准再执行。',
     }
   }
   if (jobType === 'flexible_hrss_stop') {

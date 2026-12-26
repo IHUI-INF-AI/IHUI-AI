@@ -11,7 +11,7 @@ import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'l
 
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { apiOrThrow as api, fetchApi } from '@/lib/api'
+import { apiOrThrow as api } from '@/lib/api'
 import { localDayKey } from '@/lib/date-utils'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -20,7 +20,6 @@ import {
   FALLBACK_STATUS,
   STATUS_COPY,
   type JobRow,
-  type ScriptState,
   type SessionState,
 } from './unit-official-panel'
 import {
@@ -29,7 +28,11 @@ import {
   neededPortalChannels,
   type OfficialPortalKey,
 } from './official-login-resume'
-import { downloadOfficialEvidence } from './official-evidence'
+import { downloadOfficialEvidence, type EvidenceTranslator } from './official-evidence'
+import {
+  checkOfficialMaterialFiles,
+  uploadOfficialJobMaterials,
+} from './official-materials'
 import { useOfficialScript } from './official-script'
 import { OfficialScriptSection } from './official-script-section'
 import { MedicalAccountLogin } from './medical-account-login'
@@ -112,8 +115,6 @@ interface RunResult {
   hasEvidence?: boolean
   resultSummary?: string | null
 }
-
-const MATERIAL_EXT = ['pdf', 'png', 'jpg', 'jpeg']
 
 function todayLocal(): string {
   return localDayKey(new Date()) ?? ''
@@ -380,15 +381,7 @@ export function PersonalOfficialPanel({
   )
 
   const uploadMaterials = async (jobId: string, files: File[]) => {
-    for (const file of files) {
-      const formData = new FormData()
-      formData.append('file', file, file.name)
-      const res = await fetchApi<{ material: { name: string } }>(
-        `${OFFICIAL}/jobs/${jobId}/material`,
-        { method: 'POST', body: formData, timeoutMs: 60_000 },
-      )
-      if (!res.success) throw new Error(res.error ?? t('uploadFail', { name: file.name }))
-    }
+    await uploadOfficialJobMaterials(OFFICIAL, jobId, files, (name) => t('uploadFail', { name }))
   }
 
   const ensureJob = async (
@@ -421,16 +414,9 @@ export function PersonalOfficialPanel({
 
   // 首次执行的步骤脚本自动在官方页面预检(只走到提交前一步),通过后自动标记校准再正式提交。
   const ensureCalibrated = async (jobType: string, label: string, jobId: string) => {
-    const res = await api<{ script: ScriptState }>(`${OFFICIAL}/scripts/${jobType}`)
-    if (res.script.calibrated) return
-    await api<{ ok: boolean; logLines: string[] }>(`${OFFICIAL}/jobs/${jobId}/preflight`, {
-      method: 'POST',
-    })
-    await api(`${OFFICIAL}/scripts/${jobType}`, {
-      method: 'PUT',
-      body: JSON.stringify({ steps: res.script.steps, note: res.script.note }),
-    })
-    toast.success(t('precheckDone', { label }))
+    if (await scriptController.ensureCalibrated(jobType, jobId)) {
+      toast.success(t('precheckDone', { label }))
+    }
   }
 
   const createAndRunStop = async (jobType: string, options: { autoResumed?: boolean } = {}) => {
@@ -732,7 +718,7 @@ export function PersonalOfficialPanel({
       title: t('colEvidence'),
       render: (row) =>
         row.hasEvidence ? (
-          <Button size="sm" variant="outline" onClick={() => void downloadOfficialEvidence(row, ta as unknown as import('./official-evidence').EvidenceTranslator)}>
+          <Button size="sm" variant="outline" onClick={() => void downloadOfficialEvidence(row, ta as unknown as EvidenceTranslator)}>
             <Download className="mr-1 h-3.5 w-3.5" />
             {t('downloadEvidence')}
           </Button>
@@ -996,23 +982,17 @@ export function PersonalOfficialPanel({
                         onChange={(e) => {
                           const picked = Array.from(e.target.files ?? [])
                           const max = itemMeta?.maxMaterials ?? 3
-                          if (picked.length > max) {
-                            toast.error(t('maxMaterials', { count: max }))
+                          const check = checkOfficialMaterialFiles(picked, max)
+                          if (!check.ok) {
+                            if (check.code === 'count') {
+                              toast.error(t('maxMaterials', { count: max }))
+                            } else if (check.code === 'format') {
+                              toast.error(t('materialFormat', { name: check.name }))
+                            } else {
+                              toast.error(t('materialTooLarge', { name: check.name }))
+                            }
                             setFileInputKey((key) => key + 1)
                             return
-                          }
-                          for (const f of picked) {
-                            const extName = (f.name.split('.').pop() ?? '').toLowerCase()
-                            if (!MATERIAL_EXT.includes(extName)) {
-                              toast.error(t('materialFormat', { name: f.name }))
-                              setFileInputKey((key) => key + 1)
-                              return
-                            }
-                            if (f.size > 10 * 1024 * 1024) {
-                              toast.error(t('materialTooLarge', { name: f.name }))
-                              setFileInputKey((key) => key + 1)
-                              return
-                            }
                           }
                           setMaterials(picked)
                         }}

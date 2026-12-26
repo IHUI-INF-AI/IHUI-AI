@@ -49901,7 +49901,15 @@
     "emptyState": "本期还没有代办任务。",
     "evidenceDownloadName": "社保-{period}-{label}.{ext}",
     "evidenceDownloaded": "官方凭据已下载",
-    "evidenceDownloadFail": "下载官方凭据失败"
+    "evidenceDownloadFail": "下载官方凭据失败",
+    "unitPortalHrssLabel": "吉林省社会保险公共服务平台（单位网厅）",
+    "unitPortalMedicalLabel": "吉林省医疗保障信息平台网上服务大厅（单位网厅）",
+    "openPortal": "打开网厅",
+    "openBrowserFail": "打开内置浏览器失败：{msg}",
+    "autoOpened": "已自动打开官方网厅，请完成登录，登录成功后会自动继续办理",
+    "autoOpenFail": "自动打开官方网厅失败，请手动点“打开网厅”并登录，登录成功后会自动继续办理",
+    "readLoginFail": "读取官方网厅登录状态失败，请稍后重试",
+    "precheckDone": "「{label}」步骤已自动预检校准，正在正式办理"
   },
   "socialInsuranceScript": {
     "stepTitle": "「{label}」步骤",
