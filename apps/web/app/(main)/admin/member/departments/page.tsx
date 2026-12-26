@@ -16,7 +16,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { Plus, Download, Network } from 'lucide-react'
-import { exportFromApi } from '@/lib/export-utils'
+import { exportAllFromApi, stripPagingParams } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button } from '@ihui/ui-react'
 
@@ -123,10 +123,12 @@ export default function UserDeptPage() {
     setPage(1)
   }
   async function handleExport() {
-    const ok = await exportFromApi(
-      `${RESOURCE}?${new URLSearchParams(params)}`,
+    const ok = await exportAllFromApi(
+      RESOURCE,
       t('exportName'),
       buildExportCols((k) => tf(k)),
+      undefined,
+      { pageParam: 'pageNum', params: stripPagingParams(params) },
     )
     if (!ok) toast.error(t('exportFailed'))
   }
