@@ -31,6 +31,7 @@ MASTER_TOOL_NAMES: Final = (
     "master_memory",
     "master_schedule",
     "company_ops",
+    "project_ops",
     "create_artifact",
     "tool_pack",
 )
