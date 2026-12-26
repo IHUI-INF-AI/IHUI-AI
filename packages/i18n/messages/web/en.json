@@ -13190,7 +13190,14 @@
       "subtitle": "Summary of course signups, completions, active learners and refunds",
       "back": "Back",
       "loading": "Loading...",
-      "noEndpoint": "Report endpoint not configured"
+      "startDate": "Start date",
+      "endDate": "End date",
+      "apply": "Search",
+      "reset": "Reset",
+      "rangeBothRequired": "Please select both a start date and an end date",
+      "invalidRange": "Start date cannot be later than end date",
+      "loadFailed": "Failed to load signup report",
+      "retry": "Retry"
     },
     "wechatDeleteAccount": {
       "deleteFailed": "Delete failed",

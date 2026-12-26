@@ -13190,7 +13190,14 @@
       "subtitle": "コースの申込・完了・受講中・返金者数を集計",
       "back": "戻る",
       "loading": "読み込み中...",
-      "noEndpoint": "レポート API が未設定です"
+      "startDate": "開始日",
+      "endDate": "終了日",
+      "apply": "検索",
+      "reset": "リセット",
+      "rangeBothRequired": "開始日と終了日の両方を選択してください",
+      "invalidRange": "開始日は終了日より後にできません",
+      "loadFailed": "申込レポートの読み込みに失敗しました",
+      "retry": "再試行"
     },
     "wechatDeleteAccount": {
       "deleteFailed": "削除に失敗しました",

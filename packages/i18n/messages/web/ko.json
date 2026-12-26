@@ -13190,7 +13190,14 @@
       "subtitle": "강좌 신청, 완료, 학습 중, 환불 인원 집계",
       "back": "뒤로",
       "loading": "불러오는 중...",
-      "noEndpoint": "리포트 API가 설정되지 않았습니다"
+      "startDate": "시작일",
+      "endDate": "종료일",
+      "apply": "조회",
+      "reset": "초기화",
+      "rangeBothRequired": "시작일과 종료일을 모두 선택하세요",
+      "invalidRange": "시작일은 종료일보다 늦을 수 없습니다",
+      "loadFailed": "신청 통계를 불러오지 못했습니다",
+      "retry": "다시 시도"
     },
     "wechatDeleteAccount": {
       "deleteFailed": "삭제 실패",
