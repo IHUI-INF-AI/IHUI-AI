@@ -4704,7 +4704,6 @@
       "dialogEditTitle": "일정 편집",
       "edit": "편집",
       "empty": "일정 없음",
-      "endpointNotConfigured": "일정 엔드포인트가 미설정",
       "fieldClassId": "클래스 ID",
       "fieldEndTime": "종료 시간",
       "fieldLocation": "장소",
@@ -4724,7 +4723,17 @@
       "classPlaceholder": "반을 선택하세요",
       "noClassesHint": "선택할 수 있는 반이 없습니다. 먼저 반 관리에서 반을 추가하세요.",
       "startTimeRequired": "시작 시간을 선택하세요",
-      "endTimeInvalid": "종료 시간은 시작 시간보다 늦어야 합니다"
+      "endTimeInvalid": "종료 시간은 시작 시간보다 늦어야 합니다",
+      "searchPlaceholder": "강좌, 강사 또는 장소 검색...",
+      "allStatus": "전체 상태",
+      "fieldStatus": "상태",
+      "colStatus": "상태",
+      "statusScheduled": "예정",
+      "statusOngoing": "진행 중",
+      "statusCompleted": "완료",
+      "statusCancelled": "취소됨",
+      "loadFailed": "일정 목록을 불러오지 못했습니다",
+      "durationInvalid": "시작부터 종료까지 24시간을 초과할 수 없습니다"
     },
     "eduSettings": {
       "addGroupPlaceholder": "그룹명으로 필터",
