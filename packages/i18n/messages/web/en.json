@@ -49283,7 +49283,21 @@
     "aiFormulaInstructionRequired": "Describe how you want to calculate first.",
     "aiFormulaFailed": "Failed to generate a formula. Try again or rephrase.",
     "aiFormulaRangeChanged": "The selection changed. Generate the formula again before applying.",
-    "aiFormulaApplied": "Formula applied. Save the edited copy to keep it."
+    "aiFormulaApplied": "Formula applied. Save the edited copy to keep it.",
+    "aiInsights": "AI Insights",
+    "aiInsightsTitle": "AI Spreadsheet Analysis",
+    "aiInsightsHint": "Analyzes the first 30 rows and up to 15 columns of \"{sheet}\" (row 1 is treated as headers). Results are for reference only.",
+    "aiInsightsClose": "Close AI analysis",
+    "aiInsightsPlaceholder": "Optional: enter what you want to focus on, e.g. which months had unusual sales?",
+    "aiInsightsRun": "Analyze",
+    "aiInsightsRunning": "Analyzing...",
+    "aiInsightsRegenerate": "Analyze Again",
+    "aiInsightsEmpty": "This sheet has no data to analyze yet.",
+    "aiInsightsFailed": "AI analysis failed. Please try again or ask a different question.",
+    "aiInsightsResultTitle": "Analysis Result",
+    "aiInsightsFindings": "Key Findings",
+    "aiInsightsSuggestions": "Suggested Actions",
+    "aiInsightsDisclaimer": "AI analysis is based on a sample of the sheet. Verify it against the actual data before use."
   },
   "socialInsuranceAssist": {
     "registerRef": "Register receipt no.",
