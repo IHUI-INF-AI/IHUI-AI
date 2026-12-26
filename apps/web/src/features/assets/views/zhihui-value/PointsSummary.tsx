@@ -9,7 +9,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Star, TrendingUp, Coins, Award, Calendar, Clock, Loader2 } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, StatCard as UiStatCard } from '@ihui/ui-react'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { moneyNumberFormatPoints, moneyNumberFormatPointsCount } from '@ihui/shared/ui'
 import { cn } from '@/lib/utils'
@@ -41,35 +41,24 @@ function StatCard({
   primary?: boolean
 }) {
   return (
-    <Card className="transition-colors hover:bg-accent">
-      <CardContent className="min-[640px]:p-3 space-y-1.5 p-3">
-        <div className="flex items-center gap-1.5 text-label text-muted-foreground">
-          <Icon className={cn('h-3.5 w-3.5 shrink-0', primary && 'text-primary')} />
-          <span className="whitespace-nowrap">{label}</span>
-        </div>
-        {loading ? (
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+    <UiStatCard
+      label={<span className="whitespace-nowrap">{label}</span>}
+      icon={<Icon className={cn('h-3.5 w-3.5 shrink-0', primary && 'text-primary')} />}
+      loading={loading}
+      value={
+        points !== undefined ? (
+          <MoneyNumberText
+            value={points}
+            format={fmtCardPoints}
+            formatCount={fmtCardPointsCount}
+            tone="neutral"
+          />
         ) : (
-          <>
-            <div className="text-display font-bold tabular-nums tracking-tight">
-              {points !== undefined ? (
-                <MoneyNumberText
-                  value={points}
-                  format={fmtCardPoints}
-                  formatCount={fmtCardPointsCount}
-                  tone="neutral"
-                />
-              ) : (
-                (value ?? '-')
-              )}
-            </div>
-            {hint ? (
-              <div className="text-label leading-snug text-muted-foreground">{hint}</div>
-            ) : null}
-          </>
-        )}
-      </CardContent>
-    </Card>
+          (value ?? '-')
+        )
+      }
+      hint={hint}
+    />
   )
 }
 
