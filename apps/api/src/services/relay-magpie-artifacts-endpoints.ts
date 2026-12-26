@@ -27,6 +27,7 @@ import { ArtifactRuntimeError } from './relay-magpie-artifacts-runtime.js'
 
 import {
   ENDPOINT_METHODS,
+  endpointExternalRefPaths,
   matchEndpointPath,
   parseEndpointsConfig,
   validateEndpointRequestBody,
@@ -614,6 +615,59 @@ function validateRequest(raw: EndpointRequest): {
   }
 }
 
+async function loadEndpointRefDocuments(
+  id: string,
+  n: number,
+  cfg: EndpointsConfig,
+): Promise<Map<string, Record<string, unknown>>> {
+  const documents = new Map<string, Record<string, unknown>>()
+  const queue = endpointExternalRefPaths({ paths: cfg.paths, components: cfg.components })
+  while (queue.length > 0 && documents.size < 100) {
+    const rel = queue.shift()!
+    if (documents.has(rel)) continue
+    let file
+    try {
+      file = await openArtifactFile(id, n, rel)
+    } catch (e) {
+      if (e instanceof ArtifactError && e.code === 'not_found') {
+        throw new ArtifactRuntimeError('tool_error', `endpoint schema ${rel} is missing`, 502)
+      }
+      throw new ArtifactRuntimeError(
+        'tool_error',
+        `couldn't read endpoint schema ${rel}: ${e instanceof Error ? e.message : String(e)}`,
+        502,
+      )
+    }
+    const text = await streamTextLimited(file.stream, ENDPOINT_MAX_HANDLER)
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(text)
+    } catch {
+      throw new ArtifactRuntimeError('tool_error', `endpoint schema ${rel} is not valid JSON`, 502)
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new ArtifactRuntimeError(
+        'tool_error',
+        `endpoint schema ${rel} must be a JSON object`,
+        502,
+      )
+    }
+    const doc = parsed as Record<string, unknown>
+    documents.set(rel, doc)
+    for (const next of endpointExternalRefPaths(doc, rel)) {
+      if (!documents.has(next) && !queue.includes(next)) queue.push(next)
+    }
+  }
+  if (queue.length > 0) {
+    throw new ArtifactRuntimeError(
+      'tool_error',
+      'endpoint schema references more than 100 files',
+      502,
+    )
+  }
+  return documents
+}
+
 export async function invokeArtifactEndpoint(
   id: string,
   version: number,
@@ -648,7 +702,20 @@ export async function invokeArtifactEndpoint(
     req.bodyBase64 !== undefined ||
     req.formFields !== undefined ||
     req.formFiles !== undefined
-  const bodyError = validateEndpointRequestBody(match.operation, cfg.components, hasBody, req.body)
+  const documents = await loadEndpointRefDocuments(id, ver.n, cfg)
+  const bodyError = validateEndpointRequestBody(
+    match.operation,
+    cfg.components,
+    hasBody,
+    req.body,
+    {
+      bodyBase64: req.bodyBase64,
+      formFields: req.formFields as Record<string, unknown> | undefined,
+      formFiles: req.formFiles,
+      documents,
+      rootDocument: cfg as unknown as Record<string, unknown>,
+    },
+  )
   if (bodyError) throw new ArtifactRuntimeError('invalid_request', bodyError, 400)
   const handler = await endpointHandlerSource(id, ver.n, cfg)
   const envSecrets = await getEndpointEnv(id)
