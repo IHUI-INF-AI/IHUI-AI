@@ -53,8 +53,19 @@ export default defineConfig(async (merge) => {
       'process.env.EXPO_PUBLIC_API_BASE_URL': JSON.stringify(
         process.env.EXPO_PUBLIC_API_BASE_URL || 'https://api.aizhs.top',
       ),
+      // 2026-12-26:必须用带 www 的规范站,不能写裸域 aizhs.top —— RN 壳经
+      // resolveContentCoverUrl/resolveWebAssetUrl 拼出的封面/横幅图会直接交给小程序 <Image>,
+      // 裸域对图片返回 308 跳转,微信图片组件不跟随且域名白名单未必覆盖,真机整批灰块/回退渐变。
       'process.env.EXPO_PUBLIC_WEB_URL': JSON.stringify(
-        process.env.EXPO_PUBLIC_WEB_URL || 'https://aizhs.top',
+        process.env.EXPO_PUBLIC_WEB_URL || 'https://www.aizhs.top',
+      ),
+      // 2026-12-26: 小程序薄壳里凡是读 TARO_APP_WEB_URL 的入口(抽屉菜单的 Web 站链接等)
+      // 之前没编进构建,运行期取到 undefined 就回落抽屉组件里写死的裸域 aizhs.top —— 真机访问裸域会挂起。
+      // 与 EXPO_PUBLIC_WEB_URL 共用同一规范站默认值,杜绝再回落到裸域。
+      'process.env.TARO_APP_WEB_URL': JSON.stringify(
+        process.env.TARO_APP_WEB_URL ||
+          process.env.EXPO_PUBLIC_WEB_URL ||
+          'https://www.aizhs.top',
       ),
       'process.env.EXPO_PUBLIC_WECHAT_APP_ID': JSON.stringify(
         process.env.EXPO_PUBLIC_WECHAT_APP_ID || 'wx3c37d94ee8f70148',
