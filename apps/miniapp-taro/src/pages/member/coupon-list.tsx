@@ -11,6 +11,7 @@ import { logger } from '@/utils/logger'
 import ThemeRoot from '@/components/ThemeRoot'
 import EmptyState from '@/components/EmptyState'
 import { onToast } from '@/host/on-toast'
+import SharedButton from '@/components/Button'
 
 interface Coupon {
   id: string
@@ -87,13 +88,15 @@ export default function CouponListPage() {
         ) : error ? (
           <View className="flex flex-col items-center py-[64rpx] text-muted-foreground text-body">
             <Text>{tt('member.couponList.loadFailed', '加载失败')}</Text>
-            <View
+            <SharedButton
+              variant="ghost"
+              style={{ height: 'auto' }}
               className="mt-[16rpx] py-[8rpx] px-[32rpx] text-body text-primary"
               hoverClass="opacity-60"
               onClick={load}
             >
               <Text>{t('common.retry')}</Text>
-            </View>
+            </SharedButton>
           </View>
         ) : list.length ? (
           <View className="flex flex-col gap-[16rpx]">

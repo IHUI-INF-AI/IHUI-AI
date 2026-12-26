@@ -15,6 +15,7 @@ import { formatAiMessageTime as fmtTime } from './format-time'
 import { safeDecodeURIComponent } from '@ihui/shared'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
+import SharedButton from '@/components/Button'
 
 interface HistoryItem {
   id: string
@@ -200,14 +201,16 @@ export default function ImagePage() {
           <Text className="text-label text-muted-foreground">{t('ai.image.tryThese')}</Text>
           <View className="flex flex-wrap gap-[16rpx] mt-[16rpx]">
             {examples.map((ex) => (
-              <View
+              <SharedButton
+                variant="ghost"
+                style={{ height: 'auto' }}
                 key={ex}
                 className="py-[12rpx] px-[24rpx] bg-muted rounded-md text-label text-muted-foreground"
                 onClick={() => setPrompt(ex)}
                 hoverClass="opacity-60"
               >
                 <Text>{ex}</Text>
-              </View>
+              </SharedButton>
             ))}
           </View>
         </View>
@@ -223,7 +226,9 @@ export default function ImagePage() {
         <View className="flex items-center mt-[24rpx] gap-[16rpx]">
           <View className="flex gap-[16rpx] flex-1">
             {sizes.map((s) => (
-              <View
+              <SharedButton
+                variant="ghost"
+                style={{ height: 'auto' }}
                 key={s.value}
                 className={`py-[12rpx] px-[24rpx] rounded-md text-badge ${
                   size === s.value
@@ -234,14 +239,16 @@ export default function ImagePage() {
                 hoverClass="opacity-60"
               >
                 <Text>{s.label}</Text>
-              </View>
+              </SharedButton>
             ))}
           </View>
         </View>
         {styles.length ? (
           <View className="flex gap-[16rpx] mt-[16rpx] flex-wrap">
             {styles.map((s) => (
-              <View
+              <SharedButton
+                variant="ghost"
+                style={{ height: 'auto' }}
                 key={s}
                 className={`px-[24rpx] py-[12rpx] text-badge rounded-md ${
                   style === s
@@ -252,7 +259,7 @@ export default function ImagePage() {
                 hoverClass="opacity-60"
               >
                 <Text>{s}</Text>
-              </View>
+              </SharedButton>
             ))}
           </View>
         ) : null}
@@ -272,7 +279,9 @@ export default function ImagePage() {
         {history.length ? (
           <View className="flex flex-col gap-[16rpx]">
             {history.map((h) => (
-              <View
+              <SharedButton
+                variant="ghost"
+                style={{ height: 'auto' }}
                 key={h.id}
                 className="flex items-center py-[16rpx] bg-background rounded-md px-[16rpx]"
                 onClick={() => replayHistory(h)}
@@ -287,7 +296,7 @@ export default function ImagePage() {
                 <Text className="text-badge text-[var(--color-text-tertiary)] ml-[16rpx]">
                   {fmtTime(h.createdAt)}
                 </Text>
-              </View>
+              </SharedButton>
             ))}
           </View>
         ) : (

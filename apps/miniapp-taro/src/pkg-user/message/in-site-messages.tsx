@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react'
 import { get, patch } from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import { onToast } from '@/host/on-toast'
+import Button from '@/components/Button'
 
 /** 与 src/api getMessages 同形状;本模块只用到这些字段 */
 interface InSiteMessageRow {
@@ -222,7 +223,9 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
       })}
       {/* 加载更多(spec 同位:hasMore 为假时整块不渲染;loadingMore 期间禁重复触发) */}
       {hasMore ? (
-        <View
+        <Button
+          variant="ghost"
+          style={{ height: 'auto' }}
           className={`block text-center text-body py-[20rpx] ${
             loadingMore ? 'text-muted-foreground' : 'text-foreground'
           }`}
@@ -230,7 +233,7 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
           onClick={loadMore}
         >
           <Text>{t('messageCenter.loadMore')}</Text>
-        </View>
+        </Button>
       ) : null}
     </View>
   )

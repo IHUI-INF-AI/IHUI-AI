@@ -15,6 +15,7 @@ import { CHECKIN_PLATFORMS } from '@ihui/types'
 // 组件自身只在存在 platform==='workbuddy' 账号时渲染,页面只负责挂载。
 import WorkbuddyTaskSection from './WorkbuddyTaskSection'
 import { onToast } from '@/host/on-toast'
+import Button from '@/components/Button'
 
 const PLATFORMS = CHECKIN_PLATFORMS
 
@@ -200,14 +201,18 @@ export default function CheckinAssistant() {
                   </Text>
                 ) : null}
                 <View className="mt-[16rpx] flex flex-wrap gap-[12rpx]">
-                  <View
+                  <Button
+                    variant="ghost"
+                    style={{ height: 'auto' }}
                     className={`rounded-lg bg-muted px-[20rpx] py-[10rpx] text-label text-foreground${busyId === acc.id ? ' opacity-60' : ''}`}
                     hoverClass={busyId === acc.id ? 'none' : 'opacity-60'}
                     onClick={() => void checkin(acc)}
                   >
                     <Text>{t('checkinAssistant.checkin')}</Text>
-                  </View>
-                  <View
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    style={{ height: 'auto' }}
                     className={`rounded-lg bg-muted px-[20rpx] py-[10rpx] text-label text-foreground${busyId === acc.id ? ' opacity-60' : ''}`}
                     hoverClass={busyId === acc.id ? 'none' : 'opacity-60'}
                     onClick={() => void toggle(acc)}
@@ -215,14 +220,16 @@ export default function CheckinAssistant() {
                     <Text>
                       {acc.enabled ? t('checkinAssistant.disable') : t('checkinAssistant.enable')}
                     </Text>
-                  </View>
-                  <View
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    style={{ height: 'auto' }}
                     className="rounded-lg bg-muted px-[20rpx] py-[10rpx] text-label text-muted-foreground"
                     hoverClass="opacity-60"
                     onClick={() => remove(acc)}
                   >
                     <Text>{t('checkinAssistant.delete')}</Text>
-                  </View>
+                  </Button>
                 </View>
               </View>
             ))
@@ -236,7 +243,9 @@ export default function CheckinAssistant() {
             </Text>
             <View className="mt-[16rpx] flex flex-wrap gap-[12rpx]">
               {PLATFORMS.map((p) => (
-                <View
+                <Button
+                  variant="ghost"
+                  style={{ height: 'auto' }}
                   key={p}
                   className={`rounded-lg px-[20rpx] py-[10rpx] text-label ${
                     platform === p
@@ -247,7 +256,7 @@ export default function CheckinAssistant() {
                   onClick={() => setPlatform(p)}
                 >
                   <Text>{p}</Text>
-                </View>
+                </Button>
               ))}
             </View>
             <Input
@@ -269,7 +278,9 @@ export default function CheckinAssistant() {
               placeholder={t('checkinAssistant.refreshTokenLabel')}
               onInput={(e) => setRefreshToken(e.detail.value)}
             />
-            <View
+            <Button
+              variant="ghost"
+              style={{ padding: 0 }}
               className={`mt-[24rpx] flex h-[88rpx] items-center justify-center rounded-xl bg-[var(--color-cta)] ${
                 busy ? 'opacity-60' : ''
               }`}
@@ -279,7 +290,7 @@ export default function CheckinAssistant() {
               <Text className="text-strong font-semibold text-[var(--color-cta-foreground)]">
                 {busy ? t('checkinAssistant.adding') : t('checkinAssistant.add')}
               </Text>
-            </View>
+            </Button>
           </View>
         </View>
       </ScrollView>

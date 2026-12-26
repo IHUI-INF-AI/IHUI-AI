@@ -22,6 +22,7 @@ import { safeDecodeURIComponent } from '@ihui/shared'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import SharedButton from '@/components/Button'
 
 type Vendor = 'sora2' | 'kling' | 'doubao' | 'dashscope'
 type Status = 'idle' | 'pending' | 'running' | 'succeeded' | 'failed'
@@ -228,7 +229,9 @@ export default function VideoPage() {
       <ScrollView scrollY className="h-screen">
         <View className="flex gap-[16rpx] px-[24rpx] py-[24rpx]">
           {VENDORS.map((v) => (
-            <View
+            <SharedButton
+              variant="ghost"
+              style={{ height: 'auto' }}
               key={v.key}
               className={`flex-1 py-[12rpx] text-center rounded-md ${
                 vendor === v.key ? 'bg-[var(--color-cta)]' : 'bg-secondary'
@@ -246,7 +249,7 @@ export default function VideoPage() {
                   {t('ai.video.notAvailable')}
                 </Text>
               ) : null}
-            </View>
+            </SharedButton>
           ))}
         </View>
 
@@ -269,7 +272,9 @@ export default function VideoPage() {
                 </Text>
                 <View className="flex gap-[8rpx]">
                   {p.options.map((opt) => (
-                    <View
+                    <SharedButton
+                      variant="ghost"
+                      style={{ height: 'auto' }}
                       key={opt}
                       className={`flex-1 py-[12rpx] text-center text-badge rounded-md ${
                         params[p.key] === opt
@@ -280,7 +285,7 @@ export default function VideoPage() {
                       hoverClass="opacity-60"
                     >
                       <Text>{opt}</Text>
-                    </View>
+                    </SharedButton>
                   ))}
                 </View>
               </View>
@@ -340,7 +345,9 @@ export default function VideoPage() {
           {history.length ? (
             <View className="flex flex-col gap-[16rpx]">
               {history.map((h) => (
-                <View
+                <SharedButton
+                  variant="ghost"
+                  style={{ height: 'auto' }}
                   key={h.id}
                   className="flex items-center py-[16rpx] bg-background rounded-md px-[16rpx]"
                   onClick={() => replayHistory(h)}
@@ -351,7 +358,7 @@ export default function VideoPage() {
                     {t(VENDORS.find((v) => v.key === h.vendor)?.nameKey ?? '')} ·{' '}
                     {fmtTime(h.createdAt)}
                   </Text>
-                </View>
+                </SharedButton>
               ))}
             </View>
           ) : (
