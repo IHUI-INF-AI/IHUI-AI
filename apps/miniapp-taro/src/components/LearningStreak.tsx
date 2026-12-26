@@ -5,6 +5,7 @@
 import { useTt, useI18n } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
+import Button from '@/components/Button'
 
 interface StreakDay {
   date: string
@@ -73,19 +74,23 @@ export default function LearningStreak({
         ))}
       </View>
 
-      <View
+      <Button
+        variant="ghost"
         className={`w-full py-sm rounded-md text-center text-body ${
           signedToday
             ? 'bg-muted text-muted-foreground'
             : 'bg-gradient-to-r from-[var(--color-brand-accent)] to-[var(--color-danger)] text-[var(--color-brand-accent-foreground)]'
         }`}
+        style={{ height: 'auto' }}
         onClick={() => !signedToday && onSign?.()}
         hoverClass="opacity-60"
       >
-        {signedToday
-          ? tt('streak.signedToday', '今日已签到')
-          : tt('streak.signNow', '立即签到 +5 积分')}
-      </View>
+        <Text className="text-body">
+          {signedToday
+            ? tt('streak.signedToday', '今日已签到')
+            : tt('streak.signNow', '立即签到 +5 积分')}
+        </Text>
+      </Button>
     </View>
   )
 }

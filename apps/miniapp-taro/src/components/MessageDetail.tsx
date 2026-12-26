@@ -5,6 +5,7 @@
 import { useTt } from '@/i18n'
 import { View, Text, Image } from '@tarojs/components'
 import { FocusTextarea } from '@/components/FocusField'
+import Button from '@/components/Button'
 
 export interface MessageDetailItem {
   id: string
@@ -80,15 +81,17 @@ export default function MessageDetail({
           maxlength={500}
           autoHeight
         />
-        <View
+        <Button
+          variant="ghost"
           className={`ml-sm px-lg py-sm rounded-md text-body ${
             inputValue.trim() ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground'
           }`}
+          style={{ height: 'auto' }}
           onClick={() => inputValue.trim() && onSend()}
           hoverClass="opacity-60"
         >
-          {tt('message.sendBtn', '发送')}
-        </View>
+          <Text className="text-body">{tt('message.sendBtn', '发送')}</Text>
+        </Button>
       </View>
     </View>
   )

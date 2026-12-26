@@ -16,6 +16,7 @@ import { View, Text, Image, Button, ScrollView } from '@tarojs/components';
 import { FocusInput } from '@/components/FocusField';
 
 import LineIcon from '@/components/LineIcon';
+import SharedButton from '@/components/Button';
 
 import { FONT_WEIGHTS, taroType } from '@ihui/design-tokens';
 
@@ -276,7 +277,8 @@ export default function LoginPopUp({
           ) : null}
           {/* 授权卡主/次按钮(RN 授权卡模式;缺省不渲染) */}
           {onPrimary ? (
-            <View
+            <SharedButton
+              variant="ghost"
               className="w-full bg-primary rounded-md flex items-center justify-center"
               style={{
                 height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX),
@@ -291,10 +293,11 @@ export default function LoginPopUp({
               >
                 {primaryLabel}
               </Text>
-            </View>
+            </SharedButton>
           ) : null}
           {onSecondary ? (
-            <View
+            <SharedButton
+              variant="ghost"
               className="w-full rounded-md border border-line-container flex items-center justify-center"
               style={{
                 height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX),
@@ -309,7 +312,7 @@ export default function LoginPopUp({
               >
                 {secondaryLabel}
               </Text>
-            </View>
+            </SharedButton>
           ) : null}
 
           {/* 头像区:圆角头像(头像豁免) */}
@@ -423,7 +426,8 @@ export default function LoginPopUp({
               {roleText}
             </Text>
             {showUpgrade ? (
-              <View
+              <SharedButton
+                variant="ghost"
                 className="bg-warning rounded-md flex items-center justify-center"
                 style={{
                   height: toUnit(LOGIN_POPUP_PILL_HEIGHT_PX),
@@ -439,7 +443,7 @@ export default function LoginPopUp({
                 >
                   {tt('vip.upgradeNow', '立即升级')}
                 </Text>
-              </View>
+              </SharedButton>
             ) : null}
           </View>
 
@@ -646,7 +650,8 @@ export default function LoginPopUp({
               }}
             >
               {onSave ? (
-                <View
+                <SharedButton
+                  variant="ghost"
                   className="flex-1 bg-primary rounded-md flex items-center justify-center"
                   style={{ height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX) }}
                   onClick={() => onSave?.({ avatar, nickname })}
@@ -658,10 +663,11 @@ export default function LoginPopUp({
                   >
                     {tt('common.save', '保存')}
                   </Text>
-                </View>
+                </SharedButton>
               ) : null}
               {onBindPhone ? (
-                <View
+                <SharedButton
+                  variant="ghost"
                   className="flex-1 rounded-md border border-line-container flex items-center justify-center"
                   style={{ height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX) }}
                   onClick={onBindPhone}
@@ -673,10 +679,11 @@ export default function LoginPopUp({
                   >
                     {tt('user.bindPhone', '绑定手机')}
                   </Text>
-                </View>
+                </SharedButton>
               ) : null}
               {onLogout ? (
-                <View
+                <SharedButton
+                  variant="ghost"
                   className="flex-1 rounded-md border border-line-container flex items-center justify-center"
                   style={{ height: toUnit(LOGIN_POPUP_BUTTON_HEIGHT_PX) }}
                   onClick={onLogout}
@@ -688,7 +695,7 @@ export default function LoginPopUp({
                   >
                     {tt('common.logout', '登出')}
                   </Text>
-                </View>
+                </SharedButton>
               ) : null}
             </View>
           ) : null}

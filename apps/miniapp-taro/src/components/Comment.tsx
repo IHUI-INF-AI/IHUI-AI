@@ -6,6 +6,7 @@ import { useTt } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import { FocusInput } from '@/components/FocusField'
 import EmptyState from './EmptyState'
+import Button from '@/components/Button'
 
 export interface CommentItem {
   id: string
@@ -110,13 +111,15 @@ export default function Comment({
             onInput={(e) => onInput?.(e.detail.value)}
             onConfirm={() => onSubmit?.()}
           />
-          <View
+          <Button
+            variant="ghost"
             className={`ml-sm px-lg py-sm rounded-md ${inputValue ? 'bg-primary' : 'bg-muted'}`}
+            style={{ height: 'auto' }}
             onClick={() => inputValue && onSubmit?.()}
             hoverClass="opacity-60"
           >
             <Text className="text-body text-primary-foreground">{tt('comment.send', '发送')}</Text>
-          </View>
+          </Button>
         </View>
       )}
     </View>

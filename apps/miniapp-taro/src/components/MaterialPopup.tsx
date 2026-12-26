@@ -5,6 +5,7 @@
 import { useI18n } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
+import Button from '@/components/Button'
 import { useCallback } from 'react'
 import { formatDateByTemplate } from '@ihui/shared'
 import DrawerComponent from './DrawerComponent'
@@ -80,13 +81,15 @@ export default function MaterialPopup({
           {t('ai.materialPopup.title')}
         </Text>
         {/* weapp 端不支持 CSS :active,active:bg-primary 为死样式,改用 hoverClass 提供按压反馈 */}
-        <View
+        <Button
           className="px-md py-xs text-label rounded-md bg-cta text-cta-foreground"
+          style={{ height: 'auto' }}
+          variant="ghost"
           hoverClass="opacity-60"
           onClick={handleUploadClick}
         >
           <Text>＋ {t('ai.materialPopup.upload')}</Text>
-        </View>
+        </Button>
       </View>
 
       <CategoryBar
