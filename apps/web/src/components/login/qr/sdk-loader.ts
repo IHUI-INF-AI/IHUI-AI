@@ -74,6 +74,10 @@ interface FeishuQrOptions {
 }
 
 export interface FeishuQrInstance {
+  /** SDK 返回的来源校验：只认飞书/Lark 域 */
+  matchOrigin?: (origin: string) => boolean
+  /** SDK 返回的数据校验：只认 { source:'qrcode', tmp_code } */
+  matchData?: (data: unknown) => boolean
   destroy?: () => void
 }
 
