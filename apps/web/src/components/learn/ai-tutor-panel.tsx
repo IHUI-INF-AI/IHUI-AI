@@ -171,7 +171,7 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
                     setMode(m.value)
                     resetResults()
                   }}
-                  className={`h-auto flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container text-label font-medium leading-none transition-colors ${
+                  className={`flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container text-label font-medium leading-none transition-colors ${
                     active
                       ? 'border-line-selected bg-primary/10 text-primary'
                       : 'border-line-container hover:bg-accent'

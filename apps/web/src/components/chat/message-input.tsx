@@ -9,7 +9,6 @@ import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { ArrowUp, Square, ListFilter, ListTodo, Monitor, PenLine, Loader2 } from 'lucide-react'
 import {
-  ICON_BUTTON_ACTION_BASE_CLASS,
   ICON_BUTTON_ACTION_DISABLED_CLASS,
   SHARED_QUICK_ACTION_BORDER_CLASS,
 } from '@ihui/design-tokens'
@@ -763,7 +762,9 @@ function MessageInputImpl(props: MessageInputProps) {
                 <AgentProgressTrigger variant="status" />
                 {/* 引用当前页面：把用户正在看的业务页面标题、路径、筛选与可见文字一并交给 AI，
                     避免每个问题都要手工复述「我在哪一页、看到了什么」。 */}
-                <Button variant="bare"
+                <Button
+                  variant="bare"
+                  size="icon-sm"
                   type="button"
                   data-testid="workspace-context-attach"
                   disabled={isStreaming}
@@ -783,10 +784,9 @@ function MessageInputImpl(props: MessageInputProps) {
                     if (context) setWorkspaceContext(context)
                   }}
                   className={cn(
-                    ICON_BUTTON_ACTION_BASE_CLASS,
-                    // px-0 py-0 gap-0 抵消 Button 默认档的内边距/间距,保住 h-8 w-8 方形;
-                    // 禁写 h-auto:twMerge 会用 h-auto 吃掉 h-8,按钮塌成 32×16 扁条
-                    'px-0 py-0 gap-0',
+                    // 32×32 方形与图标居中一律由 size="icon-sm" 档位给(h-8 w-8 + justify-center);
+                    // 禁止在 className 里写 h-auto/justify-start/px-0 抵消:twMerge 里它们会吃掉
+                    // 档位的 h-8/justify-center,按钮塌成 32×16 扁条(2026-12-27 事故根因)
                     isStreaming && ICON_BUTTON_ACTION_DISABLED_CLASS,
                     workspaceContext && 'bg-muted text-primary',
                   )}
@@ -1076,15 +1076,15 @@ function MessageInputImpl(props: MessageInputProps) {
                     跟进排队/插话走 Enter 提交或输入框上方队列条;空闲态仍只渲染发送钮。 */}
                   {isStreaming ? (
                     <Tooltip content={stopLabel ?? t('stop')}>
-                      <Button variant="bare"
+                      <Button
+                        variant="bare"
+                        size="icon-sm"
                         type="button"
                         onClick={onStop}
                         className={cn(
-                          ICON_BUTTON_ACTION_BASE_CLASS,
-                          // px-0 py-0 gap-0 抵消 Button 默认档的内边距/间距,保住 h-8 w-8 方形;
-                          // 禁写 h-auto:twMerge 会用 h-auto 吃掉 h-8,按钮塌成 32×16 扁条
+                          // 尺寸走 size="icon-sm" 档位(32×32 方形,居中由档位给),className 禁写 h-auto;
                           // relative:让「任务进行中」激光光带贴住本按钮四边;流式结束本键消失,光带随之卸载
-                          'px-0 py-0 gap-0 relative bg-cta text-cta-foreground hover:bg-cta/90',
+                          'relative bg-cta text-cta-foreground hover:bg-cta/90',
                         )}
                         aria-label={stopLabel ?? t('stop')}
                         data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
@@ -1097,16 +1097,15 @@ function MessageInputImpl(props: MessageInputProps) {
                   ) : (
                     <Tooltip content={sendLabel ?? t('send')}>
                       <span className="inline-flex">
-                        <Button variant="bare"
+                        <Button
+                          variant="bare"
+                          size="icon-sm"
                           type="button"
                           // 包一层避免把 MouseEvent 传成 submit 的 overrideValue(TS2322)
                           onClick={() => void submitAndDismissLinkPreview()}
                           disabled={!canSend}
                           className={cn(
-                            ICON_BUTTON_ACTION_BASE_CLASS,
-                            // px-0 py-0 gap-0 抵消 Button 默认档的内边距/间距,保住 h-8 w-8 方形;
-                            // 禁写 h-auto:twMerge 会用 h-auto 吃掉 h-8,按钮塌成 32×16 扁条
-                            'px-0 py-0 gap-0',
+                            // 尺寸走 size="icon-sm" 档位(32×32 方形,居中由档位给),className 禁写 h-auto;
                             canSend
                               ? 'bg-cta text-cta-foreground hover:bg-cta/90'
                               : ICON_BUTTON_ACTION_DISABLED_CLASS,

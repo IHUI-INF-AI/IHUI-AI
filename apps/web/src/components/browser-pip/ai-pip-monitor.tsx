@@ -975,7 +975,7 @@ export function AiPipMonitor({
                 variant="bare"
                 type="button"
                 onClick={onContinue}
-                className={`h-auto inline-flex h-7 flex-none items-center gap-1 rounded-md bg-amber-400 px-2.5 text-size-badge font-semibold text-[#1b1305] transition-colors hover:bg-amber-300 disabled:opacity-50 ${CONTINUE_GLOW_CLASS}`}
+                className={`inline-flex h-7 flex-none items-center gap-1 rounded-md bg-amber-400 px-2.5 text-size-badge font-semibold text-[#1b1305] transition-colors hover:bg-amber-300 disabled:opacity-50 ${CONTINUE_GLOW_CLASS}`}
                 disabled={resumeBusy}
               >
                 <Play className="h-2.5 w-2.5" />
