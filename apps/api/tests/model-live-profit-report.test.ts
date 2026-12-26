@@ -177,6 +177,7 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
       calls: 8,
       costedCalls: 7,
       unknownCostCalls: 1,
+      zeroUsageCalls: 0,
       llmCalls: 5,
       llmCostCents: 100,
       gatewayCalls: 2,
@@ -227,6 +228,11 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     expect(sqlText).toContain('role_id, 0) >= 1')
     expect(sqlText).toContain('^(e2e|test_e2e|zz-e2e|vshot|rt-local-bench)')
     expect(sqlText).toContain("not like '%revoke%'")
+    expect(sqlText).toContain('llm_zero_usage_calls')
+    expect(sqlText).toContain('gateway_zero_usage_calls')
+    expect(sqlText).toContain('zero_usage_calls')
+    expect(sqlText).toContain('total_tokens')
+    expect(sqlText).toContain('coalesce(l.total_tokens, 0) = 0')
     // 内部算力只计上游 llm_call_logs 与媒体成本，不把同源消费端成本记录重复加一遍
     expect(sqlText).not.toContain('internal_consumer')
     // 未传 limit 时不再注入 limit 截断,全量返回所有模型行

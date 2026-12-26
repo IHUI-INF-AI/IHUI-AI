@@ -725,6 +725,8 @@ export interface LiveInternalComputeSummary {
   calls: number
   costedCalls: number
   unknownCostCalls: number
+  /** 无 Token 用量、按 0 成本核价的调用数（多为 direct/byok/fallback 路由尝试） */
+  zeroUsageCalls: number
   /** 内部算力总成本（已按人民币分统一口径，含网关 USD→CNY 折算） */
   costCents: number
   llmCalls: number
@@ -1005,10 +1007,12 @@ export function buildLiveInternalComputeSql(range: Pick<LiveProfitRange, 'sinceI
     with internal_llm as (
       select
         count(*) filter (where coalesce(l.metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER})::int as llm_calls,
-        count(*) filter (where coalesce(l.metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER} and l.metadata ? 'providerCostCents')::int as llm_costed_calls,
+        count(*) filter (where coalesce(l.metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER} and (l.metadata ? 'providerCostCents' or (coalesce(l.total_tokens, 0) = 0 and coalesce(l.prompt_tokens, 0) = 0 and coalesce(l.completion_tokens, 0) = 0)))::int as llm_costed_calls,
+        count(*) filter (where coalesce(l.metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER} and not (l.metadata ? 'providerCostCents') and coalesce(l.total_tokens, 0) = 0 and coalesce(l.prompt_tokens, 0) = 0 and coalesce(l.completion_tokens, 0) = 0)::int as llm_zero_usage_calls,
         coalesce(sum(case when coalesce(l.metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER} and l.metadata ? 'providerCostCents' then coalesce((l.metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as llm_cost_cents,
         count(*) filter (where l.metadata->>'writer' = ${LIVE_GATEWAY_WRITER})::int as gateway_calls,
-        count(*) filter (where l.metadata->>'writer' = ${LIVE_GATEWAY_WRITER} and l.cost_cents is not null)::int as gateway_costed_calls,
+        count(*) filter (where l.metadata->>'writer' = ${LIVE_GATEWAY_WRITER} and (l.cost_cents is not null or (coalesce(l.total_tokens, 0) = 0 and coalesce(l.prompt_tokens, 0) = 0 and coalesce(l.completion_tokens, 0) = 0)))::int as gateway_costed_calls,
+        count(*) filter (where l.metadata->>'writer' = ${LIVE_GATEWAY_WRITER} and l.cost_cents is null and coalesce(l.total_tokens, 0) = 0 and coalesce(l.prompt_tokens, 0) = 0 and coalesce(l.completion_tokens, 0) = 0)::int as gateway_zero_usage_calls,
         coalesce(sum(case when l.metadata->>'writer' = ${LIVE_GATEWAY_WRITER} and l.cost_cents is not null then l.cost_cents else 0 end), 0)::numeric as gateway_cost_cents
       from llm_call_logs l
       left join users u on u.id = l.user_id
@@ -1045,9 +1049,11 @@ export function buildLiveInternalComputeSql(range: Pick<LiveProfitRange, 'sinceI
     select
       internal_llm.llm_calls,
       internal_llm.llm_costed_calls,
+      internal_llm.llm_zero_usage_calls,
       internal_llm.llm_cost_cents,
       internal_llm.gateway_calls,
       internal_llm.gateway_costed_calls,
+      internal_llm.gateway_zero_usage_calls,
       internal_llm.gateway_cost_cents,
       internal_media.media_calls,
       internal_media.media_costed_calls,
@@ -1248,9 +1254,11 @@ export async function getLiveProfitReport(
   const internalRaw = rowsOf<Record<string, unknown>>(internalRes)[0] ?? {}
   const internalLlmCalls = asNum(internalRaw.llm_calls)
   const internalLlmCostedCalls = asNum(internalRaw.llm_costed_calls)
+  const internalLlmZeroUsageCalls = asNum(internalRaw.llm_zero_usage_calls)
   const internalLlmCost = asNum(internalRaw.llm_cost_cents)
   const internalGatewayCalls = asNum(internalRaw.gateway_calls)
   const internalGatewayCostedCalls = asNum(internalRaw.gateway_costed_calls)
+  const internalGatewayZeroUsageCalls = asNum(internalRaw.gateway_zero_usage_calls)
   const internalGatewayCost = gatewayToCnyCents(asNum(internalRaw.gateway_cost_cents))
   const internalMediaCalls = asNum(internalRaw.media_calls)
   const internalMediaCostedCalls = asNum(internalRaw.media_costed_calls)
@@ -1262,6 +1270,7 @@ export async function getLiveProfitReport(
     calls: internalCalls,
     costedCalls: internalCostedCalls,
     unknownCostCalls: Math.max(0, internalCalls - internalCostedCalls),
+    zeroUsageCalls: internalLlmZeroUsageCalls + internalGatewayZeroUsageCalls,
     costCents: internalLlmCost + internalGatewayCost + internalMediaCost,
     llmCalls: internalLlmCalls,
     llmCostCents: internalLlmCost,
