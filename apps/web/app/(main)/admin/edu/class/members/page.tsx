@@ -12,7 +12,7 @@ import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 
-import { EMPTY, PAGE_SIZE } from './helpers'
+import { EMPTY, PAGE_SIZE, UUID_RE } from './helpers'
 import type { Member, MForm } from './types'
 import { MemberFilter } from './MemberFilter'
 import { MemberTable } from './MemberTable'
@@ -29,7 +29,12 @@ export default function EduClassMembersPage() {
   const [form, setForm] = React.useState<MForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  React.useEffect(() => {
+    const fromQuery = new URLSearchParams(window.location.search).get('classId')
+    if (fromQuery?.trim()) setClassId(fromQuery.trim())
+  }, [])
+
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'class', 'members', classId, page],
     queryFn: () =>
       eduApi<PageData<Member>>(
@@ -43,11 +48,11 @@ export default function EduClassMembersPage() {
     mutationFn: () =>
       eduApi(`/api/admin/edu/classes/${classId}/members`, {
         method: 'POST',
-        body: JSON.stringify({ userId: form.userId.trim() }),
+        body: JSON.stringify({ userId: form.userId.trim(), role: form.role }),
       }),
     onSuccess: () => {
       toast.success(t('addSuccess'))
-      qc.invalidateQueries({ queryKey: ['edu', 'class', 'members', classId] })
+      void qc.invalidateQueries({ queryKey: ['edu', 'class'] })
       closeDialog()
     },
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
@@ -57,7 +62,7 @@ export default function EduClassMembersPage() {
       eduApi(`/api/admin/edu/classes/${classId}/members/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('removeSuccess'))
-      qc.invalidateQueries({ queryKey: ['edu', 'class', 'members', classId] })
+      void qc.invalidateQueries({ queryKey: ['edu', 'class'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -71,7 +76,9 @@ export default function EduClassMembersPage() {
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)
-    if (!form.userId.trim()) return setErr(t('userIdRequired'))
+    const userId = form.userId.trim()
+    if (!userId) return setErr(t('userIdRequired'))
+    if (!UUID_RE.test(userId)) return setErr(t('userIdInvalid'))
     addMut.mutate()
   }
 
@@ -79,13 +86,17 @@ export default function EduClassMembersPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
 
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <MemberFilter
         classId={classId}
         onClassIdChange={(v) => {
-          setClassId(v)
+          setClassId(v.trim())
           setPage(1)
         }}
         onAddMember={() => {
@@ -99,6 +110,7 @@ export default function EduClassMembersPage() {
         isLoading={isLoading}
         error={error}
         classId={classId}
+        onRetry={() => void refetch()}
         onRemove={(m) => {
           void confirmDialog({ title: t('confirmRemove') }).then((ok) => {
             if (ok) removeMut.mutate(m.id)
@@ -115,7 +127,7 @@ export default function EduClassMembersPage() {
           prevLabel={t('prev')}
           nextLabel={t('next')}
           onPrev={() => setPage((p) => Math.max(1, p - 1))}
-          onNext={() => setPage((p) => p + 1)}
+          onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
         />
       )}
       <MemberDialog
@@ -130,4 +142,3 @@ export default function EduClassMembersPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

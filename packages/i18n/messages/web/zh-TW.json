@@ -2900,7 +2900,8 @@
           "academic": "文化課",
           "ai_course": "AI課",
           "other": "其他"
-        }
+        },
+        "members": "成員"
       },
       "course": {
         "audit": {
@@ -4676,7 +4677,11 @@
       "subtitle": "管理班級學員名單",
       "title": "班級成員",
       "total": "共 {total} 條",
-      "userIdRequired": "用戶ID不能為空"
+      "userIdRequired": "用戶ID不能為空",
+      "labelRole": "角色",
+      "roleAssistant": "助教",
+      "loadFailed": "班級成員載入失敗",
+      "userIdInvalid": "使用者ID格式不正確"
     },
     "eduClassSchedule": {
       "backToClass": "返回班級管理",

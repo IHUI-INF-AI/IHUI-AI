@@ -4,9 +4,21 @@
 
 'use client'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, Input, Label } from '@ihui/ui-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import type { MForm } from './types'
+import type { ClassMemberRole, MForm } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
@@ -38,6 +50,22 @@ export function MemberDialog({ open, form, onFormChange, onClose, onSubmit, pend
               placeholder={t('placeholderUserId')}
             />
           </div>
+          <div className="space-y-2">
+            <Label htmlFor="m-role">{t('labelRole')}</Label>
+            <Select
+              value={form.role}
+              onValueChange={(v) => onFormChange({ role: v as ClassMemberRole })}
+            >
+              <SelectTrigger id="m-role" className="h-9">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="student">{t('roleStudent')}</SelectItem>
+                <SelectItem value="assistant">{t('roleAssistant')}</SelectItem>
+                <SelectItem value="teacher">{t('roleTeacher')}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <FormDialogFooter
             pending={pending}
             onCancel={onClose}
@@ -49,4 +77,3 @@ export function MemberDialog({ open, form, onFormChange, onClose, onSubmit, pend
     </Dialog>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

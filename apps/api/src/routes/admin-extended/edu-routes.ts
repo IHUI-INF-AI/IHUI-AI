@@ -174,14 +174,16 @@ export const eduRoutes: FastifyPluginAsync = async (server) => {
     },
   )
   server.delete(
-    '/admin/edu/classes/:id/members/:id',
+    '/admin/edu/classes/:classId/members/:id',
     { preHandler: requireAdmin },
     async (request, reply) => {
-      // Fastify 路径中两个同名 :id,request.params.id 指向最后一个(memberId uuid)
-      const memberId = parseOrThrow(z.object({ id: z.uuid() }), request.params).id
+      const { classId, id: memberId } = parseOrThrow(
+        z.object({ classId: z.uuid(), id: z.uuid() }),
+        request.params,
+      )
       const [row] = await db
         .delete(eduClassesMembers)
-        .where(eq(eduClassesMembers.id, memberId))
+        .where(and(eq(eduClassesMembers.classId, classId), eq(eduClassesMembers.id, memberId)))
         .returning({ id: eduClassesMembers.id })
       if (!row) {
         return reply.status(404).send(error(404, '成员不存在'))
