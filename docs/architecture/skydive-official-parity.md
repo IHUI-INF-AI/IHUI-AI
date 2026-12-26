@@ -545,6 +545,13 @@
 - **验证**:Python 隔离切片基于当前 HEAD:`test_desktop_fast_plan.py` **8 passed**、`test_voice_desktop_actions.py` **102 passed**(新增 wait/act/done/拒绝不安全动作、摘要版本、调度器默认关闭与安全流程、拒绝不安全动作与连续失败暂停、WS 配置与关闭收回用例),`py_compile` 通过;api-client 隔离切片 `voice-stream-text.test.ts` **15 passed**(新增携带/空白关闭/截断 200 用例);Web 隔离切片基于当前 HEAD 快照(接口包指向源码)`use-realtime-voice.test.ts` **38 passed**(新增默认关闭/手动授权/改条件自动取消/关闭后台看屏收回、重载恢复授权与条件并沿用同一续接令牌两条用例)。
 - **边界**:仍是 AI 服务端单进程内、绑定单条 watch-only WebSocket 连接的调度器,不是系统级守护服务;默认关闭且必须手动授权,动作白名单与 8 步/6 秒冷却/20 秒超时是硬上限;服务端连续看屏暂存仍单进程内存 20 秒 TTL/64 条上限;本批只完成隔离单测与静态检查,尚未用真实桌面端窗口/HUD 截图验收新增面板,也未在生产部署上实测语音触发端到端;不是 30fps 视频编码流;真实物理麦克风整链路、完整语音页面断网 E2E 与真实物理拔插显示器 E2E 仍待条件。平台独占:Windows Tauri 桌面端后台看屏 + Web 桌面实时语音对话框 + AI 服务端语音流协议;RN/小程序不承载此桌面控件。
 
+**第八十三批（2026-12-26，桌面端 Rust 全目标测试清单真正嵌入）：**
+
+- **背景与纠正**：第八十二批跑全目标时发现 `link.exe` 1220；补 `/MANIFEST:EMBED` 仍没有真正嵌入清单（`mt.exe` 实读库单测 exe 无 RT_MANIFEST，旧目标目录靠残留 `.exe.manifest` 旁路才假绿，换干净目标目录仍 `0xc0000139`），且 `cargo:rustc-link-arg-tests` 不覆盖库单元测试目标。
+- **修复**：`apps/desktop/src-tauri/Cargo.toml` 直接声明已在锁文件同一版本(3.0.11)的 `embed-resource = "3.0"`；`build.rs` 仅 Windows 生成 Common-Controls v6 清单与 `1 24` 资源脚本，调用 `embed_resource::compile_for_everything(...).manifest_required()` 把资源真正链接到全部目标（含库单测与集成测试），并将 `tauri_build::WindowsAttributes` 改为 `new_without_app_manifest()` 避免主程序重复 MANIFEST 资源触发 CVT1100；业务逻辑/协议/界面/运行时行为不变。
+- **验证（最终现读）**：`cargo test --no-run` 全部 8 个测试可执行文件链接通过；`mt.exe` 提取 lib 单测与集成测试 exe 的 `#1` 资源均含 `Microsoft.Windows.Common-Controls` 且无旁路 `.exe.manifest`；全目标 `cargo test`：lib **954 passed; 0 failed; 13 ignored**，`ipc_channel_real` **6 passed**，`native_module_real` **6 passed**，`tool_host` **7 passed**（此前一次并行瞬态失败连续 5 次默认并行复跑全过，未改产品代码）。日志：`D:/DevCaches/Temp/ihui-b30-rust/embed-bg-err.log`（最终方案 `cargo test --no-run` 全部测试目标链接通过）、`final-test-out.log`（最终方案全目标 `cargo test -- --test-threads=1` 实读结果）、`rerun1.log`~`rerun5.log`（`tool_host` 连续 5 次默认并行复跑）。
+- **边界**：仅测试构建工程修复，不改 §3.1 剩余差距与 §3 功能边界。
+
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像官方一样顺手"的影响排序:

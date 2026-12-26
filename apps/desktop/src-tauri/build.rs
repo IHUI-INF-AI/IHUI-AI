@@ -274,19 +274,10 @@ fn main() {
         // registry 里 tauri-build 自带的 windows-app-manifest.xml 被水印工具注入了
         // 注释横幅,winres 0.1.12 把 manifest 逐行内联进 .rc 后,字符串里的零宽字符
         // 使 rc.exe 产出的 RT_MANIFEST 资源含 0xFFFF/0xFFFE 非法字节 —— mt.exe 提取直接失败,
-        // Windows 加载器判 manifest 非法 ⇒ exe 无法启动。这里用一份纯净 manifest 覆盖默认值。
-        .windows_attributes(
-            tauri_build::WindowsAttributes::new().app_manifest(
-                r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <dependency>
-    <dependentAssembly>
-      <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*" />
-    </dependentAssembly>
-  </dependency>
-</assembly>"#,
-            ),
-        ),
+        // Windows 加载器判 manifest 非法 ⇒ exe 无法启动。
+        // 2026-12-26 第八十三批起改由本脚本统一用 embed_resource 写纯净清单(主程序与测试
+        // 共用同一份 Common-Controls v6 清单),这里关闭 tauri-build 自带 manifest 以免重复资源。
+        .windows_attributes(tauri_build::WindowsAttributes::new_without_app_manifest()),
     )
     .expect("failed to run tauri-build");
     #[cfg(target_os = "windows")]
@@ -295,9 +286,11 @@ fn main() {
         // common-controls-v6 特性引用 comctl32!TaskDialogIndirect;缺 v6 清单时
         // 系统加载 comctl32 v5.82,测试 exe 启动即报 0xc0000139。仅为测试目标
         // 补嵌同一份 Common-Controls v6 清单,主程序清单仍由上面的 app_manifest 负责。
-        let manifest_path =
-            std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR 缺失"))
-                .join("ihui-common-controls-test.manifest");
+        // 用资源脚本(embed-resource)统一嵌入,主程序与全部测试目标共用同一份清单,
+// 不再依赖 link.exe 的 /MANIFESTINPUT(rustc 会传 /MANIFEST:NO,且
+// rustc-link-arg-tests 只覆盖集成测试目标、不覆盖库单元测试目标)。
+        let out_dir = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR 缺失"));
+        let manifest_path = out_dir.join("ihui-common-controls-test.manifest");
         std::fs::write(
             &manifest_path,
             r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -310,10 +303,15 @@ fn main() {
 </assembly>"#,
         )
         .expect("写入测试清单失败");
-        println!(
-            "cargo:rustc-link-arg-tests=/MANIFESTINPUT:{}",
-            manifest_path.display()
+        let rc_path = out_dir.join("ihui-common-controls-test.rc");
+        let rc_body = format!(
+            "1 24 \"{}\"\n",
+            manifest_path.display().to_string().replace('\\', "\\\\")
         );
+        std::fs::write(&rc_path, rc_body).expect("写入测试清单资源脚本失败");
+        embed_resource::compile_for_everything(&rc_path, embed_resource::NONE)
+            .manifest_required()
+            .expect("嵌入测试清单失败");
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
