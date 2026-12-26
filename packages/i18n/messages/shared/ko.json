@@ -907,7 +907,7 @@
       }
     },
     "icuProbe": {
-      "flowState": "{state, select, running {{count, plural, =0 {스트림 실행 중, 대기 도구 없음} other {스트림 실행 중, {count}개 도구 예약됨}}} paused {스트림 일시 중지} failed {실행 실패: <b>{reason}</b>} other {스트림 상태를 알 수 없음}}"
+      "flowState": "{state, select, running {{count, plural, =0 {스트림 실행 중, 대기 도구 없음} other {스트림 실행 중, {count}개 도구 예약됨}}} paused {스트림 일시 중지} failed {실행 실패: <b>{reason}</b>}}"
     },
     "send": "전송",
     "goal": {
@@ -922,9 +922,9 @@
     },
     "terminal": {
       "waitingInput": "입력을 기다리는 중",
-      "promptLabel": "명령 프롬프트: {prompt}",
+      "promptLabel": "명령 프롬프트: {{prompt}}",
       "submit": "전송",
-      "timeoutNoInput": "{seconds}초 내에 입력이 없습니다",
+      "timeoutNoInput": "{{seconds}}초 내에 입력이 없습니다",
       "mobileUnsupported": "이 명령은 키보드 입력이 필요합니다. 모바일에서는 대신 입력할 수 없습니다. 데스크톱에서 처리하거나 이번 실행을 중단해 주세요"
     },
     "compactionNotice": "컨텍스트 자동 압축됨: {before} → {after} ({removed}개 제거)",
@@ -1707,6 +1707,20 @@
     "rumEnabledDesc": "실제 사용자 모니터링이 활성화되었습니다",
     "event2faDisabled": "2단계 인증이 비활성화되었습니다",
     "eventIpBlocked": "IP 허용 목록으로 로그인이 차단되었습니다",
+    "netAccel": {
+      "title": "네트워크 가속 · 8K",
+      "hint": "스위치를 한 번 누르면 이 PC용 인증서와 무료 WARP 신원을 자동으로 준비하고 내장 가속 코어를 실행합니다. YouTube 등 해외 트래픽은 가장 빠르고 안정적인 무료 노드로 자동 전환되며, 끄면 시스템 프록시가 원래대로 복원됩니다. 별도 소프트웨어 설치가 필요 없습니다.",
+      "enable": "한 번에 켜기",
+      "disable": "끄기",
+      "enabling": "켜는 중…",
+      "disabling": "끄는 중…",
+      "running": "실행 중",
+      "stopped": "꺼짐",
+      "refresh": "상태 새로고침",
+      "unsupported": "이 시스템은 지원하지 않습니다(Windows 데스크톱만 제공).",
+      "portLabel": "로컬 프록시 포트 {port}",
+      "systemProxyOn": "시스템 프록시가 로컬 가속 포트를 가리킵니다"
+    },
     "devices": {
       "revokeConfirmTitle": "해제 확인",
       "revokeConfirmContent": "기기 {name}의 접근 권한을 해제할까요?",
@@ -3061,7 +3075,7 @@
     "title": "API 키 원클릭 설정",
     "subtitle": "4단계로 모델 API 키를 입력하고 빠르게 시작하세요",
     "step1Title": "프로바이더 선택",
-    "step1Desc": "사용할 AI 프로바이더를 선택하세요. 무료 프로바이더는 추가 요금이 없습니다",
+    "step1Desc": "사용할 AI 프로바이더를 선택하세요. 무료 provider는 무료",
     "step2Title": "Key 입력",
     "step2Desc": "API Key를 입력하세요. 암호화 저장, 플랫폼은 평문을 볼 수 없습니다",
     "step3Title": "인증",
@@ -3071,12 +3085,12 @@
     "apiKeyLabel": "API Key",
     "apiKeyPlaceholder": "API Key를 붙여넣거나 입력하세요",
     "apiKeyHelp": "API Key는 프로바이더가 발급한 키로, AI 모델을 호출하는 데 사용됩니다. 프로바이더 웹사이트에서 가입 후 받을 수 있습니다.",
-    "stepPasteKey": "2단계: 모델 키 붙여넣기",
+"stepPasteKey": "2단계: 모델 키 붙여넣기",
     "getApiKey": "API Key 받기",
     "pasteFailed": "붙여넣기 실패, 수동으로 입력하세요",
     "freeBadge": "무료",
     "paidBadge": "유료",
-    "freeNoKey": "이 무료 프로바이더는 API 키가 필요 없습니다",
+    "freeNoKey": "이 무료 provider는 API Key가 필요 없습니다",
     "startVerify": "인증 시작",
     "verifying": "인증 중",
     "verified": "인증 성공",
@@ -3450,7 +3464,8 @@
         "empty": "해지 기록 없음",
         "restoreAction": "복원"
       }
-    },
+    }
+,
     "adminDataMonitor": {
       "hotPagesTop5": "인기 페이지 Top 5"
     }
@@ -4648,7 +4663,7 @@
         },
         "BAD_MAX_TOKENS": {
           "title": "maxTokens가 정수가 아닙니다",
-          "action": "최대 토큰 수에 양의 정수를 입력한 뒤 디렉터리 트리를 다시 렌더링하세요"
+          "action": "maxTokens에 양의 정수를 넣어 트리 렌더링을 다시 실행"
         },
         "INSTANCE_NOT_VISIBLE": {
           "title": "워크플로 인스턴스를 찾을 수 없거나 표시할 수 없습니다",

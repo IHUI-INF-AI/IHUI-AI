@@ -63,6 +63,9 @@ mod desktop_uia;
 mod desktop_privacy;
 // 2026-12-24 立:Skydive 类桌面设置(操作速度三档,落 skydive-settings.json)。
 mod desktop_skydive_settings;
+// 2026-12-26 立:「网络加速 · 8K」本机托管（免费 WARP 身份 + 免费节点 + 本地加速器，
+// 随桌面端分发，用户点一次开关即可；关/退出自动还原系统代理）。
+mod net_accel;
 // 2026-11-25 立:AI 画中画监看窗(独立 Tauri 窗加载 Web /browser-pip,接 Browser Hub
 // 的帧/任务条/检查点/phase;与 embedded_browser 的本地浏览器小窗分属两条产品线)。
 mod browser_pip_window;
@@ -8521,6 +8524,7 @@ pub fn run() {
             // 否则 api 会把指令推给一个永远不会执行 WebView2 动作的幽灵实例。
             desktop_agent_bridge::spawn(app.handle().clone());
             desktop_skydive_settings::init(app.handle());
+            net_accel::init(app.handle());
             desktop_computer::spawn_guard(app.handle().clone());
             desktop_cursor_overlay::init(app.handle().clone());
             desktop_annotation_overlay::init(app.handle().clone());
@@ -8663,7 +8667,7 @@ pub fn run() {
             let _ = restore_window_state(Some("main".to_string()), app.handle().clone());
             // 2026-12-17 税局会话常驻保活 + 2026-12-23 程序发布账号保活：启动后延迟拉起隐藏后台窗，
             // 不再和主窗/内置浏览器首屏抢 WebView2 启动资源；定时保活语义不变。
-            if app.get_webview_window("main").is_some() {
+            if std::env::var("IHUI_DISABLE_TAX_KEEPALIVE").is_err() && app.get_webview_window("main").is_some() {
                 let bg_app = app.handle().clone();
                 std::thread::spawn(move || {
                     // 等主窗和内置浏览器完成首绘，再启动隐藏保活环境，避免冷启动多套 WebView2 并发抢 CPU。
@@ -9277,9 +9281,21 @@ pub fn run() {
     update_v2::update_v2_take_rollback_notice,
     update_v2::update_v2_restart,
     update_v2::update_v2_rollback,
-    update_v2::update_v2_sync_autostart
+    update_v2::update_v2_sync_autostart,
+    // 2026-12-26 立:「网络加速 · 8K」开关与状态（设置页客户端卡片 → 本机托管）。
+    net_accel::net_accel_status,
+    net_accel::net_accel_enable,
+    net_accel::net_accel_disable
         ])
-        .run(context)
+        .build(context)
+        .map(|app| {
+            // 退出清理：停掉加速子进程并把系统代理还原（保留开启标记，下次启动自动恢复）。
+            app.run(|_handle, event| {
+                if let tauri::RunEvent::Exit = event {
+                    net_accel::on_app_exit();
+                }
+            });
+        })
         .unwrap_or_else(|e| {
             // 2026-07-22 P0 Round 5 鲁棒性加固:主入口 panic → 写 crash log + exit(1)
             // 原:.expect() 会 panic 导致"应用已停止运行"弹窗,无 crash log 落盘

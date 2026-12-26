@@ -1,0 +1,12 @@
+{
+  "type": "masque",
+  "server": "162.159.198.1",
+  "port": 443,
+  "public-key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIaU7MToJm9NKp8YfGxR6r+/h4mcG7SxI8tsW8OR1A5tv/zCzVbCRRh2t87/kxnP6lAy0lkr7qYwu+ox+k3dr6w==",
+  "ip": "172.16.0.2",
+  "mtu": 1280,
+  "udp": true,
+  "remote-dns-resolve": true,
+  "dns": ["1.1.1.1", "2606:4700:4700::1111"],
+  "congestion-controller": "bbr"
+}

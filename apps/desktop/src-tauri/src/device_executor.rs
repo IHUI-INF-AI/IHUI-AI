@@ -127,7 +127,7 @@ fn pid_alive(pid: u32) -> bool {
 }
 
 #[cfg(windows)]
-fn hidden_command(program: &str) -> Command {
+pub(crate) fn hidden_command(program: &str) -> Command {
     use std::os::windows::process::CommandExt;
     // CREATE_NO_WINDOW：派生进程不弹控制台（仓库 §5b）。schtasks/taskkill 都是控制台程序。
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -137,7 +137,7 @@ fn hidden_command(program: &str) -> Command {
 }
 
 #[cfg(not(windows))]
-fn hidden_command(program: &str) -> Command {
+pub(crate) fn hidden_command(program: &str) -> Command {
     Command::new(program)
 }
 
@@ -294,7 +294,7 @@ fn where_first(name: &str) -> Option<String> {
 /// 找 Node 运行时。**内置优先**:安装包 resource_dir/node/node.exe 与桌面端同包发布,
 /// 用户不必先装 Node。2026-11-26 实测:"用户机器没有 Node"和"没有 ihui 命令"一样常见,
 /// 两种都不该让「一键启用」退化成一句看不懂的报错。PATH / 常见安装位只作兜底。
-fn find_node(app: Option<&AppHandle>) -> Option<String> {
+pub(crate) fn find_node(app: Option<&AppHandle>) -> Option<String> {
     if let Some(app) = app {
         if let Ok(dir) = app.path().resource_dir() {
             #[cfg(windows)]

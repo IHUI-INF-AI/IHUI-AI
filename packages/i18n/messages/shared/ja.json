@@ -907,7 +907,7 @@
       }
     },
     "icuProbe": {
-      "flowState": "{state, select, running {{count, plural, =0 {ストリーム実行中、待機ツールなし} other {ストリーム実行中、{count} 個のツールをスケジュール}}} paused {ストリーム一時停止} failed {実行失敗：<b>{reason}</b>} other {ストリームの状態が不明です}}"
+      "flowState": "{state, select, running {{count, plural, =0 {ストリーム実行中、待機ツールなし} other {ストリーム実行中、{count} 個のツールをスケジュール}}} paused {ストリーム一時停止} failed {実行失敗：<b>{reason}</b>}}"
     },
     "send": "送信",
     "goal": {
@@ -922,9 +922,9 @@
     },
     "terminal": {
       "waitingInput": "入力をお待ちしています",
-      "promptLabel": "コマンドのプロンプト：{prompt}",
+      "promptLabel": "コマンドのプロンプト：{{prompt}}",
       "submit": "送信",
-      "timeoutNoInput": "{seconds} 秒間、入力がありませんでした",
+      "timeoutNoInput": "{{seconds}} 秒間、入力がありませんでした",
       "mobileUnsupported": "このコマンドはキーボード入力が必要です。モバイルでは代行できません。デスクトップで処理するか、この実行を停止してください"
     },
     "compactionNotice": "コンテキストを自動圧縮しました:{before} → {after}({removed} 件削除)",
@@ -1707,6 +1707,20 @@
     "rumEnabledDesc": "Real User Monitoring が有効です",
     "event2faDisabled": "2要素認証が無効です",
     "eventIpBlocked": "IP 許可リストによりログインがブロックされました",
+    "netAccel": {
+      "title": "ネットワーク加速 · 8K",
+      "hint": "スイッチを一度押すだけで、この PC 用の証明書と無料 WARP の ID を自動で準備し、内蔵の加速コアを起動します。YouTube などの海外通信は最速・最安定の無料ノードへ自動で切り替わり、オフにするとシステムプロキシが元に戻ります。別途ソフトのインストールは不要です。",
+      "enable": "ワンクリックで開始",
+      "disable": "停止",
+      "enabling": "開始中…",
+      "disabling": "停止中…",
+      "running": "実行中",
+      "stopped": "オフ",
+      "refresh": "状態を更新",
+      "unsupported": "このシステムには対応していません（Windows デスクトップ版のみ）。",
+      "portLabel": "ローカルプロキシポート {port}",
+      "systemProxyOn": "システムプロキシはローカル加速ポートを向いています"
+    },
     "devices": {
       "revokeConfirmTitle": "解除の確認",
       "revokeConfirmContent": "デバイス {name} のアクセスを解除しますか?",
@@ -3061,7 +3075,7 @@
     "title": "API キー ワンクリック設定",
     "subtitle": "4 ステップで API Key を設定し、すぐにモデルを使い始める",
     "step1Title": "プロバイダー選択",
-    "step1Desc": "使用するAIプロバイダーを選択してください。無料プロバイダーは追加料金がかかりません",
+    "step1Desc": "使用するAIプロバイダーを選択してください。無料providerは無料",
     "step2Title": "Key入力",
     "step2Desc": "API Keyを入力してください。暗号化保存、プラットフォームは平文を見られません",
     "step3Title": "認証",
@@ -3071,12 +3085,12 @@
     "apiKeyLabel": "API Key",
     "apiKeyPlaceholder": "API Keyを貼り付けまたは入力してください",
     "apiKeyHelp": "API Keyはプロバイダーが発行するキーで、AIモデルを呼び出すために使用します。プロバイダーのウェブサイトで登録後に取得できます。",
-    "stepPasteKey": "ステップ 2：モデルのキーを貼り付け",
+"stepPasteKey": "ステップ 2：モデルのキーを貼り付け",
     "getApiKey": "API Keyを取得",
     "pasteFailed": "貼り付け失敗、手動で入力してください",
     "freeBadge": "無料",
     "paidBadge": "有料",
-    "freeNoKey": "この無料プロバイダーはAPIキー不要です",
+    "freeNoKey": "この無料providerはAPI Key不要です",
     "startVerify": "認証開始",
     "verifying": "認証中",
     "verified": "認証成功",
@@ -3450,7 +3464,8 @@
         "empty": "解約記録がありません",
         "restoreAction": "復元"
       }
-    },
+    }
+,
     "adminDataMonitor": {
       "hotPagesTop5": "人気ページ Top 5"
     }
@@ -7891,7 +7906,7 @@
       "saveFailed": "保存できませんでした。直前に別の場所で変更した場合は、閉じて開き直してください。",
       "rollbackFailed": "ロールバックに失敗しました。しばらくして再試行してください。",
       "rollbackConfirmTitle": "v{version} に戻しますか？",
-      "rollbackConfirmDesc": "その版の内容を新しい版としてコピーします。現在の版と中間の版はすべて保持され、失われません。",
+      "rollbackConfirmDesc": "その版の内容を新しい版としてコピーします。現在の版と中间の版はすべて保持され、失われません。",
       "versionsLoading": "バージョンを読み込み中…",
       "versionsEmpty": "履歴バージョンはまだありません。",
       "currentSuffix": " · 現在",

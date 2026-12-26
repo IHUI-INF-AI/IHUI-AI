@@ -1,0 +1,545 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+'use strict'
+
+/**
+ * 「网络加速 · 8K」首次启用准备脚本（Node，零第三方依赖）。
+ *
+ * 做三件事（全部幂等，可反复运行）：
+ *   1. 证书：数据目录缺 ca.crt/leaf.crt 时用 cert.cjs 现场生成本机专属 CA + *.googlevideo.com 叶子证书；
+ *   2. 免费 WARP 身份：数据目录 warp_ids.json 不足 wantIds 时向 Cloudflare 免费注册接口注册
+ *      （无账号、零付费），至少要有 minIds 个才允许继续；
+ *   3. 生成 mihomo 配置 mihomo.yaml（12 个 WARP 身份轮询绑定 40 个免费节点 + 40 个专属端口 +
+ *      本地 8K 加速器入口）与 ports.txt。
+ *
+ * 用法：
+ *   node setup.cjs --data <数据目录> [--res <资源目录>] [--upstream http://127.0.0.1:7890]
+ *                  [--accel-port 18899] [--slot-base 35500] [--want-ids 12] [--min-ids 6]
+ *                  [--api-port 19090] [--mixed-port 17890]
+ * 输出：进度行 + 最后一行 `RESULT {json}`；成功退出码 0，失败 1（RESULT 里带 error）。
+ */
+const crypto = require('node:crypto')
+const fs = require('node:fs')
+const http = require('node:http')
+const path = require('node:path')
+const tls = require('node:tls')
+
+const { generateLocalCerts, verifyLocalCerts } = require('./cert.cjs')
+
+// ---------- 参数 ----------
+function parseArgs(argv) {
+  const out = {}
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    if (!a.startsWith('--')) continue
+    const k = a.slice(2)
+    const next = argv[i + 1]
+    if (next === undefined || next.startsWith('--')) out[k] = 'true'
+    else {
+      out[k] = next
+      i++
+    }
+  }
+  return out
+}
+const args = parseArgs(process.argv.slice(2))
+const DATA = path.resolve(args.data || path.join(__dirname, 'data'))
+const RES = path.resolve(args.res || __dirname)
+const ACCEL_PORT = Number(args['accel-port'] || 18899)
+const SLOT_BASE = Number(args['slot-base'] || 35500)
+const SLOT_COUNT = Number(args['slots'] || 40)
+const WANT_IDS = Number(args['want-ids'] || 12)
+const MIN_IDS = Number(args['min-ids'] || 6)
+const API_PORT = Number(args['api-port'] || 19090)
+const MIXED_PORT = Number(args['mixed-port'] || 17890)
+const UPSTREAM = args.upstream && args.upstream !== 'none' ? String(args.upstream).trim() : ''
+
+function log(s) {
+  console.log(s)
+}
+function out(obj) {
+  console.log('RESULT ' + JSON.stringify(obj))
+}
+
+// ---------- 最小 YAML 发射器（JSON 双引号字符串即合法 YAML 标量） ----------
+function isPlainObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v)
+}
+function yScalar(v) {
+  if (v === null) return 'null'
+  if (typeof v === 'string') return JSON.stringify(v)
+  if (typeof v === 'boolean' || typeof v === 'number') return String(v)
+  return JSON.stringify(String(v))
+}
+function yInline(v) {
+  if (Array.isArray(v)) return '[' + v.map((x) => yInline(x)).join(', ') + ']'
+  return yScalar(v)
+}
+function yKeys(obj) {
+  return Object.keys(obj).filter((k) => obj[k] !== undefined)
+}
+function yObject(obj, indent) {
+  const lines = []
+  for (const k of yKeys(obj)) {
+    const v = obj[k]
+    const key = /^[A-Za-z0-9_.-]+$/.test(k) ? k : JSON.stringify(k)
+    if (isPlainObject(v)) {
+      lines.push(`${indent}${key}:`)
+      lines.push(...yObject(v, indent + '  '))
+    } else if (Array.isArray(v) && v.length > 0 && v.some(isPlainObject)) {
+      lines.push(`${indent}${key}:`)
+      for (const item of v) {
+        if (isPlainObject(item)) {
+          const childIndent = indent + '    '
+          const sub = yObject(item, childIndent)
+          sub[0] = `${indent}  - ${sub[0].slice(childIndent.length)}`
+          lines.push(...sub)
+        } else lines.push(`${indent}  - ${yInline(item)}`)
+      }
+    } else {
+      lines.push(`${indent}${key}: ${yInline(v)}`)
+    }
+  }
+  return lines
+}
+function toYaml(doc) {
+  return yObject(doc, '').join('\n') + '\n'
+}
+
+// ---------- 原始 HTTPS POST（支持经 HTTP 代理 CONNECT 隧道） ----------
+function decodeChunked(buf) {
+  let out = Buffer.alloc(0)
+  let i = 0
+  while (i < buf.length) {
+    const nl = buf.indexOf('\r\n', i)
+    if (nl < 0) break
+    const size = parseInt(buf.subarray(i, nl).toString('ascii').split(';')[0].trim(), 16)
+    if (!Number.isFinite(size) || size === 0) break
+    out = Buffer.concat([out, buf.subarray(nl + 2, nl + 2 + size)])
+    i = nl + 2 + size + 2
+  }
+  return out
+}
+function findHeaderEnd(buf) {
+  return buf.indexOf('\r\n\r\n')
+}
+function parseHttpResponse(buf) {
+  const end = findHeaderEnd(buf)
+  if (end < 0) throw new Error('响应不完整')
+  const head = buf.subarray(0, end).toString('latin1').split('\r\n')
+  const status = Number((head[0].split(' ')[1] || '0').trim())
+  const headers = {}
+  for (const line of head.slice(1)) {
+    const idx = line.indexOf(':')
+    if (idx > 0) headers[line.slice(0, idx).trim().toLowerCase()] = line.slice(idx + 1).trim()
+  }
+  let body = buf.subarray(end + 4)
+  if ((headers['transfer-encoding'] || '').toLowerCase().includes('chunked')) body = decodeChunked(body)
+  return { status, headers, body }
+}
+
+function httpsPostViaTunnel(urlStr, bodyStr, headers, proxyUrl, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(urlStr)
+    const payload = Buffer.from(bodyStr || '', 'utf8')
+    const reqHeaders = {
+      Host: u.hostname,
+      'Content-Type': 'application/json',
+      'Content-Length': String(payload.length),
+      Connection: 'close',
+      ...headers,
+    }
+    let settled = false
+    const done = (fn, v) => {
+      if (settled) return
+      settled = true
+      fn(v)
+    }
+    const timer = setTimeout(() => done(reject, new Error('请求超时')), timeoutMs || 20000)
+    const finish = (fn, v) => {
+      clearTimeout(timer)
+      done(fn, v)
+    }
+
+    const sendOver = (socket, _tlsHost) => {
+      let raw = ''
+      for (const [k, v] of Object.entries(reqHeaders)) raw += `${k}: ${v}\r\n`
+      const head = `${'POST'} ${u.pathname}${u.search} HTTP/1.1\r\n${raw}\r\n`
+      const chunks = []
+      socket.on('data', (d) => chunks.push(d))
+      socket.on('error', (e) => finish(reject, e))
+      socket.on('close', () => {
+        try {
+          finish(resolve, parseHttpResponse(Buffer.concat(chunks)))
+        } catch (e) {
+          finish(reject, e)
+        }
+      })
+      socket.write(Buffer.concat([Buffer.from(head, 'latin1'), payload]))
+    }
+
+    if (!proxyUrl) {
+      const sock = tls.connect({ host: u.hostname, port: Number(u.port || 443), servername: u.hostname }, () => {
+        sendOver(sock, u.hostname)
+      })
+      sock.on('error', (e) => finish(reject, e))
+      return
+    }
+    let p
+    try {
+      p = new URL(proxyUrl)
+    } catch {
+      return finish(reject, new Error('上游代理地址无效: ' + proxyUrl))
+    }
+    const creq = http.request({
+      host: p.hostname,
+      port: Number(p.port || (p.protocol === 'https:' ? 443 : 80)),
+      method: 'CONNECT',
+      path: `${u.hostname}:${u.port || 443}`,
+      headers: { Host: `${u.hostname}:${u.port || 443}` },
+    })
+    creq.on('connect', (res, socket) => {
+      if (res.statusCode !== 200) {
+        socket.destroy()
+        return finish(reject, new Error(`代理 CONNECT 失败 ${res.statusCode}`))
+      }
+      const tsock = tls.connect({ socket, servername: u.hostname }, () => sendOver(tsock, u.hostname))
+      tsock.on('error', (e) => finish(reject, e))
+    })
+    creq.on('error', (e) => finish(reject, e))
+    creq.setTimeout(timeoutMs || 20000, () => creq.destroy(new Error('代理连接超时')))
+    creq.end()
+  })
+}
+
+async function httpsJson(urlStr, bodyStr, headers, proxyUrl, timeoutMs) {
+  const r = await httpsPostViaTunnel(urlStr, bodyStr, headers, proxyUrl, timeoutMs)
+  let json = null
+  try {
+    json = JSON.parse(r.body.toString('utf8'))
+  } catch {
+    json = null
+  }
+  return { status: r.status, json, text: r.body.toString('utf8').slice(0, 300) }
+}
+
+// ---------- 免费 WARP 身份注册 ----------
+function genWarpKey() {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+  // 注册接口要 PKCS#8 DER base64（与 wgcf 一致）；mihomo masque 的 private-key 要 SEC1 DER base64
+  const pubSpki = publicKey.export({ type: 'spki', format: 'der' })
+  const privPkcs8 = privateKey.export({ type: 'pkcs8', format: 'der' })
+  const privSec1 = privateKey.export({ type: 'sec1', format: 'der' })
+  return {
+    registerPriv: privPkcs8.toString('base64'),
+    registerPub: pubSpki.toString('base64'),
+    masquePriv: privSec1.toString('base64'),
+  }
+}
+
+function isoNoMs(d) {
+  return d.toISOString().replace(/\.\d{3}Z$/, '.000Z')
+}
+
+async function registerOne(proxyUrl) {
+  const keys = genWarpKey()
+  const body = JSON.stringify({
+    key: keys.registerPub,
+    install_id: '',
+    fcm_token: '',
+    tos: isoNoMs(new Date()),
+    model: 'PC',
+    serial_number: '',
+    locale: 'en_US',
+  })
+  const headers = {
+    'User-Agent': 'okhttp/3.12.1',
+    'CF-Client-Version': 'a-6.30.1',
+    'Content-Type': 'application/json',
+  }
+  const res = await httpsJson('https://api.cloudflareclient.com/v0a2158/reg', body, headers, proxyUrl, 25000)
+  if (res.status !== 200 || !res.json || !res.json.config) {
+    throw new Error(`注册失败 HTTP ${res.status} ${res.text || ''}`.trim())
+  }
+  const d = res.json
+  const cfg = d.config || {}
+  const iface = cfg.interface || {}
+  const addrs = iface.addresses || {}
+  const peer = (cfg.peers || [{}])[0] || {}
+  return {
+    priv: keys.registerPriv,
+    masque_priv: keys.masquePriv,
+    pub: keys.registerPub,
+    peer_pub: peer.public_key || '',
+    v4: addrs.v4 || '',
+    v6: addrs.v6 || '',
+    client_id: cfg.client_id || '',
+    id: d.id || '',
+    created: Math.floor(Date.now() / 1000),
+  }
+}
+
+function regProxies() {
+  const list = []
+  if (UPSTREAM) list.push(UPSTREAM)
+  if (process.env.HTTPS_PROXY) list.push(process.env.HTTPS_PROXY)
+  if (process.env.HTTP_PROXY) list.push(process.env.HTTP_PROXY)
+  list.push('http://127.0.0.1:7890')
+  list.push('')
+  return [...new Set(list)]
+}
+
+async function ensureIdentities(idsFile) {
+  let ids = []
+  if (fs.existsSync(idsFile)) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(idsFile, 'utf8'))
+      if (Array.isArray(raw)) ids = raw.filter((x) => x && x.priv && x.v4 && x.v6)
+    } catch {
+      ids = []
+    }
+  }
+  const save = (arr) => fs.writeFileSync(idsFile, JSON.stringify(arr, null, 1))
+  // 补齐 masque_priv 字段（老数据只有 priv）
+  for (const it of ids) {
+    if (!it.masque_priv && it.priv) {
+      try {
+        const k = crypto.createPrivateKey({ key: Buffer.from(it.priv, 'base64'), format: 'der', type: 'pkcs8' })
+        it.masque_priv = k.export({ type: 'sec1', format: 'der' }).toString('base64')
+      } catch {
+        /* 留空，构建配置时跳过 */
+      }
+    }
+  }
+  const need = Math.max(0, WANT_IDS - ids.length)
+  if (need === 0) {
+    save(ids)
+    return ids
+  }
+  log(`STEP 正在免费注册 WARP 身份：已有 ${ids.length} 个，再注册 ${need} 个（零付费，Cloudflare 免费接口）`)
+  const candidates = regProxies()
+  let idx = 0
+  let wrote = false
+  async function worker() {
+    while (idx < need) {
+      const my = idx++
+      let lastErr = null
+      for (let attempt = 0; attempt < Math.max(3, candidates.length); attempt++) {
+        const proxy = candidates[attempt % candidates.length]
+        try {
+          const rec = await registerOne(proxy)
+          ids.push(rec)
+          save(ids)
+          wrote = true
+          log(`OK 身份 ${ids.length}/${WANT_IDS} v4=${rec.v4}${proxy ? ' 经代理 ' + proxy : ' 直连'}`)
+          lastErr = null
+          break
+        } catch (e) {
+          lastErr = e
+          log(`WARN 注册重试(${attempt + 1})：${e.message || e}`)
+        }
+      }
+      if (lastErr) log(`FAIL 身份 ${my + 1} 注册失败：${lastErr.message || lastErr}`)
+    }
+  }
+  await Promise.all([worker(), worker(), worker()])
+  if (!wrote && ids.length > 0) save(ids)
+  return ids
+}
+
+// ---------- 配置生成 ----------
+function buildConfig(ids, nodes, tpl) {
+  const proxies = []
+  ids.forEach((it, i) => {
+    const priv = it.masque_priv
+    if (!priv) return
+    proxies.push({
+      name: `WNEW-${i}`,
+      type: 'masque',
+      server: tpl.server || '162.159.198.1',
+      port: tpl.port || 443,
+      'private-key': priv,
+      'public-key': tpl['public-key'],
+      ip: it.v4 || tpl.ip || '172.16.0.2',
+      ipv6: it.v6 || '',
+      mtu: 1280,
+      udp: true,
+      'remote-dns-resolve': true,
+      dns: tpl.dns || ['1.1.1.1', '2606:4700:4700::1111'],
+      'congestion-controller': 'bbr',
+    })
+  })
+  const idCount = proxies.length
+  if (idCount === 0) throw new Error('没有可用的 WARP 身份（都缺 masque_priv）')
+  nodes.forEach((n, i) => {
+    proxies.push({ ...n, 'dialer-proxy': `WNEW-${i % idCount}` })
+  })
+  proxies.push({ name: '🎬 本地8K加速', type: 'http', server: '127.0.0.1', port: ACCEL_PORT })
+  let upstreamName = ''
+  if (UPSTREAM) {
+    try {
+      const u = new URL(UPSTREAM)
+      upstreamName = '🔁 原有代理'
+      proxies.push({
+        name: upstreamName,
+        type: u.protocol.startsWith('socks') ? 'socks5' : 'http',
+        server: u.hostname,
+        port: Number(u.port || 80),
+      })
+    } catch {
+      upstreamName = ''
+    }
+  }
+  const nodeNames = nodes.map((n) => n.name)
+  const listeners = []
+  for (let i = 0; i < SLOT_COUNT && i < nodes.length; i++) {
+    listeners.push({
+      name: `slot-${String(i).padStart(2, '0')}`,
+      type: 'http',
+      port: SLOT_BASE + i,
+      listen: '127.0.0.1',
+      proxy: nodeNames[i],
+    })
+  }
+  const rules = [
+    'AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,googlevideo.com)),REJECT',
+    'DOMAIN-SUFFIX,googlevideo.com,🎬 本地8K加速',
+    'DOMAIN-SUFFIX,youtube.com,📹 油管视频',
+    'DOMAIN-SUFFIX,youtu.be,📹 油管视频',
+    'DOMAIN-SUFFIX,ytimg.com,📹 油管视频',
+    'DOMAIN-SUFFIX,ggpht.com,📹 油管视频',
+    'DOMAIN-SUFFIX,googleusercontent.com,📹 油管视频',
+    'DOMAIN-SUFFIX,youtubei.googleapis.com,📹 油管视频',
+  ]
+  if (upstreamName) rules.push(`MATCH,${upstreamName}`)
+  else rules.push('MATCH,DIRECT')
+
+  return {
+    'mixed-port': MIXED_PORT,
+    'allow-lan': false,
+    mode: 'rule',
+    'log-level': 'warning',
+    ipv6: true,
+    'unified-delay': true,
+    'tcp-concurrent': true,
+    'find-process-mode': 'off',
+    'external-controller': `127.0.0.1:${API_PORT}`,
+    'geo-auto-update': false,
+    profile: { 'store-selected': false, 'store-fake-ip': false },
+    dns: {
+      enable: true,
+      ipv6: true,
+      'default-nameserver': ['223.5.5.5', '119.29.29.29'],
+      nameserver: ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query'],
+      'proxy-server-nameserver': ['https://223.5.5.5/dns-query'],
+    },
+    proxies,
+    'proxy-groups': [
+      {
+        name: '♻️ 自动选择',
+        type: 'url-test',
+        url: 'http://www.gstatic.com/generate_204',
+        interval: 180,
+        tolerance: 50,
+        lazy: false,
+        proxies: nodeNames,
+      },
+      {
+        name: '⚡ 精选快节点',
+        type: 'load-balance',
+        strategy: 'round-robin',
+        url: 'http://www.gstatic.com/generate_204',
+        interval: 120,
+        lazy: false,
+        proxies: nodeNames,
+      },
+      {
+        name: '🛰 整合代理',
+        type: 'fallback',
+        url: 'http://www.gstatic.com/generate_204',
+        interval: 120,
+        lazy: false,
+        proxies: ['♻️ 自动选择', '⚡ 精选快节点'],
+      },
+      {
+        name: '📹 油管视频',
+        type: 'select',
+        proxies: ['🛰 整合代理', '♻️ 自动选择', '⚡ 精选快节点', 'DIRECT'],
+      },
+    ],
+    rules,
+    listeners,
+  }
+}
+
+// ---------- 主流程 ----------
+async function main() {
+  fs.mkdirSync(DATA, { recursive: true })
+  const nodesFile = path.join(RES, 'nodes.json')
+  const tplFile = path.join(RES, 'warp_tpl.json')
+  if (!fs.existsSync(nodesFile)) throw new Error('缺少节点清单 ' + nodesFile)
+  if (!fs.existsSync(tplFile)) throw new Error('缺少 WARP 模板 ' + tplFile)
+  const nodes = JSON.parse(fs.readFileSync(nodesFile, 'utf8'))
+  const tpl = JSON.parse(fs.readFileSync(tplFile, 'utf8'))
+
+  // 1) 证书（本机专属，存在即复用；叶子证书 15 天内到期或 CA 缺失则重签）
+  const caCrt = path.join(DATA, 'ca.crt')
+  const caKey = path.join(DATA, 'ca.key')
+  const leafCrt = path.join(DATA, 'leaf.crt')
+  const leafKey = path.join(DATA, 'leaf.key')
+  let certInfo = null
+  let needCert = !(fs.existsSync(caCrt) && fs.existsSync(caKey) && fs.existsSync(leafCrt) && fs.existsSync(leafKey))
+  if (!needCert) {
+    try {
+      const x = new crypto.X509Certificate(fs.readFileSync(leafCrt, 'utf8'))
+      const daysLeft = (new Date(x.validTo).getTime() - Date.now()) / 86400000
+      if (!(daysLeft > 15)) needCert = true
+      certInfo = { thumbprint: new crypto.X509Certificate(fs.readFileSync(caCrt, 'utf8')).fingerprint.replace(/:/g, ''), validTo: x.validTo }
+    } catch {
+      needCert = true
+    }
+  }
+  if (needCert) {
+    // 整套重签（CA + 叶子）；Rust 侧发现 thumbprint 变化会替换当前用户根证书库里的旧证
+    certInfo = generateLocalCerts(DATA)
+    const v = verifyLocalCerts(DATA)
+    if (!v.ok) throw new Error('本地证书自检失败')
+    log(`STEP 已生成本机专属证书 thumbprint=${certInfo.thumbprint}`)
+  } else {
+    log(`STEP 复用已有本机证书 thumbprint=${certInfo.thumbprint}`)
+  }
+
+  // 2) 免费 WARP 身份
+  const idsFile = path.join(DATA, 'warp_ids.json')
+  const ids = await ensureIdentities(idsFile)
+  if (ids.length < MIN_IDS) {
+    throw new Error(`免费 WARP 身份只有 ${ids.length} 个（至少需要 ${MIN_IDS} 个）。请检查网络后重试；已有身份保留未丢。`)
+  }
+  log(`STEP 免费 WARP 身份就绪 ${ids.length} 个`)
+
+  // 3) 生成配置
+  const cfg = buildConfig(ids, nodes, tpl)
+  const cfgText = toYaml(cfg)
+  fs.writeFileSync(path.join(DATA, 'mihomo.yaml'), cfgText)
+  const ports = Array.from({ length: Math.min(SLOT_COUNT, nodes.length) }, (_, i) => String(SLOT_BASE + i))
+  fs.writeFileSync(path.join(DATA, 'ports.txt'), ports.join('\n') + '\n')
+  log(`STEP 已生成 mihomo.yaml（${ids.length} 身份 × ${nodes.length} 节点，${ports.length} 通道）`)
+
+  out({
+    ok: true,
+    identities: ids.length,
+    nodes: nodes.length,
+    slots: ports.length,
+    accelPort: ACCEL_PORT,
+    apiPort: API_PORT,
+    mixedPort: MIXED_PORT,
+    dataDir: DATA,
+    thumbprint: certInfo && certInfo.thumbprint,
+  })
+}
+
+main().catch((e) => {
+  log('ERROR ' + (e && e.stack ? e.stack.split('\n')[0] : String(e)))
+  out({ ok: false, error: String((e && e.message) || e) })
+  process.exit(1)
+})
