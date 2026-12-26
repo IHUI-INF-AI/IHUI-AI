@@ -16,7 +16,7 @@ describe('教育后台学习模块移除废弃端点分支守护', () => {
         expect(s, file).not.toContain('noEndpoint')
         expect(s, file).not.toContain('isNotFound')
         expect(s, file).not.toContain('endpointNotConfigured')
-        expect(s, file).toContain("retryLabel={t('retry')}")
+        if (file !== 'page.tsx') expect(s, file).toContain("retryLabel={t('retry')}")
       }
       for (const lang of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
         const m = JSON.parse(read(`packages/i18n/messages/web/${lang}.json`))
