@@ -15,16 +15,25 @@ import { requireAdmin } from '../../plugins/require-permission.js'
 import { success, error, parseOrThrow } from '../../utils/response.js'
 import { idParamSchema } from './_shared.js'
 import { isUuidString } from '../../utils/uuid.js'
+import { findMemberLevels } from '../../db/member-queries.js'
 
 const createMemberLevelSchema = z.object({
-  name: z.string().min(1).max(100),
-  growthValue: z.number().int().optional(),
-  discount: z.string().optional(),
-  sort: z.number().int().optional(),
+  name: z.string().trim().min(1).max(100),
+  growthValue: z.number().int().min(0).optional(),
+  discount: z
+    .string()
+    .regex(/^(0(\.\d{1,2})?|1(\.0{1,2})?)$/, '折扣需为 0-1 之间的数值')
+    .optional(),
+  sort: z.number().int().min(0).optional(),
 })
 const updateMemberLevelSchema = createMemberLevelSchema.partial()
 
 export const memberLevelRoutes: FastifyPluginAsync = async (server) => {
+  // 学员等级页依赖列表读取，此前仅注册写接口，GET 恒 404 导致页面永远显示空态
+  server.get('/admin/member-levels', { preHandler: requireAdmin }, async (_request, reply) => {
+    const list = await findMemberLevels()
+    return reply.send(success({ list, total: list.length }))
+  })
   server.post('/admin/member-levels', { preHandler: requireAdmin }, async (request, reply) => {
     const body = parseOrThrow(createMemberLevelSchema, request.body)
     const [row] = await db.insert(eduMemberLevels).values(body).returning()

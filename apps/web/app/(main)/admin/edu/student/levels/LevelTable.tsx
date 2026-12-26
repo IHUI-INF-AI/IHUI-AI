@@ -4,10 +4,11 @@
 
 'use client'
 import { Edit, Star } from 'lucide-react'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
-import { isNotFound } from '@/lib/api-error'
 import { Tooltip } from '@/components/feedback'
 import type { Level } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -16,14 +17,22 @@ interface Props {
   rows: Level[]
   isLoading: boolean
   error: unknown
+  onRetry?: () => void
   onEdit: (l: Level) => void
   onDelete: (l: Level) => void
   deletePending: boolean
 }
 
-export function LevelTable({ rows, isLoading, error, onEdit, onDelete, deletePending }: Props) {
+export function LevelTable({
+  rows,
+  isLoading,
+  error,
+  onRetry,
+  onEdit,
+  onDelete,
+  deletePending,
+}: Props) {
   const t = useTranslations('admin.edu.student.levels')
-  const noEndpoint = isNotFound(error)
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
@@ -31,7 +40,7 @@ export function LevelTable({ rows, isLoading, error, onEdit, onDelete, deletePen
       render: (l) => (
         <>
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-amber-500/10 text-label font-bold text-amber-600 dark:text-amber-400">
-            L{l.level}
+            L{l.sort}
           </span>
         </>
       ),
@@ -44,18 +53,14 @@ export function LevelTable({ rows, isLoading, error, onEdit, onDelete, deletePen
     {
       key: 'c3',
       title: t('colScoreRange'),
-      render: (l) => (
-        <>
-          {l.minScore} ~ {l.maxScore}
-        </>
-      ),
+      render: (l) => <>{l.growthValue}</>,
     },
     {
       key: 'c4',
       title: t('colDiscount'),
       render: (l) => (
         <>
-          {(l.discount * 10).toFixed(1)} {t('discountUnit')}
+          {(Number(l.discount) * 10).toFixed(1)} {t('discountUnit')}
         </>
       ),
     },
@@ -82,6 +87,17 @@ export function LevelTable({ rows, isLoading, error, onEdit, onDelete, deletePen
     },
   ]
 
+  if (error) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
+
   return (
     <DataTable<(typeof rows)[number]>
       columns={columns}
@@ -89,17 +105,10 @@ export function LevelTable({ rows, isLoading, error, onEdit, onDelete, deletePen
       rowKey={(l, index) => String(l.id ?? index)}
       loading={isLoading}
       emptyState={
-        noEndpoint ? (
-          <>
-            <Star className="empty-state-icon" />
-            {t('noEndpoint')}
-          </>
-        ) : (
-          <>
-            <Star className="empty-state-icon" />
-            {t('noLevels')}
-          </>
-        )
+        <>
+          <Star className="empty-state-icon" />
+          {t('noLevels')}
+        </>
       }
       rowClassName="hover:bg-muted/30"
     />

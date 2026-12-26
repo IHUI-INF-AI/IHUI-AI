@@ -37,6 +37,7 @@ export default function EduCertificateTemplatesPage() {
       eduApi<PageData<Template>>(
         `/api/admin/certificates/templates${buildQs({ page, pageSize: PAGE_SIZE })}`,
       ),
+    retry: false,
   })
 
   const saveMut = useMutation({
@@ -116,6 +117,10 @@ export default function EduCertificateTemplatesPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
 
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
@@ -140,7 +145,7 @@ export default function EduCertificateTemplatesPage() {
         prevLabel={t('prev')}
         nextLabel={t('next')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
 
       <CertTemplateDialog
