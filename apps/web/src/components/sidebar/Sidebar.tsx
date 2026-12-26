@@ -28,6 +28,12 @@ import { SidebarHeader } from './SidebarHeader'
 import { ScrollEdgeFades } from '@/components/common/ScrollEdgeFades'
 import { SidebarQuickActions } from './SidebarQuickActions'
 import { useNavVisibilityFilter } from './use-nav-visibility'
+import {
+  SIDEBAR_KEY,
+  parseSidebarCollapsed,
+  readStoredSidebarCollapsed,
+  writeSidebarCollapsed,
+} from '@/lib/sidebar-preference'
 // 宽度常量保留在 barrel (../sidebar.tsx) 中,供 scripts/check-sidebar-width-consistency.mjs 守门脚本校验;
 // 此处从 barrel 读取(与 Sidebar 形成安全的单向常量引用,常量仅在组件渲染期被读取,无模块求值期 TDZ 风险)。
 import {
@@ -86,13 +92,17 @@ const Sidebar = React.memo(function Sidebar({
   mobileOpen,
   onCloseMobile,
   onOpenMobile,
+  initialCollapsed = false,
 }: SidebarProps) {
   // 性能优化(2026-09-04 用户授权"最快速度"):折叠状态 collapsed 从 GlobalShell 下沉到 Sidebar 内部。
   // 根因:collapsed 原先在 GlobalShell 顶层 useState,点击折叠 → setCollapsed → GlobalShell 重渲染 →
   // 整个应用(当前页面 children + AISidePanel + WebWorkPanel + 顶层 TooltipProvider)全部重渲染。
   // 下沉后折叠只触发 Sidebar 自身重渲染(这是必要的,折叠需切换导航项图标态),不牵连应用其余部分。
   // 宽度仍由 CSS 变量 --sidebar-width 驱动(下方 effect 设置),CSS 自动处理布局,无需 React 重排右列。
-  const [collapsed, setCollapsed] = React.useState(false)
+  // 2026-12-27 底层根治:初值不再写死 false —— 服务端(GlobalShell ← RootLayout)从 cookie 读出
+  // 用户折叠偏好后作为 initialCollapsed 传入,SSR HTML 直接输出折叠态 DOM(首字节即折叠,不靠
+  // 水合前 CSS 模拟展开态);无 cookie 的旧用户仍由挂载 effect 从 localStorage 迁移恢复。
+  const [collapsed, setCollapsed] = React.useState(initialCollapsed)
   const onToggleCollapse = React.useCallback(() => setCollapsed((c) => !c), [])
 
   // 视口强制折叠(2026-09-07 修复,2026-11-29 断点收敛为 <1024):<1024px(手机+平板/窄窗口)
@@ -121,43 +131,44 @@ const Sidebar = React.memo(function Sidebar({
   }, [isNarrowViewport, onOpenMobile, onToggleCollapse])
 
   // 预水合折叠偏好恢复结果(2026-12-27):挂载那一拍读一次 localStorage 并留痕。
-  // 不能在水合兜底 effect 里事后重读 —— 紧随其后的「持久化 effect」会在挂载同拍用初始
-  // state(false) 回写 sidebar-collapsed='false',重读会把已存折叠偏好误判成未存而提前撤兜底。
-  const savedCollapsedRef = React.useRef<boolean | null>(null)
+  // 不能在水合兜底 effect 里事后重读 —— 紧随其后的「持久化 effect」会在挂载同拍按初始
+  // state 回写 localStorage+cookie,重读会把已存折叠偏好误判成未存而提前撤兜底。
+  // 真实目标值 = localStorage 显式值(有则优先) ?? SSR cookie 口径的 initialCollapsed。
+  const initialCollapsedRef = React.useRef(initialCollapsed)
+  const bootCollapsedRef = React.useRef<boolean | null>(null)
+  // 旧 localStorage 偏好与 SSR 初值不一致时,挂载首拍先跳过持久化,防止用旧 state 覆盖偏好(下一拍追平再写)
+  const pendingRestoreRef = React.useRef(false)
 
-  // 挂载时从 localStorage 恢复折叠偏好(与 GlobalShell 旧逻辑一致)
+  // 挂载时从 localStorage 恢复折叠偏好(读写唯一出口 = @/lib/sidebar-preference,双写 localStorage+cookie)
   React.useEffect(() => {
-    try {
-      const saved = localStorage.getItem('sidebar-collapsed')
-      savedCollapsedRef.current = saved === 'true'
-      if (saved === 'true') setCollapsed(true)
-    } catch {
-      // localStorage 不可用
-      savedCollapsedRef.current = false
+    const saved = readStoredSidebarCollapsed()
+    bootCollapsedRef.current = saved ?? initialCollapsedRef.current
+    if (saved !== null) {
+      pendingRestoreRef.current = saved !== initialCollapsedRef.current
+      setCollapsed(saved)
     }
   }, [])
 
-  // 持久化折叠偏好(与 GlobalShell 旧逻辑一致)
+  // 持久化折叠偏好(localStorage 供跨标签 storage 事件沿用 + cookie 供 SSR 首屏直接出折叠态)
   React.useEffect(() => {
-    try {
-      localStorage.setItem('sidebar-collapsed', String(collapsed))
-    } catch {
-      // localStorage 不可用
+    if (pendingRestoreRef.current) {
+      pendingRestoreRef.current = false
+      return
     }
+    writeSidebarCollapsed(collapsed)
   }, [collapsed])
 
   // 2026-12-27 李总截图根治:预水合折叠兜底撤除。
-  // layout.tsx 内联脚本在「已存 sidebar-collapsed=true」时给 <html> 打
-  // data-sidebar-prehydrate-collapsed='true',globals.css 据此在 React 水合前把 SSR 展开态
-  // 侧栏按折叠条渲染(展开专属文字/按钮整块隐藏、nav 默认只留首图标、触发器居中,不再溢出压住 AI 面板)。
+  // layout.tsx 内联脚本在「已存/已 Cookie 折叠」时给 <html> 打 data-sidebar-prehydrate-collapsed='true',
+  // globals.css 据此在 React 水合前把极少数 SSR 展开态(旧用户无 cookie 首访)按折叠条渲染
+  // (展开专属文字/按钮整块隐藏、nav 默认只留首图标、触发器居中,不再溢出压住 AI 面板)。
   // 本 effect 在 React 已把真实折叠状态提交进 DOM 之后才撤掉该属性:
-  // 存过折叠偏好 ⇒ 等 collapsed 恢复为 true 的那一帧再撤;展开/无偏好 ⇒ 内联脚本本就没打标记。
+  // collapsed 已等于真实目标值 ⇒ 撤;目标为折叠但 state 还没恢复 ⇒ 等下一拍。
   React.useEffect(() => {
     const root = document.documentElement
     if (!root.hasAttribute('data-sidebar-prehydrate-collapsed')) return
-    // 恢复 effect 还没记录偏好(极端时序)⇒ 本拍不撤,等依赖变化后的下一拍再判
-    if (savedCollapsedRef.current === null) return
-    if (!savedCollapsedRef.current || collapsed || isNarrowViewport) {
+    if (bootCollapsedRef.current === null) return
+    if (collapsed === bootCollapsedRef.current || isNarrowViewport) {
       root.removeAttribute('data-sidebar-prehydrate-collapsed')
     }
   }, [collapsed, isNarrowViewport])
@@ -165,8 +176,9 @@ const Sidebar = React.memo(function Sidebar({
   // 跨标签页同步:其他标签页切换折叠时,本标签页跟随(与 GlobalShell 旧逻辑一致)
   React.useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== 'sidebar-collapsed' || e.newValue === null) return
-      setCollapsed(e.newValue === 'true')
+      if (e.key !== SIDEBAR_KEY) return
+      const parsed = parseSidebarCollapsed(e.newValue)
+      if (parsed !== null) setCollapsed(parsed)
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
