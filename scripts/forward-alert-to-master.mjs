@@ -42,13 +42,23 @@ export function resolveIngestEndpoint(env = process.env) {
 
 /** 把邮件出口给出的上下文整理成总管告警接入接口的请求体（字段上限与后端 Pydantic 对齐）。 */
 export function buildIngestPayload(input = {}) {
-  const title = String(input.title ?? '').trim().slice(0, 180) || '生产告警'
+  const title =
+    String(input.title ?? '')
+      .trim()
+      .slice(0, 180) || '生产告警'
   const rawText = String(input.text ?? '').trim() || title
   const text = rawText.slice(0, 7800)
-  const rawSeverity = String(input.severity ?? '').trim().toLowerCase()
+  const rawSeverity = String(input.severity ?? '')
+    .trim()
+    .toLowerCase()
   const severity = ['info', 'warning', 'critical'].includes(rawSeverity) ? rawSeverity : 'warning'
-  const alertId = String(input.alertId ?? '').trim().slice(0, 160)
-  const source = String(input.source ?? '').trim().slice(0, 120) || 'alert-email'
+  const alertId = String(input.alertId ?? '')
+    .trim()
+    .slice(0, 160)
+  const source =
+    String(input.source ?? '')
+      .trim()
+      .slice(0, 120) || 'alert-email'
   return { title, text, severity, alert_id: alertId, alert_source: source }
 }
 
@@ -68,7 +78,13 @@ export function classifyIngestResponse(httpStatus, rawBody) {
   }
   const data = body?.data ?? {}
   if (data.duplicate === true) {
-    return { status: 'duplicate', duplicate: true, autoHandled: false, alertKey: data.alertKey, httpStatus }
+    return {
+      status: 'duplicate',
+      duplicate: true,
+      autoHandled: false,
+      alertKey: data.alertKey,
+      httpStatus,
+    }
   }
   if (data.accepted === true && data.autoHandled === true) {
     return {
@@ -138,7 +154,9 @@ function writeTargetCache(target, file = TARGET_CACHE) {
 export function resolveAlertTarget(env = process.env, opts = {}) {
   const override = String(env.IHUI_ALERT_TARGET_USER_ID ?? '').trim()
   if (UUID_RE.test(override)) {
-    const roleId = Number.isFinite(Number(env.IHUI_ALERT_TARGET_ROLE_ID)) ? Number(env.IHUI_ALERT_TARGET_ROLE_ID) : 1
+    const roleId = Number.isFinite(Number(env.IHUI_ALERT_TARGET_ROLE_ID))
+      ? Number(env.IHUI_ALERT_TARGET_ROLE_ID)
+      : 1
     return { userId: override.toLowerCase(), roleId }
   }
   const cacheFile = opts.cacheFile || TARGET_CACHE
@@ -206,7 +224,11 @@ export async function sendAlertIngest(payload, opts = {}) {
       })
       const text = await res.text()
       const result = classifyIngestResponse(res.status, text)
-      if (res.status === 401 || res.status === 403 || (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)) {
+      if (
+        res.status === 401 ||
+        res.status === 403 ||
+        (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)
+      ) {
         return result
       }
       if (result.status !== 'failed') return result
@@ -275,18 +297,38 @@ async function runSelfTest() {
   check('严重级别归一化', p.severity === 'critical')
   check('告警标识与来源保留', p.alert_id === 'pg-backup-1' && p.alert_source === 'ihui-pg-backup')
   const fallback = buildIngestPayload({ title: '', text: '', severity: 'weird' })
-  check('空正文回退标题且级别回落 warning', fallback.title === '生产告警' && fallback.text === '生产告警' && fallback.severity === 'warning')
+  check(
+    '空正文回退标题且级别回落 warning',
+    fallback.title === '生产告警' &&
+      fallback.text === '生产告警' &&
+      fallback.severity === 'warning',
+  )
   check(
     '接收入队响应识别',
-    classifyIngestResponse(200, JSON.stringify({ code: 0, data: { accepted: true, autoHandled: true, alertKey: 'email:a', remaining: 7 } })).status === 'accepted',
+    classifyIngestResponse(
+      200,
+      JSON.stringify({
+        code: 0,
+        data: { accepted: true, autoHandled: true, alertKey: 'email:a', remaining: 7 },
+      }),
+    ).status === 'accepted',
   )
   check(
     '重复告警识别为 duplicate',
-    classifyIngestResponse(200, JSON.stringify({ code: 0, data: { accepted: false, duplicate: true, alertKey: 'email:a' } })).status === 'duplicate',
+    classifyIngestResponse(
+      200,
+      JSON.stringify({ code: 0, data: { accepted: false, duplicate: true, alertKey: 'email:a' } }),
+    ).status === 'duplicate',
   )
   check(
     '额度用完仍登记识别',
-    classifyIngestResponse(200, JSON.stringify({ code: 0, data: { accepted: true, autoHandled: false, reason: 'over_budget', alertKey: 'email:a' } })).status === 'over_budget',
+    classifyIngestResponse(
+      200,
+      JSON.stringify({
+        code: 0,
+        data: { accepted: true, autoHandled: false, reason: 'over_budget', alertKey: 'email:a' },
+      }),
+    ).status === 'over_budget',
   )
   check('401 判失败', classifyIngestResponse(401, '{"detail":"unauthorized"}').status === 'failed')
   check('非 JSON 判失败', classifyIngestResponse(200, 'not-json').status === 'failed')
@@ -300,7 +342,15 @@ async function runSelfTest() {
       return {
         status: 200,
         text: async () =>
-          JSON.stringify({ code: 0, data: { accepted: true, autoHandled: true, alertKey: 'email:pg-backup-1', remaining: 7 } }),
+          JSON.stringify({
+            code: 0,
+            data: {
+              accepted: true,
+              autoHandled: true,
+              alertKey: 'email:pg-backup-1',
+              remaining: 7,
+            },
+          }),
       }
     },
     sleep: async () => {},
@@ -325,7 +375,11 @@ async function runSelfTest() {
       if (attempts === 1) throw new Error('connect ECONNREFUSED')
       return {
         status: 200,
-        text: async () => JSON.stringify({ code: 0, data: { accepted: true, autoHandled: true, alertKey: 'email:pg-backup-1' } }),
+        text: async () =>
+          JSON.stringify({
+            code: 0,
+            data: { accepted: true, autoHandled: true, alertKey: 'email:pg-backup-1' },
+          }),
       }
     },
   })
@@ -333,7 +387,9 @@ async function runSelfTest() {
 
   const bad = cases.filter((c) => !c.ok)
   for (const c of cases) console.log(`${c.ok ? 'ok' : 'FAIL'} - ${c.name}`)
-  console.log(`forward-alert-to-master self-test: ${bad.length ? `${bad.length} 红` : '全绿'} (${cases.length - bad.length}/${cases.length})`)
+  console.log(
+    `forward-alert-to-master self-test: ${bad.length ? `${bad.length} 红` : '全绿'} (${cases.length - bad.length}/${cases.length})`,
+  )
   return bad.length ? 1 : 0
 }
 
@@ -347,7 +403,9 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   }
   if (args.selfTest) return runSelfTest()
   if (args.help) {
-    console.log('用法: node scripts/forward-alert-to-master.mjs --payload-file <json> [--dry-run] | --probe-auth | --self-test')
+    console.log(
+      '用法: node scripts/forward-alert-to-master.mjs --payload-file <json> [--dry-run] | --probe-auth | --self-test',
+    )
     return 0
   }
   if (args.probeAuth) {
@@ -363,7 +421,9 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
       })
       await res.text().catch(() => '')
       if (res.status === 422) {
-        console.log('[master-alert-forward] 鉴权探针通过：总管服务已验明调用者身份（空载荷被参数校验拒绝，未写入任何汇报）')
+        console.log(
+          '[master-alert-forward] 鉴权探针通过：总管服务已验明调用者身份（空载荷被参数校验拒绝，未写入任何汇报）',
+        )
         return 0
       }
       console.log(`[master-alert-forward] 鉴权探针未通过：HTTP ${res.status}`)
@@ -381,7 +441,11 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   try {
     rawPayload = readAndConsumePayload(args.payloadFile, !args.dryRun)
   } catch (e) {
-    appendForwardLog({ status: 'failed', phase: 'read', error: redactSecrets(e?.message || e).slice(0, 200) })
+    appendForwardLog({
+      status: 'failed',
+      phase: 'read',
+      error: redactSecrets(e?.message || e).slice(0, 200),
+    })
     console.error(`[master-alert-forward] 读取载荷失败: ${redactSecrets(e?.message || e)}`)
     return 2
   }
@@ -419,7 +483,9 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     console.error(`[master-alert-forward] 转交失败: ${result.error || '未知原因'}`)
     return 1
   }
-  console.log(`[master-alert-forward] 已转交 AI 总管: status=${result.status}${result.alertKey ? ` alert=${result.alertKey}` : ''}`)
+  console.log(
+    `[master-alert-forward] 已转交 AI 总管: status=${result.status}${result.alertKey ? ` alert=${result.alertKey}` : ''}`,
+  )
   return 0
 }
 
