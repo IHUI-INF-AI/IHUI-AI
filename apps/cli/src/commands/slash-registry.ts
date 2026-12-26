@@ -66,6 +66,7 @@ const SLASH_COMMANDS: readonly SlashCommandMeta[] = [
   // WP3 本地会话树(与 /branch 服务端分叉、/fork 截断拷贝互不重叠;纯函数见 src/sessions/session-tree.ts)。
   { name: 'tree', description: t('cli.tree.menu'), usage: t('cli.tree.usageShort'), category: 'session' },
   { name: 'clone', description: t('cli.clone.menu'), usage: t('cli.clone.usage'), category: 'session' },
+  { name: 'copy', description: t('cli.copy.menu'), usage: t('cli.copy.usage'), category: 'session' },
   { name: 'new', description: t('cli.new.menu'), usage: t('cli.new.usage'), category: 'session' },
   { name: 'name', description: t('cli.name.menu'), usage: t('cli.name.usage'), category: 'session' },
   { name: 'export', description: t('cli.export.menu'), usage: t('cli.export.usage'), category: 'session' },
