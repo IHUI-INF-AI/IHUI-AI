@@ -34,6 +34,7 @@ import {
   isCommentMentionForMe,
   type DocCommentMention,
 } from './doc-comment-mentions'
+import { commentAnchorPreview, plainTextParagraphs } from './doc-comment-anchors'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
 import {
   patchDocxContentControls,
@@ -603,6 +604,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
     currentUser?.nickname || currentUser?.username || currentUser?.email || ''
   const seenMentionIdsRef = React.useRef(new Set<string>())
   const lastNotifiedCommentRef = React.useRef<string | null>(null)
+  const paragraphTexts = React.useMemo(() => plainTextParagraphs(originalText), [originalText])
   const [footnoteParagraph, setFootnoteParagraph] = React.useState(1)
   const [footnoteText, setFootnoteText] = React.useState('')
   const [tocEnabled, setTocEnabled] = React.useState(false)
@@ -1909,6 +1911,18 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
       if (mentionPayload && lastNotifiedCommentRef.current !== mentionKey) {
         lastNotifiedCommentRef.current = mentionKey
         collab.sendState('docx', { commentMention: mentionPayload })
+        void fetchApi('/api/office/comment-mention', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mentionId: mentionPayload.id,
+            from: mentionPayload.from,
+            text: mentionPayload.text,
+            mentions: mentionPayload.mentions,
+            documentName: name,
+            paragraphIndex: Math.max(0, Math.floor(commentParagraph) - 1),
+          }),
+        }).catch(() => undefined)
         if (collab.connected) {
           toast.info(
             t('commentMentionSent', {
@@ -3624,7 +3638,32 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 data-testid={`doc-edit-comment-edit-${comment.id}`}
                                 className="ml-1 h-6 w-[calc(100%-4rem)] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
                               />
+                              {commentAnchorPreview(comment.paragraphIndex, paragraphTexts) ? (
+                                <span
+                                  className="ml-1 mt-0.5 block truncate text-muted-foreground"
+                                  data-testid={`doc-edit-comment-anchor-${comment.id}`}
+                                >
+                                  {t('commentAnchorLabel')}{' '}
+                                  {comment.paragraphIndex !== null
+                                    ? comment.paragraphIndex + 1
+                                    : '-'}
+                                  ：{commentAnchorPreview(comment.paragraphIndex, paragraphTexts)}
+                                </span>
+                              ) : null}
                             </span>
+                            {comment.paragraphIndex !== null ? (
+                              <Button
+                                type="button"
+                                variant="bare"
+                                onClick={() =>
+                                  setCommentParagraph((comment.paragraphIndex ?? 0) + 1)
+                                }
+                                data-testid={`doc-edit-comment-jump-${comment.id}`}
+                                className="h-auto shrink-0 rounded-md border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                              >
+                                {t('commentAnchorJump')}
+                              </Button>
+                            ) : null}
                             <Button
                               type="button"
                               variant="bare"
@@ -3668,6 +3707,16 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       />
                     </label>
                   </div>
+                  {commentAnchorPreview(commentParagraph - 1, paragraphTexts) ? (
+                    <div
+                      className="mt-1 truncate text-size-badge text-muted-foreground"
+                      data-testid="doc-edit-comment-anchor-preview"
+                    >
+                      {t('commentAnchorPreview', {
+                        text: commentAnchorPreview(commentParagraph - 1, paragraphTexts),
+                      })}
+                    </div>
+                  ) : null}
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                     <span data-testid="doc-edit-comment-mention-hint">
                       {t('commentMentionHint')}

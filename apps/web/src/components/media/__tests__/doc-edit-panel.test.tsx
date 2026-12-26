@@ -1173,5 +1173,29 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
     expect(controls[2]).toMatchObject({ kind: 'dropdown', title: '等级', value: 'B' })
     expect(controls[3]).toMatchObject({ kind: 'checkbox', title: '确认无误', checked: true })
   })
+
+  it('批注显示段落锚点摘录并可定位回填段落号', async () => {
+    const base = await makeImageDocx({ paragraphs: ['第一段正文', '第二段正文'] })
+    const seeded = await patchDocxExtras(base, {
+      commentsToAdd: [{ paragraphIndex: 1, text: '请核对第二段', author: '李总' }],
+    })
+    render(
+      <DocEditPanel
+        file={docxBlob(seeded.bytes!)}
+        name="批注锚点.docx"
+        onClose={() => {}}
+      />,
+    )
+
+    const anchor = await screen.findByTestId('doc-edit-comment-anchor-0')
+    expect(anchor.textContent).toContain('段落定位')
+    expect(anchor.textContent).toContain('第二段正文')
+
+    fireEvent.change(screen.getByTestId('doc-edit-comment-paragraph'), { target: { value: '1' } })
+    expect(screen.getByTestId('doc-edit-comment-anchor-preview').textContent).toContain('第一段正文')
+    fireEvent.click(screen.getByTestId('doc-edit-comment-jump-0'))
+    expect((screen.getByTestId('doc-edit-comment-paragraph') as HTMLInputElement).value).toBe('2')
+    expect(screen.getByTestId('doc-edit-comment-anchor-preview').textContent).toContain('第二段正文')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -3,14 +3,267 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
-import { evaluateMultiplierVerdict } from '../src/services/model-live-analysis.js'
+import {
+  buildMonitorInsights,
+  evaluateMultiplierVerdict,
+} from '../src/services/model-live-analysis.js'
 import { resolveLiveProfitRange } from '../src/services/model-pricing-admin.js'
 import {
   validateAlertRuleInput,
   __test__ as alertRuleTest,
 } from '../src/services/relay-alert-rules-service.js'
 
+const emptyProfitSummary = {
+  calls: 0,
+  costedCalls: 0,
+  costCoverage: 0,
+  revenueCalls: 0,
+  revenueCostedCalls: 0,
+  revenueCostCoverage: 0,
+  revenueCents: 0,
+  refundedRevenueCents: 0,
+  costCents: 0,
+  refundedCostCents: 0,
+  profitCents: 0,
+  margin: null,
+  refundedCalls: 0,
+  gapRevenueCents: 0,
+  negativeModels: 0,
+}
+
+const emptyMultiplierSummary = {
+  lossModels: 0,
+  lowMarginModels: 0,
+  missingCostModels: 0,
+  mismatchModels: 0,
+  unpricedModels: 0,
+  internalModels: 0,
+}
+
 describe('evaluateMultiplierVerdict 模型倍率与毛利判定', () => {
+  it('限时活动折后价计入网关有效倍率与挂牌毛利率，并按成本×1.8保底', () => {
+    const verdict = evaluateMultiplierVerdict({
+      model: 'demo-promo',
+      config: {
+        inputPricePer1k: 1,
+        outputPricePer1k: 1,
+        costInputPricePer1k: 0.4,
+        costOutputPricePer1k: 0.4,
+        relayPriceMultiplier: 1,
+      },
+      promotionDiscountMultiplier: 0.6,
+    })
+    // 6 折价 0.6 低于成本×1.8=0.72，保底到 0.72；日常 1 元价格毛利 60%，活动期降到 44.4%。
+    expect(verdict.effectiveRelayMultiplierBeforePromotion).toBeCloseTo(1, 6)
+    expect(verdict.effectiveRelayMultiplier).toBeCloseTo(0.72, 6)
+    expect(verdict.estimatedMargin).toBeCloseTo(1 - 0.4 / 0.72, 6)
+    expect(verdict.status).toBe('healthy')
+    expect(verdict.suggestionAction).toBe('hold')
+  })
+
+  it('活动期实测倍率按活动前倍率链校验，不把正常折后价误报成偏差', () => {
+    const verdict = evaluateMultiplierVerdict({
+      model: 'demo-promo-peak',
+      config: {
+        inputPricePer1k: 1,
+        outputPricePer1k: 1,
+        costInputPricePer1k: 0.4,
+        costOutputPricePer1k: 0.4,
+        relayPriceMultiplier: 1.2,
+      },
+      peakMultiplier: 1.5,
+      peakRuleName: '晚间高峰',
+      promotionDiscountMultiplier: 0.6,
+      observedMultiplier: 1.8,
+      multiplierCalls: 8,
+      revenueCents: 120,
+    })
+    expect(verdict.effectiveRelayMultiplierBeforePromotion).toBeCloseTo(1.8, 6)
+    expect(verdict.effectiveRelayMultiplier).toBeCloseTo(1.296, 6)
+    expect(verdict.estimatedMargin).toBeCloseTo(1 - 0.8 / (1.44 * 1.8), 6)
+    expect(verdict.multiplierMismatch).toBe(false)
+  })
+
+  it('缺配置成本时活动折扣仍计入有效倍率，但不臆造成本保底或毛利', () => {
+    const verdict = evaluateMultiplierVerdict({
+      model: 'demo-promo-no-cost',
+      config: {
+        inputPricePer1k: 1,
+        outputPricePer1k: 1,
+        costInputPricePer1k: null,
+        costOutputPricePer1k: null,
+        relayPriceMultiplier: 1,
+      },
+      promotionDiscountMultiplier: 0.6,
+      observedMultiplier: 1,
+      multiplierCalls: 5,
+      revenueCents: 60,
+    })
+    expect(verdict.effectiveRelayMultiplier).toBeCloseTo(0.6, 6)
+    expect(verdict.estimatedMargin).toBeNull()
+    expect(verdict.status).toBe('unknown_cost')
+    expect(verdict.multiplierMismatch).toBe(false)
+  })
+
+  it('活动折后价按输入输出分别做成本×1.8保底，折算比按折后单价合计计算', () => {
+    const verdict = evaluateMultiplierVerdict({
+      model: 'demo-promo-side-floor',
+      config: {
+        inputPricePer1k: 1,
+        outputPricePer1k: 1,
+        costInputPricePer1k: 0.8,
+        costOutputPricePer1k: 0.1,
+        relayPriceMultiplier: 1,
+      },
+      promotionDiscountMultiplier: 0.6,
+    })
+    // 输入侧成本 0.8×1.8=1.44 高于日常价 1，按日常价；输出侧 6 折到 0.6；
+    // 折后单价合计 1.6，折算比 0.8，有效倍率 0.8，输入侧毛利率 20% 为短板。
+    expect(verdict.effectiveRelayMultiplierBeforePromotion).toBeCloseTo(1, 6)
+    expect(verdict.effectiveRelayMultiplier).toBeCloseTo(0.8, 6)
+    expect(verdict.estimatedMargin).toBeCloseTo(0.2, 6)
+    expect(verdict.status).toBe('healthy')
+  })
+
+  it('日常价低于活动保底线时不借活动涨价也不跌破成本×1.8', () => {
+    const verdict = evaluateMultiplierVerdict({
+      model: 'demo-promo-low-base',
+      config: {
+        inputPricePer1k: 0.5,
+        outputPricePer1k: 0.5,
+        costInputPricePer1k: 0.3,
+        costOutputPricePer1k: 0.3,
+        relayPriceMultiplier: 1,
+      },
+      promotionDiscountMultiplier: 0.6,
+    })
+    // 成本×1.8=0.54 > 日常价 0.5，活动折后价退回日常价，不高于日常价也不破保底线。
+    expect(verdict.effectiveRelayMultiplier).toBeCloseTo(1, 6)
+    expect(verdict.estimatedMargin).toBeCloseTo(0.4, 6)
+  })
+
+  it('同一活动的多条排期合并为一条提示，命中模型按排期并集计数', () => {
+    const promoA = {
+      id: 'promo-a',
+      name: '跨年盛惠',
+      discountMultiplier: 0.6,
+      discountLabel: '6折',
+      startsAt: '2026-12-25T00:00:00.000Z',
+      endsAt: '2026-12-31T16:00:00.000Z',
+    }
+    const promoB = { ...promoA, id: 'promo-b' }
+    const insights = buildMonitorInsights({
+      profit: {
+        summary: emptyProfitSummary,
+        comparison: {
+          revenueCents: 0,
+          profitDeltaCents: 0,
+          costDeltaCents: 0,
+          revenueDeltaPct: null,
+          margin: null,
+        },
+        rows: [],
+      },
+      multiplier: {
+        publicModels: 2,
+        analyzedModels: 2,
+        averageConfiguredMultiplier: 1,
+        averageEffectiveMultiplier: 0.72,
+        activePeakRuleCount: 0,
+        peakRuleCount: 0,
+        activePromotions: [promoA, promoB],
+        rows: [
+          { model: 'm1', pointsPromotion: promoA },
+          { model: 'm2', pointsPromotion: promoB },
+        ],
+        summary: emptyMultiplierSummary,
+      },
+      connectivity: {
+        summary: {
+          calls: 0,
+          degradedModels: 0,
+          errorRateDelta: null,
+          last1h: { calls: 0, errors: 0, errorRate: null },
+          previous1h: { calls: 0, errors: 0 },
+          realtime5m: { calls: 0, errors: 0 },
+          testSummary: { totalModels: 0, pass: 0, fail: 0, never: 0, lastTestedAt: null },
+          lastCallAt: null,
+        },
+        rows: [],
+      },
+    } as unknown as Parameters<typeof buildMonitorInsights>[0])
+    const promoInsights = insights.filter((i) => i.id === 'points-promotion')
+    expect(promoInsights).toHaveLength(1)
+    expect(promoInsights[0]?.title).toContain('限时活动「跨年盛惠」生效中')
+    expect(promoInsights[0]?.detail).toContain('当前有 2 个活跃计费模型命中活动')
+    expect(promoInsights[0]?.detail).toContain('折后价已计入有效倍率与挂牌毛利率估算')
+    expect(promoInsights[0]?.detail).not.toContain('仅作用于消费端')
+  })
+
+  it('多个不同活动分别展示并给出合并标题', () => {
+    const promoA = {
+      id: 'promo-a',
+      name: '跨年盛惠',
+      discountMultiplier: 0.6,
+      discountLabel: '6折',
+      startsAt: '2026-12-25T00:00:00.000Z',
+      endsAt: '2026-12-31T16:00:00.000Z',
+    }
+    const promoB = {
+      id: 'promo-b',
+      name: '周末特惠',
+      discountMultiplier: 0.8,
+      discountLabel: '8折',
+      startsAt: '2026-12-26T00:00:00.000Z',
+      endsAt: '2026-12-28T16:00:00.000Z',
+    }
+    const insights = buildMonitorInsights({
+      profit: {
+        summary: emptyProfitSummary,
+        comparison: {
+          revenueCents: 0,
+          profitDeltaCents: 0,
+          costDeltaCents: 0,
+          revenueDeltaPct: null,
+          margin: null,
+        },
+        rows: [],
+      },
+      multiplier: {
+        publicModels: 2,
+        analyzedModels: 2,
+        averageConfiguredMultiplier: 1,
+        averageEffectiveMultiplier: 0.8,
+        activePeakRuleCount: 0,
+        peakRuleCount: 0,
+        activePromotions: [promoA, promoB],
+        rows: [
+          { model: 'm1', pointsPromotion: promoA },
+          { model: 'm2', pointsPromotion: promoB },
+        ],
+        summary: emptyMultiplierSummary,
+      },
+      connectivity: {
+        summary: {
+          calls: 0,
+          degradedModels: 0,
+          errorRateDelta: null,
+          last1h: { calls: 0, errors: 0, errorRate: null },
+          previous1h: { calls: 0, errors: 0 },
+          realtime5m: { calls: 0, errors: 0 },
+          testSummary: { totalModels: 0, pass: 0, fail: 0, never: 0, lastTestedAt: null },
+          lastCallAt: null,
+        },
+        rows: [],
+      },
+    } as unknown as Parameters<typeof buildMonitorInsights>[0])
+    const promoInsights = insights.filter((i) => i.id === 'points-promotion')
+    expect(promoInsights).toHaveLength(1)
+    expect(promoInsights[0]?.title).toBe('2 项限时活动生效中')
+    expect(promoInsights[0]?.detail).toContain('「跨年盛惠」6折')
+    expect(promoInsights[0]?.detail).toContain('「周末特惠」8折')
+  })
+
   it('高空间模型按成本/挂牌价估算毛利,并给出可评估下调的建议', () => {
     const verdict = evaluateMultiplierVerdict({
       model: 'demo-high',
