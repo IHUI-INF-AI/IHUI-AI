@@ -418,6 +418,8 @@ import { adminShopRoutes } from './admin-shop-routes.js'
 import { adminInvoicesRoutes } from './admin-invoices.js'
 // 税局会话号池路由（/api/admin/tax-session/*，2026-12-15 新增）
 import taxSessionRoutes from './tax-session.js'
+// 应用上架平台（店铺）会话云端托管路由（/api/admin/store-session/*，2026-12-26 新增）
+import storeSessionRoutes from './store-session.js'
 // 前端用户端缺失路由补建（54 个路由：空数据桩）
 import { missingUserRoutes } from './missing-user-routes.js'
 import { miniappPublicFallbackRoutes } from './miniapp-public-fallback-routes.js'
@@ -1445,6 +1447,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminShopRoutes, { prefix: '/api/admin' })
   server.register(adminInvoicesRoutes, { prefix: '/api/admin' })
   server.register(taxSessionRoutes, { prefix: '/api/admin/tax-session' })
+  server.register(storeSessionRoutes, { prefix: '/api/admin/store-session' })
 
   // ===== 前端用户端缺失路由补建（54 个路由）=====
   // 全部空数据桩，覆盖：文章 / 内容生成 / 知识库 / 技能 / 学习记录 / MCP
