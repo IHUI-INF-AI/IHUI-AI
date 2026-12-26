@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { textareaClass as SHARED_TEXTAREA_CLASS } from '@ihui/shared/utils'
-import { buildQs, eduApi, getExams } from '@ihui/api-client'
+import { buildQs, eduApi, eduStudentRoster, getExams } from '@ihui/api-client'
+import { unwrapApiResult } from '@/lib/api-result'
 
 export { selectClass } from '@ihui/shared/utils'
 
@@ -51,6 +52,20 @@ export async function fetchAllAdminExamPapers<T = unknown>(): Promise<T[]> {
 export async function fetchAllLearnLessons<T = unknown>(): Promise<T[]> {
   return fetchAllOptionPages<T>((page, pageSize) =>
     eduApi<{ list?: T[]; total?: number }>(`/api/admin/learn/lessons${buildQs({ page, pageSize })}`),
+  )
+}
+/** 循环分页拉取后台全部证书模板，供颁发证书下拉复用。 */
+export async function fetchAllCertTemplates<T = unknown>(): Promise<T[]> {
+  return fetchAllOptionPages<T>((page, pageSize) =>
+    eduApi<{ list?: T[]; total?: number }>(`/api/admin/certificates/templates${buildQs({ page, pageSize })}`),
+  )
+}
+/** 循环分页拉取全部可缴费学员名册，供登记缴费下拉复用。 */
+export async function fetchAllStudentRoster<T = unknown>(): Promise<T[]> {
+  return fetchAllOptionPages<T>(async (page, pageSize) =>
+    unwrapApiResult(
+      await eduStudentRoster<{ list?: T[]; total?: number }>({ page, pageSize }),
+    ),
   )
 }
 
