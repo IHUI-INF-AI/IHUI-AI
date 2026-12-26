@@ -333,6 +333,47 @@ describe('POST /api/office/minutes 会议纪要', () => {
     }
   })
 
+  it('兼容纪要标题尾部分隔符、编号行动项表格并忽略引用说明', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-26T04:00:00Z'))
+    try {
+      aiServiceFetchMock.mockResolvedValueOnce(
+        llmResponse(
+          [
+            '# 三季度经营复盘会 · 会议纪要',
+            '## 四、行动项',
+            '| 编号 | 行动项 | 负责人 | 时限 | 交付物 | 状态 |',
+            '|---|---|---|---|---|---|',
+            '| A1 | 执行并完成发布检查，输出检查结论 | 王五 | 下周五前 | 发布检查结果 | 待开始 |',
+            '| A2 | 收集并整理客户反馈，形成反馈汇总 | 张三 | 未明确 | 客户反馈汇总材料 | 待开始 |',
+            '> 说明：表中日期按会议次周周五推算，如与实际排期不符请调整。',
+          ].join('\n'),
+        ),
+      )
+      const res = await generate({
+        transcript:
+          '今天召开三季度经营复盘会，决定下周五前由王五完成发布检查，张三负责整理客户反馈。',
+        title: '三季度经营复盘会',
+      })
+      expect(res.statusCode).toBe(200)
+      const minutes = res.json().data.minutes as {
+        title: string
+        actionItems: Array<{ task: string; owner: string; dueDate: string }>
+      }
+      expect(minutes.title).toBe('三季度经营复盘会')
+      expect(minutes.actionItems).toEqual([
+        {
+          task: '执行并完成发布检查，输出检查结论',
+          owner: '王五',
+          dueDate: '2027-01-01',
+        },
+        { task: '收集并整理客户反馈，形成反馈汇总', owner: '张三', dueDate: '未确定' },
+      ])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('支持上传会议文档，由服务端提取正文后生成纪要', async () => {
     aiServiceFetchMock.mockResolvedValueOnce(llmResponse(MINUTES_JSON))
     const res = await generateFromDocument('周会记录')
