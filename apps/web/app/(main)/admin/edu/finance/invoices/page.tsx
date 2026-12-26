@@ -78,6 +78,7 @@ export default function EduFinanceInvoicesPage() {
       eduApi<PageData<Invoice>>(
         `/api/admin/learn/invoices${buildQs({ page, pageSize: PAGE_SIZE, search: debounced, status: status === 'all' ? '' : status })}`,
       ),
+    retry: false,
   })
 
   const approveMut = useMutation({
@@ -93,6 +94,10 @@ export default function EduFinanceInvoicesPage() {
   })
 
   const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
   const rows = data?.list ?? []
 
   const columns: Column<Invoice>[] = [
@@ -216,7 +221,7 @@ export default function EduFinanceInvoicesPage() {
               message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
-                          retryLabel={t('retry')}
+              retryLabel={t('retry')}
             />
           ) : (
             <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">

@@ -41,9 +41,10 @@ export default function EduCoursePayPage() {
   }, [])
 
   const params = { page, pageSize: PAGE_SIZE, ...q }
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'course-pay', params],
     queryFn: () => eduApi<PageData<CoursePay>>(`/api/admin/zhs-legacy/pay${buildQs(params)}`),
+    retry: false,
   })
   const saveMut = useMutation({
     mutationFn: () => {
@@ -121,6 +122,9 @@ export default function EduCoursePayPage() {
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
   const rows = data?.list ?? []
 
   return (
@@ -140,6 +144,7 @@ export default function EduCoursePayPage() {
         list={rows}
         isLoading={isLoading}
         error={error}
+        onRetry={() => void refetch()}
         deletePending={deleteMut.isPending}
         onEdit={openEdit}
         onDelete={handleDelete}

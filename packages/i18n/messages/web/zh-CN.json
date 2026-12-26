@@ -3204,7 +3204,9 @@
           "totalItems": "共 {count} 条",
           "updateSuccess": "更新成功",
           "userUuid": "用户UUID",
-          "userUuidRequired": "用户UUID不能为空"
+          "userUuidRequired": "用户UUID不能为空",
+          "loadFailed": "加载失败，请重试",
+          "retry": "重试"
         },
         "platformLog": {
           "actions": "操作",

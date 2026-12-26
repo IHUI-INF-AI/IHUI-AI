@@ -3204,7 +3204,9 @@
           "totalItems": "全 {count} 件",
           "updateSuccess": "更新しました",
           "userUuid": "ユーザーUUID",
-          "userUuidRequired": "ユーザーUUIDは必須です"
+          "userUuidRequired": "ユーザーUUIDは必須です",
+          "loadFailed": "読み込みに失敗しました。再試行してください。",
+          "retry": "再試行"
         },
         "platformLog": {
           "actions": "操作",

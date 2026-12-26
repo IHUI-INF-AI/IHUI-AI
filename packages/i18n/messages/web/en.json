@@ -3204,7 +3204,9 @@
           "totalItems": "{count} items in total",
           "updateSuccess": "Updated successfully",
           "userUuid": "User UUID",
-          "userUuidRequired": "User UUID is required"
+          "userUuidRequired": "User UUID is required",
+          "loadFailed": "Failed to load. Please try again.",
+          "retry": "Retry"
         },
         "platformLog": {
           "actions": "Actions",

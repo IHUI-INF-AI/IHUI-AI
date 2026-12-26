@@ -3204,7 +3204,9 @@
           "totalItems": "총 {count}건",
           "updateSuccess": "업데이트 성공",
           "userUuid": "사용자 UUID",
-          "userUuidRequired": "사용자 UUID는 필수입니다"
+          "userUuidRequired": "사용자 UUID는 필수입니다",
+          "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요.",
+          "retry": "다시 시도"
         },
         "platformLog": {
           "actions": "작업",
