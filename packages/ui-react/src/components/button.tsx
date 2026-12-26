@@ -98,6 +98,11 @@ const buttonVariants = cva(
         ...SHARED_BUTTON_SIZE_CLASSES,
         sm: `${SHARED_BUTTON_SIZE_CLASSES.sm} rounded-md text-xs`,
         lg: `${SHARED_BUTTON_SIZE_CLASSES.lg} rounded-md`,
+        // 2026-12-27 立档:44 / 48 / 56px 大触控档(移动端远程控制等「可点区域至少 44px」场景)。
+        // 这三档只给高度与圆角,不加水平内边距 —— 消费方多是整宽/宫格控件,内边距由 className 决定。
+        xl: 'h-11 rounded-md',
+        '2xl': 'h-12 rounded-md',
+        '3xl': 'h-14 rounded-md',
         // web 独占档位
         // 2026-12-13 立档:24px 紧凑档。全项目 68 处"小标签按钮"此前只能写
         // `h-6 px-2 text-label` 这类 className 拼装(门 361 靠 h-5/h-6 豁免口径放行),

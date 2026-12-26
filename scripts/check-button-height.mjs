@@ -96,6 +96,9 @@ const FALLBACK_SIZES = [
   'sm',
   'default',
   'lg',
+  'xl',
+  '2xl',
+  '3xl',
   'icon-2xs',
   'icon-3xs',
   'icon-xs',
@@ -152,7 +155,9 @@ function loadValidSizes(root) {
 //     名不副实的孤儿档(§4"新增角色必须同笔有消费方"的反面),因此保留豁免。
 // 结论:h-5/h-6 留在豁免档是有判据的选择,不是漏网 —— 谁要把它移进 SIZE_TOKEN_RE,
 // 先得把微标签层那 33 处处理掉,否则是拿放大字号换账面数字。
-const SIZE_TOKEN_RE = /^(h|w)-(7|8|9|10|11|12|\[.+\])$/
+// 2026-12-27 补漏:h-13…h-24 与任意九以上数字高度此前不在正则里(如远程移动端的 h-14 动态高度
+// 曾从门缝漏过),统一收进同一判据;仅保留 h-5/h-6 微标签豁免。
+const SIZE_TOKEN_RE = /^(h|w)-(?:[7-9]|[1-9][0-9]+|\[.+\])$/
 const BAD_SIZE_RE = /^(h|w)-/ // h-*/w-* 类(SIZE_TOKEN_RE 已排除紧凑档)
 
 /**
