@@ -3796,7 +3796,7 @@
           "createSuccess": "Created successfully",
           "createTitle": "Post Topic",
           "delete": "Delete",
-          "deleteConfirm": "Confirm delete?",
+          "deleteConfirm": "Delete topic \"{title}\"? This cannot be undone.",
           "deleteSuccess": "Deleted successfully",
           "edit": "Edit",
           "editTitle": "Edit Topic",
@@ -3819,7 +3819,15 @@
           "title": "Learning Community",
           "titleRequired": "Title is required",
           "totalItems": "{total} items in total",
-          "updateSuccess": "Updated successfully"
+          "updateSuccess": "Updated successfully",
+          "fieldLesson": "Related Lesson",
+          "selectLesson": "Select a lesson",
+          "noLesson": "No lesson",
+          "noLessons": "No lessons available",
+          "allStatus": "All Statuses",
+          "allLessons": "All Lessons",
+          "reset": "Reset",
+          "loadFailed": "Failed to load. Please retry."
         },
         "homework": {
           "backToLearn": "Back to Learning",

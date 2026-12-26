@@ -4,10 +4,12 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { STATUS_MAP } from './helpers'
@@ -17,21 +19,35 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 interface Props {
   rows: Topic[]
   isLoading: boolean
+  error: Error | null
+  onRetry?: () => void
   noEndpoint: boolean
   onEdit: (t: Topic) => void
-  onDelete: (id: string) => void
+  onDelete: (t: Topic) => void
   deletePending: boolean
 }
 
 export function CommunityTable({
   rows,
   isLoading,
+  error,
+  onRetry,
   noEndpoint,
   onEdit,
   onDelete,
   deletePending,
 }: Props) {
   const t = useTranslations('admin.edu.learn.community')
+  if (error && !noEndpoint) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
@@ -101,13 +117,22 @@ export function CommunityTable({
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" onClick={() => onEdit(topic)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onEdit(topic)}
+                aria-label={`${t('edit')}：${topic.title}`}
+              >
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <RowDeleteButton onClick={() => onDelete(topic.id)} disabled={deletePending} />
+                <RowDeleteButton
+                  onClick={() => onDelete(topic)}
+                  disabled={deletePending}
+                  aria-label={`${t('delete')}：${topic.title}`}
+                />
               </span>
             </Tooltip>
           </div>
@@ -139,4 +164,3 @@ export function CommunityTable({
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
