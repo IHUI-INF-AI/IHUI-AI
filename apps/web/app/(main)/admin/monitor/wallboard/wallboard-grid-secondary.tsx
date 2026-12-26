@@ -1,6 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use client'
 
 import { isNum, isUnset, thresholdTone } from './unknown-state'
@@ -192,12 +193,16 @@ export function WallboardGridSecondary() {
                 <div className="mb-0.5 text-size-badge tracking-[0.12em] text-muted-foreground">
                   {t('userGrowth14d')}
                 </div>
-                <EChart
-                  option={userGrowthOption}
-                  height={62}
-                  merge
-                  ariaLabel={t('userGrowth14d')}
-                />
+                {biz && (biz.userGrowth ?? []).length > 0 ? (
+                  <EChart
+                    option={userGrowthOption}
+                    height={62}
+                    merge
+                    ariaLabel={t('userGrowth14d')}
+                  />
+                ) : (
+                  <div style={{ height: 62 }} aria-hidden="true" />
+                )}
                 {!biz || (biz.userGrowth ?? []).length === 0 ? (
                   <ChartEmpty text={t('sourceUnreachable')} />
                 ) : null}
@@ -237,7 +242,11 @@ export function WallboardGridSecondary() {
                   <div className="mb-0.5 text-size-badge tracking-[0.12em] text-muted-foreground">
                     {t('signIn7d')}
                   </div>
-                  <EChart option={signInOption} height={62} merge ariaLabel={t('signIn7d')} />
+                  {biz?.signIn && biz.signIn.last7d.length > 0 ? (
+                    <EChart option={signInOption} height={62} merge ariaLabel={t('signIn7d')} />
+                  ) : (
+                    <div style={{ height: 62 }} aria-hidden="true" />
+                  )}
                   {!biz?.signIn || biz.signIn.last7d.length === 0 ? (
                     <ChartEmpty text={biz?.signIn ? t('noSignIn7d') : t('sourceUnreachable')} />
                   ) : null}
@@ -249,7 +258,11 @@ export function WallboardGridSecondary() {
                 {t('topModels')}
               </div>
               <div className="relative">
-                <EChart option={modelOption} height={148} merge ariaLabel={t('topModels')} />
+                {biz && biz.llmTopModels.length > 0 ? (
+                  <EChart option={modelOption} height={148} merge ariaLabel={t('topModels')} />
+                ) : (
+                  <div style={{ height: 148 }} aria-hidden="true" />
+                )}
                 {!biz || biz.llmTopModels.length === 0 ? (
                   <ChartEmpty
                     text={ov !== undefined && !biz ? t('sourceUnreachable') : t('noModelCalls')}
@@ -441,3 +454,4 @@ export function WallboardGridSecondary() {
     </>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
