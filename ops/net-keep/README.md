@@ -95,11 +95,11 @@
   **18 分钟自设预算**（2026-12-26 23:54 实撞后新增）：任务时限 25 分钟，实测单个候选（改点 + 重连 + 测两次）最慢吃掉 11 分钟，
   所以本轮到 18 分钟就不再开新候选（剩余不足 4 分钟直接停）、先做收尾重连；换点前把 `rotating:true` 写进 `warp-heal-state.json`、
   收尾清掉——万一这轮还是被时限硬杀，下一轮开头看到 `rotating:true` 会先把接入点还原成 `lastEp` 再重连；
-  开跑先清「写锁 pid 已不在」的残留 `warp-heal.lock`（否则另外两个守护还要多让路 15 分钟）。
+  开跑先清「写锁 pid 已不在」的残留 `warp-heal.lock`（否则其它守护还要多让路 15 分钟）。
 - **自愈互斥锁 `warp-heal.lock`**（2026-12-26 21:44 实撞后新增）：`warp-heal.ps1` 一动手（重连 / 换点 / 测速）就在
   `C:\ProgramData\ihui-net-proxy\warp-heal.lock` 落锁、每步刷新、结束（含提前退出）删除；
-  `net-guard.ps1`（5 分钟）与 `net-baseline-guard.ps1`（30 分钟）在调 `Repair-Warp` / 重建排除表之前先看这把锁
-  （存在且 15 分钟内）→ 让路只写日志，不重启 `CloudflareWARP` 服务、不 `disconnect`、不 `tunnel ip reset`。
+  `net-guard.ps1`（5 分钟）、`net-baseline-guard.ps1`（30 分钟）与 `net-boot-heal.ps1`（开机观察 15 分钟）在调 `Repair-Warp` /
+  重建排除表之前先看这把锁（存在且 15 分钟内）→ 让路只写日志，不重启 `CloudflareWARP` 服务、不 `disconnect`、不 `tunnel ip reset`。
   此前没有这把锁：warp-heal 换点断开 WARP 的空档被另两个守护当成「WARP 未就绪」抢着重启服务 + 断开兜底，
   3 个候选接入点全被自己的守护打断成「连接失败」，隧道被丢在坏接入点上。
 - **基线守护 `net-baseline-guard.ps1`**：WARP 服务/模式（TunnelOnly）/排除表（对齐 `warp-exclude.txt`，缺就按基线重建）/
@@ -165,6 +165,10 @@ Python 3 在 `C:\Users\admin\AppData\Local\Programs\Python\Python315\python.exe`
   无收尾日志、`warp-heal-state.json` 没落盘、`warp-heal.lock` 残留、接入点停在半路的候选上。
   已治：18 分钟自设预算（剩不足 4 分钟不再开新候选）+ 换点前落盘 `rotating:true` / 收尾清掉 +
   下轮开头按 `rotating` 还原 `lastEp` + 开跑清死锁（见 2.3）。
+- **开机自愈也要看自愈锁**（2026-12-27 00:18 重启时发现）：`net-boot-heal.ps1` 开机观察 15 分钟里每 10 秒巡检、
+  见到 WARP 没连上（≥60 秒）或断网就调 `Repair-Warp`（disconnect/重启 `CloudflareWARP` 服务/断开兜底），
+  原先不看 `warp-heal.lock`——开机观察期与 `NetKeep-WarpHeal` 撞上时会把换点再打断一遍。已治：加同款 `Test-HealBusy`，
+  观察期 3 处调 `Repair-Warp` 前都先看锁，忙就让路（见 2.3）。
 - 机器高负载（内存吃紧/大量进程）时，SYSTEM 计划任务启动会慢到几十秒甚至超时被杀（`LastTaskResult=267014`）——
   先看机器负载，别误判成脚本坏了。
 - 原 `urltest` 按延迟选节点会挑到延迟低但吞吐 0.2 Mbps 的坏节点（如 n13），已废弃，改为实测吞吐的 selector。
