@@ -115,3 +115,13 @@ test('边缘脚本接入共享资产缓存：注册落盘与缺失回读均接�
   assert.match(edge, /sharedEdgeAssets\.load\('i18n', name\)/)
   assert.match(edge, /sharedEdgeAssets\.persist\('flight-live', name, raw\)/)
 })
+
+test('共享资产缓存：登录态管理/教务外壳只留内存，不写共享盘也不从共享盘回读', () => {
+  const edge = readFileSync(join(ROOT, 'deploy/win/ihui-local-edge.mjs'), 'utf8')
+  assert.match(edge, /const allowSharedAsset = !String\(cacheKeySuffix \|\| ''\)\.startsWith\('\\nAUTH:'\)/)
+  assert.match(edge, /externalizeFlightHtml\(body, true, bundleKey, opts\.allowSharedAsset === true\)/)
+  assert.match(edge, /if \(sharedSafe\) sharedEdgeAssets\.persist\(live \? 'flight-live' : 'flight', name, raw\)/)
+  assert.match(edge, /if \(sharedSafe && FLIGHT_LIVE_RE\.test\(name\) && msg\.flightRaw\)/)
+  assert.match(edge, /allowSharedAsset: msg\.sharedSafe === true/)
+  assert.match(edge, /sharedSafe: !isAuthShellPathname\(String\(task\.route \|\| ''\)\.split\('\?'\)\[0\]\)/)
+})
