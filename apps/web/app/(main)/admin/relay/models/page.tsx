@@ -42,6 +42,11 @@ import { PromotionPanel } from './promotion-panel'
 
 const PAGE_SIZE = 20
 
+/** 官方价基准倍率展示:≥0.1 保留两位小数,更小的保留三位,避免 0.06x 被四舍五入成 0.1x。 */
+function formatOfficialRate(v: number): string {
+  return `${v.toFixed(v >= 0.1 ? 2 : 3)}x`
+}
+
 interface RelayModelPromotion {
   id: string
   name: string
@@ -58,10 +63,22 @@ interface RelayModel {
   outputPricePer1k: string
   contextLength: number | null
   isRelayPublic: boolean
-  /** 当前实际生效倍率(活动期=活动价,无活动=日常基准) */
+  /** 当前实际生效倍率(旧内部计价值,分/千 token 口径) */
   pointsMultiplier: string
   /** 日常基准倍率(成本×3) */
   basePointsMultiplier?: string
+  /** 官方牌价输入价(分/千 token) */
+  officialInputPricePer1k?: number
+  /** 官方牌价输出价(分/千 token) */
+  officialOutputPricePer1k?: number
+  /** 生效售价 ÷ 官方牌价(输入) */
+  officialInputMultiplier?: number
+  /** 生效售价 ÷ 官方牌价(输出) */
+  officialOutputMultiplier?: number
+  /** 日常售价 ÷ 官方牌价(输入) */
+  officialBaseInputMultiplier?: number
+  /** 日常售价 ÷ 官方牌价(输出) */
+  officialBaseOutputMultiplier?: number
   /** 当前生效的限时活动 */
   promotion?: RelayModelPromotion
   relayPriceMultiplier: string | null
@@ -174,20 +191,50 @@ export default function AdminRelayModelsPage() {
       title: t('colPoints'),
       align: 'right',
       render: (m) => {
-        const effective = Number(m.pointsMultiplier ?? 1)
-        const daily = m.basePointsMultiplier !== undefined ? Number(m.basePointsMultiplier) : null
-        const hasPromo = Boolean(m.promotion) && daily !== null && daily !== effective
+        const effIn = m.officialInputMultiplier
+        const effOut = m.officialOutputMultiplier
+        if (effIn === undefined || effOut === undefined) {
+          return (
+            <Tooltip content="未收录该模型的厂商官方牌价，暂不显示倍率">
+              <span className="tabular-nums text-muted-foreground">—</span>
+            </Tooltip>
+          )
+        }
+        const baseIn = m.officialBaseInputMultiplier
+        const baseOut = m.officialBaseOutputMultiplier
+        const hasPromo =
+          Boolean(m.promotion) &&
+          baseIn !== undefined &&
+          baseOut !== undefined &&
+          (Math.abs(baseIn - effIn) > 0.0005 || Math.abs(baseOut - effOut) > 0.0005)
+        const same = Math.abs(effIn - effOut) < 0.005
+        const text = same
+          ? formatOfficialRate(effIn)
+          : `${formatOfficialRate(effIn)} / ${formatOfficialRate(effOut)}`
+        const baseText =
+          baseIn !== undefined && baseOut !== undefined
+            ? Math.abs(baseIn - baseOut) < 0.005
+              ? formatOfficialRate(baseIn)
+              : `${formatOfficialRate(baseIn)} / ${formatOfficialRate(baseOut)}`
+            : ''
+        const officialTip =
+          m.officialInputPricePer1k !== undefined && m.officialOutputPricePer1k !== undefined
+            ? `官方价：输入 ¥${(m.officialInputPricePer1k * 10).toFixed(2)}/百万，输出 ¥${(m.officialOutputPricePer1k * 10).toFixed(2)}/百万；官方价 = 1x`
+            : undefined
         return (
-          <div className="flex flex-col items-end leading-tight" data-tooltip={m.promotion?.name}>
+          <div
+            className="flex flex-col items-end leading-tight"
+            data-tooltip={m.promotion?.name ?? officialTip}
+          >
             <span
               className={`tabular-nums ${hasPromo ? 'font-medium text-orange-600 dark:text-orange-400' : ''}`}
             >
-              {effective.toFixed(2)}
+              {text}
             </span>
-            {hasPromo && daily !== null ? (
+            {hasPromo ? (
               <span className="text-size-badge tabular-nums text-muted-foreground line-through">
                 {t('daily')}
-                {daily.toFixed(2)}
+                {baseText}
               </span>
             ) : null}
             {hasPromo && m.promotion ? (
@@ -437,6 +484,21 @@ export default function AdminRelayModelsPage() {
                 />
               </div>
             </div>
+            {editTarget?.officialInputMultiplier !== undefined &&
+            editTarget.officialOutputMultiplier !== undefined ? (
+              <p
+                className="text-label text-muted-foreground"
+                data-testid="relay-official-rate-hint"
+              >
+                官方价基准倍率：输入 {formatOfficialRate(editTarget.officialInputMultiplier)} / 输出{' '}
+                {formatOfficialRate(editTarget.officialOutputMultiplier)}（官方价 = 1x
+                {editTarget.officialInputPricePer1k !== undefined &&
+                editTarget.officialOutputPricePer1k !== undefined
+                  ? `；官方牌价输入 ¥${(editTarget.officialInputPricePer1k * 10).toFixed(2)}、输出 ¥${(editTarget.officialOutputPricePer1k * 10).toFixed(2)} 每百万 token`
+                  : ''}
+                ）
+              </p>
+            ) : null}
             <div className="space-y-1.5">
               <Label htmlFor="model-sort">{t('sortLabel')}</Label>
               <Input

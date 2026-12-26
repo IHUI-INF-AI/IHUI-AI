@@ -29,9 +29,14 @@ interface RelayPublicItem {
   relayDisplayName?: string | null
   /** 计费模式:token / per_call / per_image / per_video / dynamic_cost */
   billingMode?: 'token' | 'per_call' | 'per_image' | 'per_video' | 'dynamic_cost'
-  /** 官方/标准参考价(分/千 token) */
+  /** 官方牌价是否已核对(true=厂商官方牌价;false=配置参考价) */
+  officialPriceVerified?: boolean
+  /** 厂商官方牌价输入价(分/千 token) */
   officialInputPricePer1k?: number
   officialOutputPricePer1k?: number
+  /** 实付价 ÷ 厂商官方牌价(官方价 = 1x);未收录官方价时为 null */
+  officialInputMultiplier?: number | null
+  officialOutputMultiplier?: number | null
   /** 网关实付价(分/千 token) */
   relayInputPricePer1k?: number
   relayOutputPricePer1k?: number
@@ -63,6 +68,9 @@ interface RelayMeta {
   tieredCallPricesCents: { le256k: number; mid: number; gt512k: number } | null
   officialInputPricePer1k: number
   officialOutputPricePer1k: number
+  officialPriceVerified: boolean
+  officialInputMultiplier: number | null
+  officialOutputMultiplier: number | null
   relayInputPricePer1k: number
   relayOutputPricePer1k: number
   relayCacheReadPricePer1k: number
@@ -131,6 +139,9 @@ export async function fetchModels(): Promise<Model[]> {
           tieredCallPricesCents: it.relayTieredCallPricesCents ?? null,
           officialInputPricePer1k: officialIn,
           officialOutputPricePer1k: officialOut,
+          officialPriceVerified: it.officialPriceVerified === true,
+          officialInputMultiplier: it.officialInputMultiplier ?? null,
+          officialOutputMultiplier: it.officialOutputMultiplier ?? null,
           // 老后端未返回实付价时按"基础价 × 倍率"就地折算,保证展示不退化为 0
           relayInputPricePer1k: it.relayInputPricePer1k ?? officialIn * multiplier,
           relayOutputPricePer1k: it.relayOutputPricePer1k ?? officialOut * multiplier,
@@ -174,6 +185,9 @@ export async function fetchModels(): Promise<Model[]> {
         // 2026-09-16 价格对比字段(仅在 relayPublic 为真时有意义)
         relayOfficialInputPricePer1k: relay?.officialInputPricePer1k,
         relayOfficialOutputPricePer1k: relay?.officialOutputPricePer1k,
+        relayOfficialPriceVerified: relay?.officialPriceVerified ?? false,
+        relayOfficialInputMultiplier: relay?.officialInputMultiplier ?? null,
+        relayOfficialOutputMultiplier: relay?.officialOutputMultiplier ?? null,
         relayInputPricePer1k: relay?.relayInputPricePer1k,
         relayOutputPricePer1k: relay?.relayOutputPricePer1k,
         relayCacheReadPricePer1k: relay?.relayCacheReadPricePer1k,

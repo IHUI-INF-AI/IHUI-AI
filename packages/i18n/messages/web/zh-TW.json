@@ -9262,8 +9262,8 @@
       "colModel": "模型",
       "colVendor": "廠商",
       "colContext": "上下文",
-      "colMultiplier": "倍率",
-      "colPoints": "智匯值倍數",
+      "colMultiplier": "閘道加價",
+      "colPoints": "官方價倍率（輸入/輸出）",
       "colSort": "排序",
       "colStatus": "狀態",
       "colUpdatedAt": "更新時間",
@@ -9293,9 +9293,9 @@
       "editTitle": "編輯模型",
       "displayName": "展示名稱",
       "displayNamePlaceholder": "留空則使用預設名稱",
-      "pointsLabel": "日常智匯值倍率",
-      "pointsHint": "日常基準按成本×3 固定；限時活動可下調，展示價=實際扣費價",
-      "priceLabel": "售價倍率",
+      "pointsLabel": "日常售價檔（內部計價值）",
+      "pointsHint": "按分項售價折算，頁面倍率 = 售價 ÷ 廠商官方牌價（官方價 = 1x）；限時活動可下調",
+      "priceLabel": "閘道加價倍數",
       "sortLabel": "排序值（小的在前）",
       "cancel": "取消",
       "save": "儲存"
@@ -29083,6 +29083,7 @@
   },
   "models": {
     "relay": {
+      "officialMultiplier": "官方價倍率",
       "timeRules": "分時定價",
       "timeRuleAllModels": "全部模型",
       "timeRuleAllDays": "每天",

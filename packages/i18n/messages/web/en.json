@@ -9262,8 +9262,8 @@
       "colModel": "Model",
       "colVendor": "Vendor",
       "colContext": "Context",
-      "colMultiplier": "Multiplier",
-      "colPoints": "Credit multiplier",
+      "colMultiplier": "Gateway markup",
+      "colPoints": "Official price rate (in/out)",
       "colSort": "Sort",
       "colStatus": "Status",
       "colUpdatedAt": "Updated at",
@@ -9293,9 +9293,9 @@
       "editTitle": "Edit model",
       "displayName": "Display name",
       "displayNamePlaceholder": "Leave empty to use the default name",
-      "pointsLabel": "Base credit multiplier",
-      "pointsHint": "Base is fixed at cost ×3; limited-time promotions can lower it. Displayed price equals actual charge.",
-      "priceLabel": "Price multiplier",
+      "pointsLabel": "Base price tier (internal)",
+      "pointsHint": "Derived from per-token prices. Rate = our price ÷ vendor official price (official = 1x); promotions can lower it.",
+      "priceLabel": "Gateway markup",
       "sortLabel": "Sort order (smaller first)",
       "cancel": "Cancel",
       "save": "Save"
@@ -29068,6 +29068,7 @@
   },
   "models": {
     "relay": {
+      "officialMultiplier": "Official price rate",
       "timeRules": "Time-based pricing",
       "timeRuleAllModels": "All models",
       "timeRuleAllDays": "Every day",
