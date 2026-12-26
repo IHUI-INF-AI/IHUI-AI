@@ -46,3 +46,19 @@ test('桌面端启动时同时回收 AVI/MKV 关联（应用内更新不重跑�
   assert.doesNotMatch(src, /purge_legacy_archive_associations\(\)/)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+test('打开方式候选覆盖代码/文本档并注册 RegisteredApplications/Capabilities(2026-12-27)', () => {
+  const src = readFileSync(HOOKS, 'utf8')
+  const postInstall = macroBody(src, 'NSIS_HOOK_POSTINSTALL')
+  for (const ext of ['.js', '.css', '.ts', '.tsx', '.jsx', '.scss', '.yaml', '.toml', '.py', '.go', '.sh', '.sql', '.env']) {
+    const escaped = ext.replace('.', '\\.')
+    assert.match(postInstall, new RegExp('IHUI_ASSOC_EXT\\s+"' + escaped + '"'))
+  }
+  assert.match(postInstall, /IHUI_ASSOC_CAPABILITIES/)
+  assert.match(src, /Software\\RegisteredApplications/)
+  assert.match(src, /Software\\IHUI\\Capabilities/)
+
+  const lib = readFileSync(LIB_RS, 'utf8')
+  assert.match(lib, /ensure_file_associations_registered\(\);/)
+  assert.match(lib, /Software\\\\RegisteredApplications/)
+})

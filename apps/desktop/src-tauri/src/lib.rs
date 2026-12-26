@@ -6490,6 +6490,105 @@ fn purge_legacy_file_associations() {
     }
 }
 
+/// 桌面端启动时幂等补写「打开方式」候选(运行时自愈,与 windows/hooks.nsi 同责)。
+///
+/// 为什么运行时也要写:
+///  - 应用内更新只换 versions\<ver>\ihui-app.exe,不重跑安装向导 ⇒ 安装器后来新增/修正的
+///    扩展名到不了老机器(用户右键「打开方式」里看不到智汇AI、代码/文本文件没有候选);
+///  - 安装器此前只登记 30 个文档/媒体扩展名,缺 .js/.css/.ts/.tsx/... 等前端可预览的
+///    代码文本档,也没写 RegisteredApplications/Capabilities(设置 → 默认应用里看不到);
+///  - 只写 HKCU、只指向根目录 Launcher(versions\<ver>\ihui-app.exe 随升级消失)、
+///    只进候选不改默认值(不写 .<ext> 的 (default),不碰 UserChoice)。
+/// 拿不到安装根(开发态 target\debug 等)时直接跳过,不写坏注册表。
+fn ensure_file_associations_registered() {
+    use winreg::enums::HKEY_CURRENT_USER;
+    use winreg::RegKey;
+
+    // 与 apps/web/src/lib/file-preview-kind.ts 的 TEXT_EXTS + 办公档 + 3D 档 + 分隔文本同集:
+    // 桌面端有哪个渲染器才登记哪个,登记了却打不开 = 坏候选(见 AVI/MKV 回收)。
+    const DOCUMENT_EXTS: &[&str] = &[
+        ".txt", ".md", ".markdown", ".json", ".jsonl", ".log", ".yaml", ".yml", ".toml", ".ini",
+        ".cfg", ".conf", ".xml", ".html", ".htm", ".css", ".scss", ".less", ".js", ".jsx",
+        ".mjs", ".cjs", ".ts", ".tsx", ".py", ".go", ".rs", ".java", ".kt", ".c", ".cpp", ".h",
+        ".hpp", ".cs", ".php", ".rb", ".swift", ".sh", ".bash", ".sql", ".diff", ".patch", ".env",
+        ".csv", ".tsv", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".odp",
+        ".ods", ".rtf", ".epub", ".ibase", ".glb", ".gltf", ".obj", ".stl", ".pdf",
+    ];
+    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集。
+    const MEDIA_EXTS: &[&str] = &[
+        ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg", ".avif", ".ico", ".heic",
+        ".heif", ".mp4", ".webm", ".mov", ".m4v", ".ogg", ".m4a", ".mp3", ".wav", ".aac", ".flac",
+    ];
+
+    let Some(root) = crate::update_v2::install_root() else {
+        return;
+    };
+    let launcher = root.join("智汇AI.exe");
+    if !launcher.is_file() {
+        return;
+    }
+    let launcher_s = launcher.to_string_lossy().to_string();
+    let command = format!("\"{launcher_s}\" \"%1\"");
+    let icon = format!("{launcher_s},0");
+
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+
+    // 平面清单:顺序写、逐条幂等,写失败不 panic(下次启动重试)。
+    let mut writes: Vec<(String, &str, String)> = Vec::new();
+    let app_key = "Software\\Classes\\Applications\\智汇AI.exe";
+    writes.push((app_key.to_string(), "", "智汇AI".to_string()));
+    writes.push((app_key.to_string(), "FriendlyAppName", "智汇AI".to_string()));
+    writes.push((format!("{app_key}\\DefaultIcon"), "", icon.clone()));
+    writes.push((format!("{app_key}\\shell\\open\\command"), "", command.clone()));
+    for (prog, label) in [("IHUI.Document", "智汇AI 文档"), ("IHUI.Media", "智汇AI 媒体")] {
+        writes.push((format!("Software\\Classes\\{prog}"), "", label.to_string()));
+        writes.push((format!("Software\\Classes\\{prog}"), "FriendlyTypeName", label.to_string()));
+        writes.push((format!("Software\\Classes\\{prog}\\DefaultIcon"), "", icon.clone()));
+        writes.push((format!("Software\\Classes\\{prog}\\shell\\open"), "", "用智汇AI 打开".to_string()));
+        writes.push((format!("Software\\Classes\\{prog}\\shell\\open\\command"), "", command.clone()));
+    }
+    for (exts, prog) in [(DOCUMENT_EXTS, "IHUI.Document"), (MEDIA_EXTS, "IHUI.Media")] {
+        for ext in exts.iter().copied() {
+            writes.push((format!("Software\\Classes\\{ext}\\OpenWithProgids"), prog, String::new()));
+            writes.push((format!("{app_key}\\SupportedTypes"), ext, String::new()));
+            writes.push(("Software\\IHUI\\Capabilities\\FileAssociations".to_string(), ext, prog.to_string()));
+        }
+    }
+    writes.push(("Software\\IHUI\\Capabilities".to_string(), "ApplicationName", "智汇AI".to_string()));
+    writes.push(("Software\\IHUI\\Capabilities".to_string(), "ApplicationDescription", "智汇AI — 统一办公文件查看".to_string()));
+    writes.push(("Software\\IHUI\\Capabilities".to_string(), "ApplicationIcon", icon));
+    writes.push(("Software\\RegisteredApplications".to_string(), "智汇AI", "Software\\IHUI\\Capabilities".to_string()));
+
+    let mut changed = 0usize;
+    for (path, name, value) in &writes {
+        let Ok((key, _)) = hkcu.create_subkey(path) else {
+            continue;
+        };
+        let same = key
+            .get_value::<String, _>(*name)
+            .map(|cur| cur == *value)
+            .unwrap_or(false);
+        if same {
+            continue;
+        }
+        if key.set_value(*name, value).is_ok() {
+            changed += 1;
+        }
+    }
+    if changed > 0 {
+        log::info!("[assoc] 运行时补写文件关联 {changed} 项(仅进打开方式候选,不改默认程序)");
+        // 让 Explorer 重新读关联表,否则右键菜单要等下次登录才刷新。
+        unsafe {
+            windows_sys::Win32::UI::Shell::SHChangeNotify(
+                0x08000000,
+                0,
+                std::ptr::null(),
+                std::ptr::null(),
+            );
+        }
+    }
+}
+
 /// 把文件路径投成 `ihui://open-file?path=...`,复用深链闸门/队列/唤起,
 /// 由主窗口统一办公系统(FileViewerDialog → UniversalFilePreview)打开并前置主窗。
 pub(crate) fn dispatch_file_open(app: &tauri::AppHandle, file: &str) {
@@ -8949,6 +9048,8 @@ pub fn run() {
             }
             // 老版本误注册的压缩包/AVI/MKV 关联自愈(见函数注释);幂等,值不在即返回。
             purge_legacy_file_associations();
+            // 2026-12-27:打开方式候选运行时自愈(含 .js/.css 等代码文本档与 Capabilities 注册)。
+            ensure_file_associations_registered();
             // 2026-12-15(李总实报):冷启动主窗偶发落站点 global-error(CDP 实证:首帧
             // 远程页 IPC fetch 被站点 CSP 拦 → hydration 抛错 → 错误边界)。页面内自愈
             // eval 依赖 on_page_load 时序,兜底再加一层**原生侧**判据:窗口标题(原生

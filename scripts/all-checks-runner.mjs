@@ -115,6 +115,13 @@ const CAPABILITY_PIN_CHECKS = Object.freeze([
     timeoutMs: 60 * 1000,
   },
   {
+    // 2026-12-27 补接:12-25 入库时没进 CHECK_ALL,12-26 重排 build.rs/capabilities 删掉
+    // read_opened_local_file 授权后无人拦,1.40.7 打开关联文件全显示「预览失败」。
+    name: 'capabilities-remote-invoke-registry',
+    path: 'apps/desktop/tests/capabilities-remote-invoke-registry.test.mjs',
+    timeoutMs: 60 * 1000,
+  },
+  {
     // 2026-12-22 补接:号池「程序发布」分类必须与自媒体内容发布平台分名分池,
     // 防止再次被写成含混的「发布平台」或平台码撞名。
     name: 'store-platforms-parity',

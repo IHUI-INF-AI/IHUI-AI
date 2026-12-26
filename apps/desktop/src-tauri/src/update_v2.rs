@@ -927,7 +927,7 @@ fn context(app: &AppHandle) -> Result<Context, String> {
     })
 }
 
-fn install_root() -> Option<PathBuf> {
+pub(crate) fn install_root() -> Option<PathBuf> {
     if let Ok(raw) = std::env::var("IHUI_INSTALL_ROOT") {
         let path = PathBuf::from(raw);
         if path.join("versions").is_dir() {
