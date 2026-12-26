@@ -2,11 +2,12 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""总管统一工具包：用一个入口接入全量项目工具，不把 161 个 schema 全塞进提示词。
+"""总管统一工具包：用一个入口接入全量项目工具，不把全部 schema 全塞进提示词。
 
-背景：豆包网页文本协议在多工具 schema 下会拒绝调用；总管直接挂 161 个工具不可行。
-本工具按 pack 暴露经过挑选的高频能力，实际执行仍走 mcp_server.call_tool，
-因此权限矩阵、身份注入、审批和审计与普通工具完全同源。
+背景：豆包网页文本协议在多工具 schema 下会拒绝调用；总管直接挂全部工具不可行。
+本工具按 pack 暴露高频能力，并用 search/all 兜底全量目录；任何已注册本地工具都能
+通过本入口被发现和调用，实际执行仍走 mcp_server.call_tool，因此权限矩阵、身份注入、
+审批和审计与普通工具完全同源。
 """
 
 from __future__ import annotations
@@ -17,14 +18,15 @@ from typing import Any
 from ..tool_display_names import TOOL_LABEL_TO_CODE
 
 DESCRIPTION = (
-    "总管统一工具包。按 pack 选择高频能力，避免把全部工具 schema 塞进模型提示词。"
-    "action=list 查看工具包；action=schema 查看某个工具的参数；"
-    "action=call 时 tool 必须是所填 pack 内的工具，arguments 是参数对象。"
+    "总管统一工具包：统一发现、调用、管理本项目全部本地工具能力，新增工具自动可被总管调用，不需要用户记工具名。"
+    "action=list 查看工具包；action=search 按关键词（空格分隔，匹配工具名/说明/所属包）检索全部工具；"
+    "action=schema 查看某个工具的参数（传 pack=all 可列出全部工具名）；"
+    "action=call 执行工具：pack 可省略，工具属于某个包会自动路由，未归入具名包的已注册工具自动走全量目录；arguments 是参数对象。"
     "pack 包含 code(读写/命令/git/测试/沙箱 Python/后台命令/长驻终端)、"
     "search(AIHOT/搜索/抓取/截图/知识库/抖音账号)、content(内容/报告/图表)、"
     "document(文档解析/表格)、media(图片/视频/音乐/语音/视觉/批量图片/视频剪辑/字幕)、"
     "office(工作簿/公式)、canvas(无限画布全权限:项目/节点/连线/排版/生图生视频)、"
-    "browser(浏览器自动化/桌面端内置浏览器)、computer(桌面控制)、"
+    "browser(浏览器自动化/桌面端内置浏览器)、computer(桌面观察/操作/标注/会话控制)、"
     "productivity(待办/日程/协作/业务表单)、publish(发布草稿与账号)、"
     "business(财务/HR/教务/助教)、data(数据库/表格/图表)、"
     "ops(编排/工作流/产物/批量调用工具)，以及 all(全量目录)。高危工具仍走 admin 角色矩阵，"
@@ -155,6 +157,12 @@ PACKS: dict[str, tuple[str, ...]] = {
         "computer_mouse_move",
         "computer_mouse_scroll",
         "computer_screenshot_screen",
+        "desktop_observe",
+        "desktop_act",
+        "overlay_annotate",
+        "session_status",
+        "session_resume",
+        "session_stop",
     ),
     "productivity": (
         "todo_read",
@@ -309,13 +317,25 @@ INPUT_SCHEMA: dict[str, Any] = {
     "properties": {
         "action": {
             "type": "string",
-            "enum": ["list", "schema", "call"],
-            "description": "list 查看包；schema 查参数；call 执行工具",
+            "enum": ["list", "search", "schema", "call"],
+            "description": "list 查看包；search 按关键词检索全部工具；schema 查参数；call 执行工具",
         },
         "pack": {
             "type": "string",
             "enum": [*PACKS, "all"],
             "description": "工具包名；call 时可省略，由 tool 自动归属；all 为全量工具目录",
+        },
+        "query": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "search 必填：关键词，空格分隔多个词，匹配工具名、说明与所属工具包",
+        },
+        "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 30,
+            "description": "search 返回条数上限，默认 30",
         },
         "tool": {
             "type": "string",
@@ -373,9 +393,49 @@ class MasterToolPackTool:
             packs["all"] = {
                 "count": len(self._all_tool_names()),
                 "tools": [],
-                "note": "全量目录；用 action=schema, pack=all 查看全部工具名",
+                "note": "全量目录；用 action=search 按关键词查找，或 action=schema, pack=all 查看全部工具名",
             }
             return {"ok": True, "packs": packs}
+
+        if action == "search":
+            query = str(arguments.get("query") or "").strip()
+            if not query:
+                return {
+                    "ok": False,
+                    "error": {
+                        "code": "TOOL_PACK_QUERY_REQUIRED",
+                        "message": "search 需要 query 关键词",
+                    },
+                }
+            terms = [term.lower() for term in query.split() if term.strip()]
+            limit_raw = arguments.get("limit", 30)
+            try:
+                limit = max(1, min(100, int(limit_raw)))
+            except (TypeError, ValueError):
+                limit = 30
+            matches: list[dict[str, Any]] = []
+            for name in self._all_tool_names():
+                schema = self._tool_schema(name) or {}
+                description = str(schema.get("description") or "")
+                pack_names = sorted(
+                    pack_name for pack_name, tools in PACKS.items() if name in tools
+                )
+                haystack = f"{name} {description} {' '.join(pack_names)}".lower()
+                if all(term in haystack for term in terms):
+                    matches.append(
+                        {
+                            "tool": name,
+                            "packs": pack_names,
+                            "description": description[:200],
+                        }
+                    )
+            return {
+                "ok": True,
+                "query": query,
+                "total": len(matches),
+                "tools": matches[:limit],
+                "truncated": len(matches) > limit,
+            }
 
         if action == "schema":
             if not tool:
@@ -410,7 +470,7 @@ class MasterToolPackTool:
                 "ok": False,
                 "error": {
                     "code": "TOOL_PACK_ACTION_INVALID",
-                    "message": "action 只支持 list / schema / call",
+                    "message": "action 只支持 list / search / schema / call",
                 },
             }
 
@@ -440,15 +500,19 @@ class MasterToolPackTool:
                         "message": f"工具 {tool} 不在全量工具目录内",
                     },
                 }
-        else:
-            if inferred_pack is None:
+        elif inferred_pack is None:
+            # 全量兜底：已注册的本地工具即使暂时没归入具名包，也必须能被总管调用，
+            # 不再要求模型猜 pack=all；`_ALL_EXCLUDED` 与外部工具仍在目录外。
+            if tool not in self._all_tool_names():
                 return {
                     "ok": False,
                     "error": {
                         "code": "TOOL_PACK_TOOL_NOT_ALLOWED",
-                        "message": f"工具 {tool} 不在任何已开放的工具包内；如确需使用请传 pack=all",
+                        "message": f"工具 {tool} 不在全量工具目录内",
                     },
                 }
+            pack = "all"
+        else:
             if pack and tool not in PACKS[pack]:
                 return {
                     "ok": False,
