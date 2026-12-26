@@ -14,7 +14,10 @@ import { cn } from '@/lib/utils'
 import { Badge, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { getMyRecords, type PageData } from '@ihui/api-client'
+import type { PageData } from '@ihui/api-client'
+import { eduApi, buildQs } from '@/lib/edu'
+import { formatDateTime } from '@/lib/format'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ListPager, PageShell } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -23,6 +26,9 @@ import { useDebounce } from '@/hooks/use-debounce'
 interface AnswerRecord {
   id: string
   paperId: string
+  paperTitle?: string | null
+  userId: string
+  nickname?: string | null
   score: string
   isPassed: boolean
   status: string
@@ -67,37 +73,45 @@ function CardContent2() {
     }
   }, [debouncedSearch, router])
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'answer', 'card', 'records', page, debouncedSearch],
-    queryFn: async (): Promise<
+    queryFn: (): Promise<
       PageData<AnswerRecord> & { stats?: { submitted: number; graded: number; passed: number } }
-    > => {
-      const r = await getMyRecords({
-        page,
-        pageSize: PAGE_SIZE,
-        search: debouncedSearch || undefined,
-      })
-      if (!r.success) throw new Error(r.error)
-      return r.data as unknown as PageData<AnswerRecord> & {
-        stats?: { submitted: number; graded: number; passed: number }
-      }
-    },
+    > =>
+      eduApi<PageData<AnswerRecord> & { stats?: { submitted: number; graded: number; passed: number } }>(
+        `/api/admin/exam/records${buildQs({
+          page,
+          pageSize: PAGE_SIZE,
+          search: debouncedSearch || undefined,
+        })}`,
+      ),
+    retry: false,
   })
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const records = data?.list ?? []
-  const stats = data?.stats ?? {
-    submitted: records.filter((r: AnswerRecord) => r.status !== 'pending').length,
-    graded: records.filter((r) => r.status === 'graded').length,
-    passed: records.filter((r) => r.isPassed).length,
-  }
+  const stats = data?.stats ?? { submitted: 0, graded: 0, passed: 0 }
+
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
 
   const columns: Column<(typeof records)[number]>[] = [
     {
       key: 'c1',
       title: t('colRecord'),
       render: (r) => <>{r.id.slice(0, 8)}…</>,
+    },
+    {
+      key: 'c8',
+      title: t('colUser'),
+      render: (r) => <>{r.nickname ?? `${r.userId.slice(0, 8)}…`}</>,
+    },
+    {
+      key: 'c9',
+      title: t('colPaper'),
+      render: (r) => <>{r.paperTitle ?? '-'}</>,
     },
     {
       key: 'c2',
@@ -140,12 +154,12 @@ function CardContent2() {
     {
       key: 'c5',
       title: t('colStartedAt'),
-      render: (r) => <>{r.startedAt}</>,
+      render: (r) => <>{formatDateTime(r.startedAt)}</>,
     },
     {
       key: 'c6',
       title: t('colSubmittedAt'),
-      render: (r) => <>{r.submittedAt ?? '-'}</>,
+      render: (r) => <>{r.submittedAt ? formatDateTime(r.submittedAt) : '-'}</>,
     },
     {
       key: 'c7',
@@ -198,12 +212,19 @@ function CardContent2() {
         </div>
       </div>
 
+      {error ? (
+        <ErrorState
+          dense
+          message={t('loadFailed')}
+          hint={toUserFriendlyMessage(error)}
+          onRetry={() => void refetch()}
+        />
+      ) : (
       <DataTable<(typeof records)[number]>
         columns={columns}
         data={records}
         rowKey={(r, index) => String(r.id ?? index)}
         loading={isLoading}
-        errorState={error ? <>{toUserFriendlyMessage(error)}</> : undefined}
         emptyState={
           <>
             <ClipboardList className="empty-state-icon" />
@@ -212,6 +233,7 @@ function CardContent2() {
         }
         rowClassName="hover:bg-muted/30"
       />
+      )}
 
       <ListPager
         summary={t('totalItems', { count: total })}
@@ -232,7 +254,7 @@ function CardContent2() {
           />
         }
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
     </PageShell>
   )

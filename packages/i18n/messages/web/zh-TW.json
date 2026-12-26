@@ -2719,7 +2719,7 @@
           "pageInfo": "第{page}/{totalPages}頁",
           "passed": "通過",
           "prevPage": "上一頁",
-          "searchPlaceholder": "搜索記錄...",
+          "searchPlaceholder": "搜尋使用者暱稱或手機號",
           "statGraded": "已批閱",
           "statPassed": "已通過",
           "statSubmitted": "已提交",
@@ -2732,7 +2732,10 @@
             "pending": "進行中",
             "submitted": "已提交",
             "unknown": "未知"
-          }
+          },
+          "colUser": "使用者",
+          "colPaper": "試卷",
+          "loadFailed": "答題記錄載入失敗"
         },
         "online": {
           "answerPlaceholder": "請輸入你的解答",
