@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
+  Checkbox,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -21,13 +22,15 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 import { selectClass, textareaClass } from '@/lib/edu'
-import type { TForm, Topic } from './types'
+import type { LessonOption, TForm, Topic } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
   editing: Topic | null
   form: TForm
+  lessons: LessonOption[]
+  lessonsLoading: boolean
   setForm: React.Dispatch<React.SetStateAction<TForm>>
   err: string | null
   savePending: boolean
@@ -39,6 +42,8 @@ export function CommunityDialog({
   open,
   editing,
   form,
+  lessons,
+  lessonsLoading,
   setForm,
   err,
   savePending,
@@ -46,6 +51,16 @@ export function CommunityDialog({
   onClose,
 }: Props) {
   const t = useTranslations('admin.edu.learn.community')
+  const lessonOptions = React.useMemo(() => {
+    if (
+      !editing?.lessonId ||
+      lessons.some((l) => l.id === editing.lessonId) ||
+      !editing.lessonTitle
+    ) {
+      return lessons
+    }
+    return [{ id: editing.lessonId, title: editing.lessonTitle }, ...lessons]
+  }, [editing, lessons])
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : onClose())}>
       <DialogContent className="max-w-xl">
@@ -58,9 +73,33 @@ export function CommunityDialog({
             <Label htmlFor="t-title">{t('fieldTitle')}</Label>
             <Input
               id="t-title"
+              maxLength={200}
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
             />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="t-lesson">{t('fieldLesson')}</Label>
+            <Select
+              value={form.lessonId || 'none'}
+              onValueChange={(v) => setForm({ ...form, lessonId: v === 'none' ? '' : v })}
+              disabled={lessonsLoading}
+            >
+              <SelectTrigger className={selectClass} id="t-lesson">
+                <SelectValue placeholder={t('selectLesson')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">{t('noLesson')}</SelectItem>
+                {lessonOptions.map((l) => (
+                  <SelectItem key={l.id} value={l.id}>
+                    {l.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {!lessonsLoading && lessonOptions.length === 0 && (
+              <p className="text-xs text-muted-foreground">{t('noLessons')}</p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="t-content">{t('fieldContent')}</Label>
@@ -86,6 +125,15 @@ export function CommunityDialog({
                 </SelectContent>
               </Select>
             </div>
+            <div className="flex items-end pb-2">
+              <label className="flex items-center gap-2 text-body">
+                <Checkbox
+                  checked={form.isPinned}
+                  onCheckedChange={(checked) => setForm({ ...form, isPinned: checked === true })}
+                />
+                <span>{t('pinned')}</span>
+              </label>
+            </div>
           </div>
           <FormDialogFooter
             pending={savePending}
@@ -98,4 +146,3 @@ export function CommunityDialog({
     </Dialog>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
