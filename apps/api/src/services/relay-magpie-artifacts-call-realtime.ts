@@ -57,8 +57,11 @@ export function setCallRealtimeSocketFactoryForTest(
 }
 
 function firstProxy(url: string, env: NodeJS.ProcessEnv): string {
-  // 与 gemini-transcribe 共用同一套 egress 判据：命中白名单时优先 PROXY_URL。
+  // 与 gemini-transcribe 共用同一套 egress 判据：命中白名单时优先专用出口，其次 PROXY_URL。
+  // 专用出口让通话实时链路可在不改动全局 AI 代理配置的前提下启用。
   if (isProxiedUrl(url)) {
+    const liveProxy = String(env.MAGPIE_CALL_REALTIME_PROXY ?? '').trim()
+    if (liveProxy && isSupportedProxyUrl(liveProxy)) return liveProxy
     const appProxy = String(env.PROXY_URL ?? '').trim()
     if (appProxy && isSupportedProxyUrl(appProxy)) return appProxy
   }
