@@ -473,6 +473,70 @@ describe('dispatchMail', () => {
     expect(res.reasons.join('\n')).toContain('conn reset')
   })
 
+  it('Resend 网络瞬时失败(fetch failed)→ 自动重试成功,不丢告警', async () => {
+    const { deps } = makeDeps()
+    let calls = 0
+    const sleeps: number[] = []
+    const res = await t.dispatchMail(
+      fullSmtpCfg({ smtpAvailable: false, smtpMissing: ['SMTP_HOST'] }),
+      MAIL,
+      {
+        sendSmtp: deps.sendSmtp,
+        fetchResend: async () => {
+          calls += 1
+          if (calls === 1) throw new TypeError('fetch failed')
+          return { ok: true, status: 200, text: async () => '' }
+        },
+        sleep: async (ms) => {
+          sleeps.push(ms)
+        },
+      },
+    )
+    expect(res.ok).toBe(true)
+    expect(res.channel).toBe('resend')
+    expect(calls).toBe(2)
+    expect(sleeps).toEqual([400])
+  })
+
+  it('Resend 连续三次 fetch failed → 失败并点名尝试次数', async () => {
+    const { deps } = makeDeps()
+    let calls = 0
+    const sleeps: number[] = []
+    const res = await t.dispatchMail(
+      fullSmtpCfg({ smtpAvailable: false, smtpMissing: ['SMTP_HOST'] }),
+      MAIL,
+      {
+        sendSmtp: deps.sendSmtp,
+        fetchResend: async () => {
+          calls += 1
+          throw new TypeError('fetch failed')
+        },
+        sleep: async (ms) => {
+          sleeps.push(ms)
+        },
+      },
+    )
+    expect(res.ok).toBe(false)
+    expect(calls).toBe(3)
+    expect(sleeps).toEqual([400, 1200])
+    expect(res.reasons.join('\n')).toContain('Resend 请求失败: fetch failed')
+    expect(res.reasons.join('\n')).toContain('已尝试 3 次')
+  })
+
+  it('Resend HTTP 非 2xx 属确定性拒绝 → 不重试(只请求 1 次)', async () => {
+    const { deps, fetchCalls } = makeDeps({
+      resendResponse: { ok: false, status: 422, body: 'invalid' },
+    })
+    const res = await t.dispatchMail(
+      fullSmtpCfg({ smtpAvailable: false, smtpMissing: ['SMTP_HOST'] }),
+      MAIL,
+      { sendSmtp: deps.sendSmtp, fetchResend: deps.fetchResend },
+    )
+    expect(res.ok).toBe(false)
+    expect(fetchCalls).toHaveLength(1)
+    expect(res.reasons.join('\n')).toContain('Resend HTTP 422')
+  })
+
   it('双通道都不可用 → 各自点名缺失', async () => {
     const { deps, smtpCalls, fetchCalls } = makeDeps()
     const cfg = {

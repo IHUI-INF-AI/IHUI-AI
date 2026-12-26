@@ -87,6 +87,12 @@ const DEFAULT_SOURCE = 'ihui/unknown-alert-source'
  */
 const DEFAULT_RESEND_FROM = brandResendFrom('lizong@aizhs.top')
 const RESEND_ENDPOINT = 'https://api.resend.com/emails'
+/** Resend 网络瞬时错误:总尝试 3 次(首次 + 2 次重试),退避 400ms/1200ms,单次 15s 超时。 */
+const RESEND_FETCH_MAX_ATTEMPTS = 3
+const RESEND_FETCH_RETRY_DELAYS_MS = [400, 1200] as const
+const RESEND_FETCH_TIMEOUT_MS = 15_000
+const defaultSleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
  * --probe --probe-deliver 的自测信文案(双语)。
@@ -607,6 +613,8 @@ interface FetchInitLike {
   method: 'POST'
   headers: Record<string, string>
   body: string
+  /** 单次请求超时(AbortSignal.timeout);测试替身可忽略 */
+  signal?: AbortSignal
 }
 
 type FetchLike = (url: string, init: FetchInitLike) => Promise<FetchResponseLike>
@@ -648,7 +656,7 @@ interface DispatchResult {
 async function dispatchMail(
   cfg: SendConfig,
   mail: RenderedMail,
-  deps: { sendSmtp: SmtpSendFn; fetchResend: FetchLike },
+  deps: { sendSmtp: SmtpSendFn; fetchResend: FetchLike; sleep?: (ms: number) => Promise<void> },
   only: 'smtp' | 'resend' | null = null,
 ): Promise<DispatchResult> {
   const reasons: string[] = []
@@ -684,38 +692,50 @@ async function dispatchMail(
     reasons.push(`SMTP 通道不可用(缺 ${cfg.smtp.missing.join('、')})`)
   }
   if (cfg.resend.available && only !== 'smtp') {
-    try {
-      const res = await deps.fetchResend(RESEND_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${cfg.resend.apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: cfg.resend.from,
-          to: [...cfg.to],
-          subject: mail.subject,
-          html: mail.html,
-          text: mail.text,
-          // Resend 的内嵌图:content 是 base64 文本,content_id 对应 src="cid:..."
-          // (与 nodemailer 的 cid 同义异名)。空数组不带这个键,免得无谓触发附件校验。
-          ...(images.length > 0
-            ? {
-                attachments: images.map((a) => ({
-                  filename: a.filename,
-                  content: a.content.toString('base64'),
-                  content_id: a.cid,
-                  content_type: a.contentType,
-                })),
-              }
-            : {}),
-        }),
-      })
-      if (res.ok) return { ok: true, channel: 'resend', reasons }
-      const body = await res.text().catch(() => '')
-      reasons.push(`Resend HTTP ${res.status}${body ? `: ${body.slice(0, 200)}` : ''}`)
-    } catch (e) {
-      reasons.push(`Resend 请求失败: ${errorMessage(e)}`)
+    // 2026-12-26 两次告警投递因 `Resend 请求失败: fetch failed` 丢失(链路本身完好:
+    // 域名 verified、密钥只读接口 200)。网络级瞬时错误必须重试,不能让单次抖动
+    // 直接把唯一到人通道判死;HTTP 非 2xx 是确定性拒绝,不重试。
+    // 每次尝试带独立超时(与 email-service 的 10s 口径同源),退避 400ms/1200ms。
+    for (let attempt = 1; attempt <= RESEND_FETCH_MAX_ATTEMPTS; attempt++) {
+      try {
+        const res = await deps.fetchResend(RESEND_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${cfg.resend.apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: cfg.resend.from,
+            to: [...cfg.to],
+            subject: mail.subject,
+            html: mail.html,
+            text: mail.text,
+            // Resend 的内嵌图:content 是 base64 文本,content_id 对应 src="cid:..."
+            // (与 nodemailer 的 cid 同义异名)。空数组不带这个键,免得无谓触发附件校验。
+            ...(images.length > 0
+              ? {
+                  attachments: images.map((a) => ({
+                    filename: a.filename,
+                    content: a.content.toString('base64'),
+                    content_id: a.cid,
+                    content_type: a.contentType,
+                  })),
+                }
+              : {}),
+          }),
+          signal: AbortSignal.timeout(RESEND_FETCH_TIMEOUT_MS),
+        })
+        if (res.ok) return { ok: true, channel: 'resend', reasons }
+        const body = await res.text().catch(() => '')
+        reasons.push(`Resend HTTP ${res.status}${body ? `: ${body.slice(0, 200)}` : ''}`)
+        break
+      } catch (e) {
+        if (attempt < RESEND_FETCH_MAX_ATTEMPTS) {
+          await (deps.sleep ?? defaultSleep)(RESEND_FETCH_RETRY_DELAYS_MS[attempt - 1] ?? 0)
+          continue
+        }
+        reasons.push(`Resend 请求失败: ${errorMessage(e)}(已尝试 ${attempt} 次)`)
+      }
     }
   } else {
     reasons.push(`Resend 通道不可用(缺 ${cfg.resend.missing.join('、')})`)
