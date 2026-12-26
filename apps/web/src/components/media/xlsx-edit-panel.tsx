@@ -40,6 +40,7 @@ import {
   X,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import type { OfficeCollabScope } from '@ihui/types'
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { TYPE_STEPS } from '@ihui/design-tokens'
 import { SearchInput } from '@ihui/ui-react/search-input'
@@ -1392,7 +1393,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
   )
 
   const applyRemoteState = React.useCallback(
-    (scope: 'xlsx' | 'docx' | 'pptx', fields: Record<string, unknown>) => {
+    (scope: OfficeCollabScope, fields: Record<string, unknown>) => {
       if (scope !== 'xlsx') return
       const remoteSheets = fields.sheets
       if (
