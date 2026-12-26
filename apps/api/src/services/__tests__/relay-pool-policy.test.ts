@@ -14,8 +14,16 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_RELAY_POOL_POLICY,
   creditOfRow,
+  orderCheap,
   orderDeterministic,
+  orderDrain,
+  orderFast,
+  orderFit,
+  orderSmart,
+  orderUsage,
+  paceOf,
   readRelayPoolPolicy,
+  selectPoolOrdered,
   type PoolCandidateRow,
   type RelayPoolPolicy,
 } from '../relay-pool-policy.js'
@@ -89,6 +97,89 @@ describe('readRelayPoolPolicy + preferLowCredit env', () => {
 
   it('缺省不设键时默认 false(零行为变化)', () => {
     expect(readRelayPoolPolicy({}).preferLowCredit).toBe(false)
+  })
+})
+
+describe('扩展策略 smart / usage / cheap / fast / fit / drain（2026-12-20 对标 Magpie）', () => {
+  const HOUR = 3_600_000
+  const policy = (strategy: RelayPoolPolicy['strategy']): RelayPoolPolicy => ({
+    ...DEFAULT_RELAY_POOL_POLICY,
+    strategy,
+  })
+
+  it('smart：有额度且最快续期优先；额度耗尽排最后；未知续期排已知之后', () => {
+    const a = row({ id: 'a', extraMetadata: { quotaRemaining: 5, quotaResetAt: NOW + 10 * HOUR } })
+    const b = row({ id: 'b', extraMetadata: { quotaRemaining: 5, quotaResetAt: NOW + 2 * HOUR } })
+    const c = row({ id: 'c', extraMetadata: { quotaRemaining: 0, quotaResetAt: NOW + HOUR } })
+    const d = row({ id: 'd', extraMetadata: { quotaRemaining: 5 } })
+    const ordered = orderSmart([a, b, c, d], NOW, policy('smart')).map((r) => r.id)
+    expect(ordered).toEqual(['b', 'a', 'd', 'c'])
+  })
+
+  it('usage：用量最少优先；未知视作未使用排前；同用量按最久未用', () => {
+    const a = row({ id: 'a', extraMetadata: { tokensUsed: 100 } })
+    const b = row({ id: 'b', extraMetadata: { tokensUsed: 20 } })
+    const c = row({ id: 'c' })
+    const ordered = orderUsage([a, b, c], NOW, policy('usage')).map((r) => r.id)
+    expect(ordered).toEqual(['c', 'b', 'a'])
+  })
+
+  it('cheap：单价/成本最低优先；未知排最后', () => {
+    const a = row({ id: 'a', extraMetadata: { costPerMillion: 10 } })
+    const b = row({ id: 'b', extraMetadata: { cost_per_million: 2 } })
+    const c = row({ id: 'c' })
+    const ordered = orderCheap([a, b, c], NOW, policy('cheap')).map((r) => r.id)
+    expect(ordered).toEqual(['b', 'a', 'c'])
+  })
+
+  it('fast：延迟最低优先；未知排最后', () => {
+    const a = row({ id: 'a', extraMetadata: { latencyMs: 900 } })
+    const b = row({ id: 'b', extraMetadata: { ttft_ms: 200 } })
+    const c = row({ id: 'c' })
+    const ordered = orderFast([a, b, c], NOW, policy('fast')).map((r) => r.id)
+    expect(ordered).toEqual(['b', 'a', 'c'])
+  })
+
+  it('fit：能装下请求的窗口最小优先，未知其次，装不下的排最后', () => {
+    const a = row({ id: 'a', extraMetadata: { contextWindow: 200000 } })
+    const b = row({ id: 'b', extraMetadata: { contextWindow: 32000 } })
+    const c = row({ id: 'c' })
+    expect(orderFit([a, b, c], NOW, policy('fit'), 10000).map((r) => r.id)).toEqual(['b', 'a', 'c'])
+    expect(orderFit([a, b, c], NOW, policy('fit'), 100000).map((r) => r.id)).toEqual(['a', 'c', 'b'])
+    expect(orderFit([a, b, c], NOW, policy('fit')).map((r) => r.id)).toEqual(['b', 'a', 'c'])
+  })
+
+  it('drain：额度/重置小时（pace）最高优先，耗尽排最后', () => {
+    const a = row({ id: 'a', extraMetadata: { quotaRemaining: 100, quotaLimit: 1000, quotaResetAt: NOW + 10 * HOUR } })
+    const b = row({ id: 'b', extraMetadata: { quotaRemaining: 100, quotaLimit: 1000, quotaResetAt: NOW + 2 * HOUR } })
+    const c = row({ id: 'c', extraMetadata: { quotaRemaining: 0, quotaLimit: 1000, quotaResetAt: NOW + HOUR } })
+    expect(paceOf(a, NOW)).toBeCloseTo(0.01, 5)
+    expect(paceOf(b, NOW)).toBeCloseTo(0.05, 5)
+    expect(orderDrain([a, b, c], NOW, policy('drain')).map((r) => r.id)).toEqual(['b', 'a', 'c'])
+  })
+
+  it('strategy env 接受新档与别名（cheapest/speed/small_context/pace-drain），未知仍回落 deterministic', () => {
+    expect(readRelayPoolPolicy({ IHUI_RELAY_POOL_STRATEGY: 'smart' }).strategy).toBe('smart')
+    expect(readRelayPoolPolicy({ IHUI_RELAY_POOL_STRATEGY: 'usage' }).strategy).toBe('usage')
+    expect(readRelayPoolPolicy({ IHUI_RELAY_POOL_STRATEGY: 'cheap' }).strategy).toBe('cheap')
+    expect(readRelayPoolPolicy({ IHUI_RELAY_POOL_STRATEGY: 'cheapest' }).strategy).toBe('cheap')
+    expect(readRelayPoolPolicy({ IHUI_RELAY_POOL_STRATEGY: 'fast' }).strategy).toBe('fast')
+    expect(readRelayPoolPolicy({ IHUI_RELAY_POOL_STRATEGY: 'speed' }).strategy).toBe('fast')
+    expect(readRelayPoolPolicy({ IHUI_RELAY_POOL_STRATEGY: 'fit' }).strategy).toBe('fit')
+    expect(readRelayPoolPolicy({ IHUI_RELAY_POOL_STRATEGY: 'small_context' }).strategy).toBe('fit')
+    expect(readRelayPoolPolicy({ IHUI_RELAY_POOL_STRATEGY: 'drain' }).strategy).toBe('drain')
+    expect(readRelayPoolPolicy({ IHUI_RELAY_POOL_STRATEGY: 'pace-drain' }).strategy).toBe('drain')
+    expect(readRelayPoolPolicy({ IHUI_RELAY_POOL_STRATEGY: 'bogus' }).strategy).toBe('deterministic')
+  })
+
+  it('selectPoolOrdered 按策略分发并保留全量候选', () => {
+    const a = row({ id: 'a', extraMetadata: { costPerMillion: 9, latencyMs: 800 } })
+    const b = row({ id: 'b', extraMetadata: { costPerMillion: 2, latencyMs: 100 } })
+    const cheap = selectPoolOrdered([a, b], { policy: policy('cheap'), nowMs: NOW })
+    expect(cheap.rows.map((r) => r.id)).toEqual(['b', 'a'])
+    expect(cheap.strategy).toBe('cheap')
+    const fast = selectPoolOrdered([a, b], { policy: policy('fast'), nowMs: NOW })
+    expect(fast.rows.map((r) => r.id)).toEqual(['b', 'a'])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

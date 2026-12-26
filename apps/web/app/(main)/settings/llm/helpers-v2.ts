@@ -36,7 +36,20 @@ import type { ProviderBalanceInfo } from './types-v2'
 import type { PlatformTemplate } from './types'
 
 /** 面向新手的平台顺序：国内可直连、易注册取密钥的平台排前面，其余保持原序。 */
-const NOVICE_FIRST_PLATFORMS = ['deepseek', 'zhipu', 'alibaba', 'moonshot', 'bytedance', 'openai']
+const NOVICE_FIRST_PLATFORMS = [
+  'deepseek',
+  'zhipu',
+  'alibaba',
+  'moonshot',
+  'bytedance',
+  'siliconcloud',
+  'modelscope',
+  'minimax',
+  'openai',
+  'anthropic',
+  'google',
+  'xai',
+]
 
 export function sortTemplatesForNovice(templates: PlatformTemplate[]): PlatformTemplate[] {
   const rank = (code: string) => {

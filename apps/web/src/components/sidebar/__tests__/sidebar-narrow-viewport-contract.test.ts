@@ -28,6 +28,21 @@ const WEB_ROOT = join(HERE, '..', '..', '..', '..')
 const CSS = readFileSync(join(WEB_ROOT, 'app', 'globals.css'), 'utf8')
 const SIDEBAR = readFileSync(join(HERE, '..', 'Sidebar.tsx'), 'utf8')
 const GLOBAL_SHELL = readFileSync(join(HERE, '..', '..', 'layout', 'GlobalShell.tsx'), 'utf8')
+const QUICK_ACTIONS = readFileSync(join(HERE, '..', 'SidebarQuickActions.tsx'), 'utf8')
+const NAV_GROUP = readFileSync(join(HERE, '..', 'NavGroupSection.tsx'), 'utf8')
+const CUSTOM_NAV = readFileSync(join(HERE, '..', 'CustomNavSection.tsx'), 'utf8')
+const HEADER = readFileSync(join(HERE, '..', 'SidebarHeader.tsx'), 'utf8')
+const USER_ROW = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
+const CHAT_HISTORY = readFileSync(join(HERE, '..', '..', 'sidebar-chat-history.tsx'), 'utf8')
+const SIDEBAR_SOURCES = [
+  SIDEBAR,
+  QUICK_ACTIONS,
+  NAV_GROUP,
+  CUSTOM_NAV,
+  HEADER,
+  USER_ROW,
+  CHAT_HISTORY,
+]
 
 describe('侧栏窄视口契约(手机不得整条消失)', () => {
   it('① 任何媒体查询都不许把桌面侧栏 display:none', () => {
@@ -62,6 +77,47 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(SIDEBAR).toContain('canToggle={canToggleCollapsed}')
     expect(SIDEBAR).toContain('onOpenMobile?.()')
     expect(GLOBAL_SHELL).toContain('onOpenMobile={handleOpenMobile}')
+  })
+
+  it('⑥ 收回态水合前兜底是「默认拒绝」结构契约：nav 交互项除首个 svg 外一律隐藏', () => {
+    // 旧写法逐个点名 span / kbd / 角标,新增一种元素就漏一次网(2026-12-19 Ctrl+U 的 kbd 就是这么
+    // 把图标挤出居中位的)。现在默认拒绝:除首个直系 svg 图标外的直系子元素全部 display:none。
+    expect(CSS).toMatch(
+      /aside\[data-viewport-collapsed='true'\] nav a > :not\(svg\),\s*aside\[data-viewport-collapsed='true'\] nav button > :not\(svg\),\s*aside\[data-viewport-collapsed='true'\] nav a > svg:not\(:first-child\),\s*aside\[data-viewport-collapsed='true'\] nav button > svg:not\(:first-child\) \{\s*display:\s*none;\s*\}/,
+    )
+    // 展开态区域/文字统一走单一标记整块隐藏,不再维护第二套 data-sidebar-collapsed-hide。
+    expect(CSS).toMatch(
+      /aside\[data-viewport-collapsed='true'\] \[data-sidebar-expanded-only\] \{\s*display:\s*none;\s*\}/,
+    )
+    expect(CSS).not.toMatch(/aside\[data-viewport-collapsed='true'\] nav a > span/)
+    for (const src of SIDEBAR_SOURCES) {
+      expect(src).not.toContain('data-sidebar-collapsed-hide')
+    }
+  })
+
+  it('⑦ 所有展开态专属区域/文字/角标都挂 data-sidebar-expanded-only', () => {
+    // 快捷键、历史记录卡片、分组头、更多开关、自定义栏头、header logo/按钮、底部用户行文字
+    expect(QUICK_ACTIONS).toMatch(/<kbd\s+data-sidebar-expanded-only/)
+    expect(
+      CHAT_HISTORY.match(/role="region"[\s\S]{0,120}?data-sidebar-expanded-only/g),
+    ).toHaveLength(3)
+    expect(NAV_GROUP).toMatch(
+      /data-testid=\{`nav-group-\$\{group\.label\}-toggle`\}[\s\S]{0,80}?data-sidebar-expanded-only/,
+    )
+    expect(SIDEBAR).toMatch(
+      /data-testid="sidebar-more-toggle"[\s\S]{0,80}?data-sidebar-expanded-only/,
+    )
+    expect(CUSTOM_NAV.match(/data-sidebar-expanded-only/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+    expect(HEADER).toMatch(/data-sidebar-logo[\s\S]{0,60}?data-sidebar-expanded-only/)
+    expect(HEADER).toContain('<span data-sidebar-expanded-only className="contents">')
+    expect(USER_ROW.match(/data-sidebar-rail-trigger/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+    expect(USER_ROW.match(/data-sidebar-expanded-only/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
+  })
+
+  it('⑧ nav 之外的底部登录/用户行触发器在水合前也按 36×36 居中', () => {
+    expect(CSS).toMatch(
+      /aside\[data-viewport-collapsed='true'\] \[data-sidebar-rail-trigger\] \{\s*width:\s*2\.25rem;[\s\S]{0,240}?justify-content:\s*center;\s*\}/,
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

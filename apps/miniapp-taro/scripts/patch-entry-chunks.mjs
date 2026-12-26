@@ -98,7 +98,7 @@ function patchFile(file, { root = ROOT, idMap } = {}) {
 
 function main(root = ROOT) {
   if (!fs.existsSync(root)) {
-    console.error(`❌ 找不到产物目录 ${root}(先跑 taro build --type weapp)`)
+    console.error(`❌ 找不到产物目录 ${root}(先跑 taro build)`)
     return 2
   }
   const files = []
@@ -127,8 +127,13 @@ function main(root = ROOT) {
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
+  const rootArgIdx = process.argv.indexOf('--root')
+  const cliRoot =
+    rootArgIdx > 0 && process.argv[rootArgIdx + 1]
+      ? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', process.argv[rootArgIdx + 1])
+      : ROOT
   try {
-    process.exit(main())
+    process.exit(main(cliRoot))
   } catch (e) {
     console.error(`❌ ${e?.message ?? e}`)
     process.exit(2)

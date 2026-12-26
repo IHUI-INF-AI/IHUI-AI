@@ -15,6 +15,7 @@ import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { Button, Input } from '@ihui/ui-react'
+import { TOOLTIP_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 import {
   EMPTY_SELECTION_ANNOTATIONS,
   selectionAnnotationKey,
@@ -86,7 +87,12 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
       </div>
       {open && (
         <div
-          className="absolute left-0 top-full z-10 mt-1 w-full max-w-md rounded-lg border border-line-container bg-card p-3 shadow-elevation-md"
+          className={cn(
+            'absolute left-0 top-full z-10 mt-1 w-full max-w-md',
+            TOOLTIP_SURFACE_CLASS,
+            TOOLTIP_MOTION_CLASS,
+            'slide-in-from-top-1',
+          )}
           role="group"
           aria-label={t('selectionAnnotations.hoverHint')}
           data-testid={`selection-annotation-panel-${messageId}`}

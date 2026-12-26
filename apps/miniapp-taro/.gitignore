@@ -1,5 +1,6 @@
 dist/
 dist-alipay/
+dist-tt/
 .swc/
 .turbo/
 node_modules/

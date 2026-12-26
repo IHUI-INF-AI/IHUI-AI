@@ -516,4 +516,25 @@ def test_humanized_fallback_does_not_trigger_machine_fallback() -> None:
     )
     assert row["machine_fallback"] is False
     assert row["task_pass"] is True
+
+
+def test_default_timeout_outlives_master_chat_hard_timeout() -> None:
+    """评测默认读超时必须长于总管对话服务端硬超时。
+
+    服务端 `master_chat.py` 对一轮对话有 240 秒硬超时；客户端读超时若更短，
+    服务端还没收口，客户端就先断成「传输失败: TimeoutError」记 infra_error，
+    真实任务是否通过判不了，还会被 max-infra-failures 提前停轮。
+    判据从服务端源码现读，不抄第二份数字。
+    """
+    import re
+
+    root = Path(__file__).resolve().parents[3]
+    src = (root / "apps/ai-service/app/api/v1/master_chat.py").read_text(encoding="utf-8")
+    match = re.search(r"timeout=(\d+(?:\.\d+)?)", src)
+    assert match, "master_chat.py 里找不到外层硬超时"
+    hard_timeout = float(match.group(1))
+    args = suite._parse_args([])
+    assert args.timeout > hard_timeout, (
+        f"评测默认 --timeout={args.timeout} 必须大于服务端硬超时 {hard_timeout}s"
+    )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
