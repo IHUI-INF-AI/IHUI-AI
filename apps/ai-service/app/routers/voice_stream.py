@@ -763,6 +763,9 @@ _VOICE_PENDING_TURNS: dict[str, "_VoiceTurnSink"] = {}
 _VOICE_PENDING_TURN_TTL_S = float(os.environ.get("VOICE_PENDING_TURN_TTL_S") or "60")
 _VOICE_PENDING_TURN_MAX_EVENTS = int(os.environ.get("VOICE_PENDING_TURN_MAX_EVENTS") or "240")
 
+# 活动看屏连接表:session_id -> 被新连接接管时置位的撤销事件;只在本进程内有效。
+_ACTIVE_SCREEN_WATCHES: dict[str, asyncio.Event] = {}
+
 
 class _VoiceTurnSink:
     """把一轮回复的文本/音频事件送给当前连接;连接断开时先缓冲,重连后按序补发。"""
@@ -886,6 +889,13 @@ def _coerce_role_id(value: Any) -> int:
         return 0
 
 
+def _revoke_screen_watch_owner(owner_id: str) -> None:
+    """通知被新连接接管的旧看屏连接停表并拒收后续画面;连接已结束则无操作。"""
+    event = _ACTIVE_SCREEN_WATCHES.get(owner_id)
+    if event is not None:
+        event.set()
+
+
 @router.websocket("/voice/stream")
 async def voice_stream_ws(ws: WebSocket) -> None:
     """一条连接 = 一场实时语音对话(多轮复用同一条引擎线程)。"""
@@ -907,24 +917,53 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     watch_continuity_id = ""
     # 异常断线时先暂存摘要再停表;停表回调不得把刚暂存的摘要清掉。
     preserve_screen_continuity = False
+    graceful_close = False
+    # 被新连接接管的旧看屏连接:收到撤销事件后停表、丢弃画面并拒绝后续看屏消息。
+    watch_revoked = asyncio.Event()
+    _ACTIVE_SCREEN_WATCHES[session_id] = watch_revoked
+    watch_revoked_ids: set[str] = set()
+    watch_superseded = False
+    watch_revoked_notice = False
+    watch_revoked_notice_sent = False
+    revocation_task: asyncio.Task[Any] | None = None
 
     def _bind_watch_continuity(raw_id: Any) -> None:
         """绑定续接令牌并把当前所有权交给本连接;同连接重复声明不重复抢占。"""
         nonlocal watch_continuity_id
+        if watch_superseded:
+            return
         cid = voice_desktop_actions.normalize_screen_continuity_id(raw_id)
-        if not cid or cid == watch_continuity_id:
+        if not cid or cid == watch_continuity_id or cid in watch_revoked_ids:
             return
         if watch_continuity_id:
             voice_desktop_actions.forget_live_screen_continuity(
                 user_id, watch_continuity_id, owner_id=session_id
             )
-        watch_continuity_id = cid
-        voice_desktop_actions.claim_live_screen_continuity_owner(
-            user_id, cid, session_id
+        previous = voice_desktop_actions.live_screen_continuity_owner_id(
+            user_id, cid
         )
+        if not voice_desktop_actions.claim_live_screen_continuity_owner(
+            user_id, cid, session_id
+        ):
+            return
+        watch_continuity_id = cid
+        if previous and previous != session_id:
+            _revoke_screen_watch_owner(previous)
+
+    def _watch_owner_valid() -> bool:
+        """当前连接是否仍是看屏令牌所有者;无令牌或所有者表被挤出时保持兼容放行。"""
+        if watch_superseded:
+            return False
+        if not watch_continuity_id:
+            return True
+        owner = voice_desktop_actions.live_screen_continuity_owner_id(
+            user_id, watch_continuity_id
+        )
+        return owner in ("", session_id)
 
     async def _sync_screen_watch_state(enabled: bool, focus_window: str) -> None:
         """把持续看屏状态同步给桌面 HUD;连接已断/发送失败不影响看屏本身。"""
+        nonlocal watch_revoked_notice_sent
         # 看屏中突然读不到当前前台窗口(含桌面端 PRIVACY_SHIELDED 隐私屏蔽/读取失败):
         # 不能继续把隐私窗口之前的旧截图摘要当当前屏幕,立刻清空画面与摘要、作废在途看图,
         # 并在可读前拒绝晚到的旧帧;前台上报恢复可读后才重新放行新帧。
@@ -943,14 +982,16 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     user_id, watch_continuity_id, owner_id=session_id
                 )
             live_screen.set_foreground_available(True)
+        payload: dict[str, Any] = {
+            "type": "screen_watch",
+            "enabled": bool(enabled),
+            "focusWindow": focus_window if enabled else "",
+        }
+        if not enabled and watch_revoked_notice:
+            payload["reason"] = "superseded"
+            watch_revoked_notice_sent = True
         try:
-            await conn.text(
-                {
-                    "type": "screen_watch",
-                    "enabled": bool(enabled),
-                    "focusWindow": focus_window if enabled else "",
-                }
-            )
+            await conn.text(payload)
         except Exception as exc:  # noqa: BLE001 - 外显状态失败不能打断语音会话
             logger.info("[voice-stream] 同步看屏状态失败: %s", exc)
 
@@ -963,6 +1004,50 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     )
     # 连续看屏帧槽:桌面端每 2.5 秒最多送一帧变化画面,后台分析摘要供下一轮上下文
     live_screen = voice_desktop_actions.LiveScreenFrameContext(user_id)
+
+    async def _handle_watch_revoked() -> None:
+        """新连接已接管同一令牌:旧连接停表、清画面并通知客户端停止看屏。"""
+        nonlocal watch_continuity_id, watch_superseded
+        nonlocal watch_revoked_notice, watch_revoked_notice_sent
+        watch_superseded = True
+        if watch_continuity_id:
+            watch_revoked_ids.add(watch_continuity_id)
+        if graceful_close:
+            watch_continuity_id = ""
+            return
+        watch_revoked_notice = True
+        try:
+            await screen_watcher.stop()
+            await live_screen.close()
+        finally:
+            watch_revoked_notice = False
+            watch_continuity_id = ""
+        if not watch_revoked_notice_sent:
+            try:
+                await conn.text(
+                    {
+                        "type": "screen_watch",
+                        "enabled": False,
+                        "focusWindow": "",
+                        "reason": "superseded",
+                    }
+                )
+            except Exception as exc:  # noqa: BLE001 - 旧连接已断则无需通知
+                logger.info("[voice-stream] 通知旧看屏连接撤销失败: %s", exc)
+
+    async def _watch_revocation_loop() -> None:
+        try:
+            await watch_revoked.wait()
+        except asyncio.CancelledError:
+            return
+        try:
+            await _handle_watch_revoked()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 撤销收尾失败不影响语音主链路
+            logger.info("[voice-stream] 旧看屏连接撤销收尾失败: %s", exc)
+
+    revocation_task = asyncio.create_task(_watch_revocation_loop())
     # 帧审计账本:每帧一行,可逐行回放(见 realtime_voice_session 模块)
     ledger: list[dict[str, Any]] = []
     audit_session: dict[str, Any] = {
@@ -987,7 +1072,6 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     barge_voiced_ms = 0  # 思考阶段连续人声累计(只有连续有声才计入)
     # (快照字节, 转写任务):边说边转写,commit 时能命中就省掉整段等待。
     pre_stt: tuple[bytes, asyncio.Task[str]] | None = None
-    graceful_close = False
 
     async def _cancel_turn() -> None:
         nonlocal turn
@@ -1469,7 +1553,36 @@ async def voice_stream_ws(ws: WebSocket) -> None:
 
             if kind == "watch_start":
                 # 断线重连后客户端恢复此前已开启的持续看屏;幂等,不产生额外对话回复。
+                requested_continuity = (
+                    voice_desktop_actions.normalize_screen_continuity_id(
+                        payload_obj.get("continuityId")
+                    )
+                )
+                if watch_superseded or (
+                    requested_continuity
+                    and requested_continuity in watch_revoked_ids
+                ):
+                    await conn.text(
+                        {
+                            "type": "screen_watch",
+                            "enabled": False,
+                            "focusWindow": "",
+                            "reason": "superseded",
+                        }
+                    )
+                    continue
                 _bind_watch_continuity(payload_obj.get("continuityId"))
+                if not _watch_owner_valid():
+                    watch_revoked.set()
+                    await conn.text(
+                        {
+                            "type": "screen_watch",
+                            "enabled": False,
+                            "focusWindow": "",
+                            "reason": "superseded",
+                        }
+                    )
+                    continue
                 if not screen_watcher.enabled:
                     await voice_desktop_actions.run_desktop_watch(
                         "start", watcher=screen_watcher
@@ -1491,6 +1604,16 @@ async def voice_stream_ws(ws: WebSocket) -> None:
 
             if kind == "screen_frame":
                 # 连续看屏帧:只在会话已显式开启持续看屏时接收,后台做视觉摘要供下一轮上下文
+                if not _watch_owner_valid():
+                    watch_revoked.set()
+                    await conn.text(
+                        {
+                            "type": "error",
+                            "stage": "screen_frame",
+                            "message": "看屏会话已由新连接接管，旧连接画面不再接收",
+                        }
+                    )
+                    continue
                 if not screen_watcher.enabled:
                     await conn.text(
                         {
@@ -1565,6 +1688,13 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         logger.warning("[voice-stream] 连接异常结束: %s", e)
     finally:
         audit_session["state"] = STATE_CLOSED
+        _ACTIVE_SCREEN_WATCHES.pop(session_id, None)
+        if revocation_task is not None and not revocation_task.done():
+            revocation_task.cancel()
+            try:
+                await revocation_task
+            except (asyncio.CancelledError, Exception):
+                pass
         # 非正常关闭(断网/心跳判死/进程异常断开)且带续接令牌:先暂存文字摘要再停表,
         # 让同一令牌的新连接在短 TTL 内续接;显式 close(未要求保留)/隐私/停止看屏走上面的清除路径。
         if (

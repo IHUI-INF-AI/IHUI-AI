@@ -3243,8 +3243,11 @@ def test_screen_continuity_owner_rejects_stale_connection_writes_and_forgets() -
     )
     cid = "wc_owner_001"
     assert store.claim(_USER, cid, "conn-old")
+    assert store.owner_of(_USER, cid) == "conn-old"
     assert store.remember(_USER, cid, {0: "旧连接画面"}, 1, owner_id="conn-old")
+    assert store.owner_of(_USER, cid) == ""
     assert store.claim(_USER, cid, "conn-new")
+    assert store.owner_of(_USER, cid) == "conn-new"
     assert store.restore(_USER, cid, owner_id="conn-old") is None
     assert store.restore(_USER, cid, owner_id="conn-new") == ({0: "旧连接画面"}, 1)
     assert store.remember(_USER, cid, {0: "新连接画面"}, 1, owner_id="conn-new")
@@ -3254,7 +3257,9 @@ def test_screen_continuity_owner_rejects_stale_connection_writes_and_forgets() -
     assert store.claim(_USER, cid, "conn-third")
     assert store.restore(_USER, cid, owner_id="conn-old") is None
     assert store.restore(_USER, cid, owner_id="conn-third") == ({0: "新连接画面"}, 1)
+    assert store.owner_of(_USER, cid) == "conn-third"
     assert store.remember(_USER, cid, {}, 1, owner_id="conn-third") is False
+    assert store.owner_of(_USER, cid) == ""
     assert store.restore(_USER, cid) is None
     store.clear()
 
@@ -3583,6 +3588,110 @@ def test_ws_stale_connection_cannot_overwrite_newer_continuity_owner(
                 closed_ev = ws_resumed.receive_json()
                 if closed_ev["type"] == "closed":
                     break
+        assert len(store) == 0
+    finally:
+        store.clear()
+
+
+
+def test_ws_new_watch_owner_revokes_old_connection_frames(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    store = voice_desktop_actions._LIVE_SCREEN_CONTINUITY
+    store.clear()
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    created = _capture_watchers(monkeypatch)
+    vision_tags: list[str] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(arguments: dict) -> dict:
+        tail = str(arguments.get("image_url", ""))[-4:]
+        vision_tags.append(tail)
+        return {"ok": True, "analysis": f"画面{tail}"}
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    try:
+        with client.websocket_connect("/api/voice/stream?token=t") as ws_old:
+            assert ws_old.receive_json()["type"] == "ready"
+            ws_old.send_json({"type": "watch_start", "continuityId": "wc_revoke_ws"})
+            event = ws_old.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            assert voice_desktop_actions.live_screen_continuity_owner_id(_USER, "wc_revoke_ws")
+            ws_old.send_json(
+                {
+                    "type": "screen_frame",
+                    "image": "data:image/png;base64,AAAA",
+                    "displayIndex": 0,
+                    "changedRatio": 0.25,
+                }
+            )
+            assert _wait_until(lambda: vision_tags == ["AAAA"])
+            time.sleep(0.15)
+
+            with client.websocket_connect("/api/voice/stream?token=t") as ws_new:
+                assert ws_new.receive_json()["type"] == "ready"
+                ws_new.send_json({"type": "watch_start", "continuityId": "wc_revoke_ws"})
+                event = ws_new.receive_json()
+                assert event["type"] == "screen_watch" and event["enabled"] is True
+                # 新连接接管同一令牌后,旧连接收到明确撤销通知并停表。
+                revoked = ws_old.receive_json()
+                assert revoked == {
+                    "type": "screen_watch",
+                    "enabled": False,
+                    "focusWindow": "",
+                    "reason": "superseded",
+                }
+                assert not created[0].enabled
+                # 旧连接迟到的画面被拒绝,不触发视觉调用,也不进入新连接的摘要。
+                ws_old.send_json(
+                    {
+                        "type": "screen_frame",
+                        "image": "data:image/png;base64,CCCC",
+                        "displayIndex": 0,
+                        "changedRatio": 0.25,
+                    }
+                )
+                rejected = ws_old.receive_json()
+                assert rejected["type"] == "error" and rejected["stage"] == "screen_frame"
+                assert "新连接" in rejected["message"]
+                time.sleep(0.2)
+                assert vision_tags == ["AAAA"]
+                # 旧连接用同一令牌重复 watch_start 也不能反抢所有权或重新开表。
+                ws_old.send_json({"type": "watch_start", "continuityId": "wc_revoke_ws"})
+                assert ws_old.receive_json() == {
+                    "type": "screen_watch",
+                    "enabled": False,
+                    "focusWindow": "",
+                    "reason": "superseded",
+                }
+                assert not created[0].enabled
+                # 新连接仍可正常上传画面并触发视觉摘要。
+                ws_new.send_json(
+                    {
+                        "type": "screen_frame",
+                        "image": "data:image/png;base64,BBBB",
+                        "displayIndex": 0,
+                        "changedRatio": 0.25,
+                    }
+                )
+                assert _wait_until(lambda: vision_tags == ["AAAA", "BBBB"])
+                # 旧连接普通关闭保持正常收尾,不影响新连接令牌所有权。
+                ws_old.send_json({"type": "close"})
+                assert ws_old.receive_json()["type"] == "closed"
+                assert voice_desktop_actions.live_screen_continuity_owner_id(_USER, "wc_revoke_ws")
+                ws_new.send_json({"type": "close"})
+                while True:
+                    closed_ev = ws_new.receive_json()
+                    if closed_ev["type"] == "closed":
+                        break
         assert len(store) == 0
     finally:
         store.clear()
