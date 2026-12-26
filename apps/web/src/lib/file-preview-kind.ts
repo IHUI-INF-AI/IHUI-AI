@@ -29,7 +29,16 @@ import {
 export { UPLOADABLE_EXTS }
 
 type PreviewKind =
-  'image' | 'video' | 'audio' | 'pdf' | 'office' | 'delimited' | 'text' | 'three' | 'download'
+  | 'image'
+  | 'video'
+  | 'audio'
+  | 'pdf'
+  | 'office'
+  | 'delimited'
+  | 'bitable'
+  | 'text'
+  | 'three'
+  | 'download'
 
 /** 图片档:从 shared 图片 MIME 档派生,svg/avif 仅渲染。 */
 const IMAGE_EXTS: ReadonlySet<string> = new Set([
@@ -63,6 +72,8 @@ export const SPREADSHEET_EDIT_EXTS: ReadonlySet<string> = new Set([
 export function isSpreadsheetEditExt(ext: string): ext is 'xlsx' | 'xls' | 'csv' | 'tsv' | 'ods' {
   return SPREADSHEET_EDIT_EXTS.has(ext.replace(/^\./, '').toLowerCase())
 }
+/** 多维表格档：统一办公链自有的结构化数据文件（JSON 结构，扩展名 .ibase）。 */
+export const BITABLE_EXTS: ReadonlySet<string> = new Set(['ibase'])
 /** 统一办公打印支持的格式：PDF + 浏览器真渲染 Office + 服务端转 PDF 的旧格式 Office。 */
 export const PRINTABLE_EXTS: ReadonlySet<string> = new Set([
   'pdf',
@@ -83,7 +94,7 @@ export { AI_ANALYZE_EXTS, MARKDOWN_CONVERT_EXTS, TEXT_REVISION_EXTS }
 /** 会议纪要可处理的来源：可提取正文的文档，或可转写为文字的音频文件。 */
 export function isMeetingMinutesSource(name: string): boolean {
   const ext = previewExtOf(name)
-  return AI_ANALYZE_EXTS.has(ext) || previewKindOf(ext) === 'audio'
+  return (AI_ANALYZE_EXTS.has(ext) && !BITABLE_EXTS.has(ext)) || previewKindOf(ext) === 'audio'
 }
 
 export function canReviseDocumentName(name: string): boolean {
@@ -159,6 +170,7 @@ export function previewKindOf(ext: string): PreviewKind {
   if (normalized === 'pdf') return 'pdf'
   if (OFFICE_EXTS.has(normalized)) return 'office'
   if (normalized === 'csv' || normalized === 'tsv') return 'delimited'
+  if (BITABLE_EXTS.has(normalized)) return 'bitable'
   if (THREE_EXTS.has(normalized)) return 'three'
   if (TEXT_EXTS.has(normalized)) return 'text'
   return 'download'
