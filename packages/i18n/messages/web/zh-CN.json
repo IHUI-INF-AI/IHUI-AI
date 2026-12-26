@@ -3283,7 +3283,16 @@
           "subtitle": "管理考试时间、考场与监考",
           "title": "考试安排",
           "totalItems": "共 {total} 条",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "fieldTitle": "考试名称",
+          "titlePlaceholder": "如：高等数学期末考试",
+          "fieldDuration": "考试时长（分钟）",
+          "colDuration": "时长（分钟）",
+          "titleRequired": "请填写考试名称",
+          "timeRequired": "请填写开始时间和结束时间",
+          "timeRangeInvalid": "结束时间必须晚于开始时间",
+          "durationInvalid": "考试时长必须为正整数（分钟）",
+          "loadFailed": "考试安排加载失败"
         },
         "categories": {
           "backToExam": "返回考试管理",

@@ -19,6 +19,7 @@ import {
   cancelInstance,
   createTasks,
   findTasks,
+  resetTasksForRetry,
   createLog,
   findLogs,
   type CreateTaskInput,
@@ -62,6 +63,20 @@ const STEP_TYPES = [
   'tool',
   'action',
 ] as const
+
+const EXECUTABLE_STEP_TYPES = ['echo', 'skill', 'llm', 'tool', 'action'] as const
+
+/** 任务输入：skill 需要保留技能标识，其余步骤原样带 input/config。 */
+function taskInputOf(step: Record<string, unknown>, type: string): unknown {
+  const base = step.input ?? step.config
+  if (type === 'skill') {
+    return {
+      skill: typeof step.skill === 'string' ? step.skill : '',
+      input: base ?? '',
+    }
+  }
+  return base
+}
 
 const paginationQuery = {
   page: z.coerce.number().int().min(1).default(1),
@@ -387,6 +402,7 @@ export const workflowRoutes: FastifyPluginAsync = async (server) => {
       startedAt: null,
       completedAt: null,
     })
+    await resetTasksForRetry(instance.id)
     await createLog({
       instanceId: instance.id,
       level: 'info',
@@ -565,7 +581,7 @@ export const workflowRoutes: FastifyPluginAsync = async (server) => {
             stepIndex: stepIdx++,
             name: stepName,
             type,
-            input: stepInput,
+            input: taskInputOf(step, type),
           })
         } else if (type === 'condition') {
           const conditionStr = typeof step.condition === 'string' ? step.condition : ''
@@ -581,12 +597,16 @@ export const workflowRoutes: FastifyPluginAsync = async (server) => {
               const b = (bs ?? {}) as Record<string, unknown>
               const bName =
                 typeof b.name === 'string' && b.name.length > 0 ? b.name : `action-${stepIdx + 1}`
+              const rawBType = typeof b.type === 'string' ? b.type : ''
+              const bType = (EXECUTABLE_STEP_TYPES as readonly string[]).includes(rawBType)
+                ? rawBType
+                : 'action'
               taskInputs.push({
                 instanceId: instance.id,
                 stepIndex: stepIdx++,
                 name: bName,
-                type: 'action',
-                input: b.config,
+                type: bType,
+                input: taskInputOf(b, bType),
               })
             }
           }
@@ -626,7 +646,7 @@ export const workflowRoutes: FastifyPluginAsync = async (server) => {
               stepIndex: stepIdx++,
               name: subName,
               type: subType,
-              input: subStep.input ?? subStep.config,
+              input: taskInputOf(subStep, subType),
             })
             parallelCount++
           }
@@ -646,6 +666,20 @@ export const workflowRoutes: FastifyPluginAsync = async (server) => {
         message: `工作流 "${workflow.name}" 已被手动触发，共 ${tasks.length} 个任务`,
         data: { workflowId: workflow.id, taskCount: tasks.length },
       })
+
+      // 只有条件/延迟等未派生出可执行任务的实例直接收口，避免永久停在 pending。
+      if (tasks.length === 0) {
+        await updateInstanceStatus(instance.id, 'completed', {
+          startedAt: instance.startedAt ?? new Date(),
+          completedAt: new Date(),
+          error: null,
+        })
+        await createLog({
+          instanceId: instance.id,
+          level: 'info',
+          message: '工作流没有需要后台执行的步骤，已直接完成',
+        })
+      }
 
       // 重新查询以反映 running 状态变更。
       // 这里刻意用裸 findInstanceById：instance 是上面本请求刚在**已通过归属判定**的

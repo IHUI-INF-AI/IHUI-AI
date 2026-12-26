@@ -255,6 +255,20 @@ export async function findTasks(instanceId: string): Promise<WorkflowTask[]> {
     .orderBy(sql`step_index ASC`)
 }
 
+/** 重试失败实例时把该实例全部任务复位为待执行，清掉上一轮输出与错误。 */
+export async function resetTasksForRetry(instanceId: string): Promise<void> {
+  await db
+    .update(workflowTasks)
+    .set({
+      status: 'pending',
+      output: null,
+      error: null,
+      startedAt: null,
+      completedAt: null,
+    })
+    .where(eq(workflowTasks.instanceId, instanceId))
+}
+
 // =============================================================================
 // Workflow Logs
 // =============================================================================
