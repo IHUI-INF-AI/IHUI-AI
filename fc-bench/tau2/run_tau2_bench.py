@@ -104,6 +104,12 @@ def build_env(args: argparse.Namespace) -> dict[str, str]:
     env["PYTHONPATH"] = str(HERE) + (os.pathsep + old_path if old_path else "")
     env["IHUI_TAU2_NL_JUDGE_MODEL"] = f"openai/{args.model}"
     env["IHUI_TAU2_NL_JUDGE_ARGS"] = LLM_ARGS
+    if getattr(args, "agent_guardrails", False):
+        from agent_guardrails import AGENT_GUARDRAILS
+
+        env["IHUI_TAU2_AGENT_GUIDE"] = AGENT_GUARDRAILS
+    else:
+        env.pop("IHUI_TAU2_AGENT_GUIDE", None)
     return env
 
 
@@ -250,6 +256,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="汇总 JSON 落点；缺省为 <out>/summary.json",
     )
     p.add_argument("--extra-llm-env", default="", help="附加 env，k=v;k2=v2")
+    p.add_argument(
+        "--agent-guardrails",
+        action="store_true",
+        help="给被测 agent 的 system prompt 追加通用执行守护规则（同尺对照用，默认关闭）",
+    )
     return p.parse_args(argv)
 
 

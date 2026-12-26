@@ -101,4 +101,48 @@ def test_sitecustomize_is_a_noop_without_env() -> None:
     source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
     exec(compile(source, "sitecustomize.py", "exec"), ns)  # 未配环境变量必须静默通过
     assert ns["_apply"]() is None
+
+
+def test_build_env_agent_guardrails_opt_in() -> None:
+    assert "IHUI_TAU2_AGENT_GUIDE" not in bench.build_env(_args())
+    from agent_guardrails import AGENT_GUARDRAILS
+
+    env = bench.build_env(_args(["--agent-guardrails"]))
+    assert env["IHUI_TAU2_AGENT_GUIDE"] == AGENT_GUARDRAILS
+    for needle in (
+        "checklist",
+        "payment method ID",
+        "Never invent a tool error",
+        "transfer_to_human_agents",
+    ):
+        assert needle in AGENT_GUARDRAILS
+
+
+def test_sitecustomize_appends_agent_guardrails_once(monkeypatch) -> None:
+    import types
+
+    class DummyAgent:
+        @property
+        def system_prompt(self) -> str:
+            return "BASE"
+
+    pkg_tau2 = types.ModuleType("tau2")
+    pkg_agent = types.ModuleType("tau2.agent")
+    mod_llm = types.ModuleType("tau2.agent.llm_agent")
+    mod_llm.LLMAgent = DummyAgent
+    monkeypatch.setitem(sys.modules, "tau2", pkg_tau2)
+    monkeypatch.setitem(sys.modules, "tau2.agent", pkg_agent)
+    monkeypatch.setitem(sys.modules, "tau2.agent.llm_agent", mod_llm)
+    monkeypatch.delenv("IHUI_TAU2_NL_JUDGE_MODEL", raising=False)
+    monkeypatch.setenv("IHUI_TAU2_AGENT_GUIDE", "RULE-X")
+    monkeypatch.delenv("IHUI_TAU2_NL_JUDGE_ARGS", raising=False)
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    ns["_apply"]()
+    ns["_apply"]()  # 二次调用不能重复追加
+    assert DummyAgent().system_prompt == (
+        "BASE\n\n<execution_guardrails>\nRULE-X\n</execution_guardrails>"
+    )
+    monkeypatch.delenv("IHUI_TAU2_AGENT_GUIDE", raising=False)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

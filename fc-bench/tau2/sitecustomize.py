@@ -21,7 +21,7 @@ import json
 import os
 
 
-def _apply() -> None:
+def _apply_nl_judge() -> None:
     nl_model = os.environ.get("IHUI_TAU2_NL_JUDGE_MODEL", "").strip()
     if not nl_model:
         return
@@ -38,6 +38,35 @@ def _apply() -> None:
     if mod is not None:
         mod.DEFAULT_LLM_NL_ASSERTIONS = nl_model
         mod.DEFAULT_LLM_NL_ASSERTIONS_ARGS = dict(nl_args)
+
+
+def _apply_agent_guardrails() -> None:
+    """把被测 agent 的 system prompt 追加一段通用执行守护规则（显式开关）。"""
+    guide = os.environ.get("IHUI_TAU2_AGENT_GUIDE", "").strip()
+    if not guide:
+        return
+    import tau2.agent.llm_agent as llm_agent
+
+    cls = llm_agent.LLMAgent
+    if getattr(cls, "_ihui_guardrails_patched", False):
+        return
+    original = cls.system_prompt
+
+    def system_prompt_with_guardrails(self) -> str:
+        return (
+            original.fget(self)
+            + "\n\n<execution_guardrails>\n"
+            + guide
+            + "\n</execution_guardrails>"
+        )
+
+    cls.system_prompt = property(system_prompt_with_guardrails)
+    cls._ihui_guardrails_patched = True
+
+
+def _apply() -> None:
+    _apply_nl_judge()
+    _apply_agent_guardrails()
 
 
 try:
