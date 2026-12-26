@@ -2869,7 +2869,7 @@
         "edit": "編集",
         "editTitle": "クラス",
         "empty": "クラスがありません",
-        "endpointNotConfigured": "クラスエンドポイントが",
+        "endpointNotConfigured": "クラスエンドポイントが設定されていません",
         "fieldCourseId": "コースID",
         "fieldEndDate": "終了日付",
         "fieldName": "クラス",
@@ -4413,7 +4413,7 @@
           "minScore": "ポイント",
           "name": "名称",
           "nameRequired": "名称は必須です",
-          "noEndpoint": "レベルエンドポイントが",
+          "noEndpoint": "レベルエンドポイントが設定されていません",
           "noLevels": "レベルがありません",
           "save": "保存",
           "subtitle": "受講者レベルと割引特典を管理",
@@ -4584,7 +4584,7 @@
       "colStudent": "受講生",
       "confirmRemove": "削除しますか？",
       "dialogTitle": "クラスメンバー",
-      "endpointNotConfigured": "メンバーエンドポイントが",
+      "endpointNotConfigured": "メンバーエンドポイントが設定されていません",
       "enterClassId": "クラス ID を入力してください",
       "labelUserId": "ユーザーID",
       "loading": "読み込み中...",
@@ -20848,7 +20848,7 @@
       },
       "goalLint": {
         "description": "pnpm lintを実行し、すべてのlintエラーと警告を修正",
-        "label": "lintをすべてグリーンに"
+        "label": "lint をすべてグリーンにする"
       },
       "goalMigrateShared": {
         "description": "プラットフォーム固有のコンポーネントをpackages/appに引き上げ、マルチプラットフォームで再利用し、動作を一致に保つ",

@@ -248,4 +248,15 @@
 3. **共享词包与移动端补充修复**：shared 的 BYOK 引导统一使用本地「プロバイダー / 프로바이더」；mobile-rn 日文微信支付不可用提示与结算确认改为自然日文；miniapp-taro / mobile-rn / web 中企业版说明统一本地化。
 4. **验证**：改动词条 JSON 均可解析；所有改动词条占位符与 zh-CN 一致；术语表对改动词条新增违规 0。
 
+## 16. 第十阶段（边界清零）：旧启发式审计收敛、日文截断修复与写盘锁守护（2026-12-26）
+
+针对第 14 节列出的三条残余边界，本轮全部落到可执行代码与回归测试，不再只作口头说明：
+
+1. **旧 `deep-i18n-audit.mjs` 不再维护第二套判据**：重写为「正式门禁只读聚合器」，不再包含任何 OpenCC 词表/长度/助词猜测规则，只读聚合 29 项正式检查——`verify-i18n`、ICU 语法、术语表、全端 parity、待译看板（阻断模式）、七端 × `ja`/`ko`/`zh-TW` 中文残留、三端（web/extension/shared）破碎英文。任一正式门禁失败原样归到 `official:<checkId>` 并 exit 1；全部通过输出 0 问题。实测：`node scripts/deep-i18n-audit.mjs --quiet --report` 29/29 通过、0 个问题（旧版同期报 2084 条误报）。
+2. **修复 4 个真实日文截断词条**：`admin.edu.class.endpointNotConfigured`、`admin.edu.student.levels.noEndpoint`、`admin.eduClassMembers.endpointNotConfigured` 补全「設定されていません」；`chat.commandArg.goalLint.label` 补全动词「する」并规范空格。其余旧审计命中的 `*A/*B/*Prefix/*Suffix` 等均为有意拆分拼接，不做误改。
+3. **旧 `fix-i18n-deep.mjs` 退役**：改为不读写任何语言包的兼容占位入口，调用打印替代方案并显式 `exit 2`（未执行），杜绝旧版对整份 zh-TW 套 OpenCC/用词表、并把 ja/ko 问题回退英文的破坏路径；`docs/I18N.md` 与 `scripts/README.md` 同步更新。
+4. **大词包并发安全边界钉死**：维持第 5 节「五语种 + 单文件词包」结论不拆文件；`scripts/tests/i18n-write-lock.test.mjs` 的官方写盘脚本守护清单由 5 个扩到 10 个（新增 `i18n-sync`、`apply-translation-fallback`、`fix-i18n-parity`、`fix-icu-tags`、`fix-test-and-i18n`），全部强制接写锁与原子写。新增 `scripts/tests/deep-i18n-audit.test.mjs` 锁定聚合清单、无旧启发式规则、退役入口不读写语言包。
+5. **每日门禁装车**：`.github/workflows/i18n-dead-key-audit.yml` 的 `node --test` 清单由 9 个增至 11 个（加入 `deep-i18n-audit.test.mjs` 与 `i18n-write-lock.test.mjs`），YAML 解析校验通过。
+6. **验证**：`node --test scripts/tests/deep-i18n-audit.test.mjs scripts/tests/i18n-write-lock.test.mjs` 8/8 通过；`fix-i18n-deep.mjs` 退出码 2 且不改动词包；`deep-i18n-audit.mjs --quiet --report` 29 项正式门禁全绿、0 问题；同时修复主线新引入的 web zh-TW `aiInsightsPlaceholder` 1 处「了解」→「瞭解」。本轮不新增运行时与调用点、零付费。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
