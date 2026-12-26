@@ -36,6 +36,8 @@ const NOTIFY_SCRIPT = join(ROOT, 'scripts', 'notify-alertmanager.mjs')
 
 const WATCH_ALERT_NAME = 'PublicEdgeExternalUnreachable'
 const DEFAULT_THRESHOLD = 2
+// 同一入口故障跨恢复反复抖动时，首报后 24h 内只提醒一次；真实恢复降级仍照常判，不丢判据。
+const ALERT_COOLDOWN_MS = 24 * 3600 * 1000
 
 /** 巡检用的探点位置：少而稳（2 国内 + 1 海外），够判断「外网是否可达」又不拖慢每轮。 */
 const WATCH_LOCATIONS = [{ magic: 'China', limit: 2 }, { magic: 'World', limit: 1 }]
@@ -48,7 +50,7 @@ const WATCH_LOCATIONS = [{ magic: 'China', limit: 2 }, { magic: 'World', limit: 
 function nextWatchState(prev, verdict, nowMs, opts = {}) {
   const threshold = Number(opts.threshold || DEFAULT_THRESHOLD)
   const recoveryThreshold = Math.max(1, Number(opts.recoveryThreshold ?? 3))
-  const cooldownMs = Number(opts.cooldownMs ?? 6 * 3600 * 1000)
+  const cooldownMs = Number(opts.cooldownMs ?? ALERT_COOLDOWN_MS)
   const p = { failStreak: 0, okStreak: 0, alertedForIncident: false, ...(prev || {}) }
   const sinceLastAlert = nowMs - Number(p.lastAlertAtMs || 0)
   const nowIso = new Date(nowMs).toISOString()
@@ -86,7 +88,7 @@ function nextWatchState(prev, verdict, nowMs, opts = {}) {
     }
   }
   // verdict === 'unreachable' 或 'degraded'（任一栈真实不可达）
-  // 同一类故障在 6 小时冷静期内只发一封：单栈偶发抖动恢复后很快再失败时不重复轰炸邮箱。
+  // 同一类故障在 24 小时冷静期内只发一封：单栈偶发抖动恢复后很快再失败时不重复轰炸邮箱。
   const streak = Number(p.failStreak || 0) + 1
   const shouldAlert = streak >= threshold && p.alertedForIncident !== true && sinceLastAlert >= cooldownMs
   const st = { ...p, lastCheckAt: nowIso, lastVerdict: verdict, lastFailKind: verdict, failStreak: streak, okStreak: 0 }
@@ -185,7 +187,8 @@ async function runOnce({ dryRun = false, nowMs = Date.now(), stateFile = STATE_F
     if (!state.notify.ok) state.alertedForIncident = false
     logLine(`ALERT streak=${state.failStreak} verdict=${res.verdict} ${state.lastDetail} notifyOk=${state.notify.ok}${dryRun ? ' (dry-run)' : ''}`)
   } else if (res.verdict === 'unreachable' || res.verdict === 'degraded') {
-    logLine(`${res.verdict} streak=${state.failStreak} ${state.lastDetail} (${state.alertedForIncident ? '本故障已告警过，不重复发' : state.failStreak >= DEFAULT_THRESHOLD ? '上次告警未投递成功，下轮重试' : '未到阈值'})`)
+    const inCooldown = Number(state.lastAlertAtMs || 0) > 0 && Date.now() - Number(state.lastAlertAtMs) < ALERT_COOLDOWN_MS
+    logLine(`${res.verdict} streak=${state.failStreak} ${state.lastDetail} (${state.alertedForIncident ? '本故障已告警过，不重复发' : state.failStreak >= DEFAULT_THRESHOLD ? (inCooldown ? '距上次告警不足24小时，冷静期内不重复发' : '上次告警未投递成功，下轮重试') : '未到阈值'})`)
   } else if (recovered) {
     logLine(`RECOVERED 外网探点恢复可达（${state.lastDetail}）`)
   }
@@ -239,12 +242,12 @@ function selfTest() {
   d = nextWatchState(d.state, 'ok', t0 + 1500000)
   d = nextWatchState(d.state, 'ok', t0 + 1800000)
   assert(d.recovered === true && d.state.failStreak === 0 && d.state.alertedForIncident === false, '单栈连续三次可达才恢复清零')
-  // 9) 6 小时冷静期内再次抖动恢复又失败：不重复发信，冷静期过后才重新允许告警
+  // 9) 24 小时冷静期内再次抖动恢复又失败：不重复发信，冷静期过后才重新允许告警
   const cd = { failStreak: 0, alertedForIncident: false, lastAlertAtMs: t0 }
   let c = nextWatchState(cd, 'degraded', t0 + 600000)
   c = nextWatchState(c.state, 'degraded', t0 + 1200000)
   assert(c.shouldAlert === false, '冷静期内二连败不重复告警')
-  c = nextWatchState(c.state, 'degraded', t0 + 6 * 3600000 + 600000)
+  c = nextWatchState(c.state, 'degraded', t0 + 24 * 3600000 + 600000)
   assert(c.shouldAlert === true, '冷静期过后允许告警')
   console.log('watch-public-edge-external self-test: 全绿 (12/12)')
 }
