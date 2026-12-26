@@ -223,7 +223,7 @@ After 18 months of building, I've open-sourced IHUI-AI under Apache 2.0 (commerc
 | API endpoints | 1300+ | `apps/api/src/routes/` |
 | Tests | 5346 + 63 e2e specs | `apps/api/tests/` + `apps/web/e2e/` |
 | LLMs | 176 (via LiteLLM) | `apps/ai-service/` |
-| i18n | 5 languages, 100% key parity | `apps/web/messages/` |
+| i18n | 5 languages, 100% key parity | `packages/i18n/messages/` |
 | Pre-commit guards | 32+ | `scripts/check-*.mjs` |
 
 **Engineering governance** (the part I'm proudest of):

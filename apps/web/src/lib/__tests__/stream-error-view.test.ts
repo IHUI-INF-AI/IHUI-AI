@@ -30,7 +30,7 @@ import {
   type StreamErrorAction,
 } from '@ihui/shared/chat'
 
-// 词包真源在 packages/i18n/messages/{shared,web}/(apps/web/messages/ 不存在)。
+// 词包真源在 packages/i18n/messages/{shared,web}/。
 // 本票的 streamErrors 住 **shared**(web 那五个文件正被并行工作流整文件暂存,追加会被覆盖;
 // shared 是 web 端 mergeMessages 的上游,端上取词同样可达 —— 实测见 check-i18n-keys 的合并集口径)。
 // 路径按 __dirname 相对推导:vitest 在 web 端把 import.meta.url 给成 http 形态,

@@ -292,7 +292,7 @@ cd apps/ai-service && pytest                          # AI 服务
 
 ## 7. CI / Git Hooks / 沟通
 
-- **CI(GitHub Actions)**:所有 PR 跑 `build.yml` / `ci.yml`(构建 + 类型检查 + lint + test);改 `apps/web/**` 触发 `e2e.yml` / `style-spec.yml`;改 `apps/web/messages/**` 触发 `i18n-check.yml`;所有 PR 跑 `knip.yml`(死代码扫描,配置 `knip.jsonc`)。CI 失败不允许 merge。
+- **CI(GitHub Actions)**:所有 PR 跑 `build.yml` / `ci.yml`(构建 + 类型检查 + lint + test);改 `apps/web/**` 触发 `e2e.yml` / `style-spec.yml`;改 `packages/i18n/messages/**` 触发 `i18n-check.yml`;所有 PR 跑 `knip.yml`(死代码扫描,配置 `knip.jsonc`)。CI 失败不允许 merge。
 - **Git Hooks(`.husky/`)**:`pre-commit` 跑 `lint-staged`(eslint --fix + prettier --write);`pre-push` 跑 `scripts/check-agents.mjs`(跨 Agent 保护)+ 守门脚本;`post-merge` / `post-checkout` 提示依赖变更。跳过钩子(`--no-verify`)**禁止**,确需时由维护者授权。
 - **沟通**:Issue 反馈 Bug / Discussion 讨论复杂设计;行为准则友善、尊重、对事不对人;维护者承诺 5 个工作日内回复 Issue 与 PR。
 

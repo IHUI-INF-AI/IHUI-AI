@@ -268,4 +268,14 @@
 3. **每日门禁与文档同步**：`.github/workflows/i18n-dead-key-audit.yml` 的 `node --test` 清单由 11 个增至 12 个（加入 `i18n-legacy-scripts.test.mjs`）；`docs/I18N.md`、`scripts/README.md`、`docs/TROUBLESHOOTING.md`、`docs/GATEKEEPERS.md`、`docs/architecture.md`、`docs/engineering/readme-04-architecture-and-modules.md`、`README.ja.md`、`README.ko.md` 中已删除/已退役脚本与旧路径命令全部替换为现行脚本。
 4. **验证**：`node --test scripts/tests/apply-i18n-translations.test.mjs scripts/tests/apply-brand-glossary.test.mjs scripts/tests/check-messages-dev-restart.test.mjs scripts/tests/i18n-legacy-scripts.test.mjs scripts/tests/i18n-write-lock.test.mjs scripts/tests/deep-i18n-audit.test.mjs` 57 项测试 54 通过 0 失败 3 跳过；工作流 YAML 解析通过。本轮改动前的 `deep-i18n-audit.mjs` 为 29/29 全绿；推送时工作区语言包另有其他会话未提交的 `pptxEdit.*` zh-CN 22 个新增 key，导致聚合审计的 parity 与待译看板两项临时报红（非本轮改动，本轮未触碰语言包，待该会话补齐五语后复跑即可恢复全绿）。本轮不新增运行时与调用点、零付费。
 
+
+## 18. 第十二阶段（最终收尾）：旧路径清零、新增语言文档纠偏与活跃文档防回潮（2026-12-26）
+
+第 17 节之后继续逐项清掉剩余的 i18n 文档与脚本边界，并补上防回潮回归：
+
+1. **脚本与交互提示清零旧路径**：`scripts/guardian-runner.mjs` 的失败提示改为 `packages/i18n/messages/web/{en,ja,ko,zh-TW}.json`；`scripts/verify-i18n.mjs` 删除旧 `apps/web/messages` 回落数组，语言包根目录/端目录缺失直接报错退出；`check-i18n-keys.mjs`、`scan-i18n-zh-residue.mjs`、`fix-zh-tw-residue.mjs`、`audit-i18n-unused-keys.mjs`、`lib/i18n-message-faces.mjs` 的头部注释与旧地址说明全部改为现行 `packages/i18n/messages/<端>/` 口径。
+2. **活跃文档与翻译说明纠偏**：`docs/I18N.md`、`docs/FAQ.md` 的“新增语言流程”改为实际真相源（`packages/types/src/locale.ts`、`packages/i18n/src/types.ts`、七端词包、`apps/web/src/i18n/locale-messages.server.ts` 的 `LOADERS`、`LOCALE_CONFIG` 与语种校验清单），并纠正日语残留检测描述：现行是 `joyo` 常用汉字表 2136 字判据，不是已废弃的 `warnOnly`；`docs/guardian-reference.md` 同步修正提示行；`docs/engineering/readme-04-architecture-and-modules.md`、`docs/AI_LEADERBOARD.md`、`docs/CONTRIBUTING.md`、`docs/marketing/en-launch-post.md`、`README.ja.md`/`README.ko.md` 的旧词包路径与过时描述全部更新。
+3. **活跃源码/测试注释清理**：Web e2e 与 i18n 单测、`packages/i18n/src/index.ts` 中指向旧目录的注释统一改为现行词包路径。
+4. **防回潮回归**：扩展 `scripts/tests/i18n-legacy-scripts.test.mjs` 到 10 个活跃脚本不得引用 `apps/web/messages` / `apps/extension/messages`；新增“活跃文档旧路径不得回潮”与“`scripts/README.md` i18n 索引 25 个脚本必须全部存在”断言。
+5. **验证**：`node --test` 7 个 i18n 测试文件共 63 项，60 通过、0 失败、3 跳过（dev server 端口在跑的自判分支跳过）；`node scripts/verify-i18n.mjs` exit 0；提交树对七端五语语言包做只读键集合核对，七端全部 `PARITY_OK`（web 44131、shared 6567、mobile-rn 9102、miniapp-taro 6196、extension 559、cli 549、api 69）。本轮不改语言包、不新增运行时、零付费。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

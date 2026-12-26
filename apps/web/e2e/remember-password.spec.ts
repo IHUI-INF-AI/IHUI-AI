@@ -301,7 +301,7 @@ test.describe('记住账号回填 + 账号历史', () => {
     const { readFileSync } = await import('fs')
     const { resolve } = await import('path')
     // 2026-07-25 i18n 单一来源:web messages 迁移到 @ihui/i18n/messages/web/(packages/i18n/messages/web),
-    // apps/web/messages/ 目录已不存在,旧路径 ENOENT(2026-08-26 修复)。
+    // 旧 messages 目录已删除(旧路径 ENOENT,2026-08-26 修复),真源在新词包目录。
     const webMessagesDir = resolve(process.cwd(), '../../packages/i18n/messages/web')
     const locales = ['zh-CN', 'en', 'zh-TW', 'ko', 'ja']
     for (const locale of locales) {

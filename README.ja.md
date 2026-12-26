@@ -969,15 +969,15 @@ LiteLLM ゲートウェイで統一接続、インテリジェントルーティ
 
 #### E3. 国際化(5 言語 parity)
 
-5 言語 parity(キーセット強一貫性)、4 ゲートスクリプト + 19 i18n ツールチェーンで品質を保証:
+5 言語 parity(キーセット強一貫性)、守門スクリプト + 現行 i18n ツールチェーンで品質を保証:
 
 | 言語  | ファイル                       | ゲート                                                  |
 | ----- | ------------------------------ | ------------------------------------------------------- |
-| zh-CN | `apps/web/messages/zh-CN.json` | 基準言語                                                |
-| zh-TW | `apps/web/messages/zh-TW.json` | opencc 字形変換で簡体字残留を検出(ブロック)             |
-| en    | `apps/web/messages/en.json`    | 破綻した機翻英語を検出(ブロック)                        |
-| ko    | `apps/web/messages/ko.json`    | 文字範囲で中国語残留を検出(ブロック)                    |
-| ja    | `apps/web/messages/ja.json`    | 中国語残留検出(warn-only、日本語漢字語の誤報が多いため) |
+| zh-CN | `packages/i18n/messages/web/zh-CN.json` | 基準言語                                                |
+| zh-TW | `packages/i18n/messages/web/zh-TW.json` | opencc 字形変換で簡体字残留を検出(ブロック)             |
+| en    | `packages/i18n/messages/web/en.json`    | 破綻した機翻英語を検出(ブロック)                        |
+| ko    | `packages/i18n/messages/web/ko.json`    | 文字範囲で中国語残留を検出(ブロック)                    |
+| ja    | `packages/i18n/messages/web/ja.json`    | 中国語残留検出(常用漢字表 2136 字 + 簡体字形特徴) |
 
 **i18n ツールチェーンスクリプト**(`scripts/`):i18n-add-keys / i18n-sync / i18n-report / i18n-apply / deep-i18n-audit / verify-i18n / scan-i18n-zh-residue / check-i18n-icu-syntax / check-i18n-glossary / check-i18n-parity / check-i18n-production-preflight / apply-brand-glossary / apply-i18n-translations / apply-translation-fallback / export-untranslated-i18n / fix-zh-tw-residue / analyze-unique-i18n-values / audit-i18n-unused-keys / scan-hardcoded-zh（旧 `fix-i18n-deep` / `fix-zh-tw-simp` / `fix-zhtw-parity` / `translate-i18n-batch` / `sync-i18n-fixes` / `generate-i18n` は削除または廃止）
 
@@ -1441,7 +1441,7 @@ node apps/api/scripts/pg-backup.mjs
 
 ## 国際化
 
-5 言語 parity(キーセット強一貫性)、4 ゲートスクリプト + 19 i18n ツールチェーンで品質を保証:
+5 言語 parity(キーセット強一貫性)、守門スクリプト + 現行 i18n ツールチェーンで品質を保証:
 
 詳細リストは [コア能力 E3 セクション](#e3-国際化5-言語-parity) 参照。
 

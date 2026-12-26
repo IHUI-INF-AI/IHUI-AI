@@ -25,7 +25,7 @@ import { ensureLoginDialogOpen } from './open-login-dialog'
  *  - apps/web/src/components/login/PasswordLoginForm.tsx
  *  - apps/web/src/components/login/UsernameLoginForm.tsx
  *  - apps/web/src/components/login/LoginFormContent.tsx
- *  - apps/web/messages/{zh-CN,zh-TW,en,ko,ja}.json
+ *  - packages/i18n/messages/web/{zh-CN,zh-TW,en,ko,ja}.json
  */
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:8801'

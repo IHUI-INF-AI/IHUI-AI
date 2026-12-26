@@ -11,7 +11,7 @@
 //
 // 翻译文件目录结构:
 //   packages/i18n/messages/<端>/<locale>.json
-//   - web/           (从 apps/web/messages/ 迁移)
+//   - web/           (Web 端词包)
 //   - extension/     (从 apps/extension/src/i18n/messages/ 迁移)
 //   - miniapp-taro/  (从 apps/miniapp-taro/src/i18n/ 迁移,.ts → .json)
 //   - mobile-rn/     (从 apps/mobile-rn/src/i18n/messages/ 迁移,.ts → .json)

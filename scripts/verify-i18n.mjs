@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// 验证 5 个 i18n JSON 文件语法 + 检测重复键(替代 PowerShell ConvertFrom-Json 假阳性)
+// 验证七端五语 i18n JSON 文件语法 + 检测重复键(替代 PowerShell ConvertFrom-Json 假阳性)
 // 用法: node scripts/verify-i18n.mjs
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -15,18 +15,21 @@ const root = join(__dirname, '..')
 // 避免脚本写死旧路径后静默报 ENOENT。
 const LOCALES = ['zh-CN', 'en', 'zh-TW', 'ja', 'ko']
 const messagesRoot = join(root, 'packages', 'i18n', 'messages')
-const files = existsSync(messagesRoot)
-  ? readdirSync(messagesRoot, { withFileTypes: true })
-      .filter((d) => d.isDirectory())
-      .flatMap((d) => LOCALES.map((l) => `packages/i18n/messages/${d.name}/${l}.json`))
-      .sort()
-  : [
-      'apps/web/messages/en.json',
-      'apps/web/messages/zh-CN.json',
-      'apps/web/messages/zh-TW.json',
-      'apps/web/messages/ja.json',
-      'apps/web/messages/ko.json',
-    ]
+if (!existsSync(messagesRoot)) {
+  console.error(`❌ 语言包目录不存在: ${messagesRoot}`)
+  process.exit(1)
+}
+const faceDirs = readdirSync(messagesRoot, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name)
+  .sort()
+if (faceDirs.length === 0) {
+  console.error(`❌ 未找到任何端语言包目录: ${messagesRoot}`)
+  process.exit(1)
+}
+const files = faceDirs
+  .flatMap((face) => LOCALES.map((l) => `packages/i18n/messages/${face}/${l}.json`))
+  .sort()
 
 // 检测 JSON 内重复键(大小写敏感)— Node.js JSON.parse 默认取最后一个,不会报错
 // 这里手动检测,以便提前警告

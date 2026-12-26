@@ -14,7 +14,7 @@
  * 参数:
  *   <locale>  必填，翻译文件名 (不含 .json)，如 ko / ja / zh-TW / vi
  *   --staged  可选，仅当对应 locale 文件在 git 暂存区时检查 (pre-commit 用)
- *   --readme  可选，扫描根目录 README.<locale>.md 而非 apps/web/messages/<locale>.json
+ *   --readme  可选，扫描根目录 README.<locale>.md 而非 packages/i18n/messages/<target>/<locale>.json
  *   --target  可选，扫描目标 packages/i18n/messages/<target>/<locale>.json，
  *             默认 web；可选七个面:web | extension | shared | api | cli | miniapp-taro | mobile-rn
  *             (2026-07-25 起已无 apps/* 侧散落副本，七面同构；未知值报错退出，不静默回落)
