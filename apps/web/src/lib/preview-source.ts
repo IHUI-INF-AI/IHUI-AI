@@ -1,0 +1,66 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+import { fetchRaw } from '@/lib/api'
+
+/**
+ * 预览组件统一取字节:优先裸 fetch(blob:/已签名 URL),失败时回落统一 fetchRaw(带鉴权/设备头)。
+ * 只做字节获取,不解析、不建第二套预览判型。
+ */
+export async function fetchPreviewBytes(src: string, signal?: AbortSignal): Promise<Uint8Array> {
+  try {
+    const response = await fetch(src, signal ? { signal } : undefined)
+    if (response.ok) return new Uint8Array(await response.arrayBuffer())
+  } catch (error) {
+    if (signal?.aborted) throw error
+  }
+  const blob = await fetchRaw(src, signal ? { signal } : undefined)
+  return new Uint8Array(await blob.arrayBuffer())
+}
+
+/** 人类可读字节数(预览信息行统一实现,不另起多份格式化)。 */
+export function formatPreviewBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '0 B'
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+  return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`
+}
+
+/** 常见格式的 Blob MIME(只服务于新窗口/解包条目生成 blob: URL,不参与判型选路)。 */
+const BLOB_MIME_BY_EXT: Readonly<Record<string, string>> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  bmp: 'image/bmp',
+  svg: 'image/svg+xml',
+  avif: 'image/avif',
+  ico: 'image/x-icon',
+  pdf: 'application/pdf',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+  m4v: 'video/mp4',
+  ogg: 'audio/ogg',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  flac: 'audio/flac',
+  ttf: 'font/ttf',
+  otf: 'font/otf',
+  woff: 'font/woff',
+  woff2: 'font/woff2',
+  epub: 'application/epub+zip',
+  eml: 'message/rfc822',
+}
+
+export function blobForBytes(bytes: Uint8Array, ext = ''): Blob {
+  const copy = new Uint8Array(bytes.byteLength)
+  copy.set(bytes)
+  return new Blob([copy.buffer], {
+    type: BLOB_MIME_BY_EXT[ext.toLowerCase()] ?? 'application/octet-stream',
+  })
+}

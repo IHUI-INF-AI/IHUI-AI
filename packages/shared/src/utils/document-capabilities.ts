@@ -104,12 +104,32 @@ export const DOCUMENT_CENTER_FILE_EXTS: ReadonlySet<string> = new Set([
   'stl',
 ])
 
-/** LibreOffice 可安全转换的输入档:从 Markdown 转换能力集派生,去掉 PDF/表格宏/纯文本直读档。 */
-export const LIBREOFFICE_INPUT_EXTS: ReadonlySet<string> = new Set(
-  [...MARKDOWN_CONVERT_EXTS].filter(
-    (ext) => !['pdf', 'xlsm', 'epub', 'csv', 'md', 'markdown'].includes(ext),
+/**
+ * LibreOffice 可安全转换的输入档(API /office/preview 与 Web OFFICE_CONVERT_EXTS 同一份):
+ *  - 基础集从 Markdown 转换能力集派生,去掉 PDF/纯文本直读档(epub 由 Web 阅读器承载,不进转换);
+ *  - 另含 Office 宏/模板/旧版放映档(docm/dotx/xlsm/xltx/pptm/pps/pot 等),LibreOffice 只读内容、
+ *    不执行宏,统一转 PDF 预览。
+ */
+export const LIBREOFFICE_INPUT_EXTS: ReadonlySet<string> = new Set([
+  ...[...MARKDOWN_CONVERT_EXTS].filter(
+    (ext) => !['pdf', 'epub', 'csv', 'md', 'markdown', 'xlsm'].includes(ext),
   ),
-)
+  'docm',
+  'dot',
+  'dotx',
+  'dotm',
+  'xlsm',
+  'xlt',
+  'xltx',
+  'xltm',
+  'pptm',
+  'pot',
+  'potx',
+  'potm',
+  'pps',
+  'ppsx',
+  'ppsm',
+])
 
 /** v1 知识库上传契约:在通用文档档上额外接受 xlsm/log/html/htm(仅解析,不执行)。 */
 export const KNOWLEDGE_UPLOAD_EXTS: ReadonlySet<string> = new Set([

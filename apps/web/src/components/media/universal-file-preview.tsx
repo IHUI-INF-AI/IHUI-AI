@@ -9,6 +9,10 @@ import { FilePreview, type ImagePreviewItem } from './FilePreview'
 import { OfficeConvertPreview } from './office-convert-preview'
 import { DelimitedFilePreview } from '@/components/file-preview/delimited-file-preview'
 import { BitablePreview } from './bitable-preview'
+import { ArchivePreview } from './archive-preview'
+import { EmailPreview } from './email-preview'
+import { EpubPreview } from './epub-preview'
+import { FontPreview } from './font-preview'
 import { PreviewErrorCard, fileNameOf } from '@/components/file-preview/preview-error-card'
 import {
   OFFICE_CONVERT_EXTS,
@@ -34,7 +38,11 @@ import { cn } from '@/lib/utils'
  *  - bitable       → 多维表格只读网格(.ibase 统一办公格式)
  *  - 3d            → `FilePreview` 的 ThreeDViewer
  *  - text          → `FilePreview` 的文本预览(含代码/JSON/网页源码,html 不执行)
- *  - download      → 能力边界卡(保留下载出口,zip 与未知档落此)
+ *  - font          → 浏览器原生 FontFace 字形预览(ttf/otf/woff/woff2)
+ *  - archive       → 压缩包目录浏览(ZIP/TAR/TGZ/GZ,条目按同一判型表内嵌预览)
+ *  - epub          → EPUB 电子书阅读器(目录/翻章/净化正文/包内图片)
+ *  - email         → EML 邮件只读预览(头/正文/附件下载)
+ *  - download      → 能力边界卡(保留下载出口,未知档落此)
  */
 
 interface UniversalFilePreviewProps {
@@ -177,6 +185,14 @@ export function UniversalFilePreview({
       )
     case 'text':
       return <FilePreview url={src} type="text" name={displayName} className={className} />
+    case 'font':
+      return <FontPreview src={src} name={displayName} ext={resolvedExt} className={className} />
+    case 'archive':
+      return <ArchivePreview src={src} name={displayName} ext={resolvedExt} className={className} />
+    case 'epub':
+      return <EpubPreview src={src} name={displayName} className={className} />
+    case 'email':
+      return <EmailPreview src={src} name={displayName} className={className} />
     case 'download':
       return (
         <PreviewErrorCard
