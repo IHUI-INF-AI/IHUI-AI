@@ -150,7 +150,7 @@ export function ModelDetailDrawer({
     ? Math.max(0, profitRow.revenueCents - profitRow.costedRevenueCents)
     : 0
   const conn = connectivityRow
-  const hasCostGap = costGap > 0 || revenueGapCents > 0
+  const hasCostGap = costGap > 0
   const recentActions = [
     {
       href: '/admin/relay/models',
@@ -272,7 +272,7 @@ export function ModelDetailDrawer({
                     hint={
                       costGap > 0 ? t('costMissingCalls', { count: costGap }) : t('allCallsCosted')
                     }
-                    tone={costGap > 0 ? 'warn' : isGateway ? 'default' : 'warn'}
+                    tone={costGap > 0 ? 'warn' : 'default'}
                   />
                   <MetricBox
                     label={isGateway ? t('costCenter') : t('grossProfit')}
@@ -474,7 +474,7 @@ export function ModelDetailDrawer({
                     }
                     hint={conn.lastTestedAt ? fmtTime(conn.lastTestedAt) : t('noProbeRecord')}
                     tone={
-                      conn.testStatus === 'FAIL'
+                      conn.testStale || conn.testStatus === 'FAIL'
                         ? 'warn'
                         : conn.testStatus === 'PASS'
                           ? 'ok'
