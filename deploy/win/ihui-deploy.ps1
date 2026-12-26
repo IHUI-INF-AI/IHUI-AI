@@ -7666,7 +7666,7 @@ foreach ($ptn in @('IHUI-EdgeWatch', 'IHUI-NetRace', 'IHUI-NodeRace')) {
 # ── [2026-12-26] 复测已修复的周期任务:按计划触发一次,让 Last Result 立即刷新 ─────────────
 # 这些任务路径正确但上次失败记录仍留在任务计划器里(尤其开机/每周任务),会在调度哨兵表上
 # 持续挂红直到下次触发;部署环收尾顺手补跑一次,不等待下一个周期。
-foreach ($ctn in @('IHUI-Boot-Status-Refresh-Boot', 'IHUI-Attack-Attribution-Boot', 'IHUI-CLI-TOKEN-REFRESH', 'IHUI-DiskRollingCleanup', 'IHUI-TencentSmsSync', 'IHUI-Security-Evidence-Intake', 'IHUI-Security-Repair')) {
+foreach ($ctn in @('IHUI-Boot-Status-Refresh-Boot', 'IHUI-Attack-Attribution', 'IHUI-Attack-Attribution-Boot', 'IHUI-CLI-TOKEN-REFRESH', 'IHUI-DiskRollingCleanup', 'IHUI-TencentSmsSync', 'IHUI-Security-Evidence-Intake', 'IHUI-Security-Repair')) {
     try {
         Start-ScheduledTask -TaskName $ctn -ErrorAction Stop
         Log "TASK-HEAL catch-up $ctn 已触发"

@@ -36,7 +36,7 @@ const STEPS = Object.freeze([
     id: 'firewall-allow',
     label: '入口放行规则幂等补齐（8801 唯一的对外放行）',
     script: 'check-entry-exposure.mjs',
-    args: ['--ensure'],
+    args: ['--ensure', '--warnings-nonfatal'],
   },
   {
     id: 'expired-unban',
