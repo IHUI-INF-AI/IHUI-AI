@@ -1818,6 +1818,9 @@ class BackgroundActionScheduler:
                     }
                 )
             return {"state": "failed", "message": message}
+        # 第九十批:模型规划已成功返回就应清零连续失败计数,即使决策因画面变化被作废;
+        # 否则“失败 → 成功但画面变化作废 → 失败”会被误判连续失败而提前暂停。
+        self._error_count = 0
         # 第八十九批:只有规划成功且画面仍是规划时那一帧才消费修订号;规划是异步慢操作,
         # 期间屏幕可能已变化,旧画面算出的动作/完成结论必须作废,下一拍按最新画面重新规划。
         latest_revision, _latest_summary = self._live_screen.summary_snapshot()
@@ -1828,7 +1831,6 @@ class BackgroundActionScheduler:
         # 规划结果必须作废,绝不能拿过期授权继续执行桌面动作。
         if not self.enabled or not self._is_active():
             return {"state": "paused"}
-        self._error_count = 0
         if not isinstance(decision, dict) or decision.get("wait") is True:
             return {"state": "wait"}
         if decision.get("done") is True:
