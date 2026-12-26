@@ -5,25 +5,24 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { eduApi } from '@/lib/edu'
-import { isNotFound } from '@/lib/api-error'
+import { BookOpen, Loader2, RotateCcw } from 'lucide-react'
+import { eduApi, buildQs } from '@/lib/edu'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
-  BarChart3,
   Button,
   Card,
   CardContent,
   CheckCircle,
   ChevronLeft,
-  DollarSign,
+  Input,
   Users,
 } from '@ihui/ui-react'
-
-type TFn = (key: string, values?: Record<string, string | number>) => string
 
 interface SignupSummary {
   totalSignups: number
@@ -33,14 +32,45 @@ interface SignupSummary {
 }
 
 export default function EduReportsSignupPage() {
-  const t = useTranslations('admin.eduSignupReport') as unknown as TFn
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['edu', 'reports', 'signup'],
-    queryFn: () => eduApi<SignupSummary>('/api/admin/learn/reports/signup'),
+  const t = useTranslations('admin.eduSignupReport')
+  const [startInput, setStartInput] = React.useState('')
+  const [endInput, setEndInput] = React.useState('')
+  const [range, setRange] = React.useState({ startDate: '', endDate: '' })
+  const [rangeError, setRangeError] = React.useState<string | null>(null)
+
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['edu', 'reports', 'signup', range.startDate, range.endDate],
+    queryFn: () =>
+      eduApi<SignupSummary>(
+        `/api/admin/learn/reports/signup${buildQs({
+          startDate: range.startDate || undefined,
+          endDate: range.endDate || undefined,
+        })}`,
+      ),
     retry: false,
   })
 
-  const noEndpoint = isNotFound(error)
+  function applyFilter(e: React.FormEvent) {
+    e.preventDefault()
+    if (Boolean(startInput) !== Boolean(endInput)) {
+      setRangeError(t('rangeBothRequired'))
+      return
+    }
+    if (startInput && endInput && startInput > endInput) {
+      setRangeError(t('invalidRange'))
+      return
+    }
+    setRangeError(null)
+    setRange({ startDate: startInput, endDate: endInput })
+  }
+
+  function resetFilter() {
+    setStartInput('')
+    setEndInput('')
+    setRangeError(null)
+    setRange({ startDate: '', endDate: '' })
+  }
+
   const cards = [
     {
       label: t('totalSignups'),
@@ -57,13 +87,13 @@ export default function EduReportsSignupPage() {
     {
       label: t('active'),
       value: data?.active ?? 0,
-      icon: DollarSign,
+      icon: BookOpen,
       color: 'bg-sky-500/10 text-sky-600',
     },
     {
       label: t('refunded'),
       value: data?.refunded ?? 0,
-      icon: BarChart3,
+      icon: RotateCcw,
       color: 'bg-rose-500/10 text-rose-600',
     },
   ]
@@ -81,19 +111,60 @@ export default function EduReportsSignupPage() {
         </Button>
       </div>
 
+      <form onSubmit={applyFilter} className="flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1 text-label text-muted-foreground">
+          {t('startDate')}
+          <Input
+            type="date"
+            value={startInput}
+            onChange={(e) => setStartInput(e.target.value)}
+            className="h-9 w-auto"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-label text-muted-foreground">
+          {t('endDate')}
+          <Input
+            type="date"
+            value={endInput}
+            onChange={(e) => setEndInput(e.target.value)}
+            className="h-9 w-auto"
+          />
+        </label>
+        <Button type="submit" size="sm">
+          {t('apply')}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={resetFilter}
+          disabled={!startInput && !endInput && !range.startDate && !range.endDate}
+        >
+          {t('reset')}
+        </Button>
+        {rangeError && (
+          <p role="alert" className="w-full text-label text-destructive">
+            {rangeError}
+          </p>
+        )}
+      </form>
+
       {isLoading ? (
-        <div className="flex items-center justify-center rounded-lg py-10 text-muted-foreground">
+        <div
+          role="status"
+          className="flex items-center justify-center gap-2 rounded-lg py-10 text-muted-foreground"
+        >
+          <Loader2 className="h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
-      ) : noEndpoint ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10 text-muted-foreground">
-          <BarChart3 className="h-8 w-8 opacity-40" />
-          {t('noEndpoint')}
-        </div>
       ) : error ? (
-        <div className="rounded-lg bg-destructive/5 p-4 text-destructive">
-          {toUserFriendlyMessage(error)}
-        </div>
+        <ErrorState
+          dense
+          message={t('loadFailed')}
+          hint={toUserFriendlyMessage(error)}
+          onRetry={() => void refetch()}
+          retryLabel={t('retry')}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
           {cards.map((c) => (
@@ -114,4 +185,3 @@ export default function EduReportsSignupPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -13190,7 +13190,14 @@
       "subtitle": "彙總課程報名、完成、在學與退款人數",
       "back": "返回",
       "loading": "載入中...",
-      "noEndpoint": "報表介面未設定"
+      "startDate": "開始日期",
+      "endDate": "結束日期",
+      "apply": "查詢",
+      "reset": "重置",
+      "rangeBothRequired": "請同時選擇開始日期和結束日期",
+      "invalidRange": "開始日期不能晚於結束日期",
+      "loadFailed": "報名報表加載失敗",
+      "retry": "重試"
     },
     "wechatDeleteAccount": {
       "deleteFailed": "刪除失敗",
