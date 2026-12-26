@@ -38,7 +38,7 @@ git commit
        ├─ 2  check-i18n-keys           (阻塞)
        ├─ 2b scan-i18n-zh-residue zh-TW (阻塞)
        ├─ 2c scan-i18n-zh-residue ko   (阻塞)
-       ├─ 2d scan-i18n-zh-residue ja   (warn-only)
+       ├─ 2d scan-i18n-zh-residue ja   (阻塞,常用汉字表判据)
        ├─ 2e check-i18n-broken-en      (阻塞)
        ├─ 3  check-db-schema-drift     (阻塞)
        ├─ 4  check-stale-dist          (阻塞)
@@ -128,9 +128,9 @@ T1 判的是**工作树**(不是 HEAD 面),所以「本轮哪些包真的需要�
 
 详见 [I18N.md §5.1](./I18N.md)。字符范围检测 ko.json 中文残留(value 含汉字且不含 Hangul → exit 1)。
 
-### 第 2d 项 scan-i18n-zh-residue.mjs ja(warn-only)
+### 第 2d 项 scan-i18n-zh-residue.mjs ja(阻塞)
 
-详见 [I18N.md §5.1](./I18N.md)。日文汉字词假阳性海量,所有汉字只 warn 不阻塞,始终 exit 0。
+详见 [I18N.md §5.1](./I18N.md)。按 2010 版常用汉字表(2136 字)与简体字形特征判定：纯简体中文残留 exit 1 阻塞，专名/半翻译仅 warn。
 
 ### 第 2e 项 check-i18n-broken-en.mjs(阻塞)
 
