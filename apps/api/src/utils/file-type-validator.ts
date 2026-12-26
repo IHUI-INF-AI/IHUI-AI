@@ -118,6 +118,14 @@ export function checkMagicNumber(ext: string, buf: Buffer): boolean {
     case 'bmp':
       // BMP:文件头固定 'BM'
       return matchesAny(buf, [[0x42, 0x4d]])
+    case 'ico':
+      return matchesAny(buf, [[0x00, 0x00, 0x01, 0x00]])
+    case 'avif': {
+      if (buf.length < 12) return false
+      if (buf.subarray(4, 8).toString('latin1') !== 'ftyp') return false
+      const brands = buf.subarray(8, Math.min(buf.length, 40)).toString('latin1')
+      return brands.includes('avif') || brands.includes('avis')
+    }
     case 'pdf':
       return matchesAny(buf, [[0x25, 0x50, 0x44, 0x46]])
     case 'zip':
@@ -135,6 +143,11 @@ export function checkMagicNumber(ext: string, buf: Buffer): boolean {
         [0x50, 0x4b, 0x05, 0x06],
         [0x50, 0x4b, 0x07, 0x08],
       ])
+    case 'tar':
+      return buf.length >= 262 && buf.subarray(257, 262).toString('latin1') === 'ustar'
+    case 'tgz':
+    case 'gz':
+      return matchesAny(buf, [[0x1f, 0x8b]])
     case 'doc':
     case 'xls':
     case 'ppt':
@@ -153,8 +166,72 @@ export function checkMagicNumber(ext: string, buf: Buffer): boolean {
     case 'tsv':
     case 'json':
     case 'ibase':
-      // 纯文本无固定 magic number,跳过文件头校验
+    case 'jsonl':
+    case 'log':
+    case 'yaml':
+    case 'yml':
+    case 'xml':
+    case 'toml':
+    case 'ini':
+    case 'cfg':
+    case 'conf':
+    case 'jsonc':
+    case 'json5':
+    case 'srt':
+    case 'vtt':
+    case 'lrc':
+    case 'tex':
+    case 'bib':
+    case 'rst':
+    case 'adoc':
+    case 'diff':
+    case 'patch':
+    case 'mdx':
+    case 'ipynb':
+    case 'nfo':
+    case 'eml':
+    case 'gltf':
+    case 'obj':
+      // 纯文本/结构化文本无固定 magic number,跳过文件头校验
       return true
+    // ── 3D / 字体(统一文件查看器已支持,2026-12-27 接入安全上传面)──
+    case 'glb':
+      return matchesAny(buf, [[0x67, 0x6c, 0x54, 0x46]]) // 'glTF'
+    case 'ply':
+      return buf.subarray(0, 3).toString('latin1') === 'ply'
+    case 'stl': {
+      if (buf.subarray(0, 5).toString('latin1') === 'solid') return true
+      if (buf.length < 84) return false
+      const triangles = buf.readUInt32LE(80)
+      return triangles > 0 && buf.length >= 84 + triangles * 50
+    }
+    case 'dae': {
+      const head = buf.subarray(0, Math.min(buf.length, 2048)).toString('utf8')
+      return head.trimStart().startsWith('<') && head.includes('COLLADA')
+    }
+    case 'amf': {
+      const head = buf.subarray(0, Math.min(buf.length, 1024)).toString('utf8')
+      return head.trimStart().startsWith('<') && head.includes('<amf')
+    }
+    case 'fbx': {
+      const head = buf.subarray(0, 32).toString('latin1')
+      return head.startsWith('Kaydara FBX Binary  \u0000') || head.startsWith('; FBX')
+    }
+    case 'wrl':
+    case 'vrml':
+      return /^#(?:VRML|X3D)/.test(buf.subarray(0, 16).toString('utf8').trimStart())
+    case 'ttf':
+      return matchesAny(buf, [
+        [0x00, 0x01, 0x00, 0x00],
+        [0x74, 0x72, 0x75, 0x65], // 'true'
+        [0x74, 0x74, 0x63, 0x66], // 'ttcf'
+      ])
+    case 'otf':
+      return matchesAny(buf, [[0x4f, 0x54, 0x54, 0x4f]]) // 'OTTO'
+    case 'woff':
+      return matchesAny(buf, [[0x77, 0x4f, 0x46, 0x46]]) // 'wOFF'
+    case 'woff2':
+      return matchesAny(buf, [[0x77, 0x4f, 0x46, 0x32]]) // 'wOF2'
     // ── 音频(2026-10-16 语音消息上线)──
     case 'm4a':
     case 'mp4':
