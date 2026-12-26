@@ -110,13 +110,13 @@ export function ArrangementsTable({
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" onClick={() => onEdit(a)}>
+              <Button variant="ghost" size="sm" aria-label={t('edit')} onClick={() => onEdit(a)}>
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <RowDeleteButton onClick={() => onDelete(a.id)} disabled={deletePending} />
+                <RowDeleteButton aria-label={t('delete')} onClick={() => onDelete(a.id)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>
