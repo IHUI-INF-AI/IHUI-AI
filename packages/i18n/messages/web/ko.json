@@ -15334,6 +15334,10 @@
     "topologyViewAriaLabel": "토폴로지 보기"
   },
   "agentWorkbench": {
+    "loadMore": "더 불러오기",
+    "deleteConfirmTitle": "에이전트 삭제",
+    "deleteConfirmDesc": "\"{name}\"을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+    "deleteSuccess": "삭제됨",
     "errorLoadFailed": "로드 실패",
     "errorNetwork": "네트워크 오류",
     "errorOperation": "작업 실패",
