@@ -1455,14 +1455,17 @@
       "signIn7d": "Sign In 7d",
       "noSignIn7d": "No Data",
       "panelEdge": "Edge Network",
-      "edgeUpdatedAgo": "Updated {ago} ago",
+      "edgeUpdatedAgo": "Updated {ago}",
       "edgeHeadlineMs": "Latency (ms)",
       "edgeHeadlineHit": "Hit Rate",
       "edgeStatP50": "P50",
       "edgeStatP95": "P95",
       "edgeStatWorst": "Worst",
       "edgeStatSamples": "Samples",
-      "edgeControlLeg": "Edge Control Leg",
+      "edgeControlLeg": "Origin Probe",
+      "edgeLegHomepage": "Homepage",
+      "edgeLegApex": "Apex Redirect",
+      "edgeLegStatic": "Static Assets",
       "edgeSparkTitle": "Edge Traffic Trend",
       "edgeNoSeries": "No data",
       "panelTrafficRobot": "Traffic & Bots",
@@ -3764,7 +3767,6 @@
           "colOrders": "Orders",
           "colRevenue": "Revenue",
           "colType": "Type",
-          "endpointNotConfigured": "Statistics endpoint not configured",
           "loadFailed": "Failed to load",
           "loading": "Loading...",
           "month": "This Month",
@@ -3778,7 +3780,8 @@
           "totalOrders": "Total Orders",
           "totalRevenue": "Total Revenue",
           "week": "This Week",
-          "year": "Full Year"
+          "year": "Full Year",
+          "retry": "Retry"
         }
       },
       "index": {

@@ -18,7 +18,7 @@
  * 复用模式参考 apps/api/src/routes/admin/relay-stats.ts(Asia/Shanghai 日界 + percentile_cont
  * 聚合)与 deploy/saas/admin-api/src/routes/metrics.ts(promQuery 封装 + 超时降级 null)。
  */
-import type { FastifyPluginAsync } from 'fastify'
+import type { FastifyInstance, FastifyPluginAsync } from 'fastify'
 import { bizDayKey, bizDayStartUtc } from '../utils/biz-day.js'
 import { z } from 'zod'
 import { desc, eq, gte, lte, sql, and } from 'drizzle-orm'
@@ -70,6 +70,13 @@ import {
   getPageDwellLiveSnapshot,
   type PageDwellLiveRow,
 } from '../services/page-dwell-stats-service.js'
+import {
+  collectDirectHostSnapshot,
+  directHostHistoryRange,
+  recordDirectHostSample,
+} from '../services/direct-host-metrics.js'
+import { collectServiceHealth } from '../services/monitoring-health.js'
+import { parseRedisInfo, redisInfoNumber } from '../utils/redis-info.js'
 
 const EXTERNAL_LLM_CALL = externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId)
 
@@ -171,6 +178,11 @@ function aggNum(v: number | string | null | undefined): number {
   return Number(v ?? 0)
 }
 
+/** 原始 SQL 行是 unknown,收口后再走 aggNum,避免 any。 */
+function aggUnknown(v: unknown): number {
+  return typeof v === 'string' || typeof v === 'number' ? aggNum(v) : 0
+}
+
 /** 同上,但「没量到」保持 null(错误率/延迟/7 日活跃的未判定语义)。 */
 function aggNumOrNull(v: number | string | null | undefined): number | null {
   return v === null || v === undefined ? null : Number(v)
@@ -211,6 +223,7 @@ interface HostSnapshot {
 }
 
 async function buildHost(): Promise<HostSnapshot | null> {
+  let prom: HostSnapshot | null = null
   try {
     const [cpu, memTotal, memFree, diskSize, diskFree, netRx, netTx, boot] = await Promise.all([
       promQuery(
@@ -247,7 +260,7 @@ async function buildHost(): Promise<HostSnapshot | null> {
       })
     }
     disks.sort((a, b) => a.volume.localeCompare(b.volume))
-    return {
+    prom = {
       cpuPct: firstNum(cpu) !== null ? Number(firstNum(cpu)!.toFixed(2)) : null,
       memTotalBytes,
       memFreeBytes,
@@ -260,6 +273,21 @@ async function buildHost(): Promise<HostSnapshot | null> {
       netTxBytesPerSec: firstNum(netTx),
       bootTimeEpochSec: firstNum(boot),
     }
+  } catch {
+    prom = null
+  }
+  if (prom && (prom.cpuPct !== null || prom.memTotalBytes !== null || prom.disks.length > 0)) {
+    return prom
+  }
+  return buildHostDirect()
+}
+
+/** Prometheus 停机时直接向本机系统接口采样,并记入进程内历史供趋势回放。 */
+async function buildHostDirect(): Promise<HostSnapshot | null> {
+  try {
+    const snap = await collectDirectHostSnapshot()
+    recordDirectHostSample({ ts: Date.now(), cpuPct: snap.cpuPct, memPct: snap.memPct })
+    return snap
   } catch {
     return null
   }
@@ -276,7 +304,8 @@ interface ServicesSnapshot {
   targetsUp: number
 }
 
-async function buildServices(): Promise<ServicesSnapshot | null> {
+async function buildServices(server: FastifyInstance): Promise<ServicesSnapshot | null> {
+  let prom: ServicesSnapshot | null = null
   try {
     // `== 1` 只保留"当前处于该状态"的样本(exporter 对每个状态各发一条 0/1)
     const [svc, targets] = await Promise.all([
@@ -301,7 +330,7 @@ async function buildServices(): Promise<ServicesSnapshot | null> {
       }))
       .filter((t) => t.job)
       .sort((a, b) => a.job.localeCompare(b.job))
-    return {
+    prom = {
       windows,
       targets: targetList,
       windowsTotal: windows.length,
@@ -309,6 +338,40 @@ async function buildServices(): Promise<ServicesSnapshot | null> {
       windowsExpectedTotal: windows.filter((w) => !w.retired).length,
       targetsTotal: targetList.length,
       targetsUp: targetList.filter((t) => t.up === 1).length,
+    }
+  } catch {
+    prom = null
+  }
+  if (prom && (prom.windows.length > 0 || prom.targets.length > 0)) return prom
+  return buildServicesDirect(server)
+}
+
+/** Prometheus 停机时用进程内健康探活填充服务矩阵,不伪造 0/0。 */
+async function buildServicesDirect(server: FastifyInstance): Promise<ServicesSnapshot | null> {
+  try {
+    const health = await collectServiceHealth(server)
+    const windows = health
+      .map((h) => ({
+        name: h.name,
+        state: h.status === 'running' || h.status === 'healthy' ? 'running' : 'stopped',
+        retired: false,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+    const targets = health
+      .map((h) => ({
+        job: h.name,
+        instance: '127.0.0.1',
+        up: h.status === 'running' || h.status === 'healthy' ? 1 : 0,
+      }))
+      .sort((a, b) => a.job.localeCompare(b.job))
+    return {
+      windows,
+      targets,
+      windowsTotal: windows.length,
+      windowsRunning: windows.filter((w) => w.state === 'running').length,
+      windowsExpectedTotal: windows.length,
+      targetsTotal: targets.length,
+      targetsUp: targets.filter((t) => t.up === 1).length,
     }
   } catch {
     return null
@@ -326,7 +389,8 @@ interface HttpSnapshot {
   activeConnections: number | null
 }
 
-async function buildHttp(): Promise<HttpSnapshot | null> {
+async function buildHttp(server: FastifyInstance): Promise<HttpSnapshot | null> {
+  let prom: HttpSnapshot | null = null
   try {
     // 2026-10-25:原先这里还查 `ihui_llm_active_sessions`。该 gauge 在 ai-service 侧
     // 已随"死 gauge 摘除"退役(生产零调用,面板恒空),墙板是最后一处残留消费点 ⇒
@@ -356,7 +420,7 @@ async function buildHttp(): Promise<HttpSnapshot | null> {
       const klass = /^\d{3}$/.test(code) ? `${code[0]}xx` : 'other'
       buckets.set(klass, (buckets.get(klass) ?? 0) + rate)
     }
-    return {
+    prom = {
       qps: firstNum(qps),
       errRate: firstNum(errRate),
       p95ApiMs: firstNum(p95Api),
@@ -369,6 +433,91 @@ async function buildHttp(): Promise<HttpSnapshot | null> {
         .map((s) => ({ job: s.metric.job!, seconds: sampleNum(s) ?? 0 })),
       wsConnections: firstNum(ws),
       activeConnections: firstNum(active),
+    }
+  } catch {
+    prom = null
+  }
+  if (prom && (prom.qps !== null || prom.errRate !== null || prom.p95ApiMs !== null)) return prom
+  return buildHttpDirect(server)
+}
+
+/** Prometheus 不可达时的接口流量直连兜底:api_logs 最近 5 分钟 + 进程内连接 gauge。 */
+async function buildHttpDirect(server: FastifyInstance): Promise<HttpSnapshot | null> {
+  try {
+    const windowSeconds = 5 * 60
+    const rows = (await dbRead.execute(sql`
+      select
+        count(*)::bigint as total,
+        (count(*) filter (where status_code >= 500))::bigint as err,
+        percentile_cont(0.95) within group (order by duration) as p95
+      from api_logs
+      where created_at >= now() - interval '5 minutes'
+    `)) as unknown as Array<Record<string, unknown>>
+    const row = Array.isArray(rows) ? rows[0] : undefined
+    const total = aggUnknown(row?.total)
+    const err = aggUnknown(row?.err)
+    const p95Raw = row?.p95
+    const p95ApiMs =
+      p95Raw === null || p95Raw === undefined
+        ? null
+        : Number.isFinite(Number(p95Raw))
+          ? Number(p95Raw)
+          : null
+
+    let statusRates: HttpSnapshot['statusRates'] = []
+    try {
+      const statusRows = (await dbRead.execute(sql`
+        select status_code, count(*)::bigint as c
+        from api_logs
+        where created_at >= now() - interval '5 minutes'
+        group by status_code
+      `)) as unknown as Array<Record<string, unknown>>
+      const buckets = new Map<string, number>()
+      for (const r of Array.isArray(statusRows) ? statusRows : []) {
+        const code = Number(r.status_code)
+        if (!Number.isFinite(code)) continue
+        const klass = `${Math.trunc(code / 100)}xx`
+        buckets.set(klass, (buckets.get(klass) ?? 0) + aggUnknown(r.c) / windowSeconds)
+      }
+      statusRates = [...buckets.entries()]
+        .map(([klass, rate]) => ({ klass, rate: Number(rate.toFixed(4)) }))
+        .sort((a, b) => a.klass.localeCompare(b.klass))
+    } catch {
+      statusRates = []
+    }
+
+    let p95AiMs: number | null = null
+    try {
+      const aiRows = (await dbRead.execute(sql`
+        select percentile_cont(0.95) within group (order by latency_ms) as p95
+        from llm_call_logs
+        where created_at >= now() - interval '5 minutes'
+      `)) as unknown as Array<Record<string, unknown>>
+      const aiRow = Array.isArray(aiRows) ? aiRows[0] : undefined
+      const raw = aiRow?.p95
+      if (raw !== null && raw !== undefined && Number.isFinite(Number(raw))) {
+        p95AiMs = Number(raw)
+      }
+    } catch {
+      p95AiMs = null
+    }
+
+    const metrics = (
+      server as unknown as {
+        metrics?: { activeConnections?: number; websocketConnections?: number }
+      }
+    ).metrics
+    return {
+      qps: Number((total / windowSeconds).toFixed(4)),
+      errRate: total > 0 ? Number((err / total).toFixed(4)) : null,
+      p95ApiMs,
+      p95AiMs,
+      statusRates,
+      uptimeSeconds: [{ job: 'api', seconds: Math.round(process.uptime()) }],
+      wsConnections:
+        typeof metrics?.websocketConnections === 'number' ? metrics.websocketConnections : null,
+      activeConnections:
+        typeof metrics?.activeConnections === 'number' ? metrics.activeConnections : null,
     }
   } catch {
     return null
@@ -386,7 +535,8 @@ interface RedisSnapshot {
   uptimeSeconds: number | null
 }
 
-async function buildRedis(): Promise<RedisSnapshot | null> {
+async function buildRedis(server: FastifyInstance): Promise<RedisSnapshot | null> {
+  let prom: RedisSnapshot | null = null
   try {
     const [clients, memUsed, memMax, keys, hits, misses, ops, evicted, uptime] = await Promise.all([
       promQuery('redis_connected_clients'),
@@ -401,7 +551,7 @@ async function buildRedis(): Promise<RedisSnapshot | null> {
     ])
     const h = firstNum(hits)
     const m = firstNum(misses)
-    return {
+    prom = {
       clients: firstNum(clients),
       memUsedBytes: firstNum(memUsed),
       memMaxBytes: firstNum(memMax),
@@ -410,6 +560,48 @@ async function buildRedis(): Promise<RedisSnapshot | null> {
       opsPerSec: firstNum(ops),
       evicted: firstNum(evicted),
       uptimeSeconds: firstNum(uptime),
+    }
+  } catch {
+    prom = null
+  }
+  if (prom && (prom.clients !== null || prom.memUsedBytes !== null || prom.keys !== null)) {
+    return prom
+  }
+  return buildRedisDirect(server)
+}
+
+/** Prometheus 不可达时直接读 Redis INFO,与 /admin/monitor/redis 同口径。 */
+async function buildRedisDirect(server: FastifyInstance): Promise<RedisSnapshot | null> {
+  try {
+    const client = (
+      server as FastifyInstance & {
+        redis?: { info: (section?: string) => Promise<string> }
+      }
+    ).redis
+    if (!client || typeof client.info !== 'function') return null
+    const parsed = parseRedisInfo(String(await client.info('all')))
+    const n = (section: string, key: string): number | null => redisInfoNumber(parsed, section, key)
+    const hits = n('Stats', 'keyspace_hits')
+    const misses = n('Stats', 'keyspace_misses')
+    const keyspace = parsed['Keyspace'] ?? {}
+    let keys: number | null = null
+    for (const line of Object.values(keyspace)) {
+      const m = line.match(/keys=(\d+)/)
+      if (!m) continue
+      keys = (keys ?? 0) + (Number.parseInt(m[1] ?? '', 10) || 0)
+    }
+    return {
+      clients: n('Clients', 'connected_clients'),
+      memUsedBytes: n('Memory', 'used_memory'),
+      memMaxBytes: n('Memory', 'maxmemory'),
+      keys,
+      hitRatio:
+        hits !== null && misses !== null
+          ? Number((hits / Math.max(hits + misses, 1)).toFixed(4))
+          : null,
+      opsPerSec: n('Stats', 'instantaneous_ops_per_sec'),
+      evicted: n('Stats', 'evicted_keys'),
+      uptimeSeconds: n('Server', 'uptime_in_seconds'),
     }
   } catch {
     return null
@@ -426,6 +618,7 @@ interface PgSnapshot {
 }
 
 async function buildPg(): Promise<PgSnapshot | null> {
+  let prom: PgSnapshot | null = null
   try {
     const sel = `datname="${PRIMARY_DB_LABEL}"`
     const [backends, size, hits, reads, commit, returned, fetched] = await Promise.all([
@@ -439,13 +632,79 @@ async function buildPg(): Promise<PgSnapshot | null> {
     ])
     const h = firstNum(hits)
     const r = firstNum(reads)
-    return {
+    prom = {
       backends: firstNum(backends),
       sizeBytes: firstNum(size),
       hitRatio: h !== null && r !== null ? Number((h / Math.max(h + r, 1)).toFixed(4)) : null,
       commitPerSec: firstNum(commit),
       tupReturnedPerSec: firstNum(returned),
       tupFetchedPerSec: firstNum(fetched),
+    }
+  } catch {
+    prom = null
+  }
+  if (prom && (prom.backends !== null || prom.sizeBytes !== null)) return prom
+  return buildPgDirect()
+}
+
+let lastPgDirectSample: {
+  at: number
+  commit: number
+  returned: number
+  fetched: number
+} | null = null
+
+/** Prometheus 不可达时直接读 PostgreSQL 系统视图;速率靠前后两次轮询差分。 */
+async function buildPgDirect(): Promise<PgSnapshot | null> {
+  try {
+    const rows = (await dbRead.execute(sql`
+      select
+        (select count(*)::bigint from pg_stat_activity where datname = current_database()) as backends,
+        pg_database_size(current_database())::bigint as size_bytes,
+        d.blks_hit,
+        d.blks_read,
+        d.xact_commit,
+        d.tup_returned,
+        d.tup_fetched
+      from pg_stat_database d
+      where d.datname = current_database()
+      limit 1
+    `)) as unknown as Array<Record<string, unknown>>
+    const row = Array.isArray(rows) ? rows[0] : undefined
+    if (!row) return null
+    const numOrNull = (v: unknown): number | null => {
+      if (v === null || v === undefined) return null
+      const n = Number(v)
+      return Number.isFinite(n) ? n : null
+    }
+    const backends = numOrNull(row.backends)
+    const sizeBytes = numOrNull(row.size_bytes)
+    const hit = numOrNull(row.blks_hit)
+    const read = numOrNull(row.blks_read)
+    const commit = numOrNull(row.xact_commit) ?? 0
+    const returned = numOrNull(row.tup_returned) ?? 0
+    const fetched = numOrNull(row.tup_fetched) ?? 0
+    const now = Date.now()
+    let commitPerSec: number | null = null
+    let tupReturnedPerSec: number | null = null
+    let tupFetchedPerSec: number | null = null
+    if (lastPgDirectSample && now > lastPgDirectSample.at) {
+      const dt = (now - lastPgDirectSample.at) / 1000
+      if (dt >= 1 && commit >= lastPgDirectSample.commit) {
+        commitPerSec = Number(((commit - lastPgDirectSample.commit) / dt).toFixed(4))
+        tupReturnedPerSec = Number(((returned - lastPgDirectSample.returned) / dt).toFixed(4))
+        tupFetchedPerSec = Number(((fetched - lastPgDirectSample.fetched) / dt).toFixed(4))
+      }
+    }
+    lastPgDirectSample = { at: now, commit, returned, fetched }
+    return {
+      backends,
+      sizeBytes,
+      hitRatio:
+        hit !== null && read !== null ? Number((hit / Math.max(hit + read, 1)).toFixed(4)) : null,
+      commitPerSec,
+      tupReturnedPerSec,
+      tupFetchedPerSec,
     }
   } catch {
     return null
@@ -1150,6 +1409,56 @@ interface TrendSnapshot {
   hourlyCalls: Array<{ hour: string; calls: number }>
 }
 
+/** Prometheus 不可达时用 api_logs 按 step 分桶生成 QPS / 5xx / P95 走势。 */
+async function buildTrendDirect(
+  minutes: number,
+  step: number,
+): Promise<{
+  qps: Array<[number, number]>
+  errRate: Array<[number, number]>
+  p95Ms: Array<[number, number]>
+}> {
+  const empty = {
+    qps: [] as Array<[number, number]>,
+    errRate: [] as Array<[number, number]>,
+    p95Ms: [] as Array<[number, number]>,
+  }
+  try {
+    const safeStep = Math.max(1, Math.round(step))
+    const since = new Date(Date.now() - minutes * 60_000)
+    const rows = (await dbRead.execute(sql`
+      select
+        (floor(extract(epoch from created_at) / ${safeStep}) * ${safeStep})::bigint as bucket,
+        count(*)::bigint as total,
+        (count(*) filter (where status_code >= 500))::bigint as err,
+        percentile_cont(0.95) within group (order by duration) as p95
+      from api_logs
+      where created_at >= ${since}
+      group by 1
+      order by 1
+    `)) as unknown as Array<Record<string, unknown>>
+    const out = {
+      qps: [] as Array<[number, number]>,
+      errRate: [] as Array<[number, number]>,
+      p95Ms: [] as Array<[number, number]>,
+    }
+    for (const r of Array.isArray(rows) ? rows : []) {
+      const bucket = Number(r.bucket)
+      if (!Number.isFinite(bucket)) continue
+      const total = aggUnknown(r.total)
+      if (total <= 0) continue
+      const ts = bucket * 1000
+      out.qps.push([ts, Number((total / safeStep).toFixed(4))])
+      out.errRate.push([ts, Number((aggUnknown(r.err) / total).toFixed(4))])
+      const p95 = r.p95 === null || r.p95 === undefined ? null : Number(r.p95)
+      if (p95 !== null && Number.isFinite(p95)) out.p95Ms.push([ts, Number(p95.toFixed(2))])
+    }
+    return out
+  } catch {
+    return empty
+  }
+}
+
 async function buildTrend(minutes: number, step: number): Promise<TrendSnapshot> {
   const end = Math.floor(Date.now() / 1000)
   const start = end - minutes * 60
@@ -1190,16 +1499,34 @@ async function buildTrend(minutes: number, step: number): Promise<TrendSnapshot>
       .orderBy(sql`1`)
       .catch(() => [] as Array<{ hour: string; calls: number }>),
   ])
+  let qpsSeries = rangeToSeries(qps)
+  let errSeries = rangeToSeries(errRate)
+  let p95Series = rangeToSeries(p95)
+  if (qpsSeries.length === 0 && errSeries.length === 0 && p95Series.length === 0) {
+    const direct = await buildTrendDirect(minutes, step)
+    qpsSeries = direct.qps
+    errSeries = direct.errRate
+    p95Series = direct.p95Ms
+  }
+  let cpuSeries = rangeToSeries(cpu)
+  let memSeries = rangeToSeries(mem)
+  if (cpuSeries.length === 0 && memSeries.length === 0) {
+    // 进程内采样历史是真实观测点,只回放已采到的时段,不伪造更早的数据
+    for (const sample of directHostHistoryRange(start * 1000, end * 1000)) {
+      if (sample.cpuPct !== null) cpuSeries.push([sample.ts, sample.cpuPct])
+      if (sample.memPct !== null) memSeries.push([sample.ts, sample.memPct])
+    }
+  }
   return {
     startEpochMs: start * 1000,
     endEpochMs: end * 1000,
     stepSeconds: step,
     minutes,
-    qps: rangeToSeries(qps),
-    errRate: rangeToSeries(errRate),
-    cpuPct: rangeToSeries(cpu),
-    memPct: rangeToSeries(mem),
-    p95Ms: rangeToSeries(p95),
+    qps: qpsSeries,
+    errRate: errSeries,
+    cpuPct: cpuSeries,
+    memPct: memSeries,
+    p95Ms: p95Series,
     hourlyCalls: (hourlyRows ?? []).map((r) => ({ hour: r.hour, calls: aggNum(r.calls) })),
   }
 }
@@ -1264,9 +1591,9 @@ export const adminOpsWallboardRoutes: FastifyPluginAsync = async (server) => {
       promReachable,
     ] = await Promise.all([
       buildHost(),
-      buildServices(),
-      buildHttp(),
-      buildRedis(),
+      buildServices(server),
+      buildHttp(server),
+      buildRedis(server),
       buildPg(),
       buildBridge(),
       buildBusiness(),

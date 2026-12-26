@@ -1455,14 +1455,17 @@
       "signIn7d": "近 7 天签到",
       "noSignIn7d": "暂无数据",
       "panelEdge": "边缘网络",
-      "edgeUpdatedAgo": "更新于 {ago} 前",
+      "edgeUpdatedAgo": "更新于 {ago}",
       "edgeHeadlineMs": "延迟 (毫秒)",
       "edgeHeadlineHit": "命中率",
       "edgeStatP50": "P50",
       "edgeStatP95": "P95",
       "edgeStatWorst": "最大耗时",
       "edgeStatSamples": "采样数",
-      "edgeControlLeg": "边缘控制腿",
+      "edgeControlLeg": "回源探测",
+      "edgeLegHomepage": "官网首页",
+      "edgeLegApex": "根域名跳转",
+      "edgeLegStatic": "静态资源",
       "edgeSparkTitle": "边缘流量趋势",
       "edgeNoSeries": "暂无数据",
       "panelTrafficRobot": "流量与机器人",
@@ -3764,7 +3767,6 @@
           "colOrders": "订单数",
           "colRevenue": "收入",
           "colType": "类型",
-          "endpointNotConfigured": "统计端点未配置",
           "loadFailed": "加载失败",
           "loading": "加载中...",
           "month": "本月",
@@ -3778,7 +3780,8 @@
           "totalOrders": "订单总数",
           "totalRevenue": "总收入",
           "week": "本周",
-          "year": "全年"
+          "year": "全年",
+          "retry": "重试"
         }
       },
       "index": {
