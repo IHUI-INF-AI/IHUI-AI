@@ -5,7 +5,17 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchApi } from '@/lib/api'
-import { AiDocumentPanel } from '../ai-document-panel'
+import {
+  AiDocumentPanel,
+  canAnalyzeWithAi,
+  prepareAnalyzeFile,
+} from '../ai-document-panel'
+import {
+  addBitableRecord,
+  createBitableDoc,
+  serializeBitable,
+  updateBitableCell,
+} from '../bitable-model'
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: { chars?: number }) =>
@@ -111,6 +121,30 @@ describe('AiDocumentPanel', () => {
     fireEvent.click(screen.getByText('aiStart'))
     expect(await screen.findByText('模型暂不可用')).toBeTruthy()
     expect(screen.getByText('retry')).toBeTruthy()
+  })
+
+  it('多维表格可走 AI 解读，发送前转成紧凑文本而非原始 JSON', async () => {
+    const base = createBitableDoc('项目看板')
+    const doc = addBitableRecord(base, base.tables[0]!.id)
+    const table = doc.tables[0]!
+    const record = table.records[0]!
+    const preparedDoc = updateBitableCell(
+      doc,
+      table.id,
+      record.id,
+      table.fields[0]!.id,
+      '上线验收任务',
+    )
+    const file = new File([serializeBitable(preparedDoc)], '项目看板.ibase', {
+      type: 'application/json',
+    })
+    expect(canAnalyzeWithAi('项目看板.ibase')).toBe(true)
+    const prepared = await prepareAnalyzeFile(file, '项目看板.ibase')
+    expect(prepared.name).toBe('项目看板-解析文本.txt')
+    const text = await prepared.file.text()
+    expect(text).toContain('多维表格：项目看板')
+    expect(text).toContain('上线验收任务')
+    expect(text).not.toContain('"version"')
   })
 
   it('不支持的文件类型直接给说明,不发起请求', () => {

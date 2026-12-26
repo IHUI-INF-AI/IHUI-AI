@@ -1973,8 +1973,16 @@ const MINUTES_POINT_CHARS = 300
 const UNASSIGNED_OWNER = '未指派'
 const UNDETERMINED_DUE = '未确定'
 
+interface MeetingMinutesSpeaker {
+  name: string
+  role: string
+  points: string[]
+}
+
 interface MeetingMinutesTopic {
   heading: string
+  timeRange: string
+  summary: string
   points: string[]
 }
 
@@ -1987,6 +1995,7 @@ interface MeetingMinutesActionItem {
 interface MeetingMinutes {
   title: string
   overview: string
+  speakers: MeetingMinutesSpeaker[]
   topics: MeetingMinutesTopic[]
   decisions: string[]
   actionItems: MeetingMinutesActionItem[]
@@ -2067,15 +2076,32 @@ function normalizeMinutes(raw: unknown, fallbackTitle: string): MeetingMinutes |
   const record = raw as Record<string, unknown>
   const title = minutesText(record.title, MAX_MINUTES_TITLE_CHARS) || fallbackTitle || '会议纪要'
   const overview = minutesText(record.overview, 1000)
+  const speakers: MeetingMinutesSpeaker[] = []
+  if (Array.isArray(record.speakers)) {
+    const seenSpeakers = new Set<string>()
+    for (const entry of record.speakers) {
+      if (!entry || typeof entry !== 'object') continue
+      const speakerRecord = entry as Record<string, unknown>
+      const name = minutesText(speakerRecord.name, 60)
+      if (!name || seenSpeakers.has(name)) continue
+      const role = minutesText(speakerRecord.role, 60)
+      const points = minutesList(speakerRecord.points, 6, MINUTES_POINT_CHARS)
+      seenSpeakers.add(name)
+      speakers.push({ name, role, points })
+      if (speakers.length >= 20) break
+    }
+  }
   const topics: MeetingMinutesTopic[] = []
   if (Array.isArray(record.topics)) {
     for (const entry of record.topics) {
       if (!entry || typeof entry !== 'object') continue
       const topicRecord = entry as Record<string, unknown>
       const heading = minutesText(topicRecord.heading, 80)
+      const timeRange = minutesText(topicRecord.timeRange, 40)
+      const summary = minutesText(topicRecord.summary, 500)
       const points = minutesList(topicRecord.points, 8, MINUTES_POINT_CHARS)
-      if (!heading && points.length === 0) continue
-      topics.push({ heading: heading || '议题', points })
+      if (!heading && points.length === 0 && !summary) continue
+      topics.push({ heading: heading || '议题', timeRange, summary, points })
       if (topics.length >= 12) break
     }
   }
@@ -2099,6 +2125,7 @@ function normalizeMinutes(raw: unknown, fallbackTitle: string): MeetingMinutes |
   }
   if (
     !overview &&
+    speakers.length === 0 &&
     topics.length === 0 &&
     decisions.length === 0 &&
     actionItems.length === 0 &&
@@ -2106,7 +2133,7 @@ function normalizeMinutes(raw: unknown, fallbackTitle: string): MeetingMinutes |
   ) {
     return null
   }
-  return { title, overview, topics, decisions, actionItems, risks }
+  return { title, overview, speakers, topics, decisions, actionItems, risks }
 }
 
 function parseMinutesJson(raw: string, fallbackTitle: string): MeetingMinutes | null {
@@ -2123,11 +2150,12 @@ function parseMinutesJson(raw: string, fallbackTitle: string): MeetingMinutes | 
   }
 }
 
-type MinutesSection = 'overview' | 'topics' | 'decisions' | 'actions' | 'risks'
+type MinutesSection = 'overview' | 'speakers' | 'topics' | 'decisions' | 'actions' | 'risks'
 
 const MINUTES_SECTION_PATTERNS: Array<{ section: MinutesSection; pattern: RegExp }> = [
   { section: 'overview', pattern: /会议概览|会议摘要|会议概要|会议综述|概览/ },
-  { section: 'topics', pattern: /议题要点|讨论内容|讨论要点|议题|主要内容/ },
+  { section: 'speakers', pattern: /发言人|发言纪要|参会人员|与会人员/ },
+  { section: 'topics', pattern: /议题要点|讨论内容|讨论要点|议题|章节要点|主要内容/ },
   { section: 'decisions', pattern: /决议事项|会议决议|决定事项|决议/ },
   { section: 'actions', pattern: /行动项|待办事项|后续行动|任务分工|待办/ },
   { section: 'risks', pattern: /风险与待确认|风险|待确认/ },
@@ -2317,6 +2345,7 @@ function parseMinutesMarkdown(raw: string, fallbackTitle: string): MeetingMinute
   let title = ''
   let section: MinutesSection | null = null
   const overviewParts: string[] = []
+  const speakers: MeetingMinutesSpeaker[] = []
   const topics: MeetingMinutesTopic[] = []
   let currentTopic: MeetingMinutesTopic | null = null
   const decisions: string[] = []
@@ -2327,7 +2356,7 @@ function parseMinutesMarkdown(raw: string, fallbackTitle: string): MeetingMinute
 
   const ensureTopic = (heading: string): MeetingMinutesTopic => {
     if (currentTopic) return currentTopic
-    currentTopic = { heading: heading.slice(0, 80) || '议题要点', points: [] }
+    currentTopic = { heading: heading.slice(0, 80) || '议题要点', timeRange: '', summary: '', points: [] }
     topics.push(currentTopic)
     return currentTopic
   }
@@ -2363,11 +2392,32 @@ function parseMinutesMarkdown(raw: string, fallbackTitle: string): MeetingMinute
       if (item && !isMinutesPlaceholder(item)) overviewParts.push(item)
       continue
     }
+    if (section === 'speakers') {
+      const item = minutesCleanItem(line)
+      if (!item || isMinutesPlaceholder(item)) continue
+      const match = item.match(/^([^：:（(]{1,30})(?:[（(]([^）)]{1,30})[）)])?[：:]\s*(.+)$/)
+      const name = (match?.[1] ?? '').trim()
+      const role = (match?.[2] ?? '').trim()
+      const content = (match?.[3] ?? (match ? '' : item)).trim()
+      if (!name || !content) continue
+      let speaker = speakers.find((entry) => entry.name === name)
+      if (!speaker) {
+        speaker = { name, role, points: [] }
+        speakers.push(speaker)
+      } else if (!speaker.role && role) {
+        speaker.role = role
+      }
+      for (const point of minutesSplitSentences(content)) {
+        if (speaker.points.length >= 5) break
+        if (!speaker.points.includes(point)) speaker.points.push(point.slice(0, MINUTES_POINT_CHARS))
+      }
+      continue
+    }
     if (section === 'topics') {
       if (heading) {
         const topicHeading = stripMinutesNumbering(heading.text).slice(0, 80)
         if (topicHeading) {
-          currentTopic = { heading: topicHeading, points: [] }
+          currentTopic = { heading: topicHeading, timeRange: '', summary: '', points: [] }
           topics.push(currentTopic)
         }
         continue
@@ -2376,7 +2426,7 @@ function parseMinutesMarkdown(raw: string, fallbackTitle: string): MeetingMinute
       if (boldTopic?.[1]) {
         const topicHeading = stripMinutesNumbering(boldTopic[1]).slice(0, 80)
         if (topicHeading) {
-          currentTopic = { heading: topicHeading, points: [] }
+          currentTopic = { heading: topicHeading, timeRange: '', summary: '', points: [] }
           topics.push(currentTopic)
         }
         continue
@@ -2445,6 +2495,7 @@ function parseMinutesMarkdown(raw: string, fallbackTitle: string): MeetingMinute
     {
       title,
       overview: overviewParts.join(' '),
+      speakers,
       topics,
       decisions,
       actionItems,
@@ -2480,7 +2531,9 @@ function buildMinutesMessages(
         `会议标题：${input.titleHint || input.fallbackTitle || '会议纪要'}`,
         '会议记录：',
         input.text,
-        '请整理成会议纪要，包含会议概览、议题要点、决议事项、行动项、风险与待确认。',
+        '请整理成会议纪要，只输出一个 JSON 对象（不要使用 Markdown 代码块），字段如下：',
+        '{"title":"会议标题","overview":"会议概览","speakers":[{"name":"发言人姓名","role":"身份或职责（无法判断时留空）","points":["核心观点"]}],"topics":[{"timeRange":"章节起止时间（如 00:05-12:30，无法判断时留空）","heading":"章节标题","summary":"本章节一句话摘要","points":["要点"]}],"decisions":["决议事项"],"actionItems":[{"task":"任务","owner":"负责人（未提及填未指派）","dueDate":"YYYY-MM-DD（未提及填未确定）"}],"risks":["风险与待确认"]}',
+        '要求：按原始发言归纳发言人及其观点，不要编造未出现的姓名或时间；章节按讨论顺序拆分，每个章节给出摘要与要点；行动项、截止日期尽量落到具体日期。',
       ].join('\n'),
     },
   ]
@@ -2499,7 +2552,7 @@ async function callMinutesLlm(
     {
       messages: buildMinutesMessages(input),
       temperature: 0.2,
-      max_tokens: 2400,
+      max_tokens: 3200,
       metadata: { userId: request.userId, source: 'office-minutes' },
     },
     MINUTES_TIMEOUT_MS,
@@ -2562,13 +2615,29 @@ async function readMinutesInput(
 function buildMinutesDocx(minutes: MeetingMinutes): Buffer {
   const sections: Array<{ heading: string; content: string }> = []
   if (minutes.overview) sections.push({ heading: '会议概览', content: minutes.overview })
+  if (minutes.speakers.length > 0) {
+    sections.push({
+      heading: '发言人观点',
+      content: minutes.speakers
+        .map((speaker) => {
+          const label = speaker.role ? `${speaker.name}（${speaker.role}）` : speaker.name
+          const points = speaker.points.map((point) => `- ${point}`).join('\n')
+          return points ? `【${label}】\n${points}` : `【${label}】`
+        })
+        .join('\n\n'),
+    })
+  }
   if (minutes.topics.length > 0) {
     sections.push({
       heading: '议题要点',
       content: minutes.topics
         .map((topic) => {
+          const title = topic.timeRange
+            ? `【${topic.timeRange}】${topic.heading}`
+            : `【${topic.heading}】`
+          const summary = topic.summary ? `摘要：${topic.summary}` : ''
           const points = topic.points.map((point) => `- ${point}`).join('\n')
-          return points ? `【${topic.heading}】\n${points}` : `【${topic.heading}】`
+          return [title, summary, points].filter(Boolean).join('\n')
         })
         .join('\n\n'),
     })
@@ -3184,6 +3253,7 @@ export const officeAiRoutes: FastifyPluginAsync = async (server) => {
             sourceName: input.sourceName,
             chars: input.text.length,
             truncated: clipped.truncated,
+            speakers: result.minutes.speakers.length,
             topics: result.minutes.topics.length,
             actionItems: result.minutes.actionItems.length,
             model: result.model,

@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { streamOfficeAnalyze } from '@ihui/api-client'
 import { AI_ANALYZE_EXTS, previewExtOf } from '@/lib/file-preview-kind'
+import { bitableToPlainText, parseBitable } from './bitable-model'
 import { MarkdownBody } from '@/components/docs/markdown-body'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
@@ -29,6 +30,27 @@ interface AiAnalyzeResult {
 /** 当前文件是否适合走“读正文 → AI 分析”链路(图片/音视频/3D 暂不冒充支持)。 */
 export function canAnalyzeWithAi(name: string): boolean {
   return AI_ANALYZE_EXTS.has(previewExtOf(name))
+}
+
+/**
+ * 多维表格原始 .ibase 是 JSON 结构，直接送模型既费 token 又难读；
+ * 发送前用既有 bitableToPlainText 压成“表格名 + 字段列 + 记录行”的紧凑文本。
+ */
+export async function prepareAnalyzeFile(
+  file: Blob,
+  name: string,
+): Promise<{ file: Blob; name: string }> {
+  if (previewExtOf(name) !== 'ibase') return { file, name }
+  try {
+    const text = await file.text()
+    const plain = bitableToPlainText(parseBitable(text))
+    return {
+      file: new Blob([plain], { type: 'text/plain' }),
+      name: `${name.replace(/\.ibase$/i, '')}-解析文本.txt`,
+    }
+  } catch {
+    return { file, name }
+  }
 }
 
 interface AnalyzeStreamMeta {
@@ -152,32 +174,34 @@ async function consumeAnalyzeStream(
  * - 流已经开始后出现 error 帧不再回退,避免同一问题重复请求。
  */
 async function requestAnalyze(options: RequestAnalyzeOptions): Promise<AiAnalyzeResult> {
+  const prepared = await prepareAnalyzeFile(options.file, options.name)
+  const preparedOptions: RequestAnalyzeOptions = { ...options, ...prepared }
   const query = analyzeQuery(options.mode, options.question)
   const jsonPath = `/api/office/analyze?${query}`
 
-  if (typeof fetch !== 'function') return analyzeViaJson(options, jsonPath)
+  if (typeof fetch !== 'function') return analyzeViaJson(preparedOptions, jsonPath)
 
   let response: Response
   try {
     response = await streamOfficeAnalyze(
       query,
-      analyzeForm(options.file, options.name),
-      options.signal,
+      analyzeForm(preparedOptions.file, preparedOptions.name),
+      preparedOptions.signal,
     )
   } catch (err) {
     if (options.signal.aborted) throw err
-    return analyzeViaJson(options, jsonPath)
+    return analyzeViaJson(preparedOptions, jsonPath)
   }
 
   if (!response.ok) {
     if ([401, 404, 405].includes(response.status)) {
-      return analyzeViaJson(options, jsonPath)
+      return analyzeViaJson(preparedOptions, jsonPath)
     }
     const body = (await response.json().catch(() => null)) as { error?: string } | null
     throw new Error(body?.error || `AI_STREAM_HTTP_${response.status}`)
   }
-  if (!response.body) return analyzeViaJson(options, jsonPath)
-  return consumeAnalyzeStream(response, options.mode, options)
+  if (!response.body) return analyzeViaJson(preparedOptions, jsonPath)
+  return consumeAnalyzeStream(response, options.mode, preparedOptions)
 }
 
 interface Props {

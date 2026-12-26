@@ -6,13 +6,16 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Download, Loader2, RotateCcw } from 'lucide-react'
+import { Download, FileDiff, Loader2, RotateCcw, X } from 'lucide-react'
 import { fetchApi, fetchRaw } from '@/lib/api'
 import { downloadBlob } from '@/lib/download'
 import { formatDateTimeWithSeconds } from '@/lib/format'
 import { TapTarget, Button } from '@ihui/ui-react'
 import { formatFileSize } from '@ihui/shared/utils/format'
 import { toast } from '@/components/common'
+import { compareDocxDocuments } from '@/lib/docx-track-changes'
+import { previewExtOf, previewKindOf } from '@/lib/file-preview-kind'
+import { diffVersionLines, type VersionTextChange } from '@/lib/version-diff'
 
 /**
  * 文件版本历史(2026-11-28 立)。
@@ -27,6 +30,16 @@ interface VersionRow {
   size: number
   changeLog: string | null
   createdAt: string
+}
+
+interface VersionCompareView {
+  fromVersion: number
+  toVersion: number
+  inserted: number
+  deleted: number
+  unchanged: number
+  changes: VersionTextChange[]
+  download?: { blob: Blob; name: string }
 }
 
 const formatBytes = formatFileSize
@@ -46,6 +59,9 @@ export function FileVersionHistory({
   const [failed, setFailed] = React.useState(false)
   const [downloading, setDownloading] = React.useState<number | null>(null)
   const [restoring, setRestoring] = React.useState<number | null>(null)
+  const [comparing, setComparing] = React.useState<number | null>(null)
+  const [compareError, setCompareError] = React.useState('')
+  const [compareView, setCompareView] = React.useState<VersionCompareView | null>(null)
 
   const load = React.useCallback(async () => {
     setFailed(false)
@@ -134,6 +150,73 @@ export function FileVersionHistory({
     }
   }
 
+  const compare = async (row: VersionRow) => {
+    const latest = rows?.[0]
+    if (!latest || latest.version === row.version || comparing !== null) return
+    setComparing(row.version)
+    setCompareError('')
+    setCompareView(null)
+    try {
+      const [oldBlob, latestBlob] = await Promise.all([
+        fetchRaw(`/api/workspace/files/${encodeURIComponent(fileId)}/versions/${row.version}/content`),
+        fetchRaw(
+          `/api/workspace/files/${encodeURIComponent(fileId)}/versions/${latest.version}/content`,
+        ),
+      ])
+      const ext = previewExtOf(name || '')
+      if (ext === 'docx') {
+        const result = await compareDocxDocuments(
+          new Uint8Array(await oldBlob.arrayBuffer()),
+          new Uint8Array(await latestBlob.arrayBuffer()),
+          { author: t('versionCompareAuthor') },
+        )
+        if (result.reason || !result.bytes) {
+          setCompareError(
+            result.reason ? t('versionCompareUnsupported') : t('versionCompareFailed'),
+          )
+          return
+        }
+        const bytes = new Uint8Array(result.bytes.byteLength)
+        bytes.set(result.bytes)
+        setCompareView({
+          fromVersion: row.version,
+          toVersion: latest.version,
+          inserted: result.inserted,
+          deleted: result.deleted,
+          unchanged: result.unchanged,
+          changes: result.changes.map((change) => ({
+            id: change.id,
+            kind: change.kind,
+            text: change.text,
+          })),
+          download: {
+            blob: new Blob([bytes], {
+              type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            }),
+            name: `${(name || '文档').replace(/\.docx$/i, '')}-v${row.version}对比v${latest.version}.docx`,
+          },
+        })
+        return
+      }
+      const kind = previewKindOf(ext)
+      if (kind === 'text' || kind === 'delimited' || ext === 'ibase') {
+        const [beforeText, afterText] = await Promise.all([oldBlob.text(), latestBlob.text()])
+        const diff = diffVersionLines(beforeText, afterText)
+        setCompareView({
+          fromVersion: row.version,
+          toVersion: latest.version,
+          ...diff,
+        })
+        return
+      }
+      setCompareError(t('versionCompareUnsupported'))
+    } catch {
+      setCompareError(t('versionCompareFailed'))
+    } finally {
+      setComparing(null)
+    }
+  }
+
   if (failed) {
     return (
       <div className="font-[weight:inherit] flex flex-col items-center gap-3 py-10 text-body text-muted-foreground">
@@ -173,15 +256,16 @@ export function FileVersionHistory({
   }
 
   return (
-    <ul
-      className="rounded-lg border border-line-container space-y-2"
-      data-testid="file-version-list"
-    >
-      {rows.map((row, index) => (
-        <li
-          key={row.id}
-          className="font-[weight:inherit] flex items-center gap-3 px-4 py-3 text-body"
-        >
+    <div className="space-y-2">
+      <ul
+        className="rounded-lg border border-line-container space-y-2"
+        data-testid="file-version-list"
+      >
+        {rows.map((row, index) => (
+          <li
+            key={row.id}
+            className="font-[weight:inherit] flex items-center gap-3 px-4 py-3 text-body"
+          >
           <span className="shrink-0 rounded bg-violet-100 px-2 py-0.5 text-label font-semibold text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
             v{row.version}
           </span>
@@ -191,6 +275,25 @@ export function FileVersionHistory({
               {formatBytes(row.size)} · {formatDateTimeWithSeconds(row.createdAt, { locale: null })}
             </p>
           </div>
+          {index > 0 ? (
+            <TapTarget
+              type="button"
+              onClick={() => void compare(row)}
+              disabled={comparing !== null || restoring !== null || downloading !== null}
+              aria-label={`${t('versionCompareButton')} v${row.version}`}
+              data-testid={`file-version-compare-${row.version}`}
+              data-tooltip={
+                comparing === row.version ? t('versionCompareLoading') : t('versionCompareButton')
+              }
+              className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
+            >
+              {comparing === row.version ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileDiff className="h-4 w-4" />
+              )}
+            </TapTarget>
+          ) : null}
           {index > 0 ? (
             <TapTarget
               type="button"
@@ -224,7 +327,112 @@ export function FileVersionHistory({
           </TapTarget>
         </li>
       ))}
-    </ul>
+      </ul>
+      {compareError ? (
+        <p
+          className="rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive"
+          data-testid="file-version-compare-error"
+        >
+          {compareError}
+        </p>
+      ) : null}
+      {compareView ? (
+        <section
+          className="rounded-lg border border-line-container p-3"
+          data-testid="file-version-compare-panel"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-label font-medium text-foreground">
+                {t('versionCompareTitle')}
+              </div>
+              <p className="mt-0.5 text-size-badge text-muted-foreground">
+                {t('versionCompareSubtitle', {
+                  from: compareView.fromVersion,
+                  to: compareView.toVersion,
+                })}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {compareView.download ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  onClick={() => {
+                    if (!compareView.download) return
+                    downloadBlob(compareView.download.blob, compareView.download.name)
+                  }}
+                  data-testid="file-version-compare-download"
+                  className="gap-1"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {t('versionCompareDownload')}
+                </Button>
+              ) : null}
+              <TapTarget
+                type="button"
+                onClick={() => setCompareView(null)}
+                aria-label={t('versionCompareClose')}
+                data-testid="file-version-compare-close"
+                data-tooltip={t('versionCompareClose')}
+                className="rounded p-1 text-muted-foreground hover:bg-muted"
+              >
+                <X className="h-3.5 w-3.5" />
+              </TapTarget>
+            </div>
+          </div>
+          <p
+            className="mt-2 text-size-badge text-muted-foreground"
+            data-testid="file-version-compare-summary"
+          >
+            {t('versionCompareSummary', {
+              inserted: compareView.inserted,
+              deleted: compareView.deleted,
+              unchanged: compareView.unchanged,
+            })}
+          </p>
+          {compareView.changes.length === 0 ? (
+            <p
+              className="mt-2 rounded-md bg-muted/30 px-2 py-2 text-label text-muted-foreground"
+              data-testid="file-version-compare-empty"
+            >
+              {t('versionCompareNoChanges')}
+            </p>
+          ) : (
+            <ul
+              className="mt-2 max-h-52 space-y-1 overflow-y-auto rounded-md bg-muted/20 p-2"
+              data-testid="file-version-compare-list"
+            >
+              {compareView.changes.map((change) => (
+                <li
+                  key={change.id}
+                  className="flex items-start gap-2 text-label"
+                  data-testid={`file-version-compare-change-${change.id}`}
+                >
+                  <span
+                    className={
+                      change.kind === 'insert'
+                        ? 'shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-size-badge text-emerald-700'
+                        : 'shrink-0 rounded bg-destructive/10 px-1.5 py-0.5 text-size-badge text-destructive'
+                    }
+                  >
+                    {t(
+                      change.kind === 'insert'
+                        ? 'versionCompareChangeInsert'
+                        : 'versionCompareChangeDelete',
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1 whitespace-pre-wrap break-words text-foreground">
+                    {change.text || ' '}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

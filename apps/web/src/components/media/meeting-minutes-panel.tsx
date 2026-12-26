@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use client'
 
 import * as React from 'react'
@@ -48,14 +52,23 @@ export interface MeetingMinutesActionItem {
   dueDate: string
 }
 
+export interface MeetingMinutesSpeaker {
+  name: string
+  role?: string
+  points: string[]
+}
+
 export interface MeetingMinutesTopic {
   heading: string
+  timeRange?: string
+  summary?: string
   points: string[]
 }
 
 export interface MeetingMinutes {
   title: string
   overview: string
+  speakers?: MeetingMinutesSpeaker[]
   topics: MeetingMinutesTopic[]
   decisions: string[]
   actionItems: MeetingMinutesActionItem[]
@@ -92,6 +105,7 @@ function minutesToMarkdown(
   minutes: MeetingMinutes,
   labels: {
     overview: string
+    speakers: string
     topics: string
     decisions: string
     actionItems: string
@@ -102,11 +116,26 @@ function minutesToMarkdown(
 ): string {
   const blocks: string[] = [`# ${minutes.title || '会议纪要'}`]
   if (minutes.overview) blocks.push(`## ${labels.overview}\n\n${minutes.overview}`)
+  const speakers = minutes.speakers ?? []
+  if (speakers.length > 0) {
+    const speakerBlocks = speakers
+      .map((speaker) => {
+        const points = speaker.points.map((point) => `- ${point}`).join('\n')
+        const label = speaker.role ? `${speaker.name}（${speaker.role}）` : speaker.name
+        return points ? `### ${label}\n${points}` : `### ${label}`
+      })
+      .join('\n\n')
+    blocks.push(`## ${labels.speakers}\n\n${speakerBlocks}`)
+  }
   if (minutes.topics.length > 0) {
     const topicBlocks = minutes.topics
       .map((topic) => {
+        const title = topic.timeRange
+          ? `[${topic.timeRange}] ${topic.heading}`
+          : topic.heading
+        const summary = topic.summary ? `${topic.summary}\n` : ''
         const points = topic.points.map((point) => `- ${point}`).join('\n')
-        return points ? `### ${topic.heading}\n${points}` : `### ${topic.heading}`
+        return [title, summary, points].filter(Boolean).join('\n')
       })
       .join('\n\n')
     blocks.push(`## ${labels.topics}\n\n${topicBlocks}`)
@@ -273,6 +302,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
     await copyFeedback(
       minutesToMarkdown(result.minutes, {
         overview: t('minutesOverview'),
+        speakers: t('minutesSpeakers'),
         topics: t('minutesTopics'),
         decisions: t('minutesDecisions'),
         actionItems: t('minutesActionItems'),
@@ -487,6 +517,38 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
               ) : null}
             </div>
 
+            {(minutes.speakers ?? []).length > 0 ? (
+              <section
+                data-testid="meeting-minutes-speakers"
+                className="rounded-xl bg-background p-3 shadow-elevation-sm"
+              >
+                <h5 className="text-size-caption font-semibold text-foreground">
+                  {t('minutesSpeakers')}
+                </h5>
+                <div className="mt-2 space-y-2.5">
+                  {(minutes.speakers ?? []).map((speaker, index) => (
+                    <div key={`${speaker.name}-${index}`}>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-label font-medium">{speaker.name}</span>
+                        {speaker.role ? (
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-size-caption text-muted-foreground">
+                            {speaker.role}
+                          </span>
+                        ) : null}
+                      </div>
+                      {speaker.points.length > 0 ? (
+                        <ul className="mt-1 list-disc space-y-1 pl-4 text-label leading-relaxed text-muted-foreground">
+                          {speaker.points.map((point, pointIndex) => (
+                            <li key={pointIndex}>{point}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
             {minutes.topics.length > 0 ? (
               <section className="rounded-xl bg-background p-3 shadow-elevation-sm">
                 <h5 className="text-size-caption font-semibold text-foreground">
@@ -495,7 +557,19 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                 <div className="mt-2 space-y-2.5">
                   {minutes.topics.map((item, index) => (
                     <div key={`${item.heading}-${index}`}>
-                      <p className="text-label font-medium">{item.heading}</p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {item.timeRange ? (
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-size-caption tabular-nums text-muted-foreground">
+                            {item.timeRange}
+                          </span>
+                        ) : null}
+                        <p className="text-label font-medium">{item.heading}</p>
+                      </div>
+                      {item.summary ? (
+                        <p className="mt-1 text-size-caption leading-relaxed text-muted-foreground">
+                          {item.summary}
+                        </p>
+                      ) : null}
                       {item.points.length > 0 ? (
                         <ul className="mt-1 list-disc space-y-1 pl-4 text-label leading-relaxed text-muted-foreground">
                           {item.points.map((point, pointIndex) => (
@@ -692,3 +766,4 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
     </section>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

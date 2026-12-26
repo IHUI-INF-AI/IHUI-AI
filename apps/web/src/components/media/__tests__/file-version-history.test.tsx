@@ -1,4 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -32,6 +35,19 @@ const MESSAGES: Record<string, string> = {
   versionRestoreLog: '恢复自 v{version}',
   versionRestoreSuccess: '已恢复为最新 v{version}',
   versionRestoreFailed: '恢复版本失败，请稍后重试',
+  versionCompareButton: '对比此版本',
+  versionCompareLoading: '正在对比…',
+  versionCompareAuthor: '版本对比',
+  versionCompareTitle: '版本对比',
+  versionCompareSubtitle: 'v{from} → 最新版本 v{to}',
+  versionCompareSummary: '新增 {inserted} 处 · 删除 {deleted} 处 · 未改动 {unchanged} 处',
+  versionCompareNoChanges: '两个版本内容一致，没有差异',
+  versionCompareDownload: '下载对比稿',
+  versionCompareClose: '关闭对比',
+  versionCompareChangeInsert: '新增',
+  versionCompareChangeDelete: '删除',
+  versionCompareFailed: '版本对比失败，请重试',
+  versionCompareUnsupported: '当前文件类型暂不支持版本对比',
 }
 
 vi.mock('next-intl', () => ({
@@ -77,7 +93,34 @@ describe('FileVersionHistory 历史版本恢复', () => {
 
     expect(await screen.findByTestId('file-version-list')).toBeTruthy()
     expect(screen.queryByTestId('file-version-restore-2')).toBeNull()
+    expect(screen.queryByTestId('file-version-compare-2')).toBeNull()
     expect(screen.getByTestId('file-version-restore-1')).toBeTruthy()
+    expect(screen.getByTestId('file-version-compare-1')).toBeTruthy()
+  })
+
+  it('对比历史版本与最新版本并展示新增、删除与未改动行', async () => {
+    fetchApiMock.mockResolvedValueOnce({ success: true, data: { list: ROWS } })
+    fetchRawMock
+      .mockResolvedValueOnce(new Blob(['第一行\n旧内容\n保留'], { type: 'text/plain' }))
+      .mockResolvedValueOnce(new Blob(['第一行\n新内容\n保留\n新增'], { type: 'text/plain' }))
+
+    render(<FileVersionHistory fileId="f-1" name="方案.txt" />)
+
+    fireEvent.click(await screen.findByTestId('file-version-compare-1'))
+
+    const panel = await screen.findByTestId('file-version-compare-panel')
+    expect(panel.textContent).toContain('v1 → 最新版本 v2')
+    expect(screen.getByTestId('file-version-compare-summary').textContent).toBe(
+      '新增 2 处 · 删除 1 处 · 未改动 2 处',
+    )
+    expect(screen.getByTestId('file-version-compare-list').textContent).toContain('旧内容')
+    expect(screen.getByTestId('file-version-compare-list').textContent).toContain('新内容')
+    expect(screen.getByTestId('file-version-compare-list').textContent).toContain('新增')
+    expect(fetchRawMock).toHaveBeenNthCalledWith(1, '/api/workspace/files/f-1/versions/1/content')
+    expect(fetchRawMock).toHaveBeenNthCalledWith(2, '/api/workspace/files/f-1/versions/2/content')
+
+    fireEvent.click(screen.getByTestId('file-version-compare-close'))
+    expect(screen.queryByTestId('file-version-compare-panel')).toBeNull()
   })
 
   it('恢复旧版本会追加为新版本、刷新列表并回调当前预览字节', async () => {
@@ -139,3 +182,4 @@ describe('FileVersionHistory 历史版本恢复', () => {
     expect(onRestored).not.toHaveBeenCalled()
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
