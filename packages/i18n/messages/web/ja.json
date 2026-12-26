@@ -3796,7 +3796,7 @@
           "createSuccess": "作成しました",
           "createTitle": "トピックを投稿",
           "delete": "削除",
-          "deleteConfirm": "削除しますか？",
+          "deleteConfirm": "トピック「{title}」を削除しますか？削除すると元に戻せません。",
           "deleteSuccess": "削除しました",
           "edit": "編集",
           "editTitle": "トピックを編集",
@@ -3819,7 +3819,15 @@
           "title": "コミュニティ",
           "titleRequired": "タイトルはです",
           "totalItems": "{total}",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "fieldLesson": "関連コース",
+          "selectLesson": "コースを選択",
+          "noLesson": "コースを関連付けない",
+          "noLessons": "選択できるコースがありません",
+          "allStatus": "すべての状態",
+          "allLessons": "すべてのコース",
+          "reset": "リセット",
+          "loadFailed": "読み込みに失敗しました。再試行してください。"
         },
         "homework": {
           "backToLearn": "学習管理に戻る",

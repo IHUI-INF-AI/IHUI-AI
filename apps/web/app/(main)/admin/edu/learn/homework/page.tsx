@@ -16,7 +16,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 
-import { eduApi, buildQs, type PageData } from '@/lib/edu'
+import { eduApi, buildQs, fetchAllLearnLessons, type PageData } from '@/lib/edu'
 
 import { EMPTY, PAGE_SIZE, homeworkToForm, toIsoDateOrNull } from './helpers'
 import type { Homework, HForm, LessonOption } from './types'
@@ -46,18 +46,7 @@ export default function EduLearnHomeworkPage() {
 
   const { data: lessons = [], isLoading: lessonsLoading } = useQuery({
     queryKey: ['edu', 'learn', 'homework', 'lessons'],
-    queryFn: async () => {
-      const all: LessonOption[] = []
-      for (let p = 1; p <= 50; p++) {
-        const d = await eduApi<{ list?: LessonOption[]; total?: number }>(
-          `/api/admin/learn/lessons${buildQs({ page: p, pageSize: 100 })}`,
-        )
-        const pageRows = d.list ?? []
-        all.push(...pageRows)
-        if (pageRows.length < 100 || all.length >= (d.total ?? all.length)) break
-      }
-      return all
-    },
+    queryFn: () => fetchAllLearnLessons<LessonOption>(),
     retry: false,
   })
 
