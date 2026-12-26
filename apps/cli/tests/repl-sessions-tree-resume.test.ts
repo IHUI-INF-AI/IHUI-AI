@@ -13,7 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReplState } from '../src/commands/repl.js';
 
 const { handleSlashCommand } = await import('../src/commands/repl.js');
-const { createSession } = await import('../src/commands/session.js');
+const { createSession, saveSession } = await import('../src/commands/session.js');
+const { resolveSession } = await import('../src/index.js');
 const { saveSession: saveSessionState } = await import('../src/sessions/index.js');
 const { buildTreeFromHistory, forkAt } = await import('../src/sessions/session-tree.js');
 
@@ -162,6 +163,43 @@ describe('/sessions resume 保留会话树分支', () => {
       fs.readFileSync(path.join(process.env.IHUI_SESSION_STATE_DIR!, 'sess-persist-tree.json'), 'utf-8'),
     ) as { tree?: { branches?: unknown[] } };
     expect(raw.tree?.branches).toHaveLength(2);
+  });
+
+  it('--resume 带上旧会话里与激活支线一致的会话树，--continue 同样恢复', () => {
+    const tree = seedTree();
+    const legacy = createSession(dir, 'test-model', 'platform');
+    legacy.id = 'sess-resume-tree';
+    legacy.history = [
+      { id: 'm1', role: 'user', content: 'u1' },
+      { id: 'm2', role: 'assistant', content: 'a1' },
+    ];
+    legacy.tree = tree;
+    saveSession(legacy);
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    const resumed = resolveSession({ resume: 'sess-resume-tree' });
+    expect(resumed.history?.map((m) => m.content)).toEqual(['u1', 'a1']);
+    expect(resumed.tree?.branches.map((b) => b.name)).toEqual(['main', 'side']);
+    expect(resumed.tree?.activeBranchId).not.toBe('main');
+
+    const continued = resolveSession({ continue: true });
+    expect(continued.sessionId).toBe('sess-resume-tree');
+    expect(continued.tree?.branches.map((b) => b.name)).toEqual(['main', 'side']);
+  });
+
+  it('--resume 遇到内容漂移的 tree 不还原分支，回退线性历史', () => {
+    const tree = seedTree();
+    const legacy = createSession(dir, 'test-model', 'platform');
+    legacy.id = 'sess-stale-tree';
+    legacy.history = [
+      { id: 'm1', role: 'user', content: 'u1' },
+      { id: 'm2', role: 'assistant', content: '后来被改过的回复' },
+    ];
+    legacy.tree = tree;
+    saveSession(legacy);
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    expect(resolveSession({ resume: 'sess-stale-tree' }).tree).toBeUndefined();
   });
 });
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

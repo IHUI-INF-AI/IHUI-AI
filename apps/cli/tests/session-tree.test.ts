@@ -21,6 +21,7 @@ import {
   forkAt,
   forkAtMessageIndex,
   isSessionTree,
+  sessionTreeMatchesHistory,
   historyOf,
   pathOf,
   switchBranch,
@@ -211,6 +212,22 @@ describe('buildSideQuestSummaryPrompt / describeBranches', () => {
     expect(historyOf(merged, forked.branch.id)).toHaveLength(2);
     const unknown = appendNodeToBranch(forked.tree, 'nope', { role: 'system', content: 'x' }, fixedNow);
     expect(unknown.nodes).toHaveLength(forked.tree.nodes.length);
+  });
+
+  it('sessionTreeMatchesHistory 要求形状合法且激活支线逐条匹配历史', () => {
+    const tree = buildTreeFromHistory(linear, fixedNow);
+    const history = linear.map((m) => ({ ...m }));
+    expect(sessionTreeMatchesHistory(tree, history)).toBe(true);
+    expect(sessionTreeMatchesHistory(null, history)).toBe(false);
+    expect(sessionTreeMatchesHistory(tree, history.slice(1))).toBe(false);
+    expect(
+      sessionTreeMatchesHistory(tree, [{ ...history[0]!, content: '被改过的正文' }, ...history.slice(1)]),
+    ).toBe(false);
+
+    const forked = forkAt(tree, 'n2', 'side', fixedNow);
+    if (!forked.ok) throw new Error('fork failed');
+    expect(sessionTreeMatchesHistory(forked.tree, history.slice(0, 2))).toBe(true);
+    expect(sessionTreeMatchesHistory(forked.tree, history)).toBe(false);
   });
 });
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

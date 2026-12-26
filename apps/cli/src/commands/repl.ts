@@ -14,7 +14,7 @@ import { randomUUID } from 'node:crypto';
 import chalk from 'chalk';
 import { readCliPackage } from '../util/pkg-version.js';
 import inquirer from 'inquirer';
-import { createSession, saveSession, repairSessionHistory, type Session, type ChatMessage } from './session.js';
+import { createSession, loadSession, saveSession, repairSessionHistory, type Session, type ChatMessage } from './session.js';
 import {
   activeHistory,
   appendNode,
@@ -25,6 +25,7 @@ import {
   forkAtMessageIndex,
   historyOf,
   isSessionTree,
+  sessionTreeMatchesHistory,
   MAIN_BRANCH_ID,
   appendNodeToBranch,
   pathOf,
@@ -363,6 +364,8 @@ interface ReplOptions {
   toolExecutorKind?: ToolExecutorKind;
   sessionId?: string;
   history?: ChatMessage[];
+  /** WP3：随 resume/continue 带入的已校验会话树，保留旁支供 /tree 切换。 */
+  tree?: SessionTree;
   enableMcp?: boolean;
   allowDangerous?: boolean;
   /** 强制 LLM 先输出 plan 块再执行工具 */
@@ -914,11 +917,31 @@ export async function startREPL(opts: ReplOptions): Promise<void> {
     }
   }
 
+  const resumedId = opts.sessionId;
+  const resumedLegacy = resumedId
+    ? (() => {
+        try {
+          return loadSession(resumedId);
+        } catch {
+          return null;
+        }
+      })()
+    : null;
+  const initialHistory = opts.history ?? resumedLegacy?.history ?? [];
+  const candidateTree = opts.tree ?? resumedLegacy?.tree;
+  const initialTree =
+    candidateTree && sessionTreeMatchesHistory(candidateTree, initialHistory) ? candidateTree : undefined;
+  if (resumedLegacy) {
+    resumedLegacy.history = initialHistory;
+    if (initialTree) resumedLegacy.tree = initialTree;
+    else delete resumedLegacy.tree;
+  }
   const state: ReplState = {
     opts,
     statusLine: createTaskStatusLine(),
-    history: opts.history ?? [],
-    session: opts.sessionId ? null : createSession(opts.workspacePath, opts.modelId, opts.modelChannel),
+    history: initialHistory,
+    session: resumedId ? resumedLegacy : createSession(opts.workspacePath, opts.modelId, opts.modelChannel),
+    ...(initialTree ? { tree: initialTree } : {}),
     checkpoints: null,
     agentReady: false,
     systemPrompt: null,
@@ -956,6 +979,12 @@ export async function startREPL(opts: ReplOptions): Promise<void> {
         role: m.role as ChatMessage['role'],
         content: m.content,
       }));
+      const rawTree = (loaded as { tree?: unknown }).tree;
+      if (sessionTreeMatchesHistory(rawTree, state.history)) {
+        state.tree = rawTree;
+        if (state.session) state.session.tree = rawTree;
+      }
+      if (state.session) state.session.history = state.history;
       console.info(chalk.dim(`  📂 已从 sessions 模块恢复 ${loaded.messages.length} 条消息`));
     } else if (opts.sessionId) {
       console.info(chalk.yellow(`  session not found: ${opts.sessionId},启动新会话`));
@@ -1357,7 +1386,8 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
       // SessionMessage.role 含 'tool' → 断言保留既有恢复行为(repairMessages 入 LLM 前清理)。
         const resumedTree = isSessionTree(loaded.tree) ? loaded.tree : null;
         const resumedPath = resumedTree ? pathOf(resumedTree, resumedTree.activeBranchId) : [];
-        const treeMatchesMessages = resumedTree !== null && resumedPath.length === loaded.messages.length;
+        const treeMatchesMessages =
+          resumedTree !== null && sessionTreeMatchesHistory(resumedTree, loaded.messages);
         state.history = treeMatchesMessages
           ? resumedPath.map((n) => ({
               id: n.id,
