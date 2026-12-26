@@ -94,6 +94,7 @@ export function LevelTable({
         message={t('loadFailed')}
         hint={toUserFriendlyMessage(error)}
         onRetry={onRetry}
+              retryLabel={t('retry')}
       />
     )
   }

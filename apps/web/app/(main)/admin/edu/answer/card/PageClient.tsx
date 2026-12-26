@@ -218,6 +218,7 @@ function CardContent2() {
           message={t('loadFailed')}
           hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
+                  retryLabel={t('retry')}
         />
       ) : (
       <DataTable<(typeof records)[number]>

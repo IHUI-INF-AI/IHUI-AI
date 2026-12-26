@@ -2735,7 +2735,8 @@
           },
           "colUser": "User",
           "colPaper": "Paper",
-          "loadFailed": "Failed to load answer records"
+          "loadFailed": "Failed to load answer records",
+          "retry": "Retry"
         },
         "online": {
           "answerPlaceholder": "Enter your solution",
@@ -2850,7 +2851,8 @@
         "updateSuccess": "Updated successfully",
         "userId": "User ID",
         "userIdRequired": "User ID is required",
-        "issuedLoadFailed": "Failed to load issued records"
+        "issuedLoadFailed": "Failed to load issued records",
+        "retry": "Retry"
       },
       "class": {
         "backToEdu": "Back to Education",
@@ -2905,7 +2907,8 @@
         "allBusinessLines": "All Business Lines",
         "loadFailed": "Failed to load. Please retry.",
         "nameTooLong": "Class name must be at most 100 characters",
-        "gradeTooLong": "Grade must be at most 50 characters"
+        "gradeTooLong": "Grade must be at most 50 characters",
+        "retry": "Retry"
       },
       "course": {
         "audit": {
@@ -3028,7 +3031,8 @@
           "loadFailed": "Failed to load. Please retry.",
           "allStatus": "All Statuses",
           "sortInvalid": "Sort must be a non-negative integer.",
-          "parentIdInvalid": "Parent ID must be a non-negative integer."
+          "parentIdInvalid": "Parent ID must be a non-negative integer.",
+          "retry": "Retry"
         },
         "chapters": {
           "cancel": "Cancel",
@@ -3069,7 +3073,8 @@
           "durationInvalid": "Duration must be a non-negative whole number of minutes",
           "sortOrderInvalid": "Sort order must be a non-negative whole number",
           "videoUrlLabel": "Video URL (optional)",
-          "videoUrlTooLong": "Video URL cannot exceed 512 characters"
+          "videoUrlTooLong": "Video URL cannot exceed 512 characters",
+          "retry": "Retry"
         },
         "index": {
           "allStages": "All Stages",
@@ -3143,7 +3148,8 @@
             "4": "Approved",
             "unknown": "Unknown status"
           },
-          "loadFailed": "Failed to load. Please retry."
+          "loadFailed": "Failed to load. Please retry.",
+          "retry": "Retry"
         },
         "pay": {
           "ID": "ID",
@@ -3247,7 +3253,8 @@
           "subtitle": "Restore deleted courses or permanently remove",
           "title": "Course Recycle Bin",
           "totalItems": "{count} items in total",
-          "loadFailed": "Failed to load trashed courses"
+          "loadFailed": "Failed to load trashed courses",
+          "retry": "Retry"
         }
       },
       "exam": {
@@ -3337,7 +3344,8 @@
           "title": "Exam Categories",
           "updateSuccess": "Updated successfully",
           "loadFailed": "Failed to load exam categories",
-          "sortInvalid": "Sort order must be a non-negative integer"
+          "sortInvalid": "Sort order must be a non-negative integer",
+          "retry": "Retry"
         },
         "grades": {
           "backToExam": "Back to Exam",
@@ -3437,7 +3445,8 @@
           "updateSuccess": "Updated successfully",
           "yes": "Yes",
           "loadFailed": "Failed to load exam papers",
-          "durationInvalid": "Duration must be a whole number between 1 and 600 minutes"
+          "durationInvalid": "Duration must be a whole number between 1 and 600 minutes",
+          "retry": "Retry"
         },
         "papersManual": {
           "assemble": "Assemble ({count})",
@@ -3744,7 +3753,8 @@
             "personal": "Personal",
             "unknown": "Unknown"
           },
-          "loadFailed": "Failed to load invoice applications"
+          "loadFailed": "Failed to load invoice applications",
+          "retry": "Retry"
         },
         "statistics": {
           "avgOrderAmount": "Avg Order Amount",
@@ -3839,7 +3849,8 @@
           "allStatus": "All Statuses",
           "allLessons": "All Lessons",
           "reset": "Reset",
-          "loadFailed": "Failed to load. Please retry."
+          "loadFailed": "Failed to load. Please retry.",
+          "retry": "Retry"
         },
         "homework": {
           "backToLearn": "Back to Learning",
@@ -3885,7 +3896,8 @@
           "searchPlaceholder": "Search homework by title",
           "allLessons": "All lessons",
           "reset": "Reset",
-          "lessonsLoadFailed": "Failed to load lessons. Please try again later."
+          "lessonsLoadFailed": "Failed to load lessons. Please try again later.",
+          "retry": "Retry"
         },
         "index": {
           "allCategories": "All Categories",
@@ -3962,7 +3974,8 @@
           "priceInvalid": "Invalid price (up to 2 decimals)",
           "originalPriceInvalid": "Invalid original price (up to 2 decimals)",
           "sortInvalid": "Sort order must be a non-negative integer",
-          "loadFailed": "Failed to load courses"
+          "loadFailed": "Failed to load courses",
+          "retry": "Retry"
         },
         "live": {
           "backToLearn": "Back to Learning",
@@ -4038,7 +4051,8 @@
           "searchPlaceholder": "Search map title",
           "allStatus": "All statuses",
           "reset": "Reset",
-          "sortInvalid": "Sort order must be a non-negative integer."
+          "sortInvalid": "Sort order must be a non-negative integer.",
+          "retry": "Retry"
         },
         "materials": {
           "allTypes": "All Types",
@@ -4084,7 +4098,8 @@
           "viewFile": "View file",
           "fieldFileSize": "File Size (KB)",
           "fileSizeInvalid": "File size must be a number greater than or equal to 0.",
-          "loadFailed": "Failed to load. Please retry."
+          "loadFailed": "Failed to load. Please retry.",
+          "retry": "Retry"
         },
         "progress": {
           "backToLearn": "Back to learning management",
@@ -4221,7 +4236,8 @@
           "clearCourseFilter": "Clear course filter (Course ID: {id})",
           "courseIdInvalid": "Course ID must be a positive integer.",
           "durationInvalid": "Duration must be a positive integer (seconds).",
-          "sortInvalid": "Sort order must be a non-negative integer."
+          "sortInvalid": "Sort order must be a non-negative integer.",
+          "retry": "Retry"
         },
         "records": {
           "allTypes": "All Types",
@@ -4251,7 +4267,8 @@
             "unknown": "Unknown"
           },
           "loadFailed": "Failed to load learning records",
-          "reset": "Reset"
+          "reset": "Reset",
+          "retry": "Retry"
         },
         "remind": {
           "backToLearn": "Back to Learning",
@@ -4303,7 +4320,8 @@
           "reset": "Reset",
           "colUser": "Recipient",
           "loadFailed": "Failed to load. Please retry.",
-          "remindAtHintEdit": "Leave blank to keep the original reminder time."
+          "remindAtHintEdit": "Leave blank to keep the original reminder time.",
+          "retry": "Retry"
         },
         "topics": {
           "backToLearn": "Back to Learning",
@@ -4352,7 +4370,8 @@
           "priceInvalid": "Invalid price (up to 2 decimals)",
           "originalPriceInvalid": "Invalid original price (up to 2 decimals)",
           "sortInvalid": "Sort order must be a non-negative integer",
-          "loadFailed": "Failed to load topics"
+          "loadFailed": "Failed to load topics",
+          "retry": "Retry"
         }
       },
       "organization": {
@@ -4536,7 +4555,8 @@
           "growthInvalid": "Growth value must be a non-negative integer",
           "sortInvalid": "Sort order must be a non-negative integer",
           "discountInvalid": "Discount must be between 0 and 1",
-          "loadFailed": "Failed to load student levels"
+          "loadFailed": "Failed to load student levels",
+          "retry": "Retry"
         },
         "loading": "Loading...",
         "next": "Next",
@@ -4564,7 +4584,8 @@
           "silver": "Silver",
           "gold": "Gold",
           "diamond": "Diamond"
-        }
+        },
+        "retry": "Retry"
       },
       "teacher": {
         "backToEdu": "Back to Education",
@@ -4651,7 +4672,8 @@
         "passwordKeepHint": "Leave blank to keep current password",
         "passwordMin": "Password must be at least 6 characters",
         "contactRequired": "Phone or email is required",
-        "loadFailed": "Failed to load, please retry"
+        "loadFailed": "Failed to load, please retry",
+        "retry": "Retry"
       },
       "title": "Education Management"
     },
@@ -4711,7 +4733,8 @@
       "validityPermanent": "Permanent",
       "validityPolicyRequired": "Validity policy is required",
       "validityThreeYears": "3 Years",
-      "templateLoadFailed": "Failed to load certificate templates"
+      "templateLoadFailed": "Failed to load certificate templates",
+      "retry": "Retry"
     },
     "eduClassMembers": {
       "add": "Add",
@@ -4750,7 +4773,8 @@
       "roleAssistant": "Assistant",
       "loadFailed": "Failed to load class members",
       "userIdInvalid": "Invalid user ID format",
-      "invalidClassId": "Invalid class ID. Please enter the complete class ID."
+      "invalidClassId": "Invalid class ID. Please enter the complete class ID.",
+      "retry": "Retry"
     },
     "eduClassSchedule": {
       "backToClass": "Back to Classes",
@@ -4800,7 +4824,8 @@
       "statusCompleted": "Completed",
       "statusCancelled": "Cancelled",
       "loadFailed": "Failed to load schedules",
-      "durationInvalid": "Schedule duration cannot exceed 24 hours"
+      "durationInvalid": "Schedule duration cannot exceed 24 hours",
+      "retry": "Retry"
     },
     "eduSettings": {
       "addGroupPlaceholder": "Enter group name to filter",
@@ -12249,7 +12274,8 @@
       "back": "Back",
       "endpointMissing": "Report endpoint not configured",
       "loadFailed": "Failed to load course learning report",
-      "noData": "No data"
+      "noData": "No data",
+      "retry": "Retry"
     },
     "adapterConfigForm": {
       "mustEnable": "{label} must be enabled",
@@ -12512,7 +12538,8 @@
       "searchPlaceholder": "Search member name",
       "noEndpoint": "Report endpoint not configured",
       "loadFailed": "Failed to load member learning report",
-      "noData": "No data"
+      "noData": "No data",
+      "retry": "Retry"
     },
     "companyStudyReportPage": {
       "totalLessons": "Total Courses",

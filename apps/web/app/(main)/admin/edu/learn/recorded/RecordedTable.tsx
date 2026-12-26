@@ -203,6 +203,7 @@ export function RecordedTable({
             message={t('loadFailed')}
             hint={toUserFriendlyMessage(error)}
             onRetry={onRetry}
+                      retryLabel={t('retry')}
           />
         ) : noEndpoint ? (
           <>

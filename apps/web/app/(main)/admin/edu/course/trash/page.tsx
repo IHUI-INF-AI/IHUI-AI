@@ -187,6 +187,7 @@ export default function EduCourseTrashPage() {
               message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
+                          retryLabel={t('retry')}
             />
           ) : (
             <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
