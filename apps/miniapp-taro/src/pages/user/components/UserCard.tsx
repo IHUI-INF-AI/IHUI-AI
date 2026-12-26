@@ -8,6 +8,7 @@ import LineIcon, { type IconName } from '@/components/LineIcon'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { getUserInfo } from '@/utils/auth'
+import Button from '@/components/Button'
 
 interface UserCardProps {
   onGoPage: (path: string) => void
@@ -65,7 +66,7 @@ export default function UserCard({ onGoPage }: UserCardProps) {
         const isFullWidth = idx === 3 // 钱包占整行
         return (
           <ThemeRoot key={item.key}>
-            <View
+            <Button variant="bare"
               key={item.key}
               className={`flex items-center px-[24rpx] py-[20rpx] rounded-lg mb-[14rpx] bg-card ${isFullWidth ? 'w-full' : 'w-[calc(50vw-47rpx)]'}`}
               onClick={() => {
@@ -85,7 +86,7 @@ export default function UserCard({ onGoPage }: UserCardProps) {
                 <Text className="block text-title text-foreground">{item.title}</Text>
                 <Text className="block text-body text-muted-foreground mt-[4rpx]">{item.desc}</Text>
               </View>
-            </View>
+            </Button>
           </ThemeRoot>
         )
       })}

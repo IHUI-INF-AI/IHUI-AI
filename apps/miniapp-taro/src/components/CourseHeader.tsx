@@ -6,6 +6,7 @@ import { useTt } from '@/i18n'
 import { View, Text, Image } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 import { bspappUrl } from '@/constants/icon-urls'
+import Button from '@/components/Button'
 
 export interface CourseHeaderData {
   title: string
@@ -49,7 +50,7 @@ export default function CourseHeader({ data = { title: '' }, onTeacherClick }: C
         )}
 
         <View className="flex items-center justify-between mt-md">
-          <View className="flex items-center" hoverClass="opacity-60" onClick={onTeacherClick}>
+          <Button variant="bare" className="flex items-center" hoverClass="opacity-60" onClick={onTeacherClick}>
             {data.teacherAvatar && (
               <Image
                 className="w-7 h-7 mr-sm rounded-md bg-muted"
@@ -58,7 +59,7 @@ export default function CourseHeader({ data = { title: '' }, onTeacherClick }: C
               />
             )}
             {data.teacher && <Text className="text-label text-foreground mr-md">{data.teacher}</Text>}
-          </View>
+          </Button>
           <View className="flex items-center">
             {data.lessonCount !== undefined && (
               <Text className="text-label text-muted-foreground mr-sm">

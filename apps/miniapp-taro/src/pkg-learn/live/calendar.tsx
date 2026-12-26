@@ -203,7 +203,7 @@ export default function LiveCalendar() {
           const active = ds === selected
           return (
             <ThemeRoot key={i}>
-              <View
+              <Button variant="bare"
                 key={i}
                 className={`cal-cell${active ? ' cal-cell-active' : ''}`}
                 onClick={() => setSelected(ds)}
@@ -211,7 +211,7 @@ export default function LiveCalendar() {
               >
                 <Text className="cal-cell-num">{d}</Text>
                 {has && <View className="cal-dot" />}
-              </View>
+              </Button>
             </ThemeRoot>
           )
         })}

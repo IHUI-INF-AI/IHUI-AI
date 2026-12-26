@@ -75,14 +75,14 @@ export default function PhoneAreaCodePicker({
             <ScrollView scrollY style={{ height: '280rpx' }}>
               {NATION_DATA(tt).map((item) => (
                 <View className="nationInfo" key={item.id}>
-                  <View
+                  <Button variant="bare"
                     className="nation-info1"
                     onClick={() => selectnati(item.content)}
                     hoverClass="opacity-60"
                   >
                     <Text className="nation-name">{item.title}</Text>
                     <Text className="nation-code">{item.content}</Text>
-                  </View>
+                  </Button>
                 </View>
               ))}
             </ScrollView>

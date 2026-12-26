@@ -13,6 +13,7 @@ import { get } from '@/api'
 import { useI18n } from '@/i18n'
 import ThemeRoot from '@/components/ThemeRoot'
 import { EmptyState, ScreenSkeleton } from '@/components/ScreenStates.taro'
+import Button from '@/components/Button'
 
 interface ChildInfo {
   bindingId: string
@@ -60,7 +61,7 @@ export default function EduParentPage() {
           <Text className="text-heading font-bold text-foreground">{t('eduParent.title')}</Text>
         </View>
 
-        <View
+        <Button variant="bare"
           className="rounded-lg bg-card p-lg flex items-center justify-between gap-sm"
           hoverClass="opacity-80"
           onClick={() => {
@@ -73,7 +74,7 @@ export default function EduParentPage() {
           <Text className="text-label text-muted-foreground">
             {t('eduParent.myAttendanceHint')}
           </Text>
-        </View>
+        </Button>
 
         {loading ? (
           <ScreenSkeleton variant="card" />
