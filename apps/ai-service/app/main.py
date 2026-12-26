@@ -1130,6 +1130,18 @@ async def lifespan(app: FastAPI) -> Any:
     except Exception as exc:  # noqa: BLE001 - 订阅失败不得阻塞启动
         logger.warning("[agent-registry] 失效订阅启动失败(退回 TTL): %s", exc)
 
+    # 告警自动处置任务重启恢复(2026-12-27 立):部署/重启会打断在途任务并丢掉内存态，
+    # 启动时从独立状态会话把尚未写回结论的告警重新排队，避免告警静默无处置结果。
+    if os.environ.get("IHUI_DISABLE_BACKGROUND_SERVICES") != "1":
+        try:
+            from app.api.v1.master_chat import resume_pending_alert_triages
+
+            _resumed_alerts = await resume_pending_alert_triages()
+            if _resumed_alerts:
+                logger.info("[master-alert-triage] 启动恢复未完成的告警处置: %d 条", _resumed_alerts)
+        except Exception as exc:  # noqa: BLE001 - 恢复失败不得阻塞启动
+            logger.warning("[master-alert-triage] 启动恢复异常(忽略): %s", exc)
+
     yield
     # P0 修复(2026-08-02):移除 yield 后的 shutdown_telemetry() 重复调用,
     # 保留末尾(所有 cleanup 之后)的 shutdown_telemetry() 作为最后清理,避免重复 shutdown。
