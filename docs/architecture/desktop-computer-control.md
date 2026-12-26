@@ -1379,6 +1379,13 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **107 passed**（新增 1 条回归：连续执行 8 步触发 `done` 后，用同一条件重新开启应从空历史规划并成功执行第 9 次动作；白名单拦截后 `close()` 不再追加重复 `off` 事件）。
 - **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
 
+### 9.37 官方 Skydive 对齐第八十八批：后台主动动作规划失败自动重试同一画面
+
+- **问题**：`BackgroundActionScheduler.run_once` 在调用 `_plan_step` 之前就写入 `_last_revision = revision`。模型调用偶发超时/异常时，这次失败已经把当前画面当成“已消费”，下一拍同修订号直接返回 `unchanged`，既不会对静止画面重试，连续失败计数也永远到不了 2，导致后台主动动作静默失效直到画面变化。
+- **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 仅在 `_plan_step` 成功返回后才提交 `_last_revision = revision`；模型异常时保留旧修订号，下一拍对同一静止画面自动重试，连续两次失败按既有逻辑暂停并清空目标。成功返回 `wait`/`done`/动作决策仍消费修订号，不改变原有去重语义。
+- **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **108 passed**（新增 1 条回归：同一修订号下首次模型异常后下一拍重试成功执行动作；持续异常在静止画面连续两拍后自动暂停并外显 `enabled:false`）。
+- **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
+
 ## 9. 验证
 
 ```powershell

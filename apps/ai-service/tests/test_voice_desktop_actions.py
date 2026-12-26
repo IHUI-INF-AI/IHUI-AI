@@ -4273,3 +4273,68 @@ def test_background_action_terminal_states_clear_goal_for_fresh_reenable() -> No
         assert len(events) == event_count
 
     asyncio.run(run())
+
+
+def test_background_action_plan_failure_retries_same_revision_and_pauses_after_two() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "下载完成弹窗已出现"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        plans: list[Any] = [RuntimeError("temporary model timeout"), {"action": "click_label", "label": "确定"}]
+        acted: list[str] = []
+
+        async def flaky_plan(*_args: Any):
+            item = plans.pop(0)
+            if isinstance(item, Exception):
+                raise item
+            return item
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append(action)
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=flaky_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler.configure(True, "看到下载完成点确定")
+        first = await scheduler.run_once(honor_cooldown=False)
+        assert first["state"] == "failed" and scheduler.enabled is True
+        # 画面完全没变(修订号仍为 1),失败不能被当作已消费,下一拍必须重试并成功执行。
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert acted == ["click_label"]
+
+        live2 = FakeLive()
+        events2: list[dict[str, Any]] = []
+
+        async def always_broken(*_args: Any):
+            raise RuntimeError("model down")
+
+        scheduler2 = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live2,  # type: ignore[arg-type]
+            notify=lambda payload: events2.append(payload),
+            plan_step=always_broken,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler2.configure(True, "看到下载完成点确定")
+        assert (await scheduler2.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler2.enabled is True
+        assert (await scheduler2.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler2.enabled is False
+        assert events2[-1]["state"] == "paused" and events2[-1]["enabled"] is False
+        await scheduler2.close()
+
+    asyncio.run(run())
