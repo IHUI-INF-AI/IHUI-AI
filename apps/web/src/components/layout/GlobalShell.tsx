@@ -267,7 +267,14 @@ const WebWorkPanel = React.memo(
  * - 折叠/展开/拖拽宽度通过 :root --sidebar-width CSS 变量传递给 AISidePanel
  *   (见 sidebar.tsx 的 useEffect)
  */
-export function GlobalShell({ children }: { children: React.ReactNode }) {
+export function GlobalShell({
+  children,
+  initialSidebarCollapsed = false,
+}: {
+  children: React.ReactNode
+  /** 2026-12-27:RootLayout 从 cookie 读出的首屏折叠偏好,透传给 Sidebar 作为 useState 初值,SSR 直接输出折叠态。 */
+  initialSidebarCollapsed?: boolean
+}) {
   const pathname = usePathname()
   // 轻壳路由(见 LIGHT_SHELL_PATHS 注释):单任务工具页不要全站导航与 AI 对话面板。
   const isLightShell = (LIGHT_SHELL_PATHS as readonly string[]).includes(pathname)
@@ -549,6 +556,7 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
                 mobileOpen={mobileOpen}
                 onCloseMobile={handleCloseMobile}
                 onOpenMobile={handleOpenMobile}
+                initialCollapsed={initialSidebarCollapsed}
               />
             </React.Suspense>
           )}
