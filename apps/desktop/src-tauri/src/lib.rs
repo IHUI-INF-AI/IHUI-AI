@@ -9486,7 +9486,8 @@ pub fn run() {
     // 2026-12-26 立:「网络加速 · 8K」开关与状态（设置页客户端卡片 → 本机托管）。
     net_accel::net_accel_status,
     net_accel::net_accel_enable,
-    net_accel::net_accel_disable
+    net_accel::net_accel_disable,
+    net_accel::net_accel_watch_8k
         ])
         .build(context)
         .map(|app| {

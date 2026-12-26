@@ -7,17 +7,17 @@
 import type { DesktopFeedPayload } from './desktop-feed-payload'
 
 export const DESKTOP_LATEST: DesktopFeedPayload = {
-  version: '1.40.6',
+  version: '1.40.7',
   notes:
-    '智汇AI 桌面端 1.40.6：网络加速 · 8K（设置 → 网络加速，一键开启免费 WARP + 公开免费节点聚合加速，自动选择最快最稳线路，在线播放与下载更稳），后台装好、点一下重启生效。',
-  pub_date: '2026-12-26T13:23:24.781Z',
+    '智汇AI 桌面端 1.40.7：设置 → 网络加速 · 8K 新增「一键看 8K 在线视频」，自动挑选最快最稳的免费节点并打开内置 8K 影院实时播放 4320p60（7680×4320）；支持断流自动换节点、静音自动起播、点击开启声音并实时校准音画同步，后台装好、点一下重启生效。',
+  pub_date: '2026-12-26T20:28:56.335Z',
   platforms: {
     'windows-x86_64': {
       signature:
-        'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEU3V2tLdXdaemZjc1hWVzhRcUtXOVI0eHMzTyswSFJVdloyaHllbHd3Y1BBTUpoNGtDR1pPT1dGZHl2SUQraE40MmdsaEpYdHhZM1pYNHRNSkEyaUFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MjkxMzc0CWZpbGU6aWh1aS0xLjQwLjYtd2luZG93cy14ODZfNjQuemlwCmN5ZllQL2J6UVBHZ3hEYmxmM2thV0lOaEhKUVkzK0pDTTZzMkVMa0Fibk56Q2tyRTR4V2hkUjY2ZERNREcyQzhXRWpRRm1nRDJDak1IRXo3UjkvaER3PT0K',
-      url: 'https://www.aizhs.top/dl/update?file=ihui-1.40.6-windows-x86_64.zip',
-      size: 87417560,
-      sha256: 'e2dac2b46a12096af034f7526e66b0119b21fdb9ae5ae49a090a4d7d4592aef6',
+        'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEVmbW5Uc2p2ZFdRL1ZYMXBPVnUxb2xGeW5Bbjk4cE9Vb1dZNjF3R0phK0lZTmlEbjFQazMrUnJob2dpRFVBZStNeTk3M2J0dXBJSXc2SUpGOWdDdkFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MzE2OTE1CWZpbGU6aWh1aS0xLjQwLjctd2luZG93cy14ODZfNjQuemlwClQvNWc0dG00WERVaFpQTVNFSnY0UlZOdVRQMXk3NUFmMmltSUQycUsrUFdUdzJjek1xK1BsSHNObzdLRWk0anNISWhCS0p0OFpKMlRWZngyYzRjSEF3PT0K',
+      url: 'https://www.aizhs.top/dl/update?file=ihui-1.40.7-windows-x86_64.zip',
+      size: 87700565,
+      sha256: '761c1ddf299ef261c5d9159331d77dd216d40b607802538f87751d4198fcfc79',
     },
   },
 }

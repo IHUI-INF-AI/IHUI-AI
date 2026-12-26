@@ -13636,7 +13636,7 @@ fn emit_open_request(app: &AppHandle, url: &str) {
 /// 2026-12-23:冷启动/外部唤起时 main 页面可能尚未加载完成 —— 之前直接 eval 的
 /// setTimeout 会随旧文档导航一起消失,浏览器标签永远切不过去。这里先等
 /// `MAIN_PAGE_READY`,再点立即/延时多次,覆盖首帧水合与慢加载。
-fn reveal_browser_tag(app: &AppHandle) {
+pub(crate) fn reveal_browser_tag(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         for _ in 0..60 {

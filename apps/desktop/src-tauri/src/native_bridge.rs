@@ -32,6 +32,7 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "net_accel_status",
     "net_accel_enable",
     "net_accel_disable",
+    "net_accel_watch_8k",
     "open_browser_pip_window",
     "close_browser_pip_window",
     "handover_browser_pip_window",
@@ -119,7 +120,8 @@ mod tests {
         // 2026-12-24:并到 36 项(补 dock_repair / wallpaper_mode / 模型用量上报 / Skydive 设置读取 / 桌面操控动作)。
         // 2026-12-26:并到 39 项(补 net_accel_status/enable/disable 三条网络加速开关)。
         // 2026-12-26:并到 40 项(补 read_opened_local_file,与 web 注册表 DESKTOP_COMMAND_VALUES 逐名一致)。
-        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "f93b5aad");
+        // 2026-12-27:并到 41 项(补 net_accel_watch_8k 一键看 8K 在线视频)。
+        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "53149437");
     }
 
     #[test]

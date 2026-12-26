@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 「网络加速 · 8K」本机托管（桌面端独占）—— Web 侧窄桥。
@@ -12,6 +13,37 @@ import { isTauriRuntime } from './api-base-url'
 import { DESKTOP_COMMANDS } from './desktop-commands'
 
 export type NetAccelPhase = 'idle' | 'preparing' | 'starting' | 'running' | 'stopping' | 'error'
+
+export type NetAccel8kPhase =
+  | 'idle'
+  | 'enabling'
+  | 'probing'
+  | 'switching'
+  | 'opening'
+  | 'loading'
+  | 'tuning'
+  | 'playing'
+  | 'rotating'
+  | 'error'
+
+export interface NetAccel8kStatus {
+  active: boolean
+  phase: NetAccel8kPhase
+  message: string
+  node: string
+  quality: string
+  width: number
+  height: number
+  droppedFrames: number
+  totalFrames: number
+  bufferedSecs: number
+  playing: boolean
+  tried: number
+  cleanNodes: number
+  tabId: number | null
+  url: string
+  updatedAtMs: number
+}
 
 export interface NetAccelStatus {
   supported: boolean
@@ -27,6 +59,8 @@ export interface NetAccelStatus {
   accelPort: number
   /** 系统代理当前是否指向本机加速端口 */
   systemProxy: boolean
+  /** 一键看 8K 在线视频守护状态（老版本桌面端可能没有） */
+  watch?: NetAccel8kStatus
 }
 
 type TauriInvoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>
@@ -49,7 +83,26 @@ export function disableNetAccel(): Promise<NetAccelStatus> {
   return invokeCmd<NetAccelStatus>(DESKTOP_COMMANDS.netAccelDisable)
 }
 
+/** 一键看 8K 在线视频：自动开启加速、筛干净节点并打开 YouTube 8K 播放页（返回即时状态，进度轮询） */
+export function watchNetAccel8k(): Promise<NetAccelStatus> {
+  return invokeCmd<NetAccelStatus>(DESKTOP_COMMANDS.netAccelWatch8k)
+}
+
 /** 是否处于「正在准备/启动/停止」的过渡态（界面需要轮询直到出结果） */
 export function isNetAccelBusyPhase(phase: NetAccelPhase | undefined): boolean {
   return phase === 'preparing' || phase === 'starting' || phase === 'stopping'
 }
+
+/** 一键看 8K 是否还在推进/守护中（需要持续轮询刷新画质与丢帧） */
+export function isNetAccelWatchBusy(phase: NetAccel8kPhase | undefined): boolean {
+  return (
+    phase === 'enabling' ||
+    phase === 'probing' ||
+    phase === 'switching' ||
+    phase === 'opening' ||
+    phase === 'loading' ||
+    phase === 'tuning' ||
+    phase === 'rotating'
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

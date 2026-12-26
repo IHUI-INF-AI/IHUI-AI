@@ -56,6 +56,7 @@ const WANT_IDS = Number(args['want-ids'] || 12)
 const MIN_IDS = Number(args['min-ids'] || 6)
 const API_PORT = Number(args['api-port'] || 19090)
 const MIXED_PORT = Number(args['mixed-port'] || 17890)
+const FALLBACK_PORT = Number(args['fallback-port'] || 17891)
 const UPSTREAM = args.upstream && args.upstream !== 'none' ? String(args.upstream).trim() : ''
 
 function log(s) {
@@ -458,6 +459,15 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
       proxy: nodeNames[i],
     })
   }
+  // 非 8K 影院（如用户自己开着的 YouTube 标签）的 googlevideo 请求走这条普通回退通道，
+  // 不占用「按节点独立签名直链」的 8K 干净通路，避免跨 IP 403/204 把 8K 端口健康打坏。
+  listeners.push({
+    name: 'googlevideo-fallback',
+    type: 'http',
+    port: FALLBACK_PORT,
+    listen: '127.0.0.1',
+    proxy: '♻️ 自动选择',
+  })
   const rules = [
     'AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,googlevideo.com)),REJECT',
     'DOMAIN-SUFFIX,googlevideo.com,🎬 本地8K加速',
@@ -528,9 +538,15 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
         proxies: ['♻️ 自动选择', '⚡ 精选快节点'],
       },
       {
+        // 一键看 8K 专用选择器：默认自动选择，Rust 预检 YouTube 干净节点后显式切到某个具体节点
+        name: '🎯 8K 节点',
+        type: 'select',
+        proxies: ['♻️ 自动选择', ...nodeNames],
+      },
+      {
         name: '📹 油管视频',
         type: 'select',
-        proxies: ['🛰 整合代理', '♻️ 自动选择', '⚡ 精选快节点', 'DIRECT'],
+        proxies: ['🛰 整合代理', '🎯 8K 节点', '♻️ 自动选择', '⚡ 精选快节点', 'DIRECT'],
       },
     ],
     rules,
