@@ -291,6 +291,46 @@ async function runSelfTest() {
   check('401 判失败', classifyIngestResponse(401, '{"detail":"unauthorized"}').status === 'failed')
   check('非 JSON 判失败', classifyIngestResponse(200, 'not-json').status === 'failed')
 
+  let captured = null
+  const sent = await sendAlertIngest(p, {
+    endpoint: 'http://127.0.0.1:8803/api/v1/ai/master/chat/alerts/ingest',
+    token: 'unit-test-token',
+    fetchImpl: async (url, init) => {
+      captured = { url, init }
+      return {
+        status: 200,
+        text: async () =>
+          JSON.stringify({ code: 0, data: { accepted: true, autoHandled: true, alertKey: 'email:pg-backup-1', remaining: 7 } }),
+      }
+    },
+    sleep: async () => {},
+  })
+  check(
+    '实际请求体/鉴权头/地址符合总管接口',
+    Boolean(captured) &&
+      captured.url.endsWith('/api/v1/ai/master/chat/alerts/ingest') &&
+      captured.init.method === 'POST' &&
+      captured.init.headers.authorization === 'Bearer unit-test-token' &&
+      JSON.parse(captured.init.body).alert_id === 'pg-backup-1' &&
+      sent.status === 'accepted',
+  )
+  let attempts = 0
+  const retried = await sendAlertIngest(p, {
+    endpoint: 'http://127.0.0.1:8803/api/v1/ai/master/chat/alerts/ingest',
+    token: 'unit-test-token',
+    retries: 1,
+    sleep: async () => {},
+    fetchImpl: async () => {
+      attempts += 1
+      if (attempts === 1) throw new Error('connect ECONNREFUSED')
+      return {
+        status: 200,
+        text: async () => JSON.stringify({ code: 0, data: { accepted: true, autoHandled: true, alertKey: 'email:pg-backup-1' } }),
+      }
+    },
+  })
+  check('总管服务瞬间不可达会自动重试', attempts === 2 && retried.status === 'accepted')
+
   const bad = cases.filter((c) => !c.ok)
   for (const c of cases) console.log(`${c.ok ? 'ok' : 'FAIL'} - ${c.name}`)
   console.log(`forward-alert-to-master self-test: ${bad.length ? `${bad.length} 红` : '全绿'} (${cases.length - bad.length}/${cases.length})`)
