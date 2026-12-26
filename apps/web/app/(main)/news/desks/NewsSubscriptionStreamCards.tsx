@@ -65,10 +65,11 @@ export function NewsFeedStreamCard({
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <Button
+          size="sm"
           variant="bare"
           type="button"
           onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
+          className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
         >
           <SubscriptionCopyIcon active={copiedKey === copyKey} />
           {copiedKey === copyKey
@@ -156,11 +157,12 @@ export function NewsFeedTopicCard({
           </a>
         ))}
         <Button
+          size="icon-2xs"
           variant="bare"
           type="button"
           aria-label={t('feedTopic.copyAria', { topic: topic.label, format: formatLabel })}
           onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
-          className="ml-0.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="ml-0.5 inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <SubscriptionCopyIcon active={copiedKey === copyKey} />
         </Button>

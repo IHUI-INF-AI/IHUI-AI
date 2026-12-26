@@ -4159,7 +4159,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             />
             <Button
               variant="ghost"
-              size="sm"
+              size="xs"
               type="button"
               data-testid="xlsx-edit-ai-formula-toggle"
               aria-expanded={formulaAiOpen}
@@ -4172,14 +4172,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 setFormulaAiResult(null)
               }}
               disabled={!activePoint}
-              className="h-7 shrink-0 gap-1 px-2 text-size-badge"
+              className="shrink-0 gap-1 px-2 text-size-badge"
             >
               <Sparkles className="h-3.5 w-3.5" />
               {t('aiFormula')}
             </Button>
             <Button
               variant="ghost"
-              size="sm"
+              size="xs"
               type="button"
               data-testid="xlsx-edit-ai-insights-toggle"
               aria-expanded={insightsOpen}
@@ -4195,7 +4195,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 })
               }}
               disabled={!activeSheet}
-              className="h-7 shrink-0 gap-1 px-2 text-size-badge"
+              className="shrink-0 gap-1 px-2 text-size-badge"
             >
               <Sparkles className="h-3.5 w-3.5" />
               {t('aiInsights')}
@@ -4429,12 +4429,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 />
                 <Button
                   variant="default"
-                  size="sm"
+                  size="xs"
                   type="button"
                   data-testid="xlsx-edit-ai-formula-run"
                   onClick={() => void runFormulaAi()}
                   disabled={formulaAiBusy || !formulaAiInstruction.trim()}
-                  className="h-7 shrink-0 gap-1 px-2.5 text-size-badge"
+                  className="shrink-0 gap-1 px-2.5 text-size-badge"
                 >
                   {formulaAiBusy ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

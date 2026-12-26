@@ -360,31 +360,34 @@ export function NewsEnginePipelineDialog({
                   />
                 </label>
                 <Button
+                  size="sm"
                   variant="bare"
                   type="button"
                   onClick={handleSave}
                   disabled={busy !== ''}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-3 text-caption font-medium text-background disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-3 text-caption font-medium text-background disabled:opacity-60"
                 >
                   <Save className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'save' ? t('saving') : t('saveConfig')}
                 </Button>
                 <Button
+                  size="sm"
                   variant="bare"
                   type="button"
                   onClick={handleRun}
                   disabled={busy !== ''}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground disabled:opacity-60"
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'run' ? t('running') : t('runOne')}
                 </Button>
                 <Button
+                  size="sm"
                   variant="bare"
                   type="button"
                   onClick={handleBench}
                   disabled={busy !== ''}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-background px-3 text-caption font-medium text-foreground disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-background px-3 text-caption font-medium text-foreground disabled:opacity-60"
                 >
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'bench' ? t('benchmarking') : t('selectBench')}
@@ -538,11 +541,12 @@ export function NewsEnginePipelineDialog({
                         className="h-7 min-w-0 flex-1 rounded-md bg-muted px-2 outline-none focus:ring-2 focus:ring-line-focus"
                       />
                       <Button
+                        size="xs"
                         variant="bare"
                         type="button"
                         onClick={() => handleFeedback(article)}
                         disabled={busy !== ''}
-                        className="h-7 rounded-md bg-foreground px-2.5 font-medium text-background disabled:opacity-60"
+                        className="rounded-md bg-foreground px-2.5 font-medium text-background disabled:opacity-60"
                       >
                         {t('saveFeedback')}
                       </Button>

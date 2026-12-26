@@ -56,6 +56,7 @@ export function ViewTab({
             const active = quality === key
             return (
               <Button
+                size="2xl"
                 variant="bare"
                 key={key}
                 type="button"
@@ -65,7 +66,7 @@ export function ViewTab({
                   flashHint(t(preset.labelKey))
                 }}
                 className={
-                  'flex h-[50.4px] flex-col items-start justify-center gap-1 rounded-md px-3 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] ' +
+                  'flex flex-col items-start justify-center gap-1 rounded-md px-3 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] ' +
                   (active
                     ? 'bg-white text-black shadow-elevation-sm'
                     : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12] active:bg-white/20')
@@ -98,6 +99,7 @@ export function ViewTab({
             onClick={() => onZoomChange(Math.max(1, Math.round((zoom - 0.25) * 100) / 100))}
           />
           <Button
+            size="2xl"
             variant="bare"
             type="button"
             aria-label={t('reset')}
@@ -105,7 +107,7 @@ export function ViewTab({
               onResetView()
               flashHint(t('reset'))
             }}
-            className="flex h-12 flex-col items-center justify-center gap-0.5 rounded-md bg-white/[0.06] text-white/85 transition-colors hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20"
+            className="flex flex-col items-center justify-center gap-0.5 rounded-md bg-white/[0.06] text-white/85 transition-colors hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20"
           >
             <span className="text-size-body-sm font-semibold leading-none">{pct}%</span>
             <RotateCcw className="h-3 w-3 text-white/45" />

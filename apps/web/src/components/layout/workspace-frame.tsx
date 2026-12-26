@@ -229,13 +229,14 @@ export function WorkspaceScrollArea({
       </div>
       {showBackToTop && backToTopVisible ? (
         <Button
+          size="icon-lg"
           variant="bare"
           type="button"
           data-workspace-back-to-top=""
           aria-label={t('backToTop')}
           data-tooltip={t('backToTop')}
           onClick={handleBackToTop}
-          className="bg-background/95 text-foreground border-line-container hover:bg-background absolute right-4 bottom-4 z-10 flex h-9 w-9 items-center justify-center rounded-md border shadow-elevation-sm backdrop-blur transition-colors"
+          className="bg-background/95 text-foreground border-line-container hover:bg-background absolute right-4 bottom-4 z-10 flex items-center justify-center rounded-md border shadow-elevation-sm backdrop-blur transition-colors"
         >
           <ArrowUp className="h-4 w-4" aria-hidden="true" />
         </Button>

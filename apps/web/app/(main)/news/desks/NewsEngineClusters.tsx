@@ -109,21 +109,23 @@ function ClusterCard({
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <Button
+              size="xs"
               variant="bare"
               type="button"
               onClick={() => onOpenEvent(cluster)}
               aria-label={t('newsEngine.clusterOpenAria', { title: cluster.title })}
-              className="inline-flex h-7 items-center gap-1 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-1 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
               {t('newsEngine.clusterOpenRoom')}
             </Button>
             <Button
+              size="xs"
               variant="bare"
               type="button"
               aria-expanded={expanded}
               onClick={() => setExpanded((prev) => !prev)}
-              className="inline-flex h-7 items-center gap-1 rounded-md bg-muted px-2 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+              className="inline-flex items-center gap-1 rounded-md bg-muted px-2 text-caption font-medium text-foreground transition-colors hover:bg-accent"
             >
               {expanded ? (
                 <ChevronUp className="h-3.5 w-3.5" aria-hidden />
@@ -231,10 +233,11 @@ export function NewsEngineClusters({
           </div>
           {clusters.length > 4 ? (
             <Button
+              size="sm"
               variant="bare"
               type="button"
               onClick={() => setShowAll((prev) => !prev)}
-              className="inline-flex h-8 items-center gap-1 rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+              className="inline-flex items-center gap-1 rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
             >
               {showAll
                 ? t('newsEngine.clusterCollapseBoard')

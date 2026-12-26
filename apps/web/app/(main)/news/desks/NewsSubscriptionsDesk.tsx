@@ -140,11 +140,12 @@ export function NewsSubscriptionsDesk() {
                 {data.channels.items.length > 0 ? ` · ${data.channels.items.length} 个频道` : ''}
               </span>
               <Button
+                size="icon-2xs"
                 variant="bare"
                 type="button"
                 onClick={refresh}
                 aria-label={t('subscriptionDesk.refreshAria')}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} aria-hidden />
               </Button>

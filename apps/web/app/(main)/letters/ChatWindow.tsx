@@ -171,11 +171,12 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
       <div className="flex items-center gap-2.5 bg-muted/40 px-4 py-3">
         {onBack ? (
           <Button
+            size="icon-sm"
             variant="bare"
             type="button"
             onClick={onBack}
             aria-label={tc('back')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
+            className="inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -216,61 +217,59 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
                   onClick={() => void loadOlder()}
                   disabled={loadingOlder}
                 >
-                  {loadingOlder ? (
-                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  ) : null}
+                  {loadingOlder ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
                   {t('loadOlder')}
                 </Button>
               </div>
             ) : null}
             {messages.map((msg) => {
-            const isMine = msg.senderId === currentUserId
-            const isDeleting = deletingId === msg.id
-            const deleteBtn = (
-              <Tooltip content={t('delete')}>
-                <span className="inline-flex">
-                  <IconDeleteButton
-                    as="tap"
-                    type="button"
-                    aria-label={t('delete')}
-                    disabled={isDeleting}
-                    onClick={() => setDeleteTarget(msg)}
-                    className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-line-focus disabled:opacity-40"
-                    loading={isDeleting}
-                    iconClassName={'h-3.5 w-3.5'}
-                  />
-                </span>
-              </Tooltip>
-            )
-            return (
-              <div
-                key={msg.id}
-                className={cn(
-                  'group flex items-end gap-1.5',
-                  isMine ? 'justify-end' : 'justify-start',
-                )}
-              >
-                {isMine && deleteBtn}
+              const isMine = msg.senderId === currentUserId
+              const isDeleting = deletingId === msg.id
+              const deleteBtn = (
+                <Tooltip content={t('delete')}>
+                  <span className="inline-flex">
+                    <IconDeleteButton
+                      as="tap"
+                      type="button"
+                      aria-label={t('delete')}
+                      disabled={isDeleting}
+                      onClick={() => setDeleteTarget(msg)}
+                      className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-line-focus disabled:opacity-40"
+                      loading={isDeleting}
+                      iconClassName={'h-3.5 w-3.5'}
+                    />
+                  </span>
+                </Tooltip>
+              )
+              return (
                 <div
+                  key={msg.id}
                   className={cn(
-                    'max-w-[70%] rounded-2xl px-3 py-2 text-body',
-                    isMine ? 'bg-cta text-cta-foreground' : 'bg-muted',
+                    'group flex items-end gap-1.5',
+                    isMine ? 'justify-end' : 'justify-start',
                   )}
                 >
-                  <p className="whitespace-pre-wrap break-words">{msg.content}</p>
-                  <p
+                  {isMine && deleteBtn}
+                  <div
                     className={cn(
-                      'mt-1 whitespace-nowrap text-right text-label tabular-nums',
-                      isMine ? 'text-primary-foreground/70' : 'text-muted-foreground',
+                      'max-w-[70%] rounded-2xl px-3 py-2 text-body',
+                      isMine ? 'bg-cta text-cta-foreground' : 'bg-muted',
                     )}
                   >
-                    {isMine ? `${t('you')} · ` : ''}
-                    {formatLetterTime(msg.createdAt)}
-                  </p>
+                    <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                    <p
+                      className={cn(
+                        'mt-1 whitespace-nowrap text-right text-label tabular-nums',
+                        isMine ? 'text-primary-foreground/70' : 'text-muted-foreground',
+                      )}
+                    >
+                      {isMine ? `${t('you')} · ` : ''}
+                      {formatLetterTime(msg.createdAt)}
+                    </p>
+                  </div>
+                  {!isMine && deleteBtn}
                 </div>
-                {!isMine && deleteBtn}
-              </div>
-            )
+              )
             })}
           </>
         )}

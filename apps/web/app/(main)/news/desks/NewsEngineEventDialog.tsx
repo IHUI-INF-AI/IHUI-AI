@@ -339,10 +339,11 @@ export function NewsEngineEventDialog({
                 : t('copyHint')}
           </p>
           <Button
+            size="sm"
             variant="bare"
             type="button"
             onClick={handleCopy}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-3 text-caption font-medium text-background transition-opacity hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-3 text-caption font-medium text-background transition-opacity hover:opacity-90"
           >
             {copyState === 'copied' ? (
               <Check className="h-3.5 w-3.5" aria-hidden />
