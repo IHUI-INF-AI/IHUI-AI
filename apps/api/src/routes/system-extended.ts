@@ -123,8 +123,15 @@ async function rawUpdate(
 
 async function rawDelete(table: string, id: string): Promise<number> {
   assertTable(table)
+  const ids = id.split(',').map((part) => Number(part.trim()))
+  if (ids.length === 0 || ids.some((n) => !Number.isInteger(n) || n < 1)) return 0
+  const uniqueIds = [...new Set(ids)]
+  const idList = sql.join(
+    uniqueIds.map((n) => sql`${n}`),
+    sql`, `,
+  )
   const rows = await db.execute(
-    sql`DELETE FROM ${sql.raw(`"${table}"`)} WHERE "id"::text = ${id} RETURNING "id"`,
+    sql`DELETE FROM ${sql.raw(`"${table}"`)} WHERE "id" IN (${idList}) RETURNING "id"`,
   )
   return (rows as Record<string, unknown>[]).length
 }
