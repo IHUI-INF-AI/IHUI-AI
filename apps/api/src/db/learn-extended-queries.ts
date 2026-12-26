@@ -909,6 +909,7 @@ export async function insertMap(data: {
   description?: string | null
   cover?: string | null
   content?: unknown
+  sort?: number
   isPublished?: boolean
 }): Promise<LearnMap> {
   const rows = await db
@@ -918,6 +919,7 @@ export async function insertMap(data: {
       description: data.description,
       cover: data.cover,
       content: data.content,
+      sort: data.sort,
       isPublished: data.isPublished,
     })
     .returning()

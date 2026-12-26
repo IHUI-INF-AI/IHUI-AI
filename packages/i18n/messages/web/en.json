@@ -3966,7 +3966,8 @@
           "title": "Learning Maps",
           "titleRequired": "Title is required",
           "total": "{total} total",
-          "updateSuccess": "Updated successfully"
+          "updateSuccess": "Updated successfully",
+          "loadFailed": "Failed to load learning maps"
         },
         "materials": {
           "allTypes": "All Types",

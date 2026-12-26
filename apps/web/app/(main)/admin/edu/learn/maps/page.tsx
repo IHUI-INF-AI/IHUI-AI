@@ -18,7 +18,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { isNotFound } from '@/lib/api-error'
 
 import { MapsFilter } from './MapsFilter'
 import { MapsTable } from './MapsTable'
@@ -37,7 +36,7 @@ export default function EduLearnMapsPage() {
   const [form, setForm] = React.useState(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'learn', 'maps', page],
     queryFn: () =>
       eduApi<PageData<Map>>(`/api/admin/learn/maps/list${buildQs({ page, pageSize: PAGE_SIZE })}`),
@@ -50,8 +49,7 @@ export default function EduLearnMapsPage() {
         title: form.title.trim(),
         description: form.description.trim() || null,
         cover: form.cover.trim() || null,
-        sort: Number(form.sort) || 0,
-        topicIds: [],
+        sort: Math.max(0, Math.trunc(Number(form.sort) || 0)),
         isPublished: form.isPublished,
       }
       if (editing)
@@ -100,7 +98,10 @@ export default function EduLearnMapsPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
-  const noEndpoint = isNotFound(error)
+
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
 
   return (
     <AdminPageContainer>
@@ -109,10 +110,11 @@ export default function EduLearnMapsPage() {
       <MapsTable
         rows={rows}
         isLoading={isLoading}
-        noEndpoint={noEndpoint}
+        error={error}
         onEdit={openEdit}
         onDelete={handleDelete}
         deletePending={deleteMut.isPending}
+        onRetry={() => void refetch()}
       />
       <ListPager
         summary={t('total', { total })}
@@ -122,7 +124,7 @@ export default function EduLearnMapsPage() {
         prevLabel={t('prev')}
         nextLabel={t('next')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
       <MapsDialog
         open={open}
