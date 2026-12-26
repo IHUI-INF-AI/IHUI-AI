@@ -55,7 +55,10 @@ export function uiTermsOf(glossary) {
 }
 
 function includesSource(source, term) {
-  return typeof source === 'string' && source.includes(term)
+  if (typeof source !== 'string') return false
+  // “对话框”是 dialog 的名词，不是“对话（chat）”术语，避免把 dialog 文案误判为 chat 漏译。
+  if (term === '对话') return source.replaceAll('对话框', '').includes(term)
+  return source.includes(term)
 }
 
 function normalizeForMatch(text) {

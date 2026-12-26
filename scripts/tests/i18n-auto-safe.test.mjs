@@ -105,6 +105,15 @@ test('术语单一真相源：品牌术语表 uiTerms 驱动提示词注入与�
     validateGlossaryTranslation(glossary, 'en', '保存智能体配置', 'Save Agent settings'),
     null,
   )
+  // “对话框”是 dialog 而非 chat：关闭对话框文案不得被要求包含 chat/conversation；真正的“对话”仍按术语校验。
+  assert.equal(
+    validateGlossaryTranslation(glossary, 'en', '关闭导入分享对话框', 'Close import share dialog'),
+    null,
+  )
+  assert.match(
+    validateGlossaryTranslation(glossary, 'en', '开始对话', 'Start') ?? '',
+    /术语「对话」/,
+  )
 
   const calls = []
   const fetchImpl = async (url, init) => {
