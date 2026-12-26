@@ -47783,7 +47783,17 @@
     "customTodoNone": "対応待ちのワークフローのタスクはありません",
     "customTodoOpen": "対応待ちのワークフローのタスクが {count} 件あります",
     "customTodoBlocker": "うち {count} 件はブロッカーです",
-    "customTodoAction": "タスクを処理する"
+    "customTodoAction": "タスクを処理する",
+    "priorityBadge": "今日まず対応",
+    "priorityNone": "現在緊急の項目はありません。下の部門から続けて進められます。",
+    "priorityTodoBlocker": "ブロッカーのタスク {count} 件を先に処理",
+    "priorityFinanceOverdue": "財務申告で期限超過のタスクが {count} 件あります。超過分から処理してください",
+    "priorityHrAlerts": "人事で優先対応が必要な項目が {count} 件あります",
+    "priorityFinanceNext": "財務申告の次のステップ：{step}",
+    "priorityTodoOpen": "対応待ちのワークフローのタスクが {count} 件あります",
+    "financeProgress": "{done}/{total} ステップ完了",
+    "financeOverdue": "期限超過 {count} 件",
+    "financeActiveTax": "{count} 税目を確定済み"
   },
   "documentAnnotations": {
     "loadFailed": "コメントの読み込みに失敗しました",

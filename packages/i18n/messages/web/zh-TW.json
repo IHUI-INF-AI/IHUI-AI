@@ -47793,7 +47793,17 @@
     "customTodoNone": "暫無待處理流程待辦",
     "customTodoOpen": "目前有 {count} 項待處理流程待辦",
     "customTodoBlocker": "其中 {count} 項為阻斷事項",
-    "customTodoAction": "去處理待辦"
+    "customTodoAction": "去處理待辦",
+    "priorityBadge": "今天先辦",
+    "priorityNone": "目前沒有緊急事項，可按下方部門繼續推進。",
+    "priorityTodoBlocker": "先處理 {count} 項阻斷待辦",
+    "priorityFinanceOverdue": "財務報稅有 {count} 項申報任務已逾期，先處理逾期事項",
+    "priorityHrAlerts": "人事有 {count} 項需優先處理",
+    "priorityFinanceNext": "財務報稅目前先做：{step}",
+    "priorityTodoOpen": "有 {count} 項流程待辦待處理",
+    "financeProgress": "已完成 {done}/{total} 步",
+    "financeOverdue": "逾期 {count} 項",
+    "financeActiveTax": "已核定 {count} 個稅種"
   },
   "documentAnnotations": {
     "loadFailed": "批註載入失敗",

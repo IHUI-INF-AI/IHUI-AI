@@ -18,6 +18,11 @@ export interface CompanyFinanceWorkflowView {
   dueDate: string | null
   nextStepTitle: string | null
   headline: string | null
+  currentStepNumber: number | null
+  doneSteps: number
+  totalSteps: number
+  activeTaxCount: number
+  overdueTaskCount: number
 }
 
 export interface CompanyHrOverviewView {
@@ -70,11 +75,22 @@ export function pickPrimaryFinanceClient(data: unknown): CompanyFinanceClientLit
 /** 把财务 AI 流程响应收敛成页面真正需要的字段，缺字段时安全回落。 */
 export function financeWorkflowView(data: unknown): CompanyFinanceWorkflowView {
   if (!isRecord(data)) {
-    return { period: null, dueDate: null, nextStepTitle: null, headline: null }
+    return {
+      period: null,
+      dueDate: null,
+      nextStepTitle: null,
+      headline: null,
+      currentStepNumber: null,
+      doneSteps: 0,
+      totalSteps: 0,
+      activeTaxCount: 0,
+      overdueTaskCount: 0,
+    }
   }
   const steps = Array.isArray(data.steps) ? data.steps.filter(isRecord) : []
   const nextStepKey = typeof data.nextStepKey === 'string' ? data.nextStepKey : null
-  const nextStep = steps.find((step) => step.key === nextStepKey)
+  const nextStepIndex = nextStepKey ? steps.findIndex((step) => step.key === nextStepKey) : -1
+  const nextStep = nextStepIndex >= 0 ? steps[nextStepIndex] : undefined
   const metrics = isRecord(data.metrics) ? data.metrics : {}
   const headline = typeof data.headline === 'string' ? data.headline.trim() : ''
   return {
@@ -85,6 +101,11 @@ export function financeWorkflowView(data: unknown): CompanyFinanceWorkflowView {
         : null,
     nextStepTitle: typeof nextStep?.title === 'string' && nextStep.title ? nextStep.title : null,
     headline: headline || null,
+    currentStepNumber: nextStepIndex >= 0 ? nextStepIndex + 1 : null,
+    doneSteps: steps.filter((step) => step.status === 'done').length,
+    totalSteps: steps.length,
+    activeTaxCount: positiveNumber(metrics.activeTaxCount),
+    overdueTaskCount: positiveNumber(metrics.overdueTaskCount),
   }
 }
 
@@ -114,4 +135,47 @@ export function workflowTodoSummaryView(data: unknown): CompanyWorkflowTodoView 
     warn: positiveNumber(data.warn),
     info: positiveNumber(data.info),
   }
+}
+
+export type CompanyFlowPriority =
+  | { kind: 'todo-blocker'; count: number }
+  | { kind: 'finance-overdue'; count: number }
+  | { kind: 'hr-alerts'; count: number }
+  | { kind: 'finance-next'; step: string }
+  | { kind: 'todo-open'; count: number }
+  | { kind: 'none' }
+
+function hrAlertsOf(hr: CompanyHrOverviewView | null): number {
+  if (!hr) return 0
+  return hr.expiredContracts + hr.expiringContracts + hr.probationDue + hr.hiringGap
+}
+
+/**
+ * 按紧要程度选出首页「今天先办」的唯一建议，Web 与 RN 共用同一优先级。
+ * 阻断待办 > 逾期申报 > 人事提醒 > 财务当前步骤 > 普通流程待办 > 无紧急事项。
+ */
+export function companyFlowPriority(input: {
+  finance: CompanyFinanceWorkflowView | null
+  hr: CompanyHrOverviewView | null
+  todos: CompanyWorkflowTodoView | null
+  isAdmin: boolean
+}): CompanyFlowPriority {
+  const { finance, hr, todos, isAdmin } = input
+  if (isAdmin && todos && todos.blocker > 0) {
+    return { kind: 'todo-blocker', count: todos.blocker }
+  }
+  if (finance && finance.overdueTaskCount > 0) {
+    return { kind: 'finance-overdue', count: finance.overdueTaskCount }
+  }
+  if (isAdmin) {
+    const hrAlerts = hrAlertsOf(hr)
+    if (hrAlerts > 0) return { kind: 'hr-alerts', count: hrAlerts }
+  }
+  if (finance?.nextStepTitle) {
+    return { kind: 'finance-next', step: finance.nextStepTitle }
+  }
+  if (isAdmin && todos && todos.open > 0) {
+    return { kind: 'todo-open', count: todos.open }
+  }
+  return { kind: 'none' }
 }

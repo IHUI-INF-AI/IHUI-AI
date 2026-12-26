@@ -47799,7 +47799,17 @@
     "customTodoNone": "暂无待处理流程待办",
     "customTodoOpen": "当前有 {count} 项待处理流程待办",
     "customTodoBlocker": "其中 {count} 项为阻断事项",
-    "customTodoAction": "去处理待办"
+    "customTodoAction": "去处理待办",
+    "priorityBadge": "今天先办",
+    "priorityNone": "当前没有紧急事项，可按下方部门继续推进。",
+    "priorityTodoBlocker": "先处理 {count} 项阻断待办",
+    "priorityFinanceOverdue": "财务报税有 {count} 项申报任务已逾期，先处理逾期事项",
+    "priorityHrAlerts": "人事有 {count} 项需优先处理",
+    "priorityFinanceNext": "财务报税当前先做：{step}",
+    "priorityTodoOpen": "有 {count} 项流程待办待处理",
+    "financeProgress": "已完成 {done}/{total} 步",
+    "financeOverdue": "逾期 {count} 项",
+    "financeActiveTax": "已核定 {count} 个税种"
   },
   "documentAnnotations": {
     "loadFailed": "批注加载失败",

@@ -7,10 +7,14 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import {
+  companyFlowPriority,
   financeWorkflowView,
   hrOverviewView,
   pickPrimaryFinanceClient,
   workflowTodoSummaryView,
+  type CompanyFinanceWorkflowView,
+  type CompanyHrOverviewView,
+  type CompanyWorkflowTodoView,
 } from '@ihui/shared/utils/company-ai-workflow'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { cardSurface, Tappable } from '@ihui/ui-native'
@@ -32,8 +36,11 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
   const [financeDesc, setFinanceDesc] = useState('')
   const [financePeriod, setFinancePeriod] = useState<string | null>(null)
   const [financeDue, setFinanceDue] = useState<string | null>(null)
+  const [financeView, setFinanceView] = useState<CompanyFinanceWorkflowView | null>(null)
   const [hrDesc, setHrDesc] = useState('')
+  const [hrView, setHrView] = useState<CompanyHrOverviewView | null>(null)
   const [todoDesc, setTodoDesc] = useState('')
+  const [todoView, setTodoView] = useState<CompanyWorkflowTodoView | null>(null)
 
   const load = useCallback(async () => {
     if (!token) return
@@ -50,18 +57,21 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
       if (financeReadFailed) {
         setFinancePeriod(null)
         setFinanceDue(null)
+        setFinanceView(null)
         setFinanceDesc('暂时无法读取，进入页面查看')
       } else {
         const client = pickPrimaryFinanceClient(clientsRes)
         if (!client) {
           setFinancePeriod(null)
           setFinanceDue(null)
+          setFinanceView(null)
           setFinanceDesc('还没有客户档案，先建立公司和账套')
         } else {
           try {
             const wf = financeWorkflowView(
               await fetchApi<unknown>(`/api/fin-accounting/clients/${client.id}/ai-workflow`),
             )
+            setFinanceView(wf)
             setFinancePeriod(wf.period)
             setFinanceDue(wf.dueDate)
             setFinanceDesc(
@@ -70,6 +80,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
           } catch {
             setFinancePeriod(null)
             setFinanceDue(null)
+            setFinanceView(null)
             setFinanceDesc('暂时无法读取，进入页面查看')
           }
         }
@@ -78,9 +89,12 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
       if (!isAdmin) {
         setHrDesc('考勤、请假、工资条、绩效、培训、报销统一入口')
         setTodoDesc('')
+        setHrView(null)
+        setTodoView(null)
       } else {
         try {
           const hr = hrOverviewView(await fetchApi<unknown>('/api/hr-lifecycle/overview'))
+          setHrView(hr)
           const alerts: string[] = []
           if (hr.expiredContracts > 0) alerts.push(`合同已过期 ${hr.expiredContracts} 份`)
           if (hr.expiringContracts > 0) alerts.push(`合同即将到期 ${hr.expiringContracts} 份`)
@@ -88,12 +102,14 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
           if (hr.hiringGap > 0) alerts.push(`招聘缺口 ${hr.hiringGap} 人`)
           setHrDesc(alerts.length > 0 ? alerts.join('；') : '暂无紧急人事事项')
         } catch {
+          setHrView(null)
           setHrDesc('暂时无法读取，进入页面查看')
         }
         try {
           const todo = workflowTodoSummaryView(
             await fetchApi<unknown>('/api/workflow-todos/summary'),
           )
+          setTodoView(todo)
           if (todo.open > 0) {
             const parts = [`当前有 ${todo.open} 项待处理流程待办`]
             if (todo.blocker > 0) parts.push(`其中阻断 ${todo.blocker} 项`)
@@ -102,6 +118,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
             setTodoDesc('暂无待处理流程待办')
           }
         } catch {
+          setTodoView(null)
           setTodoDesc('暂时无法读取，进入页面查看')
         }
       }
@@ -115,13 +132,59 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
     void load()
   }, [token, isAdmin, load])
 
+  const priority = useMemo(
+    () =>
+      loading
+        ? null
+        : companyFlowPriority({
+            finance: financeView,
+            hr: isAdmin ? hrView : null,
+            todos: isAdmin ? todoView : null,
+            isAdmin,
+          }),
+    [financeView, hrView, isAdmin, loading, todoView],
+  )
+
+  const priorityText = useMemo(() => {
+    if (!priority) return ''
+    if (priority.kind === 'todo-blocker') return `先处理 ${priority.count} 项阻断待办`
+    if (priority.kind === 'finance-overdue') {
+      return `财务报税有 ${priority.count} 项申报任务已逾期，先处理逾期事项`
+    }
+    if (priority.kind === 'hr-alerts') return `人事有 ${priority.count} 项需优先处理`
+    if (priority.kind === 'finance-next') return `财务报税当前先做：${priority.step}`
+    if (priority.kind === 'todo-open') return `有 ${priority.count} 项流程待办待处理`
+    return '当前没有紧急事项，可按下方继续推进'
+  }, [priority])
+
+  const financeMeta = useMemo(() => {
+    if (!financeView) return ''
+    const parts: string[] = []
+    if (financeView.totalSteps > 0) {
+      parts.push(`已完成 ${financeView.doneSteps}/${financeView.totalSteps} 步`)
+    }
+    if (financeView.overdueTaskCount > 0) {
+      parts.push(`逾期 ${financeView.overdueTaskCount} 项`)
+    } else if (financeView.activeTaxCount > 0) {
+      parts.push(`已核定 ${financeView.activeTaxCount} 个税种`)
+    }
+    return parts.join(' · ')
+  }, [financeView])
+
+  const financePercent =
+    financeView && financeView.totalSteps > 0
+      ? Math.round((financeView.doneSteps / financeView.totalSteps) * 100)
+      : 0
+
   const takeoverPrompt = useMemo(() => {
     if (loading) {
       return '请以我的公司 OPC 的总管身份，接手当前跨部门流程：按紧要程度说明今天先做什么、需要我准备什么或确认什么，并从对应的现有部门流程开始；涉及提交申报、扣款或对外发送前先征得我确认。'
     }
     const lines: string[] = ['公司当前真实进度：']
+    if (priorityText) lines.push(`- 今天先办：${priorityText}`)
     const financeParts: string[] = []
     if (financePeriod) financeParts.push(`账期 ${financePeriod}`)
+    if (financeMeta) financeParts.push(financeMeta)
     if (financeDue) financeParts.push(`最近截止 ${financeDue}`)
     financeParts.push(financeDesc || '尚未设置账期')
     lines.push(`- 财务报税：${financeParts.join('；')}`)
@@ -134,7 +197,17 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
       '请以我的公司 OPC 的总管身份，基于以上真实进度接手当前跨部门流程：按紧要程度说明今天先做什么、需要我准备什么或确认什么，并从对应的现有部门流程开始；涉及提交申报、扣款或对外发送前先征得我确认。',
     )
     return lines.join('\n')
-  }, [financeDesc, financeDue, financePeriod, hrDesc, isAdmin, loading, todoDesc])
+  }, [
+    financeDesc,
+    financeDue,
+    financeMeta,
+    financePeriod,
+    hrDesc,
+    isAdmin,
+    loading,
+    priorityText,
+    todoDesc,
+  ])
 
   const openAiTakeover = useCallback(() => {
     navigation.navigate('Chat', { autoSendPrompt: takeoverPrompt })
@@ -162,6 +235,22 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
         </Tappable>
       </View>
 
+      {!loading && priorityText ? (
+        <View style={[styles.priorityRow, { borderTopColor: tk.line.container }]}>
+          <Text
+            style={[
+              styles.priorityBadge,
+              { color: tk.text.primary, borderColor: tk.line.container },
+            ]}
+          >
+            今天先办
+          </Text>
+          <Text style={[styles.priorityText, { color: tk.text.primary }]} numberOfLines={2}>
+            {priorityText}
+          </Text>
+        </View>
+      ) : null}
+
       <Tappable
         onPress={() => navigation.navigate('FinanceAi')}
         accessibilityRole="button"
@@ -176,6 +265,24 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
           <Text style={[styles.rowDesc, muted]} numberOfLines={3}>
             {loading ? '正在汇总最新进度…' : financeDesc}
           </Text>
+          {financeView && financeView.totalSteps > 0 ? (
+            <View style={styles.progressWrap}>
+              <Text style={[styles.progressText, faint]} numberOfLines={1}>
+                {financeMeta}
+              </Text>
+              <View style={[styles.progressTrack, { backgroundColor: tk.line.container }]}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    {
+                      width: `${financePercent}%` as `${number}%`,
+                      backgroundColor: tk.text.primary,
+                    },
+                  ]}
+                />
+              </View>
+            </View>
+          ) : null}
           {financeDue ? <Text style={[styles.meta, faint]}>最近截止 {financeDue}</Text> : null}
         </View>
         <Text style={[styles.arrow, faint]}>›</Text>
@@ -272,6 +379,28 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     fontWeight: FONT_WEIGHTS.medium,
   },
+  priorityRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: rnSpacing.xs,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingVertical: rnSpacing.sm,
+  },
+  priorityBadge: {
+    fontSize: rnType.caption.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: rnRadiusFor.chip,
+    paddingHorizontal: rnSpacing.xs,
+    paddingVertical: 1,
+    overflow: 'hidden',
+  },
+  priorityText: {
+    flex: 1,
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -293,6 +422,23 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     marginTop: rnSpacing.xs,
+  },
+  progressWrap: {
+    marginTop: rnSpacing.xs,
+    gap: rnSpacing.xs,
+  },
+  progressText: {
+    fontSize: rnType.caption.size,
+    fontVariant: ['tabular-nums'],
+  },
+  progressTrack: {
+    height: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: 4,
+    borderRadius: 2,
   },
   meta: {
     fontSize: rnType.caption.size,

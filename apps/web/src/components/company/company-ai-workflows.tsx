@@ -42,6 +42,11 @@ export function CompanyAiWorkflows() {
   const financeDue = finance?.dueDate
   const financeDesc = flow.financeDesc
   const hrDesc = flow.hrDesc
+  const financePercent =
+    finance && finance.totalSteps > 0
+      ? Math.round((finance.doneSteps / finance.totalSteps) * 100)
+      : 0
+  const hasFinanceProgress = Boolean(flow.financeProgressText)
 
   return (
     <section
@@ -68,7 +73,27 @@ export function CompanyAiWorkflows() {
         </button>
       </div>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 px-4 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="shrink-0 rounded-md border border-line-divider bg-background px-2 py-0.5 text-label font-medium text-foreground">
+            {t('priorityBadge')}
+          </span>
+          <p className="min-w-0 text-label font-medium leading-relaxed text-foreground">
+            {flow.priorityText || t('aiFlowLoading')}
+          </p>
+        </div>
+        {flow.priorityHref && flow.priorityActionLabel && (
+          <Link
+            href={flow.priorityHref}
+            className="inline-flex shrink-0 items-center gap-1 text-label font-medium text-foreground transition-colors hover:text-primary"
+          >
+            <span>{flow.priorityActionLabel}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        )}
+      </div>
+
+      <div className="mt-3 grid gap-3 md:grid-cols-3">
         <div className="flex h-full flex-col rounded-xl border border-line-divider bg-background/60 p-4">
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -84,6 +109,30 @@ export function CompanyAiWorkflows() {
           <p className="mt-3 line-clamp-3 flex-1 text-label leading-relaxed text-muted-foreground">
             {financeDesc}
           </p>
+          {hasFinanceProgress && (
+            <div className="mt-2">
+              <div className="flex items-center justify-between gap-2 text-label text-muted-foreground">
+                <span>{flow.financeProgressText}</span>
+                {flow.financeStatusText && (
+                  <span
+                    className={
+                      (finance?.overdueTaskCount ?? 0) > 0
+                        ? 'font-medium text-foreground'
+                        : undefined
+                    }
+                  >
+                    {flow.financeStatusText}
+                  </span>
+                )}
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${financePercent}%` }}
+                />
+              </div>
+            </div>
+          )}
           <div className="mt-3 space-y-2">
             {financeDue && (
               <p className="text-label text-muted-foreground">
