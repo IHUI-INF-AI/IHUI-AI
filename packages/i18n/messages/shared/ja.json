@@ -907,7 +907,7 @@
       }
     },
     "icuProbe": {
-      "flowState": "{state, select, running {{count, plural, =0 {ストリーム実行中、待機ツールなし} other {ストリーム実行中、{count} 個のツールをスケジュール}}} paused {ストリーム一時停止} failed {実行失敗：<b>{reason}</b>}}"
+      "flowState": "{state, select, running {{count, plural, =0 {ストリーム実行中、待機ツールなし} other {ストリーム実行中、{count} 個のツールをスケジュール}}} paused {ストリーム一時停止} failed {実行失敗：<b>{reason}</b>} other {ストリームの状態が不明です}}"
     },
     "send": "送信",
     "goal": {
@@ -922,9 +922,9 @@
     },
     "terminal": {
       "waitingInput": "入力をお待ちしています",
-      "promptLabel": "コマンドのプロンプト：{{prompt}}",
+      "promptLabel": "コマンドのプロンプト：{prompt}",
       "submit": "送信",
-      "timeoutNoInput": "{{seconds}} 秒間、入力がありませんでした",
+      "timeoutNoInput": "{seconds} 秒間、入力がありませんでした",
       "mobileUnsupported": "このコマンドはキーボード入力が必要です。モバイルでは代行できません。デスクトップで処理するか、この実行を停止してください"
     },
     "compactionNotice": "コンテキストを自動圧縮しました:{before} → {after}({removed} 件削除)",
@@ -3071,7 +3071,7 @@
     "apiKeyLabel": "API Key",
     "apiKeyPlaceholder": "API Keyを貼り付けまたは入力してください",
     "apiKeyHelp": "API Keyはプロバイダーが発行するキーで、AIモデルを呼び出すために使用します。プロバイダーのウェブサイトで登録後に取得できます。",
-"stepPasteKey": "ステップ 2：モデルのキーを貼り付け",
+    "stepPasteKey": "ステップ 2：モデルのキーを貼り付け",
     "getApiKey": "API Keyを取得",
     "pasteFailed": "貼り付け失敗、手動で入力してください",
     "freeBadge": "無料",
@@ -3450,8 +3450,7 @@
         "empty": "解約記録がありません",
         "restoreAction": "復元"
       }
-    }
-,
+    },
     "adminDataMonitor": {
       "hotPagesTop5": "人気ページ Top 5"
     }
@@ -7892,7 +7891,7 @@
       "saveFailed": "保存できませんでした。直前に別の場所で変更した場合は、閉じて開き直してください。",
       "rollbackFailed": "ロールバックに失敗しました。しばらくして再試行してください。",
       "rollbackConfirmTitle": "v{version} に戻しますか？",
-      "rollbackConfirmDesc": "その版の内容を新しい版としてコピーします。現在の版と中间の版はすべて保持され、失われません。",
+      "rollbackConfirmDesc": "その版の内容を新しい版としてコピーします。現在の版と中間の版はすべて保持され、失われません。",
       "versionsLoading": "バージョンを読み込み中…",
       "versionsEmpty": "履歴バージョンはまだありません。",
       "currentSuffix": " · 現在",
