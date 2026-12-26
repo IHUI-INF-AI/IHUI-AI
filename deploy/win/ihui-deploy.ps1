@@ -7648,6 +7648,30 @@ try {
     }
 }
 catch { Log "WARN  TASK-HEAL 异常(不影响本轮发布):$_" }
+# ── [2026-12-26] 修复外部网络代理工具任务的 30 天有限重复窗口 ─────────────────
+# C:\ProgramData\ihui-net-proxy 下三条巡检/测速任务(EdgeWatch/NetRace/NodeRace)由安装脚本
+# 用带 <Duration>720H</Duration> 的重复窗口创建,30 天后会静默停摆;调度哨兵因此每日判红。
+# 部署环以 LocalSystem 运行,原地去掉 Duration 改成无限重复(动作/触发器其余部分原样保留)。
+foreach ($ptn in @('IHUI-EdgeWatch', 'IHUI-NetRace', 'IHUI-NodeRace')) {
+    try {
+        $pxml = Export-ScheduledTask -TaskName $ptn -ErrorAction Stop
+        if ($pxml -match '<Duration>[^<]+</Duration>') {
+            $pxml = $pxml -replace '<Duration>[^<]+</Duration>', ''
+            $pxml = $pxml -replace '<StopAtDurationEnd>true</StopAtDurationEnd>', '<StopAtDurationEnd>false</StopAtDurationEnd>'
+            Register-ScheduledTask -TaskName $ptn -Xml $pxml -Force -ErrorAction Stop | Out-Null
+            Log "TASK-HEAL proxy-trigger $ptn 已去掉 30 天 Duration,改为无限重复"
+        }
+    } catch { Log "WARN  TASK-HEAL proxy-trigger $ptn 未完成:$($_.Exception.Message)" }
+}
+# ── [2026-12-26] 复测已修复的周期任务:按计划触发一次,让 Last Result 立即刷新 ─────────────
+# 这些任务路径正确但上次失败记录仍留在任务计划器里(尤其开机/每周任务),会在调度哨兵表上
+# 持续挂红直到下次触发;部署环收尾顺手补跑一次,不等待下一个周期。
+foreach ($ctn in @('IHUI-Boot-Status-Refresh-Boot', 'IHUI-AI env-egress-probe', 'IHUI-Attack-Attribution', 'IHUI-Attack-Attribution-Boot', 'IHUI-CLI-TOKEN-REFRESH', 'IHUI-DiskRollingCleanup', 'IHUI-TencentSmsSync', 'IHUI-Security-Evidence-Intake', 'IHUI-Security-Repair')) {
+    try {
+        Start-ScheduledTask -TaskName $ctn -ErrorAction Stop
+        Log "TASK-HEAL catch-up $ctn 已触发"
+    } catch { Log "WARN  TASK-HEAL catch-up $ctn 未触发:$($_.Exception.Message)" }
+}
 if ($script:DbMigrateDegraded) {
     Log "WARN  本轮收尾:DB 迁移未落地(发布按设计继续),状态见 deploy\win\.migrate-alert-state.json;-diagnose 的 [7b] 会复述落后条数"
 }

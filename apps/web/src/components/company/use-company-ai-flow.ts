@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
 import {
+  companyFinanceStepHref,
   companyFlowPriority,
   financeDueStatus,
   financeWorkflowView,
@@ -26,16 +27,6 @@ import { apiOrThrow as api } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 import { useCompanyAccess } from './company-access'
-
-/** 从公司首页直达财务流程的具体页签，并带上当前客户、账套与账期上下文。 */
-function financeStepHref(finance: CompanyFinanceWorkflowView): string | null {
-  if (!finance.nextStepTargetTab) return null
-  const params = new URLSearchParams({ tab: finance.nextStepTargetTab })
-  if (finance.clientId) params.set('client', finance.clientId)
-  if (finance.selectedLedgerId) params.set('ledger', finance.selectedLedgerId)
-  if (finance.period) params.set('period', finance.period)
-  return `/finance-accounting?${params.toString()}`
-}
 
 export interface CompanyAiFlowBrief {
   finance: CompanyFinanceWorkflowView | null
@@ -231,7 +222,7 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
       priorityHref = '/admin/hr-data#todo'
       priorityActionLabel = t('customTodoAction')
     } else if (priority.kind === 'finance-overdue' || priority.kind === 'finance-next') {
-      priorityHref = (finance && financeStepHref(finance)) || '/finance-accounting'
+      priorityHref = (finance && companyFinanceStepHref(finance)) || '/finance-accounting'
       priorityActionLabel = finance?.nextStepActionLabel || t('financeAction')
     } else if (priority.kind === 'finance-setup') {
       priorityHref = '/finance-accounting'
