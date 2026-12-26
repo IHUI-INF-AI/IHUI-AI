@@ -66,7 +66,7 @@
 | `NetKeep-Race`       | 每 10 分钟（:x2:30）               | `line-race.ps1`                                            | 5 分钟   |
 | `NetKeep-NodeRace`   | 每 15 分钟（:09/:24/:39/:54:30）   | `node-race.ps1`                                            | 5 分钟   |
 | `NetKeep-Harvest`    | 每小时（:44:42）                   | `harvest/harvest.py`                                       | 60 分钟  |
-| `NetKeep-WarpHeal`   | 每 15 分钟（:14/:29/:44/:59:21）   | `warp-heal.ps1`                                            | 12 分钟  |
+| `NetKeep-WarpHeal`   | 每 15 分钟（:14/:29/:44/:59:21）   | `warp-heal.ps1`                                            | 25 分钟  |
 | `NetKeep-Discover`   | 每天 11:47:20                      | `harvest/discover.py`                                      | 15 分钟  |
 | `NetKeep-Guard`      | 每 5 分钟（:x3/:x8:18）+ 登录      | `net-guard.ps1`                                            | 5 分钟   |
 | `NetKeep-Baseline`   | 每 30 分钟（:18/:48:49）+ 开机 45s | `net-baseline-guard.ps1`                                   | 15 分钟  |
@@ -88,6 +88,13 @@
   （每轮最多进 5 个）→ `taskkill sing-box` → 重拉 `NetKeep-Proxy` → 催 `NodeRace`。
 - **WARP 自愈 `warp-heal.ps1`**：WARP 必须 `Status update: Connected` + 实测 ≥15 Mbps（两次取大，不等 `unstable` 字样）；
   不达标先原地重连（等 90 秒）再轮换接入点；失败冷却 20 分钟×次数（封顶 120 分钟）；全候选不行时切回相对最好的。
+  抓取 / 节点测速占用带宽时（`harvest.lock` 或 14000 口）整轮跳过，**测速中途只要抓到它们起来也立刻作废本轮**（结果不可信，不动 WARP）。
+- **自愈互斥锁 `warp-heal.lock`**（2026-12-26 21:44 实撞后新增）：`warp-heal.ps1` 一动手（重连 / 换点 / 测速）就在
+  `C:\ProgramData\ihui-net-proxy\warp-heal.lock` 落锁、每步刷新、结束（含提前退出）删除；
+  `net-guard.ps1`（5 分钟）与 `net-baseline-guard.ps1`（30 分钟）在调 `Repair-Warp` / 重建排除表之前先看这把锁
+  （存在且 15 分钟内）→ 让路只写日志，不重启 `CloudflareWARP` 服务、不 `disconnect`、不 `tunnel ip reset`。
+  此前没有这把锁：warp-heal 换点断开 WARP 的空档被另两个守护当成「WARP 未就绪」抢着重启服务 + 断开兜底，
+  3 个候选接入点全被自己的守护打断成「连接失败」，隧道被丢在坏接入点上。
 - **基线守护 `net-baseline-guard.ps1`**：WARP 服务/模式（TunnelOnly）/排除表（对齐 `warp-exclude.txt`，缺就按基线重建）/
   NRPT（`IHUI-CFDNS`，少于 4300 条或类型坏→ 按 `rpt-baseline.reg`（仓内存 .reg.gz，部署时解压）整表重建）/ 网卡速率双工/选择性暂停 等。
 
@@ -138,9 +145,12 @@ Python 3 在 `C:\Users\admin\AppData\Local\Programs\Python\Python315\python.exe`
 - WARP 状态字符串必须判 `Status update: Connected`（`Disconnected` 里也含 connected 字样），别只看 `unstable`。
 - 多实例争 `cache.db`（bbolt flock）会互等卡死：重启 sing-box 前先杀旧进程并等它真退。
 - 别用 `IHUI-*` 当任务名（仓库防回潮脚本按 `IHUI*` 通配清理）。
+- **三个守护不许同时动 WARP**（2026-12-26 21:44–21:57 实撞）：`warp-heal` 换点期间 `net-guard` / `net-baseline-guard`
+  冲进来重启服务并断开兜底，把 3 个候选接入点全部打成「连接失败」；且当时 `NetKeep-WarpHeal` 执行上限只有 12 分钟，
+  3 候选 × 90 秒重连等待还没走到收尾就被任务计划程序杀掉（`warp-heal.log` 没有收尾行、`warp-heal-state.json` 没更新）。
+  已治：`warp-heal.lock` 互斥（见 2.3）+ 测速中途 busy 复检 + WarpHeal 上限放宽到 25 分钟。
 - 机器高负载（内存吃紧/大量进程）时，SYSTEM 计划任务启动会慢到几十秒甚至超时被杀（`LastTaskResult=267014`）——
   先看机器负载，别误判成脚本坏了。
 - 原 `urltest` 按延迟选节点会挑到延迟低但吞吐 0.2 Mbps 的坏节点（如 n13），已废弃，改为实测吞吐的 selector。
 - 自己搭 VLESS Worker（CF 1101）、WARP WireGuard、4 路并发、CDN 前置 vless、卫星免费 — 都已实测死路。
-
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
