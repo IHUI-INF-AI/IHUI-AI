@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 98131cd0e302cb8939c16f55b02d7287cc511385
-// inputsSha256: 43f3ee62ac1b701395a371d54010eb6b299a9e2801c32ff0f14cadf248ec8435
+// sourceCommit: 400d11970044ef3b2bfed5d79126cf45de4e1610
+// inputsSha256: 0994b7b44643e43788da3a57991cdc85f836157ff1cb38a1c5bf226eeee340c2
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -72,10 +72,10 @@
 // input: apps/web/app/(main)/admin/edu/class/page.tsx 01f02616707a1ee6a0c74a9c5c5b6c79176e40f7af98232db0d720191915109a
 // input: apps/web/app/(main)/admin/edu/class/schedule/page.tsx 371299a1f2cb29a605823e1add91576f937791d51a272d9ce3c1ab4b5a35604d
 // input: apps/web/app/(main)/admin/edu/course/categories/page.tsx 748805c33bd66c74244261e98c09c37a6c5790d77036208b62012c7736ce7bf4
-// input: apps/web/app/(main)/admin/edu/course/chapters/page.tsx cf5778abeaa68c65a0067e1ffbe4e8b0fd68f40e45e59def26a509f89efc6f7d
+// input: apps/web/app/(main)/admin/edu/course/chapters/page.tsx db9aa93157ee79972932266b74cb8213b115effad79b7806623761c12dbbb306
 // input: apps/web/app/(main)/admin/edu/course/page.tsx 3d07d865b0de5c5b6950cc915db34fb77b50ed5985f777ce4bcfa33bcfdcb065
 // input: apps/web/app/(main)/admin/edu/course/pay/page.tsx 54317834892a6584fb9397a20a9e79622ba22b1bfb609a330a0e62644228523d
-// input: apps/web/app/(main)/admin/edu/course/trash/page.tsx 93dcd43277444362a9f3f6b619cacd3f968cd143d5f67e27b8c37333fd2416dc
+// input: apps/web/app/(main)/admin/edu/course/trash/page.tsx 766661345ba8e86521c7643591dfd8cd26c98e2b0bc2112d93f8dbf373e7b2cb
 // input: apps/web/app/(main)/admin/edu/exam/arrangements/page.tsx aca15d78fa3d297857b833c520d68eccbd6abc562579c8b17d3ea9ae26d6f48a
 // input: apps/web/app/(main)/admin/edu/exam/categories/page.tsx ea79f2da61021574ab4cf1840705249ac16b2fe4c3fca9b8ae6a80921e277500
 // input: apps/web/app/(main)/admin/edu/exam/grades/page.tsx da8111a01c8efd58b5b1281fcb31fd981c50168f279d6b60f32046e5d2fc6a05
@@ -87,8 +87,8 @@
 // input: apps/web/app/(main)/admin/edu/finance/page.tsx 00ffd3a5f2d2354a07b618c840b2ff7608476405a18eee3122d7d55898a1f287
 // input: apps/web/app/(main)/admin/edu/finance/statistics/page.tsx f2ed741cad7e27ee1769a07b4509765c972931619e5cf1f1f6e6c50ec3a67da4
 // input: apps/web/app/(main)/admin/edu/learn/community/page.tsx 3dab61e5939a466d877a752bc90d01d51bb9bd50d8388cd8b8f1dee92045b2cb
-// input: apps/web/app/(main)/admin/edu/learn/homework/page.tsx 4faba8a968aeae18f5bdf59849f58481c792c6c00a38938e0273df692b1edc03
-// input: apps/web/app/(main)/admin/edu/learn/maps/page.tsx 73d60b7efdee723c6e48590524bc64984d70b1ce60844fc1f484583a645e5c86
+// input: apps/web/app/(main)/admin/edu/learn/homework/page.tsx e8207436c588cfb42ef210a1d4d1f7031ae6f2118f4a72e5f48c3466df241547
+// input: apps/web/app/(main)/admin/edu/learn/maps/page.tsx a6c8e900d6cb33c7ff44bc2caddc5064f1e31c3ee3e3a56a51e37b58d2eb5a4b
 // input: apps/web/app/(main)/admin/edu/learn/materials/page.tsx 9601e5a53de19f1a0cdb2b91f8d78d8f0b9fc8ce93979bc1c5cc208d436af446
 // input: apps/web/app/(main)/admin/edu/learn/page.tsx 1aa71711dda3feb92cd5e6d4b11b0ff4cd5152aa41bad5b275467d773973e9cf
 // input: apps/web/app/(main)/admin/edu/learn/recorded/page.tsx 84108fbb78329205aa64d5d74a288227c1a5f5f6f0158213b96f827b037e932a
@@ -747,7 +747,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 188b30c20a34f1e4c198ecf451a62f65f0c7141200642d92edcb5dd16c29bd76
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-26T09:51:22.536Z
+// generatedAt: 2026-12-26T12:14:40.845Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
