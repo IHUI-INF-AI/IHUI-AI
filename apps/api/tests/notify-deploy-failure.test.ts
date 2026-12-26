@@ -166,31 +166,26 @@ describe('parseCliArgs', () => {
   })
 
   it('--subject 作为 --title 兼容别名,不再静默落回「部署失败」默认标题', () => {
-    const a = t.parseCliArgs([
-      '--subject',
-      '[IHUI 调度] breach — 2 条失效',
-      '--message',
-      'm',
-    ])
+    const a = t.parseCliArgs(['--subject', '[IHUI 调度] breach — 2 条失效', '--message', 'm'])
     expect(a.title).toBe('[IHUI 调度] breach — 2 条失效')
   })
 
   it('非部署来源即使标题写成部署失败，也必须降成中性系统告警', () => {
-    expect(t.safeAlertTitle('部署失败 — production', 'ihui/scheduler-health', 'production', 'zh')).toBe(
-      '系统告警 — production',
-    )
+    expect(
+      t.safeAlertTitle('部署失败 — production', 'ihui/scheduler-health', 'production', 'zh'),
+    ).toBe('系统告警 — production')
     expect(t.safeAlertTitle('部署失败 — production', 'ihui-deployloop', 'production', 'zh')).toBe(
       '部署失败 — production',
     )
-    expect(t.safeAlertTitle('部署失败 — production', 'prod-bundle-compose', 'production', 'zh')).toBe(
-      '部署失败 — production',
-    )
-    expect(t.safeAlertTitle('部署失败 — production', 'ihui/unknown-alert-source', 'production', 'zh')).toBe(
-      '系统告警 — production',
-    )
-    expect(t.safeAlertTitle('[IHUI 配置面] breach', 'ihui/service-baseline', 'production', 'zh')).toBe(
-      '[IHUI 配置面] breach',
-    )
+    expect(
+      t.safeAlertTitle('部署失败 — production', 'prod-bundle-compose', 'production', 'zh'),
+    ).toBe('部署失败 — production')
+    expect(
+      t.safeAlertTitle('部署失败 — production', 'ihui/unknown-alert-source', 'production', 'zh'),
+    ).toBe('系统告警 — production')
+    expect(
+      t.safeAlertTitle('[IHUI 配置面] breach', 'ihui/service-baseline', 'production', 'zh'),
+    ).toBe('[IHUI 配置面] breach')
   })
 
   it('--to 传空串必须记为"显式置空"(压过 env),不是"没传"', () => {
@@ -1063,7 +1058,16 @@ describe('已送达告警自动转交 AI 总管', () => {
 
   it('排队只写临时载荷并无窗口后台拉起转交脚本，不改邮件投递结果', async () => {
     const delivered = await t.runCore(
-      ['--title', '备份失败', '--alert-id', 'pg-1', '--source', 'ihui-pg-backup', '--message', '正文'],
+      [
+        '--title',
+        '备份失败',
+        '--alert-id',
+        'pg-1',
+        '--source',
+        'ihui-pg-backup',
+        '--message',
+        '正文',
+      ],
       SMTP_ENV,
       makeDeps().deps,
     )
@@ -1105,4 +1109,3 @@ describe('已送达告警自动转交 AI 总管', () => {
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

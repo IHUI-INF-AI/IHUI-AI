@@ -2476,6 +2476,10 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
       if (!parsed.success) {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
+      const allCategories = await findAllExamCategories()
+      if (parsed.data.pid && !allCategories.some((c) => c.id === parsed.data.pid)) {
+        return reply.status(400).send(error(400, '上级分类不存在'))
+      }
       const category = await createExamCategory(parsed.data)
       return reply.status(201).send(success({ category }))
     })
@@ -2493,6 +2497,25 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
       const existing = await findExamCategoryById(idParsed.data.id)
       if (!existing) {
         return reply.status(404).send(error(404, '分类不存在'))
+      }
+      if (parsed.data.pid) {
+        if (parsed.data.pid === idParsed.data.id) {
+          return reply.status(400).send(error(400, '上级分类不能选择自身'))
+        }
+        const allCategories = await findAllExamCategories()
+        const byId = new Map(allCategories.map((c) => [c.id, c]))
+        if (!byId.has(parsed.data.pid)) {
+          return reply.status(400).send(error(400, '上级分类不存在'))
+        }
+        let cursor = byId.get(parsed.data.pid)
+        const visited = new Set<string>()
+        while (cursor && !visited.has(cursor.id)) {
+          visited.add(cursor.id)
+          if (cursor.pid === idParsed.data.id) {
+            return reply.status(400).send(error(400, '上级分类不能选择自身的下级分类'))
+          }
+          cursor = cursor.pid ? byId.get(cursor.pid) : undefined
+        }
       }
       const category = await updateExamCategory(idParsed.data.id, parsed.data)
       return reply.send(success({ category }))

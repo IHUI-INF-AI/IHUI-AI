@@ -8,7 +8,6 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
-  createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
@@ -35,10 +34,11 @@ export default function EduExamCategoriesPage() {
   const [form, setForm] = React.useState(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'exam', 'categories'],
     queryFn: () =>
       eduApi<{ list: Category[] }>(`/api/admin/exam/categories`).then((d) => d.list ?? []),
+    retry: false,
   })
 
   const saveMut = useMutation({
@@ -46,7 +46,7 @@ export default function EduExamCategoriesPage() {
       const body = {
         name: form.name.trim(),
         pid: form.pid || null,
-        sort: Number(form.sort) || 0,
+        sort: Number(form.sort),
         status: form.status ? 1 : 0,
       }
       if (editing)
@@ -89,12 +89,14 @@ export default function EduExamCategoriesPage() {
     })
   }
   const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  const submit = createRequiredFormSubmit({
-    setErr,
-    requiredValue: form.name,
-    requiredMessage: t('nameRequired'),
-    onSubmit: () => saveMut.mutate(),
-  })
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setErr(null)
+    if (!form.name.trim()) return setErr(t('nameRequired'))
+    const sort = Number(form.sort)
+    if (!form.sort.trim() || !Number.isInteger(sort) || sort < 0) return setErr(t('sortInvalid'))
+    saveMut.mutate()
+  }
 
   const categories = data ?? []
   return (
@@ -116,6 +118,7 @@ export default function EduExamCategoriesPage() {
         categories={categories}
         isLoading={isLoading}
         error={error}
+        onRetry={() => void refetch()}
         deletePending={deleteMut.isPending}
         onEdit={openEdit}
         onDelete={deleteMut.mutate}
