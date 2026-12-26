@@ -1357,6 +1357,14 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **105 passed**（新增 3 条：规划期间看屏失效不执行动作、冷却从实际执行时刻起算、WS 新连接接管同一令牌时旧连接收到 `background_action` 关闭态并被收回授权），`tests/test_desktop_fast_plan.py` **8 passed**。
 - **边界**：仍为 AI 服务端单进程内单连接调度器，不改变 30fps 视频流、真实物理麦克风整链路、完整语音页面断网 E2E、真实物理拔插显示器及生产端到端实测等 §3.1 剩余项。
 
+### 9.34 官方 Skydive 对齐第八十五批：停止看屏口令同步收回后台主动动作授权
+
+- **问题**：语音口令“别看了”/“停止看屏”或任意停表路径只停掉 `ScreenWatcher`，未收回同一连接的 `BackgroundActionScheduler`；看屏停止后守候任务仍处于已开启状态，之后同一会话重新开始看屏时会在未经用户再次显式开启的情况下自动恢复后台主动动作，且客户端收不到 `background_action` 关闭态。
+- **修复**：`apps/ai-service/app/routers/voice_stream.py` 的 `_sync_screen_watch_state(False)` 在清画面与续接暂存前先 `await background_action.stop()`，统一覆盖语音口令停止与所有 `ScreenWatcher.stop()` 路径，取消在途守候任务并向客户端外显 `background_action` 关闭态；重新开始看屏只恢复看屏，不会恢复已收回的后台主动动作授权。
+- **复用与单一真相源**：不新增调度器、组件或协议字段，不改安全白名单，沿用既有 `BackgroundActionScheduler.stop()` 的统一取消与外显路径和 `_sync_screen_watch_state` 看屏状态回调。
+- **验证**：隔离切片基于最新 HEAD，`tests/test_voice_desktop_actions.py` 全文件 **106 passed**（新增 1 条 WS 回归：带后台主动动作授权开启看屏后说“别看了”，服务端外显 `background_action` 关闭并停下看屏，同一会话再说“开始看屏”不会自动恢复后台主动动作），`py_compile` 通过。
+- **边界**：仍为 AI 服务端单进程内单连接调度器，不改变 30fps 视频流、真实物理麦克风整链路、完整语音页面断网 E2E、真实物理拔插显示器及生产端到端实测等 §3.1 剩余项。
+
 ## 9. 验证
 
 ```powershell

@@ -4145,3 +4145,60 @@ def test_ws_superseded_connection_revokes_background_action(monkeypatch) -> None
                     break
         ws_old.send_json({"type": "close"})
         assert ws_old.receive_json()["type"] == "closed"
+
+
+def test_ws_voice_stop_watch_command_revokes_background_action(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    created = _capture_watchers(monkeypatch)
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json(
+            {
+                "type": "watch_start",
+                "continuityId": "wc_bg_stop_cmd",
+                "backgroundActionEnabled": True,
+                "backgroundActionGoal": "看到下载完成点确定",
+            }
+        )
+        watch = ws.receive_json()
+        assert watch["type"] == "screen_watch" and watch["enabled"] is True
+        armed = ws.receive_json()
+        assert armed["type"] == "background_action"
+        assert armed["state"] == "armed" and armed["enabled"] is True
+        ws.send_json({"type": "start", "continuityId": "wc_bg_stop_cmd"})
+        assert ws.receive_json()["type"] == "started"
+
+        stopped = _send_text_collect(ws, "别看了")
+        assert [e["text"] for e in stopped if e["type"] == "final"] == ["好，不看了。"]
+        assert any(
+            e.get("type") == "background_action"
+            and e.get("enabled") is False
+            and e.get("state") == "off"
+            for e in stopped
+        )
+        assert any(
+            e.get("type") == "screen_watch"
+            and e.get("enabled") is False
+            and e.get("focusWindow") == ""
+            and "reason" not in e
+            for e in stopped
+        )
+        assert not created[0].enabled
+
+        # 之后同一会话里重新开始看屏,之前被收回的后台主动动作授权绝不自动恢复。
+        restarted = _send_text_collect(ws, "开始看屏")
+        assert any(
+            e.get("type") == "screen_watch" and e.get("enabled") is True
+            for e in restarted
+        )
+        assert not any(e.get("type") == "background_action" for e in restarted)
+        ws.send_json({"type": "close"})
+        while True:
+            ev = ws.receive_json()
+            if ev["type"] == "closed":
+                break

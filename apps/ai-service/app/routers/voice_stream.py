@@ -989,6 +989,9 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 )
         else:
             # 停止看屏也清空画面与摘要:同一会话再次开始看屏不能复用上一次看屏的旧画面。
+            # 同时收回后台主动动作授权(语音口令“别看了”/“停止看屏”或任何停表路径),
+            # 避免看屏停后守候任务残留、之后重新开始看屏时未经再次显式开启就恢复执行。
+            await background_action.stop()
             if not preserve_screen_continuity:
                 live_screen.clear()
                 voice_desktop_actions.forget_live_screen_continuity(

@@ -559,6 +559,13 @@
 - **验证**：隔离切片基于最新 HEAD，`tests/test_voice_desktop_actions.py` **105 passed**（新增 3 条：规划期间看屏失效不执行、冷却从执行时刻起算、WS 接管同一令牌收回旧连接后台主动动作），`tests/test_desktop_fast_plan.py` **8 passed**，`py_compile` 通过。
 - **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
 
+**第八十五批（2026-12-27，停止看屏口令同步收回后台主动动作授权）：**
+
+- **问题**：语音口令“别看了”/“停止看屏”只停 `ScreenWatcher`，未收回同连接的 `BackgroundActionScheduler`，守候任务仍处于已开启状态；同一会话重新开始看屏时会在未经再次显式开启的情况下自动恢复后台主动动作，客户端也收不到关闭态。
+- **修复**：`voice_stream.py` 的 `_sync_screen_watch_state(False)` 在清画面前先 `await background_action.stop()`，统一覆盖语音口令停止与所有停表路径，取消在途守候任务并向客户端外显 `background_action` 关闭态；重新看屏不恢复已收回授权。沿用既有调度器 `stop()` 与状态回调，不新增组件/协议字段。
+- **验证**：隔离切片 `tests/test_voice_desktop_actions.py` **106 passed**（新增 1 条 WS 回归：口令停止看屏后 `background_action` 关闭、重新开始看屏不自动恢复），`py_compile` 通过。
+- **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
+
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像官方一样顺手"的影响排序:
