@@ -5,7 +5,7 @@
     "favorites": "お気に入り",
     "history": "閲覧履歴",
     "benchmark": "AI モデルランキング",
-    "benchmarkHint": "サイト内総合ランキングと9社の権威ランキングを1つの入口に統合しました。",
+    "benchmarkHint": "サイト内総合ランキングと9社の権威モデルランキングを1つの入口に統合しました。",
     "openBenchmark": "モデルランキングを開く",
     "rankEmpty": "ランキングデータなし",
     "searchPlaceholder": "ツール・アプリ・ニュースを検索…",
@@ -884,7 +884,7 @@
     "foldEnvInits": "環境を {n} 回初期化しました",
     "foldEnds": "{n} 回締めくくりました",
     "foldOthers": "その他の操作 {n} 回",
-    "approvalExpiredNotice": "接続が切断されたため {toolName} の承認は失効しました。この操作は実行されていません。必要なら再度リクエストしてください。",
+    "approvalExpiredNotice": "接続が切断されたため、ツール {toolName} の承認は失効しました。この操作は実行されていません。必要なら再度リクエストしてください。",
     "mcp": {
       "state": {
         "connecting": "{server} に接続中…",
@@ -1038,7 +1038,7 @@
     "activityFoldShowAll": "すべての操作を表示",
     "processNarrationGroup": "プロセス解説",
     "turnChanges": {
-      "revertConfirmWithTurns": "{count}件の変更を{turns}ターンにわたって元に戻す",
+      "revertConfirmWithTurns": "チャット {turns} ターンにわたる {count} 件の変更を元に戻す",
       "expiredNote": "変更履歴は{hours}時間後に期限切れになります"
     },
     "modelQuotaExhausted": "モデルクォータが尽きた",
@@ -2061,9 +2061,9 @@
     "title": "マイウォレット",
     "balance": "利用可能残高",
     "frozen": "凍結金額",
-    "totalRecharge": "累計入金",
+    "totalRecharge": "累計チャージ",
     "totalWithdraw": "累計出金",
-    "recharge": "入金",
+    "recharge": "チャージ",
     "withdraw": "出金",
     "flowRecharge": "チャージ",
     "flowDeduct": "減算",
@@ -3033,12 +3033,12 @@
     "send": "送信"
   },
   "byokGuide": {
-    "cardTitle": "APIキー持ち込み（BYOK）",
-    "cardDesc": "プロバイダーの API キーを持ち込み、中間マージンなし、プラットフォーム手数料も無料",
-    "feature1": "50以上のプロバイダーキーに対応",
+    "cardTitle": "モデル API キー持ち込み（BYOK）",
+    "cardDesc": "モデルプロバイダーの API キーを持ち込み、中間マージンなし、プラットフォーム手数料も無料",
+    "feature1": "50以上のモデルプロバイダーキーに対応",
     "feature2": "自分の API キー利用時のプラットフォーム手数料は 0",
     "feature3": "無料モデルは完全無料",
-    "cta": "APIキーを設定",
+    "cta": "モデル API キーを設定",
     "freeNoteTitle": "無料モデルは無料",
     "freeNoteDesc": "BYOKでCloudflare Workers AI、GitHub Models、NVIDIA NIMなどの無料プロバイダーに接続 — 完全無料で利用可能、プラットフォーム料金は一切なし。"
   },
@@ -3071,22 +3071,22 @@
     "mockDataNoteDesc": "現在サンプルデータを表示しています。API準備後に実際の収益が更新されます"
   },
   "byokWizard": {
-    "trigger": "ワンクリック API キー設定",
-    "title": "API キー ワンクリック設定",
+    "trigger": "ワンクリックでモデル API キーを設定",
+    "title": "モデル API キー ワンクリック設定",
     "subtitle": "4 ステップで API Key を設定し、すぐにモデルを使い始める",
     "step1Title": "プロバイダー選択",
     "step1Desc": "使用するAIプロバイダーを選択してください。無料providerは無料",
     "step2Title": "Key入力",
-    "step2Desc": "API Keyを入力してください。暗号化保存、プラットフォームは平文を見られません",
+    "step2Desc": "モデルプロバイダーで取得した API キーを入力してください。暗号化保存、プラットフォームは平文を見られません",
     "step3Title": "認証",
     "step3Desc": "API Keyが有効か自動認証",
     "step4Title": "有効化",
     "step4Desc": "設定を確認すると、このキーでモデルを呼び出せるようになります",
-    "apiKeyLabel": "API Key",
-    "apiKeyPlaceholder": "API Keyを貼り付けまたは入力してください",
+    "apiKeyLabel": "モデル API キー",
+    "apiKeyPlaceholder": "モデル API キーを貼り付けまたは入力してください",
     "apiKeyHelp": "API Keyはプロバイダーが発行するキーで、AIモデルを呼び出すために使用します。プロバイダーのウェブサイトで登録後に取得できます。",
     "stepPasteKey": "ステップ 2：モデルのキーを貼り付け",
-    "getApiKey": "API Keyを取得",
+    "getApiKey": "モデル API キーを取得",
     "pasteFailed": "貼り付け失敗、手動で入力してください",
     "freeBadge": "無料",
     "paidBadge": "有料",
@@ -3099,11 +3099,11 @@
     "verifyUnavailable": "認証サービスは一時的に利用できません",
     "verifyUnavailableDesc": "認証をスキップして有効化できます。以降の使用で自動検証されます",
     "commissionNote": "有効化後、入力した API Key は暗号化保存され、モデル呼び出しに使用されます。プラットフォーム手数料はかかりません。無料モデルも無料です。",
-    "providerLabel": "プロバイダー",
+    "providerLabel": "モデルプロバイダー",
     "activating": "有効化中",
     "activate": "キーを有効化",
     "activateFailed": "有効化失敗",
-    "successToast": "API キーの設定が完了しました。すぐに利用できます！",
+    "successToast": "モデル API キーの設定が完了しました。すぐに利用できます！",
     "next": "次へ",
     "prev": "前へ"
   },
@@ -3937,7 +3937,7 @@
           "action": "移行が完了してから再試行"
         },
         "47902": {
-          "title": "このセッションのターン数が上限に達しました",
+          "title": "このセッションのチャット回数が上限に達しました",
           "action": "しばらく待つかプランをアップグレード"
         },
         "ACCOUNT_RESTRICTED": {
@@ -4682,7 +4682,7 @@
         },
         "WORKFLOW_NOT_TRIGGERABLE": {
           "title": "このワークフローは現在トリガーできません",
-          "action": "存在・有効化・実行中のインスタンスなしを確認してから再試行"
+          "action": "ワークフローが存在し有効化されており、実行中のインスタンスがないことを確認してから再試行してください"
         },
         "ADD_JOB_FAILED": {
           "title": "定期タスクの登録に失敗しました",
@@ -5019,19 +5019,19 @@
     "materialLoadFailed": "素材の読み込み失敗",
     "agentLoadFailed": "エージェントの読み込み失敗",
     "agent": {
-      "count": "{n} 個",
+      "count": "合計 {n} 個のエージェント",
       "empty": "エージェントなし",
       "inputPlaceholder": "質問を入力…",
       "searchPlaceholder": "エージェントを検索"
     },
     "agentDetail": {
-      "runtimeTitle": "ランタイム",
+      "runtimeTitle": "エージェント実行",
       "runtimeClear": "クリア",
       "runtimePlan": "実行計画",
       "runtimePermission": "権限",
-      "runtimePermissionTool": "ツール",
-      "runtimePermissionLevel": "危険度",
-      "runtimePermissionMode": "モード",
+      "runtimePermissionTool": "権限ツール",
+      "runtimePermissionLevel": "権限レベル",
+      "runtimePermissionMode": "権限モード",
       "runtimeOutput": "出力",
       "runtimeError": "エラー",
       "runtimeEmpty": "実行記録なし",
@@ -5039,10 +5039,10 @@
       "runtimeStop": "停止",
       "runtimeSend": "送信",
       "exampleDialog": "サンプル対話",
-      "favoriteAgent": "お気に入り",
+      "favoriteAgent": "お気に入りエージェント",
       "favorited": "お気に入り済み",
       "permissionAllowed": "許可",
-      "permissionDenied": "拒否",
+      "permissionDenied": "権限が拒否されました",
       "permissionLoading": "権限読み込み中…",
       "prologue": "プロローグ",
       "promptLabel": "プロンプト",
@@ -5051,7 +5051,7 @@
       "tabRuntime": "ランタイム",
       "unfavorite": "お気に入り解除",
       "vipExclusive": "VIP限定",
-      "vipPermissionDenied": "このエージェントにはVIPが必要"
+      "vipPermissionDenied": "このエージェントには VIP 権限が必要です"
     },
     "agentList": {
       "categories": {
@@ -5183,7 +5183,7 @@
       "placeholder": "生成したい画像を説明",
       "share": "共有",
       "title": "画像生成",
-      "tryThese": "これらを試す",
+      "tryThese": "これらのプロンプトを試す",
       "vertical": "縦 1024×1792",
       "examples": [
         "可愛い猫",
@@ -5333,7 +5333,7 @@
       "voiceMessage": "[音声メッセージ]",
       "welcome": "こんにちは、下のボタンを長押しして音声会話を開始"
     },
-    "welcomeDesc": "何かお手伝いしましょうか?",
+    "welcomeDesc": "ワンストップの AI 能力集約：チャット、画像生成、動画、音声、エージェントをすべてここで。",
     "welcomeTitle": "こんにちは、IHUI AIアシスタントです",
     "businessForms": {
       "ariaLabel": "業務フォームカード",
@@ -5524,13 +5524,13 @@
     "label4": "設立日",
     "label5": "営業期間",
     "label6": "登記機関",
-    "scopeValue": "経営範囲の全文は営業執照の中国語原文に記載されています。営業執照のスキャンをご参照ください。"
+    "scopeValue": "経営範囲の全文は営業執照の中国語原文に記載されています。営業執照のスキャンをご参照ください。職業スキル研修などの許認可項目は関連規定に従って手続きしてください。"
   },
   "appPermission": {
     "intro": "IHUI AIは完全機能のために以下の権限が必要",
     "required": "必須",
     "optional": "任意",
-    "footer": "システム設定で管理可能",
+    "footer": "権限はシステム設定でいつでも管理できます",
     "goSetting": "設定へ",
     "openAllSetting": "システム設定を開く",
     "denied": "拒否済み",
@@ -5550,8 +5550,8 @@
     "desc2": "音声入力・録音機能",
     "desc3": "地理位置情報の取得",
     "desc4": "メッセージプッシュ通知の受信",
-    "desc5": "ファイルの読み書き、画像・動画のキャッシュ、オフライン教材などに使用します。システム設定でいつでもオフにできます。オフにすると一部のオフライン機能が制限されます。",
-    "desc6": "連絡先の友達の検索、招待、簡単ログインなどに使用します(ご自身の操作時のみ)。システム設定でいつでもオフにできます。",
+    "desc5": "ファイルの読み書き、画像・動画のキャッシュ、オフライン教材などに使用します。システム設定でいつでもこの権限をオフにできます。オフにすると一部のオフライン機能が制限されます。",
+    "desc6": "連絡先の友達の検索、招待、簡単ログインなどに使用します(ご自身の操作時のみ)。システム設定でいつでもこの権限をオフにできます。",
     "desc7": "簡単ログインや支払い認証などの安全なシーンに使用します。ご自身で有効にした後でのみ使用され、アプリのセキュリティ設定でいつでもオフにできます。"
   },
   "modelRecord": {
@@ -6933,7 +6933,7 @@
     "card2Link": "console.groq.com を開く",
     "card3Title": "ローカル OLLAMA(完全オフライン)",
     "card3Desc": "デスクトップ版ではローカル OSS モデルを実行可能。データは端末外に出ず、API コストゼロ。",
-    "card3Step1": "ollama.com からインストールし qwen2.5-coder 等を pull",
+    "card3Step1": "ollama.com からインストールし qwen2.5-coder などのモデルを pull します",
     "card3Step2": "デスクトップ設定でローカルエンジンを有効化",
     "card3Link": "ollama.com を開く",
     "afterFillKey": "キー取得後は",
@@ -7255,7 +7255,7 @@
       "steps": {
         "0": {
           "title": "CLI をインストール",
-          "desc": "1 行のコマンドで OpenClaw CLI をインストールできます。"
+          "desc": "1 行のコマンドで OpenClaw のコマンドラインツールをインストールできます。"
         },
         "1": {
           "title": "ログイン",
@@ -7278,7 +7278,7 @@
   },
   "health": {
     "reportTitle": "AI 健康レポート",
-    "reportEmpty": "健康アシスタントに質問すると、レポートが自動で作成されここに保存されます。",
+    "reportEmpty": "健康エージェントに質問すると、レポートが自動で作成されここに保存されます。",
     "reportKindAi": "AI 分析",
     "reportKindLocal": "ローカル健康要約",
     "reportQuestion": "今回の質問",
@@ -7351,7 +7351,7 @@
     "deviceSyncFailed": "端末データの同期に失敗しました。後でもう一度お試しください",
     "recordsTitle": "最近の記録",
     "bodyTitle": "身体構造を選択",
-    "bodyHint": "ドラッグで 3D 人体を回転でき、臓器・経絡・筋膜・筋骨をタップすると解説の表示と健康アシスタントへの質問ができます。Web デスクトップには高精度モデルがあります。",
+    "bodyHint": "ドラッグで 3D 人体を回転でき、臓器・経絡・筋膜・筋骨をタップすると解説の表示と健康エージェントへの質問ができます。Web デスクトップには高精度モデルがあります。",
     "searchPlaceholder": "臓器・経絡・筋膜・靭帯を検索",
     "noSearchResult": "一致する構造がありません",
     "category": {
@@ -7367,7 +7367,7 @@
     "briefUnavailable": "この構造の詳細は未登録です。エージェントに直接質問できます。",
     "chatTitle": "健康エージェント",
     "chatNoSelection": "構造未選択 — 自由に質問できます",
-    "emptyChat": "身体構造を選ぶか直接質問してください。健康記録を踏まえて回答します。",
+    "emptyChat": "身体構造を選ぶか直接質問してください。健康エージェントが健康記録を踏まえて回答します。",
     "quickQuestions": "質問例",
     "chatPlaceholder": "不調や聞きたいことを入力",
     "thinking": "考え中…",
