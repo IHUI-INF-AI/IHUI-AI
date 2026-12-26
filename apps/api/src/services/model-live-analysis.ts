@@ -4,9 +4,9 @@
 
 /**
  * 模型经营动态分析(2026-12-22 立,成本利润实时监控扩展):
- * 1. 模型倍率分析 —— 复用计费同源的倍率解析(网关倍率、分时倍率、积分倍率/活动),
- *    结合公开配置成本与挂牌价估算挂牌毛利率并给出调价建议;不反推成本、不把活动折扣
- *    混进中转倍率(活动只影响积分倍率)。
+ * 1. 模型倍率分析 —— 复用计费同源的倍率解析(网关倍率、分时倍率、限时活动、积分倍率),
+ *    结合公开配置成本与挂牌价估算挂牌毛利率并给出调价建议;活动按当前真实计费口径
+ *    同时作用于消费端积分与网关 token 计费(成本×1.8 保底),挂牌毛利按折后价估算。
  * 2. 动态诊断 —— 汇总利润环比、成本覆盖、倍率异常、连通性劣化等结论,每条都带真实
  *    数字证据与可跳转的处理入口,不做无依据的情绪化提示。
  */
@@ -28,7 +28,11 @@ import {
   normalizePersonalPoolProvider,
   personalPoolCostPer1kTokensCents,
 } from './personal-pool-cost.js'
-import { toPublicPointsPromotion } from './points-promotion.js'
+import {
+  applySplitTokenPromotion,
+  selectActivePointsPromotion,
+  toPublicPointsPromotion,
+} from './points-promotion.js'
 import type { PublicPointsPromotion } from './points-promotion.js'
 import type { getLiveProfitReport, LiveProfitRange } from './model-pricing-admin.js'
 
@@ -61,7 +65,10 @@ export interface LiveMultiplierRow {
   configuredMultiplier: number | null
   peakMultiplier: number
   peakRuleName: string | null
+  /** 当前有效倍率：配置 × 分时 × 活动折后价折算，已计入限时活动折扣 */
   effectiveRelayMultiplier: number | null
+  /** 活动前有效倍率：配置 × 分时，仅用于和调用日志记录的倍率链对比 */
+  effectiveRelayMultiplierBeforePromotion: number | null
   observedMultiplier: number | null
   multiplierCalls: number
   multiplierMismatch: boolean
@@ -190,6 +197,8 @@ export interface MultiplierVerdictInput {
   } | null
   peakMultiplier?: number
   peakRuleName?: string | null
+  /** 网关 token 计费当前命中的限时活动折扣(0.60 = 6 折)；无活动或原价传 null */
+  promotionDiscountMultiplier?: number | null
   observedMultiplier?: number | null
   multiplierCalls?: number
   /** 只有产生实收的调用才校验实测倍率偏差,零收入内部/免费调用不算偏差 */
@@ -199,6 +208,7 @@ export interface MultiplierVerdictInput {
 export interface MultiplierVerdict {
   configuredMultiplier: number | null
   effectiveRelayMultiplier: number | null
+  effectiveRelayMultiplierBeforePromotion: number | null
   estimatedMargin: number | null
   status: LiveMultiplierStatus
   suggestedMultiplier: number | null
@@ -209,8 +219,9 @@ export interface MultiplierVerdict {
 
 /**
  * 倍率判定的纯函数(无 IO,单测直接覆盖):
- * 挂牌毛利率 = 1 - 成本单价合计 / (挂牌单价合计 × 当前有效倍率)。
- * 有效倍率 = 网关倍率 × 分时倍率;缺成本必须判为 unknown_cost,绝不能当 0 成本虚增毛利。
+ * 挂牌毛利率 = 1 - 成本单价合计 / (折后挂牌单价合计 × 配置倍率 × 分时倍率)。
+ * 有效倍率 = 配置倍率 × 分时倍率 × 活动折后价折算比;缺成本必须判为 unknown_cost,
+ * 绝不能当 0 成本虚增毛利。活动折后价与网关 token 计费同源(成本×1.8 保底)。
  */
 export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): MultiplierVerdict {
   const peak =
@@ -221,7 +232,7 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
   const configured = input.config
     ? resolveRelayPriceMultiplier(input.config.relayPriceMultiplier)
     : null
-  const effective = configured === null ? null : configured * peak
+  const effectiveBeforePromotion = configured === null ? null : configured * peak
   const priceIn = Math.max(0, nonNegativeNumber(input.config?.inputPricePer1k) ?? 0)
   const priceOut = Math.max(0, nonNegativeNumber(input.config?.outputPricePer1k) ?? 0)
   const priceSum = priceIn + priceOut
@@ -249,19 +260,53 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
     : configuredCostOut
   const costKnown = costIn !== null && costOut !== null && (costIn > 0 || costOut > 0)
   const costSum = (costIn ?? 0) + (costOut ?? 0)
+  const rawPromoDiscount = input.promotionDiscountMultiplier
+  const promoDiscount =
+    typeof rawPromoDiscount === 'number' &&
+    Number.isFinite(rawPromoDiscount) &&
+    rawPromoDiscount > 0 &&
+    rawPromoDiscount < 1
+      ? rawPromoDiscount
+      : null
+  let effectivePriceIn = priceIn
+  let effectivePriceOut = priceOut
+  if (promoDiscount !== null && priceSum > 0) {
+    // 与网关 calculateCost 同源：仅配置售价与配置成本同时可用时才走成本×1.8 保底。
+    const hasConfigPrice = priceIn > 0 && priceOut > 0
+    const hasConfigCost = hasConfigPrice && configuredCostUsable
+    const promoted = applySplitTokenPromotion(
+      {
+        inputPointsPer1k: priceIn,
+        outputPointsPer1k: priceOut,
+        inputCostPer1k: hasConfigCost ? (configuredCostIn ?? 0) : 0,
+        outputCostPer1k: hasConfigCost ? (configuredCostOut ?? 0) : 0,
+        costBasis: hasConfigCost ? 'config' : 'points_3x',
+      },
+      promoDiscount,
+    )
+    effectivePriceIn = promoted.inputPointsPer1k
+    effectivePriceOut = promoted.outputPointsPer1k
+  }
+  const effectivePriceSum = effectivePriceIn + effectivePriceOut
+  const promoPriceRatio = priceSum > 0 ? effectivePriceSum / priceSum : 1
+  const effective =
+    effectiveBeforePromotion === null ? null : effectiveBeforePromotion * promoPriceRatio
   const observed = input.observedMultiplier ?? null
   const observedCalls = input.multiplierCalls ?? 0
+  // 调用日志记录的 multiplier 是倍率链(配置×分时×分组/阶梯)，不含活动折价，
+  // 因此偏差校验按活动前有效倍率比较，避免活动期把正常折后价误报成倍率偏差。
   const multiplierMismatch =
     observed !== null &&
     observedCalls >= 3 &&
-    effective !== null &&
+    effectiveBeforePromotion !== null &&
     (input.revenueCents === undefined || input.revenueCents > 0) &&
-    Math.abs(observed - effective) > 0.1
+    Math.abs(observed - effectiveBeforePromotion) > 0.1
 
   if (configured === null || effective === null) {
     return {
       configuredMultiplier: null,
       effectiveRelayMultiplier: null,
+      effectiveRelayMultiplierBeforePromotion: null,
       estimatedMargin: null,
       status: 'unconfigured',
       suggestedMultiplier: null,
@@ -276,6 +321,7 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
       return {
         configuredMultiplier: configured,
         effectiveRelayMultiplier: effective,
+        effectiveRelayMultiplierBeforePromotion: effectiveBeforePromotion,
         estimatedMargin: null,
         status: 'unpriced',
         suggestedMultiplier: null,
@@ -289,6 +335,7 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
       return {
         configuredMultiplier: configured,
         effectiveRelayMultiplier: effective,
+        effectiveRelayMultiplierBeforePromotion: effectiveBeforePromotion,
         estimatedMargin: null,
         status: 'loss',
         suggestedMultiplier: configured,
@@ -300,6 +347,7 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
     return {
       configuredMultiplier: configured,
       effectiveRelayMultiplier: effective,
+      effectiveRelayMultiplierBeforePromotion: effectiveBeforePromotion,
       estimatedMargin: 1,
       status: 'free',
       suggestedMultiplier: configured,
@@ -313,6 +361,7 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
     return {
       configuredMultiplier: configured,
       effectiveRelayMultiplier: effective,
+      effectiveRelayMultiplierBeforePromotion: effectiveBeforePromotion,
       estimatedMargin: null,
       status: 'unknown_cost',
       suggestedMultiplier: null,
@@ -322,21 +371,30 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
     }
   }
 
-  const weightedMargin = 1 - costSum / (priceSum * effective)
+  const weightedMargin =
+    effectiveBeforePromotion === null
+      ? 0
+      : 1 - costSum / (effectivePriceSum * effectiveBeforePromotion)
   const sideMargins: number[] = []
-  let requiredEffective = costSum / (priceSum * (1 - TARGET_MARGIN))
+  let requiredEffective = costSum / (effectivePriceSum * (1 - TARGET_MARGIN))
   if (costIn !== null && costIn > 0) {
-    if (priceIn > 0) {
-      sideMargins.push(1 - costIn / (priceIn * effective))
-      requiredEffective = Math.max(requiredEffective, costIn / (priceIn * (1 - TARGET_MARGIN)))
+    if (effectivePriceIn > 0 && effectiveBeforePromotion !== null) {
+      sideMargins.push(1 - costIn / (effectivePriceIn * effectiveBeforePromotion))
+      requiredEffective = Math.max(
+        requiredEffective,
+        costIn / (effectivePriceIn * (1 - TARGET_MARGIN)),
+      )
     } else {
       sideMargins.push(-1)
     }
   }
   if (costOut !== null && costOut > 0) {
-    if (priceOut > 0) {
-      sideMargins.push(1 - costOut / (priceOut * effective))
-      requiredEffective = Math.max(requiredEffective, costOut / (priceOut * (1 - TARGET_MARGIN)))
+    if (effectivePriceOut > 0 && effectiveBeforePromotion !== null) {
+      sideMargins.push(1 - costOut / (effectivePriceOut * effectiveBeforePromotion))
+      requiredEffective = Math.max(
+        requiredEffective,
+        costOut / (effectivePriceOut * (1 - TARGET_MARGIN)),
+      )
     } else {
       sideMargins.push(-1)
     }
@@ -353,6 +411,7 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
     return {
       configuredMultiplier: configured,
       effectiveRelayMultiplier: effective,
+      effectiveRelayMultiplierBeforePromotion: effectiveBeforePromotion,
       estimatedMargin,
       status: 'loss',
       suggestedMultiplier: suggested,
@@ -367,6 +426,7 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
     return {
       configuredMultiplier: configured,
       effectiveRelayMultiplier: effective,
+      effectiveRelayMultiplierBeforePromotion: effectiveBeforePromotion,
       estimatedMargin,
       status: 'low_margin',
       suggestedMultiplier: suggested,
@@ -382,6 +442,7 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
       return {
         configuredMultiplier: configured,
         effectiveRelayMultiplier: effective,
+        effectiveRelayMultiplierBeforePromotion: effectiveBeforePromotion,
         estimatedMargin,
         status: 'high_margin',
         suggestedMultiplier: candidate,
@@ -393,6 +454,7 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
     return {
       configuredMultiplier: configured,
       effectiveRelayMultiplier: effective,
+      effectiveRelayMultiplierBeforePromotion: effectiveBeforePromotion,
       estimatedMargin,
       status: 'high_margin',
       suggestedMultiplier: configured,
@@ -405,6 +467,7 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
   return {
     configuredMultiplier: configured,
     effectiveRelayMultiplier: effective,
+    effectiveRelayMultiplierBeforePromotion: effectiveBeforePromotion,
     estimatedMargin,
     status: 'healthy',
     suggestedMultiplier: configured,
@@ -507,12 +570,13 @@ export async function collectModelMultiplierAnalysis(args: {
   }
   const activePeakRuleCount = peakRules.filter((r) => r.enabled).length
 
+  let activePromotionRows: Awaited<ReturnType<typeof getActivePointsPromotions>> = []
   let activePromotions: PublicPointsPromotion[] = []
   try {
-    const promos = await getActivePointsPromotions()
-    activePromotions = promos.map((p) => toPublicPointsPromotion(p))
+    activePromotionRows = await getActivePointsPromotions()
+    activePromotions = activePromotionRows.map((p) => toPublicPointsPromotion(p))
   } catch {
-    logger.warn('[model-live-analysis] 读取积分活动失败')
+    logger.warn('[model-live-analysis] 读取限时活动失败')
   }
 
   const peakCache = new Map<string, PeakInfo>()
@@ -552,6 +616,11 @@ export async function collectModelMultiplierAnalysis(args: {
       // 积分倍率缺失不影响中转倍率判断,保持 null 展示为待补
     }
 
+    // 网关 calculateCost 按归一后的模型 ID 匹配活动，这里保持同一匹配方式。
+    const gatewayPromo = selected
+      ? selectActivePointsPromotion(activePromotionRows, configModelId)
+      : null
+
     const verdict = evaluateMultiplierVerdict({
       model: row.model,
       config: selected
@@ -568,6 +637,7 @@ export async function collectModelMultiplierAnalysis(args: {
         : null,
       peakMultiplier: peak.multiplier,
       peakRuleName: peak.ruleName,
+      promotionDiscountMultiplier: gatewayPromo?.discountMultiplier ?? null,
       observedMultiplier: row.observedMultiplier,
       multiplierCalls: row.multiplierCalls,
       revenueCents: row.revenueCents,
@@ -621,6 +691,7 @@ export async function collectModelMultiplierAnalysis(args: {
       peakMultiplier: peak.multiplier,
       peakRuleName: peak.ruleName,
       effectiveRelayMultiplier: verdict.effectiveRelayMultiplier,
+      effectiveRelayMultiplierBeforePromotion: verdict.effectiveRelayMultiplierBeforePromotion,
       observedMultiplier: row.observedMultiplier,
       multiplierCalls: row.multiplierCalls,
       multiplierMismatch: status === 'internal' ? false : verdict.multiplierMismatch,
@@ -848,7 +919,7 @@ export function buildMonitorInsights(input: {
       category: 'pricing',
       title: `${m.mismatchModels} 个模型窗口实测倍率与当前配置偏差超过 0.1`,
       detail: example
-        ? `例如 ${example.model}：配置有效倍率 ×${(example.effectiveRelayMultiplier ?? 0).toFixed(2)}，窗口 ${example.multiplierCalls} 次调用实测均值 ×${(example.observedMultiplier ?? 0).toFixed(2)}；可能来自用户分组、阶梯、长上下文或历史调价。`
+        ? `例如 ${example.model}：配置有效倍率${example.pointsPromotion ? '（活动前）' : ''} ×${(example.effectiveRelayMultiplierBeforePromotion ?? example.effectiveRelayMultiplier ?? 0).toFixed(2)}，窗口 ${example.multiplierCalls} 次调用实测均值 ×${(example.observedMultiplier ?? 0).toFixed(2)}；可能来自用户分组、阶梯、长上下文或历史调价。`
         : '窗口内调用日志记录的平均倍率与当前配置不一致。',
       suggestion: '核对该模型用户分组/阶梯倍率与近期调价记录，确认偏差是否符合预期。',
       link: '/admin/relay/logs',
@@ -856,24 +927,62 @@ export function buildMonitorInsights(input: {
   }
 
   if (multiplier.activePromotions.length > 0) {
-    const promo = multiplier.activePromotions[0]!
-    const end = new Intl.DateTimeFormat('zh-CN', {
-      timeZone: 'Asia/Shanghai',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(new Date(promo.endsAt))
-    insights.push({
-      id: 'points-promotion',
-      level: 'info',
-      category: 'pricing',
-      title: `积分活动「${promo.name}」生效中（${promo.discountLabel}，至 ${end}）`,
-      detail: `活动作用于 token 计费模型（消费端积分与网关接口均按折后价计费），媒体与按次计费模型不变；当前有 ${multiplier.rows.filter((r) => r.pointsPromotion).length} 个活跃计费模型命中活动。`,
-      suggestion: '核对积分活动毛利率，活动结束后倍率会自动恢复日常基准。',
-      link: '/admin/relay/models',
-    })
+    const fmtPromoEnd = (iso: string) =>
+      new Intl.DateTimeFormat('zh-CN', {
+        timeZone: 'Asia/Shanghai',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(new Date(iso))
+    // 同一活动可能拆成多条排期，按「名称+折扣+结束时间」合并后再展示和计数。
+    const grouped = new Map<string, { promo: PublicPointsPromotion; ids: Set<string> }>()
+    for (const promo of multiplier.activePromotions) {
+      const key = `${promo.name}\u0000${promo.discountLabel}\u0000${promo.endsAt}`
+      const existing = grouped.get(key)
+      if (existing) {
+        existing.ids.add(promo.id)
+      } else {
+        grouped.set(key, { promo, ids: new Set([promo.id]) })
+      }
+    }
+    const cards = [...grouped.values()].map(({ promo, ids }) => ({
+      promo,
+      ends: fmtPromoEnd(promo.endsAt),
+      models: multiplier.rows.filter(
+        (r) => r.pointsPromotion !== null && ids.has(r.pointsPromotion.id),
+      ).length,
+    }))
+    const policy =
+      '活动按折后价作用于消费端积分与网关 token 计费（网关媒体与按次计费不参与折扣），折后价受成本×1.8 保底。'
+    if (cards.length === 1) {
+      const { promo, ends, models } = cards[0]!
+      insights.push({
+        id: 'points-promotion',
+        level: 'info',
+        category: 'pricing',
+        title: `限时活动「${promo.name}」生效中（${promo.discountLabel}，至 ${ends}）`,
+        detail: `${policy}当前有 ${models} 个活跃计费模型命中活动${models > 0 ? '，折后价已计入有效倍率与挂牌毛利率估算' : ''}。`,
+        suggestion: '核对活动期折后毛利率，活动结束后倍率会自动恢复日常基准。',
+        link: '/admin/relay/models',
+      })
+    } else {
+      insights.push({
+        id: 'points-promotion',
+        level: 'info',
+        category: 'pricing',
+        title: `${cards.length} 项限时活动生效中`,
+        detail: `${cards
+          .map(
+            ({ promo, ends, models }) =>
+              `「${promo.name}」${promo.discountLabel}（至 ${ends}）命中 ${models} 个活跃计费模型`,
+          )
+          .join('；')}。${policy}`,
+        suggestion: '核对各项活动期折后毛利率，活动结束后倍率会自动恢复日常基准。',
+        link: '/admin/relay/models',
+      })
+    }
   } else if (multiplier.activePeakRuleCount === 0) {
     insights.push({
       id: 'peak-pricing-empty',
