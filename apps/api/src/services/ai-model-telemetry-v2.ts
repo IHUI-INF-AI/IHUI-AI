@@ -21,7 +21,10 @@ import { toSafeCount } from '../utils/safe-count.js'
 import { redactCredentialText } from '../utils/redact-credential-text.js'
 import { gradeRuntime, perSecond, ratio, type RuntimeGrade } from './ai-model-telemetry.js'
 import { toIso } from '../utils/iso-date.js'
-import { externalLlmCallCondition } from './external-business-scope.js'
+import {
+  externalLlmCallCondition,
+  internalTestProbeCallCondition,
+} from './external-business-scope.js'
 import type { LiveProfitRange } from './model-pricing-admin.js'
 
 type TelemetryWindow = '1h' | '24h' | '7d'
@@ -347,6 +350,9 @@ const errorCondition = sql`${llmCallLogs.status} = 'error'`
 // 成本利润监控页的真实业务连通性：与经营账本同源排除管理员/开发测试账号及 internalTest 调用，
 // 内部自用算力单独成账，不再混进对外调用量、成功率与经营转化漏斗。
 const liveExternalCall = externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId)
+const liveTestCall = internalTestProbeCallCondition(llmCallLogs.metadata, llmCallLogs.userId)
+const liveRatedCall = sql`not (${liveTestCall})`
+const PROBE_FRESH_MS = 24 * 60 * 60 * 1000
 const timeoutCondition = sql`(
   ${llmCallLogs.httpStatus} = 504
   or coalesce(${llmCallLogs.errorMessage}, '') ilike '%timeout%'
@@ -865,6 +871,18 @@ function mergeTestInfo(
   map.set(key, { status: statusWinner, lastTestedAt: latestIso })
 }
 
+export interface LiveConnectivityScopeSplit {
+  calls: number
+  successCalls: number
+  errors: number
+  errorRate: number | null
+  retryableErrors: number
+  tokens: number
+  promptTokens: number
+  completionTokens: number
+  errorBreakdown: ErrorBreakdown
+}
+
 export interface LiveConnectivityRow {
   model: string
   displayName: string | null
@@ -876,6 +894,11 @@ export interface LiveConnectivityRow {
   successCalls: number
   errors: number
   errorRate: number | null
+  testCalls: number
+  ratedCalls: number
+  ratedErrors: number
+  ratedErrorRate: number | null
+  ratedP95LatencyMs: number | null
   retryableErrors: number
   tokens: number
   promptTokens: number
@@ -894,6 +917,7 @@ export interface LiveConnectivityRow {
   lastError: string | null
   testStatus: LiveConnectivityTestStatus
   lastTestedAt: string | null
+  testStale: boolean
   grade: RuntimeGrade
   degraded: boolean
 }
@@ -910,6 +934,14 @@ export interface LiveConnectivityReport {
     successCalls: number
     errors: number
     errorRate: number | null
+    testCalls: number
+    testErrors: number
+    ratedCalls: number
+    ratedErrors: number
+    ratedErrorRate: number | null
+    ratedP95LatencyMs: number | null
+    external: LiveConnectivityScopeSplit
+    internal: LiveConnectivityScopeSplit
     retryableErrors: number
     tokens: number
     promptTokens: number
@@ -956,6 +988,7 @@ export interface LiveConnectivityReport {
       pass: number
       fail: number
       never: number
+      stale: number
       lastTestedAt: string | null
     }
     grade: RuntimeGrade
@@ -1001,27 +1034,42 @@ export async function collectLiveModelConnectivity(
     Math.floor(until.getTime() / 60_000) * 60_000 - 29 * 60_000,
   ).toISOString()
 
-  const [overallRes, aggRes, seriesRes, recentErrorRes, cfgRes, realtimeRes, rtSeriesRes] =
-    await Promise.all([
-      dbRead
-        .select({
-          calls: sql<number>`count(*)::int`,
-          externalCalls: sql<number>`count(*) filter (where ${liveExternalCall})::int`,
-          internalCalls: sql<number>`count(*) filter (where not (${liveExternalCall}))::int`,
-          successCalls: sql<number>`count(*) filter (where ${llmCallLogs.status} in ('success', 'partial'))::int`,
-          lastCallAt: sql<Date | string | null>`max(${llmCallLogs.createdAt})`,
-          lastSuccessAt: sql<
-            Date | string | null
-          >`max(${llmCallLogs.createdAt}) filter (where ${llmCallLogs.status} in ('success', 'partial'))`,
-          lastErrorAt: sql<
-            Date | string | null
-          >`max(${llmCallLogs.createdAt}) filter (where ${errorCondition})`,
-          ...errorCounts,
-          ...latencyAgg,
-          ...tokenAgg,
-          ...generationAgg,
-        })
-        .from(llmCallLogs)
+  const [
+    overallRes,
+    aggRes,
+    seriesRes,
+    recentErrorRes,
+    cfgRes,
+    realtimeRes,
+    rtSeriesRes,
+    scopeRes,
+  ] = await Promise.all([
+    dbRead
+      .select({
+        calls: sql<number>`count(*)::int`,
+        externalCalls: sql<number>`count(*) filter (where ${liveExternalCall})::int`,
+        internalCalls: sql<number>`count(*) filter (where not (${liveExternalCall}))::int`,
+        successCalls: sql<number>`count(*) filter (where ${llmCallLogs.status} in ('success', 'partial'))::int`,
+        testCalls: sql<number>`count(*) filter (where ${liveTestCall})::int`,
+        testErrors: sql<number>`count(*) filter (where ${errorCondition} and ${liveTestCall})::int`,
+        ratedCalls: sql<number>`count(*) filter (where ${liveRatedCall})::int`,
+        ratedErrors: sql<number>`count(*) filter (where ${errorCondition} and ${liveRatedCall})::int`,
+        ratedP95LatencyMs: sql<
+          number | null
+        >`percentile_cont(0.95) within group (order by ${llmCallLogs.latencyMs}) filter (where ${llmCallLogs.latencyMs} > 0 and ${liveRatedCall})`,
+        lastCallAt: sql<Date | string | null>`max(${llmCallLogs.createdAt})`,
+        lastSuccessAt: sql<
+          Date | string | null
+        >`max(${llmCallLogs.createdAt}) filter (where ${llmCallLogs.status} in ('success', 'partial'))`,
+        lastErrorAt: sql<
+          Date | string | null
+        >`max(${llmCallLogs.createdAt}) filter (where ${errorCondition})`,
+        ...errorCounts,
+        ...latencyAgg,
+        ...tokenAgg,
+        ...generationAgg,
+      })
+      .from(llmCallLogs)
         .where(baseWhere),
       dbRead
         .select({
@@ -1032,6 +1080,12 @@ export async function collectLiveModelConnectivity(
           externalCalls: sql<number>`count(*) filter (where ${liveExternalCall})::int`,
           internalCalls: sql<number>`count(*) filter (where not (${liveExternalCall}))::int`,
           successCalls: sql<number>`count(*) filter (where ${llmCallLogs.status} in ('success', 'partial'))::int`,
+          testCalls: sql<number>`count(*) filter (where ${liveTestCall})::int`,
+          ratedCalls: sql<number>`count(*) filter (where ${liveRatedCall})::int`,
+          ratedErrors: sql<number>`count(*) filter (where ${errorCondition} and ${liveRatedCall})::int`,
+          ratedP95LatencyMs: sql<
+            number | null
+          >`percentile_cont(0.95) within group (order by ${llmCallLogs.latencyMs}) filter (where ${llmCallLogs.latencyMs} > 0 and ${liveRatedCall})`,
           ...errorCounts,
           ...latencyAgg,
           ...tokenAgg,
@@ -1116,6 +1170,17 @@ export async function collectLiveModelConnectivity(
           ),
         )
         .groupBy(sql`1`),
+      dbRead
+        .select({
+          scope: sql<string>`case when ${liveExternalCall} then 'external' else 'internal' end`,
+          calls: sql<number>`count(*)::int`,
+          successCalls: sql<number>`count(*) filter (where ${llmCallLogs.status} in ('success', 'partial'))::int`,
+          ...errorCounts,
+          ...tokenAgg,
+        })
+        .from(llmCallLogs)
+        .where(baseWhere)
+        .groupBy(sql`1`),
     ])
 
   const testByModel = new Map<
@@ -1169,6 +1234,11 @@ export async function collectLiveModelConnectivity(
     })
   }
 
+  const isProbeStale = (testedAt: string | null): boolean => {
+    if (!testedAt) return false
+    const time = Date.parse(testedAt)
+    return Number.isFinite(time) && until.getTime() - time > PROBE_FRESH_MS
+  }
   const totalAggCalls = aggRes.reduce((sum, row) => sum + toSafeCount(row.calls), 0)
   const mappedRows: LiveConnectivityRow[] = aggRes.map((row) => {
     const model = String(row.model ?? 'unknown')
@@ -1178,7 +1248,16 @@ export async function collectLiveModelConnectivity(
     const errors = toSafeCount(row.errors)
     const p95LatencyMs = round0(toNullableNumber(row.p95LatencyMs))
     const errorRate = ratio(errors, calls)
-    const grade = gradeRuntime({ calls, errors, p95LatencyMs })
+    const testCalls = toSafeCount(row.testCalls)
+    const ratedCalls = toSafeCount(row.ratedCalls)
+    const ratedErrors = toSafeCount(row.ratedErrors)
+    const ratedErrorRate = ratio(ratedErrors, ratedCalls)
+    const ratedP95LatencyMs = round0(toNullableNumber(row.ratedP95LatencyMs))
+    const grade = gradeRuntime({
+      calls: ratedCalls,
+      errors: ratedErrors,
+      p95LatencyMs: ratedP95LatencyMs,
+    })
     const tokens5m = toSafeCount(row.tokens5m)
     const resolvedKey = resolveTelemetryAttributionKey(
       model,
@@ -1191,6 +1270,7 @@ export async function collectLiveModelConnectivity(
       testByModel.get(resolvedKey) ??
       testByModel.get(fallbackKey) ??
       (tailKey ? testByModel.get(tailKey) : undefined)
+    const testStale = isProbeStale(testInfo?.lastTestedAt ?? null)
     const displayInfo =
       displayByModel.get(resolvedKey) ??
       displayByModel.get(fallbackKey) ??
@@ -1207,6 +1287,11 @@ export async function collectLiveModelConnectivity(
       successCalls,
       errors,
       errorRate,
+      testCalls,
+      ratedCalls,
+      ratedErrors,
+      ratedErrorRate,
+      ratedP95LatencyMs,
       retryableErrors: toSafeCount(row.retryableErrors),
       tokens: toSafeCount(row.tokens),
       promptTokens: toSafeCount(row.promptTokens),
@@ -1222,16 +1307,17 @@ export async function collectLiveModelConnectivity(
       lastCallAt: toIso(row.lastCallAt),
       lastHttpStatus: recentError?.httpStatus ?? null,
       lastError: recentError?.message ?? null,
-      testStatus: testInfo?.status ?? 'never',
+      testStatus: testStale ? 'never' : (testInfo?.status ?? 'never'),
       lastTestedAt: testInfo?.lastTestedAt ?? null,
+      testStale,
       grade,
-      degraded: calls >= 3 && ((errorRate ?? 0) >= 0.2 || grade.tier === 'poor'),
+      degraded: ratedCalls >= 3 && ((ratedErrorRate ?? 0) >= 0.2 || grade.tier === 'poor'),
     }
   })
   mappedRows.sort((a, b) => {
     if (a.degraded !== b.degraded) return a.degraded ? -1 : 1
-    if (b.errors !== a.errors) return b.errors - a.errors
-    if (b.calls !== a.calls) return b.calls - a.calls
+    if (b.ratedErrors !== a.ratedErrors) return b.ratedErrors - a.ratedErrors
+    if (b.ratedCalls !== a.ratedCalls) return b.ratedCalls - a.ratedCalls
     return a.model.localeCompare(b.model)
   })
 
@@ -1239,7 +1325,17 @@ export async function collectLiveModelConnectivity(
   const totalCalls = toSafeCount(overall?.calls)
   const totalErrors = toSafeCount(overall?.errors)
   const p95LatencyMs = round0(toNullableNumber(overall?.p95LatencyMs))
-  const totalGrade = gradeRuntime({ calls: totalCalls, errors: totalErrors, p95LatencyMs })
+  const totalTestCalls = toSafeCount(overall?.testCalls)
+  const totalTestErrors = toSafeCount(overall?.testErrors)
+  const totalRatedCalls = toSafeCount(overall?.ratedCalls)
+  const totalRatedErrors = toSafeCount(overall?.ratedErrors)
+  const totalRatedErrorRate = ratio(totalRatedErrors, totalRatedCalls)
+  const totalRatedP95LatencyMs = round0(toNullableNumber(overall?.ratedP95LatencyMs))
+  const totalGrade = gradeRuntime({
+    calls: totalRatedCalls,
+    errors: totalRatedErrors,
+    p95LatencyMs: totalRatedP95LatencyMs,
+  })
 
   const seriesMap = new Map<string, { calls: number; errors: number }>()
   for (const row of seriesRes) {
@@ -1301,13 +1397,39 @@ export async function collectLiveModelConnectivity(
 
   const activeModels = new Set(mappedRows.map((r) => r.model)).size
   const degradedModels = new Set(mappedRows.filter((r) => r.degraded).map((r) => r.model)).size
-  const errorModels = new Set(mappedRows.filter((r) => r.errors > 0).map((r) => r.model)).size
-  const testStatuses = [...publicTestByModel.values()].map((v) => v.status)
+  const errorModels = new Set(mappedRows.filter((r) => r.ratedErrors > 0).map((r) => r.model)).size
+  const freshTests = [...publicTestByModel.values()].map((v) => ({
+    status: v.status,
+    stale: isProbeStale(v.lastTestedAt),
+  }))
+  const testStatuses = freshTests.filter((t) => !t.stale).map((t) => t.status)
+  const staleProbeCount = freshTests.filter((t) => t.stale).length
   const latestTestedAt =
     [...publicTestByModel.values()]
       .map((v) => v.lastTestedAt)
       .filter((v): v is string => Boolean(v))
       .sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null
+  const buildScopeSplit = (scope: 'external' | 'internal'): LiveConnectivityScopeSplit => {
+    const raw = (scopeRes.find((row) => String(row.scope) === scope) ?? {}) as Record<
+      string,
+      unknown
+    >
+    const scopeCalls = toSafeCount(raw.calls)
+    const scopeErrors = toSafeCount(raw.errors)
+    return {
+      calls: scopeCalls,
+      successCalls: toSafeCount(raw.successCalls),
+      errors: scopeErrors,
+      errorRate: ratio(scopeErrors, scopeCalls),
+      retryableErrors: toSafeCount(raw.retryableErrors),
+      tokens: toSafeCount(raw.tokens),
+      promptTokens: toSafeCount(raw.promptTokens),
+      completionTokens: toSafeCount(raw.completionTokens),
+      errorBreakdown: asBreakdown(raw),
+    }
+  }
+  const externalSplit = buildScopeSplit('external')
+  const internalSplit = buildScopeSplit('internal')
 
   return {
     generatedAt: until.toISOString(),
@@ -1321,6 +1443,14 @@ export async function collectLiveModelConnectivity(
       successCalls: toSafeCount(overall?.successCalls),
       errors: totalErrors,
       errorRate: ratio(totalErrors, totalCalls),
+      testCalls: totalTestCalls,
+      testErrors: totalTestErrors,
+      ratedCalls: totalRatedCalls,
+      ratedErrors: totalRatedErrors,
+      ratedErrorRate: totalRatedErrorRate,
+      ratedP95LatencyMs: totalRatedP95LatencyMs,
+      external: externalSplit,
+      internal: internalSplit,
       retryableErrors: toSafeCount(overall?.retryableErrors),
       tokens: toSafeCount(overall?.tokens),
       promptTokens: toSafeCount(overall?.promptTokens),
@@ -1361,7 +1491,8 @@ export async function collectLiveModelConnectivity(
         totalModels: publicTestByModel.size,
         pass: testStatuses.filter((status) => status === 'PASS').length,
         fail: testStatuses.filter((status) => status === 'FAIL').length,
-        never: testStatuses.filter((status) => status === 'never').length,
+        never: testStatuses.filter((status) => status === 'never').length + staleProbeCount,
+        stale: staleProbeCount,
         lastTestedAt: latestTestedAt,
       },
       grade: totalGrade,
