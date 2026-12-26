@@ -3966,7 +3966,8 @@
           "title": "学习地图",
           "titleRequired": "标题不能为空",
           "total": "共 {total} 条",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "loadFailed": "学习地图列表加载失败"
         },
         "materials": {
           "allTypes": "全部类型",
