@@ -24,10 +24,17 @@ import {
  * 跨端回潮即红(守门 `scripts/tests/shared-button-tier-base.test.mjs`)。
  * RN 的 cva 实例与本文件用「同基座 + 同共享档 + 同追加档」保证等价,而非共用同一份 cva。
  */
-type ButtonVariant = keyof typeof SHARED_BUTTON_VARIANT_CLASSES
+type ButtonVariant = keyof typeof SHARED_BUTTON_VARIANT_CLASSES | 'bare'
 type ButtonSize = keyof typeof SHARED_BUTTON_SIZE_CLASSES | 'md'
 
 const BUTTON_BASE = `flex flex-row ${SHARED_BUTTON_BASE_CLASS} rounded-md`
+
+// 与 Web Button 的 bare 档同一契约：
+// 基座只负责结构与无障碍，外观 100% 由调用方 className/style 决定（用于既有 CSS 类自成一派的按钮）。
+const BUTTON_VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  ...SHARED_BUTTON_VARIANT_CLASSES,
+  bare: 'bg-transparent text-foreground font-normal',
+}
 
 const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
   ...SHARED_BUTTON_SIZE_CLASSES,
@@ -92,9 +99,9 @@ export function Button({
   return (
     <View
       className={cn(
-        BUTTON_BASE,
-        SHARED_BUTTON_VARIANT_CLASSES[variant],
-        BUTTON_SIZE_CLASSES[size],
+        variant === 'bare' ? `flex flex-row ${SHARED_BUTTON_BASE_CLASS}` : BUTTON_BASE,
+        BUTTON_VARIANT_CLASSES[variant],
+        variant !== 'bare' && BUTTON_SIZE_CLASSES[size],
         isDisabled && 'opacity-50',
         className,
       )}
@@ -105,7 +112,10 @@ export function Button({
       {loading ? (
         <View className="h-lg w-lg animate-spin rounded-full border-2 border-current border-t-transparent" />
       ) : (
-        renderButtonLabel(children, cn('text-body font-medium leading-none', textClassName))
+        renderButtonLabel(
+          children,
+          variant === 'bare' ? '' : cn('text-body font-medium leading-none', textClassName),
+        )
       )}
     </View>
   )

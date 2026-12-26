@@ -14,6 +14,7 @@ import LineIcon from '@/components/LineIcon'
 import './calendar.css'
 import { onToast } from '@/host/on-toast'
 import { pad2 } from '@ihui/shared/utils/pad'
+import Button from '@/components/Button'
 
 type LiveStatus = Live['status']
 
@@ -153,7 +154,7 @@ export default function LiveCalendar() {
     <View className="cal-page">
       <View className="cal-header">
         <View className="cal-nav">
-          <View
+          <Button variant="bare"
             className="cal-nav-btn"
             hoverClass="opacity-60"
             onClick={() => shift(-1)}
@@ -161,14 +162,14 @@ export default function LiveCalendar() {
             ariaLabel={tt('live.calendar.prevMonth', '')}
           >
             <LineIcon name="chevron-left" size={32} />
-          </View>
+          </Button>
           <Text className="cal-title">
             {year}
             {tt('live.calendar.year', '年')}
             {month + 1}
             {tt('live.calendar.month', '月')}
           </Text>
-          <View
+          <Button variant="bare"
             className="cal-nav-btn"
             hoverClass="opacity-60"
             onClick={() => shift(1)}
@@ -176,11 +177,11 @@ export default function LiveCalendar() {
             ariaLabel={tt('live.calendar.nextMonth', '')}
           >
             <LineIcon name="chevron-right" size={32} />
-          </View>
+          </Button>
         </View>
-        <View className="cal-today-btn" hoverClass="opacity-60" onClick={goToday}>
+        <Button variant="bare" className="cal-today-btn" hoverClass="opacity-60" onClick={goToday}>
           <Text>{tt('live.calendar.today', '今天')}</Text>
-        </View>
+        </Button>
       </View>
       <View className="cal-stat">
         <Text>{tt('live.calendar.monthStat', '本月')}</Text>
@@ -237,13 +238,13 @@ export default function LiveCalendar() {
                   )}
                   {live.startTime && <Text>{live.startTime}</Text>}
                 </View>
-                <View
+                <Button variant="bare"
                   className={`cal-action ${cfg.actionCls}`}
                   hoverClass="opacity-60"
                   onClick={() => onAction(live)}
                 >
                   <Text>{tt(cfg.actionKey, cfg.actionFb)}</Text>
-                </View>
+                </Button>
               </View>
             </ThemeRoot>
           )

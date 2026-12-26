@@ -1622,7 +1622,7 @@ export default function UserIndex() {
                 {tf('user.share.shareTo', '分享给好友')}
               </Text>
               {/* 分享按钮 */}
-              <View
+              <Button variant="bare"
                 className="share-popup-btn"
                 hoverClass="opacity-60"
                 onClick={() => {
@@ -1651,7 +1651,7 @@ export default function UserIndex() {
                 }}
               >
                 {tf('share.shareNow', '立即分享')}
-              </View>
+              </Button>
             </View>
           </View>
         ) : null}

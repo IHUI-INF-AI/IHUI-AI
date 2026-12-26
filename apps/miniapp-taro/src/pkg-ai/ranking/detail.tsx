@@ -35,6 +35,7 @@ import './detail.css'
 import { onToast } from '@/host/on-toast';
 
 import { useDrawerScrollBump } from '@/lib/use-drawer-scroll-fade';
+import Button from '@/components/Button'
 
 
 /** 排行榜详情数据(字段从列表项中筛选,后端无单条详情接口时走列表 find) */
@@ -213,20 +214,20 @@ export default function RankingDetailPage() {
       <View className="detail-nav">
         <Text className="detail-nav-title">{navTitle}</Text>
         <View className="detail-nav-actions">
-          <View
+          <Button variant="bare"
             className="detail-nav-btn"
             onClick={() => openDrawer('fenlei')}
             hoverClass="opacity-60"
           >
             <Text>{tt('ranking.fenlei', '分类')}</Text>
-          </View>
-          <View
+          </Button>
+          <Button variant="bare"
             className="detail-nav-btn"
             onClick={() => openDrawer('menu')}
             hoverClass="opacity-60"
           >
             <Text>{tt('ranking.menu', '菜单')}</Text>
-          </View>
+          </Button>
         </View>
       </View>
 

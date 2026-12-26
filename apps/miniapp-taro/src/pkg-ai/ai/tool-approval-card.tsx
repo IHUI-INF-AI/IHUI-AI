@@ -42,6 +42,7 @@ import {
   type TranslateWithFallback,
 } from './tool-approval-text'
 import './tool-approval-card.css'
+import Button from '@/components/Button'
 
 /** 上送给页层的决策载荷(页层只负责经 api-client 送出,不再判档)。 */
 export type ApprovalDecisionPayload = ReturnType<typeof buildApprovePayload>
@@ -124,7 +125,7 @@ export default function ToolApprovalCard({
             <Text className="tac-args-label">{texts.scopeLabel}</Text>
             <View className="tac-scope-row">
               {tiers.map((tier) => (
-                <View
+                <Button variant="bare"
                   key={tier.scope}
                   className={scope === tier.scope ? 'tac-scope-btn is-active' : 'tac-scope-btn'}
                   hoverClass="tac-hover"
@@ -132,7 +133,7 @@ export default function ToolApprovalCard({
                   onClick={() => setScope(tier.scope)}
                 >
                   <Text>{tier.label}</Text>
-                </View>
+                </Button>
               ))}
             </View>
           </View>

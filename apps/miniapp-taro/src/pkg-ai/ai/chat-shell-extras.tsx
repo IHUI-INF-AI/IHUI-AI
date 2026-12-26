@@ -53,6 +53,7 @@ import { ChatListHeader, ChatThinkingPlaceholder } from './chat-list-extras'
 import { ModelDrawer, AgentDrawer, HistoryDrawer } from './ChatDrawers'
 import AgentTipDialog from './AgentTipDialog'
 import type { ChatScreenMessage, ChatScreenProps } from '@ihui/rn-app'
+import Button from '@/components/Button'
 
 // 端内壳上下文:页级状态/回调按页内局部名 shorthand 传入。
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -561,9 +562,9 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         }}
       />
       {thinking ? (
-        <View className="send-btn" onClick={stopGeneration} hoverClass="opacity-60">
+        <Button variant="bare" className="send-btn" onClick={stopGeneration} hoverClass="opacity-60">
           <Text>{t('ai.stop')}</Text>
-        </View>
+        </Button>
       ) : null}
     </View>
   )
