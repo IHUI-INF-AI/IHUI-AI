@@ -4,29 +4,50 @@
 
 'use client'
 
-import * as React from 'react'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useTranslations, useLocale } from 'next-intl'
 import { Building2, ChevronRight, Palette } from 'lucide-react'
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
-import {
-  DeviceManager,
-  IpWhitelist,
-  LoginHistory,
-  SecurityScore,
-  SessionManager,
-  TwoFactorAuth,
-  ThemeBackupSync,
-} from '@/components/settings'
+
+/** 安全中心各面板只在切到「安全中心」标签时挂载:按需异步加载,外观首屏不再下载全部安全组件。 */
+const DeviceManager = dynamic(
+  () => import('@/components/settings/DeviceManager').then((m) => m.DeviceManager),
+  { loading: () => null },
+)
+const IpWhitelist = dynamic(
+  () => import('@/components/settings/IpWhitelist').then((m) => m.IpWhitelist),
+  { loading: () => null },
+)
+const LoginHistory = dynamic(
+  () => import('@/components/settings/LoginHistory').then((m) => m.LoginHistory),
+  { loading: () => null },
+)
+const SecurityScore = dynamic(
+  () => import('@/components/settings/SecurityScore').then((m) => m.SecurityScore),
+  { loading: () => null },
+)
+const SessionManager = dynamic(
+  () => import('@/components/settings/SessionManager').then((m) => m.SessionManager),
+  { loading: () => null },
+)
+const TwoFactorAuth = dynamic(
+  () => import('@/components/settings/TwoFactorAuth').then((m) => m.TwoFactorAuth),
+  { loading: () => null },
+)
+const ThemeBackupSync = dynamic(
+  () => import('@/components/settings/ThemeBackupSync').then((m) => m.ThemeBackupSync),
+  { loading: () => null },
+)
 
 import { LanguageCard } from './LanguageCard'
 import { SidebarCard } from './SidebarCard'
 import { MiniappQrCard } from './MiniappQrCard'
 import { DesktopSettingsCard } from './DesktopSettingsCard'
-import { NetAccelCard } from '@/components/settings/net-accel-card'
-import { SIDEBAR_KEY, SUB_PAGES } from './helpers'
+import { SUB_PAGES, SUB_PAGE_GROUP_KEYS } from './helpers'
+import { useSidebarCollapsed } from '@/hooks/use-sidebar-collapsed'
 
 import { useAuthStore } from '@/stores/auth'
 import { canSeeTenantAdminEntry } from '@/components/sidebar/use-nav-visibility'
@@ -35,8 +56,9 @@ import { PageShell } from '@/components/common'
 
 export default function SettingsPage() {
   const t = useTranslations('settings')
+  const tTenantApps = useTranslations('tenantApps')
   const locale = useLocale()
-  const [collapsed, setCollapsed] = React.useState(false)
+  const [collapsed, setCollapsed] = useSidebarCollapsed()
 
   const roleId = useAuthStore((s) => s.user?.roleId)
   const { roles, loaded } = useMyTenantRoles()
@@ -46,15 +68,6 @@ export default function SettingsPage() {
     isSystemAdmin: (roleId ?? 0) >= 1,
     tenantRoles: loaded ? roles : undefined,
   })
-
-  React.useEffect(() => {
-    setCollapsed(localStorage.getItem(SIDEBAR_KEY) === 'true')
-  }, [])
-
-  const toggleCollapsed = (v: boolean) => {
-    setCollapsed(v)
-    localStorage.setItem(SIDEBAR_KEY, String(v))
-  }
 
   const switchLocale = (l: string) => {
     if (l === locale) return
@@ -90,11 +103,9 @@ export default function SettingsPage() {
               />
             </Link>
             <LanguageCard t={t} locale={locale} onSelect={switchLocale} />
-            <SidebarCard t={t} collapsed={collapsed} onToggle={toggleCollapsed} />
+            <SidebarCard t={t} collapsed={collapsed} onToggle={setCollapsed} />
             <MiniappQrCard t={t} />
             <DesktopSettingsCard />
-            {/* 2026-12-26「网络加速 · 8K」：桌面端独占（浏览器里卡片自己不渲染） */}
-            <NetAccelCard />
             <ThemeBackupSync />
             {canManageTenantApps && (
               <Link
@@ -104,10 +115,8 @@ export default function SettingsPage() {
               >
                 <Building2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-body font-medium">企业应用凭据</div>
-                  <p className="mt-0.5 meta-text">
-                    飞书/钉钉/企微/微信自建应用按租户隔离，终端成员扫码接入
-                  </p>
+                  <div className="text-body font-medium">{tTenantApps('title')}</div>
+                  <p className="mt-0.5 meta-text">{tTenantApps('entryDesc')}</p>
                 </div>
                 <ChevronRight
                   className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
@@ -130,28 +139,53 @@ export default function SettingsPage() {
           </div>
         </TabsContent>
 
-        {/* 全部设置:直接消费 helpers 的 SUB_PAGES(唯一事实源),
-            原 /settings/dashboard 的 17 条索引并入本页,旧页已删除。 */}
+        {/* 全部设置:直接消费 helpers 的 SUB_PAGES(唯一事实源),按侧栏既有分组展示,
+            原 /settings/dashboard 的索引并入本页,旧页已删除。 */}
         <TabsContent value="all" className="min-h-0">
-          <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
-            {SUB_PAGES.map((item) => {
-              const Icon = item.icon
+          <div className="space-y-5">
+            {SUB_PAGE_GROUP_KEYS.map((groupKey) => {
+              const items = SUB_PAGES.filter(
+                (item) =>
+                  item.groupKey === groupKey &&
+                  (!('adminOnly' in item && item.adminOnly) || canManageTenantApps),
+              )
+              if (items.length === 0) return null
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="group flex items-center gap-3 rounded-xs border border-line-container p-4 transition-colors hover:bg-accent"
-                >
-                  <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-body font-medium">{t(item.titleKey)}</div>
-                    <p className="mt-0.5 line-clamp-2 meta-text">{t(item.descKey)}</p>
+                <section key={groupKey} aria-labelledby={`settings-group-${groupKey}`}>
+                  <h2 id={`settings-group-${groupKey}`} className="mb-2 meta-text font-medium">
+                    {t(groupKey)}
+                  </h2>
+                  <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+                    {items.map((item) => {
+                      const Icon = item.icon
+                      const isTenantApps = 'namespace' in item && item.namespace === 'tenantApps'
+                      const title = isTenantApps ? tTenantApps(item.titleKey) : t(item.titleKey)
+                      const desc =
+                        'descKey' in item && item.descKey
+                          ? isTenantApps
+                            ? tTenantApps(item.descKey)
+                            : t(item.descKey)
+                          : null
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          className="group flex items-center gap-3 rounded-xs border border-line-container p-4 transition-colors hover:bg-accent"
+                        >
+                          <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-body font-medium">{title}</div>
+                            {desc && <p className="mt-0.5 line-clamp-2 meta-text">{desc}</p>}
+                          </div>
+                          <ChevronRight
+                            className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      )
+                    })}
                   </div>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
-                </Link>
+                </section>
               )
             })}
           </div>
