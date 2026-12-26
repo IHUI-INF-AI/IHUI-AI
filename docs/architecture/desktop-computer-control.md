@@ -1326,6 +1326,13 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-26 现读)**:Web 隔离切片 `vitest run tests/use-realtime-voice.test.ts tests/desktop-hud-voice.test.ts` 连续两次 → **44 passed**(语音 hook 36 例:原 35 例回归 + 新增“原生引擎无人取帧自动停采后，网页按同一看屏会话限流重拉”，HUD 桥 8 例:原 7 例回归 + 新增空帧/变化帧保留 `engineActive:false`),两次结果一致。Rust 隔离编译切片 `cargo test --lib desktop_background_watch` → **编译通过,新增代码无专属警告**;真实 Tauri crate 测试可执行文件仍受本机已知 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND` 阻塞,故真实 WGC 用例仍未运行。同源模块隔离逻辑壳 `cargo test` → **5 passed, 1 ignored**(新增“租约在取帧时续约、无人取帧时过期停采并清空队列”用例通过;真实引擎用例仍 ignored)。
 - **未覆盖/边界(如实说明)**:租约只在应用进程内有效,应用退出/系统休眠期间由进程生命周期负责;租约按“最近一次实际取帧”计算,不绑定账号身份,换账号前旧页面若仍轮询会继续续约(第七十五批的偏好恢复已按账号隔离);仍是应用内变化帧采样流,不是 30fps 视频编码流;后台主动动作调度仍未实现,服务端暂存仍单进程内存 20 秒 TTL/64 条上限;本批无界面控件变更与新截图;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:Windows Tauri 桌面端 Rust + Web 桌面语音 hook;不改 AI 服务端协议。
 
+### 9.30 官方 Skydive 对齐第七十九批:Rust测试清单根治与真实WGC持续帧流/租约失活验收
+
+- **背景与根因**:此前多批把 Rust 测试可执行文件启动即报 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND` 记作“系统 DLL 环境问题”。本批比对导入表与系统导出表定位到真正根因:测试可执行文件导入 `comctl32.dll!TaskDialogIndirect`(tray-icon 的 `common-controls-v6` 特性),但 Rust 测试 harness 没有 Tauri 主程序内嵌的 Common-Controls v6 清单,Windows 只能加载 System32 的 comctl32 v5.82,该版本没有 `TaskDialogIndirect` 导出,加载器在进入 main 前即失败。
+- **修复**:`apps/desktop/src-tauri/build.rs` 在 `tauri_build::try_build(...)` 之后(仅 Windows)把纯净的 Common-Controls v6 清单写入 `OUT_DIR/ihui-common-controls-test.manifest`,并通过 `cargo:rustc-link-arg-tests=/MANIFESTINPUT:<path>` 只给测试目标嵌入;主程序清单仍由原 `app_manifest` 负责,不改业务逻辑、协议、界面与运行时行为,也不新增依赖。
+- **真实验收(2026-12-26 现读)**:`cargo test --lib desktop_background_watch -- --test-threads=1` 连续两次 → **5 passed, 2 ignored**(常规单测无需手工复制清单即可直接启动测试 exe);设置 `IHUI_DESKTOP_COMPUTER_CONTROL=1` 与 `IHUI_DESKTOP_BACKGROUND_WATCH_REAL_E2E=1`,并在真实桌面会话中打开临时变色窗口后执行 `cargo test --lib desktop_background_watch::tests::real_engine -- --ignored --nocapture --test-threads=1` → **2 passed(17.92s)**:① `real_engine_captures_and_serves_latest_frame` 真实 WGC 持久会话取到变化帧并经最新帧槽返回;② 新增 `real_engine_auto_stops_after_consumer_lease_expires` 在最后一次取帧续约后停止消费,等待 15 秒租约到期,断言引擎自动停采(`active=false`、`activeCaptures=0`、`streamMode=false`、`lastError=后台看屏页面已停止取帧，原生引擎已自动停采`),自动停采后 `watch-engine:next` 返回 `engineActive=false` 且 `changed=false`。真实变化帧由临时本地变色窗口制造,测试结束即关闭并清理。证据日志:`D:/DevCaches/Temp/ihui-b30-rust/cargo79e1.log`、`cargo79e2.log`、`cargo79-real.log`。
+- **未覆盖/边界(如实说明)**:仍只是 Rust 引擎层真实桌面验收,不是真实桌面端完整窗口/HUD 截图验收;仍是应用进程内变化帧采样流,不是 30fps 视频编码流,应用退出即停;后台主动动作调度仍未实现;真实物理麦克风采集→STT→语音服务→主窗自动发送整链路、完整语音页面断网 E2E 与真实物理拔插显示器 E2E 仍待对应硬件/条件,不能拿本轮结果冒充。平台独占:Windows Tauri 桌面端 Rust 构建脚本与后台看屏模块;不改 Web/RN/小程序界面与服务端协议。
+
 ## 9. 验证
 
 ```powershell

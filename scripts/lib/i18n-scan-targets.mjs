@@ -161,7 +161,7 @@ export const TARGETS = {
     // 但端 scanTargets 不含它 ⇒ 76 枚 waiting.* + 10 枚 permissionTier.mode.* 恒被判死。
     // 与 2026-09-12 给 taro / mobile-rn 加 `packages/shared/src` 的同一先例同形(窄口径:只加 chat,
     // 不加 packages/app —— taro 票实测会把别端专属键倒灌成本端假 wire)。
-    scanTargets: ['apps/extension/entrypoints', 'apps/extension/src', 'apps/extension/lib', 'packages/shared/src/chat'],
+    scanTargets: ['apps/extension/entrypoints', 'apps/extension/src', 'apps/extension/lib', 'packages/shared/src/chat', 'packages/shared/src/import-analysis/source-catalog.ts'],
   },
   desktop: {
     localeDir: 'packages/i18n/messages/desktop',

@@ -330,28 +330,15 @@
   },
   "community": {
     "posts": "帖子",
-    "text1": "智汇AI用户",
     "text2": "智汇AI",
-    "text3": "AI 应用 · 智汇AI社区",
-    "failed6": "获取价格信息失败",
-    "like7": "已点赞",
     "text8": "页面未配置",
     "copy9": "链接已复制,请在浏览器打开",
     "failed10": "复制失败,请重试",
     "text11": "对话页未配置",
     "confirm12": "确定删除此对话?",
-    "search13": "语音搜索请在完整版使用",
-    "search14": "图片搜索请在完整版使用",
-    "text15": "智能体推荐",
     "detail16": "分类详情页未配置",
-    "success17": "支付成功(mock)",
-    "pay18": "支付参数异常",
-    "m3": "搜索智能体",
-    "y1": "{p1}时长",
-    "y2": "购买智能体:{p1}",
     "follow": "关注",
     "follower": "粉丝",
-    "loadFailedTapRetry": "加载失败，点击重试",
     "title": "智汇AI",
     "subtitle": "智能体社区：发现并用好每一个 AI",
     "categories": "分类",
@@ -369,7 +356,6 @@
   },
   "agent": {
     "title": "智能体",
-    "empty": "暂无智能体",
     "createTitle": "创建智能体",
     "fieldName": "名称",
     "fieldCategory": "分类",
@@ -5671,15 +5657,6 @@
     "cancelJoin": "取消报名"
   },
   "chatSettingsPage": {
-    "followUpMode": {
-      "title": "运行中发送消息",
-      "subtitle": "选择 AI 回复过程中你发送新消息时的处理方式",
-      "localHint": "仅保存在当前设备，切换后立即生效",
-      "queue": "排队等待",
-      "queueDesc": "等这轮回答结束后，再按顺序发送",
-      "steer": "插话优先",
-      "steerDesc": "当前回复支持时立刻插入提醒 AI；不支持时自动转为排队并提示"
-    },
     "model": "模型"
   },
   "eduProgressPage": {
@@ -6087,9 +6064,6 @@
     "favoriteAdd": "收藏",
     "favoriteSaved": "已收藏",
     "favoriteCancel": "取消收藏",
-    "favoritesEmpty": "还没有收藏文章",
-    "favoritesEmptyHint": "在资讯卡片右上角或详情页点击「收藏」，就会出现在这里，随时回来继续读。",
-    "favoritesLoadFailed": "收藏列表加载失败，请稍后重试",
     "sortLatest": "最新",
     "sortScore": "评分优先",
     "statsArticles": "已收录",
@@ -6117,8 +6091,6 @@
     "overview": "总览",
     "updatedAt": "更新于 {time}",
     "onlyUnread": "只看未读",
-    "unreadEmptyHint": "可以翻到下一页继续看，或关闭「只看未读」查看本页全部内容。",
-    "unreadEmptyTitle": "本页暂时没有未读文章",
     "answerTitle": "情报直答",
     "answerHint": "站内资讯自动汇总 · 附原文",
     "answerLoading": "正在检索站内资讯…",
@@ -7108,7 +7080,6 @@
     "refresh": "刷新"
   },
   "bab": {
-    "modelConfig": "模型配置",
     "camera": "相机"
   },
   "chatAlert": {
