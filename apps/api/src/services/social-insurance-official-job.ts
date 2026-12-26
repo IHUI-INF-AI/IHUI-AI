@@ -50,6 +50,7 @@ import {
 import {
   JOB_RESULT_QUERY_MENUS,
   isLoggedInOfficialPage,
+  isUnitMedicalHallLoggedIn,
   readOfficialQueryPages,
 } from './official-channel/portal-reader.js'
 import { triageOfficialFailure } from './official-channel/failure-triage.js'
@@ -584,6 +585,8 @@ interface OfficialChannelSession {
   restoredFromSavedSession?: boolean
   /** 会话由服务端号池托管，状态来自号池而非当前打开的页面 */
   poolManaged?: boolean
+  /** 单位网厅登录态：只有真实打开并登录了单位网厅页面才为 true（号池个人会话不算） */
+  unitLoggedIn?: boolean | null
 }
 
 async function findOfficialChannelTargetOrRestore(
@@ -682,15 +685,24 @@ async function inspectOfficialChannelTarget(
         () => undefined,
       )
     }
+    // 单位网厅登录态单独判定：医保个人网厅(hallPersonal)会话不能冒充单位经办人登录
+    const unitLoggedIn =
+      channel === 'medical'
+        ? isUnitMedicalHallLoggedIn({ url, title, text })
+        : channel === 'hrss'
+          ? loggedIn === true
+          : null
     const message =
-      loggedIn === true
-        ? restoredFromSavedSession
-          ? `已自动恢复保存的${label}登录会话`
-          : `已登录${label}`
-        : loggedIn === false
-          ? `已打开${label}，但当前是登录页（尚未登录），请先完成扫码登录`
-          : `已打开${label}页面，但还不能确认已进入办事大厅，请确认页面已登录`
-    return { available: true, loggedIn, url, title, message, restoredFromSavedSession }
+      unitLoggedIn === true && loggedIn !== true
+        ? `已登录${label}单位网厅`
+        : loggedIn === true
+          ? restoredFromSavedSession
+            ? `已自动恢复保存的${label}登录会话`
+            : `已登录${label}`
+          : loggedIn === false
+            ? `已打开${label}，但当前是登录页（尚未登录），请先完成扫码登录`
+            : `已打开${label}页面，但还不能确认已进入办事大厅，请确认页面已登录`
+    return { available: true, loggedIn, url, title, message, restoredFromSavedSession, unitLoggedIn }
   } catch (err) {
     return {
       available: true,
@@ -1152,8 +1164,15 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
     return { status: 'session_missing' as const, message, officialRef: null, hasEvidence: false }
   }
   const pageState = await inspectOfficialChannelTarget(channel, target)
-  if (pageState.loggedIn === false) {
-    const message = `${pageState.message}。请先在该页面完成登录后重试。`
+  // 单位职工医保停保必须在已登录的医保单位网厅办理：个人网厅(hallPersonal)会话不能顶替单位经办人登录
+  const needsMedicalUnitHall = stopSubjectKind(job.jobType) === 'employee' && channel === 'medical'
+  const pageBlocked = needsMedicalUnitHall
+    ? pageState.unitLoggedIn !== true
+    : pageState.loggedIn === false
+  if (pageBlocked) {
+    const message = needsMedicalUnitHall
+      ? `内置浏览器里还没有已登录的${channelLabel}单位网厅页面（当前打开的可能是个人网厅或尚未登录单位经办人），已拦截。请先在右侧工作区打开医保单位网厅并用单位经办人账号登录后重试。`
+      : `${pageState.message}。请先在该页面完成登录后重试。`
     await writeJobLog(jobId, { status: 'session_missing', message, finishedAt: new Date() })
     return { status: 'session_missing' as const, message, officialRef: null, hasEvidence: false }
   }
@@ -1502,9 +1521,12 @@ export async function preflightOfficialJob(
     )
   }
   const pageState = await inspectOfficialChannelTarget(channel, target)
-  if (pageState.loggedIn === false) {
+  const needsMedicalUnitHall = stopSubjectKind(job.jobType) === 'employee' && channel === 'medical'
+  if (needsMedicalUnitHall ? pageState.unitLoggedIn !== true : pageState.loggedIn === false) {
     throw jobInputError(
-      `当前打开的是${channelLabel}登录页，尚未登录。请先完成扫码登录后再预检。`,
+      needsMedicalUnitHall
+        ? '当前打开的医保页面尚未登录单位网厅（个人网厅不能顶替单位经办人登录）。请先用单位经办人账号登录医保单位网厅后再预检。'
+        : `当前打开的是${channelLabel}登录页，尚未登录。请先完成扫码登录后再预检。`,
       'SESSION_MISSING',
     )
   }

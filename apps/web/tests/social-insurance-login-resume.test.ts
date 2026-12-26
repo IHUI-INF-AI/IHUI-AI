@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   arePortalChannelsLoggedIn,
+  areUnitPortalChannelsLoggedIn,
   isPreCommitLoginFailure,
   missingPortalChannels,
   neededPortalChannels,
@@ -37,5 +38,25 @@ describe('个人停保官方网厅登录续办判据', () => {
     expect(arePortalChannelsLoggedIn(session, ['hrss', 'medical'])).toBe(false)
     expect(arePortalChannelsLoggedIn(null, ['medical'])).toBe(false)
     expect(arePortalChannelsLoggedIn(null, ['tax'])).toBe(true)
+  })
+
+  it('单位网厅登录态只认真实登录的单位网厅页面，号池个人会话不算单位已登录', () => {
+    const poolOnly = {
+      channels: {
+        hrss: { loggedIn: false, poolManaged: true },
+        medical: { loggedIn: true, poolManaged: true, unitLoggedIn: false },
+      },
+    }
+    expect(areUnitPortalChannelsLoggedIn(poolOnly, ['hrss', 'medical'])).toBe(false)
+    expect(areUnitPortalChannelsLoggedIn(poolOnly, ['medical'])).toBe(false)
+    const unitReady = {
+      channels: {
+        hrss: { loggedIn: true, unitLoggedIn: true },
+        medical: { loggedIn: true, poolManaged: true, unitLoggedIn: true },
+      },
+    }
+    expect(areUnitPortalChannelsLoggedIn(unitReady, ['hrss', 'medical'])).toBe(true)
+    expect(areUnitPortalChannelsLoggedIn(null, ['medical'])).toBe(false)
+    expect(areUnitPortalChannelsLoggedIn(null, ['tax'])).toBe(true)
   })
 })

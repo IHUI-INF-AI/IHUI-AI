@@ -212,6 +212,24 @@ export function isLoggedInOfficialPage(info: {
   return classifyOfficialLogin(info) === true
 }
 
+/**
+ * 医保单位网厅登录判断(与个人网厅互不冒充):
+ * 已离开登录页/大厅欢迎页(还带“进入单位网厅”按钮的不算),且页面已出现单位业务菜单字样才算登录。
+ */
+export function isUnitMedicalHallLoggedIn(info: {
+  url?: string
+  title?: string
+  text?: string
+}): boolean {
+  const url = info.url ?? ''
+  const text = info.text ?? ''
+  if (!/ybj\.jl\.gov\.cn/i.test(url)) return false
+  if (/personLogin|unitLogin|\/login(?:[/?#]|$)/i.test(url)) return false
+  if (/hallPersonal\//i.test(url)) return false
+  if (/统一门户登录|请登录|扫码登录|进入单位网厅/.test(text)) return false
+  return /(单位业务|职工暂停参保|参保人员暂停缴费|减员申报|经办人)/.test(text)
+}
+
 async function readPageSnapshot(session: CdpSession): Promise<PageSnapshot> {
   const result = await session.evaluate<Partial<PageSnapshot>>(OFFICIAL_PAGE_SNAPSHOT_EXPRESSION)
   return {
