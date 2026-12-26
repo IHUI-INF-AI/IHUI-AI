@@ -572,6 +572,11 @@ function main() {
     reason: result.reason,
     confirmation: confirm ? { count: confirm.count, confirmed: confirm.confirmed } : null,
     cure: repair ? { attempted: repair.attempted, cured: repair.cured } : null,
+    // 失效原因留痕(2026-12-26):此前台账只存任务名,非提权会话读不到受保护任务定义时
+    // 无法定位剩余慢性失效到底卡在哪一维;补上原因供后续逐项修复(只追加字段,不改判据)。
+    breachReasons: result.rows
+      .filter((r) => r.verdict === 'breach')
+      .map((r) => ({ name: r.name, reason: r.reason })),
   })
 
   if (json) {
