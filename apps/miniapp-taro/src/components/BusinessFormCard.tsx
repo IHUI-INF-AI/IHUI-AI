@@ -264,7 +264,7 @@ export default function BusinessFormCard({
             />
           </View>
           <View className="bfc-actions">
-            <View
+            <Button variant="bare"
               className="bfc-approve"
               hoverClass="bfc-hover"
               data-action="approve"
@@ -277,8 +277,8 @@ export default function BusinessFormCard({
                   ? tt('ai.businessForms.status.submitting', '提交中…')
                   : approveLabel}
               </Text>
-            </View>
-            <View
+            </Button>
+            <Button variant="bare"
               className="bfc-reject"
               hoverClass="bfc-hover"
               data-action="reject"
@@ -286,7 +286,7 @@ export default function BusinessFormCard({
             >
               <LineIcon name="x-error" size={28} color="var(--color-danger)" />
               <Text>{tt('ai.businessForms.action.reject', '拒绝')}</Text>
-            </View>
+            </Button>
           </View>
         </View>
       ) : null}
