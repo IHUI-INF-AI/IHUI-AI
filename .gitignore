@@ -1092,6 +1092,8 @@ target/
 **/*.gz
 # i18n 源文哈希账本（gzip 压缩约 1MB，非归档产物，入库以便全端共享基线）
 !scripts/data/i18n-sync-ledger.json.gz
+# NetKeep 的 NRPT 基线 .reg（原文件 3.3MB 超单文件门限，gzip 约 215KB，入库存真源；install-tasks 部署时解压回 .reg）
+!ops/net-keep/heal/baseline/rpt-baseline.reg.gz
 **/*.bz2
 **/*.xz
 **/*.zst
