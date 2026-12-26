@@ -1818,10 +1818,13 @@ class BackgroundActionScheduler:
                     }
                 )
             return {"state": "failed", "message": message}
-        # 第八十八批:只有规划真正成功才消费当前画面修订号;模型偶发失败保留旧修订号,
-        # 下一拍对同一静止画面自动重试,连续两次失败才暂停,不会静默卡在 unchanged 永不重试。
+        # 第八十九批:只有规划成功且画面仍是规划时那一帧才消费修订号;规划是异步慢操作,
+        # 期间屏幕可能已变化,旧画面算出的动作/完成结论必须作废,下一拍按最新画面重新规划。
+        latest_revision, _latest_summary = self._live_screen.summary_snapshot()
+        if latest_revision != revision:
+            return {"state": "stale"}
         self._last_revision = revision
-        # 规划是异步慢操作;期间授权可能被收回、看屏失效或连接被新连接接管(如 superseded),
+        # 规划期间授权可能被收回、看屏失效或连接被新连接接管(如 superseded),
         # 规划结果必须作废,绝不能拿过期授权继续执行桌面动作。
         if not self.enabled or not self._is_active():
             return {"state": "paused"}

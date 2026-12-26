@@ -7,8 +7,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
-import { AlertCircle, AlertTriangle, Loader2 } from 'lucide-react'
-import { ProgressBar as SharedProgressBar } from '@ihui/ui-react'
+import { AlertCircle, AlertTriangle } from 'lucide-react'
+import { Loading as SharedLoading, ProgressBar as SharedProgressBar } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { getRelativeTimeParts } from '@/lib/format'
@@ -263,11 +263,11 @@ export function useOrchFetch<T>(url: string | null, intervalMs?: number): FetchS
 // 通用 UI 子组件
 // ────────────────────────────────────────────────────────────────────────────
 
+/** 编排中心加载占位：旋转图标与文案统一走共享 Loading，本包装只保留区块居中高度。 */
 export function Spinner({ label }: { label?: string }) {
   return (
-    <div className="flex h-32 items-center justify-center gap-2 text-body text-muted-foreground">
-      <Loader2 className="h-4 w-4 animate-spin" />
-      {label && <span>{label}</span>}
+    <div className="flex h-32 items-center justify-center">
+      <SharedLoading variant="spinner" size="sm" text={label} />
     </div>
   )
 }

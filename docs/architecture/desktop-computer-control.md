@@ -1386,6 +1386,14 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **108 passed**（新增 1 条回归：同一修订号下首次模型异常后下一拍重试成功执行动作；持续异常在静止画面连续两拍后自动暂停并外显 `enabled:false`）。
 - **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
 
+### 9.38 官方 Skydive 对齐第八十九批：规划期间画面变化时作废旧计划
+
+- **问题**：`BackgroundActionScheduler.run_once` 在异步 `_plan_step` 返回后直接消费规划时读到的修订号并执行决策；如果模型规划耗时期间屏幕已变化，按旧画面算出的点击坐标、等待判断或“已完成”结论会落到新画面上，甚至提前结束授权。
+- **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 在规划成功返回后重新读取 `LiveScreenFrameContext.summary_snapshot()`；若修订号已不同于规划前修订号，返回 `state:"stale"`，不消费 `_last_revision`、不触发任何动作、也不下发 `done/paused` 终态事件，下一拍按最新画面重新规划。授权收回与看屏失效检查仍保持在其后，`wait/done` 与动作决策仅在画面未变时生效。
+- **复用与单一真相源**：沿用既有 `BackgroundActionScheduler`、`summary_snapshot()` 修订号与 `background_action` 状态协议，不新增调度器、组件、接口或协议字段。
+- **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **109 passed**（新增 1 条回归：规划期间画面变化时动作决策与 `done` 决策均作废返回 `stale`，下一拍按最新画面重新规划并成功执行动作）。
+- **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
+
 ## 9. 验证
 
 ```powershell
