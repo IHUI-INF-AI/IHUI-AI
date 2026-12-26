@@ -591,7 +591,21 @@ def _platform_cookie_domains(platform: str) -> tuple[str, ...]:
     from .publish.platform_cookie_domains import PLATFORM_COOKIE_RULES
 
     rule = PLATFORM_COOKIE_RULES.get(_account_platform_of(platform))
-    return tuple(rule.domains) if rule else ()
+    if rule:
+        return tuple(rule.domains)
+    # 规则缺失时从登录页域名兜底(仍收窄在本平台);再取不到就返回空元组,
+    # 由上下文按 fail-closed 处理 —— 绝不放开成整个共享内置浏览器。
+    login_url = str(PLATFORM_SCAN_CONFIG.get(platform, {}).get("login_url") or "")
+    try:
+        host = (urlparse(login_url).hostname or "").lower()
+    except ValueError:
+        host = ""
+    fallback: list[str] = []
+    if host:
+        fallback.append(host)
+        if host.startswith("www."):
+            fallback.append(host[4:])
+    return tuple(fallback)
 
 
 def _collect_platform_relevant(
@@ -2095,6 +2109,7 @@ def _run_scan_task(task: ScanTask) -> None:
         _persist_task(task)  # P2 修复(2026-08-06): 终态同步到 Redis
         return
 
+    lease: _BrowserLease | None = None
     try:
         with sync_playwright() as p:
             # 2026-12-24:统一连接项目自有浏览器(智汇AI内置浏览器),不再查找或启动内部 Chromium。
@@ -2657,6 +2672,11 @@ def _run_scan_task(task: ScanTask) -> None:
         task.message = f"扫码登录异常:{type(e).__name__}: {str(e)[:200]}"
         task.completed_at = time.time()
         _persist_task(task)  # P2 修复(2026-08-06): 终态同步到 Redis
+    finally:
+        # 共享内置浏览器下,任务自己开的标签页只能靠自己收尾:任何提前 return(登录页打不开)
+        # 或异常路径都必须关掉本任务标签,否则会把标签页残留在用户内置浏览器里。
+        if lease is not None:
+            lease.close()
 
 
 def _pick_qr_clip(
