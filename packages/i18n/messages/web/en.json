@@ -107,7 +107,7 @@
     "tokens": "Tokens",
     "costEach": "Cost",
     "sessionIdPlaceholder": "Enter session_id…",
-    "subtitle": "Enter a session_id to pull all five activity kinds (steps / compaction / checkpoints / costs / injection intercepts) of that session onto one replayable timeline.",
+    "subtitle": "Enter a session_id to pull all five activity kinds (steps / context compaction / checkpoints / costs / injection intercepts) of that session onto one replayable timeline.",
     "title": "Agent Full-Activity Timeline Replay",
     "totalCost": "Total cost",
     "totalEvents": "Total events",
@@ -184,7 +184,7 @@
       "ctrl5": "Switch to ask mode",
       "ctrlAltV": "Voice: start/stop recording",
       "ctrlAltB": "Voice: auto-playback toggle",
-      "ctrlAltH": "Voice: hands-free toggle"
+      "ctrlAltH": "Voice: hands-free chat toggle"
     }
   },
   "teamMemory": {
@@ -298,7 +298,7 @@
   },
   "repoWiki": {
     "title": "Repo Wiki",
-    "description": "Auto-generate architecture & module docs from your local repo",
+    "description": "Auto-generate architecture & module knowledge base from your local code repo",
     "generateSection": "Generate Wiki",
     "repoNameLabel": "Repository",
     "repoNamePlaceholder": "Enter repository name",
@@ -5367,7 +5367,7 @@
     "menuPermission": {
       "approve": "Approve",
       "colActions": "Actions",
-      "colCode": "Code",
+      "colCode": "Permission code",
       "colName": "Menu name",
       "colPath": "Path",
       "colStatus": "Status",
@@ -5687,10 +5687,10 @@
       "description": "Description",
       "filteredCount": "{count} matched",
       "loading": "Loading...",
-      "name": "Name",
+      "name": "Permission name",
       "noData": "No permissions found",
       "resource": "Resource",
-      "searchPlaceholder": "Search name/code/description...",
+      "searchPlaceholder": "Search permission name/code/description...",
       "statsActions": "Action Types",
       "statsResources": "Resources",
       "statsTotal": "Total Permissions",
@@ -6311,7 +6311,7 @@
       "enabled": "Enabled",
       "loading": "Loading...",
       "noData": "No Data",
-      "title": "Title",
+      "title": "Search hot words management",
       "toggleSuccess": "Toggle successful",
       "wordPlaceholder": "Please enterWord"
     },
@@ -6835,7 +6835,7 @@
     },
     "skillStats": {
       "availabilityRate": "Availability Rate",
-      "availableSkills": "Available",
+      "availableSkills": "Available skills",
       "avgRating": "Avg Rating",
       "categoryDist": "Category Distribution",
       "installCount": "Installs",
@@ -6843,8 +6843,8 @@
       "loading": "Loading...",
       "noData": "No data",
       "onlineCount": "Online",
-      "pctOfTotal": "{pct}% of total",
-      "placeholderSkills": "Placeholder",
+      "pctOfTotal": "{pct}% of total skills",
+      "placeholderSkills": "Placeholder skills",
       "rank": "#",
       "rating": "Rating",
       "refresh": "Refresh",
@@ -7317,7 +7317,7 @@
       "colName": "App name",
       "colOwner": "Owner",
       "colRedirect": "Redirect URIs",
-      "colScopes": "Scopes",
+      "colScopes": "Permissions",
       "colStatus": "Status",
       "colActions": "Actions",
       "enable": "Enable",
@@ -7327,7 +7327,7 @@
       "createTitle": "Create OAuth app",
       "createDesc": "Create an open-platform OAuth app",
       "fieldRedirect": "Redirect URIs (comma separated)",
-      "fieldScopes": "Scopes (comma separated)",
+      "fieldScopes": "Permissions (comma separated)",
       "cancel": "Cancel",
       "createSubmit": "Create",
       "deleteDesc": "This action cannot be undone",
@@ -7591,7 +7591,7 @@
       "statusRevoked": "Revoked",
       "colUser": "User",
       "colApp": "App",
-      "colScopes": "Scopes",
+      "colScopes": "Permissions",
       "colStatus": "Status",
       "colAuthorizedAt": "Authorized at",
       "colExpiresAt": "Expires at",
@@ -8761,7 +8761,7 @@
       "deleteRule": "Delete tier",
       "saveConfig": "Save settings",
       "tiersTitle": "Top-up tiers",
-      "tiersDesc": "Tiers match by minimum amount; a 1.2 multiplier credits 120 for 100, and bonus is added on top",
+      "tiersDesc": "Tiers match by minimum top-up amount; a 1.2 multiplier credits 120 for a 100 top-up, and bonus credit is added on top",
       "addRule": "Add tier",
       "noRules": "No top-up tiers",
       "optionsTitle": "Custom amounts",
@@ -8778,7 +8778,7 @@
       "methodPlaceholder": "Payment method key (e.g. alipay)",
       "minAmountPlaceholder": "Minimum amount (CNY)",
       "previewTitle": "Top-up preview",
-      "previewDesc": "Enter an amount and payment method to preview multiplier, bonus, and credited total",
+      "previewDesc": "Enter a top-up amount and choose a payment method to preview the multiplier, bonus, and estimated credited total",
       "previewPlaceholder": "Enter top-up amount (CNY)",
       "preview": "Preview",
       "hitMultiplier": "Applied multiplier",
@@ -8836,7 +8836,7 @@
       "opFailed": "Operation failed",
       "fulfilledToast": "Marked as fulfilled",
       "cancelledToast": "Cancelled and points refunded",
-      "orderSearchPlaceholder": "Order No. / user / product",
+      "orderSearchPlaceholder": "Search order No. / user / product",
       "refresh": "Refresh",
       "ordersSummary": "{total} redemption orders",
       "loading": "Loading…",
@@ -11081,7 +11081,7 @@
       "deleteTitle": "Delete routing group",
       "deleteDesc": "Delete routing group group/{slug}? Its members will also be deleted.",
       "title": "Routing groups (rules / session affinity / intent classifier)",
-      "descPrefix": "Use ",
+      "descPrefix": "Use this model name: ",
       "descSuffix": " as the model name for external calls. Rules match in order (the first match wins); session affinity controls whether a turn or conversation switches members; the intent classifier model can pick models and reasoning effort by intent.",
       "refresh": "Refresh",
       "create": "New routing group",
@@ -11434,7 +11434,7 @@
       "refresh": "Refresh breakdown",
       "loading": "Loading...",
       "agentsTitle": "Summary by agent",
-      "emptyAgents": "No gateway requests yet. Send a message or call an API and check again.",
+      "emptyAgents": "No gateway requests yet. Send a chat message or call an API and check again.",
       "score": "Efficiency {score}",
       "stats": "{requests} requests · avg {avg} · peak {max} token",
       "recent": "Recent requests",
@@ -13156,7 +13156,7 @@
       "classifierPlaceholder": "provider/model or group/<slug>",
       "timeoutLabel": "Classifier timeout (seconds, 1-60)",
       "promptLabel": "Custom classifier prompt (optional)",
-      "promptPlaceholder": "Additional instructions for the intent classifier"
+      "promptPlaceholder": "Additional instructions for the intent classification model"
     },
     "pluginAuthPanel": {
       "failed": "Operation failed, please try again later",
@@ -16181,7 +16181,7 @@
         "toolsCount": "Tool Calls ({n})"
       },
       "subagentBatch": "Subagent batch",
-      "tabInline": "Inline",
+      "tabInline": "Chat",
       "tabTimeline": "Timeline",
       "citationBar": {
         "title": "Citations"
@@ -16239,7 +16239,7 @@
       "timelineFilterSubagent": "Subagent",
       "timelineFilterThinking": "Thinking",
       "timelineFilterTool": "Tool",
-      "timelineInlineHint": "Inline view in the main message list",
+      "timelineInlineHint": "Inline view in the chat stream (shown in the main message list)",
       "timelineNoMatch": "No events match the current filter",
       "timelineSearchAriaLabel": "Search timeline events",
       "timelineSearchClear": "Clear search",
@@ -16443,7 +16443,7 @@
           "action": "Retry after the migration completes"
         },
         "47902": {
-          "title": "You have reached the turn limit for this session",
+          "title": "You have reached the chat turn limit for this session",
           "action": "Try again later or upgrade your plan"
         },
         "UNREADABLE": {
@@ -17031,11 +17031,11 @@
           "action": "Fix the preflight issues and try again"
         },
         "PROVIDER_CALL_FAILED": {
-          "title": "Provider call failed",
+          "title": "Model service call failed",
           "action": "Try again later or switch models"
         },
         "PROVIDER_UNAVAILABLE": {
-          "title": "Provider unavailable",
+          "title": "Model service unavailable",
           "action": "Try again later or switch models"
         },
         "READ_ONLY_DENIED": {
@@ -18135,7 +18135,7 @@
     "count": "Count",
     "createdAt": "Created at",
     "defaultPromptPlaceholder": "Describe what you want to generate...",
-    "doubaoImageSubtitle": "Generate images with Doubao",
+    "doubaoImageSubtitle": "Generate images with Doubao models",
     "doubaoImageTitle": "Doubao Image Generation",
     "download": "Download",
     "downloadModel": "Download model",
@@ -18396,7 +18396,7 @@
       "catalog": {
         "r01": {
           "features": "200+ models in one OpenAI-compatible API; pay-as-you-go, no multiple sign-ups",
-          "billing": "Pay per token; top-ups supported; free quota on some models"
+          "billing": "Pay per token; balance top-ups supported; free quota on some models"
         },
         "r02": {
           "name": "SiliconFlow",
@@ -18417,7 +18417,7 @@
         },
         "r06": {
           "name": "Volc Ark",
-          "features": "ByteDance platform aggregating Doubao, DeepSeek, Kimi and Qwen; fast direct access in China",
+          "features": "ByteDance platform aggregating multiple models including Doubao, DeepSeek, Kimi and Qwen; fast direct access in China",
           "billing": "Pay per token; new-user trial credit; monthly and annual plans"
         },
         "r07": {
@@ -18491,7 +18491,7 @@
         },
         "r24": {
           "name": "Matpool",
-          "features": "Chinese GPU cloud platform with student and academic discounts; supports training and inference",
+          "features": "Chinese GPU cloud platform with student and academic discounts; supports model training and inference",
           "billing": "Per GPU hour (CNY); student discounts; new-user credit included"
         },
         "r25": {
@@ -18711,7 +18711,7 @@
       "subcatGeneral": "General",
       "subcatCoding": "Coding",
       "subcatReasoning": "Reasoning",
-      "viewSwitchLabel": "Leaderboard view switcher",
+      "viewSwitchLabel": "Model leaderboard view switcher",
       "viewTable": "Table",
       "viewFrontier": "Best-value line",
       "frontierTitle": "Price-performance frontier",
@@ -18740,7 +18740,7 @@
       "viewMore": "View all",
       "channelCategory": "AI Live"
     },
-    "metaDescription": "Aggregating 41 authoritative sources (Weibo/Zhihu/36Kr/HackerNews/TechCrunch/OpenAI Blog/Arxiv etc.), auto-collecting every 6 hours, with model/product/industry/paper categories and real-time trend signals.",
+    "metaDescription": "Daily AI curation and 24/7 real-time AI news covering models, products, industry, papers and opinions; daily reports, hot topics, web-wide search and original links in one intelligence desk.",
     "metaTitle": "AI News · Real-time Aggregation",
     "priceChart": {
       "inputPrice": "{name} · Input price: {price}",
@@ -18777,7 +18777,7 @@
       "vendorHint": "{count} vendors — click to filter, click again to clear",
       "openBadge": "open {count}",
       "domesticBadge": "China",
-      "rulesTitle": "Methodology & open formats (leaderboard .md / API)",
+      "rulesTitle": "Methodology & open formats (model leaderboard .md / API)",
       "rule1": "Rankings default to Arena score descending; rank change is the position delta from the previous edition, and null means no comparison data yet.",
       "rule2": "Open weights are determined by license fields (marks such as Open / Apache / MIT / Llama / Gemma), not guessed from model names.",
       "rule3": "China-based models are determined by vendor ownership: DeepSeek, Alibaba Qwen, Moonshot Kimi, MiniMax, Z.ai, ByteDance, Baidu, Tencent Hunyuan, Xiaomi, BAAI, and others.",
@@ -18965,7 +18965,7 @@
       "sources": "Sources",
       "daily": "Daily",
       "reset": "Resets",
-      "leaderboard": "Leaderboard",
+      "leaderboard": "Model leaderboard",
       "desk": "News Desk",
       "agent": "Agent",
       "freeTokens": "Free credits",
@@ -19061,7 +19061,7 @@
     },
     "newsTopics": {
       "title": "AI Topics",
-      "subtitle": "Track {count} topics across companies, technologies and content types · {days}-day volume and momentum",
+      "subtitle": "Track {count} topics across companies, models, technologies and content types · {days}-day volume and momentum",
       "groupAria": "Topic groups",
       "all": "All",
       "rangeAria": "Statistics range",
@@ -19290,7 +19290,7 @@
         },
         "mp_account": {
           "label": "WeChat articles",
-          "description": "Ingested through the push API from your own collector or manual curation",
+          "description": "Ingested through the push API from your own collection tool or manual curation",
           "costNote": "Zero cost, no per-call paid API"
         },
         "external": {
@@ -19304,15 +19304,15 @@
     },
     "modelPage": {
       "breadcrumbAria": "Breadcrumb",
-      "back": "Back to leaderboard",
+      "back": "Back to model leaderboard",
       "eyebrow": "Model Profile",
       "notFoundTitle": "Model not found",
       "notFoundDesc": "This model may have been removed or the link is incorrect. Return to the leaderboard to see the current rankings.",
-      "heroDesc": "Explore Arena score, pricing, context window and capability profile, then import the configuration in one click.",
+      "heroDesc": "Explore this model's Arena score, pricing, context window and capability profile, then import the configuration in one click.",
       "paramsTitle": "Core parameters",
       "capabilityTitle": "Capability profile",
-      "capabilityDesc": "Five capability dimensions scored 0–100 from leaderboard data.",
-      "peersTitle": "Top 5 in the same ranking",
+      "capabilityDesc": "Five capability dimensions scored 0–100, sourced from the model leaderboard.",
+      "peersTitle": "Top 5 similar models",
       "peersDesc": "Leading models in the same category — open any model to see its own profile page.",
       "peersEmpty": "No other comparable models in this category yet.",
       "officialTitle": "Official & setup",
@@ -19320,7 +19320,7 @@
       "importCta": "Import model config",
       "shareHint": "Copy this URL to share the page, or let your agent read /news/leaderboard.md for the full rankings.",
       "detailLink": "Open full model page",
-      "viewAll": "View full leaderboard",
+      "viewAll": "View full model leaderboard",
       "paramsDesc": "Evaluation, specification and licensing details at a glance.",
       "priceLabel": "Input / output price",
       "copyModelId": "Copy model ID",
@@ -19331,8 +19331,8 @@
     "modelCenter": {
       "eyebrow": "MODEL INTELLIGENCE",
       "title": "Model Leaderboard",
-      "subtitle": "One place for two views: the in-site ranking tracks Arena scores, pricing and five capability dimensions; the global authority board aggregates nine official leaderboards without rewriting their metrics.",
-      "tabAria": "Switch leaderboard view",
+      "subtitle": "One place to see model strength: the in-site ranking tracks Arena scores, pricing and five capability dimensions; the global authority board aggregates nine official leaderboards without rewriting their metrics.",
+      "tabAria": "Switch model leaderboard view",
       "overall": "In-site ranking",
       "overallHint": "Arena · pricing · 5 capabilities",
       "authoritative": "Global authority board",
@@ -19401,7 +19401,7 @@
       "longtailDesc": "Fewer than 5 sources; ordered by coverage as a supplement, not in the main ranking",
       "sourceTooltip": "{source} #{rank} of {total}, percentile {percentile}",
       "loadMoreRemaining": "Load more ({count} remaining)",
-      "crossIntro": "Sorted by number of covered boards (3/3 first), then by average percentile across boards. Variants or builds may differ by board, so each board uses the best rank.",
+      "crossIntro": "Sorted by number of covered boards (3/3 first), then by average percentile across boards. Variants or builds of the same model may differ by board, so each board uses the best rank.",
       "colAAAi": "AA Intelligence",
       "aaIntro": "Artificial Analysis Intelligence Index v5.0.2. Only key metrics appear here; open “Details” on any row for context, pricing, speed, cost per task and all individual benchmark scores. Each model family keeps its highest intelligence tier.",
       "colIntelligence": "Intelligence",
@@ -19480,7 +19480,7 @@
         "instruction_following": "Instruction following",
         "hard_prompts": "Hard prompts",
         "hard_prompts_english": "Hard prompts (English)",
-        "multi_turn": "Multi-turn",
+        "multi_turn": "Multi-turn chat",
         "longer_query": "Longer query",
         "expert": "Expert",
         "non_english": "Non-English",
@@ -19503,7 +19503,7 @@
       },
       "boardDesc": {
         "helm": "Stanford CRFM's HELM Capabilities board covering five scenarios — MMLU-Pro, GPQA, IFEval, WildBench and Omni-MATH — with official 0–1 mean scores, latency and token counts.",
-        "openCompass": "Shanghai AI Lab's official OpenCompass CompassRank V3.0 page, covering six dimensions — knowledge, abstraction, reasoning, interaction, safety and agentic — plus the average score, with release date, evaluation date, parameter count and open/closed status.",
+        "openCompass": "Shanghai AI Lab's official OpenCompass CompassRank V3.0 page, covering six dimensions — knowledge, abstraction, reasoning, interaction, safety and agentic — plus the average score, with model release date, evaluation date, parameter count and open/closed status.",
         "superClue": "SuperCLUE's general leaderboard for Chinese large models, using every row of the official Excel with agentic coding, math reasoning, hallucination control, instruction following, long context and total/active parameters.",
         "liveBench": "LiveBench 2.0 official table.csv + cost.csv, covering seven categories — agentic, reasoning, coding, browser, data analysis, research and design — with average input/output tokens and unit prices.",
         "sweBench": "JSON embedded in SWE-bench's official leaderboards page, covering five subsets — Verified, Full, Lite, Multilingual and Multimodal — with agent, resolve rate, cost per task/total, average calls, submission date and release.",
@@ -19699,7 +19699,7 @@
     "importing": "Importing…",
     "loadFailed": "Failed to load the skill library",
     "loading": "Loading…",
-    "searchPlaceholder": "Search by name, description or tag…",
+    "searchPlaceholder": "Search skill name, description or tag…",
     "subtitle": "Ready-made skill templates for code review, test generation, social copy, slide outlines and more. Open one and start using it.",
     "tabAll": "All",
     "tabAvailable": "Available",
@@ -19878,7 +19878,7 @@
       "runtime": "Runtime",
       "bestof": "Best-of-N",
       "hooks": "Hooks",
-      "wiki": "Wiki",
+      "wiki": "Knowledge base",
       "integrations": "Integrations",
       "workspace": "Workspace",
       "kanban": "Tasks Board",
@@ -20158,7 +20158,7 @@
       "unified": "Unified",
       "kanban": "Kanban",
       "hooks": "Hooks",
-      "wiki": "Wiki",
+      "wiki": "Knowledge base",
       "integrations": "Integrations",
       "workspace": "Workspace",
       "inspector": "Inspector"
@@ -20762,7 +20762,7 @@
         "stop": "Stop recording",
         "retry": "Retry",
         "saveAudioOnly": "Save audio only",
-        "insertToInput": "Insert into message",
+        "insertToInput": "Insert into chat",
         "dismiss": "Close",
         "delete": "Delete"
       },
@@ -20844,7 +20844,7 @@
         "label": "Deeply benchmark product interactions"
       },
       "goalDeadCode": {
-        "description": "Scan unreferenced exports/components/utility functions, delete after confirming no dependencies",
+        "description": "Scan unreferenced exports/components/helper tools, delete after confirming no dependencies",
         "label": "Clean up dead code"
       },
       "goalE2e": {
@@ -20868,7 +20868,7 @@
         "label": "Pass all unit tests"
       },
       "goalRefactor": {
-        "description": "Identify duplicate code, extract shared utility functions, keep behavior unchanged",
+        "description": "Identify duplicate code, extract shared utility tools, keep behavior unchanged",
         "label": "Refactor modules to eliminate duplication"
       },
       "loop10": {
@@ -20918,7 +20918,7 @@
       "compactButton": "Compact context",
       "compacting": "Compacting context...",
       "compactSuccess": "Context compacted: {before} → {after} tokens (saved {saved})",
-      "compactTooFew": "Too few messages to compact",
+      "compactTooFew": "Too few messages in this chat to compact",
       "compactIncompressible": "Nothing left to compact in this context",
       "compactFailed": "Compaction failed",
       "compaction": {
@@ -20929,7 +20929,7 @@
       "ceilingTitle": "Context compaction has reached its limit",
       "ceilingHint": "Start a new conversation, or trim the context (e.g. disable unneeded MCP tools / skills).",
       "dividerTitle": "Earlier history compressed to summary",
-      "dividerDescription": "Context compressed from {before} to {after} tokens; earlier messages were folded into a summary",
+      "dividerDescription": "Context compressed from {before} to {after} tokens; earlier chat was folded into a summary",
       "dividerSaved": "{ratio}% saved",
       "archiveLoadFailed": "Failed to load compaction archives",
       "archiveDetailLoadFailed": "Failed to load archived messages",
@@ -21140,7 +21140,7 @@
     "modelHistoryToggle": "Legacy models",
     "modelIntegratedTooltip": "Model Provider: connected via LiteLLM, configure API Key in .env to activate",
     "modelLabel": "Model",
-    "modelLockedHint": "Upgrade required to use",
+    "modelLockedHint": "Membership upgrade required to use",
     "modelNotConfigured": "API Key for current model is not configured, set it up in one click on the Models page",
     "modelOfficialBadge": "Official",
     "modelPointsMultiplier": "Credits multiplier",
@@ -21151,7 +21151,7 @@
     "imageCompressed": "Image compressed: {before} → {after}",
     "permission": {
       "buttonHintShortcut": "Shift+Tab to cycle",
-      "buttonLabel": "Approval mode",
+      "buttonLabel": "Permission mode",
       "contextMenu": {
         "copyMarkdown": "Copy Markdown",
         "copyText": "Copy text",
@@ -21170,7 +21170,7 @@
       "dangerousCommandTitle": "Dangerous command detected",
       "dangerousCommandWarningOnly": "Warning: {pattern}. Please verify the command is safe.",
       "dangerousPattern": {
-        "chmodRoot": "World-writable root directory",
+        "chmodRoot": "World-writable root directory permissions",
         "curlPipeSh": "Download and execute",
         "ddToDisk": "Write directly to disk device",
         "forcePushMain": "Force push to main",
@@ -21729,7 +21729,7 @@
     "voiceInputNativeFallback": "Browser speech service unavailable. Switched to local transcription, please try again",
     "voiceInputNetworkError": "Network error. Please check your connection and try again",
     "voiceInputStart": "Voice Input",
-    "voiceRealtime": "Realtime Voice",
+    "voiceRealtime": "Realtime chat",
     "voiceInputStop": "Stop Voice Input",
     "voiceInputSttFailed": "Transcription failed. Please retry later or check the local speech service",
     "voiceInputUnauthorized": "Login expired. Please refresh the page and try again",
@@ -21874,8 +21874,8 @@
     "voiceInputPending": "Transcribing, {count} left",
     "voicePlaybackOn": "Voice playback on",
     "voicePlaybackOff": "Voice playback off",
-    "voiceHandsFreeOn": "Hands-free on (speak to send)",
-    "voiceHandsFreeOff": "Hands-free off",
+    "voiceHandsFreeOn": "Hands-free chat on (speak to send)",
+    "voiceHandsFreeOff": "Hands-free chat off",
     "voicePlayback": "Playback",
     "voiceHandsFree": "Hands-free",
     "reasoningEffortLabel": "Reasoning depth",
@@ -21894,7 +21894,7 @@
     "titleAutoUpdate": {
       "title": "Auto-update conversation titles",
       "label": "Auto-generate titles",
-      "desc": "After each turn, the model rewrites the title to match the topic"
+      "desc": "After each chat turn, the model generates a more fitting title"
     },
     "reasoningEffortXhigh": "Extra high",
     "reasoningEffortMax": "Max",
@@ -22007,7 +22007,7 @@
       "canvasAria": "Infinite conversation canvas",
       "compactHint": "Type in the input below. Each part of the AI response will appear as a node box and stream downward on this infinite canvas.",
       "loadHistoryLoading": "Loading history…",
-      "loadEarlier": "Load earlier messages",
+      "loadEarlier": "Load earlier chat",
       "showEarlier": "Show {show} earlier boxes ({total} more)",
       "streamingHint": "Streaming output — new content will keep appearing in boxes below",
       "canvasTitle": "Infinite canvas",
@@ -22264,7 +22264,7 @@
     "commitSuccess": "Import done: {imported} succeeded, {skipped} skipped, {failed} failed",
     "committing": "Importing...",
     "conflictStrategy": "Conflict strategy",
-    "desc": "Import from cc-switch / codex++ / Claude / Codex / Gemini / Hermes / Cursor / Windsurf / Cline / Aider / .env",
+    "desc": "Import in one click from local tools such as cc-switch / codex++ / Claude / Codex / Gemini / Hermes / Cursor / Windsurf / Cline / Aider / .env",
     "deselectAll": "Deselect all",
     "dragDrop": "Drag a file here, or click to select",
     "errorNoFile": "Please upload a config file",
@@ -22441,7 +22441,7 @@
         "description": "Open the MCP server marketplace",
         "keywords": [
           "mcp",
-          "插件",
+          "plugin",
           "marketplace"
         ]
       },
@@ -22495,7 +22495,7 @@
         "keywords": [
           "capability",
           "市场",
-          "插件",
+          "plugin",
           "market"
         ],
         "label": "Capability Market"
@@ -22551,7 +22551,7 @@
         "keywords": [
           "tool",
           "extension",
-          "MCP",
+          "plugin",
           "store"
         ],
         "label": "Tool Extensions"
@@ -22679,7 +22679,7 @@
         "description": "Browse and install self-evolving skills",
         "keywords": [
           "Skill",
-          "Market",
+          "skills",
           "market",
           "marketplace"
         ],
@@ -22735,7 +22735,7 @@
       },
       "masterSchedule": {
         "label": "Scheduled tasks",
-        "description": "View and manage the master's scheduled reminders and auto-dispatches",
+        "description": "View and manage the master's scheduled reminders and auto-dispatch: remind you on time, or let agents work on schedule",
         "keywords": [
           "schedule",
           "reminder",
@@ -22868,11 +22868,11 @@
     "level3": "Tier 3 Distribution",
     "levelsTitle": "Commission Rates by Level",
     "pendingSettlement": "Pending Settlement",
-    "rule1": "When the invitee first tops up, the inviter earns a 10% commission.",
+    "rule1": "When the invitee makes their first top up, the inviter earns a 10% commission.",
     "rule1Title": "Tier 1 Commission",
-    "rule2": "When the invitee's sub-tier tops up, the inviter earns a 15% commission.",
+    "rule2": "When a downline invited by the invitee makes a top up, the inviter earns a 15% commission.",
     "rule2Title": "Tier 2 Commission",
-    "rule3": "When the invitee's tier-3 sub-tier tops up, the inviter earns a 20% commission.",
+    "rule3": "When a tier-3 downline invited by the invitee makes a top up, the inviter earns a 20% commission.",
     "rule3Title": "Tier 3 Commission",
     "rulesTitle": "Commission Rules",
     "subtitle": "Invite friends and earn commissions",
@@ -22899,7 +22899,7 @@
           "longer-query": "Longer Query",
           "math": "Math",
           "multimodal": "Multimodal",
-          "multiturn": "Multiturn",
+          "multiturn": "Multi-turn chat",
           "open-source": "Open Source",
           "overall": "Overall",
           "reasoning": "Reasoning",
@@ -22974,8 +22974,8 @@
     "searchHistory": "Search History",
     "tools": {
       "categoryAi": "AI Tools",
-      "categoryDev": "Development",
-      "categoryEfficiency": "Efficiency",
+      "categoryDev": "Developer tools",
+      "categoryEfficiency": "Productivity tools",
       "empty": "No tools available",
       "loading": "Loading...",
       "subtitle": "Browse and use various tools provided by the platform",
@@ -23585,7 +23585,7 @@
     "loading": "Loading...",
     "tierEmpty": "No tier info",
     "tierCurrent": "Current tier",
-    "tierUsed": "Total topped up",
+    "tierUsed": "Total top up amount",
     "tierNext": "Next tier",
     "tierMax": "Highest tier reached",
     "tierNextHint": "Top up {tokens} tokens to reach this tier",
@@ -23672,7 +23672,7 @@
       "rechargeHint": "Funds move from wallet to this API key balance.",
       "rechargeOk": "Top-up successful",
       "rechargeInvalid": "Enter a positive amount",
-      "rechargeConfirm": "Confirm",
+      "rechargeConfirm": "Confirm top up",
       "scopeAudio": "Audio",
       "scopeVideos": "Video Generation",
       "unlimitedQuota": "Unlimited",
@@ -23701,8 +23701,8 @@
       "createKeyTitle": "New API Key",
       "keyNameLabel": "Key name",
       "keyNamePlaceholder": "e.g. Production Key",
-      "scopesLabel": "Scopes",
-      "scopesHint": "With no scope selected, a new Key defaults to {chat} + {models}",
+      "scopesLabel": "Permission scopes",
+      "scopesHint": "With no permission selected, a new Key defaults to {chat} + {models} permissions",
       "create": "Create",
       "secretResetTitle": "Secret reset",
       "keyCreatedTitle": "Key created",
@@ -23962,7 +23962,7 @@
     "noResults": "No matching models found",
     "noteRegion": "Region multiplier: cn/us/eu. Prices may vary by region; actual billing is based on the request origin region.",
     "noteRound": "Rounding: token counts are floored to integers; amounts are rounded to 0.01 cents. Insufficient balance causes the entire request to fail.",
-    "noteSettlement": "Settlement: daily aggregation at 23:59, monthly billing on the 1st. Enterprise monthly/quarterly billing supported.",
+    "noteSettlement": "Settlement: daily aggregation at 23:59, monthly deduction from the previous month's balance on the 1st. Enterprise monthly/quarterly billing supported.",
     "paramCol": "Parameter",
     "paramDesc": "Description",
     "paramInputPrice": "input_price",
@@ -24529,7 +24529,7 @@
       },
       "rag": {
         "title": "RAG Retrieval",
-        "description": "Implementation and usage of RAG"
+        "description": "Knowledge base retrieval augmentation implementation and usage"
       },
       "self-host": {
         "title": "Self-Hosting",
@@ -24783,7 +24783,7 @@
       "subtitle": "Register agents, dispatch tasks, enable agent-to-agent collaboration",
       "success": "Done",
       "tabAgents": "Agents",
-      "tabRegister": "Register",
+      "tabRegister": "Register agent",
       "tabTasks": "Tasks",
       "taskInput": "Task input (JSON, optional)",
       "taskName": "Task name",
@@ -24795,7 +24795,7 @@
       "agent": "Agent",
       "all": "All",
       "allCategories": "All categories",
-      "alternatives": "Alternatives",
+      "alternatives": "Alternative tools",
       "api": "API",
       "audio": "Audio",
       "category": "Category",
@@ -24811,7 +24811,7 @@
       "loadFailed": "Load failed",
       "loading": "Loading...",
       "mobileApp": "Mobile app",
-      "name": "Name",
+      "name": "Tool name",
       "nameCn": "Chinese name",
       "next": "Next",
       "noRating": "No rating",
@@ -25234,7 +25234,7 @@
       "required": "Required",
       "searchPlaceholder": "Search personas...",
       "selectPersona": "Select a persona to view details",
-      "subtitle": "Browse AI persona definitions and I/O contracts",
+      "subtitle": "Browse agent persona definitions and input/output requirements",
       "title": "Personas Hub"
     },
     "policy": {
@@ -25726,7 +25726,7 @@
             {
               "duration": "1 lesson",
               "isNew": true,
-              "name": "Top AI Platforms"
+              "name": "Top AI Tools & Platforms"
             },
             {
               "duration": "1 lesson",
@@ -25853,7 +25853,7 @@
           "title": "Online Community"
         },
         {
-          "description": "Professional AI models and consulting services",
+          "description": "Professional AI models and agent services with in-depth AI consulting and support",
           "features": [
             "LLMs",
             "Agents",
@@ -26109,7 +26109,7 @@
     "q2Question": "How is IHUI AI different from Dify, Agent, and FastGPT?",
     "q3Answer": "Three audiences benefit most: AI developers (rapidly build/distribute/monetize Agents, publish to all six clients in one click), enterprise IT (self-host for data sovereignty, unified AI capability hub), and team leaders (multi-user collaboration, unified knowledge base, unified billing).",
     "q3Question": "Who is IHUI AI for?",
-    "q4Answer": "OpenAI (GPT-4o/o1/GPT-4.1), Anthropic Claude (Opus 4 / Sonnet 4), Google Gemini, Alibaba Qwen (Qwen-Max/Plus), DeepSeek (V3/R1), Zhipu GLM-4, Baidu ERNIE, ByteDance Doubao, Moonshot Kimi, plus Ollama and any OpenAI-compatible endpoint. Unified billing, auto fallback, cost-based routing.",
+    "q4Answer": "OpenAI (GPT-4o/o1/GPT-4.1), Anthropic Claude (Opus 4 / Sonnet 4), Google Gemini, Alibaba Qwen (Qwen-Max/Plus), DeepSeek (V3/R1), Zhipu GLM-4, Baidu ERNIE, ByteDance Doubao, Moonshot Kimi, plus local models such as Ollama and any OpenAI-compatible endpoint. Unified billing, auto fallback, cost-based routing.",
     "q4Question": "Which AI models are supported?",
     "q5Answer": "Web, Desktop (Tauri 2), WeChat/Alipay/Douyin Mini Programs (Taro 4), Browser Extension (WXT MV3), iOS/Android (React Native), and CLI (Node.js/Bun) — all six clients share the same React component library, the same API contracts, and the same business logic. Write once, publish to all six — no need to rewrite for each platform.",
     "q5Question": "What does \"six clients, one codebase\" mean?",
@@ -26418,7 +26418,7 @@
       "modelsHint": "Available models",
       "noModels": "No models available",
       "voiceHint": "Voice chat",
-      "voiceDesc": "Talk to OpenClaw with your voice",
+      "voiceDesc": "Voice chat with OpenClaw",
       "startVoice": "Start voice",
       "canvasDesc": "Lay out agent flows on a canvas",
       "openCanvas": "Open canvas",
@@ -26893,7 +26893,7 @@
       "execute": "Execute",
       "executeFailed": "Execution failed",
       "goalAchieved": "Independently verified as achieved",
-      "goalBasisJudge": "Judged by the independent verifier",
+      "goalBasisJudge": "Judged by an independent model verifier",
       "goalBasisMachine": "Decided by machine evidence",
       "goalBasisMissingEvidence": "Evidence not collected",
       "goalBlocked": "Blocked after repeated failures",
@@ -27886,7 +27886,7 @@
   },
   "llmSettings": {
     "card": {
-      "apiKey": "API Key",
+      "apiKey": "Model API Key",
       "baseUrl": "Base URL",
       "clickToFetch": "Click below to fetch",
       "context": "Context",
@@ -27908,7 +27908,7 @@
       "lastTest": "Last Test",
       "model": "Model",
       "more": "{total} more, truncated",
-      "needKeyFirst": "Configure API Key first",
+      "needKeyFirst": "Configure the model API Key first",
       "noKey": "No Key",
       "noModelsReturned": "No models returned",
       "refetch": "Refetch",
@@ -27922,7 +27922,7 @@
       "untested": "Untested"
     },
     "dialog": {
-      "apiKeyLabel": "API Key",
+      "apiKeyLabel": "Model API Key",
       "baseUrlLabel": "Base URL:",
       "baseUrlOptional": "Base URL (optional, overrides default)",
       "baseUrlRequired": "Base URL (required)",
@@ -27953,7 +27953,7 @@
       "official": "Official",
       "previewTest": "Test",
       "previewTestFailed": "Connection failed",
-      "previewTestKey": "Enter API Key first",
+      "previewTestKey": "Enter the model API Key first",
       "previewTestModel": "Enter model ID first",
       "previewTestSelect": "Select a platform template first",
       "previewTestSuccess": "Connected",
@@ -27971,7 +27971,7 @@
     "listCount": "{total} configs · {enabledCount} enabled",
     "loading": "Loading...",
     "quickStartTitle": "Popular platforms (click to start):",
-    "securityNotice": "API keys are encrypted and visible only to your account. No platform fees.",
+    "securityNotice": "Model API keys are encrypted and visible only to your account. No platform fees.",
     "subtitle": "Pick a platform, paste your key, and go — free channels included, zero platform fees.",
     "title": "My LLM Configs",
     "v2": {
@@ -28132,14 +28132,14 @@
       },
       "modelsCount": "{count} models",
       "more": "{total} more, truncated",
-      "needKeyFirst": "Configure API Key first",
+      "needKeyFirst": "Configure the model API Key first",
       "newProvider": "Configure API",
       "noKey": "No Key",
       "noModels": "No models attached to this provider",
       "noModelsReturned": "No models returned",
       "providerDeleted": "Provider deleted",
       "providerDialog": {
-        "apiKey": "API Key",
+        "apiKey": "Model API Key",
         "baseUrl": "Base URL",
         "baseUrlRequired": "Base URL is required",
         "cancel": "Cancel",
@@ -28158,7 +28158,7 @@
         "keyKeepEmpty": "(leave empty to keep current)",
         "keyPlaceholderEdit": "•••••••(encrypted)",
         "keyPlaceholderNew": "Paste the key copied from the official site",
-        "keyRequired": "API Key is required",
+        "keyRequired": "Model API Key is required",
         "name": "Provider name",
         "namePlaceholder": "My OpenAI",
         "nameRequired": "Provider name is required",
@@ -28180,7 +28180,7 @@
         "optional": "optional",
         "pasteEmpty": "Clipboard is empty",
         "pasteFailed": "Clipboard read failed, please paste manually",
-        "pasteFromClipboard": "Paste API Key from clipboard",
+        "pasteFromClipboard": "Paste model API Key from clipboard",
         "pasteSuccess": "Pasted from clipboard",
         "platform": "Platform template",
         "platformPlaceholder": "Select a platform template",
@@ -28195,7 +28195,7 @@
         "templatesLoading": "Loading platform templates...",
         "templatesNotReady": "Platform templates not ready, please retry later",
         "invalidFieldsToast": "Please fix the following fields and retry",
-        "createHint": "Copy your key from the provider's site first, then paste it in step 2. Saving adds every available model, runs a test, and shows remaining credit where supported.",
+        "createHint": "Copy your key from the provider's site first, then paste it in step 2. Saving adds every available model, runs a test, and shows the remaining balance where supported.",
         "advancedSettings": "Advanced settings (optional)",
         "createdNextHint": "Next: click “Fetch upstream models” and test the connection",
         "balanceInline": "Balance",
@@ -28237,23 +28237,23 @@
         "welcomeTitle": "Use your own model API key",
         "welcomeDesc": "Call vendor models with your own API key. Usage is billed directly by the vendor — the platform charges no service fee.",
         "whyTitle": "Why choose your own key?",
-        "whyDesc": "Get your own API key from the vendor's website and add it here. Calls are billed directly to your vendor account — the platform charges no service fee, and there is no reseller markup.",
+        "whyDesc": "Apply for your own API key on the model vendor's official website and enter it here. Calls to models are billed directly from your vendor account — the platform charges no service fee, and there is no reseller markup.",
         "freeProvidersTitle": "Recommended free providers",
-        "cfDesc": "@cf/ · free, no API key required",
+        "cfDesc": "@cf/ · free, no model API key required",
         "githubDesc": "github/ · free, with a GitHub token",
         "hfDesc": "huggingface/ · free, with an HF token",
-        "pollinationsDesc": "pollinations/ · free, no API key required",
+        "pollinationsDesc": "pollinations/ · free, no model API key required",
         "llm7Desc": "llm7/ · free, no API key required",
         "freeNote": "Verified against official vendor pages; expired or one-off credit offers have been removed. Quotas and rate limits follow each provider's official page. Click a card to get a key; the platform charges no service fee.",
         "stepsTitle": "Steps",
         "step1": "Click the 'Add Provider' button on the left",
-        "step2": "Choose a vendor (e.g. OpenAI / DeepSeek / Zhipu AI) or a free provider (e.g. cloudflare)",
-        "step3": "Enter your API key (stored encrypted with AES-256-GCM; the platform never sees the plaintext)",
+        "step2": "Choose a model vendor (e.g. OpenAI / DeepSeek / Zhipu AI) or a free provider (e.g. cloudflare)",
+        "step3": "Enter the API key you applied for from the model vendor (stored encrypted with AES-256-GCM; the platform never sees the plaintext)",
         "step4": "Add the models you want to use",
         "step5": "When calling, the system automatically prefers your key",
         "gotIt": "Got it",
         "modeLabel": "Own API key mode",
-        "modeDesc": ": Your API keys are stored encrypted (AES-256-GCM) and used directly to access vendors when calling. The platform charges no service fee; free providers are also free.",
+        "modeDesc": ": Your API keys are stored encrypted (AES-256-GCM) and used directly to access model vendors when calling. The platform charges no service fee; free providers are also free.",
         "zeroFeeBadge": "0% platform fee",
         "viewGuide": "View guide",
         "freeProvidersCount": "{count} verified",
@@ -28282,7 +28282,7 @@
       "protocolOpenaiResponses": "OpenAI Responses",
       "quickShowAll": "Show all {count} platforms",
       "quickShowLess": "Show less",
-      "platformTitle": "Platform shared channels",
+      "platformTitle": "Platform shared model channels",
       "platformBadge": "Admin only",
       "platformSummary": "{total} channels · {enabled} enabled · {keyed} with saved keys",
       "platformManage": "Manage",
@@ -29370,7 +29370,7 @@
     "header": {
       "stats": {
         "free": "Free Models",
-        "highlight": "Featured",
+        "highlight": "Recommended models",
         "providers": "Providers",
         "total": "Total Models"
       }
@@ -29418,7 +29418,7 @@
       "allCapabilities": "All Capabilities",
       "allCategories": "All types ({count})",
       "ariaLabel": {
-        "addFavorite": "Add to Favorites",
+        "addFavorite": "Add model to Favorites",
         "removeFavorite": "Remove from Favorites"
       },
       "categoryLabel": "Filter by usage type",
@@ -29433,7 +29433,7 @@
       "hiddenByLatestOnlyHint": "{count} non-chat or legacy models are folded. Click the button below to include legacy models.",
       "hiddenByLatestOnlyTitle": "No models to show under \"Latest only\"",
       "highlightCount": "{count} featured",
-      "includeHistory": "Include legacy ({count})",
+      "includeHistory": "Include legacy models ({count})",
       "inputPrice": "Input Price",
       "latestOnly": "Latest only",
       "loadMore": "Load More ({count} left)",
@@ -29883,7 +29883,7 @@
     "phaseSynthesizing": "Synthesizing",
     "phaseDone": "Done",
     "phaseError": "Error",
-    "queryPlaceholder": "Enter a research topic, e.g. comparison and trends of mainstream Agent orchestration frameworks in 2026",
+    "queryPlaceholder": "Enter a research topic, e.g. comparison and trends of mainstream model Agent orchestration frameworks in 2026",
     "maxIterations": "Max deep-dive rounds",
     "start": "Start Deep Research",
     "statusError": "Error",
@@ -30083,7 +30083,7 @@
     "platformWorkbuddy": "WorkBuddy",
     "captureWbButton": "Capture WorkBuddy",
     "captureWbTitle": "Capture from Local WorkBuddy",
-    "captureWbDescription": "Reads local WorkBuddy desktop login state. V5.8+ encrypts tokens, so paste the token to import",
+    "captureWbDescription": "Reads local WorkBuddy desktop login state (workbuddy-desktop.info). Client 5.8+ encrypts tokens, so these accounts must paste the token inline to import (in WorkBuddy chat, ask it to read its own environment variables to retrieve it).",
     "captureWbScan": "Scan WorkBuddy State",
     "captureWbEmpty": "No logged-in WorkBuddy state found",
     "captureWbEncrypted": "Paste Token Required",
@@ -30124,7 +30124,7 @@
     "maintIncludeGuid": "Also reset registry MachineGuid (admin required)",
     "maintIncludeBrowser": "Also clear TRAE Cookies in Chrome/Edge (close browsers first)",
     "maintDeepReset": "Deep reset (auto-close TRAE and clear all on-site data, equivalent to reinstall)",
-    "maintIncludeMac": "Also modify physical NIC MAC address (hardware fingerprint layer, admin required, brief network interruption)",
+    "maintIncludeMac": "Also modify physical NIC MAC address (hardware fingerprint layer, admin permission required, brief network interruption)",
     "wizardTitle": "TRAE login blocked? Resolve in one click",
     "wizardIntro": "Automatically complete 14-layer device identity reset (incl. hardware fingerprint MAC modification, old values auto-backup, brief network interruption), then guide you to switch network exit. No expertise needed. ⚠️ Do NOT log in to TRAE within 24 hours after reset—each login attempt resets the risk control timer, making the reset pointless; log in normally at this time tomorrow",
     "wizardCriticalFailNote": "⚠️ Required layers failed (see details above). Effect may be incomplete. Retry or run this program as admin",
@@ -30391,7 +30391,7 @@
     "memberHistory": "History",
     "memberInvitations": "Invitations",
     "memberRefunds": "Refunds",
-    "memberSettings": "Settings",
+    "memberSettings": "Membership settings",
     "members": "Member Management",
     "memory": "Memory",
     "messages": "Messages",
@@ -30914,7 +30914,7 @@
   },
   "oAuthCallbackPage": {
     "aiAssistAction": "Let AI take over",
-    "aiAssistDescription": "The assistant picks up the exact error, channel and time, explains what happened, and gives you the next step.",
+    "aiAssistDescription": "The assistant enters the chat with the exact error, channel and time, explains what happened, and gives you the next step.",
     "aiAssistDone": "Handed to AI",
     "aiAssistDrafted": "Added to the AI chat — send it to get an analysis.",
     "aiAssistSent": "Sent to AI. Analyzing this failure…",
@@ -30976,7 +30976,7 @@
     "myAuthorizedDesc": "Applications you have authorized",
     "noAuthorizations": "No authorizations",
     "revoke": "Revoke",
-    "scopes": "Scopes"
+    "scopes": "Permission scopes"
   },
   "oauthPlatform": {
     "ctaButton": "Create App",
@@ -30998,7 +30998,7 @@
     "heroTitle": "Open Platform for Developers",
     "step1Desc": "Create your OAuth app and get Client ID",
     "step1Title": "Register App",
-    "step2Desc": "Set redirect URIs and scopes",
+    "step2Desc": "Set redirect URIs and permission scopes",
     "step2Title": "Configure Auth",
     "step3Desc": "Use SDK or call API directly to integrate",
     "step3Title": "Integrate",
@@ -31566,7 +31566,7 @@
       "features": [
         "All-year free course access",
         "Priority offline exploration slots",
-        "Unlimited Zhuihui AI Community interaction",
+        "Unlimited Zhuihui AI membership community interaction",
         "1 Early Bird 1-on-1 Mentorship Session",
         "Exclusive Early Bird Resource Pack (Value $430)"
       ],
@@ -31600,7 +31600,7 @@
     },
     "hero": {
       "badge": "Membership Pricing",
-      "subtitle": "Four tiers from free to enterprise; billed by points, upgrade anytime.",
+      "subtitle": "Four membership tiers from free to enterprise; billed by credits, upgrade anytime.",
       "title": "Choose Your Plan"
     },
     "loading": "Loading...",
@@ -31620,7 +31620,7 @@
       "features": [
         "All-year free course access",
         "Priority offline exploration slots",
-        "Unlimited Zhuihui AI Community interaction"
+        "Unlimited Zhuihui AI membership community interaction"
       ],
       "name": "Standard Member",
       "period": "/person/year",
@@ -31743,7 +31743,7 @@
       "deleteConfirm": "Are you sure you want to delete this account?",
       "edit": "Edit",
       "externalBrowserHint": "System browsers are outside the app's control: after login you must return to this dialog and paste cookies to save. The QR scan above is fully automatic",
-      "importCookiesHint": "The {platform} login page has been opened in your default browser. After signing in (or if already signed in), press F12 → Network (or Application) → Cookies, copy all and paste below",
+      "importCookiesHint": "The {platform} login page has been opened in your default browser. After signing in (or if already signed in), press F12 to open developer tools → Network (or Application) → Cookies, copy all and paste below",
       "importCookiesSuccess": "Import successful, account saved",
       "lastVerified": "Last Verified",
       "minimize": "Minimize (keep waiting in background)",
@@ -32346,7 +32346,7 @@
       "step4Paste": "Paste the cookie value and click \"Save Credentials\" when finished.",
       "warningBefore": "Cookie validity period",
       "warningDays": "sky",
-      "warningAfter": "days, you need to log in again and copy new cookies after expiration. It is recommended to log in in a private/incognito window to avoid interference from other plug-ins; do not share cookies with others (equivalent to account password)."
+      "warningAfter": "days, you need to log in again and copy new cookies after expiration. It is recommended to log in in a private/incognito window to avoid interference from other plugins; do not share cookies with others (equivalent to account password)."
     },
     "credentialGuide": {
       "unsupported": "The visual configuration of this platform is not currently supported, please use JSON mode.",
@@ -32522,7 +32522,7 @@
     "s1b1": "Within 7 days of payment with zero credits used: full refund to the original payment method.",
     "s1b2": "Partially used credits: we deduct the retail price of the credits consumed and refund the rest; the deduction never exceeds the amount paid.",
     "s1b3": "After 7 days: refunds are no longer available, but remaining credits can be applied to your next renewal.",
-    "s1b4": "Renewals follow the same rules as first purchases; discounts are not refunded separately, only the amount actually paid is counted.",
+    "s1b4": "Renewal orders follow the same rules as first orders; discounts are not refunded separately, only the amount actually paid is counted.",
     "sec2": "2. Done-for-you content & trader services",
     "s2b1": "Not yet started: full refund with no service fee.",
     "s2b2": "Work in progress: priced by completed deliverables (scripts, covers, etc.), the remainder is refundable.",
@@ -32536,7 +32536,7 @@
     "invoice": "Invoices",
     "invB1": "VAT electronic invoices are available for the amount actually paid.",
     "invB2": "Please provide: invoice title, taxpayer ID and receiving email.",
-    "invB3": "Issued within 3 business days; invoices for past months can also be reissued.",
+    "invB3": "Issued within 3 business days; past-month orders can also be invoiced.",
     "invB4": "Invoices for refunded orders are voided or credited accordingly.",
     "contactBefore": "For refunds or invoices, email",
     "contactAfter": " with your order number and request. We process emails in arrival order and never require a phone call.",
@@ -32695,7 +32695,7 @@
     "emptyResult": "No matching results",
     "history": "Search History",
     "loading": "Searching...",
-    "noResults": "No results",
+    "noResults": "No search results",
     "noSuggestions": "No matching suggestions",
     "open": "Open",
     "popular": "Popular Searches",
@@ -32707,7 +32707,7 @@
     "sortRelevance": "Relevance",
     "sortSize": "Size",
     "sortTime": "Time",
-    "suggest": "Suggestions",
+    "suggest": "Search suggestions",
     "tabs": {
       "all": "All",
       "files": "Files",
@@ -32716,7 +32716,7 @@
     },
     "title": "Search",
     "placeholder": "Enter keywords",
-    "empty": "No results",
+    "empty": "No search results",
     "q": "Search"
   },
   "searchHistory": {
@@ -32767,7 +32767,7 @@
       "save": "Save",
       "schedulerNoteTitle": "Scheduler Notes",
       "status": "Status",
-      "templateLoaded": "Opened AI panel, creating {name} automation task for you",
+      "templateLoaded": "Opened the AI chat panel, creating {name} automation task for you",
       "titleTemplate": "Title Template",
       "titleTemplateLabel": "Title template (use {date} placeholder, replaced with MMDD)",
       "titleTemplatePlaceholder": "e.g., Today's AI News {date}",
@@ -33236,7 +33236,7 @@
     "modelRecordNotice": "This page is powered by the public \"Domestic Deep Synthesis Service Algorithm Filing\" and \"Internet Information Service Algorithm Filing\" lists released by the Cyberspace Administration of China, covering all nationally filed models and algorithms.",
     "modelRecordNumber": "Filing Number",
     "modelRecordScope": "Applicable Scope",
-    "modelRecordScopeValue": "Text generation and dialogue services for users in China",
+    "modelRecordScopeValue": "Text generation and chat services for users in China",
     "modelRecordStatus": "Filing Status",
     "modelRecordStatusFiled": "Filed",
     "modelRecordTitle": "Model Record Information",
@@ -33466,7 +33466,7 @@
       "simpleModeDesc": "Hide advanced entries and keep only common menus",
       "developer": "Developer tools",
       "developerDesc": "API keys, model configuration and debugging tools",
-      "relayOps": "Relay operations",
+      "relayOps": "Model gateway operations",
       "relayOpsDesc": "Account pool, channel and billing operations console",
       "advancedAi": "Advanced AI tools",
       "advancedAiDesc": "Orchestration, evaluation and experimentation",
@@ -33564,7 +33564,7 @@
       "publishButton": "Publish Skill",
       "publishContent": "Usage instructions",
       "publishContentPlaceholder": "Describe what this skill helps with, how to use it, and any notes…",
-      "publishDescription": "Description",
+      "publishDescription": "Skill description",
       "publishFailed": "Publish failed",
       "publishLicense": "License",
       "publishPrice": "Price (CNY)",
@@ -34764,12 +34764,12 @@
     "retry": "Retry",
     "daysRemaining": "{count} days left",
     "levelsTitle": "Membership tiers",
-    "currentBadge": "Current plan",
+    "currentBadge": "Current membership",
     "duration": "{days} days",
     "benefitsCount": "{count} benefits",
     "purchase": "Purchase membership",
     "creditTopUpTitle": "Need more credits?",
-    "creditTopUpDesc": "1,000 credits for ¥19.90. Top up as you go, no plan required.",
+    "creditTopUpDesc": "1,000 credits for ¥19.90. Top up as you go, no membership plan required.",
     "creditTopUpCta": "Buy credits",
     "slowHint": "This is taking a bit longer than usual",
     "scanTitleWechat": "Pay with WeChat QR code",
@@ -34805,7 +34805,7 @@
     "cardFirstOrderOff": "{percent}% off first order",
     "cardRenewalOff": "{percent}% off renewal",
     "creditsTitle": "Credits",
-    "creditsSubtitle": "Top up anytime — no plan lock-in, credits never expire.",
+    "creditsSubtitle": "Top up anytime when credits run out — no membership plan lock-in, credits never expire.",
     "creditsArrived": "Credits added",
     "creditsArrivedHint": "You can keep creating now — credits never expire.",
     "backToVip": "Back to membership",
@@ -34913,7 +34913,7 @@
       },
       "target": {
         "label": "Target balance",
-        "helper": "When your balance falls below the threshold, it is automatically topped up to this number of credits.",
+        "helper": "When your balance falls below the threshold, auto top up to this credit amount.",
         "ariaLabel": "Target balance (credits)",
         "error": {
           "missing": "Enter a target balance",
@@ -34963,7 +34963,7 @@
     "methodWechat": "WeChat",
     "processingAmount": "Processing",
     "recharge": "Recharge",
-    "rechargeAmount": "Amount",
+    "rechargeAmount": "Top-up amount",
     "rechargeBtn": "Recharge Now",
     "rechargeFail": "Recharge Failed",
     "rechargeFailDesc": "Recharge incomplete, please retry",
@@ -35641,7 +35641,7 @@
     "review": "Review code changes and suggest improvements",
     "permissionAsk": "Run in ask mode, confirming before each action",
     "permissionAuto": "Run in auto mode, auto-approving routine actions",
-    "permissionFull": "Run in full mode, executing all actions directly"
+    "permissionFull": "Run in full permission mode, executing all actions directly"
   },
   "activity": {
     "title": "Activity",
@@ -35905,7 +35905,7 @@
     "viewOrders": "View orders"
   },
   "vipCompare": {
-    "title": "Plan comparison",
+    "title": "Membership benefit comparison",
     "feature": "Feature",
     "basic": "Basic",
     "premium": "Premium",
@@ -37931,7 +37931,7 @@
     "title": "Earnings",
     "subtitle": "View your earnings details and settlement",
     "configureByok": "Configure BYOK",
-    "configureByokDesc": "Use your own API keys (BYOK) to reduce costs and increase your quota.",
+    "configureByokDesc": "Enter the API key you applied for from the model provider to lower costs and increase your quota.",
     "loading": "Loading...",
     "byokTrend": "BYOK usage trend",
     "byokTrendDesc": "BYOK API calls in the last 30 days",
@@ -38028,12 +38028,12 @@
     "earningsStatusRefunded": "Refunded",
     "earningsRefundDetail": "Refund ¥{refund} · Clawback ¥{clawback}",
     "earningsClawbackMissing": "Clawback not recorded",
-    "earningsNote": "Net share = sales share minus actual refund clawback; any shortfall is borne by the platform."
+    "earningsNote": "Net share = sales share minus actual refund clawback; the portion not clawed back due to insufficient balance is borne by the platform."
   },
   "chatSearchBar": {
     "messageNotFound": "Message not found — it may be outside the current list",
     "moreResults": "{count} more results",
-    "resultListLabel": "Results in this conversation",
+    "resultListLabel": "Search results in this chat",
     "searchPlaceholder": "Search conversations…",
     "searchAriaLabel": "Search conversations"
   },
@@ -38056,7 +38056,7 @@
     "tabTopup": "Top up",
     "currentSubscription": "Current subscription",
     "expiresAt": "Valid until",
-    "remaining": "Remaining",
+    "remaining": "Remaining balance",
     "unlimited": "Unlimited",
     "dailyWindow": "Daily quota",
     "weeklyWindow": "Weekly quota",
@@ -38072,8 +38072,8 @@
     "orderCreated": "Order {orderNo} created, redirecting to payment",
     "loading": "Loading...",
     "submitFailed": "Submission failed, please try again",
-    "amount": "Amount (CNY)",
-    "amountRange": "Amount must be between {min} and {max} CNY",
+    "amount": "Top-up amount (CNY)",
+    "amountRange": "Top-up amount must be between {min} and {max} CNY",
     "payMethod": "Payment method",
     "wechat": "WeChat Pay",
     "alipay": "Alipay",
@@ -41341,7 +41341,7 @@
     "reverseDone": "Reversed",
     "deleteDone": "Deleted",
     "saveDone": "Saved",
-    "refreshBalance": "Recalculate",
+    "refreshBalance": "Recalculate balance",
     "balanceRefreshed": "Balances refreshed",
     "allPostedHint": "All posted",
     "remove": "Remove",
@@ -41634,7 +41634,7 @@
     "settleSubmit": "Submit settlement",
     "ckHandover": "Work handover",
     "ckAssets": "Assets returned",
-    "ckAccount": "Accounts revoked",
+    "ckAccount": "Account permission revocation",
     "ckFinance": "Finance settled",
     "ckConfidentiality": "Confidentiality briefed",
     "payoutSummaryTitle": "Payout summary",
@@ -41800,7 +41800,7 @@
     "expVoucherPick": "Choose receipt files",
     "expVoucherHint": "Each file can be attached to only one claim; images and PDF are supported",
     "expApprover": "Approver",
-    "expApproverHint": "Default approver is preselected from finance approvers; click a name below to adjust (multiple allowed)",
+    "expApproverHint": "Default approver is preselected based on finance approval permissions; click a name below to adjust (multiple allowed)",
     "expNoApprover": "No approver available: ask an admin to grant a finance colleague the \"finance ledger view\" permission",
     "expApproverAdmin": "Admin",
     "expTitleHint": "e.g. travel transportation",
@@ -41902,7 +41902,7 @@
         "tipShortBoard": "Overall score is the lower of the two dimensions; the weakest one decides the tier",
         "tipNeedSample": "{calls} calls in the last hour; at least 20 are required for a rating",
         "tipNoLatency": "{calls} calls in the last hour, but no usable latency samples",
-        "rubricLatencyNote": "P95 includes full generation time; read it alongside token volume for long outputs"
+        "rubricLatencyNote": "P95 includes full generation time; read it alongside token volume for long-output models"
       }
     },
     "providerRelay": "Relay",
@@ -42335,7 +42335,7 @@
   },
   "memberDashboard": {
     "title": "Membership",
-    "level": "Level",
+    "level": "Membership level",
     "points": "Points",
     "coupons": "Coupons",
     "orders": "Orders",
@@ -42530,7 +42530,7 @@
   },
   "contextHub": {
     "overviewTitle": "Context",
-    "overviewSubtitle": "Manage context sources, budget allocation and token distribution",
+    "overviewSubtitle": "Manage chat context sources, budget allocation and token distribution",
     "refresh": "Refresh",
     "loading": "Loading…",
     "loadFailed": "Failed to load",
@@ -42730,7 +42730,7 @@
     "teamSelectPlaceholder": "Choose a team",
     "fieldOneLiner": "Describe what it does in one line (optional, but worth it)",
     "fieldOneLinerPlaceholder": "e.g. Turn a week of group chats and docs into one weekly report",
-    "oneLinerHint": "This line is what search matches: when you later say “find me something that writes weekly reports”, the orchestrator recognizes it by this.",
+    "oneLinerHint": "This line is what search matches: when you later say in chat “find me something that writes weekly reports”, the orchestrator recognizes it by this.",
     "fieldModelOptional": "Model (optional)",
     "modelPlaceholderPlatform": "Leave blank to use the platform default model",
     "fieldTools": "Tools",
@@ -42864,7 +42864,7 @@
     "searchAria": "Search agents",
     "noMatch": "No agent matches “{keyword}”. Try another term or clear the search to see all.",
     "autoRefresh": "Auto-refreshes every 5s · last {time}",
-    "duplicateTitle": "Found {count} duplicate-name groups",
+    "duplicateTitle": "Found {count} groups of duplicate-name agents",
     "duplicateHint": "Keep the most active one per group; {count} can be cleaned up",
     "duplicateSelect": "Select {count} extras",
     "duplicateSelected": "{count} selected",
@@ -42940,7 +42940,7 @@
     "attached": "Dispatched by supervisor",
     "notAttached": "Not connected",
     "attach": "Connect to supervisor",
-    "openWorkspace": "Open in workspace",
+    "openWorkspace": "Open this agent in the workspace",
     "editPrompt": "Edit prompt and model",
     "editRole": "Edit role",
     "deleteRole": "Delete role",
@@ -43063,9 +43063,9 @@
     "personaModelHint": "The master and the agents it dispatches all run on this tier without changing speaking style",
     "personaNameLabel": "How to address you (leave blank for default)",
     "personaNamePlaceholder": "e.g. Mr. Li",
-    "personaSaved": "Saved. Your next message will use the new preferences.",
+    "personaSaved": "Saved. Your next chat message will use the new preferences.",
     "personaSaveFailed": "Save failed",
-    "personaResetDone": "Defaults restored. Your next message will use the defaults.",
+    "personaResetDone": "Defaults restored. Your next chat message will use the defaults.",
     "personaResetFailed": "Failed to restore defaults",
     "personaReset": "Restore defaults",
     "personaSaving": "Saving…",
@@ -43112,7 +43112,7 @@
     "identityTagline": "Follows through on all your tasks",
     "identityDialogAria": "Rename supervisor",
     "identityDialogHint": "Give your supervisor a name you like. You can change it back anytime.",
-    "identityNameAria": "Supervisor name",
+    "identityNameAria": "Master Agent name",
     "identitySaving": "Saving…",
     "identitySave": "Save",
     "identityCancel": "Cancel",
@@ -43268,7 +43268,7 @@
     "msValue": "{value} ms",
     "secValue": "{value} s",
     "minValue": "{value} min",
-    "diagHead": "\"{name}\" ran {total} times in the last {days} days with {failed} failures. Current verdict: \"{reason}\".",
+    "diagHead": "Agent \"{name}\" ran {total} times in the last {days} days with {failed} failures. Current verdict: \"{reason}\".",
     "diagTail": " Its most recent failure reported: {error}.",
     "diagAsk": " Find out why it failed: verify the numbers with run_summary and its run history, classify the failure causes, and give at most two fixes that can be applied right now. If the data is unavailable, say so; do not make anything up.",
     "toastMasterQueued": "Handed to the Master",
@@ -43671,7 +43671,7 @@
     "noteArtifactLoading": "Loading Artifacts and listings…",
     "noteArtifactError": "Artifacts is temporarily unavailable. This is a read failure, not an empty library.",
     "artifactTitle": "① Pick a deliverable worth selling",
-    "artifactSubtitle": "Proposals, sheets, and pages are all in Artifacts; useful to you, they become products when listed.",
+    "artifactSubtitle": "Proposals, sheets, and pages are all in the Artifacts library; useful to you, they are tools, and listed they become products.",
     "artifactSubtitleHint": "Pick one as Featured and the draft will center on it; otherwise the latest is used.",
     "openArtifactsAria": "Open Artifacts",
     "openArtifacts": "Open Artifacts",
@@ -43792,7 +43792,7 @@
     "undoing": "Undoing…",
     "undo": "Undo",
     "collapseAria": "Collapse memory notice",
-    "guestDesc": "Sign in to see the Master's memory: which preferences, facts and past session snippets it remembers, with per-item forget and cleanup.",
+    "guestDesc": "Sign in to see the Master's memory: which preferences, facts and past chat snippets it remembers, with per-item forget and cleanup.",
     "guestAction": "Sign in to view memory"
   },
   "conversationArtifacts": {
@@ -43877,7 +43877,7 @@
     "docCollab": "Teams",
     "docArtifacts": "Current chat artifacts",
     "docTitle": "{name} · {label}",
-    "renamedDone": "Renamed to “{name}”; it will refer to itself by this name from the next turn.",
+    "renamedDone": "Renamed to “{name}”; it will refer to itself by this name from the next chat turn.",
     "resetDone": "Restored the default name “{name}”.",
     "versionsLoadFailed": "Failed to load versions",
     "opFailed": "Operation failed",
@@ -44137,7 +44137,7 @@
     "composerAria": "Task to assign to “{name}”",
     "composerHint": "Enter to send · Shift+Enter for a new line",
     "dispatch": "Assign",
-    "timelineEmpty": "This dispatch has no message events yet. Once subagents start talking, their steps appear here in time order.",
+    "timelineEmpty": "This dispatch has no message events yet. Once subagents start chatting, their steps appear here in time order.",
     "textTriggerAria": "Assign a task to {name}",
     "eventDispatchBadge": "Dispatch",
     "confirmLead": "Run the “{mode}” plan just shown, no more changes:",
@@ -44963,7 +44963,7 @@
     "relayCapacity": "Capacity and trends",
     "relayInsights": "Operational Insights",
     "relayEnterprise": "Corporate Compliance",
-    "relayPlugins": "plug-in system",
+    "relayPlugins": "Plugin system",
     "relayPeakPricing": "Time sharing ratio",
     "relayPromptAudit": "prompt word audit",
     "relayUserAttributes": "User properties",
@@ -45420,7 +45420,7 @@
     "includesInfinite": "Includes unlimited quota Key",
     "calls30d": "Called in the last 30 days",
     "cost30d": "Consumption in the last 30 days",
-    "byokTitle": "Or use your own API Key (BYOK)",
+    "byokTitle": "Or enter your own model API Key",
     "byokDesc": "Add your own API key from providers such as OpenAI, DeepSeek or Zhipu AI. Usage is billed directly by the provider — the platform charges no service fee. Free providers such as Cloudflare, GitHub Models and HuggingFace are also free.",
     "configureByok": "Configure BYOK",
     "myKeys": "My Key",
@@ -46769,7 +46769,7 @@
     "bmiOverweight": "Overweight",
     "bmiObese": "Obese",
     "reportTitle": "AI Health Report",
-    "reportEmpty": "Ask the health assistant a question and a report will be generated and saved here automatically.",
+    "reportEmpty": "Ask the health agent a question and a report will be generated and saved here automatically.",
     "reportKindAi": "AI assessment",
     "reportKindLocal": "Local health summary",
     "reportQuestion": "Question",
@@ -48098,16 +48098,16 @@
     "stateUnjudged": "Undetermined",
     "reasonLabel": "Reason: {reason}",
     "platformCodeLabel": "Platform error code: {code}",
-    "missingScopeLabel": "Missing scope: {scope}",
+    "missingScopeLabel": "Missing permission: {scope}",
     "readBadge": "Read",
     "eventBadge": "Event",
-    "scopeLabel": "Scope: {scope}",
+    "scopeLabel": "Permission scope: {scope}",
     "viewDocsAria": "View official docs",
     "collapse": "Collapse",
     "expand": "Expand",
     "countItems": "{count} items",
     "availableCount": "{count} available",
-    "permissionCount": "{count} denied",
+    "permissionCount": "{count} permissions",
     "unprobedCount": "{count} unprobed",
     "probing": "Probing",
     "probe": "Probe",
