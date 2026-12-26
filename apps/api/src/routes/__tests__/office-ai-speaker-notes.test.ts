@@ -93,6 +93,8 @@ describe('POST /api/office/speaker-notes 演示文稿 AI 演讲稿', () => {
     expect(body.messages[1]?.content).toContain('约 90 秒')
     expect(body.messages[1]?.content).toContain('标题：三季度经营回顾')
     expect(body.messages[1]?.content).toContain('- 销量同比增长 20%')
+    expect(body.messages[1]?.content).toContain('演讲提示：')
+    expect(body.messages[1]?.content).toContain('2 到 3 条简短的演讲提示')
   })
 
   it('兼容 speech/deliveryTips 字段并清理多余空白与条目数量', async () => {

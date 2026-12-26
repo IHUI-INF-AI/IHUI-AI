@@ -1643,7 +1643,12 @@ function buildSpeakerNotesMessages(
         `标题：${input.slideTitle || '（未提供）'}`,
         '要点：',
         ...pointLines,
-        `请只依据标题与要点，写一份约 ${input.durationSeconds} 秒的演讲稿，不要编造数字或人名，直接给出正文。`,
+        `请只依据标题与要点，写一份约 ${input.durationSeconds} 秒的演讲稿，不要编造数字或人名。`,
+        '请严格按下面两段输出，不要输出其他解释：',
+        '演讲稿：',
+        '（在这里写演讲稿正文）',
+        '演讲提示：',
+        '- （2 到 3 条简短的演讲提示，每条一行）',
       ].join('\n'),
     },
   ]
