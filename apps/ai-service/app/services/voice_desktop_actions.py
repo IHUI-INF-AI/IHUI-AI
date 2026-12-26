@@ -1719,9 +1719,8 @@ class BackgroundActionScheduler:
         )
 
     async def stop(self) -> None:
-        was_active = self._enabled or bool(self._goal) or (
-            self._task is not None and not self._task.done()
-        )
+        # 已进入 done/paused/failed 终态时调度器已外显关闭,不能因守候任务尚未退出再补发一次 off。
+        was_active = self._enabled or bool(self._goal)
         self._enabled = False
         self._goal = ""
         self._history.clear()
@@ -1765,6 +1764,7 @@ class BackgroundActionScheduler:
         except Exception as exc:  # noqa: BLE001 - 守候任务自身异常只记录并暂停,不拖垮语音会话
             logger.info("[voice-desktop] 后台主动动作守候循环异常: %s", exc)
             self._enabled = False
+            self._goal = ""
             await self._emit(
                 {
                     "enabled": False,
@@ -1786,6 +1786,8 @@ class BackgroundActionScheduler:
             return {"state": "unchanged"}
         if len(self._history) >= BACKGROUND_ACTION_MAX_STEPS:
             self._enabled = False
+            # 第八十七批:终态清空目标,避免用户用同一条件重新授权时沿用旧 8 步历史直接再次判满。
+            self._goal = ""
             await self._emit(
                 {
                     "enabled": False,
@@ -1808,6 +1810,7 @@ class BackgroundActionScheduler:
             await self._emit({"enabled": True, "state": "failed", "message": message})
             if self._error_count >= 2:
                 self._enabled = False
+                self._goal = ""
                 await self._emit(
                     {
                         "enabled": False,
@@ -1825,6 +1828,7 @@ class BackgroundActionScheduler:
             return {"state": "wait"}
         if decision.get("done") is True:
             self._enabled = False
+            self._goal = ""
             await self._emit(
                 {
                     "enabled": False,
@@ -1838,6 +1842,7 @@ class BackgroundActionScheduler:
         allowed, reason = validate_background_step(decision)
         if not allowed:
             self._enabled = False
+            self._goal = ""
             message = f"后台主动动作被安全白名单拦截: {reason}"
             await self._emit({"enabled": False, "state": "failed", "message": message})
             return {"state": "failed", "message": message}
@@ -1877,6 +1882,7 @@ class BackgroundActionScheduler:
         await self._emit({"enabled": True, "state": "failed", "action": action, "message": message})
         if code in {"USER_TAKEOVER", "PRIVACY_SHIELDED", "COMPUTER_CONTROL_REQUIRED", "USER_DECLINED"}:
             self._enabled = False
+            self._goal = ""
             await self._emit(
                 {
                     "enabled": False,

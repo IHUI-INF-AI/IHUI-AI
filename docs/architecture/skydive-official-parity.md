@@ -573,6 +573,13 @@
 - **验证**：隔离 Web 切片 `vitest run src/hooks/__tests__/use-realtime-voice.test.ts` **39 passed**（新增 1 条回归：服务端暂停/收回授权后本地开关关闭、持久化授权清空、重载后只恢复后台看屏且 `watch_start.backgroundActionEnabled:false`）。
 - **边界**：只同步 Web 本地状态；仍是单进程单连接调度器，不改变 §3.1 剩余架构或硬件项。
 
+**第八十七批（2026-12-27，后台主动动作终态清空目标，同条件重新授权从新预算开始）：**
+
+- **问题**：`BackgroundActionScheduler` 进入 `done`/8 步上限/白名单拦截/连续失败/本机接管暂停/循环异常等终态时只关 `_enabled`、未清 `_goal` 与历史；用户用同一条件重新开启时 `configure` 命中 `_goal == clean` 不重置历史与 `_last_revision`，新守候任务把同一画面当 `unchanged`、画面变化又立刻因旧 8 步历史再次 `done`，一步动作也做不了。另外 `stop()` 把未退出的守候任务也算活跃，终态事件后 `close()`/`stop()` 会重复外显 `background_action off` 覆盖 `done`/`paused` 提示。
+- **修复**：`voice_desktop_actions.py` 全部终态分支同步清空 `_goal`，让同条件重新 `configure` 走 `_goal != clean` 分支重置 `_history`/`_last_revision`/`_last_acted_at` 并重新 `armed`；`stop()` 的 `was_active` 改为只认 `_enabled` 或非空 `_goal`，终态后不再补发重复 `off`。不新增组件、协议字段或接口。
+- **验证**：隔离切片 `tests/test_voice_desktop_actions.py` **107 passed**（新增 1 条回归：连续 8 步 `done` 后同条件重新开启从空历史规划并成功执行第 9 次动作；白名单拦截后 `close()` 不再追加重复 `off`），`py_compile` 通过。
+- **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
+
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像官方一样顺手"的影响排序:
