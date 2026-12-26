@@ -348,13 +348,13 @@ function InjectionRow({
           <Text className="ai-card-term-duration">{item.count}</Text>
         ) : null}
         {item.fullText ? (
-          <View
+          <Button variant="bare"
             className="ai-card-term-duration"
             hoverClass="opacity-60"
             onClick={() => setOpen((v) => !v)}
           >
             <Text>{open ? t('ai.cards.injection.collapse') : t('ai.cards.injection.expand')}</Text>
-          </View>
+          </Button>
         ) : null}
       </View>
       {item.fullText && open ? <Text className="ai-card-term-output">{item.fullText}</Text> : null}
@@ -606,7 +606,7 @@ export function StreamActivityCards({
   if (total === 0) return null
   return (
     <View className="ai-card-root">
-      <View className="ai-card-root-head" onClick={onToggleExpand} hoverClass="opacity-60">
+      <Button variant="bare" className="ai-card-root-head" onClick={onToggleExpand} hoverClass="opacity-60">
         <LineIcon name="flask-conical" size={28} color="var(--color-muted-foreground)" />
         <Text className="ai-card-root-title">
           {t('ai.stream.title')} ({total})
@@ -617,7 +617,7 @@ export function StreamActivityCards({
           color="var(--color-muted-foreground)"
           className="ai-card-root-chevron"
         />
-      </View>
+      </Button>
       {expanded ? (
         <View className="ai-card-root-body">
           <PlanStepsCard steps={planSteps} />

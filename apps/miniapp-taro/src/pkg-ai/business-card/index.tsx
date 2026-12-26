@@ -13,6 +13,7 @@ import { BUSINESS_CARD_DATA_KEY } from '@/constants/storage'
 import ThemeRoot from '@/components/ThemeRoot'
 import './index.css'
 import { onToast } from '@/host/on-toast'
+import SharedButton from '@/components/Button'
 
 type StoredData = {
   uuid?: string
@@ -97,7 +98,7 @@ export default function BusinessCardIndex() {
           <Text className="page-title">{tt('businessCardEditor.title', '我的社区名片')}</Text>
         </View>
 
-        <View className="card-entry" onClick={buyToken} hoverClass="opacity-85">
+        <SharedButton variant="bare" className="card-entry" onClick={buyToken} hoverClass="opacity-85">
           <LineIcon
             className="card-entry-icon"
             name="user"
@@ -108,9 +109,9 @@ export default function BusinessCardIndex() {
             {tt('businessCardEditor.customEntry', '社区名片定制入口')}
           </Text>
           <LineIcon name="chevron-right" size={24} color="var(--color-muted-foreground)" />
-        </View>
+        </SharedButton>
 
-        <View className="card-entry" onClick={goManage} hoverClass="opacity-85">
+        <SharedButton variant="bare" className="card-entry" onClick={goManage} hoverClass="opacity-85">
           <LineIcon
             className="card-entry-icon"
             name="user"
@@ -119,7 +120,7 @@ export default function BusinessCardIndex() {
           />
           <Text className="card-entry-text">{tt('businessCardEditor.manage', '名片管理')}</Text>
           <LineIcon name="chevron-right" size={24} color="var(--color-muted-foreground)" />
-        </View>
+        </SharedButton>
 
         <View className="card-content">
           {isShow && card ? (
