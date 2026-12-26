@@ -109,7 +109,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                   type="button"
                   onClick={() => void wakeDevice(k)}
                   disabled={wakingId === k.deviceId}
-                  className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+                  className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-container-strong px-3 text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                 >
                   <Power className="h-4 w-4" />
                   {wakingId === k.deviceId ? tr('waking') : tr('powerOn')}
@@ -163,7 +163,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
               type="button"
               onClick={() => connectWithCode(pairCode)}
               disabled={!/^[A-Z0-9]{6,10}$/.test(pairCode.trim().toUpperCase())}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
             >
               {tr('connectWithCode')}
             </Button>
