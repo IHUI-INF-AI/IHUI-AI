@@ -58,7 +58,8 @@ describe('教育后台讲师管理全链路守护', () => {
   it('讲师详情与审核页对接真实接口并正确处理空字段', () => {
     const detail = readRepo(`${teacherDir}/detail/PageClient.tsx`)
     const review = readRepo(`${teacherDir}/review/page.tsx`)
-    expect(detail).toContain('/api/admin/edu/teachers/${encodeURIComponent(id)}')
+    expect(detail).toContain('const encodedId = encodeURIComponent(id)')
+    expect(detail).toContain('/api/admin/edu/teachers/${encodedId}')
     expect(detail).toContain('data.bio')
     expect(detail).not.toContain('data.title')
     expect(detail).not.toContain('data.intro')

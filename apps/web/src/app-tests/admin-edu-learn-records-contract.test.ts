@@ -40,7 +40,8 @@ describe('教育后台学习记录契约守护', () => {
     expect(page).toContain('onValueChange={changeType}')
     expect(page).toContain('resetFilters')
     expect(page).toContain("t('reset')")
-    expect(page).not.toContain('React.useEffect')
+    expect(page).toContain('function changeType(value: string) {')
+    expect(page).toContain('if (page > totalPages) setPage(totalPages)')
   })
 
   it('五语补齐重置词条并把搜索占位说明为按标题搜索', () => {

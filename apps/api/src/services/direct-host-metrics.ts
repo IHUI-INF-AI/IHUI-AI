@@ -117,11 +117,14 @@ interface NetCounters {
 }
 
 let lastNet: { at: number; rx: number; tx: number } | null = null
+let netPending: Promise<{ rx: number | null; tx: number | null }> | null = null
 
-function parseNetstatBytes(stdout: string): NetCounters | null {
+export function parseNetstatBytes(stdout: string): NetCounters | null {
   for (const raw of stdout.split(/\r?\n/)) {
     const line = raw.trim()
-    const m = line.match(/^(?:bytes|字节)\s+(\d+)\s+(\d+)$/i)
+    // 中文系统 netstat 的输出是 GBK,Node 默认按 UTF-8 解码会把「字节」变成乱码;
+    // 因此不依赖本地化标签,只认「单列标签 + 两个无符号整数」的首行(接口累计收发字节)。
+    const m = line.match(/^\S+\s+(\d+)\s+(\d+)$/)
     if (!m) continue
     const rx = Number(m[1])
     const tx = Number(m[2])
@@ -151,27 +154,53 @@ function runNetstat(): Promise<string> {
   })
 }
 
-/** 网卡累计字节 → 字节/秒;首轮只建基线,第二轮起返回真实速率。 */
+function netRateBetween(
+  prev: { rx: number; tx: number },
+  cur: { rx: number; tx: number },
+  seconds: number,
+): { rx: number | null; tx: number | null } {
+  if (!(seconds > 0)) return { rx: null, tx: null }
+  return {
+    rx: cur.rx >= prev.rx ? Number(((cur.rx - prev.rx) / seconds).toFixed(2)) : null,
+    tx: cur.tx >= prev.tx ? Number(((cur.tx - prev.tx) / seconds).toFixed(2)) : null,
+  }
+}
+
+async function doSampleNetRates(): Promise<{ rx: number | null; tx: number | null }> {
+  const first = parseNetstatBytes(await runNetstat())
+  if (!first) return { rx: null, tx: null }
+  const firstAt = Date.now()
+  const prev = lastNet
+  if (prev && firstAt > prev.at) {
+    lastNet = { at: firstAt, rx: first.rx, tx: first.tx }
+    return netRateBetween(prev, first, (firstAt - prev.at) / 1000)
+  }
+  // 进程内首次采样(或时钟回拨):隔一个短窗口再采一次,首屏就得到真实速率并建立基线。
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  const second = parseNetstatBytes(await runNetstat())
+  const secondAt = Date.now()
+  if (!second) {
+    lastNet = { at: firstAt, rx: first.rx, tx: first.tx }
+    return { rx: null, tx: null }
+  }
+  lastNet = { at: secondAt, rx: second.rx, tx: second.tx }
+  return netRateBetween(first, second, (secondAt - firstAt) / 1000)
+}
+
+/** 网卡累计字节 → 字节/秒;首轮会做一次短窗口双采样,保证首屏也能给到真实速率。 */
 export async function sampleDirectNetRates(): Promise<{
   rx: number | null
   tx: number | null
 }> {
   if (process.platform !== 'win32') return { rx: null, tx: null }
-  try {
-    const out = await runNetstat()
-    const cur = parseNetstatBytes(out)
-    if (!cur) return { rx: null, tx: null }
-    const now = Date.now()
-    const prev = lastNet
-    lastNet = { at: now, rx: cur.rx, tx: cur.tx }
-    if (!prev || now <= prev.at) return { rx: null, tx: null }
-    const seconds = (now - prev.at) / 1000
-    const rx = cur.rx >= prev.rx ? Number(((cur.rx - prev.rx) / seconds).toFixed(2)) : null
-    const tx = cur.tx >= prev.tx ? Number(((cur.tx - prev.tx) / seconds).toFixed(2)) : null
-    return { rx, tx }
-  } catch {
-    return { rx: null, tx: null }
+  if (!netPending) {
+    netPending = doSampleNetRates()
+      .catch(() => ({ rx: null, tx: null }))
+      .finally(() => {
+        netPending = null
+      })
   }
+  return netPending
 }
 
 export async function collectDirectHostSnapshot(): Promise<DirectHostSnapshot> {
