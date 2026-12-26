@@ -15451,6 +15451,7 @@
     "total": "{count} total"
   },
   "agentsMyPage": {
+    "loadMore": "Load more",
     "back": "Back",
     "create": "Create",
     "empty": "No agents yet",
@@ -40081,6 +40082,9 @@
     "publicPage": "Public page",
     "deleteAppAria": "Delete app {name}",
     "loadAppsFailed": "Failed to load apps",
+    "loadMore": "Load more",
+    "moveToTrashTitle": "Move to trash",
+    "deleteConfirm": "Delete app “{title}”? This cannot be undone.",
     "loadTrashFailed": "Failed to load trash",
     "moveToTrashConfirm": "Move “{name}” to trash? You can restore it within 7 days.",
     "movedToTrash": "Moved to trash",

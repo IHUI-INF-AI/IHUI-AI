@@ -15451,6 +15451,7 @@
     "total": "全 {count} 件"
   },
   "agentsMyPage": {
+    "loadMore": "もっと読み込む",
     "back": "戻る",
     "create": "作成",
     "empty": "エージェントがありません",
@@ -40079,6 +40080,9 @@
     "publicPage": "公開ページ",
     "deleteAppAria": "アプリ {name} を削除",
     "loadAppsFailed": "アプリの読み込みに失敗",
+    "loadMore": "もっと読み込む",
+    "moveToTrashTitle": "ごみ箱へ移動",
+    "deleteConfirm": "アプリ「{title}」を削除しますか？削除後は元に戻せません。",
     "loadTrashFailed": "ゴミ箱の読み込みに失敗",
     "moveToTrashConfirm": "「{name}」をゴミ箱に移動しますか？7 日以内なら復元できます。",
     "movedToTrash": "ゴミ箱に移動しました",
