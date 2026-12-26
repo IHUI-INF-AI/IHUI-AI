@@ -7,6 +7,7 @@
 import { View, Text, Video } from '@tarojs/components'
 import type { ReactNode } from 'react'
 import { FocusInput } from '@/components/FocusField'
+import Button from '@/components/Button'
 
 export interface TaroChatComposerOptions {
   value: string
@@ -34,13 +35,14 @@ export function createTaroChatComposer(options: TaroChatComposerOptions): ReactN
         adjustPosition={false}
         disabled={sending}
       />
-      <View
+      <Button
+        variant="ghost"
         className={`h-[100rpx] px-[28rpx] bg-primary rounded-xl flex items-center justify-center flex-shrink-0 ${disabled ? 'opacity-50' : ''}`}
         onClick={onSend}
         hoverClass="opacity-60"
       >
         <Text className="text-title font-semibold text-primary-foreground">{sendLabel}</Text>
-      </View>
+      </Button>
     </View>
   )
 }

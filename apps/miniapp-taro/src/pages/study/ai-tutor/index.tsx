@@ -6,6 +6,7 @@
 import { t as tStatic } from '@/i18n'
 import { useI18n } from '@/i18n'
 import { View, Text, Input } from '@tarojs/components'
+import Button from '@/components/Button'
 import { useDidShow } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import { get, post } from '@/api'
@@ -104,11 +105,13 @@ export default function AiTutor() {
 
         <View className="flex flex-row px-[20rpx] py-[16rpx] gap-[12rpx]">
           {MODES.map((m) => (
-            <View
+            <Button
               key={m}
+              variant="ghost"
               className={`px-[24rpx] py-[12rpx] rounded-lg ${
                 mode === m ?'bg-primary' :'bg-card'
               }`}
+              style={{ height: 'auto' }}
               hoverClass="opacity-60"
               onClick={() => setMode(m)}
             >
@@ -119,7 +122,7 @@ export default function AiTutor() {
               >
                 {m === 'explain' ? '讲解' : '提示'}
               </Text>
-            </View>
+            </Button>
           ))}
         </View>
 
@@ -171,15 +174,17 @@ export default function AiTutor() {
               onConfirm={handleSend}
             />
           </View>
-          <View
+          <Button
+            variant="ghost"
             className="px-[32rpx] py-[12rpx] rounded-lg bg-primary shrink-0"
+            style={{ height: 'auto' }}
             hoverClass="opacity-60"
             onClick={handleSend}
           >
             <Text className="text-body text-primary-foreground">
               {sending ? t('common.loading') : '发送'}
             </Text>
-          </View>
+          </Button>
         </View>
       </View>
     </ThemeRoot>

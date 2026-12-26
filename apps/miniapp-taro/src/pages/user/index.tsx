@@ -4,6 +4,7 @@
 
 import { aizhsUrl } from '@/constants/icon-urls'
 import EmptyState from '@/components/EmptyState'
+import Button from '@/components/Button'
 import { parseQrLoginTicket } from '@ihui/shared'
 import { TAB_BAR_PAGE_RESERVE_CSS } from '@/constants/tab-bar-metrics'
 import { useTt, useI18n, t } from '@/i18n'
@@ -1531,13 +1532,15 @@ export default function UserIndex() {
 
         {/* 退出登录 */}
         {isLogin ? (
-          <View
+          <Button
+            variant="ghost"
             className="mx-[20rpx] my-[48rpx] h-[96rpx] leading-[96rpx] text-center border border-line-selected text-primary rounded-lg text-strong"
+            style={{ padding: 0 }}
             hoverClass="opacity-60"
             onClick={handleLogout}
           >
             <Text>{t('user.logout')}</Text>
-          </View>
+          </Button>
         ) : null}
 
         {/* 官网链接 */}
