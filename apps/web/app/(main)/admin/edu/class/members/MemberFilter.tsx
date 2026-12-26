@@ -29,6 +29,7 @@ export function MemberFilter({ classId, onClassIdChange, canAdd, onAddMember }: 
         <Input
           value={classId}
           onChange={(e) => onClassIdChange(e.target.value)}
+          aria-label={t('placeholderClassId')}
           placeholder={t('placeholderClassId')}
           className="h-9"
         />

@@ -33,6 +33,7 @@ export function CoursePayFilter({ q, onQChange, onReset, onCreate, onExport }: P
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Input
+        aria-label={t('courseId')}
         placeholder={t('courseId')}
         value={q.courseId}
         inputMode="numeric"
@@ -40,6 +41,7 @@ export function CoursePayFilter({ q, onQChange, onReset, onCreate, onExport }: P
         className={inputCls}
       />
       <Input
+        aria-label={t('userUuid')}
         placeholder={t('userUuid')}
         value={q.userUuid}
         onChange={(e) => onQChange({ userUuid: e.target.value })}
@@ -49,7 +51,7 @@ export function CoursePayFilter({ q, onQChange, onReset, onCreate, onExport }: P
         value={q.status || 'all'}
         onValueChange={(v) => onQChange({ status: v === 'all' ? '' : v })}
       >
-        <SelectTrigger className="h-9 w-32">
+        <SelectTrigger aria-label={t('statusLabel')} className="h-9 w-32">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

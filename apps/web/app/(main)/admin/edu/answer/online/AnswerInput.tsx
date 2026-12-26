@@ -93,6 +93,7 @@ export function AnswerInput({ question, value, onChange }: Props) {
   if (question.type === 'fill_blank') {
     return (
       <Input
+        aria-label={t('fillBlankPlaceholder')}
         value={typeof value === 'string' ? value : ''}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t('fillBlankPlaceholder')}
@@ -102,6 +103,7 @@ export function AnswerInput({ question, value, onChange }: Props) {
   }
   return (
     <Textarea
+      aria-label={t('answerPlaceholder')}
       value={typeof value === 'string' ? value : ''}
       onChange={(e) => onChange(e.target.value)}
       rows={4}

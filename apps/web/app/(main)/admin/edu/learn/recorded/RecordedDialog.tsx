@@ -76,9 +76,9 @@ export function RecordedDialog({
           </div>
           <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3">
             <div className="space-y-2">
-              <Label>{t('fieldPay')}</Label>
+              <Label htmlFor="v-pay">{t('fieldPay')}</Label>
               <Select value={form.isPay} onValueChange={(v) => setForm({ ...form, isPay: v })}>
-                <SelectTrigger className={selectClass}>
+                <SelectTrigger id="v-pay" className={selectClass}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -88,9 +88,9 @@ export function RecordedDialog({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>{t('fieldStatus')}</Label>
+              <Label htmlFor="v-status">{t('fieldStatus')}</Label>
               <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
-                <SelectTrigger className={selectClass}>
+                <SelectTrigger id="v-status" className={selectClass}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -101,12 +101,12 @@ export function RecordedDialog({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>{t('fieldAudit')}</Label>
+              <Label htmlFor="v-audit">{t('fieldAudit')}</Label>
               <Select
                 value={form.auditStatus}
                 onValueChange={(v) => setForm({ ...form, auditStatus: v })}
               >
-                <SelectTrigger className={selectClass}>
+                <SelectTrigger id="v-audit" className={selectClass}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
