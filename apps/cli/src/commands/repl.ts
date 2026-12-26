@@ -614,6 +614,38 @@ function resetReplTree(state: ReplState): void {
 }
 
 /**
+ * 把当前 REPL 会话写入 sessions 状态存储（退出与 `/new` 共用同一落盘口径）。
+ * 空历史不产快照，避免出现空壳记录。
+ */
+function persistSessionStateSnapshot(
+  state: ReplState,
+): { stateId: string; msgCount: number } | null {
+  if (state.history.length === 0) return null;
+  const now = new Date().toISOString();
+  const stateId = newSessionId();
+  saveSessionState({
+    id: stateId,
+    sessionId: state.session?.id ?? state.opts.sessionId ?? stateId,
+    createdAt: now,
+    updatedAt: now,
+    model: state.opts.modelId,
+    messages: state.history.map((m) => ({
+      role: m.role as 'user' | 'assistant' | 'system' | 'tool',
+      content: m.content,
+    })),
+    status: 'completed',
+    cwd: state.opts.workspacePath,
+    // G-109:只有真发生过裁剪的结果才产条目，空表不写这一格。
+    ...(Object.keys(state.toolResultMetadata).length > 0 ? { toolState: { ...state.toolResultMetadata } } : {}),
+    // WP3:会话树随状态落盘，供 /sessions resume 还原各支线（旧读者忽略未知字段）。
+    ...((state.tree ?? state.session?.tree) ? { tree: state.tree ?? state.session?.tree } : {}),
+    // 会话名随状态落盘，/sessions 列表可直接辨识（旧读者忽略未知字段）。
+    ...(state.session?.name?.trim() ? { name: state.session.name.trim() } : {}),
+  } as Parameters<typeof saveSessionState>[0]);
+  return { stateId, msgCount: state.history.length };
+}
+
+/**
  * WP3:树已启用时把一条新消息同步进当前分支(必须在 state.history.push 之后调用)。
  * 树尚未启用则跳过——首次 /tree 会从完整线性历史建树,不会漏消息。
  */
@@ -1224,31 +1256,9 @@ export async function startREPL(opts: ReplOptions): Promise<void> {
     runSessionEndHooks(hooksConfig, sessionHookCtx);
     // Sessions 模块集成:退出时持久化当前会话状态(静默保存,失败不影响退出)
     try {
-      if (state.history.length > 0) {
-        const now = new Date().toISOString();
-        const stateId = newSessionId();
-        saveSessionState({
-          id: stateId,
-          sessionId: state.session?.id ?? opts.sessionId ?? stateId,
-          createdAt: now,
-          updatedAt: now,
-          model: opts.modelId,
-          messages: state.history.map((m) => ({
-            role: m.role as 'user' | 'assistant' | 'system' | 'tool',
-            content: m.content,
-          })),
-          status: 'completed',
-          cwd: opts.workspacePath,
-          // G-109:落库面 —— 只有真发生过裁剪的结果才产条目;空表不写这一格,免得把
-          // 水合读侧判成"有条目但都降级"的假账。
-          ...(Object.keys(state.toolResultMetadata).length > 0 ? { toolState: { ...state.toolResultMetadata } } : {}),
-          // WP3:会话树随 sessions 状态落盘，供 /sessions resume 还原各支线（旧读者忽略未知字段）。
-          ...((state.tree ?? state.session?.tree) ? { tree: state.tree ?? state.session?.tree } : {}),
-          // 会话名随状态落盘，/sessions 列表可直接辨识（旧读者忽略未知字段）。
-          ...(state.session?.name?.trim() ? { name: state.session.name.trim() } : {}),
-        } as Parameters<typeof saveSessionState>[0]);
-        const msgCount = state.history.length;
-        console.info(chalk.dim(`  · session ${stateId.slice(0, 8)} · ${msgCount} 条消息`));
+      const saved = persistSessionStateSnapshot(state);
+      if (saved) {
+        console.info(chalk.dim(`  · session ${saved.stateId.slice(0, 8)} · ${saved.msgCount} 条消息`));
       }
     } catch {
       // 静默失败:session 保存失败不影响退出
@@ -1464,6 +1474,37 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
       copied.tree = JSON.parse(JSON.stringify(ensureReplTree(state))) as SessionTree;
       saveSession(copied);
       console.info(chalk.green(t('cli.clone.done', { id: copied.id, count: copied.history.length })));
+      break;
+    }
+
+    case 'new': {
+      // 对等 Pi `/new`：保存当前会话后切到一份全新的空会话，不结束 REPL。
+      if (state.agentRunning) {
+        console.info(chalk.yellow(t('cli.new.busy')));
+        break;
+      }
+      if (state.history.length > 0) {
+        if (state.session) {
+          state.session.history = state.history.map((m) => ({ ...m }));
+          state.session.tree = ensureReplTree(state);
+          saveSession(state.session);
+        }
+        try {
+          persistSessionStateSnapshot(state);
+        } catch {
+          // 状态快照失败不阻塞新会话；旧会话文件已经保存，可继续通过 /sessions 恢复。
+        }
+      }
+      const fresh = createSession(state.opts.workspacePath, state.opts.modelId, state.opts.modelChannel);
+      state.session = fresh;
+      state.history = [];
+      resetReplTree(state);
+      state.rewindStack = [];
+      state.toolLog = [];
+      state.toolResultMetadata = {};
+      state.queueInterruptOnce = false;
+      bumpBranchGeneration('new');
+      console.info(chalk.green(t('cli.new.done', { id: fresh.id })));
       break;
     }
 

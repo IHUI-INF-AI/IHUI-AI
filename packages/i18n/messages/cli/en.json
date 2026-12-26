@@ -82,6 +82,12 @@
       "empty": "Current session is empty; nothing to copy",
       "done": "Copied to new session: {id} ({count} messages); current session unchanged"
     },
+    "new": {
+      "menu": "Save the current session and start a fresh empty session (without leaving the REPL)",
+      "usage": "/new",
+      "busy": "A task is running; wait for it to finish or press Esc to abort before starting a new session",
+      "done": "Started new session: {id} (previous session saved; restore it with /sessions resume)"
+    },
     "name": {
       "menu": "Name the current session (visible in /sessions list and after resume)",
       "usage": "/name <name>",
