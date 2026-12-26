@@ -226,11 +226,18 @@ export function buildMarkdownPersonaConfigs(
 }
 
 /** persona 查表:内置优先,其次 Markdown 动态角色;未知返回 undefined。 */
-function personaConfigOf(
+export function personaConfigOf(
   persona: string,
-  extraPersonas: Readonly<Record<string, PersonaConfig>>,
+  extraPersonas: Readonly<Record<string, PersonaConfig>> = {},
 ): PersonaConfig | undefined {
   return (PERSONAS as Readonly<Record<string, PersonaConfig>>)[persona] ?? extraPersonas[persona]
+}
+
+/** dispatch_subagent / spawn_parallel 共用的可选 persona 名单(内置在前,动态角色追加在后)。 */
+export function listPersonaNames(
+  extraPersonas: Readonly<Record<string, PersonaConfig>> = {},
+): string[] {
+  return [...Object.keys(PERSONAS), ...Object.keys(extraPersonas)]
 }
 
 /** precedence 的 persona map:内置兜底 + Markdown 动态角色(无动态角色时返回同一份常量,零回归)。 */
@@ -277,7 +284,7 @@ const DEFAULT_ROLES: RoleMap = {
 
 export function applyPersona(
   tools: Tool[],
-  persona: SubagentPersona,
+  persona: string,
   extraPersonas: Readonly<Record<string, PersonaConfig>> = {},
 ): Tool[] {
   const config = personaConfigOf(persona, extraPersonas)
@@ -448,7 +455,7 @@ export interface SubagentParentOptions {
 
 export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
   const markdownPersonas = parentOpts.markdownPersonas ?? {}
-  const personaNames = [...Object.keys(PERSONAS), ...Object.keys(markdownPersonas)]
+  const personaNames = listPersonaNames(markdownPersonas)
   return {
     name: 'dispatch_subagent',
     description:
@@ -1188,6 +1195,8 @@ export function createSubagentMessageTool(): Tool {
  *   - maxWorkers: 最大并发(未传按 CPU 推导,传入钳到 [MIN, MAX],见 subagents/concurrency-budget.ts)
  */
 export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool {
+  const markdownPersonas = parentOpts.markdownPersonas ?? {}
+  const personaNames = listPersonaNames(markdownPersonas)
   return {
     name: 'spawn_parallel',
     description:
@@ -1220,8 +1229,8 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
           properties: {
             persona: {
               type: 'string',
-              enum: ['researcher', 'coder', 'reviewer', 'planner', 'general'],
-              description: '子代理角色预设',
+              enum: personaNames,
+              description: '子代理角色预设,自动配置工具白名单和 system prompt',
             },
             task: { type: 'string', description: '任务描述' },
             model: { type: 'string', description: '模型覆盖(可选)' },
@@ -1319,6 +1328,15 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
       // 实际 maxIterations，保证「预算轮次」就是执行轮次，而不是两套数字互相漂移。
       const reqsWithWorkspace: SubagentSpawnRequest[] = []
       for (const [index, r] of requests.entries()) {
+        const persona = (r.persona ?? 'general') as string
+        const personaConfig = personaConfigOf(persona, markdownPersonas)
+        if (!personaConfig) {
+          return {
+            success: false,
+            output: '',
+            error: `requests[${index}].persona 非法: 未知 persona: ${String(r.persona)}(可用:${personaNames.join(' / ')})`,
+          }
+        }
         let budget
         try {
           budget = parseSubagentBudget(r.budget)
@@ -1329,14 +1347,16 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
             error: `requests[${index}].budget 非法: ${errorMessage(err)}`,
           }
         }
+        const baseMaxIterations = r.maxIterations ?? personaConfig.maxIterations
         const maxIterations =
           budget.maxTurns === undefined
-            ? r.maxIterations
-            : Math.min(r.maxIterations ?? 25, budget.maxTurns)
+            ? baseMaxIterations
+            : Math.min(baseMaxIterations ?? 25, budget.maxTurns)
         reqsWithWorkspace.push({
           ...r,
+          persona: persona as SubagentSpawnRequest['persona'],
           workspacePath: r.workspacePath ?? parentOpts.workspacePath,
-          model: r.model ?? parentOpts.modelId,
+          model: r.model ?? personaConfig.model ?? parentOpts.modelId,
           maxIterations,
           budget,
           ...(r.permissionMode !== undefined || parentOpts.permissionMode !== undefined
