@@ -1679,7 +1679,6 @@ GET	/api/admin/learn/reports/company-study	admin	apps/api/src/routes/learn.ts	ex
 GET	/api/admin/learn/reports/lesson-study	admin	apps/api/src/routes/learn.ts	exact
 GET	/api/admin/learn/reports/member-study	admin	apps/api/src/routes/learn.ts	exact
 GET	/api/admin/learn/reports/signup	admin	apps/api/src/routes/learn.ts	exact
-POST	/api/admin/learn/signup-batchlesson/:id/retry	admin	apps/api/src/routes/admin-extended/edu-routes.ts	exact
 GET	/api/admin/learn/signups	admin	apps/api/src/routes/learn.ts	exact
 PUT	/api/admin/learn/signups/:id	admin	apps/api/src/routes/learn.ts	exact
 GET	/api/admin/learn/topics/categories	admin	apps/api/src/routes/learn.ts	exact

@@ -16500,25 +16500,6 @@
         }
       }
     },
-    "/api/admin/learn/signup-batchlesson/{id}/retry": {
-      "post": {
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "id",
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Default Response"
-          }
-        }
-      }
-    },
     "/api/admin/learn/signups": {
       "get": {
         "responses": {

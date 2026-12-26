@@ -15,7 +15,7 @@ import Fastify from 'fastify'
 
 
 const dbInsertQueue: unknown[][] = []
-const dbUpdateQueue: unknown[][] = []
+const dbSelectQueue: unknown[][] = []
 
 vi.mock('../src/db/index.js', () => ({
   registerPoolTrackerCleanup: vi.fn(),
@@ -28,13 +28,17 @@ vi.mock('../src/db/index.js', () => ({
     update: vi.fn(() => ({
       set: vi.fn(() => ({
         where: vi.fn(() => ({
-          returning: vi.fn(() => Promise.resolve(dbUpdateQueue.shift() ?? [])),
+          returning: vi.fn(() => Promise.resolve([])),
         })),
       })),
     })),
-    select: vi.fn(() => {
-      throw new Error('g624 测试不覆盖 select 路径')
-    }),
+    select: vi.fn(() => ({
+      from: vi.fn(() => ({
+        where: vi.fn(() => ({
+          limit: vi.fn(() => Promise.resolve(dbSelectQueue.shift() ?? [])),
+        })),
+      })),
+    })),
   },
   dbRead: {},
   dbClient: {},
@@ -79,7 +83,7 @@ describe('G-624 successor:uuid 参数守卫(400/不误拒)', () => {
 
   beforeEach(() => {
     dbInsertQueue.length = 0
-    dbUpdateQueue.length = 0
+    dbSelectQueue.length = 0
     vi.clearAllMocks()
   })
 
@@ -99,15 +103,6 @@ describe('G-624 successor:uuid 参数守卫(400/不误拒)', () => {
       method: 'POST',
       url: '/api/admin/edu/classes/not-a-uuid/members',
       payload: { userId: UUID, role: 'student' },
-    })
-    expect(res.statusCode).toBe(400)
-    expect(res.json().errorCode).toBe('VALIDATION_FAILED')
-  })
-
-  it('POST /admin/learn/signup-batchlesson/not-a-uuid/retry ⇒ 400', async () => {
-    const res = await server.inject({
-      method: 'POST',
-      url: '/api/admin/learn/signup-batchlesson/not-a-uuid/retry',
     })
     expect(res.statusCode).toBe(400)
     expect(res.json().errorCode).toBe('VALIDATION_FAILED')
@@ -133,6 +128,8 @@ describe('G-624 successor:uuid 参数守卫(400/不误拒)', () => {
   })
 
   it('POST /admin/edu/classes/<uuid>/members 通过校验 ⇒ 201(插入路径真执行)', async () => {
+    dbSelectQueue.push([{ id: UUID }])
+    dbSelectQueue.push([])
     dbInsertQueue.push([{ id: UUID }])
     const res = await server.inject({
       method: 'POST',
@@ -141,15 +138,6 @@ describe('G-624 successor:uuid 参数守卫(400/不误拒)', () => {
     })
     expect(res.statusCode).toBe(201)
     expect(res.json().data.created).toBe(true)
-  })
-
-  it('POST /admin/learn/signup-batchlesson/<uuid>/retry 通过校验 ⇒ 200', async () => {
-    dbUpdateQueue.push([{ id: UUID, status: 1 }])
-    const res = await server.inject({
-      method: 'POST',
-      url: `/api/admin/learn/signup-batchlesson/${UUID}/retry`,
-    })
-    expect(res.statusCode).toBe(200)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

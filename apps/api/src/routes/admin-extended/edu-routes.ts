@@ -7,7 +7,7 @@
  * 含:公告批量更新 / 证书模板批量更新 / 班级成员 / 课时报名重试。
  * 路径前缀:/admin/messages, /admin/certificates, /admin/edu, /admin/learn
  */
-import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
+import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { and, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
@@ -15,7 +15,6 @@ import {
   eduAnnouncements,
   certificateTemplates,
   eduClassesMembers,
-  lessonSignUps,
   lessons,
   roles,
   userRoles,
@@ -427,19 +426,5 @@ export const eduRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ removed: true, id }))
   })
 
-  server.post(
-    '/admin/learn/signup-batchlesson/:id/retry',
-    { preHandler: requireAdmin },
-    async (request: FastifyRequest, reply: FastifyReply) => {
-      const { id } = parseOrThrow(uuidIdParamSchema, request.params)
-      const [row] = await db
-        .update(lessonSignUps)
-        .set({ status: 1 })
-        .where(eq(lessonSignUps.id, id))
-        .returning()
-      if (!row) return reply.status(404).send(error(404, '报名记录不存在'))
-      return reply.send(success(row))
-    },
-  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
