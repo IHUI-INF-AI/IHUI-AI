@@ -16,8 +16,12 @@ import {
   ArtifactError,
   ARTIFACT_ID_LEN,
   type ArtifactFileEdit,
+  artifactChangedBetween,
   artifactData,
+  artifactFileSha,
   artifactReadsTargets,
+  checkArtifactPublishContentType,
+  cleanArtifactPath,
   listArtifactMetas,
   parseArtifactRef,
   publishArtifact,
@@ -112,6 +116,7 @@ export function apiError(reply: FastifyReply, e: unknown) {
   } else if (e instanceof ArtifactError) {
     code = e.code
     message = e.message
+    if (e.extra) extra = e.extra
     if (e.code === 'not_found') status = 404
     else if (e.code === 'conflict' || e.code === 'aborted') status = 409
     else if (e.code === 'too_large') status = 413
@@ -506,11 +511,11 @@ export async function serveArtifactSessionEvents(request: FastifyRequest, reply:
     raw.write('retry: 2000\n: session\n\n')
     let closed = false
     let unsubscribe = () => {}
-    let beat: ReturnType<typeof setInterval> | undefined
+    const beat: { timer?: ReturnType<typeof setInterval> } = {}
     const cleanup = () => {
       if (closed) return
       closed = true
-      if (beat) clearInterval(beat)
+      if (beat.timer) clearInterval(beat.timer)
       unsubscribe()
       try {
         raw.end()
@@ -544,7 +549,7 @@ export async function serveArtifactSessionEvents(request: FastifyRequest, reply:
         pushing = false
       })
     })
-    beat = setInterval(() => {
+    beat.timer = setInterval(() => {
       if (closed) return
       try {
         raw.write(': beat\n\n')
@@ -610,11 +615,11 @@ export async function serveArtifactServerEvents(request: FastifyRequest, reply: 
     raw.write('retry: 2000\n: server\n\n')
     let closed = false
     let unsubscribe = () => {}
-    let beat: ReturnType<typeof setInterval> | undefined
+    const beat: { timer?: ReturnType<typeof setInterval> } = {}
     const cleanup = () => {
       if (closed) return
       closed = true
-      if (beat) clearInterval(beat)
+      if (beat.timer) clearInterval(beat.timer)
       unsubscribe()
       try {
         raw.end()
@@ -631,7 +636,7 @@ export async function serveArtifactServerEvents(request: FastifyRequest, reply: 
       }
     }
     unsubscribe = watchServerSeq(open.id, (seq) => send({ seq }))
-    beat = setInterval(() => {
+    beat.timer = setInterval(() => {
       if (closed) return
       try {
         raw.write(': ping\n\n')
@@ -790,34 +795,40 @@ async function handlePublish(request: FastifyRequest, reply: FastifyReply, refSe
   }
   const meta = await readArtifactMeta(open.id)
   const latest = meta.versions[meta.versions.length - 1]!.n
-  const base = Number(body.base)
-  if (!Number.isInteger(base) || base < 1) {
-    throw new ArtifactRuntimeError(
-      'invalid_content',
-      'publish needs the version it is based on',
-      400,
-    )
+  const invalid = (message: string): never => {
+    throw new ArtifactRuntimeError('invalid_content', message, 400)
   }
-  if (base !== latest) {
-    throw new ArtifactRuntimeError(
-      'conflict',
-      `artifact ${open.id} is already at version ${latest}`,
-      409,
-      { live: latest },
-    )
+  let base = 0
+  if (body.base !== undefined && body.base !== null) {
+    base = Number(body.base)
+    if (!Number.isInteger(base) || base < 1) invalid('publish needs the version it is based on')
   }
-  if (body.label !== undefined && typeof body.label !== 'string') {
+  if (body.label !== undefined && body.label !== null && typeof body.label !== 'string') {
     throw new ArtifactRuntimeError('invalid_content', 'label must be a string', 400)
   }
   const label = typeof body.label === 'string' ? body.label : undefined
   const edits = body.edits !== undefined ? parseRuntimeEdits(body.edits) : []
   let html: string | undefined
-  const files: Record<string, { text?: string; base64?: string; remove?: boolean } | null> = {}
+  const files: Record<
+    string,
+    { text?: string; base64?: string; remove?: boolean; contentType?: string } | null
+  > = {}
+  const ifMatch: Record<string, string | null> = {}
+  const submitted = new Map<string, boolean>()
+  let every = false
   if (edits.length > 0) {
-    if (body.html !== undefined || body.files !== undefined) {
+    if (
+      (body.html !== undefined && body.html !== null) ||
+      (body.files !== undefined && body.files !== null)
+    ) {
       throw new ArtifactRuntimeError('invalid_content', 'give edits or html/files, not both', 400)
     }
-  } else if (body.html !== undefined) {
+    if (base < 1) invalid('publish needs the version it is based on')
+  } else if (body.html !== undefined && body.html !== null) {
+    if (body.files !== undefined && body.files !== null) {
+      throw new ArtifactRuntimeError('invalid_content', 'publish takes html, files, or edits', 400)
+    }
+    if (base < 1) invalid('publish needs the version it is based on')
     if (typeof body.html !== 'string' || !/^\s*<!doctype\s+html/i.test(body.html)) {
       throw new ArtifactRuntimeError(
         'invalid_content',
@@ -827,56 +838,92 @@ async function handlePublish(request: FastifyRequest, reply: FastifyReply, refSe
     }
     html = body.html
   } else if (body.files && typeof body.files === 'object' && !Array.isArray(body.files)) {
-    for (const [path, rawEntry] of Object.entries(body.files as Record<string, unknown>)) {
+    const rawEntries = Object.entries(body.files as Record<string, unknown>)
+    if (!rawEntries.length) invalid('name the files that changed')
+    for (const [rawPath, rawEntry] of rawEntries) {
       const entry =
         rawEntry && typeof rawEntry === 'object' && !Array.isArray(rawEntry)
           ? (rawEntry as Record<string, unknown>)
           : null
-      if (rawEntry === null || (entry && entry.delete === true)) {
-        if (path === 'index.html' || path === './index.html') {
-          throw new ArtifactRuntimeError(
-            'invalid_content',
-            'index.html is the page and cannot be deleted',
-            400,
-          )
+      const goneNull = rawEntry === null
+      if (!goneNull && !entry) invalid(`${rawPath}: unsupported file entry`)
+      const gone = goneNull || entry!.delete === true
+      const isPage = rawPath === 'index.html' || rawPath === './index.html'
+      let key = 'index.html'
+      if (!isPage) {
+        try {
+          key = cleanArtifactPath(rawPath)
+        } catch (e) {
+          invalid(e instanceof Error ? e.message : `${rawPath}: unsupported file path`)
         }
-        files[path] = null
+      }
+      if (isPage && gone) invalid(`${rawPath} is the page: it can't be deleted`)
+      if (entry && Object.prototype.hasOwnProperty.call(entry, 'ifMatch')) {
+        const want = entry.ifMatch
+        if (want !== null && typeof want !== 'string') {
+          invalid(`${rawPath}: ifMatch is a sha256 or null`)
+        }
+        ifMatch[key] = want as string | null
+      }
+      const e = entry ?? {}
+      if (e.text !== undefined && typeof e.text !== 'string') {
+        invalid(`${rawPath}: its text is a string`)
+      }
+      let contentType: string | undefined
+      if (e.contentType !== undefined) {
+        if (typeof e.contentType !== 'string') invalid(`${rawPath}: contentType is a string`)
+        contentType = e.contentType as string
+        try {
+          checkArtifactPublishContentType(rawPath, contentType, !gone && e.text !== undefined)
+        } catch (err) {
+          invalid(err instanceof Error ? err.message : `${rawPath}: invalid contentType`)
+        }
+      }
+      if (gone) {
+        files[key] = null
+        submitted.set(key, true)
         continue
       }
-      if (!entry)
-        throw new ArtifactRuntimeError('invalid_content', `${path}: unsupported file entry`, 400)
-      if (typeof entry.text === 'string') {
-        if (path === 'index.html' || path === './index.html') {
-          if (!/^\s*<!doctype\s+html/i.test(entry.text)) {
-            throw new ArtifactRuntimeError(
-              'invalid_content',
-              'index.html must be a whole document starting with <!doctype',
-              400,
-            )
+      if (e.text !== undefined && e.base64 !== undefined) {
+        invalid(`${rawPath}: its content is text or bytes, not both`)
+      }
+      if (e.base64 !== undefined) {
+        if (typeof e.base64 !== 'string') invalid(`${rawPath}: its bytes don't read`)
+        const compact = (e.base64 as string).replace(/[\r\n]/g, '')
+        if (
+          compact.length % 4 !== 0 ||
+          !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(compact)
+        ) {
+          invalid(`${rawPath}: its bytes don't read`)
+        }
+      }
+      if (e.text !== undefined) {
+        const text = e.text as string
+        if (isPage) {
+          if (!/^\s*<!doctype\s+html/i.test(text)) {
+            invalid('index.html must be a whole document starting with <!doctype')
           }
-          html = entry.text
+          html = text
+          submitted.set(key, false)
         } else {
-          files[path] = { text: entry.text }
+          files[key] = { text, ...(contentType !== undefined ? { contentType } : {}) }
+          submitted.set(key, false)
         }
         continue
       }
-      if (typeof entry.base64 === 'string') {
-        if (path === 'index.html' || path === './index.html') {
-          throw new ArtifactRuntimeError(
-            'invalid_content',
-            'index.html must be published as text',
-            400,
-          )
+      if (e.base64 !== undefined) {
+        if (isPage) invalid('index.html must be published as text')
+        files[key] = {
+          base64: e.base64 as string,
+          ...(contentType !== undefined ? { contentType } : {}),
         }
-        files[path] = { base64: entry.base64 }
+        submitted.set(key, false)
         continue
       }
-      throw new ArtifactRuntimeError(
-        'invalid_content',
-        `${path}: a file is text, base64, delete or null`,
-        400,
-      )
+      invalid(`${rawPath}: give its content, or null to delete it`)
     }
+    every = rawEntries.length > 0 && Object.keys(ifMatch).length === rawEntries.length
+    if (base === 0 && Object.keys(ifMatch).length === 0) base = latest
   } else {
     throw new ArtifactRuntimeError(
       'invalid_content',
@@ -884,23 +931,46 @@ async function handlePublish(request: FastifyRequest, reply: FastifyReply, refSe
       400,
     )
   }
-  const res = await publishArtifact(
-    {
-      id: open.id,
-      version: base,
-      html,
-      files: Object.keys(files).length ? files : undefined,
-      edits: edits.length ? edits : undefined,
-      ...(label !== undefined ? { label } : {}),
-    },
-    { agent: 'page' },
-  )
+  let res
+  try {
+    res = await publishArtifact(
+      {
+        id: open.id,
+        ...(!every && base > 0 ? { version: base } : {}),
+        html,
+        files: Object.keys(files).length ? files : undefined,
+        edits: edits.length ? edits : undefined,
+        ...(Object.keys(ifMatch).length ? { ifMatch } : {}),
+        ...(label !== undefined ? { label } : {}),
+      },
+      { agent: 'page' },
+    )
+  } catch (e) {
+    if (e instanceof ArtifactError && e.extra?.fileConflict === true) {
+      const live = Number(e.extra.live)
+      const extra: Record<string, unknown> = { live, paths: e.extra.paths }
+      if (every) extra.changed = await artifactChangedBetween(open.id, base, live)
+      throw new ArtifactRuntimeError('conflict', e.message, 409, extra)
+    }
+    throw e
+  }
+  const out: Record<string, unknown> = { version: res.version.n }
+  if (Object.keys(ifMatch).length > 0) {
+    const shas: Record<string, string> = {}
+    for (const [path, deleted] of [...submitted.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+      if (deleted) continue
+      const sha = await artifactFileSha(open.id, res.version.n, path)
+      if (sha) shas[path] = sha
+    }
+    out.shas = shas
+  }
+  if (every) out.changed = await artifactChangedBetween(open.id, base, res.version.n - 1)
   return reply
     .header('Content-Type', 'application/json; charset=utf-8')
     .header('Access-Control-Allow-Origin', '*')
     .header('Cache-Control', 'no-store')
     .header('X-Content-Type-Options', 'nosniff')
-    .send(JSON.stringify({ version: res.version.n }))
+    .send(JSON.stringify(out))
 }
 
 function metaRefId(ref: string): string | null {
@@ -995,6 +1065,15 @@ async function handleMeta(request: FastifyRequest, reply: FastifyReply, refSeg: 
     .send(JSON.stringify({ artifacts }))
 }
 
+async function assetStoreOp<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn()
+  } catch (e) {
+    if (e instanceof ArtifactRuntimeError || e instanceof ArtifactError) throw e
+    throw new ArtifactRuntimeError('store_unavailable', 'the artifact store is unavailable', 503)
+  }
+}
+
 async function handleUpload(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
   const q = request.query as { t?: string; type?: string }
   const open = await openRuntime(request, refSeg, strField(q.t), ['assets'])
@@ -1013,7 +1092,7 @@ async function handleUpload(request: FastifyRequest, reply: FastifyReply, refSeg
       429,
     )
   }
-  const res = await uploadArtifactAsset(open.id, raw, strField(q.type))
+  const res = await assetStoreOp(() => uploadArtifactAsset(open.id, raw, strField(q.type)))
   return reply
     .header('Content-Type', 'application/json; charset=utf-8')
     .header('Access-Control-Allow-Origin', '*')
@@ -1036,7 +1115,7 @@ async function handleAssets(request: FastifyRequest, reply: FastifyReply, refSeg
   const op = strField(body.op)
   let out: unknown
   if (op === 'list') {
-    const listed = await listArtifactAssets(open.id)
+    const listed = await assetStoreOp(() => listArtifactAssets(open.id))
     let offset = 0
     if (typeof body.cursor === 'string' && /^\d+$/.test(body.cursor.trim())) {
       offset = Number(body.cursor.trim())
@@ -1070,7 +1149,8 @@ async function handleAssets(request: FastifyRequest, reply: FastifyReply, refSeg
       },
       ...(end < total ? { next: String(end) } : {}),
     }
-  } else if (op === 'delete') out = await deleteArtifactAsset(open.id, strField(body.ref))
+  } else if (op === 'delete')
+    out = await assetStoreOp(() => deleteArtifactAsset(open.id, strField(body.ref)))
   else
     throw new ArtifactRuntimeError(
       'invalid_request',

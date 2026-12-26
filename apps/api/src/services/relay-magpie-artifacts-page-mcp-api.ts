@@ -22,7 +22,11 @@ import {
   listArtifactPageResources,
   readArtifactPageResource,
 } from './relay-magpie-artifacts-page-mcp.js'
-import { readArtifactMcpManifest } from './relay-magpie-artifacts-mcp-manifest.js'
+import {
+  artifactMcpServerOf,
+  readArtifactMcpManifest,
+  type ArtifactMcpServer,
+} from './relay-magpie-artifacts-mcp-manifest.js'
 import { parseArtifactRef, readArtifactMeta } from './relay-magpie-artifacts.js'
 import { verifyArtifactShellToken } from './relay-magpie-artifacts-runtime.js'
 
@@ -81,7 +85,13 @@ function errorReply(reply: FastifyReply, e: unknown) {
     .send(JSON.stringify({ error }))
 }
 
-function checkAllowed(raw: unknown, op: string, server: string, tool?: string): void {
+function checkAllowed(
+  raw: unknown,
+  op: string,
+  server: string,
+  decl: ArtifactMcpServer | undefined,
+  tool?: string,
+): void {
   if (raw === undefined || raw === null) {
     throw new ArtifactPageMcpError(
       'approval_required',
@@ -103,6 +113,17 @@ function checkAllowed(raw: unknown, op: string, server: string, tool?: string): 
       server,
       { retryable: true },
     )
+  }
+  const expectedArtifact = decl?.kind === 'artifact'
+  const allowedKind = a.kind === 'artifact' ? 'artifact' : 'connector'
+  if ((allowedKind === 'artifact') !== expectedArtifact) {
+    deny(server)
+  }
+  if (expectedArtifact) {
+    const expectedTarget = decl?.artifact || decl?.server || server
+    if (a.artifact !== expectedTarget) deny(server)
+  } else if (typeof a.artifact === 'string' && a.artifact !== '') {
+    deny(server)
   }
   if (op === 'call' || op === 'describe') {
     if (tool && (!Array.isArray(a.tools) || !a.tools.includes(tool))) {
@@ -181,7 +202,8 @@ export async function handleArtifactPageMcp(
       if (!server) {
         throw new ArtifactPageMcpError('bad_request', 'server is a required string')
       }
-      checkAllowed(body.allowed, op, server)
+      const decl = artifactMcpServerOf(manifest, server)
+      checkAllowed(body.allowed, op, server, decl)
       let out: Record<string, unknown>
       if (op === 'list_resources') {
         out = await listArtifactPageResources(ref.id, manifest, server)
@@ -218,7 +240,8 @@ export async function handleArtifactPageMcp(
     if (!server || !tool) {
       throw new ArtifactPageMcpError('bad_request', 'server and tool are required strings')
     }
-    checkAllowed(body.allowed, op, server, tool)
+    const decl = artifactMcpServerOf(manifest, server)
+    checkAllowed(body.allowed, op, server, decl, tool)
     const out =
       op === 'describe'
         ? await describeArtifactPageMcp(manifest, server, tool)

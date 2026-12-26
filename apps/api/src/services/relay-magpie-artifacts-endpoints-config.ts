@@ -218,16 +218,25 @@ export function matchEndpointPath(
   paths: Record<string, Record<string, unknown>>,
   method: string,
   reqPath: string,
-): { params: Record<string, string>; matched: boolean; operation?: Record<string, unknown> } {
-  if (Object.keys(paths).length === 0) return { params: {}, matched: true }
+): {
+  params: Record<string, string>
+  matched: boolean
+  operation?: Record<string, unknown>
+  template?: string
+} {
+  const upper = method.toUpperCase().trim()
   const clean = reqPath.length > 1 && reqPath.endsWith('/') ? reqPath.slice(0, -1) : reqPath
   const got = clean.replace(/^\//, '').split('/')
+  let bestKey: string | null = null
+  let bestTmpl = ''
+  let bestParams: Record<string, string> | null = null
+  let bestOp: unknown
   for (const [tmpl, ops] of Object.entries(paths)) {
     if (!tmpl.startsWith('/')) continue
     let matchedOp: unknown
     let hasMethod = false
     for (const [m, op] of Object.entries(ops)) {
-      if (m.toUpperCase() === method) {
+      if (m.toUpperCase() === upper) {
         hasMethod = true
         matchedOp = op
         break
@@ -238,27 +247,43 @@ export function matchEndpointPath(
     const tSegs = tClean.replace(/^\//, '').split('/')
     if (tSegs.length !== got.length) continue
     const params: Record<string, string> = {}
-    let matched = true
+    const keySegs: string[] = []
+    let fits = true
     for (let i = 0; i < tSegs.length; i++) {
       const ts = tSegs[i]!
       if (ts.startsWith('{') && ts.endsWith('}') && ts.length > 2) {
         if (!got[i]) {
-          matched = false
+          fits = false
           break
         }
         params[ts.slice(1, -1)] = got[i]!
-      } else if (ts !== got[i]) {
-        matched = false
-        break
+        keySegs.push('\xff')
+      } else {
+        if (ts !== got[i]) {
+          fits = false
+          break
+        }
+        keySegs.push(ts)
       }
     }
-    if (matched) {
-      return isPlainRecord(matchedOp)
-        ? { params, matched: true, operation: matchedOp }
-        : { params, matched: true }
+    if (!fits) continue
+    const key = keySegs.join('/')
+    if (
+      bestParams === null ||
+      bestKey === null ||
+      key < bestKey ||
+      (key === bestKey && tmpl < bestTmpl)
+    ) {
+      bestKey = key
+      bestTmpl = tmpl
+      bestParams = params
+      bestOp = matchedOp
     }
   }
-  return { params: {}, matched: false }
+  if (bestParams === null) return { params: {}, matched: false }
+  return isPlainRecord(bestOp)
+    ? { params: bestParams, matched: true, operation: bestOp, template: bestTmpl }
+    : { params: bestParams, matched: true, template: bestTmpl }
 }
 
 function resolveLocalPointer(root: Record<string, unknown>, ref: string): unknown {
@@ -501,7 +526,7 @@ export function validateEndpointRequestBody(
 ): string | null {
   if (!operation || operation['requestBody'] === undefined) return null
   const root = { components: components ?? {} }
-  let spec = operation['requestBody']
+  let spec: unknown = operation['requestBody']
   if (isPlainRecord(spec) && typeof spec['$ref'] === 'string') {
     spec = resolveLocalPointer(root, spec['$ref'])
   }

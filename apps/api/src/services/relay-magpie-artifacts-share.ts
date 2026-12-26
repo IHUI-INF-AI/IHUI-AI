@@ -857,7 +857,7 @@ async function consumeShareVisitorNet(
   const ip = ipInput.trim()
   if (!ip) return
   const key = createHash('sha256').update(ip).digest('hex')
-  let state: ShareVisitorNetState = {
+  const state: ShareVisitorNetState = {
     version: 1,
     networks: {},
   }
@@ -1647,7 +1647,7 @@ function shareLibRefs(text: string): string[] {
   let m: RegExpExecArray | null
   while ((m = re.exec(text))) {
     const name = cleanArtifactLibName(m[1] ?? '')
-    if (name && name !== 'manifest.json' && name !== 'importmap.json' && !out.includes(name)) {
+    if (name && name !== 'manifest.json' && !out.includes(name)) {
       out.push(name)
     }
   }
@@ -1655,6 +1655,40 @@ function shareLibRefs(text: string): string[] {
 }
 
 /** 文本类文件按 UTF-8 解码；二进制（含 NUL 或非文本扩展名）返回 null。 */
+function isEsmShimName(name: string): boolean {
+  return /^esm-[A-Za-z0-9._-]+\.mjs$/.test(name)
+}
+
+function collectShareShimMap(text: string, map: Map<string, string>): void {
+  const re = /"([^"\\]+)"\s*:\s*"\/a\/_libs\/(esm-[A-Za-z0-9._-]+\.mjs)"/g
+  let m: RegExpExecArray | null
+  while ((m = re.exec(text))) {
+    const shim = cleanArtifactLibName(m[2] ?? '')
+    if (m[1] && shim && isEsmShimName(shim)) map.set(m[1], shim)
+  }
+}
+
+function shareImportSpecifiers(text: string): string[] {
+  const out: string[] = []
+  const re = /(?:from\s*|import\s*\(\s*|import\s+)["']([^"']+)["']/g
+  let m: RegExpExecArray | null
+  while ((m = re.exec(text))) {
+    if (m[1] && !out.includes(m[1])) out.push(m[1])
+  }
+  return out
+}
+
+function shareShimDependencies(text: string): string[] {
+  const out: string[] = []
+  const re = /__loadScript\(\s*["']([A-Za-z0-9._-]+)["']\s*\)/g
+  let m: RegExpExecArray | null
+  while ((m = re.exec(text))) {
+    const name = cleanArtifactLibName(m[1] ?? '')
+    if (name && !out.includes(name)) out.push(name)
+  }
+  return out
+}
+
 function shareTextContent(path: string, bytes: Buffer): string | null {
   if (
     !/\.(?:html?|css|m?js|cjs|jsx|tsx?|json|svg|txt|xml|map|md)$/i.test(path) ||
@@ -1716,11 +1750,34 @@ export async function readShareBundle(
     }
     rawFiles.push({ path: rel, bytes })
   }
-  const libNames: string[] = []
-  const queue = rawFiles.flatMap(({ path, bytes }) => {
-    const text = shareTextContent(path, bytes)
-    return text ? shareLibRefs(text) : []
-  })
+  const textFiles = rawFiles.map(({ path, bytes }) => shareTextContent(path, bytes))
+  const rawTexts = textFiles.filter((t): t is string => t !== null)
+  const initialRefs = rawTexts
+    .flatMap((text) => shareLibRefs(text))
+    .filter((name) => !isEsmShimName(name))
+  const shimMapTexts = [...rawTexts]
+  for (const ref of initialRefs) {
+    if (!/^importmap(?:-[A-Za-z0-9._-]+)?\.json$/.test(ref)) continue
+    const lib = readArtifactLib(ref, ARTIFACT_LIBS_PATH, false, env)
+    if (lib) shimMapTexts.push(lib.data.toString('utf8'))
+  }
+  const shimMap = new Map<string, string>()
+  for (const text of shimMapTexts) collectShareShimMap(text, shimMap)
+  const selectedShims = new Set<string>()
+  for (const text of rawTexts) {
+    for (const spec of shareImportSpecifiers(text)) {
+      const shim = shimMap.get(spec)
+      if (shim) selectedShims.add(shim)
+    }
+    const withoutMap = text.replace(/"([^"]+)"\s*:\s*"\/a\/_libs\/esm-[A-Za-z0-9._-]+\.mjs"/g, '')
+    const direct = /\/a\/_libs\/(esm-[A-Za-z0-9._-]+\.mjs)/g
+    let dm: RegExpExecArray | null
+    while ((dm = direct.exec(withoutMap))) {
+      const shim = cleanArtifactLibName(dm[1] ?? '')
+      if (shim && isEsmShimName(shim)) selectedShims.add(shim)
+    }
+  }
+  const queue = [...new Set([...initialRefs, ...selectedShims])]
   const seenLibs = new Set<string>()
   const libData = new Map<string, Buffer>()
   while (queue.length > 0 && seenLibs.size < 64) {
@@ -1733,8 +1790,10 @@ export async function readShareBundle(
     if (/^text\/(?:css|javascript)/.test(lib.contentType)) {
       const text = lib.data.includes(0) ? null : lib.data.toString('utf8')
       if (text) {
-        for (const next of shareLibRefs(text)) {
-          if (!seenLibs.has(next)) queue.push(next)
+        for (const next of [...shareLibRefs(text), ...shareShimDependencies(text)]) {
+          if (!isEsmShimName(next) || selectedShims.has(next)) {
+            if (!seenLibs.has(next)) queue.push(next)
+          }
         }
       }
     }
@@ -1805,7 +1864,7 @@ export async function readShareBundle(
   }
   return {
     title: meta.title,
-    description: meta.description,
+    description: meta.description ?? '',
     version: version.n,
     capabilities: filterSharedCapabilities(version.capabilities as Record<string, unknown>),
     files,

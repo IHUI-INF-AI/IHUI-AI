@@ -9,7 +9,7 @@ function makeRuntime(caps: Record<string, unknown>) {
   const listeners: Record<string, (e: Record<string, unknown>) => void> = {}
   const parent = {
     postMessage(m: Record<string, unknown>) {
-      posted.push(m)
+      if (!m.__frame_embed_hello) posted.push(m)
     },
   }
   const win: Record<string, unknown> = {
@@ -24,7 +24,13 @@ function makeRuntime(caps: Record<string, unknown>) {
     },
     parent,
     addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-      listeners[type] = fn
+      const prev = listeners[type]
+      listeners[type] = prev
+        ? (e) => {
+            prev(e)
+            fn(e)
+          }
+        : fn
     },
     getSelection: () => '',
   }

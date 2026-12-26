@@ -815,18 +815,23 @@ export function injectArtifactRuntime(html: string, config: ArtifactRuntimeConfi
     .replace(/</g, '\\u003c')
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029')
-  const needsTsx =
-    /<script\b[^>]*\btype\s*=\s*(?:"text\/tsx"|'text\/tsx'|text\/tsx)(?=[\s>])/i.test(html)
-  let tsxTags = ''
-  if (needsTsx) {
-    const libs = ['tailwind.js', 'react.js', 'react-dom.js', 'lucide.js', 'sucrase.js']
-    tsxTags = libs
+  const needsJsx =
+    /<script\b[^>]*\btype\s*=\s*(?:"\s*text\/(?:tsx|jsx|babel|typescript)\s*"|'\s*text\/(?:tsx|jsx|babel|typescript)\s*'|text\/(?:tsx|jsx|babel|typescript))(?=[\s>])/i.test(
+      html,
+    )
+  const usesJsxBundle = html.includes('_libs/jsx.js')
+  let jsxTags = ''
+  if (needsJsx) {
+    const libs = ['tailwind.js', 'react.js', 'react-dom.js', 'lucide.js']
+    if (!usesJsxBundle) libs.push('sucrase.js')
+    jsxTags = libs
       .filter((name) => !html.includes(`_libs/${name}`))
       .map((name) => `<script src="/a/_libs/${name}"></script>`)
       .join('')
-    tsxTags += `<script>${ARTIFACT_TSX_RUNNER_JS}</script>`
+    // `/a/_libs/jsx.js` 自身已带 Sucrase 与自动运行器；页面已引用它时不再注入第二份运行器，避免重复编译。
+    if (!usesJsxBundle) jsxTags += `<script>${ARTIFACT_TSX_RUNNER_JS}</script>`
   }
-  const tags = `<script>window.__MAGPIE_ARTIFACT__=${json};</script><script>${ARTIFACT_RUNTIME_JS}</script>${tsxTags}`
+  const tags = `<script>window.__MAGPIE_ARTIFACT__=${json};</script><script>${ARTIFACT_RUNTIME_JS}</script>${jsxTags}`
   if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, (m) => `${m}${tags}`)
   if (/<html\b[^>]*>/i.test(html))
     return html.replace(/<html\b[^>]*>/i, (m) => `${m}<head>${tags}</head>`)
@@ -837,18 +842,115 @@ export function injectArtifactRuntime(html: string, config: ArtifactRuntimeConfi
 }
 
 /**
- * 页面内 `<script type="text/tsx">` 运行器（对齐上游 runtime.js 的 TSX 运行能力）：
- * 用离线 Sucrase 把 TSX/TS 转成 CommonJS，再在自定义 require 下执行；
- * `react`/`react-dom`/`lucide-react` 指向离线全局，默认导出或 App 自动挂载到 #root；
- * 支持 `src` 外链脚本（相对路径由浏览器按页面地址解析）；出错时在控制台与旁边显示诊断。
+ * 页面内 `<script type="text/tsx|text/jsx|text/babel|text/typescript">` 运行器：
+ * - 离线改写 react/react-dom/lucide-react/recharts/d3/three/pele 等模块导入到已有浏览器全局；
+ * - 用离线 Sucrase 把 TSX/TS/JSX 转成 CommonJS，再在自定义 require 下执行；
+ * - 暴露 `window.MagpieJSX = { transform, runAll, rewriteOfflineImports }` 与 `LucideReact` 图标代理；
+ * - 默认导出或 App 自动挂载到 #root，支持 `data-no-mount`/`data-root`/`data-src`/`src`，
+ *   出错时在控制台与旁边显示诊断；每个脚本带 data-magpie-tsx-ran 防重复执行。
  */
 export const ARTIFACT_TSX_RUNNER_JS = String.raw`(function(){
 "use strict";
+var g=typeof globalThis!=="undefined"?globalThis:window;
+function makeLucideComponent(iconName){
+  return function LucideIcon(props){
+    var R=g.React,L=g.lucide;
+    if(!R)return null;
+    var p=props||{};
+    var def=L&&L.icons?(L.icons[iconName]||L.icons[iconName.replace(/Icon$/,"")]):null;
+    var size=p.size!=null?p.size:20;
+    var color=p.color!=null?p.color:"currentColor";
+    var sw=p.strokeWidth!=null?p.strokeWidth:2;
+    var svgProps={
+      xmlns:"http://www.w3.org/2000/svg",width:size,height:size,viewBox:"0 0 24 24",
+      fill:p.fill!=null?p.fill:"none",stroke:color,strokeWidth:sw,
+      strokeLinecap:"round",strokeLinejoin:"round",className:p.className||"",style:p.style,
+      "aria-hidden":p["aria-label"]?undefined:"true","aria-label":p["aria-label"]
+    };
+    var nodes=Array.isArray(def)&&def[0]==="svg"&&Array.isArray(def[2])?def[2]:(Array.isArray(def)?def:null);
+    if(!nodes)return R.createElement("svg",svgProps,R.createElement("circle",{cx:12,cy:12,r:9}));
+    var children=nodes.map(function(node,idx){
+      if(!Array.isArray(node)||typeof node[0]!=="string")return null;
+      var rawAttrs=node[1]&&typeof node[1]==="object"?node[1]:{};
+      var attrs={key:idx};
+      for(var k in rawAttrs){
+        if(Object.prototype.hasOwnProperty.call(rawAttrs,k)){
+          var rk=k.replace(/-([a-z])/g,function(_,c){return c.toUpperCase()});
+          attrs[rk]=rawAttrs[k];
+        }
+      }
+      return R.createElement(node[0],attrs);
+    });
+    return R.createElement.apply(R,["svg",svgProps].concat(children));
+  };
+}
+var lucideCache={};
+if(typeof Proxy==="function"&&!g.LucideReact){
+  g.LucideReact=new Proxy({},{get:function(_,prop){
+    if(typeof prop!=="string"||prop==="__esModule"||prop==="then")return undefined;
+    if(!lucideCache[prop])lucideCache[prop]=makeLucideComponent(prop);
+    return lucideCache[prop];
+  }});
+}
+var OFFLINE_GLOBALS={
+  "react":"React",
+  "react-dom":"ReactDOM",
+  "react-dom/client":"ReactDOM",
+  "lucide-react":"LucideReact",
+  "lucide":"lucide",
+  "recharts":"Recharts",
+  "papaparse":"Papa",
+  "lodash":"_",
+  "d3":"d3",
+  "three":"THREE",
+  "chart.js":"Chart",
+  "chart.js/auto":"Chart",
+  "katex":"katex",
+  "marked":"marked",
+  "mermaid":"mermaid",
+  "pele":"pele"
+};
+function importWord(local,glob){
+  return local===glob&&glob==="pele"?"var ":"const ";
+}
+function rewriteOfflineImports(code){
+  return String(code||"").replace(
+    /^[ \t]*import\s+([\s\S]*?)\s+from\s+["']([^"']+)["']\s*;?[ \t]*$/gm,
+    function(full,clause,spec){
+      var glob=OFFLINE_GLOBALS[spec];
+      if(!glob)return full;
+      var c=clause.trim();
+      var expr="(globalThis."+glob+" || {})";
+      var parts=[];
+      var mStar=c.match(/^\*\s+as\s+([A-Za-z_$][\w$]*)$/);
+      if(mStar)return importWord(mStar[1],glob)+mStar[1]+" = "+expr+";";
+      var braceIdx=c.indexOf("{");
+      if(braceIdx>=0){
+        var before=c.slice(0,braceIdx).replace(/,\s*$/,"").trim();
+        var inside=c.slice(braceIdx+1,c.lastIndexOf("}")).trim();
+        if(before)parts.push(importWord(before,glob)+before+" = "+expr+";");
+        if(inside){
+          var mapped=inside.replace(/\b([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)\b/g,"$1: $2");
+          parts.push("const { "+mapped+" } = "+expr+";");
+        }
+        return parts.join(" ");
+      }
+      return importWord(c,glob)+c+" = "+expr+";";
+    }
+  );
+}
+function transform(code,opts){
+  var S=g.Sucrase||window.Sucrase;
+  if(!S||typeof S.transform!=="function")throw new Error("Sucrase is not loaded");
+  var o=Object.assign({transforms:["typescript","jsx"],jsxRuntime:"classic",production:true},opts||{});
+  return S.transform(rewriteOfflineImports(code),o).code;
+}
 function resolve(name){
   var n=String(name||"");
   if(n==="react")return window.React;
   if(n==="react-dom"||n==="react-dom/client")return window.ReactDOM||{};
-  if(n==="lucide-react"||n==="lucide")return window.LucideReact||{};
+  if(n==="lucide-react")return window.LucideReact||{};
+  if(n==="lucide")return window.lucide||window.LucideReact||{};
   if(n==="react/jsx-runtime"||n==="react/jsx-dev-runtime"){
     var R=window.React;
     function jsx(type,props,key){
@@ -859,19 +961,32 @@ function resolve(name){
     }
     return {Fragment:R.Fragment,jsx:jsx,jsxs:jsx,jsxDEV:jsx};
   }
-  throw new Error("inline TSX cannot require "+JSON.stringify(n));
+  if(Object.prototype.hasOwnProperty.call(OFFLINE_GLOBALS,n)){
+    var glob=OFFLINE_GLOBALS[n];
+    if(glob==="React")return window.React;
+    if(glob==="ReactDOM")return window.ReactDOM||{};
+    if(glob==="LucideReact")return window.LucideReact||{};
+    var value=window[glob];
+    if(typeof window[glob]==="undefined")value=g[glob];
+    return value==null?{}:value;
+  }
+  throw new Error("inline JSX cannot require "+JSON.stringify(n));
 }
 function runOne(el){
+  if(el.getAttribute&&el.getAttribute("data-magpie-tsx-ran"))return;
+  try{if(el.setAttribute)el.setAttribute("data-magpie-tsx-ran","1")}catch(e){}
   var src=(el.getAttribute&&el.getAttribute("data-src"))||el.src||"";
   var source=el.textContent||"";
+  if(!String(src).trim()&&!String(source).trim())return;
+  var type=(el.getAttribute&&el.getAttribute("type"))||el.type||"text/tsx";
   function execute(text,name){
-    if(!window.Sucrase||typeof window.Sucrase.transform!=="function")throw new Error("Sucrase is not loaded");
-    var out=window.Sucrase.transform(text,{
-      transforms:["typescript","jsx","imports"],
+    var importsOnly=String(type).toLowerCase()==="text/typescript";
+    var out=transform(text,{
+      transforms:importsOnly?["typescript","imports"]:["typescript","jsx","imports"],
       production:true,
       jsxRuntime:"classic",
       filePath:name||"inline.tsx"
-    }).code;
+    });
     var module={exports:{}};
     var fn=new Function("require","module","exports",out);
     fn(resolve,module,module.exports);
@@ -913,9 +1028,10 @@ function runOne(el){
   }
 }
 function boot(){
-  var list=document.querySelectorAll?document.querySelectorAll('script[type="text/tsx"]'):[];
+  var list=document.querySelectorAll?document.querySelectorAll('script[type="text/babel"],script[type="text/jsx"],script[type="text/tsx"],script[type="text/typescript"]'):[];
   for(var i=0;i<list.length;i++)runOne(list[i]);
 }
+window.MagpieJSX={transform:transform,runAll:boot,rewriteOfflineImports:rewriteOfflineImports};
 window.__magpieRunInlineTsx=boot;
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();`
@@ -960,7 +1076,7 @@ function post(what,body,errFn,netCode){
   return fetch(C.api+"/_api/"+what,{method:"POST",body:text,headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){
     return r.text().then(function(t){try{return JSON.parse(t)}catch(e){return {error:{code:"unavailable",message:"magpie answered "+r.status}}}});
   },function(e){throw errFn?errFn(netCode||"upstream_error","magpie can't be reached: "+e.message):mkErr("DbError","unavailable","magpie can't be reached: "+e.message)}).then(function(j){
-    if(j&&j.error){sendTelemetry("capability",j.error.message||j.error.code,{source:j.error.code||""});throw errFn?errFn(j.error.code||netCode||"upstream_error",j.error.message):mkErr("DbError",j.error.code||"unavailable",j.error.message,j.error)}
+    if(j&&j.error){sendTelemetry("capability",j.error.message||j.error.code,{source:j.error.code||""});throw errFn?errFn(j.error.code||netCode||"upstream_error",j.error.message,j.error):mkErr("DbError",j.error.code||"unavailable",j.error.message,j.error)}
     return j;
   });
 }
@@ -1486,7 +1602,7 @@ var mayPublish=[declared("artifact"),declared("self")].every(function(c){return 
 var maySearch=[declared("artifact"),declared("self")].some(function(c){return !!c&&c.search===true});
 var artifactKind=(declared("artifact")&&declared("artifact").kind)||(declared("self")&&declared("self").kind)||"";
 var version=C.version||0;
-function artifactError(code,message){return mkErr("ArtifactError",code,message)}
+function artifactError(code,message,more){var e=mkErr("ArtifactError",code,message);if(more)["live","paths","changed","limit"].forEach(function(k){if(more[k]!==undefined)e[k]=mDeep(more[k])});return e}
 function reloadPageSoon(){setTimeout(function(){location.reload()},30)}
 function publishLost(e){if(e&&e.code==="conflict")reloadPageSoon();throw e}
 function removeNode(n){if(!n)return;if(typeof n.remove==="function")n.remove();else if(n.parentNode)n.parentNode.removeChild(n)}
@@ -1502,12 +1618,24 @@ function serializeLiveDoc(){
   return "\x3c!doctype html>\n"+clone.outerHTML;
 }
 function blob64(blob){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var s=String(r.result||"");res(s.slice(s.indexOf(",")+1))};r.onerror=function(){rej(r.error||new Error("read failed"))};r.readAsDataURL(blob)})}
-function fileEntry(v){
+function fileIsBlob(v){return typeof Blob!=="undefined"&&v instanceof Blob||v&&typeof v==="object"&&typeof v.size==="number"&&typeof v.arrayBuffer==="function"}
+function fileBare(t){return String(t||"").split(";")[0].trim().toLowerCase()}
+function fileEntry(name,v){
   if(v===null)return Promise.resolve(null);
   if(typeof v==="string")return Promise.resolve({text:v});
-  if(typeof Blob!=="undefined"&&v instanceof Blob)return blob64(v).then(function(b){var e={base64:b};if(v.type)e.contentType=v.type;return e});
-  if(v&&typeof v==="object"){var e={};if(v.delete===true){e.delete=true;return Promise.resolve(e)}if(v.contentType!==undefined)e.contentType=String(v.contentType);if(typeof v.content==="string"){e.text=v.content;return Promise.resolve(e)}if(typeof Blob!=="undefined"&&v.content instanceof Blob)return blob64(v.content).then(function(b){e.base64=b;if(e.contentType===undefined&&v.content.type)e.contentType=v.content.type;return e});}
-  return Promise.reject(mkErr("ArtifactError","invalid_content","a file is a string, a Blob, {content}, {delete:true} or null"));
+  if(fileIsBlob(v))return blob64(v).then(function(b){var e={base64:b};if(fileBare(v.type))e.contentType=fileBare(v.type);return e});
+  if(v&&typeof v==="object"&&!Array.isArray(v)){
+    var e={};
+    if(Object.prototype.hasOwnProperty.call(v,"ifMatch")){
+      if(v.ifMatch!==null&&typeof v.ifMatch!=="string")return Promise.reject(mkErr("ArtifactError","invalid_content",name+": ifMatch is a sha256 or null"));
+      e.ifMatch=v.ifMatch;
+    }
+    if(v.delete===true){e.delete=true;return Promise.resolve(e)}
+    if(v.contentType!==undefined)e.contentType=String(v.contentType);
+    if(typeof v.content==="string"){e.text=v.content;return Promise.resolve(e)}
+    if(fileIsBlob(v.content))return blob64(v.content).then(function(b){e.base64=b;if(e.contentType===undefined&&fileBare(v.content.type))e.contentType=fileBare(v.content.type);return e});
+  }
+  return Promise.reject(mkErr("ArtifactError","invalid_content",name+": a file is a string, a Blob, {content, contentType, ifMatch}, {delete: true} or null"));
 }
 function publish(what){
   if(!mayPublish)return Promise.reject(artifactError("not_granted","the artifact declares publish: false"));
@@ -1516,7 +1644,7 @@ function publish(what){
   }
   if(!what||typeof what!=="object"||Array.isArray(what))return Promise.reject(artifactError("invalid_content","publish takes html or files by path"));
   var names=Object.keys(what);if(!names.length)return Promise.reject(artifactError("invalid_content","name the files that changed"));
-  return Promise.all(names.map(function(n){return fileEntry(what[n])})).then(function(entries){
+  return Promise.all(names.map(function(n){return fileEntry(n,what[n])})).then(function(entries){
     var files={};names.forEach(function(n,i){files[n]=entries[i]});
     return post("publish",{t:C.token,base:version,files:files},artifactError,"upstream_error");
   }).then(function(j){version=Math.max(version,+j.version||version);if(j.changed&&j.changed.length)reloadPageSoon();var out={version:j.version};if(j.changed)out.changed=j.changed;if(j.shas)out.shas=j.shas;return freeze(out)},publishLost);
@@ -3245,6 +3373,7 @@ var sampleLim={prompt:262144,images:8,imageInput:20000000,imageSide:10000,imageP
 var sampleTypes=["image/jpeg","image/png","image/webp","image/gif"];
 var sampleTiers=["default","complex","quick"];
 var sampleImages=!!(C.caps&&C.caps.sample&&C.caps.sample.images);
+var sampleWebSearch=(function(){var ws=C.caps&&C.caps.sample&&C.caps.sample.webSearch;if(ws===true)return 5;if(ws&&typeof ws==="object"&&!Array.isArray(ws)){var n=ws.maxSearches===undefined?5:Number(ws.maxSearches);if(Math.floor(n)===n&&n>=1&&n<=20)return n}return null})();
 function sampleErr(code,message,text,extra){var e={code:code,message:message||code};if(text)e.text=text;if(extra&&extra.reason)e.reason=extra.reason;return freeze(e)}
 function samplePlain(v){if(!v||typeof v!=="object")return false;var p=Object.getPrototypeOf(v);return p===Object.prototype||p===null}
 function sampleBare(t){return String(t||"").split(";")[0].trim().toLowerCase()}
@@ -3285,7 +3414,7 @@ function sampleOpts(o,verbJSON){
     if(["low","medium","high"].indexOf(o.effort)>=0)out.body.effort=o.effort;
     else console.warn("claude.use(\"sample\"): effort is low, medium or high; "+JSON.stringify(o.effort)+" is left out");
   }
-  if(o.webSearch!==undefined){if(typeof o.webSearch!=="boolean")throw sampleErr("invalid_request","webSearch is true or false");out.body.webSearch=o.webSearch}
+  if(o.webSearch!==undefined){if(o.webSearch===true&&sampleWebSearch!==null)out.body.webSearch=true;else if(o.webSearch)console.warn("claude.use(\"sample\"): webSearch ignored"+(sampleWebSearch!==null?"":" (not declared)"))}
   if(o.fast!==undefined){
     if(o.fast!=="off"&&o.fast!=="auto")throw sampleErr("invalid_request","fast is \"off\" or \"auto\"");
     out.body.fast=o.fast;
@@ -3507,6 +3636,7 @@ sample.json=function(input,opts){return runSample(input,opts,true)};
 sample.limits=function(){
   var l={maxPromptBytes:sampleLim.prompt,tools:freeze({maxCount:sampleLim.tools}),modelTiers:freeze(sampleTiers.slice())};
   if(sampleImages)l.images=freeze({maxCount:sampleLim.images,maxInputBytes:sampleLim.imageInput,mediaTypes:freeze(sampleTypes.slice())});
+  if(sampleWebSearch!==null)l.webSearch=freeze({maxSearches:sampleWebSearch});
   return Promise.resolve(freeze(l));
 };
 freeze(sample);

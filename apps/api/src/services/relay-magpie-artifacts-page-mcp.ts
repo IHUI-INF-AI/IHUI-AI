@@ -20,12 +20,21 @@ import {
   readLibraryDocumentForHub,
 } from './relay-mcp-hub.js'
 import {
+  artifactMcpAllServers,
   artifactMcpAllows,
   artifactMcpAllowsPrompts,
   artifactMcpAllowsResources,
+  artifactMcpServerOf,
   type ArtifactMcpManifest,
+  type ArtifactMcpServer,
 } from './relay-magpie-artifacts-mcp-manifest.js'
 import { ArtifactFilesError, runArtifactFilesOp } from './relay-magpie-artifacts-files.js'
+import {
+  endpointConfigOfVersion,
+  invokeArtifactEndpoint,
+  matchEndpointPath,
+} from './relay-magpie-artifacts-endpoints.js'
+import { readArtifactMeta } from './relay-magpie-artifacts.js'
 import { openArtifactAsset } from './relay-magpie-artifacts-runtime.js'
 
 export const ARTIFACT_PAGE_MCP_RATE_MAX = 300
@@ -59,6 +68,7 @@ interface McpToolInfo {
   description: string
   annotations?: Record<string, boolean>
   inputSchema?: Record<string, unknown>
+  outputSchema?: Record<string, unknown>
 }
 
 const rateBuckets = new Map<string, number[]>()
@@ -144,6 +154,9 @@ async function catalogSnapshot(): Promise<CatalogSnapshot> {
       ...(tool.inputSchema && typeof tool.inputSchema === 'object'
         ? { inputSchema: tool.inputSchema as Record<string, unknown> }
         : {}),
+      ...(tool.outputSchema && typeof tool.outputSchema === 'object'
+        ? { outputSchema: tool.outputSchema as Record<string, unknown> }
+        : {}),
     }
     const list = toolsByLibrary.get(server) ?? []
     list.push(info)
@@ -158,19 +171,158 @@ function pageTool(tool: McpToolInfo, withSchema: boolean): Record<string, unknow
     name: tool.name,
     description: tool.description,
     ...(tool.annotations ? { annotations: tool.annotations } : {}),
-    ...(withSchema ? { inputSchema: tool.inputSchema ?? { type: 'object', properties: {} } } : {}),
+    ...(withSchema ? { inputSchema: tool.inputSchema ?? { type: 'object' } } : {}),
+    ...(withSchema && tool.outputSchema ? { outputSchema: tool.outputSchema } : {}),
   }
+}
+
+interface ArtifactEndpointTool {
+  info: McpToolInfo
+  method: string
+  path: string
+}
+
+interface ResolvedArtifactServer {
+  targetId: string
+  version: number
+  cfg: ReturnType<typeof endpointConfigOfVersion>
+  tools: ArtifactEndpointTool[]
+}
+
+function artifactEndpointToolName(method: string, epPath: string, opSpec: unknown): string {
+  const op =
+    opSpec && typeof opSpec === 'object' && !Array.isArray(opSpec)
+      ? (opSpec as Record<string, unknown>)
+      : {}
+  if (typeof op.operationId === 'string' && op.operationId !== '') {
+    return op.operationId.replace(/[^A-Za-z0-9_-]/g, '_')
+  }
+  let slug = epPath.replace(/^\/+|\/+$/g, '')
+  if (!slug) slug = 'root'
+  slug = slug.replace(/[^A-Za-z0-9_-]/g, '_')
+  return `${method.toLowerCase()}_${slug}`
+}
+
+async function resolveArtifactServerEndpoints(
+  decl: ArtifactMcpServer,
+  schemas: boolean,
+): Promise<ResolvedArtifactServer | null> {
+  const targetId = decl.artifact || decl.server
+  let meta
+  try {
+    meta = await readArtifactMeta(targetId)
+  } catch {
+    return null
+  }
+  const version = meta.versions[meta.versions.length - 1]
+  if (!version || !version.capabilities?.endpoints) return null
+  let cfg: ReturnType<typeof endpointConfigOfVersion>
+  try {
+    cfg = endpointConfigOfVersion(version)
+  } catch {
+    return null
+  }
+  const out: ResolvedArtifactServer = { targetId, version: version.n, cfg, tools: [] }
+  const named = new Set<string>()
+  for (const epPath of Object.keys(cfg.paths).sort()) {
+    const ops = cfg.paths[epPath] ?? {}
+    for (const methodKey of Object.keys(ops).sort()) {
+      const rawOp = ops[methodKey]
+      const method = methodKey.toUpperCase()
+      const name = artifactEndpointToolName(method, epPath, rawOp)
+      if (named.has(name) || !decl.tools.includes(name)) continue
+      named.add(name)
+      const op =
+        rawOp && typeof rawOp === 'object' && !Array.isArray(rawOp)
+          ? (rawOp as Record<string, unknown>)
+          : {}
+      const summary = typeof op.summary === 'string' ? op.summary : ''
+      const desc = typeof op.description === 'string' ? op.description : ''
+      const description = summary || desc || `${method} ${epPath}`
+      const info: McpToolInfo = {
+        name,
+        description,
+        annotations: { readOnlyHint: method === 'GET' },
+        ...(schemas
+          ? {
+              inputSchema: {
+                type: 'object',
+                properties: { params: { type: 'object' }, query: { type: 'object' }, body: {} },
+              },
+            }
+          : {}),
+      }
+      out.tools.push({ info, method, path: epPath })
+    }
+  }
+  return out
+}
+
+function endpointText(v: unknown): string | undefined {
+  if (typeof v === 'string') return v
+  if (typeof v === 'number') return String(v)
+  if (typeof v === 'boolean') return v ? 'true' : 'false'
+  return undefined
+}
+
+function buildArtifactEndpointPath(
+  cfg: ResolvedArtifactServer['cfg'],
+  method: string,
+  tmpl: string,
+  param: (name: string) => string | undefined,
+): string {
+  const clean = tmpl.length > 1 && tmpl.endsWith('/') ? tmpl.slice(0, -1) : tmpl
+  const segs = clean.replace(/^\//, '').split('/')
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i]!
+    if (seg.length > 2 && seg.startsWith('{') && seg.endsWith('}')) {
+      const name = seg.slice(1, -1)
+      const v = param(name)
+      if (v === undefined || v === '') {
+        throw new ArtifactPageMcpError('bad_request', `${method} ${tmpl} needs ${name}`)
+      }
+      let plain = v
+      try {
+        plain = decodeURIComponent(v)
+      } catch {
+        // 非法转义按原值检查
+      }
+      if (/[/\\?#]/.test(v + plain) || plain === '.' || plain === '..') {
+        throw new ArtifactPageMcpError(
+          'bad_request',
+          `${method} ${tmpl}: ${JSON.stringify(v)} can't be its ${name}`,
+        )
+      }
+      segs[i] = v
+    }
+  }
+  const p = '/' + segs.join('/')
+  const match = matchEndpointPath(cfg.paths, method, p)
+  if (!match.matched || match.template !== tmpl) {
+    throw new ArtifactPageMcpError('bad_request', `${method} ${p} is another endpoint than ${tmpl}`)
+  }
+  return p
+}
+
+function asPlainInput(input: unknown): Record<string, unknown> {
+  if (input === undefined || input === null) return {}
+  if (typeof input !== 'object' || Array.isArray(input)) {
+    throw new ArtifactPageMcpError('bad_request', "a tool's input is a JSON object")
+  }
+  return input as Record<string, unknown>
 }
 
 export async function listArtifactPageMcp(manifest: ArtifactMcpManifest): Promise<{
   servers: Record<string, unknown>[]
-  manifest: ArtifactMcpManifest['servers']
+  manifest: Record<string, unknown>[]
   off?: string
 }> {
   const snap = await catalogSnapshot()
   const servers: Record<string, unknown>[] = []
+  const allDecls = artifactMcpAllServers(manifest)
   if (snap.on) {
     for (const entry of manifest.servers) {
+      if (entry.kind === 'artifact') continue
       const libName = libraryServerOf(entry.server, snap.servers)
       if (!libName) continue
       const live = snap.toolsByLibrary.get(libName) ?? []
@@ -182,10 +334,34 @@ export async function listArtifactPageMcp(manifest: ArtifactMcpManifest): Promis
         tools,
       })
     }
+    for (const entry of allDecls) {
+      if (entry.kind !== 'artifact') continue
+      const resolved = await resolveArtifactServerEndpoints(entry, false)
+      if (!resolved) continue
+      servers.push({
+        server: entry.server,
+        kind: 'artifact',
+        authStatus: 'connected',
+        tools: resolved.tools.map((t) => pageTool(t.info, false)),
+      })
+    }
+  }
+  const asked: Record<string, unknown>[] = []
+  for (const decl of allDecls) {
+    const item: Record<string, unknown> = { ...decl }
+    if (decl.kind === 'artifact') {
+      try {
+        const meta = await readArtifactMeta(decl.artifact || decl.server)
+        if (meta.title) item.title = meta.title
+      } catch {
+        // 目标尚未创建或不可读：仍把它写在清单里，调用时再报 server_not_connected
+      }
+    }
+    asked.push(item)
   }
   return {
     servers,
-    manifest: manifest.servers,
+    manifest: asked,
     ...(snap.on ? {} : { off: 'MCP router is off: turn on MCP router in Agent Library → MCP' }),
   }
 }
@@ -234,6 +410,36 @@ export async function describeArtifactPageMcp(
   server: string,
   tool: string,
 ): Promise<Record<string, unknown>> {
+  const decl = artifactMcpServerOf(manifest, server)
+  if (!artifactMcpAllows(manifest, server, tool)) {
+    throw new ArtifactPageMcpError(
+      'not_in_manifest',
+      `${server}'s ${tool} isn't in the page's manifest`,
+      403,
+      server,
+    )
+  }
+  if (decl?.kind === 'artifact') {
+    const resolved = await resolveArtifactServerEndpoints(decl, true)
+    if (!resolved) {
+      throw new ArtifactPageMcpError(
+        'server_not_connected',
+        `target artifact ${decl.artifact || decl.server} is not found or does not declare endpoints`,
+        404,
+        server,
+      )
+    }
+    const target = resolved.tools.find((t) => t.info.name === tool)
+    if (!target) {
+      throw new ArtifactPageMcpError(
+        'bad_request',
+        `${server} does not expose tool ${tool}`,
+        400,
+        server,
+      )
+    }
+    return pageTool(target.info, true)
+  }
   const { info } = await requireManifestTarget(manifest, server, tool)
   return pageTool(info, true)
 }
@@ -243,10 +449,19 @@ async function requireManifestServer(
   server: string,
   kind?: 'resources' | 'prompts',
 ): Promise<{ snap: CatalogSnapshot; libName: string }> {
-  if (!manifest.servers.some((entry) => entry.server === server)) {
+  const decl = artifactMcpServerOf(manifest, server)
+  if (!decl) {
     throw new ArtifactPageMcpError(
       'not_in_manifest',
       `${server} isn't in the page's manifest`,
+      403,
+      server,
+    )
+  }
+  if (kind && decl.kind === 'artifact') {
+    throw new ArtifactPageMcpError(
+      'not_in_manifest',
+      `${server} is another artifact, which has tools only, no ${kind}`,
       403,
       server,
     )
@@ -257,7 +472,7 @@ async function requireManifestServer(
   ) {
     throw new ArtifactPageMcpError(
       'not_in_manifest',
-      `the page's manifest doesn't say it uses ${server}'s ${kind}: declare ${kind}: true beside its tools`,
+      `the page's manifest doesn't say it uses ${server}'s ${kind}: declare "${kind}": true beside its tools`,
       403,
       server,
     )
@@ -536,6 +751,112 @@ export async function resolveArtifactPageMcpFileArgs(
   return walk(rawInput, 0)
 }
 
+async function callArtifactServerEndpoint(
+  artifactId: string,
+  decl: ArtifactMcpServer,
+  server: string,
+  tool: string,
+  input: unknown,
+  watch: boolean,
+): Promise<Record<string, unknown>> {
+  const resolved = await resolveArtifactServerEndpoints(decl, false)
+  if (!resolved) {
+    throw new ArtifactPageMcpError(
+      'server_not_connected',
+      `target artifact ${decl.artifact || decl.server} is not found or does not declare endpoints`,
+      404,
+      server,
+    )
+  }
+  const target = resolved.tools.find((t) => t.info.name === tool)
+  if (!target) {
+    throw new ArtifactPageMcpError(
+      'bad_request',
+      `${server} does not expose tool ${tool}`,
+      400,
+      server,
+    )
+  }
+  if (watch && target.method !== 'GET') {
+    throw new ArtifactPageMcpError(
+      'bad_request',
+      `${tool} changes things (readOnlyHint false): call it with callTool, never watch it`,
+      400,
+      server,
+    )
+  }
+  const inp = asPlainInput(input)
+  if (Buffer.byteLength(JSON.stringify(inp), 'utf8') > ARTIFACT_PAGE_MCP_INPUT_MAX) {
+    throw new ArtifactPageMcpError('bad_request', "a call's input is at most 1 MiB", 400, server)
+  }
+  const params: Record<string, unknown> = {}
+  if (
+    Object.prototype.hasOwnProperty.call(inp, 'params') &&
+    inp.params &&
+    typeof inp.params === 'object' &&
+    !Array.isArray(inp.params)
+  ) {
+    Object.assign(params, inp.params as Record<string, unknown>)
+  }
+  let query: Record<string, string> | undefined
+  if (
+    Object.prototype.hasOwnProperty.call(inp, 'query') &&
+    inp.query &&
+    typeof inp.query === 'object' &&
+    !Array.isArray(inp.query)
+  ) {
+    query = {}
+    for (const [k, v] of Object.entries(inp.query as Record<string, unknown>)) {
+      const text = endpointText(v)
+      if (text === undefined) {
+        throw new ArtifactPageMcpError(
+          'bad_request',
+          `query's ${k} is text, a number or true or false`,
+          400,
+          server,
+        )
+      }
+      query[k] = text
+    }
+  }
+  const targetPath = buildArtifactEndpointPath(resolved.cfg, target.method, target.path, (name) =>
+    Object.prototype.hasOwnProperty.call(params, name)
+      ? endpointText(params[name])
+      : endpointText(inp[name]),
+  )
+  let body: unknown
+  if (Object.prototype.hasOwnProperty.call(inp, 'body')) body = inp.body
+  else if (target.method !== 'GET' && Object.keys(inp).length > 0) body = inp
+  checkArtifactPageMcpRate(artifactId)
+  let res
+  try {
+    res = await invokeArtifactEndpoint(resolved.targetId, resolved.version, {
+      method: target.method,
+      path: targetPath,
+      ...(query && Object.keys(query).length ? { query } : {}),
+      ...(body !== undefined ? { body } : {}),
+    })
+  } catch (e) {
+    throw new ArtifactPageMcpError(
+      'tool_error',
+      `${target.method} ${target.path} failed: ${e instanceof Error ? e.message : String(e)}`,
+      502,
+      server,
+    )
+  }
+  const out =
+    res.body !== undefined ? res.body : res.bodyBase64 !== undefined ? res.bodyBase64 : null
+  const text = JSON.stringify(out)
+  return {
+    annotations: target.info.annotations,
+    result: {
+      structuredContent: out,
+      content: [{ type: 'text', text: text === undefined ? 'null' : text }],
+      isError: res.status >= 400,
+    },
+  }
+}
+
 export async function callArtifactPageMcp(
   artifactId: string,
   manifest: ArtifactMcpManifest,
@@ -545,6 +866,18 @@ export async function callArtifactPageMcp(
   watch: boolean,
   files?: ArtifactPageMcpFileContext,
 ): Promise<Record<string, unknown>> {
+  if (!artifactMcpAllows(manifest, server, tool)) {
+    throw new ArtifactPageMcpError(
+      'not_in_manifest',
+      `${server}'s ${tool} isn't in the page's manifest`,
+      403,
+      server,
+    )
+  }
+  const decl = artifactMcpServerOf(manifest, server)
+  if (decl?.kind === 'artifact') {
+    return callArtifactServerEndpoint(artifactId, decl, server, tool, input, watch)
+  }
   const { fullName, info } = await requireManifestTarget(manifest, server, tool)
   if (watch && info.annotations?.readOnlyHint === false) {
     throw new ArtifactPageMcpError(

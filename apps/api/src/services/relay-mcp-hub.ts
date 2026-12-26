@@ -360,6 +360,9 @@ async function rawListTools(server: LibraryMcpServer): Promise<StreamableMcpTool
             t.inputSchema && typeof t.inputSchema === 'object'
               ? (t.inputSchema as Record<string, unknown>)
               : { type: 'object', properties: {} },
+          ...(t.outputSchema && typeof t.outputSchema === 'object' && !Array.isArray(t.outputSchema)
+            ? { outputSchema: t.outputSchema as Record<string, unknown> }
+            : {}),
           ...(t.annotations && typeof t.annotations === 'object'
             ? { annotations: t.annotations as Record<string, unknown> }
             : {}),

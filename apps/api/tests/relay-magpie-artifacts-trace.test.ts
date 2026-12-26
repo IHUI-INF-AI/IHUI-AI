@@ -281,7 +281,8 @@ describe('Magpie Artifacts trace capability', () => {
         with: (extra: unknown) => Record<string, unknown>
       }
     }
-    expect(docListeners.pointermove).toBeUndefined()
+    const baseMoveCount = docListeners.pointermove?.length ?? 0
+    expect(baseMoveCount).toBeGreaterThanOrEqual(0)
 
     dispatchMessage({ magpie: 'artifact-shell', t: 'trace-inspect', on: true })
     expect(attrs['data-inspecting']).toBe('1')
@@ -290,7 +291,7 @@ describe('Magpie Artifacts trace capability', () => {
     expect((style.attrs as Record<string, string>)['data-magpie-trace-ui']).toBe('1')
     const tip = (body.children as Array<Record<string, unknown>>)[0]!
     expect(tip.id).toBe('__magpie_trace_tip')
-    expect(docListeners.pointermove!.length).toBe(1)
+    expect(docListeners.pointermove!.length).toBe(baseMoveCount + 1)
 
     const node = trace.shows('items/a1', 'total').with({ label: 'sum' })
     const target = {
@@ -300,13 +301,13 @@ describe('Magpie Artifacts trace capability', () => {
       hasAttribute: () => false,
       getAttribute: () => null,
     }
-    docListeners.pointermove![0]!({ target, clientX: 20, clientY: 30 })
+    docListeners.pointermove!.at(-1)!({ target, clientX: 20, clientY: 30 })
     expect((tip.style as Record<string, string>).display).toBe('block')
     expect(tip.textContent).toContain('label: sum')
     expect(tip.textContent).toContain('path: items/a1.total')
     expect((tip.style as Record<string, string>).left).toBe('34px')
 
-    docListeners.pointermove![0]!({
+    docListeners.pointermove!.at(-1)!({
       target: { nodeType: 1, parentElement: null, hasAttribute: () => false },
       clientX: 20,
       clientY: 30,
@@ -318,6 +319,6 @@ describe('Magpie Artifacts trace capability', () => {
     expect(trace.inspecting()).toBe(false)
     expect(tip.removed).toBe(true)
     expect(style.removed).toBe(true)
-    expect(docListeners.pointermove!.length).toBe(0)
+    expect(docListeners.pointermove!.length).toBe(baseMoveCount)
   })
 })

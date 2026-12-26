@@ -23,6 +23,7 @@ function makeRuntime() {
   const listeners: Record<string, (e: Record<string, unknown>) => void> = {}
   const parent = {
     postMessage(m: Record<string, unknown>) {
+      if (m && m.__frame_embed_hello === true) return
       posted.push(m)
     },
   }
@@ -38,7 +39,11 @@ function makeRuntime() {
     },
     parent,
     addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-      listeners[type] = fn
+      const prev = listeners[type]
+      listeners[type] = (e) => {
+        prev?.(e)
+        fn(e)
+      }
     },
     getSelection: () => '',
   }

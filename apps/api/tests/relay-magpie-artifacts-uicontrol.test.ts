@@ -61,7 +61,11 @@ function runUIRuntime(parent: Record<string, unknown> | null, caps: Record<strin
     innerHeight: 600,
     name: '',
     addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-      listeners[type] = fn
+      const prev = listeners[type]
+      listeners[type] = (e) => {
+        prev?.(e)
+        fn(e)
+      }
     },
     removeEventListener() {},
     getSelection: () => '',
@@ -73,6 +77,7 @@ function runUIRuntime(parent: Record<string, unknown> | null, caps: Record<strin
   if (parent === null) win.parent = win
   const parentObj = parent ?? win
   parentObj.postMessage = (m: Record<string, unknown>) => {
+    if (m && m.__frame_embed_hello === true) return
     posted.push(m)
   }
   class FakeHTMLElement {
