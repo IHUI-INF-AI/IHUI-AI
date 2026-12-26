@@ -1414,7 +1414,7 @@ function buildSheetInsightsMessages(
         `表头：${headerLine}`,
         ...(rowLines.length > 0 ? rowLines : ['（无样本行）']),
         ...(input.question ? [`补充问题：${input.question}`] : []),
-        '请概括整体表现、关键发现和可执行建议。',
+        '请概括整体表现、关键发现和可执行建议。整体结论用 2 到 3 句纯文本，不要输出 Markdown 表格。',
       ].join('\n'),
     },
   ]
@@ -1492,6 +1492,18 @@ function markdownListItems(lines: string[], maxItems: number): string[] {
   return normalizeInsightList(rawItems, maxItems)
 }
 
+function cleanSheetOverview(raw: string): string {
+  return raw
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .filter((line) => !/^\s*\|/.test(line))
+    .join(' ')
+    .replace(/\|/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_SHEET_INSIGHT_TEXT_CHARS)
+}
+
 function normalizeSheetInsightsFromMarkdown(raw: string): SheetInsightAnalysis | null {
   if (isOfficeRefusal(raw)) return null
   if (/^(?:抱歉|对不起|很遗憾|无法(?:分析|生成|提供|完成))/.test(plainInline(raw))) return null
@@ -1536,11 +1548,12 @@ function normalizeSheetInsightsFromMarkdown(raw: string): SheetInsightAnalysis |
     }
     buckets[section].push(line)
   }
-  const overview = buckets.overview
-    .map((line) => plainInline(line).replace(/^(?:[-*•·–—]|\d+[.)、])\s*/, ''))
-    .filter(Boolean)
-    .join(' ')
-    .slice(0, MAX_SHEET_INSIGHT_TEXT_CHARS)
+  const overview = cleanSheetOverview(
+    buckets.overview
+      .map((line) => plainInline(line).replace(/^(?:[-*•·–—]|\d+[.)、])\s*/, ''))
+      .filter(Boolean)
+      .join(' '),
+  )
   const findings = markdownListItems(buckets.findings, MAX_SHEET_FINDINGS)
   const suggestions = markdownListItems(buckets.suggestions, MAX_SHEET_SUGGESTIONS)
   if (!overview && findings.length === 0) return null
@@ -1561,7 +1574,7 @@ function normalizeSheetInsights(raw: string): SheetInsightAnalysis | null {
         : typeof record.summary === 'string'
           ? record.summary
           : ''
-    const overview = overviewRaw.replace(/\s+/g, ' ').trim().slice(0, MAX_SHEET_INSIGHT_TEXT_CHARS)
+    const overview = cleanSheetOverview(overviewRaw)
     const findings = normalizeInsightList(record.findings ?? record.insights, MAX_SHEET_FINDINGS)
     const suggestions = normalizeInsightList(
       record.suggestions ?? record.recommendations,
