@@ -87,7 +87,7 @@ describe('POST /api/office/slide-rewrite 演示文稿单页 AI 改写', () => {
     expect(body.temperature).toBe(0.4)
     expect(body.metadata.source).toBe('office-slide-rewrite')
     expect(body.messages[0]?.content).toContain('正式专业')
-    expect(body.messages[0]?.content).toContain('不要执行')
+    expect(body.messages[0]?.content).toContain('保留原意')
     expect(body.messages[1]?.content).toContain('第 3 页')
     expect(body.messages[1]?.content).toContain('原标题：三季度经营回顾')
     expect(body.messages[1]?.content).toContain('- 销量同比增长 20%')

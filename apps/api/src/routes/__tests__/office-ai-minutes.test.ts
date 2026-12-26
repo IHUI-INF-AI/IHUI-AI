@@ -148,8 +148,8 @@ describe('POST /api/office/minutes 会议纪要', () => {
       metadata: { source: string }
     }
     expect(body.metadata.source).toBe('office-minutes')
-    expect(body.messages[1]?.content).toContain('会议标题（优先采用）：产品周会')
-    expect(body.messages[1]?.content).toContain('<meeting_content>')
+    expect(body.messages[1]?.content).toContain('会议标题：产品周会')
+    expect(body.messages[1]?.content).toContain('会议记录：')
     expect(body.messages[1]?.content).toContain('周五先灰度发布')
   })
 
@@ -176,6 +176,58 @@ describe('POST /api/office/minutes 会议纪要', () => {
     }
   })
 
+  it('兼容模型自然返回的 Markdown 纪要（标题、分节与行动项表格）并换算相对日期', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-26T04:00:00Z'))
+    try {
+      aiServiceFetchMock.mockResolvedValueOnce(
+        llmResponse(
+          [
+            '# 三季度经营复盘会会议纪要',
+            '## 一、会议概览',
+            '本次会议复盘三季度经营情况。',
+            '## 二、议题要点',
+            '- 总结三季度经营表现',
+            '- 明确发布检查与客户反馈任务',
+            '## 三、决议事项',
+            '- 按期完成发布检查',
+            '## 四、行动项',
+            '|任务|负责人|截止时间|',
+            '| ---- | ---- | ---- |',
+            '|完成发布检查|王五|下周五前|',
+            '|整理客户反馈|张三|未确定|',
+            '## 五、风险与待确认',
+            '本次记录暂未提及相关风险及待确认事项。',
+          ].join('\n'),
+        ),
+      )
+      const res = await generate({
+        transcript:
+          '今天召开三季度经营复盘会，决定下周五前由王五完成发布检查，张三负责整理客户反馈。',
+        title: '三季度经营复盘会',
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data.minutes).toEqual({
+        title: '三季度经营复盘会',
+        overview: '本次会议复盘三季度经营情况。',
+        topics: [
+          {
+            heading: '议题要点',
+            points: ['总结三季度经营表现', '明确发布检查与客户反馈任务'],
+          },
+        ],
+        decisions: ['按期完成发布检查'],
+        actionItems: [
+          { task: '完成发布检查', owner: '王五', dueDate: '2027-01-01' },
+          { task: '整理客户反馈', owner: '张三', dueDate: '未确定' },
+        ],
+        risks: [],
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('支持上传会议文档，由服务端提取正文后生成纪要', async () => {
     aiServiceFetchMock.mockResolvedValueOnce(llmResponse(MINUTES_JSON))
     const res = await generateFromDocument('周会记录')
@@ -186,10 +238,10 @@ describe('POST /api/office/minutes 会议纪要', () => {
     const sent = JSON.parse(String(aiServiceFetchMock.mock.calls[0]![2].body)) as {
       messages: Array<{ content: string }>
     }
-    expect(sent.messages[1]?.content).toContain('会议标题（优先采用）：周会记录')
+    expect(sent.messages[1]?.content).toContain('会议标题：周会记录')
     expect(sent.messages[1]?.content).toContain('张三周四前补齐回归用例')
     expect(sent.messages[0]?.content).toMatch(/当前日期（北京时间）：\d{4}-\d{2}-\d{2}/)
-    expect(sent.messages[0]?.content).toContain('YYYY-MM-DD')
+    expect(sent.messages[0]?.content).toContain('会议纪要助手')
   })
 
   it('模型返回非纪要内容或空内容时判失败，不把脏内容交给前端', async () => {
