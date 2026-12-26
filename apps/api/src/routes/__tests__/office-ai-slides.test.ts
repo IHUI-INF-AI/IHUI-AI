@@ -140,14 +140,16 @@ describe('POST /api/office/slides 演示大纲', () => {
   })
 
   it('模型返回非大纲内容时判失败，不把脏内容交给前端', async () => {
-    aiServiceFetchMock.mockResolvedValueOnce(llmResponse('抱歉，我无法完成这个请求'))
+    aiServiceFetchMock
+      .mockResolvedValueOnce(llmResponse('抱歉，我无法完成这个请求'))
+      .mockResolvedValueOnce(llmResponse('抱歉，我无法完成这个请求'))
     const bad = await slides({ topic: '做一个演示' })
     expect(bad.statusCode).toBe(502)
     expect(bad.json().message).toContain('演示大纲')
 
-    aiServiceFetchMock.mockResolvedValueOnce(
-      llmResponse('{"slides":[{"title":"","points":["要点"]}]}'),
-    )
+    aiServiceFetchMock
+      .mockResolvedValueOnce(llmResponse('{"slides":[{"title":"","points":["要点"]}]}'))
+      .mockResolvedValueOnce(llmResponse('{"slides":[{"title":"","points":["要点"]}]}'))
     const emptyTitle = await slides({ topic: '做一个演示' })
     expect(emptyTitle.statusCode).toBe(502)
   })
