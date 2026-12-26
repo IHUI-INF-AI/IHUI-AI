@@ -1021,7 +1021,7 @@
       }
     },
     "icuProbe": {
-      "flowState": "{state, select, running {{count, plural, =0 {对话流运行中，暂无待处理工具} other {对话流运行中，已调度 {count} 个工具}}} paused {对话流已暂停} failed {执行失败：<b>{reason}</b>}}"
+      "flowState": "{state, select, running {{count, plural, =0 {对话流运行中，暂无待处理工具} other {对话流运行中，已调度 {count} 个工具}}} paused {对话流已暂停} failed {执行失败：<b>{reason}</b>} other {对话流状态未知}}"
     },
     "send": "发送",
     "goal": {
@@ -1036,9 +1036,9 @@
     },
     "terminal": {
       "waitingInput": "等待你的输入",
-      "promptLabel": "命令提示：{{prompt}}",
+      "promptLabel": "命令提示：{prompt}",
       "submit": "发送",
-      "timeoutNoInput": "{{seconds}} 秒内未收到输入",
+      "timeoutNoInput": "{seconds} 秒内未收到输入",
       "mobileUnsupported": "此命令需要键盘输入，手机端暂不能代答，请在桌面端处理或停止本次执行"
     },
     "compactionNotice": "上下文已自动压缩:{before} → {after}(移除 {removed} 条历史)",
@@ -3185,7 +3185,7 @@
     "apiKeyLabel": "模型密钥",
     "apiKeyPlaceholder": "粘贴或输入你的模型密钥",
     "apiKeyHelp": "模型密钥是模型厂商发给你的调用凭证，用于调用 AI 模型。在厂商官网注册后即可获取。",
-"stepPasteKey": "第 2 步：粘贴模型密钥",
+    "stepPasteKey": "第 2 步：粘贴模型密钥",
     "getApiKey": "获取模型密钥",
     "pasteFailed": "粘贴失败,请手动输入",
     "freeBadge": "免费",
@@ -3564,8 +3564,7 @@
         "empty": "暂无退订记录",
         "restoreAction": "恢复"
       }
-    }
-,
+    },
     "adminDataMonitor": {
       "hotPagesTop5": "热门页面 Top 5"
     }
