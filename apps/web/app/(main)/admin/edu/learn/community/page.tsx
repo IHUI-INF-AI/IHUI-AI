@@ -13,19 +13,19 @@ import {
 } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
-import { makeDeleteConfirmHandler } from '@/components/feedback'
+import { confirmDialog } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 
-import { eduApi, buildQs, type PageData } from '@/lib/edu'
+import { eduApi, buildQs, fetchAllLearnLessons, type PageData } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
 
 import { CommunityFilter } from './CommunityFilter'
 import { CommunityTable } from './CommunityTable'
 import { CommunityDialog } from './CommunityDialog'
 import { PAGE_SIZE, EMPTY, topicToForm } from './helpers'
-import type { Topic, TForm } from './types'
+import type { LessonOption, Topic, TForm } from './types'
 import { ListPager, AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
@@ -34,18 +34,30 @@ export default function EduLearnCommunityPage() {
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
+  const [status, setStatus] = React.useState('all')
+  const [lessonId, setLessonId] = React.useState('all')
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Topic | null>(null)
   const [form, setForm] = React.useState<TForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
   const debounced = useDebouncedSearch(search, () => setPage(1))
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['edu', 'learn', 'community', debounced, page],
-    queryFn: () =>
-      eduApi<PageData<Topic>>(
-        `/api/admin/learn/community${buildQs({ page, pageSize: PAGE_SIZE, search: debounced })}`,
-      ),
+  const params = {
+    page,
+    pageSize: PAGE_SIZE,
+    search: debounced,
+    status: status === 'all' ? '' : status,
+    lessonId: lessonId === 'all' ? '' : lessonId,
+  }
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['edu', 'learn', 'community', params],
+    queryFn: () => eduApi<PageData<Topic>>(`/api/admin/learn/community${buildQs(params)}`),
+    retry: false,
+  })
+
+  const { data: lessons = [], isLoading: lessonsLoading } = useQuery({
+    queryKey: ['edu', 'learn', 'lessons', 'options'],
+    queryFn: () => fetchAllLearnLessons<LessonOption>(),
     retry: false,
   })
 
@@ -90,23 +102,55 @@ export default function EduLearnCommunityPage() {
     requiredMessage: t('titleRequired'),
     onSubmit: () => saveMut.mutate(),
   })
-  const handleDelete = makeDeleteConfirmHandler(t('deleteConfirm'), (id) => deleteMut.mutate(id))
+  function resetFilters() {
+    setSearch('')
+    setStatus('all')
+    setLessonId('all')
+    setPage(1)
+  }
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
   const noEndpoint = isNotFound(error)
 
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
-      <CommunityFilter search={search} onSearchChange={setSearch} onCreate={openCreate} />
+      <CommunityFilter
+        search={search}
+        onSearchChange={setSearch}
+        status={status}
+        onStatusChange={(v) => {
+          setStatus(v)
+          setPage(1)
+        }}
+        lessonId={lessonId}
+        onLessonChange={(v) => {
+          setLessonId(v)
+          setPage(1)
+        }}
+        lessons={lessons}
+        lessonsLoading={lessonsLoading}
+        onReset={resetFilters}
+        onCreate={openCreate}
+      />
       <CommunityTable
         rows={rows}
         isLoading={isLoading}
+        error={error as Error | null}
+        onRetry={() => void refetch()}
         noEndpoint={noEndpoint}
         onEdit={openEdit}
-        onDelete={handleDelete}
+        onDelete={(r) => {
+          void confirmDialog({ title: t('deleteConfirm', { title: r.title }) }).then((ok) => {
+            if (ok) deleteMut.mutate(r.id)
+          })
+        }}
         deletePending={deleteMut.isPending}
       />
       <ListPager
@@ -117,12 +161,14 @@ export default function EduLearnCommunityPage() {
         prevLabel={t('prev')}
         nextLabel={t('next')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
       <CommunityDialog
         open={open}
         editing={editing}
         form={form}
+        lessons={lessons}
+        lessonsLoading={lessonsLoading}
         setForm={setForm}
         err={err}
         savePending={saveMut.isPending}
@@ -132,4 +178,3 @@ export default function EduLearnCommunityPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
