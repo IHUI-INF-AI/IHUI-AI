@@ -75,10 +75,24 @@
       "modeSet": "✓ 후속 입력 모드 = {mode}",
       "degradedNote": " (강등: {reason})"
     },
+    "clone": {
+      "menu": "현재 세션(활성 브랜치 기록 + 전체 세션 트리)을 새 세션으로 복사",
+      "usage": "/clone",
+      "noSession": "복사할 세션이 없습니다",
+      "empty": "현재 세션이 비어 있어 복사할 내용이 없습니다",
+      "done": "새 세션으로 복사했습니다: {id}(메시지 {count}개), 현재 세션은 변경되지 않습니다"
+    },
+    "export": {
+      "menu": "현재 세션 스냅샷 내보내기(Markdown / HTML / JSON, 로컬 오프라인 읽기 가능)",
+      "usage": "/export [markdown|html|json]",
+      "invalidFormat": "지원하지 않는 내보내기 형식: {format}(사용 가능: {formats})",
+      "done": "✓ 현재 세션 스냅샷을 내보냈습니다",
+      "failed": "내보내기 실패: {error}"
+    },
     "tree": {
       "menu": "로컬 세션 트리: 원하는 메시지에서 가지를 만들고, 전환하고, 가지 요약 만들기",
-      "usage": "사용법: /tree new [메시지 번호] <이름> | /tree list | /tree switch <이름> | /tree merge [이름]",
-      "usageShort": "/tree new [번호] <이름> | /tree list | /tree switch <이름> | /tree merge [이름]",
+      "usage": "사용법: /tree new [메시지 번호] <이름> | /tree list | /tree switch <이름> [--summarize] | /tree merge [이름]",
+      "usageShort": "/tree new [번호] <이름> | /tree list | /tree switch <이름> [--summarize] | /tree merge [이름]",
       "created": "가지 「{name}」(id {id})을(를) 만들었습니다. 메시지 #{index}에서 분기, 현재 {count}개 메시지",
       "switched": "가지 「{name}」(id {id})(으)로 전환했습니다. 현재 {count}개 메시지",
       "listHeader": "세션 트리 가지:",

@@ -183,6 +183,47 @@ describe('/tree 命令接线', () => {
     expect(saved?.history.map((m) => m.content)).toEqual(['u1', 'a1']);
   });
 
+  it('switch --summarize 折叠离开支线独有内容并追加到目标支线后切换', async () => {
+    const state = makeState();
+    await run(state, '/tree new 2 side');
+    await run(state, '/tree switch main');
+    mockedSample.mockReset();
+    mockedSample.mockResolvedValue('  主线多出来的讨论结论。  ');
+    const out = await run(state, '/tree switch side --summarize');
+    expect(mockedSample).toHaveBeenCalledTimes(1);
+    const prompt = mockedSample.mock.calls[0]?.[0]?.messages[0]?.content;
+    expect(prompt).toContain('【用户】u2');
+    expect(prompt).toContain('【助手】a2');
+    expect(prompt).not.toContain('【用户】u1');
+    expect(state.session?.tree?.activeBranchId).not.toBe('main');
+    expect(state.history.map((m) => m.content)).toEqual([
+      'u1',
+      'a1',
+      '【支线「main」摘要】\n主线多出来的讨论结论。',
+    ]);
+    expect(out).toContain('side');
+    const main = state.session?.tree?.branches.find((b) => b.id === 'main');
+    expect(main?.headId).toBe('n4');
+  });
+
+  it('switch --summarize 失败或空摘要时保持原分支不切换，不写假摘要', async () => {
+    const state = makeState();
+    await run(state, '/tree new 2 side');
+    await run(state, '/tree switch main');
+    const before = JSON.stringify(state.session?.tree);
+    mockedSample.mockReset();
+    mockedSample.mockRejectedValue(new Error('通道不可用'));
+    const failed = await run(state, '/tree switch side --summarize');
+    expect(failed).toContain('通道不可用');
+    expect(state.session?.tree?.activeBranchId).toBe('main');
+    expect(JSON.stringify(state.session?.tree)).toBe(before);
+    mockedSample.mockResolvedValue('   ');
+    const empty = await run(state, '/tree switch side --summarize');
+    expect(empty).toContain('空摘要');
+    expect(state.session?.tree?.activeBranchId).toBe('main');
+    expect(JSON.stringify(state.session?.tree)).toBe(before);
+  });
+
   it('未知子命令给出用法提示', async () => {
     const state = makeState();
     const out = await run(state, '/tree wat');

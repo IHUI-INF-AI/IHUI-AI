@@ -15,6 +15,7 @@ import chalk from 'chalk';
 import { readCliPackage } from '../util/pkg-version.js';
 import inquirer from 'inquirer';
 import { createSession, loadSession, saveSession, repairSessionHistory, type Session, type ChatMessage } from './session.js';
+import { ShareManager } from './share.js';
 import {
   activeHistory,
   appendNode,
@@ -25,6 +26,7 @@ import {
   forkAtMessageIndex,
   historyOf,
   isSessionTree,
+  branchSummaryPath,
   sessionTreeMatchesHistory,
   MAIN_BRANCH_ID,
   appendNodeToBranch,
@@ -1439,6 +1441,51 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
       break;
     }
 
+    case 'clone': {
+      // 对等 Pi `/clone`：把当前激活分支历史与整棵会话树复制到新会话文件，不改当前会话。
+      if (!state.session) {
+        console.info(chalk.yellow(t('cli.clone.noSession')));
+        break;
+      }
+      if (state.history.length === 0) {
+        console.info(chalk.yellow(t('cli.clone.empty')));
+        break;
+      }
+      const copied = createSession(state.opts.workspacePath, state.opts.modelId, state.opts.modelChannel);
+      copied.history = state.history.map((m) => ({ ...m }));
+      copied.tree = JSON.parse(JSON.stringify(ensureReplTree(state))) as SessionTree;
+      saveSession(copied);
+      console.info(chalk.green(t('cli.clone.done', { id: copied.id, count: copied.history.length })));
+      break;
+    }
+
+    case 'export': {
+      // 复用既有 ShareManager（会话快照 + 离线 HTML/Markdown/JSON + 防篡改 hash），
+      // 不另写第二套渲染器。把当前 REPL 会话先同步落盘，再导出到工作区快照目录。
+      const format = (args[0] ?? 'markdown').toLowerCase();
+      if (format !== 'markdown' && format !== 'html' && format !== 'json') {
+        console.info(chalk.yellow(t('cli.export.invalidFormat', { format, formats: 'markdown|html|json' })));
+        break;
+      }
+      if (!state.session) {
+        console.info(chalk.yellow(t('cliEntry.shareNoSession')));
+        break;
+      }
+      state.session.history = state.history;
+      if (state.tree) state.session.tree = state.tree;
+      try {
+        saveSession(state.session);
+        const result = await new ShareManager(state.opts.workspacePath).share(state.session.id, { format });
+        console.info(chalk.green(t('cli.export.done')));
+        console.info(chalk.dim(t('cliEntry.shareShortUrl', { url: result.url })));
+        console.info(chalk.dim(t('cliEntry.shareHash', { hash: result.hash })));
+        console.info(chalk.dim(t('cliEntry.shareSize', { sizeBytes: result.sizeBytes })));
+      } catch (err) {
+        console.info(chalk.yellow(t('cli.export.failed', { error: errorMessage(err) })));
+      }
+      break;
+    }
+
     case 'model':
       if (args[0]) {
         const models = await loadAvailableModels();
@@ -2057,13 +2104,50 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
         break;
       }
       if (sub === 'switch') {
-        const target = args.slice(1).join(' ').trim();
+        const switchArgs = args.slice(1);
+        const wantSummary = switchArgs.includes('--summarize');
+        const target = switchArgs.filter((a) => a !== '--summarize').join(' ').trim();
         if (!target) {
           console.info(chalk.yellow(t('cli.tree.usage')));
           break;
         }
         const tree = ensureReplTree(state);
-        const sw = switchBranch(tree, target);
+        const targetBranch = findBranch(tree, target);
+        if (!targetBranch) {
+          const missing = switchBranch(tree, target);
+          console.info(chalk.yellow(missing.ok ? '' : missing.error));
+          break;
+        }
+        let treeForSwitch = tree;
+        if (wantSummary && targetBranch.id !== tree.activeBranchId) {
+          const leaving = findBranch(tree, tree.activeBranchId);
+          const leavingPath = branchSummaryPath(tree, tree.activeBranchId, targetBranch.id);
+          if (leavingPath.length > 0) {
+            const leavingName = leaving?.name ?? tree.activeBranchId;
+            console.info(chalk.cyan(t('cli.tree.merging', { name: leavingName })));
+            let summary = '';
+            try {
+              summary = (await sampleOneShotText({
+                model: state.opts.modelId,
+                modelChannel: state.opts.modelChannel,
+                messages: [{ role: 'user', content: buildSideQuestSummaryPrompt(leavingPath) }],
+                timeoutMs: 90_000,
+              })).trim();
+            } catch (err) {
+              console.info(chalk.yellow(t('cli.tree.mergeFailed', { error: errorMessage(err) })));
+              break;
+            }
+            if (!summary) {
+              console.info(chalk.yellow(t('cli.tree.mergeEmpty')));
+              break;
+            }
+            treeForSwitch = appendNodeToBranch(tree, targetBranch.id, {
+              role: 'system',
+              content: `【支线「${leavingName}」摘要】\n${summary}`,
+            });
+          }
+        }
+        const sw = switchBranch(treeForSwitch, targetBranch.id);
         if (!sw.ok) {
           console.info(chalk.yellow(sw.error));
           break;
@@ -2399,7 +2483,7 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
       // 不依赖保留名清单是否列全(slash-registry 对少数分支本就漏项)。
       let invocation: CustomCommandInvocation;
       try {
-        invocation = buildCustomCommandInvocation(cmd, input.slice(1 + cmd.length).trim());
+        invocation = buildCustomCommandInvocation(cmd, input.slice(1 + cmd.length).trim(), state.opts.workspacePath);
       } catch (e) {
         // 命令确实存在,只是这一条跑不了(动态 shell / 参数不足 / 空正文 / 名字不合法)。
         // 文案已可操作,念出来即可 —— 不许吞,也不许退化成"未知命令"(那是把真缺陷说成拼错)。
