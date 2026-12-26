@@ -278,6 +278,8 @@ export type {
   ProgressBarSize,
   ProgressBarVariant,
 } from './components/progress-bar'
+export { Loading } from './components/loading'
+export type { LoadingProps, LoadingSize, LoadingVariant } from './components/loading'
 export { QrImage } from './components/qr-image'
 export type { QrImageProps, QrImageSize } from './components/qr-image'
 export { DocumentImage } from './components/document-image'
