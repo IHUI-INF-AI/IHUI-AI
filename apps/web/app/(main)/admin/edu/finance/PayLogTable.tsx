@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Checkbox } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { Tooltip } from '@/components/feedback'
 import { PERM } from './helpers'
 import type { PayLog } from './types'
@@ -19,6 +20,7 @@ interface Props {
   rows: PayLog[]
   isLoading: boolean
   error: Error | null
+  onRetry: () => void
   ids: string[]
   allChecked: boolean
   onToggleAll: () => void
@@ -32,6 +34,7 @@ export function PayLogTable({
   rows,
   isLoading,
   error,
+  onRetry,
   ids,
   allChecked,
   onToggleAll,
@@ -116,12 +119,21 @@ export function PayLogTable({
       data={rows}
       rowKey={(r, index) => String(r.id ?? index)}
       loading={isLoading}
-      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
-        <>
-          <Wallet className="empty-state-icon" />
-          {t('empty')}
-        </>
+        error ? (
+          <ErrorState
+            dense
+            message={t('loadFailed')}
+            hint={toUserFriendlyMessage(error)}
+            onRetry={onRetry}
+            retryLabel={t('retry')}
+          />
+        ) : (
+          <>
+            <Wallet className="empty-state-icon" />
+            {t('empty')}
+          </>
+        )
       }
       rowClassName="hover:bg-muted/30"
     />
