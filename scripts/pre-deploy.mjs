@@ -221,9 +221,9 @@ function checkTests() {
 function checkI18nParity() {
   header('4. i18n 5 语言 key parity')
   const langs = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
-  const msgDir = join(ROOT, 'apps/web/messages')
+  const msgDir = join(ROOT, 'packages/i18n/messages/web')
   if (!existsSync(msgDir)) {
-    recordStatus('fail', 'i18n 目录', 'apps/web/messages 不存在')
+    recordStatus('fail', 'i18n 目录', 'packages/i18n/messages/web 不存在')
     return
   }
   const baseline = join(msgDir, 'zh-CN.json')

@@ -259,4 +259,13 @@
 5. **每日门禁装车**：`.github/workflows/i18n-dead-key-audit.yml` 的 `node --test` 清单由 9 个增至 11 个（加入 `deep-i18n-audit.test.mjs` 与 `i18n-write-lock.test.mjs`），YAML 解析校验通过。
 6. **验证**：`node --test scripts/tests/deep-i18n-audit.test.mjs scripts/tests/i18n-write-lock.test.mjs` 8/8 通过；`fix-i18n-deep.mjs` 退出码 2 且不改动词包；`deep-i18n-audit.mjs --quiet --report` 29 项正式门禁全绿、0 问题；同时修复主线新引入的 web zh-TW `aiInsightsPlaceholder` 1 处「了解」→「瞭解」。本轮不新增运行时与调用点、零付费。
 
+## 17. 第十一阶段（遗留工具链收口）：旧路径脚本、部署自检、退役付费入口与文档命令清理（2026-12-26）
+
+第 16 节之后继续清扫 i18n 工具链与文档里的遗留边界，确保每条写进文档的命令都指向现行链路：
+
+1. **旧路径脚本全部迁到 `packages/i18n/messages/web`**：`pre-deploy.mjs` 的部署自检不再检查已删除的 `apps/web/messages`；`check-messages-dev-restart.mjs` 及其测试 fixture 同步迁移；`apply-brand-glossary.mjs`、`apply-i18n-translations.mjs`、`export-untranslated-i18n.mjs` 改读新路径，写回统一使用语言包写锁 + 原子写，消除裸写风险。
+2. **外部付费批量翻译入口退役**：`translate-i18n-batch.mjs` 改为 exit 2 兼容占位，不再导入 fs、不发起 fetch、不读取 `STEPFUN_API_KEY`、不写任何文件；批量补译统一走 `i18n-sync.mjs --target=all --auto-safe` / `i18n-apply.mjs`。`i18n-write-lock.test.mjs` 的官方写盘脚本守护清单由 10 个扩至 12 个（新增 `apply-brand-glossary`、`apply-i18n-translations`）；新增 `i18n-legacy-scripts.test.mjs` 锁定旧路径清零、写锁/原子写与退役入口行为。
+3. **每日门禁与文档同步**：`.github/workflows/i18n-dead-key-audit.yml` 的 `node --test` 清单由 11 个增至 12 个（加入 `i18n-legacy-scripts.test.mjs`）；`docs/I18N.md`、`scripts/README.md`、`docs/TROUBLESHOOTING.md`、`docs/GATEKEEPERS.md`、`docs/architecture.md`、`docs/engineering/readme-04-architecture-and-modules.md`、`README.ja.md`、`README.ko.md` 中已删除/已退役脚本与旧路径命令全部替换为现行脚本。
+4. **验证**：`node --test scripts/tests/apply-i18n-translations.test.mjs scripts/tests/apply-brand-glossary.test.mjs scripts/tests/check-messages-dev-restart.test.mjs scripts/tests/i18n-legacy-scripts.test.mjs scripts/tests/i18n-write-lock.test.mjs scripts/tests/deep-i18n-audit.test.mjs` 57 项测试 54 通过 0 失败 3 跳过；`deep-i18n-audit.mjs --quiet --report` 29 项正式门禁全绿、0 问题；工作流 YAML 解析通过。本轮不新增运行时与调用点、零付费。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

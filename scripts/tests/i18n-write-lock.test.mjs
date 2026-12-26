@@ -116,6 +116,8 @@ test('官方写盘脚本都接入锁与原子写,不得回退成裸整文件覆�
     'i18n-add-keys.mjs',
     'i18n-apply.mjs',
     'i18n-sync.mjs',
+    'apply-brand-glossary.mjs',
+    'apply-i18n-translations.mjs',
     'apply-translation-fallback.mjs',
     'clean-dead-i18n-keys.mjs',
     'fix-i18n-parity.mjs',

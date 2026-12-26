@@ -35,8 +35,10 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import * as OpenCC from 'opencc-js'
 import { flagValue, describeFlagToken } from './lib/flag-value.mjs'
+import { atomicWriteFileSync } from './lib/atomic-write.mjs'
+import { acquireI18nWriteLock } from './lib/i18n-write-lock.mjs'
 
-const DIR = path.resolve('apps/web/messages')
+const DIR = path.resolve('packages/i18n/messages/web')
 const GLOSSARY = JSON.parse(fs.readFileSync(path.resolve('scripts/brand-glossary.json'), 'utf8'))
 
 // 合并 3 类映射(brand/font/term)为单一替换表
@@ -155,26 +157,45 @@ function main() {
   console.log(`处理语言: ${locales.join(', ')}`)
   console.log(`映射条目: ${SORTED_KEYS.length} 个\n`)
 
+  let lock = null
+  if (!dryRun) {
+    lock = acquireI18nWriteLock({ root: process.cwd(), owner: 'apply-brand-glossary' })
+    if (!lock.ok) {
+      console.error(`❌ 未取得语言包写锁(${lock.why}),本次不写任何语言包`)
+      process.exit(2)
+    }
+  }
+
   let totalChanged = 0
-  for (const loc of locales) {
-    const file = path.join(DIR, `${loc}.json`)
-    if (!fs.existsSync(file)) {
-      console.log(`[${loc}] 跳过 (文件不存在)`)
-      continue
+  try {
+    for (const loc of locales) {
+      const file = path.join(DIR, `${loc}.json`)
+      if (!fs.existsSync(file)) {
+        console.log(`[${loc}] 跳过 (文件不存在)`)
+        continue
+      }
+      const raw = fs.readFileSync(file, 'utf8')
+      const obj = JSON.parse(raw)
+      const stats = { changed: 0 }
+      const newObj = walk(obj, '', loc, dryRun, stats)
+      if (stats.changed === 0) {
+        console.log(`[${loc}] 0 处需替换`)
+        continue
+      }
+      if (!dryRun) {
+        atomicWriteFileSync(file, JSON.stringify(newObj, null, 2) + '\n', { encoding: 'utf8' })
+      }
+      console.log(`[${loc}] ${stats.changed} 处替换${dryRun ? ' (dry-run, 未写回)' : ' 已写回'}`)
+      totalChanged += stats.changed
     }
-    const raw = fs.readFileSync(file, 'utf8')
-    const obj = JSON.parse(raw)
-    const stats = { changed: 0 }
-    const newObj = walk(obj, '', loc, dryRun, stats)
-    if (stats.changed === 0) {
-      console.log(`[${loc}] 0 处需替换`)
-      continue
+  } finally {
+    if (lock) {
+      try {
+        lock.release()
+      } catch {
+        /* 进程退出清理不影响已写结果 */
+      }
     }
-    if (!dryRun) {
-      fs.writeFileSync(file, JSON.stringify(newObj, null, 2) + '\n', 'utf8')
-    }
-    console.log(`[${loc}] ${stats.changed} 处替换${dryRun ? ' (dry-run, 未写回)' : ' 已写回'}`)
-    totalChanged += stats.changed
   }
   console.log(`\n总计: ${totalChanged} 处替换`)
   if (dryRun && totalChanged > 0) {

@@ -75,7 +75,7 @@ jobs:
 
       - name: 运行 i18n 扫描器单测 + 4 端集成测试
         id: run-tests
-        # 11 个测试文件:
+        # 12 个测试文件:
         #   - i18n-scan-helpers.test.mjs:正则单元测试(STATIC_T_RE / USE_T_RE / DYNAMIC_T_RE)
         #   - scan-web-dead-i18n-keys.test.mjs 等 4 份:各端 main() 端到端集成测试
         #   - scan-dead-i18n-keys.test.mjs:公共入口 main() 的**契约键声明**判据(依据按 HEAD 逐条
@@ -87,6 +87,7 @@ jobs:
         #   - i18n-auto-safe.test.mjs (2026-12-25): 低风险自动补译、术语表单一真相源与预检
         #   - deep-i18n-audit.test.mjs / i18n-write-lock.test.mjs (2026-12-26): 正式门禁只读聚合
         #     清单、旧启发式批量修复器退役、官方写盘脚本写锁与原子写守护
+        #   - i18n-legacy-scripts.test.mjs (2026-12-26): 旧工作流迁新语言包路径、付费入口退役
         run: |
           node --test \
             scripts/tests/i18n-scan-helpers.test.mjs \
@@ -99,7 +100,8 @@ jobs:
             scripts/tests/i18n-commit-tier.test.mjs \
             scripts/tests/i18n-auto-safe.test.mjs \
             scripts/tests/deep-i18n-audit.test.mjs \
-            scripts/tests/i18n-write-lock.test.mjs
+            scripts/tests/i18n-write-lock.test.mjs \
+            scripts/tests/i18n-legacy-scripts.test.mjs
 
       # 失败分诊(公开 annotations):唯一实现 = scripts/ci-failure-triage.sh,本步骤只注入参数。
       # 立因与行为契约见该脚本头注;边界:只在 failure() 分支跑,不碰上面任何步骤的判据

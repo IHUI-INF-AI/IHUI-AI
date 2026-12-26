@@ -424,10 +424,10 @@ pnpm turbo typecheck lint test  # 5346/5346 tests passed, 0 errors + 0 warnings
 - `scripts/check-sanitizer-bypass.mjs` — XSS sanitizer 绕过检测
 
 #### i18n 与代码质量
-- `scripts/check-i18n-keys.mjs` / `check-i18n-gap.cjs` / `deep-i18n-audit.mjs` — i18n 完整性审计(3 工具)
-- `scripts/fix-i18n-deep.mjs` / `fix-missing-i18n-keys.mjs` / `fix-zh-tw-simp.mjs` / `fix-zhtw-parity.mjs` — i18n 修复(4 工具)
-- `scripts/translate-i18n-batch.mjs` / `apply-i18n-translations.mjs` / `sync-i18n-fixes.mjs` — i18n 翻译工作流
-- `scripts/export-untranslated-i18n.mjs` / `scan-zh-tw-untranslated.mjs` — 未翻译导出
+- `scripts/check-i18n-keys.mjs` / `check-i18n-icu-syntax.mjs` / `check-i18n-glossary.mjs` / `check-i18n-parity.mjs` / `deep-i18n-audit.mjs` — i18n 完整性审计
+- `scripts/i18n-sync.mjs` / `i18n-add-keys.mjs` / `i18n-apply.mjs` / `i18n-report.mjs` — i18n 同步、新增、落地与看板
+- `scripts/apply-brand-glossary.mjs` / `apply-i18n-translations.mjs` / `fix-zh-tw-residue.mjs` — i18n 翻译与残留修复(旧 `fix-i18n-deep` / `translate-i18n-batch` 已退役)
+- `scripts/export-untranslated-i18n.mjs` / `i18n-report.mjs` — 未翻译导出与盘点
 - `scripts/check-rounded-full.mjs` / `fix-rounded-full.mjs` — rounded-full 违规扫描与修复
 - `scripts/check-api-routes.mjs` / `find-route-conflicts.mjs` — 路由完整性
 - `scripts/check-delivery-report-consistency.mjs` — 交付报告一致性守门(pre-commit hook)
