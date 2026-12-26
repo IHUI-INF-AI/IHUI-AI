@@ -1,7 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
@@ -11,16 +10,18 @@ import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
+import { ErrorState } from '@/components/common/ErrorState'
 import type { Paper } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
   rows: Paper[]
   isLoading: boolean
-  error: Error | null
+  error: unknown
   onEdit: (p: Paper) => void
   onDelete: (p: Paper) => void
   deletePending: boolean
+  onRetry: () => void
 }
 
 /** i18n 静态映射表 — 用于消除 `t(`status.${var}`)` 动态拼接 */
@@ -29,7 +30,7 @@ const STATUS_KEY: Record<string, string> = {
   unpublished: 'status.unpublished',
 }
 
-export function ExamTable({ rows, isLoading, error, onEdit, onDelete, deletePending }: Props) {
+export function ExamTable({ rows, isLoading, error, onEdit, onDelete, deletePending, onRetry }: Props) {
   const t = useTranslations('admin.edu.exam.index')
   const columns: Column<(typeof rows)[number]>[] = [
     {
@@ -128,15 +129,22 @@ export function ExamTable({ rows, isLoading, error, onEdit, onDelete, deletePend
       data={rows}
       rowKey={(p, index) => String(p.id ?? index)}
       loading={isLoading}
-      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
-        <>
-          <FileText className="empty-state-icon" />
-          {t('emptyExams')}
-        </>
+        error ? (
+          <ErrorState
+            dense
+            message={t('loadFailed')}
+            hint={toUserFriendlyMessage(error)}
+            onRetry={onRetry}
+          />
+        ) : rows.length === 0 ? (
+          <>
+            <FileText className="empty-state-icon" />
+            {t('emptyExams')}
+          </>
+        ) : null
       }
       rowClassName="hover:bg-muted/30"
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

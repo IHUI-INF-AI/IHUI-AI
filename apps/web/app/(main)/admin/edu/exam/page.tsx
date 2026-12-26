@@ -1,7 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
@@ -18,7 +17,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { FileText, ListChecks, Settings2 } from 'lucide-react'
-import { eduApi, buildQs, type PageData } from '@/lib/edu'
+import { eduApi, buildQs, fetchAllAdminExamPapers, type PageData } from '@/lib/edu'
 
 import { EMPTY, PAGE_SIZE, API } from './helpers'
 import type { Paper, PaperForm } from './types'
@@ -40,20 +39,29 @@ export default function EduExamPage() {
   const [err, setErr] = React.useState<string | null>(null)
 
   const debounced = useDebouncedSearch(search, () => setPage(1))
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'exam', 'papers', debounced, page],
     queryFn: () =>
       eduApi<PageData<Paper>>(`${API}${buildQs({ page, pageSize: PAGE_SIZE, search: debounced })}`),
+    retry: false,
+  })
+  const { data: allPapers = [], isLoading: statsLoading } = useQuery({
+    queryKey: ['edu', 'exam', 'papers', 'stats'],
+    queryFn: () => fetchAllAdminExamPapers<Paper>(),
   })
 
   const saveMut = useMutation({
     mutationFn: () => {
+      const duration = Number(form.duration)
+      if (!Number.isInteger(duration) || duration < 1 || duration > 600) {
+        throw new Error(t('durationInvalid'))
+      }
       const body = {
         title: form.title.trim(),
         description: form.description.trim() || undefined,
         totalScore: form.totalScore,
         passScore: form.passScore,
-        duration: Number(form.duration) || 60,
+        duration,
         isPublished: form.isPublished,
         isRandom: form.isRandom,
         status: form.status ? 1 : 0,
@@ -63,7 +71,6 @@ export default function EduExamPage() {
         difficulty: form.difficulty,
         categoryId: form.cidList[0] || null,
         cidList: form.cidList,
-        questionIdList: form.questionIdList,
       }
       return editing
         ? eduApi(`${API}/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) })
@@ -100,7 +107,6 @@ export default function EduExamPage() {
         isRandom: p.isRandom,
         status: p.status !== 0,
         cidList: p.cidList ?? [],
-        questionIdList: p.questionIdList ?? [],
         questionDisordered: p.questionDisordered ?? false,
         optionDisordered: p.optionDisordered ?? false,
         difficulty: p.difficulty ?? 2,
@@ -117,7 +123,14 @@ export default function EduExamPage() {
     setErr,
     requiredValue: form.title,
     requiredMessage: t('titleRequired'),
-    onSubmit: () => saveMut.mutate(),
+    onSubmit: () => {
+      const duration = Number(form.duration)
+      if (!Number.isInteger(duration) || duration < 1 || duration > 600) {
+        setErr(t('durationInvalid'))
+        return
+      }
+      saveMut.mutate()
+    },
   })
   function handleDelete(p: Paper) {
     void confirmDialog({ title: t('confirmDelete') }).then((ok) => {
@@ -129,34 +142,32 @@ export default function EduExamPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const papers = data?.list ?? []
 
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
-      <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
         <StatCard
           icon={FileText}
           label={t('totalPapers')}
-          value={total}
+          value={statsLoading ? '…' : allPapers.length}
           gradient="bg-gradient-to-br from-indigo-500 to-purple-700"
         />
         <StatCard
           icon={ListChecks}
           label={t('published')}
-          value={papers.filter((p) => p.isPublished).length}
+          value={statsLoading ? '…' : allPapers.filter((p) => p.isPublished).length}
           gradient="bg-gradient-to-br from-emerald-500 to-green-400"
         />
         <StatCard
           icon={Settings2}
           label={t('random')}
-          value={papers.filter((p) => p.isRandom).length}
+          value={statsLoading ? '…' : allPapers.filter((p) => p.isRandom).length}
           gradient="bg-gradient-to-br from-teal-500 to-emerald-600"
-        />
-        <StatCard
-          icon={FileText}
-          label={t('currentPage')}
-          value={papers.length}
-          gradient="bg-gradient-to-br from-pink-500 to-rose-500"
         />
       </div>
 
@@ -165,10 +176,11 @@ export default function EduExamPage() {
       <ExamTable
         rows={papers}
         isLoading={isLoading}
-        error={error as Error | null}
+        error={error}
         onEdit={openEdit}
         onDelete={handleDelete}
         deletePending={deleteMut.isPending}
+        onRetry={() => void refetch()}
       />
 
       <ListPager
@@ -179,7 +191,7 @@ export default function EduExamPage() {
         prevLabel={t('prevPage')}
         nextLabel={t('nextPage')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
 
       <ExamDialog
@@ -195,4 +207,3 @@ export default function EduExamPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -3414,7 +3414,9 @@
           "totalItems": "총 {count}건",
           "totalPapers": "시험지 총수",
           "updateSuccess": "수정 성공",
-          "yes": "예"
+          "yes": "예",
+          "loadFailed": "시험지 목록을 불러오지 못했습니다",
+          "durationInvalid": "시험 시간은 1~600 사이의 정수(분)여야 합니다"
         },
         "papersManual": {
           "assemble": "조판 ({count})",
