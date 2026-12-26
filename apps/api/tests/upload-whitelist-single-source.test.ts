@@ -24,6 +24,7 @@ import {
   ALLOWED_EXTENSIONS,
   checkMagicNumber,
   getCanonicalMime,
+  normalizeMultipartMime,
   validateUploadFile,
 } from '../src/utils/file-type-validator.js'
 import { DEFAULT_ALLOWED_EXTS, scanFileBuffer } from '../src/plugins/upload-scanner.js'
@@ -318,6 +319,51 @@ describe('新增到 validator 的 5 个扩展名端到端可用', () => {
 
   it('mp4 声明成 image/png ⇒ 拒(MIME 与扩展名不一致)', () => {
     const result = validateUploadFile(MAGIC_FIXTURES.mp4!, 'x.mp4', 'image/png')
+    expect(result.ok).toBe(false)
+  })
+})
+
+describe('multipart 通用占位 MIME 归一化', () => {
+  const normalize = (mime: string): string => normalizeMultipartMime(mime)
+
+  it('application/octet-stream 视为未声明 MIME,其余显式声明保留', () => {
+    expect(normalize('application/octet-stream')).toBe('')
+    expect(normalize('application/octet-stream; charset=binary')).toBe('')
+    expect(normalize('text/plain; charset=utf-8')).toBe('text/plain')
+    expect(normalize('image/png')).toBe('image/png')
+  })
+
+  it('Windows 浏览器对 .yaml 发送 octet-stream 时可按新增白名单通过', () => {
+    const result = validateUploadFile(
+      Buffer.from('title: 验收\nformats: [yaml, glb, ttf]\n'),
+      'canvas-format-verify.yaml',
+      normalizeMultipartMime('application/octet-stream'),
+    )
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.mimeType).toBe(getCanonicalMime('yaml'))
+  })
+
+  it('二进制新格式仍须通过魔数校验:合法 GLB 放行,垃圾字节拒绝', () => {
+    const good = validateUploadFile(
+      MAGIC_FIXTURES.glb!,
+      'model.glb',
+      normalizeMultipartMime('application/octet-stream'),
+    )
+    expect(good.ok).toBe(true)
+    const bad = validateUploadFile(
+      JUNK,
+      'model.glb',
+      normalizeMultipartMime('application/octet-stream'),
+    )
+    expect(bad.ok).toBe(false)
+  })
+
+  it('显式的错误 MIME 声明不被归一化放行', () => {
+    const result = validateUploadFile(
+      MAGIC_FIXTURES.mp4!,
+      'x.mp4',
+      normalizeMultipartMime('image/png'),
+    )
     expect(result.ok).toBe(false)
   })
 })

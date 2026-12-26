@@ -56,6 +56,19 @@ function normalizeMime(mime: string): string {
   return (mime.split(';')[0] ?? '').trim().toLowerCase()
 }
 
+/**
+ * multipart 浏览器声明的 MIME 归一化。
+ *
+ * Windows 未注册的扩展名(.yaml/.glb/.ttf 等)在 `FormData` 里没有类型,浏览器会按
+ * 通用占位 `application/octet-stream` 发送 —— 它不代表真实内容类型,按"未声明"处理:
+ * `validateUploadFile` 随后仍会检查扩展名白名单 + 魔数,并把 MIME 收口为 canonical MIME。
+ * 显式的错误声明(如 `.mp4` 配 `image/png`)仍交给一致性判据拒绝。
+ */
+export function normalizeMultipartMime(declaredMime: string): string {
+  const normalized = normalizeMime(declaredMime)
+  return normalized === 'application/octet-stream' ? '' : normalized
+}
+
 /** 获取扩展名对应的 canonical MIME(未命中返回 undefined)。 */
 export function getCanonicalMime(ext: string): string | undefined {
   return EXT_MIME_MAP[ext]?.[0]
