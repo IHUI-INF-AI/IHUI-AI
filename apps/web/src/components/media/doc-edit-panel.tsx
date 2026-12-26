@@ -26,8 +26,14 @@ import { fetchApi } from '@/lib/api'
 import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/RichTextEditor'
 import { downloadBlob } from '@/lib/download'
 import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
+import { useAuthStore } from '@/stores/auth'
 import { DocxReviewDialog } from './docx-review-dialog'
 import { OfficeCollabPresence } from './office-collab-presence'
+import {
+  buildCommentMentionPayload,
+  isCommentMentionForMe,
+  type DocCommentMention,
+} from './doc-comment-mentions'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
 import {
   patchDocxContentControls,
@@ -592,6 +598,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
   const [deletedFootnoteIds, setDeletedFootnoteIds] = React.useState<number[]>([])
   const [commentParagraph, setCommentParagraph] = React.useState(1)
   const [commentText, setCommentText] = React.useState('')
+  const currentUser = useAuthStore((state) => state.user)
+  const currentUserName =
+    currentUser?.nickname || currentUser?.username || currentUser?.email || ''
+  const seenMentionIdsRef = React.useRef(new Set<string>())
+  const lastNotifiedCommentRef = React.useRef<string | null>(null)
   const [footnoteParagraph, setFootnoteParagraph] = React.useState(1)
   const [footnoteText, setFootnoteText] = React.useState('')
   const [tocEnabled, setTocEnabled] = React.useState(false)
@@ -705,6 +716,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
     setDeletedFootnoteIds([])
     setCommentParagraph(1)
     setCommentText('')
+    lastNotifiedCommentRef.current = null
     setFootnoteParagraph(1)
     setFootnoteText('')
     setTocEnabled(false)
@@ -1892,6 +1904,19 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
       const outputName = editedFileName(name, t('editedSuffix'))
       downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
       toast.success(t('generatedCopy', { name: outputName }))
+      const mentionPayload = buildCommentMentionPayload(commentText, currentUserName)
+      const mentionKey = `${commentParagraph}:${commentText.trim()}`
+      if (mentionPayload && lastNotifiedCommentRef.current !== mentionKey) {
+        lastNotifiedCommentRef.current = mentionKey
+        collab.sendState('docx', { commentMention: mentionPayload })
+        if (collab.connected) {
+          toast.info(
+            t('commentMentionSent', {
+              names: mentionPayload.mentions.map((mentionName) => `@${mentionName}`).join(' '),
+            }),
+          )
+        }
+      }
       onSaved?.(output, outputName)
     } catch {
       toast.error(t('reasonSaveFailed'))
@@ -1973,6 +1998,21 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
   )
 
   const applyRemoteFields = React.useCallback((patch: Record<string, unknown>) => {
+    if (
+      patch.commentMention !== undefined &&
+      isCommentMentionForMe(patch.commentMention, currentUserName)
+    ) {
+      const mention = patch.commentMention as DocCommentMention
+      if (!seenMentionIdsRef.current.has(mention.id)) {
+        seenMentionIdsRef.current.add(mention.id)
+        toast.info(
+          t('commentMentionToast', {
+            from: mention.from,
+            text: mention.text.slice(0, 80),
+          }),
+        )
+      }
+    }
     if (typeof patch.html === 'string') setHtml(patch.html)
     if (Array.isArray(patch.images)) {
       setImages(
@@ -2030,7 +2070,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
     if (typeof patch.imageSizeDrafts === 'object' && patch.imageSizeDrafts !== null) {
       setImageSizeDrafts(patch.imageSizeDrafts as Record<string, UiDocImageDraft>)
     }
-  }, [])
+  }, [currentUserName, t])
 
   const collab = useOfficeCollabDocument({
     fileId: loading || loadError ? undefined : collabFileId,
@@ -2038,6 +2078,13 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
     fields: collabFields,
     onRemoteFields: applyRemoteFields,
   })
+  const commentMentionNames = React.useMemo(
+    () =>
+      Array.from(
+        new Set(collab.peers.filter((peer) => !peer.isSelf && peer.name.trim()).map((peer) => peer.name.trim())),
+      ),
+    [collab.peers],
+  )
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
@@ -3620,6 +3667,28 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
                       />
                     </label>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                    <span data-testid="doc-edit-comment-mention-hint">
+                      {t('commentMentionHint')}
+                    </span>
+                    {commentMentionNames.map((peerName, index) => (
+                      <button
+                        key={peerName}
+                        type="button"
+                        data-testid={`doc-edit-comment-mention-${index}`}
+                        aria-label={t('commentMentionAria', { name: peerName })}
+                        onClick={() =>
+                          setCommentText((prev) => {
+                            const prefix = prev && !/\s$/.test(prev) ? `${prev} ` : prev
+                            return `${prefix}@${peerName} `
+                          })
+                        }
+                        className="rounded border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
+                      >
+                        @{peerName}
+                      </button>
+                    ))}
                   </div>
                 </div>
                 <div>

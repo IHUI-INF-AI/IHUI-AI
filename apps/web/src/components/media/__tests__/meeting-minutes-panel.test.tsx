@@ -60,7 +60,15 @@ import { MeetingMinutesPanel } from '../meeting-minutes-panel'
 const MINUTES = {
   title: '产品周会',
   overview: '确认了发布节奏和上线前任务。',
-  topics: [{ heading: '发布节奏', points: ['周五灰度发布', '下周一全量'] }],
+  speakers: [{ name: '张三', role: '测试负责人', points: ['周四前补齐回归用例'] }],
+  topics: [
+    {
+      heading: '发布节奏',
+      timeRange: '00:05-12:30',
+      summary: '确定周五灰度、下周一全量。',
+      points: ['周五灰度发布', '下周一全量'],
+    },
+  ],
   decisions: ['按既定节奏发布'],
   actionItems: [{ task: '补齐回归用例', owner: '张三', dueDate: '周四' }],
   risks: ['灰度监控尚未接入'],
@@ -104,6 +112,11 @@ describe('MeetingMinutesPanel', () => {
 
     expect(await screen.findByTestId('meeting-minutes-result')).toBeTruthy()
     expect(screen.getByText('产品周会')).toBeTruthy()
+    expect(screen.getByTestId('meeting-minutes-speakers').textContent).toContain('张三')
+    expect(screen.getByTestId('meeting-minutes-speakers').textContent).toContain('测试负责人')
+    expect(screen.getByText('周四前补齐回归用例')).toBeTruthy()
+    expect(screen.getByText('00:05-12:30')).toBeTruthy()
+    expect(screen.getByText('确定周五灰度、下周一全量。')).toBeTruthy()
     expect(screen.getByText('周五灰度发布')).toBeTruthy()
     expect(screen.getByText('补齐回归用例')).toBeTruthy()
     expect(screen.getByText('负责人：张三')).toBeTruthy()
