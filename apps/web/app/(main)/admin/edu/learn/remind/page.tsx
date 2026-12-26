@@ -11,7 +11,8 @@ import {
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
-import { makeDeleteConfirmHandler } from '@/components/feedback'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
+import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
@@ -30,15 +31,17 @@ export default function EduLearnRemindPage() {
   const t = useTranslations('admin.edu.learn.remind')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
+  const [search, setSearch] = React.useState('')
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Remind | null>(null)
   const [form, setForm] = React.useState<RForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['edu', 'learn', 'remind', page],
-    queryFn: () =>
-      eduApi<PageData<Remind>>(`/api/admin/learn/reminds${buildQs({ page, pageSize: PAGE_SIZE })}`),
+  const debounced = useDebouncedSearch(search, () => setPage(1))
+  const params = { page, pageSize: PAGE_SIZE, search: debounced }
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['edu', 'learn', 'remind', params],
+    queryFn: () => eduApi<PageData<Remind>>(`/api/admin/learn/reminds${buildQs(params)}`),
     retry: false,
   })
 
@@ -94,23 +97,41 @@ export default function EduLearnRemindPage() {
     setErr(null)
     saveMut.mutate()
   }
-  const handleDelete = makeDeleteConfirmHandler(t('deleteConfirm'), (id) => deleteMut.mutate(id))
+  function resetFilters() {
+    setSearch('')
+    setPage(1)
+  }
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
   const noEndpoint = isNotFound(error)
 
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
   return (
     <AdminPageContainer>
-      <LearnRemindFilter onCreate={openCreate} />
+      <LearnRemindFilter
+        search={search}
+        onSearchChange={setSearch}
+        onReset={resetFilters}
+        onCreate={openCreate}
+      />
 
       <LearnRemindTable
         list={rows}
         isLoading={isLoading}
+        error={error as Error | null}
+        onRetry={() => void refetch()}
         noEndpoint={noEndpoint}
         onEdit={openEdit}
-        onDelete={handleDelete}
+        onDelete={(r) => {
+          void confirmDialog({ title: t('deleteConfirm', { title: r.title }) }).then((ok) => {
+            if (ok) deleteMut.mutate(r.id)
+          })
+        }}
         deletePending={deleteMut.isPending}
       />
 

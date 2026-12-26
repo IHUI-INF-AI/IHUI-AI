@@ -4226,7 +4226,7 @@
           "createSuccess": "생성 성공",
           "createTitle": "새 알림",
           "delete": "삭제",
-          "deleteConfirm": "삭제하시겠습니까?",
+          "deleteConfirm": "알림 \"{title}\"을(를) 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.",
           "deleteSuccess": "삭제 성공",
           "edit": "편집",
           "editTitle": "알림 편집",
@@ -4259,7 +4259,12 @@
           },
           "fieldUserId": "수신 회원 ID",
           "userIdInvalid": "회원 ID는 0 이상의 정수여야 합니다",
-          "remindAtHint": "비워 두면 즉시 알림"
+          "remindAtHint": "비워 두면 즉시 알림",
+          "searchPlaceholder": "제목 검색...",
+          "reset": "초기화",
+          "colUser": "수신 회원",
+          "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요.",
+          "remindAtHintEdit": "비워 두면 기존 알림 시간이 유지됩니다."
         },
         "topics": {
           "backToLearn": "학습 관리로 돌아가기",

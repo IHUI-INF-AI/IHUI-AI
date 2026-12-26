@@ -4226,7 +4226,7 @@
           "createSuccess": "作成しました",
           "createTitle": "リマインダー",
           "delete": "削除",
-          "deleteConfirm": "削除しますか？",
+          "deleteConfirm": "リマインダー「{title}」を削除しますか？削除すると元に戻せません。",
           "deleteSuccess": "削除しました",
           "edit": "編集",
           "editTitle": "リマインダーを編集",
@@ -4259,7 +4259,12 @@
           },
           "fieldUserId": "受信会員ID",
           "userIdInvalid": "会員IDは0以上の整数で入力してください",
-          "remindAtHint": "空欄の場合はすぐに通知します"
+          "remindAtHint": "空欄の場合はすぐに通知します",
+          "searchPlaceholder": "タイトルを検索...",
+          "reset": "リセット",
+          "colUser": "受信会員",
+          "loadFailed": "読み込みに失敗しました。再試行してください。",
+          "remindAtHintEdit": "空欄のままにすると元のリマインド日時を保持します。"
         },
         "topics": {
           "backToLearn": "学習管理に戻る",
