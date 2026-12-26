@@ -4710,7 +4710,7 @@
       "colRole": "角色",
       "colStatus": "状态",
       "colStudent": "学员",
-      "confirmRemove": "确定移除？",
+      "confirmRemove": "确定将「{name}」移出班级？",
       "dialogTitle": "添加班级成员",
       "endpointNotConfigured": "成员端点未配置",
       "enterClassId": "请输入班级ID",
@@ -4735,7 +4735,8 @@
       "labelRole": "角色",
       "roleAssistant": "助教",
       "loadFailed": "班级成员加载失败",
-      "userIdInvalid": "用户ID格式不正确"
+      "userIdInvalid": "用户ID格式不正确",
+      "invalidClassId": "班级ID格式不正确，请输入完整的班级ID"
     },
     "eduClassSchedule": {
       "backToClass": "返回班级管理",
