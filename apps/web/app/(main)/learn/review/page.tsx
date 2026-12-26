@@ -8,7 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, CheckCircle2, Brain, Calendar, Flame, Gauge } from 'lucide-react'
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { Card, CardContent, Button, StatCard as UiStatCard } from '@ihui/ui-react'
 import { FeaturePageShell } from '@/components/layout'
 import { ErrorState } from '@/components/common/ErrorState'
 import {
@@ -64,18 +64,12 @@ function StatCard({
   hint?: string
 }) {
   return (
-    <Card>
-      <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
-          <Icon className="h-5 w-5 text-foreground" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="text-label text-muted-foreground">{label}</div>
-          <div className="mt-0.5 text-heading font-semibold leading-none">{value}</div>
-          {hint && <div className="mt-1 text-label text-muted-foreground">{hint}</div>}
-        </div>
-      </CardContent>
-    </Card>
+    <UiStatCard
+      label={label}
+      value={value}
+      hint={hint}
+      icon={<Icon className="h-5 w-5 text-foreground" />}
+    />
   )
 }
 

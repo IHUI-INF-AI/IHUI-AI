@@ -28,7 +28,7 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react'
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatCard as UiStatCard } from '@ihui/ui-react'
 import { CenteredText, Skeleton } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
@@ -288,25 +288,9 @@ function StatCard({
   icon: React.ReactNode
   tone?: 'healthy' | 'warning' | 'critical' | 'expired'
 }) {
-  const toneClass: Record<string, string> = {
-    healthy: '',
-    warning: '',
-    critical: '',
-    expired: '',
-  }
-  return (
-    <Card className={tone ? toneClass[tone] : ''}>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center justify-between gap-2 text-label font-medium uppercase tracking-wide text-muted-foreground">
-          <span className="min-w-0 truncate">{label}</span>
-          <span className="shrink-0">{icon}</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="text-display font-bold tabular-nums">{value}</div>
-      </CardContent>
-    </Card>
-  )
+  const variant =
+    tone === 'warning' ? 'warning' : tone === 'critical' || tone === 'expired' ? 'danger' : 'default'
+  return <UiStatCard label={label} value={value} icon={icon} variant={variant} />
 }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

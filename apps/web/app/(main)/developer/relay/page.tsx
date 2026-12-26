@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Zap, Key, Activity, Coins, TrendingUp, Loader2, ArrowRight, Bot } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
-import { Badge, Card, CardContent, Button } from '@ihui/ui-react'
+import { Badge, Card, CardContent, Button, StatCard as UiStatCard } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
@@ -64,18 +64,7 @@ function StatCard({
   value: string
   hint?: string
 }) {
-  return (
-    <Card>
-      <CardContent className="min-[640px]:p-3 p-3">
-        <div className="flex items-center gap-1.5 text-label text-muted-foreground">
-          {icon}
-          <span>{label}</span>
-        </div>
-        <p className="mt-1 section-title tabular-nums">{value}</p>
-        {hint && <p className="text-label text-amber-600 dark:text-amber-400">{hint}</p>}
-      </CardContent>
-    </Card>
-  )
+  return <UiStatCard label={label} value={value} hint={hint} icon={icon} />
 }
 
 export default function RelayOverviewPage() {

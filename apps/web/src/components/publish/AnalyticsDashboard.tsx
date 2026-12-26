@@ -13,7 +13,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { ExternalLink } from 'lucide-react'
-import { Card, CardContent, Button, Badge } from '@ihui/ui-react'
+import { Card, CardContent, Button, Badge, StatCard as UiStatCard } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDateTimeFields, formatDurationMinute } from '@/lib/format'
 import { splitDisplayNameParts } from '@/lib/publish/display-name'
@@ -411,14 +411,7 @@ function StatCard({
   value: string
   valueClass?: string
 }) {
-  return (
-    <Card>
-      <CardContent className="min-[640px]:p-3 p-3">
-        <div className="text-size-badge text-muted-foreground">{label}</div>
-        <div className={cn('mt-1 section-title', valueClass)}>{value}</div>
-      </CardContent>
-    </Card>
-  )
+  return <UiStatCard label={label} value={<span className={valueClass}>{value}</span>} />
 }
 
 function TrendChart({ data }: { data: ReadonlyArray<{ date: string; count: number }> }) {

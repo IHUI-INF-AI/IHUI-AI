@@ -27,7 +27,7 @@ import {
   XCircle,
 } from 'lucide-react'
 
-import { Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, StatCard as UiStatCard } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -116,15 +116,7 @@ function formatDateTime(value: string): string {
 }
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <Card>
-      <CardContent className="min-[640px]:p-3 space-y-1 p-3">
-        <p className="text-label text-muted-foreground">{label}</p>
-        <p className="text-2xl font-bold tracking-tight">{value}</p>
-        {hint ? <p className="text-label text-muted-foreground">{hint}</p> : null}
-      </CardContent>
-    </Card>
-  )
+  return <UiStatCard label={label} value={value} hint={hint} />
 }
 
 function RateBar({ label, rate, right }: { label: string; rate: number; right?: string }) {

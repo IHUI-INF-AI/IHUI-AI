@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { AlertCircle, ArrowLeft, Loader2, RotateCw } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, StatCard as UiStatCard } from '@ihui/ui-react'
 import { fetchCompressionStats } from '@/lib/context-api'
 import { CompressionStatsTable } from '@/components/context/CompressionStatsTable'
 import { ContextCompactionSection } from '@/components/context-compaction/ContextCompactionSection'
@@ -121,17 +121,7 @@ function StatCard({
   value: string
   tone: 'default' | 'emerald' | 'amber'
 }) {
-  const toneCls =
-    tone === 'emerald'
-      ? 'text-emerald-600 dark:text-emerald-400'
-      : tone === 'amber'
-        ? 'text-amber-600 dark:text-amber-400'
-        : 'text-foreground'
-  return (
-    <div className="rounded-lg bg-card p-3">
-      <p className="text-label text-muted-foreground">{label}</p>
-      <p className={`mt-1 section-title tabular-nums ${toneCls}`}>{value}</p>
-    </div>
-  )
+  const variant = tone === 'emerald' ? 'success' : tone === 'amber' ? 'warning' : 'default'
+  return <UiStatCard label={label} value={value} variant={variant} />
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
