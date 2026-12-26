@@ -4226,7 +4226,7 @@
           "createSuccess": "Created successfully",
           "createTitle": "New Reminder",
           "delete": "Delete",
-          "deleteConfirm": "Confirm delete?",
+          "deleteConfirm": "Delete reminder \"{title}\"? This cannot be undone.",
           "deleteSuccess": "Deleted successfully",
           "edit": "Edit",
           "editTitle": "Edit Reminder",
@@ -4259,7 +4259,12 @@
           },
           "fieldUserId": "Member ID",
           "userIdInvalid": "Member ID must be a non-negative integer",
-          "remindAtHint": "Leave blank to notify immediately"
+          "remindAtHint": "Leave blank to notify immediately",
+          "searchPlaceholder": "Search title...",
+          "reset": "Reset",
+          "colUser": "Recipient",
+          "loadFailed": "Failed to load. Please retry.",
+          "remindAtHintEdit": "Leave blank to keep the original reminder time."
         },
         "topics": {
           "backToLearn": "Back to Learning",

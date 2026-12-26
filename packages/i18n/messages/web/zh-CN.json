@@ -4226,7 +4226,7 @@
           "createSuccess": "创建成功",
           "createTitle": "新建提醒",
           "delete": "删除",
-          "deleteConfirm": "确定删除？",
+          "deleteConfirm": "确定删除提醒「{title}」？删除后不可恢复。",
           "deleteSuccess": "删除成功",
           "edit": "编辑",
           "editTitle": "编辑提醒",
@@ -4259,7 +4259,12 @@
           },
           "fieldUserId": "接收会员ID",
           "userIdInvalid": "会员ID必须为非负整数",
-          "remindAtHint": "留空表示立即提醒"
+          "remindAtHint": "留空表示立即提醒",
+          "searchPlaceholder": "搜索标题...",
+          "reset": "重置",
+          "colUser": "接收会员",
+          "loadFailed": "加载失败，请重试",
+          "remindAtHintEdit": "留空保持原提醒时间"
         },
         "topics": {
           "backToLearn": "返回学习管理",
