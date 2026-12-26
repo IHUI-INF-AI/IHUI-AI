@@ -2852,17 +2852,12 @@
         "issuedLoadFailed": "Failed to load issued records"
       },
       "class": {
-        "active": "Active",
         "backToEdu": "Back to Education",
         "cancel": "Cancel",
         "colActions": "Actions",
         "colClass": "Class",
-        "colCourse": "Course",
         "colPeriod": "Period",
-        "colStatus": "Status",
         "colStudents": "Students",
-        "colTeacher": "Teacher",
-        "courseIdPlaceholder": "Optional",
         "create": "New Class",
         "createSuccess": "Created successfully",
         "createTitle": "New Class",
@@ -2874,12 +2869,7 @@
         "editTitle": "Edit Class",
         "empty": "No classes",
         "endpointNotConfigured": "Class endpoint not configured",
-        "fieldCourseId": "Course ID",
-        "fieldEndDate": "End Date",
         "fieldName": "Class Name",
-        "fieldStartDate": "Start Date",
-        "fieldStatus": "Status",
-        "fieldTeacher": "Teacher",
         "loading": "Loading...",
         "nameRequired": "Class name is required",
         "next": "Next",
@@ -2887,14 +2877,29 @@
         "prev": "Prev",
         "save": "Save",
         "searchPlaceholder": "Search classes...",
-        "statusActive": "Active",
-        "statusEnded": "Ended",
-        "statusPending": "Pending",
         "subtitle": "Manage classes, students and schedules",
         "title": "Class Management",
         "total": "Total Classes",
         "totalItems": "{total} items",
-        "updateSuccess": "Updated successfully"
+        "updateSuccess": "Updated successfully",
+        "colGrade": "Grade",
+        "colBusinessLine": "Business Line",
+        "colTerm": "Term",
+        "fieldTerm": "Term",
+        "termPlaceholder": "Select a term",
+        "currentTerm": "Current",
+        "noTermsHint": "No terms available. Add a term in Term Management first.",
+        "fieldGrade": "Grade",
+        "gradePlaceholder": "Optional, e.g. Grade 3",
+        "fieldBusinessLine": "Business Line",
+        "termRequired": "Please select a term",
+        "business": {
+          "after_school_care": "After-school care",
+          "kindergarten": "Kindergarten",
+          "academic": "Academic",
+          "ai_course": "AI Course",
+          "other": "Other"
+        }
       },
       "course": {
         "audit": {
@@ -3977,7 +3982,13 @@
           "titleRequired": "Title is required",
           "totalItems": "{total} items in total",
           "typeAriaLabel": "Type",
-          "updateSuccess": "Updated successfully"
+          "updateSuccess": "Updated successfully",
+          "typePdf": "PDF",
+          "typeVideo": "Video",
+          "typeAudio": "Audio",
+          "typeDoc": "Document",
+          "typeImage": "Image",
+          "typeOther": "Other"
         },
         "plan": {
           "backToLearn": "Back to Learning",
@@ -4206,8 +4217,12 @@
             "homework": "Homework",
             "live": "Live",
             "study": "Study",
-            "system": "System"
-          }
+            "system": "System",
+            "unknown": "Unknown"
+          },
+          "fieldUserId": "Member ID",
+          "userIdInvalid": "Member ID must be a non-negative integer",
+          "remindAtHint": "Leave blank to notify immediately"
         },
         "topics": {
           "backToLearn": "Back to Learning",
@@ -4657,7 +4672,11 @@
       "title": "Class Schedule",
       "titleRequired": "Title is required",
       "total": "{total} items",
-      "updateSuccess": "Updated successfully"
+      "updateSuccess": "Updated successfully",
+      "classPlaceholder": "Select a class",
+      "noClassesHint": "No classes available. Add a class in Class Management first.",
+      "startTimeRequired": "Please select a start time",
+      "endTimeInvalid": "End time must be later than start time"
     },
     "eduSettings": {
       "addGroupPlaceholder": "Enter group name to filter",

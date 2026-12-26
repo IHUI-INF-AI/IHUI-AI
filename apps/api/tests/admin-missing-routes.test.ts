@@ -340,6 +340,21 @@ describe('admin-missing-routes', () => {
 
     it('PUT /api/admin/edu/classes/:id 更新返回成功', async () => {
       mockAdmin()
+      const classRow = {
+        id: '00000000-0000-4000-8000-000000000123',
+        termId: '00000000-0000-4000-8000-000000000321',
+        name: 'updated',
+        grade: null,
+        businessLine: 'other',
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+        termName: '2026 春季学期',
+        termStart: '2026-02-01',
+        termEnd: '2026-06-30',
+      }
+      // 班级更新会先查记录是否存在,更新后再按真实表联查学期与学员数
+      mockSelectResult.mockResolvedValueOnce([classRow])
+      mockSelectResult.mockResolvedValueOnce([classRow])
+      mockSelectResult.mockResolvedValueOnce([{ c: 0 }])
       const res = await server.inject({
         method: 'PUT',
         url: '/api/admin/edu/classes/00000000-0000-4000-8000-000000000123',

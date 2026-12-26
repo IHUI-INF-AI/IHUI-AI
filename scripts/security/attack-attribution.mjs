@@ -39,7 +39,8 @@ const GEO_CACHE = join(STATE_DIR, 'attack-attribution-geo.json')
 const toIso = (ts) => new Date(Number(ts) * 1000).toISOString()
 
 function readHuorongWaf(dbPath = HUORONG_DB) {
-  if (!existsSync(dbPath)) return { rows: [], error: `火绒库不存在: ${dbPath}` }
+  // 本机未安装火绒时 WAF 数据源天然为空,不是读取故障(路由层拦截仍由 readRouterGuards 覆盖)
+  if (!existsSync(dbPath)) return { rows: [], error: null }
   const dir = mkdtempSync(join(tmpdir(), 'ihui-atk-'))
   const snap = join(dir, 'log.db')
   copyFileSync(dbPath, snap)

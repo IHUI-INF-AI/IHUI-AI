@@ -9,6 +9,7 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
 import { isNotFound } from '@/lib/api-error'
 import { Tooltip } from '@/components/feedback'
+import { formatScheduleRange } from './helpers'
 import type { Schedule } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
@@ -33,7 +34,7 @@ export function ScheduleTable({ rows, isLoading, error, onEdit, onDelete, delete
     {
       key: 'c2',
       title: t('colClass'),
-      render: (s) => <>{s.className ?? s.classId.slice(0, 8)}</>,
+      render: (s) => <>{s.className ?? s.classId}</>,
     },
     {
       key: 'c3',
@@ -43,11 +44,7 @@ export function ScheduleTable({ rows, isLoading, error, onEdit, onDelete, delete
     {
       key: 'c4',
       title: t('colTime'),
-      render: (s) => (
-        <>
-          {s.startTime} ~ {s.endTime}
-        </>
-      ),
+      render: (s) => <>{formatScheduleRange(s.startTime, s.endTime)}</>,
     },
     {
       key: 'c5',
@@ -59,20 +56,18 @@ export function ScheduleTable({ rows, isLoading, error, onEdit, onDelete, delete
       title: t('colActions'),
       align: 'right',
       render: (s) => (
-        <>
-          <div className="flex items-center justify-end gap-1">
-            <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" onClick={() => onEdit(s)}>
-                <Edit className="h-4 w-4" />
-              </Button>
-            </Tooltip>
-            <Tooltip content={t('delete')}>
-              <span className="inline-flex">
-                <RowDeleteButton onClick={() => onDelete(s)} disabled={deletePending} />
-              </span>
-            </Tooltip>
-          </div>
-        </>
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content={t('edit')}>
+            <Button variant="ghost" size="sm" onClick={() => onEdit(s)}>
+              <Edit className="h-4 w-4" />
+            </Button>
+          </Tooltip>
+          <Tooltip content={t('delete')}>
+            <span className="inline-flex">
+              <RowDeleteButton onClick={() => onDelete(s)} disabled={deletePending} />
+            </span>
+          </Tooltip>
+        </div>
       ),
     },
   ]
@@ -100,4 +95,3 @@ export function ScheduleTable({ rows, isLoading, error, onEdit, onDelete, delete
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

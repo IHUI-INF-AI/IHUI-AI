@@ -2,6 +2,18 @@
   "version": 2,
   "note": "本机计划任务的两类人工声明。tasks = 被判「有意停用」的清单:未登记而显示 Disabled 的一律点名待确认;登记了但其实是故障的,等于把真问题关掉,故每条必须写清楚停用理由与替代腿。expectedCadence = 被判「必须无人值守按点跑」的清单(2026-11-26 立):判据拿它跟实测触发器对账 —— 触发器必须是 TimeTrigger/CalendarTrigger、必须真有 Repetition、实测间隔不得慢于声明的 1.5 倍。未登记的任务本维不适用(不冒充通过);登记了却没按点跑的才是 breach。",
   "tasks": {
+    "IHUI-AI auto-evolve": {
+      "ignoreFailure": true,
+      "note": "2026-12-26 复核:12-17 换机后该任务动作仍是旧机 D:\\DevEnv\\ihui-jobs 引导器;仓库里的 12-16 重写版引导器指向旧部署循环(同样是 D: 路径且会常驻空转),而现行部署与自治候选分别由 IHUI-DEPLOYLOOP 服务、IHUI-Autonomy-Candidates 任务承担。旧任务不再修复、不重注册,失败只留痕不告警"
+    },
+    "IHUI-Delivery-Guard": {
+      "ignoreFailure": true,
+      "note": "2026-12-26 复核:旧引导器职责(守护节奏器)已由可见任务 IHUI-Guardian-Pacemaker 与 IHUI-GIT-GUARD 服务承担;旧任务动作指向旧机 D: 路径,保留为历史、不重注册,失败只留痕不告警"
+    },
+    "IHUI-CLAMAV-Freshclam": {
+      "ignoreFailure": true,
+      "note": "2026-12-26 复核:本机未安装 ClamAV(C:\\Program Files\\ClamAV\\freshclam.exe 不存在),生成式应用平台也未启用;任务保留但无载荷,失败只留痕不告警"
+    },
     "IHUI-Security-Audit-Boot": {
       "ignoreFailure": true,
       "note": "2026-12-03:开机触发型审计快照,启动顺序未稳时会把依赖未就绪判红(本次 exit 1;同日 01:12 全量审计 100/100、判红 0)。调度哨兵据此寄『调度失效』属语义假警报;只留 warn 不寄信,权威结论由每日 IHUI-Security-Audit(03:30)承担"

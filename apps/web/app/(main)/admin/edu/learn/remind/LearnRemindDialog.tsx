@@ -69,17 +69,18 @@ export function LearnRemindDialog({
               onChange={(e) => setForm({ ...form, title: e.target.value })}
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="rm-content">{t('fieldContent')}</Label>
-            <Textarea
-              id="rm-content"
-              className={textareaClass}
-              rows={3}
-              value={form.content}
-              onChange={(e) => setForm({ ...form, content: e.target.value })}
-            />
-          </div>
           <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="rm-user">{t('fieldUserId')}</Label>
+              <Input
+                id="rm-user"
+                type="number"
+                min={0}
+                step={1}
+                value={form.userId}
+                onChange={(e) => setForm({ ...form, userId: e.target.value })}
+              />
+            </div>
             <div className="space-y-2">
               <Label htmlFor="rm-type">{t('fieldType')}</Label>
               <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v })}>
@@ -95,15 +96,26 @@ export function LearnRemindDialog({
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="rm-at">{t('fieldRemindAt')}</Label>
-              <Input
-                id="rm-at"
-                type="datetime-local"
-                value={form.remindAt}
-                onChange={(e) => setForm({ ...form, remindAt: e.target.value })}
-              />
-            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="rm-content">{t('fieldContent')}</Label>
+            <Textarea
+              id="rm-content"
+              className={textareaClass}
+              rows={3}
+              value={form.content}
+              onChange={(e) => setForm({ ...form, content: e.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="rm-at">{t('fieldRemindAt')}</Label>
+            <Input
+              id="rm-at"
+              type="datetime-local"
+              value={form.remindAt}
+              onChange={(e) => setForm({ ...form, remindAt: e.target.value })}
+            />
+            <p className="text-label text-muted-foreground">{t('remindAtHint')}</p>
           </div>
           <div className="flex items-center gap-2">
             <Switch
@@ -124,4 +136,3 @@ export function LearnRemindDialog({
     </Dialog>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4,15 +4,29 @@
 
 'use client'
 import * as React from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, Input, Label } from '@ihui/ui-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import type { Schedule, SForm } from './types'
+import { selectClass } from '@/lib/edu'
+import type { ClassOption, Schedule, SForm } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
   editing: Schedule | null
   form: SForm
+  classes: ClassOption[]
   onFormChange: (patch: Partial<SForm>) => void
   onClose: () => void
   onSubmit: (e: React.FormEvent) => void
@@ -24,6 +38,7 @@ export function ScheduleDialog({
   open,
   editing,
   form,
+  classes,
   onFormChange,
   onClose,
   onSubmit,
@@ -41,11 +56,21 @@ export function ScheduleDialog({
           {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="sc-class">{t('fieldClassId')}</Label>
-            <Input
-              id="sc-class"
-              value={form.classId}
-              onChange={(e) => onFormChange({ classId: e.target.value })}
-            />
+            <Select value={form.classId} onValueChange={(v) => onFormChange({ classId: v })}>
+              <SelectTrigger className={selectClass} id="sc-class">
+                <SelectValue placeholder={t('classPlaceholder')} />
+              </SelectTrigger>
+              <SelectContent>
+                {classes.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {classes.length === 0 && (
+              <p className="text-label text-muted-foreground">{t('noClassesHint')}</p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="sc-title">{t('fieldTitle')}</Label>
@@ -104,4 +129,3 @@ export function ScheduleDialog({
     </Dialog>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
