@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { toast } from '@/components/common'
 import { useCapabilityApps } from '@/hooks/use-capability-apps'
+import { useConfirm } from '@/hooks/use-confirm'
 import { CapabilityAppIcon } from '@/components/capability-app/app-renderer'
 import { GenAppsPanel } from './GenAppsPanel'
 
@@ -102,7 +103,9 @@ const AI_PROMPT = [
 
 export function AppsClient() {
   const t = useTranslations('apps')
-  const { apps, authenticated, loading, error, save, remove } = useCapabilityApps()
+  const tc = useTranslations('common')
+  const { apps, authenticated, loading, error, refresh, save, remove } = useCapabilityApps()
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [creating, setCreating] = React.useState(false)
   const [title, setTitle] = React.useState('')
   const [appId, setAppId] = React.useState('')
@@ -168,15 +171,22 @@ export function AppsClient() {
 
   const handleDelete = React.useCallback(
     async (app: CapabilityAppRecord) => {
+      const confirmed = await confirm({
+        title: t('delete'),
+        description: t('deleteConfirm', { title: app.title }),
+        variant: 'destructive',
+      })
+      if (!confirmed) return
       const ok = await remove(app.id)
       if (ok) toast.success(t('deletedToast', { title: app.title }))
       else toast.error(t('deleteFailed'))
     },
-    [remove, t],
+    [confirm, remove, t],
   )
 
   return (
     <div className="space-y-4">
+      <ConfirmDialogRenderer />
       <GenAppsPanel />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-[weight:inherit] text-body text-muted-foreground">{t('subtitle')}</p>
@@ -288,7 +298,15 @@ export function AppsClient() {
 
       {error ? (
         <div className="font-[weight:inherit] rounded-lg bg-red-500/10 px-3 py-2 text-body text-red-700 dark:text-red-300">
-          {error}
+          <p>{error}</p>
+          <Button
+            variant="outline"
+            type="button"
+            onClick={() => void refresh()}
+            className="mt-2 rounded-md border border-line-container px-3 py-1 text-label hover:bg-muted"
+          >
+            {tc('retry')}
+          </Button>
         </div>
       ) : null}
 
@@ -296,7 +314,7 @@ export function AppsClient() {
         <div className="font-[weight:inherit] text-body text-muted-foreground">{t('loading')}</div>
       ) : null}
 
-      {!loading && apps.length === 0 ? (
+      {!loading && !error && apps.length === 0 ? (
         <div className="font-[weight:inherit] rounded-lg px-4 py-8 text-center text-body text-muted-foreground">
           {t('emptyHint')}
         </div>

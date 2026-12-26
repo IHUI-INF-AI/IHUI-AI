@@ -93,6 +93,13 @@ const PROMPT_INJECTION_ENTRIES: readonly PromptInjectionEntry[] = [
     title: '迭代进度提醒',
   },
   {
+    id: 'reminder_tool_surface_changed',
+    kind: 'host_reminder',
+    producer: 'apps/cli/src/tools/tool-surface-delta.ts#renderToolSurfaceDeltaReminder',
+    consumer: 'apps/cli/src/commands/agent.ts#runToolLoop',
+    title: '工具面变更提醒',
+  },
+  {
     // 用户仓库里的 AGENTS.md 与跨会话落盘的 memory 条目都是**第三方内容**
     // (不是宿主在说话),必须落 reference_data 档,由出口过 neutralizeBoundaries。
     id: 'context_agents_md',

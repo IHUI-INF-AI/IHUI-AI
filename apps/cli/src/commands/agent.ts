@@ -23,6 +23,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import * as path from 'node:path';
+import * as os from 'node:os';
 import chalk from 'chalk';
 import ora from 'ora';
 import { streamChat, setBaseUrl, formatSSEError, getModelContextCapacity, type StreamChatOptions, type SSEErrorInfo, type SSEErrorSeverity, type PlanUpdateEvent, type TerminalDeltaEvent, type ToolDeltaEvent } from '@ihui/api-client';
@@ -91,6 +92,7 @@ import { createNativeToolExecutor, type ToolExecutor, type ToolExecutorKind } fr
 import { createReplayToolExecutor } from '../tools/tool-replay.js';
 import { createToolSearchTool, noteRevealedToolUsage } from '../tools/tool-search.js';
 import { recordToolSurfaceUsage } from '../tools/tool-surface.js';
+import { createToolSurfaceTracker, observeToolSurface, takeToolSurfaceReminder } from '../tools/tool-surface-delta.js';
 import { createToolEmbedder } from '../tools/tool-embedding.js';
 import { composeSystemPrompt } from '../prompts/compose.js';
 import { parseWelcomeMode, parseInteractionMode } from '../prompts/mode-matrix.js';
@@ -124,7 +126,9 @@ import { CODEGRAPH_TOOLS, enableCodegraphIncremental, persistCodegraphCache } fr
 // 会被本函数首行 clearTools() 整族抹掉(2026-10-31 回归:tool-family-registration-after-setup)。
 import { LSP_TOOLS } from '../tools/lsp.js';
 import { MEMORY_TOOLS } from '../tools/memory.js';
-import { createSubagentTool, createSpawnParallelTool, createSubagentMessageTool } from '../tools/subagent.js';
+import { createSubagentTool, createSpawnParallelTool, createSubagentMessageTool, buildMarkdownPersonaConfigs, applyPersona, personaConfigOf, type PersonaConfig } from '../tools/subagent.js';
+import { filterToolsForAudience } from '../tools/tool-registration.js';
+import { discoverMarkdownAgents } from '../personas/markdown-agents.js';
 import { type DangerGate } from '../tools/danger-gate.js';
 import { createAuditedDangerGate } from '../tools/danger-gate-audit.js';
 import {
@@ -344,6 +348,8 @@ interface AgentOptions {
   /** 目录判定的通道;号池模型必须显式带 pool,否则服务端按缺省 platform 打发。 */
   modelChannel?: 'platform' | 'pool';
   maxIterations: number;
+  /** 子代理角色预设(worker 进程用):与 dispatch_subagent 同源过滤工具并注入角色提示词。 */
+  persona?: string;
   /**
    * 单批工具并行上限。缺省从 `IHUI_MAX_PARALLEL_TOOL_CALLS` 读取(默认 10,1=串行);
    * 显式传值优先于环境变量。每批开始前重读,运行中改环境变量从下一批生效。
@@ -636,6 +642,8 @@ interface SetupAgentToolsOptions {
     allowDangerous?: boolean;
     /** 透传 HunkTracker 给 subagent(启用 hunk 级冲突检测 + 改动归属追踪) */
     hunkTracker?: HunkTracker;
+    /** WP1:Markdown 子智能体角色表(外层会话已发现则透传复用;缺省由 setupAgentTools 现发现) */
+    markdownPersonas?: Readonly<Record<string, PersonaConfig>>;
   };
   /** P0-7 Permission rules:白名单/黑名单控制(--tools/--disallowed-tools CLI flag 注入) */
   permissions?: PermissionRules;
@@ -666,6 +674,8 @@ interface SetupAgentToolsResult {
   mcpServers: string[];
   /** PluginRegistry(若 settings.plugins.enabled 或外部注入,供 runToolLoop 触发 preToolCall/postToolCall hook) */
   pluginRegistry?: PluginRegistry;
+  /** 本次装配发现/继承的 Markdown 子智能体角色表(供 worker 等调用方复用,不重复扫盘) */
+  markdownPersonas?: Readonly<Record<string, PersonaConfig>>;
 }
 
 /**
@@ -798,7 +808,27 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
   // W4-02:能力事实只记**真实接入**的 server 名。MCP 装载失败/无配置时是空数组，
   // 不把「配置里写了但没连上」冒充成已加载能力。
   let mcpServers: string[] = [];
+  let resolvedMarkdownPersonas: Readonly<Record<string, PersonaConfig>> | undefined;
   if (opts.subagentParent) {
+    // WP1:Markdown 子智能体角色(.ihui/agents/*.md)。外层已发现过(子代理内再派子代理)就复用
+    // 同一份、不重新扫盘;否则按 [用户主目录, 当前工作区] 发现,工作区同名覆盖用户级。
+    let markdownPersonas: Readonly<Record<string, PersonaConfig>> | undefined =
+      opts.subagentParent.markdownPersonas
+    if (!markdownPersonas) {
+      const discoveredAgents = discoverMarkdownAgents([os.homedir(), opts.workspacePath])
+      const builtPersonas = buildMarkdownPersonaConfigs(discoveredAgents.agents)
+      markdownPersonas = builtPersonas.personas
+      if (!opts.silent) {
+        for (const diagnostic of discoveredAgents.diagnostics) {
+          const detail = [...diagnostic.errors, ...diagnostic.warnings].join('；')
+          console.warn(chalk.yellow(`  ⚠ [agents] ${diagnostic.path}: ${detail}`))
+        }
+        for (const skippedPersona of builtPersonas.skipped) {
+          console.warn(chalk.yellow(`  ⚠ [agents] ${skippedPersona.name}: ${skippedPersona.reason}`))
+        }
+      }
+    }
+    resolvedMarkdownPersonas = markdownPersonas
     const subagentParentOpts = {
       modelId: opts.subagentParent.modelId,
       apiUrl: opts.subagentParent.apiUrl,
@@ -812,6 +842,7 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
       worktreeFastPathEnabled: settings.worktreeFastPath?.enabled === true,
       hunkTracker: opts.subagentParent.hunkTracker,
       precedenceEnabled: settings.subagentPrecedence?.enabled === true,
+      ...(markdownPersonas && Object.keys(markdownPersonas).length > 0 ? { markdownPersonas } : {}),
     };
     registerTools([
       createSubagentTool(subagentParentOpts),
@@ -1067,7 +1098,17 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
     permissionMode: opts.permissionMode,
   };
 
-  return { systemPrompt, ctx, skills, memory: memoryPrompt.entries, pluginRegistry, mcpServers };
+  return {
+    systemPrompt,
+    ctx,
+    skills,
+    memory: memoryPrompt.entries,
+    pluginRegistry,
+    mcpServers,
+    ...(resolvedMarkdownPersonas && Object.keys(resolvedMarkdownPersonas).length > 0
+      ? { markdownPersonas: resolvedMarkdownPersonas }
+      : {}),
+  };
 }
 
 export interface RunToolLoopOptions {
@@ -2221,6 +2262,41 @@ export const COMPACTION_SUMMARY_PROMPT = [
 ].join('\n');
 
 /**
+ * 单回合、无工具的纯文本模型采样：复用 packages/api-client 的 streamChat，
+ * 供上下文压缩摘要与 /tree merge 支线摘要共用（同一模型通道，零第二套调用实现）。
+ */
+export async function sampleOneShotText(opts: {
+  model: string;
+  modelChannel?: 'platform' | 'pool';
+  messages: Array<{ role: string; content: string }>;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}): Promise<string> {
+  let response = '';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 60_000);
+  const onAbort = () => controller.abort();
+  opts.signal?.addEventListener('abort', onAbort, { once: true });
+  try {
+    await streamChat({
+      model: opts.model,
+      ...(opts.modelChannel ? { channel: opts.modelChannel } : {}),
+      messages: sanitizeMessagesForTransport(
+        opts.messages.map((m) => ({ role: m.role as 'system' | 'user' | 'assistant', content: m.content })),
+      ),
+      signal: controller.signal,
+      // 2026-08-16 修复:显式声明流式,避免后端/中间件对 request.stream 做严格字段检测时关闭 SSE。
+      stream: true,
+      onDelta: (delta) => { response += delta; },
+    });
+    return response;
+  } finally {
+    clearTimeout(timer);
+    opts.signal?.removeEventListener('abort', onAbort);
+  }
+}
+
+/**
  * createCompactionSampler:基于 streamChat 构造真实 LLM CompactionSampler。
  * 复用 packages/api-client 的 streamChat(流式 + onDelta 回调),不重新实现 LLM 调用。
  * 超时由 AbortController 触发,V2 的 classifyError 会分类为瞬态 → sampleWithRetry 重试。
@@ -2231,26 +2307,17 @@ export function createCompactionSampler(
 ): CompactionSampler {
   return {
     async sampleCompaction(messages, opts) {
-      let response = '';
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), opts.timeoutMs);
-      try {
-        await streamChat({
+      return {
+        response: await sampleOneShotText({
           model,
-          ...(modelChannel ? { channel: modelChannel } : {}),
-          messages: sanitizeMessagesForTransport([
-            { role: 'system' as const, content: COMPACTION_SUMMARY_PROMPT },
+          ...(modelChannel ? { modelChannel } : {}),
+          messages: [
+            { role: 'system', content: COMPACTION_SUMMARY_PROMPT },
             ...messages.map((m) => ({ role: m.role, content: m.content })),
-          ]),
-          signal: controller.signal,
-          // 2026-08-16 修复:显式声明流式,避免后端/中间件对 request.stream 做严格字段检测时关闭 SSE。
-          stream: true,
-          onDelta: (delta) => { response += delta; },
-        });
-        return { response };
-      } finally {
-        clearTimeout(timer);
-      }
+          ],
+          timeoutMs: opts.timeoutMs,
+        }),
+      };
     },
   };
 }
@@ -2596,6 +2663,8 @@ async function runToolLoopInner(
   const failureStreak = createFailureStreakTracker();
   // P1-2 Reminders:跨迭代持久化已注入的 reminder 类型(避免重复注入)
   const reminderInjected = new Set<string>();
+  // WP2 工具面变更公告:每轮比对当轮可广告工具名与模型已知快照,有变化时在 reminder 注入点报一次
+  const toolSurfaceTracker = createToolSurfaceTracker();
   // P0-3 SamplerActor:连续签名检测器(连续 N 次相同错误签名 / tool_call 模式判定死循环)
   const signatureDetector = new DoomLoopSignatureDetector();
   let signatureDoomDetected = false;
@@ -2982,6 +3051,7 @@ async function runToolLoopInner(
       }
       let nativeToolEvents: ParsedToolCall[] = [];
       const advertisedTools = advertisableTools(listTools());
+      observeToolSurface(toolSurfaceTracker, advertisedTools.map((t) => t.name));
       const useNativeTools = nativeToolsEnabled && advertisedTools.length > 0;
       // P0 tool_choice:缺省不写字段(逐字节兼容);buildNativeToolsBody 空 tools 返回 undefined
       const nativeExtraBody = useNativeTools
@@ -3993,6 +4063,11 @@ async function runToolLoopInner(
       for (const r of reminders) {
         metaParts.push(r);
       }
+      // WP2 工具面变更公告:与上面 reminders 同一注入点,同一变化只报一次
+      const toolSurfaceReminder = takeToolSurfaceReminder(toolSurfaceTracker);
+      if (toolSurfaceReminder) {
+        metaParts.push(toolSurfaceReminder);
+      }
 
       // P2-1 fsnotify:把最近 60s 文件变更事件注入 user 消息(让 LLM 感知外部编辑)
       if (opts.fsEventSource) {
@@ -4301,7 +4376,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
   const isStructured = outputFormat === 'json' || outputFormat === 'markdown' || outputFormat === 'yaml';
   const silent = isStructured;  // 结构化输出时禁用 setupAgentTools 的非结构化日志
 
-  const { systemPrompt, ctx, pluginRegistry } = await setupAgentTools({
+  const { systemPrompt, ctx, pluginRegistry, markdownPersonas = {} } = await setupAgentTools({
     workspacePath: opts.workspacePath,
     workspaceRoots: opts.workspaceRoots,
     additionalRoots: opts.additionalRoots,
@@ -4345,6 +4420,40 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
       sessionId: opts.session?.id,
     }),
   });
+
+  // spawn_parallel worker:消费父进程下发的 persona —— 与 dispatch_subagent 同一套查表、
+  // 工具过滤与提示词注入出口,避免"参数收了但角色不生效"。
+  let finalSystemPrompt = systemPrompt
+  if (opts.persona !== undefined) {
+    const personaConfig = personaConfigOf(opts.persona, markdownPersonas)
+    if (!personaConfig) {
+      const errMsg = `未知 persona: ${opts.persona}`
+      if (opts.jsonMode === true) {
+        process.stdout.write(JSON.stringify({ type: 'error', message: errMsg }) + '\n')
+      } else {
+        console.error(chalk.red(`\n❌ ${errMsg}`))
+      }
+      return {
+        stopReason: 'error',
+        assistantText: '',
+        iterations: 0,
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0, estimatedCostUsd: 0 },
+      }
+    }
+    const allTools = listTools()
+    const filteredTools = filterToolsForAudience(
+      applyPersona(allTools, opts.persona, markdownPersonas),
+      'subagent',
+    )
+    if (filteredTools.length !== allTools.length) {
+      clearTools()
+      registerTools(filteredTools)
+    }
+    finalSystemPrompt =
+      injectHostSection('subagent_persona', personaConfig.systemPrompt, { kind: 'host_directive' }) +
+      '\n\n' +
+      systemPrompt
+  }
 
   // P1-6 Codegraph 增量索引:按 feature flag 启用(默认关闭,启用后加载缓存 + 全量索引一次)
   const codegraphSettings = loadSettings();
@@ -4424,7 +4533,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
 
   const messages: ChatMessage[] = [
     // G-424 ③:sessionStart 钩子回传的 additionalContext 并入系统提示(内容已过唯一成形出口)。
-    { role: 'system', content: startResult.additionalContext !== undefined ? `${systemPrompt}\n\n${startResult.additionalContext}` : systemPrompt },
+    { role: 'system', content: startResult.additionalContext !== undefined ? `${finalSystemPrompt}\n\n${startResult.additionalContext}` : finalSystemPrompt },
     { role: 'user', content: opts.prompt },
   ];
 

@@ -63,6 +63,8 @@ const SLASH_COMMANDS: readonly SlashCommandMeta[] = [
   // 与 /fork 不重叠:/fork 切的是本地 session 历史,本命令走 @ihui/api-client 的 branchConversation。
   // 描述取词而非硬编码 —— 本文件在守门 70(硬编码中文棘轮)射程内,新增行不得加命中数。
   { name: 'branch', description: t('cli.branch.menu'), usage: t('cli.branch.usageShort'), category: 'session' },
+  // WP3 本地会话树(与 /branch 服务端分叉、/fork 截断拷贝互不重叠;纯函数见 src/sessions/session-tree.ts)。
+  { name: 'tree', description: t('cli.tree.menu'), usage: t('cli.tree.usageShort'), category: 'session' },
   { name: 'repair', description: '自愈当前会话历史', usage: '/repair', category: 'session' },
   { name: 'bg', aliases: ['background'], description: '启动/管理后台任务', usage: '/bg <cmd> | /bg list|live <id>|out <id>|wait <id>|kill <id>', category: 'task' },
   { name: 'loop', description: '周期执行命令', usage: '/loop <intvl> <cmd> | /loop list|stop <id>|clear', category: 'task' },
