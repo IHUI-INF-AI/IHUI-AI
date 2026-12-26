@@ -1470,14 +1470,7 @@ export default function UserIndex() {
                           {formatAudioTime(audioCurrentTime[index] || 0)}
                         </Text>
                         {/* 下载按钮 */}
-                        <Image
-                          ariaLabel={tt('common.download', '下载')}
-                          src={downloadIcon}
-                          mode="aspectFit"
-                          className="w-[36rpx] h-[36rpx]"
-                          style={{ flexShrink: 0 }}
-                          onClick={() => downloadAudio(item.audioUrl)}
-                        />
+                        <Button variant="bare" ariaLabel={tt('common.download', '下载')} hoverClass="opacity-60" onClick={() => downloadAudio(item.audioUrl)}><Image src={downloadIcon} mode="aspectFit" className="w-[36rpx] h-[36rpx]" style={{ flexShrink: 0 }} /></Button>
                       </View>
                     </View>
                   ))
@@ -1545,13 +1538,7 @@ export default function UserIndex() {
 
         {/* 官网链接 */}
         <View className="w-full flex items-center justify-center pb-[20rpx]">
-          <Image
-            ariaLabel={tt('promote.copyLink', '复制链接')}
-            src={yejiaoIcon}
-            mode="widthFix"
-            className="w-[348rpx]"
-            onClick={copyWebsiteLink}
-          />
+          <Button variant="bare" ariaLabel={tt('promote.copyLink', '复制链接')} hoverClass="opacity-60" onClick={copyWebsiteLink}><Image src={yejiaoIcon} mode="widthFix" className="w-[348rpx]" /></Button>
         </View>
 
         {/* ===== 视频播放弹窗(对齐 RN videoModalOverlay/videoModalClose) ===== */}
