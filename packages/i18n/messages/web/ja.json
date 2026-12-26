@@ -3999,7 +3999,7 @@
           "createSuccess": "作成しました",
           "createTitle": "マップ",
           "delete": "削除",
-          "deleteConfirm": "削除しますか？",
+          "deleteConfirm": "学習マップ「{title}」を削除しますか？削除すると元に戻せません。",
           "deleteSuccess": "削除しました",
           "edit": "編集",
           "editTitle": "学習マップを編集",
@@ -4022,7 +4022,11 @@
           "titleRequired": "タイトルはです",
           "total": "{total}",
           "updateSuccess": "更新しました",
-          "loadFailed": "学習マップ一覧の読み込みに失敗しました"
+          "loadFailed": "学習マップ一覧の読み込みに失敗しました",
+          "searchPlaceholder": "マップのタイトルを検索",
+          "allStatus": "すべてのステータス",
+          "reset": "リセット",
+          "sortInvalid": "並び順は 0 以上の整数で入力してください。"
         },
         "materials": {
           "allTypes": "すべてのタイプ",
