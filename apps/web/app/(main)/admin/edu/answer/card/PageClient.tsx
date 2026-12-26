@@ -190,24 +190,24 @@ function CardContent2() {
       <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
         <div className="rounded-lg p-3">
           <div className="text-label text-muted-foreground">{t('statTotal')}</div>
-          <div className="mt-1 text-display font-semibold">{total}</div>
+          <div className="mt-1 text-display font-semibold">{isLoading ? '…' : error ? '—' : total}</div>
         </div>
         <div className="rounded-lg p-3">
           <div className="text-label text-muted-foreground">{t('statSubmitted')}</div>
           <div className="mt-1 text-display font-semibold text-primary">
-            {stats.submitted}
+            {isLoading ? '…' : error ? '—' : stats.submitted}
           </div>
         </div>
         <div className="rounded-lg p-3">
           <div className="text-label text-muted-foreground">{t('statGraded')}</div>
           <div className="mt-1 text-display font-semibold text-emerald-600">
-            {stats.graded}
+            {isLoading ? '…' : error ? '—' : stats.graded}
           </div>
         </div>
         <div className="rounded-lg p-3">
           <div className="text-label text-muted-foreground">{t('statPassed')}</div>
           <div className="mt-1 text-display font-semibold text-emerald-600">
-            {stats.passed}
+            {isLoading ? '…' : error ? '—' : stats.passed}
           </div>
         </div>
       </div>

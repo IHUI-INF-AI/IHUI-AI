@@ -152,13 +152,13 @@ export default function EduClassPage() {
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="text-body text-muted-foreground">{t('total')}</div>
-            <div className="mt-1 text-display font-semibold">{total}</div>
+            <div className="mt-1 text-display font-semibold">{isLoading ? '…' : error ? '—' : total}</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="text-body text-muted-foreground">{t('totalStudents')}</div>
-            <div className="mt-1 text-display font-semibold">{totalStudents}</div>
+            <div className="mt-1 text-display font-semibold">{isLoading ? '…' : error ? '—' : totalStudents}</div>
           </CardContent>
         </Card>
       </div>
