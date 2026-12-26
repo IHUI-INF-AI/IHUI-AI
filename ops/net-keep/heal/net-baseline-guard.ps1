@@ -24,6 +24,14 @@ function Test-WarpConnected {
   $s = Get-WarpStateText
   return ($s -match 'Status update: Connected' -and $s -notmatch 'Connecting')
 }
+function Test-HealBusy {
+  # warp-heal 正在测速/换点（持有 warp-heal.lock，15 分钟内）→ 让路，不要同时重置/重连 WARP
+  $lk = 'C:\ProgramData\ihui-net-proxy\warp-heal.lock'
+  if (Test-Path -LiteralPath $lk) {
+    if (((Get-Date) - (Get-Item -LiteralPath $lk).LastWriteTime).TotalMinutes -lt 15) { return $true }
+  }
+  return $false
+}
 function Repair-Warp {
   if (-not (Test-Path -LiteralPath $warpCli)) { return $false }
   if (Test-WarpConnected) { return $true }
@@ -113,7 +121,8 @@ else {
   $hasCf = $haveSet.Contains('198.41.192.0/24') -and $haveSet.Contains('2606:4700:a8::/48')
   $xpList = @(Get-Content (Join-Path $base 'baseline\warp-exclude.txt') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
   $xpMissing = @($xpList | Where-Object { -not $haveSet.Contains($_) }).Count
-  if (-not $hasCf -or $xpMissing -gt 0) {
+  $healBusy = Test-HealBusy
+  if ((-not $hasCf -or $xpMissing -gt 0) -and -not $healBusy) {
     Log ('WARP 排除表异常(缺失=' + $xpMissing + ' 条, CF段=' + $hasCf + ')，按基线重建')
     & $warpCli disconnect 2>&1 | Out-Null; Start-Sleep -Seconds 2
     & $warpCli tunnel ip reset 2>&1 | Out-Null; Start-Sleep -Seconds 2
@@ -123,7 +132,11 @@ else {
     Note-Fix ('WARP 排除表已按基线重建: ' + $okc + '/' + $list.Count + ' 条')
     Start-Sleep -Seconds 1
   }
-  if (-not (Test-WarpConnected)) { Repair-Warp | Out-Null }
+  if ($healBusy -and ((-not $hasCf) -or ($xpMissing -gt 0))) { Log 'WARP 排除表异常，但 warp-heal 正在测速/换点（持有自愈锁），本轮暂不重建' }
+  if (-not (Test-WarpConnected)) {
+    if ($healBusy) { Log 'WARP 未连接，但 warp-heal 正在测速/换点（持有自愈锁），本轮跳过 WARP 自愈' }
+    else { Repair-Warp | Out-Null }
+  }
 }
 
 # ---------- 4) NRPT：被墙域名走 1.1.1.1 解析 ----------
