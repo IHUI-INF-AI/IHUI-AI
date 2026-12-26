@@ -4608,7 +4608,6 @@
           "colAppliedAt": "신청 시간",
           "colIntro": "소개",
           "colTitle": "이메일",
-          "endpointNotConfigured": "심사 엔드포인트가 설정되지 않았습니다",
           "loadFailed": "불러오지 못했습니다",
           "loading": "로딩 중...",
           "nextPage": "다음",
@@ -4619,7 +4618,10 @@
           "rejectSuccess": "거절되었습니다",
           "subtitle": "강사 등록 신청 심사",
           "title": "강사 심사",
-          "totalItems": "총 {count}건"
+          "totalItems": "총 {count}건",
+          "searchPlaceholder": "닉네임, 계정, 소개, 휴대폰 또는 이메일 검색",
+          "rejectConfirm": "「{name}」님의 강사 신청을 거절하시겠습니까?",
+          "retry": "다시 시도"
         },
         "save": "저장",
         "searchPlaceholder": "강사 검색...",

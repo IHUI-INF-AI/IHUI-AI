@@ -4608,7 +4608,6 @@
           "colAppliedAt": "Applied At",
           "colIntro": "Bio",
           "colTitle": "Email",
-          "endpointNotConfigured": "Review endpoint not configured",
           "loadFailed": "Failed to load",
           "loading": "Loading...",
           "nextPage": "Next",
@@ -4619,7 +4618,10 @@
           "rejectSuccess": "Rejected",
           "subtitle": "Review teacher onboarding applications",
           "title": "Teacher Review",
-          "totalItems": "{count} item(s) in total"
+          "totalItems": "{count} item(s) in total",
+          "searchPlaceholder": "Search nickname, username, bio, phone, or email",
+          "rejectConfirm": "Reject \"{name}\"'s teacher application?",
+          "retry": "Retry"
         },
         "save": "Save",
         "searchPlaceholder": "Search teachers...",
