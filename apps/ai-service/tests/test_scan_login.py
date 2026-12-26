@@ -1845,4 +1845,18 @@ def test_run_scan_task_always_closes_lease_on_failure(monkeypatch):
     assert lease2.closed is True
 
 
+def test_adaptive_oauth_success_saves_session_snapshot_before_account_save():
+    """自适应登录成功分支也必须保存登录态快照(其他成功分支都有),否则会话复用/云端归档缺这份。"""
+    src = inspect.getsource(scan_login_mod._run_scan_task)
+    marker = "登录成功(自适应检测)"
+    idx = src.index(marker)
+    block = src[idx: idx + 900]
+    assert "_save_session_cookies(task.platform, context, task=task)" in block, (
+        "自适应登录成功分支漏了 _save_session_cookies"
+    )
+    assert block.index("_save_session_cookies(") < block.index("_schedule_account_save("), (
+        "快照要先于/同步于账号保存,否则云端按账号归档拿不到 _session_cookies_snapshot"
+    )
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
