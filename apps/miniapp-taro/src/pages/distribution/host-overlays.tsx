@@ -6,6 +6,7 @@
 // - 微信分享按钮:<Button openType="share"> 无 Taro 程序化替代,共享屏只接收 shareAction 节点。
 import { Button, Image, Text, View } from '@tarojs/components'
 import { FocusInput } from '@/components/FocusField'
+import SharedButton from '@/components/Button'
 
 interface VerifySheetProps {
   title: string
@@ -67,9 +68,14 @@ export function renderVerifySheet(props: VerifySheetProps) {
           onInput={(e) => props.onInputName(e.detail.value)}
         />
         <Text className="dist-verify-copyright">{props.copyright}</Text>
-        <View className="dist-verify-btn" onClick={props.onConfirm} hoverClass="opacity-60">
+        <SharedButton
+          className="dist-verify-btn"
+          style={{ height: '88rpx', padding: 0 }}
+          onClick={props.onConfirm}
+          hoverClass="opacity-60"
+        >
           <Text>{props.confirmLabel}</Text>
-        </View>
+        </SharedButton>
       </View>
     </View>
   )

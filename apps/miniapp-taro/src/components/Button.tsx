@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ComponentProps, ReactNode } from 'react'
+import { Children, type ComponentProps, type ReactNode } from 'react'
 import { Text, View } from '@tarojs/components'
 import {
   cn,
@@ -33,6 +33,31 @@ const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
   ...SHARED_BUTTON_SIZE_CLASSES,
   // md 是 RN 独占档(h-10 px-4),小程序侧对齐同一串,使默认按钮两端同高同宽。
   md: 'h-4xl px-lg',
+}
+
+function isRawText(node: ReactNode): node is string | number {
+  return typeof node === 'string' || typeof node === 'number'
+}
+
+function labelIsRawText(node: ReactNode): boolean {
+  if (node === null || node === undefined || typeof node === 'boolean') return true
+  const list = Children.toArray(node)
+  return list.length > 0 && list.every((child) => isRawText(child))
+}
+
+/**
+ * 与 RN 端 Button 的 renderButtonLabel 同语义：
+ * - 只传文字 → 整段包进同一枚 Text，class 与历史完全一致；
+ * - 图标 / 已写好的 Text / 「图标 + 文字」→ 元素原样渲染，不塞进 Text；
+ * - 混合子节点里的裸字符串各自包进同款 Text。
+ */
+function renderButtonLabel(children: ReactNode, labelClassName: string): ReactNode {
+  if (labelIsRawText(children)) {
+    return <Text className={labelClassName}>{children}</Text>
+  }
+  return Children.map(children, (child) =>
+    isRawText(child) ? <Text className={labelClassName}>{child}</Text> : child,
+  )
 }
 
 interface ButtonProps extends Omit<ComponentProps<typeof View>, 'onClick'> {
@@ -80,7 +105,7 @@ export function Button({
       {loading ? (
         <View className="h-lg w-lg animate-spin rounded-full border-2 border-current border-t-transparent" />
       ) : (
-        <Text className={cn('text-body font-medium leading-none', textClassName)}>{children}</Text>
+        renderButtonLabel(children, cn('text-body font-medium leading-none', textClassName))
       )}
     </View>
   )

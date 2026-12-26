@@ -26,6 +26,7 @@ import {
   useAppUpdateReady,
 } from '@/lib/app-update'
 import LineIcon from '@/components/LineIcon'
+import Button from '@/components/Button'
 
 const SLIDE_MS = 300
 
@@ -181,14 +182,24 @@ function AppUpdateBanner() {
           <Text style={titleStyle}>{t('appUpdate.title')}</Text>
           <Text style={bodyStyle}>{t('appUpdate.readyBody')}</Text>
         </View>
-        <View style={closeBtnStyle} hoverClass="opacity-60" onClick={handleClose} ariaRole="button">
+        <Button
+          variant="ghost"
+          style={{ ...closeBtnStyle, padding: 0 }}
+          hoverClass="opacity-60"
+          onClick={handleClose}
+          ariaRole="button"
+        >
           <LineIcon name="x" size={taroType.title.fontSize} color="var(--color-muted-foreground)" />
-        </View>
+        </Button>
       </View>
       <View style={footerStyle}>
-        <View style={actionBtnStyle} hoverClass="opacity-80" onClick={handleUpdate}>
+        <Button
+          style={{ ...actionBtnStyle, height: 'auto' }}
+          hoverClass="opacity-80"
+          onClick={handleUpdate}
+        >
           <Text style={actionTextStyle}>{t('appUpdate.action')}</Text>
-        </View>
+        </Button>
       </View>
     </View>
   )

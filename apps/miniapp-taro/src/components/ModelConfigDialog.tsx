@@ -30,6 +30,7 @@ import { Selecter } from './adapters/Selecter.taro';
 
 import './ModelConfigDialog.css'
 import LineIcon from '@/components/LineIcon';
+import Button from '@/components/Button';
 
 /// 本组件所有会显形的几何数字(删除角标 / 音色菜单图标块 / 上传图块 / 自绘开关轨道
 /// 与拇指及其行程 / 参数输入行高与横向内衬 / 选项胶囊内衬与间距 / 字段标签间距 /
@@ -430,11 +431,17 @@ export default function ModelConfigDialog({
                 : SAMPLING_DIALOG_COPY.scopeDefault}
             </Text>
             {onPromoteToDefaults ? (
-              <View hoverClass="opacity-60" onClick={onPromoteToDefaults}>
+              <Button
+                variant="ghost"
+                className="shrink-0"
+                style={{ height: 'auto', padding: 0, borderRadius: 0 }}
+                hoverClass="opacity-60"
+                onClick={onPromoteToDefaults}
+              >
                 <Text className="mcd-scope-action text-caption">
                   {SAMPLING_DIALOG_COPY.promoteToDefaults}
                 </Text>
-              </View>
+              </Button>
             ) : null}
           </View>
 
@@ -661,15 +668,26 @@ export default function ModelConfigDialog({
           </View>
 
           <View className="mcd-panel-footer">
-            <View className="mcd-btn-ghost" hoverClass="opacity-60" onClick={resetAll}>
+            <Button
+              variant="ghost"
+              className="mcd-btn-ghost"
+              style={{ height: 'auto', padding: 'var(--spacing-xs) var(--spacing-sm)' }}
+              hoverClass="opacity-60"
+              onClick={resetAll}
+            >
               <LineIcon
                 name="rotate-ccw"
                 size={MODEL_CONFIG_INLINE_GLYPH_PX * TARO_RPX_PER_PX}
                 color="var(--color-muted-foreground)"
               />
               <Text className="text-label text-foreground">{SAMPLING_DIALOG_COPY.resetAll}</Text>
-            </View>
-            <View className="mcd-btn-primary" hoverClass="opacity-80" onClick={onClose}>
+            </Button>
+            <Button
+              className="mcd-btn-primary"
+              style={{ height: 'auto', padding: 'var(--spacing-xs) var(--spacing-md)' }}
+              hoverClass="opacity-80"
+              onClick={onClose}
+            >
               <LineIcon
                 name="check"
                 size={MODEL_CONFIG_INLINE_GLYPH_PX * TARO_RPX_PER_PX}
@@ -678,7 +696,7 @@ export default function ModelConfigDialog({
               <Text className="text-label" style={{ color: 'var(--color-primary-foreground)' }}>
                 {SAMPLING_DIALOG_COPY.done}
               </Text>
-            </View>
+            </Button>
           </View>
         </View>
       </View>
