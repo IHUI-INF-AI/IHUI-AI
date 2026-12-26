@@ -83,7 +83,8 @@ describe('POST /api/office/slides 演示大纲', () => {
     expect(body.metadata.source).toBe('office-slides')
     expect(body.temperature).toBeGreaterThan(0)
     expect(body.max_tokens).toBeGreaterThanOrEqual(2000)
-    expect(body.messages[0]?.content).toContain('生成 5 页幻灯片')
+    expect(body.messages[0]?.content).toContain('幻灯片大纲助手')
+    expect(body.messages[1]?.content).toContain('页数：5 页')
     expect(body.messages[1]?.content).toContain('季度新品发布演示')
   })
 

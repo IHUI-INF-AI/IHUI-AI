@@ -14,6 +14,7 @@ import {
   activeHistory,
   appendNode,
   appendNodeToBranch,
+  branchSummaryPath,
   buildSideQuestSummaryPrompt,
   buildTreeFromHistory,
   describeBranches,
@@ -191,6 +192,22 @@ describe('buildSideQuestSummaryPrompt / describeBranches', () => {
     expect(isSessionTree({ ...tree, activeBranchId: 'missing' })).toBe(false);
     expect(isSessionTree({ ...tree, nextSeq: 0 })).toBe(false);
     expect(isSessionTree({ ...tree, branches: [{ id: 'main', name: 'main', headId: null }] })).toBe(false);
+  });
+
+  it('branchSummaryPath 只返回离开支线相对目标支线的独有节点', () => {
+    const tree = buildTreeFromHistory(linear, fixedNow);
+    const forked = forkAt(tree, 'n2', 'side', fixedNow);
+    if (!forked.ok) throw new Error('fork failed');
+    expect(branchSummaryPath(forked.tree, 'main', forked.branch.id).map((n) => n.id)).toEqual(['n3', 'n4']);
+    expect(branchSummaryPath(forked.tree, forked.branch.id, 'main')).toEqual([]);
+    const sideContinued = appendNodeToBranch(
+      forked.tree,
+      forked.branch.id,
+      { role: 'user', content: 'side-only' },
+      fixedNow,
+    );
+    expect(branchSummaryPath(sideContinued, forked.branch.id, 'main').map((n) => n.content)).toEqual(['side-only']);
+    expect(branchSummaryPath(forked.tree, 'missing', 'main')).toEqual([]);
   });
 
   it('appendNodeToBranch 把节点写到指定支线且不改激活支线与原树', () => {

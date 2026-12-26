@@ -315,6 +315,29 @@ export function buildSideQuestSummaryPrompt(branchPath: readonly SessionTreeMess
   return lines.join('\n');
 }
 
+/**
+ * 切换分支时要折叠进目标分支的「离开支线增量」：从旧分支路径末尾去掉与新分支路径的
+ * 最长公共前缀（即共同祖先及其之前节点），只保留旧分支独有的节点。
+ * 旧分支是新分支前缀（没有独有工作）时返回空数组，调用方不应发起摘要模型调用。
+ */
+export function branchSummaryPath(
+  tree: SessionTree,
+  fromBranchId: string,
+  toBranchId: string = tree.activeBranchId,
+): SessionTreeNode[] {
+  const fromPath = pathOf(tree, fromBranchId);
+  const toPath = pathOf(tree, toBranchId);
+  let shared = 0;
+  while (
+    shared < fromPath.length &&
+    shared < toPath.length &&
+    fromPath[shared]!.id === toPath[shared]!.id
+  ) {
+    shared += 1;
+  }
+  return fromPath.slice(shared);
+}
+
 /** 分支摘要（给 `/tree list` 这类只读展示用的稳定投影）。 */
 export function describeBranches(tree: SessionTree): Array<{
   id: string;

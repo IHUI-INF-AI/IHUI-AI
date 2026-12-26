@@ -75,10 +75,24 @@
       "modeSet": "✓ follow-up mode = {mode}",
       "degradedNote": " (degraded: {reason})"
     },
+    "clone": {
+      "menu": "Copy the current session (active branch history + full session tree) to a new session",
+      "usage": "/clone",
+      "noSession": "No session to copy",
+      "empty": "Current session is empty; nothing to copy",
+      "done": "Copied to new session: {id} ({count} messages); current session unchanged"
+    },
+    "export": {
+      "menu": "Export the current session snapshot (Markdown / HTML / JSON, offline-readable locally)",
+      "usage": "/export [markdown|html|json]",
+      "invalidFormat": "Unsupported export format: {format} (available: {formats})",
+      "done": "✓ Current session snapshot exported",
+      "failed": "Export failed: {error}"
+    },
     "tree": {
       "menu": "Local session tree: fork a side branch at any message, switch branches, summarize a branch",
-      "usage": "Usage: /tree new [message-index] <name> | /tree list | /tree switch <name> | /tree merge [name]",
-      "usageShort": "/tree new [index] <name> | /tree list | /tree switch <name> | /tree merge [name]",
+      "usage": "Usage: /tree new [message-index] <name> | /tree list | /tree switch <name> [--summarize] | /tree merge [name]",
+      "usageShort": "/tree new [index] <name> | /tree list | /tree switch <name> [--summarize] | /tree merge [name]",
       "created": "Created branch \"{name}\" (id {id}) from message #{index}; {count} messages on it now",
       "switched": "Switched to branch \"{name}\" (id {id}); {count} messages",
       "listHeader": "Session tree branches:",
