@@ -55,6 +55,12 @@ interface FinanceWorkflow {
     pendingPrefillCount?: number
     approvedReturnCount?: number
     filedReturnCount?: number
+    paymentReadyCount?: number
+    paymentBlockedCount?: number
+    paymentReadyAmount?: string
+    certificateReadyCount?: number
+    certificateBlockedCount?: number
+    certificateArchivedCount?: number
     currentDueDate?: string | null
     overdueTaskCount: number
     acceptedTaskCount: number
@@ -1007,7 +1013,11 @@ export function AiWorkflowTab({
                   '本期待办',
                   (workflow.metrics.currentTaskCount ?? workflow.metrics.pendingTaskCount) +
                     (workflow.metrics.pendingReviewReturnCount ?? 0) +
-                    (workflow.metrics.approvedReturnCount ?? 0),
+                    (workflow.metrics.approvedReturnCount ?? 0) +
+                    (workflow.metrics.paymentReadyCount ?? 0) +
+                    (workflow.metrics.paymentBlockedCount ?? 0) +
+                    (workflow.metrics.certificateReadyCount ?? 0) +
+                    (workflow.metrics.certificateBlockedCount ?? 0),
                 ],
                 ['已有票据', workflow.metrics.invoiceCount],
                 ['银行流水', workflow.metrics.bankStatementCount],
