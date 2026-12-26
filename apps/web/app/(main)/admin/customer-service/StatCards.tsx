@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { StatCard as UiStatCard } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Headphones, Clock, CheckCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -36,13 +37,12 @@ export function StatCards({ stats }: { stats: CsStats }) {
   return (
     <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3">
       {STAT_CARDS.map((c) => (
-        <div key={c.key} className="flex items-center gap-3 rounded-lg bg-card p-3">
-          <c.icon className={cn('h-5 w-5', c.cls)} />
-          <div>
-            <p className="section-title tabular-nums">{c.value(stats)}</p>
-            <p className="text-label whitespace-nowrap text-muted-foreground">{t(c.labelKey)}</p>
-          </div>
-        </div>
+        <UiStatCard
+          key={c.key}
+          label={t(c.labelKey)}
+          value={c.value(stats)}
+          icon={<c.icon className={cn('h-5 w-5', c.cls)} />}
+        />
       ))}
     </div>
   )

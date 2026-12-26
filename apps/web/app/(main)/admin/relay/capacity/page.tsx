@@ -24,8 +24,7 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+  SelectValue, StatCard as UiStatCard } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { formatCompactCount as formatTokens } from '@/lib/number-format'
 import { AdminPageContainer } from '@/components/common'
@@ -59,13 +58,7 @@ interface TrendPoint {
 }
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="rounded-lg bg-card p-4">
-      <p className="text-label text-muted-foreground">{label}</p>
-      <p className="mt-1 text-display font-medium tabular-nums">{value}</p>
-      {hint && <p className="mt-0.5 text-size-caption text-muted-foreground">{hint}</p>}
-    </div>
-  )
+  return <UiStatCard label={label} value={value} hint={hint} />
 }
 
 /** 柱状趋势(div 高度映射,最大值归一;空数据显示占位线)。 */

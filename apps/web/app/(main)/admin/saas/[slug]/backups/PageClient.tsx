@@ -15,7 +15,7 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Database, Download, History, RefreshCw } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, StatCard as UiStatCard } from '@ihui/ui-react'
 import { CenteredText } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -279,19 +279,7 @@ export default function TenantBackupsPage() {
 }
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-label font-medium uppercase tracking-wide text-muted-foreground">
-          {label}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="text-heading font-semibold">{value}</div>
-        {hint ? <p className="mt-1 text-label text-muted-foreground">{hint}</p> : null}
-      </CardContent>
-    </Card>
-  )
+  return <UiStatCard label={label} value={value} hint={hint} />
 }
 
 function formatSize(kb: number): string {

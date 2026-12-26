@@ -8,7 +8,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
-import { Badge, Card, CardContent } from '@ihui/ui-react'
+import { Badge, Card, CardContent, StatCard as UiStatCard } from '@ihui/ui-react'
 import { ListPager } from '@/components/common'
 
 export interface Overview {
@@ -196,20 +196,12 @@ export function StatCard({
   icon: React.ComponentType<{ className?: string }>
 }) {
   return (
-    <Card>
-      <CardContent className="flex items-start justify-between p-4">
-        <div>
-          <p className="font-[weight:inherit] text-body text-muted-foreground">{label}</p>
-          <p className="mt-1 text-display font-semibold tabular-nums">{value}</p>
-          {hint ? (
-            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">{hint}</p>
-          ) : null}
-        </div>
-        <div className="rounded-lg bg-muted p-2">
-          <Icon className="h-5 w-5 text-muted-foreground" />
-        </div>
-      </CardContent>
-    </Card>
+    <UiStatCard
+      label={label}
+      value={value}
+      hint={hint}
+      icon={<Icon className="h-5 w-5 text-muted-foreground" />}
+    />
   )
 }
 
