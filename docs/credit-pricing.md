@@ -31,7 +31,7 @@
 \]
 
 - `points_multiplier` 来自后台模型配置 `ai_model_config_models.points_multiplier`，是活跃计费字段，也是模型选择器展示的唯一来源（展示与扣费同源）。`1x` = 1 智汇值 / 千 token = 10 元 / 百万 token。
-- **对外展示的官方价倍率是另一根轴（2026-12-26 统一）**：以厂商官方牌价（元/百万 token）= 1x；渠道官方价倍率 = 渠道实际生效售价（含网关加价、当前分时与生效活动）÷ 官方牌价。公开接口与网关计费共用同一基础价：优先取渠道配置行的输入/输出分项售价，配置缺价时才回落 `ai_pricing`。官方牌价目录唯一来源 `apps/api/src/services/pricing/official-list-price.ts`，美元按固定 7.2 折人民币；未收录官方牌价的展示“—”，不做猜测。
+- **对外展示的官方价倍率是另一根轴（2026-12-26 统一）**：以厂商官方牌价（元/百万 token）= 1x；渠道官方价倍率 = 渠道实际生效售价（含网关加价、当前分时与生效活动）÷ 官方牌价。公开接口与网关计费共用同一基础价：优先取渠道配置行的输入/输出分项售价，配置缺价时才回落 `ai_pricing`。官方牌价目录唯一来源 `apps/api/src/services/pricing/official-list-price.ts`，已覆盖 Claude、OpenAI、Gemini、Grok、Kimi、GLM、Qwen、DeepSeek、MiniMax、腾讯混元等主流在售模型的标准档牌价（长上下文、快速、分时与限时活动在对应条目备注中说明，不混入标准档）；美元按固定 7.2 折人民币；未收录官方牌价的展示“—”，不做猜测。
 - 有 token 且倍率 > 0 时最低扣 1 智汇值；`0` 为后台显式设置的免费档。
 - **同模型跨通道统一倍率**：`points-multiplier.ts` 按模型 id、去前缀裸名与展示名把同一逻辑模型并组，其余通道统一取公开行里的最高倍率；**WorkBuddy 行不参与就高统一**（`PROVIDER_SCOPED_MULTIPLIER_PROVIDERS`），只按自己的官方 credits 行计价，避免平台成本倍率把个人号池抬成 9.51x/28.08x。加号在归一前先转成 `plus`，`Command R+`/`Command A+` 不会与无加号型号并组。
 - **号池成本口径（2026-12-24 李总确认）**：

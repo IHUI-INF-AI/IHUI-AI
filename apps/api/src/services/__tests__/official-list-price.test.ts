@@ -15,6 +15,9 @@ describe('厂商官方牌价基准倍率', () => {
     expect(officialListLookupKey('swiftapi/kimi-k3-1-pro')).toBe('kimi-k3-1-pro')
     expect(lookupOfficialListPrice('aihubmix/kimi-k3')?.inputPer1k).toBe(2)
     expect(lookupOfficialListPrice('aihubmix/kimi-k3')?.outputPer1k).toBe(10)
+    expect(lookupOfficialListPrice('~anthropic/claude-opus-latest')?.inputYuanPerMillion).toBe(28.8)
+    expect(lookupOfficialListPrice('~openai/gpt-astra-latest')?.inputYuanPerMillion).toBe(57.6)
+    expect(lookupOfficialListPrice('~google/gemini-flash-latest')?.outputYuanPerMillion).toBe(54)
   })
 
   it('Claude Opus 5 用标准价 5/25 美元,不用 Fast mode 的 10/50', () => {
@@ -56,6 +59,57 @@ describe('厂商官方牌价基准倍率', () => {
   it('未收录官方价的模型返回 null,不拿售价冒充官方价', () => {
     expect(lookupOfficialListPrice('some-unknown-model')).toBeNull()
     expect(computeOfficialRate('some-unknown-model', { inputPer1k: 1, outputPer1k: 2 })).toBeNull()
+  })
+
+  it('Claude Fable 5 按官方 $10/$50 修正,Fable 5.2 维持 $8/$40', () => {
+    const fable5 = lookupOfficialListPrice('claude-fable-5')
+    expect(fable5?.inputYuanPerMillion).toBe(72)
+    expect(fable5?.outputYuanPerMillion).toBe(360)
+    const fable52 = lookupOfficialListPrice('claude-fable-5-2')
+    expect(fable52?.inputYuanPerMillion).toBe(57.6)
+    expect(fable52?.outputYuanPerMillion).toBe(288)
+  })
+
+  it('Claude 5.5/5.6 与 Haiku 4.5/5.5 按官方牌价命中', () => {
+    expect(lookupOfficialListPrice('claude-opus-5-5')?.inputYuanPerMillion).toBe(28.8)
+    expect(lookupOfficialListPrice('claude-opus-5.6')?.outputYuanPerMillion).toBe(144)
+    expect(lookupOfficialListPrice('claude-sonnet-5.5')?.inputYuanPerMillion).toBe(14.4)
+    expect(lookupOfficialListPrice('claude-haiku-5-5')?.inputYuanPerMillion).toBe(0.72)
+    expect(lookupOfficialListPrice('claude-haiku-4-5')?.outputYuanPerMillion).toBe(36)
+  })
+
+  it('OpenAI 与 Gemini 4 按标准短上下文官方牌价命中', () => {
+    expect(lookupOfficialListPrice('gpt-6.3-astra')?.inputYuanPerMillion).toBe(57.6)
+    expect(lookupOfficialListPrice('gpt-6.3-astra')?.outputYuanPerMillion).toBe(288)
+    expect(lookupOfficialListPrice('gpt-6.2-sol')?.inputYuanPerMillion).toBe(14.4)
+    expect(lookupOfficialListPrice('gpt-6.1-terra')?.inputYuanPerMillion).toBe(7.2)
+    expect(lookupOfficialListPrice('gpt-6-luna')?.outputYuanPerMillion).toBe(3.6)
+    expect(lookupOfficialListPrice('gemini-4-carbon')?.inputYuanPerMillion).toBe(28.8)
+    expect(lookupOfficialListPrice('gemini-4-neon')?.outputYuanPerMillion).toBe(108)
+    expect(lookupOfficialListPrice('gemini-4-hydrogen')?.inputYuanPerMillion).toBe(10.8)
+    expect(lookupOfficialListPrice('gemini-3.8-flash')?.inputYuanPerMillion).toBe(10.8)
+  })
+
+  it('国内主流模型按官方人民币牌价命中', () => {
+    expect(lookupOfficialListPrice('glm-5.3')?.inputYuanPerMillion).toBe(8)
+    expect(lookupOfficialListPrice('glm-5p3-flash')?.outputYuanPerMillion).toBe(2.8)
+    expect(lookupOfficialListPrice('glm-5.3-flashx')?.outputYuanPerMillion).toBe(7)
+    expect(lookupOfficialListPrice('qwen4-max')?.inputYuanPerMillion).toBe(10)
+    expect(lookupOfficialListPrice('qwen3.8-max-0902')?.outputYuanPerMillion).toBe(36)
+    expect(lookupOfficialListPrice('qwen3.8-27b')?.inputYuanPerMillion).toBe(3)
+    expect(lookupOfficialListPrice('deepseek-v4-pro')?.outputYuanPerMillion).toBe(27)
+    expect(lookupOfficialListPrice('deepseek-flash')?.inputYuanPerMillion).toBe(2)
+    expect(lookupOfficialListPrice('minimax-m3')?.inputYuanPerMillion).toBe(4.2)
+    expect(lookupOfficialListPrice('MiniMaxAI/MiniMax-M3.1-Flash')?.outputYuanPerMillion).toBe(4.32)
+    expect(lookupOfficialListPrice('minimax-m2.7-highspeed')?.inputYuanPerMillion).toBe(4.2)
+    expect(lookupOfficialListPrice('kimi-k3.1-pro-highspeed')?.outputYuanPerMillion).toBe(136)
+    expect(lookupOfficialListPrice('kimi-k2.7-code')?.inputYuanPerMillion).toBe(6.5)
+    expect(lookupOfficialListPrice('grok-4.6')?.outputYuanPerMillion).toBe(43.2)
+    expect(lookupOfficialListPrice('Doubao-Seed-2.1-Pro')?.outputYuanPerMillion).toBe(30)
+    expect(lookupOfficialListPrice('bytedance-seed/seed-2-1-turbo')?.inputYuanPerMillion).toBe(3)
+    expect(lookupOfficialListPrice('doubao-seed-2.1-turbo')?.inputYuanPerMillion).toBe(3)
+    expect(lookupOfficialListPrice('xiaomi/mimo-v2.6-flash')?.outputYuanPerMillion).toBe(2)
+    expect(lookupOfficialListPrice('stepfun/step-5-preview')?.outputYuanPerMillion).toBe(20)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
