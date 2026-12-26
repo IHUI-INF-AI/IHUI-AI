@@ -2210,7 +2210,7 @@ function flightI18nCoreOfLocale(locale) {
     }
     const coreJson = JSON.stringify(core)
     const keySet = new Set(Object.keys(core))
-    const body = `(function(){var F=self.__next_f=self.__next_f||[];var P=F.push;var parts=[];F.push=function(E){try{if(E&&E[0]===1&&typeof E[1]==='string'&&E[1].indexOf('"initialMessages":null')!==-1){E[1]=E[1].replace('"initialMessages":null','"initialMessages":{'+parts.join(',')+'}')}}catch(_){}return P.apply(this,arguments)};self.__IHUI_I18N_ADD__=function(s){if(s&&s!=='{}')parts.push(s.slice(1,-1))};self.__IHUI_I18N_ADD__(${JSON.stringify(coreJson)})})();\n`
+    const body = `(function(){var F=self.__next_f=self.__next_f||[];var P=F.push;var parts=[];F.push=function(E){try{if(E&&E[0]===1&&typeof E[1]==='string'){var k='"initialMessages":null',j=E[1].indexOf(k);if(j!==-1)E[1]=E[1].slice(0,j)+'"initialMessages":{'+parts.join(',')+'}'+E[1].slice(j+k.length)}}catch(_){}return P.apply(this,arguments)};self.__IHUI_I18N_ADD__=function(s){if(s&&s!=='{}')parts.push(s.slice(1,-1))};self.__IHUI_I18N_ADD__(${JSON.stringify(coreJson)})})();\n`
     const asset = registerFlightI18nAsset(body, 11)
     const entry = { keySet, assetPath: asset }
     flightI18nCoreByLocale.set(locale, entry)
