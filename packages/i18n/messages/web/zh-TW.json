@@ -12272,7 +12272,6 @@
       "pageCompleted": "本頁已完成",
       "pageAvgProgress": "本頁平均進度",
       "back": "返回",
-      "endpointMissing": "報表介面未設定",
       "loadFailed": "課程學習報表載入失敗",
       "noData": "暫無資料",
       "retry": "重試"
@@ -12536,7 +12535,6 @@
       "pageAvgProgress": "本頁平均進度",
       "back": "返回",
       "searchPlaceholder": "搜尋會員名稱",
-      "noEndpoint": "報表介面未設定",
       "loadFailed": "學員學習報表載入失敗",
       "noData": "暫無資料",
       "retry": "重試"

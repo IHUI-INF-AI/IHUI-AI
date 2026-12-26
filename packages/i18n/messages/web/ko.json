@@ -12272,7 +12272,6 @@
       "pageCompleted": "이 페이지 완료",
       "pageAvgProgress": "이 페이지 평균 진도",
       "back": "뒤로",
-      "endpointMissing": "보고서 API가 설정되지 않았습니다",
       "loadFailed": "과정 학습 보고서를 불러오지 못했습니다",
       "noData": "데이터 없음",
       "retry": "다시 시도"
@@ -12536,7 +12535,6 @@
       "pageAvgProgress": "이 페이지 평균 진도",
       "back": "뒤로",
       "searchPlaceholder": "회원 이름 검색",
-      "noEndpoint": "리포트 API 미설정",
       "loadFailed": "수강생 학습 리포트를 불러오지 못했습니다",
       "noData": "데이터 없음",
       "retry": "다시 시도"

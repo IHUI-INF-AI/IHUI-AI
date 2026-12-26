@@ -11,7 +11,6 @@ import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { isNotFound } from '@/lib/api-error'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -59,7 +58,6 @@ export default function EduReportsMemberStudyPage() {
   const totalCompleted = rows.reduce((a, r) => a + r.completedCount, 0)
   const avgProgress =
     rows.length > 0 ? Math.round(rows.reduce((a, r) => a + r.avgProgress, 0) / rows.length) : 0
-  const noEndpoint = isNotFound(error)
 
   const columns: Column<MemberStudyReport>[] = [
     {
@@ -138,22 +136,17 @@ export default function EduReportsMemberStudyPage() {
 
       <DataTable
         columns={columns}
-        data={noEndpoint || error ? [] : rows}
+        data={error ? [] : rows}
         rowKey={(r) => r.userId}
         loading={isLoading}
         emptyState={
-          noEndpoint ? (
-            <div className="py-3">
-              <BarChart3 className="empty-state-icon" />
-              {t('noEndpoint')}
-            </div>
-          ) : error ? (
+          error ? (
             <ErrorState
               dense
               message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
-                          retryLabel={t('retry')}
+              retryLabel={t('retry')}
             />
           ) : (
             <div className="py-3">

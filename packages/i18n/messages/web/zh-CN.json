@@ -12272,7 +12272,6 @@
       "pageCompleted": "本页已完成",
       "pageAvgProgress": "本页平均进度",
       "back": "返回",
-      "endpointMissing": "报表接口未配置",
       "loadFailed": "课程学习报表加载失败",
       "noData": "暂无数据",
       "retry": "重试"
@@ -12536,7 +12535,6 @@
       "pageAvgProgress": "本页平均进度",
       "back": "返回",
       "searchPlaceholder": "搜索会员名称",
-      "noEndpoint": "报表接口未配置",
       "loadFailed": "学员学习报表加载失败",
       "noData": "暂无数据",
       "retry": "重试"
