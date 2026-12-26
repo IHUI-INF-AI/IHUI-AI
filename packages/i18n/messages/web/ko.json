@@ -2978,28 +2978,24 @@
           "codeRequired": "코드는 필수입니다",
           "column": {
             "actions": "작업",
-            "buttonImage": "버튼 이미지",
             "code": "코드",
-            "creator": "작성자",
-            "image": "이미지",
             "name": "이름",
             "prentId": "상위 ID",
             "sort": "정렬",
-            "typeId": "유형 ID"
+            "typeId": "유형 ID",
+            "status": "상태"
           },
-          "confirmBatchDelete": "{count}개의 기록을 일괄 삭제하시겠습니까?",
-          "confirmDelete": "삭제하시겠습니까?",
+          "confirmBatchDelete": "선택한 {count}개의 분류를 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.",
+          "confirmDelete": "분류 \"{name}\"을(를) 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.",
           "create": "신규",
           "createSuccess": "생성 성공",
           "delete": "삭제",
           "deleteSuccess": "삭제 성공",
           "dialog": {
-            "buttonImage": "버튼 이미지",
             "cancel": "취소",
             "codeRequired": "코드 *",
             "createTitle": "카테고리 신규",
             "editTitle": "카테고리 편집",
-            "image": "이미지",
             "invalid": "무효",
             "isInvalid": "무효 여부",
             "name": "이름",
@@ -3028,7 +3024,11 @@
           "title": "강의 분류",
           "totalItems": "총 {count}건",
           "typeIdRequired": "유형 ID는 필수입니다",
-          "updateSuccess": "수정 성공"
+          "updateSuccess": "수정 성공",
+          "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요.",
+          "allStatus": "전체 상태",
+          "sortInvalid": "정렬은 0 이상의 정수여야 합니다.",
+          "parentIdInvalid": "상위 ID는 0 이상의 정수여야 합니다."
         },
         "chapters": {
           "cancel": "취소",

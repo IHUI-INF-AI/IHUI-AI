@@ -2978,28 +2978,24 @@
           "codeRequired": "コードはです",
           "column": {
             "actions": "操作",
-            "buttonImage": "ボタン",
             "code": "コード",
-            "creator": "作成者",
-            "image": "画像",
             "name": "名称",
             "prentId": "ID",
             "sort": "並び順",
-            "typeId": "タイプID"
+            "typeId": "タイプID",
+            "status": "状態"
           },
-          "confirmBatchDelete": "選択した{count}件を削除しますか？",
-          "confirmDelete": "削除しますか？",
+          "confirmBatchDelete": "選択した {count} 件のカテゴリを削除しますか？削除すると元に戻せません。",
+          "confirmDelete": "カテゴリ「{name}」を削除しますか？削除すると元に戻せません。",
           "create": "新規作成",
           "createSuccess": "作成しました",
           "delete": "削除",
           "deleteSuccess": "削除しました",
           "dialog": {
-            "buttonImage": "ボタン",
             "cancel": "キャンセル",
             "codeRequired": "コード *",
             "createTitle": "カテゴリ",
             "editTitle": "カテゴリ",
-            "image": "画像",
             "invalid": "無効",
             "isInvalid": "無効にするかどうか",
             "name": "名称",
@@ -3028,7 +3024,11 @@
           "title": "コース",
           "totalItems": "{count}",
           "typeIdRequired": "タイプIDはです",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "loadFailed": "読み込みに失敗しました。再試行してください。",
+          "allStatus": "すべての状態",
+          "sortInvalid": "並び順は 0 以上の整数で入力してください。",
+          "parentIdInvalid": "親IDは 0 以上の整数で入力してください。"
         },
         "chapters": {
           "cancel": "キャンセル",
