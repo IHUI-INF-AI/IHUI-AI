@@ -12272,7 +12272,6 @@
       "pageCompleted": "Completed on this page",
       "pageAvgProgress": "Average progress on this page",
       "back": "Back",
-      "endpointMissing": "Report endpoint not configured",
       "loadFailed": "Failed to load course learning report",
       "noData": "No data",
       "retry": "Retry"
@@ -12536,7 +12535,6 @@
       "pageAvgProgress": "Avg. progress on this page",
       "back": "Back",
       "searchPlaceholder": "Search member name",
-      "noEndpoint": "Report endpoint not configured",
       "loadFailed": "Failed to load member learning report",
       "noData": "No data",
       "retry": "Retry"
