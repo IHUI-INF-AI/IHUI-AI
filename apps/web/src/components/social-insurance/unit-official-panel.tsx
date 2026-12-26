@@ -27,7 +27,7 @@ import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
 import {
-  arePortalChannelsLoggedIn,
+  areUnitPortalChannelsLoggedIn,
   isPreCommitLoginFailure,
   neededPortalChannels,
   type OfficialPortalKey,
@@ -111,6 +111,10 @@ export const FALLBACK_STATUS = { label: 'statusPending', tone: 'text-muted-foreg
 interface ChannelSession {
   available: boolean
   loggedIn?: boolean | null
+  /** 单位网厅登录态：只认真实登录的单位网厅页面（号池个人会话不算） */
+  unitLoggedIn?: boolean | null
+  /** 会话由服务端号池托管（可能是个人网厅会话） */
+  poolManaged?: boolean
   url: string | null
   title: string | null
   message: string
@@ -260,7 +264,7 @@ export function UnitOfficialPanel({
   React.useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState !== 'visible' || sessionPollingRef.current) return
-      if (arePortalChannelsLoggedIn(session, ['hrss', 'medical'])) return
+      if (areUnitPortalChannelsLoggedIn(session, ['hrss', 'medical'])) return
       sessionPollingRef.current = true
       void refreshSession().finally(() => {
         sessionPollingRef.current = false
@@ -286,7 +290,7 @@ export function UnitOfficialPanel({
   React.useEffect(() => {
     if (!session?.channels) return
     for (const key of ['hrss', 'medical'] as const) {
-      if (session.channels[key]?.available || openedPortalsRef.current[key]) continue
+      if (session.channels[key]?.unitLoggedIn === true || openedPortalsRef.current[key]) continue
       openedPortalsRef.current[key] = true
       try {
         const storageKey = `ihui:social-insurance:unit-auto-open:${key}`
@@ -339,7 +343,7 @@ export function UnitOfficialPanel({
         toast.error(t('readLoginFail'))
         return false
       }
-      if (arePortalChannelsLoggedIn(fresh, needed)) return true
+      if (areUnitPortalChannelsLoggedIn(fresh, needed)) return true
       return queueLoginResume(needed, action)
     },
     [queueLoginResume, refreshSession],
@@ -348,7 +352,7 @@ export function UnitOfficialPanel({
   React.useEffect(() => {
     const pending = pendingResumeRef.current
     if (!pending || resumeRunningRef.current || busyKey) return
-    if (!arePortalChannelsLoggedIn(session, pending.channels)) return
+    if (!areUnitPortalChannelsLoggedIn(session, pending.channels)) return
     pendingResumeRef.current = null
     resumeRunningRef.current = true
     void pending
@@ -622,9 +626,10 @@ export function UnitOfficialPanel({
         {CHANNEL_ITEMS.map((item) => {
           const state = channels?.[item.key]
           const available = state?.available ?? false
-          const loggedIn = state?.loggedIn === true
-          const portal =
-            item.key === 'hrss' || item.key === 'medical' ? UNIT_PORTALS[item.key] : null
+          const isPortalChannel = item.key === 'hrss' || item.key === 'medical'
+          // 人社/医保看「单位网厅」登录态：号池里的个人网厅会话不能冒充单位已登录
+          const loggedIn = isPortalChannel ? state?.unitLoggedIn === true : state?.loggedIn === true
+          const portal = isPortalChannel ? UNIT_PORTALS[item.key] : null
           return (
             <div
               key={item.key}
@@ -650,9 +655,11 @@ export function UnitOfficialPanel({
               <p className="mt-1 break-all text-muted-foreground">
                 {loggedIn
                   ? t('loggedInUrl', { url: state?.url ?? '' })
-                  : available
-                    ? (state?.message ?? t('openedPending'))
-                    : (state?.message ?? t('checkingLogin'))}
+                  : isPortalChannel && state?.poolManaged
+                    ? t('unitLoginPending')
+                    : available
+                      ? (state?.message ?? t('openedPending'))
+                      : (state?.message ?? t('checkingLogin'))}
               </p>
             </div>
           )

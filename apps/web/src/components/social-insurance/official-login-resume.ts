@@ -12,6 +12,10 @@ export type OfficialPortalKey = 'hrss' | 'medical'
 
 interface OfficialChannelSessionLike {
   loggedIn?: boolean | null
+  /** 会话由服务端号池托管（可能是个人网厅会话），不代表单位网厅已登录 */
+  poolManaged?: boolean
+  /** 单位网厅登录态：只有真实登录了单位网厅页面才为 true */
+  unitLoggedIn?: boolean | null
 }
 
 interface OfficialSessionLike {
@@ -53,5 +57,18 @@ export function missingPortalChannels(
 ): OfficialPortalKey[] {
   return neededPortalChannels(channels).filter(
     (channel) => session?.channels?.[channel]?.loggedIn !== true,
+  )
+}
+
+/**
+ * 单位网厅登录态：只认服务端判定“真实打开了已登录的单位网厅页面”（unitLoggedIn）。
+ * 号池托管的个人网厅会话(loggedIn=true, poolManaged=true)不能当成单位已登录。
+ */
+export function areUnitPortalChannelsLoggedIn(
+  session: OfficialSessionLike | null | undefined,
+  channels: readonly string[],
+): boolean {
+  return neededPortalChannels(channels).every(
+    (channel) => session?.channels?.[channel]?.unitLoggedIn === true,
   )
 }
