@@ -16,7 +16,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 
-import { eduApi, buildQs } from '@/lib/edu'
+import { eduApi, buildQs, fetchAllTerms } from '@/lib/edu'
 import { Card, CardContent } from '@ihui/ui-react'
 
 import { EduClassFilter } from './EduClassFilter'
@@ -56,10 +56,7 @@ export default function EduClassPage() {
   })
   const { data: terms = [] } = useQuery({
     queryKey: ['edu', 'terms', 'class-options'],
-    queryFn: async () => {
-      const res = await eduApi<{ list?: TermOption[] }>('/api/edu-ai-management/term?page=1&pageSize=100')
-      return res.list ?? []
-    },
+    queryFn: () => fetchAllTerms<TermOption>(),
     retry: false,
     staleTime: 60_000,
   })
