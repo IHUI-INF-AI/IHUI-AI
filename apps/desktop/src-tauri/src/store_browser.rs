@@ -11,7 +11,7 @@
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
@@ -20,7 +20,7 @@ use tauri::{AppHandle, Manager, WebviewWindow};
 
 const STORE_WINDOW_PREFIX: &str = "store-account-";
 /// 已打开账号窗口的静默保活间隔:太密会触发平台风控,太疏起不到滑动续期作用。
-const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(600);
+const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(300);
 
 /// 内置浏览器里「商店后台标签」的映射:标签 id → 平台码。
 ///
@@ -214,6 +214,25 @@ static AUTH_ERROR_RESET_TABS: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 /// 种子注入后的首次回跳重试（每标签最多一次）：SSO 偶发慢半拍/Google 首跳
 /// 落到营销页时再回平台入口试一次，避免永久停在登录/营销页。
 static POST_SEED_RETRY: Mutex<Vec<u64>> = Mutex::new(Vec::new());
+/// 最近一轮保活探针对每个平台的结论：1=确认存活，-1=掉线/待确认，0=尚未判定。
+/// 掉线或待确认的平台一律禁止回写号池种子，避免把登录页下发的匿名 Cookie
+/// 覆盖进上次有效的登录态（尤其页面卡死、探针超时或 URL 还在原控制台时）。
+static STORE_SESSION_STATE: Mutex<Vec<(String, i8)>> = Mutex::new(Vec::new());
+
+fn mark_store_session_state(code: &str, state: i8) {
+    let mut guard = STORE_SESSION_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(c, _)| c != code);
+    guard.push((code.to_string(), state));
+}
+
+fn store_session_state(code: &str) -> i8 {
+    let guard = STORE_SESSION_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    guard
+        .iter()
+        .find(|(c, _)| c == code)
+        .map(|(_, s)| *s)
+        .unwrap_or(0)
+}
 
 /// 记下「这个标签属于哪个平台」。同一平台重开时先摘旧 id,避免僵尸映射。
 fn remember_store_tab(id: u64, platform_code: &str) {
@@ -306,6 +325,108 @@ fn load_session_seed(platform_code: &str) -> Option<serde_json::Value> {
     v.get("systems")?.get(platform_code).cloned()
 }
 
+/// 判断种子里的 Cookie 是否覆盖目标主机（按浏览器同款域匹配，避免把别家域 Cookie 发出去）。
+fn seed_cookie_header_for_host(seed: &serde_json::Value, host: &str) -> Option<String> {
+    let cookies = seed.get("cookies")?.as_array()?;
+    let host = host.trim().trim_end_matches('.').to_ascii_lowercase();
+    let mut parts: Vec<String> = Vec::new();
+    for c in cookies {
+        let name = c.get("name").and_then(|v| v.as_str()).unwrap_or("").trim();
+        let value = c.get("value").and_then(|v| v.as_str()).unwrap_or("");
+        if name.is_empty() {
+            continue;
+        }
+        let domain = c
+            .get("domain")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .trim_start_matches('.')
+            .to_ascii_lowercase();
+        if domain.is_empty() || !(host == domain || host.ends_with(&format!(".{domain}"))) {
+            continue;
+        }
+        parts.push(format!("{name}={value}"));
+    }
+    if parts.is_empty() {
+        None
+    } else {
+        Some(parts.join("; "))
+    }
+}
+
+/// 启动自动打开后台标签前的轻量探活：只给「种子仍在且平台接口仍认这枚会话」的平台
+/// 建隐藏页。未登录/已过期的平台不建任何 WebView（当前实测多数平台停在登录页却常驻
+/// 渲染进程），等用户主动点开登录或后续云端 HTTP 保活接管；手动打开不受此限制。
+async fn store_seed_session_alive(p: &AutoOpenPlatform) -> bool {
+    let Some(seed) = load_session_seed(p.provider_code) else {
+        return false;
+    };
+    let Some(base) = tauri::Url::parse(p.login_url).ok() else {
+        return false;
+    };
+    let hint = if p.keepalive_hint.starts_with("http://") || p.keepalive_hint.starts_with("https://") {
+        p.keepalive_hint.to_string()
+    } else {
+        format!(
+            "{}{}",
+            base.origin().ascii_serialization(),
+            p.keepalive_hint
+        )
+    };
+    let Ok(url) = reqwest::Url::parse(&hint) else {
+        return false;
+    };
+    let Some(host) = url.host_str().map(str::to_string) else {
+        return false;
+    };
+    let Some(cookie) = seed_cookie_header_for_host(&seed, &host) else {
+        return false;
+    };
+    let Ok(client) = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(std::time::Duration::from_secs(8))
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0")
+        .build()
+    else {
+        return false;
+    };
+    match client
+        .get(url)
+        .header(reqwest::header::COOKIE, cookie)
+        .header(reqwest::header::ACCEPT, "text/html,application/json;q=0.9,*/*;q=0.8")
+        .send()
+        .await
+    {
+        Ok(resp) => {
+            let status = resp.status();
+            if status.is_success() {
+                log::info!(
+                    "[store-browser] 平台 {} 种子会话探活通过({}),本次保留后台保活",
+                    p.provider_code,
+                    status.as_u16()
+                );
+                true
+            } else {
+                log::info!(
+                    "[store-browser] 平台 {} 种子会话已失效({}),不自动打开后台标签",
+                    p.provider_code,
+                    status.as_u16()
+                );
+                false
+            }
+        }
+        Err(e) => {
+            log::info!(
+                "[store-browser] 平台 {} 种子会话探活失败,不自动打开后台标签: {}",
+                p.provider_code,
+                e
+            );
+            false
+        }
+    }
+}
+
 /// 把登录态种子拼成页面初始化脚本:在页面脚本之前写 Cookie/LocalStorage/SessionStorage。
 ///
 /// 语义是**每页只补缺**(见下方循环里的 `if (existing[c.name])`):同名 Cookie 已在就跳过,
@@ -345,7 +466,7 @@ fn build_seed_script_with_mode(seed: &serde_json::Value, overwrite: bool) -> Str
     // sessionStorage 永远缺失(vivo 的内置登录态就依赖它)。
     var ss = seed.sessionStorage || {{}};
     for (var k2 in ss) {{
-      try {{ if (sessionStorage.getItem(k2) === null) sessionStorage.setItem(k2, ss[k2]); }} catch (e) {{}}
+      try {{ if (OVERWRITE || sessionStorage.getItem(k2) === null) sessionStorage.setItem(k2, ss[k2]); }} catch (e) {{}}
     }}
     // Cookie 只交给原生 CookieManager 写:JS 里 document.cookie 看不到 HttpOnly 票,
     // 以前在这里「补写」会把原生写好的 HttpOnly 票覆盖成非 HttpOnly、还会给
@@ -359,10 +480,12 @@ fn build_seed_script_with_mode(seed: &serde_json::Value, overwrite: bool) -> Str
     // 站点在登录/登出时会清空 localStorage,把 MARK 一起清掉;若只认 localStorage,
     // 下一次文档加载会把旧种子重新灌进同源存储、覆盖刚登录拿到的新 token。
     // 再用一枚 host-only Cookie 做同源哨兵:清 localStorage 不会清掉它。
+    // 覆盖模式(种子 savedAt 更新且当前未登录)必须连 localStorage 一起覆盖:
+    // 旧哨兵只防“普通初始化脚本”覆盖页面新 token,不能反过来挡住新号池快照。
     if (!already) {{
       try {{ already = document.cookie.indexOf('__ihui_ls_seed_done=1') >= 0; }} catch (e) {{}}
     }}
-    if (!already) {{
+    if (!already || OVERWRITE) {{
       var ls = seed.localStorage || {{}};
       for (var k in ls) {{
         try {{
@@ -864,8 +987,14 @@ fn seed_domain_allowed(platform_domain: &str, rec_domain: &str) -> bool {
             | ("taobao.com", "9game.cn")
             | ("9game.cn", "alipay.com")
             | ("alipay.com", "9game.cn")
+            | ("9game.cn", "alibaba.com")
+            | ("alibaba.com", "9game.cn")
             | ("alipay.com", "taobao.com")
             | ("taobao.com", "alipay.com")
+            | ("taobao.com", "alibaba.com")
+            | ("alibaba.com", "taobao.com")
+            | ("alipay.com", "alibaba.com")
+            | ("alibaba.com", "alipay.com")
             | ("apkpure.com", "google.com")
             | ("google.com", "apkpure.com")
     )
@@ -971,6 +1100,20 @@ mod store_cookie_domain_tests {
             &both_newest_first,
             &serde_json::json!({"savedAt": 200})
         ));
+    }
+
+    #[test]
+    fn overwrite_seed_script_rewrites_storage_despite_old_marker() {
+        let seed = serde_json::json!({
+            "cookieDomain": "app.open.qq.com",
+            "savedAt": 200,
+            "localStorage": {"$loginInfo": "fresh"},
+            "sessionStorage": {"k": "v"}
+        });
+        let script = super::build_seed_script_overwrite(&seed);
+        assert!(script.contains("if (!already || OVERWRITE)"));
+        assert!(script.contains("OVERWRITE || localStorage.getItem(k) === null"));
+        assert!(script.contains("OVERWRITE || sessionStorage.getItem(k2) === null"));
     }
 }
 
@@ -1152,7 +1295,9 @@ fn seed_native_cookies_with_policy<W: CookieJar>(
     // 并在号池种子 savedAt 变新时覆盖旧票，避免旧登录票顶住新同步的 Cookie。
     // 哨兵值带种子 savedAt(v2:<秒>);旧版写的 "1" 保留兼容、不主动清现场。
     let seed_stamp = seed.get("savedAt").and_then(|v| v.as_i64()).unwrap_or(0);
-    if applied > 0 || seed_stamp > 0 {
+    // 只有整批铺入(覆盖重种,或没有因同名旧票被跳过)才把哨兵推进到本次 savedAt;
+    // 否则旧票还在、却把哨兵写成最新,下一轮再也触发不了覆盖重种(实测支付宝/三星踩过)。
+    if (applied > 0 || seed_stamp > 0) && (overwrite || skipped == 0) {
         let sentinel_value = if seed_stamp > 0 {
             format!("v2:{seed_stamp}")
         } else {
@@ -1173,8 +1318,10 @@ fn seed_native_cookies_with_policy<W: CookieJar>(
 
 /// 号池里的种子 savedAt 比 profile 上次落种的哨兵更新 ⇒ 需要清旧票重种。
 /// 旧版哨兵值 "1" 没有时间戳，不做判断，避免误清窗口里刚产生的新登录态；
-/// 同一 profile 可能同时存在旧 host-only `"1"` 与新 `.domain` 的 `v2:` 哨兵，
-/// 必须取所有 `v2:` 哨兵里最新的时间戳，不能被遍历到的第一枚旧哨兵挡住。
+/// 同一 profile 可能同时存在旧 host-only `"1"` 与新 `.domain` 的 `v2:` 哨兵。
+/// 19 个平台共用同一份 Cookie 罐，哨兵又都叫 `__ihui_seed_v1`，必须只认本平台
+/// `cookieDomain` 下的哨兵；否则别的平台刚回写的新 savedAt 会把本平台挡住
+/// (实测支付宝全量 135 枚被应用宝同值哨兵拦成只补缺、旧票继续顶掉新登录)。
 fn seed_needs_refresh(cs: &[Cookie<'static>], seed: &serde_json::Value) -> bool {
     let Some(saved) = seed.get("savedAt").and_then(|v| v.as_i64()) else {
         return false;
@@ -1182,13 +1329,57 @@ fn seed_needs_refresh(cs: &[Cookie<'static>], seed: &serde_json::Value) -> bool 
     if saved <= 0 {
         return false;
     }
+    let seed_domain = seed
+        .get("cookieDomain")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .trim_start_matches('.')
+        .to_ascii_lowercase();
     let newest = cs
         .iter()
         .filter(|c| c.name() == "__ihui_seed_v1")
+        .filter(|c| {
+            if seed_domain.is_empty() {
+                return true;
+            }
+            let d = c
+                .domain()
+                .unwrap_or("")
+                .trim_start_matches('.')
+                .to_ascii_lowercase();
+            d == seed_domain || d.ends_with(&format!(".{seed_domain}"))
+        })
         .filter_map(|c| c.value().strip_prefix("v2:"))
         .filter_map(|s| s.parse::<i64>().ok())
         .max();
     matches!(newest, Some(old) if old < saved)
+}
+
+/// 本平台自己的种子哨兵是否存在。19 个平台共用同一份 Cookie 罐且哨兵同名，
+/// 绝不能把别的平台的哨兵当成「本平台已经种过」——否则新平台首次补种会被当成
+/// 已有哨兵而只补缺，匿名 Cookie 挡住有效种子。
+fn seed_own_sentinel_present(cs: &[Cookie<'static>], seed: &serde_json::Value) -> bool {
+    let seed_domain = seed
+        .get("cookieDomain")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .trim_start_matches('.')
+        .to_ascii_lowercase();
+    cs.iter()
+        .filter(|c| c.name() == "__ihui_seed_v1")
+        .any(|c| {
+            if seed_domain.is_empty() {
+                return true;
+            }
+            let d = c
+                .domain()
+                .unwrap_or("")
+                .trim_start_matches('.')
+                .to_ascii_lowercase();
+            d == seed_domain || d.ends_with(&format!(".{seed_domain}"))
+        })
 }
 
 /// 后台商店标签**首次导航前**预种 Cookie/存储脚本。
@@ -1224,7 +1415,7 @@ pub(crate) fn preseed_store_tab_before_navigation(
     // 首次启动时 WebView2 的 CookieManager 可能仍在挂载:失败时静默返回,
     // 页面加载回调里的原补种路径仍会兜底,绝不让预种阻断导航。
     let existing = wv.jar_cookies().unwrap_or_default();
-    let has_sentinel = existing.iter().any(|c| c.name() == "__ihui_seed_v1");
+    let has_sentinel = seed_own_sentinel_present(&existing, &seed);
     let refresh = seed_needs_refresh(&existing, &seed);
     let overwrite = !has_sentinel || refresh;
     if refresh {
@@ -1402,17 +1593,27 @@ fn url_looks_logged_out(url: &str) -> bool {
         "account.xiaomi.com",
         "id.vivo.com.cn",
         "hnid-",
+        "account.honor.com",
         "id1.cloud.huawei.com",
         "passport.baidu.com",
         "passport.kuaishou.com",
+        "passport.tencent.com",
+        "ptlogin2.",
+        "auth.alipay.com",
+        "login.alipay.com",
+        "login.taobao.com",
+        "account.apple.com",
+        "appleid.apple.com",
         "/login",
         "login_page",
         "loginauth",
         "/signin",
+        "sign_in",
         "/register",
         "cas/portal",
         "service/login",
         "oauth/login",
+        "oauth2/login",
         "/p/login",
         "developer/index.html",
         "/webstore/devconsole/register",
@@ -1442,6 +1643,127 @@ fn wechat_mp_page_logged_out(wv: &tauri::webview::Webview) -> bool {
         .unwrap_or(false)
 }
 
+/// 通用页面级掉线探针：除 URL 关键字外，再检查可见密码框、登录表单和扫码登录文案。
+/// 很多 SPA 控制台在掉线后 URL 仍停在 `/console` 一小段时间，只看 URL 会把匿名 Cookie
+/// 提前回写进号池；这里用页面真实内容兜住这段窗口。
+fn generic_page_logged_out(wv: &tauri::webview::Webview) -> bool {
+    let script = r##"(function(){try{
+      if (window.__ihuiStoreSessionLost === true) return JSON.stringify({ loggedOut: true, reason: "session-lost" });
+      var full = String(location.href || "").toLowerCase();
+      var loginUrl = /(accounts\.google\.com|auth\.alipay\.com|account\.xiaomi\.com|id\.vivo\.com\.cn|hnid-|id1\.cloud\.huawei\.com|passport\.baidu\.com|passport\.kuaishou\.com|passport\.tencent\.com|ptlogin2\.|login\.taobao\.com|account\.apple\.com|appleid\.apple\.com|\/login|login_page|loginauth|\/signin|sign_in|\/register|cas\/portal|service\/login|oauth\/login|oauth2\/login|\/p\/login|devconsole\/register)/i;
+      if (loginUrl.test(full)) return JSON.stringify({ loggedOut: true, reason: "url" });
+      var text = ((document.body && document.body.innerText) || "").slice(0, 30000);
+      var host = String(location.hostname || "").toLowerCase();
+      var path = String(location.pathname || "");
+      var head = text.slice(0, 600);
+      // 营销首页/门户首页会用「登录/注册」替代控制台入口，URL 不含 login 也不能回写匿名票。
+      if (host === "app.open.qq.com" && (path === "/" || path.indexOf("/p/") === 0)
+          && /登\s*录/.test(head) && head.indexOf("注册") >= 0) {
+        return JSON.stringify({ loggedOut: true, reason: "yyb-marketing" });
+      }
+      if (host === "open.flyme.cn" && /登\s*录/.test(head)
+          && head.indexOf("注册") >= 0 && text.indexOf("退出") < 0) {
+        return JSON.stringify({ loggedOut: true, reason: "meizu-marketing" });
+      }
+      if (host === "developer.apkpure.com" && path.indexOf("/console") !== 0
+          && /SIGN\s*IN|登\s*录/i.test(head)) {
+        return JSON.stringify({ loggedOut: true, reason: "apkpure-signin" });
+      }
+      // Google Play 未登录时控制台 URL 仍停在 /console/developers, 只渲染开发者账号
+      // 选择器(点击后必然跳 accounts.google.com 重新登录),不能把它当登录态回写。
+      if (host === "play.google.com" && text.indexOf("选择开发者账号") >= 0) {
+        return JSON.stringify({ loggedOut: true, reason: "google-account-chooser" });
+      }
+      // 快手开放平台未登录时根路径是公开营销首页,带头部「登录/注册」和控制台导航,
+      // 根路径 fetch 200 不能当成已登录。
+      if (host === "open.kuaishou.com" && /登\s*录\s*\/\s*注\s*册/.test(head)
+          && text.indexOf("退出") < 0) {
+        return JSON.stringify({ loggedOut: true, reason: "kuaishou-marketing" });
+      }
+      // 华为 HarmonyOS 开发者中心会话失效时控制台只停在空白 loading 壳(接口 401),
+      // 不能再靠根路径 200 误判存活。
+      if (host === "developer.huawei.com" && path.indexOf("hdc-console") >= 0
+          && text.trim().length < 12) {
+        return JSON.stringify({ loggedOut: true, reason: "huawei-blank" });
+      }
+      var visible = function (el) {
+        try {
+          var s = getComputedStyle(el); var r = el.getBoundingClientRect();
+          return s && s.display !== "none" && s.visibility !== "hidden"
+            && parseFloat(s.opacity || "1") > 0.05 && r.width > 2 && r.height > 2;
+        } catch (e) { return false; }
+      };
+      var pwd = false;
+      var inputs = document.querySelectorAll('input[type="password"]');
+      for (var i = 0; i < inputs.length; i++) { if (visible(inputs[i])) { pwd = true; break; } }
+      var loginDom = false;
+      var sels = ['#login_form', 'form.login_form', '.login_form', '.login__type__container', '.qr_login', '#wx_login', '.login_frame',
+        '[class*="login-container"]', '[class*="login_container"]', '[class*="login-form"]', '[class*="login_form"]',
+        '[class*="signin-form"]', '[class*="signin_form"]'];
+      for (var j = 0; j < sels.length && !loginDom; j++) {
+        var els = document.querySelectorAll(sels[j]);
+        for (var k = 0; k < els.length; k++) {
+          var el = els[k];
+          if (!visible(el)) continue;
+          var r = el.getBoundingClientRect();
+          if (r.width * r.height > 12000) { loginDom = true; break; }
+        }
+      }
+      var qrLogin = text.indexOf("扫码登录") >= 0
+        && (text.indexOf("账号登录") >= 0 || text.indexOf("密码登录") >= 0 || text.indexOf("验证码登录") >= 0);
+      var otherLogin = text.indexOf("请使用微信扫一扫") >= 0 || text.indexOf("使用微信扫一扫") >= 0
+        || text.indexOf("请使用支付宝扫一扫") >= 0 || text.indexOf("使用支付宝扫一扫") >= 0
+        || text.indexOf("请使用钉钉扫一扫") >= 0 || text.indexOf("请先登录后继续") >= 0
+        || text.indexOf("请先登录") >= 0 || text.indexOf("登录后即可继续") >= 0
+        || text.indexOf("登录已失效") >= 0 || text.indexOf("登录已过期") >= 0 || text.indexOf("会话已过期") >= 0;
+      return JSON.stringify({ loggedOut: pwd || loginDom || qrLogin || otherLogin,
+        reason: pwd ? "password-form" : loginDom ? "login-dom" : (qrLogin || otherLogin) ? "login-text" : "none" });
+    }catch(e){ return JSON.stringify({ loggedOut: false, error: String(e) }); }})()"##;
+    native_webview_eval_json_sync(wv, script, Duration::from_secs(3))
+        .and_then(|v| v.get("loggedOut").and_then(|x| x.as_bool()))
+        .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod store_login_guard_tests {
+    use super::url_looks_logged_out;
+
+    #[test]
+    fn known_store_login_landings_are_detected() {
+        for url in [
+            "https://auth.alipay.com/login/index.htm",
+            "https://account.apple.com/sign-in",
+            "https://seller.samsungapps.com/login/signIn.as",
+            "https://passport.tencent.com/login",
+            "https://login.taobao.com/member/login.jhtml",
+            "https://open.oppomobile.com/public/login/login_page.html",
+            "https://app.open.qq.com/p/login",
+            "https://account.xiaomi.com/fe/service/login/password",
+            "https://dev.vivo.com.cn/",
+            "https://hnid-drcn.cloud.honor.com/CAS/portal/loginAuth.html",
+            "https://id1.cloud.huawei.com/CAS/portal/loginAuth.html",
+            "https://passport.kuaishou.com/pc/account/login",
+        ] {
+            assert!(url_looks_logged_out(url), "应判为未登录: {url}");
+        }
+    }
+
+    #[test]
+    fn store_console_urls_are_not_misjudged_as_login() {
+        for url in [
+            "https://open.kuaishou.com/console",
+            "https://open.alipay.com/develop/mini/sub/dev-manage?appId=1",
+            "https://dev.vivo.com.cn/documentCenter/doc/1",
+            "https://app.open.qq.com/app/detail/123",
+            "https://open.oppomobile.com/new/developmentDoc/info",
+            "https://mp.weixin.qq.com/wxamp/home/guide",
+            "https://dev.mi.com/xiaomihyperos/documentation/detail",
+        ] {
+            assert!(!url_looks_logged_out(url), "不应误判为未登录: {url}");
+        }
+    }
+}
+
 /// 读取微信页面内保活探针的异步结论：`pending`/`alive`/`lost`/`unknown`。
 fn wechat_mp_probe_status(wv: &tauri::webview::Webview) -> Option<(String, bool)> {
     let script = r#"(function(){try{return JSON.stringify({state:String(window.__ihuiStoreProbeState||""),lost:window.__ihuiStoreSessionLost===true});}catch(e){return JSON.stringify({state:"unknown",lost:false});}})()"#;
@@ -1453,6 +1775,18 @@ fn wechat_mp_probe_status(wv: &tauri::webview::Webview) -> Option<(String, bool)
         .to_string();
     let lost = v.get("lost").and_then(|x| x.as_bool()).unwrap_or(false);
     Some((state, lost))
+}
+
+/// 页面级掉线判定（URL 关键字 + 通用页面内容 + 微信专用内容校验）。
+fn webview_page_logged_out(wv: &tauri::webview::Webview, code: &str) -> bool {
+    match wv.url() {
+        Ok(url) if url_looks_logged_out(url.as_str()) => true,
+        Ok(_) => {
+            generic_page_logged_out(wv)
+                || (code == "wechat-mp" && wechat_mp_page_logged_out(wv))
+        }
+        _ => false,
+    }
 }
 
 /// 找到该平台标签当前 URL,判断是否还在登录/注册阶段。没有标签或读不到 URL 时不拦截。
@@ -1470,14 +1804,10 @@ fn platform_page_logged_out(app: &AppHandle, code: &str) -> bool {
     let Some(wv) = app.get_webview(&crate::embedded_browser::tab_webview_label(tab_id)) else {
         return false;
     };
-    match wv.url() {
-        Ok(url) if url_looks_logged_out(url.as_str()) => true,
-        Ok(_) if code == "wechat-mp" => wechat_mp_page_logged_out(&wv),
-        _ => false,
-    }
+    webview_page_logged_out(&wv, code)
 }
 
-fn dump_store_sessions(app: &AppHandle, only_code: Option<&str>) -> usize {
+fn dump_store_sessions(app: &AppHandle, only_code: Option<&str>, require_verified: bool) -> usize {
     let _dump_guard = DUMP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     // e2e 测试构建(独立 target 目录)绝不能回写真实用户密钥库里的号池种子:
     // 测试常在未登录态打开页面,会把线上几十枚会话票冲成 1~2 枚匿名票,
@@ -1520,6 +1850,12 @@ fn dump_store_sessions(app: &AppHandle, only_code: Option<&str>) -> usize {
                 continue;
             }
         }
+        // 保活轮次只允许回写「本轮探针确认存活(state=1)」的平台：0=未判定/未探到，
+        // 绝不能像 2026-12-26 实测那样把已退出账号的 google-play 旧 Cookie 继续当有效种子刷新。
+        let session_state = store_session_state(p.provider_code);
+        if session_state < 0 || (require_verified && session_state != 1) {
+            continue;
+        }
         if platform_page_logged_out(app, p.provider_code) {
             continue;
         }
@@ -1540,6 +1876,13 @@ fn dump_store_sessions(app: &AppHandle, only_code: Option<&str>) -> usize {
                     return false;
                 }
                 let d = c.domain().unwrap_or("").trim_start_matches('.').to_ascii_lowercase();
+                // 应用宝的平台域是 qq.com，而微信公众平台同属 qq.com 子域；共享 profile
+                // 下不能把 *.weixin.qq.com 的票抄进应用宝种子，否则会跨平台污染。
+                if p.provider_code == "yyb-store"
+                    && (d == "weixin.qq.com" || d.ends_with(".weixin.qq.com"))
+                {
+                    return false;
+                }
                 !d.is_empty() && !domain.is_empty() && seed_domain_allowed(&domain, &d)
             })
             .map(|c| {
@@ -1721,6 +2064,16 @@ fn dump_store_sessions(app: &AppHandle, only_code: Option<&str>) -> usize {
         }
     }
     if written > 0 {
+        // 同步盘/杀软扫描大文件时 std::fs::write 可能阻塞分钟级；期间持续刷保活心跳，
+        // 防止看门狗把正在写盘判成线程卡死而并排重启第二个保活线程。
+        let hb_stop = Arc::new(AtomicBool::new(false));
+        let hb_stop_worker = hb_stop.clone();
+        let hb_handle = std::thread::spawn(move || {
+            while !hb_stop_worker.load(Ordering::Relaxed) {
+                keepalive_beat();
+                std::thread::sleep(Duration::from_secs(1));
+            }
+        });
         if let Ok(text) = serde_json::to_string_pretty(&root) {
             // 先写临时文件再原子替换,避免同步盘写一半或崩溃留下坏 JSON 把整份号池种子弄丢。
             let tmp = path.with_extension("json.tmp");
@@ -1747,6 +2100,8 @@ fn dump_store_sessions(app: &AppHandle, only_code: Option<&str>) -> usize {
                 }
             }
         }
+        hb_stop.store(true, Ordering::Relaxed);
+        let _ = hb_handle.join();
     }
     written
 }
@@ -1961,9 +2316,20 @@ const STORE_PAGE_SCRIPT: &str = r#"
     if (window.__ihuiKeepaliveRunning) return;
     window.__ihuiKeepaliveRunning = true;
     var isWx = location.hostname === "mp.weixin.qq.com";
-    if (isWx) {
-      window.__ihuiStoreProbeState = "pending";
-      window.__ihuiStoreSessionLost = false;
+    window.__ihuiStoreProbeState = "pending";
+    window.__ihuiStoreSessionLost = false;
+    var loginRe = /(accounts\.google\.com|auth\.alipay\.com|account\.xiaomi\.com|id\.vivo\.com\.cn|hnid-|id1\.cloud\.huawei\.com|passport\.baidu\.com|passport\.kuaishou\.com|passport\.tencent\.com|ptlogin2\.|login\.taobao\.com|account\.apple\.com|appleid\.apple\.com|\/login|login_page|loginauth|\/signin|sign_in|\/register|cas\/portal|service\/login|oauth\/login|oauth2\/login|\/p\/login|devconsole\/register)/i;
+    function mark(res) {
+      try {
+        var finalUrl = String((res && res.url) || "");
+        var status = res && typeof res.status === "number" ? res.status : 0;
+        var lost = (!!finalUrl && loginRe.test(finalUrl))
+          || status === 401 || status === 403 || (res && res.type === "opaqueredirect");
+        window.__ihuiStoreSessionLost = lost;
+        window.__ihuiStoreProbeState = lost ? "lost" : "alive";
+      } catch (e) {
+        window.__ihuiStoreProbeState = "unknown";
+      }
     }
     try {
       var root = location.origin + "/";
@@ -1989,10 +2355,14 @@ const STORE_PAGE_SCRIPT: &str = r#"
             window.__ihuiStoreProbeState = lost ? "lost" : "alive";
             return;
           }
-          // 预置接口参数不兼容时(400/401),再用站点根兜底一次
+          // 预置接口参数不兼容时(400/401/500),再用站点根兜底一次；只有兜底也失败
+          // 或兜底响应本身就是登录页时才判掉线，避免把普通业务错误误判成退登。
           if (!res.ok && url !== root) {
-            return fetch(root, { credentials: "include", cache: "no-store" }).catch(function () {});
+            return fetch(root, { credentials: "include", cache: "no-store" })
+              .then(function (r2) { mark(r2); })
+              .catch(function () { window.__ihuiStoreProbeState = "unknown"; });
           }
+          mark(res);
         })
         .catch(function () {
           if (isWx) {
@@ -2000,12 +2370,15 @@ const STORE_PAGE_SCRIPT: &str = r#"
             return;
           }
           if (url !== root) {
-            fetch(root, { credentials: "include", cache: "no-store" }).catch(function () {});
+            return fetch(root, { credentials: "include", cache: "no-store" })
+              .then(function (r2) { mark(r2); })
+              .catch(function () { window.__ihuiStoreProbeState = "unknown"; });
           }
+          window.__ihuiStoreProbeState = "unknown";
         })
         .then(function () { window.__ihuiKeepaliveRunning = false; });
     } catch (e) {
-      if (isWx) window.__ihuiStoreProbeState = "unknown";
+      window.__ihuiStoreProbeState = "unknown";
       window.__ihuiKeepaliveRunning = false;
     }
   };
@@ -2138,10 +2511,15 @@ pub async fn open_store_accounts_as_tabs(
 ) -> Result<usize, String> {
     let _opening_guard = StoreTabsOpeningGuard::enter();
     ensure_keepalive(app);
+    let startup_auto_open = only.is_none();
     let mut opened = 0usize;
     let mut first_id: Option<u64> = None;
     let mut visible_id: Option<u64> = None;
-    for p in STORE_AUTO_OPEN {
+    // 三星等平台的会话空闲窗口很短：启动时先把三星标签建出来并在首轮保活里先命中它，
+    // 否则 19 个标签串行初始化几分钟会把它拖到过期才第一次访问。
+    let mut ordered: Vec<&AutoOpenPlatform> = STORE_AUTO_OPEN.iter().collect();
+    ordered.sort_by_key(|p| if p.provider_code == "samsung" { 0u8 } else { 1u8 });
+    for p in ordered {
         // 注意:`IHUI_STORE_LOGIN_VISIBLE` 只决定**窗口亮不亮**,不决定开不开标签。
         // 早先这里用它过滤平台,结果默认(不设变量)一个标签都不开、保活全废 ——
         // 启动自动打开的语义是「后台静默把 7 个后台都挂上」,不是「等你点名才干活」。
@@ -2160,6 +2538,11 @@ pub async fn open_store_accounts_as_tabs(
                 opened += 1;
                 continue;
             }
+        }
+        // 启动自动打开只保留「确实还有已登录会话」的平台；未登录/过期的不建隐藏
+        // WebView（省下每平台一个渲染进程的内存），用户手动点开登录时仍按原流程建标签。
+        if startup_auto_open && !store_seed_session_alive(p).await {
+            continue;
         }
         let Some((id, _label)) = crate::embedded_browser::open_background_tab_for_url(
             app.clone(),
@@ -2216,6 +2599,10 @@ pub async fn open_store_accounts_as_tabs(
     }
     start_pending_seed_worker(app);
     if opened == 0 {
+        if startup_auto_open {
+            log::info!("[store-browser] 启动自动打开: 没有探活有效的已登录商店后台，跳过建隐藏标签");
+            return Ok(0);
+        }
         return Err("没有需要打开的商店后台(检查 only 点名)".to_string());
     }
     log::info!(
@@ -2281,7 +2668,7 @@ pub fn flush_store_tabs_on_close(app: &AppHandle) {
         let domain = platform_domain(p);
         kept += renew_store_cookies(&wv, false, Some(domain.as_str()));
     }
-    let written = dump_store_sessions(app, None);
+    let written = dump_store_sessions(app, None, false);
     log::info!(
         "[store-browser] 内置浏览器关窗: {} 枚会话级 Cookie 已转持久, 回写 {} 个平台种子",
         kept,
@@ -2320,7 +2707,7 @@ pub fn flush_store_tab_before_close(app: &AppHandle, tab_id: u64) {
         if let Some(wv) = app.get_webview(&crate::embedded_browser::tab_webview_label(tab_id)) {
             let domain = platform_domain(p);
             let kept = renew_store_cookies(&wv, false, Some(domain.as_str()));
-            let written = dump_store_sessions(app, Some(code.as_str()));
+            let written = dump_store_sessions(app, Some(code.as_str()), false);
             log::info!(
                 "[store-browser] 标签 {} 关闭前: {} 枚会话级 Cookie 已转持久, 回写 {} 个平台种子",
                 code,
@@ -2460,7 +2847,7 @@ fn on_browser_page_loaded_inner(
                     // 清 Cookie：用户刚扫码登录拿到的新票、或平台刚轮换的新 token
                     // 会被旧快照清掉，表现就是「扫完还是掉」。之后一律只补缺失项。
                     let existing = wv.jar_cookies().unwrap_or_default();
-                    let has_sentinel = existing.iter().any(|c| c.name() == "__ihui_seed_v1");
+                    let has_sentinel = seed_own_sentinel_present(&existing, &seed);
                     let refresh = seed_needs_refresh(&existing, &seed);
                     if refresh {
                         log::info!(
@@ -2535,11 +2922,30 @@ fn on_browser_page_loaded_inner(
                 };
                 if retry {
                     if let Some(p) = STORE_AUTO_OPEN.iter().find(|p| p.provider_code == code) {
-                        log::info!(
-                            "[store-browser] 标签 {} 仍在未登录页，回跳入口重试一次: {}",
-                            code,
-                            page_url
-                        );
+                        // 上一跳已经证实落在未登录页：profile 里的票可能被登录页下发的匿名
+                        // 会话顶掉了，此时仅靠「只补缺」会永远绕过种子继续停在登录页。
+                        // 用号池种子覆盖重种一次再回入口——若回落前 Cookie 轮换导致种子已失效，
+                        // 下面的 POST_SEED_RETRY 只允许一次，不会死循环。
+                        if let Some(seed) = load_session_seed(code) {
+                            let domain = platform_domain(p);
+                            let (applied, _skipped) =
+                                seed_native_cookies_with_policy(wv, &domain, &seed, true);
+                            let _ = wv.eval(build_seed_script_overwrite(&seed));
+                            let _ = register_store_storage_init_script(wv, &seed);
+                            log::info!(
+                                "[store-browser] 标签 {} 落在未登录页，按号池种子覆盖重种 {}/{} 后回跳入口重试一次: {}",
+                                code,
+                                applied,
+                                seed.get("cookies").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0),
+                                page_url
+                            );
+                        } else {
+                            log::info!(
+                                "[store-browser] 标签 {} 仍在未登录页，回跳入口重试一次: {}",
+                                code,
+                                page_url
+                            );
+                        }
                         let _ = native_webview_navigate(wv, p.login_url);
                         return;
                     }
@@ -2553,34 +2959,11 @@ fn on_browser_page_loaded_inner(
     if let Some(script) = store_page_script_for(code) {
         let _ = wv.eval(script);
     }
-    // ② 回写种子(节流:同一平台 20 秒内只落盘一次 —— 一次加载会连带若干子导航)
-    {
-        static LAST_DUMP: Mutex<Vec<(String, u64)>> = Mutex::new(Vec::new());
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
-        let mut guard = LAST_DUMP.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some((_, ts)) = guard.iter_mut().find(|(c, _)| c.as_str() == code) {
-            if now.saturating_sub(*ts) < 20 {
-                drop(guard);
-                mark_store_tab_seeded(tab_id);
-                return;
-            }
-            *ts = now;
-        } else {
-            guard.push((code.to_string(), now));
-        }
-    }
-    let written = dump_store_sessions(app, Some(code));
+    // ② 页面加载阶段不再回写种子：SPA 控制台掉线后会在原 URL 先渲染匿名登录页 /
+    //    空白骨架，页面动画和脚本还没跑完，这时抓 Cookie 等于把匿名票覆盖掉好种子。
+    //    登录后回写统一交给 keepalive 轮次：它先跑页面探针、核验页面内容，确认存活
+    //    才续期并落盘；扫码成功也最迟下一轮（≤60 秒）自动入库。
     mark_store_tab_seeded(tab_id);
-    if written > 0 {
-        log::info!(
-            "[store-browser] 标签 {} 页面加载后回写 {} 个平台种子",
-            code,
-            written
-        );
-    }
 }
 
 /// 进程内只启动一次:每 10 分钟对**已打开**的账号窗口做一次同源静默 GET。
@@ -2674,6 +3057,10 @@ fn keepalive_worker_loop(app: AppHandle) {
                 );
             }
             keepalive_paced_sleep(2);
+        STORE_SESSION_STATE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
         // ① 内置浏览器里的商店标签(默认形态):同一份续期逻辑作用到子 webview 上。
         //    标签与主窗**不共享** profile(内置浏览器走 `builtin-browser-profile`),
         //    但仍要按平台域过滤 —— 别把同 profile 里本站会话票也改成 30 天。
@@ -2708,48 +3095,66 @@ fn keepalive_worker_loop(app: AppHandle) {
                     "window.__ihuiStoreKeepalive && window.__ihuiStoreKeepalive();".to_string()
                 });
             let _ = native_webview_eval_bounded(&wv, &keepalive_js, Duration::from_secs(4));
-            // 微信公众平台掉线后根路径仍是 200 的扫码登录页：必须等页面内的真实保活
-            // 探针拿回接口结果，确认服务端会话还活着才允许本地续期/回写，否则会把匿名
-            // 登录页覆盖进已保存的有效种子。
-            if code == "wechat-mp" {
-                let mut probe_state = String::new();
-                let mut probe_lost = false;
-                for _ in 0..60 {
-                    std::thread::sleep(Duration::from_millis(300));
-                    keepalive_beat();
-                    if let Some((state, lost)) = wechat_mp_probe_status(&wv) {
-                        probe_state = state;
-                        if lost
-                            || probe_state == "alive"
-                            || probe_state == "lost"
-                            || probe_state == "unknown"
-                        {
-                            probe_lost = lost;
-                            break;
-                        }
+            // 全平台统一：等页面内真实保活探针拿回结果，并核对页面内容，确认服务端
+            // 会话还活着才允许本地续期/回写。SPA 控制台掉线后会先在原 URL 渲染匿名
+            // 登录表单，如果只看 URL 就续期+回写，会把匿名票覆盖进已保存的有效种子。
+            let mut probe_state = String::new();
+            let mut probe_lost = false;
+            let (tries, step_ms) = if code == "wechat-mp" {
+                (60u32, 300u64)
+            } else {
+                (150u32, 100u64)
+            };
+            for _ in 0..tries {
+                std::thread::sleep(Duration::from_millis(step_ms));
+                keepalive_beat();
+                if let Ok(u) = wv.url() {
+                    if url_looks_logged_out(u.as_str()) {
+                        probe_lost = true;
+                        probe_state = "lost".to_string();
+                        break;
                     }
                 }
-                if probe_lost || wechat_mp_page_logged_out(&wv) {
-                    log::warn!("[store-browser] 标签 wechat-mp 已掉登录（页面/接口判定），跳过本轮续期与回写，保留上次有效种子");
-                    keepalive_paced_sleep(3);
-                    continue;
-                }
-                if probe_state != "alive" {
-                    // 没确认存活(含探针超时)时先按未登录态处理，避免本轮收尾的
-                    // dump_store_sessions 又把旧 Cookie 当有效登录态回写。
-                    let _ = native_webview_eval_bounded(
-                        &wv,
-                        "window.__ihuiStoreSessionLost = true;",
-                        Duration::from_secs(1),
-                    );
-                    log::warn!(
-                        "[store-browser] 标签 wechat-mp 保活校验未确认(state={})，本轮跳过续期与回写",
-                        if probe_state.is_empty() { "pending" } else { probe_state.as_str() }
-                    );
-                    keepalive_paced_sleep(3);
-                    continue;
+                if let Some((state, lost)) = wechat_mp_probe_status(&wv) {
+                    if !state.is_empty() && state != "pending" {
+                        probe_state = state;
+                        probe_lost = lost;
+                        break;
+                    }
                 }
             }
+            if probe_lost || webview_page_logged_out(&wv, &code) {
+                let _ = native_webview_eval_bounded(
+                    &wv,
+                    "window.__ihuiStoreSessionLost = true;",
+                    Duration::from_secs(1),
+                );
+                log::warn!(
+                    "[store-browser] 标签 {} 已掉登录（页面/接口判定），跳过本轮续期与回写，保留上次有效种子",
+                    code
+                );
+                mark_store_session_state(&code, -1);
+                keepalive_paced_sleep(3);
+                continue;
+            }
+            if probe_state != "alive" {
+                // 没确认存活(含探针超时)时先按未登录态处理，避免本轮收尾的
+                // dump_store_sessions 又把旧 Cookie 当有效登录态回写。
+                let _ = native_webview_eval_bounded(
+                    &wv,
+                    "window.__ihuiStoreSessionLost = true;",
+                    Duration::from_secs(1),
+                );
+                log::warn!(
+                    "[store-browser] 标签 {} 保活校验未确认(state={})，本轮跳过续期与回写",
+                    code,
+                    if probe_state.is_empty() { "pending" } else { probe_state.as_str() }
+                );
+                mark_store_session_state(&code, -1);
+                keepalive_paced_sleep(3);
+                continue;
+            }
+            mark_store_session_state(&code, 1);
             let renewed = renew_store_cookies(&wv, true, Some(domain.as_str()));
             if renewed > 0 {
                 log::info!("[store-browser] 标签 {} 续期 {} 枚 Cookie", code, renewed);
@@ -2776,7 +3181,7 @@ fn keepalive_worker_loop(app: AppHandle) {
         }
         // 每轮心跳后把各账号窗口的 Cookie 回写本机密钥库种子:登录一次后即自动备份,
         // 换机/重装时把种子带回即可复原登录态(只写密钥目录,不进仓、不打日志值)。
-        let written = dump_store_sessions(&app, None);
+        let written = dump_store_sessions(&app, None, true);
         if written > 0 {
             log::info!("[store-browser] 已回写 {} 个平台的登录态种子", written);
         }
@@ -2840,7 +3245,7 @@ const STORE_AUTO_OPEN: &[AutoOpenPlatform] = &[
     },
     AutoOpenPlatform {
         provider_code: "yyb-store",
-        login_url: "https://app.open.qq.com/p/login",
+        login_url: "https://app.open.qq.com/",
         default_uid: "7350840021430848512",
         label: "腾讯应用宝",
         api_hosts: &["app.open.qq.com"],

@@ -3414,7 +3414,9 @@
           "totalItems": "{count}",
           "totalPapers": "試験問題合計",
           "updateSuccess": "更新しました",
-          "yes": "はい"
+          "yes": "はい",
+          "loadFailed": "试卷一覧の読み込みに失敗しました",
+          "durationInvalid": "試験時間は 1〜600 の整数（分）で入力してください"
         },
         "papersManual": {
           "assemble": "({count})",
