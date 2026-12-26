@@ -2765,7 +2765,9 @@
           "timeUpAutoSubmit": "시간 종료, 자동 제출 중...",
           "title": "온라인 시험",
           "totalScoreLabel": "총점:",
-          "wrong": "틀림"
+          "wrong": "틀림",
+          "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요.",
+          "retry": "다시 시도"
         },
         "programming": {
           "back": "교육 관리로 돌아가기",
@@ -2790,7 +2792,9 @@
           "submit": "제출",
           "submitted": "제출됨",
           "subtitle": "온라인 프로그래밍 채점 및 제출",
-          "title": "프로그래밍 시험"
+          "title": "프로그래밍 시험",
+          "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요.",
+          "retry": "다시 시도"
         }
       },
       "certificate": {
