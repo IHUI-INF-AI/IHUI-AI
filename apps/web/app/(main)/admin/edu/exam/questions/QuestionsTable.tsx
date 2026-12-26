@@ -81,13 +81,13 @@ export function QuestionsTable({
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" onClick={() => onEdit(q)}>
+              <Button variant="ghost" size="sm" aria-label={t('edit')} onClick={() => onEdit(q)}>
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <RowDeleteButton onClick={() => onDelete(q)} disabled={deletePending} />
+                <RowDeleteButton aria-label={t('delete')} onClick={() => onDelete(q)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>

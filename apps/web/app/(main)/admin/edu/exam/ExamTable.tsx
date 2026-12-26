@@ -108,13 +108,13 @@ export function ExamTable({ rows, isLoading, error, onEdit, onDelete, deletePend
               </Button>
             </Tooltip>
             <Tooltip content={t('editTitle')}>
-              <Button variant="ghost" size="sm" onClick={() => onEdit(p)}>
+              <Button variant="ghost" size="sm" aria-label={t('editTitle')} onClick={() => onEdit(p)}>
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>
             <Tooltip content={t('deleteTitle')}>
               <span className="inline-flex">
-                <RowDeleteButton onClick={() => onDelete(p)} disabled={deletePending} />
+                <RowDeleteButton aria-label={t('deleteTitle')} onClick={() => onDelete(p)} disabled={deletePending} />
               </span>
             </Tooltip>
           </div>
