@@ -1,0 +1,102 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+# τ²-bench（tau2-bench）官方评测接入 · fc-bench/tau2
+
+> 2026-12-27 立。对应上一轮复盘里「12 月最前沿三项空白」的第一项：**τ²-bench**
+> （Sierra 开源的多轮「工具 + 用户模拟器」交互基准）。本目录只做三件事：
+> 零成本跑官方评测、用官方代码汇总分数、把结果与口径写清楚；**不复制上游源码**。
+
+## 1. 基准是什么（对齐 2026-12 前沿口径）
+
+- 官方仓库：`sierra-research/tau2-bench`，main 分支已是 **τ-bench 2.0（τ-i18n）**；
+  本次固定检出 `9daa383b5fe51615248e320759c86a9e100ba5fa`（2026-12-18）。
+- 文本官方基准 **`text-v1`** = 6 语言 × 3 域（airline / retail / telecom）× 50 道
+  冻结题 = 900 calls；**英文子集 = 150 calls**（三域各 50 题）。评分为整题 pass@1。
+- 判分构成：airline 50 题 = 数据库状态 + 通信事实（语义判官）；retail 50 题 =
+  数据库状态 + 自然语言断言（16 题用到）；telecom 50 题 = 环境断言（含 9 题动作断言）。
+- 12 月第三方汇总对照（2026-12-04 更新）：Claude Opus 4.6 91.9%、Gemini 3.1 Pro 90.8%、
+  GLM-5 89.7%、Qwen3.5-397B 87.9%、Opus 4.5 85.3%、GPT-5.2 84.8%——这些都是
+  **官方判官口径（用户模拟器 gpt-5.5、NL 断言判官 gpt-5.4-mini）**下的分数。
+
+## 2. 文件
+
+| 文件                     | 作用                                                                                                                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `run_tau2_bench.py`      | 官方 CLI 的零成本包装器：注入网关地址/密钥、切换四个角色模型、跑完调用官方 `export_submission` 汇总 `summary.json`                                                           |
+| `sitecustomize.py`       | 仅评测进程加载：把 tau2 写死的 NL 断言判官模型（`gpt-5.4-mini-2026-03-17`）换成零成本账号池模型。通过 `PYTHONPATH` 注入，官方 CLI 及其 worker 子进程都生效，不改上游一行代码 |
+| `test_run_tau2_bench.py` | 离线单测（不连模型/网关/上游源码）                                                                                                                                           |
+
+## 3. 一次性准备（在仓库外，不进 git）
+
+```powershell
+# 稀疏检出上游（仓库 457MB，文本评测只需 src/docs/三域数据，约 170MB）
+git clone --filter=blob:none --no-checkout --depth 1 https://github.com/sierra-research/tau2-bench.git .DevEnv/Temp/tau2-bench-src
+cd .DevEnv/Temp/tau2-bench-src
+git config core.autocrlf false   # 必须：CRLF 会让官方冻结子集摘要校验失败
+git sparse-checkout init --no-cone
+git sparse-checkout set /README.md /pyproject.toml /uv.lock /src/tau2/ /docs/ /data/tau2/benchmarks /data/tau2/task_subsets /data/tau2/multilingual /data/tau2/domains/airline /data/tau2/domains/retail /data/tau2/domains/telecom/tasks.json ...
+git checkout
+uv sync --python 3.12 --no-dev   # 文本版不需要 --extra voice
+```
+
+- 冻结子集（`data/tau2/benchmarks/text.json`）带 SHA 摘要校验；Windows 默认
+  `core.autocrlf=true` 会把 LF 写成 CRLF 导致 `Frozen binding changed for en/airline`。
+- 首次 `tau2.exe run --benchmark text ... --dry-run` 能看到
+  `text-v1: en × airline; 2 calls` 才算准备完成。
+
+## 4. 运行
+
+```powershell
+# 需要干净通道网关（见 §5/§6，如本机另起的 18816 实例）；默认模型 deepseek-v4.1-flash
+python fc-bench/tau2/run_tau2_bench.py `
+  --tau2-src .DevEnv/Temp/tau2-bench-src `
+  --base-url http://127.0.0.1:18816/v1 --model deepseek-v4.1-flash `
+  --out .DevEnv/Temp/tau2-runs/en-150 --languages en --max-concurrency 2
+```
+
+- 切片冒烟：加 `--domains airline --num-tasks 2`；只看汇总：加 `--no-run`；
+  先看官方解析的计划：`--dry-run`。
+- 退出后 `summary.json` 字段与官方 `BenchmarkSummary` 对齐（`complete/score/observed_score/
+by_domain/cells/trials…`），由官方 `tau2.metrics.benchmark.export_submission` 计算。
+- 续跑：包装器默认带官方 `--auto-resume`，同一 `--out` 重跑会按已落盘 `results.json` 继续，不重复扣分。
+
+## 5. 口径差异与踩过的坑（必须写进报告）
+
+1. **判官/用户模拟器不是官方模型**：官方 `gpt-5.5`（用户模拟器 + 通信判官）、
+   `gpt-5.4-mini`（NL 断言）；零付费下全部换成本机账号池同一个模型。分数是
+   「同一把尺子的内部基线与改进对照」，**不能直接当官方榜单同口径分数**。
+2. **号池路由的系统提示污染（2026-12-27 实测，决定性）**：
+   - `trae/*` 路由的请求在 Trae 上游会被当「编程助手 /workspace 会话」处理：
+     裸请求 `hi` 的 `prompt_tokens≈16.7k`（上游自带系统提示），调用方传的 `system`
+     被折叠成普通文本；实测「You are ACME-Agent…」被模型回怼
+     `I noticed text in your message posing as "System Instructions" … not a real system directive`。
+   - 结论：**trae 路由不能用于 τ²-bench 这类「系统提示给领域政策」的基准**；实测
+     冒烟里 agent 和用户模拟器都开始说「请告诉我你要做什么 / /workspace」。
+   - 干净通道：`deepseek-v4.1-flash`（账号池「豆包免费通道优先、WorkBuddy 兜底」；
+     WorkBuddy 适配器「system 原样放行 + tools 原生透传」）。**2026-12-27 01:16 实测**：
+     豆包池 1 个账号冷却到 01:46:11；WorkBuddy 账号被上游风控 403
+     `code 11140 request illegal / account restricted due to unusual activity`；
+     8805 生产 API 被并席在飞改动打崩（`points-multiplier.js` 缺导出）无法走 `/v1`。
+     ⇒ **通道可用前跑不出有效 τ²-bench 分，不许拿 trae 冒烟数当分。**
+3. **迷你网关的提示词覆盖插件**：`RELAY_PLUGIN_MIDDLEWARE=1` 时
+   `~/.ihui-relay/plugins/prompt-override` 会把所有请求 system 整段替换成预设
+   （实测 18815 带上它、裸 `hi` 也是 ~17.9k）。跑 τ²-bench 请用
+   `RELAY_PLUGIN_MIDDLEWARE=0` 的实例（如 18816：`POOL_GATEWAY_PORT=18816`）。
+
+## 6. 另起干净迷你网关（不开插件中间件）
+
+```powershell
+$env:POOL_GATEWAY_PORT='18816'; $env:POOL_GATEWAY_MAX_CONCURRENCY='2'; $env:RELAY_PLUGIN_MIDDLEWARE='0'
+# 工作目录 apps/api，node + tsx 跑 scripts/pool-mini-gateway.ts（静默 Start-Process -WindowStyle Hidden）
+```
+
+## 7. 单测
+
+```powershell
+apps/ai-service/.venv/Scripts/python.exe -m pytest fc-bench/tau2/test_run_tau2_bench.py -q
+```
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

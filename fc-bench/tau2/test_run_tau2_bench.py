@@ -1,0 +1,104 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""τ²-bench 零成本包装器的离线测试：不连模型、不连网关、不依赖 tau2 源码。"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import run_tau2_bench as bench  # noqa: E402
+
+
+def _args(argv: list[str] | None = None):
+    return bench.parse_args(
+        ["--tau2-src", str(HERE), "--out", "C:/tmp/tau2-out"] + (argv or [])
+    )
+
+
+def test_build_cli_args_uses_official_text_benchmark() -> None:
+    cmd = bench.build_cli_args(_args())
+    assert cmd[:4] == ["run", "--benchmark", "text", "--agent-llm"]
+    assert cmd[4] == "openai/deepseek-v4.1-flash"
+    joined = " ".join(cmd)
+    assert "--user-llm-args" in joined
+    assert "--communicate-judge" in joined
+    # 三个语言/域名参数按逗号拆开、逐个重复传参
+    assert cmd.count("--language") == 1
+    assert cmd.count("--domain") == 3
+    assert cmd[cmd.index("--domain") + 1] == "airline"
+    # 默认 0 = 官方冻结全集，不裁剪；非交互续跑必须带 --auto-resume
+    assert "--num-tasks" not in cmd
+    assert "--auto-resume" in cmd
+
+    judge = json.loads(cmd[cmd.index("--communicate-judge") + 1])
+    assert judge["model"] == "openai/deepseek-v4.1-flash"
+    assert judge["model_args"] == {"temperature": 0}
+
+
+def test_build_cli_args_supports_slice_and_dry_run() -> None:
+    cmd = bench.build_cli_args(
+        _args(
+            [
+                "--domains",
+                "airline",
+                "--languages",
+                "en,zh",
+                "--num-tasks",
+                "2",
+                "--max-concurrency",
+                "1",
+                "--dry-run",
+            ]
+        )
+    )
+    assert cmd[cmd.index("--num-tasks") + 1] == "2"
+    assert cmd[cmd.index("--max-concurrency") + 1] == "1"
+    assert cmd.count("--language") == 2
+    assert cmd[-1] == "--dry-run"
+
+
+def test_build_env_injects_gateway_and_nl_judge_patch() -> None:
+    env = bench.build_env(_args())
+    assert env["OPENAI_API_BASE"] == "http://127.0.0.1:18816/v1"
+    assert env["OPENAI_API_KEY"]
+    assert env["PYTHONPATH"].split(bench.os.pathsep)[0] == str(HERE)
+    assert env["IHUI_TAU2_NL_JUDGE_MODEL"] == "openai/deepseek-v4.1-flash"
+    assert json.loads(env["IHUI_TAU2_NL_JUDGE_ARGS"]) == {"temperature": 0}
+    # 补丁文件与包装器同目录，保证 PYTHONPATH 注入的 sitecustomize 可被找到
+    assert (HERE / "sitecustomize.py").exists()
+
+
+def test_tau2_bin_and_python_resolve_windows_and_posix(tmp_path: Path) -> None:
+    win = tmp_path / "win"
+    (win / ".venv" / "Scripts").mkdir(parents=True)
+    (win / ".venv" / "Scripts" / "tau2.exe").write_text("", encoding="utf-8")
+    (win / ".venv" / "Scripts" / "python.exe").write_text("", encoding="utf-8")
+    assert bench.tau2_bin(win).name == "tau2.exe"
+    assert bench.tau2_python(win).name == "python.exe"
+
+    posix = tmp_path / "posix"
+    (posix / ".venv" / "bin").mkdir(parents=True)
+    (posix / ".venv" / "bin" / "tau2").write_text("", encoding="utf-8")
+    (posix / ".venv" / "bin" / "python").write_text("", encoding="utf-8")
+    assert bench.tau2_bin(posix).name == "tau2"
+    assert bench.tau2_python(posix).name == "python"
+
+
+def test_summary_snippet_is_valid_python() -> None:
+    compile(bench._SUMMARY_SNIPPET, "summary_snippet", "exec")
+    assert "export_submission" in bench._SUMMARY_SNIPPET
+
+
+def test_sitecustomize_is_a_noop_without_env() -> None:
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)  # 未配环境变量必须静默通过
+    assert ns["_apply"]() is None
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
