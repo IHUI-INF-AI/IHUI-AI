@@ -1394,6 +1394,14 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **109 passed**（新增 1 条回归：规划期间画面变化时动作决策与 `done` 决策均作废返回 `stale`，下一拍按最新画面重新规划并成功执行动作）。
 - **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
 
+### 9.39 官方 Skydive 对齐第九十批：过期成功决策也清零连续失败计数
+
+- **问题**：第八十九批在画面变化返回 `stale` 前没有清零 `_error_count`。若模型第一次超时、第二次成功但画面变化使决策作废、随后再超时，会被误算为“连续两次失败”而提前暂停，实际两次失败之间已有一次成功规划返回。
+- **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 在 `_plan_step` 成功返回后立即清零 `_error_count`，再做画面修订号一致性校验；`stale` 仍不消费修订号、不执行动作、不发终态事件。
+- **复用与单一真相源**：沿用既有 `BackgroundActionScheduler` 错误计数与修订号校验，不新增组件、接口或协议字段。
+- **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **110 passed**（新增 1 条回归：失败 → 成功但画面变化作废 → 再失败时不暂停，下一拍仍可规划并成功执行动作）。
+- **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
+
 ## 9. 验证
 
 ```powershell

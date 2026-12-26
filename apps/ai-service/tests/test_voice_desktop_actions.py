@@ -4405,3 +4405,67 @@ def test_background_action_discards_stale_plan_when_screen_changes_during_planni
         await scheduler.close()
 
     asyncio.run(run())
+
+
+def test_background_action_stale_success_resets_consecutive_failure_count() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "初始弹窗"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        observations: list[str] = []
+        acted: list[str] = []
+
+        async def flaky_then_stale_plan(goal: str, observation: str, history: list[dict[str, Any]]):
+            observations.append(observation)
+            attempt = len(observations)
+            if attempt == 1:
+                raise RuntimeError("第一次临时超时")
+            if attempt == 2:
+                live.revision = 2
+                live.text = "规划期间变了的新弹窗"
+                return {"action": "click_label", "label": "确定"}
+            if attempt == 3:
+                raise RuntimeError("第二次临时超时")
+            return {"action": "click_label", "label": "确定"}
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append(action)
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=flaky_then_stale_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler.configure(True, "看到弹窗点确定")
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler.enabled is True
+
+        # 规划成功但画面变化导致旧决策作废:模型本身没失败,连续失败计数必须清零。
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "stale"
+        assert scheduler.enabled is True
+
+        # 画面更新后再次模型失败:这是“作废成功”后的第一次失败,不能按连续两次失败暂停。
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler.enabled is True
+        assert not any(event.get("state") == "paused" for event in events)
+
+        # 下一拍仍可继续规划并成功执行动作。
+        live.revision = 3
+        live.text = "第三个弹窗"
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert acted == ["click_label"]
+        assert observations == ["初始弹窗", "初始弹窗", "规划期间变了的新弹窗", "第三个弹窗"]
+        await scheduler.close()
+
+    asyncio.run(run())
