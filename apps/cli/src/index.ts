@@ -97,6 +97,7 @@ import {
   createSession,
   type ChatMessage,
 } from './commands/session.js'
+import { sessionTreeMatchesHistory, type SessionTree } from './sessions/session-tree.js'
 // G-816014 装配:resume 对账压缩时间线(收敛器在 @ihui/context-compaction,账本介质见该模块头注)。
 import { recoverCompactionTimelinesForSession } from './compaction-timeline-resume.js'
 import { writeAgentsMd, agentsMdExists } from './commands/template.js'
@@ -614,6 +615,13 @@ program
 interface ResolvedSession {
   sessionId?: string
   history?: ChatMessage[]
+  /** WP3：旧会话文件里保存的会话树（仅在形状合法且与激活支线历史逐条一致时带回）。 */
+  tree?: SessionTree
+}
+
+function resolvedTreeOf(session: { tree?: unknown; history: ChatMessage[] }): SessionTree | undefined {
+  const tree = session.tree
+  return sessionTreeMatchesHistory(tree, session.history) ? tree : undefined
 }
 
 /**
@@ -673,7 +681,12 @@ export function resolveSession(opts: Record<string, unknown>): ResolvedSession {
       humanNote(
         chalk.dim(t('cli.sessionResumed', { id: session.id, count: session.history.length })),
       )
-      return { sessionId: session.id, history: session.history }
+      const resumedTree = resolvedTreeOf(session)
+      return {
+        sessionId: session.id,
+        history: session.history,
+        ...(resumedTree ? { tree: resumedTree } : {}),
+      }
     }
     humanNote(chalk.yellow(t('cli.noSessions')))
     return {}
@@ -686,7 +699,12 @@ export function resolveSession(opts: Record<string, unknown>): ResolvedSession {
       humanNote(
         chalk.dim(t('cli.sessionResumedWithId', { id: session.id, count: session.history.length })),
       )
-      return { sessionId: session.id, history: session.history }
+      const resumedTree = resolvedTreeOf(session)
+      return {
+        sessionId: session.id,
+        history: session.history,
+        ...(resumedTree ? { tree: resumedTree } : {}),
+      }
     }
     // F-010:错误走 stderr(修前 console.info 写 stdout,管道下 process.exit 不等 flush ⇒ 丢失)
     errorExit(chalk.red(t('common.notFound', { target: opts.resume as string })))
@@ -1298,6 +1316,7 @@ program
           : { ptcOsSandboxRoot: resolvePtcOsSandboxRootFlag(opts) }),
         sessionId: session.sessionId,
         history: session.history,
+        tree: session.tree,
         enableMcp: cfg.enableMcp,
         allowDangerous: cfg.allowDangerous,
         planFirst: cfg.planFirst,
