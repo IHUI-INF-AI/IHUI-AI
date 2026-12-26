@@ -63,6 +63,8 @@ mod desktop_uia;
 mod desktop_privacy;
 // 2026-12-24 立:Skydive 类桌面设置(操作速度三档,落 skydive-settings.json)。
 mod desktop_skydive_settings;
+// 2026-12-26 立:官方 Skydive 对齐第七十六批,原生后台看屏引擎(关主窗后仍在 Rust 线程采最新变化帧)。
+mod desktop_background_watch;
 // 2026-12-26 立:「网络加速 · 8K」本机托管（免费 WARP 身份 + 免费节点 + 本地加速器，
 // 随桌面端分发，用户点一次开关即可；关/退出自动还原系统代理）。
 mod net_accel;

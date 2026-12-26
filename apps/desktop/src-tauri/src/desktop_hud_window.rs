@@ -1209,6 +1209,8 @@ pub fn desktop_hud_status() -> Value {
 /// annotation-remove(:id)(点标注右上角小 × 单独删除一条常驻标注)。
 /// 连续看屏帧参数:复用既有 screenshot_screen 动作的安全门/隐私屏蔽/变化帧门控,
 /// 限制宽度 960 只为实时看屏省带宽;`watch-frame` 跟随前台屏幕,`watch-frame:<n>` 指定显示器。
+/// 第七十六批新增 `watch-engine:start[:会话标识] / stop / status / next[:显示器序号]`,
+/// 由原生后台看屏引擎处理(与看屏同属既有 `desktop_hud_action` 窄桥,不新增桌面命令)。
 fn watch_frame_params(raw: &str) -> Option<Value> {
     let lower = raw.trim().to_ascii_lowercase();
     let suffix = if lower == "watch-frame" {
@@ -1233,6 +1235,9 @@ fn watch_frame_params(raw: &str) -> Option<Value> {
 pub async fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, String> {
     let raw = action.trim();
     let lower = raw.to_ascii_lowercase();
+    if let Some(result) = crate::desktop_background_watch::handle_action(raw) {
+        return result;
+    }
     if lower == "watch-frame" || lower.starts_with("watch-frame:") {
         let params = watch_frame_params(raw).ok_or_else(|| "看屏显示器编号无效".to_string())?;
         return match crate::desktop_computer::execute_action("screenshot_screen", &params).await {

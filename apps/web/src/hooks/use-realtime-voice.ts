@@ -39,7 +39,10 @@ import {
   onDesktopHudToggleMute,
   onDesktopHudVoiceQuickMatch,
   onDesktopHudVoiceText,
+  startDesktopBackgroundWatch,
+  stopDesktopBackgroundWatch,
   syncDesktopHudVoice,
+  takeDesktopBackgroundWatchFrame,
   type DesktopHudScreenWatch,
 } from '@/lib/desktop-hud-voice'
 import { useAuthStore } from '@/stores/auth'
@@ -1034,12 +1037,24 @@ function useRealtimeVoiceController(
     }
   }, [enabled, backgroundWatchEnabled, state, screenWatch.enabled, ensureClient, ensureWatchContinuityId])
 
+  // 第七十六批:显式后台看屏待命时把采集/节拍/最新帧缓存交给 Rust 原生引擎;
+  // 语音会话活跃时停止引擎,仍由网页按原节拍逐屏取帧(与语音上送同一拍);关闭后台
+  // 看屏、进入语音或切账号后停引擎。页面卸载不主动停,保留原生队列跨 WebView 重载。
+  React.useEffect(() => {
+    if (!enabled) return
+    if (!backgroundWatchEnabled || state !== 'idle') {
+      void stopDesktopBackgroundWatch()
+      return
+    }
+    void startDesktopBackgroundWatch(ensureWatchContinuityId())
+  }, [enabled, backgroundWatchEnabled, state, ensureWatchContinuityId])
+
   // 连续看屏帧流:服务端确认进入“开始看屏”后向桌面壳取当前所有屏幕的变化画面并走既有
-// VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时不传大图。
-// 多屏时同一拍遍历最多前 4 块屏(按桌面壳回执的 displays 数量),每块屏每拍都会刷新,不再
-// 等到下一拍才轮到副屏;单屏或旧壳仍只取一次并跟随前台屏幕。轮询改为自适应节拍:本拍有
-// 变化帧上送则下一拍立即续拍(不设固定活跃等待,端到端节奏由桌面桥取帧耗时决定),静态画面
-// 恢复 2.5 秒低开销轮询,避免高变化时多等一个固定周期。
+  // VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时不传大图。
+  // 多屏时同一拍遍历最多前 4 块屏(按桌面壳回执的 displays 数量或引擎数字 displayCount),
+  // 每块屏每拍都会刷新;单屏或旧壳仍只取一次并跟随前台屏幕。自适应节拍:本拍有变化帧
+  // 上送则下一拍立即续拍,静态画面恢复 2.5 秒低开销轮询。显式后台看屏待命从原生引擎
+  // 最新帧队列取帧,语音会话活跃仍走直读 `watch-frame`。
   const voiceSessionActive = state !== 'idle'
   React.useEffect(() => {
     const client = clientRef.current
@@ -1071,7 +1086,10 @@ function useRealtimeVoiceController(
         for (let attempt = 0; attempt < MAX_DESKTOP_WATCH_DISPLAYS + 1; attempt += 1) {
           if (cancelled || stoppedRef.current) break
           if (clientRef.current !== client || client.getStatus() !== 'open') break
-          const frame = await captureDesktopWatchFrame(requestedDisplay)
+          const frame =
+            backgroundWatchEnabled && !voiceSessionActive
+              ? await takeDesktopBackgroundWatchFrame(requestedDisplay)
+              : await captureDesktopWatchFrame(requestedDisplay)
           if (!frame) {
             // 取帧失败(如 WGC 临时失败):已请求的屏计入本轮避免原地打转;总数未知就收拍。
             if (requestedDisplay === undefined) break

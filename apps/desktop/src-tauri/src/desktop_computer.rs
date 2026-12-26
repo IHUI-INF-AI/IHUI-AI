@@ -4884,6 +4884,22 @@ fn attach_meta(mut value: Value, meta: &Value) -> Value {
     value
 }
 
+/// 后台看屏原生引擎同步取帧入口:复用同一桌面控制总开关(`IHUI_DESKTOP_COMPUTER_CONTROL=1`)、
+/// 隐私屏蔽判定与变化帧签名缓存(只采变化画面、限制宽 960),不记入动作时间线。
+/// 供 `desktop_background_watch` 原生线程调用,与网页 `watch-frame` 走同一套截屏安全门。
+pub(crate) fn capture_watch_frame_sync(display_index: Option<usize>) -> Result<Value, ComputerError> {
+    if !crate::computer_control_enabled() {
+        return Err(ComputerError::new(
+            "COMPUTER_CONTROL_REQUIRED",
+            "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启",
+        ));
+    }
+    if let Some(reason) = crate::desktop_privacy::active_shield_reason() {
+        return Err(ComputerError::new("PRIVACY_SHIELDED", reason));
+    }
+    capture_screenshot_value(display_index, None, true, Some(960))
+}
+
 fn capture_screenshot_value(
     display_index: Option<usize>,
     region: Option<(f64, f64, f64, f64)>,

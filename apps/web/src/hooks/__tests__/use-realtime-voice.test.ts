@@ -29,7 +29,10 @@ import {
   captureDesktopWatchFrame,
   closeDesktopHudVoice,
   getDesktopSkydiveSettings,
+  startDesktopBackgroundWatch,
+  stopDesktopBackgroundWatch,
   syncDesktopHudVoice,
+  takeDesktopBackgroundWatchFrame,
 } from '@/lib/desktop-hud-voice'
 
 const { quickHandlerRef, voiceTextHandlerRef, authUserRef } = vi.hoisted(() => ({
@@ -61,6 +64,23 @@ vi.mock('@/lib/desktop-hud-voice', () => ({
   }),
   onDesktopHudToggleMute: vi.fn(async () => () => undefined),
   captureDesktopWatchFrame: vi.fn(async () => null),
+  startDesktopBackgroundWatch: vi.fn(async () => ({
+    active: true,
+    privacyPaused: false,
+    queuedFrames: 0,
+    displayCount: 1,
+    captures: 0,
+    changedFrames: 0,
+  })),
+  stopDesktopBackgroundWatch: vi.fn(async () => ({
+    active: false,
+    privacyPaused: false,
+    queuedFrames: 0,
+    displayCount: 0,
+    captures: 0,
+    changedFrames: 0,
+  })),
+  takeDesktopBackgroundWatchFrame: vi.fn(async () => null),
   MAX_DESKTOP_WATCH_DISPLAYS: 4,
   nextDesktopWatchDisplayIndex: vi.fn((last?: number, count?: number) => {
     if (typeof count !== 'number' || count <= 1) return undefined
@@ -257,6 +277,10 @@ describe('useRealtimeVoice', () => {
     FakeAudioContext.decodeShouldResolve = false
     quickHandlerRef.current = null
     voiceTextHandlerRef.current = null
+    vi.mocked(captureDesktopWatchFrame).mockReset().mockResolvedValue(null)
+    vi.mocked(startDesktopBackgroundWatch).mockClear()
+    vi.mocked(stopDesktopBackgroundWatch).mockClear()
+    vi.mocked(takeDesktopBackgroundWatchFrame).mockReset().mockResolvedValue(null)
     vi.stubGlobal('WebSocket', FakeSocket as unknown as typeof WebSocket)
     // 本机没有录音设备:让 getUserMedia 直接失败,走"仅自测"分支,不阻断协议腿
     Object.defineProperty(globalThis.navigator, 'mediaDevices', {
@@ -887,11 +911,12 @@ describe('useRealtimeVoice', () => {
     )
     expect(result.current.state).toBe('idle')
 
-    vi.mocked(captureDesktopWatchFrame).mockResolvedValueOnce({
+    vi.mocked(takeDesktopBackgroundWatchFrame).mockResolvedValueOnce({
       changed: true,
       image: 'data:image/png;base64,AAAA',
       displayIndex: 0,
       changedRatio: 0.25,
+      displayCount: 1,
     })
     act(() => sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
     await waitFor(() => expect(result.current.backgroundWatchWatching).toBe(true))
@@ -991,6 +1016,32 @@ describe('useRealtimeVoice', () => {
     expect(frameOf(nextBgSock, 'watch_start')?.continuityId).toBe(watchContinuityId)
     expect(frameOf(nextBgSock, 'start')).toBeUndefined()
     expect(vi.mocked(navigator.mediaDevices.getUserMedia).mock.calls.length).toBe(micCallsAfterVoice)
+  })
+
+  it('显式后台看屏把待命采集交给原生引擎：开启启动、进语音停止、回待命重启、关闭停引擎', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    expect(vi.mocked(startDesktopBackgroundWatch)).not.toHaveBeenCalled()
+    act(() => result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(vi.mocked(startDesktopBackgroundWatch)).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(startDesktopBackgroundWatch).mock.calls[0]![0]).toEqual(expect.any(String))
+    expect(result.current.state).toBe('idle')
+
+    await act(async () => {
+      await result.current.start()
+    })
+    await waitFor(() => expect(vi.mocked(stopDesktopBackgroundWatch)).toHaveBeenCalled())
+    expect(result.current.state).toBe('listening')
+
+    act(() => result.current.stop())
+    await waitFor(() => expect(vi.mocked(startDesktopBackgroundWatch)).toHaveBeenCalledTimes(2))
+    expect(result.current.state).toBe('idle')
+
+    act(() => result.current.toggleBackgroundWatch())
+    await waitFor(() => {
+      const stops = vi.mocked(stopDesktopBackgroundWatch).mock.calls.length
+      expect(stops).toBeGreaterThanOrEqual(2)
+    })
+    expect(result.current.backgroundWatchEnabled).toBe(false)
   })
 
   it('再点一次后台看屏开关立即断开看屏连接并收起 HUD 常驻指示', async () => {
