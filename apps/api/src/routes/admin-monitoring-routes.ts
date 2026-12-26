@@ -15,6 +15,7 @@ import { db } from '../db/index.js'
 import { requireAdminWithoutTotp } from '../plugins/require-permission.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { notInternalUserSql } from '../services/external-business-scope.js'
+import { collectServiceHealth } from '../services/monitoring-health.js'
 import {
   collectAiModelModelsTelemetryV2,
   collectAiModelTelemetryV2,
@@ -107,34 +108,6 @@ export const API_LOGS_NETWORK = { network: { allowExternal: true } }
 
 export const adminMonitoringRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAdminWithoutTotp)
-
-  /** 服务健康检测:DB(SELECT 1)、Redis(ping);api/web/ai-service 标记运行中 */
-  async function checkServiceHealth(srv: typeof server) {
-    // latency:null = 未测到(不是 0ms)。api/web/ai-service 是"当前进程存活"的自报状态,
-    // 没做过延迟测量 ⇒ 旧实现写 0,前端会把它显示成"0ms"(假读数)。
-    const services: { name: string; status: string; latency: number | null }[] = []
-    // api/web/ai-service:当前进程标记运行中
-    services.push({ name: 'api', status: 'running', latency: null })
-    services.push({ name: 'web', status: 'running', latency: null })
-    services.push({ name: 'ai-service', status: 'running', latency: null })
-    // postgres:SELECT 1 检查连通性
-    try {
-      const start = Date.now()
-      await db.execute(sql`SELECT 1`)
-      services.push({ name: 'postgres', status: 'healthy', latency: Date.now() - start })
-    } catch {
-      services.push({ name: 'postgres', status: 'unhealthy', latency: null })
-    }
-    // redis:尝试 ping(若插件未注册则 ping 调用抛异常,捕获后标记 unhealthy)
-    try {
-      const start = Date.now()
-      await srv.redis.ping()
-      services.push({ name: 'redis', status: 'healthy', latency: Date.now() - start })
-    } catch {
-      services.push({ name: 'redis', status: 'unhealthy', latency: null })
-    }
-    return services
-  }
 
   server.get('/api-usage/day', async (_req, reply) => {
     const rows = await db
@@ -405,12 +378,12 @@ export const adminMonitoringRoutes: FastifyPluginAsync = async (server) => {
   server.get('/monitoring/perf', async (_req, reply) => reply.send(success(await getPerf())))
 
   server.get('/monitor/services', async (_req, reply) => {
-    const list = await checkServiceHealth(server)
+    const list = await collectServiceHealth(server)
     return reply.send(success({ list }))
   })
 
   server.get('/monitoring/services', async (_req, reply) => {
-    const list = await checkServiceHealth(server)
+    const list = await collectServiceHealth(server)
     return reply.send(success({ list }))
   })
 

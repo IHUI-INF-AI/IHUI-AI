@@ -9,12 +9,12 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, ChevronLeft, BarChart3, TrendingUp, DollarSign, ShoppingCart } from 'lucide-react'
+import { Loader2, ChevronLeft, TrendingUp, DollarSign, ShoppingCart } from 'lucide-react'
 import { eduApi, buildQs, selectClass } from '@/lib/edu'
-import { isNotFound } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   Card,
   CardContent,
@@ -41,13 +41,12 @@ export default function EduFinanceStatisticsPage() {
   const tc = useTranslations('admin.edu.finance.statistics')
   const [period, setPeriod] = React.useState('month')
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'finance', 'statistics', period],
     queryFn: () => eduApi<Stats>(`/api/admin/finance/statistics${buildQs({ period })}`),
     retry: false,
   })
 
-  const noEndpoint = isNotFound(error)
   const stats = data
 
   const columns: Column<Stats['byType'][number]>[] = [
@@ -110,19 +109,18 @@ export default function EduFinanceStatisticsPage() {
         </div>
       </div>
       {isLoading ? (
-        <div className="py-10 text-center text-muted-foreground">
+        <div role="status" className="py-10 text-center text-muted-foreground">
           <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
           {tc('loading')}
         </div>
-      ) : noEndpoint ? (
-        <div className="rounded-lg border border-line-container empty-state">
-          <BarChart3 className="empty-state-icon" />
-          {tc('endpointNotConfigured')}
-        </div>
       ) : !stats ? (
-        <div className="rounded-lg px-4 py-10 text-center text-destructive">
-          {toUserFriendlyMessage(error) ?? tc('loadFailed')}
-        </div>
+        <ErrorState
+          dense
+          message={tc('loadFailed')}
+          hint={toUserFriendlyMessage(error)}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">

@@ -1455,14 +1455,17 @@
       "signIn7d": "近 7 天簽到",
       "noSignIn7d": "暫無數據",
       "panelEdge": "邊緣網路",
-      "edgeUpdatedAgo": "更新於 {ago} 前",
+      "edgeUpdatedAgo": "更新於 {ago}",
       "edgeHeadlineMs": "延遲 (毫秒)",
       "edgeHeadlineHit": "命中率",
       "edgeStatP50": "P50",
       "edgeStatP95": "P95",
       "edgeStatWorst": "最大耗時",
       "edgeStatSamples": "取樣數",
-      "edgeControlLeg": "邊緣控制腳",
+      "edgeControlLeg": "回源探測",
+      "edgeLegHomepage": "官網首頁",
+      "edgeLegApex": "根網域轉址",
+      "edgeLegStatic": "靜態資源",
       "edgeSparkTitle": "邊緣流量趨勢",
       "edgeNoSeries": "暫無資料",
       "panelTrafficRobot": "流量與機器人",
@@ -3764,7 +3767,6 @@
           "colOrders": "訂單數",
           "colRevenue": "收入",
           "colType": "類型",
-          "endpointNotConfigured": "統計端點未配置",
           "loadFailed": "加載失敗",
           "loading": "加載中...",
           "month": "本月",
@@ -3778,7 +3780,8 @@
           "totalOrders": "訂單總數",
           "totalRevenue": "總收入",
           "week": "本週",
-          "year": "全年"
+          "year": "全年",
+          "retry": "重試"
         }
       },
       "index": {

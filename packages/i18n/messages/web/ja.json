@@ -1455,14 +1455,17 @@
       "signIn7d": "直近7日ログイン",
       "noSignIn7d": "データなし",
       "panelEdge": "エッジネットワーク",
-      "edgeUpdatedAgo": "{ago}前に更新",
+      "edgeUpdatedAgo": "{ago}に更新",
       "edgeHeadlineMs": "レイテンシ (ms)",
       "edgeHeadlineHit": "ヒット率",
       "edgeStatP50": "P50",
       "edgeStatP95": "P95",
       "edgeStatWorst": "最大値",
       "edgeStatSamples": "サンプル数",
-      "edgeControlLeg": "エッジ制御レグ",
+      "edgeControlLeg": "オリジン探索",
+      "edgeLegHomepage": "公式トップ",
+      "edgeLegApex": "ルートドメイン転送",
+      "edgeLegStatic": "静的リソース",
       "edgeSparkTitle": "エッジトラフィック動向",
       "edgeNoSeries": "データなし",
       "panelTrafficRobot": "トラフィックとボット",
@@ -3764,7 +3767,6 @@
           "colOrders": "注文数",
           "colRevenue": "収入",
           "colType": "タイプ",
-          "endpointNotConfigured": "エンドポイントがです",
           "loadFailed": "読み込みに失敗しました",
           "loading": "読み込み中...",
           "month": "今月",
@@ -3778,7 +3780,8 @@
           "totalOrders": "注文総数",
           "totalRevenue": "総収入",
           "week": "今週",
-          "year": "通年"
+          "year": "通年",
+          "retry": "再試行"
         }
       },
       "index": {
