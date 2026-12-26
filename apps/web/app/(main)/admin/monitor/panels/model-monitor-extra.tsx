@@ -894,6 +894,23 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
     setShowAll(false)
   }, [query, scope])
   const displayedRows = showAll ? visibleRows : visibleRows.slice(0, 6)
+  // 同一活动可能按模型拆成多条排期；展示层按活动文案合并，命中模型取并集，避免重复提示。
+  const promotionGroups = (() => {
+    const groups = new Map<
+      string,
+      { promo: LiveMultiplierAnalysis['activePromotions'][number]; ids: Set<string> }
+    >()
+    for (const promo of analysis.activePromotions) {
+      const key = `${promo.name}\u0000${promo.discountLabel}\u0000${promo.endsAt}`
+      const existing = groups.get(key)
+      if (existing) {
+        existing.ids.add(promo.id)
+      } else {
+        groups.set(key, { promo, ids: new Set([promo.id]) })
+      }
+    }
+    return [...groups.values()]
+  })()
   const issuePills = [
     {
       label: t('issueLoss'),
@@ -1063,11 +1080,11 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
             <span className="text-size-badge text-muted-foreground">{t('riskZero')}</span>
           )}
         </div>
-        {analysis.activePromotions.length > 0 ? (
+        {promotionGroups.length > 0 ? (
           <div className="flex basis-full flex-wrap items-center gap-1.5">
-            {analysis.activePromotions.map((promo) => (
+            {promotionGroups.map(({ promo, ids }) => (
               <div
-                key={promo.id}
+                key={[...ids].join('|')}
                 className="flex flex-wrap items-center gap-1 rounded bg-info/[0.05] px-1.5 py-0.5 text-size-badge text-info-text"
               >
                 <Info className="h-3 w-3 shrink-0" />
@@ -1076,7 +1093,9 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                     name: promo.name,
                     discount: promo.discountLabel,
                     ends: fmtTime(promo.endsAt),
-                    models: analysis.rows.filter((r) => r.pointsPromotion?.id === promo.id).length,
+                    models: analysis.rows.filter((r) =>
+                      r.pointsPromotion ? ids.has(r.pointsPromotion.id) : false,
+                    ).length,
                   })}
                 </span>
               </div>
