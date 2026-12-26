@@ -189,4 +189,31 @@ describe('parseDocument — 白名单新增四档不得落 UnsupportedFormatErro
     }
   })
 })
+
+describe('parseDocument — 画布文件节点新增纯文本/结构化档', () => {
+  it.each([
+    ['config.yaml', 'application/yaml', 'title: 画布\nitems:\n  - 文件\n'],
+    ['data.xml', 'application/xml', '<root><item>画布文件</item></root>'],
+    ['settings.toml', 'application/toml', 'title = "画布文件"\n'],
+    ['subtitle.srt', 'application/x-subrip', '1\n00:00:00,000 --> 00:00:01,000\n字幕\n'],
+    ['mail.eml', 'message/rfc822', 'From: a@example.com\nSubject: 画布\n\n正文\n'],
+  ])('%s(%s) → 返回 UTF-8 原文', async (filename, mimeType, content) => {
+    const result = await parseDocument({
+      buffer: Buffer.from(content, 'utf8'),
+      mimeType,
+      filename,
+    })
+    expect(result).toBe(content)
+  })
+
+  it('MIME 缺失时按扩展名命中新增文本档', async () => {
+    const content = 'key: value\n'
+    const result = await parseDocument({
+      buffer: Buffer.from(content, 'utf8'),
+      mimeType: '',
+      filename: 'config.yaml',
+    })
+    expect(result).toBe(content)
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
