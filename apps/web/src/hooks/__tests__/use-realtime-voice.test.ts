@@ -1300,6 +1300,60 @@ describe('useRealtimeVoice', () => {
     expect(window.localStorage.getItem('ihui-realtime-voice-background-watch')).toBeNull()
   })
 
+  it('服务端收回后台主动动作授权时同步关闭本地开关并清除持久化授权，重连不会自动重新武装', async () => {
+    const watchStarts = (sock: { sent: unknown[] }) =>
+      sock.sent
+        .filter((s): s is string => typeof s === 'string')
+        .map((s) => JSON.parse(s) as Record<string, unknown>)
+        .filter((f) => f.type === 'watch_start')
+    const first = renderHook(() => useRealtimeVoice())
+    act(() => first.result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const firstSock = FakeSocket.instances[0]!
+    await waitFor(() => expect(watchStarts(firstSock).length).toBeGreaterThan(0))
+    act(() => first.result.current.setBackgroundActionGoal('看到下载完成点确定'))
+    act(() => first.result.current.toggleBackgroundAction())
+    expect(first.result.current.backgroundActionEnabled).toBe(true)
+    expect(
+      JSON.parse(
+        window.localStorage.getItem(REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY) ?? 'null',
+      ) as Record<string, unknown> | null,
+    ).toMatchObject({ v: 1, enabled: true, actionEnabled: true, actionGoal: '看到下载完成点确定' })
+
+    // 模拟服务端因本机接管/安全暂停或语音口令停止下发 enabled:false。
+    act(() =>
+      firstSock.emit({
+        type: 'background_action',
+        enabled: false,
+        state: 'paused',
+        message: '本机已接管/停止电脑控制，后台主动动作自动暂停',
+      }),
+    )
+    expect(first.result.current.backgroundActionEnabled).toBe(false)
+    expect(first.result.current.backgroundActionNotice).toBe(
+      '本机已接管/停止电脑控制，后台主动动作自动暂停',
+    )
+    expect(
+      JSON.parse(
+        window.localStorage.getItem(REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY) ?? 'null',
+      ) as Record<string, unknown> | null,
+    ).toMatchObject({ v: 1, enabled: true, actionEnabled: false, actionGoal: '' })
+
+    // 重新加载只看屏，不再带着旧授权自动重新武装后台主动动作。
+    act(() => first.unmount())
+    const reloaded = renderHook(() => useRealtimeVoice())
+    expect(reloaded.result.current.backgroundWatchEnabled).toBe(true)
+    expect(reloaded.result.current.backgroundActionEnabled).toBe(false)
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
+    const secondSock = FakeSocket.instances[1]!
+    await waitFor(() => expect(watchStarts(secondSock).length).toBeGreaterThan(0))
+    expect(watchStarts(secondSock).at(-1)).toMatchObject({
+      type: 'watch_start',
+      backgroundActionEnabled: false,
+      backgroundActionGoal: '',
+    })
+  })
+
   it('重载后恢复已手动开启的后台主动动作授权与条件，并沿用同一看屏令牌', async () => {
     const watchStarts = (sock: { sent: unknown[] }) =>
       sock.sent

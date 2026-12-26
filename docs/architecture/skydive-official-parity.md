@@ -566,6 +566,13 @@
 - **验证**：隔离切片 `tests/test_voice_desktop_actions.py` **106 passed**（新增 1 条 WS 回归：口令停止看屏后 `background_action` 关闭、重新开始看屏不自动恢复），`py_compile` 通过。
 - **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
 
+**第八十六批（2026-12-27，Web 同步服务端收回后台主动动作授权）：**
+
+- **问题**：服务端下发 `background_action enabled:false`（口令停止看屏、安全暂停、连续失败、步骤完成或连接被接管）时，Web 只更新提示文案，仍保留本地 `backgroundActionEnabled` 与 `localStorage.actionEnabled:true`；后台看屏重连或页面重载会再次带着旧授权 `watch_start` 自动重新武装。
+- **修复**：`apps/web/src/hooks/use-realtime-voice.ts` 的 `handleEvent` 在 `background_action enabled:false` 且本地仍授权时，同步关闭 `backgroundActionEnabledRef`/`backgroundActionEnabled` 并用既有 `writeStoredBackgroundWatchPreference` 把持久化授权改为 `actionEnabled:false`（后台看屏偏好保留，条件文案仅内存保留但不自动授权），补齐 `ensureWatchContinuityId` 依赖。不新增组件、协议字段或存储出口。
+- **验证**：隔离 Web 切片 `vitest run src/hooks/__tests__/use-realtime-voice.test.ts` **39 passed**（新增 1 条回归：服务端暂停/收回授权后本地开关关闭、持久化授权清空、重载后只恢复后台看屏且 `watch_start.backgroundActionEnabled:false`）。
+- **边界**：只同步 Web 本地状态；仍是单进程单连接调度器，不改变 §3.1 剩余架构或硬件项。
+
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像官方一样顺手"的影响排序:

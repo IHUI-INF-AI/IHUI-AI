@@ -667,6 +667,19 @@ function useRealtimeVoiceController(
           break
         case 'background_action':
           setBackgroundActionNotice(typeof ev.message === 'string' ? ev.message : '')
+          // 第八十六批:服务端收回/暂停后台主动动作授权(enabled:false)时同步关掉本地开关并清持久化授权,
+          // 否则语音口令停止或安全暂停后,看屏重连仍会带着旧授权自动重新武装。
+          if (ev.enabled === false && backgroundActionEnabledRef.current) {
+            backgroundActionEnabledRef.current = false
+            setBackgroundActionEnabled(false)
+            if (backgroundWatchRef.current) {
+              writeStoredBackgroundWatchPreference(
+                ensureWatchContinuityId(),
+                false,
+                backgroundActionGoalRef.current,
+              )
+            }
+          }
           break
         case 'error':
           setErrorText(toUserFriendlyMessage(ev.message))
@@ -692,7 +705,7 @@ function useRealtimeVoiceController(
           break
       }
     },
-    [cleanupVoiceSession, onTurnEnd, scheduleReconnect, stopAllAudio],
+    [cleanupVoiceSession, ensureWatchContinuityId, onTurnEnd, scheduleReconnect, stopAllAudio],
   )
 
   const sendText = React.useCallback(
