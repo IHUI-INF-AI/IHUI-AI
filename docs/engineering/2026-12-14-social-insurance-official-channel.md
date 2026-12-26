@@ -277,4 +277,20 @@
 - 新增 `apps/web/src/components/social-insurance/official-materials.ts`：参保材料份数/格式/大小校验 `checkOfficialMaterialFiles` 与上传 `uploadOfficialJobMaterials` 的单一实现，个人面板改为委托它，单位官方代办面板新增「参保材料」选择区（最多 3 份、PDF/PNG/JPG、单份 ≤10MB），办理或执行时若任务还没有材料就自动上传。
 - 平台口径（检索所得，供校准参照）：人社「单位职工停保登记」需上传解除或终止劳动合同证明书；医保单位网厅「职工暂停参保」先按证件号码查询→点「减员申报」→填人员信息→在「材料上传」处上传加盖公章的《职工基本医疗保险参保登记表》等→提交。
 - 测试：`apps/api/tests/social-insurance-auto-materials.test.ts` 增 1 例（单位职工停保专用材料），共 5 例通过；web 面板一致性测试增 1 例，共 5 例通过。
+
+## 扩展十一：单位停保代码走查缺陷修复（2026-12-27）
+
+- 停保原因下拉选项值改读 `/stop-options` 返回的官方原因（`meta[].options`，接口没给出时用中文兜底）；此前单位面板 `<option value="\uXXXX">` 写在 JSX 属性里，`\u` 转义不会被解析，选中「解除劳动合同」等会提交带反斜杠的乱码原因。多语言只用于显示文案，提交值始终是官方中文原因。
+- 参保材料「已有材料就不上传」的旧判据删掉：任务建好时系统会自动生成一份申请材料，旧判据恒假导致用户自选的材料永远不上传。新增 `official-materials.ts` 的 `pendingOfficialMaterials(existing, files)` 按文件名挑出还没挂载过的所选材料，个人/单位两个面板共用；登录续办重放时已上传的同名文件会被滤掉不重复上传（单位面板 `runExisting` 补齐 `materialsReady` 标记，个人面板续办改为按本次实际上传结果传递）。
+- 服务端补校验：`invalidStopReasonMessage(jobType, reason)`（`social-insurance-scripts.ts`）在 `ensureOfficialJob` 拒绝不在官方选项内的停保原因（400 `STOP_REASON_INVALID`，并列出可选原因），建任务与一键停保批处理都走这一道闸。
+- 测试：`apps/api/tests/social-insurance-official-job.test.ts` 增停保原因官方选项校验 1 例（共 27 例）；`apps/web/tests/social-insurance-unit-official-parity.test.ts` 增原因选项来源与材料判据 2 例（共 7 例）。
+
+## 扩展十二：单位网厅登录态不再被个人号池会话冒充（2026-12-27）
+
+- 立因：医保渠道的会话探活会把号池里“李春川个人医保网厅”的自动续期会话折算成渠道已登录（`poolManaged`），单位官方代办面板据此显示医保「已登录」并跳过打开单位网厅，实际单位经办人并未登录，办理/预检必然失败。
+- 服务端 `portal-reader.ts` 新增 `isUnitMedicalHallLoggedIn({url,title,text})`：只在医保域名（ybj）、非登录页（`personLogin`/`unitLogin`/`login`）、非个人网厅页（`hallPersonal/`）、页面无「统一门户登录/请登录/扫码登录/进入单位网厅」字样，且已出现单位业务界面特征（「单位业务/职工暂停参保/参保人员暂停缴费/减员申报/经办人」）时判为单位网厅已登录；个人网厅登录态不再算单位已登录。
+- `OfficialChannelSession` 新增 `unitLoggedIn`，`inspectOfficialChannelTarget` 计算并在消息里注明「已登录XX单位网厅」；`runOfficialJob` 与 `preflightOfficialJob` 对单位职工医保停保改用 `unitLoggedIn === true` 把关（个人网厅不能顶替单位经办人），未通过时提示先用单位经办人账号登录医保单位网厅后再办理/预检，前端可识别为登录类失败并进入自动续办。
+- 前端新增 `areUnitPortalChannelsLoggedIn(session, channels)`：单位面板的登录轮询、自动打开网厅、登录后自动续办与卡片登录态统一改用它（只认 `unitLoggedIn === true`，号池个人会话不再误报）；未登录且渠道被号池接管时卡片副提示改为「尚未登录单位网厅，请点『打开网厅』用单位账号完成登录」（`socialInsuranceAssist.unitLoginPending`，五语齐全）。人社渠道暂以渠道登录态等同单位网厅登录态，待真实登录页复核后再区分。
+- 已知边界：医保单位网厅登录后的落页特征为启发式判断，未经真实登录页面校准，首次用单位经办人账号登录后需按真实页面核对；个人医保号池会话继续只服务个人事项，不参与单位停保。
+- 测试：`apps/api/tests/social-insurance-official-job.test.ts` 增医保单位网厅登录判断 1 例（共 28 例）；`apps/web/tests/social-insurance-login-resume.test.ts` 增单位网厅登录态 1 例（共 5 例）；`apps/web/tests/social-insurance-unit-official-parity.test.ts` 增 `unitLoggedIn` 与文案键断言（共 7 例）。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

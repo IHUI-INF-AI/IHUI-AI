@@ -2400,7 +2400,7 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   flex-shrink: 0;
 }
 /* 次要控件组内部换行:发送键在组外(.ai-input-toolbar-send),换行不会把主操作挤走。
- * max-width 预留主操作一列(移动端 40 + gap 4 = 44;桌面端 send 32,44 也够),
+ * max-width 预留主操作一列(移动端 40 + gap 4 = 44;桌面端发送 24,44 也够),
  * 否则 actions 会吃满整行、把发送挤到下一行 —— 手机 390 实测会多出 40px 高。 */
 .ai-input-toolbar-actions {
   flex-wrap: wrap;
@@ -2448,9 +2448,10 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
 .ai-input-toolbar--force-text .model-selector-loading {
   display: inline;
 }
-/* 移动端触屏(<640 且主指针为 coarse)点击区不小于 40px(用户规则;桌面端含窄面板沿用
- * 全项目 32px 图标档)。不能只按宽度判断:桌面内置浏览器侧栏 551px 也是 <640 且 pointer:fine,
- * 会把发送等底栏按钮误撑到 40×40,破坏 32×32 方形规格。
+/* 移动端触屏(<640 且主指针为 coarse)点击区不小于 40px(用户规则;桌面端含窄面板:
+ * 发送/停止主操作走 24px 紧凑档(对齐 VS Code / Trae / Qoder 等 IDE 的图标动作),
+ * 其他底栏控件沿用 32px 图标档)。不能只按宽度判断:桌面内置浏览器侧栏 551px 也是 <640
+ * 且 pointer:fine,会把发送等底栏按钮误撑到 40×40,破坏桌面紧凑方形规格。
  * 只作用于底栏自身的触发器:VoiceNote/权限弹层内部的小按钮不受影响,
  * 否则 28px 的弹层行内操作会被一并撑高。 */
 @media (max-width: 639px) and (pointer: coarse) {

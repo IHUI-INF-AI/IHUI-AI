@@ -12,7 +12,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 
-import { eduApi, buildQs, type PageData } from '@/lib/edu'
+import { eduApi, buildQs, fetchAllCertTemplates, type PageData } from '@/lib/edu'
 
 import { EMPTY, PAGE_SIZE } from './helpers'
 import type { Certificate, Template, CForm } from './types'
@@ -39,18 +39,7 @@ export default function EduCertificatePage() {
 
   const { data: tplData } = useQuery({
     queryKey: ['edu', 'cert', 'templates'],
-    queryFn: async () => {
-      const all: Template[] = []
-      for (let page = 1; page <= 50; page++) {
-        const d = await eduApi<{ list?: Template[]; total?: number }>(
-          `/api/admin/certificates/templates${buildQs({ page, pageSize: 100 })}`,
-        )
-        const rows = d.list ?? []
-        all.push(...rows)
-        if (rows.length < 100 || (d.total && all.length >= d.total)) break
-      }
-      return all
-    },
+    queryFn: () => fetchAllCertTemplates<Template>(),
     retry: false,
   })
   const templates = tplData ?? []

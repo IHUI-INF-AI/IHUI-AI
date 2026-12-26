@@ -12542,7 +12542,8 @@
       "searchPlaceholder": "搜尋會員名稱",
       "loadFailed": "學員學習報表載入失敗",
       "noData": "暫無資料",
-      "retry": "重試"
+      "retry": "重試",
+      "pageCompleted": "本頁已完成"
     },
     "companyStudyReportPage": {
       "totalLessons": "課程總數",
@@ -49914,7 +49915,8 @@
     "autoOpened": "已自動開啟官方網路大廳，請完成登入，登入成功後會自動繼續辦理",
     "autoOpenFail": "自動開啟官方網路大廳失敗，請手動點「開啟網廳」並登入，登入成功後會自動繼續辦理",
     "readLoginFail": "讀取官方網路大廳登入狀態失敗，請稍後再試",
-    "precheckDone": "「{label}」步驟已自動預檢校準，正在正式辦理"
+    "precheckDone": "「{label}」步驟已自動預檢校準，正在正式辦理",
+    "unitLoginPending": "尚未登入單位網廳，請點「開啟網廳」用單位帳號完成登入"
   },
   "socialInsuranceScript": {
     "stepTitle": "「{label}」步驟",

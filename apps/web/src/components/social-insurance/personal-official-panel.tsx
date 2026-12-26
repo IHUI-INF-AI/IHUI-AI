@@ -31,6 +31,7 @@ import {
 import { downloadOfficialEvidence, type EvidenceTranslator } from './official-evidence'
 import {
   checkOfficialMaterialFiles,
+  pendingOfficialMaterials,
   uploadOfficialJobMaterials,
 } from './official-materials'
 import { useOfficialScript } from './official-script'
@@ -406,8 +407,10 @@ export function PersonalOfficialPanel({
         stopDate,
       }),
     })
-    if (files.length > 0 && !(created.job.materials?.length ?? 0)) {
-      await uploadMaterials(created.job.id, files)
+    // 建任务时系统会自动生成一份申请材料；用户自选的材料只要还没挂载过就照常上传
+    const pending = pendingOfficialMaterials(created.job.materials, files)
+    if (pending.length > 0) {
+      await uploadMaterials(created.job.id, pending)
     }
     return { job: created.job, reason }
   }
@@ -526,8 +529,9 @@ export function PersonalOfficialPanel({
           (entry) => entry.jobType === item.jobType && entry.status !== 'succeeded',
         )
         const wantsMaterials = (itemMeta?.maxMaterials ?? 0) > 0
-        if (!job || (wantsMaterials && fileList.length > 0 && !(job.materials?.length ?? 0))) {
-          const made = await ensureJob(item.jobType, wantsMaterials ? fileList : [])
+        const pendingFiles = wantsMaterials ? pendingOfficialMaterials(job?.materials, fileList) : []
+        if (!job || pendingFiles.length > 0) {
+          const made = await ensureJob(item.jobType, pendingFiles)
           job = made.job
         }
         if (job) await ensureCalibrated(item.jobType, item.label, job.id)
@@ -602,8 +606,9 @@ export function PersonalOfficialPanel({
     let uploadedHere = false
     try {
       const fileList = [...materials]
-      if (!options.materialsReady && fileList.length > 0 && !(job.materials?.length ?? 0)) {
-        await uploadMaterials(job.id, fileList)
+      const pending = options.materialsReady ? [] : pendingOfficialMaterials(job.materials, fileList)
+      if (pending.length > 0) {
+        await uploadMaterials(job.id, pending)
         uploadedHere = true
         setMaterials([])
         setFileInputKey((key) => key + 1)
@@ -620,7 +625,7 @@ export function PersonalOfficialPanel({
         const queued = await queueLoginResume(channels, () =>
           runExisting(job, {
             autoResumed: true,
-            materialsReady: uploadedHere || (job.materials?.length ?? 0) > 0,
+            materialsReady: options.materialsReady || uploadedHere,
           }),
         )
         if (queued) {

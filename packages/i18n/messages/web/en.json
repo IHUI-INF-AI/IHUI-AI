@@ -12542,7 +12542,8 @@
       "searchPlaceholder": "Search member name",
       "loadFailed": "Failed to load member learning report",
       "noData": "No data",
-      "retry": "Retry"
+      "retry": "Retry",
+      "pageCompleted": "Completed on this page"
     },
     "companyStudyReportPage": {
       "totalLessons": "Total Courses",
@@ -49899,7 +49900,8 @@
     "autoOpened": "The official portal is open. Sign in; processing will continue automatically",
     "autoOpenFail": "Could not open the official portal automatically. Click “Open portal” and sign in; processing will continue automatically",
     "readLoginFail": "Failed to read official portal sign-in status. Try again later",
-    "precheckDone": "“{label}” was prechecked and calibrated automatically; processing now"
+    "precheckDone": "“{label}” was prechecked and calibrated automatically; processing now",
+    "unitLoginPending": "Not signed in to the employer portal. Click “Open portal” and sign in with the employer account."
   },
   "socialInsuranceScript": {
     "stepTitle": "“{label}” steps",

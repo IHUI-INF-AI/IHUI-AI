@@ -12542,7 +12542,8 @@
       "searchPlaceholder": "搜索会员名称",
       "loadFailed": "学员学习报表加载失败",
       "noData": "暂无数据",
-      "retry": "重试"
+      "retry": "重试",
+      "pageCompleted": "本页已完成"
     },
     "companyStudyReportPage": {
       "totalLessons": "课程总数",
@@ -49914,7 +49915,8 @@
     "autoOpened": "已自动打开官方网厅，请完成登录，登录成功后会自动继续办理",
     "autoOpenFail": "自动打开官方网厅失败，请手动点“打开网厅”并登录，登录成功后会自动继续办理",
     "readLoginFail": "读取官方网厅登录状态失败，请稍后重试",
-    "precheckDone": "「{label}」步骤已自动预检校准，正在正式办理"
+    "precheckDone": "「{label}」步骤已自动预检校准，正在正式办理",
+    "unitLoginPending": "尚未登录单位网厅，请点「打开网厅」用单位账号完成登录"
   },
   "socialInsuranceScript": {
     "stepTitle": "「{label}」步骤",
