@@ -65,12 +65,10 @@ const EDU_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/meta-learner', labelKey: 'metaLearner' },
 ]
 
-/** 学习管理:课程章节、课程分类、报名批次、批量课次统一入口(「专题」归学习内容的 9 项组,避免同一页出现在两组)。 */
+/** 学习管理:课程章节、课程分类统一入口(「专题」归学习内容的 9 项组,避免同一页出现在两组)。 */
 const LEARN_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/course/chapters', labelKey: 'eduCourseChapters' },
   { href: '/admin/edu/course/categories', labelKey: 'eduCourseCategories' },
-  { href: '/admin/edu/learn/signup-batch', labelKey: 'eduLearnSignupBatch' },
-  { href: '/admin/edu/learn/signup-batchlesson', labelKey: 'eduLearnSignupBatchlesson' },
 ]
 
 /** 学员管理:学员列表与等级配置统一入口。 */

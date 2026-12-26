@@ -78,6 +78,8 @@ const retiredAdminPageRoutes = [
   '/admin/edu/user-platform',
   '/admin/edu/zhs-identity',
   '/admin/edu/learn/plan',
+  '/admin/edu/learn/signup-batch',
+  '/admin/edu/learn/signup-batchlesson',
   '/admin/edu/course/audit',
   '/admin/edu/course/platform-log',
   '/admin/system/tasks/log',
@@ -1425,6 +1427,48 @@ describe('2026-12-18 后台旧页零保留守卫', () => {
     }
     expect(read('apps/mobile-rn/src/screens/admin-pages.generated.ts')).not.toContain("'edu/learn/plan'")
     expect(read('apps/mobile-rn/src/navigation/linking.screens.generated.ts')).not.toContain("'admin/edu/learn/plan'")
+  })
+
+  it('已退役后台报名批次两个空壳页不再残留于入口、词库、部署与跨端台账', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
+    const legacyRoutes = ['/admin/edu/learn/signup-batch', '/admin/edu/learn/signup-batchlesson'] as const
+    const legacyKeys = ['admin/edu/learn/signup-batch', 'admin/edu/learn/signup-batchlesson'] as const
+    const legacyAdminPageKeys = ['edu/learn/signup-batch', 'edu/learn/signup-batchlesson'] as const
+    expect(existsSync(join(root, 'apps/web/app/(main)/admin/edu/learn/signup-batch'))).toBe(false)
+    expect(existsSync(join(root, 'apps/web/app/(main)/admin/edu/learn/signup-batchlesson'))).toBe(false)
+    const ns = JSON.parse(read('apps/web/src/i18n/route-ns-map.json')) as Record<string, unknown>
+    for (const legacy of legacyRoutes) {
+      expect(Object.prototype.hasOwnProperty.call(ns, legacy)).toBe(false)
+      for (const rel of [
+        'apps/web/src/components/layout/admin-workspace-tabs-data.ts',
+        'apps/web/src/lib/ui-routes.generated.ts',
+        'deploy/win/edge-auth-app-routes.json',
+        'scripts/data/web-rn-screen-map.jsonl',
+        'scripts/data/cross-end-route-contract.jsonl',
+        'scripts/data/rn-linking-coverage.json',
+      ]) {
+        expect(read(rel), `${rel} 不得残留旧报名批次空壳页 ${legacy}`).not.toContain(legacy.slice(1))
+      }
+    }
+    const adminPages = read('apps/mobile-rn/src/screens/admin-pages.generated.ts')
+    const linking = read('apps/mobile-rn/src/navigation/linking.screens.generated.ts')
+    for (const key of legacyAdminPageKeys) expect(adminPages, `admin-pages 不得残留 ${key}`).not.toContain(`'${key}':`)
+    for (const key of legacyKeys) expect(linking, `linking 不得残留 ${key}`).not.toContain(`'${key}'`)
+    for (const line of read('scripts/data/cross-end-rn-only-verdicts.jsonl').split('\n').filter(Boolean)) {
+      const verdict = JSON.parse(line) as { routes?: string[] }
+      for (const key of legacyKeys) expect(verdict.routes ?? []).not.toContain(key)
+    }
+    for (const locale of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+      const messages = JSON.parse(read(`packages/i18n/messages/web/${locale}.json`)) as {
+        admin: Record<string, unknown>
+        adminWorkspace: Record<string, unknown>
+      }
+      expect(Object.prototype.hasOwnProperty.call(messages.admin, 'eduSignupBatch')).toBe(false)
+      expect(Object.prototype.hasOwnProperty.call(messages.admin, 'eduSignupBatchLesson')).toBe(false)
+      expect(Object.prototype.hasOwnProperty.call(messages.adminWorkspace, 'eduLearnSignupBatch')).toBe(false)
+      expect(Object.prototype.hasOwnProperty.call(messages.adminWorkspace, 'eduLearnSignupBatchlesson')).toBe(false)
+    }
   })
 })
 
