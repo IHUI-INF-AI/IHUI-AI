@@ -11,7 +11,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { Plus, Download, Key } from 'lucide-react'
-import { exportFromApi } from '@/lib/export-utils'
+import { exportAllFromApi, stripPagingParams } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button } from '@ihui/ui-react'
 
@@ -112,10 +112,12 @@ export default function AuthTokensPage() {
     setPage(1)
   }
   async function handleExport() {
-    const ok = await exportFromApi(
-      `${RESOURCE}?${new URLSearchParams(params)}`,
+    const ok = await exportAllFromApi(
+      RESOURCE,
       t('exportFilename'),
       exportCols((k) => t(k)),
+      undefined,
+      { pageParam: 'pageNum', params: stripPagingParams(params) },
     )
     if (!ok) toast.error(t('exportFailed'))
   }
