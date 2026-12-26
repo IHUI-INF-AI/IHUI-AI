@@ -113,7 +113,10 @@ describe('applyCanvasAiOperations 画布 AI 原子操作', () => {
     expect(screen).toMatchObject({ op: 'add_node', capabilityId: 'screen:EduSchedule' })
     expect(base.document.nodes[0]?.type).toBe('surface:screen')
     expect(base.document.nodes[0]?.title).toBe('课表')
-    expect(base.document.nodes[0]?.data).toMatchObject({ route: 'EduSchedule' })
+    expect(base.document.nodes[0]?.data).toMatchObject({
+      route: 'EduSchedule',
+      path: '/edu/schedule',
+    })
     expect(base.document.nodes[1]?.type).toBe('style:theme')
     expect(base.document.nodes[1]?.data).toMatchObject({ preset: 'compact' })
     expect(base.document.nodes[2]?.type).toBe('action:invoke')

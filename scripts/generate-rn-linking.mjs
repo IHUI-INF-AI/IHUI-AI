@@ -35,7 +35,12 @@ const NAV = join(ROOT, 'apps/mobile-rn/src/navigation/RootNavigator.tsx')
 const OVERRIDES = join(ROOT, 'scripts/data/rn-linking-overrides.json')
 const OUTPUT = join(ROOT, 'apps/mobile-rn/src/navigation/linking.screens.generated.ts')
 const COVERAGE = join(ROOT, 'scripts/data/rn-linking-coverage.json')
-
+const CATALOG = join(ROOT, 'packages/shared/src/data/function-catalog/index.ts')
+const CATALOG_OVERRIDES = join(ROOT, 'scripts/data/function-catalog-web-path-overrides.json')
+const CATALOG_OUTPUT = join(
+  ROOT,
+  'packages/shared/src/data/function-catalog/web-paths.generated.ts',
+)
 
 function readJsonLines(path) {
   return readFileSync(path, 'utf8')
@@ -107,6 +112,62 @@ function dynamicDepth(pattern) {
   return (pattern.match(/:/g) ?? []).length
 }
 
+/** 只读 FUNCTION_CATALOG 的 route 字段(目录本体仍在 shared 唯一维护,这里仅做映射对账)。 */
+function readFunctionCatalogRoutes() {
+  const text = readFileSync(CATALOG, 'utf8')
+  // 兼容单行条目({ route: ... })与多行条目(route 上方可能有注释,如 Enterprise)。
+  const routes = new Set()
+  for (const match of text.matchAll(/\{\s*route:\s*'([A-Za-z0-9_]+)'/g)) routes.add(match[1])
+  for (const match of text.matchAll(/^\s*route:\s*'([A-Za-z0-9_]+)'/gm)) routes.add(match[1])
+  return [...routes]
+}
+
+function readJsonIfExists(path, fallback) {
+  return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : fallback
+}
+
+/** 把 `\` 开头且非协议相对的站内路径校验为真实 Web 页面,防止画布嵌到 404。 */
+function assertWebPageExists(webPath, source) {
+  if (!webPath.startsWith('/') || webPath.startsWith('//')) {
+    throw new Error(`${source} 的 Web 路径必须以单个 / 开头: ${webPath}`)
+  }
+  if (webPath.includes(':')) {
+    throw new Error(`${source} 的功能目录项必须使用无参路径: ${webPath}`)
+  }
+  const cleanPath = webPath.split(/[?#]/, 1)[0]
+  const pageFile = join(ROOT, 'apps/web/app/(main)', cleanPath.replace(/^\//, ''), 'page.tsx')
+  if (!existsSync(pageFile)) {
+    throw new Error(`${source} 的 Web 页面不存在: ${webPath} (${relative(ROOT, pageFile)})`)
+  }
+}
+
+function buildCatalogPaths(screens, catalogOverrides) {
+  const routes = readFunctionCatalogRoutes()
+  const paths = {}
+  const rnOnly = []
+  for (const route of routes) {
+    const screenConfig = screens[route]
+    let webPath = null
+    if (typeof screenConfig === 'string') webPath = `/${screenConfig}`
+    else if (screenConfig && typeof screenConfig.path === 'string')
+      webPath = `/${screenConfig.path}`
+    if (!webPath && Object.prototype.hasOwnProperty.call(catalogOverrides, route)) {
+      webPath = catalogOverrides[route]
+    }
+    if (webPath) {
+      assertWebPageExists(webPath, `功能目录路由 ${route}`)
+      paths[route] = webPath
+    } else if (Object.prototype.hasOwnProperty.call(catalogOverrides, route)) {
+      rnOnly.push(route)
+    } else {
+      throw new Error(
+        `功能目录路由 ${route} 缺少 Web 路径映射: 请在 ${relative(ROOT, CATALOG_OVERRIDES)} 补路径或显式写 null`,
+      )
+    }
+  }
+  return { paths, rnOnly, routes }
+}
+
 function pickCanonical(a, b) {
   const da = dynamicDepth(a.pattern)
   const db = dynamicDepth(b.pattern)
@@ -118,7 +179,9 @@ function pickCanonical(a, b) {
 async function main() {
   const mode = process.argv.includes('--check') ? 'check' : 'write'
   const screenNames = readScreenNames()
-  const rows = readJsonLines(CONTRACT).filter((row) => row.rn && !(row.retiredAt && row.retiredFromSha))
+  const rows = readJsonLines(CONTRACT).filter(
+    (row) => row.rn && !(row.retiredAt && row.retiredFromSha),
+  )
   const overrides = existsSync(OVERRIDES) ? JSON.parse(readFileSync(OVERRIDES, 'utf8')) : {}
   const overrideRows = Object.entries(overrides).filter(([key]) => !key.startsWith('_'))
 
@@ -204,6 +267,36 @@ async function main() {
     navigator: sha256(NAV),
     overrides: sha256(OVERRIDES),
   }
+  const catalogOverrides = readJsonIfExists(CATALOG_OVERRIDES, {})
+  const catalog = buildCatalogPaths(screens, catalogOverrides)
+  const catalogInputSha = sha256(CATALOG)
+  const catalogLines = [
+    '// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top',
+    '// GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。',
+    '// 数据源: linking.screens.generated.ts 同名路由 + function-catalog-web-path-overrides.json',
+    `// inputSha256: catalog=${catalogInputSha} routes=${catalog.routes.length} mapped=${Object.keys(catalog.paths).length} rnOnly=${catalog.rnOnly.length}`,
+    '',
+    '/** 功能目录路由 → Web 页面路径(以单个 / 开头);无限画布功能界面节点据此同源内嵌。 */',
+    'export const FUNCTION_CATALOG_WEB_PATHS: Readonly<Record<string, string>> = {',
+    ...Object.entries(catalog.paths)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([route, webPath]) => `  ${JSON.stringify(route)}: ${JSON.stringify(webPath)},`),
+    '}',
+    '',
+    '/** 明确无同路径 Web 页面的移动端专属路由(由 overrides 文件显式声明)。 */',
+    `export const FUNCTION_CATALOG_RN_ONLY_ROUTES: readonly string[] = ${JSON.stringify(
+      catalog.rnOnly.sort(),
+    )}`,
+    '',
+  ]
+  const generatedCatalog = injectText(catalogLines.join('\n'), {
+    rel: relative(ROOT, CATALOG_OUTPUT),
+  }).text
+  const catalogPrettierConfig = (await prettier.resolveConfig(CATALOG_OUTPUT)) ?? {}
+  const formattedCatalog = await prettier.format(generatedCatalog, {
+    ...catalogPrettierConfig,
+    filepath: CATALOG_OUTPUT,
+  })
   const aliasMerged = overrideRows.filter(([, item]) => item.aliasOf).length
   const coveredRows = resolved.length + aliasMerged
   if (coveredRows !== rows.length) {
@@ -260,10 +353,11 @@ async function main() {
   const prettierConfig = (await prettier.resolveConfig(OUTPUT)) ?? {}
   const formatted = await prettier.format(generated, { ...prettierConfig, filepath: OUTPUT })
   const existing = existsSync(OUTPUT) ? readFileSync(OUTPUT, 'utf8') : ''
+  const existingCatalog = existsSync(CATALOG_OUTPUT) ? readFileSync(CATALOG_OUTPUT, 'utf8') : ''
   const coverageJson = `${JSON.stringify(coverage, null, 2)}\n`
 
   if (mode === 'check') {
-    if (formatted !== existing) {
+    if (formatted !== existing || formattedCatalog !== existingCatalog) {
       console.error(
         '[rn-linking] generated file is stale; run: node scripts/generate-rn-linking.mjs --write',
       )
@@ -276,7 +370,7 @@ async function main() {
       process.exit(1)
     }
     console.log(
-      `[rn-linking] OK: ${coveredRows}/${rows.length} 条契约行 → ${screenCount} 屏 + ${coverage.aliasRows} alias，0 未解析`,
+      `[rn-linking] OK: ${coveredRows}/${rows.length} 条契约行 → ${screenCount} 屏 + ${coverage.aliasRows} alias，功能目录 ${Object.keys(catalog.paths).length} 个 Web 路径 / ${catalog.rnOnly.length} 个移动端专属`,
     )
     return
   }
@@ -292,9 +386,24 @@ async function main() {
     renameSync(tmp, target)
   }
   writeAtomic(OUTPUT, formatted)
-  writeAtomic(COVERAGE, coverageJson)
+  writeAtomic(CATALOG_OUTPUT, formattedCatalog)
+  // coverage 带 generatedAt 时间戳:输入与映射都没变时不重写,避免仅因跑一次生成器制造假 diff。
+  const stableCoverage = (value) => JSON.stringify({ ...value, generatedAt: undefined })
+  let coverageChanged = true
+  if (existsSync(COVERAGE)) {
+    try {
+      coverageChanged =
+        stableCoverage(JSON.parse(readFileSync(COVERAGE, 'utf8'))) !== stableCoverage(coverage)
+    } catch {
+      coverageChanged = true
+    }
+  }
+  if (coverageChanged) writeAtomic(COVERAGE, coverageJson)
   console.log(
     `[rn-linking] wrote ${relative(ROOT, OUTPUT)}: ${coveredRows}/${rows.length} 行 → ${screenCount} 屏 + ${coverage.aliasRows} alias`,
+  )
+  console.log(
+    `[rn-linking] wrote ${relative(ROOT, CATALOG_OUTPUT)}: ${Object.keys(catalog.paths).length} 个功能界面 Web 路径 / ${catalog.rnOnly.length} 个移动端专属`,
   )
   if (unresolved.length) {
     console.error(`[rn-linking] ${unresolved.length} 条未解析，见 ${relative(ROOT, COVERAGE)}`)

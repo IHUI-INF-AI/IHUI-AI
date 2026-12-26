@@ -1,0 +1,12 @@
+{
+  "_comment": "FUNCTION_CATALOG 中不在 generated LINKING_SCREENS 的路由人工声明 Web 路径；null 表示移动端专属、Web 无同路径页面。路径必须指向 apps/web/app/(main) 下真实 page.tsx。",
+  "EduAttendance": "/edu/edu-management/attendance",
+  "Workflows": "/workflows",
+  "AiAssistant": "/agents",
+  "VipCredits": "/assets?tab=credits",
+  "SettingsActivity": "/settings/security-log",
+  "Dashboard": "/dashboard",
+  "Enterprise": "/enterprise",
+  "StudyPublish": null,
+  "Share": null
+}

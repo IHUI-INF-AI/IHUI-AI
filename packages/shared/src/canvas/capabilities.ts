@@ -3,6 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { FUNCTION_CATALOG, type FunctionCatalogGroupId } from '../data/function-catalog'
+import {
+  FUNCTION_CATALOG_RN_ONLY_ROUTES,
+  FUNCTION_CATALOG_WEB_PATHS,
+} from '../data/function-catalog/web-paths.generated'
 import { CANVAS_FUNCTION_ACTIONS } from './actions'
 import {
   CANVAS_ACTION_NODE_TYPE,
@@ -70,17 +74,28 @@ function screenLabelOf(keywords: string, route: string): string {
 }
 
 function screenCapabilities(): CanvasCapability[] {
+  const rnOnly = new Set<string>(FUNCTION_CATALOG_RN_ONLY_ROUTES)
   return FUNCTION_CATALOG.map((item) => {
     const label = screenLabelOf(item.keywords, item.route)
+    const webPath = FUNCTION_CATALOG_WEB_PATHS[item.route] ?? ''
+    const isRnOnly = !webPath && rnOnly.has(item.route)
     return {
       id: `screen:${item.route}`,
       kind: 'screen',
       label,
       group: `功能界面 · ${SCREEN_GROUP_LABELS[item.group] ?? item.group}`,
-      description: `把功能界面「${label}」放进画布,可内嵌打开或交给 AI 操作(${item.route})`,
-      keywords: `${item.route} ${item.keywords} ${item.labelKey}`.toLowerCase(),
+      description: webPath
+        ? `把功能界面「${label}」放进画布,可直接内嵌打开或交给 AI 操作(${item.route})`
+        : isRnOnly
+          ? `移动端专属界面「${label}」,放入画布后由移动端原生打开(${item.route})`
+          : `把功能界面「${label}」放进画布(${item.route})`,
+      keywords: `${item.route} ${webPath} ${item.keywords} ${item.labelKey}`.toLowerCase(),
       nodeType: CANVAS_SURFACE_NODE_TYPE,
-      prefill: { route: item.route, label },
+      prefill: {
+        route: item.route,
+        label,
+        ...(webPath ? { path: webPath } : {}),
+      },
       ref: item.route,
     }
   })
