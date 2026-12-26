@@ -50,7 +50,7 @@ const SRC = readFileSync(SCRIPT, 'utf8')
  * 器里把某条改成"另一件事"照样绿)。改器里任何一条文案都必须同步改到这里 —— 这是判据本意。
  */
 const SELF_TEST_PLAN_FOR_TEST = [
-  { id: 'ST1', expect: 'accept', name: '正控:摘一枚基线在位的跟踪件 ⇒ 树里没有、盘上字节未变、反向自证留痕' },
+  { id: 'ST1', expect: 'accept', name: '正控:摘一枚基线在位的跟踪件 ⇒ 树里没有、磁盘纯残骸清掉、台账同批登记、反向自证留痕' },
   { id: 'ST2', expect: 'reject', name: '反证:摘一枚基线不在位的路径 ⇒ 拒(不得静默变成"什么都没删")' },
   { id: 'ST3', expect: 'reject', name: '互斥:同一路径同时声明写入与删除 ⇒ 拒(自相矛盾)' },
   { id: 'ST4', expect: 'accept', name: '纯删除是合法入口:只有 LAND_REMOVE_PATHS ⇒ 放行(ST1 已跑,这里钉"不误拒")' },
@@ -145,12 +145,13 @@ test('T1 反向自证:删除项问的是"不在树里"而不是"在树里"(拿�
   assert.ok(verifyAt !== -1 && casAt !== -1 && verifyAt < casAt, `删除档反向自证必须先于 CAS(实测 verify@${verifyAt} / cas@${casAt})`)
 })
 
-test('T2 工作树不被动:取消跟踪 ≠ 删盘上文件', (t) => {
+test('T2 删除档清理磁盘纯残骸:取消跟踪的旧副本与父提交逐字节相同 ⇒ 盘上同步清掉,不留回潮源', (t) => {
   const dir = makeRepo(t)
   const r = land(dir, { remove: 'gone.txt' })
   assert.equal(r.status, 0, `纯删除必须成功:${r.stdout}\n${r.stderr}`)
   assert.equal(inTree(dir, 'gone.txt'), false, 'HEAD 树里必须没有它')
-  assert.equal(readFileSync(join(dir, 'gone.txt'), 'utf8'), 'to be untracked\n', '盘上文件必须原样还在(取消跟踪不是 rm)')
+  assert.equal(existsSync(join(dir, 'gone.txt')), false, '与父提交逐字节相同的磁盘旧副本必须清掉(否则下次整工作区快照会把它带回 HEAD)')
+  assert.match(r.stdout, /已清理 1 个已删路径的磁盘旧副本/, '清理必须留可见结论')
   assert.equal(inTree(dir, 'keep.txt'), true, '无关文件必须原样在位')
 })
 
@@ -215,7 +216,8 @@ test('T9 形状锁:源码里删除档的接线在位(import 了底层、entries 
   assert.match(SRC, /declaredFiles: paths\.concat\(removePaths\)/, '留痕的声明面必须含删除档')
   assert.match(SRC, /!removePaths\.includes\(p\)/, '混提核查必须把删除路径算作已声明')
   // 主索引对齐必须收到删除路径(否则索引留 `D `,下一次普通提交会把死文件加回 HEAD)
-  assert.match(SRC, /alignLandingPaths\(\{\s*\n?\s*root,\s*\n?\s*paths: paths\.concat\(removePaths\),/, '索引+工作树对齐必须覆盖删除路径')
+  assert.match(SRC, /paths: alignPaths,/, '索引+工作树对齐必须覆盖删除路径(经 alignPaths 汇总)')
+  assert.match(SRC, /const alignPaths = ledgerAutoPath \? paths\.concat\(removePaths, ledgerAutoPath\) : paths\.concat\(removePaths\)/, 'alignPaths 至少含 paths + removePaths')
   // 2026-11-05:CAS 之后必须走"索引 + 工作树"同一出口(只对齐索引会留下磁盘缺内容)
   assert.match(SRC, /const landingAlign = alignLandingPaths\(/, '必须调用 landing-worktree-align 的唯一出口')
   assert.match(SRC, /from '\.\/lib\/landing-worktree-align\.mjs'/, '必须复用同一份对齐 lib(不另写第二支尺)')

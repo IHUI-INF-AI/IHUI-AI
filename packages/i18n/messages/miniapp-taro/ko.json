@@ -5123,8 +5123,8 @@
   },
   "searchHistoryPage": {
     "title": "검색 기록",
-    "subtitle": "포괄적인의개발문서및API참조",
-    "clearAll": "기록 모두 지우기",
+    "subtitle": "최근 검색 기록",
+    "clearAll": "모두 지우기",
     "empty": "검색 기록 없음",
     "back": "뒤로",
     "retry": "다시 시도"

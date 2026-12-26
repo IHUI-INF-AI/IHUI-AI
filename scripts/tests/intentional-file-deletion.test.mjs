@@ -34,6 +34,7 @@ import assert from 'node:assert/strict'
 import {
   INTENTIONAL_FILE_DELETION_FILE,
   NOTICE_REASON_MIN,
+  appendDeletionNoticeRows,
   buildNoticeIndex,
   isDeletionDeclared,
   judgeResurrection,
@@ -187,6 +188,25 @@ test('T13 装车:safe-commit 调用 judgeResurrection,且不另抄台账解析',
     /NOTICE_REASON_MIN/,
     'safe-commit 不得自行比较理由长度 —— 那是 parseFileDeletionNotices 的职责',
   )
+})
+
+// ─── T15: 删除同批自动追加通知书(对象空间落地删除档专用出口)──────────────
+test('T15 appendDeletionNoticeRows:追加成有效条目、同路径不重复、短理由/坏档拒绝', () => {
+  const reason = '对象空间落地删除:自动登记防回潮通知书'
+  const first = appendDeletionNoticeRows('', ['a.ts', './sub\\b.ts', 'a.ts'], { reason })
+  assert.equal(first.ok, true)
+  assert.deepEqual(first.added, ['a.ts', 'sub/b.ts'])
+  const parsed = parseFileDeletionNotices(first.text)
+  assert.equal(parsed.broken, null)
+  assert.equal(parsed.defective.length, 0)
+  assert.deepEqual(parsed.entries.map((e) => e.path), ['a.ts', 'sub/b.ts'])
+  // 已登记路径不重复追加(保持台账一路径一行)
+  const again = appendDeletionNoticeRows(first.text, ['a.ts', 'c.ts'], { reason })
+  assert.deepEqual(again.added, ['c.ts'])
+  assert.equal(parseFileDeletionNotices(again.text).entries.length, 3)
+  // 理由不足 / 坏档 ⇒ 拒绝,不静默产出坏台账
+  assert.equal(appendDeletionNoticeRows('', ['x.ts'], { reason: '太短' }).ok, false)
+  assert.equal(appendDeletionNoticeRows('{broken', ['x.ts'], { reason }).ok, false)
 })
 
 // ─── T14: 真仓台账自洽(台账 ↔ 版本树对账)───────────────────────────────

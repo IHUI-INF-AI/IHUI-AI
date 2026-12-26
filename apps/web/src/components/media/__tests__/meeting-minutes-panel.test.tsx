@@ -136,7 +136,9 @@ describe('MeetingMinutesPanel', () => {
     fireEvent.click(screen.getByTestId('meeting-minutes-start'))
 
     expect(await screen.findByTestId('meeting-minutes-result')).toBeTruthy()
-    const sttArg = (sttMock.mock.calls[0] as Array<{ filename?: string; language?: string; token?: string }>)[0]
+    const sttArg = (
+      sttMock.mock.calls[0] as Array<{ filename?: string; language?: string; token?: string }>
+    )[0]
     expect(sttArg.filename).toBe('周会录音.m4a')
     expect(sttArg.language).toBe('')
     expect(sttArg.token).toBe('test-token')
@@ -168,5 +170,69 @@ describe('MeetingMinutesPanel', () => {
     expect(screen.getByTestId('meeting-minutes-panel').textContent).toContain('暂不支持')
     expect(fetchApiMock).not.toHaveBeenCalled()
     expect(sttMock).not.toHaveBeenCalled()
+  })
+
+  it('行动项确认提醒时间后写入总管待办，并显示查看入口', async () => {
+    const futureMinutes = {
+      ...MINUTES,
+      actionItems: [{ task: '提交发布说明', owner: '李四', dueDate: '2099-12-31' }],
+    }
+    fetchApiMock.mockResolvedValueOnce({
+      success: true,
+      data: {
+        minutes: futureMinutes,
+        model: 'test-model',
+        usage: null,
+        extractedChars: 64,
+        truncated: false,
+      },
+    })
+    fetchApiMock.mockResolvedValueOnce({ success: true, data: { taskId: 'task-1' } })
+    const file = new File(['会议文字'], '周会记录.txt', { type: 'text/plain' })
+
+    render(<MeetingMinutesPanel file={file} name="周会记录.txt" onClose={() => undefined} />)
+    fireEvent.click(screen.getByTestId('meeting-minutes-start'))
+    await screen.findByTestId('meeting-minutes-result')
+
+    fireEvent.click(screen.getByTestId('meeting-minutes-todo-0'))
+    const input = screen.getByTestId('meeting-minutes-todo-at-0') as HTMLInputElement
+    expect(input.value).toBe('2099-12-31T09:00')
+    fireEvent.click(screen.getByTestId('meeting-minutes-todo-confirm-0'))
+
+    expect(await screen.findByTestId('meeting-minutes-todo-done-0')).toBeTruthy()
+    const [url, options] = fetchApiMock.mock.calls[1] as [
+      string,
+      { method: string; headers: Record<string, string>; body: string },
+    ]
+    expect(url).toBe('/api/master/schedule')
+    expect(options.method).toBe('POST')
+    expect(options.headers['Content-Type']).toBe('application/json')
+    const payload = JSON.parse(options.body) as { title: string; text: string; at: string }
+    expect(payload.title).toBe('待办：提交发布说明')
+    expect(payload.text).toContain('【会议待办】提交发布说明')
+    expect(payload.text).toContain('负责人：李四')
+    expect(payload.text).toContain('会议纪要《产品周会》')
+    expect(payload.at).toBe(new Date('2099-12-31T09:00').toISOString())
+    expect(toastSuccessMock).toHaveBeenCalledWith('已加入总管待办')
+  })
+
+  it('提醒时间已经过去时留在原地提示，不调用待办接口', async () => {
+    fetchApiMock.mockResolvedValueOnce(minutesResponse())
+    const file = new File(['会议文字'], '周会记录.txt', { type: 'text/plain' })
+
+    render(<MeetingMinutesPanel file={file} name="周会记录.txt" onClose={() => undefined} />)
+    fireEvent.click(screen.getByTestId('meeting-minutes-start'))
+    await screen.findByTestId('meeting-minutes-result')
+
+    fireEvent.click(screen.getByTestId('meeting-minutes-todo-0'))
+    fireEvent.change(screen.getByTestId('meeting-minutes-todo-at-0'), {
+      target: { value: '2020-01-01T09:00' },
+    })
+    fireEvent.click(screen.getByTestId('meeting-minutes-todo-confirm-0'))
+
+    expect((await screen.findByTestId('meeting-minutes-todo-error')).textContent).toContain(
+      '提醒时间要晚于现在',
+    )
+    expect(fetchApiMock).toHaveBeenCalledTimes(1)
   })
 })

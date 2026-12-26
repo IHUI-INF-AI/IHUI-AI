@@ -19,6 +19,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { finBankStatement, finFilingReturn, finInvoice, finVoucher } from '@ihui/database'
 import { taxTypeLabel } from './filing-prep-guide.js'
+import { listFilingClosurePending } from './ai-closure-service.js'
 import { readReconcile } from './filing-reconcile-service.js'
 import { getClient, listLedgers } from './ledger-service.js'
 import { listFilingTasks, listTaxProfiles } from './tax-service.js'
@@ -46,6 +47,15 @@ export interface WorkflowFilingTask {
   draftRef?: string | null
 }
 
+export interface WorkflowClosureSummary {
+  paymentReadyCount: number
+  paymentBlockedCount: number
+  paymentReadyAmount: string
+  certificateReadyCount: number
+  certificateBlockedCount: number
+  certificateArchivedCount: number
+}
+
 export interface FinanceWorkflowInput {
   client: {
     id: string
@@ -71,6 +81,7 @@ export interface FinanceWorkflowInput {
     filed: number
   }
   pendingPrefillCount?: number
+  closure?: WorkflowClosureSummary | null
   today: string
 }
 
@@ -102,6 +113,12 @@ export interface FinanceWorkflowView {
     currentDueDate: string | null
     overdueTaskCount: number
     acceptedTaskCount: number
+    paymentReadyCount: number
+    paymentBlockedCount: number
+    paymentReadyAmount: string
+    certificateReadyCount: number
+    certificateBlockedCount: number
+    certificateArchivedCount: number
     invoiceCount: number
     inPeriodInvoiceCount: number
     bankStatementCount: number
@@ -172,6 +189,14 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
   const approvedReturnCount = nonNegativeInt(input.returnStatusCounts?.approved)
   const filedReturnCount = nonNegativeInt(input.returnStatusCounts?.filed)
   const unpaidAccepted = acceptedTasks.filter(isPayableTask)
+  const paymentReadyCount = nonNegativeInt(input.closure?.paymentReadyCount)
+  const paymentBlockedCount = nonNegativeInt(input.closure?.paymentBlockedCount)
+  const paymentReadyAmount = input.closure?.paymentReadyAmount?.trim() || '0.00'
+  const certificateReadyCount = nonNegativeInt(input.closure?.certificateReadyCount)
+  const certificateBlockedCount = nonNegativeInt(input.closure?.certificateBlockedCount)
+  const certificateArchivedCount = nonNegativeInt(input.closure?.certificateArchivedCount)
+  const hasClosureAction = paymentReadyCount > 0 || certificateReadyCount > 0
+  const hasClosureBlocked = paymentBlockedCount > 0 || certificateBlockedCount > 0
   const activeTaxTypes = activeProfiles.map((p) => taxTypeLabel(p.taxType))
 
   const invoiceCount = nonNegativeInt(input.invoiceCount)
@@ -184,6 +209,41 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
   const hasBank = bankStatementCount > 0
   const hasInvoice = invoiceCount > 0
   const hasVoucher = voucherCount > 0
+
+  let payDescription: string
+  if (paymentReadyCount > 0) {
+    const certHint =
+      certificateReadyCount > 0 ? `；缴清后可自动取回 ${certificateReadyCount} 项完税凭证` : ''
+    const blockedHint = paymentBlockedCount > 0 ? `；另有 ${paymentBlockedCount} 项暂被阻塞` : ''
+    payDescription = `有 ${paymentReadyCount} 项已受理申报待缴款，合计 ¥${paymentReadyAmount}${certHint}${blockedHint}；核对后在下方勾选确认缴款，系统不会自动扣款`
+  } else if (paymentBlockedCount > 0) {
+    payDescription = `有 ${paymentBlockedCount} 项待缴款任务暂被阻塞，请查看下方逐项原因并补齐后再缴款`
+  } else if (certificateReadyCount > 0) {
+    payDescription = `已有 ${certificateReadyCount} 项税款缴清，可在下方自动取回并归档完税凭证${certificateArchivedCount > 0 ? `（已归档 ${certificateArchivedCount} 份）` : ''}`
+  } else if (certificateBlockedCount > 0) {
+    payDescription = `有 ${certificateBlockedCount} 项完税凭证暂不能取回，请查看下方逐项原因`
+  } else if (certificateArchivedCount > 0) {
+    payDescription = `本期已归档 ${certificateArchivedCount} 份完税凭证，暂无待缴款或待取回凭证`
+  } else if (unpaidAccepted.length > 0) {
+    payDescription = `有 ${unpaidAccepted.length} 项已受理但似乎尚未缴清，请核对缴款和完税凭证`
+  } else if (acceptedTasks.length > 0) {
+    payDescription = `已受理 ${acceptedTasks.length} 项，保存申报表和完税凭证留档`
+  } else {
+    payDescription = '申报成功后保存回执和完税凭证，完成本期闭环'
+  }
+  const payStatus: WorkflowStepStatus = hasClosureAction
+    ? 'active'
+    : hasClosureBlocked || unpaidAccepted.length > 0
+      ? 'warning'
+      : certificateArchivedCount > 0 || acceptedTasks.length > 0
+        ? 'done'
+        : 'todo'
+  const payActionLabel =
+    paymentReadyCount > 0
+      ? '去核对缴款'
+      : certificateReadyCount > 0
+        ? '去取回凭证'
+        : '查看申报与完税'
 
   const steps: FinanceWorkflowStep[] = [
     {
@@ -284,10 +344,10 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
                 : filedReturnCount > 0
                   ? `已有 ${filedReturnCount} 张申报表正式报送成功，下一步核对缴款并保存完税凭证`
                   : submittedTasks.length > 0
-                  ? `有 ${submittedTasks.length} 项已提交复核，等待复核结果`
-                  : pendingTasks.length > 0
-                    ? '申报表生成后，先人工复核再提交，AI 不会替你直接扣款'
-                    : '暂无待提交任务',
+                    ? `有 ${submittedTasks.length} 项已提交复核，等待复核结果`
+                    : pendingTasks.length > 0
+                      ? '申报表生成后，先人工复核再提交，AI 不会替你直接扣款'
+                      : '暂无待提交任务',
       status:
         overdueTasks.length > 0
           ? 'warning'
@@ -314,14 +374,9 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
     {
       key: 'pay',
       title: '缴款并归档完税凭证',
-      description:
-        unpaidAccepted.length > 0
-          ? `有 ${unpaidAccepted.length} 项已受理但似乎尚未缴清，请核对缴款和完税凭证`
-          : acceptedTasks.length > 0
-            ? `已受理 ${acceptedTasks.length} 项，保存申报表和完税凭证留档`
-            : '申报成功后保存回执和完税凭证，完成本期闭环',
-      status: unpaidAccepted.length > 0 ? 'warning' : acceptedTasks.length > 0 ? 'done' : 'todo',
-      actionLabel: '查看申报与完税',
+      description: payDescription,
+      status: payStatus,
+      actionLabel: payActionLabel,
       targetTab: 'tax',
     },
   ]
@@ -383,7 +438,25 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
   if (overdueTasks.length > 0) {
     insights.push(`有 ${overdueTasks.length} 项申报任务已过截止日，请优先处理，避免逾期风险。`)
   }
-  if (unpaidAccepted.length > 0) {
+  if (paymentReadyCount > 0) {
+    insights.push(
+      `有 ${paymentReadyCount} 项已受理申报待缴款，合计 ¥${paymentReadyAmount}；请在流程页核对后勾选确认，系统不会自动扣款。`,
+    )
+  } else if (paymentBlockedCount > 0) {
+    insights.push(
+      `有 ${paymentBlockedCount} 项待缴款任务暂被阻塞，请查看流程页逐项原因，先补齐再缴款。`,
+    )
+  }
+  if (certificateReadyCount > 0) {
+    insights.push(
+      `有 ${certificateReadyCount} 项已缴清税款待取回完税凭证，可在流程页自动查询、下载并归档。`,
+    )
+  } else if (certificateBlockedCount > 0) {
+    insights.push(`有 ${certificateBlockedCount} 项完税凭证暂不能取回，请查看流程页逐项原因。`)
+  } else if (certificateArchivedCount > 0) {
+    insights.push(`已有 ${certificateArchivedCount} 份完税凭证完成归档，可随时留档查看。`)
+  }
+  if (unpaidAccepted.length > 0 && paymentReadyCount === 0 && paymentBlockedCount === 0) {
     insights.push(
       `有 ${unpaidAccepted.length} 项已受理任务尚未显示缴清，请核对缴款记录并保存完税凭证。`,
     )
@@ -413,6 +486,12 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
       currentDueDate: filingWindow.dueDate,
       overdueTaskCount: overdueTasks.length,
       acceptedTaskCount: acceptedTasks.length,
+      paymentReadyCount,
+      paymentBlockedCount,
+      paymentReadyAmount,
+      certificateReadyCount,
+      certificateBlockedCount,
+      certificateArchivedCount,
       invoiceCount,
       inPeriodInvoiceCount,
       bankStatementCount,
@@ -439,10 +518,11 @@ export async function getFinanceAiWorkflow(
   options?: { ledgerId?: string | null; today?: string },
 ): Promise<FinanceWorkflowView> {
   const client = await getClient(clientId)
-  const [profiles, taskResult, ledgerRows] = await Promise.all([
+  const [profiles, taskResult, ledgerRows, closurePending] = await Promise.all([
     listTaxProfiles(clientId),
     listFilingTasks({ clientId, includeCompleted: true, limit: 200 }),
     listLedgers(clientId),
+    listFilingClosurePending(clientId),
   ])
 
   const ledgers = ledgerRows.map((l) => ({
@@ -550,6 +630,15 @@ export async function getFinanceAiWorkflow(
     voucherCount,
     returnStatusCounts,
     pendingPrefillCount,
+    closure: {
+      paymentReadyCount: closurePending.payment.readyCount,
+      paymentBlockedCount: closurePending.payment.items.filter((item) => !item.ready).length,
+      paymentReadyAmount: closurePending.payment.readyAmount,
+      certificateReadyCount: closurePending.certificate.readyCount,
+      certificateBlockedCount: closurePending.certificate.items.filter((item) => !item.ready)
+        .length,
+      certificateArchivedCount: closurePending.certificate.archivedCount,
+    },
     today: options?.today ?? ymd(new Date()),
   })
 }

@@ -165,6 +165,8 @@ describe('POST /api/office/minutes 会议纪要', () => {
     }
     expect(sent.messages[1]?.content).toContain('会议标题（优先采用）：周会记录')
     expect(sent.messages[1]?.content).toContain('张三周四前补齐回归用例')
+    expect(sent.messages[0]?.content).toMatch(/当前日期（北京时间）：\d{4}-\d{2}-\d{2}/)
+    expect(sent.messages[0]?.content).toContain('YYYY-MM-DD')
   })
 
   it('模型返回非纪要内容或空内容时判失败，不把脏内容交给前端', async () => {
