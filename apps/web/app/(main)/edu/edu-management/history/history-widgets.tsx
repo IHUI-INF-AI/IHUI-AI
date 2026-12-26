@@ -8,7 +8,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
-import { Badge, Card, CardContent, StatCard as UiStatCard } from '@ihui/ui-react'
+import { Badge, StatCard as UiStatCard } from '@ihui/ui-react'
 import { ListPager } from '@/components/common'
 
 export interface Overview {
