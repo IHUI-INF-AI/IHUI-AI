@@ -36,6 +36,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { createHash, randomBytes } from 'node:crypto'
+import { spawn } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import nodemailer, { type Transporter } from 'nodemailer'
@@ -764,6 +765,14 @@ interface RunOutcome {
   localeGroups?: { locale: MailLocale; count: number }[]
   /** --probe 档才有;缺省 = 本次不是探针(既有调用方与测试夹具一字不改) */
   probe?: ProbeReport
+  /** 已真实发信时交给 AI 总管自动处置的上下文；演练/压制/只记账/探针不转交 */
+  alertForward?: {
+    title: string
+    message: string
+    severity: Severity
+    source: string
+    alertId: string
+  }
 }
 
 /** 默认 env-file 从脚本自身位置推导(§15 禁硬编码盘符):apps/api/scripts → apps/api/.env */
@@ -1528,6 +1537,13 @@ async function runCore(argv: readonly string[], env: EnvLike, deps: RunDeps): Pr
     // 不改就会把一封正常的品牌邮件在 dry-run 里报成"未命中横幅"。
     htmlHasDispatchBanner: rendered.html.includes('IHUI-CORE'),
     localeGroups: groups.map((g) => ({ locale: g.locale, count: g.to.length })),
+    alertForward: {
+      title: safeAlertTitle(args.title ?? defaultAlertTitle(environment, 'zh'), source, environment, 'zh'),
+      message: sanitizeAlertMessage(message),
+      severity,
+      source,
+      alertId: (args.alertId ?? '').trim(),
+    },
   }
 
   /**
@@ -1897,6 +1913,7 @@ async function main(
         }`,
       )
       console.log(DISPOSITION_DELIVERED)
+      maybeForwardAlertToMaster(outcome)
       return computeExitCode(outcome)
     }
     for (const r of outcome.reasons) announceFailure(r)
@@ -1904,6 +1921,70 @@ async function main(
   } catch (e) {
     announceFailure(`脚本异常: ${errorMessage(e)}`)
     return parseCliArgs(argv).strict ? 2 : 0
+  }
+}
+
+/** 只有确实寄到人邮箱的告警才交给 AI 总管自动处置；探针/演练/压制/只记账不转交。 */
+export function shouldForwardAlertToMaster(outcome: RunOutcome): boolean {
+  return Boolean(
+    outcome.sent &&
+      !outcome.help &&
+      !outcome.dryRun &&
+      !outcome.suppressed &&
+      !outcome.probe &&
+      outcome.alertForward,
+  )
+}
+
+function repoRootFromThisScript(): string {
+  return resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+}
+
+/**
+ * 把已送达告警排入 AI 总管异步入口：写临时载荷 → 无窗口后台拉起
+ * scripts/forward-alert-to-master.mjs → 立即返回。任何失败只提示，绝不改变邮件投递结果。
+ */
+export function queueMasterAlertForward(
+  outcome: RunOutcome,
+  opts: {
+    queueDir?: string
+    scriptPath?: string
+    spawnImpl?: typeof spawn
+    nowMs?: () => number
+  } = {},
+): string | null {
+  const ctx = outcome.alertForward
+  if (!ctx) return null
+  const dir = opts.queueDir ?? resolve(repoRootFromThisScript(), '.ihui-agent', 'tmp', 'master-alert-forward')
+  const scriptPath = opts.scriptPath ?? resolve(repoRootFromThisScript(), 'scripts', 'forward-alert-to-master.mjs')
+  mkdirSync(dir, { recursive: true })
+  const file = resolve(dir, `alert-${opts.nowMs?.() ?? Date.now()}-${randomBytes(4).toString('hex')}.json`)
+  writeFileSync(file, JSON.stringify({ ...ctx, enqueuedAt: new Date().toISOString() }), {
+    encoding: 'utf8',
+    mode: 0o600,
+  })
+  const spawnImpl = opts.spawnImpl ?? spawn
+  const child = spawnImpl(process.execPath, [scriptPath, '--payload-file', file], {
+    cwd: repoRootFromThisScript(),
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true,
+  })
+  child.on('error', (e: Error) => {
+    console.error(`[alert-mail] 转交 AI 总管进程启动失败(邮件已送达): ${errorMessage(e)}`)
+  })
+  child.unref()
+  return file
+}
+
+function maybeForwardAlertToMaster(outcome: RunOutcome): void {
+  if (!shouldForwardAlertToMaster(outcome)) return
+  // CI 的无头构建机没有本机 AI 总管；正式生产机（Windows 服务/部署环/守护）才转交。
+  if (process.env.GITHUB_ACTIONS === 'true' || process.env.IHUI_ALERT_FORWARD === '0') return
+  try {
+    queueMasterAlertForward(outcome)
+  } catch (e) {
+    console.error(`[alert-mail] 转交 AI 总管排队失败(邮件已送达，不影响发信): ${errorMessage(e)}`)
   }
 }
 
@@ -1958,6 +2039,8 @@ export const __test__ = {
   redactSecrets,
   runCore,
   computeExitCode,
+  shouldForwardAlertToMaster,
+  queueMasterAlertForward,
   defaultEnvFilePath,
   defaultDedupeStatePath,
   // 投递台账(§5e-3):形状与"哪一趟不写行"都必须被镜像钉住,不得只在真发信时顺手验证

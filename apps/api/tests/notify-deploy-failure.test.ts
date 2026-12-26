@@ -1012,5 +1012,97 @@ describe('台账落点:生产默认不变,IHUI_MAIL_SEND_LEDGER 可把演练账�
   })
 })
 
+// ── 已送达告警自动转交 AI 总管（2026-12-26）────────────────────────────────
+// 只把真正寄到人邮箱的告警交给总管自动排查；演练、压制、探针、只记账一律不转交。
+describe('已送达告警自动转交 AI 总管', () => {
+  it('真实发信才带转交上下文；压制/演练/探针不转交', async () => {
+    const delivered = await t.runCore(
+      [
+        '--title',
+        '数据库备份失败',
+        '--severity',
+        'critical',
+        '--source',
+        'ihui-pg-backup',
+        '--alert-id',
+        'pg-backup-1',
+        '--message',
+        '备份任务退出码 1',
+      ],
+      SMTP_ENV,
+      makeDeps().deps,
+    )
+    expect(delivered.sent).toBe(true)
+    expect(delivered.alertForward).toEqual({
+      title: '数据库备份失败',
+      message: expect.stringContaining('备份任务退出码 1'),
+      severity: 'critical',
+      source: 'ihui-pg-backup',
+      alertId: 'pg-backup-1',
+    })
+    expect(t.shouldForwardAlertToMaster(delivered)).toBe(true)
+
+    const dry = await t.runCore(
+      ['--dry-run', '--title', '数据库备份失败', '--message', 'x'],
+      SMTP_ENV,
+      makeDeps().deps,
+    )
+    expect(t.shouldForwardAlertToMaster(dry)).toBe(false)
+
+    const suppressed = await t.runCore(
+      ['--title', '号池保活摘除', '--message', 'x'],
+      SMTP_ENV,
+      makeDeps().deps,
+    )
+    expect(suppressed.suppressed).toBe(true)
+    expect(t.shouldForwardAlertToMaster(suppressed)).toBe(false)
+
+    const probe = { ...delivered, probe: { rc: 0, delivered: true, channels: [] } } as never
+    expect(t.shouldForwardAlertToMaster(probe)).toBe(false)
+  })
+
+  it('排队只写临时载荷并无窗口后台拉起转交脚本，不改邮件投递结果', async () => {
+    const delivered = await t.runCore(
+      ['--title', '备份失败', '--alert-id', 'pg-1', '--source', 'ihui-pg-backup', '--message', '正文'],
+      SMTP_ENV,
+      makeDeps().deps,
+    )
+    const dir = mkdtempSync(join(tmpdir(), 'ihui-master-forward-'))
+    const spawnCalls: Array<{ cmd: string; args: string[]; opts: Record<string, unknown> }> = []
+    const fakeSpawn = ((cmd: string, args: string[], opts: Record<string, unknown>) => {
+      spawnCalls.push({ cmd, args, opts })
+      return { on: () => undefined, unref: () => undefined }
+    }) as never
+    try {
+      const file = t.queueMasterAlertForward(delivered, {
+        queueDir: dir,
+        scriptPath: 'C:/repo/scripts/forward-alert-to-master.mjs',
+        spawnImpl: fakeSpawn,
+      })
+      expect(file).toBeTruthy()
+      const payload = JSON.parse(readFileSync(file as string, 'utf8'))
+      expect(payload.title).toBe('备份失败')
+      expect(payload.alertId).toBe('pg-1')
+      expect(payload.source).toBe('ihui-pg-backup')
+      expect(payload.severity).toBe('critical')
+      expect(payload.message).toContain('正文')
+      expect(payload.enqueuedAt).toBeTruthy()
+      expect(spawnCalls).toHaveLength(1)
+      expect(spawnCalls[0]?.args).toEqual([
+        'C:/repo/scripts/forward-alert-to-master.mjs',
+        '--payload-file',
+        file,
+      ])
+      expect(spawnCalls[0]?.opts).toMatchObject({
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+      })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
