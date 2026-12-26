@@ -3788,6 +3788,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
           const feishuToken = await getFeishuAccessToken(code, {
             appId: creds.appId,
             appSecret: creds.appSecret,
+            redirectUri: creds.extra.redirect_uri ?? '',
           })
           const feishuInfo = await getFeishuUserInfo(feishuToken.accessToken)
           openId = feishuInfo.openId

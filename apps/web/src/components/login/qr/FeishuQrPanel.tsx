@@ -10,7 +10,6 @@ import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { getPlatformConfig } from '@/lib/third-party-config'
-import { isTrustedOAuthCallbackOrigin } from '@/lib/auth-domains'
 import { ensureOAuthConsentRecorded, generateState, saveOAuthState } from '@/lib/oauth-utils'
 import { loadFeishuQrSdk, type FeishuQrInstance } from './sdk-loader'
 import { UnconfiguredState, ErrorState, QR_PANEL_BOX } from './WechatQrPanel'
@@ -62,32 +61,30 @@ export function FeishuQrPanel({ refreshKey }: FeishuQrPanelProps) {
       },
     ).toString()}`
 
-    // 飞书 SDK 扫码成功后 postMessage 通知父窗口,不同版本消息格式可能不同:
-    // { type: 'redirect', url: 'xxx' } / { proto: 'redirect', data: { redirect_uri: 'xxx' } } 等
-    // 通用监听器:从消息中提取包含 code= 的 URL 并跳转
+    // 飞书 QRLogin SDK 官方协议(1.0.3):扫码确认后 iframe 向父窗口 postMessage
+    // { source: 'qrcode', tmp_code }。必须用 SDK 返回的 matchOrigin / matchData
+    // 校验来源与数据形状,然后把 tmp_code 拼回固定的 gotoUrl,由飞书服务端 302
+    // 到 redirect_uri 并携带 code+state。旧实现去 data 里找 url/redirect_uri,
+    // 与真实 SDK 消息形状不符 ⇒ 飞书扫码确认后永远不跳转。
     const handleMessage = (event: MessageEvent) => {
       if (cancelled) return
-      // 消息必须来自这张扫码 iframe 自己:frame-src 含 `https:` 通配,页面上任何第三方
-      // iframe 都能 parent.postMessage({url:'…code=…'}) 把用户导航走(带假 code)。
       const frame = container?.querySelector('iframe') ?? null
-      if (event.source !== (frame as HTMLIFrameElement | null)?.contentWindow) return
-      if (event.origin !== FEISHU_PASSPORT_ORIGIN) return
+      if (!frame || event.source !== frame.contentWindow) return
       const data = event.data
-      if (!data || typeof data !== 'object') return
-      const url: unknown =
-        data.url ?? data.redirect_uri ?? data.data?.url ?? data.data?.redirect_uri
-      if (typeof url === 'string' && (url.includes('code=') || url.includes('state='))) {
-        try {
-          const u = new URL(url, window.location.origin)
-          // 只接受受信任落点(当前页/主域/认证子域):否则一条消息就成了开放重定向,
-          // 把带 code 的 URL 整条送给外站;生产回调登记在 bsm.aizhs.top,不能只认当前 origin。
-          if (u.searchParams.get('code') && isTrustedOAuthCallbackOrigin(u.origin)) {
-            window.location.href = u.toString()
-          }
-        } catch {
-          /* ignore invalid url */
-        }
-      }
+      const qr = qrRef.current
+      const originOk = qr?.matchOrigin
+        ? qr.matchOrigin(event.origin)
+        : event.origin === FEISHU_PASSPORT_ORIGIN
+      const looksLikeQrResult =
+        !!data &&
+        typeof data === 'object' &&
+        (data as { source?: unknown }).source === 'qrcode' &&
+        typeof (data as { tmp_code?: unknown }).tmp_code === 'string' &&
+        (data as { tmp_code: string }).tmp_code.length > 0
+      const dataOk = qr?.matchData ? qr.matchData(data) : looksLikeQrResult
+      if (!originOk || !dataOk || !looksLikeQrResult) return
+      const tmpCode = (data as { tmp_code: string }).tmp_code
+      window.location.href = `${gotoUrl}&tmp_code=${encodeURIComponent(tmpCode)}`
     }
     window.addEventListener('message', handleMessage)
 
