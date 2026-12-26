@@ -7,6 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
+import { Button } from '@ihui/ui-react'
 import { useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -237,9 +238,10 @@ export default function FavoritesPageClient() {
         <>
           <div className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
             {TABS.map((tabItem) => (
-              <button
+              <Button
                 key={tabItem}
                 type="button"
+                variant="bare"
                 onClick={() => changeTab(tabItem)}
                 aria-pressed={tab === tabItem}
                 className={cn(
@@ -250,7 +252,7 @@ export default function FavoritesPageClient() {
                 )}
               >
                 {t(TAB_KEY[tabItem] ?? 'tabs.other')}
-              </button>
+              </Button>
             ))}
           </div>
 

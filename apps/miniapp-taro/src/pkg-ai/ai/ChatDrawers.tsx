@@ -94,7 +94,7 @@ export function ModelDrawer({
         aria-label={t('ai.chatDrawers.selectModel')}
         style={{ display: isAdmin ? 'flex' : 'none' }}
       >
-        <View
+        <Button variant="bare"
           className={cn(
             'model-scope-option',
             poolScope === 'personal' && 'model-scope-option-active',
@@ -111,8 +111,8 @@ export function ModelDrawer({
           >
             {t('ai.chatDrawers.poolScopePersonal')}
           </Text>
-        </View>
-        <View
+        </Button>
+        <Button variant="bare"
           className={cn('model-scope-option', poolScope === 'ops' && 'model-scope-option-active')}
           role="radio"
           aria-checked={poolScope === 'ops'}
@@ -120,7 +120,7 @@ export function ModelDrawer({
           onClick={() => onPoolScopeChange?.('ops')}
         >
           <Text className="model-scope-text">{t('ai.chatDrawers.poolScopePlatformOps')}</Text>
-        </View>
+        </Button>
       </View>
       <ModelList
         models={visibleModels}

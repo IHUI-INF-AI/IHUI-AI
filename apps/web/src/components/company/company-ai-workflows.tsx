@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, ClipboardCheck, RefreshCw, UserRound, Wallet } from 'lucide-react'
 
@@ -68,15 +69,16 @@ export function CompanyAiWorkflows({ takeoverPrompt }: CompanyAiWorkflowsProps) 
           </div>
           <p className="mt-1 text-label leading-relaxed text-muted-foreground">{t('aiFlowDesc')}</p>
         </div>
-        <button
+        <Button
           type="button"
+          variant="bare"
           onClick={() => void handleRefresh()}
           disabled={refreshing}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-divider bg-background px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden />
           <span>{t('aiFlowRefresh')}</span>
-        </button>
+        </Button>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 px-4 py-2.5">
