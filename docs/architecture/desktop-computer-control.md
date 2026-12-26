@@ -1365,6 +1365,13 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离切片基于最新 HEAD，`tests/test_voice_desktop_actions.py` 全文件 **106 passed**（新增 1 条 WS 回归：带后台主动动作授权开启看屏后说“别看了”，服务端外显 `background_action` 关闭并停下看屏，同一会话再说“开始看屏”不会自动恢复后台主动动作），`py_compile` 通过。
 - **边界**：仍为 AI 服务端单进程内单连接调度器，不改变 30fps 视频流、真实物理麦克风整链路、完整语音页面断网 E2E、真实物理拔插显示器及生产端到端实测等 §3.1 剩余项。
 
+### 9.35 官方 Skydive 对齐第八十六批：Web 同步服务端收回后台主动动作授权
+
+- **问题**：服务端在语音口令停止看屏、连接被接管、隐私/本机接管安全暂停、连续判断失败或条件 8 步完成时下发 `background_action enabled:false`，但 Web `use-realtime-voice.ts` 只更新提示文案，没有关闭本地 `backgroundActionEnabled` 开关和 `localStorage` 里的 `actionEnabled` 授权；后台看屏偏好仍开启时，页面重载或看屏重连会继续带着旧授权 `backgroundActionEnabled:true` 自动重新武装，抵消服务端的安全收回。
+- **修复**：`apps/web/src/hooks/use-realtime-voice.ts` 的 `handleEvent` 在 `background_action` 事件 `enabled === false` 且本地仍处于授权态时，同步把 `backgroundActionEnabledRef` 与 `backgroundActionEnabled` 置为 `false`，并通过既有 `writeStoredBackgroundWatchPreference(ensureWatchContinuityId(), false, backgroundActionGoalRef.current)` 清除持久化授权（后台看屏偏好保留、条件文案保留在内存，但存储为 `actionEnabled:false`、`actionGoal:''`）；`handleEvent` 依赖补齐 `ensureWatchContinuityId`。不新增组件、协议字段或存储出口。
+- **验证**：隔离 Web 切片基于最新 HEAD，`vitest run src/hooks/__tests__/use-realtime-voice.test.ts` **39 passed**（新增 1 条回归：服务端下发 `background_action enabled:false state:"paused"` 后本地开关关闭、持久化记录变 `actionEnabled:false`，重新挂载只恢复后台看屏、`watch_start` 携带 `backgroundActionEnabled:false`）。
+- **边界**：仅同步 Web 桌面端本地状态；服务端仍为单进程单连接调度器，不改变 §3.1 剩余架构或硬件项。
+
 ## 9. 验证
 
 ```powershell
