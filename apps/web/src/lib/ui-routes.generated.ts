@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 07088d9d1a3aea69a5cf0e0b296ffad75d24064f
-// inputsSha256: 383719a4e3e900703bcb8d7f6d81197d8afd10de1c1b5854ce3761d1e598a7ab
+// sourceCommit: 089347edf2175c734f127392a23ef4ef8700d539
+// inputsSha256: 2be739a8333a3da39b6f2165e3e81ca59b26819e3bbf78bfe5e74dcab0b9aee7
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -94,8 +94,6 @@
 // input: apps/web/app/(main)/admin/edu/learn/recorded/page.tsx 84108fbb78329205aa64d5d74a288227c1a5f5f6f0158213b96f827b037e932a
 // input: apps/web/app/(main)/admin/edu/learn/records/page.tsx 32bacfe264dfd7a6b5bf3e5779294a442b0ef7b269f8bfb8ae6b41e411b25f62
 // input: apps/web/app/(main)/admin/edu/learn/remind/page.tsx ec4b63a11da7e42b35c85399ecf487ba4c1bf1e561f38dc641c45d2c60186336
-// input: apps/web/app/(main)/admin/edu/learn/signup-batch/page.tsx 817c5734ea48c2792aa507141ce9da9a144db61352bf5337601f6b38c44dad75
-// input: apps/web/app/(main)/admin/edu/learn/signup-batchlesson/page.tsx c9aa1eba031562802e30653aca92795da03598cb1932c4508e0446d231a24ce9
 // input: apps/web/app/(main)/admin/edu/learn/topics/page.tsx c3960c43621760be4f512bb10ccde2ea70d4e2d7e02e3e309c255577a521c632
 // input: apps/web/app/(main)/admin/edu/page.tsx e07b593c569c009d1d4d6cbc72906b967568e3f6b756878821d2b603b29efd4f
 // input: apps/web/app/(main)/admin/edu/reports/companystudy/page.tsx b34e3cceb64227f109da1d9e3530e3e1ded0e2f5304046ebfd2b73af991000a4
@@ -747,7 +745,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 188b30c20a34f1e4c198ecf451a62f65f0c7141200642d92edcb5dd16c29bd76
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-26T17:13:36.207Z
+// generatedAt: 2026-12-26T18:13:03.876Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -829,8 +827,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/edu/learn/recorded', param: false, group: 'admin' },
   { path: '/admin/edu/learn/records', param: false, group: 'admin' },
   { path: '/admin/edu/learn/remind', param: false, group: 'admin' },
-  { path: '/admin/edu/learn/signup-batch', param: false, group: 'admin' },
-  { path: '/admin/edu/learn/signup-batchlesson', param: false, group: 'admin' },
   { path: '/admin/edu/learn/topics', param: false, group: 'admin' },
   { path: '/admin/edu/reports/companystudy', param: false, group: 'admin' },
   { path: '/admin/edu/reports/lessonstudy', param: false, group: 'admin' },

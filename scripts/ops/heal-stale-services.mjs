@@ -29,7 +29,8 @@
  *
  * 退出码: 0=无需处置或全部治好 / 1=有升级给人的项 / 2=读数取不到(未判定) / 3=配置坏
  */
-import { legacyPath, DEVENV_ROOT } from '../lib/legacy-paths.mjs'
+import { legacyPath } from '../lib/legacy-paths.mjs'
+import { resolveNssmExe } from '../lib/nssm-path.mjs'
 import { makeFlagBoolLogger } from '../lib/selftest-registrant.mjs'
 import { readFileSync, existsSync, appendFileSync, mkdirSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
@@ -46,15 +47,7 @@ const WHITELIST = path.join(ROOT, 'scripts', 'data', 'stale-restart-safe.json')
 const STATE_DIR = path.join(ROOT, '.ihui-agent', 'state')
 const LEDGER = path.join(STATE_DIR, 'service-cure.jsonl')
 const LOG = legacyPath('D:\\DevEnv\\logs\\stale-code-cure.log')
-const NSSM = (() => {
-    const cands = [
-      process.env.IHUI_NSSM_PATH,
-      'C:\\\\Windows\\\\System32\\\\nssm.exe',
-      path.join(DEVENV_ROOT, 'tools', 'nssm', 'win64', 'nssm.exe'),
-      path.join(DEVENV_ROOT, 'tools', 'nssm', 'nssm-2.24', 'win64', 'nssm.exe'),
-    ].filter(Boolean)
-    return cands.find((p) => existsSync(p)) || 'C:\\\\Windows\\\\System32\\\\nssm.exe'
-  })()
+const NSSM = resolveNssmExe()
 
 const STALE_RE = /运行时代码新鲜度.*旧/
 

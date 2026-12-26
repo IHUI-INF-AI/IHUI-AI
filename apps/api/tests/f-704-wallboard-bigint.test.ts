@@ -86,7 +86,10 @@ vi.mock('../src/db/index.js', () => {
 })
 
 // 管理员闸门与本票机制无关,放行为 no-op(不加载 auth/rbac 链)
-vi.mock('../src/plugins/require-permission.js', () => ({ requireAdmin: async () => {} }))
+vi.mock('../src/plugins/require-permission.js', () => ({
+  requireAdmin: async () => {},
+  requireAdminWithoutTotp: async () => {},
+}))
 
 // 其它数据腿一律降级 null:本票只看业务库聚合的 int8 收口。
 vi.mock('../src/services/edge-access.js', () => ({

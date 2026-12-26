@@ -19,11 +19,8 @@ $logDir = Join-Path $devenvRoot 'logs'
 if (-not (Test-Path -LiteralPath $logDir)) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
 $log = Join-Path $logDir 'svc-boot-ensure.log'
 function W($m) { ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] ' + $m) | Out-File -LiteralPath $log -Append -Encoding UTF8 }
-$nssm = 'C:\Windows\System32\nssm.exe'
-if (-not (Test-Path -LiteralPath $nssm)) {
-  $hit = Get-ChildItem (Join-Path $devenvRoot 'tools\nssm') -Recurse -Filter 'nssm.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($hit) { $nssm = $hit.FullName }
-}
+. (Join-Path $PSScriptRoot '..\lib\nssm-path.ps1')
+$nssm = Get-IhuiNssmExePath
 
 function Ensure-Svc([string]$name, [string]$why) {
   $s = Get-CimInstance Win32_Service -Filter "Name='$name'"

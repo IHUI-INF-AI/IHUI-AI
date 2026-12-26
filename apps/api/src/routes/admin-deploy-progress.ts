@@ -19,7 +19,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync } from 'fastify'
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { requireAdmin } from '../plugins/require-permission.js'
+import { requireAdminWithoutTotp } from '../plugins/require-permission.js'
 import { success } from '../utils/response.js'
 
 const STATE_DIR = process.env.IHUI_STATE_DIR ?? 'D:\\DevEnv\\state'
@@ -143,7 +143,8 @@ function parseRecentDeployEvents(raw: string): RecentEvent[] {
 }
 
 const adminDeployProgressRoutes: FastifyPluginAsync = async (server) => {
-  server.addHook('preHandler', requireAdmin)
+  // 生产监控大屏的部署进度块(只读);属日常运维监控面,走无两步验证出口。
+  server.addHook('preHandler', requireAdminWithoutTotp)
 
   server.get('/ops-wallboard/deploy', async (_request, reply) => {
     const now = new Date()

@@ -64,6 +64,7 @@ import { parseEnvText } from './check-env-drift.mjs'
 // `credential-health-last.json` 是 git-guardian 的巡检心跳件,半截 = 把"巡检在跑"读成"没跑"。
 // ⚠️ 只换"怎么写":状态内容、去重窗口、UNDEL 标记的语义一字未动。
 import { atomicWriteFileSync } from './lib/atomic-write.mjs'
+import { NSSM_EXE } from './lib/nssm-path.mjs'
 // 族级窗口(2026-11-03 立):同一「凭据巡检:类别=…」24h 至多一封。
 // 判据住在 scripts/lib/alert-family-gate.mjs(与 IHUI-MONITOR / IHUI-DEPLOYLOOP 同一份实现),
 // 策略表仍是 scripts/data/alert-delivery-policy.json —— 本文件不自造窗口算法。
@@ -98,7 +99,7 @@ const fingerprint = (v) => (v === null || v === undefined ? '缺失' : `len=${St
 /** 读服务环境块里的键值(nssm get AppEnvironmentExtra;UTF-16LE 输出需清洗 NUL) */
 export function readServiceEnv(service, key) {
   try {
-    const out = execFileSync('C:/Windows/System32/nssm.exe', ['get', service, 'AppEnvironmentExtra'], {
+    const out = execFileSync(NSSM_EXE, ['get', service, 'AppEnvironmentExtra'], {
       encoding: 'utf8',
       windowsHide: true,
       timeout: 15000,

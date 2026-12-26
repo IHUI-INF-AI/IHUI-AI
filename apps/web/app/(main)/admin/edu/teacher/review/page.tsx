@@ -12,11 +12,15 @@ import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, ShieldCheck, Check, X } from 'lucide-react'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
+import { confirmDialog } from '@/components/feedback'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
+import { formatDateOnly } from '@/lib/date-utils'
 import { Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 
 interface Applicant {
   id: string
@@ -34,26 +38,33 @@ export default function EduTeacherReviewPage() {
   const t = useTranslations('admin.edu.teacher.review')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
+  const [search, setSearch] = React.useState('')
+  const debounced = useDebouncedSearch(search, () => setPage(1))
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['edu', 'teacher', 'review', page],
+    queryKey: ['edu', 'teacher', 'review', debounced, page],
     queryFn: () =>
       eduApi<PageData<Applicant>>(
-        `/api/admin/edu/teachers${buildQs({ page, pageSize: PAGE_SIZE, status: 0 })}`,
+        `/api/admin/edu/teachers${buildQs({
+          page,
+          pageSize: PAGE_SIZE,
+          status: 0,
+          search: debounced || undefined,
+        })}`,
       ),
     retry: false,
   })
 
   const reviewMut = useMutation({
     mutationFn: ({ id, approved }: { id: string; approved: boolean }) =>
-      eduApi(`/api/admin/edu/teachers/${id}`, {
+      eduApi(`/api/admin/edu/teachers/${encodeURIComponent(id)}`, {
         method: 'PUT',
         body: JSON.stringify({ status: approved ? 1 : 2 }),
       }),
     onSuccess: (_d, vars) => {
       toast.success(vars.approved ? t('approveSuccess') : t('rejectSuccess'))
-      qc.invalidateQueries({ queryKey: ['edu', 'teacher', 'review'] })
-      qc.invalidateQueries({ queryKey: ['edu', 'teacher'] })
+      void qc.invalidateQueries({ queryKey: ['edu', 'teacher', 'review'] })
+      void qc.invalidateQueries({ queryKey: ['edu', 'teacher'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -91,9 +102,7 @@ export default function EduTeacherReviewPage() {
       key: 'createdAt',
       title: t('colAppliedAt'),
       render: (a) => (
-        <span className="text-label text-muted-foreground">
-          {a.createdAt ? a.createdAt.slice(0, 10) : '-'}
-        </span>
+        <span className="text-label text-muted-foreground">{formatDateOnly(a.createdAt)}</span>
       ),
     },
     {
@@ -115,7 +124,13 @@ export default function EduTeacherReviewPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => reviewMut.mutate({ id: a.id, approved: false })}
+            onClick={() => {
+              void confirmDialog({
+                title: t('rejectConfirm', { name: a.nickname }),
+              }).then((ok) => {
+                if (ok) reviewMut.mutate({ id: a.id, approved: false })
+              })
+            }}
             disabled={reviewMut.isPending}
             className="text-destructive hover:text-destructive"
           >
@@ -130,13 +145,19 @@ export default function EduTeacherReviewPage() {
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/teacher">
             <ChevronLeft className="h-4 w-4" />
             {t('backToTeacher')}
           </Link>
         </Button>
+        <SearchInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          wrapperClassName="w-full max-w-xs"
+        />
       </div>
       {error ? (
         <ErrorState
@@ -144,6 +165,7 @@ export default function EduTeacherReviewPage() {
           message={t('loadFailed')}
           hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
+          retryLabel={t('retry')}
         />
       ) : (
         <DataTable

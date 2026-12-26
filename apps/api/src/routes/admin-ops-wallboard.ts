@@ -34,7 +34,7 @@ import {
 } from '@ihui/database'
 import { shiftDate, todayString } from '../utils/checkin-helpers.js'
 import { success, error } from '../utils/response.js'
-import { requireAdmin } from '../plugins/require-permission.js'
+import { requireAdminWithoutTotp } from '../plugins/require-permission.js'
 import { sumRelayCostCentsSql } from '../services/relay-cost.js'
 import {
   externalLlmCallCondition,
@@ -1233,17 +1233,19 @@ function buildEdge(): EdgeBlock | null {
 // 公网可达例外(2026-10-20 定):大屏页面本身由公网域名提供,而 server.ts 的 onRoute 钩子
 // 对 /api/admin/* 强制注入 network.allowExternal:false ⇒ 大屏取数在公网一律 403
 // "External network access not allowed for this route",页面只剩「加载失败 / —」。
-// 两条端点只读、无写副作用,鉴权仍由下方 preHandler 的 requireAdmin + httpOnly Cookie 裁定,
+// 端点只读、无写副作用,鉴权仍由下方 preHandler + httpOnly Cookie 裁定;
+// 属 2026-12-24 机主定案的日常运维监控面,走 requireAdminWithoutTotp(不强制两步验证;
+// 该出口只覆盖监控/告警,不得扩大到其他管理后台),以管理员身份登录即可取数。
 // 故显式声明 allowExternal:true 打开公网可达(其余 /api/admin/* 维持强制内网限制)。
 const WALLBOARD_NETWORK = { network: { allowExternal: true } }
 
 // ===== 路由 =====
 export const adminOpsWallboardRoutes: FastifyPluginAsync = async (server) => {
-  server.addHook('preHandler', requireAdmin)
+  server.addHook('preHandler', requireAdminWithoutTotp)
 
   server.get('/ops-wallboard/overview', { config: WALLBOARD_NETWORK }, async (request, reply) => {
     // 字段名含 "token"(llmTokensToday 等)会被 response-sanitizer 遮蔽为 "***"(同 ai-cost);
-    // 大屏为 requireAdmin 管理端点,可信上下文直接跳过整端点脱敏
+    // 大屏为管理员鉴权端点,可信上下文直接跳过整端点脱敏
     request.skipResponseSanitization = true
     const [
       host,

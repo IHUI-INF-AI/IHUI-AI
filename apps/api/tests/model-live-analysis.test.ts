@@ -264,6 +264,50 @@ describe('evaluateMultiplierVerdict 模型倍率与毛利判定', () => {
     expect(promoInsights[0]?.detail).toContain('「周末特惠」8折')
   })
 
+  it('对外静默洞察明确标注口径，避免与全量连通性的最近调用时间混淆', () => {
+    const insights = buildMonitorInsights({
+      profit: {
+        summary: emptyProfitSummary,
+        comparison: {
+          revenueCents: 0,
+          profitDeltaCents: 0,
+          costDeltaCents: 0,
+          revenueDeltaPct: null,
+          margin: null,
+        },
+        rows: [],
+      },
+      multiplier: {
+        publicModels: 0,
+        analyzedModels: 0,
+        averageConfiguredMultiplier: null,
+        averageEffectiveMultiplier: null,
+        activePeakRuleCount: 0,
+        peakRuleCount: 0,
+        activePromotions: [],
+        rows: [],
+        summary: emptyMultiplierSummary,
+      },
+      connectivity: {
+        summary: {
+          calls: 12,
+          degradedModels: 0,
+          errorRateDelta: null,
+          last1h: { calls: 0, errors: 0, errorRate: null },
+          previous1h: { calls: 0, errors: 0 },
+          realtime5m: { calls: 0, errors: 0 },
+          testSummary: { totalModels: 0, pass: 0, fail: 0, never: 0, lastTestedAt: null },
+          lastCallAt: '2026-12-24T15:57:20.000Z',
+        },
+        rows: [],
+      },
+    } as unknown as Parameters<typeof buildMonitorInsights>[0])
+    const silent = insights.find((i) => i.id === 'connectivity-silent')
+    expect(silent?.title).toContain('对外业务处于静默期')
+    expect(silent?.detail).toContain('对外窗口内仍有 12 次调用')
+    expect(silent?.detail).toContain('最近一次对外调用')
+  })
+
   it('高空间模型按成本/挂牌价估算毛利,并给出可评估下调的建议', () => {
     const verdict = evaluateMultiplierVerdict({
       model: 'demo-high',

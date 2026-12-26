@@ -20,6 +20,7 @@ import {
 import { createHash } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { NSSM_EXE } from '../lib/nssm-path.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_FROM_SCRIPT = resolve(HERE, '..', '..')
@@ -30,7 +31,7 @@ const REQ_FILE =
 const STATE_FILE =
   process.env.IHUI_PROD_OPS_STATE?.trim() ||
   join(REPO_FROM_SCRIPT, '.ihui-agent', 'state', 'prod-ops-bridge.json')
-const NSSM = 'C:\\Windows\\System32\\nssm.exe'
+const NSSM = NSSM_EXE
 const GIT = 'C:\\Program Files\\Git\\cmd\\git.exe'
 
 function safeRead(path, max = 4000) {

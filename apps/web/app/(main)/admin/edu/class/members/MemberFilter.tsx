@@ -11,10 +11,11 @@ import { useTranslations } from 'next-intl'
 interface Props {
   classId: string
   onClassIdChange: (v: string) => void
+  canAdd: boolean
   onAddMember: () => void
 }
 
-export function MemberFilter({ classId, onClassIdChange, onAddMember }: Props) {
+export function MemberFilter({ classId, onClassIdChange, canAdd, onAddMember }: Props) {
   const t = useTranslations('admin.eduClassMembers')
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -32,7 +33,7 @@ export function MemberFilter({ classId, onClassIdChange, onAddMember }: Props) {
           className="h-9"
         />
       </div>
-      {classId && (
+      {canAdd && (
         <Button onClick={onAddMember} size="sm" className="ml-auto">
           <UserPlus className="h-4 w-4" />
           {t('addMember')}

@@ -90,8 +90,6 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   'edu/learn/recorded': { label: '学习地图', endpoint: '/api/admin/zhs-legacy/videos' },
   'edu/learn/records': { label: '学习地图', endpoint: '/api/admin/edu/offline-records/list' },
   'edu/learn/remind': { label: '学习地图', endpoint: '/api/admin/learn/reminds' },
-  'edu/learn/signup-batch': { label: '报名批次', endpoint: '/api/admin/learn/signup-batch' },
-  'edu/learn/signup-batchlesson': { label: '学习地图', endpoint: '/api/admin/learn/signup-batchlesson' },
   'edu/learn/topics': { label: '专题分类', endpoint: '/api/admin/learn/premium-topics' },
   'edu/reports/companystudy': { label: '教育中心', endpoint: '/api/admin/learn/reports/company-study' },
   'edu/reports/lessonstudy': { label: '教育中心', endpoint: '/api/admin/learn/reports/lesson-study' },

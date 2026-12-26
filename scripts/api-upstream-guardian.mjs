@@ -28,7 +28,7 @@
  *    看服务状态会把活的判成死的，进而重复拉起、制造第二个实例。
  * ② **拉起用 nssm，不用 sc。**
  *    `ihui-api-bluegreen.mjs` 头注实测：脚本环境里的 `sc.exe start/stop` 会被程序黑名单封死，
- *    而 `nssm.exe`（C:\Windows\System32\nssm.exe）status/start/stop 三个动作均可用，SYSTEM 账户亦可。
+ *    而 `nssm.exe`（统一路径见 scripts/lib/nssm-path.mjs）status/start/stop 三个动作均可用，SYSTEM 账户亦可。
  *
  * ── 动作矩阵（纯函数 decideAction，被 --self-test 锁住）───────────────────
  *   活跃健康 + 备色健康 → none          （不动手，只记 ok）
@@ -53,6 +53,7 @@
  *   IHUI_API_GUARDIAN_DEDUPE_HOURS 发信去重窗口（默认 24）
  */
 import { legacyPath } from './lib/legacy-paths.mjs'
+import { NSSM_EXE } from './lib/nssm-path.mjs'
 import { readFileSync, writeFileSync, renameSync, existsSync, appendFileSync, mkdirSync, statSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -68,7 +69,7 @@ const LOCK = join(STATE_DIR, 'api-upstream-guardian.lock')
 const STATE_FILE =
   process.env.IHUI_API_BG_STATE?.trim() ||
   legacyPath('D:\\DevEnv\\ihui-prod\\deploy\\run\\api-bluegreen.json')
-const NSSM = 'C:\\Windows\\System32\\nssm.exe'
+const NSSM = NSSM_EXE
 const DEFAULT_PORTS = { blue: 8842, green: 8843 }
 const HEALTH_PATH = '/api/health'
 const PROBE_TIMEOUT_MS = 3000

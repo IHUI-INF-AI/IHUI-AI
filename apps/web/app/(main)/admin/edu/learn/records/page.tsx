@@ -7,8 +7,9 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
+import { formatLocalDateTime } from '@/lib/date-utils'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ListOrdered } from 'lucide-react'
 import { eduApi, buildQs, selectClass, type PageData } from '@/lib/edu'
@@ -25,16 +26,18 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+
 interface LearnRecord {
   id: string
-  userId: string
+  userId: string | null
   userName: string | null
   type: string
   title: string
   description: string | null
-  occurredAt: string
+  occurredAt: string | null
   hours: number
 }
+
 const TYPES = ['study', 'exam', 'live', 'offline', 'other']
 const TYPE_KEY: Record<string, string> = {
   study: 'type.study',
@@ -47,14 +50,12 @@ const PAGE_SIZE = 10
 
 export default function EduLearnRecordsPage() {
   const t = useTranslations('admin.edu.learn.records')
+  const locale = useLocale()
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
   const [typeFilter, setTypeFilter] = React.useState('all')
 
   const debounced = useDebouncedSearch(search, () => setPage(1))
-  React.useEffect(() => {
-    setPage(1)
-  }, [typeFilter])
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'learn', 'records', debounced, typeFilter, page],
@@ -62,16 +63,31 @@ export default function EduLearnRecordsPage() {
       eduApi<PageData<LearnRecord>>(
         `/api/admin/edu/offline-records/list${buildQs({ page, pageSize: PAGE_SIZE, search: debounced, type: typeFilter === 'all' ? '' : typeFilter })}`,
       ),
+    retry: false,
   })
 
   const total = data?.total ?? 0
   const rows = data?.list ?? []
 
+  function changeType(value: string) {
+    setTypeFilter(value)
+    setPage(1)
+  }
+  function resetFilters() {
+    setSearch('')
+    setTypeFilter('all')
+    setPage(1)
+  }
+
   const columns: Column<LearnRecord>[] = [
     {
       key: 'student',
       title: t('colStudent'),
-      render: (r) => <span className="font-medium">{r.userName ?? r.userId.slice(0, 8)}</span>,
+      render: (r) => (
+        <span className="font-medium">
+          {r.userName ?? (r.userId ? r.userId.slice(0, 8) : '-')}
+        </span>
+      ),
     },
     {
       key: 'type',
@@ -100,7 +116,11 @@ export default function EduLearnRecordsPage() {
     {
       key: 'occurredAt',
       title: t('colTime'),
-      render: (r) => <span className="text-label text-muted-foreground">{r.occurredAt}</span>,
+      render: (r) => (
+        <span className="text-label text-muted-foreground">
+          {r.occurredAt ? formatLocalDateTime(r.occurredAt, locale) : '-'}
+        </span>
+      ),
     },
   ]
 
@@ -122,7 +142,7 @@ export default function EduLearnRecordsPage() {
           wrapperClassName="w-full max-w-xs"
         />
         <div className="w-full max-w-[160px]">
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
+          <Select value={typeFilter} onValueChange={changeType}>
             <SelectTrigger className={selectClass} aria-label={t('type.label')}>
               <SelectValue />
             </SelectTrigger>
@@ -136,6 +156,9 @@ export default function EduLearnRecordsPage() {
             </SelectContent>
           </Select>
         </div>
+        <Button variant="outline" size="sm" onClick={resetFilters}>
+          {t('reset')}
+        </Button>
       </div>
       <DataTable
         columns={columns}
@@ -164,4 +187,3 @@ export default function EduLearnRecordsPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

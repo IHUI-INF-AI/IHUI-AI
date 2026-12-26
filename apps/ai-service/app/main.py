@@ -1025,6 +1025,16 @@ async def lifespan(app: FastAPI) -> Any:
         logger.info("[api_bridge] 启动注册 API 工具: %d 个", _n_api)
     except Exception as e:
         logger.warning("[api_bridge] 启动注册失败(忽略): %s", e)
+    # 本服务自身接口桥接(2026-11-13 立):ai-service FastAPI OpenAPI → ais_* MCP 工具。
+    # 必须挂在 lifespan 才真正装车;缺此步则 ais_endpoints_search / ais_endpoint_call
+    # 永远不会出现在生产工具面,总管也搜不到、调不到本服务自身全部接口。
+    try:
+        from app.services.ai_service_bridge import setup_ai_service_bridge
+
+        _n_ais = await setup_ai_service_bridge()
+        logger.info("[ais_bridge] 启动注册本服务接口工具: %d 个", _n_ais)
+    except Exception as e:
+        logger.warning("[ais_bridge] 启动注册失败(忽略): %s", e)
     # 连接器工具(2026-11-25 立,同日扩写):把已授权连接器的读写能力接入 AI 对话
     # tool loop。只读 list/search/fetch 免审批;写 action 由 connector_call_write
     # 承载,在 llm.py/agent_loop_v2 判 high 走审批门,身份由服务端 principal 注入、

@@ -4225,7 +4225,7 @@
           "nextPage": "다음",
           "pageInfo": "{page} / {totalPages} 페이지",
           "prevPage": "이전",
-          "searchPlaceholder": "기록 검색...",
+          "searchPlaceholder": "제목으로 기록 검색...",
           "subtitle": "학생 학습 및 오프라인 활동 기록",
           "title": "학습 기록",
           "totalItems": "{count}건",
@@ -4238,7 +4238,8 @@
             "study": "학습",
             "unknown": "알 수 없음"
           },
-          "loadFailed": "학습 기록을 불러오지 못했습니다"
+          "loadFailed": "학습 기록을 불러오지 못했습니다",
+          "reset": "초기화"
         },
         "remind": {
           "backToLearn": "학습 관리로 돌아가기",
@@ -4582,7 +4583,8 @@
           "noCourses": "강좌 기록이 없습니다",
           "rating": "평점",
           "studentCount": "학생 수",
-          "retry": "다시 시도"
+          "retry": "다시 시도",
+          "joinedAt": "가입일: {date}"
         },
         "edit": "편집",
         "editTitle": "강사 편집",
@@ -4606,7 +4608,6 @@
           "colAppliedAt": "신청 시간",
           "colIntro": "소개",
           "colTitle": "이메일",
-          "endpointNotConfigured": "심사 엔드포인트가 설정되지 않았습니다",
           "loadFailed": "불러오지 못했습니다",
           "loading": "로딩 중...",
           "nextPage": "다음",
@@ -4617,7 +4618,10 @@
           "rejectSuccess": "거절되었습니다",
           "subtitle": "강사 등록 신청 심사",
           "title": "강사 심사",
-          "totalItems": "총 {count}건"
+          "totalItems": "총 {count}건",
+          "searchPlaceholder": "닉네임, 계정, 소개, 휴대폰 또는 이메일 검색",
+          "rejectConfirm": "「{name}」님의 강사 신청을 거절하시겠습니까?",
+          "retry": "다시 시도"
         },
         "save": "저장",
         "searchPlaceholder": "강사 검색...",
@@ -4708,7 +4712,7 @@
       "colRole": "역할",
       "colStatus": "상태",
       "colStudent": "학생",
-      "confirmRemove": "제거하시겠습니까?",
+      "confirmRemove": "「{name}」님을 클래스에서 내보내시겠습니까?",
       "dialogTitle": "클래스 멤버 추가",
       "endpointNotConfigured": "멤버 엔드포인트가 미설정",
       "enterClassId": "클래스 ID를 입력하세요",
@@ -4733,7 +4737,8 @@
       "labelRole": "역할",
       "roleAssistant": "조교",
       "loadFailed": "반 구성원을 불러오지 못했습니다",
-      "userIdInvalid": "사용자 ID 형식이 올바르지 않습니다"
+      "userIdInvalid": "사용자 ID 형식이 올바르지 않습니다",
+      "invalidClassId": "클래스 ID 형식이 올바르지 않습니다. 전체 클래스 ID를 입력하세요."
     },
     "eduClassSchedule": {
       "backToClass": "클래스 관리로 돌아가기",
@@ -9603,52 +9608,6 @@
       "revokeDesc": "철회하면 업스트림 핸들이 즉시 폐기되며 다시 시작해야 합니다. 풀의 기존 계정에는 영향이 없습니다.",
       "revoke": "철회"
     },
-    "eduSignupBatchLesson": {
-      "statusPending": "대기",
-      "statusSuccess": "완료",
-      "statusFailed": "실패",
-      "retryToast": "다시 제출했습니다",
-      "colLesson": "강좌",
-      "colBatchNo": "배치 번호",
-      "colCount": "신청 인원",
-      "colSuccessCount": "성공 인원",
-      "colStatus": "상태",
-      "colCreatedAt": "생성 시각",
-      "colAction": "작업",
-      "retry": "재시도",
-      "exportSheet": "일괄 강좌 신청",
-      "title": "일괄 강좌 신청",
-      "subtitle": "강좌 일괄 신청을 관리하며 가져오기와 재시도를 지원",
-      "back": "뒤로",
-      "statusFilterAria": "상태 필터",
-      "statusAll": "모든 상태",
-      "searchPlaceholder": "강좌 또는 배치 번호 검색",
-      "export": "내보내기",
-      "importAction": "신청 가져오기",
-      "loadFailed": "API 미설정 또는 로드 실패",
-      "empty": "일괄 강좌 신청 기록이 없습니다"
-    },
-    "eduSignupBatch": {
-      "statusPending": "대기",
-      "statusSuccess": "완료",
-      "statusFailed": "실패",
-      "statusProcessing": "처리 중",
-      "statusUnknown": "알 수 없음",
-      "colBatchNo": "배치 번호",
-      "colTarget": "대상",
-      "colType": "유형",
-      "colCount": "인원",
-      "colStatus": "상태",
-      "colCreatedAt": "생성 시각",
-      "exportSheet": "일괄 신청",
-      "title": "일괄 신청 관리",
-      "subtitle": "일괄 신청 기록을 조회하고 내보내기를 지원",
-      "back": "뒤로",
-      "searchPlaceholder": "배치 번호 또는 이름 검색",
-      "export": "내보내기",
-      "loadFailed": "API 미설정 또는 로드 실패",
-      "empty": "일괄 신청 기록이 없습니다"
-    },
     "genUiDrift": {
       "statusOk": "일치",
       "statusWarning": "경고 있음",
@@ -13233,7 +13192,14 @@
       "subtitle": "강좌 신청, 완료, 학습 중, 환불 인원 집계",
       "back": "뒤로",
       "loading": "불러오는 중...",
-      "noEndpoint": "리포트 API가 설정되지 않았습니다"
+      "startDate": "시작일",
+      "endDate": "종료일",
+      "apply": "조회",
+      "reset": "초기화",
+      "rangeBothRequired": "시작일과 종료일을 모두 선택하세요",
+      "invalidRange": "시작일은 종료일보다 늦을 수 없습니다",
+      "loadFailed": "신청 통계를 불러오지 못했습니다",
+      "retry": "다시 시도"
     },
     "wechatDeleteAccount": {
       "deleteFailed": "삭제 실패",
@@ -24792,7 +24758,21 @@
       "bitableCheckedCount": "{count}개 선택됨",
       "bitableNumberSummary": "{name} 합계 {sum}",
       "bitableUntitledRecord": "제목 없는 레코드",
-      "bitableEmptyGroup": "아직 레코드가 없습니다"
+      "bitableEmptyGroup": "아직 레코드가 없습니다",
+      "bitableDuplicateView": "뷰 복제",
+      "bitableMoveViewUp": "뷰 위로 이동",
+      "bitableMoveViewDown": "뷰 아래로 이동",
+      "bitableFilterOp": "필터 조건",
+      "bitableFilterOpContains": "포함",
+      "bitableFilterOpNotContains": "미포함",
+      "bitableFilterOpEquals": "같음",
+      "bitableFilterOpNotEquals": "다름",
+      "bitableFilterOpIsEmpty": "비어 있음",
+      "bitableFilterOpIsNotEmpty": "비어 있지 않음",
+      "bitableExportCsv": "CSV 내보내기",
+      "bitableImportCsv": "CSV 가져오기",
+      "bitableImportDone": "레코드 {records}개를 가져오고 필드 {fields}개를 추가했습니다",
+      "bitableImportFailed": "가져오기에 실패했습니다. CSV 파일을 확인하세요"
     },
     "navAgent": "Agent 개발",
     "navApi": "API 레퍼런스",
@@ -45193,8 +45173,6 @@
     "metaLearner": "체험 학습",
     "eduCourseChapters": "코스 장",
     "eduCourseCategories": "코스구분",
-    "eduLearnSignupBatch": "등록 배치",
-    "eduLearnSignupBatchlesson": "일괄등록(강좌)",
     "eduLearnTopics": "주제",
     "eduStudent": "학생 관리",
     "eduStudentLevels": "학생 수준",

@@ -81,4 +81,47 @@ def test_complete_args_pass_precheck(srv: MCPServer) -> None:
 
     r = asyncio.run(run())
     assert r.get("errorCode") != "INVALID_ARGUMENTS"
+
+
+def test_strict_optional_nullable_fields_do_not_block_precheck() -> None:
+    """strict 档把可选参数写成 nullable 并加入 required，缺失时预检不得误杀。
+
+    外部桥接工具注册时会走 strictify：api_endpoints_search 的 method/limit 就是
+    [原类型, "null"] + required；总管只传 query 时必须放行。
+    """
+    from app.services.mcp_server import (
+        MCPTool,
+        register_external_tool,
+        unregister_external_tools,
+    )
+
+    name = "_test_optional_nullable_tool"
+    captured: dict[str, object] = {}
+
+    async def handler(arguments: dict) -> dict:
+        captured.update(arguments)
+        return {"ok": True}
+
+    tool = MCPTool(
+        name=name,
+        description="预检回归测试工具",
+        input_schema={
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "method": {"type": "string", "description": "可选"},
+                "limit": {"type": "integer", "description": "可选"},
+            },
+            "required": ["query"],
+        },
+    )
+    assert register_external_tool(tool, handler) is True
+    try:
+        r = asyncio.run(MCPServer().call_tool(name, {"query": "报税"}, user_role=1))
+    finally:
+        unregister_external_tools([name])
+    assert r.get("ok") is True, r
+    assert captured.get("query") == "报税"
+    assert "method" not in captured
+    assert "limit" not in captured
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

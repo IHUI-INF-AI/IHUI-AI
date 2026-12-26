@@ -9,8 +9,10 @@ import { API_LOGS_NETWORK } from '../src/routes/admin-monitoring-routes.js'
 
 /**
  * 公网放行是一条**安全面**改动,必须成对钉住:开了 allowExternal 的那一行,同插件必须仍然装
- * requireAdmin preHandler。server.ts 的 onRoute 对 /api/admin/* 默认注入 allowExternal:false,
- * 所以"页面在公网打开却取不到数"的形态只会以 403 红字出现(2026-10-28 装机版桌面端「操作日志」页实测)。
+ * 管理员鉴权 preHandler。2026-12-24 机主定案:监控/告警属日常运维面,走 requireAdminWithoutTotp
+ * (仍校验人用 JWT + 系统管理员,只是不强制 TOTP 两步验证)。server.ts 的 onRoute 对
+ * /api/admin/* 默认注入 allowExternal:false,所以"页面在公网打开却取不到数"的形态只会以
+ * 403 红字出现(2026-10-28 装机版桌面端「操作日志」页实测)。
  */
 
 const SRC = fileURLToPath(new URL('../src/routes/admin-monitoring-routes.ts', import.meta.url))
@@ -34,9 +36,10 @@ describe('/api/admin/api-logs 公网可达例外(成对锁:放行必带鉴权)',
     expect(routeCarriesExemption(src, '/api-logs', 'API_LOGS_NETWORK')).toBe(true)
   })
 
-  it('同插件仍装 requireAdmin preHandler(没有鉴权就不许放行)', () => {
+  it('同插件仍装管理员鉴权 preHandler(没有鉴权就不许放行;监控面按机主定案不强制 TOTP)', () => {
     const pluginBody = src.slice(src.indexOf('export const adminMonitoringRoutes'))
-    expect(pluginBody.includes("server.addHook('preHandler', requireAdmin)")).toBe(true)
+    expect(pluginBody.includes("server.addHook('preHandler', requireAdminWithoutTotp)")).toBe(true)
+    expect(pluginBody).not.toMatch(/\brequireAdmin\s*\)/)
   })
 
   it('反向对照:不带 config 的同一条路由必须判不出来(证明上一例不是恒真)', () => {

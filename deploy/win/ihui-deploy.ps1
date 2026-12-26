@@ -714,12 +714,10 @@ function Test-TransientFailureText {
     return ($Text -match '(?i)ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|EPIPE|ENETUNREACH|EHOSTUNREACH|timed?\s*out|timeout|not listening|socket hang up|connection refused|HTTP 50[234]')
 }
 
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts\lib\nssm-path.ps1')
 function Get-NssmExe {
-    foreach ($c in @((Join-Path $DevEnvRoot 'tools\nssm\nssm.exe'), (Join-Path $env:SystemRoot 'System32\nssm.exe'))) {
-        if (Test-Path -LiteralPath $c) { return $c }
-    }
-    $g = Get-Command nssm.exe -ErrorAction SilentlyContinue
-    if ($g -and $g.Source) { return $g.Source }
+    $p = Get-IhuiNssmExePath
+    if (Test-Path -LiteralPath $p) { return $p }
     return $null
 }
 
@@ -6660,7 +6658,7 @@ if ($webBg) {
         $tails = @()
         foreach ($key in 'AppStderr', 'AppStdout') {
             $p = ''
-            try { $p = (& nssm get 'IHUI-WEB-ROUTER' $key 2>$null | Out-String).Trim() } catch {}
+            try { $p = [string](Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\IHUI-WEB-ROUTER\Parameters' -Name $key -ErrorAction Stop).$key } catch {}
             if (-not $p -or -not (Test-Path -LiteralPath $p)) { $tails += "$key=取不到日志"; continue }
             try { $tails += ("$key=" + ((Get-Content -LiteralPath $p -Tail 20 -ErrorAction Stop | Out-String)).Trim()) }
             catch { $tails += "$key=取不到日志($($_.Exception.Message))" }

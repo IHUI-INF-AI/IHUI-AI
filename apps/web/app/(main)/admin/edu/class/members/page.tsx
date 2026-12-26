@@ -34,19 +34,22 @@ export default function EduClassMembersPage() {
     if (fromQuery?.trim()) setClassId(fromQuery.trim())
   }, [])
 
+  const validClassId = UUID_RE.test(classId)
+  const encodedClassId = encodeURIComponent(classId)
+
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'class', 'members', classId, page],
     queryFn: () =>
       eduApi<PageData<Member>>(
-        `/api/admin/edu/classes/${classId}/members${buildQs({ page, pageSize: PAGE_SIZE })}`,
+        `/api/admin/edu/classes/${encodedClassId}/members${buildQs({ page, pageSize: PAGE_SIZE })}`,
       ),
-    enabled: !!classId,
+    enabled: validClassId,
     retry: false,
   })
 
   const addMut = useMutation({
     mutationFn: () =>
-      eduApi(`/api/admin/edu/classes/${classId}/members`, {
+      eduApi(`/api/admin/edu/classes/${encodedClassId}/members`, {
         method: 'POST',
         body: JSON.stringify({ userId: form.userId.trim(), role: form.role }),
       }),
@@ -59,7 +62,10 @@ export default function EduClassMembersPage() {
   })
   const removeMut = useMutation({
     mutationFn: (id: string) =>
-      eduApi(`/api/admin/edu/classes/${classId}/members/${id}`, { method: 'DELETE' }),
+      eduApi(
+        `/api/admin/edu/classes/${encodedClassId}/members/${encodeURIComponent(id)}`,
+        { method: 'DELETE' },
+      ),
     onSuccess: () => {
       toast.success(t('removeSuccess'))
       void qc.invalidateQueries({ queryKey: ['edu', 'class'] })
@@ -84,7 +90,7 @@ export default function EduClassMembersPage() {
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const rows = data?.list ?? []
+  const rows = validClassId ? (data?.list ?? []) : []
 
   React.useEffect(() => {
     if (page > totalPages) setPage(totalPages)
@@ -99,6 +105,7 @@ export default function EduClassMembersPage() {
           setClassId(v.trim())
           setPage(1)
         }}
+        canAdd={validClassId}
         onAddMember={() => {
           setForm(EMPTY)
           setErr(null)
@@ -107,18 +114,20 @@ export default function EduClassMembersPage() {
       />
       <MemberTable
         rows={rows}
-        isLoading={isLoading}
-        error={error}
-        classId={classId}
+        isLoading={validClassId && isLoading}
+        error={validClassId ? error : null}
+        classId={validClassId ? classId : ''}
+        invalidClassId={classId.length > 0 && !validClassId}
         onRetry={() => void refetch()}
         onRemove={(m) => {
-          void confirmDialog({ title: t('confirmRemove') }).then((ok) => {
+          const name = m.userNickname ?? m.userEmail ?? (m.userId ? m.userId.slice(0, 8) : '-')
+          void confirmDialog({ title: t('confirmRemove', { name }) }).then((ok) => {
             if (ok) removeMut.mutate(m.id)
           })
         }}
         removePending={removeMut.isPending}
       />
-      {classId && rows.length > 0 && (
+      {validClassId && rows.length > 0 && (
         <ListPager
           summary={t('total', { total })}
           page={page}

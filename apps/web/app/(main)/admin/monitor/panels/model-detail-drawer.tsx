@@ -127,6 +127,10 @@ export function ModelDetailDrawer({
     key: string,
     values?: Record<string, string | number>,
   ) => string
+  const tMonitor = useTranslations('admin.modelMonitorExtra') as unknown as (
+    key: string,
+    values?: Record<string, string | number>,
+  ) => string
   React.useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -433,8 +437,8 @@ export function ModelDetailDrawer({
                   />
                   <MetricBox
                     label={t('latencyLabel')}
-                    value={`${fmtLatency(conn.avgLatencyMs, t)} / ${fmtLatency(conn.p95LatencyMs, t)}`}
-                    hint={t('ttftHint', { value: fmtLatency(conn.ttftP95Ms, t) })}
+                    value={`${fmtLatency(conn.avgLatencyMs, tMonitor)} / ${fmtLatency(conn.p95LatencyMs, tMonitor)}`}
+                    hint={t('ttftHint', { value: fmtLatency(conn.ttftP95Ms, tMonitor) })}
                   />
                   <MetricBox
                     label={t('generationSpeed')}
@@ -447,7 +451,7 @@ export function ModelDetailDrawer({
                   />
                   <MetricBox
                     label={t('lastCall')}
-                    value={fmtAgo(conn.lastCallAt, t)}
+                    value={fmtAgo(conn.lastCallAt, tMonitor)}
                     hint={conn.lastCallAt ? fmtTime(conn.lastCallAt) : t('noCallsInWindow')}
                   />
                 </div>
@@ -460,11 +464,13 @@ export function ModelDetailDrawer({
                   <MetricBox
                     label={t('lastProbe')}
                     value={
-                      conn.testStatus === 'PASS'
-                        ? t('probePass')
-                        : conn.testStatus === 'FAIL'
-                          ? t('probeFail')
-                          : t('probeUntested')
+                      conn.testStale
+                        ? tMonitor('probeStaleBadge')
+                        : conn.testStatus === 'PASS'
+                          ? t('probePass')
+                          : conn.testStatus === 'FAIL'
+                            ? t('probeFail')
+                            : t('probeUntested')
                     }
                     hint={conn.lastTestedAt ? fmtTime(conn.lastTestedAt) : t('noProbeRecord')}
                     tone={

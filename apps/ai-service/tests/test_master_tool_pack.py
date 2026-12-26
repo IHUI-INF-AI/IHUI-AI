@@ -81,7 +81,7 @@ async def test_schema_all_lists_full_catalog() -> None:
     assert "run_command" in result["tools"]
     assert "image_generation" in result["tools"]
     assert "tool_pack" not in result["tools"]
-    assert not any(name.startswith("api_delete_admin") for name in result["tools"])
+    assert "project_ops" not in result["tools"]
 
 
 @pytest.mark.asyncio
@@ -122,6 +122,7 @@ async def test_call_dispatches_to_mcp_with_identity(monkeypatch: pytest.MonkeyPa
 
 def test_master_whitelist_contains_tool_pack() -> None:
     assert "tool_pack" in MASTER_TOOL_NAMES
+    assert "project_ops" in MASTER_TOOL_NAMES
 
 
 def test_every_local_tool_is_reachable_in_a_pack() -> None:
@@ -240,12 +241,12 @@ async def test_search_finds_finance_tools_by_chinese_keyword() -> None:
 @pytest.mark.asyncio
 async def test_list_covers_every_registered_tool_and_computer_pack() -> None:
     """工具包目录必须能一眼看到全量工具收录与电脑操作包，总管据此判断能力边界。"""
-    from app.services.mcp_server import _EXTERNAL_TOOL_NAMES, _TOOLS
+    from app.services.mcp_server import _TOOLS
     from app.services.master_tools.tool_pack import _ALL_EXCLUDED
 
     result = await master_tool_pack.handle({"action": "list"}, user_id="u-1", user_role=1)
     assert result["ok"] is True
-    expected_total = len(_TOOLS) - len(set(_EXTERNAL_TOOL_NAMES) | set(_ALL_EXCLUDED))
+    expected_total = len({tool.name for tool in _TOOLS} - set(_ALL_EXCLUDED))
     assert result["packs"]["all"]["count"] == expected_total
     assert {
         "desktop_observe",
@@ -255,4 +256,74 @@ async def test_list_covers_every_registered_tool_and_computer_pack() -> None:
         "session_resume",
         "session_stop",
     } <= set(result["packs"]["computer"]["tools"])
+
+
+@pytest.mark.asyncio
+async def test_external_bridge_tools_are_searchable_and_callable_without_pack(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """外部接口桥（后端/AI 服务/连接器等）也必须纳入总管工具包检索与调用。"""
+    from app.services import mcp_server as mcp_module
+    from app.services.mcp_server import mcp_server
+
+    fake_tool = mcp_module.MCPTool(
+        name="api_endpoints_search",
+        description="搜索全站后端业务接口，返回可调用的端点名",
+        input_schema={
+            "type": "object",
+            "required": ["query"],
+            "properties": {"query": {"type": "string"}},
+        },
+    )
+    monkeypatch.setattr(mcp_module, "_TOOLS", [*mcp_module._TOOLS, fake_tool])
+    monkeypatch.setattr(
+        mcp_module,
+        "_EXTERNAL_TOOL_NAMES",
+        set(mcp_module._EXTERNAL_TOOL_NAMES) | {"api_endpoints_search"},
+    )
+
+    search = await master_tool_pack.handle(
+        {"action": "search", "query": "后端接口"}, user_id="u-1", user_role=1
+    )
+    assert search["ok"] is True
+    by_name = {item["tool"]: item for item in search["tools"]}
+    assert "api_endpoints_search" in by_name
+    assert by_name["api_endpoints_search"]["description"]
+
+    schema = await master_tool_pack.handle(
+        {"action": "schema", "tool": "api_endpoints_search"},
+        user_id="u-1",
+        user_role=1,
+    )
+    assert schema["ok"] is True
+    assert schema["tool"]["input_schema"]["required"] == ["query"]
+
+    captured: dict[str, object] = {}
+
+    async def fake_call(tool, arguments, *, user_id, session_id, user_role):
+        captured.update(tool=tool, arguments=arguments, user_id=user_id, user_role=user_role)
+        return {"ok": True, "tool": tool, "items": []}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call)
+    called = await master_tool_pack.handle(
+        {
+            "action": "call",
+            "tool": "api_endpoints_search",
+            "arguments": {"query": "报税"},
+        },
+        user_id="u-1",
+        user_role=1,
+        session_id="s-1",
+    )
+    assert called == {"ok": True, "tool": "api_endpoints_search", "items": []}
+    assert captured["tool"] == "api_endpoints_search"
+    assert captured["user_role"] == 1
+
+    low_role = await master_tool_pack.handle(
+        {"action": "call", "tool": "api_endpoints_search", "arguments": {"query": "报税"}},
+        user_id="u-1",
+        user_role=0,
+    )
+    assert low_role["ok"] is False
+    assert low_role["error"]["code"] == "TOOL_PACK_ADMIN_REQUIRED"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

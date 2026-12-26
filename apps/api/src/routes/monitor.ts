@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { eq, and, desc, lt } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { monitorAlerts, suppressionRules } from '@ihui/database'
-import { requireAdmin } from '../plugins/require-permission.js'
+import { requireAdminWithoutTotp } from '../plugins/require-permission.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { getAuditLog } from '../services/canary-service.js'
 
@@ -28,8 +28,8 @@ const alertsQuerySchema = z.object({
 // =============================================================================
 
 const monitorRoutes: FastifyPluginAsync = async (server) => {
-  // 统一鉴权：所有监控端点需管理员权限
-  server.addHook('preHandler', requireAdmin)
+  // 统一鉴权：所有监控/告警端点需管理员权限；属日常运维监控与告警面,走无两步验证出口。
+  server.addHook('preHandler', requireAdminWithoutTotp)
 
   // GET /alerts — 告警历史（分页 + status/severity/source 筛选）
   server.get('/alerts', async (request, reply) => {
