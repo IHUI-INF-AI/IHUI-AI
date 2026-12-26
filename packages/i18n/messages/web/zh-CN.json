@@ -3557,7 +3557,8 @@
           },
           "loadFailed": "题目列表加载失败",
           "scoreInvalid": "分值必须为大于 0 的数字",
-          "sortInvalid": "排序必须为不小于 0 的整数"
+          "sortInvalid": "排序必须为不小于 0 的整数",
+          "retry": "重试"
         },
         "questionsType": {
           "actions": "操作",
@@ -3609,7 +3610,9 @@
           "selectPaperFirst": "请先选择试卷",
           "subtitle": "按试卷查看成绩排名",
           "title": "成绩排名",
-          "loadFailed": "成绩排名加载失败"
+          "loadFailed": "成绩排名加载失败",
+          "searchPlaceholder": "搜索用户昵称或账号",
+          "retry": "重试"
         },
         "records": {
           "backToExam": "返回考试管理",
@@ -3639,7 +3642,12 @@
             "submitted": "已提交",
             "unknown": "未知"
           },
-          "loadFailed": "答题记录加载失败"
+          "loadFailed": "答题记录加载失败",
+          "allPapers": "全部试卷",
+          "allStatuses": "全部状态",
+          "fieldPaper": "试卷筛选",
+          "fieldStatus": "状态筛选",
+          "retry": "重试"
         }
       },
       "finance": {

@@ -10,7 +10,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { eduApi, buildQs, fetchAllAdminExamPapers } from '@/lib/edu'
+import { eduApi, buildQs, fetchAllAdminExamPapers, selectClass } from '@/lib/edu'
 import { cn } from '@/lib/utils'
 import { formatDateTime } from '@/lib/format'
 import {
@@ -20,6 +20,11 @@ import {
   ChevronLeft,
   ClipboardList,
   Loader2,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
   XCircle,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
@@ -67,6 +72,8 @@ function RecordsContent() {
   const sp = useSearchParams()
   const [searchInput, setSearchInput] = React.useState(() => sp.get('search') ?? '')
   const debouncedSearch = useDebounce(searchInput.trim(), 300)
+  const [paperId, setPaperId] = React.useState('all')
+  const [status, setStatus] = React.useState('all')
   const [page, setPage] = React.useState(1)
 
   // 输入防抖 300ms 后再写回地址栏，避免每敲一个字都路由替换并重发列表请求。
@@ -83,10 +90,16 @@ function RecordsContent() {
   }, [debouncedSearch, router])
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['edu', 'exam', 'records', page, debouncedSearch],
+    queryKey: ['edu', 'exam', 'records', page, debouncedSearch, paperId, status],
     queryFn: () =>
       eduApi<PageData<ExamRecord>>(
-        `/api/admin/exam/records${buildQs({ page, pageSize: PAGE_SIZE, search: debouncedSearch })}`,
+        `/api/admin/exam/records${buildQs({
+          page,
+          pageSize: PAGE_SIZE,
+          search: debouncedSearch || undefined,
+          paperId: paperId === 'all' ? undefined : paperId,
+          status: status === 'all' ? undefined : status,
+        })}`,
       ),
     retry: false,
   })
@@ -191,6 +204,36 @@ function RecordsContent() {
           <Link href="/admin/edu/exam/ranking">{t('ranking')}</Link>
         </Button>
       </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={paperId} onValueChange={(v) => { setPaperId(v); setPage(1) }}>
+          <SelectTrigger className={`${selectClass} w-48`} aria-label={t('fieldPaper')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('allPapers')}</SelectItem>
+            {(papersData?.list ?? []).map((p) => (
+              <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1) }}>
+          <SelectTrigger className={`${selectClass} w-36`} aria-label={t('fieldStatus')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('allStatuses')}</SelectItem>
+            <SelectItem value="pending">{t('status.pending')}</SelectItem>
+            <SelectItem value="submitted">{t('status.submitted')}</SelectItem>
+            <SelectItem value="graded">{t('status.graded')}</SelectItem>
+          </SelectContent>
+        </Select>
+        <SearchInput
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          wrapperClassName="w-full max-w-xs"
+        />
+      </div>
 
       <DataTable<(typeof records)[number]>
         columns={columns}
@@ -204,6 +247,7 @@ function RecordsContent() {
               message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
+              retryLabel={t('retry')}
             />
           ) : records.length === 0 ? (
             <>
@@ -222,15 +266,6 @@ function RecordsContent() {
         pageLabel={t('pageInfo', { page, totalPages })}
         prevLabel={t('prevPage')}
         nextLabel={t('nextPage')}
-        extraRight={
-          <SearchInput
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            size="lg"
-            wrapperClassName="w-48"
-          />
-        }
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
         onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
@@ -243,7 +278,7 @@ export default function EduExamRecordsPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="flex items-center justify-center py-12 text-muted-foreground">
+        <div role="status" className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
