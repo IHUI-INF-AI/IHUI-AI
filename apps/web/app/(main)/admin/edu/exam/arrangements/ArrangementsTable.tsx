@@ -40,6 +40,11 @@ export function ArrangementsTable({
   const t = useTranslations('admin.edu.exam.arrangements')
   const columns: Column<(typeof rows)[number]>[] = [
     {
+      key: 'c0',
+      title: t('colTitle'),
+      render: (a) => <>{a.title || '-'}</>,
+    },
+    {
       key: 'c1',
       title: t('colPaper'),
       render: (a) => (
@@ -133,6 +138,7 @@ export function ArrangementsTable({
             message={t('loadFailed')}
             hint={toUserFriendlyMessage(error)}
             onRetry={onRetry}
+            retryLabel={t('retry')}
           />
         ) : rows.length === 0 ? (
           <>

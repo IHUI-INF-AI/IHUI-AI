@@ -3278,7 +3278,6 @@
           "loading": "불러오는 중...",
           "next": "다음",
           "noData": "일정 없음",
-          "noDataError": "일정 없음 (백엔드 엔드포인트 필요)",
           "pageOf": "{page} / {totalPages} 페이지",
           "paperRequired": "시험지를 선택해 주세요",
           "prev": "이전",
@@ -3301,7 +3300,11 @@
           "timeRequired": "시작 시간과 종료 시간을 입력하세요",
           "timeRangeInvalid": "종료 시간은 시작 시간보다 늦어야 합니다",
           "durationInvalid": "시험 시간은 양의 정수(분)여야 합니다",
-          "loadFailed": "시험 일정을 불러오지 못했습니다"
+          "loadFailed": "시험 일정을 불러오지 못했습니다",
+          "searchPlaceholder": "시험명 검색",
+          "allPapers": "모든 시험지",
+          "colTitle": "시험명",
+          "retry": "다시 시도"
         },
         "categories": {
           "backToExam": "시험 관리로 돌아가기",

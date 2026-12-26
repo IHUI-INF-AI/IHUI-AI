@@ -3278,7 +3278,6 @@
           "loading": "加载中...",
           "next": "下一页",
           "noData": "暂无安排",
-          "noDataError": "暂无安排（需后端端点）",
           "pageOf": "第 {page} / {totalPages} 页",
           "paperRequired": "请选择试卷",
           "prev": "上一页",
@@ -3301,7 +3300,11 @@
           "timeRequired": "请填写开始时间和结束时间",
           "timeRangeInvalid": "结束时间必须晚于开始时间",
           "durationInvalid": "考试时长必须为正整数（分钟）",
-          "loadFailed": "考试安排加载失败"
+          "loadFailed": "考试安排加载失败",
+          "searchPlaceholder": "搜索考试名称",
+          "allPapers": "全部试卷",
+          "colTitle": "考试名称",
+          "retry": "重试"
         },
         "categories": {
           "backToExam": "返回考试管理",

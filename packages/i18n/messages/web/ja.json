@@ -3278,7 +3278,6 @@
           "loading": "読み込み中...",
           "next": "次のページ",
           "noData": "なし",
-          "noDataError": "なし（バックエンドエンドポイントが）",
           "pageOf": "{page} / {totalPages} ページ",
           "paperRequired": "テストを選択してください",
           "prev": "前のページ",
@@ -3301,7 +3300,11 @@
           "timeRequired": "開始時間と終了時間を入力してください",
           "timeRangeInvalid": "終了時間は開始時間より後にしてください",
           "durationInvalid": "試験時間は正の整数（分）で入力してください",
-          "loadFailed": "試験日程の読み込みに失敗しました"
+          "loadFailed": "試験日程の読み込みに失敗しました",
+          "searchPlaceholder": "試験名で検索",
+          "allPapers": "すべての試験問題",
+          "colTitle": "試験名",
+          "retry": "再試行"
         },
         "categories": {
           "backToExam": "試験管理に戻る",

@@ -3278,7 +3278,6 @@
           "loading": "加載中...",
           "next": "下一頁",
           "noData": "暫無安排",
-          "noDataError": "暫無安排（需後端端點）",
           "pageOf": "第 {page} / {totalPages} 頁",
           "paperRequired": "請選擇試卷",
           "prev": "上一頁",
@@ -3301,7 +3300,11 @@
           "timeRequired": "請填寫開始時間和結束時間",
           "timeRangeInvalid": "結束時間必須晚於開始時間",
           "durationInvalid": "考試時長必須為正整數（分鐘）",
-          "loadFailed": "考試安排載入失敗"
+          "loadFailed": "考試安排載入失敗",
+          "searchPlaceholder": "搜尋考試名稱",
+          "allPapers": "全部試卷",
+          "colTitle": "考試名稱",
+          "retry": "重試"
         },
         "categories": {
           "backToExam": "返回考試管理",
