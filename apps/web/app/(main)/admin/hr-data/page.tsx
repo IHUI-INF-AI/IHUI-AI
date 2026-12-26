@@ -55,6 +55,11 @@ export default function HrDataPage() {
   const [tab, setTab] = React.useState<TabKey>('import')
   const [periodMonth, setPeriodMonth] = React.useState(currentMonth())
 
+  // 公司流程总览的「去处理待办」链接直接落到待办页签，少点一步。
+  React.useEffect(() => {
+    if (window.location.hash === '#todo') setTab('todo')
+  }, [])
+
   const tabs: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
     { key: 'import', label: t('tabImport'), icon: <Upload className="h-4 w-4" /> },
     { key: 'settle', label: t('tabSettle'), icon: <Calculator className="h-4 w-4" /> },
