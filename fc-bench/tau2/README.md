@@ -24,11 +24,13 @@
 
 ## 2. 文件
 
-| 文件                     | 作用                                                                                                                                                                         |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `run_tau2_bench.py`      | 官方 CLI 的零成本包装器：注入网关地址/密钥、切换四个角色模型、跑完调用官方 `export_submission` 汇总 `summary.json`                                                           |
-| `sitecustomize.py`       | 仅评测进程加载：把 tau2 写死的 NL 断言判官模型（`gpt-5.4-mini-2026-03-17`）换成零成本账号池模型。通过 `PYTHONPATH` 注入，官方 CLI 及其 worker 子进程都生效，不改上游一行代码 |
-| `test_run_tau2_bench.py` | 离线单测（不连模型/网关/上游源码）                                                                                                                                           |
+| 文件                            | 作用                                                                                                                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `run_tau2_bench.py`             | 官方 CLI 的零成本包装器：注入网关地址/密钥、切换四个角色模型、跑完调用官方 `export_submission` 汇总 `summary.json`                                                           |
+| `sitecustomize.py`              | 仅评测进程加载：把 tau2 写死的 NL 断言判官模型（`gpt-5.4-mini-2026-03-17`）换成零成本账号池模型。通过 `PYTHONPATH` 注入，官方 CLI 及其 worker 子进程都生效，不改上游一行代码 |
+| `analyze_tau2_failures.py`      | 失败归因分析器（只读离线）：对照官方任务定义与 `results.json`，输出分域归因表、结束标记、逐题明细（支持 `--json-out` / `--list-failures`）                                   |
+| `test_run_tau2_bench.py`        | 离线单测（不连模型/网关/上游源码）                                                                                                                                           |
+| `test_analyze_tau2_failures.py` | 失败归因分析器离线单测（8 条）                                                                                                                                               |
 
 ## 3. 一次性准备（在仓库外，不进 git）
 
@@ -107,7 +109,24 @@ $env:POOL_GATEWAY_OWNER_USER_ID='30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'
 ## 8. 单测
 
 ```powershell
-apps/ai-service/.venv/Scripts/python.exe -m pytest fc-bench/tau2/test_run_tau2_bench.py -q
+apps/ai-service/.venv/Scripts/python.exe -m pytest fc-bench/tau2/test_run_tau2_bench.py fc-bench/tau2/test_analyze_tau2_failures.py -q
 ```
+
+## 9. 失败归因分析（离线）
+
+```powershell
+apps/ai-service/.venv/Scripts/python.exe fc-bench/tau2/analyze_tau2_failures.py `
+  --tau2-src .DevEnv/Temp/tau2-bench-src `
+  --result airline=.DevEnv/Temp/tau2-runs/en-150-airline/en-airline/results.json `
+  --result retail=.DevEnv/Temp/tau2-runs/en-150-retail/en-retail/results.json `
+  --result telecom=.DevEnv/Temp/tau2-runs/en-150-telecom/en-telecom/results.json `
+  --json-out .DevEnv/Temp/tau2-runs/failure_analysis.json
+```
+
+- 只统计 `requestor=assistant` 的期望动作（telecom 的 user 侧动作归用户模拟器）；
+  `transfer_to_human_agents` 视为非写操作；参数按「期望键值 ⊆ 实际键值」匹配，字符串不区分大小写。
+- 2026-12-27 英文 150 题基线归因结果见 `docs/benchmarks/tau2-bench-2026-12-27.md` §8。
+- 口径提醒：用户模拟器与 agent 同为 `deepseek-v4.1-flash`，失败里混有用户模拟器提前
+  `###STOP###`/`###TRANSFER###` 与用户侧工具未真正调用等噪声，不能全算到被测 agent 头上。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
