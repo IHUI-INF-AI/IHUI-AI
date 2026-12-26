@@ -6,8 +6,9 @@
 
 import Link from 'next/link'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Plus, Download, ChevronLeft } from 'lucide-react'
-import { Button, Input } from '@ihui/ui-react'
+import { Plus, Download, ChevronLeft, X } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { PERM } from './helpers'
 import { useTranslations } from 'next-intl'
@@ -17,6 +18,8 @@ interface Props {
   q: RecordedSearch
   onSearchChange: (q: RecordedSearch) => void
   onReset: () => void
+  courseId: string
+  onClearCourse: () => void
   onCreate: () => void
   onBatchDelete: () => void
   onExport: () => void
@@ -27,13 +30,15 @@ export function RecordedFilter({
   q,
   onSearchChange,
   onReset,
+  courseId,
+  onClearCourse,
   onCreate,
   onBatchDelete,
   onExport,
   idsCount,
 }: Props) {
   const t = useTranslations('admin.edu.learn.recorded')
-  const inputCls = 'h-9 w-32'
+  const inputWrap = 'w-36'
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button asChild variant="ghost" size="sm">
@@ -42,27 +47,36 @@ export function RecordedFilter({
           {t('backToLearn')}
         </Link>
       </Button>
-      <Input
+      <SearchInput
         placeholder={t('filterTitle')}
         value={q.title}
         onChange={(e) => onSearchChange({ ...q, title: e.target.value })}
-        className={inputCls}
+        size="lg"
+        wrapperClassName={inputWrap}
       />
-      <Input
+      <SearchInput
         placeholder={t('filterLabel')}
         value={q.label}
         onChange={(e) => onSearchChange({ ...q, label: e.target.value })}
-        className={inputCls}
+        size="lg"
+        wrapperClassName={inputWrap}
       />
-      <Input
+      <SearchInput
         placeholder={t('filterCreator')}
         value={q.creator}
         onChange={(e) => onSearchChange({ ...q, creator: e.target.value })}
-        className={inputCls}
+        size="lg"
+        wrapperClassName={inputWrap}
       />
       <Button variant="outline" size="sm" onClick={onReset}>
         {t('reset')}
       </Button>
+      {courseId && (
+        <Button variant="secondary" size="sm" onClick={onClearCourse}>
+          <X className="h-3.5 w-3.5" />
+          {t('clearCourseFilter', { id: courseId })}
+        </Button>
+      )}
       <div className="ml-auto flex gap-2">
         <HasPermi code={`${PERM}add`}>
           <Button onClick={onCreate} size="sm">
@@ -92,4 +106,3 @@ export function RecordedFilter({
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
