@@ -67,7 +67,10 @@ interface FinanceWorkflow {
     invoiceCount: number
     inPeriodInvoiceCount: number
     bankStatementCount: number
+    inPeriodBankStatementCount?: number
     voucherCount: number
+    inPeriodVoucherCount?: number
+    draftVoucherCount?: number
   }
   insights: string[]
   steps: WorkflowStep[]
@@ -495,6 +498,7 @@ export function AiWorkflowTab({
   const [prefillManual, setPrefillManual] = React.useState(false)
   const [prefillNote, setPrefillNote] = React.useState('')
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
+  const closureRef = React.useRef<HTMLDivElement | null>(null)
 
   React.useEffect(() => {
     if (!clientId && clients.length > 0) setClientId(clients[0]!.id)
@@ -544,6 +548,12 @@ export function AiWorkflowTab({
       api<ClosurePendingResult>(`${FIN_RESOURCE}/clients/${clientId}/filing-closure-pending`),
     enabled: Boolean(clientId) && (acceptedTaskCount > 0 || filedReturnCount > 0),
   })
+  const closurePanelVisible = Boolean(
+    closureQ.data &&
+    (closureQ.data.payment.total > 0 ||
+      closureQ.data.certificate.total > 0 ||
+      closureQ.data.certificate.archivedCount > 0),
+  )
 
   React.useEffect(() => {
     if (approvedReturnCount === 0) {
@@ -1017,11 +1027,19 @@ export function AiWorkflowTab({
                     (workflow.metrics.paymentReadyCount ?? 0) +
                     (workflow.metrics.paymentBlockedCount ?? 0) +
                     (workflow.metrics.certificateReadyCount ?? 0) +
-                    (workflow.metrics.certificateBlockedCount ?? 0),
+                    (workflow.metrics.certificateBlockedCount ?? 0) +
+                    (workflow.metrics.draftVoucherCount ?? 0),
                 ],
-                ['已有票据', workflow.metrics.invoiceCount],
-                ['银行流水', workflow.metrics.bankStatementCount],
-                ['凭证数量', workflow.metrics.voucherCount],
+                ['本期票据', workflow.metrics.inPeriodInvoiceCount],
+                [
+                  '本期流水',
+                  workflow.metrics.inPeriodBankStatementCount ??
+                    workflow.metrics.bankStatementCount,
+                ],
+                [
+                  '本期凭证',
+                  workflow.metrics.inPeriodVoucherCount ?? workflow.metrics.voucherCount,
+                ],
               ].map(([label, value]) => (
                 <div key={String(label)} className="rounded-md border border-line-container p-2">
                   <div className="text-size-caption text-muted-foreground">{label}</div>
@@ -1450,6 +1468,19 @@ export function AiWorkflowTab({
                           </Button>
                         )}
                       </div>
+                    ) : step.key === 'pay' && closurePanelVisible ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          closureRef.current?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'center',
+                          })
+                        }
+                      >
+                        {step.actionLabel}
+                      </Button>
                     ) : step.targetTab && onNavigate ? (
                       <Button
                         size="sm"
@@ -1768,7 +1799,7 @@ export function AiWorkflowTab({
               (closureQ.data.payment.total > 0 ||
                 closureQ.data.certificate.total > 0 ||
                 closureQ.data.certificate.archivedCount > 0) && (
-                <div className="rounded-lg border border-line-container p-3">
+                <div ref={closureRef} className="rounded-lg border border-line-container p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-sm font-medium">
                       <Wallet className="h-4 w-4 text-primary" />
