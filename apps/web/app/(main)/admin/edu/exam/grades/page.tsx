@@ -1,7 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
@@ -18,7 +17,7 @@ import { Button } from '@ihui/ui-react'
 
 import { GradesTable } from './GradesTable'
 import { GradesDialog } from './GradesDialog'
-import { PAGE_SIZE } from './helpers'
+import { PAGE_SIZE, buildInitialGrades } from './helpers'
 import type { MarkRecord, PageData, RecordDetail } from './types'
 import { ListPager, AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -29,39 +28,43 @@ export default function EduExamGradesPage() {
   const [page, setPage] = React.useState(1)
   const [gradeId, setGradeId] = React.useState<string | null>(null)
   const [grades, setGrades] = React.useState<Record<string, string>>({})
+  const [gradeErr, setGradeErr] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'exam', 'pending-marks', page],
     queryFn: async (): Promise<PageData<MarkRecord>> => {
       const r = await listPendingMarks<PageData<MarkRecord>>({ page, pageSize: PAGE_SIZE })
       return unwrapApiResult(r)
     },
+    retry: false,
   })
 
-  const { data: detail } = useQuery({
+  const {
+    data: detail,
+    isLoading: detailLoading,
+    error: detailError,
+    refetch: refetchDetail,
+  } = useQuery({
     queryKey: ['edu', 'exam', 'record', gradeId],
     queryFn: () => eduApi<RecordDetail>(`/api/admin/exam/records/${gradeId}`),
     enabled: !!gradeId,
+    retry: false,
   })
 
   const gradeMut = useMutation({
-    mutationFn: () => {
-      const arr = Object.entries(grades).map(([questionId, score]) => ({
-        questionId,
-        score: Number(score) || 0,
-      }))
-      return eduApi(`/api/admin/exam/records/${gradeId}/grade`, {
+    mutationFn: (arr: Array<{ questionId: string; score: number }>) =>
+      eduApi(`/api/admin/exam/records/${gradeId}/grade`, {
         method: 'POST',
         body: JSON.stringify({ grades: arr }),
-      })
-    },
+      }),
     onSuccess: () => {
       toast.success(t('gradeSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'exam', 'pending-marks'] })
       setGradeId(null)
       setGrades({})
+      setGradeErr(null)
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
+    onError: (e: Error) => setGradeErr(toUserFriendlyMessage(e)),
   })
 
   const total = data?.total ?? 0
@@ -73,16 +76,50 @@ export default function EduExamGradesPage() {
   )
 
   React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
+  React.useEffect(() => {
     if (gradeId && detail) {
-      const init: Record<string, string> = {}
-      for (const q of subjectiveQs) init[q.id] = ''
-      setGrades(init)
+      setGrades(buildInitialGrades(subjectiveQs, detail.record.answers))
     }
   }, [gradeId, detail, subjectiveQs])
+
+  function openGrade(id: string) {
+    setGradeErr(null)
+    setGrades({})
+    setGradeId(id)
+  }
 
   function closeDialog() {
     setGradeId(null)
     setGrades({})
+    setGradeErr(null)
+  }
+
+  function submitGrades() {
+    setGradeErr(null)
+    if (subjectiveQs.length === 0) {
+      setGradeErr(t('noSubjective'))
+      return
+    }
+    const arr: Array<{ questionId: string; score: number }> = []
+    for (let i = 0; i < subjectiveQs.length; i++) {
+      const q = subjectiveQs[i]!
+      const raw = (grades[q.id] ?? '').trim()
+      if (!raw) {
+        setGradeErr(t('scoreRequired', { index: i + 1 }))
+        return
+      }
+      const score = Number(raw)
+      const max = Number(q.score)
+      if (!Number.isFinite(score) || score < 0 || score > max) {
+        setGradeErr(t('scoreInvalid', { index: i + 1, max }))
+        return
+      }
+      arr.push({ questionId: q.id, score })
+    }
+    gradeMut.mutate(arr)
   }
 
   return (
@@ -103,7 +140,13 @@ export default function EduExamGradesPage() {
         </Button>
       </div>
 
-      <GradesTable records={records} isLoading={isLoading} error={error} onGrade={setGradeId} />
+      <GradesTable
+        records={records}
+        isLoading={isLoading}
+        error={error}
+        onGrade={openGrade}
+        onRetry={() => void refetch()}
+      />
 
       <ListPager
         summary={t('totalItems', { total })}
@@ -113,19 +156,24 @@ export default function EduExamGradesPage() {
         prevLabel={t('prev')}
         nextLabel={t('next')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
 
       <GradesDialog
         open={!!gradeId}
         subjectiveQs={subjectiveQs}
+        answers={detail?.record.answers ?? []}
         grades={grades}
         setGrades={setGrades}
+        err={gradeErr}
+        onClearErr={() => setGradeErr(null)}
+        loading={detailLoading}
+        error={detailError}
+        onRetry={() => void refetchDetail()}
         pending={gradeMut.isPending}
         onClose={closeDialog}
-        onSubmit={() => gradeMut.mutate()}
+        onSubmit={submitGrades}
       />
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
