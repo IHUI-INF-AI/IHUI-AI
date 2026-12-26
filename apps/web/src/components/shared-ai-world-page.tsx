@@ -339,7 +339,7 @@ export function SharedAiWorldPage() {
         <div>
           <h1 className="page-title">{t('aiWorld.title')}</h1>
         </div>
-        <Button variant="outline" size="sm" onClick={() => router.push('/news/ai-world/favorites')}>
+        <Button variant="outline" size="sm" onClick={() => router.push('/favorites?tab=aiworld')}>
           <Star className="h-4 w-4" aria-hidden="true" />
           {t('aiWorld.favorites')}
         </Button>

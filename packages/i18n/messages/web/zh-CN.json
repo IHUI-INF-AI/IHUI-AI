@@ -23102,6 +23102,7 @@
     "capabilityFooterPrefix": "{lead}的静态展示,不含运行时代码;每条能力的实际实现进度以",
     "capabilityFooterSuffix": "对应登记行为准。",
     "crudDeleteConfirm": "确认删除该条记录?删除后不可恢复",
+    "confirmIrreversibleDesc": "此操作无法撤销，确定继续吗？",
     "selectPlaceholder": "请选择",
     "saving": "保存中…",
     "edit": "编辑",

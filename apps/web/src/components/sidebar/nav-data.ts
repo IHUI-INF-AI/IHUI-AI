@@ -636,7 +636,6 @@ export const AI_HUB_ITEMS: NavItem[] = [
     href: '/news/ai-world',
     labelKey: 'aiWorld',
     icon: Globe,
-    children: [{ href: '/news/ai-world/favorites', labelKey: 'aiWorldFavorites', icon: Star }],
   },
   // 2026-07-24 对齐 AI 工作台的能力入口(2026-08-30 收进"高级 AI 工具"折叠子菜单)
   // 2026-10-20 简洁模式:整组标 `advancedAi` —— Agent 框架内部概念,普通用户看名词不知道是什么。
@@ -1309,8 +1308,6 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: MessageSquare,
         dynamicLabel: '全屏对话工作台',
       },
-      // 2026-12-24 体检整改(9.55):会话收藏页仅能从对话历史页内进入。
-      { href: '/chat/favorites', labelKey: 'allFeatures', icon: Star, dynamicLabel: '会话收藏' },
       { href: '/dashboard', labelKey: 'allFeatures', icon: Gauge, dynamicLabel: '工作台' },
       {
         href: '/remote',
@@ -1401,12 +1398,6 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         labelKey: 'allFeatures',
         icon: CreditCard,
         dynamicLabel: '电子名片',
-      },
-      {
-        href: '/business-card/favorites',
-        labelKey: 'allFeatures',
-        icon: Star,
-        dynamicLabel: '收藏的名片',
       },
       // 2026-12-24 体检整改(9.61):创建名片与企业服务只能从名片页/开发者页内进入。
       {
@@ -1643,12 +1634,6 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         labelKey: 'allFeatures',
         icon: History,
         dynamicLabel: '生成历史',
-      },
-      {
-        href: '/image-gen/favorites',
-        labelKey: 'allFeatures',
-        icon: Star,
-        dynamicLabel: '收藏的图片',
       },
     ],
   },

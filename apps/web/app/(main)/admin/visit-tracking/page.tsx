@@ -17,6 +17,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/u
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { TruncatedText, ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { useDebounce } from '@/hooks/use-debounce'
 
 interface VisitStats {
   pv?: number
@@ -104,6 +105,7 @@ export default function VisitTrackingPage() {
   const [start, setStart] = React.useState(daysAgo(7))
   const [end, setEnd] = React.useState(daysAgo(0))
   const [keyword, setKeyword] = React.useState('')
+  const debouncedKeyword = useDebounce(keyword, 300)
   const [page, setPage] = React.useState(1)
   const [scope, setScope] = React.useState<VisitScope>('public')
   const [platform, setPlatform] = React.useState<VisitPlatform>('all')
@@ -115,10 +117,14 @@ export default function VisitTrackingPage() {
     startTime: start,
     endTime: end,
     scope,
-    url: keyword || undefined,
+    url: debouncedKeyword || undefined,
     page,
     pageSize,
   })
+
+  React.useEffect(() => {
+    setPage(1)
+  }, [debouncedKeyword])
 
   const {
     data: statsResp,
@@ -145,7 +151,7 @@ export default function VisitTrackingPage() {
     isLoading: ll,
     isError: listError,
   } = useQuery({
-    queryKey: ['visit-tracking', 'list', start, end, scope, keyword, page],
+    queryKey: ['visit-tracking', 'list', start, end, scope, debouncedKeyword, page],
     queryFn: () => eduApi<PageList<VisitRow>>(`/api/admin/visit-tracking/log/list${listQs}`),
   })
   const {
@@ -191,7 +197,12 @@ export default function VisitTrackingPage() {
     { title: translate('totalPv'), value: stats?.pv ?? 0, icon: Eye, loading: ls },
     { title: translate('totalUv'), value: stats?.uv ?? 0, icon: Users, loading: ls },
     { title: translate('ipCount'), value: stats?.ipCount ?? 0, icon: MapPin, loading: ls },
-    { title: translate('memberCount'), value: stats?.memberCount ?? 0, icon: RefreshCw, loading: ls },
+    {
+      title: translate('memberCount'),
+      value: stats?.memberCount ?? 0,
+      icon: RefreshCw,
+      loading: ls,
+    },
   ]
   const trendError = pvError || uvError
   const hasError = statsError || trendError || listError || pageError
@@ -310,9 +321,7 @@ export default function VisitTrackingPage() {
     <AdminPageContainer>
       <header className="space-y-1">
         <AdminPageTitle>{translate('title')}</AdminPageTitle>
-        <p className="text-label text-muted-foreground">
-          {translate('desc')}
-        </p>
+        <p className="text-label text-muted-foreground">{translate('desc')}</p>
       </header>
 
       {hasError && (
@@ -398,7 +407,9 @@ export default function VisitTrackingPage() {
               ) : c.series.length ? (
                 <BarChart data={c.series} xAxis={trendLabels} height={240} color={c.color} />
               ) : (
-                <p className="py-10 text-center text-body text-muted-foreground">{translate('noData')}</p>
+                <p className="py-10 text-center text-body text-muted-foreground">
+                  {translate('noData')}
+                </p>
               )}
             </CardContent>
           </Card>
@@ -455,7 +466,9 @@ export default function VisitTrackingPage() {
               {translate('pageUsageUnavailable')}
             </p>
           ) : (pageUsage?.list.length ?? 0) === 0 ? (
-            <p className="py-10 text-center text-body text-muted-foreground">{translate('noData')}</p>
+            <p className="py-10 text-center text-body text-muted-foreground">
+              {translate('noData')}
+            </p>
           ) : (
             <DataTable<NonNullable<typeof pageUsage>['list'][number]>
               columns={columns}

@@ -7,6 +7,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useEffect, useId, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useConfirm } from '@/hooks/use-confirm'
 import Link from 'next/link'
 import { ArrowLeft, Brain, Loader2, AlertCircle, Save, Pencil, X } from 'lucide-react'
 import { Button, Input, Textarea } from '@ihui/ui-react'
@@ -30,6 +32,8 @@ export default function MemoryDetailPage() {
   const router = useRouter()
   const id = params?.id
   const fid = useId()
+  const tc = useTranslations('common')
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
 
   const [entry, setEntry] = useState<MemoryEntry | null>(null)
   const [loading, setLoading] = useState(true)
@@ -89,6 +93,13 @@ export default function MemoryDetailPage() {
 
   async function handleDelete() {
     if (!entry) return
+    const ok = await confirm({
+      title: tc('delete'),
+      description: tc('confirmIrreversibleDesc'),
+      confirmText: tc('delete'),
+      variant: 'destructive',
+    })
+    if (!ok) return
     setDeleting(true)
     try {
       await deleteMemory(entry.id)
@@ -249,6 +260,7 @@ export default function MemoryDetailPage() {
           </div>
         </div>
       )}
+      <ConfirmDialogRenderer />
     </div>
   )
 }

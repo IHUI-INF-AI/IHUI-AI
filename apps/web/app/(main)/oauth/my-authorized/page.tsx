@@ -13,6 +13,7 @@ import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useConfirm } from '@/hooks/use-confirm'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface AuthorizedItem {
@@ -31,6 +32,7 @@ export default function MyAuthorizedPage() {
   // 登录态门:未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
   const { allow } = useAuthGate()
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
 
   const [items, setItems] = React.useState<AuthorizedItem[]>([])
   const [loading, setLoading] = React.useState(true)
@@ -52,6 +54,13 @@ export default function MyAuthorizedPage() {
   }, [load, allow])
 
   const onRevoke = async (id: string) => {
+    const ok = await confirm({
+      title: t('revoke'),
+      description: tc('confirmIrreversibleDesc'),
+      confirmText: t('revoke'),
+      variant: 'destructive',
+    })
+    if (!ok) return
     setRevokingId(id)
     const res = await fetchApi(`/api/auth/oauth/my-authorized/${id}`, { method: 'DELETE' })
     setRevokingId(null)
@@ -102,7 +111,7 @@ export default function MyAuthorizedPage() {
                     variant="destructive"
                     tone="default"
                     disabled={revokingId === it.id}
-                    onClick={() => onRevoke(it.id)}
+                    onClick={() => void onRevoke(it.id)}
                     loading={revokingId === it.id}
                     iconClassName="h-3.5 w-3.5"
                   >
@@ -131,6 +140,7 @@ export default function MyAuthorizedPage() {
           ))}
         </div>
       )}
+      <ConfirmDialogRenderer />
     </PageShell>
   )
 }

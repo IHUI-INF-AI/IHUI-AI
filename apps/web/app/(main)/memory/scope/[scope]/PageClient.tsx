@@ -7,6 +7,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useConfirm } from '@/hooks/use-confirm'
 import Link from 'next/link'
 import { Plus, Loader2, Brain, AlertCircle, ArrowLeft } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
@@ -27,6 +29,9 @@ const VALID_SCOPES: readonly MemoryScope[] = MEMORY_SCOPES
 export default function MemoryScopePage() {
   const params = useParams<{ scope: string }>()
   const router = useRouter()
+  const t = useTranslations('memory')
+  const tc = useTranslations('common')
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const rawScope = params?.scope
   const isValidScope = rawScope ? (VALID_SCOPES as readonly string[]).includes(rawScope) : false
   const scope = isValidScope ? (rawScope as MemoryScope) : undefined
@@ -66,6 +71,13 @@ export default function MemoryScopePage() {
 
   async function handleDelete(id: string) {
     if (!scope) return
+    const ok = await confirm({
+      title: t('delete'),
+      description: tc('confirmIrreversibleDesc'),
+      confirmText: t('delete'),
+      variant: 'destructive',
+    })
+    if (!ok) return
     setDeletingId(id)
     try {
       await deleteMemory(id, { scope })
@@ -176,6 +188,7 @@ export default function MemoryScopePage() {
           ))}
         </div>
       )}
+      <ConfirmDialogRenderer />
     </div>
   )
 }

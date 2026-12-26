@@ -28,9 +28,12 @@ import type { Address, AddressInput } from './types'
 import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useConfirm } from '@/hooks/use-confirm'
 
 export default function MemberAddressesPage() {
   const t = useTranslations('memberAddressesPage')
+  const tc = useTranslations('common')
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const qc = useQueryClient()
   const [editing, setEditing] = React.useState<AddressInput | null>(null)
   const [editId, setEditId] = React.useState<string | null>(null)
@@ -75,6 +78,16 @@ export default function MemberAddressesPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', 'addresses'] }),
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('actionFailed')),
   })
+
+  const handleDelete = async (id: string) => {
+    const ok = await confirm({
+      title: t('deleteAria'),
+      description: tc('confirmIrreversibleDesc'),
+      confirmText: tc('delete'),
+      variant: 'destructive',
+    })
+    if (ok) delMut.mutate(id)
+  }
 
   const addresses = data ?? []
 
@@ -153,10 +166,11 @@ export default function MemberAddressesPage() {
           delPending={delMut.isPending}
           defaultPending={defaultMut.isPending}
           onEdit={startEdit}
-          onDelete={(id) => delMut.mutate(id)}
+          onDelete={(id) => void handleDelete(id)}
           onSetDefault={(id) => defaultMut.mutate(id)}
         />
       )}
+      <ConfirmDialogRenderer />
     </PageShell>
   )
 }

@@ -16,6 +16,7 @@ import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
 import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useConfirm } from '@/hooks/use-confirm'
 import { Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { Avatar } from '@/components/data/Avatar'
@@ -79,6 +80,7 @@ export default function BusinessCardPage() {
   const t = useTranslations('businessCardPage')
   const tc = useTranslations('common')
   const qc = useQueryClient()
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
@@ -113,6 +115,16 @@ export default function BusinessCardPage() {
     mutationFn: (id: string) => apiOrThrow(`/api/business-card/${id}`, { method: 'DELETE' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['business-card'] }),
   })
+
+  const handleDelete = async (id: string) => {
+    const ok = await confirm({
+      title: t('delete'),
+      description: tc('confirmIrreversibleDesc'),
+      confirmText: t('delete'),
+      variant: 'destructive',
+    })
+    if (ok) removeMut.mutate(id)
+  }
 
   const dateFmt = createDateFormatter(locale, 'monthDay')
 
@@ -191,7 +203,7 @@ export default function BusinessCardPage() {
                           <IconDeleteButton
                             as="tap"
                             type="button"
-                            onClick={() => removeMut.mutate(card.id)}
+                            onClick={() => void handleDelete(card.id)}
                             disabled={removeMut.isPending}
                             className="inline-flex items-center rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                             iconClassName={'h-3.5 w-3.5'}
@@ -217,7 +229,7 @@ export default function BusinessCardPage() {
             </span>
           </h2>
           <Link
-            href="/business-card/favorites"
+            href="/favorites?tab=card"
             className="text-body text-primary transition-colors hover:opacity-80"
           >
             {t('viewAll')}
@@ -249,6 +261,7 @@ export default function BusinessCardPage() {
           </div>
         )}
       </section>
+      <ConfirmDialogRenderer />
     </PageShell>
   )
 }

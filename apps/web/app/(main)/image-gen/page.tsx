@@ -81,7 +81,7 @@ export default function ImageGenPage() {
     { href: '/image-gen/gallery', label: t('gallery'), icon: Images },
     { href: '/image-gen/history', label: t('history'), icon: History },
     { href: '/image-gen/templates', label: t('templates'), icon: LayoutTemplate },
-    { href: '/image-gen/favorites', label: t('favorites'), icon: Heart },
+    { href: '/favorites?tab=image', label: t('favorites'), icon: Heart },
   ]
 
   return (

@@ -18359,3 +18359,9 @@
 {"path":"docs/audits/streaming-audit-2026-11/G-codexpp-benchmark.md","reason":"回潮根治合并后历史删除补齐登记(2026-12-26 推送门完备性补录,原文件早已不在主线树)"}
 {"path":"packages/database/drizzle/meta/0295_snapshot.json","reason":"回潮根治合并后历史删除补齐登记(2026-12-26 推送门完备性补录,原文件早已不在主线树)"}
 {"path":"apps/miniapp-taro/src/pkg-user/docs/index.tsx","reason":"小程序用户端旧文档页已随社区首屏统一重构移除，不再恢复"}
+{"path":"apps/web/app/(main)/chat/favorites/page.tsx","reason":"2026-12-26 全站页面治理：收藏页并入统一 /favorites 分 Tab 后旧页与迁移前测试物理删除，旧地址 404 不保留"}
+{"path":"apps/web/app/(main)/image-gen/favorites/page.tsx","reason":"2026-12-26 全站页面治理：收藏页并入统一 /favorites 分 Tab 后旧页与迁移前测试物理删除，旧地址 404 不保留"}
+{"path":"apps/web/app/(main)/business-card/favorites/page.tsx","reason":"2026-12-26 全站页面治理：收藏页并入统一 /favorites 分 Tab 后旧页与迁移前测试物理删除，旧地址 404 不保留"}
+{"path":"apps/web/app/(main)/news/ai-world/favorites/page.tsx","reason":"2026-12-26 全站页面治理：收藏页并入统一 /favorites 分 Tab 后旧页与迁移前测试物理删除，旧地址 404 不保留"}
+{"path":"apps/web/app/(main)/image-gen/favorites/__tests__/image-gen-favorites.test.tsx","reason":"2026-12-26 全站页面治理：收藏页并入统一 /favorites 分 Tab 后旧页与迁移前测试物理删除，旧地址 404 不保留"}
+{"path":"apps/web/app/(main)/news/ai-world/favorites/__tests__/ai-world-favorites.test.tsx","reason":"2026-12-26 全站页面治理：收藏页并入统一 /favorites 分 Tab 后旧页与迁移前测试物理删除，旧地址 404 不保留"}

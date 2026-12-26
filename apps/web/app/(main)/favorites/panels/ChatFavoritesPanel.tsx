@@ -17,7 +17,6 @@ import { ConversationList, type Conversation } from '@/components/chat/conversat
 import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
-import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
 async function fetchFavorites(): Promise<Conversation[]> {
@@ -26,9 +25,9 @@ async function fetchFavorites(): Promise<Conversation[]> {
   return res.data.favorites
 }
 
-export default function ChatFavoritesPage() {
+/** 会话收藏面板：从旧 /chat/favorites 页迁入统一收藏中心的「会话」页签。 */
+export function ChatFavoritesPanel() {
   const t = useTranslations('chatHistory')
-  // 2026-09-30 登录态门:与 /chat/history 同型修复(见该页注释),未登录不发注定 401 的请求
   const { ready } = useAuthBootstrap()
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const { data, isLoading, error, refetch } = useQuery({
@@ -40,32 +39,23 @@ export default function ChatFavoritesPage() {
   const items = sortPinnedFirst(data ?? [])
 
   return (
-    <PageShell className="mx-auto max-w-3xl space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 page-title">
-            <Star className="h-6 w-6 text-primary" />
-            {t('favoritesTitle')}
-          </h1>
-          <p className="page-subtitle">{t('favoritesSubtitle')}</p>
-        </div>
+    <div className="space-y-4">
+      <div className="flex justify-end">
         <Button variant="outline" size="sm" asChild>
           <Link href="/chat/history">{t('backToHistory')}</Link>
         </Button>
       </div>
 
       {!ready ? (
-        // 「还没查完」≠「确认未登录」(2026-10-26,与 /chat/history 同型修复):校验中只给加载态
         <div className="py-10 text-center text-muted-foreground">
           <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
       ) : !isAuthenticated ? (
-        // 终态(ready 且未登录/会话确认过期):登录引导
         <div className="flex flex-col items-center justify-center gap-3 py-10 text-center text-muted-foreground">
           <LogIn className="h-8 w-8 opacity-40" />
           <p className="text-body">{t('loginRequired')}</p>
-          <Button size="sm" onClick={() => openLoginDialogOnce('/chat/favorites')}>
+          <Button size="sm" onClick={() => openLoginDialogOnce('/favorites?tab=chat')}>
             {t('loginRequired')}
           </Button>
         </div>
@@ -88,7 +78,7 @@ export default function ChatFavoritesPage() {
       ) : (
         <ConversationList items={items} />
       )}
-    </PageShell>
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -23087,6 +23087,7 @@
     "capabilityFooterPrefix": "Static display of {lead}, without runtime code; check the corresponding entry in",
     "capabilityFooterSuffix": "for the actual implementation status of each capability.",
     "crudDeleteConfirm": "Delete this record? This cannot be undone",
+    "confirmIrreversibleDesc": "This action cannot be undone. Continue?",
     "selectPlaceholder": "Select",
     "saving": "Saving…",
     "edit": "Edit",

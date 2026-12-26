@@ -43,6 +43,8 @@ interface ImageRecordListPageProps {
   retryLabel: string
   emptyErrorCode: string
   dateFormat: 'yearMonthDay' | 'yearMonthDayTime'
+  /** 嵌入统一收藏中心等页签时去掉整页容器与返回栏，仅保留状态区。 */
+  embedded?: boolean
 }
 
 /**
@@ -64,6 +66,7 @@ export function ImageRecordListPage({
   retryLabel,
   emptyErrorCode,
   dateFormat,
+  embedded = false,
 }: ImageRecordListPageProps) {
   const locale = useLocale()
   const { ready, allow } = useAuthGate()
@@ -80,6 +83,38 @@ export function ImageRecordListPage({
 
   const dateFmt = createDateFormatter(locale, dateFormat)
   const items = data?.list ?? []
+
+  const content = !ready ? (
+    <div className="text-muted-foreground flex items-center justify-center py-8">
+      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+      {loadingLabel}
+    </div>
+  ) : !allow ? (
+    <AuthGatePrompt message={loginRequiredLabel} />
+  ) : isLoading ? (
+    <div className="text-muted-foreground flex items-center justify-center py-8">
+      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+      {loadingLabel}
+    </div>
+  ) : error ? (
+    <ErrorState
+      message={loadFailedLabel}
+      hint={toUserFriendlyMessage(error)}
+      onRetry={() => void refetch()}
+      retryLabel={retryLabel}
+      dense
+    />
+  ) : (
+    <ImageRecordGrid
+      items={items}
+      formatDate={(item) => formatWithDateFormatterOrRaw(item.createdAt, dateFmt)}
+      emptyTitle={emptyTitle}
+      emptyIcon={emptyIcon}
+      emptyAction={<AiAssistButton ctx={{ channel: 'list', errorCode: emptyErrorCode }} />}
+    />
+  )
+
+  if (embedded) return <div className="space-y-4">{content}</div>
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
@@ -98,38 +133,7 @@ export function ImageRecordListPage({
         </h1>
         <p className="page-subtitle">{subtitle}</p>
       </div>
-
-      {!ready ? (
-        <div className="text-muted-foreground flex items-center justify-center py-8">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {loadingLabel}
-        </div>
-      ) : !allow ? (
-        <AuthGatePrompt message={loginRequiredLabel} />
-      ) : isLoading ? (
-        <div className="text-muted-foreground flex items-center justify-center py-8">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {loadingLabel}
-        </div>
-      ) : error ? (
-        <ErrorState
-          message={loadFailedLabel}
-          hint={toUserFriendlyMessage(error)}
-          onRetry={() => void refetch()}
-          retryLabel={retryLabel}
-          dense
-        />
-      ) : (
-        <ImageRecordGrid
-          items={items}
-          formatDate={(item) => formatWithDateFormatterOrRaw(item.createdAt, dateFmt)}
-          emptyTitle={emptyTitle}
-          emptyIcon={emptyIcon}
-          emptyAction={
-            <AiAssistButton ctx={{ channel: 'list', errorCode: emptyErrorCode }} />
-          }
-        />
-      )}
+      {content}
     </div>
   )
 }

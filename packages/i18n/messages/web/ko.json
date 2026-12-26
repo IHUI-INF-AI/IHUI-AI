@@ -23091,6 +23091,7 @@
     "capabilityFooterPrefix": "{lead}의 정적 표시이며 런타임 코드는 포함되지 않습니다. 각 기능의 실제 구현 진행 상황은",
     "capabilityFooterSuffix": "의 해당 등록 행을 기준으로 합니다.",
     "crudDeleteConfirm": "이 레코드를 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다",
+    "confirmIrreversibleDesc": "이 작업은 되돌릴 수 없습니다. 계속할까요?",
     "selectPlaceholder": "선택하세요",
     "saving": "저장 중…",
     "edit": "편집",

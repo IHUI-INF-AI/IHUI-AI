@@ -1808,10 +1808,102 @@ describe('2026-12-26 防复活删除台账守卫（回潮根治）', () => {
     } catch (e) {
       throw new Error('读不到 git 删除历史，无法判定台账是否过期：' + String(e))
     }
-    const missing = [...new Set(historyDeleted)].filter((p) => !tracked.has(p) && !ledgerPaths.has(p))
+    const missing = [...new Set(historyDeleted)].filter(
+      (p) => !tracked.has(p) && !ledgerPaths.has(p),
+    )
     expect(
       missing.slice(0, 20),
       `台账过期：HEAD 删除历史中 ${missing.length} 个已删路径未入账（重建口径见 check-staged-resurrection.mjs 头注）`,
     ).toEqual([])
+  })
+})
+
+describe('2026-12-26 收藏中心统一 Tab 合并零保留守卫', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
+  const oldRoutes = [
+    '/chat/favorites',
+    '/image-gen/favorites',
+    '/business-card/favorites',
+    '/news/ai-world/favorites',
+  ]
+
+  it('四个旧收藏页目录已物理删除，路由清单与词库只保留统一 /favorites', () => {
+    for (const route of oldRoutes) {
+      expect(
+        existsSync(join(root, 'apps/web/app/(main)', route.slice(1), 'page.tsx')),
+        route + ' 旧收藏页不得回潮',
+      ).toBe(false)
+      expect(
+        UI_ROUTES.some((r) => r.path === route),
+        route + ' 不得回到路由清单',
+      ).toBe(false)
+      expect(UI_ROUTES.some((r) => r.path.startsWith(route + '/'))).toBe(false)
+    }
+    expect(existsSync(join(root, 'apps/web/app/(main)/favorites/page.tsx'))).toBe(true)
+    expect(UI_ROUTES.some((r) => r.path === '/favorites')).toBe(true)
+    const ns = JSON.parse(read('apps/web/src/i18n/route-ns-map.json')) as Record<string, unknown>
+    for (const route of oldRoutes) expect(route in ns, '路由词库不得残留 ' + route).toBe(false)
+    expect('/favorites' in ns).toBe(true)
+    const favoritesPage = read('apps/web/app/(main)/favorites/PageClient.tsx')
+    for (const tab of ['chat', 'image', 'card', 'aiworld']) {
+      expect(favoritesPage, '统一收藏中心缺少页签 ' + tab).toContain("value: '" + tab + "'")
+    }
+  })
+
+  it('跨端台账、契约、RN 深链与部署静态清单同步摘除旧收藏路由', () => {
+    for (const rel of [
+      'scripts/data/web-rn-screen-map.jsonl',
+      'scripts/data/cross-end-route-contract.jsonl',
+      'apps/mobile-rn/src/navigation/linking.screens.generated.ts',
+      'deploy/win/edge-bundle-app-routes.json',
+      'deploy/win/ihui-local-edge.mjs',
+      'apps/mobile-rn/src/constants/ui-routes.generated.ts',
+    ]) {
+      const src = read(rel)
+      for (const route of oldRoutes) {
+        expect(src, rel + ' 不得残留 ' + route).not.toContain(route)
+      }
+    }
+    for (const rel of [
+      'apps/web/src/components/sidebar/nav-data.ts',
+      'apps/web/src/lib/path-labels.ts',
+      'apps/web/src/lib/login-dialog-trigger.ts',
+      'packages/shared/src/data/company/departments.ts',
+    ]) {
+      const src = read(rel)
+      for (const route of oldRoutes) {
+        expect(src, rel + ' 不得残留旧收藏入口 ' + route).not.toContain(route)
+      }
+    }
+  })
+
+  it('Web 源码不再保留指向旧收藏页的链接或跳转', () => {
+    const files: string[] = []
+    const walk = (dir: string) => {
+      if (!existsSync(dir)) return
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (
+          entry.name === 'node_modules' ||
+          entry.name === '__tests__' ||
+          entry.name === 'tests' ||
+          entry.name.startsWith('.')
+        )
+          continue
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.includes('.test.')) files.push(full)
+      }
+    }
+    walk(join(root, 'apps/web/app/(main)'))
+    walk(join(root, 'apps/web/src'))
+    const target =
+      /(?:href\s*=\s*["']|href:\s*['"]|router\.(?:push|replace)\(\s*['"])(\/(?:chat|image-gen|business-card|news\/ai-world)\/favorites)(?=[/"'?#\s])/g
+    const hits: string[] = []
+    for (const file of files) {
+      const src = readFileSync(file, 'utf8')
+      for (const m of src.matchAll(target)) hits.push(file.slice(root.length + 1) + ' -> ' + m[1])
+    }
+    expect([...new Set(hits)], '旧收藏页链接不得回潮').toEqual([])
   })
 })

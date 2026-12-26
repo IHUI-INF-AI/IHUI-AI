@@ -29,7 +29,7 @@ import type {
   RegistryInstallStatus,
   RegistryItem,
 } from '@ihui/types'
-import { PageShell } from '@/components/common'
+import { ListPager, PageShell } from '@/components/common'
 
 const FILTERS: Array<{ key: RegistrySourceType | 'all'; labelKey: string }> = [
   { key: 'all', labelKey: 'all' },
@@ -42,6 +42,7 @@ const FILTER_LABELS: Record<string, string> = { mcp: 'MCP', skill: 'Skill', plug
 export default function RegistryPage() {
   const t = useTranslations('registryPage')
   const tc = useTranslations('common')
+  const tdt = useTranslations('dataTable')
   const { user } = useAuth()
   const isAdmin = (user?.roleId ?? 0) >= 1
 
@@ -71,10 +72,13 @@ export default function RegistryPage() {
     workerStats.error ??
     syncLogs.error
 
-  const handleSortChange = React.useCallback((next: RegistrySortKey) => {
-    setSort(next)
-    setPage(1)
-  }, [setPage])
+  const handleSortChange = React.useCallback(
+    (next: RegistrySortKey) => {
+      setSort(next)
+      setPage(1)
+    },
+    [setPage],
+  )
 
   const handleFilterChange = React.useCallback(
     (next: RegistrySourceType | 'all') => {
@@ -116,7 +120,10 @@ export default function RegistryPage() {
       <h1 className="section-title">{t('title')}</h1>
 
       {actionError ? (
-        <div role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-body text-destructive">
+        <div
+          role="alert"
+          className="rounded-lg bg-destructive/10 px-3 py-2 text-body text-destructive"
+        >
           {actionError}
         </div>
       ) : null}
@@ -184,28 +191,16 @@ export default function RegistryPage() {
         </div>
       )}
 
-      {!loading && !error && total > REGISTRY_PAGE_SIZE ? (
-        <div className="flex items-center justify-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={page <= 1 || loading}
-            onClick={() => setPage(Math.max(1, page - 1))}
-          >
-            {tc('prevPage')}
-          </Button>
-          <span className="text-label text-muted-foreground">
-            {tc('pageOf', { page, total: totalPages })}
-          </span>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={page >= totalPages || loading}
-            onClick={() => setPage(page + 1)}
-          >
-            {tc('nextPage')}
-          </Button>
-        </div>
+      {!loading && !error && totalPages > 1 ? (
+        <ListPager
+          summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+          page={page}
+          totalPages={totalPages}
+          onPrev={() => setPage(Math.max(1, page - 1))}
+          onNext={() => setPage(page + 1)}
+          prevLabel={tdt('prevPage')}
+          nextLabel={tdt('nextPage')}
+        />
       ) : null}
 
       {isAdmin && (

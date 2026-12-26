@@ -15,6 +15,7 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchMemory, deleteMemory } from '@/lib/memory-api'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useConfirm } from '@/hooks/use-confirm'
 import type { MemoryEntry, MemoryScope, MemoryEntryType } from '@ihui/types'
 import { MemoryCard } from '@/components/memory/MemoryCard'
 import { MemoryScopeTabs, type ScopeFilter } from '@/components/memory/MemoryScopeTabs'
@@ -93,6 +94,8 @@ export function resolveAutoMemoryEnabled(
 export default function MemoryListPage() {
   const router = useRouter()
   const t = useTranslations('memory')
+  const tc = useTranslations('common')
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const { allow } = useAuthGate()
   const [scope, setScope] = useState<ScopeFilter>('all')
   const [type, setType] = useState<TypeFilter>('all')
@@ -205,6 +208,13 @@ export default function MemoryListPage() {
   })
 
   async function handleDelete(id: string) {
+    const ok = await confirm({
+      title: t('delete'),
+      description: tc('confirmIrreversibleDesc'),
+      confirmText: t('delete'),
+      variant: 'destructive',
+    })
+    if (!ok) return
     setDeletingId(id)
     try {
       const query = scope === 'all' ? {} : { scope: scope as MemoryScope }
@@ -314,6 +324,7 @@ export default function MemoryListPage() {
           ))}
         </div>
       )}
+      <ConfirmDialogRenderer />
     </PageShell>
   )
 }

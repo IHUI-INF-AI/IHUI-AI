@@ -126,7 +126,6 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
       ['/image-gen/templates', '提示词模板'],
       ['/image-gen/gallery', '公开画廊'],
       ['/image-gen/history', '生成历史'],
-      ['/image-gen/favorites', '收藏的图片'],
       ['/user/qr-code', '我的二维码'],
     ] as const) {
       expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
@@ -171,7 +170,6 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     for (const [href, label] of [
       ['/support', '客服中心'],
       ['/business-card', '电子名片'],
-      ['/business-card/favorites', '收藏的名片'],
       ['/context/compression', '压缩统计'],
       ['/context/mentions', '@ 提及检索'],
       ['/context/visualization', 'Token 可视化'],
@@ -311,7 +309,10 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     expect(byHref.get('/subagents/dispatch')?.dynamicLabel).toBe('新建子代理派单')
     expect(byHref.get('/subagents/topology')?.dynamicLabel).toBe('协作拓扑')
-    expect(byHref.get('/chat/favorites')?.dynamicLabel).toBe('会话收藏')
+    expect(byHref.has('/chat/favorites')).toBe(false)
+    expect(byHref.has('/business-card/favorites')).toBe(false)
+    expect(byHref.has('/image-gen/favorites')).toBe(false)
+    expect(byHref.has('/news/ai-world/favorites')).toBe(false)
   })
 
   it('公司能力库与企业咨询页补齐进全部功能目录', () => {
