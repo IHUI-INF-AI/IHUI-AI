@@ -34,6 +34,7 @@ const ROUTES = [
   '/vip/referral',
   '/vip/refund',
   '/agreement',
+  '/models',
   '/models/pricing',
 ]
 const OUT = join(HERE, 'public-edge', 'i18n-trim')
