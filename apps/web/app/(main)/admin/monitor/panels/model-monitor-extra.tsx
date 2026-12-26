@@ -392,6 +392,18 @@ export interface LiveConnectivityBreakdown {
   other: number
 }
 
+export interface LiveConnectivityScopeSplit {
+  calls: number
+  successCalls: number
+  errors: number
+  errorRate: number | null
+  retryableErrors: number
+  tokens: number
+  promptTokens: number
+  completionTokens: number
+  errorBreakdown: LiveConnectivityBreakdown
+}
+
 export interface LiveConnectivityRow {
   model: string
   displayName: string | null
@@ -403,6 +415,11 @@ export interface LiveConnectivityRow {
   successCalls: number
   errors: number
   errorRate: number | null
+  testCalls?: number
+  ratedCalls?: number
+  ratedErrors?: number
+  ratedErrorRate?: number | null
+  ratedP95LatencyMs?: number | null
   retryableErrors: number
   tokens: number
   promptTokens: number
@@ -420,6 +437,7 @@ export interface LiveConnectivityRow {
   lastError: string | null
   testStatus: 'PASS' | 'FAIL' | 'never'
   lastTestedAt: string | null
+  testStale?: boolean
   grade: {
     tier: 'excellent' | 'good' | 'fair' | 'poor' | 'insufficient'
     score: number | null
@@ -440,6 +458,14 @@ export interface LiveConnectivityReport {
     successCalls: number
     errors: number
     errorRate: number | null
+    testCalls?: number
+    testErrors?: number
+    ratedCalls?: number
+    ratedErrors?: number
+    ratedErrorRate?: number | null
+    ratedP95LatencyMs?: number | null
+    external?: LiveConnectivityScopeSplit
+    internal?: LiveConnectivityScopeSplit
     retryableErrors: number
     tokens: number
     promptTokens: number
@@ -481,6 +507,7 @@ export interface LiveConnectivityReport {
       pass: number
       fail: number
       never: number
+      stale?: number
       lastTestedAt: string | null
     }
     grade: {
@@ -851,6 +878,7 @@ function needsMultiplierAttention(row: LiveMultiplierRow): boolean {
 export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplierAnalysis }) {
   const t = useTranslations('admin.modelMonitorExtra') as unknown as TFn
   const s = analysis.summary
+  const [collapsed, setCollapsed] = React.useState(false)
   const [query, setQuery] = React.useState('')
   const [scope, setScope] = React.useState<'all' | 'attention' | 'lower'>('all')
   const [showAll, setShowAll] = React.useState(false)
@@ -965,6 +993,18 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
           <Info className="h-3.5 w-3.5" />
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-1 text-size-badge">
+          <Button
+            variant="bare"
+            type="button"
+            onClick={() => setCollapsed((v) => !v)}
+            aria-expanded={!collapsed}
+            className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            {collapsed ? t('expandModule') : t('collapseModule')}
+            <ChevronDown
+              className={cn('h-3 w-3 transition-transform', !collapsed && 'rotate-180')}
+            />
+          </Button>
           <Link
             href="/admin/relay/models"
             className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -980,6 +1020,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
         </div>
       </div>
 
+      <div className={collapsed ? 'hidden' : undefined}>
       <div className="relative flex flex-wrap items-center gap-x-4 gap-y-1 bg-muted/20 px-3 py-1.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           <InlineStat label={t('statPublic')} value={`${analysis.publicModels}`} />
@@ -1298,6 +1339,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
           )}
         </>
       )}
+      </div>
     </section>
   )
 }
@@ -1637,19 +1679,29 @@ function RealtimePulseStrip({ series }: { series: LiveConnectivityReport['realti
 export function ConnectivityAnalysisPanel({
   connectivity,
   allConnectivity,
+  defaultScope = 'all',
   onSelectModel,
 }: {
   /** 仅对外业务口径（经营账本同源） */
   connectivity: LiveConnectivityReport
   /** 全部调用口径（含内部自用/测试），切换后复用同一套连通性面板 */
   allConnectivity?: LiveConnectivityReport
+  /** 初始统计范围，跟随大屏“对外经营 / 全量观测”视角 */
+  defaultScope?: 'all' | 'external'
   onSelectModel?: (model: string) => void
 }) {
   const t = useTranslations('admin.modelMonitorExtra') as unknown as TFn
-  const [dataScope, setDataScope] = React.useState<'all' | 'external'>('all')
+  const [dataScope, setDataScope] = React.useState<'all' | 'external'>(
+    allConnectivity ? defaultScope : 'external',
+  )
+  const [collapsed, setCollapsed] = React.useState(false)
   const active = dataScope === 'all' && allConnectivity ? allConnectivity : connectivity
   const s = active.summary
-  const successRate = s.errorRate === null ? null : 1 - s.errorRate
+  // 质量评级 / 错误率只统计真实业务调用，测试与探测调用单独剔除并明示样本数。
+  const ratedCalls = s.ratedCalls ?? s.calls
+  const ratedErrorRate = s.ratedErrorRate ?? s.errorRate
+  const testCalls = s.testCalls ?? 0
+  const successRate = ratedErrorRate === null ? null : 1 - ratedErrorRate
   const last1hSuccess = s.last1h.errorRate === null ? null : 1 - s.last1h.errorRate
   const grade = s.grade
   const seriesMaxCalls = Math.max(0, ...active.series.map((p) => p.calls))
@@ -1663,7 +1715,7 @@ export function ConnectivityAnalysisPanel({
   const [trendOpen, setTrendOpen] = React.useState(false)
   const [chartMode, setChartMode] = React.useState<'realtime' | 'window'>('realtime')
   const degradedCount = active.rows.filter((r) => r.degraded).length
-  const errorCount = active.rows.filter((r) => r.errors > 0).length
+  const errorCount = active.rows.filter((r) => (r.ratedErrors ?? r.errors) > 0).length
   const probeFailCount = active.rows.filter((r) => r.testStatus === 'FAIL').length
   const internalCount = active.rows.filter((r) => (r.internalCalls ?? 0) > 0).length
   const externalCount = active.rows.filter((r) => (r.externalCalls ?? r.calls) > 0).length
@@ -1672,7 +1724,7 @@ export function ConnectivityAnalysisPanel({
       return false
     }
     if (scope === 'degraded') return r.degraded
-    if (scope === 'error') return r.errors > 0
+    if (scope === 'error') return (r.ratedErrors ?? r.errors) > 0
     if (scope === 'probe_fail') return r.testStatus === 'FAIL'
     if (scope === 'internal') return (r.internalCalls ?? 0) > 0
     if (scope === 'external') return (r.externalCalls ?? r.calls) > 0
@@ -1703,9 +1755,9 @@ export function ConnectivityAnalysisPanel({
     Math.min(100, Math.round((s.last1h.errorRate ?? 0) * 1000) / 10),
   )
   const errorTone =
-    (s.errorRate ?? 0) > 0.1
+    (ratedErrorRate ?? 0) > 0.1
       ? 'text-danger-text'
-      : (s.errorRate ?? 0) > 0.02
+      : (ratedErrorRate ?? 0) > 0.02
         ? 'text-warning-text'
         : 'text-muted-foreground'
   const last1hTone =
@@ -1794,6 +1846,12 @@ export function ConnectivityAnalysisPanel({
             })}
           </span>
         ) : null}
+        <span
+          className="inline-flex items-center rounded-md border border-line-container bg-muted/30 px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground"
+          data-tooltip={t('ratedBadge', { rated: ratedCalls, test: testCalls })}
+        >
+          {t('ratedBadge', { rated: ratedCalls, test: testCalls })}
+        </span>
         <span className="inline-flex items-center gap-1 rounded-md bg-info/[0.06] px-1.5 py-px text-size-badge text-info-text">
           <LiveSignalMeter />
           <span>{t('realtimeMonitor')}</span>
@@ -1846,6 +1904,18 @@ export function ConnectivityAnalysisPanel({
           <span className="opacity-70">{t('lastCallAgo', { ago: fmtAgo(s.lastCallAt, t) })}</span>
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-1 text-size-badge">
+          <Button
+            variant="bare"
+            type="button"
+            onClick={() => setCollapsed((v) => !v)}
+            aria-expanded={!collapsed}
+            className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            {collapsed ? t('expandModule') : t('collapseModule')}
+            <ChevronDown
+              className={cn('h-3 w-3 transition-transform', !collapsed && 'rotate-180')}
+            />
+          </Button>
           <Link
             href="/admin/relay/logs"
             className="inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -1861,6 +1931,7 @@ export function ConnectivityAnalysisPanel({
         </div>
       </div>
 
+      <div className={collapsed ? 'hidden' : undefined}>
       <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 min-[860px]:grid-cols-4">
         <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
           <div className="flex items-center justify-between gap-2">
@@ -1883,6 +1954,7 @@ export function ConnectivityAnalysisPanel({
             </div>
             <span className="text-size-badge tabular-nums text-muted-foreground">
               {t('callsCount', { calls: s.calls })}
+              {testCalls > 0 ? ` · ${t('testExcludedShort', { test: testCalls })}` : ''}
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
@@ -1891,7 +1963,7 @@ export function ConnectivityAnalysisPanel({
             </span>
             <span className="text-size-badge text-muted-foreground">{t('successRate')}</span>
             <span className={cn('ml-auto text-size-badge font-medium tabular-nums', errorTone)}>
-              {t('errorRateValue', { rate: fmtPct(s.errorRate) })}
+              {t('errorRateValue', { rate: fmtPct(ratedErrorRate) })}
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
@@ -2111,6 +2183,7 @@ export function ConnectivityAnalysisPanel({
                 pass: s.testSummary.pass,
                 fail: s.testSummary.fail,
                 never: s.testSummary.never,
+                stale: s.testSummary.stale ?? 0,
               })}
               tone={s.testSummary.fail > 0 ? 'warn' : 'default'}
             />
@@ -2353,7 +2426,11 @@ export function ConnectivityAnalysisPanel({
                               : 'bg-success/10 text-success-text'
                       const rowKey = `${r.source}:${r.model}`
                       const expanded = expandedRow === rowKey
-                      const rowSuccess = r.errorRate === null ? null : Math.max(0, 1 - r.errorRate)
+                      const rowRatedErrors = r.ratedErrors ?? r.errors
+                      const rowRatedErrorRate = r.ratedErrorRate ?? r.errorRate
+                      const rowTestCalls = r.testCalls ?? 0
+                      const rowSuccess =
+                        rowRatedErrorRate === null ? null : Math.max(0, 1 - rowRatedErrorRate)
                       const rowSuccessTone =
                         rowSuccess === null
                           ? 'text-muted-foreground'
@@ -2363,8 +2440,8 @@ export function ConnectivityAnalysisPanel({
                               ? 'text-warning-text'
                               : 'text-danger-text'
                       const rowErrorTone =
-                        r.errors > 0
-                          ? (r.errorRate ?? 0) > 0.2
+                        rowRatedErrors > 0
+                          ? (rowRatedErrorRate ?? 0) > 0.2
                             ? 'font-medium text-danger-text'
                             : 'text-warning-text'
                           : 'text-muted-foreground'
@@ -2441,8 +2518,16 @@ export function ConnectivityAnalysisPanel({
                                 {t('rowSuccess', { rate: fmtPct(rowSuccess) })}
                               </div>
                               <div className={cn('text-size-badge', rowErrorTone)}>
-                                {t('rowError', { rate: fmtPct(r.errorRate), errors: r.errors })}
+                                {t('rowError', {
+                                  rate: fmtPct(rowRatedErrorRate),
+                                  errors: rowRatedErrors,
+                                })}
                               </div>
+                              {rowTestCalls > 0 ? (
+                                <div className="text-size-badge text-muted-foreground">
+                                  {t('rowTestExcluded', { test: rowTestCalls })}
+                                </div>
+                              ) : null}
                             </td>
                             <td
                               className="w-[120px] whitespace-nowrap px-2 py-1.5 text-right align-top tabular-nums"
@@ -2476,16 +2561,16 @@ export function ConnectivityAnalysisPanel({
                                 <span
                                   className={cn(
                                     'inline-flex items-center gap-1 rounded px-1.5 py-0.5',
-                                    test.cls,
+                                    r.testStale ? 'bg-muted text-muted-foreground' : test.cls,
                                   )}
                                 >
-                                  {r.testStatus === 'FAIL' ? (
+                                  {!r.testStale && r.testStatus === 'FAIL' ? (
                                     <span
                                       aria-hidden="true"
                                       className="quant-live-blip h-1.5 w-1.5 rounded-full bg-danger-text"
                                     />
                                   ) : null}
-                                  {t(test.labelKey)}
+                                  {r.testStale ? t('probeStaleBadge') : t(test.labelKey)}
                                 </span>
                                 <span className="text-muted-foreground">
                                   {r.lastTestedAt ? fmtTime(r.lastTestedAt) : t('noRecord')}
@@ -2625,6 +2710,7 @@ export function ConnectivityAnalysisPanel({
           )}
         </>
       )}
+      </div>
     </section>
   )
 }

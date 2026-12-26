@@ -22,7 +22,9 @@ import {
   Download,
   Image as ImageIcon,
   Loader2,
+  Maximize2,
   MessageSquare,
+  Minimize2,
   Pause,
   Pin,
   Play,
@@ -131,6 +133,7 @@ interface LiveInternalComputeSummary {
   calls: number
   costedCalls: number
   unknownCostCalls: number
+  zeroUsageCalls?: number
   costCents: number
   llmCalls: number
   llmCostCents: number
@@ -138,6 +141,22 @@ interface LiveInternalComputeSummary {
   gatewayCostCents: number
   mediaCalls: number
   mediaCostCents: number
+}
+
+interface LiveReconciliationCheck {
+  key: string
+  label: string
+  ok: boolean
+  expected: number
+  actual: number
+  diff: number
+}
+
+interface LiveReconciliation {
+  ok: boolean
+  checkedAt: string
+  checks: LiveReconciliationCheck[]
+  anomalies: string[]
 }
 
 interface LiveProfitReport {
@@ -189,6 +208,8 @@ interface LiveProfitReport {
   rowsTotal: number
   realtimeTrend: LiveProfitMinutePoint[]
   trend: LiveProfitTrendPoint[]
+  /** 实时接口自带的数据对账结果（恒等式校验） */
+  reconciliation?: LiveReconciliation
 }
 
 const WINDOWS: Array<{ key: LiveWindow; labelKey: string }> = [
@@ -426,18 +447,29 @@ function AllTrafficOverview({
   report,
   allCostCents,
   externalCostCents,
+  allCostedCalls,
+  allCostableCalls,
+  zeroUsageCalls,
   onOpenModels,
 }: {
   report: LiveConnectivityReport
   allCostCents: number
   externalCostCents: number
+  allCostedCalls: number
+  allCostableCalls: number
+  zeroUsageCalls: number
   onOpenModels: () => void
 }) {
   const t = useTranslations('admin.modelPnlView') as unknown as TFn
   const s = report.summary
-  const successRate = s.errorRate === null ? null : 1 - s.errorRate
+  const ratedErrorRate = s.ratedErrorRate ?? s.errorRate
+  const ratedErrors = s.ratedErrors ?? s.errors
+  const ratedCalls = s.ratedCalls ?? s.calls
+  const testCalls = s.testCalls ?? 0
+  const successRate = ratedErrorRate === null ? null : 1 - ratedErrorRate
   const external = s.externalCalls ?? s.calls
   const internal = s.internalCalls ?? 0
+  const internalSuccess = s.internal?.successCalls ?? 0
   const tokens = s.tokens > 0 ? s.tokens : s.promptTokens + s.completionTokens
   const breakdown = s.errorBreakdown
   return (
@@ -451,7 +483,7 @@ function AllTrafficOverview({
           {t('overviewSub')}
         </span>
         <span className="inline-flex items-center rounded-md bg-info/[0.06] px-1.5 py-0.5 text-size-badge tabular-nums text-info-text">
-          {t('overviewSplit', { external, internal })}
+          {t('overviewSplit', { external, internal, success: internalSuccess })}
         </span>
         <Button
           variant="bare"
@@ -469,6 +501,7 @@ function AllTrafficOverview({
           hint={t('overviewCallsHint', {
             success: s.successCalls,
             errors: s.errors,
+            test: testCalls > 0 ? t('overviewTestSuffix', { test: testCalls }) : '',
           })}
           icon={<Activity className="h-3.5 w-3.5" />}
         />
@@ -476,8 +509,10 @@ function AllTrafficOverview({
           label={t('overviewSuccess')}
           value={successRate === null ? '—' : fmtPct(successRate)}
           hint={t('overviewSuccessHint', {
-            rate: s.errorRate === null ? '—' : fmtPct(s.errorRate),
-            errors: s.errors,
+            rated: ratedCalls,
+            test: testCalls,
+            rate: ratedErrorRate === null ? '—' : fmtPct(ratedErrorRate),
+            errors: ratedErrors,
             retryable: s.retryableErrors,
           })}
           icon={<ShieldCheck className="h-3.5 w-3.5" />}
@@ -490,6 +525,32 @@ function AllTrafficOverview({
                   ? 'warn'
                   : 'bad'
           }
+        />
+        <SecondaryMetric
+          label={t('overviewErrors')}
+          value={`${s.errors.toLocaleString('zh-CN')} 次`}
+          hint={t('overviewErrorsHint', {
+            auth: breakdown.auth,
+            rateLimit: breakdown.rateLimit,
+            server: breakdown.server,
+            timeout: breakdown.timeout,
+            other: breakdown.client + breakdown.other,
+          })}
+          icon={<AlertTriangle className="h-3.5 w-3.5" />}
+          tone={s.errors > 0 ? 'warn' : 'default'}
+        />
+        <SecondaryMetric
+          label={t('overviewCost')}
+          value={fmtYuan(allCostCents)}
+          hint={t('overviewCostHint', {
+            external: fmtYuan(externalCostCents),
+            internal: fmtYuan(Math.max(0, allCostCents - externalCostCents)),
+            costed: allCostedCalls,
+            calls: allCostableCalls,
+            zero: zeroUsageCalls,
+          })}
+          icon={<Wallet className="h-3.5 w-3.5" />}
+          tone="warn"
         />
         <SecondaryMetric
           label={t('overviewTokens')}
@@ -529,29 +590,6 @@ function AllTrafficOverview({
             rpm: s.realtime1m.rpm.toFixed(1),
           })}
           icon={<Activity className="h-3.5 w-3.5" />}
-        />
-        <SecondaryMetric
-          label={t('overviewErrors')}
-          value={`${s.errors.toLocaleString('zh-CN')} 次`}
-          hint={t('overviewErrorsHint', {
-            auth: breakdown.auth,
-            rateLimit: breakdown.rateLimit,
-            server: breakdown.server,
-            timeout: breakdown.timeout,
-            other: breakdown.client + breakdown.other,
-          })}
-          icon={<AlertTriangle className="h-3.5 w-3.5" />}
-          tone={s.errors > 0 ? 'warn' : 'default'}
-        />
-        <SecondaryMetric
-          label={t('overviewCost')}
-          value={fmtYuan(allCostCents)}
-          hint={t('overviewCostHint', {
-            external: fmtYuan(externalCostCents),
-            internal: fmtYuan(Math.max(0, allCostCents - externalCostCents)),
-          })}
-          icon={<Wallet className="h-3.5 w-3.5" />}
-          tone="warn"
         />
       </div>
     </section>
@@ -922,6 +960,7 @@ function BusinessFunnel({
   connectivity: LiveConnectivityReport
 }) {
   const t = useTranslations('admin.modelPnlView') as unknown as TFn
+  const [collapsed, setCollapsed] = React.useState(false)
   const s = profit.summary
   const conn = connectivity.summary
   const total = Math.max(conn.calls, s.calls + conn.errors)
@@ -1011,18 +1050,29 @@ function BusinessFunnel({
           })}
         </span>
         {s.refundedCalls > 0 ? (
-          <span className="ml-auto inline-flex items-center rounded-md bg-warning/10 px-1.5 py-px text-size-badge text-warning-text">
+          <span className="inline-flex items-center rounded-md bg-warning/10 px-1.5 py-px text-size-badge text-warning-text">
             {t('funnelRefundedBadge', {
               calls: s.refundedCalls,
               revenue: fmtYuan(s.refundedRevenueCents),
             })}
           </span>
         ) : (
-          <span className="ml-auto text-size-badge text-muted-foreground">
-            {t('funnelRefundNote')}
-          </span>
+          <span className="text-size-badge text-muted-foreground">{t('funnelRefundNote')}</span>
         )}
+        <Button
+          variant="bare"
+          type="button"
+          onClick={() => setCollapsed((v) => !v)}
+          aria-expanded={!collapsed}
+          className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          {collapsed ? t('expandModule') : t('collapseModule')}
+          <ChevronDown
+            className={cn('h-3 w-3 transition-transform', !collapsed && 'rotate-180')}
+          />
+        </Button>
       </div>
+      {collapsed ? null : (
       <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
         {steps.map((step, idx) => (
           <div
@@ -1064,6 +1114,199 @@ function BusinessFunnel({
           </div>
         ))}
       </div>
+      )}
+    </section>
+  )
+}
+
+function TrafficScopeCompare({
+  allTraffic,
+  profit,
+}: {
+  allTraffic: LiveConnectivityReport
+  profit: LiveProfitReport
+}) {
+  const t = useTranslations('admin.modelPnlView') as unknown as TFn
+  const te = useTranslations('admin.modelMonitorExtra') as unknown as TFn
+  const s = allTraffic.summary
+  const emptyBreakdown = { auth: 0, rateLimit: 0, server: 0, timeout: 0, client: 0, other: 0 }
+  const external = s.external ?? {
+    calls: s.externalCalls ?? 0,
+    successCalls: 0,
+    errors: 0,
+    errorRate: null,
+    retryableErrors: 0,
+    tokens: 0,
+    promptTokens: 0,
+    completionTokens: 0,
+    errorBreakdown: emptyBreakdown,
+  }
+  const internal = s.internal ?? {
+    calls: s.internalCalls ?? 0,
+    successCalls: 0,
+    errors: 0,
+    errorRate: null,
+    retryableErrors: 0,
+    tokens: 0,
+    promptTokens: 0,
+    completionTokens: 0,
+    errorBreakdown: emptyBreakdown,
+  }
+  const errorKinds: Array<{ key: keyof typeof emptyBreakdown; label: string }> = [
+    { key: 'auth', label: te('errAuth') },
+    { key: 'rateLimit', label: te('errRateLimit') },
+    { key: 'server', label: te('errServer') },
+    { key: 'timeout', label: te('errTimeout') },
+    { key: 'client', label: te('errClient') },
+    { key: 'other', label: te('errOther') },
+  ]
+  const cards = [
+    {
+      key: 'external',
+      label: t('compareExternal'),
+      split: external,
+      costCents: profit.summary.costCents + profit.summary.gatewayCostCents,
+      tone: 'bg-info/10 text-info-text',
+    },
+    {
+      key: 'internal',
+      label: t('compareInternal'),
+      split: internal,
+      costCents: profit.internalCompute.costCents,
+      tone: 'bg-muted text-muted-foreground',
+    },
+  ]
+  return (
+    <section className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
+        <MonitorTechIcon tone="info" size="sm">
+          <Server />
+        </MonitorTechIcon>
+        <h2 className="text-label font-medium text-foreground">{t('compareTitle')}</h2>
+        <span className="hidden text-size-badge text-muted-foreground md:inline">
+          {t('compareSub')}
+        </span>
+        <span className="ml-auto text-size-badge text-muted-foreground">
+          {t('compareCostNote')}
+        </span>
+      </div>
+      <div className="grid gap-px bg-line-container/70 md:grid-cols-2">
+        {cards.map(({ key, label, split, costCents, tone }) => {
+          const successRate = split.errorRate === null ? null : 1 - split.errorRate
+          const failures = errorKinds.filter(({ key: k }) => split.errorBreakdown[k] > 0)
+          return (
+            <div key={key} className="bg-shell-panel px-3 py-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={cn('rounded px-1.5 py-0.5 text-size-badge font-medium', tone)}>
+                  {label}
+                </span>
+                <span className="text-size-badge tabular-nums text-muted-foreground">
+                  {t('compareCalls')} {split.calls.toLocaleString('zh-CN')} · {t('compareSuccessRate')}{' '}
+                  <span className="font-medium text-foreground">
+                    {successRate === null ? '—' : fmtPct(successRate)}
+                  </span>
+                </span>
+                <span className="ml-auto text-size-badge tabular-nums text-muted-foreground">
+                  {t('compareTokens')} {fmtTokenShort(split.tokens)}
+                </span>
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-size-badge">
+                <span className="text-muted-foreground">
+                  {t('compareCost')}{' '}
+                  <span className="font-medium tabular-nums text-foreground">
+                    {fmtYuan(costCents)}
+                  </span>
+                </span>
+                <span className="text-muted-foreground">
+                  {t('compareFailures')}:
+                </span>
+                {failures.length > 0 ? (
+                  failures.map(({ key: k, label: kindLabel }) => (
+                    <span
+                      key={k}
+                      className="inline-flex items-center gap-1 rounded bg-warning/10 px-1.5 py-px tabular-nums text-warning-text"
+                    >
+                      {kindLabel} {split.errorBreakdown[k]}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-muted-foreground">{t('compareNoFailures')}</span>
+                )}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+function ReconciliationPanel({ reconciliation }: { reconciliation?: LiveReconciliation }) {
+  const t = useTranslations('admin.modelPnlView') as unknown as TFn
+  if (!reconciliation) return null
+  const failed = reconciliation.checks.filter((c) => !c.ok).length
+  return (
+    <section
+      className={cn(
+        'overflow-hidden rounded-lg border bg-shell-panel',
+        reconciliation.ok ? 'border-line-container' : 'border-destructive/40',
+      )}
+    >
+      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5">
+        <MonitorTechIcon tone={reconciliation.ok ? 'success' : 'danger'} size="sm">
+          <ShieldCheck />
+        </MonitorTechIcon>
+        <h2 className="text-label font-medium text-foreground">{t('reconTitle')}</h2>
+        <span
+          className={cn(
+            'inline-flex items-center rounded-md px-1.5 py-0.5 text-size-badge font-medium',
+            reconciliation.ok
+              ? 'bg-success/10 text-success-text'
+              : 'bg-destructive/10 text-danger-text',
+          )}
+        >
+          {reconciliation.ok
+            ? t('reconOk', { count: reconciliation.checks.length })
+            : t('reconBad', { count: failed })}
+        </span>
+        <span className="hidden text-size-badge text-muted-foreground lg:inline">
+          {t('reconSub')}
+        </span>
+        <span className="ml-auto text-size-badge tabular-nums text-muted-foreground">
+          {t('reconCheckedAt', { time: fmtClock(reconciliation.checkedAt) })}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-1 border-t border-line-container bg-muted/10 px-3 py-1.5">
+        {reconciliation.checks.map((check) => (
+          <span
+            key={check.key}
+            className={cn(
+              'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-size-badge tabular-nums',
+              check.ok
+                ? 'bg-success/[0.07] text-muted-foreground'
+                : 'bg-destructive/10 text-danger-text',
+            )}
+            data-tooltip={`${t('reconExpected', { value: check.expected })} · ${t('reconActual', { value: check.actual })}`}
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                check.ok ? 'bg-success/70' : 'bg-destructive',
+              )}
+            />
+            {check.label}
+            <span className={check.ok ? 'text-success-text' : 'font-medium'}>
+              {check.ok ? t('reconItemOk') : t('reconItemBad')}
+            </span>
+          </span>
+        ))}
+      </div>
+      {reconciliation.anomalies.length > 0 ? (
+        <div className="border-t border-destructive/20 bg-destructive/[0.05] px-3 py-1.5 text-size-badge text-danger-text">
+          {reconciliation.anomalies.join(' · ')}
+        </div>
+      ) : null}
     </section>
   )
 }
@@ -1075,6 +1318,9 @@ const PIN_STORAGE_KEY = 'ihui-model-pnl-pinned-v1'
 export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode }) {
   const t = useTranslations('admin.modelPnlView') as unknown as TFn
   const [win, setWin] = React.useState<LiveWindow>('today')
+  const [viewScope, setViewScope] = React.useState<'external' | 'all'>('all')
+  const [theater, setTheater] = React.useState(false)
+  const [detailCollapsed, setDetailCollapsed] = React.useState(false)
   const [rowQuery, setRowQuery] = React.useState('')
   const [rowScope, setRowScope] = React.useState<
     'all' | 'attention' | 'relay' | 'gateway' | 'media'
@@ -1112,6 +1358,19 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
     const timer = window.setInterval(() => setNowTick(Date.now()), 2_000)
     return () => window.clearInterval(timer)
   }, [])
+  React.useEffect(() => {
+    if (!theater) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTheater(false)
+    }
+    window.addEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [theater])
   const changeWindow = React.useCallback((next: LiveWindow) => {
     setWin(next)
     setSelectedModel(null)
@@ -1301,6 +1560,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
     ? Math.max(0, Math.floor((nowTick - query.dataUpdatedAt) / 1000))
     : 0
   const isStale = !!data && !paused && staleSeconds > 15
+  // 短暂抖动：有旧数据时连续失败不足 3 次不弹错误条，保留上次结果静默重试。
+  const showLoadError = query.isError && (!data || query.failureCount >= 3)
   const costUnknownFootnote = costRows.some(
     (r) =>
       r.source !== 'gateway' &&
@@ -1319,9 +1580,24 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
       ? realtimeTrendPoints
       : (data?.trend ?? [])
   const realtimeCalls30m = (data?.realtimeTrend ?? []).reduce((sum, p) => sum + p.calls, 0)
+  const externalCostCents = (s?.costCents ?? 0) + (s?.gatewayCostCents ?? 0)
+  const internalCostCents = data?.internalCompute.costCents ?? 0
+  const allCostCents = externalCostCents + internalCostCents
+  const allCostedCalls =
+    (s?.costedCalls ?? 0) +
+    (s?.gatewayCostedCalls ?? 0) +
+    (data?.internalCompute.costedCalls ?? 0)
+  const allCostableCalls =
+    (s?.calls ?? 0) + (s?.gatewayCalls ?? 0) + (data?.internalCompute.calls ?? 0)
+  const zeroUsageCalls = data?.internalCompute.zeroUsageCalls ?? 0
 
   return (
-    <div className="flex min-h-full shrink-0 flex-col">
+    <div
+      className={cn(
+        'flex min-h-full shrink-0 flex-col',
+        theater && 'fixed inset-0 z-[90] overflow-auto bg-background p-0',
+      )}
+    >
       {/* 豁免类别：吸顶页头底缘方向性边缘影，非层级投影 */}
       <header className="group/header relative sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-2 overflow-hidden bg-shell-panel px-3 py-1.5 shadow-[0_8px_20px_-18px_rgba(0,0,0,0.55)]">
         <span
@@ -1355,6 +1631,42 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
         </div>
 
         <div className="relative ml-auto flex flex-wrap items-center gap-1">
+          <div
+            className="inline-flex items-center gap-0.5 rounded-md border border-line-divider bg-muted/30 p-0.5 text-size-badge"
+            role="group"
+            aria-label={t('viewScopeAria')}
+          >
+            <Button
+              variant="bare"
+              size="sm"
+              type="button"
+              aria-pressed={viewScope === 'external'}
+              onClick={() => setViewScope('external')}
+              className={cn(
+                'h-auto rounded px-1.5 py-0.5 text-size-badge transition-colors',
+                viewScope === 'external'
+                  ? 'bg-info/10 font-medium text-info-text'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
+            >
+              {t('viewScopeExternal')}
+            </Button>
+            <Button
+              variant="bare"
+              size="sm"
+              type="button"
+              aria-pressed={viewScope === 'all'}
+              onClick={() => setViewScope('all')}
+              className={cn(
+                'h-auto rounded px-1.5 py-0.5 text-size-badge transition-colors',
+                viewScope === 'all'
+                  ? 'bg-info/10 font-medium text-info-text'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
+            >
+              {t('viewScopeAll')}
+            </Button>
+          </div>
           {WINDOWS.map((w) => (
             <SelectableChip
               key={w.key}
@@ -1422,6 +1734,17 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <RefreshCw className={cn('h-3.5 w-3.5', query.isFetching && 'animate-spin')} />
             {t('refresh')}
           </Button>
+          <Button
+            variant="bare"
+            size="sm"
+            type="button"
+            onClick={() => setTheater((v) => !v)}
+            aria-pressed={theater}
+            className="gap-1 px-1.5 text-size-caption text-muted-foreground"
+          >
+            {theater ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            {theater ? t('theaterExit') : t('theaterEnter')}
+          </Button>
           {headerExtra}
         </div>
       </header>
@@ -1443,7 +1766,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             </Button>
           </div>
         ) : null}
-        {query.isError ? (
+        {showLoadError ? (
           <div className="flex items-center gap-2 rounded-md bg-destructive/[0.08] px-3 py-1.5 text-size-caption text-danger-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>
@@ -1466,6 +1789,29 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           </div>
         ) : data && s ? (
           <>
+            {viewScope === 'all' && data.allTraffic ? (
+              <>
+                <AllTrafficOverview
+                  report={data.allTraffic}
+                  allCostCents={allCostCents}
+                  externalCostCents={externalCostCents}
+                  allCostedCalls={allCostedCalls}
+                  allCostableCalls={allCostableCalls}
+                  zeroUsageCalls={zeroUsageCalls}
+                  onOpenModels={() =>
+                    connRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                />
+                <TrafficScopeCompare allTraffic={data.allTraffic} profit={data} />
+              </>
+            ) : null}
+            <ReconciliationPanel reconciliation={data.reconciliation} />
+            {viewScope === 'all' ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted/25 px-3 py-1 text-size-badge text-muted-foreground">
+                <Wallet className="h-3.5 w-3.5 shrink-0" />
+                <span>{t('externalLedgerNote')}</span>
+              </div>
+            ) : null}
             <div className="overflow-hidden rounded-lg border border-line-container bg-line-container/70">
               <div className="grid gap-px [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]">
                 <KpiCard
@@ -1573,6 +1919,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     gateway: fmtYuan(data.internalCompute.gatewayCostCents),
                     media: fmtYuan(data.internalCompute.mediaCostCents),
                     calls: data.internalCompute.calls,
+                    costed: data.internalCompute.costedCalls,
+                    zero:
+                      zeroUsageCalls > 0
+                        ? t('internalZeroUsageSuffix', { calls: zeroUsageCalls })
+                        : '',
                     unknown:
                       data.internalCompute.unknownCostCalls > 0
                         ? t('internalUnknownSuffix', {
@@ -1585,17 +1936,6 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 />
               </div>
             </div>
-
-            {data.allTraffic ? (
-              <AllTrafficOverview
-                report={data.allTraffic}
-                allCostCents={s.costCents + s.gatewayCostCents + data.internalCompute.costCents}
-                externalCostCents={s.costCents + s.gatewayCostCents}
-                onOpenModels={() =>
-                  connRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                }
-              />
-            ) : null}
 
             <BusinessFunnel profit={data} connectivity={data.connectivity} />
 
@@ -1726,21 +2066,28 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               ) : null}
             </div>
 
-            <div ref={multRef}>
+            <div ref={multRef} className="scroll-mt-24 space-y-1.5">
+              {viewScope === 'all' && data.allTraffic ? (
+                <div className="rounded-md border border-line-container bg-muted/20 px-3 py-1 text-size-badge text-muted-foreground">
+                  {t('multiplierScopeNote', { active: data.allTraffic.summary.activeModels })}
+                </div>
+              ) : null}
               <MultiplierAnalysisPanel analysis={data.multiplierAnalysis} />
             </div>
 
-            <div ref={connRef}>
+            <div ref={connRef} className="scroll-mt-24">
               <ConnectivityAnalysisPanel
+                key={viewScope}
                 connectivity={data.connectivity}
                 allConnectivity={data.allTraffic}
+                defaultScope={viewScope}
                 onSelectModel={(model) => setSelectedModel({ model })}
               />
             </div>
 
             <div
               ref={costRef}
-              className="group relative scroll-mt-16 overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-line-container-strong"
+              className="group relative scroll-mt-24 overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-line-container-strong"
             >
               <MonitorBeam delay="-5.6s" />
               <div className="flex flex-wrap items-center gap-2 px-3 py-1.5">
@@ -1791,9 +2138,24 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   >
                     <Download className="h-3 w-3" /> {t('exportButton')}
                   </Button>
+                  <Button
+                    variant="bare"
+                    type="button"
+                    onClick={() => setDetailCollapsed((v) => !v)}
+                    aria-expanded={!detailCollapsed}
+                    className="inline-flex h-6 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    {detailCollapsed ? t('expandModule') : t('collapseModule')}
+                    <ChevronDown
+                      className={cn(
+                        'h-3 w-3 transition-transform',
+                        !detailCollapsed && 'rotate-180',
+                      )}
+                    />
+                  </Button>
                 </div>
               </div>
-              {data.rows.length === 0 ? (
+              {detailCollapsed ? null : data.rows.length === 0 ? (
                 <div className="px-3 py-8 text-center text-label text-muted-foreground">
                   {data.allTraffic && data.allTraffic.summary.calls > 0
                     ? t('emptyWindowAllHint', { calls: data.allTraffic.summary.calls })
