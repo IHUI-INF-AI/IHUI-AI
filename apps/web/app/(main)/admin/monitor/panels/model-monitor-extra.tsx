@@ -317,6 +317,7 @@ export interface LiveMultiplierRow {
   peakMultiplier: number
   peakRuleName: string | null
   effectiveRelayMultiplier: number | null
+  effectiveRelayMultiplierBeforePromotion: number | null
   observedMultiplier: number | null
   multiplierCalls: number
   multiplierMismatch: boolean
@@ -1179,9 +1180,11 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                             : r.estimatedMargin < 0.1
                               ? 'text-warning-text'
                               : 'text-foreground'
+                      const observedBaseline =
+                        r.effectiveRelayMultiplierBeforePromotion ?? r.effectiveRelayMultiplier
                       const observedDiff =
-                        r.observedMultiplier !== null && r.effectiveRelayMultiplier !== null
-                          ? r.observedMultiplier - r.effectiveRelayMultiplier
+                        r.observedMultiplier !== null && observedBaseline !== null
+                          ? r.observedMultiplier - observedBaseline
                           : null
                       return (
                         <tr
@@ -1247,6 +1250,12 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                               {r.peakMultiplier !== 1
                                 ? t('peakMultPrefix', { value: r.peakMultiplier.toFixed(2) })
                                 : ''}
+                              {r.pointsPromotion &&
+                              r.effectiveRelayMultiplierBeforePromotion !== null
+                                ? t('promoBeforePrefix', {
+                                    value: r.effectiveRelayMultiplierBeforePromotion.toFixed(2),
+                                  })
+                                : ''}
                               {r.observedMultiplier !== null ? (
                                 <span
                                   className={cn(
@@ -1271,7 +1280,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                           </td>
                           <td className="px-2 py-1.5 text-right align-top tabular-nums">
                             <div className={marginTone}>
-                              {t('listed')}{' '}
+                              {t(r.pointsPromotion ? 'promoListed' : 'listed')}{' '}
                               {r.estimatedMargin === null
                                 ? t('cannotEstimate')
                                 : fmtPct(r.estimatedMargin)}

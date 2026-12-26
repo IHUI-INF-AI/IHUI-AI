@@ -48,6 +48,13 @@ export function LearnRemindDialog({
   onClose,
 }: Props) {
   const t = useTranslations('admin.edu.learn.remind')
+  const typeOptions = Object.keys(TYPE_MAP).map((k) => ({
+    value: k,
+    label: t(TYPE_MAP[k] ?? 'type.unknown'),
+  }))
+  if (form.type && !TYPE_MAP[form.type]) {
+    typeOptions.push({ value: form.type, label: form.type })
+  }
   return (
     <Dialog
       open={open}
@@ -65,6 +72,7 @@ export function LearnRemindDialog({
             <Label htmlFor="rm-title">{t('fieldTitle')}</Label>
             <Input
               id="rm-title"
+              maxLength={200}
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
             />
@@ -75,6 +83,7 @@ export function LearnRemindDialog({
               <Input
                 id="rm-user"
                 type="number"
+                inputMode="numeric"
                 min={0}
                 step={1}
                 value={form.userId}
@@ -88,9 +97,9 @@ export function LearnRemindDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(TYPE_MAP).map(([k]) => (
-                    <SelectItem key={k} value={k}>
-                      {t(TYPE_MAP[k] ?? 'type.unknown')}
+                  {typeOptions.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -103,6 +112,7 @@ export function LearnRemindDialog({
               id="rm-content"
               className={textareaClass}
               rows={3}
+              maxLength={5000}
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}
             />
@@ -115,7 +125,9 @@ export function LearnRemindDialog({
               value={form.remindAt}
               onChange={(e) => setForm({ ...form, remindAt: e.target.value })}
             />
-            <p className="text-label text-muted-foreground">{t('remindAtHint')}</p>
+            <p className="text-label text-muted-foreground">
+              {editing ? t('remindAtHintEdit') : t('remindAtHint')}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <Switch

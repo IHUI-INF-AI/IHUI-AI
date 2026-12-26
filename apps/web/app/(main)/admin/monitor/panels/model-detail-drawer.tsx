@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use client'
 
 /**
@@ -348,14 +352,18 @@ export function ModelDetailDrawer({
                   label={t('configuredEffective')}
                   value={`${multiplierRow.configuredMultiplier === null ? '—' : `×${multiplierRow.configuredMultiplier.toFixed(2)}`} / ${multiplierRow.effectiveRelayMultiplier === null ? '—' : `×${multiplierRow.effectiveRelayMultiplier.toFixed(2)}`}`}
                   hint={
-                    multiplierRow.peakMultiplier > 1
-                      ? multiplierRow.peakRuleName
-                        ? t('peakMultiplierWithRule', {
-                            peak: multiplierRow.peakMultiplier.toFixed(2),
-                            rule: multiplierRow.peakRuleName,
-                          })
-                        : t('peakMultiplier', { peak: multiplierRow.peakMultiplier.toFixed(2) })
-                      : t('noPeakMultiplier')
+                    multiplierRow.pointsPromotion
+                      ? t('promoMultiplierHint', {
+                          discount: multiplierRow.pointsPromotion.discountLabel,
+                        })
+                      : multiplierRow.peakMultiplier > 1
+                        ? multiplierRow.peakRuleName
+                          ? t('peakMultiplierWithRule', {
+                              peak: multiplierRow.peakMultiplier.toFixed(2),
+                              rule: multiplierRow.peakRuleName,
+                            })
+                          : t('peakMultiplier', { peak: multiplierRow.peakMultiplier.toFixed(2) })
+                        : t('noPeakMultiplier')
                   }
                 />
                 <MetricBox
@@ -365,7 +373,7 @@ export function ModelDetailDrawer({
                       ? '—'
                       : `×${multiplierRow.observedMultiplier.toFixed(2)}`
                   }
-                  hint={`${t('multiplierCallsHint', { calls: multiplierRow.multiplierCalls })}${multiplierRow.multiplierMismatch ? t('multiplierMismatchSuffix') : ''}`}
+                  hint={`${t('multiplierCallsHint', { calls: multiplierRow.multiplierCalls })}${multiplierRow.pointsPromotion && multiplierRow.effectiveRelayMultiplierBeforePromotion !== null ? ` · ${t('promoBeforeHint', { value: multiplierRow.effectiveRelayMultiplierBeforePromotion.toFixed(2) })}` : ''}${multiplierRow.multiplierMismatch ? t('multiplierMismatchSuffix') : ''}`}
                   tone={multiplierRow.multiplierMismatch ? 'warn' : 'default'}
                 />
                 <MetricBox
@@ -528,3 +536,4 @@ export function ModelDetailDrawer({
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

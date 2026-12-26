@@ -32,6 +32,29 @@ const MESSAGES: Record<string, string> = {
   bitableFieldTypeCheckbox: '复选框',
   bitableNoOptions: '未选择',
   bitableFieldRequired: '请填写字段名称',
+  bitableViews: '视图',
+  bitableViewName: '视图名称',
+  bitableViewGrid: '表格',
+  bitableViewKanban: '看板',
+  bitableDeleteView: '删除视图',
+  bitableViewType: '视图类型',
+  bitableVisibleCount: '显示 {visible} / {total} 条',
+  bitableSearchPlaceholder: '搜索记录…',
+  bitableFilterField: '筛选字段',
+  bitableFilterNone: '不筛选',
+  bitableFilterValue: '筛选值',
+  bitableSortField: '排序字段',
+  bitableSortNone: '不排序',
+  bitableSortDirection: '排序方向',
+  bitableSortAsc: '升序',
+  bitableSortDesc: '降序',
+  bitableGroupBy: '看板分组',
+  bitableUngrouped: '未分组',
+  bitableNoMatchingRecords: '没有符合筛选条件的记录',
+  bitableCheckedCount: '已勾选 {count} 项',
+  bitableNumberSummary: '{name} 合计 {sum}',
+  bitableUntitledRecord: '未命名记录',
+  bitableEmptyGroup: '暂无记录',
 }
 
 vi.mock('next-intl', () => ({
@@ -110,6 +133,57 @@ describe('BitableEditPanel 多维表格编辑面板', () => {
     expect(field?.options).toEqual(['高', '中', '低'])
   })
 
+  it('支持新建看板视图、搜索筛选与保存视图配置', async () => {
+    const baseDoc = createBitableDoc('任务看板')
+    const statusFieldId = baseDoc.tables[0]!.fields[1]!.id
+    const blob = new Blob([serializeBitable(baseDoc)], {
+      type: 'application/json',
+    })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel file={blob} name="任务看板.ibase" onClose={vi.fn()} onSaved={onSaved} />,
+    )
+
+    expect(await screen.findByTestId('bitable-view-bar')).toBeTruthy()
+    fireEvent.click(await screen.findByTestId('bitable-add-record'))
+    fireEvent.change(await screen.findByLabelText('任务名称 · 1'), {
+      target: { value: '整理验收清单' },
+    })
+    fireEvent.change(screen.getByLabelText('状态 · 1'), { target: { value: '待开始' } })
+    expect(screen.getByTestId('bitable-checked-summary').textContent).toContain('已勾选 0 项')
+    expect(screen.getByTestId('bitable-visible-count').textContent).toContain('显示 1 / 1 条')
+
+    fireEvent.click(screen.getByTestId('bitable-add-kanban-view'))
+    expect(await screen.findByTestId('bitable-kanban')).toBeTruthy()
+    expect(screen.getByTestId('bitable-kanban-col-待开始')).toBeTruthy()
+    expect(screen.getByTestId('bitable-kanban-card').textContent).toContain('整理验收清单')
+
+    fireEvent.change(screen.getByTestId('bitable-search'), { target: { value: '不存在' } })
+    expect(screen.getByTestId('bitable-visible-count').textContent).toContain('显示 0 / 1 条')
+    expect(screen.queryByTestId('bitable-kanban-card')).toBeNull()
+    fireEvent.change(screen.getByTestId('bitable-search'), { target: { value: '验收' } })
+    expect(screen.getByTestId('bitable-kanban-card').textContent).toContain('整理验收清单')
+
+    fireEvent.click(screen.getByTestId('bitable-add-grid-view'))
+    expect(screen.getByTestId('bitable-visible-count').textContent).toContain('显示 1 / 1 条')
+    fireEvent.change(screen.getByTestId('bitable-filter-field'), {
+      target: { value: statusFieldId },
+    })
+    fireEvent.change(screen.getByTestId('bitable-filter-value'), { target: { value: '已完成' } })
+    expect(screen.getByTestId('bitable-no-matching-records')).toBeTruthy()
+    expect(screen.getByTestId('bitable-visible-count').textContent).toContain('显示 0 / 1 条')
+    fireEvent.change(screen.getByTestId('bitable-filter-value'), { target: { value: '待开始' } })
+    expect(screen.getByTestId('bitable-visible-count').textContent).toContain('显示 1 / 1 条')
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    expect(saved.tables[0]?.views).toHaveLength(3)
+    expect(saved.tables[0]?.views.map((view) => view.type)).toEqual(['grid', 'kanban', 'grid'])
+    expect(saved.tables[0]?.views[2]?.filterFieldId).toBe(saved.tables[0]?.fields[1]?.id)
+    expect(saved.tables[0]?.records).toHaveLength(1)
+  })
+
   it('非法多维表格文件给出格式异常提示', async () => {
     render(
       <BitableEditPanel
@@ -144,7 +218,7 @@ describe('BitablePreview 多维表格只读预览', () => {
     render(<BitablePreview src="/api/workspace/files/file-1" />)
 
     expect(await screen.findByText('完成对标分析')).toBeTruthy()
-    expect(screen.getByText('任务名称')).toBeTruthy()
+    expect(screen.getAllByText('任务名称').length).toBeGreaterThan(0)
     expect(screen.getByText('任务清单')).toBeTruthy()
     expect(fetchMock).toHaveBeenCalledWith('/api/workspace/files/file-1', {
       credentials: 'include',

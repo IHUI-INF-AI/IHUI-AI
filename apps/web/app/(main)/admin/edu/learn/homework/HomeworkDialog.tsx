@@ -29,6 +29,7 @@ interface Props {
   form: HForm
   lessons: LessonOption[]
   lessonsLoading: boolean
+  lessonsError?: boolean
   onFormChange: (patch: Partial<HForm>) => void
   onClose: () => void
   onSubmit: (e: React.FormEvent) => void
@@ -42,6 +43,7 @@ export function HomeworkDialog({
   form,
   lessons,
   lessonsLoading,
+  lessonsError = false,
   onFormChange,
   onClose,
   onSubmit,
@@ -68,6 +70,7 @@ export function HomeworkDialog({
             <Label htmlFor="h-title">{t('fieldTitle')}</Label>
             <Input
               id="h-title"
+              maxLength={200}
               value={form.title}
               onChange={(e) => onFormChange({ title: e.target.value })}
             />
@@ -91,7 +94,9 @@ export function HomeworkDialog({
               </SelectContent>
             </Select>
             {!lessonsLoading && lessonOptions.length === 0 && (
-              <p className="text-xs text-muted-foreground">{t('noLessons')}</p>
+              <p className="text-xs text-muted-foreground">
+                {lessonsError ? t('lessonsLoadFailed') : t('noLessons')}
+              </p>
             )}
           </div>
           <div className="space-y-2">
@@ -100,6 +105,7 @@ export function HomeworkDialog({
               id="h-desc"
               className={textareaClass}
               rows={4}
+              maxLength={5000}
               value={form.description}
               onChange={(e) => onFormChange({ description: e.target.value })}
             />
@@ -139,4 +145,3 @@ export function HomeworkDialog({
     </Dialog>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
