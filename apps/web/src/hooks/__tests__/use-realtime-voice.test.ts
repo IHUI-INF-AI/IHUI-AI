@@ -847,7 +847,9 @@ describe('useRealtimeVoice', () => {
       result.current.stop()
     })
     const sent = sock.sent.map((s) => (typeof s === 'string' ? s : '')).filter(Boolean)
-    expect(sent.some((s) => s.includes('"close"'))).toBe(true)
+    const closeFrame = sent.find((s) => s.includes('"close"'))
+    expect(closeFrame).toBeDefined()
+    expect(JSON.parse(closeFrame!)).toEqual({ type: 'close' })
     expect(result.current.state).toBe('idle')
   })
 
@@ -954,6 +956,14 @@ describe('useRealtimeVoice', () => {
     )
     act(() => bgSock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
     await waitFor(() => expect(result.current.backgroundWatchWatching).toBe(true))
+    const frameOf = (sock: { sent: unknown[] }, type: string) => {
+      const frames = sock.sent
+        .filter((s): s is string => typeof s === 'string')
+        .map((s) => JSON.parse(s) as Record<string, unknown>)
+      return frames.find((f) => f.type === type)
+    }
+    const watchContinuityId = frameOf(bgSock, 'watch_start')?.continuityId
+    expect(typeof watchContinuityId).toBe('string')
 
     await act(async () => {
       await result.current.start()
@@ -968,12 +978,12 @@ describe('useRealtimeVoice', () => {
     act(() => result.current.stop())
     expect(result.current.state).toBe('idle')
     expect(result.current.backgroundWatchEnabled).toBe(true)
+    expect(frameOf(bgSock, 'close')).toEqual({ type: 'close', keepScreenContinuity: true })
     await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
     const nextBgSock = FakeSocket.instances[1]!
-    await waitFor(() =>
-      expect(nextBgSock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
-    )
-    expect(nextBgSock.sent.some((s) => typeof s === 'string' && s.includes('"type":"start"'))).toBe(false)
+    await waitFor(() => expect(frameOf(nextBgSock, 'watch_start')).toBeDefined())
+    expect(frameOf(nextBgSock, 'watch_start')?.continuityId).toBe(watchContinuityId)
+    expect(frameOf(nextBgSock, 'start')).toBeUndefined()
     expect(vi.mocked(navigator.mediaDevices.getUserMedia).mock.calls.length).toBe(micCallsAfterVoice)
   })
 
