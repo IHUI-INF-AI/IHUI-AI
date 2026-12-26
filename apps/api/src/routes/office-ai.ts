@@ -1191,11 +1191,12 @@ function markdownLinesOf(raw: string): string[] {
 
 function bulletTextOf(line: string): string | null {
   const trimmed = line.trim()
-  if (!trimmed) return null
+  if (!trimmed || /^\*\*/.test(trimmed)) return null
   const listMatch = trimmed.match(/^(?:[-*•·–—]|\d+[.)、])\s*(.+)$/)
   if (listMatch) {
     const text = plainInline(listMatch[1] ?? '')
-    return text || null
+    if (!text || /^(?:要点|points?|标题|title)\s*[:：]?$/i.test(text)) return null
+    return text
   }
   const pointMatch = plainInline(trimmed).match(/^(?:要点|point)\s*\d*\s*[:：]\s*(.+)$/i)
   return pointMatch ? (pointMatch[1] ?? '').trim() || null : null
@@ -1286,6 +1287,14 @@ function normalizeSlidesOutline(raw: string): SlideOutlineItem[] | null {
   return normalizeSlidesOutlineFromMarkdown(raw)
 }
 
+/**
+ * 办公 AI 专用账号池模型链（零成本，不走官方付费 Key）。
+ * 账号池默认模型 doubao/person-deepseek-v4-1-flash-261017 及部分豆包免费池句柄
+ * 会对表格、演讲稿、改写等简洁办公提示误触发安全拒答；显式指定实测稳定且不会
+ * 回落到豆包误拒模型的 WorkBuddy 免费档，并用 minimax-m4 账号池句柄兜底。
+ */
+const OFFICE_AI_MODEL_CHAIN = ['workbuddy/deepseek-v4-flash', 'minimax-m4'] as const
+
 async function completeOfficeLlm<T>(
   request: FastifyRequest,
   body: Record<string, unknown>,
@@ -1293,15 +1302,25 @@ async function completeOfficeLlm<T>(
   normalize: (raw: string) => T | null,
   badCode: string,
 ): Promise<{ value: T; model?: string; usage?: unknown }> {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const res = await aiServiceFetch(request, '/api/llm/complete', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      timeoutMs,
-    })
+  let lastError: Error | null = null
+  for (const model of OFFICE_AI_MODEL_CHAIN) {
+    let res: Response
+    try {
+      res = await aiServiceFetch(request, '/api/llm/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...body, model }),
+        timeoutMs,
+      })
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error(String(err))
+      continue
+    }
     if (res.status === 401 || res.status === 403) throw new Error('AI_UPSTREAM_AUTH')
-    if (!res.ok) throw new Error(`AI_UPSTREAM_${res.status}`)
+    if (!res.ok) {
+      lastError = new Error(`AI_UPSTREAM_${res.status}`)
+      continue
+    }
     const json = (await res.json()) as {
       content?: string
       model?: string
@@ -1309,13 +1328,20 @@ async function completeOfficeLlm<T>(
       error?: boolean
       stub?: boolean
     }
-    if (json.error) throw new Error('AI_UPSTREAM_ERROR')
-    if (json.stub) throw new Error('AI_NO_MODEL')
+    if (json.error) {
+      lastError = new Error('AI_UPSTREAM_ERROR')
+      continue
+    }
+    if (json.stub) {
+      lastError = new Error('AI_NO_MODEL')
+      continue
+    }
     const raw = json.content ?? ''
     const value = normalize(raw)
-    if (value) return { value, model: json.model, usage: json.usage }
-    // 安全拒答、格式跑偏或空返回都再给模型一次机会；两次仍不可用才按业务错误码报 502。
+    if (value) return { value, model: json.model ?? model, usage: json.usage }
+    // 安全拒答、格式跑偏或空返回都切到下一个模型；全部模型不可用才按业务错误码报 502。
   }
+  if (lastError) throw lastError
   throw new Error(badCode)
 }
 
@@ -1399,8 +1425,8 @@ function normalizeInsightList(raw: unknown, maxItems: number): string[] {
   const items: string[] = []
   for (const item of raw) {
     if (typeof item !== 'string') continue
-    const text = item
-      .replace(/^\s*(?:[-*•·]|\d+[.)、])\s*/, '')
+    const text = plainInline(item)
+      .replace(/^(?:[-*•·–—]|\d+[.)、])\s*/, '')
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 160)
@@ -1416,24 +1442,25 @@ function classifySheetSection(
 ): 'overview' | 'findings' | 'suggestions' | 'title' | null {
   const clean = plainInline(label)
     .replace(/[：:]\s*$/, '')
+    .replace(/[（(][^）)]*[）)]\s*$/, '')
     .replace(/^[一二三四五六七八九十\d]+[.、]\s*/, '')
     .trim()
   if (
-    /^(?:整体表现|总体表现|总体结论|整体结论|核心结论|总体概况|分析概览|overview|summary)$/i.test(
+    /(?:整体表现|总体表现|总体结论|整体结论|核心结论|总体概况|分析概览|overview|summary)$/i.test(
       clean,
     )
   ) {
     return 'overview'
   }
   if (
-    /^(?:关键发现|重要发现|主要发现|核心发现|关键洞察|发现|findings?|key findings?|insights?)$/i.test(
+    /(?:关键发现|重要发现|主要发现|核心发现|关键洞察|发现|findings?|key findings?|insights?)$/i.test(
       clean,
     )
   ) {
     return 'findings'
   }
   if (
-    /^(?:可执行建议|行动建议|下一步建议|后续建议|建议|suggestions?|recommendations?|actions?)$/i.test(
+    /(?:可执行建议|行动建议|下一步建议|后续建议|建议|suggestions?|recommendations?|actions?)$/i.test(
       clean,
     )
   ) {
@@ -2093,10 +2120,18 @@ function isMinutesPlaceholder(value: string): boolean {
 
 function isMinutesUnsetValue(value: string): boolean {
   const text = value.replace(/\s+/g, '').replace(/[（(][^）)]*[）)]/g, '')
-  return /^(?:未指派|未指定|待定|暂定|待补充|待确认|暂无|未确定|未定|无|不知道|不详)$/.test(text)
+  return /^(?:未指派|未指定|待定|暂定|待补充|待确认|待明确|暂无|未确定|未明确|未定|无|不知道|不详)$/.test(
+    text,
+  )
 }
 
 function minutesCleanItem(line: string): string {
+  const cells = minutesTableCells(line)
+  if (cells && cells.length > 0) {
+    if (cells.every((cell) => /^:?-{2,}:?$/.test(cell))) return ''
+    if (/^(?:序号|编号|项目|事项|类别)$/.test(cells[0] ?? '')) return ''
+    return cells.length === 1 ? (cells[0] ?? '') : `${cells[0]}：${cells.slice(1).join(' ')}`
+  }
   const bullet = bulletTextOf(line)
   return (bullet ?? plainInline(line)).trim()
 }
@@ -2295,22 +2330,15 @@ function parseMinutesMarkdown(raw: string, fallbackTitle: string): MeetingMinute
       const cells = minutesTableCells(line)
       if (cells) {
         if (cells.every((cell) => /^:?-{2,}:?$/.test(cell))) continue
-        if (
-          cells.some((cell) => /负责人/.test(cell)) &&
-          cells.some((cell) => /任务|事项/.test(cell))
-        ) {
+        const taskIndex = cells.findIndex((cell) => /任务|事项|行动项?/.test(cell))
+        const ownerIndex = cells.findIndex((cell) => /负责人|责任人/.test(cell))
+        if (taskIndex >= 0 && ownerIndex >= 0) {
           tableColumns = {
-            task: Math.max(
-              0,
-              cells.findIndex((cell) => /任务|事项/.test(cell)),
-            ),
-            owner: Math.max(
-              0,
-              cells.findIndex((cell) => /负责人/.test(cell)),
-            ),
+            task: taskIndex,
+            owner: ownerIndex,
             due: Math.max(
               0,
-              cells.findIndex((cell) => /截止|完成时间|时限/.test(cell)),
+              cells.findIndex((cell) => /截止|完成时间|时限|时间/.test(cell)),
             ),
           }
           continue

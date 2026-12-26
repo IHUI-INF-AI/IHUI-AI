@@ -152,6 +152,38 @@ describe('POST /api/office/sheet-insights 表格 AI 分析', () => {
     })
   })
 
+  it('兼容带表名前缀或括号说明的 Markdown 分节标题', async () => {
+    aiServiceFetchMock.mockResolvedValueOnce(
+      llmResponse(
+        [
+          '## 销售表整体表现',
+          '7–9 月销量与利润同步增长。',
+          '## 关键发现（重点看销量）',
+          '1. 销量由 100 增至 150',
+          '2. 利润由 30 增至 60',
+          '## 可执行建议',
+          '1. 复盘 9 月增长原因',
+        ].join('\n'),
+      ),
+    )
+    const res = await insights({
+      sheetName: '销售表',
+      headers: ['月份', '销量', '利润'],
+      sampleRows: [
+        ['7月', '100', '30'],
+        ['8月', '120', '50'],
+        ['9月', '150', '60'],
+      ],
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data.analysis).toEqual({
+      title: '',
+      overview: '7–9 月销量与利润同步增长。',
+      findings: ['销量由 100 增至 150', '利润由 30 增至 60'],
+      suggestions: ['复盘 9 月增长原因'],
+    })
+  })
+
   it('模型返回无效分析时判失败，不把脏内容交给前端', async () => {
     aiServiceFetchMock
       .mockResolvedValueOnce(llmResponse('抱歉，我无法分析'))
