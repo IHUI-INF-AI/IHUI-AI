@@ -3922,7 +3922,17 @@
             "records": "기록",
             "remind": "알림",
             "topics": "주제"
-          }
+          },
+          "labelDifficulty": "난이도",
+          "difficultyNone": "미설정",
+          "difficultyBeginner": "입문",
+          "difficultyIntermediate": "중급",
+          "difficultyAdvanced": "고급",
+          "labelOriginalPrice": "정가",
+          "priceInvalid": "가격 형식이 올바르지 않습니다(소수 둘째 자리까지)",
+          "originalPriceInvalid": "정가 형식이 올바르지 않습니다(소수 둘째 자리까지)",
+          "sortInvalid": "정렬 순서는 0 이상의 정수여야 합니다",
+          "loadFailed": "강좌 목록을 불러오지 못했습니다"
         },
         "live": {
           "backToLearn": "학습 관리로 돌아가기",

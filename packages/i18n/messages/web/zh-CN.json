@@ -3922,7 +3922,17 @@
             "records": "记录",
             "remind": "提醒",
             "topics": "专题"
-          }
+          },
+          "labelDifficulty": "难度",
+          "difficultyNone": "未设置",
+          "difficultyBeginner": "入门",
+          "difficultyIntermediate": "进阶",
+          "difficultyAdvanced": "高级",
+          "labelOriginalPrice": "原价",
+          "priceInvalid": "价格格式不正确（最多两位小数）",
+          "originalPriceInvalid": "原价格式不正确（最多两位小数）",
+          "sortInvalid": "排序需为非负整数",
+          "loadFailed": "课程列表加载失败"
         },
         "live": {
           "backToLearn": "返回学习管理",

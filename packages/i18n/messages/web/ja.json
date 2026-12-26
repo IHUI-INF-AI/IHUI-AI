@@ -3922,7 +3922,17 @@
             "records": "記録",
             "remind": "リマインダー",
             "topics": "トピック"
-          }
+          },
+          "labelDifficulty": "難易度",
+          "difficultyNone": "未設定",
+          "difficultyBeginner": "入門",
+          "difficultyIntermediate": "中級",
+          "difficultyAdvanced": "上級",
+          "labelOriginalPrice": "定価",
+          "priceInvalid": "価格の形式が正しくありません（小数2桁まで）",
+          "originalPriceInvalid": "定価の形式が正しくありません（小数2桁まで）",
+          "sortInvalid": "並び順は0以上の整数で入力してください",
+          "loadFailed": "コース一覧の読み込みに失敗しました"
         },
         "live": {
           "backToLearn": "学習管理に戻る",
