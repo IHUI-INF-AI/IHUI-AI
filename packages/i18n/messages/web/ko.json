@@ -2719,7 +2719,7 @@
           "pageInfo": "{page}/{totalPages}페이지",
           "passed": "합격",
           "prevPage": "이전",
-          "searchPlaceholder": "기록 검색...",
+          "searchPlaceholder": "닉네임 또는 휴대폰 번호 검색",
           "statGraded": "채점됨",
           "statPassed": "합격",
           "statSubmitted": "제출됨",
@@ -2732,7 +2732,10 @@
             "pending": "진행 중",
             "submitted": "제출됨",
             "unknown": "알 수 없음"
-          }
+          },
+          "colUser": "사용자",
+          "colPaper": "시험지",
+          "loadFailed": "답안 기록을 불러오지 못했습니다"
         },
         "online": {
           "answerPlaceholder": "답안을 입력하세요",

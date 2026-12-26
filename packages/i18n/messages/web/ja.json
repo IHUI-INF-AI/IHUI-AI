@@ -2719,7 +2719,7 @@
           "pageInfo": "{page}/{totalPages}ページ",
           "passed": "合格",
           "prevPage": "前のページ",
-          "searchPlaceholder": "記録を検索...",
+          "searchPlaceholder": "ニックネームまたは電話番号で検索",
           "statGraded": "採点済み",
           "statPassed": "合格",
           "statSubmitted": "提出済み",
@@ -2732,7 +2732,10 @@
             "pending": "進行中",
             "submitted": "提出済み",
             "unknown": "不明"
-          }
+          },
+          "colUser": "ユーザー",
+          "colPaper": "試験問題",
+          "loadFailed": "解答記録の読み込みに失敗しました"
         },
         "online": {
           "answerPlaceholder": "解答を入力してください",

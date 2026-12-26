@@ -2307,7 +2307,7 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
       if (!parsed.success) {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
-      const { list, total } = await findAdminExamRecordsRich({
+      const { list, total, stats } = await findAdminExamRecordsRich({
         page: parsed.data.page,
         pageSize: parsed.data.pageSize,
         search: parsed.data.search,
@@ -2319,6 +2319,7 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
         success({
           list,
           total,
+          stats,
           page: parsed.data.page,
           pageSize: parsed.data.pageSize,
         }),
