@@ -9,7 +9,16 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Loader2, Pencil, Play, Plus, ScrollText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Button, Card, CloseButton, Input, NativeSelect, Switch, Textarea } from '@ihui/ui-react'
+import {
+  Badge as UiBadge,
+  Button,
+  Card,
+  CloseButton,
+  Input,
+  NativeSelect,
+  Switch,
+  Textarea,
+} from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Empty } from '@/components/common/Empty'
 import { formatDate } from '@/lib/date-utils'
@@ -337,14 +346,15 @@ function HookRow({ hook, onEdit, onDelete, onToggle, onViewLogs }: HookRowProps)
 
 function Badge({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
-    <span
+    <UiBadge
+      variant="outline"
       className={cn(
-        'inline-flex items-center rounded-md border border-line-container px-2 py-0.5 text-size-badge font-medium whitespace-nowrap',
+        'h-auto gap-1 whitespace-nowrap rounded-md border-line-container px-2 py-0.5 text-size-badge font-medium hover:bg-transparent',
         className,
       )}
     >
       {children}
-    </span>
+    </UiBadge>
   )
 }
 
