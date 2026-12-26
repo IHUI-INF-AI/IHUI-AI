@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { textareaClass as SHARED_TEXTAREA_CLASS } from '@ihui/shared/utils'
+import { buildQs, eduApi, getExams } from '@ihui/api-client'
 
 export { selectClass } from '@ihui/shared/utils'
 
@@ -11,4 +12,39 @@ export const textareaClass = `${SHARED_TEXTAREA_CLASS} font-mono`
 
 export { eduApi, buildQs } from '@ihui/api-client'
 export type { PageData } from '@ihui/api-client'
+
+const OPTION_PAGE_SIZE = 100
+/** 兜底上限：避免后端 total 异常时无限翻页（100 × 50 = 5000 条选项已足够覆盖下拉场景） */
+const OPTION_MAX_PAGES = 50
+
+async function fetchAllOptionPages<T>(
+  loadPage: (page: number, pageSize: number) => Promise<{ list?: T[] | null; total?: number | null }>,
+): Promise<T[]> {
+  const all: T[] = []
+  for (let page = 1; page <= OPTION_MAX_PAGES; page++) {
+    const data = await loadPage(page, OPTION_PAGE_SIZE)
+    const rows = data.list ?? []
+    all.push(...rows)
+    const total = Number(data.total ?? 0)
+    if (rows.length < OPTION_PAGE_SIZE || (total > 0 && all.length >= total)) break
+  }
+  return all
+}
+
+/** 循环分页拉取全部公开考试，避免试卷下拉只拿第一页 100 条导致后面的试卷选不到。 */
+export async function fetchAllExams<T = unknown>(): Promise<T[]> {
+  return fetchAllOptionPages<T>(async (page, pageSize) => {
+    const r = await getExams({ page, pageSize })
+    if (!r.success) throw new Error(r.error)
+    const data = r.data as unknown as { list?: T[]; total?: number }
+    return { list: data?.list, total: data?.total }
+  })
+}
+
+/** 循环分页拉取后台全部试卷（含未发布），供后台下拉选项与试卷标题映射使用。 */
+export async function fetchAllAdminExamPapers<T = unknown>(): Promise<T[]> {
+  return fetchAllOptionPages<T>((page, pageSize) =>
+    eduApi<{ list?: T[]; total?: number }>(`/api/admin/exam/papers${buildQs({ page, pageSize })}`),
+  )
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

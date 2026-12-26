@@ -39,10 +39,18 @@ export default function EduCertificatePage() {
 
   const { data: tplData } = useQuery({
     queryKey: ['edu', 'cert', 'templates'],
-    queryFn: () =>
-      eduApi<{ list: Template[] }>(
-        `/api/admin/certificates/templates${buildQs({ page: 1, pageSize: 100 })}`,
-      ).then((d) => d.list ?? []),
+    queryFn: async () => {
+      const all: Template[] = []
+      for (let page = 1; page <= 50; page++) {
+        const d = await eduApi<{ list?: Template[]; total?: number }>(
+          `/api/admin/certificates/templates${buildQs({ page, pageSize: 100 })}`,
+        )
+        const rows = d.list ?? []
+        all.push(...rows)
+        if (rows.length < 100 || (d.total && all.length >= d.total)) break
+      }
+      return all
+    },
   })
   const templates = tplData ?? []
 

@@ -41,7 +41,18 @@ export default function AdminEduSettingsPage() {
 
   const { data: list = [], isLoading } = useQuery({
     queryKey: ['admin', 'edu-settings'],
-    queryFn: async () => normList(await apiOrThrow('/api/admin/edu-settings?pageSize=100')),
+    queryFn: async () => {
+      const all: EduSetting[] = []
+      for (let page = 1; page <= 50; page++) {
+        const d = await apiOrThrow<{ list?: unknown; total?: number }>(
+          `/api/admin/edu-settings?page=${page}&pageSize=100`,
+        )
+        const rows = normList(d)
+        all.push(...rows)
+        if (rows.length < 100 || (d.total && all.length >= d.total)) break
+      }
+      return all
+    },
   })
   const saveMut = useMutation({
     mutationFn: () => {
