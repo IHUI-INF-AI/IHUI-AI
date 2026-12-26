@@ -1,5 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use strict'
 
 /**
@@ -166,31 +168,37 @@ function cmpCand(a, b) {
 
 function nextTask() {
   const now = nowSec()
+  let hedge = null
   let best = null
   for (const e of entries.values()) {
     if (e.dead || e.clients <= 0) continue
     const pb = Math.floor(e.play / BLOCK)
     const nb = e.total ? Math.ceil(e.total / BLOCK) : pb + AHEAD_BLOCKS
     const end = Math.min(nb, pb + AHEAD_BLOCKS)
+    let entryUnclaimed = null
     for (let idx = pb; idx < end; idx++) {
       if (e.blocks.has(idx)) continue
       const tries = e.tries.get(idx) || 0
       if (e.claimed.has(idx)) {
-        // 慢块对冲：已领取超过 4 秒还没回来，就再派一条通道并行去抢
-        if (tries < 5 && now - (e.claimT.get(idx) || 0) > 4.0) {
-          const cand = [idx - pb, 1, idx, idOf(e)]
-          if (best === null || cmpCand(cand, best.cand) < 0) best = { cand, e, idx }
+        // 慢块对冲：已领取超过 2 秒还没回来，优先再派一条通道并行去抢，避免一个慢节点卡住整段顺序播放
+        if (tries < 5 && now - (e.claimT.get(idx) || 0) > 2.0) {
+          const cand = [idx - pb, idx, idOf(e)]
+          if (hedge === null || cmpCand(cand, hedge.cand) < 0) hedge = { cand, e, idx }
         }
         continue
       }
       if (tries >= 8) continue
-      const cand = [idx - pb, 0, idx, idOf(e)]
-      if (best === null || cmpCand(cand, best.cand) < 0) best = { cand, e, idx }
-      break
+      if (entryUnclaimed === null) {
+        const cand = [idx - pb, idx, idOf(e)]
+        entryUnclaimed = { cand, e, idx }
+      }
+      // 该条目最近未领取块已找到；继续扫描后面的块以寻找更值得优先对冲的慢块
     }
+    if (entryUnclaimed && (best === null || cmpCand(entryUnclaimed.cand, best.cand) < 0)) best = entryUnclaimed
   }
-  if (!best) return null
-  const { e, idx } = best
+  const pick = hedge || best
+  if (!pick) return null
+  const { e, idx } = pick
   e.claimed.add(idx)
   e.tries.set(idx, (e.tries.get(idx) || 0) + 1)
   e.claimT.set(idx, now)
@@ -886,3 +894,4 @@ function main() {
 
 if (require.main === module) main()
 module.exports = { parseRange, SocketReader }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
