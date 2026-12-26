@@ -47,8 +47,9 @@ const WATCH_LOCATIONS = [{ magic: 'China', limit: 2 }, { magic: 'World', limit: 
  */
 function nextWatchState(prev, verdict, nowMs, opts = {}) {
   const threshold = Number(opts.threshold || DEFAULT_THRESHOLD)
+  const recoveryThreshold = Math.max(1, Number(opts.recoveryThreshold ?? 3))
   const cooldownMs = Number(opts.cooldownMs ?? 6 * 3600 * 1000)
-  const p = { failStreak: 0, alertedForIncident: false, ...(prev || {}) }
+  const p = { failStreak: 0, okStreak: 0, alertedForIncident: false, ...(prev || {}) }
   const sinceLastAlert = nowMs - Number(p.lastAlertAtMs || 0)
   const nowIso = new Date(nowMs).toISOString()
 
@@ -57,26 +58,38 @@ function nextWatchState(prev, verdict, nowMs, opts = {}) {
     return { state: { ...p, lastCheckAt: nowIso, lastVerdict: 'undetermined' }, shouldAlert: false }
   }
   if (verdict === 'ok') {
-    const recovered = Number(p.failStreak || 0) > 0 || p.alertedForIncident === true
+    // 恢复迟滞：一次可达探点不算恢复，必须连续 3 次（约 30 分钟）都可达才结束本次故障，
+    // 防止「偶尔 1/3 探点成功→清零复位→下一次又失败」造成同一故障反复发信。
+    const okStreak = Number(p.okStreak || 0) + 1
+    const wasDown = Number(p.failStreak || 0) > 0 || p.alertedForIncident === true
+    const recovered = wasDown && okStreak >= recoveryThreshold
+    if (recovered) {
+      return {
+        state: {
+          ...p,
+          lastCheckAt: nowIso,
+          lastVerdict: 'ok',
+          failStreak: 0,
+          okStreak: 0,
+          alertedForIncident: false,
+          lastOkAt: nowIso,
+          lastRecoveredAt: nowIso,
+        },
+        shouldAlert: false,
+        recovered: true,
+      }
+    }
     return {
-      state: {
-        ...p,
-        lastCheckAt: nowIso,
-        lastVerdict: 'ok',
-        failStreak: 0,
-        alertedForIncident: false,
-        lastOkAt: nowIso,
-        ...(recovered ? { lastRecoveredAt: nowIso } : {}),
-      },
+      state: { ...p, lastCheckAt: nowIso, lastVerdict: 'ok', okStreak, lastOkAt: nowIso },
       shouldAlert: false,
-      recovered,
+      recovered: false,
     }
   }
   // verdict === 'unreachable' 或 'degraded'（任一栈真实不可达）
   // 同一类故障在 6 小时冷静期内只发一封：单栈偶发抖动恢复后很快再失败时不重复轰炸邮箱。
   const streak = Number(p.failStreak || 0) + 1
   const shouldAlert = streak >= threshold && p.alertedForIncident !== true && sinceLastAlert >= cooldownMs
-  const st = { ...p, lastCheckAt: nowIso, lastVerdict: verdict, lastFailKind: verdict, failStreak: streak }
+  const st = { ...p, lastCheckAt: nowIso, lastVerdict: verdict, lastFailKind: verdict, failStreak: streak, okStreak: 0 }
   if (shouldAlert) st.alertedForIncident = true
   return { state: st, shouldAlert, recovered: false }
 }
@@ -198,25 +211,34 @@ function selfTest() {
   // 4) 未判定：不清连击、不告警
   r = nextWatchState(r.state, 'undetermined', t0 + 1800000)
   assert(r.shouldAlert === false && r.state.failStreak === 3 && r.state.lastVerdict === 'undetermined', '未判定不改连击')
-  // 5) 恢复：清零并重新武装
+  // 5) 恢复迟滞：单次可达不算恢复，连续 3 次可达才清零并重新武装
   r = nextWatchState(r.state, 'ok', t0 + 2400000)
-  assert(r.recovered === true && r.state.failStreak === 0 && r.state.alertedForIncident === false, '恢复清零')
+  assert(r.recovered === false && r.shouldAlert === false && r.state.alertedForIncident === true, '单次可达不算恢复')
+  r = nextWatchState(r.state, 'ok', t0 + 2700000)
+  r = nextWatchState(r.state, 'ok', t0 + 3000000)
+  assert(r.recovered === true && r.state.failStreak === 0 && r.state.alertedForIncident === false, '连续三次可达才恢复清零')
   // 6) 下一次故障：再连败 2 次可以再告警（新故障新信）
-  r = nextWatchState(r.state, 'unreachable', t0 + 3000000)
+  r = nextWatchState(r.state, 'unreachable', t0 + 3300000)
   assert(r.shouldAlert === false && r.state.failStreak === 1, '新故障第一次不告')
   r = nextWatchState(r.state, 'unreachable', t0 + 3600000)
   assert(r.shouldAlert === true, '新故障二连败再告警')
-  // 7) 单次抖动（失败后立刻恢复）不告警
+  // 7) 单次抖动（失败后单次可达）不告警且不误清故障，连续三次可达才恢复
   let q = nextWatchState({}, 'unreachable', t0)
   q = nextWatchState(q.state, 'ok', t0 + 600000)
-  assert(q.recovered === true && q.shouldAlert === false && q.state.failStreak === 0, '单次抖动不告警')
-  // 8) 双栈部分降级（一栈真实不可达）：同样二连败才告警，恢复后清零
+  assert(q.recovered === false && q.shouldAlert === false && q.state.failStreak === 1, '单次抖动不清连击')
+  q = nextWatchState(q.state, 'ok', t0 + 1200000)
+  q = nextWatchState(q.state, 'ok', t0 + 1800000)
+  assert(q.recovered === true && q.state.failStreak === 0, '连续三次可达才清零')
+  // 8) 双栈部分降级（一栈真实不可达）：同样二连败才告警，连续三次可达才恢复清零
   let d = nextWatchState({}, 'degraded', t0)
   assert(d.shouldAlert === false && d.state.failStreak === 1 && d.state.lastFailKind === 'degraded', '单栈首次降级不告警')
   d = nextWatchState(d.state, 'degraded', t0 + 600000)
   assert(d.shouldAlert === true && d.state.failStreak === 2 && d.state.lastVerdict === 'degraded', '单栈二连败告警')
   d = nextWatchState(d.state, 'ok', t0 + 1200000)
-  assert(d.recovered === true && d.state.failStreak === 0 && d.state.alertedForIncident === false, '单栈恢复清零重新武装')
+  assert(d.recovered === false && d.state.alertedForIncident === true, '单栈单次可达仍按未恢复处理')
+  d = nextWatchState(d.state, 'ok', t0 + 1500000)
+  d = nextWatchState(d.state, 'ok', t0 + 1800000)
+  assert(d.recovered === true && d.state.failStreak === 0 && d.state.alertedForIncident === false, '单栈连续三次可达才恢复清零')
   // 9) 6 小时冷静期内再次抖动恢复又失败：不重复发信，冷静期过后才重新允许告警
   const cd = { failStreak: 0, alertedForIncident: false, lastAlertAtMs: t0 }
   let c = nextWatchState(cd, 'degraded', t0 + 600000)
