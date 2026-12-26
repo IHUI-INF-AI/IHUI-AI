@@ -113,6 +113,7 @@ function ChapterSections({
               <Tooltip content={t('delete')}>
                 <span className="inline-flex">
                   <RowDeleteButton
+                    aria-label={t('delete')}
                     onClick={() => onDeleteSection(chapterId, s)}
                     disabled={deletePending}
                   />
@@ -199,13 +200,13 @@ export function ChapterList({
               </span>
               <div className="ml-auto flex items-center gap-1">
                 <Tooltip content={t('edit')}>
-                  <Button variant="ghost" size="sm" onClick={() => onEdit(ch)}>
+                  <Button variant="ghost" size="sm" aria-label={t('edit')} onClick={() => onEdit(ch)}>
                     <Edit className="h-4 w-4" />
                   </Button>
                 </Tooltip>
                 <Tooltip content={t('delete')}>
                   <span className="inline-flex">
-                    <RowDeleteButton onClick={() => onDelete(ch)} disabled={deletePending} />
+                    <RowDeleteButton aria-label={t('delete')} onClick={() => onDelete(ch)} disabled={deletePending} />
                   </span>
                 </Tooltip>
               </div>
