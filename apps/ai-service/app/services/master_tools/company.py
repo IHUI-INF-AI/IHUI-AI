@@ -118,7 +118,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         "triggerConfig": {
             "type": "object",
             "additionalProperties": True,
-            "description": "workflow_create/workflow_update：触发配置对象（如定时表达式）",
+            "description": "workflow_create/workflow_update：触发配置。定时(schedule)支持四种写法：固定间隔 {\"intervalMinutes\":15}（最小 1 分钟）、五段 cron {\"cron\":\"0 9 * * 1-5\"}、每日/每周定点 {\"hour\":9,\"minute\":0,\"dayOfWeek\":1}（周日 0/7，可省略 dayOfWeek）、单次 {\"at\":\"2026-12-31T09:00:00+08:00\"}；可附带 context 对象作为每次触发的固定上下文",
         },
         "steps": {
             "type": "array",
