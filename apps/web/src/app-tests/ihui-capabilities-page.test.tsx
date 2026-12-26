@@ -34,6 +34,22 @@ vi.mock('@/components/data', () => ({
   ),
 }))
 
+// 能力目录已迁入 next-intl 词库,本测试只验过滤逻辑,用中文词表提供最小上下文。
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string, values?: Record<string, string>) => {
+    const texts: Record<string, string> = {
+      capabilityEmpty: '无匹配能力,请调整筛选条件。',
+      capabilityCopyPathAria: '复制路径到剪贴板',
+      capabilityMountedView: '挂载视图：',
+      capabilityFooterPrefix: '{lead} 能力清单以 ',
+      capabilityFooterSuffix: ' 为准。',
+    }
+    return (texts[key] ?? key)
+      .replace('{lead}', values?.lead ?? '')
+      .replace('{target}', values?.target ?? '')
+  },
+}))
+
 import { CapabilitiesOverview } from '../../app/(main)/capability-market/CapabilitiesOverview'
 import { IHUI_CAPABILITIES } from '@/data/ihui-capabilities'
 

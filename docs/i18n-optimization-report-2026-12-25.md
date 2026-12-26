@@ -278,4 +278,17 @@
 3. **活跃源码/测试注释清理**：Web e2e 与 i18n 单测、`packages/i18n/src/index.ts` 中指向旧目录的注释统一改为现行词包路径。
 4. **防回潮回归**：扩展 `scripts/tests/i18n-legacy-scripts.test.mjs` 到 10 个活跃脚本不得引用 `apps/web/messages` / `apps/extension/messages`；新增“活跃文档旧路径不得回潮”与“`scripts/README.md` i18n 索引 25 个脚本必须全部存在”断言。
 5. **验证**：`node --test` 7 个 i18n 测试文件共 63 项，60 通过、0 失败、3 跳过（dev server 端口在跑的自判分支跳过）；`node scripts/verify-i18n.mjs` exit 0；提交树对七端五语语言包做只读键集合核对，七端全部 `PARITY_OK`（web 44131、shared 6567、mobile-rn 9102、miniapp-taro 6196、extension 559、cli 549、api 69）。本轮不改语言包、不新增运行时、零付费。
+## 19. 第十三阶段（残留收口）：清除日语残留门禁的 warn-only 旧描述与回归补齐（2026-12-26）
+
+第 18 节之后复查全仓活跃文档中的 i18n 描述，发现六处仍把 `scan-i18n-zh-residue.mjs ja` 写成 `warn-only`（现行实际是 `joyo` 常用汉字表 2136 字判据的阻塞门：纯残留 exit 1，专名/半翻译仅 warn），逐处纠偏：
+
+1. `.husky/README.md` 的 2d 项说明改为现行 joyo 判据。
+2. `docs/GATEKEEPERS.md` 流程树、2d 标题与说明改正。
+3. `docs/engineering/readme-04-architecture-and-modules.md` 表格 2d 行改正。
+4. `scripts/README.md` 工具索引中 `scan-i18n-zh-residue.mjs` 描述改为 `ja joyo`。
+5. `README.ja.md`、`README.ko.md` 的 pre-commit 对照表 2d 行改正。
+6. `scripts/tests/i18n-legacy-scripts.test.mjs` 将 `.husky/README.md`、`docs/GATEKEEPERS.md`、`scripts/README.md` 纳入旧词包路径防回潮清单，并新增“日语残留门禁不得回退为 warn-only”的断言。
+
+本轮仅改文档与防回潮测试，不改语言包与运行时，零付费。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
