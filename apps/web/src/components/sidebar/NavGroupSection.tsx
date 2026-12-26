@@ -210,6 +210,7 @@ const NavGroupSection = React.memo(function NavGroupSection({
         aria-controls={contentId}
         aria-label={groupLabel}
         data-testid={`nav-group-${group.label}-toggle`}
+        data-sidebar-expanded-only
         className="group/grp flex h-9 w-full items-center gap-2 rounded-md px-2.5 py-2 section-title-sm tracking-wider text-muted-foreground/60 transition-colors hover:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
       >
         <span

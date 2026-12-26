@@ -289,6 +289,7 @@ export function SidebarHeader({
           2026-09-07 起该区间走折叠态分支渲染方形 logo,此 span 仅展开态存在) */}
       <span
         data-sidebar-logo
+        data-sidebar-expanded-only
         // 拖窗属性必须挂在"真正承接 mousedown 的元素"上:Tauri 的拖拽脚本会跳过
         // img 这类原生可拖标签(实测挂在 img 上完全不生效),故把 img 置为
         // pointer-events-none,让按下落到本 span;点击语义随之上移到本层。
@@ -321,30 +322,35 @@ export function SidebarHeader({
           className="h-[26px] w-auto max-w-[80px] flex-shrink-0 transition-opacity hover:opacity-80"
         />
       </span>
-      <Tooltip content={t('collapse')} side="right">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onToggleCollapse}
-          // 2026-07-31 立:桌面端折叠按钮改用 TOPBAR_BTN_BASE + TOPBAR_BTN_W9 共享样式,
-          // 跟移动端关闭按钮 / 顶栏 Plus 按钮同源(bg-card + hover:bg-accent + text-foreground/80)
-          // 统一按钮风格,杜绝"桌面端用 hover:bg-foreground/20 / 移动端用 hover:bg-accent"风格漂移
-          // h-9 显式覆盖 TOPBAR_BTN_BASE 的 h-full(父容器 h-[44px] 用 h-full 会撑到 44px,跟其他元素不对齐)
-          // 2026-08-01 立:用户要求收起按钮默认无背景容器色,用 bg-transparent 覆盖 bg-card。
-          // 2026-08-01 立:用户要求"右上角的拉出缩回按钮图标加大,容器大小别变":
-          // - 容器 h-9 w-9 (36×36) 保持不变(跟顶栏其他按钮同尺寸)
-          // - 图标从 h-3.5 w-3.5 (14px) 加大到 h-5 w-5 (20px),更显眼易点击
-          // - 追加 [&>svg]:!h-5 [&>svg]:!w-5 覆盖 TOPBAR_BTN_BASE 末尾的 [&>svg]:!h-3.5 [&>svg]:!w-3.5
-          //   (tailwind-merge 同 specificity 后定义胜出,确保 20px 生效)
-          // 2026-09-07:去掉 hidden min-[1024px]:flex —— 展开态 header 只在侧边栏可见时渲染,
-          // 按钮恒 flex(旧规则曾在 640-1023px 把按钮藏成空白)
-          className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle')}
-          aria-label={t('collapse')}
-        >
-          {/* 图标 20px (h-5 w-5),2026-08-01 用户要求加大 */}
-          <PanelLeftRounded className="h-5 w-5" nudge={SIDEBAR_ARROW_NUDGE_LEFT} />
-        </Button>
-      </Tooltip>
+      {/* 2026-12-27 折叠兜底:展开态专属的收起按钮整块打 data-sidebar-expanded-only,
+          水合前(窄视口或桌面预水合折叠态)整块隐藏,不再悬在 60px 条外压住 AI 面板标题。
+          className="contents" 保持父级 flex 布局与改前一致(不新增盒模型)。 */}
+      <span data-sidebar-expanded-only className="contents">
+        <Tooltip content={t('collapse')} side="right">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onToggleCollapse}
+            // 2026-07-31 立:桌面端折叠按钮改用 TOPBAR_BTN_BASE + TOPBAR_BTN_W9 共享样式,
+            // 跟移动端关闭按钮 / 顶栏 Plus 按钮同源(bg-card + hover:bg-accent + text-foreground/80)
+            // 统一按钮风格,杜绝"桌面端用 hover:bg-foreground/20 / 移动端用 hover:bg-accent"风格漂移
+            // h-9 显式覆盖 TOPBAR_BTN_BASE 的 h-full(父容器 h-[44px] 用 h-full 会撑到 44px,跟其他元素不对齐)
+            // 2026-08-01 立:用户要求收起按钮默认无背景容器色,用 bg-transparent 覆盖 bg-card。
+            // 2026-08-01 立:用户要求"右上角的拉出缩回按钮图标加大,容器大小别变":
+            // - 容器 h-9 w-9 (36×36) 保持不变(跟顶栏其他按钮同尺寸)
+            // - 图标从 h-3.5 w-3.5 (14px) 加大到 h-5 w-5 (20px),更显眼易点击
+            // - 追加 [&>svg]:!h-5 [&>svg]:!w-5 覆盖 TOPBAR_BTN_BASE 末尾的 [&>svg]:!h-3.5 [&>svg]:!w-3.5
+            //   (tailwind-merge 同 specificity 后定义胜出,确保 20px 生效)
+            // 2026-09-07:去掉 hidden min-[1024px]:flex —— 展开态 header 只在侧边栏可见时渲染,
+            // 按钮恒 flex(旧规则曾在 640-1023px 把按钮藏成空白)
+            className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle')}
+            aria-label={t('collapse')}
+          >
+            {/* 图标 20px (h-5 w-5),2026-08-01 用户要求加大 */}
+            <PanelLeftRounded className="h-5 w-5" nudge={SIDEBAR_ARROW_NUDGE_LEFT} />
+          </Button>
+        </Tooltip>
+      </span>
     </div>
   )
 }

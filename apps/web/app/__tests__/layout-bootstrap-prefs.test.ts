@@ -26,17 +26,22 @@ function extractBootScript(): string {
     .replace(/\$\{rnGeometry\.sidebarCollapsedWidth\}/g, String(rnGeometry.sidebarCollapsedWidth))
 }
 
-function runBoot(opts: {
-  panelWidth?: number
-  panelVersion?: number
-  theme?: string
-  tauri?: boolean
-} = {}): void {
+function runBoot(
+  opts: {
+    panelWidth?: number
+    panelVersion?: number
+    theme?: string
+    tauri?: boolean
+    sidebarCollapsed?: boolean
+    sidebarWidth?: number
+  } = {},
+): void {
   window.localStorage.clear()
   delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
   delete (window as unknown as Record<string, unknown>).__TAURI__
   document.documentElement.className = ''
   document.documentElement.style.colorScheme = ''
+  document.documentElement.removeAttribute('data-sidebar-prehydrate-collapsed')
   for (const k of ['--ai-panel-width', '--ai-panel-occupy', '--sidebar-width']) {
     document.documentElement.style.removeProperty(k)
   }
@@ -47,6 +52,12 @@ function runBoot(opts: {
     )
   }
   if (opts.theme !== undefined) window.localStorage.setItem('theme', opts.theme)
+  if (opts.sidebarCollapsed !== undefined) {
+    window.localStorage.setItem('sidebar-collapsed', String(opts.sidebarCollapsed))
+  }
+  if (opts.sidebarWidth !== undefined) {
+    window.localStorage.setItem('sidebar-width', String(opts.sidebarWidth))
+  }
   if (opts.tauri) (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
 
   new Function(extractBootScript())()
@@ -105,5 +116,21 @@ describe('首屏 boot 偏好快照完整性', () => {
     runBoot({ panelWidth: 640 })
     expect(document.documentElement.classList.contains('dark')).toBe(false)
     expect(document.documentElement.style.getPropertyValue('--ai-panel-width')).toBe('640px')
+  })
+
+  it('存过折叠偏好(sidebar-collapsed=true):压窄 --sidebar-width 并打预水合折叠标记', () => {
+    runBoot({ sidebarCollapsed: true, sidebarWidth: 180 })
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('60px')
+    expect(document.documentElement.getAttribute('data-sidebar-prehydrate-collapsed')).toBe('true')
+  })
+
+  it('展开偏好(sidebar-collapsed=false)/无偏好:不打预水合折叠标记,宽度按存储值', () => {
+    runBoot({ sidebarCollapsed: false, sidebarWidth: 172 })
+    expect(document.documentElement.hasAttribute('data-sidebar-prehydrate-collapsed')).toBe(false)
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('172px')
+
+    runBoot()
+    expect(document.documentElement.hasAttribute('data-sidebar-prehydrate-collapsed')).toBe(false)
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('160px')
   })
 })

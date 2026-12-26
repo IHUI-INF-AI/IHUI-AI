@@ -214,12 +214,12 @@ const CustomNavSection = React.memo(function CustomNavSection({
     </div>
   )
   return (
-    <div className="pt-2">
+    <div data-sidebar-expanded-only className="pt-2">
       {/* 标题行字号/内边距对齐紧邻的「热门」等可折叠分组标题(text-sm、pb/pt-1.5);
           此前 text-xs 比所有邻居弱一档,视觉上像另一层东西。
           标题本身是折叠开关(与热门/管理一致),+ 号按钮 24×24 独立点击区,
           避免嵌套按钮:标题按钮只负责展开/收起,加号只负责打开添加弹层。 */}
-      <div className="flex items-center gap-1.5 px-2.5 pb-1.5 pt-1.5">
+      <div data-sidebar-expanded-only className="flex items-center gap-1.5 px-2.5 pb-1.5 pt-1.5">
         <TapTarget
           onClick={toggleOpen}
           aria-expanded={open}
@@ -253,6 +253,7 @@ const CustomNavSection = React.memo(function CustomNavSection({
         (customItems.length === 0 ? (
           <TapTarget
             onClick={openDialog}
+            data-sidebar-expanded-only
             className={cn(
               'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-body font-medium leading-none whitespace-nowrap transition-colors',
               'text-muted-foreground/60 hover:bg-sidebar-item-hover-bg hover:text-foreground',

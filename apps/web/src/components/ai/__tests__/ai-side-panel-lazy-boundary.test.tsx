@@ -243,7 +243,7 @@ describe('AISidePanel 懒加载边界 · L2 inferVendor 来自零依赖模块', 
   })
 })
 
-describe('AISidePanel 懒加载边界 · L3 BrandIconDeferred 等尺寸占位', () => {
+describe('AISidePanel 懒加载边界 · L3 BrandIconDeferred 等尺寸占位(真实品牌图)', () => {
   const anchor = 'function BrandIconDeferred'
   const start = HELPER_SRC.indexOf(anchor)
 
@@ -252,18 +252,23 @@ describe('AISidePanel 懒加载边界 · L3 BrandIconDeferred 等尺寸占位', 
     expect(HELPER_SRC).toMatch(/const\s+BrandIconLazy\s*=\s*dynamic\(/)
   })
 
-  it('fallback 占位带 aria-hidden 且按 size 设宽高(加载完成时不跳动)', () => {
+  it('fallback 占位按 size 设宽高并直出真实 logo 图(加载完成时不跳动、不留空槽)', () => {
     expect(start).toBeGreaterThan(-1)
     const end = HELPER_SRC.indexOf('\n}', start)
     expect(end, 'BrandIconDeferred 函数体应有结束').toBeGreaterThan(start)
     const body = HELPER_SRC.slice(start, end)
 
-    expect(body, 'fallback 应渲染 <span> 占位').toMatch(/<span/)
+    // 2026-12-27 李总截图根治:旧占位是 bg-muted 空方块,暗色面板里肉眼就是空白 logo 槽;
+    // 现改为同尺寸直出真实品牌图 logo-36.png(SSR 可直出,预水合不再空洞)。
+    expect(body, 'fallback 应渲染 <span> 占位容器').toMatch(/<span/)
     expect(body, '占位不得被读屏命中').toMatch(/aria-hidden/)
     expect(body, '占位应按 size 设宽高').toMatch(
       /style=\{\{\s*width:\s*size\s*,\s*height:\s*size\s*\}\}/,
     )
-    expect(body, '占位应有 muted 同色底').toMatch(/inline-block shrink-0 rounded bg-muted/)
+    expect(body, '占位内应直出真实品牌图').toMatch(
+      /<img[\s\S]*src="\/images\/logo-36\.png[^"]*"[\s\S]*width=\{size\}[\s\S]*height=\{size\}/,
+    )
+    expect(body, '不得退回空方块占位').not.toContain('bg-muted')
     expect(body, '应挂 React.Suspense 边界').toMatch(/React\.Suspense/)
     expect(body, '应把 size/className/vendor/fallbackIcon 透传给懒加载图标').toMatch(
       /<BrandIconLazy[\s\S]*size=\{size\}/,

@@ -2096,6 +2096,55 @@ iframe::-webkit-scrollbar {
 }
 
 /* ============================================================
+ * 桌面宽视口(≥1024px)侧栏折叠偏好的水合前兜底(2026-12-27 李总截图根治)
+ * 病象:用户存过 sidebar-collapsed=true 时,SSR HTML 永远按展开态输出侧栏内容,
+ *   只有 layout.tsx 内联脚本把 --sidebar-width 压成 60px;React 水合前,展开态的
+ *   长 logo、收起按钮、导航文字、任务列表卡片、登录按钮全部溢出 60px 盒,
+ *   直接压在右侧 AI 面板上(收起按钮正好压住面板标题「空工作区」)。
+ * 根因:上一格的「默认拒绝」折叠兜底只写在 @media (max-width: 1023px) 里,
+ *   桌面宽视口靠 localStorage 折叠记忆的预水合档完全没有兜底。
+ * 修法:内联脚本读折叠偏好时给 <html> 打 data-sidebar-prehydrate-collapsed='true',
+ *   这里不限视口复用同一套「默认拒绝」结构契约(展开态专属整块隐藏 + nav 内除首图标
+ *   全隐藏 + 触发器居中);Sidebar 恢复折叠 state 并把真实折叠分支提交进 DOM 后,
+ *   由 Sidebar 的 effect removeAttribute 撤掉该属性,运行期不留任何残留。
+ * 宽度不在此写死,仍由内联脚本预设的 --sidebar-width 决定;仅夹紧上下限防止 60px 盒被撑开。
+ * ============================================================ */
+/* overflow: hidden 为兜底裁剪:即使未来新增了未打标记的展开态内容,也不许溢出 60px 盒压住 AI 面板 */
+html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] {
+  width: var(--sidebar-collapsed-width);
+  min-width: var(--sidebar-collapsed-width);
+  max-width: var(--sidebar-collapsed-width);
+  overflow: hidden;
+}
+html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] [data-sidebar-expanded-only] {
+  display: none;
+}
+html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] nav a > :not(svg),
+html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] nav button > :not(svg),
+html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] nav a > svg:not(:first-child),
+html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] nav button > svg:not(:first-child) {
+  display: none;
+}
+html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] [data-sidebar-header-expanded] {
+  justify-content: center;
+}
+html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] nav a,
+html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] nav button {
+  justify-content: center;
+  width: 2.25rem; /* 36px = w-9,与折叠态 NAV_ITEM_COLLAPSED_CLASS 一致 */
+  margin-left: auto;
+  margin-right: auto;
+}
+html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] [data-sidebar-rail-trigger] {
+  width: 2.25rem; /* 36px = w-9 */
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 0;
+  padding-right: 0;
+  justify-content: center;
+}
+
+/* ============================================================
  * 大屏指挥台(2026-10-29):工作台沉浸模式下隐藏全局主导航。
  * - 开关由 WorkbenchShell 写在 html[data-workbench-immersive];
  * - 锚点 data-main-sidebar 同时挂在 Sidebar 桌面 aside 与 GlobalShell 的 Suspense 占位上,

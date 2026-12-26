@@ -54,6 +54,7 @@ function SidebarChatHistoryFallback() {
   return (
     <div
       role="region"
+      data-sidebar-expanded-only
       aria-label={tChatHistory('title')}
       className="mb-1 w-full rounded-lg bg-card p-1.5"
     >
@@ -137,6 +138,26 @@ const Sidebar = React.memo(function Sidebar({
       // localStorage 不可用
     }
   }, [collapsed])
+
+  // 2026-12-27 李总截图根治:预水合折叠兜底撤除。
+  // layout.tsx 内联脚本在「已存 sidebar-collapsed=true」时给 <html> 打
+  // data-sidebar-prehydrate-collapsed='true',globals.css 据此在 React 水合前把 SSR 展开态
+  // 侧栏按折叠条渲染(展开专属文字/按钮整块隐藏、nav 默认只留首图标、触发器居中,不再溢出压住 AI 面板)。
+  // 本 effect 在 React 已把真实折叠状态提交进 DOM 之后才撤掉该属性:
+  // 存过折叠偏好 ⇒ 等 collapsed 恢复为 true 的那一帧再撤;展开/无偏好 ⇒ 内联脚本本就没打标记。
+  React.useEffect(() => {
+    const root = document.documentElement
+    if (!root.hasAttribute('data-sidebar-prehydrate-collapsed')) return
+    let savedCollapsed = false
+    try {
+      savedCollapsed = localStorage.getItem('sidebar-collapsed') === 'true'
+    } catch {
+      // localStorage 不可用:按未保存折叠处理
+    }
+    if (!savedCollapsed || collapsed || isNarrowViewport) {
+      root.removeAttribute('data-sidebar-prehydrate-collapsed')
+    }
+  }, [collapsed, isNarrowViewport])
 
   // 跨标签页同步:其他标签页切换折叠时,本标签页跟随(与 GlobalShell 旧逻辑一致)
   React.useEffect(() => {
@@ -504,6 +525,7 @@ const Sidebar = React.memo(function Sidebar({
             aria-expanded={showSecondaryGroups}
             aria-controls={moreGroupContentId}
             data-testid="sidebar-more-toggle"
+            data-sidebar-expanded-only
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground focus-visible:outline-none"
           >
             <ChevronDown

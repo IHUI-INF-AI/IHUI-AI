@@ -460,7 +460,12 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
   // 只给"校验中"加载态,绝不渲染「请先登录」,否则冷启动静默续期中的已登录用户被画成被踢出。
   if (!ready) {
     return (
-      <div role="region" aria-label={t('title')} className="mb-1 w-full rounded-lg bg-card p-1.5">
+      <div
+        role="region"
+        data-sidebar-expanded-only
+        aria-label={t('title')}
+        className="mb-1 w-full rounded-lg bg-card p-1.5"
+      >
         <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span>{tc('history')}</span>
         </div>
@@ -474,7 +479,12 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
 
   if (!isAuthenticated) {
     return (
-      <div role="region" aria-label={t('title')} className="mb-1 w-full rounded-lg bg-card p-1.5">
+      <div
+        role="region"
+        data-sidebar-expanded-only
+        aria-label={t('title')}
+        className="mb-1 w-full rounded-lg bg-card p-1.5"
+      >
         <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span>{tc('history')}</span>
         </div>
@@ -1176,7 +1186,12 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
 
   return (
     <>
-      <div role="region" aria-label={t('title')} className="mb-1 w-full rounded-lg bg-card p-1.5">
+      <div
+        role="region"
+        data-sidebar-expanded-only
+        aria-label={t('title')}
+        className="mb-1 w-full rounded-lg bg-card p-1.5"
+      >
         {/* 2026-12-22 实测补：侧栏被总管工作区挤到 144px 时，右侧「计数 + 3 枚图标」共 101px
             会把标题压成「任…」。改 flex-wrap：宽屏仍单行左右分布；窄到放不下时图标簇
             折到第二行右对齐，标题至少完整可读。 */}
