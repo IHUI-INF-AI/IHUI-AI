@@ -148,10 +148,15 @@ export interface Model {
   /** per_call 三档售价(分/次,已乘倍率) */
   relayTieredCallPricesCents?: { le256k: number; mid: number; gt512k: number } | null
   // --- 价格对比字段(2026-09-16 立,对齐同类网关的官方价/实付价对照) ---
-  /** 官方/上游参考输入价(分/千 token) */
+  /** 厂商官方牌价输入价(分/千 token) */
   relayOfficialInputPricePer1k?: number
-  /** 官方/上游参考输出价(分/千 token) */
+  /** 厂商官方牌价输出价(分/千 token) */
   relayOfficialOutputPricePer1k?: number
+  /** 官方牌价是否已核对 */
+  relayOfficialPriceVerified?: boolean
+  /** 实付价 ÷ 官方牌价(官方价 = 1x);未收录官方价时为 null */
+  relayOfficialInputMultiplier?: number | null
+  relayOfficialOutputMultiplier?: number | null
   /** 网关实付输入价(分/千 token,= 官价 × 倍率) */
   relayInputPricePer1k?: number
   /** 网关实付输出价(分/千 token) */

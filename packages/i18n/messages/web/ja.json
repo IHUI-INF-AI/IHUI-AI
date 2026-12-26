@@ -9262,8 +9262,8 @@
       "colModel": "モデル",
       "colVendor": "ベンダー",
       "colContext": "コンテキスト",
-      "colMultiplier": "倍率",
-      "colPoints": "智匯値倍率",
+      "colMultiplier": "ゲートウェイ加価",
+      "colPoints": "公式価格倍率（入力/出力）",
       "colSort": "表示順",
       "colStatus": "状態",
       "colUpdatedAt": "更新日時",
@@ -9293,9 +9293,9 @@
       "editTitle": "モデルを編集",
       "displayName": "表示名",
       "displayNamePlaceholder": "空欄なら既定の名前を使用",
-      "pointsLabel": "通常の智匯値倍率",
-      "pointsHint": "通常基準はコスト×3 で固定。期間限定キャンペーンで引き下げ可能、表示価格＝実際の課金価格。",
-      "priceLabel": "販売倍率",
+      "pointsLabel": "通常販売価格帯（内部値）",
+      "pointsHint": "入力・出力の販売価格から算出。倍率＝販売価格÷ベンダー公式価格（公式価格＝1x）。期間限定キャンペーンで引き下げ可能。",
+      "priceLabel": "ゲートウェイ加価倍率",
       "sortLabel": "表示順（小さい順）",
       "cancel": "キャンセル",
       "save": "保存"
@@ -29073,6 +29073,7 @@
   },
   "models": {
     "relay": {
+      "officialMultiplier": "公式価格倍率",
       "timeRules": "時間帯別料金",
       "timeRuleAllModels": "全モデル",
       "timeRuleAllDays": "毎日",
