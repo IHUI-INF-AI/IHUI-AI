@@ -46,6 +46,7 @@ const SAFE_TARGETS = [
   { p: 'apps/api/dist', why: 'api 构建产物(tsx watch 直跑 src)' },
   { p: 'apps/desktop/src-tauri/target', why: 'Rust 编译产物(cargo build 重建)' },
   { p: 'apps/mobile-rn/android/app/build', why: 'Android gradle 构建产物' },
+  { p: 'apps/mobile-rn/android/app/.cxx', why: 'Android NDK/CMake 中间产物(自动重建,2026-12-27 补入白名单)' },
   { p: 'apps/mobile-rn/android/.gradle', why: 'Android 本地 gradle 缓存' },
   { p: 'apps/miniapp-taro/dist', why: 'Taro 编译产物(重新编译)' },
   { p: '.cxx-modules-staging', why: '第三方 IDE CXX 模块暂存' },
