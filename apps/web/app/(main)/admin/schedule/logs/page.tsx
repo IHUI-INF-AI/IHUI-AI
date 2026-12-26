@@ -27,9 +27,11 @@ import { JobLogDetailDialog } from './JobLogDetailDialog'
 import { PAGE_SIZE, EMPTY_SEARCH, fetchJobLogs, clearJobLogs, deleteJobLog } from './helpers'
 import type { JobLog, JobLogSearch } from './types'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { confirmDialog } from '@/components/feedback'
 
 export default function JobLogsPage() {
   const t = useTranslations('admin.scheduleLogs')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const [search, setSearch] = React.useState<JobLogSearch>(EMPTY_SEARCH)
   const [page, setPage] = React.useState(1)
@@ -73,7 +75,14 @@ export default function JobLogsPage() {
     setPage(1)
   }
   function handleDelete(item: JobLog) {
-    delMut.mutate(item.jobLogId)
+    void confirmDialog({
+      title: tc('delete'),
+      content: tc('confirmIrreversibleDesc'),
+      confirmText: tc('delete'),
+      variant: 'danger',
+    }).then((ok) => {
+      if (ok) delMut.mutate(item.jobLogId)
+    })
   }
 
   return (

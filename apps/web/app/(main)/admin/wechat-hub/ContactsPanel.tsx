@@ -29,6 +29,7 @@ import GroupMembersCard from './GroupMembersCard'
 import ContactPlatformActions from './ContactPlatformActions'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
+import { useDebounce } from '@/hooks/use-debounce'
 
 export default function ContactsPanel({
   accountId,
@@ -41,14 +42,15 @@ export default function ContactsPanel({
 }) {
   const t = useTranslations('admin.wechatContactsPanel')
   const [query, setQuery] = React.useState('')
+  const debouncedQuery = useDebounce(query.trim(), 300)
   const [contactId, setContactId] = React.useState<string | null>(null)
   const [remark, setRemark] = React.useState('')
   const [tags, setTags] = React.useState('')
   const [blocked, setBlocked] = React.useState(false)
 
   const contactsQuery = useQuery({
-    queryKey: ['wechat-hub', 'contacts', accountId, query],
-    queryFn: () => wechatHubApi.contacts(accountId, query),
+    queryKey: ['wechat-hub', 'contacts', accountId, debouncedQuery],
+    queryFn: () => wechatHubApi.contacts(accountId, debouncedQuery),
     refetchInterval: 30_000,
   })
   const saveMutation = useMutation({

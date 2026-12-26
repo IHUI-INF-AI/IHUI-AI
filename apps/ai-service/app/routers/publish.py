@@ -1238,6 +1238,7 @@ def _serialize_results_to_platforms(results: Any) -> list[dict[str, Any]]:
 async def list_tasks(
     request: Request,
     status: str | None = Query(default=None),
+    platform: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
 ) -> dict[str, Any]:
@@ -1255,8 +1256,17 @@ async def list_tasks(
             conditions.append(f"status=${idx}")
             args.append(status)
             idx += 1
+        if platform:
+            conditions.append(
+                f"EXISTS (SELECT 1 FROM jsonb_array_elements(t.targets) target "
+                f"WHERE target->>'platform' = ${idx})"
+            )
+            args.append(platform)
+            idx += 1
 
         where = f"WHERE {' AND '.join(conditions)}"
+        # 分页总数必须用同一组过滤条件统计，否则前端分页器会把「本页条数」误当总数导致翻不到后面的记录。
+        total = await conn.fetchval(f"SELECT count(*) FROM publish_tasks t {where}", *args)
         # 已排期任务按计划时间正序:最该发的排最前,超时任务不会被新创建的任务压到后面。
         order_by = (
             "scheduled_at ASC NULLS LAST, created_at DESC"
@@ -1297,7 +1307,15 @@ async def list_tasks(
             }
             for r in rows
         ]
-        return _wrap_ok({"items": items, "count": len(items), "limit": limit, "offset": offset})
+        return _wrap_ok(
+            {
+                "items": items,
+                "count": len(items),
+                "total": int(total or 0),
+                "limit": limit,
+                "offset": offset,
+            }
+        )
     finally:
         await conn.close()
 

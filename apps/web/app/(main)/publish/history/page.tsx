@@ -14,14 +14,17 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, BarChart3 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
-import { useToast } from '@/hooks/use-toast'
 import { SchedulerBanner, type SchedulerSnapshot } from '@/components/publish/SchedulerBanner'
 import { StatsCards } from './StatsCards'
 import { FilterBar } from './FilterBar'
 import { TaskCard } from './TaskCard'
 import { normalizeHistoryStatusFilter, normalizeHistoryTaskFocus } from './history-helpers'
-import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { ListPager, PageShell } from '@/components/common'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
+
+/** 发布历史每页条数：翻页由服务端 offset/total 驱动，筛选也下沉到服务端。 */
+const PAGE_SIZE = 20
 
 interface Target {
   platform: string
@@ -75,10 +78,14 @@ interface Stats {
 
 export default function HistoryPage() {
   const t = useTranslations('publish')
-  const toast = useToast()
+  const tc = useTranslations('common')
+  const tdt = useTranslations('dataTable')
   const [tasks, setTasks] = React.useState<Task[]>([])
+  const [total, setTotal] = React.useState(0)
+  const [page, setPage] = React.useState(1)
   const [stats, setStats] = React.useState<Stats>({})
   const [loading, setLoading] = React.useState(true)
+  const [loadError, setLoadError] = React.useState<string | null>(null)
   const [filterPlatform, setFilterPlatform] = React.useState<string>('all')
   const [filterStatus, setFilterStatus] = React.useState<string>('all')
   const [expanded, setExpanded] = React.useState<Set<number>>(new Set())
@@ -88,21 +95,34 @@ export default function HistoryPage() {
     async (silent = false) => {
       if (!silent) setLoading(true)
       try {
+        const qs = new URLSearchParams({
+          limit: String(PAGE_SIZE),
+          offset: String((page - 1) * PAGE_SIZE),
+        })
+        if (filterStatus !== 'all') qs.set('status', filterStatus)
+        if (filterPlatform !== 'all') qs.set('platform', filterPlatform)
         const [histRes, statsRes] = await Promise.all([
-          apiOrThrow<{ items?: Task[]; list?: Task[] } | Task[]>('/api/publish/tasks?limit=50'),
+          apiOrThrow<{ items?: Task[]; list?: Task[]; total?: number } | Task[]>(
+            `/api/publish/tasks?${qs.toString()}`,
+          ),
           apiOrThrow<Stats>('/api/publish/stats').catch(() => ({})),
         ])
         const list = Array.isArray(histRes) ? histRes : (histRes.items ?? histRes.list ?? [])
+        const nextTotal = Array.isArray(histRes)
+          ? list.length
+          : Math.max(0, histRes.total ?? list.length)
         setTasks(list)
+        setTotal(nextTotal)
+        setLoadError(null)
         setStats(statsRes)
       } catch (e) {
         // 后台轮询失败不弹 toast:网络抖动时不要让用户每隔 20 秒被打断一次。
-        if (!silent) toast.error(toUserFriendlyMessage(e))
+        if (!silent) setLoadError(toUserFriendlyMessage(e) || t('history.loadFailed'))
       } finally {
         if (!silent) setLoading(false)
       }
     },
-    [toast],
+    [page, filterPlatform, filterStatus, t],
   )
 
   React.useEffect(() => {
@@ -158,6 +178,7 @@ export default function HistoryPage() {
       return next
     })
     setFilterStatus((prev) => (prev === 'all' || focusedTask.status === prev ? prev : 'all'))
+    setPage(1)
     const timer = window.setTimeout(() => {
       document
         .getElementById(`publish-task-${focusedTask.id}`)
@@ -172,14 +193,8 @@ export default function HistoryPage() {
     })
   }
 
-  const filtered = tasks.filter((task) => {
-    if (filterStatus !== 'all' && task.status !== filterStatus) return false
-    if (filterPlatform !== 'all') {
-      const has = task.targets?.some((tg) => tg.platform === filterPlatform)
-      if (!has) return false
-    }
-    return true
-  })
+  const filtered = tasks
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
     <PageShell className="space-y-4">
@@ -191,14 +206,27 @@ export default function HistoryPage() {
       <StatsCards stats={stats} failureKinds={stats.failureKinds} />
       <FilterBar
         filterPlatform={filterPlatform}
-        onFilterPlatformChange={setFilterPlatform}
+        onFilterPlatformChange={(value) => {
+          setFilterPlatform(value)
+          setPage(1)
+        }}
         filterStatus={filterStatus}
-        onFilterStatusChange={setFilterStatus}
+        onFilterStatusChange={(value) => {
+          setFilterStatus(value)
+          setPage(1)
+        }}
       />
       {loading ? (
         <div className="flex items-center justify-center py-8">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
+      ) : loadError ? (
+        <ErrorState
+          message={loadError}
+          onRetry={() => void load()}
+          retryLabel={tc('retry')}
+          dense
+        />
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
           <BarChart3 className="h-8 w-8 text-muted-foreground" />
@@ -224,6 +252,17 @@ export default function HistoryPage() {
           ))}
         </div>
       )}
+      {!loading && !loadError && total > PAGE_SIZE ? (
+        <ListPager
+          summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+          page={page}
+          totalPages={totalPages}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+          prevLabel={tdt('prevPageAriaLabel')}
+          nextLabel={tdt('nextPageAriaLabel')}
+        />
+      ) : null}
     </PageShell>
   )
 }

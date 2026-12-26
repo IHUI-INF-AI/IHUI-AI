@@ -662,20 +662,23 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
         page: z.coerce.number().int().min(1).default(1),
         pageSize: z.coerce.number().int().min(1).max(100).default(20),
         examId: z.uuid().optional(),
+        search: z.string().trim().max(100).optional(),
       })
       .safeParse(request.query)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
     const userId = request.userId!
-    const { list, total } = await findMyExamRecords(userId, {
+    const { list, total, stats } = await findMyExamRecords(userId, {
       page: parsed.data.page,
       pageSize: parsed.data.pageSize,
+      search: parsed.data.search || undefined,
     })
     return reply.send(
       success({
         list,
         total,
+        stats,
         page: parsed.data.page,
         pageSize: parsed.data.pageSize,
       }),

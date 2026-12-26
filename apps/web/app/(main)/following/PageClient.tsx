@@ -68,10 +68,25 @@ function FollowingContent() {
 
   const { data: myFollowing } = useQuery({
     queryKey: ['follows', 'following', 'ids'],
-    queryFn: () =>
-      apiOrThrow<{ list: FollowUser[] }>(`/api/follows/following?pageSize=100`).then(
-        (d) => d.list ?? [],
-      ),
+    queryFn: async () => {
+      // 只取第一页 100 条会让关注超过 100 人的用户在「粉丝」页误判未关注，进而重复关注报错。
+      const all: FollowUser[] = []
+      const seen = new Set<string>()
+      for (let p = 1; p <= 50; p += 1) {
+        const r = await apiOrThrow<{ list: FollowUser[] }>(
+          `/api/follows/following?page=${p}&pageSize=100`,
+        )
+        const pageList = r.list ?? []
+        for (const u of pageList) {
+          if (!seen.has(u.userId)) {
+            seen.add(u.userId)
+            all.push(u)
+          }
+        }
+        if (pageList.length < 100) break
+      }
+      return all
+    },
     enabled: allow,
   })
 

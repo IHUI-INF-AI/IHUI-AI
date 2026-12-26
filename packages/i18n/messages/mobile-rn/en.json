@@ -193,7 +193,7 @@
     "matText": "Text",
     "inputPlaceholder": "Ask anything",
     "modelSelectTitle": "Select Model",
-    "modelSelectSearchCount": "{count} models found",
+    "modelSelectSearchCount": "{count} models match your search",
     "modelSelectAgentCount": "{count} agents",
     "modelSelectGroupCount": "{count} models · grouped by category",
     "modelSearchPlaceholder": "Search models or vendors",
@@ -805,7 +805,7 @@
     "modelPoolOps": "Platform ops pool",
     "modelTagOfficial": "Stable",
     "modelTagSubsidy": "Subsidized",
-    "modelLockedHint": "Upgrade required to use",
+    "modelLockedHint": "Membership upgrade required to use",
     "modelFree": "Free",
     "modelNotConfigured": "API Key for current model is not configured, set it up in one click on the Models page",
     "reasoningEffortLabel": "Reasoning depth",
@@ -830,7 +830,7 @@
     "assetCatAudio": "Audio",
     "loginToSend": "Please sign in before sending messages",
     "vipOnlyModel": "VIP-only model. Subscribe to use.",
-    "openVipBtn": "Subscribe",
+    "openVipBtn": "Upgrade membership",
     "reloginBtn": "Sign in again",
     "connectFailRetry": "Connection failed. Please retry.",
     "noMsgToTts": "No message to convert",
@@ -848,7 +848,7 @@
     "favOn": "Favorited",
     "favOff": "Unfavorited",
     "annotHint": "Annotation inserted into input",
-    "histLoadFailRetry": "Failed to load history. Please retry.",
+    "histLoadFailRetry": "Failed to load chat history. Please retry.",
     "annotImgAdded": "Annotation image inserted into input",
     "annotAdded": "Annotation inserted into input",
     "menuSwitchModel": "Switch model",
@@ -863,7 +863,7 @@
     "menuVoiceNote": "Voice notes",
     "menuWebLink": "Web link",
     "menuFileUpload": "Upload file",
-    "menuHistory": "History",
+    "menuHistory": "Chat history",
     "menuRemoteControl": "Remote Control",
     "menuInfiniteCanvas": "Infinite Canvas",
     "modelSwitchStopped": "Switched to {model}. This response was stopped.",
@@ -985,7 +985,7 @@
         "stop": "Stop recording",
         "retry": "Retry",
         "saveAudioOnly": "Save audio only",
-        "insertToInput": "Insert into message",
+        "insertToInput": "Insert into chat",
         "cancel": "Cancel recording",
         "dismiss": "Close"
       },
@@ -1439,7 +1439,7 @@
     "batchDelete": "Delete",
     "cancelSelection": "Cancel selection",
     "newChat": "New Task",
-    "history": "History",
+    "history": "Chat history",
     "taskList": "Tasks",
     "thisWeek": "This week",
     "thisMonth": "This month",
@@ -1567,7 +1567,7 @@
   "aiAssistant": {
     "gatewayRetry": "Retry {attempt}/{max}, resuming in {seconds}s",
     "title": "AI Assistant",
-    "subtitle": "Select an agent to start",
+    "subtitle": "Select an agent to start a chat",
     "searchPlaceholder": "Search agents",
     "empty": "No agents available",
     "useCount": "{count} uses",
@@ -1817,7 +1817,7 @@
     "addFile": "Add file",
     "compactButton": "Compact context",
     "compactSuccess": "Context compacted: {before} → {after} tokens (saved {saved})",
-    "compactTooFew": "Too few messages to compact",
+    "compactTooFew": "Too few messages in this chat to compact",
     "compactIncompressible": "Nothing left to compact in this context",
     "compactFailed": "Compaction failed",
     "compactNoSession": "Conversation not linked yet, compaction unavailable",
@@ -1955,7 +1955,7 @@
   },
   "agentChat": {
     "offlineReply": "On-device offline reply",
-    "empty": "No messages yet. Send the first one to start",
+    "empty": "No messages yet. Send your first message to start a chat.",
     "placeholder": "Type a message...",
     "send": "Send",
     "stop": "Stop",
@@ -2420,7 +2420,7 @@
     "title": "Earnings",
     "today": "Today",
     "total": "Total",
-    "withdrawable": "Withdrawable",
+    "withdrawable": "Withdrawable balance",
     "withdraw": "Withdraw",
     "sectionTitle": "Earnings Details",
     "empty": "No earnings yet",
@@ -2586,7 +2586,7 @@
     "title": "Order Tracking",
     "empty": "No tracking updates yet",
     "location": "Current Location",
-    "loadFailed": "Failed to load tracking"
+    "loadFailed": "Failed to load order tracking"
   },
   "player": {
     "noUrl": "No video URL available",
@@ -3270,7 +3270,7 @@
     "tabTopup": "Top up",
     "currentSubscription": "Current subscription",
     "expiresAt": "Expires",
-    "remaining": "Remaining quota",
+    "remaining": "Remaining balance",
     "unlimited": "Unlimited",
     "noSubscription": "No active subscription",
     "noPlans": "No plans available",
@@ -3286,7 +3286,7 @@
     "loadFailed": "Failed to load subscription info",
     "submitFailed": "Submission failed, please try again later",
     "amountLabel": "Top-up amount (CNY)",
-    "amountRange": "Amount must be between {min} and {max} CNY",
+    "amountRange": "Top-up amount must be between {min} and {max} CNY",
     "wechat": "WeChat Pay",
     "alipay": "Alipay",
     "payNow": "Pay now",
@@ -4084,7 +4084,7 @@
     "title": "Membership Benefits"
   },
   "vipTrader": {
-    "openTitle": "Upgrade"
+    "openTitle": "Upgrade membership"
   },
   "wallet": {
     "points": "Points",
@@ -4626,7 +4626,7 @@
     "orderNo": "Order No.",
     "paidAt": "Paid at",
     "product": "Product",
-    "status": "Status",
+    "status": "Order status",
     "title": "Order Details",
     "contactSeller": "Contact seller",
     "contactBody": "For issues contact us on WeChat: aizhs_kefu",
@@ -4703,7 +4703,7 @@
     "basic": "Basic",
     "enterprise": "Enterprise",
     "feature": "Feature",
-    "loadFailed": "Failed to load",
+    "loadFailed": "Failed to load membership comparison",
     "premium": "Premium",
     "title": "VIP Compare"
   },
@@ -5226,7 +5226,7 @@
     "points": "My Points",
     "coupons": "Coupons",
     "orders": "My Orders",
-    "expireAt": "Valid until {date}",
+    "expireAt": "Membership valid until {date}",
     "noExpire": "No expiry information",
     "renew": "Renew now",
     "recentOrders": "Recent orders",
@@ -5819,7 +5819,7 @@
   },
   "repoWiki": {
     "title": "Repo Wiki",
-    "description": "Auto-generate architecture & module docs from your local repo",
+    "description": "Auto-generate architecture & module knowledge base from your local code repo",
     "repoNamePlaceholder": "Enter repository name",
     "needRepoName": "Please enter a repository name",
     "listTitle": "Documents",
@@ -6033,7 +6033,7 @@
     "decision": {
       "planBlocked": "Plan blocked",
       "securityBlocked": "Blocked by security policy",
-      "roleDenied": "Denied by role policy",
+      "roleDenied": "Denied by role permission policy",
       "turnDenied": "Disabled for this turn",
       "rejectedByUser": "Rejected by you",
       "approvalTimeout": "Approval timed out",
@@ -6159,10 +6159,10 @@
     "faqTitle": "FAQ",
     "faqContent": "FAQ about top-up & orders",
     "faqOk": "Got it",
-    "tip1": "Points usually arrive instantly; pull to refresh if not",
-    "tip2": "If payment completed but stuck, check orders first; do not pay twice",
+    "tip1": "Points usually arrive instantly after top-up; if your balance hasn't updated, pull to refresh on the My Points page.",
+    "tip2": "If WeChat charged you but you're stuck on the result page, check order status first; do not top up again.",
     "tip3": "Keep your order number for support",
-    "tip4": "If delayed, contact support with order details",
+    "tip4": "If not credited for a long time, contact support with your order number and top-up time.",
     "tip5": "Top-ups are non-refundable"
   },
   "devEnterCover": {
@@ -6228,7 +6228,7 @@
     "verifySuccess": "Verified",
     "verifyFailed": "Verification failed",
     "doneTitle": "All set",
-    "doneDesc": "Provider created — your key is ready to use (no platform fee)."
+    "doneDesc": "Provider created — your key is ready to call models (no platform fee)."
   },
   "popularCourses": {
     "tabHotIntro": "Popular intro",
@@ -6688,7 +6688,7 @@
     "firstBonus": "First share bonus: {n} points",
     "inviteNote": "Invite friends; both earn points after signup",
     "rewardUnit": " points",
-    "footnote": "Points can be redeemed for compute & membership perks",
+    "footnote": "Points can be redeemed for model compute & membership perks",
     "claimBtn": "Claim {n} points"
   },
   "dist": {
@@ -7074,7 +7074,7 @@
     "loginRequired": "Sign in to view your favorited items"
   },
   "eduAiPage": {
-    "aigcAlternatives": "Alternatives",
+    "aigcAlternatives": "Alternative tools",
     "aigcApi": "API",
     "aigcCons": "Cons",
     "aigcCoreFeatures": "Core features",
@@ -7665,7 +7665,7 @@
     "backToMarket": "Back to market",
     "author": "Author",
     "updatedAt": "Updated",
-    "description": "Description",
+    "description": "Skill description",
     "tagsLabel": "Tags",
     "loadFailed": "Failed to load",
     "count": "{count} skills",
@@ -8098,8 +8098,8 @@
     "dispatchNotice": "Sent to this agent. Its reply will appear in team chat.",
     "discussFailed": "The team discussion did not start: {reason}",
     "discussSkippedFallback": "The team discussion was not started this time.",
-    "discussNoticeAll": "Sent to the whole team. Replies will appear in team chat automatically.",
-    "discussNoticeRounds": "Sent to the whole team with {rounds} automatic discussion rounds. Replies will appear in team chat automatically.",
+    "discussNoticeAll": "Sent to the whole agent team. Replies will appear in team chat automatically.",
+    "discussNoticeRounds": "Sent to the whole agent team with {rounds} automatic discussion rounds. Replies will appear in team chat automatically.",
     "discussNoticeAgents": "Sent to all {count} agents on the team. Replies will appear in team chat automatically.",
     "discussNoticeAgentsRounds": "Sent to all {count} agents on the team with {rounds} automatic discussion rounds. Replies will appear in team chat automatically.",
     "markedRead": "Marked {count} messages as read.",
@@ -8150,7 +8150,7 @@
     "periodLabel": "Accounting / filing period",
     "txLabel": "Transactions (JSON)",
     "txPh": "e.g. [{\"date\":\"2026-11-03\",\"type\":\"sales\",\"amount\":\"113000\",\"method\":\"bank\",\"tax_rate\":\"0.13\",\"invoice\":\"special\",\"summary\":\"Product sale\"}]",
-    "txHint": "Optional: if empty, the AI first asks for transactions or parses uploaded invoices and bank receipts.",
+    "txHint": "Optional: if empty, the AI first asks for transactions in chat, or parses uploaded invoices and bank receipts.",
     "txInvalid": "Transactions must be a valid JSON array",
     "bookkeepingCta": "Start AI Bookkeeping",
     "pluginHint": "The instruction auto-carries the ai_bookkeeping plugin; phase progress streams live in the AI chat panel.",
@@ -8248,7 +8248,7 @@
     "closeA11y": "Close introduction popup",
     "levelIndex": {
       "title": "Membership levels",
-      "levelText": "Your growth points determine your level. Higher levels unlock more benefits.",
+      "levelText": "Growth points determine your membership level; higher levels unlock more exclusive benefits.",
       "btnConfirm": "Subscribe"
     }
   },
@@ -8481,7 +8481,7 @@
     "remaining": "Available",
     "history": "Recent analyses",
     "noHistory": "No analyses yet",
-    "balanceNotEnough": "Not enough credits",
+    "balanceNotEnough": "Insufficient balance",
     "analysisFailed": "Analysis failed",
     "analyseTitle": "Stock analysis",
     "symbolPlaceholder": "Ticker, e.g. AAPL",
@@ -8544,11 +8544,11 @@
     "result": "Result"
   },
   "pluginMarketTab": {
-    "project": "Built-in",
-    "market": "Marketplace"
+    "project": "Built-in plugins",
+    "market": "Marketplace plugins"
   },
   "pluginMarketSearch": {
-    "placeholder": "Search name, description or category"
+    "placeholder": "Search plugin name, description or category"
   },
   "pluginMarket": {
     "install": "Enable",
@@ -8590,7 +8590,7 @@
     "s1b1": "Within 7 days of payment with zero credits used: full refund to the original payment method.",
     "s1b2": "Partially used credits: we deduct the retail price of the credits consumed and refund the rest; the deduction never exceeds the amount paid.",
     "s1b3": "After 7 days: refunds are no longer available, but remaining credits can be applied to your next renewal.",
-    "s1b4": "Renewals follow the same rules as first purchases; discounts are not refunded separately, only the amount actually paid is counted.",
+    "s1b4": "Renewal orders follow the same rules as first orders; discounts are not refunded separately, only the amount actually paid is counted.",
     "sec2": "2. Done-for-you content & trader services",
     "s2b1": "Not yet started: full refund with no service fee.",
     "s2b2": "Work in progress: priced by completed deliverables (scripts, covers, etc.), the remainder is refundable.",
@@ -8604,7 +8604,7 @@
     "invoice": "Invoices",
     "invB1": "VAT electronic invoices are available for the amount actually paid.",
     "invB2": "Please provide: invoice title, taxpayer ID and receiving email.",
-    "invB3": "Issued within 3 business days; invoices for past months can also be reissued.",
+    "invB3": "Issued within 3 business days; past-month orders can also be invoiced.",
     "invB4": "Invoices for refunded orders are voided or credited accordingly.",
     "contactBefore": "For refunds or invoices, email",
     "contactAfter": " with your order number and request. We process emails in arrival order and never require a phone call.",
@@ -9143,8 +9143,8 @@
     "modelCenter": {
       "eyebrow": "MODEL INTELLIGENCE",
       "title": "Model Leaderboard",
-      "subtitle": "One place for two views: the in-site ranking tracks Arena scores, pricing and five capability dimensions; the global authority board aggregates nine official leaderboards without rewriting their metrics.",
-      "tabAria": "Switch leaderboard view",
+      "subtitle": "One entry to see model strength: the in-site ranking tracks Arena scores, pricing and five capability dimensions; the global authority board aggregates nine official leaderboards without rewriting their metrics.",
+      "tabAria": "Switch model leaderboard view",
       "overall": "In-site ranking",
       "overallHint": "Arena · pricing · 5 capabilities",
       "authoritative": "Global authority board",
@@ -9220,7 +9220,7 @@
       "longtailDesc": "Fewer than 5 sources; ordered by coverage as a supplement, not in the main ranking",
       "sourceTooltip": "{source} #{rank} of {total}, percentile {percentile}",
       "loadMoreRemaining": "Load more ({count} remaining)",
-      "crossIntro": "Sorted by number of covered boards (3/3 first), then by average percentile across boards. Variants or builds may differ by board, so each board uses the best rank.",
+      "crossIntro": "Sorted by number of covered boards (3/3 first), then by average percentile across boards. Variants or builds of the same model may differ by board, so each board uses the best rank.",
       "colAAAi": "AA Intelligence",
       "aaIntro": "Artificial Analysis Intelligence Index v5.0.2. Only key metrics appear here; open “Details” on any row for context, pricing, speed, cost per task and all individual benchmark scores. Each model family keeps its highest intelligence tier.",
       "colIntelligence": "Intelligence",
@@ -9299,7 +9299,7 @@
         "instruction_following": "Instruction following",
         "hard_prompts": "Hard prompts",
         "hard_prompts_english": "Hard prompts (English)",
-        "multi_turn": "Multi-turn",
+        "multi_turn": "Multi-turn chat",
         "longer_query": "Longer query",
         "expert": "Expert",
         "non_english": "Non-English",
@@ -9322,7 +9322,7 @@
       },
       "boardDesc": {
         "helm": "Stanford CRFM's HELM Capabilities board covering five scenarios — MMLU-Pro, GPQA, IFEval, WildBench and Omni-MATH — with official 0–1 mean scores, latency and token counts.",
-        "openCompass": "Shanghai AI Lab's official OpenCompass CompassRank V3.0 page, covering six dimensions — knowledge, abstraction, reasoning, interaction, safety and agentic — plus the average score, with release date, evaluation date, parameter count and open/closed status.",
+        "openCompass": "Shanghai AI Lab's official OpenCompass CompassRank V3.0 page, covering six dimensions — knowledge, abstraction, reasoning, interaction, safety and agentic — plus the average score, with model release date, evaluation date, parameter count and open/closed status.",
         "superClue": "SuperCLUE's general leaderboard for Chinese large models, using every row of the official Excel with agentic coding, math reasoning, hallucination control, instruction following, long context and total/active parameters.",
         "liveBench": "LiveBench 2.0 official table.csv + cost.csv, covering seven categories — agentic, reasoning, coding, browser, data analysis, research and design — with average input/output tokens and unit prices.",
         "sweBench": "JSON embedded in SWE-bench's official leaderboards page, covering five subsets — Verified, Full, Lite, Multilingual and Multimodal — with agent, resolve rate, cost per task/total, average calls, submission date and release.",
@@ -9474,7 +9474,7 @@
       "subcatGeneral": "General",
       "subcatCoding": "Coding",
       "subcatReasoning": "Reasoning",
-      "viewSwitchLabel": "Leaderboard view switcher",
+      "viewSwitchLabel": "Model leaderboard view switcher",
       "viewTable": "Table",
       "viewFrontier": "Best-value line",
       "frontierTitle": "Price-performance frontier",
@@ -9681,7 +9681,7 @@
         },
         "mp_account": {
           "label": "WeChat articles",
-          "description": "Ingested through the push API from your own collector or manual curation",
+          "description": "Ingested through the push API from your own collection tool or manual curation",
           "costNote": "Zero cost, no per-call paid API"
         },
         "external": {
@@ -9718,7 +9718,7 @@
     },
     "newsTopics": {
       "title": "AI Topics",
-      "subtitle": "Track {count} topics across companies, technologies and content types · {days}-day volume and momentum",
+      "subtitle": "Track {count} topics across companies, models, technologies and content types · {days}-day volume and momentum",
       "groupAria": "Topic groups",
       "all": "All",
       "rangeAria": "Statistics range",
@@ -9948,7 +9948,7 @@
       "sources": "Sources",
       "daily": "Daily",
       "reset": "Resets",
-      "leaderboard": "Leaderboard",
+      "leaderboard": "Model leaderboard",
       "desk": "News Desk",
       "agent": "Agent",
       "freeTokens": "Free credits",

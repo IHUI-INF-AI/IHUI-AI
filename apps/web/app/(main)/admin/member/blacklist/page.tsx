@@ -29,6 +29,7 @@ import { fingerprintVerdict } from '@/lib/fingerprint-verdict'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { useConfirm } from '@/hooks/use-confirm'
+import { useDebounce } from '@/hooks/use-debounce'
 
 interface BlacklistItem {
   id: string
@@ -54,12 +55,13 @@ export default function AdminMemberBlacklistPage() {
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [search, setSearch] = React.useState('')
   const [type, setType] = React.useState('all')
+  const debouncedSearch = useDebounce(search.trim(), 300)
 
   const { data: list = [], isLoading } = useQuery({
-    queryKey: ['admin', 'member', 'blacklist', search, type],
+    queryKey: ['admin', 'member', 'blacklist', debouncedSearch, type],
     queryFn: () => {
       const qs = new URLSearchParams()
-      if (search) qs.set('search', search)
+      if (debouncedSearch) qs.set('search', debouncedSearch)
       if (type !== 'all') qs.set('type', type)
       return apiOrThrow<{ list: BlacklistItem[] }>(
         `/api/admin/member/blacklist?${qs.toString()}`,

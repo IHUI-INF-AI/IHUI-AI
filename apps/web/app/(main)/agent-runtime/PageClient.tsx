@@ -75,23 +75,35 @@ export default function AgentRuntimePage() {
 
   React.useEffect(() => {
     let cancelled = false
-    // 后端 GET /agents 回 success({list,total,page,pageSize})；此前按数组读 ⇒ r.data.length
-    // 恒 undefined，列表拿不到行。`limit` 不在后端 query(只认 page/pageSize)，故改为 pageSize。
-    fetchApi<{ list: Agent[] }>('/api/agents?pageSize=50')
-      .then((r) => {
-        if (cancelled) return
-        if (!r.success) {
-          setAgentsError(r.error ?? '加载 Agent 列表失败')
-          return
+    // 后端 GET /agents 回 success({list,total,page,pageSize})；此前只取第一页 50 个，Agent 超过 50 个时后面的选不到。
+    // 这里按页拉全量（每页 100，最多 20 页兜底），保证下拉列表不再被静默截断。
+    void (async () => {
+      try {
+        const collected: Agent[] = []
+        let page = 1
+        let total = 0
+        for (; page <= 20; page += 1) {
+          const r = await fetchApi<{ list: Agent[]; total?: number }>(
+            `/api/agents?page=${page}&pageSize=100`,
+          )
+          if (cancelled) return
+          if (!r.success) {
+            setAgentsError(r.error ?? '加载 Agent 列表失败')
+            return
+          }
+          const batch = r.data?.list ?? []
+          collected.push(...batch)
+          total = r.data?.total ?? collected.length
+          if (batch.length === 0 || collected.length >= total || batch.length < 100) break
         }
+        if (cancelled) return
         setAgentsError(null)
-        const list = r.data?.list ?? []
-        setAgents(list)
-        if (list.length > 0 && !agentId) setAgentId(list[0]?.id ?? '')
-      })
-      .catch((e: unknown) => {
+        setAgents(collected)
+        if (collected.length > 0 && !agentId) setAgentId(collected[0]?.id ?? '')
+      } catch (e: unknown) {
         if (!cancelled) setAgentsError(toFriendlyOr(e, '加载 Agent 列表失败'))
-      })
+      }
+    })()
     return () => {
       cancelled = true
     }

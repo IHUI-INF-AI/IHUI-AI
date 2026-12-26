@@ -417,10 +417,18 @@ async function syncQuestionCount(paperId: string): Promise<void> {
  */
 export async function findMyExamRecords(
   userId: string,
-  opts: { page: number; pageSize: number },
-): Promise<{ list: ExamRecord[]; total: number }> {
-  const where = eq(examRecords.userId, userId)
-  const [list, totalRows] = await Promise.all([
+  opts: { page: number; pageSize: number; search?: string },
+): Promise<{
+  list: ExamRecord[]
+  total: number
+  stats: { submitted: number; graded: number; passed: number }
+}> {
+  const conds = [eq(examRecords.userId, userId)]
+  if (opts.search) {
+    conds.push(sql`${examRecords.id}::text ILIKE ${asContainsTerm(opts.search)}`)
+  }
+  const where = and(...conds)
+  const [list, totalRows, statRows] = await Promise.all([
     db
       .select()
       .from(examRecords)
@@ -432,8 +440,24 @@ export async function findMyExamRecords(
       .select({ count: sql<number>`COUNT(*)` })
       .from(examRecords)
       .where(where),
+    db
+      .select({
+        submitted: sql<number>`COUNT(*) FILTER (WHERE ${examRecords.status} <> 'pending')::int`,
+        graded: sql<number>`COUNT(*) FILTER (WHERE ${examRecords.status} = 'graded')::int`,
+        passed: sql<number>`COUNT(*) FILTER (WHERE ${examRecords.isPassed} = true)::int`,
+      })
+      .from(examRecords)
+      .where(eq(examRecords.userId, userId)),
   ])
-  return { list, total: Number(totalRows[0]?.count ?? 0) }
+  return {
+    list,
+    total: Number(totalRows[0]?.count ?? 0),
+    stats: {
+      submitted: Number(statRows[0]?.submitted ?? 0),
+      graded: Number(statRows[0]?.graded ?? 0),
+      passed: Number(statRows[0]?.passed ?? 0),
+    },
+  }
 }
 
 export async function findExamRecordById(id: string): Promise<ExamRecord | undefined> {
