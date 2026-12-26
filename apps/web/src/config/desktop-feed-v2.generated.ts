@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.40.0",
+  "version": "1.40.6",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.40.0：新增「网络加速 · 8K」功能（设置 → 网络加速，一键开启免费 8K 加速），后台装好、点一下重启生效。",
+  "notes": "智汇AI 桌面端 1.40.6：网络加速 · 8K（设置 → 网络加速，一键开启免费 WARP + 公开免费节点聚合加速，自动选择最快最稳线路，在线播放与下载更稳），后台装好、点一下重启生效。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.40.0-windows-x86_64.zip",
-    "size": 87388136,
-    "sha256": "ebab246487ee7a7b2f415dbd266d55cca7fae6d4fa4a34b09a6012cda7ee5fbf",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEZqbkdLQnRZb0tQdWVzak1xbndtSEFmckJ5NXVIc2VIUVpXRFNwLzNMMGt6MWl5aEx2Vk5iTU9BNjI0aDBuS2Fxc2RSWEhKeGE4M0p0OHpFdDdqbXc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MjYwNjEwCWZpbGU6aWh1aS0xLjQwLjAtd2luZG93cy14ODZfNjQuemlwCjJ5ajNlbUJDb3ZNc2xJcWczajljdWk0TW5lMDA3SGZ3bndRRVV3M3hXVzlhOE9JeHBwTHRuU0dTUlF0enJQQXlYdk1waFl3eEZiUXpxdmhNUDRDeUFnPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.40.6-windows-x86_64.zip",
+    "size": 87417560,
+    "sha256": "e2dac2b46a12096af034f7526e66b0119b21fdb9ae5ae49a090a4d7d4592aef6",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEU3V2tLdXdaemZjc1hWVzhRcUtXOVI0eHMzTyswSFJVdloyaHllbHd3Y1BBTUpoNGtDR1pPT1dGZHl2SUQraE40MmdsaEpYdHhZM1pYNHRNSkEyaUFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MjkxMzc0CWZpbGU6aWh1aS0xLjQwLjYtd2luZG93cy14ODZfNjQuemlwCmN5ZllQL2J6UVBHZ3hEYmxmM2thV0lOaEhKUVkzK0pDTTZzMkVMa0Fibk56Q2tyRTR4V2hkUjY2ZERNREcyQzhXRWpRRm1nRDJDak1IRXo3UjkvaER3PT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
