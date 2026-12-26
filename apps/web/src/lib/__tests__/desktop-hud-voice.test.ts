@@ -217,6 +217,41 @@ describe('HUD 本地口令命中事件桥', () => {
     })
   })
 
+  it('原生引擎失活标记在空帧与变化帧里都原样保留，供网页层限流重拉', async () => {
+    invokeMock.mockResolvedValueOnce({
+      screenshot: null,
+      changed: false,
+      displayIndex: 0,
+      displayCount: 2,
+      engine: true,
+      engineActive: false,
+    })
+    await expect(takeDesktopBackgroundWatchFrame(0)).resolves.toEqual({
+      changed: false,
+      displayIndex: 0,
+      displayCount: 2,
+      engineActive: false,
+    })
+
+    invokeMock.mockResolvedValueOnce({
+      screenshot: 'BBBB',
+      changed: true,
+      changedRatio: 0.2,
+      displayIndex: 0,
+      displayCount: 1,
+      engine: true,
+      engineActive: false,
+    })
+    await expect(takeDesktopBackgroundWatchFrame()).resolves.toEqual({
+      changed: true,
+      image: 'data:image/png;base64,BBBB',
+      displayIndex: 0,
+      changedRatio: 0.2,
+      displayCount: 1,
+      engineActive: false,
+    })
+  })
+
   it('多屏轮询按活动屏序号循环且单屏/旧壳保持跟随前台', () => {
     expect(nextDesktopWatchDisplayIndex(1, 2)).toBe(0)
     expect(nextDesktopWatchDisplayIndex(0, 2)).toBe(1)

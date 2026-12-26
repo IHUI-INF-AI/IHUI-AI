@@ -168,6 +168,8 @@ export interface DesktopWatchFrame {
   changedRatio?: number
   /** 桌面壳回执里的活动显示器总数,用于多屏轮询;旧壳不返回。 */
   displayCount?: number
+  /** 原生引擎是否仍活跃;`false` 表示已因无人取帧自动停采,网页层据此限流重启。 */
+  engineActive?: boolean
 }
 
 /** 原生后台看屏引擎状态(第七十六批,第七十七批增加持续帧流诊断字段):只用于诊断/单测,不落任何画面内容。 */
@@ -231,9 +233,12 @@ function parseDesktopWatchFrame(raw: unknown): DesktopWatchFrame | null {
       : 0
   const countValue = numericCount || displaysCount
   const displayCount = countValue > 0 ? countValue : undefined
-  const meta: Pick<DesktopWatchFrame, 'displayIndex' | 'displayCount'> = {}
+  const engineActive =
+    typeof record.engineActive === 'boolean' ? record.engineActive : undefined
+  const meta: Pick<DesktopWatchFrame, 'displayIndex' | 'displayCount' | 'engineActive'> = {}
   if (rawIndex !== undefined) meta.displayIndex = rawIndex
   if (displayCount !== undefined) meta.displayCount = displayCount
+  if (engineActive !== undefined) meta.engineActive = engineActive
   if (record.changed === false) return { changed: false, ...meta }
   const screenshot = typeof record.screenshot === 'string' ? record.screenshot : ''
   if (!screenshot || screenshot.length > 5_000_000) return { changed: true, ...meta }
@@ -244,6 +249,7 @@ function parseDesktopWatchFrame(raw: unknown): DesktopWatchFrame | null {
     displayIndex: rawIndex ?? 0,
     changedRatio: ratio,
     ...(displayCount !== undefined ? { displayCount } : {}),
+    ...(engineActive !== undefined ? { engineActive } : {}),
   }
 }
 
