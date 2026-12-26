@@ -53,6 +53,9 @@ const KEEPER_TAB_TITLE: &str = "税局会话保活";
 const DOCK_PROFILE_DIR: &str = "builtin-browser-profile/dock-profile";
 
 static STARTED: AtomicBool = AtomicBool::new(false);
+/// 是否启用桌面端隐藏税局保活页：默认关闭（税局会话由服务端独立保活进程托管，
+/// 桌面端只在用户主动打开税局标签时续期/写回），仅显式开启本地兜底开关时置真。
+static KEEPER_ENABLED: AtomicBool = AtomicBool::new(false);
 /// 当前税局保活后台标签的 WebView 标签名/标签 id（由停靠浏览器分配，每次重建都会变）。
 static KEEPER_WEBVIEW: Mutex<Option<String>> = Mutex::new(None);
 static KEEPER_TAB_ID: Mutex<Option<u64>> = Mutex::new(None);
@@ -267,6 +270,9 @@ fn close_keeper(app: &AppHandle) {
 /// 隐藏保活标签自愈：后台标签创建后 15 秒内没等到页面加载完成事件，
 /// 关掉重建。启动后每 30 秒巡检一次，直到真正加载成功。
 fn ensure_keeper(app: &AppHandle) {
+    if !KEEPER_ENABLED.load(Ordering::SeqCst) {
+        return;
+    }
     if PROFILE_WRITE_PAUSED.load(Ordering::SeqCst) {
         return;
     }
@@ -432,6 +438,7 @@ async fn kick_keeper(app: &AppHandle) {
 /// 进程内只启动一次：启动后先短间隔补拉几轮（等本站登录票/号池就绪），
 /// 之后每 8 分钟对隐藏保活窗与所有税局停靠标签做一轮保活。
 pub(crate) fn ensure_started(app: &AppHandle) {
+    KEEPER_ENABLED.store(true, Ordering::SeqCst);
     if STARTED.swap(true, Ordering::SeqCst) {
         return;
     }
