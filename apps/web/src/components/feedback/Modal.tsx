@@ -5,10 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { useTranslations } from 'next-intl'
-import { X } from 'lucide-react'
-import { CLOSE_BUTTON_BASE, CLOSE_BUTTON_ICON, CLOSE_BUTTON_POSITION } from '@ihui/design-tokens'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 interface ModalProps {
@@ -22,6 +19,7 @@ interface ModalProps {
   className?: string
 }
 
+/** 尺寸档:共享 DialogContent 默认 max-w-lg,这里由 tailwind-merge 覆盖为调用方所需档位 */
 const sizeMap = {
   sm: 'max-w-sm',
   md: 'max-w-md',
@@ -30,6 +28,10 @@ const sizeMap = {
   full: 'max-w-[90vw]',
 }
 
+/**
+ * 通用弹窗 —— 委托 @ihui/ui-react Dialog 单一基座(Portal/Overlay/关闭按钮/Esc 层栈均走共享实现)。
+ * 保留历史 props(open/onClose/title/description/footer/size)与内容排版,调用方无需改动。
+ */
 export function Modal({
   open,
   onClose,
@@ -40,48 +42,34 @@ export function Modal({
   size = 'md',
   className,
 }: ModalProps) {
-  const t = useTranslations('common')
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-modal bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-(--duration-unified) ease-unified" />
-        <DialogPrimitive.Content
-          // 只给 title 不给 description 时,Radix 会在 dev 抛
-          // "Missing Description or aria-describedby";显式传 undefined 即声明"本就无描述"。
-          // 有 description 时不插手:让 Radix 自己把 Description 的 id 关联上。
-          {...(description ? {} : { 'aria-describedby': undefined })}
-          className={cn(
-            'fixed left-1/2 top-1/2 z-modal grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 border border-line-container bg-background p-3 shadow-elevation-lg',
-            'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 duration-(--duration-unified) ease-unified',
-            'min-[640px]:rounded-lg',
-            sizeMap[size],
-            className,
-          )}
-        >
-          {(title || description) && (
-            <div className="flex flex-col gap-1.5 pr-8">
-              {title && (
-                <DialogPrimitive.Title className="section-title leading-none tracking-tight">
-                  {title}
-                </DialogPrimitive.Title>
-              )}
-              {description && (
-                <DialogPrimitive.Description className="text-body text-muted-foreground">
-                  {description}
-                </DialogPrimitive.Description>
-              )}
-            </div>
-          )}
-          <div className="flex-1 min-w-0">{children}</div>
-          {footer && <div className="flex justify-end gap-2">{footer}</div>}
-          {/* 2026-09-16 全项目统一关闭按钮 token:单一来源 @ihui/design-tokens close-button.ts */}
-          <DialogPrimitive.Close className={cn(CLOSE_BUTTON_BASE, CLOSE_BUTTON_POSITION)}>
-            <X className={cn(CLOSE_BUTTON_ICON)} />
-            <span className="sr-only">{t('close')}</span>
-          </DialogPrimitive.Close>
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent
+        {...(description ? {} : { 'aria-describedby': undefined })}
+        className={cn(
+          'gap-4 border-line-container p-3 min-[640px]:rounded-lg',
+          sizeMap[size],
+          className,
+        )}
+      >
+        {(title || description) && (
+          <div className="flex flex-col gap-1.5 pr-8">
+            {title && (
+              <DialogTitle className="section-title leading-none tracking-tight">
+                {title}
+              </DialogTitle>
+            )}
+            {description && (
+              <DialogDescription className="text-body text-muted-foreground">
+                {description}
+              </DialogDescription>
+            )}
+          </div>
+        )}
+        <div className="min-w-0 flex-1">{children}</div>
+        {footer && <div className="flex justify-end gap-2">{footer}</div>}
+      </DialogContent>
+    </Dialog>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
