@@ -38,6 +38,8 @@ import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
 import { OfficeCollabPresence } from './office-collab-presence'
 import { PptxAiOutlinePanel } from './pptx-ai-outline-panel'
 import { buildAiOutlineBlankSlides, type PptxAiOutlineSlide } from './pptx-ai-outline'
+import { PptxSpeakerNotesPanel } from './pptx-speaker-notes-panel'
+import { collectSpeakerNotesPayload, type PptxSpeakerNotesPayload } from './pptx-speaker-notes'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
 import {
   defaultPptxImageBox,
@@ -842,6 +844,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
   const [findMatchCase, setFindMatchCase] = React.useState(false)
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
   const [aiPanelOpen, setAiPanelOpen] = React.useState(false)
+  const [speakerNotesOpen, setSpeakerNotesOpen] = React.useState(false)
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
   const [saving, setSaving] = React.useState(false)
@@ -865,6 +868,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     setSlides([])
     setActiveSlideKey('')
     setAiPanelOpen(false)
+    setSpeakerNotesOpen(false)
     setDrafts({})
     setTableOpsDrafts({})
     setTableSelections({})
@@ -1396,6 +1400,28 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
 
   const setNotesDraft = (slideKey: string, text: string) => {
     setNotesDrafts((prev) => ({ ...prev, [slideKey]: text }))
+  }
+
+  const buildSpeakerNotesPayload = (): PptxSpeakerNotesPayload | null => {
+    if (!active) return null
+    return collectSpeakerNotesPayload(
+      activeNumber,
+      active.blocks.map((block) => drafts[block.id] ?? block.text),
+    )
+  }
+
+  const applySpeakerNotes = (script: string, mode: 'append' | 'replace') => {
+    if (!active) return
+    const current = notesDrafts[active.key] ?? active.notes ?? ''
+    const next =
+      mode === 'replace'
+        ? script
+        : current.trim()
+          ? `${current.replace(/\s+$/, '')}\n\n${script}`
+          : script
+    setNotesDraft(active.key, next)
+    setSpeakerNotesOpen(false)
+    toast.success(t('aiSpeakerApplied'))
   }
 
   const setDraft = (id: string, text: string) => {
@@ -2346,6 +2372,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     })
     setActiveSlideKey(newSlides[0]!.key)
     setAiPanelOpen(false)
+    setSpeakerNotesOpen(false)
     toast.success(t('aiSlidesInsertedToast', { count: newSlides.length }))
   }
 
@@ -3370,7 +3397,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
               <Button
                 variant="outline"
                 size="xs"
-                onClick={() => setAiPanelOpen((prev) => !prev)}
+                onClick={() => {
+                  setAiPanelOpen((prev) => {
+                    const next = !prev
+                    if (next) setSpeakerNotesOpen(false)
+                    return next
+                  })
+                }}
                 disabled={loading || !!loadError}
                 aria-expanded={aiPanelOpen}
                 data-testid="pptx-ai-outline-toggle"
@@ -3877,19 +3910,38 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                           </span>
                         ) : null}
                       </div>
-                      {activeNotesModified ? (
+                      <div className="flex items-center gap-1">
+                        {activeNotesModified ? (
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => setNotesDraft(active.key, active.notes ?? '')}
+                            aria-label={t('restoreNotesAria')}
+                            data-testid="pptx-edit-notes-reset"
+                            className="gap-1"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            {t('restoreOriginal')}
+                          </Button>
+                        ) : null}
                         <Button
                           variant="ghost"
                           size="xs"
-                          onClick={() => setNotesDraft(active.key, active.notes ?? '')}
-                          aria-label={t('restoreNotesAria')}
-                          data-testid="pptx-edit-notes-reset"
+                          onClick={() => {
+                            setSpeakerNotesOpen((prev) => {
+                              const next = !prev
+                              if (next) setAiPanelOpen(false)
+                              return next
+                            })
+                          }}
+                          aria-expanded={speakerNotesOpen}
+                          data-testid="pptx-speaker-toggle"
                           className="gap-1"
                         >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          {t('restoreOriginal')}
+                          <Sparkles className="h-3.5 w-3.5" />
+                          {t('aiSpeakerToggle')}
                         </Button>
-                      ) : null}
+                      </div>
                     </div>
                     <Textarea
                       value={activeNotes}
@@ -3901,6 +3953,17 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       className="min-h-14 resize-y font-sans text-label leading-5"
                     />
                   </div>
+
+                  {speakerNotesOpen ? (
+                    <PptxSpeakerNotesPanel
+                      slideKey={active.key}
+                      slideNumber={activeNumber}
+                      hasExistingNotes={activeNotes.trim().length > 0}
+                      getPayload={buildSpeakerNotesPayload}
+                      onApply={applySpeakerNotes}
+                      onClose={() => setSpeakerNotesOpen(false)}
+                    />
+                  ) : null}
 
                   {active.blocks.length === 0 &&
                   active.tables.length === 0 &&
