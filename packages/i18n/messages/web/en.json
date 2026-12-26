@@ -3044,7 +3044,6 @@
           "deleteSuccess": "Deleted successfully",
           "edit": "Edit",
           "editChapter": "Edit Chapter",
-          "endpointNotConfigured": "Chapter endpoint not configured",
           "free": "Free",
           "loading": "Loading...",
           "minutes": "{count} min",
