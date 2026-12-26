@@ -574,7 +574,8 @@ export function updateBitableView(
         }
       }
       if (patch.filterValue !== undefined) {
-        if (patch.filterValue.trim()) next.filterValue = patch.filterValue
+        const filterValue = patch.filterValue?.trim() ?? ''
+        if (filterValue) next.filterValue = filterValue
         else delete next.filterValue
       }
       return next
