@@ -3557,7 +3557,8 @@
           },
           "loadFailed": "문제 목록을 불러오지 못했습니다",
           "scoreInvalid": "배점은 0보다 큰 숫자여야 합니다",
-          "sortInvalid": "정렬 순서는 0 이상의 정수여야 합니다"
+          "sortInvalid": "정렬 순서는 0 이상의 정수여야 합니다",
+          "retry": "다시 시도"
         },
         "questionsType": {
           "actions": "작업",
@@ -3609,7 +3610,9 @@
           "selectPaperFirst": "먼저 시험지를 선택해 주세요",
           "subtitle": "시험지별 성적 순위 조회",
           "title": "성적 순위",
-          "loadFailed": "성적 순위를 불러오지 못했습니다"
+          "loadFailed": "성적 순위를 불러오지 못했습니다",
+          "searchPlaceholder": "닉네임 또는 계정 검색",
+          "retry": "다시 시도"
         },
         "records": {
           "backToExam": "시험 관리로 돌아가기",
