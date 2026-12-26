@@ -5,7 +5,13 @@
 'use client'
 
 import * as React from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
 import { useQuery } from '@tanstack/react-query'
@@ -279,8 +285,8 @@ export function WorkspaceSelector() {
 
   return (
     <>
-      <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
-        <DropdownMenu.Trigger asChild>
+      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+        <DropdownMenuTrigger asChild>
           <Button
             size="icon"
             aria-label={triggerLabel}
@@ -300,100 +306,95 @@ export function WorkspaceSelector() {
               <FolderPlus className="shrink-0 text-primary" />
             )}
           </Button>
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            align="center"
-            sideOffset={6}
-            // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
-            collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
-            className="z-popover min-w-[16rem] max-w-[20rem] overflow-hidden rounded-lg border border-line-container bg-card p-1 text-card-foreground shadow-elevation-md"
-          >
-            <DropdownMenu.Label className="px-2 py-1.5 text-label font-semibold uppercase tracking-wide text-muted-foreground">
-              {tw('recentWorkspaces')}
-            </DropdownMenu.Label>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="center"
+          sideOffset={6}
+          // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
+          collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
+          className="z-popover min-w-[16rem] max-w-[20rem] overflow-hidden rounded-lg border border-line-container bg-card p-1 text-card-foreground shadow-elevation-md"
+        >
+          <DropdownMenuLabel className="px-2 py-1.5 text-label font-semibold uppercase tracking-wide text-muted-foreground">
+            {tw('recentWorkspaces')}
+          </DropdownMenuLabel>
 
-            {/* 最近工作区列表 */}
-            <div className="max-h-72 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30">
-              {recentLoading ? (
-                <div className="flex items-center justify-center gap-2 px-2 py-4 text-label text-muted-foreground">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  {tw('loading')}
-                </div>
-              ) : recentList.length === 0 ? (
-                <div className="px-2 py-4 text-center text-label text-muted-foreground">
-                  {t('noRecentWorkspaces')}
-                </div>
-              ) : (
-                recentList.map((ws) => {
-                  const isActive = activeWorkspace?.path === ws.path
-                  return (
-                    <DropdownMenu.Item
-                      key={ws.path}
-                      onSelect={() => handleSelect(ws)}
-                      className={cn(
-                        'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
-                        'focus:bg-accent focus:text-accent-foreground',
-                      )}
-                    >
-                      <Check
-                        className={cn(
-                          'h-3.5 w-3.5 shrink-0',
-                          isActive ? 'opacity-100' : 'opacity-0',
-                        )}
-                      />
-                      <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate font-medium">{ws.name}</span>
-                        <span className="truncate font-mono text-size-badge text-muted-foreground">
-                          {ws.path}
-                        </span>
-                      </div>
-                    </DropdownMenu.Item>
-                  )
-                })
+          {/* 最近工作区列表 */}
+          <div className="max-h-72 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30">
+            {recentLoading ? (
+              <div className="flex items-center justify-center gap-2 px-2 py-4 text-label text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                {tw('loading')}
+              </div>
+            ) : recentList.length === 0 ? (
+              <div className="px-2 py-4 text-center text-label text-muted-foreground">
+                {t('noRecentWorkspaces')}
+              </div>
+            ) : (
+              recentList.map((ws) => {
+                const isActive = activeWorkspace?.path === ws.path
+                return (
+                  <DropdownMenuItem
+                    key={ws.path}
+                    onSelect={() => handleSelect(ws)}
+                    className={cn(
+                      'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
+                      'focus:bg-accent focus:text-accent-foreground',
+                    )}
+                  >
+                    <Check
+                      className={cn('h-3.5 w-3.5 shrink-0', isActive ? 'opacity-100' : 'opacity-0')}
+                    />
+                    <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-medium">{ws.name}</span>
+                      <span className="truncate font-mono text-size-badge text-muted-foreground">
+                        {ws.path}
+                      </span>
+                    </div>
+                  </DropdownMenuItem>
+                )
+              })
+            )}
+          </div>
+
+          <div className="mt-1 flex flex-col gap-0.5">
+            {/* 添加工作区 */}
+            <DropdownMenuItem
+              onSelect={() => {
+                setMenuOpen(false)
+                // 延迟打开 picker:Radix DropdownMenu 关闭菜单时 portal 卸载是异步的,
+                // 同步 setPickerOpen(true) 会导致 Dialog 与 Menu 卸载冲突,Dialog 渲染为 display:none。
+                // 用 setTimeout 推到下一个事件循环,确保 Menu 完全卸载后再打开 Dialog。
+                window.setTimeout(() => setPickerOpen(true), 0)
+              }}
+              className={cn(
+                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
+                'focus:bg-accent focus:text-accent-foreground',
               )}
-            </div>
+            >
+              <FolderPlus className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <span className="font-medium">{t('addWorkspace')}</span>
+            </DropdownMenuItem>
 
-            <div className="mt-1 flex flex-col gap-0.5">
-              {/* 添加工作区 */}
-              <DropdownMenu.Item
+            {/* 清除当前工作区(仅已绑定时显示) */}
+            {hasActive && (
+              <DropdownMenuItem
                 onSelect={() => {
+                  unbindActiveWorkspace()
                   setMenuOpen(false)
-                  // 延迟打开 picker:Radix DropdownMenu 关闭菜单时 portal 卸载是异步的,
-                  // 同步 setPickerOpen(true) 会导致 Dialog 与 Menu 卸载冲突,Dialog 渲染为 display:none。
-                  // 用 setTimeout 推到下一个事件循环,确保 Menu 完全卸载后再打开 Dialog。
-                  window.setTimeout(() => setPickerOpen(true), 0)
                 }}
                 className={cn(
                   'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
-                  'focus:bg-accent focus:text-accent-foreground',
+                  'text-destructive focus:bg-destructive/10 focus:text-destructive',
                 )}
               >
-                <FolderPlus className="h-3.5 w-3.5 shrink-0 text-primary" />
-                <span className="font-medium">{t('addWorkspace')}</span>
-              </DropdownMenu.Item>
-
-              {/* 清除当前工作区(仅已绑定时显示) */}
-              {hasActive && (
-                <DropdownMenu.Item
-                  onSelect={() => {
-                    unbindActiveWorkspace()
-                    setMenuOpen(false)
-                  }}
-                  className={cn(
-                    'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
-                    'text-destructive focus:bg-destructive/10 focus:text-destructive',
-                  )}
-                >
-                  <X className="h-3.5 w-3.5 shrink-0" />
-                  <span className="font-medium">{t('clearWorkspace')}</span>
-                </DropdownMenu.Item>
-              )}
-            </div>
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+                <X className="h-3.5 w-3.5 shrink-0" />
+                <span className="font-medium">{t('clearWorkspace')}</span>
+              </DropdownMenuItem>
+            )}
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <LocalFolderPicker
         open={pickerOpen}

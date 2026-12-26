@@ -25,7 +25,12 @@
  */
 
 import * as React from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
 import { Mic, AudioLines, Volume2, VolumeX } from 'lucide-react'
@@ -128,8 +133,8 @@ export function VoiceToolbar(props: VoiceToolbarProps) {
           disabled={disabled}
         />
       )}
-      <DropdownMenu.Root modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
-        <DropdownMenu.Trigger asChild>
+      <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
+        <DropdownMenuTrigger asChild>
           <Tooltip
             content={tooltipWithShortcut(
               recording ? t('voiceInputStop') : t('voiceInputStart'),
@@ -225,103 +230,101 @@ export function VoiceToolbar(props: VoiceToolbarProps) {
               )}
             </TapTarget>
           </Tooltip>
-        </DropdownMenu.Trigger>
+        </DropdownMenuTrigger>
         <style>{`
         @keyframes voice-wave {
           from { transform: scaleY(0.3); }
           to { transform: scaleY(1); }
         }
       `}</style>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            align="end"
-            sideOffset={6}
-            // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
-            collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
+        <DropdownMenuContent
+          align="end"
+          sideOffset={6}
+          // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
+          collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
+          className={cn(
+            'w-56 rounded-lg border border-line-container bg-card p-1 text-card-foreground shadow-elevation-md',
+            NESTED_FLOATING_Z_CLASS,
+          )}
+        >
+          {/* 语音输入:主按钮同款 toggle;用普通 Item + 右侧状态指示方点,与 model-selector 风格一致 */}
+          <DropdownMenuItem
+            onSelect={() => toggleVoiceRecording(instanceId)}
             className={cn(
-              'w-56 rounded-lg border border-line-container bg-card p-1 text-card-foreground shadow-elevation-md',
-              NESTED_FLOATING_Z_CLASS,
+              'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
+              'focus:bg-accent focus:text-accent-foreground',
             )}
           >
-            {/* 语音输入:主按钮同款 toggle;用普通 Item + 右侧状态指示方点,与 model-selector 风格一致 */}
-            <DropdownMenu.Item
-              onSelect={() => toggleVoiceRecording(instanceId)}
-              className={cn(
-                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
-                'focus:bg-accent focus:text-accent-foreground',
-              )}
-            >
-              {recording ? (
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-red-500 text-white">
-                  <span className="block h-1.5 w-1.5 rounded-md bg-white" />
-                </span>
-              ) : (
-                <Mic className="h-4 w-4 shrink-0 text-muted-foreground" />
-              )}
-              <span className="flex-1 truncate font-medium">
-                {recording ? t('voiceInputStop') : t('voiceInputStart')}
+            {recording ? (
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-red-500 text-white">
+                <span className="block h-1.5 w-1.5 rounded-md bg-white" />
               </span>
-              <ShortcutHint keys="Ctrl+Alt+V" />
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'h-2.5 w-2.5 shrink-0 rounded-md',
-                  recording ? 'bg-red-500' : 'bg-line-container',
-                )}
-              />
-            </DropdownMenu.Item>
-            <DropdownMenu.Item
-              onSelect={() => toggleVoicePlayback(instanceId)}
+            ) : (
+              <Mic className="h-4 w-4 shrink-0 text-muted-foreground" />
+            )}
+            <span className="flex-1 truncate font-medium">
+              {recording ? t('voiceInputStop') : t('voiceInputStart')}
+            </span>
+            <ShortcutHint keys="Ctrl+Alt+V" />
+            <span
+              aria-hidden="true"
               className={cn(
-                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
-                'focus:bg-accent focus:text-accent-foreground',
+                'h-2.5 w-2.5 shrink-0 rounded-md',
+                recording ? 'bg-red-500' : 'bg-line-container',
               )}
-            >
-              {playback ? (
-                <Volume2 className="h-4 w-4 shrink-0 text-emerald-500" />
-              ) : (
-                <VolumeX className="h-4 w-4 shrink-0 text-muted-foreground" />
-              )}
-              <span className="flex-1 truncate font-medium">{t('voicePlayback')}</span>
-              <ShortcutHint keys="Ctrl+Alt+B" />
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'h-2.5 w-2.5 shrink-0 rounded-md',
-                  playback ? 'bg-emerald-500' : 'bg-line-container',
-                )}
-              />
-            </DropdownMenu.Item>
-            <DropdownMenu.Item
-              onSelect={() => toggleVoiceHandsFree(instanceId)}
+            />
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => toggleVoicePlayback(instanceId)}
+            className={cn(
+              'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
+              'focus:bg-accent focus:text-accent-foreground',
+            )}
+          >
+            {playback ? (
+              <Volume2 className="h-4 w-4 shrink-0 text-emerald-500" />
+            ) : (
+              <VolumeX className="h-4 w-4 shrink-0 text-muted-foreground" />
+            )}
+            <span className="flex-1 truncate font-medium">{t('voicePlayback')}</span>
+            <ShortcutHint keys="Ctrl+Alt+B" />
+            <span
+              aria-hidden="true"
               className={cn(
-                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
-                'focus:bg-accent focus:text-accent-foreground',
+                'h-2.5 w-2.5 shrink-0 rounded-md',
+                playback ? 'bg-emerald-500' : 'bg-line-container',
               )}
-            >
-              <AudioLines
-                className={cn(
-                  'h-4 w-4 shrink-0',
-                  handsFree ? 'text-sky-500' : 'text-muted-foreground',
-                )}
-              />
-              <span className="flex-1 truncate font-medium">{t('voiceHandsFree')}</span>
-              <ShortcutHint keys="Ctrl+Alt+H" />
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'h-2.5 w-2.5 shrink-0 rounded-md',
-                  handsFree ? 'bg-sky-500' : 'bg-line-container',
-                )}
-              />
-            </DropdownMenu.Item>
-            {/* 2026-12-03:实时语音对话已上提为输入区常驻按钮(<RealtimeVoiceButton>)——
+            />
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => toggleVoiceHandsFree(instanceId)}
+            className={cn(
+              'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
+              'focus:bg-accent focus:text-accent-foreground',
+            )}
+          >
+            <AudioLines
+              className={cn(
+                'h-4 w-4 shrink-0',
+                handsFree ? 'text-sky-500' : 'text-muted-foreground',
+              )}
+            />
+            <span className="flex-1 truncate font-medium">{t('voiceHandsFree')}</span>
+            <ShortcutHint keys="Ctrl+Alt+H" />
+            <span
+              aria-hidden="true"
+              className={cn(
+                'h-2.5 w-2.5 shrink-0 rounded-md',
+                handsFree ? 'bg-sky-500' : 'bg-line-container',
+              )}
+            />
+          </DropdownMenuItem>
+          {/* 2026-12-03:实时语音对话已上提为输入区常驻按钮(<RealtimeVoiceButton>)——
                 原来这里要「+ / 更多工具 / 语音输入 / 实时语音」4 击,且本组件只在抽屉展开时
                 挂载,抽屉一收就把会话连 WS 一起卸载。同一动作不允许两个入口分属两种击数,
                 故此处整项移除。 */}
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </>
   )
 }

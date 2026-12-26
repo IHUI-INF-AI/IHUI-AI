@@ -53,7 +53,13 @@ import {
   Settings2,
   Bot,
 } from 'lucide-react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
 import { Button, TapTarget } from '@ihui/ui-react'
@@ -3854,9 +3860,9 @@ export function AISidePanel() {
                     </Button>
                   </Tooltip>
                 )}
-                <DropdownMenu.Root modal={false}>
+                <DropdownMenu modal={false}>
                   <Tooltip content={tc('headerActions.overflowMenu')}>
-                    <DropdownMenu.Trigger asChild>
+                    <DropdownMenuTrigger asChild>
                       <Button
                         size="icon"
                         aria-label={tc('headerActions.overflowMenu')}
@@ -3865,281 +3871,276 @@ export function AISidePanel() {
                       >
                         <MoreHorizontal />
                       </Button>
-                    </DropdownMenu.Trigger>
+                    </DropdownMenuTrigger>
                   </Tooltip>
-                  <DropdownMenu.Portal>
-                    <DropdownMenu.Content
-                      align="end"
-                      sideOffset={6}
-                      collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
-                      className="pointer-events-auto z-[2200] min-w-[13rem] rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
-                      data-testid="ai-panel-overflow-menu"
+                  <DropdownMenuContent
+                    align="end"
+                    sideOffset={6}
+                    collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
+                    className="pointer-events-auto z-[2200] min-w-[13rem] rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
+                    data-testid="ai-panel-overflow-menu"
+                  >
+                    <DropdownMenuLabel className={MENU_ITEM_SECTION_CLASS}>
+                      {tc('headerActions.groupPanel')}
+                    </DropdownMenuLabel>
+                    {/* 2026-12-16 立:AI 面板全部组件可一键装进无限画布(LibTV 风格多端互通画布) */}
+                    <DropdownMenuItem
+                      data-testid="ai-panel-open-in-canvas"
+                      className={MENU_ITEM_CLASS}
+                      onSelect={() => {
+                        if (canvasOpen) closeCanvas()
+                        else openCanvasPanel()
+                      }}
                     >
-                      <DropdownMenu.Label className={MENU_ITEM_SECTION_CLASS}>
-                        {tc('headerActions.groupPanel')}
-                      </DropdownMenu.Label>
-                      {/* 2026-12-16 立:AI 面板全部组件可一键装进无限画布(LibTV 风格多端互通画布) */}
-                      <DropdownMenu.Item
-                        data-testid="ai-panel-open-in-canvas"
-                        className={MENU_ITEM_CLASS}
-                        onSelect={() => {
-                          if (canvasOpen) closeCanvas()
-                          else openCanvasPanel()
-                        }}
-                      >
-                        <LayoutGrid className={MENU_ITEM_ICON_CLASS} />
-                        <span className={MENU_ITEM_LABEL_CLASS}>
-                          {canvasOpen ? tc('backToChat') : tc('headerActions.openInCanvas')}
-                        </span>
-                      </DropdownMenu.Item>
-                      {/* 2026-12-24 页面体检 9.20：/chat/workbench 全屏对话工作台此前只能靠深链进入，
+                      <LayoutGrid className={MENU_ITEM_ICON_CLASS} />
+                      <span className={MENU_ITEM_LABEL_CLASS}>
+                        {canvasOpen ? tc('backToChat') : tc('headerActions.openInCanvas')}
+                      </span>
+                    </DropdownMenuItem>
+                    {/* 2026-12-24 页面体检 9.20：/chat/workbench 全屏对话工作台此前只能靠深链进入，
                           面板菜单补一个常驻入口；工作台顶栏对应提供返回普通对话的出口。 */}
-                      <DropdownMenu.Item
-                        data-testid="ai-panel-open-workbench"
-                        className={MENU_ITEM_CLASS}
-                        onSelect={() => router.push('/chat/workbench')}
-                      >
-                        <MessageSquare className={MENU_ITEM_ICON_CLASS} />
-                        <span className={MENU_ITEM_LABEL_CLASS}>
-                          {tc('headerActions.openWorkbench')}
-                        </span>
-                      </DropdownMenu.Item>
-                      {/* 浮窗模式切换(原头部第一枚):docked → 浮窗折叠态;float → 停靠。
+                    <DropdownMenuItem
+                      data-testid="ai-panel-open-workbench"
+                      className={MENU_ITEM_CLASS}
+                      onSelect={() => router.push('/chat/workbench')}
+                    >
+                      <MessageSquare className={MENU_ITEM_ICON_CLASS} />
+                      <span className={MENU_ITEM_LABEL_CLASS}>
+                        {tc('headerActions.openWorkbench')}
+                      </span>
+                    </DropdownMenuItem>
+                    {/* 浮窗模式切换(原头部第一枚):docked → 浮窗折叠态;float → 停靠。
                           停靠位只在 docked(≥1280)存在,其余两档不渲染 —— 否则点「停靠」
                           就是面板凭空消失(640–1279 的历史死态)。 */}
-                      {bucket === 'docked' && (
-                        <DropdownMenu.Item
-                          data-testid="ai-panel-float-toggle"
-                          className={MENU_ITEM_CLASS}
-                          onSelect={() => {
-                            if (floatMode) {
-                              setFloatMode(false)
-                              setFloatMinimized(false)
-                            } else {
-                              setFloatMode(true)
-                              setFloatMinimized(false)
-                              setFloatCollapsed(true)
-                              openPanel()
-                            }
-                          }}
-                        >
-                          {floatMode ? (
-                            <PanelRightRounded left className={MENU_ITEM_ICON_CLASS} />
-                          ) : (
-                            <PictureInPicture2 className={MENU_ITEM_ICON_CLASS} />
-                          )}
-                          <span className="truncate">
-                            {floatMode ? tc('dockPanel') : tc('floatMode')}
-                          </span>
-                        </DropdownMenu.Item>
-                      )}
-                      {floatMode && (
-                        <DropdownMenu.Item className={MENU_ITEM_CLASS} onSelect={handleMinimize}>
-                          <Minus className={MENU_ITEM_ICON_CLASS} />
-                          <span className="truncate">{tc('minimize')}</span>
-                        </DropdownMenu.Item>
-                      )}
-                      {/* 浮窗折叠 / 窗口复位(2026-12-09):头部三键之外的兜底入口 ——
-                          ⋯ 菜单恢复可弹出后,这两个低频动作用文字说清楚比图标更省心。 */}
-                      {floatMode && (
-                        <DropdownMenu.Item
-                          data-testid="ai-panel-collapse-menu-item"
-                          className={MENU_ITEM_CLASS}
-                          onSelect={() => {
-                            setFloatMaximized(false)
+                    {bucket === 'docked' && (
+                      <DropdownMenuItem
+                        data-testid="ai-panel-float-toggle"
+                        className={MENU_ITEM_CLASS}
+                        onSelect={() => {
+                          if (floatMode) {
+                            setFloatMode(false)
+                            setFloatMinimized(false)
+                          } else {
+                            setFloatMode(true)
+                            setFloatMinimized(false)
                             setFloatCollapsed(true)
-                          }}
-                        >
-                          <ChevronDown className={MENU_ITEM_ICON_CLASS} />
-                          <span className="truncate">{tc('collapsePanel')}</span>
-                        </DropdownMenu.Item>
-                      )}
-                      {floatMode && (
-                        <DropdownMenu.Item
-                          data-testid="ai-panel-reset-float-window"
-                          className={MENU_ITEM_CLASS}
-                          onSelect={handleResetFloatWindow}
-                        >
-                          <RotateCcw className={MENU_ITEM_ICON_CLASS} />
-                          <span className="truncate">{tc('resetFloatWindow')}</span>
-                        </DropdownMenu.Item>
-                      )}
-                      {/* 工作展示区开关:只有停靠态(≥1280)有「工作区挤压」这回事;
+                            openPanel()
+                          }
+                        }}
+                      >
+                        {floatMode ? (
+                          <PanelRightRounded left className={MENU_ITEM_ICON_CLASS} />
+                        ) : (
+                          <PictureInPicture2 className={MENU_ITEM_ICON_CLASS} />
+                        )}
+                        <span className="truncate">
+                          {floatMode ? tc('dockPanel') : tc('floatMode')}
+                        </span>
+                      </DropdownMenuItem>
+                    )}
+                    {floatMode && (
+                      <DropdownMenuItem className={MENU_ITEM_CLASS} onSelect={handleMinimize}>
+                        <Minus className={MENU_ITEM_ICON_CLASS} />
+                        <span className="truncate">{tc('minimize')}</span>
+                      </DropdownMenuItem>
+                    )}
+                    {/* 浮窗折叠 / 窗口复位(2026-12-09):头部三键之外的兜底入口 ——
+                          ⋯ 菜单恢复可弹出后,这两个低频动作用文字说清楚比图标更省心。 */}
+                    {floatMode && (
+                      <DropdownMenuItem
+                        data-testid="ai-panel-collapse-menu-item"
+                        className={MENU_ITEM_CLASS}
+                        onSelect={() => {
+                          setFloatMaximized(false)
+                          setFloatCollapsed(true)
+                        }}
+                      >
+                        <ChevronDown className={MENU_ITEM_ICON_CLASS} />
+                        <span className="truncate">{tc('collapsePanel')}</span>
+                      </DropdownMenuItem>
+                    )}
+                    {floatMode && (
+                      <DropdownMenuItem
+                        data-testid="ai-panel-reset-float-window"
+                        className={MENU_ITEM_CLASS}
+                        onSelect={handleResetFloatWindow}
+                      >
+                        <RotateCcw className={MENU_ITEM_ICON_CLASS} />
+                        <span className="truncate">{tc('resetFloatWindow')}</span>
+                      </DropdownMenuItem>
+                    )}
+                    {/* 工作展示区开关:只有停靠态(≥1280)有「工作区挤压」这回事;
                           浮窗 / 手机档面板不占 flex 位,折叠工作区只会让整页变空 */}
-                      {!floatMode && (
-                        <DropdownMenu.Item
-                          className={MENU_ITEM_CLASS}
-                          onSelect={() => toggleWorkPanel()}
-                        >
-                          <PanelRightRounded
-                            left={workAreaCollapsed}
-                            className={MENU_ITEM_ICON_CLASS}
-                          />
-                          <span className={MENU_ITEM_LABEL_CLASS}>
-                            {workAreaCollapsed ? tc('openWorkPanel') : tc('closeWorkPanel')}
-                          </span>
-                          {!workAreaCollapsed && <Check className={MENU_ITEM_CHECK_CLASS} />}
-                        </DropdownMenu.Item>
-                      )}
-                      {/* D182 工作面全屏(仅 docked;浮窗本身是独立小窗,再全屏无意义) */}
-                      {!floatMode && !workspaceUnavailable && (
-                        <DropdownMenu.Item
-                          data-testid="ai-panel-workspace-fullscreen"
-                          className={MENU_ITEM_CLASS}
-                          onSelect={() => setWorkAreaFullscreen(!workAreaFullscreen)}
-                        >
-                          {workAreaFullscreen ? (
-                            <Minimize2 className={MENU_ITEM_ICON_CLASS} />
-                          ) : (
-                            <Maximize2 className={MENU_ITEM_ICON_CLASS} />
-                          )}
-                          <span className={MENU_ITEM_LABEL_CLASS}>
-                            {workAreaFullscreen
-                              ? tc('headerActions.exitWorkspaceFullscreen')
-                              : tc('headerActions.enterWorkspaceFullscreen')}
-                          </span>
-                          {workAreaFullscreen && <Check className={MENU_ITEM_CHECK_CLASS} />}
-                        </DropdownMenu.Item>
-                      )}
-                      {/* 向右拆分:只在停靠态可用 —— 360px 浮窗内再分两栏,
+                    {!floatMode && (
+                      <DropdownMenuItem
+                        className={MENU_ITEM_CLASS}
+                        onSelect={() => toggleWorkPanel()}
+                      >
+                        <PanelRightRounded
+                          left={workAreaCollapsed}
+                          className={MENU_ITEM_ICON_CLASS}
+                        />
+                        <span className={MENU_ITEM_LABEL_CLASS}>
+                          {workAreaCollapsed ? tc('openWorkPanel') : tc('closeWorkPanel')}
+                        </span>
+                        {!workAreaCollapsed && <Check className={MENU_ITEM_CHECK_CLASS} />}
+                      </DropdownMenuItem>
+                    )}
+                    {/* D182 工作面全屏(仅 docked;浮窗本身是独立小窗,再全屏无意义) */}
+                    {!floatMode && !workspaceUnavailable && (
+                      <DropdownMenuItem
+                        data-testid="ai-panel-workspace-fullscreen"
+                        className={MENU_ITEM_CLASS}
+                        onSelect={() => setWorkAreaFullscreen(!workAreaFullscreen)}
+                      >
+                        {workAreaFullscreen ? (
+                          <Minimize2 className={MENU_ITEM_ICON_CLASS} />
+                        ) : (
+                          <Maximize2 className={MENU_ITEM_ICON_CLASS} />
+                        )}
+                        <span className={MENU_ITEM_LABEL_CLASS}>
+                          {workAreaFullscreen
+                            ? tc('headerActions.exitWorkspaceFullscreen')
+                            : tc('headerActions.enterWorkspaceFullscreen')}
+                        </span>
+                        {workAreaFullscreen && <Check className={MENU_ITEM_CHECK_CLASS} />}
+                      </DropdownMenuItem>
+                    )}
+                    {/* 向右拆分:只在停靠态可用 —— 360px 浮窗内再分两栏,
                           每栏不到 170px,输入框必然溢出(历史缺陷:只排除了 <640) */}
-                      {!d73Expanded && !floatMode && (
-                        <DropdownMenu.Item
-                          className={MENU_ITEM_CLASS}
-                          aria-label={tp('splitRight')}
-                          onSelect={() => d73HandleSplit()}
-                        >
-                          <Columns2 className={MENU_ITEM_ICON_CLASS} />
-                          <span className="truncate">{tp('splitRight')}</span>
-                        </DropdownMenu.Item>
-                      )}
-                      <DropdownMenu.Label className={MENU_ITEM_SECTION_CLASS}>
-                        {tc('headerActions.groupTools')}
-                      </DropdownMenu.Label>
-                      {/* 环境信息 / 终端(原 2026-08-17 三按钮组):勾选态与原高亮态等价 */}
-                      <DropdownMenu.Item
+                    {!d73Expanded && !floatMode && (
+                      <DropdownMenuItem
                         className={MENU_ITEM_CLASS}
-                        onSelect={() => toggleEnvInfo()}
+                        aria-label={tp('splitRight')}
+                        onSelect={() => d73HandleSplit()}
                       >
-                        <EnvInfoRounded checked={envInfoOpen} className={MENU_ITEM_ICON_CLASS} />
-                        <span className={MENU_ITEM_LABEL_CLASS}>{tc('envInfoButton')}</span>
-                        {envInfoOpen && <Check className={MENU_ITEM_CHECK_CLASS} />}
-                      </DropdownMenu.Item>
-                      <DropdownMenu.Item
+                        <Columns2 className={MENU_ITEM_ICON_CLASS} />
+                        <span className="truncate">{tp('splitRight')}</span>
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuLabel className={MENU_ITEM_SECTION_CLASS}>
+                      {tc('headerActions.groupTools')}
+                    </DropdownMenuLabel>
+                    {/* 环境信息 / 终端(原 2026-08-17 三按钮组):勾选态与原高亮态等价 */}
+                    <DropdownMenuItem className={MENU_ITEM_CLASS} onSelect={() => toggleEnvInfo()}>
+                      <EnvInfoRounded checked={envInfoOpen} className={MENU_ITEM_ICON_CLASS} />
+                      <span className={MENU_ITEM_LABEL_CLASS}>{tc('envInfoButton')}</span>
+                      {envInfoOpen && <Check className={MENU_ITEM_CHECK_CLASS} />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className={MENU_ITEM_CLASS}
+                      onSelect={() => toggleTerminalDock()}
+                    >
+                      <SquareTerminal className={MENU_ITEM_ICON_CLASS} />
+                      <span className={MENU_ITEM_LABEL_CLASS}>{tc('openTerminal')}</span>
+                      {terminalDockOpen && <Check className={MENU_ITEM_CHECK_CLASS} />}
+                    </DropdownMenuItem>
+                    {/* D181 电脑使用画中画:原消息流顶部常驻条已移除,入口收进本菜单 */}
+                    {pipSupported && (
+                      <DropdownMenuItem
+                        data-testid="ai-panel-open-pip"
                         className={MENU_ITEM_CLASS}
-                        onSelect={() => toggleTerminalDock()}
+                        onSelect={() => void openPipFromPanel()}
                       >
-                        <SquareTerminal className={MENU_ITEM_ICON_CLASS} />
-                        <span className={MENU_ITEM_LABEL_CLASS}>{tc('openTerminal')}</span>
-                        {terminalDockOpen && <Check className={MENU_ITEM_CHECK_CLASS} />}
-                      </DropdownMenu.Item>
-                      {/* D181 电脑使用画中画:原消息流顶部常驻条已移除,入口收进本菜单 */}
-                      {pipSupported && (
-                        <DropdownMenu.Item
-                          data-testid="ai-panel-open-pip"
+                        <PictureInPicture2 className={MENU_ITEM_ICON_CLASS} />
+                        <span className="truncate">{tc('pictureInPicture.openWindow')}</span>
+                      </DropdownMenuItem>
+                    )}
+                    {pipSupported && (
+                      <DropdownMenuItem
+                        data-testid="ai-panel-dock-pip"
+                        className={MENU_ITEM_CLASS}
+                        onSelect={() => void dockPipFromPanel()}
+                      >
+                        <MonitorPlay className={MENU_ITEM_ICON_CLASS} />
+                        <span className="truncate">{tc('pictureInPicture.dockInWorkPanel')}</span>
+                      </DropdownMenuItem>
+                    )}
+                    {pipSupported && (
+                      <DropdownMenuItem
+                        data-testid="ai-panel-monitor-all-pip"
+                        className={MENU_ITEM_CLASS}
+                        onSelect={() => void monitorAllPipSessions()}
+                      >
+                        <LayoutGrid className={MENU_ITEM_ICON_CLASS} />
+                        <span className="truncate">
+                          {tc('pictureInPicture.monitorAllSessions')}
+                        </span>
+                      </DropdownMenuItem>
+                    )}
+                    {pipSupported && isTauri() && (
+                      <DropdownMenuItem
+                        data-testid="ai-panel-auto-pip"
+                        className={MENU_ITEM_CLASS}
+                        onSelect={() => toggleAutoPip()}
+                      >
+                        <MonitorPlay className={MENU_ITEM_ICON_CLASS} />
+                        <span className="truncate">{tc('pictureInPicture.autoMonitor')}</span>
+                        {autoPip && <Check className={MENU_ITEM_CHECK_CLASS} />}
+                      </DropdownMenuItem>
+                    )}
+                    {pipSupported &&
+                      pipTemplates.map((template) => (
+                        <DropdownMenuItem
+                          key={template.id}
+                          data-testid={`ai-panel-pip-template-${template.id}`}
                           className={MENU_ITEM_CLASS}
-                          onSelect={() => void openPipFromPanel()}
+                          onSelect={() => void startPipFromTemplate(template.id)}
                         >
                           <PictureInPicture2 className={MENU_ITEM_ICON_CLASS} />
-                          <span className="truncate">{tc('pictureInPicture.openWindow')}</span>
-                        </DropdownMenu.Item>
-                      )}
-                      {pipSupported && (
-                        <DropdownMenu.Item
-                          data-testid="ai-panel-dock-pip"
-                          className={MENU_ITEM_CLASS}
-                          onSelect={() => void dockPipFromPanel()}
-                        >
-                          <MonitorPlay className={MENU_ITEM_ICON_CLASS} />
-                          <span className="truncate">{tc('pictureInPicture.dockInWorkPanel')}</span>
-                        </DropdownMenu.Item>
-                      )}
-                      {pipSupported && (
-                        <DropdownMenu.Item
-                          data-testid="ai-panel-monitor-all-pip"
-                          className={MENU_ITEM_CLASS}
-                          onSelect={() => void monitorAllPipSessions()}
-                        >
-                          <LayoutGrid className={MENU_ITEM_ICON_CLASS} />
-                          <span className="truncate">
-                            {tc('pictureInPicture.monitorAllSessions')}
-                          </span>
-                        </DropdownMenu.Item>
-                      )}
-                      {pipSupported && isTauri() && (
-                        <DropdownMenu.Item
-                          data-testid="ai-panel-auto-pip"
-                          className={MENU_ITEM_CLASS}
-                          onSelect={() => toggleAutoPip()}
-                        >
-                          <MonitorPlay className={MENU_ITEM_ICON_CLASS} />
-                          <span className="truncate">{tc('pictureInPicture.autoMonitor')}</span>
-                          {autoPip && <Check className={MENU_ITEM_CHECK_CLASS} />}
-                        </DropdownMenu.Item>
-                      )}
-                      {pipSupported &&
-                        pipTemplates.map((template) => (
-                          <DropdownMenu.Item
-                            key={template.id}
-                            data-testid={`ai-panel-pip-template-${template.id}`}
-                            className={MENU_ITEM_CLASS}
-                            onSelect={() => void startPipFromTemplate(template.id)}
-                          >
-                            <PictureInPicture2 className={MENU_ITEM_ICON_CLASS} />
-                            <span className="truncate">{template.label}</span>
-                          </DropdownMenu.Item>
-                        ))}
-                      {pipSupported && (
-                        <DropdownMenu.Item
-                          data-testid="ai-panel-pip-template-manage"
-                          className={MENU_ITEM_CLASS}
-                          onSelect={() => setTemplateEditorOpen(true)}
-                        >
-                          <Settings2 className={MENU_ITEM_ICON_CLASS} />
-                          <span className="truncate">
-                            {tc('pictureInPicture.templateEditorMenu')}
-                          </span>
-                        </DropdownMenu.Item>
-                      )}
-                      <DropdownMenu.Label className={MENU_ITEM_SECTION_CLASS}>
-                        {tc('headerActions.groupSession')}
-                      </DropdownMenu.Label>
-                      {/* D176 任务回顾:菜单行(Radix Item)+ 菜单外的受控 Dialog,
-                          菜单关闭不再连带卸载生成结果 */}
-                      <TaskRecapMenuItem onSelect={() => setRecapOpen(true)} />
-                      {/* D183 一键创建 Draft PR:仅 docked、且有可用工作区时出现 */}
-                      {!floatMode && (!workspaceUnavailable || creatingDraftPR) && (
-                        <DropdownMenu.Item
-                          data-testid="ai-panel-create-draft-pr"
-                          className={MENU_ITEM_CLASS}
-                          disabled={creatingDraftPR}
-                          onSelect={(e) => {
-                            // 保持菜单关闭后再跑异步动作,避免 loading 态留在已卸载的菜单里
-                            e.preventDefault()
-                            void handleCreateDraftPR()
-                          }}
-                        >
-                          {creatingDraftPR ? (
-                            <Loader2 className={cn(MENU_ITEM_ICON_CLASS, 'animate-spin')} />
-                          ) : (
-                            <GitPullRequest className={MENU_ITEM_ICON_CLASS} />
-                          )}
-                          <span className="truncate">
-                            {tc('headerActions.createDraftPullRequest')}
-                          </span>
-                        </DropdownMenu.Item>
-                      )}
-                      <DropdownMenu.Item
-                        data-testid="ai-panel-close"
+                          <span className="truncate">{template.label}</span>
+                        </DropdownMenuItem>
+                      ))}
+                    {pipSupported && (
+                      <DropdownMenuItem
+                        data-testid="ai-panel-pip-template-manage"
                         className={MENU_ITEM_CLASS}
-                        onSelect={handleClosePanel}
+                        onSelect={() => setTemplateEditorOpen(true)}
                       >
-                        <X className={MENU_ITEM_ICON_CLASS} />
-                        <span className="truncate">{tcommon('close')}</span>
-                      </DropdownMenu.Item>
-                    </DropdownMenu.Content>
-                  </DropdownMenu.Portal>
-                </DropdownMenu.Root>
+                        <Settings2 className={MENU_ITEM_ICON_CLASS} />
+                        <span className="truncate">
+                          {tc('pictureInPicture.templateEditorMenu')}
+                        </span>
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuLabel className={MENU_ITEM_SECTION_CLASS}>
+                      {tc('headerActions.groupSession')}
+                    </DropdownMenuLabel>
+                    {/* D176 任务回顾:菜单行(Radix Item)+ 菜单外的受控 Dialog,
+                          菜单关闭不再连带卸载生成结果 */}
+                    <TaskRecapMenuItem onSelect={() => setRecapOpen(true)} />
+                    {/* D183 一键创建 Draft PR:仅 docked、且有可用工作区时出现 */}
+                    {!floatMode && (!workspaceUnavailable || creatingDraftPR) && (
+                      <DropdownMenuItem
+                        data-testid="ai-panel-create-draft-pr"
+                        className={MENU_ITEM_CLASS}
+                        disabled={creatingDraftPR}
+                        onSelect={(e) => {
+                          // 保持菜单关闭后再跑异步动作,避免 loading 态留在已卸载的菜单里
+                          e.preventDefault()
+                          void handleCreateDraftPR()
+                        }}
+                      >
+                        {creatingDraftPR ? (
+                          <Loader2 className={cn(MENU_ITEM_ICON_CLASS, 'animate-spin')} />
+                        ) : (
+                          <GitPullRequest className={MENU_ITEM_ICON_CLASS} />
+                        )}
+                        <span className="truncate">
+                          {tc('headerActions.createDraftPullRequest')}
+                        </span>
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem
+                      data-testid="ai-panel-close"
+                      className={MENU_ITEM_CLASS}
+                      onSelect={handleClosePanel}
+                    >
+                      <X className={MENU_ITEM_ICON_CLASS} />
+                      <span className="truncate">{tcommon('close')}</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 {/* 2026-12-04 立:常驻关闭键(报告 P0-4:此前只能从 ⋯ 菜单关闭)。
                     放在 ⋯ 右侧,与标题同排,不占内容区。 */}
                 <Tooltip content={closeLabel}>

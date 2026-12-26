@@ -5,7 +5,14 @@
 'use client'
 
 import * as React from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import {
+  DropdownMenuLabel,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu'
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
@@ -609,7 +616,7 @@ export function ModelSelector({
     const health = healthByVendor[platformGroup.vendor]
     return (
       <React.Fragment key={platformGroup.label}>
-        <DropdownMenu.Label className="flex items-center gap-1.5 px-2.5 pb-1 pt-2 text-title font-semibold text-foreground">
+        <DropdownMenuLabel className="flex items-center gap-1.5 px-2.5 pb-1 pt-2 text-title font-semibold text-foreground">
           <BrandIconDeferred
             vendor={platformGroup.vendor}
             size={18}
@@ -625,15 +632,15 @@ export function ModelSelector({
             · {platformGroup.items.length}
           </span>
           {health && <ProviderHealthDot health={health} count={platformGroup.items.length} />}
-        </DropdownMenu.Label>
+        </DropdownMenuLabel>
         {platformGroup.items.map((opt) => renderModelRow(opt))}
       </React.Fragment>
     )
   }
 
   return (
-    <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
-      <DropdownMenu.Trigger asChild>
+    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+      <DropdownMenuTrigger asChild>
         <Button
           variant="bare"
           size="sm"
@@ -683,328 +690,326 @@ export function ModelSelector({
           )}
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         </Button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          align="center"
-          sideOffset={6}
-          // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
-          collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
-          className={cn(
-            'z-popover max-h-[min(86vh,680px)] w-[400px] max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-xl border border-line-container bg-card p-2 text-body text-card-foreground shadow-elevation-md',
-            ' [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30',
-          )}
-        >
-          {/* 限时活动提示:活动价=实扣价,日常价在模型行内划线展示 */}
-          {activePromotions.length > 0 ? (
-            <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-orange-500/10 px-2.5 py-1.5 text-body text-orange-600 dark:text-orange-400">
-              <span className="min-w-0 truncate font-medium">
-                {singlePromotion
-                  ? `${singlePromotion.name} · ${singlePromotion.discountLabel}`
-                  : t('promotionsActiveCount', { count: activePromotions.length })}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="center"
+        sideOffset={6}
+        // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
+        collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
+        className={cn(
+          'z-popover max-h-[min(86vh,680px)] w-[400px] max-w-[calc(100vw-24px)] !overflow-y-auto overscroll-contain rounded-xl border border-line-container bg-card p-2 text-body text-card-foreground shadow-elevation-md',
+          ' [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30',
+        )}
+      >
+        {/* 限时活动提示:活动价=实扣价,日常价在模型行内划线展示 */}
+        {activePromotions.length > 0 ? (
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-orange-500/10 px-2.5 py-1.5 text-body text-orange-600 dark:text-orange-400">
+            <span className="min-w-0 truncate font-medium">
+              {singlePromotion
+                ? `${singlePromotion.name} · ${singlePromotion.discountLabel}`
+                : t('promotionsActiveCount', { count: activePromotions.length })}
+            </span>
+            {singlePromotionEndsAt ? (
+              <span className="shrink-0 tabular-nums opacity-80">
+                {t('promotionEndsAt', { time: singlePromotionEndsAt })}
               </span>
-              {singlePromotionEndsAt ? (
-                <span className="shrink-0 tabular-nums opacity-80">
-                  {t('promotionEndsAt', { time: singlePromotionEndsAt })}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-          {/* 2026-12-03 用户定档:号池归属切换键放最顶 —— 「我的号池」只用自己的账号;
-              「平台+运营池」走平台官链 + 运营池共享号,不碰本人号。 */}
-          <div className={cn('pb-2.5', !isAdmin && 'hidden')} aria-hidden={!isAdmin}>
-            <div
-              role="radiogroup"
-              aria-label={t('modelScopeLabel')}
-              className="flex items-center gap-0.5 rounded-md bg-muted p-0.5"
-            >
-              {(
-                [
-                  { value: 'personal' as const, label: t('modelScopePersonal') },
-                  { value: 'ops' as const, label: t('modelScopePlatformOps') },
-                ] as const
-              ).map((item) => {
-                const active = poolScope === item.value
-                const disabled = item.value === 'personal' && !hasPersonalPoolRoutes(options)
-                return (
-                  <TapTarget
-                    key={item.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    disabled={disabled}
-                    data-tooltip={disabled ? t('modelScopePersonalEmpty') : undefined}
-                    onClick={() => {
-                      if (disabled || active) return
-                      const nextRoutes = filterRoutesByScope(options, item.value)
-                      const nextGroups = groupModelRoutes(nextRoutes, item.value)
-                      // 先按模型身份(modelKey)保留当前选中的模型 —— 切档后真实句柄会变
-                      // (平台句柄 ↔ 号池句柄 ↔ 裸名),不能只按 value 字面比对。
-                      const activeModel = isAuto
-                        ? undefined
-                        : displayOptions.find(
-                            (g) =>
-                              g.value === value ||
-                              g.bareModel === value ||
-                              g.routes?.some(
-                                (route) => route.id === value || route.bareModel === value,
-                              ),
-                          )
-                      const sameModel = activeModel
-                        ? nextGroups.find((g) => g.modelKey === activeModel.modelKey)
-                        : undefined
-                      const keep =
-                        sameModel ??
-                        nextGroups.find(
-                          (g) => g.value === value || g.routes?.some((route) => route.id === value),
-                        ) ??
-                        nextGroups[0]
-                      if (keep) onChange(keep.value, keep.channel, item.value)
-                      else onChange(AUTO_OPTION.value, 'platform', item.value)
-                    }}
-                    className={cn(
-                      'flex-1 rounded-md px-2 py-1.5 text-title font-medium transition-colors',
-                      active
-                        ? 'bg-card text-foreground shadow-elevation-sm'
-                        : 'text-muted-foreground hover:text-foreground',
-                      disabled && 'cursor-not-allowed opacity-40 hover:text-muted-foreground',
-                    )}
-                  >
-                    {item.label}
-                  </TapTarget>
-                )
-              })}
-            </div>
-            <p className="mt-1.5 px-2.5 text-body leading-snug text-muted-foreground">
-              {poolScope === 'personal' ? t('modelScopePersonalHint') : t('modelScopeOpsHint')}
-            </p>
+            ) : null}
           </div>
-          {/* 顶部扩展段(2026-11-20 用户定档):推理强度卡片不再压在最下面,置于来源档之后。 */}
-          {header ? (
-            <div className="pb-1.5 pt-0.5">
-              {typeof header === 'function' ? header({ refreshModels, refreshingModels }) : header}
-            </div>
-          ) : null}
-          {/* 自定义配置模型入口。2026-11-21:「刷新模型列表」不再单独占一行,已移植到顶部
-              推理强度卡片头行那枚圆钮(用户定档);这里只留跳设置页的入口。 */}
-          <DropdownMenu.Group>
-            <DropdownMenu.Item
-              onSelect={() => router.push('/settings/llm')}
-              className={cn(
-                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-title outline-none',
-                'focus:bg-accent focus:text-accent-foreground',
-                '[&>span]:translate-y-[var(--text-vcenter-offset)]',
-              )}
-            >
-              <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                <Settings className="h-4 w-4" />
-              </div>
-              <span className="flex-1 truncate font-medium">{t('manageModels')}</span>
-            </DropdownMenu.Item>
-          </DropdownMenu.Group>
-          {/* 自动选项:自动路由没有固定积分倍数,只显示纯文本「自动」+ 描述,
-              不再挂任何展示小数(倍率只属于具体模型,且以后端 DB 值为准) */}
-          <DropdownMenu.Group>
-            <DropdownMenu.Item
-              onSelect={() => onChange(AUTO_OPTION.value)}
-              disabled={poolScope === 'personal'}
-              title={poolScope === 'personal' ? t('modelScopeAutoDisabled') : undefined}
-              className={cn(
-                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-title outline-none',
-                'focus:bg-accent focus:text-accent-foreground',
-                '[&>span]:translate-y-[var(--text-vcenter-offset)]',
-                poolScope === 'personal' && 'cursor-not-allowed opacity-40',
-              )}
-            >
-              <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                <Sparkles className="h-4 w-4" />
-              </div>
-              <span className="flex-1 truncate font-medium">{t('modelAuto')}</span>
-              {value === AUTO_OPTION.value ? (
-                <Check className="h-4 w-4 shrink-0" aria-label={t('modelSelected')} />
-              ) : null}
-            </DropdownMenu.Item>
-          </DropdownMenu.Group>
-          {displayGroups.map(({ label, items }) => {
-            // 一级大分类 = 用途(对话推理/视觉理解/图像生成/视频生成…),所有用户同一口径。
-            // 管理员在分类内部额外看到平台小标题(OpenRouter/SwiftAPI…),普通用户不暴露平台边界。
-            const groupName = t(MODEL_CATEGORY_META[label as ModelUsageCategory].labelKey)
-            // 点分类标题可整组收起/展开;收起时仍显示当前选中模型落在哪个分类。
-            const collapsed = collapsedVendors.has(label)
-            const activeInGroup =
-              collapsed && value !== AUTO_OPTION.value
-                ? items.find(
-                    (opt) => opt.value === value || opt.routes?.some((route) => route.id === value),
-                  )
-                : undefined
-            return (
-              <DropdownMenu.Group key={label}>
-                <DropdownMenu.Item
-                  data-vendor-group={label}
-                  data-vendor-collapsed={collapsed ? 'true' : 'false'}
-                  aria-expanded={!collapsed}
-                  onSelect={(e) => {
-                    // preventDefault 阻止 Radix 选中后自动关单 —— 折叠是"留在菜单里继续挑"
-                    e.preventDefault()
-                    toggleVendorCollapsed(label)
+        ) : null}
+        {/* 2026-12-03 用户定档:号池归属切换键放最顶 —— 「我的号池」只用自己的账号;
+              「平台+运营池」走平台官链 + 运营池共享号,不碰本人号。 */}
+        <div className={cn('pb-2.5', !isAdmin && 'hidden')} aria-hidden={!isAdmin}>
+          <div
+            role="radiogroup"
+            aria-label={t('modelScopeLabel')}
+            className="flex items-center gap-0.5 rounded-md bg-muted p-0.5"
+          >
+            {(
+              [
+                { value: 'personal' as const, label: t('modelScopePersonal') },
+                { value: 'ops' as const, label: t('modelScopePlatformOps') },
+              ] as const
+            ).map((item) => {
+              const active = poolScope === item.value
+              const disabled = item.value === 'personal' && !hasPersonalPoolRoutes(options)
+              return (
+                <TapTarget
+                  key={item.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  disabled={disabled}
+                  data-tooltip={disabled ? t('modelScopePersonalEmpty') : undefined}
+                  onClick={() => {
+                    if (disabled || active) return
+                    const nextRoutes = filterRoutesByScope(options, item.value)
+                    const nextGroups = groupModelRoutes(nextRoutes, item.value)
+                    // 先按模型身份(modelKey)保留当前选中的模型 —— 切档后真实句柄会变
+                    // (平台句柄 ↔ 号池句柄 ↔ 裸名),不能只按 value 字面比对。
+                    const activeModel = isAuto
+                      ? undefined
+                      : displayOptions.find(
+                          (g) =>
+                            g.value === value ||
+                            g.bareModel === value ||
+                            g.routes?.some(
+                              (route) => route.id === value || route.bareModel === value,
+                            ),
+                        )
+                    const sameModel = activeModel
+                      ? nextGroups.find((g) => g.modelKey === activeModel.modelKey)
+                      : undefined
+                    const keep =
+                      sameModel ??
+                      nextGroups.find(
+                        (g) => g.value === value || g.routes?.some((route) => route.id === value),
+                      ) ??
+                      nextGroups[0]
+                    if (keep) onChange(keep.value, keep.channel, item.value)
+                    else onChange(AUTO_OPTION.value, 'platform', item.value)
                   }}
                   className={cn(
-                    'mt-1 flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2.5 py-1.5 text-subtitle font-semibold outline-none',
-                    'text-foreground focus:bg-accent focus:text-accent-foreground',
+                    'flex-1 rounded-md px-2 py-1.5 text-title font-medium transition-colors',
+                    active
+                      ? 'bg-card text-foreground shadow-elevation-sm'
+                      : 'text-muted-foreground hover:text-foreground',
+                    disabled && 'cursor-not-allowed opacity-40 hover:text-muted-foreground',
                   )}
                 >
-                  <span className="min-w-0 shrink truncate">{groupName}</span>
-                  {activeInGroup ? (
-                    <span className="min-w-0 flex-1 truncate text-body font-normal text-foreground/70">
-                      · {activeInGroup.label}
-                    </span>
-                  ) : (
-                    <span aria-hidden className="flex-1" />
-                  )}
-                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-body font-normal tabular-nums text-muted-foreground">
-                    {items.length}
-                  </span>
-                  {collapsed ? (
-                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                  ) : (
-                    <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                  )}
-                </DropdownMenu.Item>
-                {!collapsed &&
-                  (isAdmin
-                    ? groupByVendor(items).map((platformGroup) =>
-                        renderAdminPlatformGroup(platformGroup),
-                      )
-                    : items.map((opt) => renderModelRow(opt)))}
-              </DropdownMenu.Group>
-            )
-          })}
-
-          {/* 2026-11-18:原「未验证模型（N）」独立分组已撤销 —— 服务端不再下发无证据的行,
-              此档在产品上不存在,不留空壳渲染分支。 */}
-
-          {/* 2026-08-29 立:历史模型折叠区。默认收起,点开才显示过时版本与专用模型
-              (嵌入/重排/语音/图像等),并按用途分类分组标注,避免上千个模型糊成一片。 */}
-          {archived.length > 0 && (
-            <DropdownMenu.Group>
-              <DropdownMenu.Item
+                  {item.label}
+                </TapTarget>
+              )
+            })}
+          </div>
+          <p className="mt-1.5 px-2.5 text-body leading-snug text-muted-foreground">
+            {poolScope === 'personal' ? t('modelScopePersonalHint') : t('modelScopeOpsHint')}
+          </p>
+        </div>
+        {/* 顶部扩展段(2026-11-20 用户定档):推理强度卡片不再压在最下面,置于来源档之后。 */}
+        {header ? (
+          <div className="pb-1.5 pt-0.5">
+            {typeof header === 'function' ? header({ refreshModels, refreshingModels }) : header}
+          </div>
+        ) : null}
+        {/* 自定义配置模型入口。2026-11-21:「刷新模型列表」不再单独占一行,已移植到顶部
+              推理强度卡片头行那枚圆钮(用户定档);这里只留跳设置页的入口。 */}
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            onSelect={() => router.push('/settings/llm')}
+            className={cn(
+              'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-title outline-none',
+              'focus:bg-accent focus:text-accent-foreground',
+              '[&>span]:translate-y-[var(--text-vcenter-offset)]',
+            )}
+          >
+            <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+              <Settings className="h-4 w-4" />
+            </div>
+            <span className="flex-1 truncate font-medium">{t('manageModels')}</span>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        {/* 自动选项:自动路由没有固定积分倍数,只显示纯文本「自动」+ 描述,
+              不再挂任何展示小数(倍率只属于具体模型,且以后端 DB 值为准) */}
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            onSelect={() => onChange(AUTO_OPTION.value)}
+            disabled={poolScope === 'personal'}
+            title={poolScope === 'personal' ? t('modelScopeAutoDisabled') : undefined}
+            className={cn(
+              'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-title outline-none',
+              'focus:bg-accent focus:text-accent-foreground',
+              '[&>span]:translate-y-[var(--text-vcenter-offset)]',
+              poolScope === 'personal' && 'cursor-not-allowed opacity-40',
+            )}
+          >
+            <div className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <span className="flex-1 truncate font-medium">{t('modelAuto')}</span>
+            {value === AUTO_OPTION.value ? (
+              <Check className="h-4 w-4 shrink-0" aria-label={t('modelSelected')} />
+            ) : null}
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        {displayGroups.map(({ label, items }) => {
+          // 一级大分类 = 用途(对话推理/视觉理解/图像生成/视频生成…),所有用户同一口径。
+          // 管理员在分类内部额外看到平台小标题(OpenRouter/SwiftAPI…),普通用户不暴露平台边界。
+          const groupName = t(MODEL_CATEGORY_META[label as ModelUsageCategory].labelKey)
+          // 点分类标题可整组收起/展开;收起时仍显示当前选中模型落在哪个分类。
+          const collapsed = collapsedVendors.has(label)
+          const activeInGroup =
+            collapsed && value !== AUTO_OPTION.value
+              ? items.find(
+                  (opt) => opt.value === value || opt.routes?.some((route) => route.id === value),
+                )
+              : undefined
+          return (
+            <DropdownMenuGroup key={label}>
+              <DropdownMenuItem
+                data-vendor-group={label}
+                data-vendor-collapsed={collapsed ? 'true' : 'false'}
+                aria-expanded={!collapsed}
                 onSelect={(e) => {
-                  // preventDefault 阻止 Radix 选中后自动关闭菜单
+                  // preventDefault 阻止 Radix 选中后自动关单 —— 折叠是"留在菜单里继续挑"
                   e.preventDefault()
-                  // 用派生值取反,保证"默认区为空被强制展开"时点一下也能收起
-                  setShowHistory(!historyExpanded)
-                  setHistoryQuery('')
+                  toggleVendorCollapsed(label)
                 }}
                 className={cn(
-                  'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-title outline-none',
-                  'focus:bg-accent focus:text-accent-foreground',
-                  '[&>span]:translate-y-[var(--text-vcenter-offset)]',
+                  'mt-1 flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2.5 py-1.5 text-subtitle font-semibold outline-none',
+                  'text-foreground focus:bg-accent focus:text-accent-foreground',
                 )}
               >
-                <History className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="flex-1 truncate font-medium">{t('modelHistoryToggle')}</span>
-                <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-body tabular-nums text-muted-foreground">
-                  {archived.length}
-                </span>
-                {historyExpanded ? (
-                  <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 shrink truncate">{groupName}</span>
+                {activeInGroup ? (
+                  <span className="min-w-0 flex-1 truncate text-body font-normal text-foreground/70">
+                    · {activeInGroup.label}
+                  </span>
                 ) : (
-                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span aria-hidden className="flex-1" />
                 )}
-              </DropdownMenu.Item>
+                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-body font-normal tabular-nums text-muted-foreground">
+                  {items.length}
+                </span>
+                {collapsed ? (
+                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                ) : (
+                  <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                )}
+              </DropdownMenuItem>
+              {!collapsed &&
+                (isAdmin
+                  ? groupByVendor(items).map((platformGroup) =>
+                      renderAdminPlatformGroup(platformGroup),
+                    )
+                  : items.map((opt) => renderModelRow(opt)))}
+            </DropdownMenuGroup>
+          )
+        })}
 
-              {historyExpanded && (
-                <>
-                  {/* 搜索框:历史模型可能上千个,没有搜索等于不可用。
+        {/* 2026-11-18:原「未验证模型（N）」独立分组已撤销 —— 服务端不再下发无证据的行,
+              此档在产品上不存在,不留空壳渲染分支。 */}
+
+        {/* 2026-08-29 立:历史模型折叠区。默认收起,点开才显示过时版本与专用模型
+              (嵌入/重排/语音/图像等),并按用途分类分组标注,避免上千个模型糊成一片。 */}
+        {archived.length > 0 && (
+          <DropdownMenuGroup>
+            <DropdownMenuItem
+              onSelect={(e) => {
+                // preventDefault 阻止 Radix 选中后自动关闭菜单
+                e.preventDefault()
+                // 用派生值取反,保证"默认区为空被强制展开"时点一下也能收起
+                setShowHistory(!historyExpanded)
+                setHistoryQuery('')
+              }}
+              className={cn(
+                'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-title outline-none',
+                'focus:bg-accent focus:text-accent-foreground',
+                '[&>span]:translate-y-[var(--text-vcenter-offset)]',
+              )}
+            >
+              <History className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="flex-1 truncate font-medium">{t('modelHistoryToggle')}</span>
+              <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-body tabular-nums text-muted-foreground">
+                {archived.length}
+              </span>
+              {historyExpanded ? (
+                <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+              )}
+            </DropdownMenuItem>
+
+            {historyExpanded && (
+              <>
+                {/* 搜索框:历史模型可能上千个,没有搜索等于不可用。
                       onKeyDown stopPropagation 防止 Radix DropdownMenu 的
                       typeahead 键盘导航吃掉输入。 */}
-                  <div className="px-2.5 py-1.5">
-                    <SearchInput
-                      value={historyQuery}
-                      onChange={(e) => setHistoryQuery(e.target.value)}
-                      onKeyDown={(e) => e.stopPropagation()}
-                      placeholder={t('modelHistorySearch')}
-                      aria-label={t('modelHistorySearch')}
-                      size="sm"
-                      wrapperClassName="w-full"
-                    />
-                  </div>
-                  {/* 2026-09-19 D23 立:历史区能力过滤 chips,与搜索框组合使用,多项 AND;
+                <div className="px-2.5 py-1.5">
+                  <SearchInput
+                    value={historyQuery}
+                    onChange={(e) => setHistoryQuery(e.target.value)}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    placeholder={t('modelHistorySearch')}
+                    aria-label={t('modelHistorySearch')}
+                    size="sm"
+                    wrapperClassName="w-full"
+                  />
+                </div>
+                {/* 2026-09-19 D23 立:历史区能力过滤 chips,与搜索框组合使用,多项 AND;
                       未知 capabilities 的模型不受过滤影响(宁可多显示也不误藏) */}
-                  <div className="flex flex-wrap gap-1 px-2.5 pb-1.5">
-                    {CAP_FILTER_ITEMS.map(({ key, labelKey }) => {
-                      const on = capFilter.has(key)
-                      return (
-                        <DropdownMenu.Item
-                          key={key}
-                          onSelect={(e) => {
-                            // preventDefault 阻止 Radix 选中后自动关闭菜单
-                            e.preventDefault()
-                            toggleCapFilter(key)
-                          }}
-                          className={cn(
-                            'inline-flex cursor-pointer select-none items-center rounded-md border border-line-container px-2 py-1 text-body font-medium outline-none',
-                            'focus:bg-accent focus:text-accent-foreground',
-                            on
-                              ? 'bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300'
-                              : 'border-line-container bg-muted/50 text-muted-foreground',
-                          )}
-                        >
-                          {t(labelKey)}
-                        </DropdownMenu.Item>
-                      )
-                    })}
+                <div className="flex flex-wrap gap-1 px-2.5 pb-1.5">
+                  {CAP_FILTER_ITEMS.map(({ key, labelKey }) => {
+                    const on = capFilter.has(key)
+                    return (
+                      <DropdownMenuItem
+                        key={key}
+                        onSelect={(e) => {
+                          // preventDefault 阻止 Radix 选中后自动关闭菜单
+                          e.preventDefault()
+                          toggleCapFilter(key)
+                        }}
+                        className={cn(
+                          'inline-flex cursor-pointer select-none items-center rounded-md border border-line-container px-2 py-1 text-body font-medium outline-none',
+                          'focus:bg-accent focus:text-accent-foreground',
+                          on
+                            ? 'bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300'
+                            : 'border-line-container bg-muted/50 text-muted-foreground',
+                        )}
+                      >
+                        {t(labelKey)}
+                      </DropdownMenuItem>
+                    )
+                  })}
+                </div>
+                {archivedGroups.length === 0 ? (
+                  <div className="px-2.5 py-3 text-center text-body text-muted-foreground">
+                    {t('modelHistoryEmpty')}
                   </div>
-                  {archivedGroups.length === 0 ? (
-                    <div className="px-2.5 py-3 text-center text-body text-muted-foreground">
-                      {t('modelHistoryEmpty')}
-                    </div>
-                  ) : (
-                    archivedGroups.map(([cat, items]) => (
-                      <DropdownMenu.Group key={cat}>
-                        <DropdownMenu.Label
-                          className={cn(
-                            'flex items-center gap-1.5 bg-card px-2.5 py-1.5',
-                            'text-title font-semibold text-muted-foreground',
-                          )}
-                        >
-                          <span className="flex-1 truncate">
-                            {t(MODEL_CATEGORY_META[cat].labelKey)}
-                          </span>
-                          <span className="shrink-0 tabular-nums">{items.length}</span>
-                        </DropdownMenu.Label>
-                        {items.map((opt) => (
-                          <ModelOptionRow
-                            key={opt.value}
-                            opt={opt}
-                            active={
-                              value !== AUTO_OPTION.value &&
-                              (opt.value === value ||
-                                Boolean(opt.routes?.some((r) => r.id === value)))
-                            }
-                            warning={
-                              showConfigBadge &&
-                              !useApiOnly &&
-                              !isConfiguredVendor(opt.vendor, configuredTemplateCodes)
-                            }
-                            platformIconFallback={isAdmin}
-                            onSelect={() => onChange(opt.value, opt.channel, opt.poolScope)}
-                          />
-                        ))}
-                      </DropdownMenu.Group>
-                    ))
-                  )}
-                </>
-              )}
-            </DropdownMenu.Group>
-          )}
-          {/* footer 扩展段(2026-09-30 底栏单行化):推理强度轴 + 采样参数等模型相关调参。
+                ) : (
+                  archivedGroups.map(([cat, items]) => (
+                    <DropdownMenuGroup key={cat}>
+                      <DropdownMenuLabel
+                        className={cn(
+                          'flex items-center gap-1.5 bg-card px-2.5 py-1.5',
+                          'text-title font-semibold text-muted-foreground',
+                        )}
+                      >
+                        <span className="flex-1 truncate">
+                          {t(MODEL_CATEGORY_META[cat].labelKey)}
+                        </span>
+                        <span className="shrink-0 tabular-nums">{items.length}</span>
+                      </DropdownMenuLabel>
+                      {items.map((opt) => (
+                        <ModelOptionRow
+                          key={opt.value}
+                          opt={opt}
+                          active={
+                            value !== AUTO_OPTION.value &&
+                            (opt.value === value ||
+                              Boolean(opt.routes?.some((r) => r.id === value)))
+                          }
+                          warning={
+                            showConfigBadge &&
+                            !useApiOnly &&
+                            !isConfiguredVendor(opt.vendor, configuredTemplateCodes)
+                          }
+                          platformIconFallback={isAdmin}
+                          onSelect={() => onChange(opt.value, opt.channel, opt.poolScope)}
+                        />
+                      ))}
+                    </DropdownMenuGroup>
+                  ))
+                )}
+              </>
+            )}
+          </DropdownMenuGroup>
+        )}
+        {/* footer 扩展段(2026-09-30 底栏单行化):推理强度轴 + 采样参数等模型相关调参。
               非 DropdownMenu.Item 的普通节点:点击/键盘不会触发 Radix 自动关单,
               内部交互(档位切换/抽屉唤起)与弹层共存。 */}
-          {footer ? <div className="mt-1 pb-1 pt-1.5">{footer}</div> : null}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+        {footer ? <div className="mt-1 pb-1 pt-1.5">{footer}</div> : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

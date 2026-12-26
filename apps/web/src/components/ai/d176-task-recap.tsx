@@ -31,7 +31,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { ScrollText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
@@ -70,14 +70,14 @@ type GeneratePhase = 'idle' | 'generating' | 'done' | 'error'
 export function TaskRecapMenuItem({ onSelect }: { onSelect: () => void }) {
   const tc = useTranslations('aiChat')
   return (
-    <DropdownMenu.Item
+    <DropdownMenuItem
       data-testid="ai-panel-recap-entry"
       className={MENU_ITEM_CLASS}
       onSelect={onSelect}
     >
       <ScrollText className={MENU_ITEM_ICON_CLASS} />
       <span className={MENU_ITEM_LABEL_CLASS}>{tc('recap.title')}</span>
-    </DropdownMenu.Item>
+    </DropdownMenuItem>
   )
 }
 
