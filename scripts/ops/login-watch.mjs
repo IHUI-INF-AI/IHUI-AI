@@ -13,6 +13,7 @@
 //         每次重启后冷却 150 秒。单实例锁：已有存活实例则直接退出。
 import { execFile } from 'node:child_process';
 import { sleep } from '../lib/sleep.mjs'
+import { NSSM_EXE } from '../lib/nssm-path.mjs'
 import fs from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +25,7 @@ const LOG = join(LOGS, 'login-health-watch.log');
 const STATE = join(LOGS, 'login-health-watch.state.json');
 const LOCK = join(LOGS, 'login-health-watch.pid');
 const BG_STATE = process.env.IHUI_API_BG_STATE?.trim() || join(REPO, 'deploy', 'run', 'api-bluegreen.json');
-const NSSM = 'C:\\windows\\system32\\nssm.exe';
+const NSSM = NSSM_EXE;
 const API_PORTS = { blue: 8842, green: 8843 };
 const API_SVCS = { blue: 'IHUI-API-BLUE', green: 'IHUI-API-GREEN' };
 // 支付宝授权回调地址必须与开放平台后台登记的完全一致，否则登录 100% 失败且很难察觉。

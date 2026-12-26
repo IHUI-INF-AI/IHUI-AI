@@ -33,12 +33,10 @@ param(
 
 $ErrorActionPreference = 'Continue'
 
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts\lib\nssm-path.ps1')
 function Resolve-NssmExe {
-    foreach ($c in @('D:\DevEnv\tools\nssm\nssm.exe', (Join-Path $env:SystemRoot 'System32\nssm.exe'))) {
-        if ($c -and (Test-Path -LiteralPath $c)) { return $c }
-    }
-    $g = Get-Command nssm.exe -ErrorAction SilentlyContinue
-    if ($g -and $g.Source) { return $g.Source }
+    $p = Get-IhuiNssmExePath
+    if (Test-Path -LiteralPath $p) { return $p }
     return $null
 }
 

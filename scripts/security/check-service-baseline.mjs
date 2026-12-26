@@ -24,6 +24,7 @@
  * 退出码: 0 一致 | 1 有新增/变更 | 2 未判定
  */
 import { REPO_ROOT } from '../lib/legacy-paths.mjs'
+import { NSSM_EXE } from '../lib/nssm-path.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -47,7 +48,7 @@ const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const BASELINE = join(STATE_DIR, 'service-baseline.json')
 const LEDGER = join(STATE_DIR, 'service-drift.jsonl')
 const NOTIFY = join(ROOT, 'apps', 'api', 'scripts', 'notify-deploy-failure.ts')
-const NSSM = 'C:\\Windows\\System32\\nssm.exe'
+const NSSM = NSSM_EXE
 
 /** 受管服务。新增服务不在此表时不进 env 面(由 host-triage 的 service 面单独盯)。 */
 const SERVICES = Object.freeze(['IHUI-WEB-ROUTER', 'IHUI-API-ROUTER', 'IHUI-GIT-GUARD'])

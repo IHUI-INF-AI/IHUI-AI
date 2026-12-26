@@ -53,7 +53,7 @@ IHUI-AI 生产环境的部署、运维、监控、回滚与故障排查。适用
 | Node.js | `>=20.10.0` | `D:\DevEnv\runtimes\node`(服务上下文 PATH 由此注入) |
 | pnpm | `>=9.0.0` | `D:\DevEnv\tools\npm-global` |
 | PowerShell | 5.1 可跑 | **pwsh 7**(`C:\Program Files\PowerShell\7`,deployloop 依赖) |
-| NSSM | 2.24 | 全部服务由 nssm 托管(`C:\Windows\System32\nssm.exe`) |
+| NSSM | 2.24 | 全部服务由 nssm 托管(统一路径 `C:\DevEnv\tools\nssm\nssm-2.24\win64\nssm.exe`,由 `scripts/lib/nssm-path.ps1/.mjs` 解析) |
 | Cloudflared | 任意稳定版 | `C:\Program Files (x86)\cloudflared`(Tunnel 对外入口) |
 | PostgreSQL | `15` | `IHUI-PG` 服务 |
 | Redis | `7` | `IHUI-REDIS` 服务 |

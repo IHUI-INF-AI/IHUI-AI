@@ -78,6 +78,7 @@ import { hostname } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { PS_CANDIDATES } from './check-service-binary-paths.mjs'
 import { atomicWriteFileSync } from './lib/atomic-write.mjs'
+import { NSSM_EXE } from './lib/nssm-path.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const INVENTORY_REL = 'scripts/data/service-inventory.json'
@@ -503,7 +504,7 @@ function buildInventoryDocument({
   faceRows,
   nowIso,
   repoRoot = ROOT,
-  nssmBinaryPresent = existsSync('C:\\Windows\\System32\\nssm.exe'),
+  nssmBinaryPresent = existsSync(NSSM_EXE),
 }) {
   return buildInventoryObject(liveFacts, filesMap, {
     generatedAt: nowIso,
@@ -1614,7 +1615,7 @@ function snapshotToStdout() {
     process.stderr.write(`UNJUDGED:注册表枚举通道未判定:${live.reason}(§0.3 不以空清单冒充现读)\n`)
     return 2
   }
-  const nssmPresent = existsSync('C:\\Windows\\System32\\nssm.exe')
+  const nssmPresent = existsSync(NSSM_EXE)
   const liveFacts = deriveLiveFacts(live)
   const filesMap = collectRepoScanFiles()
   const roster = collectRosterNames()

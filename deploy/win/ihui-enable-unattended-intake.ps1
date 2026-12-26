@@ -97,6 +97,7 @@ $ErrorActionPreference = 'Stop'
 
 # 仓库根按脚本自身位置推导(§15 禁止硬编码盘符):本文件位于 <root>\deploy\win
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+. (Join-Path $RepoRoot 'scripts\lib\nssm-path.ps1')
 $script:Nssm = $null   # 由 Invoke-Enable 解析后写入;Invoke-Nssm 只认这个
 
 # =============================================================================
@@ -225,18 +226,9 @@ function Get-EnvBackupRoot {
 
 function Get-NssmCandidates {
   param([string] $SystemRoot)
-  # 至少两处都真在本仓的机器上出现过:C:\Windows\System32\nssm.exe
-  # (scripts/check-credential-health.mjs:66 用的就是它)与 C:\Program Files\nssm.exe
-  # (AGENTS §5b 在另一份 checkout 上实测"在位,331264 字节")。只认一处,就会在一台
-  # **服务真在跑、而 nssm 装在别处**的部署机上把开通动作误判成"本机不是部署机"。
-  # 用 [IO.Path]::Combine 而不是 Join-Path:后者会去校验 PSDrive 提供器,对没挂载的
-  # 盘符直接抛 "Cannot find drive" —— 本函数的自检必须能喂一个假盘根构造现场
-  # (Get-EnvBackupRoot 同因,那边一直用的是 Combine)。
-  @(
-    [System.IO.Path]::Combine($SystemRoot, 'System32', 'nssm.exe'),
-    [System.IO.Path]::Combine($SystemRoot, 'nssm.exe'),
-    'C:\Program Files\nssm.exe'
-  )
+  # 2026-12-27 统一：全机唯一 nssm 路径（scripts\lib\nssm-path.ps1），不再认 System32/Program Files 多份副本。
+  # 保留 -SystemRoot 形参只为兼容既有调用/自检签名；路径本身由单一真相源决定，不按 SystemRoot 拼。
+  return ,@(Get-IhuiNssmExePath)
 }
 
 function Resolve-NssmPath {
@@ -606,16 +598,15 @@ function Invoke-SelfTest {
     (Get-IntendedSecretPath -WinnerIndex 0 -Tried @('D:/BaiduSyncdisk/密钥/intake/') -Name 'x.txt') -ceq
     'D:/BaiduSyncdisk/密钥/intake/x.txt')
 
-  # --- 11. nssm 路径解析:候选顺序 + 指错不降级 -------------------------
+  # --- 11. nssm 路径解析:单一统一路径 + 指错不降级 -------------------------
   $c1 = Get-NssmCandidates -SystemRoot 'R:\win'
-  Assert-That '候选首位是 System32 那份(与 check-credential-health.mjs 同源)' (
-    $c1[0] -ceq [System.IO.Path]::Combine('R:\win', 'System32', 'nssm.exe'))
-  Assert-That '候选含 Program Files 那份(§5b 在另一台机实测在位)' (
-    $c1 -contains 'C:\Program Files\nssm.exe')
-  # 注入假的 Exists:只承认第三候选存在 ⇒ 必须走到它,而不是因为第一候选没有就判"非部署机"
-  $only3 = { param($p) $p -ceq 'C:\Program Files\nssm.exe' }
-  Assert-That '**第一候选缺失时仍探到别的装机位置**' (
-    (Resolve-NssmPath -Candidates $c1 -Override '' -Exists $only3) -ceq 'C:\Program Files\nssm.exe')
+  $u1 = Get-IhuiNssmExePath
+  Assert-That '候选唯一=统一路径(不再吃 System32/Program Files 副本)' (
+    ($c1.Count -eq 1) -and ($c1[0] -ceq $u1))
+  # 注入假的 Exists:只承认统一路径存在 ⇒ 必须走到它
+  $only3 = { param($p) $p -ceq $u1 }
+  Assert-That '**唯一候选在位 ⇒ 命中**' (
+    (Resolve-NssmPath -Candidates $c1 -Override '' -Exists $only3) -ceq $u1)
   $none = { param($p) $false }
   Assert-That '全落空 ⇒ null(交调用方判无法判定)' (
     $null -eq (Resolve-NssmPath -Candidates $c1 -Override '' -Exists $none))

@@ -37,12 +37,13 @@ import { maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
 // 进程级互斥只引一份(2026-11-02):`nssm restart` 是**不可撤销的外部动作**,
 // 两个 guardian 轮次同时判到同一台服务时应答失败时,必须有一方在动作前被挡下。
 import { acquireGuardianLock, releaseGuardianLock } from './lib/guardian-lock.mjs'
+import { NSSM_EXE } from './lib/nssm-path.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const CONFIG_REL = 'scripts/data/service-auto-restart.json'
 export const STATE_REL = '.ihui-agent/state/service-heal-state.json'
 export const GATE_REL = 'scripts/check-service-binary-paths.mjs'
-export const NSSM_CANDIDATES = ['C:\\Windows\\System32\\nssm.exe', 'C:/Windows/System32/nssm.exe']
+export const NSSM_CANDIDATES = [NSSM_EXE]
 export const GATE_TIMEOUT_MS = Number(process.env.IHUI_SERVICE_HEAL_GATE_TIMEOUT_MS || 300_000)
 export const RESTART_TIMEOUT_MS = Number(process.env.IHUI_SERVICE_HEAL_RESTART_TIMEOUT_MS || 120_000)
 /** 每台服务一把「正在重启」锁;持锁时长上限 = nssm restart 的超时(120s),5 分钟足够兜底。 */

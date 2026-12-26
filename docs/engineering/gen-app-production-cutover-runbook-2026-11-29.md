@@ -135,7 +135,7 @@ GEN_APP_CLAMAV_REQUIRED=1
 本机验证过的服务注册命令（生产执行前把路径换成本机实际 ClamAV 目录，并以管理员 PowerShell 运行）：
 
 ```powershell
-$nssm = 'C:\Windows\System32\nssm.exe'
+$nssm = 'C:\DevEnv\tools\nssm\nssm-2.24\win64\nssm.exe'
 & $nssm install IHUI-CLAMAV 'C:\Program Files\ClamAV\clamd.exe' --foreground '--config-file=C:\Program Files\ClamAV\clamd.conf'
 & $nssm set IHUI-CLAMAV AppDirectory 'C:\Program Files\ClamAV'
 & $nssm set IHUI-CLAMAV AppParameters '--foreground "--config-file=C:\Program Files\ClamAV\clamd.conf"'
