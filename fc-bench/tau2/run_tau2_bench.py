@@ -181,7 +181,7 @@ payload = {
         {
             "language": t.language,
             "domain": t.domain,
-            "task_id": t.task_id,
+            "task_id": t.canonical_task_id,
             "trial": t.trial,
             "status": t.status.value if hasattr(t.status, "value") else str(t.status),
             "reward": t.reward,
