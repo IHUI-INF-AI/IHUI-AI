@@ -77,6 +77,7 @@ import {
   DEFAULT_STOP_REASON,
   defaultScriptFor,
   defaultStopNoteFor,
+  invalidStopReasonMessage,
   isStopJobType,
   isStopReasonRequired,
   JOB_TYPE_LABELS,
@@ -341,6 +342,12 @@ export async function ensureOfficialJob(
     ) {
       throw jobInputError('停保日期不正确，应为有效日期（YYYY-MM-DD）', 'STOP_DATE_INVALID')
     }
+  }
+
+  // 停保原因必须是官方平台给出的选项之一，乱码/自造原因直接拒绝，避免把错值带到官方页面
+  if (subjectKind) {
+    const invalidReason = invalidStopReasonMessage(jobType, stopReason)
+    if (invalidReason) throw jobInputError(invalidReason, 'STOP_REASON_INVALID')
   }
 
   // 用户没填备注时，按官方答复自动补上对应原因的固定备注，避免因漏填官方话术被退回

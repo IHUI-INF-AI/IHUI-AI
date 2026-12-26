@@ -57,6 +57,22 @@ describe('单位官方代办补齐：打开网厅 / 登录轮询 / 登录后自�
     expect(UNIT_PANEL).not.toContain('/material`')
   })
 
+  it('停保原因下拉的选项值取自 /stop-options 的官方原因，不再写死转义字面量', () => {
+    expect(UNIT_PANEL).toContain('reasonOptions')
+    expect(UNIT_PANEL).toContain('item.options')
+    expect(UNIT_PANEL).not.toMatch(/<option value="\\u[0-9a-fA-F]{4}/)
+  })
+
+  it('用户自选材料不再被自动生成的材料挡住：两个面板共用 pendingOfficialMaterials 判断', () => {
+    const MATERIALS = read('src/components/social-insurance/official-materials.ts')
+    expect(MATERIALS).toContain('export function pendingOfficialMaterials')
+    for (const panel of [UNIT_PANEL, PERSONAL_PANEL]) {
+      expect(panel).toContain('pendingOfficialMaterials')
+      expect(panel).not.toContain('!(created.job.materials?.length ?? 0)')
+      expect(panel).not.toContain('!(job.materials?.length ?? 0)')
+    }
+  })
+
   it('新增文案五语齐全', () => {
     for (const locale of LOCALES) {
       const msgs = JSON.parse(
