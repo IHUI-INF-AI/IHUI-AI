@@ -136,7 +136,7 @@ export function ExamTable({ rows, isLoading, error, onEdit, onDelete, deletePend
             message={t('loadFailed')}
             hint={toUserFriendlyMessage(error)}
             onRetry={onRetry}
-                      retryLabel={t('retry')}
+            retryLabel={t('retry')}
           />
         ) : rows.length === 0 ? (
           <>
