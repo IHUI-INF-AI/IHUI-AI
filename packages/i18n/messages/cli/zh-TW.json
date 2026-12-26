@@ -82,6 +82,14 @@
       "empty": "目前會話為空，無需複製",
       "done": "已複製為新會話：{id}（{count} 則訊息），目前會話不變"
     },
+    "copy": {
+      "menu": "複製最後一則 assistant 回覆到系統剪貼簿",
+      "usage": "/copy",
+      "empty": "目前會話尚無可複製的 assistant 回覆",
+      "done": "✓ 已複製最後一則 assistant 回覆（{chars} 字元）",
+      "truncated": "回覆超出剪貼簿單次寫入上限，已截斷並丟棄 {dropped} 字元",
+      "failed": "複製失敗：目前環境無法寫入系統剪貼簿"
+    },
     "new": {
       "menu": "儲存目前會話並開啟全新的空會話（不結束 REPL）",
       "usage": "/new",
