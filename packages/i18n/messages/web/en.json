@@ -2825,7 +2825,7 @@
         "prev": "Prev",
         "prevPage": "Previous",
         "recipientName": "Recipient Name",
-        "searchPlaceholder": "Search certificates...",
+        "searchPlaceholder": "Search certificate number, title, or recipient",
         "source": "Source",
         "sourceExam": "From Exams",
         "sourceExamShort": "Exam",

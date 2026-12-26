@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { eq, and, desc, asc, sql, ilike } from 'drizzle-orm'
+import { eq, and, desc, asc, sql, ilike, or } from 'drizzle-orm'
 import { db } from './index.js'
 import {
   certificateTemplates,
@@ -148,7 +148,15 @@ export async function findCertificates(opts: {
   if (opts.templateId) conds.push(eq(certificates.templateId, opts.templateId))
   if (opts.status !== undefined) conds.push(eq(certificates.status, opts.status))
   if (opts.search) {
-    conds.push(ilike(certificates.certificateNo, asContainsTerm(opts.search)))
+    const term = asContainsTerm(opts.search)
+    conds.push(
+      or(
+        ilike(certificates.certificateNo, term),
+        ilike(certificates.title, term),
+        ilike(certificates.recipientName, term),
+        ilike(users.nickname, term),
+      )!,
+    )
   }
   const where = conds.length ? and(...conds) : undefined
   const [rows, totalRows] = await Promise.all([
@@ -168,6 +176,7 @@ export async function findCertificates(opts: {
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(certificates)
+      .leftJoin(users, eq(certificates.userId, users.id))
       .where(where),
   ])
   const list: CertificateWithUser[] = rows.map((r) => ({

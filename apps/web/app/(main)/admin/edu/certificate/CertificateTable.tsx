@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
 import { SOURCE_LABEL_KEY } from './helpers'
 import { Tooltip } from '@/components/feedback'
@@ -26,6 +27,7 @@ interface Props {
   rows: Certificate[]
   isLoading: boolean
   error: Error | null
+  onRetry?: () => void
   onStatusChange: (c: Certificate, next: number) => void
   onDelete: (c: Certificate) => void
   deletePending: boolean
@@ -35,6 +37,7 @@ export function CertificateTable({
   rows,
   isLoading,
   error,
+  onRetry,
   onStatusChange,
   onDelete,
   deletePending,
@@ -134,13 +137,23 @@ export function CertificateTable({
     },
   ]
 
+  if (error) {
+    return (
+      <ErrorState
+        dense
+        message={t('issuedLoadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
+
   return (
     <DataTable<(typeof rows)[number]>
       columns={columns}
       data={rows}
       rowKey={(c, index) => String(c.id ?? index)}
       loading={isLoading}
-      errorState={error ? <>{toUserFriendlyMessage(error)}</> : undefined}
       emptyState={
         <>
           <Award className="empty-state-icon" />
