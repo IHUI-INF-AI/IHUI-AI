@@ -86,6 +86,9 @@
   整轮 235 秒时间预算（上限 5 分钟），到点按已测成绩结算；起手/收尾清残留测速实例。
 - **抓取 `harvest.py`**：70 源 → 解析 vless/vmess/trojan/ss → TCP 可达 → 出网验证 + 实测速度 → ≥3 Mbps 就替换最差槽位
   （每轮最多进 5 个）→ `taskkill sing-box` → 重拉 `NetKeep-Proxy` → 催 `NodeRace`。
+  并发抓不到的源逐个慢速补抓，但**限时**：总预算 `SLOW_BUDGET=900` 秒、单次超时 `SLOW_TIMEOUT=12` 秒，每补一个源就
+  `utime(harvest.lock)` 刷新锁龄（本轮确实还在跑）；到预算就放弃剩余源继续走后面的解析/测速，绝不让补抓把 60 分钟任务上限撑爆。
+  开跑时若发现 `harvest.lock` 还在、但写锁的 pid 已经不在了（上轮被上限杀掉没删锁）→ 记日志、清残留锁继续，不会整小时跳过。
 - **WARP 自愈 `warp-heal.ps1`**：WARP 必须 `Status update: Connected` + 实测 ≥15 Mbps（两次取大，不等 `unstable` 字样）；
   不达标先原地重连（等 90 秒）再轮换接入点；失败冷却 20 分钟×次数（封顶 120 分钟）；全候选不行时切回相对最好的。
   抓取 / 节点测速占用带宽时（`harvest.lock` 或 14000 口）整轮跳过，**测速中途只要抓到它们起来也立刻作废本轮**（结果不可信，不动 WARP）。
@@ -149,6 +152,10 @@ Python 3 在 `C:\Users\admin\AppData\Local\Programs\Python\Python315\python.exe`
   冲进来重启服务并断开兜底，把 3 个候选接入点全部打成「连接失败」；且当时 `NetKeep-WarpHeal` 执行上限只有 12 分钟，
   3 候选 × 90 秒重连等待还没走到收尾就被任务计划程序杀掉（`warp-heal.log` 没有收尾行、`warp-heal-state.json` 没更新）。
   已治：`warp-heal.lock` 互斥（见 2.3）+ 测速中途 busy 复检 + WarpHeal 上限放宽到 25 分钟。
+- **harvest 慢速补抓不能无上限**（2026-12-26 21:48 实况）：56 个源并发没抓到 → 逐个慢速补抓，原来单次 30 秒超时 × 3 次重试 ×
+  56 源最坏 88 分钟，把 60 分钟任务上限撑爆；被上限杀掉后 `harvest.lock` 留在原地，下一小时整轮抓取会按「锁未过期」
+  直接跳过，期间 `warp-heal` / `line-race` / `proxy-guard` 还都因为锁龄 <45 分钟一直让路。已治：补抓总预算 900 秒 + 单次超时 12 秒 +
+  每补一个源刷新锁龄 + 开跑先清「写锁 pid 已不在」的残留锁（见 2.3）。
 - 机器高负载（内存吃紧/大量进程）时，SYSTEM 计划任务启动会慢到几十秒甚至超时被杀（`LastTaskResult=267014`）——
   先看机器负载，别误判成脚本坏了。
 - 原 `urltest` 按延迟选节点会挑到延迟低但吞吐 0.2 Mbps 的坏节点（如 n13），已废弃，改为实测吞吐的 selector。
