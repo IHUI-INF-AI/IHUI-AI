@@ -8,17 +8,18 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeToggleAllHandler, makeToggleOneHandler } from '@/lib/list-selection-handlers'
 import {
   makeCloseFormHandler,
-  createRequiredFormSubmit,
   openEditFormDialog,
   openFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
-import { confirmDialog, confirmDeleteAction } from '@/components/feedback'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
+import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
+import { isNotFound } from '@/lib/api-error'
 import { exportAllFromApi } from '@/lib/export-utils'
 import { useBatchMutation } from '@/hooks/use-batch-mutation'
 
@@ -30,36 +31,39 @@ import type { Video, CForm, RecordedSearch } from './types'
 import { ListPager, AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
+const EMPTY_SEARCH: RecordedSearch = { title: '', label: '', creator: '' }
 
 export default function EduLearnRecordedPage() {
   const t = useTranslations('admin.edu.learn.recorded')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
-  const [urlCourseId] = React.useState(() =>
+  const [courseId, setCourseId] = React.useState(() =>
     typeof window !== 'undefined'
       ? (new URLSearchParams(window.location.search).get('courseId') ?? '')
       : '',
   )
-  const [q, setQ] = React.useState<RecordedSearch>({ title: '', label: '', creator: '' })
+  const [q, setQ] = React.useState<RecordedSearch>(EMPTY_SEARCH)
   const [ids, setIds] = React.useState<string[]>([])
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Video | null>(null)
   const [form, setForm] = React.useState<CForm>(EMPTY_FORM)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const params = { page, pageSize: PAGE_SIZE, courseId: urlCourseId, ...q }
-  const { data, isLoading, error } = useQuery({
+  const debouncedQ = useDebouncedSearch(q, () => setPage(1))
+  const params = { page, pageSize: PAGE_SIZE, courseId: courseId || undefined, ...debouncedQ }
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'course-video', params],
     queryFn: () => eduApi<PageData<Video>>(`${API}${buildQs(params)}`),
+    retry: false,
   })
   const saveMut = useMutation({
     mutationFn: () => {
-      const courseId = Number(form.courseId.trim())
+      const courseIdNum = Number(form.courseId.trim())
       const duration = Number(form.duration.trim())
       const amount = Number(form.amount)
       const videoPath = form.videoPath.trim()
       const body = {
-        ...(Number.isInteger(courseId) && courseId > 0 ? { courseId } : {}),
+        ...(Number.isInteger(courseIdNum) && courseIdNum > 0 ? { courseId: courseIdNum } : {}),
         ...(videoPath ? { videoPath } : {}),
         title: form.title.trim(),
         subtitle: form.subtitle.trim() || null,
@@ -71,7 +75,7 @@ export default function EduLearnRecordedPage() {
         isPay: Number(form.isPay),
         amount: Number.isFinite(amount) ? amount : 0,
         label: form.label.trim() || null,
-        sort: Number(form.sort) || 0,
+        sort: Number(form.sort.trim()),
         creator: form.creator.trim() || null,
         binding: form.binding || null,
         status: Number(form.status),
@@ -110,7 +114,7 @@ export default function EduLearnRecordedPage() {
     openFormDialog({
       setEditing,
       setForm,
-      form: { ...EMPTY_FORM, courseId: urlCourseId },
+      form: { ...EMPTY_FORM, courseId },
       setErr,
       setOpen,
     })
@@ -126,19 +130,33 @@ export default function EduLearnRecordedPage() {
     })
   }
   const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  const submit = createRequiredFormSubmit({
-    setErr,
-    requiredValue: form.title,
-    requiredMessage: t('titleRequired'),
-    onSubmit: () => saveMut.mutate(),
-  })
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!form.title.trim()) return setErr(t('titleRequired'))
+    if (form.courseId.trim() && !/^[1-9]\d*$/.test(form.courseId.trim())) {
+      return setErr(t('courseIdInvalid'))
+    }
+    if (form.duration.trim() && !/^[1-9]\d*$/.test(form.duration.trim())) {
+      return setErr(t('durationInvalid'))
+    }
+    if (!/^\d+$/.test(form.sort.trim())) return setErr(t('sortInvalid'))
+    setErr(null)
+    saveMut.mutate()
+  }
   function handleSearchChange(newQ: RecordedSearch) {
     setQ(newQ)
-    setPage(1)
   }
   function handleReset() {
-    setQ({ title: '', label: '', creator: '' })
+    setQ(EMPTY_SEARCH)
+  }
+  function handleClearCourse() {
+    setCourseId('')
     setPage(1)
+    if (typeof window !== 'undefined') {
+      const u = new URL(window.location.href)
+      u.searchParams.delete('courseId')
+      window.history.replaceState(null, '', u.toString())
+    }
   }
   function handleExport() {
     exportAllFromApi(
@@ -157,7 +175,6 @@ export default function EduLearnRecordedPage() {
         },
         { key: 'amount', title: t('colAmount') },
         { key: 'label', title: t('colLabel') },
-        { key: 'hot', title: t('colHot') },
         {
           key: 'status',
           title: t('colLevel'),
@@ -171,7 +188,7 @@ export default function EduLearnRecordedPage() {
         { key: 'creator', title: t('colCreator') },
       ],
       t,
-      { params: { ...q, courseId: urlCourseId } },
+      { params: { ...debouncedQ, courseId: courseId || undefined } },
     ).then((ok) => toast[ok ? 'success' : 'error'](ok ? t('exportSuccess') : t('exportFailed')))
   }
   function handleBatchDelete() {
@@ -179,16 +196,21 @@ export default function EduLearnRecordedPage() {
       if (ok) batchDeleteMut.mutate()
     })
   }
-  function handleDelete(r: Video) {
-    confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(r.id))
-  }
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
+  const noEndpoint = isNotFound(error)
   const allChecked = rows.length > 0 && rows.every((r) => ids.includes(r.id))
   const toggleAll = makeToggleAllHandler(allChecked, rows.map((r) => r.id), setIds)
   const toggleOne = makeToggleOneHandler(setIds)
+
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+  React.useEffect(() => {
+    setIds([])
+  }, [debouncedQ, page, courseId])
 
   return (
     <AdminPageContainer>
@@ -197,6 +219,8 @@ export default function EduLearnRecordedPage() {
         q={q}
         onSearchChange={handleSearchChange}
         onReset={handleReset}
+        courseId={courseId}
+        onClearCourse={handleClearCourse}
         onCreate={openCreate}
         onBatchDelete={handleBatchDelete}
         onExport={handleExport}
@@ -206,13 +230,19 @@ export default function EduLearnRecordedPage() {
         rows={rows}
         isLoading={isLoading}
         error={error as Error | null}
+        noEndpoint={noEndpoint}
         ids={ids}
         allChecked={allChecked}
         onToggleAll={toggleAll}
         onToggleOne={toggleOne}
         onEdit={openEdit}
-        onDelete={handleDelete}
+        onDelete={(r) => {
+          void confirmDialog({ title: t('deleteConfirm', { title: r.title ?? r.id }) }).then((ok) => {
+            if (ok) deleteMut.mutate(r.id)
+          })
+        }}
         deletePending={deleteMut.isPending}
+        onRetry={() => void refetch()}
       />
       <ListPager
         summary={t('total', { total })}
@@ -222,7 +252,7 @@ export default function EduLearnRecordedPage() {
         prevLabel={t('prev')}
         nextLabel={t('next')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
       <RecordedDialog
         open={open}
@@ -237,4 +267,3 @@ export default function EduLearnRecordedPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -39,9 +39,6 @@ export const EMPTY_FORM: CForm = {
   adjunctUrl: '',
   amount: '0',
   label: '',
-  agentIds: '',
-  hot: '0',
-  collect: '0',
   sort: '0',
   creator: '',
   binding: '',
@@ -52,21 +49,19 @@ export const EMPTY_FORM: CForm = {
   auditStatus: '0',
 }
 
-export const TEXT_FIELDS: { key: keyof CForm; label: string }[] = [
-  { key: 'courseId', label: 'field.courseId' },
-  { key: 'videoPath', label: 'field.videoPath' },
-  { key: 'title', label: 'field.title' },
-  { key: 'subtitle', label: 'field.subtitle' },
-  { key: 'lecturer', label: 'field.lecturer' },
-  { key: 'duration', label: 'field.duration' },
-  { key: 'adjunctUrl', label: 'field.attachmentUrl' },
-  { key: 'amount', label: 'field.amount' },
-  { key: 'label', label: 'field.label' },
-  { key: 'agentIds', label: 'field.agentIds' },
-  { key: 'hot', label: 'field.popularity' },
-  { key: 'collect', label: 'field.favorites' },
-  { key: 'sort', label: 'field.sort' },
-  { key: 'creator', label: 'field.creator' },
+/** 文本字段标签使用扁平 i18n 键（fieldTitle 等）；长度上限对齐数据库列宽。 */
+export const TEXT_FIELDS: { key: keyof CForm; label: string; maxLength?: number }[] = [
+  { key: 'courseId', label: 'fieldCourseId' },
+  { key: 'videoPath', label: 'fieldVideoPath', maxLength: 500 },
+  { key: 'title', label: 'fieldTitle', maxLength: 200 },
+  { key: 'subtitle', label: 'fieldSubtitle' },
+  { key: 'lecturer', label: 'fieldLecturer', maxLength: 100 },
+  { key: 'duration', label: 'fieldDuration' },
+  { key: 'adjunctUrl', label: 'fieldAttachmentUrl', maxLength: 500 },
+  { key: 'amount', label: 'fieldAmount' },
+  { key: 'label', label: 'fieldLabel', maxLength: 100 },
+  { key: 'sort', label: 'fieldSort' },
+  { key: 'creator', label: 'fieldCreator', maxLength: 100 },
 ]
 
 export function badgeCls(ok: boolean) {
@@ -78,20 +73,19 @@ export function badgeCls(ok: boolean) {
   )
 }
 
+const formText = (v: unknown) => (v === null || v === undefined ? '' : String(v))
+
 export function videoToForm(r: Video): CForm {
   return {
-    courseId: r.courseId ?? '',
+    courseId: formText(r.courseId),
     videoPath: r.videoPath ?? '',
     title: r.title ?? '',
     subtitle: r.subtitle ?? '',
     lecturer: r.lecturer ?? '',
-    duration: r.duration ?? '',
+    duration: formText(r.duration),
     adjunctUrl: r.adjunctUrl ?? '',
-    amount: r.amount ?? '0',
+    amount: formText(r.amount) || '0',
     label: r.label ?? '',
-    agentIds: r.agentIds ?? '',
-    hot: String(r.hot ?? 0),
-    collect: String(r.collect ?? 0),
     sort: String(r.sort ?? 0),
     creator: r.creator ?? '',
     binding: r.binding ?? '',
@@ -102,4 +96,3 @@ export function videoToForm(r: Video): CForm {
     auditStatus: String(r.auditStatus ?? 0),
   }
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
