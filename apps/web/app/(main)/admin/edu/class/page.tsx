@@ -16,7 +16,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 
-import { eduApi, buildQs } from '@/lib/edu'
+import { eduApi, buildQs, fetchAllTerms } from '@/lib/edu'
 import { Card, CardContent } from '@ihui/ui-react'
 
 import { EduClassFilter } from './EduClassFilter'
@@ -56,10 +56,7 @@ export default function EduClassPage() {
   })
   const { data: terms = [] } = useQuery({
     queryKey: ['edu', 'terms', 'class-options'],
-    queryFn: async () => {
-      const res = await eduApi<{ list?: TermOption[] }>('/api/edu-ai-management/term?page=1&pageSize=100')
-      return res.list ?? []
-    },
+    queryFn: () => fetchAllTerms<TermOption>(),
     retry: false,
     staleTime: 60_000,
   })
@@ -155,13 +152,13 @@ export default function EduClassPage() {
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="text-body text-muted-foreground">{t('total')}</div>
-            <div className="mt-1 text-display font-semibold">{total}</div>
+            <div className="mt-1 text-display font-semibold">{isLoading ? '…' : error ? '—' : total}</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="text-body text-muted-foreground">{t('totalStudents')}</div>
-            <div className="mt-1 text-display font-semibold">{totalStudents}</div>
+            <div className="mt-1 text-display font-semibold">{isLoading ? '…' : error ? '—' : totalStudents}</div>
           </CardContent>
         </Card>
       </div>

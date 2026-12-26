@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { Plus, ChevronLeft } from 'lucide-react'
-import { eduApi, buildQs, type PageData } from '@/lib/edu'
+import { eduApi, buildQs, fetchAllClasses, type PageData } from '@/lib/edu'
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { selectClass } from '@/lib/edu'
@@ -56,10 +56,7 @@ export default function EduClassSchedulePage() {
   })
   const { data: classes = [] } = useQuery({
     queryKey: ['edu', 'class', 'schedule-options'],
-    queryFn: async () => {
-      const res = await eduApi<{ list?: ClassOption[] }>('/api/admin/edu/classes?page=1&pageSize=100')
-      return res.list ?? []
-    },
+    queryFn: () => fetchAllClasses<ClassOption>(),
     retry: false,
     staleTime: 60_000,
   })
