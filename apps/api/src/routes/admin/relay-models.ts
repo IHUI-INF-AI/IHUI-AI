@@ -53,6 +53,8 @@ import {
 } from '../../services/media-model-pricing.js'
 import { assertPricedForPublish } from '../../services/model-pricing-admin.js'
 import { computeOfficialRate } from '../../services/pricing/official-list-price.js'
+import { resolveRelayPriceMultiplier } from '../../services/relay-pricing-consistency.js'
+import { resolvePeakMultiplier } from '../../services/peak-pricing-service.js'
 
 const listQuerySchema = paginationSchema.extend({
   /** 上架状态:all / public / private */
@@ -207,13 +209,18 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
             base = Math.max(splitRates.inputPointsPer1k, splitRates.outputPointsPer1k)
             const promoted = applySplitTokenPromotion(splitRates, promo?.discountMultiplier)
             effective = Math.max(promoted.inputPointsPer1k, promoted.outputPointsPer1k)
+            // 官方价倍率按用户最终实付价折算：必须与公开目录/计费一致地乘上
+            // 网关加价倍率与当前分时倍率，否则后台会少算渠道加价（如 3.00x vs 3.60x）。
+            const gatewayMultiplier = resolveRelayPriceMultiplier(row.relayPriceMultiplier)
+            const peakMultiplier = (await resolvePeakMultiplier(row.modelId)).multiplier
+            const priceFactor = gatewayMultiplier * peakMultiplier
             const baseOfficial = computeOfficialRate(row.modelId, {
-              inputPer1k: splitRates.inputPointsPer1k,
-              outputPer1k: splitRates.outputPointsPer1k,
+              inputPer1k: splitRates.inputPointsPer1k * priceFactor,
+              outputPer1k: splitRates.outputPointsPer1k * priceFactor,
             })
             const effectiveOfficial = computeOfficialRate(row.modelId, {
-              inputPer1k: promoted.inputPointsPer1k,
-              outputPer1k: promoted.outputPointsPer1k,
+              inputPer1k: promoted.inputPointsPer1k * priceFactor,
+              outputPer1k: promoted.outputPointsPer1k * priceFactor,
             })
             if (baseOfficial && effectiveOfficial) {
               officialFields = {

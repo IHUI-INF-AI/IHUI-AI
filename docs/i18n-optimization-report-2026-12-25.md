@@ -386,4 +386,21 @@
 3. **最小差异落盘**：web/ko.json 从最新基线原文按 JSON 字符串区间定点替换 144 个字符串键位，另对 2 处 keywords 数组做原文块替换；不整文件 `JSON.stringify`、不改键序，不动 `zh-CN` 源文与账本。
 4. **基线与验证**：`check-i18n-glossary --update-baseline` 缩表 146→0（fixedCount=146）；全量 glossary 0/0、新增 0、已修复 0，扫描 269,128 条译文零违规；`i18n-report --target=all --json --fail-on-pending` 待译 0（exit 0）；`deep-i18n-audit` 29/29 全绿；`i18n-auto-safe.test.mjs` + `i18n-shared-regression.test.mjs` 9/9 通过。零付费、不改运行时与调用点。
 
+## 30. 第二十四阶段（最终收尾复核：主线程账本回填、账本覆盖门禁与死键门禁归零）(2026-12-26)
+
+第 29 节推送后远端主线继续由并发会话推进，本轮在最新主线 `972283ed99e23d304cbd68f05c4d0d01c90b92e1` 的只读快照上做最终复核，发现并关闭四类收尾边界：
+
+1. **S3 形状锁与扫描器实现不同步**：`91ee36cfb7` 等主线提交更新了模型倍率展示的五语词条但未回写源文哈希账本，且 `scripts/tests/scan-dead-i18n-keys.test.mjs` 的 S3 断言仍锁定旧的字面量 `'ls-tree', '-r', '--name-only', '-z', 'HEAD'`，与现行 `headScannableRels(..., rev = 'HEAD')` 使用 `-z, rev` 的实现不一致，导致每日工作流单测真实失败。已将断言改为同时锁定函数默认 `rev = 'HEAD'` 与 `ls-tree -r --name-only -z rev --` 调用形式。
+2. **源文哈希账本回填与账本覆盖门禁**：`91ee36cfb7` 修改 web 五语 5 个模型定价键的源文但未更新账本（5 键 × 4 目标语种 = 20 条 stale），另有 260 个可翻译键漏登记（web 198、miniapp-taro 9、cli 53）。已按现行词包重建七端账本（`acceptCurrent: true`，只更新账本不改译文）：账本回填阶段 web 43990→44198（+198 漏登记、+10 最新主线新增）、miniapp-taro 6196→6205（+9）、cli 533→586（+53），extension/shared/mobile-rn/api 不变；随后死键摘除阶段最终为 web 44174、miniapp-taro 6178、mobile-rn 8561、extension 557、shared 6567、cli 586、api 69。`scripts/i18n-report.mjs` 新增每端 `ledgerMissing` 统计与 `--fail-on-ledger-gap` 参数（缺号或账本损坏判红），`.github/workflows/i18n-dead-key-audit.yml` 的 `i18n-pending-gate` 追加该参数，并在 `scripts/tests/i18n-sync.test.mjs` 增加「语言齐备但账本缺号判红、重建账本后通过」的回归测试。
+3. **扩展端扫描面漏挂共享来源词表（10 枚假死键）**：`apps/extension` 会话导入面板经 `packages/shared/src/import-analysis/source-catalog.ts` 动态读取 `conversationImport.source*` 10 个键，但 `scripts/lib/i18n-scan-targets.mjs` 的 extension `scanTargets` 未包含该文件，审计器误报 12 枚死键（10 枚假阳性 + 2 枚真死键）。按 `about-sections.ts` 的窄口径先例补入该共享常量文件后，extension 死键 12→2。
+4. **死键门禁存量归零（4 端 594 枚 / 20 个词包文件）**：最新主线 HEAD 面 `scan-dead-i18n-keys --target all --exit 1 --baseline scripts/data/i18n-dead-key-baseline.json` 报 web 24、miniapp-taro 27、mobile-rn 541、extension 12（基线 `maxDead` 均为 0）；其中 436 枚 mobile-rn 键与多数 web 键此前已在 `i18n-key-removals.json` 登记删除，属并发整文件同步把旧键带回主线的回潮。本轮按审计器 HEAD 面死键清单做 JSON 语法级定点摘除并剪空父节点：web 24（`aiApprovedRules.*` 14、`conversationDetailMode.*` 4、`mcpProjects.*` 2、`taskMonitor.sections.*` 4）、miniapp-taro 27（`chatSettingsPage.followUpMode.*` 7、`community.*` 13、`newsDesk.*` 5、`agent.empty`、`bab.modelConfig`）、mobile-rn 541（`aiNews.*` 398 等）、extension 2（`wallet.balance`、`wallet.totalRecharge`）；对未被既有删键台账覆盖的 15 个文件补登 670 条 `file+key` 声明（web 10、miniapp-taro 135、mobile-rn 525；extension 2 枚已由既有条目覆盖），五语同批摘除，零运行时改动。
+
+**最终验证（快照最新主线 + 本轮改动）**：
+
+- 每日工作流 13 份 i18n 单测 + 删键台账镜像 + 消息面测试共 15 份文件 **294/294 通过、0 失败、0 跳过**。
+- `scan-dead-i18n-keys --target all --worktree --exit 1 --baseline scripts/data/i18n-dead-key-baseline.json`：web / miniapp-taro / mobile-rn / cli / extension 全部 `ok(死键0)`，exit 0（desktop 无 JS 扫描面）。
+- `i18n-report.mjs --target=all --fail-on-pending --fail-on-ledger-gap`：exit 0，全端待译 0、账本缺号 0。
+- `check-i18n-keys.mjs --worktree`：exit 0，5 语言 parity OK；`check-i18n-glossary`：0/0（扫描 266,796 条）；`check-i18n-icu-syntax`：0/0（扫描 30,100 条）；`check-i18n-production-preflight`：12/12；`i18n-sync --target=all --auto-safe --json`：exit 0；`deep-i18n-audit --quiet --report`：29/29 正式门禁全部通过、0 问题。
+- 提交前在隔离索引上复核 `check-i18n-keys --staged` 的 KR 删键声明门禁通过；本阶段仅改词包、账本、门禁脚本/测试/工作流与报告，零付费、不改运行时与调用点。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
