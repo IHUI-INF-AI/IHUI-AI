@@ -58,12 +58,17 @@ async function requireStorePoolCaller(request: FastifyRequest, reply: FastifyRep
   await requireAdmin(request, reply)
 }
 
+// 桌面端回写/拉取登录快照走设备凭证，不持有管理员 JWT；server.ts 对 /api/admin/*
+// 默认注入 network.allowExternal:false，公网设备请求会在鉴权前被网络分段 403。
+// 这两条只服务已鉴权桌面端（设备凭证或管理员），故显式放行公网并保持其余 admin 面不变。
+const STORE_DESKTOP_NETWORK = { network: { allowExternal: true } }
+
 const storeSessionRoutes: FastifyPluginAsync = async (app) => {
   app.get('/', { preHandler: requireAdmin }, async () => {
     return success(await listStoreSessionSummaries())
   })
 
-  app.post('/push', { preHandler: requireStorePoolCaller }, async (req, reply) => {
+  app.post('/push', { preHandler: requireStorePoolCaller, config: STORE_DESKTOP_NETWORK }, async (req, reply) => {
     const parsed = pushSchema.safeParse(req.body ?? {})
     if (!parsed.success) return reply.code(400).send(error(400, '店铺会话快照格式不正确'))
     reply.header('Cache-Control', 'no-store')
@@ -79,7 +84,7 @@ const storeSessionRoutes: FastifyPluginAsync = async (app) => {
     return success(saved.summary)
   })
 
-  app.post('/pull', { preHandler: requireStorePoolCaller }, async (req, reply) => {
+  app.post('/pull', { preHandler: requireStorePoolCaller, config: STORE_DESKTOP_NETWORK }, async (req, reply) => {
     const parsed = providerSchema.safeParse(req.body ?? {})
     if (!parsed.success) return reply.code(400).send(error(400, '平台标识不合法'))
     reply.header('Cache-Control', 'no-store')
