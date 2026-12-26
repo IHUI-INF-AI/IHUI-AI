@@ -1277,6 +1277,14 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证**:AI 合并运行 `pytest tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py -q` → **115 passed, 1 warning**(桌面动作 95 + 语音流 WS 20;新增存储层所有权单测:旧连接暂存/恢复/清理被拒、新连接暂存后可恢复;新增真实 FastAPI WebSocket 用例:新旧两条连接同时持同一令牌,旧连接迟到的带保留标记关闭不写入不污染,新连接异常断开后只暂存它自己的摘要,恢复连接拿到的上下文是“画面BBBB”而非旧连接“画面AAAA”且不新增视觉调用);`py_compile app/services/voice_desktop_actions.py app/routers/voice_stream.py` 退出码 0。
 - **未覆盖/边界(如实说明)**:本批只改 AI 服务端与测试/文档,无 Web/共享客户端/Rust/桌面壳/HUD/界面改动,因此没有新增真实桌面 E2E 截图;由存储单测与 FastAPI TestClient 真实双连接+恢复连接 WebSocket 协议用例覆盖,不是真实浏览器整页断网或真实麦克风 E2E。所有权只在单进程内存、随连接 session 生命周期存在,不共享到其他实例;不主动断开旧连接或阻止旧连接继续上传画面,旧连接仍可能产生重复视觉调用;仍是变化帧采样截图,不是逐帧视频流,也不是用户级长期常驻视觉流;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:AI 服务端看屏协议。
 
+### 9.24 官方 Skydive 对齐第七十三批:新连接接管看屏令牌后撤销旧连接看屏并拒收迟到画面
+
+- **背景与边界**:第七十二批只隔离同令牌摘要的所有权,旧连接仍可继续上传画面并触发重复视觉调用。第七十三批在新连接 claim 同一看屏续接令牌时主动通知旧看屏连接停表、清空本地画面并明确下发撤销通知;旧连接迟到的 `screen_frame` 与同令牌重复 `watch_start` 均被拒绝,不再产生重复视觉调用。仍只针对同一显式令牌的同进程 WebSocket 连接,不跨实例、不代表逐帧视频流或用户级长期常驻视觉流。
+- **存储与接口**:`voice_desktop_actions.py` 的 `LiveScreenContinuityStore` 新增 `owner_of(user_id, continuity_id)` 与模块级 `live_screen_continuity_owner_id`,返回令牌当前所有者连接 ID(参数无效/未认领返回空串),供语音流在接管瞬间识别旧所有者。
+- **服务端接线**:`voice_stream.py` 新增活动看屏连接表 `_ACTIVE_SCREEN_WATCHES`(session_id -> 撤销事件)与 `_revoke_screen_watch_owner`;每条连接建立本地 `watch_revoked` 事件并启动撤销收尾任务。`_bind_watch_continuity` 在 claim 前查询旧所有者,claim 成功后向旧所有者发撤销事件;旧连接的 `_handle_watch_revoked` 置 `watch_superseded`、把令牌记入本连接撤销集合、清空续接令牌绑定,停止 `ScreenWatcher`、关闭 `LiveScreenFrameContext`,并经既有 `screen_watch` 下行帧补发 `{"enabled":false,"reason":"superseded"}`;连接 `finally` 会取消并回收撤销任务与连接表登记。`watch_start` 对已撤销连接直接拒绝 `reason=superseded`,不恢复/重新开启看屏;`screen_frame` 在所有者不匹配或连接已撤销时回 `error(stage=screen_frame)` 并拒收。正常停止/普通关闭的下行帧保持原样无 `reason` 字段,旧客户端兼容。
+- **验证**:AI 合并运行 `pytest tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py -q` → **116 passed, 1 warning**(桌面动作 96 + 语音流 WS 20;扩展存储所有权单测断言 `owner_of` 随 claim/remember 变化;新增真实 FastAPI WebSocket 用例:旧连接看屏并上传画面触发第 1 次视觉调用→新连接同令牌 `watch_start` 接管→旧连接收到 `reason=superseded` 撤销通知且旧看屏器停表→旧连接迟到 `screen_frame` 被拒且不触发视觉调用→旧连接重复 `watch_start` 被拒且不重新开表→新连接继续上传画面触发第 2 次视觉调用→旧连接关闭不影响新连接令牌所有权);`py_compile app/services/voice_desktop_actions.py app/routers/voice_stream.py` 退出码 0。
+- **未覆盖/边界(如实说明)**:本批只改 AI 服务端与测试/文档,无 Web/共享客户端/Rust/桌面壳/HUD/界面改动,没有新增真实桌面 E2E 截图;由存储单测与 FastAPI TestClient 真实双连接 WebSocket 协议用例覆盖,不是真实浏览器整页断网或真实麦克风 E2E。连接表与所有权均只在单进程内存,服务重启即失;不强制断开旧 WebSocket(旧连接语音连接仍正常关闭,但看屏被停表且画面被拒收);旧连接在撤销事件送达前的极短竞态窗口内仍可能已有一帧进入分析,撤销后不再接收;仍是变化帧采样截图,不是逐帧视频流,也不是用户级长期常驻视觉流;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:AI 服务端看屏协议。
+
 ## 9. 验证
 
 ```powershell

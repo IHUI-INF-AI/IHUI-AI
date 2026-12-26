@@ -1374,7 +1374,8 @@ class LiveScreenContinuityStore:
     键为 (user_id, continuity_id),其中 continuity_id 是客户端为同一场看屏会话生成的
     随机令牌;取出即消费(一次性交接给新连接),过期/容量挤出/显式关闭/隐私屏蔽立即释放。
     每个令牌同一时刻只认一个当前连接(session_id)为所有者:新连接重新 claim 后,旧连接
-    迟到的暂存/恢复/清理全部无效,避免僵尸连接覆盖或清掉新连接的续接摘要。
+    迟到的暂存/恢复/清理全部无效,避免僵尸连接覆盖或清掉新连接的续接摘要;owner_of
+    供语音流在新连接接管时通知旧连接停表并拒收其画面帧。
     """
 
     def __init__(
@@ -1419,6 +1420,14 @@ class LiveScreenContinuityStore:
         while len(self._owners) > self._max_owners:
             self._owners.popitem(last=False)
         return True
+
+    def owner_of(self, user_id: str, continuity_id: str) -> str:
+        """返回令牌当前所有者连接 ID;未认领或参数无效时返回空串。"""
+        uid = str(user_id or "")
+        cid = normalize_screen_continuity_id(continuity_id)
+        if not uid or not cid:
+            return ""
+        return self._owners.get((uid, cid), "")
 
     def remember(
         self,
@@ -1523,6 +1532,14 @@ class LiveScreenContinuityStore:
 
 
 _LIVE_SCREEN_CONTINUITY = LiveScreenContinuityStore()
+
+
+def live_screen_continuity_owner_id(user_id: str, continuity_id: str) -> str:
+    """查询续接令牌当前所有者连接 ID;仅用于同进程看屏连接接管判定。"""
+    cid = normalize_screen_continuity_id(continuity_id)
+    if not cid:
+        return ""
+    return _LIVE_SCREEN_CONTINUITY.owner_of(user_id, cid)
 
 
 def claim_live_screen_continuity_owner(
