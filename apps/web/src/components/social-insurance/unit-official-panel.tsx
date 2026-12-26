@@ -18,14 +18,25 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
-import { AlertTriangle, Download, RefreshCw, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { apiOrThrow as api } from '@/lib/api'
+import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
-import { downloadOfficialEvidence } from './official-evidence'
+import {
+  arePortalChannelsLoggedIn,
+  isPreCommitLoginFailure,
+  neededPortalChannels,
+  type OfficialPortalKey,
+} from './official-login-resume'
+import { downloadOfficialEvidence, type EvidenceTranslator } from './official-evidence'
+import {
+  checkOfficialMaterialFiles,
+  uploadOfficialJobMaterials,
+} from './official-materials'
 import { useOfficialScript } from './official-script'
 import { OfficialScriptSection } from './official-script-section'
 
@@ -33,6 +44,20 @@ export type { ScriptState } from './official-script'
 
 const OFFICIAL = '/api/social-insurance/unit/official'
 const WORKBENCH = '/api/social-insurance/unit/workbench'
+
+/** 单位网厅入口：人社走平台首页（法人/经办人登录），医保走单位经办人登录页 */
+const UNIT_PORTALS: Record<'hrss' | 'medical', { key: 'hrss' | 'medical'; label: string; url: string }> = {
+  hrss: {
+    key: 'hrss',
+    label: 'unitPortalHrssLabel',
+    url: 'https://ggfw.jlsi.jl.gov.cn/#/index',
+  },
+  medical: {
+    key: 'medical',
+    label: 'unitPortalMedicalLabel',
+    url: 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/unitLogin',
+  },
+}
 
 const CHANNEL_ITEMS: { key: string; label: string; hint: string }[] = [
   { key: 'tax', label: 'channelTax', hint: 'channelTaxHint' },
@@ -48,18 +73,26 @@ const CHANNEL_ITEMS: { key: string; label: string; hint: string }[] = [
   },
 ]
 
-const STOP_ITEMS: { jobType: string; label: string; action: string; hint: string }[] = [
+const STOP_ITEMS: {
+  jobType: string
+  label: string
+  action: string
+  hint: string
+  channel: 'hrss' | 'medical'
+}[] = [
   {
     jobType: 'personnel_stop',
     label: 'stopPersonnelLabel',
     action: 'stopPersonnelAction',
     hint: 'stopPersonnelHint',
+    channel: 'hrss',
   },
   {
     jobType: 'medical_stop',
     label: 'stopMedicalLabel',
     action: 'stopMedicalAction',
     hint: 'stopMedicalHint',
+    channel: 'medical',
   },
 ]
 
@@ -126,6 +159,12 @@ interface EmployeeRow {
   insuranceLabels: string[]
 }
 
+/** 停保事项材料上限（服务端 /stop-options 现读，避免前端写死） */
+interface StopMetaLite {
+  jobType: string
+  maxMaterials: number
+}
+
 export function UnitOfficialPanel({
   period,
   onChanged,
@@ -134,14 +173,18 @@ export function UnitOfficialPanel({
   onChanged?: () => Promise<void>
 }) {
   const t = useTranslations('socialInsuranceAssist')
+  const tp = useTranslations('socialInsurancePersonal')
   const [jobs, setJobs] = React.useState<JobRow[]>([])
   const [session, setSession] = React.useState<SessionState | null>(null)
   const [employees, setEmployees] = React.useState<EmployeeRow[]>([])
+  const [meta, setMeta] = React.useState<StopMetaLite[]>([])
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [busyKey, setBusyKey] = React.useState<string | null>(null)
   const [employeeId, setEmployeeId] = React.useState('')
   const [stopReason, setStopReason] = React.useState('\u4e2a\u4eba\u7533\u8bf7\u505c\u4fdd')
+  const [materials, setMaterials] = React.useState<File[]>([])
+  const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
 
   const load = React.useCallback(async () => {
@@ -150,17 +193,21 @@ export function UnitOfficialPanel({
     setLoading(true)
     setError(null)
     try {
-      const [jobRes, sessionRes, employeeRes] = await Promise.all([
+      const [jobRes, sessionRes, employeeRes, metaRes] = await Promise.all([
         api<{ period: string; jobs: JobRow[] }>(
           `${OFFICIAL}/jobs?period=${encodeURIComponent(period)}&scope=unit`,
         ),
         api<SessionState>(`${OFFICIAL}/session`),
         api<EmployeeRow[]>(`${WORKBENCH}/employees?status=active`).catch(() => []),
+        api<{ items: StopMetaLite[] }>(`${OFFICIAL}/stop-options`).catch(() => ({
+          items: [] as StopMetaLite[],
+        })),
       ])
       if (id !== requestId.current) return
       setJobs(jobRes.jobs)
       setSession(sessionRes)
       setEmployees(employeeRes)
+      setMeta(metaRes.items)
     } catch (err) {
       if (id !== requestId.current) return
       setError(toFriendlyOr(err, t('readFail')))
@@ -176,19 +223,162 @@ export function UnitOfficialPanel({
   const scriptController = useOfficialScript(OFFICIAL, load, setBusyKey)
   const { loadScript, scriptFor, scriptLoading } = scriptController
 
-  const createAndRunStop = async (jobType: string) => {
+  const sessionPollingRef = React.useRef(false)
+  const openedPortalsRef = React.useRef<Record<string, boolean>>({})
+  const pendingResumeRef = React.useRef<{
+    channels: OfficialPortalKey[]
+    action: () => Promise<void>
+  } | null>(null)
+  const resumeRunningRef = React.useRef(false)
+
+  const refreshSession = React.useCallback(async () => {
+    try {
+      const res = await api<SessionState>(`${OFFICIAL}/session`)
+      setSession(res)
+      return res
+    } catch {
+      return null
+    }
+  }, [])
+
+  // 登录状态自动轮询：登录成功后无需手动刷新，页面自行感知。
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible' || sessionPollingRef.current) return
+      if (arePortalChannelsLoggedIn(session, ['hrss', 'medical'])) return
+      sessionPollingRef.current = true
+      void refreshSession().finally(() => {
+        sessionPollingRef.current = false
+      })
+    }, 8000)
+    return () => window.clearInterval(timer)
+  }, [refreshSession, session])
+
+  // 等待登录续办时加快检测频率，登录成功后立刻自动继续原办理动作。
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (!pendingResumeRef.current) return
+      if (document.visibilityState !== 'visible' || sessionPollingRef.current) return
+      sessionPollingRef.current = true
+      void refreshSession().finally(() => {
+        sessionPollingRef.current = false
+      })
+    }, 2500)
+    return () => window.clearInterval(timer)
+  }, [refreshSession])
+
+  // 首次进入且对应单位网厅还没打开页面时，自动打开网厅，用户只需完成登录。
+  React.useEffect(() => {
+    if (!session?.channels) return
+    for (const key of ['hrss', 'medical'] as const) {
+      if (session.channels[key]?.available || openedPortalsRef.current[key]) continue
+      openedPortalsRef.current[key] = true
+      try {
+        const storageKey = `ihui:social-insurance:unit-auto-open:${key}`
+        if (window.sessionStorage.getItem(storageKey)) continue
+        window.sessionStorage.setItem(storageKey, '1')
+      } catch {
+        continue
+      }
+      const portal = UNIT_PORTALS[key]
+      void openEmbeddedBrowser(portal.url, t(portal.label)).catch(() => undefined)
+    }
+  }, [session])
+
+  const openPortal = async (portal: (typeof UNIT_PORTALS)['hrss']) => {
+    const err = await openEmbeddedBrowser(portal.url, t(portal.label))
+    if (err) toast.error(t('openBrowserFail', { msg: err }))
+  }
+
+  // 登录失效时自动打开对应单位网厅并等待登录；登录成功后只自动继续一次，不循环重试。
+  const queueLoginResume = React.useCallback(
+    async (channels: readonly string[], action: () => Promise<void>) => {
+      const needed = neededPortalChannels(channels)
+      if (needed.length === 0) return false
+      pendingResumeRef.current = { channels: needed, action }
+      let openFailed = false
+      for (const key of needed) {
+        try {
+          const err = await openEmbeddedBrowser(UNIT_PORTALS[key].url, t(UNIT_PORTALS[key].label))
+          if (err) openFailed = true
+        } catch {
+          openFailed = true
+        }
+      }
+      if (openFailed) {
+        toast.error(t('autoOpenFail'))
+      } else {
+        toast.info(t('autoOpened'))
+      }
+      return true
+    },
+    [],
+  )
+
+  const ensurePortalLogin = React.useCallback(
+    async (channels: readonly string[], action: () => Promise<void>) => {
+      const needed = neededPortalChannels(channels)
+      if (needed.length === 0) return true
+      const fresh = await refreshSession()
+      if (!fresh) {
+        toast.error(t('readLoginFail'))
+        return false
+      }
+      if (arePortalChannelsLoggedIn(fresh, needed)) return true
+      return queueLoginResume(needed, action)
+    },
+    [queueLoginResume, refreshSession],
+  )
+
+  React.useEffect(() => {
+    const pending = pendingResumeRef.current
+    if (!pending || resumeRunningRef.current || busyKey) return
+    if (!arePortalChannelsLoggedIn(session, pending.channels)) return
+    pendingResumeRef.current = null
+    resumeRunningRef.current = true
+    void pending
+      .action()
+      .catch(() => undefined)
+      .finally(() => {
+        resumeRunningRef.current = false
+      })
+  }, [session, busyKey])
+
+  const ensureCalibrated = async (jobType: string, label: string, jobId: string) => {
+    const done = await scriptController.ensureCalibrated(jobType, jobId)
+    if (done) toast.success(t('precheckDone', { label }))
+  }
+
+  const uploadMaterials = async (jobId: string, files: File[]) => {
+    await uploadOfficialJobMaterials(OFFICIAL, jobId, files, (name) => tp('uploadFail', { name }))
+  }
+
+  const maxMaterials = meta.length > 0 ? Math.max(...meta.map((item) => item.maxMaterials)) : 3
+
+  const createAndRunStop = async (jobType: string, options: { autoResumed?: boolean } = {}) => {
     if (busyKey) return
     if (!employeeId) {
       toast.error(t('pickEmployee'))
       return
     }
     const item = STOP_ITEMS.find((entry) => entry.jobType === jobType)
+    const channel = item?.channel ?? 'hrss'
+    if (!options.autoResumed) {
+      const ready = await ensurePortalLogin([channel], () =>
+        createAndRunStop(jobType, { autoResumed: true }),
+      )
+      if (!ready) return
+    }
     setBusyKey(`${jobType}:${employeeId}`)
     try {
       const created = await api<{ job: JobRow }>(`${OFFICIAL}/jobs`, {
         method: 'POST',
         body: JSON.stringify({ periodMonth: period, jobType, employeeId, stopReason }),
       })
+      if (materials.length > 0 && !(created.job.materials?.length ?? 0)) {
+        await uploadMaterials(created.job.id, materials)
+      }
+      await ensureCalibrated(jobType, item ? t(item.label) : t('stopDefault'), created.job.id)
       const result = await api<{
         status: string
         officialRef: string | null
@@ -196,11 +386,23 @@ export function UnitOfficialPanel({
         resultSummary?: string | null
       }>(`${OFFICIAL}/jobs/${created.job.id}/run`, { method: 'POST' })
       toast.success(
-        t('itemDone', { label: item?.label ?? t('stopDefault'), official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
+        t('itemDone', { label: item ? t(item.label) : t('stopDefault'), official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
       )
+      setMaterials([])
+      setFileInputKey((key) => key + 1)
       await load()
       await onChanged?.()
     } catch (err) {
+      if (!options.autoResumed && isPreCommitLoginFailure(err)) {
+        const queued = await queueLoginResume([channel], () =>
+          createAndRunStop(jobType, { autoResumed: true }),
+        )
+        if (queued) {
+          await load()
+          await onChanged?.()
+          return
+        }
+      }
       toast.error(toFriendlyOr(err, t('stopNotDone')))
       await load()
       await onChanged?.()
@@ -209,10 +411,21 @@ export function UnitOfficialPanel({
     }
   }
 
-  const runExisting = async (job: JobRow) => {
+  const runExisting = async (job: JobRow, options: { autoResumed?: boolean } = {}) => {
     if (busyKey) return
+    const channels = neededPortalChannels([job.channel])
+    if (!options.autoResumed && channels.length > 0) {
+      const ready = await ensurePortalLogin(channels, () => runExisting(job, { autoResumed: true }))
+      if (!ready) return
+    }
     setBusyKey(job.id)
     try {
+      if (materials.length > 0 && !(job.materials?.length ?? 0)) {
+        await uploadMaterials(job.id, materials)
+        setMaterials([])
+        setFileInputKey((key) => key + 1)
+      }
+      await ensureCalibrated(job.jobType, job.jobLabel, job.id)
       const result = await api<{
         status: string
         officialRef: string | null
@@ -225,6 +438,14 @@ export function UnitOfficialPanel({
       await load()
       await onChanged?.()
     } catch (err) {
+      if (!options.autoResumed && channels.length > 0 && isPreCommitLoginFailure(err)) {
+        const queued = await queueLoginResume(channels, () => runExisting(job, { autoResumed: true }))
+        if (queued) {
+          await load()
+          await onChanged?.()
+          return
+        }
+      }
       toast.error(toFriendlyOr(err, t('jobNotDone')))
       await load()
       await onChanged?.()
@@ -312,7 +533,7 @@ export function UnitOfficialPanel({
             {t('viewSteps')}
           </Button>
           {row.hasEvidence ? (
-            <button className={btnGhost} onClick={() => void downloadOfficialEvidence(row, t as unknown as import('./official-evidence').EvidenceTranslator)}>
+            <button className={btnGhost} onClick={() => void downloadOfficialEvidence(row, t as unknown as EvidenceTranslator)}>
               <Download className="mr-1 h-3.5 w-3.5" />
               {t('downloadEvidence')}
             </button>
@@ -323,6 +544,9 @@ export function UnitOfficialPanel({
   ]
 
   const channels = session?.channels ?? null
+  const scriptJob = scriptController.scriptJobId
+    ? (jobs.find((job) => job.id === scriptController.scriptJobId) ?? null)
+    : null
 
   return (
     <div className="space-y-3">
@@ -347,18 +571,28 @@ export function UnitOfficialPanel({
           const state = channels?.[item.key]
           const available = state?.available ?? false
           const loggedIn = state?.loggedIn === true
+          const portal =
+            item.key === 'hrss' || item.key === 'medical' ? UNIT_PORTALS[item.key] : null
           return (
             <div
               key={item.key}
               className={`rounded-md p-2.5 text-label ${loggedIn ? 'bg-success/10' : 'bg-warning/10'}`}
             >
-              <div className="flex items-center gap-1.5 font-medium">
-                {loggedIn ? (
-                  <ShieldCheck className="h-3.5 w-3.5 text-success" />
-                ) : (
-                  <AlertTriangle className="h-3.5 w-3.5 text-warning" />
-                )}
-                <span>{t(item.label)}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
+                <span className="flex items-center gap-1.5">
+                  {loggedIn ? (
+                    <ShieldCheck className="h-3.5 w-3.5 text-success" />
+                  ) : (
+                    <AlertTriangle className="h-3.5 w-3.5 text-warning" />
+                  )}
+                  <span>{t(item.label)}</span>
+                </span>
+                {portal ? (
+                  <Button size="sm" variant="ghost" onClick={() => void openPortal(portal)}>
+                    <ExternalLink className="mr-1 h-3.5 w-3.5" />
+                    {t('openPortal')}
+                  </Button>
+                ) : null}
               </div>
               <p className="mt-1 text-muted-foreground">{t(item.hint)}</p>
               <p className="mt-1 break-all text-muted-foreground">
@@ -431,6 +665,40 @@ export function UnitOfficialPanel({
             </li>
           ))}
         </ul>
+        {maxMaterials > 0 ? (
+          <div className="mt-2 rounded-md border border-dashed border-line-container p-2 text-label">
+            <p className="font-medium">{tp('materialsLabel', { max: maxMaterials })}</p>
+            <p className="mt-0.5 text-muted-foreground">{tp('materialsHint')}</p>
+            <input
+              key={fileInputKey}
+              type="file"
+              multiple
+              accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+              className="mt-1.5 block text-label"
+              onChange={(e) => {
+                const picked = Array.from(e.target.files ?? [])
+                const check = checkOfficialMaterialFiles(picked, maxMaterials)
+                if (!check.ok) {
+                  if (check.code === 'count') {
+                    toast.error(tp('maxMaterials', { count: maxMaterials }))
+                  } else if (check.code === 'format') {
+                    toast.error(tp('materialFormat', { name: check.name }))
+                  } else {
+                    toast.error(tp('materialTooLarge', { name: check.name }))
+                  }
+                  setFileInputKey((key) => key + 1)
+                  return
+                }
+                setMaterials(picked)
+              }}
+            />
+            {materials.length > 0 ? (
+              <p className="mt-1 break-all text-muted-foreground">
+                {tp('selected', { names: materials.map((file) => file.name).join('、') })}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         {employees.length === 0 ? (
           <p className="mt-1 text-label text-warning">
             {t('noEmployees')}
@@ -441,7 +709,9 @@ export function UnitOfficialPanel({
       <OfficialScriptSection
         controller={scriptController}
         busyKey={busyKey}
-        canPreflight={Boolean(scriptController.scriptJobId)}
+        canPreflight={Boolean(
+          scriptJob && scriptJob.status !== 'succeeded' && scriptJob.status !== 'running',
+        )}
         preflightHint={t('preflightHint')}
       />
 

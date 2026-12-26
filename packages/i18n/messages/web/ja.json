@@ -49891,7 +49891,15 @@
     "emptyState": "この期間の代行タスクはありません。",
     "evidenceDownloadName": "社会保険-{period}-{label}.{ext}",
     "evidenceDownloaded": "官方証明書をダウンロードしました",
-    "evidenceDownloadFail": "官方証明書のダウンロードに失敗しました"
+    "evidenceDownloadFail": "官方証明書のダウンロードに失敗しました",
+    "unitPortalHrssLabel": "吉林省社会保険公共サービスプラットフォーム（事業所ポータル）",
+    "unitPortalMedicalLabel": "吉林省医療保障情報プラットフォーム オンラインサービスホール（事業所ポータル）",
+    "openPortal": "ポータルを開く",
+    "openBrowserFail": "内蔵ブラウザを開けませんでした：{msg}",
+    "autoOpened": "公式ポータルを開きました。ログインすると自動で続行します",
+    "autoOpenFail": "公式ポータルを自動で開けませんでした。「ポータルを開く」をクリックしてログインすると自動で続行します",
+    "readLoginFail": "公式ポータルのログイン状態を取得できませんでした。後でもう一度お試しください",
+    "precheckDone": "「{label}」の事前チェックと校正を自動で行いました。手続きを開始します"
   },
   "socialInsuranceScript": {
     "stepTitle": "「{label}」の手順",
