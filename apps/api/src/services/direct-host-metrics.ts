@@ -11,6 +11,7 @@
 import { execFile } from 'node:child_process'
 import { existsSync, statfsSync } from 'node:fs'
 import os from 'node:os'
+import { join } from 'node:path'
 
 export interface DirectHostDisk {
   volume: string
@@ -129,10 +130,17 @@ function parseNetstatBytes(stdout: string): NetCounters | null {
   return null
 }
 
+function netstatExecutable(): string {
+  // Windows 服务/受控进程的 PATH 不一定含 System32,优先解析绝对路径再退回命令名。
+  const root = process.env.SystemRoot ?? process.env.windir ?? 'C:\\Windows'
+  const abs = join(root, 'System32', 'netstat.exe')
+  return existsSync(abs) ? abs : 'netstat.exe'
+}
+
 function runNetstat(): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(
-      'netstat.exe',
+      netstatExecutable(),
       ['-e', '-n'],
       { windowsHide: true, timeout: 2500, maxBuffer: 64 * 1024 },
       (err, stdout) => {
