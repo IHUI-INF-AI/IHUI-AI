@@ -1,0 +1,199 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 大屏主机指标的进程内直连兜底(2026-12-27)。
+ *
+ * Prometheus 停机时,主机面板不再整块空白:CPU/内存取 Node 系统接口,磁盘走 statfs,
+ * 网络吞吐走 netstat 累计字节差。所有读数都按真实采样返回,取不到保持 null,
+ * 不拿 0 或估算值冒充。
+ */
+import { execFile } from 'node:child_process'
+import { existsSync, statfsSync } from 'node:fs'
+import os from 'node:os'
+
+export interface DirectHostDisk {
+  volume: string
+  sizeBytes: number
+  freeBytes: number
+  usedPct: number
+}
+
+export interface DirectHostSnapshot {
+  cpuPct: number | null
+  memTotalBytes: number | null
+  memFreeBytes: number | null
+  memPct: number | null
+  disks: DirectHostDisk[]
+  netRxBytesPerSec: number | null
+  netTxBytesPerSec: number | null
+  bootTimeEpochSec: number | null
+}
+
+export interface DirectHostSample {
+  ts: number
+  cpuPct: number | null
+  memPct: number | null
+}
+
+const HOST_HISTORY_MAX = 2400
+const hostHistory: DirectHostSample[] = []
+
+interface CpuTotals {
+  idle: number
+  total: number
+}
+
+let lastCpu: { at: number; totals: CpuTotals } | null = null
+let cpuPending: Promise<number | null> | null = null
+
+function readCpuTotals(): CpuTotals {
+  let idle = 0
+  let total = 0
+  for (const cpu of os.cpus()) {
+    const t = cpu.times
+    const sum = t.user + t.nice + t.sys + t.idle + t.irq
+    total += sum
+    idle += t.idle
+  }
+  return { idle, total }
+}
+
+function cpuPctBetween(a: CpuTotals, b: CpuTotals): number | null {
+  const totalDelta = b.total - a.total
+  const idleDelta = b.idle - a.idle
+  if (!(totalDelta > 0) || idleDelta < 0) return null
+  const pct = (1 - idleDelta / totalDelta) * 100
+  return Number.isFinite(pct) ? Number(Math.max(0, Math.min(100, pct)).toFixed(2)) : null
+}
+
+/** 优先用前后两次轮询的 CPU 时间差算瞬时占用;首轮采样退化为 120ms 微窗口。 */
+export async function sampleDirectCpuPct(): Promise<number | null> {
+  const now = Date.now()
+  if (lastCpu && now - lastCpu.at >= 500) {
+    const cur = readCpuTotals()
+    const pct = cpuPctBetween(lastCpu.totals, cur)
+    lastCpu = { at: now, totals: cur }
+    if (pct !== null) return pct
+  }
+  if (!cpuPending) {
+    cpuPending = (async () => {
+      const first = readCpuTotals()
+      await new Promise((resolve) => setTimeout(resolve, 120))
+      const second = readCpuTotals()
+      lastCpu = { at: Date.now(), totals: second }
+      return cpuPctBetween(first, second)
+    })().finally(() => {
+      cpuPending = null
+    })
+  }
+  return cpuPending
+}
+
+/** 磁盘卷容量:只读本机常见本地盘符,不存在直接跳过。 */
+export function sampleDirectDisks(): DirectHostDisk[] {
+  const disks: DirectHostDisk[] = []
+  for (const letter of ['C', 'D', 'E', 'F']) {
+    const root = `${letter}:\\`
+    if (!existsSync(root)) continue
+    try {
+      const s = statfsSync(root)
+      const sizeBytes = Number(s.blocks) * Number(s.bsize)
+      const freeBytes = Number(s.bfree) * Number(s.bsize)
+      if (!(sizeBytes > 0)) continue
+      const usedPct = Number((((sizeBytes - freeBytes) / sizeBytes) * 100).toFixed(2))
+      disks.push({ volume: `${letter}:`, sizeBytes, freeBytes, usedPct })
+    } catch {
+      // 个别盘符不可读不影响其他卷
+    }
+  }
+  return disks
+}
+
+interface NetCounters {
+  rx: number
+  tx: number
+}
+
+let lastNet: { at: number; rx: number; tx: number } | null = null
+
+function parseNetstatBytes(stdout: string): NetCounters | null {
+  for (const raw of stdout.split(/\r?\n/)) {
+    const line = raw.trim()
+    const m = line.match(/^(?:bytes|字节)\s+(\d+)\s+(\d+)$/i)
+    if (!m) continue
+    const rx = Number(m[1])
+    const tx = Number(m[2])
+    if (Number.isFinite(rx) && Number.isFinite(tx)) return { rx, tx }
+  }
+  return null
+}
+
+function runNetstat(): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      'netstat.exe',
+      ['-e', '-n'],
+      { windowsHide: true, timeout: 2500, maxBuffer: 64 * 1024 },
+      (err, stdout) => {
+        if (err) reject(err)
+        else resolve(String(stdout))
+      },
+    )
+  })
+}
+
+/** 网卡累计字节 → 字节/秒;首轮只建基线,第二轮起返回真实速率。 */
+export async function sampleDirectNetRates(): Promise<{
+  rx: number | null
+  tx: number | null
+}> {
+  if (process.platform !== 'win32') return { rx: null, tx: null }
+  try {
+    const out = await runNetstat()
+    const cur = parseNetstatBytes(out)
+    if (!cur) return { rx: null, tx: null }
+    const now = Date.now()
+    const prev = lastNet
+    lastNet = { at: now, rx: cur.rx, tx: cur.tx }
+    if (!prev || now <= prev.at) return { rx: null, tx: null }
+    const seconds = (now - prev.at) / 1000
+    const rx = cur.rx >= prev.rx ? Number(((cur.rx - prev.rx) / seconds).toFixed(2)) : null
+    const tx = cur.tx >= prev.tx ? Number(((cur.tx - prev.tx) / seconds).toFixed(2)) : null
+    return { rx, tx }
+  } catch {
+    return { rx: null, tx: null }
+  }
+}
+
+export async function collectDirectHostSnapshot(): Promise<DirectHostSnapshot> {
+  const [cpuPct, net] = await Promise.all([sampleDirectCpuPct(), sampleDirectNetRates()])
+  const memTotalBytes = os.totalmem()
+  const memFreeBytes = os.freemem()
+  const memPct =
+    memTotalBytes > 0
+      ? Number((((memTotalBytes - memFreeBytes) / memTotalBytes) * 100).toFixed(2))
+      : null
+  return {
+    cpuPct,
+    memTotalBytes,
+    memFreeBytes,
+    memPct,
+    disks: sampleDirectDisks(),
+    netRxBytesPerSec: net.rx,
+    netTxBytesPerSec: net.tx,
+    bootTimeEpochSec: Math.round(Date.now() / 1000 - os.uptime()),
+  }
+}
+
+export function recordDirectHostSample(sample: DirectHostSample): void {
+  hostHistory.push(sample)
+  if (hostHistory.length > HOST_HISTORY_MAX) {
+    hostHistory.splice(0, hostHistory.length - HOST_HISTORY_MAX)
+  }
+}
+
+/** 供趋势接口在 Prometheus 不可达时回放本进程已采到的真实 CPU/内存点。 */
+export function directHostHistoryRange(startMs: number, endMs: number): DirectHostSample[] {
+  return hostHistory.filter((s) => s.ts >= startMs && s.ts <= endMs)
+}
