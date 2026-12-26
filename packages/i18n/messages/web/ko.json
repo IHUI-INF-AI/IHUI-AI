@@ -4543,7 +4543,7 @@
           "colApplicant": "신청자",
           "colAppliedAt": "신청 시간",
           "colIntro": "소개",
-          "colTitle": "직함",
+          "colTitle": "이메일",
           "endpointNotConfigured": "심사 엔드포인트가 설정되지 않았습니다",
           "loading": "로딩 중...",
           "nextPage": "다음",
@@ -4564,7 +4564,15 @@
         "title": "강사 관리",
         "totalItems": "총 {total}건",
         "updateSuccess": "업데이트 성공",
-        "viewDetail": "상세 보기"
+        "viewDetail": "상세 보기",
+        "colEmail": "이메일",
+        "fieldEmail": "이메일",
+        "fieldBio": "소개",
+        "fieldPassword": "비밀번호",
+        "passwordKeepHint": "비워 두면 비밀번호를 변경하지 않습니다",
+        "passwordMin": "비밀번호는 6자 이상이어야 합니다",
+        "contactRequired": "전화번호 또는 이메일을 입력하세요",
+        "loadFailed": "불러오지 못했습니다. 다시 시도하세요"
       },
       "title": "교육 관리"
     },

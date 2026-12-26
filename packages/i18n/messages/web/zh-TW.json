@@ -4542,8 +4542,8 @@
           "colAction": "操作",
           "colApplicant": "申請人",
           "colAppliedAt": "申請時間",
-          "colIntro": "簡介",
-          "colTitle": "頭銜",
+          "colIntro": "個人簡介",
+          "colTitle": "郵箱",
           "endpointNotConfigured": "審核端點未配置",
           "loading": "加載中...",
           "nextPage": "下一頁",
@@ -4564,7 +4564,15 @@
         "title": "講師管理",
         "totalItems": "共 {total} 條",
         "updateSuccess": "更新成功",
-        "viewDetail": "查看詳情"
+        "viewDetail": "查看詳情",
+        "colEmail": "郵箱",
+        "fieldEmail": "郵箱",
+        "fieldBio": "個人簡介",
+        "fieldPassword": "密碼",
+        "passwordKeepHint": "留空則不修改密碼",
+        "passwordMin": "密碼至少 6 位",
+        "contactRequired": "手機號與郵箱至少填寫一個",
+        "loadFailed": "載入失敗，請重試"
       },
       "title": "教育管理"
     },
