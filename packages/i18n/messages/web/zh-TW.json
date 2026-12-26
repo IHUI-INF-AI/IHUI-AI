@@ -4608,7 +4608,6 @@
           "colAppliedAt": "申請時間",
           "colIntro": "個人簡介",
           "colTitle": "郵箱",
-          "endpointNotConfigured": "審核端點未配置",
           "loadFailed": "加載失敗",
           "loading": "加載中...",
           "nextPage": "下一頁",
@@ -4619,7 +4618,10 @@
           "rejectSuccess": "已拒絕",
           "subtitle": "審核講師入駐申請",
           "title": "講師審核",
-          "totalItems": "共 {count} 條"
+          "totalItems": "共 {count} 條",
+          "searchPlaceholder": "搜尋暱稱、帳號、簡介、手機號或郵箱",
+          "rejectConfirm": "確定拒絕「{name}」的講師申請？",
+          "retry": "重試"
         },
         "save": "保存",
         "searchPlaceholder": "搜索講師...",

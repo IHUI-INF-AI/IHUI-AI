@@ -4608,7 +4608,6 @@
           "colAppliedAt": "申请时间",
           "colIntro": "个人简介",
           "colTitle": "邮箱",
-          "endpointNotConfigured": "审核端点未配置",
           "loadFailed": "加载失败",
           "loading": "加载中...",
           "nextPage": "下一页",
@@ -4619,7 +4618,10 @@
           "rejectSuccess": "已拒绝",
           "subtitle": "审核讲师入驻申请",
           "title": "讲师审核",
-          "totalItems": "共 {count} 条"
+          "totalItems": "共 {count} 条",
+          "searchPlaceholder": "搜索昵称、账号、简介、手机号或邮箱",
+          "rejectConfirm": "确定拒绝「{name}」的讲师申请？",
+          "retry": "重试"
         },
         "save": "保存",
         "searchPlaceholder": "搜索讲师...",
