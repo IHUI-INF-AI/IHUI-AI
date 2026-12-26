@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Check, Minus } from 'lucide-react'
+import { Checkbox as UiCheckbox } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 interface CheckboxProps {
@@ -19,61 +19,47 @@ interface CheckboxProps {
   className?: string
 }
 
-export const Checkbox = React.forwardRef<HTMLSpanElement, CheckboxProps>(function Checkbox(
-  {
-    checked = false,
-    indeterminate = false,
-    onChange,
-    label,
-    disabled = false,
-    className,
-    'aria-label': ariaLabel,
-  },
-  ref,
-) {
-  const handleToggle = () => {
-    if (!disabled) onChange?.(!checked)
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === ' ' || e.key === 'Enter') {
-      e.preventDefault()
-      handleToggle()
-    }
-  }
-
-  return (
-    <label
-      className={cn(
-        'inline-flex cursor-pointer items-center gap-2',
-        disabled && 'cursor-not-allowed opacity-50',
-        className,
-      )}
-    >
-      <span
+/**
+ * 表单复合复选框:统一委托 `@ihui/ui-react` 的 Checkbox(Radix 基座),
+ * 只补齐业务层契约(onChange(boolean) 回调、indeterminate、label 包裹)。
+ * 不在此处自绘第二套勾选框。
+ */
+export const Checkbox = React.forwardRef<React.ElementRef<typeof UiCheckbox>, CheckboxProps>(
+  function Checkbox(
+    {
+      checked = false,
+      indeterminate = false,
+      onChange,
+      label,
+      disabled = false,
+      className,
+      'aria-label': ariaLabel,
+    },
+    ref,
+  ) {
+    const control = (
+      <UiCheckbox
         ref={ref}
-        role="checkbox"
-        tabIndex={disabled ? -1 : 0}
-        aria-checked={indeterminate ? 'mixed' : checked}
-        aria-disabled={disabled || undefined}
+        checked={indeterminate ? 'indeterminate' : checked}
+        onCheckedChange={(state) => onChange?.(state === true)}
+        disabled={disabled}
         aria-label={ariaLabel}
-        aria-invalid={indeterminate || undefined}
-        onClick={handleToggle}
-        onKeyDown={handleKeyDown}
+        className={cn(!label && className)}
+      />
+    )
+    if (!label) return control
+    return (
+      <label
         className={cn(
-          'flex h-4 w-4 items-center justify-center rounded border border-line-container transition-colors',
-          (checked || indeterminate) && 'border-line-selected bg-cta text-cta-foreground',
-          ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+          'inline-flex cursor-pointer items-center gap-2',
+          disabled && 'cursor-not-allowed opacity-50',
+          className,
         )}
       >
-        {indeterminate ? (
-          <Minus className="h-3 w-3" />
-        ) : checked ? (
-          <Check className="h-3 w-3" />
-        ) : null}
-      </span>
-      {label && <span className="text-body">{label}</span>}
-    </label>
-  )
-})
+        {control}
+        <span className="text-body">{label}</span>
+      </label>
+    )
+  },
+)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
