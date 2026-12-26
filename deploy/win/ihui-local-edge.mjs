@@ -32,6 +32,7 @@ import {
   serveEdgeApkDownload,
 } from './lib/apk-download-edge.mjs'
 import { buildDirectRouteBootScript } from './lib/direct-route-boot-script.mjs'
+import { createSharedEdgeAssetStore } from './lib/shared-edge-assets.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 // 公网入口在部署构建/回滚备份并行吃满 CPU 时曾被挤到 10~140ms 抖动；
@@ -116,6 +117,29 @@ const flightLiveCache = new Map()
 const FLIGHT_I18N_PREFIX = '/__edge/i18n/'
 const FLIGHT_I18N_RE = /^i18n-[0-9a-f]{12}\.js$/
 const flightI18nAssetCache = new Map()
+// 443 主源与 8443 备源共用同一份内容寻址资产盘缓存：入口转发器竞速/故障切换或进程重启后，
+// 浏览器已拿到的 HTML 所引用的 flight-live / i18n 脚本仍能从另一实例取回，不再 404。
+const SHARED_EDGE_ASSET_DIR = process.env.IHUI_LOCAL_EDGE_SHARED_ASSET_DIR ||
+  resolve(HERE, '..', 'run', 'edge-shared-assets')
+const sharedEdgeAssets = createSharedEdgeAssetStore({
+  dir: SHARED_EDGE_ASSET_DIR,
+  ttlMs: Number(process.env.IHUI_LOCAL_EDGE_SHARED_ASSET_TTL_MS || 7 * 24 * 60 * 60 * 1000),
+  maxBytes: Number(process.env.IHUI_LOCAL_EDGE_SHARED_ASSET_MAX_BYTES || 2 * 1024 * 1024 * 1024),
+  log: (msg) => console.log(`${new Date().toISOString()} [shared-assets] ${msg}`),
+})
+if (isMainThread) {
+  const runSharedAssetPrune = () => {
+    sharedEdgeAssets.prune().then((summary) => {
+      if (summary && summary.removed && process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+        console.log(`${new Date().toISOString()} [shared-assets] pruned ${summary.removed} files, freed ${summary.bytesFreed} bytes, kept ${summary.kept} (${summary.bytes} bytes)`)
+      }
+    }).catch(() => {})
+  }
+  const pruneTimer = setTimeout(runSharedAssetPrune, 60 * 1000)
+  pruneTimer.unref?.()
+  const pruneInterval = setInterval(runSharedAssetPrune, 6 * 60 * 60 * 1000)
+  pruneInterval.unref?.()
+}
 const FLIGHT_I18N_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_I18N_CACHE_MAX_ENTRIES || 12000)
 const FLIGHT_I18N_BROTLI_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_I18N_BR_QUALITY || 6)
 const FLIGHT_I18N_MIN_SPLIT_OVERLAP = 30
@@ -1372,12 +1396,18 @@ function registerWorkerPrehydratedAssets(msg) {
       flightLiveCache.set(name, { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() })
       pruneFlightCache(flightLiveCache, FLIGHT_LIVE_CACHE_MAX_ENTRIES, FLIGHT_LIVE_CACHE_PROTECT_MS)
     }
+    if (FLIGHT_LIVE_RE.test(name) && msg.flightRaw) {
+      const raw = Buffer.from(msg.flightRaw.buffer, msg.flightRaw.byteOffset, msg.flightRaw.byteLength)
+      sharedEdgeAssets.persist('flight-live', name, raw)
+    }
   }
   for (const item of Array.isArray(msg.i18nAssets) ? msg.i18nAssets : []) {
     if (!item || !item.name || !item.raw) continue
     const name = String(item.name)
-    if (!FLIGHT_I18N_RE.test(name) || flightI18nAssetCache.has(name)) continue
+    if (!FLIGHT_I18N_RE.test(name)) continue
     const raw = Buffer.from(item.raw.buffer, item.raw.byteOffset, item.raw.byteLength)
+    sharedEdgeAssets.persist('i18n', name, raw)
+    if (flightI18nAssetCache.has(name)) continue
     const entry = { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() }
     flightI18nAssetCache.set(name, entry)
     ensureFlightI18nEncoding(entry, 'br').catch(() => {})
@@ -2003,6 +2033,7 @@ function registerFlightAsset(scriptBody, live = false) {
     if (live) pruneFlightCache(flightLiveCache, FLIGHT_LIVE_CACHE_MAX_ENTRIES, FLIGHT_LIVE_CACHE_PROTECT_MS)
     else pruneFlightCache(flightCache, FLIGHT_CACHE_MAX_ENTRIES, FLIGHT_CACHE_PROTECT_MS)
   }
+  sharedEdgeAssets.persist(live ? 'flight-live' : 'flight', name, raw)
   return { name, prefix: live ? FLIGHT_LIVE_PREFIX : FLIGHT_PREFIX }
 }
 
@@ -2048,6 +2079,7 @@ function registerFlightI18nAsset(body, brQuality = FLIGHT_I18N_BROTLI_QUALITY) {
     }
     pruneFlightI18nAssetCache()
   }
+  sharedEdgeAssets.persist('i18n', name, raw)
   return `${FLIGHT_I18N_PREFIX}${name}`
 }
 
@@ -2071,7 +2103,16 @@ function ensureFlightI18nEncoding(entry, enc) {
 
 async function serveFlightI18nAsset(req, res, started) {
   const name = String(req.url || '').split('?')[0].slice(FLIGHT_I18N_PREFIX.length)
-  const entry = FLIGHT_I18N_RE.test(name) ? flightI18nAssetCache.get(name) : null
+  let entry = FLIGHT_I18N_RE.test(name) ? flightI18nAssetCache.get(name) : null
+  if (!entry && FLIGHT_I18N_RE.test(name)) {
+    const raw = sharedEdgeAssets.load('i18n', name)
+    if (raw) {
+      entry = { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() }
+      flightI18nAssetCache.set(name, entry)
+      ensureFlightI18nEncoding(entry, 'br').catch(() => {})
+      pruneFlightI18nAssetCache()
+    }
+  }
   if (!entry) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
     res.end('not found')
@@ -2396,6 +2437,15 @@ async function serveFlightAsset(req, res, started) {
   if (!entry && !live) {
     const ref = legacyFlightAssetEntry(req)
     if (ref && ref.asset) { entry = ref.asset; legacy = true }
+  }
+  if (!entry && re.test(name)) {
+    const raw = sharedEdgeAssets.load(live ? 'flight-live' : 'flight', name)
+    if (raw) {
+      entry = { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() }
+      cache.set(name, entry)
+      if (live) pruneFlightCache(flightLiveCache, FLIGHT_LIVE_CACHE_MAX_ENTRIES, FLIGHT_LIVE_CACHE_PROTECT_MS)
+      else pruneFlightCache(flightCache, FLIGHT_CACHE_MAX_ENTRIES, FLIGHT_CACHE_PROTECT_MS)
+    }
   }
   if (!entry) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
