@@ -1498,15 +1498,16 @@ async function buildTrendDirect(
   }
   try {
     const safeStep = Math.max(1, Math.round(step))
-    const since = new Date(Date.now() - minutes * 60_000)
+    // postgres.js 绑定参数只接受基础类型,直接传 Date 会抛 ERR_INVALID_ARG_TYPE 被 catch 吞成空序列。
+    const sinceIso = new Date(Date.now() - minutes * 60_000).toISOString()
     const rows = (await dbRead.execute(sql`
       select
-        (floor(extract(epoch from created_at) / ${safeStep}) * ${safeStep})::bigint as bucket,
+        (floor(extract(epoch from created_at) / ${safeStep}::numeric) * ${safeStep}::numeric)::bigint as bucket,
         count(*)::bigint as total,
         (count(*) filter (where status_code >= 500))::bigint as err,
         percentile_cont(0.95) within group (order by duration) as p95
       from api_logs
-      where created_at >= ${since}
+      where created_at >= ${sinceIso}::timestamptz
       group by 1
       order by 1
     `)) as unknown as Array<Record<string, unknown>>
@@ -1527,7 +1528,8 @@ async function buildTrendDirect(
       if (p95 !== null && Number.isFinite(p95)) out.p95Ms.push([ts, Number(p95.toFixed(2))])
     }
     return out
-  } catch {
+  } catch (e) {
+    console.error('[ops-wallboard] buildTrendDirect failed:', e)
     return empty
   }
 }
