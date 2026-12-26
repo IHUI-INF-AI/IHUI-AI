@@ -164,11 +164,12 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
             </p>
           </div>
           <Button
+            size="xs"
             variant="bare"
             type="button"
             onClick={() => void loadStats()}
             disabled={statsLoading}
-            className="inline-flex h-7 items-center gap-1 rounded-md bg-background px-2.5 text-caption font-medium disabled:opacity-60"
+            className="inline-flex items-center gap-1 rounded-md bg-background px-2.5 text-caption font-medium disabled:opacity-60"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', statsLoading && 'animate-spin')} aria-hidden />
             刷新统计
@@ -219,11 +220,12 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
             className="h-8 min-w-0 flex-1 rounded-md bg-background px-2.5 text-caption outline-none focus:ring-2 focus:ring-line-focus"
           />
           <Button
+            size="sm"
             variant="bare"
             type="button"
             onClick={() => void handleCompare()}
             disabled={comparing}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-3 text-caption font-medium text-background disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-3 text-caption font-medium text-background disabled:opacity-60"
           >
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
             {comparing ? '正在对比…' : '开始对比'}

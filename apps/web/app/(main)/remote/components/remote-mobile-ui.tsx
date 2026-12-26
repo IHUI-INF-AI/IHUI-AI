@@ -36,6 +36,7 @@ export function StackTile({
 }) {
   return (
     <Button
+      size={tall ? '3xl' : '2xl'}
       variant="bare"
       type="button"
       aria-label={ariaLabel ?? label}
@@ -44,7 +45,6 @@ export function StackTile({
       onClick={onClick}
       className={
         'flex flex-col items-center justify-center gap-1.5 rounded-md px-1 text-size-caption font-medium leading-none transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35 ' +
-        (tall ? 'h-14 ' : 'h-12 ') +
         (active
           ? 'bg-white text-black shadow-elevation-sm'
           : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12] active:bg-white/20')
@@ -125,11 +125,12 @@ export function KeyTile({
 }) {
   return (
     <Button
+      size="xl"
       variant="bare"
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex h-11 items-center justify-center rounded-md bg-white/[0.06] px-2 text-xs font-semibold tracking-wide text-white/85 transition-colors hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
+      className="flex items-center justify-center rounded-md bg-white/[0.06] px-2 text-xs font-semibold tracking-wide text-white/85 transition-colors hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
     >
       {label}
     </Button>

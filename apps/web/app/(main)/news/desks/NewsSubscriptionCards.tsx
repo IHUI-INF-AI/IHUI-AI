@@ -91,10 +91,11 @@ export function NewsFeedsOpmlHero({
             {t('opmlHero.download')}
           </a>
           <Button
+            size="default"
             variant="bare"
             type="button"
             onClick={() => onCopy(absoluteOpml, 'opml')}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center gap-1.5 rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
           >
             <SubscriptionCopyIcon active={copiedKey === 'opml'} />
             {copiedKey === 'opml' ? t('opmlHero.copied') : t('opmlHero.copy')}
@@ -103,10 +104,11 @@ export function NewsFeedsOpmlHero({
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Button
+          size="sm"
           variant="bare"
           type="button"
           onClick={() => onCopy(allLinks, 'all-links')}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+          className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent"
         >
           <SubscriptionCopyIcon active={copiedKey === 'all-links'} />
           {copiedKey === 'all-links'

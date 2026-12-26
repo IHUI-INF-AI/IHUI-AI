@@ -49,22 +49,24 @@ export function HomeHeader({
           trailingSlot={
             <span className="flex items-center gap-0.5">
               <Button
+                size="icon-sm"
                 variant="bare"
                 type="button"
                 onClick={() => toast.info(t('voiceHint'))}
                 data-tooltip={t('voiceHint')}
                 aria-label={t('voiceHint')}
-                className="flex h-9 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 <Mic className="h-4 w-4" />
               </Button>
               <Button
+                size="icon-sm"
                 variant="bare"
                 type="button"
                 onClick={() => toast.info(t('imageHint'))}
                 data-tooltip={t('imageHint')}
                 aria-label={t('imageHint')}
-                className="flex h-9 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 <ImageIcon className="h-4 w-4" />
               </Button>
@@ -72,11 +74,12 @@ export function HomeHeader({
           }
         />
         <Button
+          size="icon-xl"
           variant="bare"
           type="button"
           onClick={onSearchSubmit}
           aria-label={t('searchPlaceholder')}
-          className="ui-control flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-foreground text-background transition-opacity hover:opacity-90"
+          className="ui-control flex shrink-0 items-center justify-center rounded-md bg-foreground text-background transition-opacity hover:opacity-90"
         >
           <Search className="h-4 w-4" />
         </Button>

@@ -995,7 +995,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                             <span className="inline-flex shrink-0">
                               <Button
                                 variant="ghost"
-                                size="sm"
+                                size="xs"
                                 disabled={table.fields.length <= 1}
                                 aria-label={`${t('bitableDeleteField')} ${field.name}`}
                                 onClick={() =>
@@ -1003,7 +1003,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                                     removeBitableField(current, table.id, field.id),
                                   )
                                 }
-                                className="h-7 shrink-0 px-1.5"
+                                className="shrink-0 px-1.5"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
@@ -1074,12 +1074,12 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                         <Tooltip content={t('bitableDeleteRecord')}>
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="xs"
                             aria-label={`${t('bitableDeleteRecord')} ${recordIndex + 1}`}
                             onClick={() =>
                               patch((current) => removeBitableRecord(current, table.id, record.id))
                             }
-                            className="h-7 px-1.5"
+                            className="px-1.5"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>

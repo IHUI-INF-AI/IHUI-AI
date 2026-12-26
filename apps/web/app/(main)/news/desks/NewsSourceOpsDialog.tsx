@@ -306,11 +306,12 @@ export function NewsSourceOpsDialog({
                   <span>{t('statLowYield', { count: diag.lowYield })}</span>
                 </div>
                 <Button
+                  size="sm"
                   variant="bare"
                   type="button"
                   onClick={handleIngest}
                   disabled={busy !== ''}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground disabled:opacity-60"
                 >
                   <RefreshCw
                     className={cn('h-3.5 w-3.5', busy === 'ingest' && 'animate-spin')}
@@ -404,20 +405,22 @@ export function NewsSourceOpsDialog({
               />
             </label>
             <Button
+              size="sm"
               variant="bare"
               type="button"
               onClick={handleBackfill}
               disabled={!backfillId || busy !== ''}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-background px-3 text-caption font-medium disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-background px-3 text-caption font-medium disabled:opacity-50"
             >
               <FlaskConical className="h-3.5 w-3.5" aria-hidden />
               {busy === 'backfill' ? t('backfilling') : t('backfillStart')}
             </Button>
             <Button
+              size="sm"
               variant="bare"
               type="button"
               onClick={() => setAdding((v) => !v)}
-              className="inline-flex h-8 items-center gap-1 rounded-md bg-background px-3 text-caption font-medium"
+              className="inline-flex items-center gap-1 rounded-md bg-background px-3 text-caption font-medium"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
               {t('addSource')}
@@ -445,11 +448,12 @@ export function NewsSourceOpsDialog({
                 />
               </label>
               <Button
+                size="sm"
                 variant="bare"
                 type="button"
                 onClick={handleAdd}
                 disabled={!newName.trim() || !newUrl.trim() || busy !== ''}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground disabled:opacity-50"
               >
                 {busy === 'add' ? t('saving') : t('saveSource')}
               </Button>
@@ -527,31 +531,34 @@ export function NewsSourceOpsDialog({
                     {t('lastFetch', { time: formatTime(source.lastFetchAt, locale, t('never')) })}
                   </span>
                   <Button
+                    size="xs"
                     variant="bare"
                     type="button"
                     onClick={() => handleProbe(source)}
                     disabled={busy !== ''}
-                    className="inline-flex h-7 items-center gap-1 rounded-md bg-background px-2 text-size-caption font-medium disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-md bg-background px-2 text-size-caption font-medium disabled:opacity-50"
                   >
                     <FlaskConical className="h-3 w-3" aria-hidden />
                     {busy === `probe:${source.id}` ? t('probing') : t('probe')}
                   </Button>
                   <Button
+                    size="xs"
                     variant="bare"
                     type="button"
                     onClick={() => handleToggle(source)}
                     disabled={busy !== ''}
-                    className="inline-flex h-7 items-center gap-1 rounded-md bg-background px-2 text-size-caption font-medium disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-md bg-background px-2 text-size-caption font-medium disabled:opacity-50"
                   >
                     <Power className="h-3 w-3" aria-hidden />
                     {source.enabled ? t('disable') : t('enable')}
                   </Button>
                   <Button
+                    size="xs"
                     variant="bare"
                     type="button"
                     onClick={() => handleDelete(source)}
                     disabled={busy !== ''}
-                    className="inline-flex h-7 items-center gap-1 rounded-md bg-background px-2 text-size-caption font-medium text-red-600 disabled:opacity-50 dark:text-red-400"
+                    className="inline-flex items-center gap-1 rounded-md bg-background px-2 text-size-caption font-medium text-red-600 disabled:opacity-50 dark:text-red-400"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden />
                     {t('remove')}

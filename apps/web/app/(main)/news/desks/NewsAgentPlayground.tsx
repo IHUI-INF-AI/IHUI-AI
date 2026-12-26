@@ -170,11 +170,12 @@ export function NewsAgentPlayground() {
           </code>
         )}
         <Button
+          size="default"
           variant="bare"
           type="button"
           onClick={() => void run()}
           disabled={loading}
-          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-foreground px-3.5 text-caption font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-55"
+          className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-3.5 text-caption font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-55"
         >
           <Play className="h-3.5 w-3.5" aria-hidden />
           {loading ? t('playground.running') : t('playground.run')}

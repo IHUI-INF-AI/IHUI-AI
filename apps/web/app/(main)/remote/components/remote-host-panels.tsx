@@ -26,10 +26,11 @@ export function RemoteHostStandbyPanel(props: RemoteHostStandbyPanelProps) {
         <span className="font-medium">{tr('hostStandby')}</span>
         {hostState === 'off' && (
           <Button
+            size="sm"
             variant="bare"
             type="button"
             onClick={() => void hostOnline()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 hover:bg-black/5 dark:hover:bg-white/5"
           >
             {tr('goOnline')}
           </Button>

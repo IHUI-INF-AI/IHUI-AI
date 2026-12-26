@@ -347,13 +347,14 @@ export function WebMasterComposer({
             <Plus className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
+            size="icon-sm"
             variant="bare"
             ref={voiceBtnRef}
             type="button"
             data-testid="master-composer-voice"
             aria-label={t('voiceRealtime')}
             onClick={() => setVoiceOpen(true)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
           >
             <Mic className="h-4 w-4" aria-hidden="true" />
           </Button>
@@ -369,25 +370,27 @@ export function WebMasterComposer({
             ) : null}
             {isStreaming ? (
               <Button
+                size="icon-sm"
                 variant="bare"
                 type="button"
                 data-testid="master-composer-stop"
                 data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
                 aria-label={t('stop')}
                 onClick={() => onStop?.()}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90"
+                className="inline-flex items-center justify-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90"
               >
                 <Square className="h-4 w-4" aria-hidden="true" />
               </Button>
             ) : (
               <Button
+                size="icon-sm"
                 variant="bare"
                 type="button"
                 data-testid="master-composer-send"
                 aria-label={t('send')}
                 disabled={!canSubmit}
                 onClick={submit}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+                className="inline-flex items-center justify-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
               >
                 <ArrowUp className="h-4 w-4" aria-hidden="true" />
               </Button>

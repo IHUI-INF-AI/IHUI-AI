@@ -71,11 +71,12 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
         </div>
         <div className="flex items-center gap-1">
           <Button
+            size="icon-sm"
             variant="bare"
             type="button"
             aria-label={t('resetMonitor.prevMonth')}
             onClick={() => shiftMonth(-1)}
-            className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors hover:text-foreground"
+            className="flex items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors hover:text-foreground"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
           </Button>
@@ -83,11 +84,12 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
             {monthLabel(cursor.year, cursor.month)}
           </span>
           <Button
+            size="icon-sm"
             variant="bare"
             type="button"
             aria-label={t('resetMonitor.nextMonth')}
             onClick={() => shiftMonth(1)}
-            className="flex h-8 w-8 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors hover:text-foreground"
+            className="flex items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors hover:text-foreground"
           >
             <ChevronRight className="h-4 w-4" aria-hidden />
           </Button>
@@ -113,6 +115,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
               const clickable = items.length > 0
               return (
                 <Button
+                  size="2xl"
                   variant="bare"
                   key={cell.date}
                   type="button"
@@ -128,7 +131,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
                       : cell.date
                   }
                   className={cn(
-                    'relative flex h-12 flex-col items-center justify-center rounded-md text-body-sm tabular-nums transition-colors',
+                    'relative flex flex-col items-center justify-center rounded-md text-body-sm tabular-nums transition-colors',
                     cell.inMonth ? 'text-foreground' : 'text-muted-foreground/45',
                     clickable ? 'bg-muted/60 hover:bg-muted' : 'bg-transparent',
                     cell.isToday ? 'ring-2 ring-line-focus' : '',

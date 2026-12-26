@@ -31,12 +31,13 @@ export function NewsSearchCommand() {
   return (
     <>
       <Button
+        size="icon-sm"
         variant="bare"
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('newsDeskTools.searchAria')}
         data-tooltip={`${t('newsDeskTools.search')} (Ctrl K)`}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        className="inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <Search className="h-3.5 w-3.5" aria-hidden />
       </Button>

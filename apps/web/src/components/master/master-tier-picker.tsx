@@ -66,6 +66,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
   return (
     <div className="relative" ref={rootRef}>
       <Button
+        size="sm"
         variant="bare"
         type="button"
         data-testid="master-tier-picker-trigger"
@@ -75,7 +76,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
         disabled={blocked}
         onClick={() => setOpen((current) => !current)}
         className={cn(
-          'inline-flex h-8 items-center gap-1 rounded-md border border-line-divider bg-muted/40 px-2.5 text-caption text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus disabled:opacity-50',
+          'inline-flex items-center gap-1 rounded-md border border-line-divider bg-muted/40 px-2.5 text-caption text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus disabled:opacity-50',
         )}
       >
         <Gauge className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -99,7 +100,8 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
             {MODEL_TIER_OPTIONS.map((option) => {
               const active = tier === option.value
               return (
-                <Button variant="bare"
+                <Button
+                  variant="bare"
                   key={option.value}
                   type="button"
                   role="option"
@@ -107,7 +109,9 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                   onClick={() => void choose(option.value)}
                   className={cn(
                     'h-auto gap-0 justify-start w-full rounded-md px-2.5 py-2 text-left transition-colors',
-                    active ? 'h-auto gap-0 justify-start bg-muted' : 'h-auto gap-0 justify-start hover:bg-muted/60',
+                    active
+                      ? 'h-auto gap-0 justify-start bg-muted'
+                      : 'h-auto gap-0 justify-start hover:bg-muted/60',
                   )}
                 >
                   <span className="flex items-center gap-2">

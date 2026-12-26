@@ -142,13 +142,14 @@ export function MasterOperationLogDialog({
           <div className="flex items-center gap-1">
             {guest ? null : (
               <Button
+                size="icon-2xs"
                 variant="bare"
                 type="button"
                 onClick={() => setRefreshTick((tick) => tick + 1)}
                 disabled={loading}
                 aria-label={t('auditRefreshAria')}
                 className={cn(
-                  'flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft disabled:opacity-50',
+                  'flex items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft disabled:opacity-50',
                   MASTER_FOCUS_RING,
                 )}
               >
@@ -156,12 +157,13 @@ export function MasterOperationLogDialog({
               </Button>
             )}
             <Button
+              size="icon-2xs"
               variant="bare"
               type="button"
               onClick={onClose}
               aria-label={t('auditCloseAria')}
               className={cn(
-                'flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft',
+                'flex items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft',
                 MASTER_FOCUS_RING,
               )}
             >
