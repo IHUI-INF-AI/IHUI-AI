@@ -308,14 +308,9 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                 <Image src={choutilogoH} style={{ height: rpx(66) }} mode="heightFix" />
               )}
             </View>
-            <LineIcon
-              ariaRole="button"
-              ariaLabel={tt('a11y.close', '关闭')}
-              name="x"
-              size={taroGeometry.glyphMd}
-              color="var(--color-muted-foreground)"
-              onClick={onClose}
-            />
+            <Button variant="bare" ariaLabel={tt('a11y.close', '关闭')} hoverClass="opacity-60" onClick={onClose}>
+              <LineIcon name="x" size={taroGeometry.glyphMd} color="var(--color-muted-foreground)" />
+            </Button>
           </View>
 
           {/* 6 个菜单项:竖排列表(2026-11-07 适配窄抽屉)
@@ -455,45 +450,52 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                       {dateGroup.chats.map((chat) => {
                         const isActive = chat.id === activeChatId
                         return (
-                          <Button variant="bare"
+                          <View
                             key={chat.id}
                             className={cn(
                               'flex items-center justify-between',
                               isActive && 'ai-menu-item-active',
                             )}
                             style={{ padding: 'var(--spacing-sm-loose) 23rpx' }}
-                            onClick={() => onChatItemClick?.(chat)}
-                            hoverClass="opacity-60"
                           >
-                            <Text
-                              className="truncate flex-1"
-                              style={{
-                                fontSize: rpx(taroGeometry.textBody),
-                                color: isActive
-                                  ? 'var(--color-primary)'
-                                  : 'var(--color-foreground)',
-                                fontWeight: isActive ? FONT_WEIGHTS.bold : FONT_WEIGHTS.regular,
-                              }}
+                            <Button variant="bare"
+                              className="flex-1 min-w-0"
+                              onClick={() => onChatItemClick?.(chat)}
+                              hoverClass="opacity-60"
                             >
-                              {plainTitleText(chat.title) ?? DEFAULT_CONVERSATION_TITLE}
-                            </Text>
+                              <Text
+                                className="truncate flex-1"
+                                style={{
+                                  fontSize: rpx(taroGeometry.textBody),
+                                  color: isActive
+                                    ? 'var(--color-primary)'
+                                    : 'var(--color-foreground)',
+                                  fontWeight: isActive ? FONT_WEIGHTS.bold : FONT_WEIGHTS.regular,
+                                }}
+                              >
+                                {plainTitleText(chat.title) ?? DEFAULT_CONVERSATION_TITLE}
+                              </Text>
+                            </Button>
                             {onRemoveChat ? (
                               // 删除键载体 = 矢量(RN 端左滑删除同为矢量),文字 × 冒充图标已收口
-                              <LineIcon
-                                ariaRole="button"
+                              <Button variant="bare"
                                 ariaLabel={tt(drawerActionKey('delete'), '删除')}
-                                name="x"
-                                size={taroGeometry.controlGlyph}
-                                color="var(--color-muted-foreground)"
                                 className="flex-shrink-0 ml-[12rpx]"
                                 style={{ padding: '0 8rpx' }}
+                                hoverClass="opacity-60"
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   onRemoveChat(chat)
                                 }}
-                              />
+                              >
+                                <LineIcon
+                                  name="x"
+                                  size={taroGeometry.controlGlyph}
+                                  color="var(--color-muted-foreground)"
+                                />
+                              </Button>
                             ) : null}
-                          </Button>
+                          </View>
                         )
                       })}
                     </View>
