@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
 import { formatNumber } from '@/lib/format'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, StatCard as UiStatCard } from '@ihui/ui-react'
 import { Skeleton, AuthGatePrompt, PageShell } from '@/components/common'
 import { LineChart } from '@/components/charts/LineChart'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -290,23 +290,15 @@ interface StatCardProps {
 
 function StatCard({ labelKey, value, sub, trendUp, Icon }: StatCardProps) {
   const t = useTranslations('mobileDashboardPage')
+  const neutral = sub === '—' || sub === t('noData')
   return (
-    <Card>
-      <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-cta/10 text-primary">
-          <Icon className="h-5 w-5" />
-        </div>
-        <div className="space-y-0.5">
-          <div className="text-body text-muted-foreground">{t(labelKey)}</div>
-          <div className="page-title">{value}</div>
-          <div
-            className={`text-label ${sub === '—' || sub === t('noData') ? 'text-muted-foreground' : trendUp ? 'text-emerald-600 dark:text-emerald-500' : 'text-rose-600 dark:text-rose-500'}`}
-          >
-            {sub}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <UiStatCard
+      label={t(labelKey)}
+      value={value}
+      hint={sub}
+      icon={<Icon className="h-5 w-5" />}
+      variant={neutral ? 'default' : trendUp ? 'success' : 'danger'}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
