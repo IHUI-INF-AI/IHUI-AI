@@ -1,22 +1,32 @@
 @echo off
-REM IHUI CLI token refresh task payload (rebuilt 2026-12-11).
-REM Old payload lived in .ihui-agent\tmp and vanished with tmp cleanup; its mint/install
-REM scripts were gone too, so the task failed weekly (Last Result=1) and the stored apiKey
-REM had already expired (401). Now: mint from apps/ai-service/.env JWT_SECRET, then verify
-REM through /api/auth/info. Local only, no external cost. ASCII only: cmd parses by OEM codepage.
+REM IHUI CLI token refresh task payload (rebuilt 2026-12-26: repo-root relative, no D: assumptions).
+REM Mint from apps/ai-service/.env JWT_SECRET via local API, then verify /api/auth/info.
+REM Local only, no external cost. ASCII only: cmd parses by OEM codepage.
 setlocal
-set "IHUI_SETTINGS_PATH=C:\Users\Administrator\.ihui\settings.json"
+for %%I in ("%~dp0..\..") do set "REPO_ROOT=%%~fI"
+for %%I in ("%REPO_ROOT%\..") do set "DEVENV_ROOT=%%~fI"
+set "NODE=%DEVENV_ROOT%\runtimes\node22-lts\node.exe"
+if not exist "%NODE%" set "NODE=C:\DevEnv\runtimes\node22-lts\node.exe"
 set "IHUI_API_URL=http://127.0.0.1:8802"
-set "LOG=D:\IHUI-AI\.ihui-agent\state\refresh-cli-token.log"
-if not exist "D:\IHUI-AI\.ihui-agent\state" mkdir "D:\IHUI-AI\.ihui-agent\state"
+set "SETTINGS="
+for /d %%D in (C:\Users\*) do if exist "%%~fD\.ihui\settings.json" if not defined SETTINGS set "SETTINGS=%%~fD\.ihui\settings.json"
+if not defined SETTINGS set "SETTINGS=%USERPROFILE%\.ihui\settings.json"
+set "IHUI_SETTINGS_PATH=%SETTINGS%"
+set "STATE_DIR=%REPO_ROOT%\.ihui-agent\state"
+if not exist "%STATE_DIR%" mkdir "%STATE_DIR%"
+set "LOG=%STATE_DIR%\refresh-cli-token.log"
+if not exist "%NODE%" (
+  echo [%date% %time%] node missing: %NODE%>>"%LOG%"
+  exit /b 1
+)
 echo [%date% %time%] refresh-cli-token start>>"%LOG%"
-"D:\DevEnv\runtimes\node22-lts\node.exe" "D:\IHUI-AI\scripts\mint-cli-token.mjs" --ttl-days 30>>"%LOG%" 2>&1
+"%NODE%" "%REPO_ROOT%\scripts\mint-cli-token.mjs" --ttl-days 30>>"%LOG%" 2>&1
 set "MINT_RC=%ERRORLEVEL%"
 if not "%MINT_RC%"=="0" (
-  echo [%date% %time%] mint-cli-token rc=%MINT_RC%>>"%LOG%"
+  >>"%LOG%" echo [%date% %time%] mint-cli-token rc=%MINT_RC%
   exit /b %MINT_RC%
 )
-"D:\DevEnv\runtimes\node22-lts\node.exe" "D:\IHUI-AI\scripts\refresh-cli-token.mjs">>"%LOG%" 2>&1
+"%NODE%" "%REPO_ROOT%\scripts\refresh-cli-token.mjs">>"%LOG%" 2>&1
 set "RC=%ERRORLEVEL%"
-echo [%date% %time%] refresh-cli-token rc=%RC%>>"%LOG%"
+>>"%LOG%" echo [%date% %time%] refresh-cli-token rc=%RC%
 exit /b %RC%

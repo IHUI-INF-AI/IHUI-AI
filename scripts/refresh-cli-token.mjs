@@ -131,7 +131,8 @@ async function main() {
   // 2026-12-11:apiUrl 允许环境变量兜底。实际在用的 Administrator 配置里只有 apiKey/defaultModel
   // (写入方没落 apiUrl),旧实现直接判「Missing apiUrl」退出 1 —— 这正是一条恒红任务的成色。
   // 兜底只补"端点位置"这一个事实,凭据仍只从配置文件读。
-  const apiUrl = cfg.apiUrl || String(process.env.IHUI_API_URL || '').trim();
+  // 计划任务显式给的 IHUI_API_URL 优先于配置里的旧 apiUrl(旧配置可能残留失效端口)
+  const apiUrl = String(process.env.IHUI_API_URL || '').trim() || cfg.apiUrl;
   const apiKey = cfg.apiKey;
   const refreshToken = cfg.refreshToken;
   if (!apiUrl) {
