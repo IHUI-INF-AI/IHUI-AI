@@ -3557,7 +3557,8 @@
           },
           "loadFailed": "Failed to load question list",
           "scoreInvalid": "Score must be a number greater than 0",
-          "sortInvalid": "Sort order must be a non-negative integer"
+          "sortInvalid": "Sort order must be a non-negative integer",
+          "retry": "Retry"
         },
         "questionsType": {
           "actions": "Actions",
@@ -3609,7 +3610,9 @@
           "selectPaperFirst": "Please select a paper first",
           "subtitle": "View score rankings by paper",
           "title": "Score Ranking",
-          "loadFailed": "Failed to load exam rankings"
+          "loadFailed": "Failed to load exam rankings",
+          "searchPlaceholder": "Search nickname or account",
+          "retry": "Retry"
         },
         "records": {
           "backToExam": "Back to Exams",
