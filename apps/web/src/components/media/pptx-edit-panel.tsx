@@ -27,6 +27,7 @@ import {
   Trash2,
   BarChart3,
   Underline,
+  Wand2,
   X,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -39,6 +40,10 @@ import { OfficeCollabPresence } from './office-collab-presence'
 import { PptxAiOutlinePanel } from './pptx-ai-outline-panel'
 import { buildAiOutlineBlankSlides, type PptxAiOutlineSlide } from './pptx-ai-outline'
 import { PptxSpeakerNotesPanel } from './pptx-speaker-notes-panel'
+import {
+  PptxSlideRewritePanel,
+  type PptxSlideRewriteResult,
+} from './pptx-slide-rewrite-panel'
 import { collectSpeakerNotesPayload, type PptxSpeakerNotesPayload } from './pptx-speaker-notes'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
 import {
@@ -844,6 +849,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
   const [findMatchCase, setFindMatchCase] = React.useState(false)
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
   const [aiPanelOpen, setAiPanelOpen] = React.useState(false)
+  const [rewriteOpen, setRewriteOpen] = React.useState(false)
   const [speakerNotesOpen, setSpeakerNotesOpen] = React.useState(false)
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
@@ -868,6 +874,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     setSlides([])
     setActiveSlideKey('')
     setAiPanelOpen(false)
+    setRewriteOpen(false)
     setSpeakerNotesOpen(false)
     setDrafts({})
     setTableOpsDrafts({})
@@ -1422,6 +1429,99 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     setNotesDraft(active.key, next)
     setSpeakerNotesOpen(false)
     toast.success(t('aiSpeakerApplied'))
+  }
+
+  const applySlideRewrite = (result: PptxSlideRewriteResult) => {
+    if (!active) return
+    const slide = active
+    const updates: Record<string, string> = {}
+    let nextBlocks = slide.blocks
+    const usedNames = new Set(slide.blocks.map((block) => block.name))
+    const nextAddedBlock = (
+      style: typeof BLANK_TITLE_STYLE,
+      box: PptxTextBoxGeometry,
+      text: string,
+      paragraphCount: number,
+    ): UiTextBlock => {
+      let ordinal = 1
+      while (usedNames.has(t('textBoxName', { index: ordinal }))) ordinal += 1
+      const name = t('textBoxName', { index: ordinal })
+      usedNames.add(name)
+      const sourceIndex = nextBlockSource.current++
+      return {
+        id: `${slide.key}:added:${sourceIndex}`,
+        slideIndex: activeNumber,
+        sourceIndex,
+        name,
+        text,
+        paragraphCount,
+        style,
+        box,
+        patchText: '',
+        patchStyle: style,
+        added: true,
+      }
+    }
+    const bodyText =
+      result.points.length > 0 ? result.points.map((point) => `• ${point}`).join('\n') : ''
+
+    if (nextBlocks.length === 0) {
+      const addedBlocks: UiTextBlock[] = [
+        nextAddedBlock(
+          BLANK_TITLE_STYLE,
+          { x: 0.07, y: 0.08, w: 0.86, h: 0.18 },
+          result.title,
+          1,
+        ),
+      ]
+      if (bodyText) {
+        addedBlocks.push(
+          nextAddedBlock(
+            BLANK_BODY_STYLE,
+            defaultAddedTextBoxBox(0, 1),
+            bodyText,
+            result.points.length,
+          ),
+        )
+      }
+      nextBlocks = addedBlocks
+    } else {
+      const titleBlock = slide.blocks[0]
+      if (titleBlock) updates[titleBlock.id] = result.title
+      if (bodyText) {
+        const bodyBlock = slide.blocks.find((block, index) => {
+          if (index === 0) return false
+          if (block.sourceIndex === 1) return true
+          const text = drafts[block.id] ?? block.text
+          return /内容|正文|content|body/i.test(block.name) || text.includes('\n')
+        })
+        if (bodyBlock) {
+          updates[bodyBlock.id] = bodyText
+        } else {
+          const addedCount = slide.blocks.filter((block) => block.added).length
+          nextBlocks = [
+            ...slide.blocks,
+            nextAddedBlock(
+              BLANK_BODY_STYLE,
+              defaultAddedTextBoxBox(addedCount, addedCount + 1),
+              bodyText,
+              result.points.length,
+            ),
+          ]
+        }
+      }
+    }
+
+    if (nextBlocks !== slide.blocks) {
+      setSlides((prev) =>
+        prev.map((item) => (item.key === slide.key ? { ...item, blocks: nextBlocks } : item)),
+      )
+    }
+    if (Object.keys(updates).length > 0) {
+      setDrafts((prev) => ({ ...prev, ...updates }))
+    }
+    setRewriteOpen(false)
+    toast.success(t('aiRewriteApplied'))
   }
 
   const setDraft = (id: string, text: string) => {
@@ -2372,6 +2472,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     })
     setActiveSlideKey(newSlides[0]!.key)
     setAiPanelOpen(false)
+    setRewriteOpen(false)
     setSpeakerNotesOpen(false)
     toast.success(t('aiSlidesInsertedToast', { count: newSlides.length }))
   }
@@ -3400,7 +3501,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                 onClick={() => {
                   setAiPanelOpen((prev) => {
                     const next = !prev
-                    if (next) setSpeakerNotesOpen(false)
+                    if (next) {
+                      setRewriteOpen(false)
+                      setSpeakerNotesOpen(false)
+                    }
                     return next
                   })
                 }}
@@ -3462,6 +3566,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       onClose={() => setAiPanelOpen(false)}
                     />
                   ) : null}
+                  {rewriteOpen ? (
+                    <PptxSlideRewritePanel
+                      slideKey={active.key}
+                      slideNumber={activeNumber}
+                      getPayload={buildSpeakerNotesPayload}
+                      onApply={applySlideRewrite}
+                      onClose={() => setRewriteOpen(false)}
+                    />
+                  ) : null}
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="text-body font-medium text-foreground">
                       {t('slideNumber', { number: activeNumber })}
@@ -3495,6 +3608,28 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       </span>
                     ) : null}
                     <div className="ml-auto flex items-center gap-1">
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => {
+                          setRewriteOpen((prev) => {
+                            const next = !prev
+                            if (next) {
+                              setAiPanelOpen(false)
+                              setSpeakerNotesOpen(false)
+                            }
+                            return next
+                          })
+                        }}
+                        disabled={loading || !!loadError}
+                        aria-expanded={rewriteOpen}
+                        aria-label={t('aiRewriteToggle')}
+                        data-testid="pptx-ai-rewrite-toggle"
+                        className="gap-1"
+                      >
+                        <Wand2 className="h-3.5 w-3.5" />
+                        {t('aiRewriteToggle')}
+                      </Button>
                       <Button
                         variant="outline"
                         size="xs"
@@ -3930,7 +4065,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                           onClick={() => {
                             setSpeakerNotesOpen((prev) => {
                               const next = !prev
-                              if (next) setAiPanelOpen(false)
+                              if (next) {
+                                setAiPanelOpen(false)
+                                setRewriteOpen(false)
+                              }
                               return next
                             })
                           }}

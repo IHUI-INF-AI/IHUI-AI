@@ -978,6 +978,147 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(deck.slides[0]?.notes).toContain('各位好，今天先介绍第一页标题。')
   })
 
+  it('AI 改写本页按当前页标题与要点生成结果，应用后写入页面并保存', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    fetchApiMock
+      .mockResolvedValueOnce({
+        success: true,
+        data: {
+          slides: [
+            { title: 'AI 第一页', points: ['要点甲', '要点乙'] },
+            { title: 'AI 第二页', points: ['行动项'] },
+          ],
+          slideCount: 2,
+        },
+      })
+      .mockResolvedValueOnce({
+        success: true,
+        data: { title: '改写后的标题', points: ['新要点一', '新要点二'] },
+      })
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="改写验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slide-1')
+    fireEvent.click(screen.getByTestId('pptx-ai-outline-toggle'))
+    fireEvent.change(screen.getByTestId('pptx-ai-outline-input'), {
+      target: { value: '季度复盘演示' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-ai-outline-run'))
+    await screen.findByTestId('pptx-ai-outline-result')
+    fireEvent.click(screen.getByTestId('pptx-ai-outline-insert'))
+    await waitFor(() => expect(screen.getAllByTestId(/^pptx-edit-slide-\d+$/)).toHaveLength(4))
+
+    fireEvent.click(screen.getByTestId('pptx-speaker-toggle'))
+    expect(screen.getByTestId('pptx-speaker-notes-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('pptx-ai-rewrite-toggle'))
+    expect(screen.queryByTestId('pptx-speaker-notes-panel')).toBeNull()
+    expect(screen.getByTestId('pptx-slide-rewrite-panel')).toBeTruthy()
+    fireEvent.change(screen.getByTestId('pptx-rewrite-tone'), {
+      target: { value: 'formal' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-rewrite-instruction'), {
+      target: { value: '更突出增长' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-rewrite-run'))
+
+    await screen.findByTestId('pptx-rewrite-result')
+    const [url, init] = fetchApiMock.mock.calls[1] as [string, { body: string }]
+    expect(url).toBe('/api/office/slide-rewrite')
+    expect(JSON.parse(init.body)).toEqual({
+      slideNumber: 3,
+      title: 'AI 第一页',
+      points: ['要点甲', '要点乙'],
+      tone: 'formal',
+      instruction: '更突出增长',
+    })
+
+    fireEvent.click(screen.getByTestId('pptx-rewrite-apply'))
+    expect(screen.queryByTestId('pptx-slide-rewrite-panel')).toBeNull()
+    expect(screen.getByTestId('pptx-edit-textarea-3-0')).toHaveProperty('value', '改写后的标题')
+    expect(screen.getByTestId('pptx-edit-textarea-3-1')).toHaveProperty(
+      'value',
+      '• 新要点一\n• 新要点二',
+    )
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    expect(deck.slides).toHaveLength(4)
+    const rewrittenTitle = deck.slides[2]?.shapes[0]
+    expect(rewrittenTitle?.kind === 'text' && rewrittenTitle.paragraphs[0]?.runs[0]?.text).toBe(
+      '改写后的标题',
+    )
+    const rewrittenBody = deck.slides[2]?.shapes[1]
+    expect(rewrittenBody?.kind).toBe('text')
+    if (rewrittenBody?.kind === 'text') {
+      expect(rewrittenBody.paragraphs.map((paragraph) => paragraph.runs[0]?.text)).toEqual([
+        '• 新要点一',
+        '• 新要点二',
+      ])
+    }
+  })
+
+  it('AI 改写仅有标题的原页时自动补建正文文本框并随编辑稿保存', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    fetchApiMock.mockResolvedValueOnce({
+      success: true,
+      data: { title: '改写后的标题', points: ['新要点一', '新要点二'] },
+    })
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="补建正文验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slide-1')
+    fireEvent.click(screen.getByTestId('pptx-ai-rewrite-toggle'))
+    fireEvent.click(screen.getByTestId('pptx-rewrite-run'))
+    await screen.findByTestId('pptx-rewrite-result')
+    fireEvent.click(screen.getByTestId('pptx-rewrite-apply'))
+
+    expect(screen.getByTestId('pptx-edit-textarea-1-0')).toHaveProperty('value', '改写后的标题')
+    expect(screen.getByTestId('pptx-edit-textarea-1-1000')).toHaveProperty(
+      'value',
+      '• 新要点一\n• 新要点二',
+    )
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    expect(deck.slides[0]?.shapes[0]?.kind).toBe('text')
+    const addedBody = deck.slides[0]?.shapes[1]
+    expect(addedBody?.kind).toBe('text')
+    if (addedBody?.kind === 'text') {
+      expect(addedBody.paragraphs.map((paragraph) => paragraph.runs[0]?.text)).toEqual([
+        '• 新要点一',
+        '• 新要点二',
+      ])
+    }
+  })
+
   it('支持编辑与复制演讲备注，并写回编辑稿备注页', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []
