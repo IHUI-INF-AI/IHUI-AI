@@ -12,15 +12,21 @@ import { ArrowRight, ClipboardCheck, RefreshCw, UserRound, Wallet } from 'lucide
 import { SECTION_COUNT, SECTION_DOT, SECTION_TITLE } from '@/components/layout/workspace-tokens'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
+import { CompanyAiButton } from './company-ai-button'
 import { useCompanyAccess } from './company-access'
 import { useCompanyAiFlowBrief } from './use-company-ai-flow'
+
+interface CompanyAiWorkflowsProps {
+  /** 与顶部「让 AI 接手公司」共用同一份实时上下文，避免卡片里再拼一套。 */
+  takeoverPrompt: string
+}
 
 /**
  * 公司级 AI 流程总览（2026-12-26）。
  * 不复制任何部门页的逻辑，只聚合已有财务 AI 流程与人事总览的真实进度，
  * 让用户在「我的公司」首页就看到当前最需要处理的事项，并一键进入对应页面。
  */
-export function CompanyAiWorkflows() {
+export function CompanyAiWorkflows({ takeoverPrompt }: CompanyAiWorkflowsProps) {
   const t = useTranslations('companyPage')
   const { allow } = useAuthGate()
   const access = useCompanyAccess()
@@ -82,15 +88,18 @@ export function CompanyAiWorkflows() {
             {flow.priorityText || t('aiFlowLoading')}
           </p>
         </div>
-        {flow.priorityHref && flow.priorityActionLabel && (
-          <Link
-            href={flow.priorityHref}
-            className="inline-flex shrink-0 items-center gap-1 text-label font-medium text-foreground transition-colors hover:text-primary"
-          >
-            <span>{flow.priorityActionLabel}</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-          </Link>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <CompanyAiButton prompt={takeoverPrompt} label={t('aiFlowTakeoverNow')} />
+          {flow.priorityHref && flow.priorityActionLabel && (
+            <Link
+              href={flow.priorityHref}
+              className="inline-flex shrink-0 items-center gap-1 px-1 text-label font-medium text-foreground transition-colors hover:text-primary"
+            >
+              <span>{flow.priorityActionLabel}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="mt-3 grid gap-3 md:grid-cols-3">
@@ -112,6 +121,9 @@ export function CompanyAiWorkflows() {
           {hasFinanceProgress && (
             <div className="mt-2">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label text-muted-foreground">
+                {flow.financeCurrentStepText && (
+                  <span className="whitespace-nowrap">{flow.financeCurrentStepText}</span>
+                )}
                 <span className="whitespace-nowrap">{flow.financeProgressText}</span>
                 {flow.financeStatusText && (
                   <span
@@ -133,9 +145,7 @@ export function CompanyAiWorkflows() {
           )}
           <div className="mt-3 space-y-2">
             {financeDue && (
-              <p className="text-label text-muted-foreground">
-                {t('financeDue', { date: financeDue })}
-              </p>
+              <p className="text-label text-muted-foreground">{flow.financeDueText}</p>
             )}
             <Link
               href="/finance-accounting"
