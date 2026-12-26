@@ -21,7 +21,6 @@ interface Props {
   rows: Map[]
   isLoading: boolean
   error: unknown
-  noEndpoint: boolean
   onEdit: (m: Map) => void
   onDelete: (m: Map) => void
   deletePending: boolean
@@ -32,14 +31,13 @@ export function MapsTable({
   rows,
   isLoading,
   error,
-  noEndpoint,
   onEdit,
   onDelete,
   deletePending,
   onRetry,
 }: Props) {
   const t = useTranslations('admin.edu.learn.maps')
-  const showError = !!error && !noEndpoint
+  const showError = !!error
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
@@ -142,13 +140,8 @@ export function MapsTable({
             message={t('loadFailed')}
             hint={toUserFriendlyMessage(error)}
             onRetry={onRetry}
-                      retryLabel={t('retry')}
+            retryLabel={t('retry')}
           />
-        ) : noEndpoint ? (
-          <>
-            <MapIcon className="empty-state-icon" />
-            {t('noEndpoint')}
-          </>
         ) : rows.length === 0 ? (
           <>
             <MapIcon className="empty-state-icon" />

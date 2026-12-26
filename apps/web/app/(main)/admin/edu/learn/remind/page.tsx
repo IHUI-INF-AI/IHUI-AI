@@ -18,7 +18,6 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { isNotFound } from '@/lib/api-error'
 
 import { LearnRemindFilter } from './LearnRemindFilter'
 import { LearnRemindTable } from './LearnRemindTable'
@@ -105,7 +104,6 @@ export default function EduLearnRemindPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
-  const noEndpoint = isNotFound(error)
 
   React.useEffect(() => {
     if (page > totalPages) setPage(totalPages)
@@ -125,7 +123,6 @@ export default function EduLearnRemindPage() {
         isLoading={isLoading}
         error={error as Error | null}
         onRetry={() => void refetch()}
-        noEndpoint={noEndpoint}
         onEdit={openEdit}
         onDelete={(r) => {
           void confirmDialog({ title: t('deleteConfirm', { title: r.title }) }).then((ok) => {

@@ -20,7 +20,6 @@ interface Props {
   rows: Homework[]
   isLoading: boolean
   error: unknown
-  noEndpoint: boolean
   onEdit: (h: Homework) => void
   onDelete: (h: Homework) => void
   deletePending: boolean
@@ -31,14 +30,13 @@ export function HomeworkTable({
   rows,
   isLoading,
   error,
-  noEndpoint,
   onEdit,
   onDelete,
   deletePending,
   onRetry,
 }: Props) {
   const t = useTranslations('admin.edu.learn.homework')
-  const showError = !!error && !noEndpoint
+  const showError = !!error
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
@@ -131,13 +129,8 @@ export function HomeworkTable({
             message={t('loadFailed')}
             hint={toUserFriendlyMessage(error)}
             onRetry={onRetry}
-                      retryLabel={t('retry')}
+            retryLabel={t('retry')}
           />
-        ) : noEndpoint ? (
-          <>
-            <ClipboardList className="empty-state-icon" />
-            {t('noEndpoint')}
-          </>
         ) : rows.length === 0 ? (
           <>
             <ClipboardList className="empty-state-icon" />
