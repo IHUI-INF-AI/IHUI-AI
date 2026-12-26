@@ -5,8 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
-import { Button, DialogFooter } from '@ihui/ui-react'
+import { Button, DialogFooter, Loading } from '@ihui/ui-react'
 
 /**
  * 后台表单弹层统一操作栏(2026-12-20 收口)。
@@ -32,7 +31,7 @@ export function FormDialogFooter({
         {cancelLabel}
       </Button>
       <Button type="submit" disabled={pending}>
-        {pending && <Loader2 className={pendingIconClassName} />}
+        {pending && <Loading iconOnly className={pendingIconClassName} />}
         {submitLabel}
       </Button>
     </DialogFooter>

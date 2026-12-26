@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { UploadCloud, X, Loader2, FileIcon } from 'lucide-react'
+import { UploadCloud, X, FileIcon } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
@@ -14,7 +14,7 @@ import { Tooltip } from '@/components/feedback'
 // 只有 `@ihui/shared/utils/job-scope` 那一份,本文件只做注入 —— 不在端内另写一个 mounted 位,
 // 因为 mounted 只回答"组件还在不在",答不了"用户已切到另一批上传"(那才是本型事故)。
 import { useJobScope } from '@ihui/shared/hooks/use-job-scope'
-import { TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget } from '@ihui/ui-react'
 
 /**
  * 附件项(与后端 AttachmentItem 一致)。
@@ -237,7 +237,7 @@ export function AttachmentsUpload({
         />
         {uploading ? (
           <>
-            <Loader2 className="mb-2 h-6 w-6 animate-spin text-muted-foreground" />
+            <Loading iconOnly size="md" className="mb-2 text-muted-foreground" />
             <span className="text-label text-muted-foreground">{t('uploading')}</span>
           </>
         ) : (
