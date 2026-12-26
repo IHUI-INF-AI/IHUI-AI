@@ -8,13 +8,24 @@ import {
   financeWorkflowView,
   hrOverviewView,
   pickPrimaryFinanceClient,
+  workflowTodoSummaryView,
 } from '../company-ai-workflow'
 
 describe('company-ai-workflow 共享整理层', () => {
   it('选出第一个未归档客户，兼容裸数组与 rows 形状', () => {
-    expect(pickPrimaryFinanceClient({ rows: [{ id: 'a', status: 'archived' }, { id: 'b', name: '爱智汇' }] }))
-      .toEqual({ id: 'b', name: '爱智汇', status: undefined })
-    expect(pickPrimaryFinanceClient([{ id: 'c' }])).toEqual({ id: 'c', name: 'c', status: undefined })
+    expect(
+      pickPrimaryFinanceClient({
+        rows: [
+          { id: 'a', status: 'archived' },
+          { id: 'b', name: '爱智汇' },
+        ],
+      }),
+    ).toEqual({ id: 'b', name: '爱智汇', status: undefined })
+    expect(pickPrimaryFinanceClient([{ id: 'c' }])).toEqual({
+      id: 'c',
+      name: 'c',
+      status: undefined,
+    })
     expect(pickPrimaryFinanceClient({ list: [] })).toBeNull()
     expect(pickPrimaryFinanceClient(null)).toBeNull()
   })
@@ -56,5 +67,21 @@ describe('company-ai-workflow 共享整理层', () => {
       probationDue: 0,
       hiringGap: 0,
     })
+  })
+
+  it('提取流程待办摘要并兼容异常值', () => {
+    expect(workflowTodoSummaryView({ open: 5, blocker: 2, warn: 1, info: 2 })).toEqual({
+      open: 5,
+      blocker: 2,
+      warn: 1,
+      info: 2,
+    })
+    expect(workflowTodoSummaryView({ open: 'x', blocker: -1 })).toEqual({
+      open: 0,
+      blocker: 0,
+      warn: 0,
+      info: 0,
+    })
+    expect(workflowTodoSummaryView(null)).toEqual({ open: 0, blocker: 0, warn: 0, info: 0 })
   })
 })

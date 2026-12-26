@@ -227,7 +227,27 @@
     "questionResolved": "The question has been resolved",
     "questionNoSession": "No session key — cannot submit the answer",
     "questionFailed": "Failed to submit the answer, please retry",
-    "questionLegacy": "This server does not support blocking questions; the answer was not applied"
+    "questionLegacy": "This server does not support blocking questions; the answer was not applied",
+    "thinking": {
+      "menu": "Switch the model reasoning effort (/thinking to view or set)",
+      "usage": "/thinking [minimal|low|medium|high|xhigh|max|ultra|default]"
+    },
+    "sessionInfo": {
+      "menu": "Show current session summary (name/ID/messages/context usage)",
+      "usage": "/session"
+    },
+    "resume": {
+      "menu": "Resume a saved session (lists sessions when no id is given)",
+      "usage": "/resume [id]"
+    },
+    "reload": {
+      "menu": "Reload AGENTS.md, skills, memory, and plugins (applies on next message)",
+      "usage": "/reload"
+    },
+    "compact": {
+      "menu": "Manually compact the current chat context (ignores the 88% auto threshold)",
+      "usage": "/compact [custom instructions]"
+    }
   },
   "waiting": {
     "agent": {

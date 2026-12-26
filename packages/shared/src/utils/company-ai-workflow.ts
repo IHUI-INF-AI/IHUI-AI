@@ -27,6 +27,13 @@ export interface CompanyHrOverviewView {
   hiringGap: number
 }
 
+export interface CompanyWorkflowTodoView {
+  open: number
+  blocker: number
+  warn: number
+  info: number
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
@@ -76,8 +83,7 @@ export function financeWorkflowView(data: unknown): CompanyFinanceWorkflowView {
       typeof metrics.currentDueDate === 'string' && metrics.currentDueDate
         ? metrics.currentDueDate
         : null,
-    nextStepTitle:
-      typeof nextStep?.title === 'string' && nextStep.title ? nextStep.title : null,
+    nextStepTitle: typeof nextStep?.title === 'string' && nextStep.title ? nextStep.title : null,
     headline: headline || null,
   }
 }
@@ -96,5 +102,16 @@ export function hrOverviewView(data: unknown): CompanyHrOverviewView {
     expiringContracts: positiveNumber(contracts.expiring),
     probationDue: positiveNumber(probationDue.count),
     hiringGap: positiveNumber(openings.openGap),
+  }
+}
+
+/** 把流程待办摘要收敛成四类数量，缺字段或异常值归零。 */
+export function workflowTodoSummaryView(data: unknown): CompanyWorkflowTodoView {
+  if (!isRecord(data)) return { open: 0, blocker: 0, warn: 0, info: 0 }
+  return {
+    open: positiveNumber(data.open),
+    blocker: positiveNumber(data.blocker),
+    warn: positiveNumber(data.warn),
+    info: positiveNumber(data.info),
   }
 }

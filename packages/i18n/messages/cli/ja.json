@@ -227,7 +227,27 @@
     "questionResolved": "この質問は終了しました",
     "questionNoSession": "セッションキーがないため回答を送信できません",
     "questionFailed": "回答の送信に失敗しました。再試行してください",
-    "questionLegacy": "このサーバーはブロッキング質問に未対応のため、回答は反映されません"
+    "questionLegacy": "このサーバーはブロッキング質問に未対応のため、回答は反映されません",
+    "thinking": {
+      "menu": "モデルの思考の深さを切り替える（/thinking で確認・設定）",
+      "usage": "/thinking [minimal|low|medium|high|xhigh|max|ultra|default]"
+    },
+    "sessionInfo": {
+      "menu": "現在のセッション概要を表示（名前/ID/メッセージ数/コンテキスト使用量）",
+      "usage": "/session"
+    },
+    "resume": {
+      "menu": "保存済みセッションを再開（ID 省略時は一覧表示）",
+      "usage": "/resume [id]"
+    },
+    "reload": {
+      "menu": "AGENTS.md・skills・memory・plugins を再読み込み（次のメッセージから反映）",
+      "usage": "/reload"
+    },
+    "compact": {
+      "menu": "現在のチャットのコンテキストを手動で圧縮（88% 自動しきい値を無視）",
+      "usage": "/compact [カスタム圧縮指示]"
+    }
   },
   "waiting": {
     "agent": {
