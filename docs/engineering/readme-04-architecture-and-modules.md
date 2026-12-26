@@ -1061,7 +1061,7 @@ IHUI-AI/
 | ko    | `apps/web/messages/ko.json`    | 字符范围检测中文残留(阻塞)               |
 | ja    | `apps/web/messages/ja.json`    | 中文残留检测(warn-only,日文汉字词易误报) |
 
-**20 i18n 工具链脚本**(`scripts/`):apply-brand-glossary / apply-i18n-translations / apply-translation-fallback / audit-i18n-missing-evaluate / deep-i18n-audit / export-untranslated-i18n / fix-i18n-deep / fix-missing-i18n-keys / fix-zh-tw-simp / fix-zhtw-parity / generate-i18n / prune-orphan-i18n-namespaces / scan-hardcoded-zh / scan-i18n-zh-residue / scan-zh-tw-untranslated / sync-i18n-fixes / translate-i18n-batch / analyze-unique-i18n-values / verify-i18n / audit-i18n-unused-keys.mjs(无引用 key 审计 + --output-keys 完整列表导出)
+**现行 i18n 工具链脚本**(`scripts/`，以 `scripts/README.md` 为准):i18n-add-keys / i18n-sync / i18n-report / i18n-apply / i18n-diff / deep-i18n-audit / verify-i18n / scan-i18n-zh-residue / check-i18n-icu-syntax / check-i18n-glossary / check-i18n-parity / check-i18n-production-preflight / apply-brand-glossary / apply-i18n-translations / apply-translation-fallback / export-untranslated-i18n / fix-zh-tw-residue / analyze-unique-i18n-values / audit-i18n-unused-keys / scan-hardcoded-zh / clean-dead-i18n-keys(旧 `fix-i18n-deep` / `fix-zh-tw-simp` / `fix-zhtw-parity` / `translate-i18n-batch` / `sync-i18n-fixes` / `generate-i18n` 已删除或退役)
 
 **品牌翻译策略**:优先官方英文名(智谱清言 → Zhipu AI,百度文心 → Baidu ERNIE,火山引擎 → Volcengine 等),机器可读映射表见 `scripts/brand-glossary.json`。
 

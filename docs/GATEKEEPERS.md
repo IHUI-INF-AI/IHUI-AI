@@ -757,10 +757,10 @@ if (!run('🔍 检查 xxx...', 'node scripts/check-xxx.mjs --staged')) {
 
 | 症状 | 守门项 | 修复命令 |
 |------|--------|----------|
-| zh-TW 简体字残留 | 2b | `node scripts/fix-zh-tw-simp.mjs` |
-| ko 中文残留 | 2c | `node scripts/translate-i18n-batch.mjs` + `apply-i18n-translations.mjs` |
+| zh-TW 简体字残留 | 2b | `node scripts/fix-zh-tw-residue.mjs --target=web --dry-run` 核对后写回 |
+| ko 中文残留 | 2c | `node scripts/i18n-sync.mjs --target=all --auto-safe` 或手动补译 |
 | en 破碎机翻 | 2e | `node scripts/check-i18n-broken-en.mjs --fix`(看建议手动改) |
-| key parity 缺失 | 2 | `node scripts/sync-i18n-fixes.mjs` 或手动补 key |
+| key parity 缺失 | 2 | `node scripts/i18n-add-keys.mjs` 补 key + `node scripts/i18n-sync.mjs --auto-safe` |
 
 详见 [I18N.md §10 常见问题](./I18N.md)。
 
