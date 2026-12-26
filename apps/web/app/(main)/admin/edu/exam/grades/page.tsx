@@ -53,7 +53,7 @@ export default function EduExamGradesPage() {
 
   const gradeMut = useMutation({
     mutationFn: (arr: Array<{ questionId: string; score: number }>) =>
-      eduApi(`/api/admin/exam/records/${gradeId}/grade`, {
+      eduApi(`/api/admin/exam/records/${encodeURIComponent(gradeId ?? '')}/grade`, {
         method: 'POST',
         body: JSON.stringify({ grades: arr }),
       }),
