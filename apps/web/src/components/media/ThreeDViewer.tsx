@@ -21,6 +21,8 @@ import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js'
 import { VRMLLoader } from 'three/examples/jsm/loaders/VRMLLoader.js'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
+import { PreviewErrorCard } from '@/components/file-preview/preview-error-card'
+import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 import { Button } from '@ihui/ui-react'
 
 interface ThreeDViewerProps {
@@ -120,31 +122,40 @@ function ThreeDViewerImpl({ url, format = 'glb', className }: ThreeDViewerProps)
 
   return (
     <div className={cn('relative h-full w-full bg-muted/30', className)}>
-      <Canvas camera={{ position: [3, 3, 3], fov: 50 }}>
-        <ambientLight intensity={0.6} />
-        <directionalLight position={[5, 5, 5]} intensity={1.2} />
-        <React.Suspense fallback={<SceneLoader />}>
-          <Model url={url} format={format ?? 'glb'} />
-        </React.Suspense>
-        <Grid
-          args={[20, 20]}
-          cellSize={0.5}
-          cellThickness={0.5}
-          cellColor="#d1d5db"
-          sectionSize={2.5}
-          sectionThickness={1}
-          sectionColor="#6b7280"
-          fadeDistance={25}
-          infiniteGrid
-        />
-        <OrbitControls
-          autoRotate={autoRotate}
-          autoRotateSpeed={1.5}
-          enablePan={false}
-          minDistance={1}
-          maxDistance={20}
-        />
-      </Canvas>
+      <ErrorBoundary
+        resetKeys={[url, format]}
+        fallback={
+          <div className="flex h-full w-full items-center justify-center p-4">
+            <PreviewErrorCard failure="corrupt" ext={format} href={url} className="max-w-md" />
+          </div>
+        }
+      >
+        <Canvas camera={{ position: [3, 3, 3], fov: 50 }}>
+          <ambientLight intensity={0.6} />
+          <directionalLight position={[5, 5, 5]} intensity={1.2} />
+          <React.Suspense fallback={<SceneLoader />}>
+            <Model url={url} format={format ?? 'glb'} />
+          </React.Suspense>
+          <Grid
+            args={[20, 20]}
+            cellSize={0.5}
+            cellThickness={0.5}
+            cellColor="#d1d5db"
+            sectionSize={2.5}
+            sectionThickness={1}
+            sectionColor="#6b7280"
+            fadeDistance={25}
+            infiniteGrid
+          />
+          <OrbitControls
+            autoRotate={autoRotate}
+            autoRotateSpeed={1.5}
+            enablePan={false}
+            minDistance={1}
+            maxDistance={20}
+          />
+        </Canvas>
+      </ErrorBoundary>
       <Tooltip content={autoRotate ? t('stopAutoRotate') : t('autoRotate')}>
         <Button
           size="icon-3xs"
