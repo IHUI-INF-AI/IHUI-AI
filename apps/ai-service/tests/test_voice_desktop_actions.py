@@ -4405,3 +4405,189 @@ def test_background_action_discards_stale_plan_when_screen_changes_during_planni
         await scheduler.close()
 
     asyncio.run(run())
+
+
+def test_background_action_stale_success_resets_consecutive_failure_count() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "初始弹窗"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        observations: list[str] = []
+        acted: list[str] = []
+
+        async def flaky_then_stale_plan(goal: str, observation: str, history: list[dict[str, Any]]):
+            observations.append(observation)
+            attempt = len(observations)
+            if attempt == 1:
+                raise RuntimeError("第一次临时超时")
+            if attempt == 2:
+                live.revision = 2
+                live.text = "规划期间变了的新弹窗"
+                return {"action": "click_label", "label": "确定"}
+            if attempt == 3:
+                raise RuntimeError("第二次临时超时")
+            return {"action": "click_label", "label": "确定"}
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append(action)
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=flaky_then_stale_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler.configure(True, "看到弹窗点确定")
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler.enabled is True
+
+        # 规划成功但画面变化导致旧决策作废:模型本身没失败,连续失败计数必须清零。
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "stale"
+        assert scheduler.enabled is True
+
+        # 画面更新后再次模型失败:这是“作废成功”后的第一次失败,不能按连续两次失败暂停。
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler.enabled is True
+        assert not any(event.get("state") == "paused" for event in events)
+
+        # 下一拍仍可继续规划并成功执行动作。
+        live.revision = 3
+        live.text = "第三个弹窗"
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert acted == ["click_label"]
+        assert observations == ["初始弹窗", "初始弹窗", "规划期间变了的新弹窗", "第三个弹窗"]
+        await scheduler.close()
+
+    asyncio.run(run())
+
+
+def test_background_action_discards_plan_when_goal_changes_during_planning() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "弹窗已出现"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        observations: list[tuple[str, str]] = []
+        acted: list[tuple[str, dict[str, Any]]] = []
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def changing_plan(goal: str, observation: str, history: list[dict[str, Any]]):
+            observations.append((goal, observation))
+            if goal == "旧条件":
+                started.set()
+                await release.wait()
+                return {"action": "click_label", "label": "旧按钮"}
+            return {"action": "click_label", "label": "新按钮"}
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append((action, args))
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=changing_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+            poll_s=60.0,
+        )
+        await scheduler.configure(True, "旧条件")
+        in_flight = asyncio.create_task(scheduler.run_once(honor_cooldown=False))
+        await started.wait()
+        await scheduler.configure(True, "新条件")
+        release.set()
+        assert await in_flight == {"state": "paused"}
+        assert acted == []
+        assert scheduler.enabled is True
+        assert scheduler._last_revision == -1  # noqa: SLF001 - 新条件必须从当前画面重新规划
+        assert not any(event.get("state") in {"acted", "failed"} for event in events)
+
+        # 新条件不会跳过当前画面,也不会把旧条件的决策执行到新条件上。
+        live.revision += 1
+        live.text = "新条件弹窗"
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert acted == [("click_label", {"label": "新按钮"})]
+        assert observations == [("旧条件", "弹窗已出现"), ("新条件", "新条件弹窗")]
+        await scheduler.close()
+
+    asyncio.run(run())
+
+
+def test_background_action_ignores_action_result_when_goal_changes_during_execution() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "弹窗已出现"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        plan_goals: list[str] = []
+        action_started = asyncio.Event()
+        release_action = asyncio.Event()
+        acted: list[dict[str, Any]] = []
+
+        async def fast_plan(goal: str, observation: str, history: list[dict[str, Any]]):
+            plan_goals.append(goal)
+            if len(plan_goals) == 1:
+                return {"action": "click_label", "label": "旧按钮"}
+            return {"action": "click_label", "label": "新按钮"}
+
+        async def slow_first_act(action: str, args: dict[str, Any]):
+            acted.append(args)
+            if len(acted) == 1:
+                action_started.set()
+                await release_action.wait()
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=fast_plan,
+            act=slow_first_act,
+            cooldown_s=0.0,
+            poll_s=60.0,
+        )
+        await scheduler.configure(True, "旧执行条件")
+        in_flight = asyncio.create_task(scheduler.run_once(honor_cooldown=False))
+        await action_started.wait()
+        await scheduler.configure(True, "新执行条件")
+        release_action.set()
+        assert await in_flight == {"state": "paused"}
+        assert scheduler.enabled is True
+        assert scheduler._history == []  # noqa: SLF001 - 旧条件动作结果不能记到新条件历史
+        assert not any(
+            event.get("state") in {"acted", "failed"} and event.get("action") == "click_label"
+            for event in events
+        )
+
+        live.revision += 1
+        live.text = "新执行条件弹窗"
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert plan_goals == ["旧执行条件", "新执行条件"]
+        assert acted == [{"label": "旧按钮"}, {"label": "新按钮"}]
+        await scheduler.close()
+
+    asyncio.run(run())

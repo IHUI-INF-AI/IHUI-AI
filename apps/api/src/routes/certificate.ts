@@ -34,7 +34,6 @@ const templatesQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().max(200).optional(),
   status: z.coerce.number().int().min(0).max(1).optional(),
-  source: z.string().max(20).optional(),
 })
 
 const certificatesQuerySchema = z.object({
@@ -44,6 +43,7 @@ const certificatesQuerySchema = z.object({
   templateId: z.uuid().optional(),
   search: z.string().max(200).optional(),
   status: z.coerce.number().int().min(0).max(1).optional(),
+  source: z.string().max(20).optional(),
 })
 
 // 用户侧列表只接受分页参数;过滤项(userId/search 等)属 admin 腿,不向普通用户开放。

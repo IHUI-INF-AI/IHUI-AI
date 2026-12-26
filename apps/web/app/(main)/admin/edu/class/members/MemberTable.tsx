@@ -144,7 +144,7 @@ export function MemberTable({
       render: (m) => (
         <Tooltip content={t('remove')}>
           <span className="inline-flex">
-            <RowDeleteButton onClick={() => onRemove(m)} disabled={removePending} />
+            <RowDeleteButton aria-label={t('remove')} onClick={() => onRemove(m)} disabled={removePending} />
           </span>
         </Tooltip>
       ),

@@ -733,7 +733,7 @@ struct ContainerApiVersionGate {
 /// 第 118 批：内置规则表覆盖的 Chrome 最高起版版本（与 API_VERSION_GATE_RULES 的 max 对齐）。
 const API_VERSION_GATE_MAX_CHROME_VERSION: u32 = 160;
 /// 第 118/119/120/121 批：MDN Browser Compat Data 8.1.14 中 Chrome 131 之后新增的 JS 内置、Web API、CSS 特性与 CSSOM/显式资源管理门控规则（单一真相源）。
-const API_VERSION_GATE_RULES: &str = r#"{"max":160,"js":[{"v":134,"k":"g","n":"AsyncDisposableStack"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"adopt"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"defer"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"disposeAsync"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"disposed"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"move"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"use"},{"v":133,"k":"m","o":"Atomics","n":"pause"},{"v":135,"k":"m","o":"DataView","n":"getFloat16"},{"v":135,"k":"m","o":"DataView","n":"setFloat16"},{"v":144,"k":"m","o":"Date","n":"toTemporalInstant"},{"v":134,"k":"g","n":"DisposableStack"},{"v":134,"k":"m","o":"DisposableStack","n":"adopt"},{"v":134,"k":"m","o":"DisposableStack","n":"defer"},{"v":134,"k":"m","o":"DisposableStack","n":"dispose"},{"v":134,"k":"m","o":"DisposableStack","n":"disposed"},{"v":134,"k":"m","o":"DisposableStack","n":"move"},{"v":134,"k":"m","o":"DisposableStack","n":"use"},{"v":134,"k":"m","o":"Error","n":"isError"},{"v":135,"k":"g","n":"Float16Array"},{"v":146,"k":"m","o":"Iterator","n":"concat"},{"v":154,"k":"m","o":"Iterator","n":"includes"},{"v":153,"k":"m","o":"Iterator","n":"join"},{"v":153,"k":"m","o":"Iterator","n":"zip"},{"v":153,"k":"m","o":"Iterator","n":"zipKeyed"},{"v":145,"k":"m","o":"Map","n":"getOrInsert"},{"v":145,"k":"m","o":"Map","n":"getOrInsertComputed"},{"v":135,"k":"m","o":"Math","n":"f16round"},{"v":147,"k":"m","o":"Math","n":"sumPrecise"},{"v":136,"k":"m","o":"RegExp","n":"escape"},{"v":134,"k":"g","n":"SuppressedError"},{"v":134,"k":"m","o":"SuppressedError","n":"error"},{"v":134,"k":"m","o":"SuppressedError","n":"suppressed"},{"v":144,"k":"g","n":"Temporal"},{"v":140,"k":"m","o":"Uint8Array","n":"fromBase64"},{"v":140,"k":"m","o":"Uint8Array","n":"fromHex"},{"v":140,"k":"m","o":"Uint8Array","n":"setFromBase64"},{"v":140,"k":"m","o":"Uint8Array","n":"setFromHex"},{"v":140,"k":"m","o":"Uint8Array","n":"toBase64"},{"v":140,"k":"m","o":"Uint8Array","n":"toHex"},{"v":145,"k":"m","o":"WeakMap","n":"getOrInsert"},{"v":145,"k":"m","o":"WeakMap","n":"getOrInsertComputed"},{"v":134,"k":"s","o":"Iterator","n":"dispose"},{"v":134,"k":"s","o":"AsyncIterator","n":"asyncDispose"}],"apiNew":[["AnimationTrigger",146],["AudioPlaybackStats",146],["CSSFunctionDeclarations",139],["CSSFunctionDescriptors",139],["CSSFunctionRule",139],["CSSPseudoElement",149],["CanvasPaintEvent",157],["ClipboardChangeEvent",144],["CommandEvent",135],["CrashReportContext",145],["CreateMonitor",138],["DevicePosture",132],["DigitalCredential",141],["ElementGeometryUpdateEvent",157],["ElementImage",157],["FetchLaterResult",135],["FileSystemObserver",133],["HTMLCameraElement",153],["HTMLGeolocationElement",144],["HTMLInstallElement",158],["HTMLMicrophoneElement",153],["HTMLSelectedContentElement",135],["HTMLUserMediaElement",151],["IDBRecord",141],["InstallResultEvent",158],["InteractionContentfulPaint",151],["InterestEvent",142],["LanguageDetector",138],["LanguageModel",148],["NavigationPrecommitController",141],["NodeRange",152],["Observable",135],["Origin",145],["PerformanceSoftNavigation",151],["PerformanceTimingConfidence",145],["PermissionsPolicy",152],["PushSubscriptionChangeEvent",138],["QuotaExceededError",138],["RTCRtpScriptTransform",141],["RTCRtpScriptTransformer",141],["RTCTransformEvent",141],["RestrictionTarget",132],["Sanitizer",146],["SharedStorageAppendMethod",134],["SharedStorageClearMethod",134],["SharedStorageDeleteMethod",134],["SharedStorageModifierMethod",134],["SharedStorageSetMethod",134],["SpeechRecognitionPhrase",142],["Subscriber",135],["Summarizer",138],["TimelineTrigger",146],["TimelineTriggerRange",146],["TimelineTriggerRangeList",146],["Translator",138],["TrustedHTMLParserOptions",157],["Viewport",138],["WEBGL_shader_pixel_local_storage",158],["WebTransportDatagramsWritable",159],["WebTransportReceiveStream",159],["WebTransportSendGroup",159],["WebTransportSendStream",159],["XRCompositionLayer",147],["XRCubeLayer",147],["XRCylinderLayer",147],["XREquirectLayer",147],["XRLayerEvent",147],["XRPlane",147],["XRPlaneSet",147],["XRProjectionLayer",147],["XRQuadLayer",147],["XRSubImage",147],["XRVisibilityMaskChangeEvent",144],["XRWebGLSubImage",147]],"apiMem":[["Animation","overallProgress",133,0],["AnimationEvent","animation",151,0],["AudioContext","playbackStats",146,0],["AudioWorklet","port",160,0],["BaseAudioContext","renderQuantumSize",153,0],["Blob","bytes",144,0],["Blob","textStream",151,0],["BrowserCaptureMediaStreamTrack","restrictTo",132,0],["CSSContainerRule","conditions",150,0],["CanvasRenderingContext2D","drawElementImage",157,0],["CanvasRenderingContext2D","lang",136,0],["CaptureController","decreaseZoomLevel",136,0],["CaptureController","forwardWheel",136,0],["CaptureController","getSupportedZoomLevels",136,0],["CaptureController","increaseZoomLevel",136,0],["CaptureController","resetZoomLevel",136,0],["CaptureController","zoomLevel",136,0],["CharacterData","afterHTML",157,0],["CharacterData","afterHTMLUnsafe",157,0],["CharacterData","beforeHTML",157,0],["CharacterData","beforeHTMLUnsafe",157,0],["CharacterData","replaceWithHTML",157,0],["CharacterData","replaceWithHTMLUnsafe",157,0],["CharacterData","streamAfterHTML",157,0],["CharacterData","streamAfterHTMLUnsafe",157,0],["CharacterData","streamBeforeHTML",157,0],["CharacterData","streamBeforeHTMLUnsafe",157,0],["CharacterData","streamReplaceWithHTML",157,0],["CharacterData","streamReplaceWithHTMLUnsafe",157,0],["Credential","isConditionalMediationAvailable",148,1],["CustomElementRegistry","CustomElementRegistry",146,0],["CustomElementRegistry","initialize",146,0],["DeviceMotionEvent","requestPermission",152,1],["DeviceOrientationEvent","requestPermission",152,1],["Document","activeViewTransition",142,0],["Document","ariaNotify",141,0],["Document","customElementRegistry",146,0],["Document","moveBefore",133,0],["Document","parseHTML",146,1],["DocumentFragment","moveBefore",133,0],["Element","activeViewTransition",147,0],["Element","afterHTML",157,0],["Element","afterHTMLUnsafe",157,0],["Element","appendHTML",157,0],["Element","appendHTMLUnsafe",157,0],["Element","ariaActionsElements",151,0],["Element","ariaActiveDescendantElement",135,0],["Element","ariaControlsElements",135,0],["Element","ariaDescribedByElements",135,0],["Element","ariaDetailsElements",135,0],["Element","ariaErrorMessageElements",135,0],["Element","ariaFlowToElements",135,0],["Element","ariaLabelledByElements",135,0],["Element","ariaNotify",141,0],["Element","beforeHTML",157,0],["Element","beforeHTMLUnsafe",157,0],["Element","customElementRegistry",146,0],["Element","moveBefore",133,0],["Element","prependHTML",157,0],["Element","prependHTMLUnsafe",157,0],["Element","pseudo",149,0],["Element","replaceWithHTML",157,0],["Element","replaceWithHTMLUnsafe",157,0],["Element","setHTML",146,0],["Element","startViewTransition",147,0],["Element","streamAfterHTML",157,0],["Element","streamAfterHTMLUnsafe",157,0],["Element","streamAppendHTML",157,0],["Element","streamAppendHTMLUnsafe",157,0],["Element","streamBeforeHTML",157,0],["Element","streamBeforeHTMLUnsafe",157,0],["Element","streamHTML",157,0],["Element","streamHTMLUnsafe",157,0],["Element","streamPrependHTML",157,0],["Element","streamPrependHTMLUnsafe",157,0],["Element","streamReplaceWithHTML",157,0],["Element","streamReplaceWithHTMLUnsafe",157,0],["ElementInternals","ariaActiveDescendantElement",135,0],["ElementInternals","ariaControlsElements",135,0],["ElementInternals","ariaDescribedByElements",135,0],["ElementInternals","ariaDetailsElements",135,0],["ElementInternals","ariaErrorMessageElements",135,0],["ElementInternals","ariaFlowToElements",135,0],["ElementInternals","ariaLabelledByElements",135,0],["EventTarget","when",135,0],["FontFace","variationSettings",140,0],["FontFace","width",154,0],["GPUAdapterInfo","isFallbackAdapter",136,0],["GPUAdapterInfo","subgroupMaxSize",134,0],["GPUAdapterInfo","subgroupMinSize",134,0],["GPUComputePassEncoder","setImmediates",150,0],["GPUDevice","adapterInfo",132,0],["GPUQueue","drawElementImageToTexture",157,0],["GPURenderBundleEncoder","setImmediates",150,0],["GPURenderPassEncoder","setImmediates",150,0],["GPUSupportedLimits","maxImmediateSize",150,0],["GPUSupportedLimits","maxStorageBuffersInFragmentStage",146,0],["GPUSupportedLimits","maxStorageBuffersInVertexStage",146,0],["GPUSupportedLimits","maxStorageTexturesInFragmentStage",146,0],["GPUSupportedLimits","maxStorageTexturesInVertexStage",146,0],["GPUTexture","textureBindingViewDimension",146,0],["HTMLAnchorElement","interestForElement",142,0],["HTMLAreaElement","attributionSrc",133,0],["HTMLAreaElement","interestForElement",142,0],["HTMLButtonElement","command",135,0],["HTMLButtonElement","commandForElement",135,0],["HTMLButtonElement","interestForElement",142,0],["HTMLCanvasElement","captureElementImage",157,0],["HTMLCanvasElement","clearElementGeometry",157,0],["HTMLCanvasElement","content",157,0],["HTMLCanvasElement","getElementImageDefaultSize",157,0],["HTMLCanvasElement","getElementTransform",157,0],["HTMLCanvasElement","requestPaint",157,0],["HTMLCanvasElement","updateElementGeometry",157,0],["HTMLDialogElement","closedBy",134,0],["HTMLDialogElement","requestClose",134,0],["HTMLElement","autocorrect",153,0],["HTMLElement","focusGroup",150,0],["HTMLElement","focusGroupStart",150,0],["HTMLMediaElement","loading",148,0],["HTMLTemplateElement","htmlFor",150,0],["HTMLTemplateElement","shadowRootCustomElementRegistry",146,0],["HTMLTemplateElement","shadowRootReferenceTarget",152,0],["HTMLTemplateElement","shadowRootSlotAssignment",152,0],["HighlightRegistry","highlightsFromPoint",140,0],["IDBIndex","getAllRecords",141,0],["IDBObjectStore","getAllRecords",141,0],["IdentityCredential","configURL",136,0],["IdentityProvider","resolve",132,1],["ImageData","pixelFormat",137,0],["LargestContentfulPaint","paintTime",145,0],["LargestContentfulPaint","presentationTime",145,0],["MediaStreamTrackProcessor","discardedFrames",150,0],["MediaStreamTrackProcessor","totalFrames",150,0],["NavigateEvent","sourceElement",135,0],["NavigationTransition","committed",141,0],["NavigationTransition","to",145,0],["Navigator","cpuPerformance",152,0],["Navigator","devicePosture",132,0],["Navigator","getInterestGroupAdAuctionData",132,0],["Navigator","globalPrivacyControl",159,0],["Navigator","install",158,0],["OfflineAudioContext","close",158,0],["OffscreenCanvas","clearElementGeometry",157,0],["OffscreenCanvas","getElementImageDefaultSize",157,0],["OffscreenCanvas","updateElementGeometry",157,0],["OffscreenCanvasRenderingContext2D","drawElementImage",157,0],["OffscreenCanvasRenderingContext2D","getContextAttributes",134,0],["OffscreenCanvasRenderingContext2D","lang",136,0],["PaintRenderingContext2D","imageSmoothingQuality",134,0],["PaymentRequest","getSecurePaymentConfirmationCapabilities",148,1],["PaymentRequest","securePaymentConfirmationAvailability",139,1],["Performance","interactionCount",144,0],["PerformanceElementTiming","paintTime",145,0],["PerformanceElementTiming","presentationTime",145,0],["PerformanceEntry","navigationId",151,0],["PerformanceLongAnimationFrameTiming","layoutDuration",158,0],["PerformanceLongAnimationFrameTiming","paintTime",145,0],["PerformanceLongAnimationFrameTiming","presentationTime",145,0],["PerformanceLongAnimationFrameTiming","styleDuration",158,0],["PerformanceNavigationTiming","confidence",145,0],["PerformancePaintTiming","paintTime",145,0],["PerformancePaintTiming","presentationTime",145,0],["PerformanceResourceTiming","contentEncoding",143,0],["PerformanceResourceTiming","contentType",148,0],["PerformanceResourceTiming","finalResponseHeadersStart",133,0],["PerformanceResourceTiming","workerCacheLookupStart",140,0],["PerformanceResourceTiming","workerFinalRouterSource",158,0],["PerformanceResourceTiming","workerFinalSourceType",140,0],["PerformanceResourceTiming","workerMatchedRouterSource",158,0],["PerformanceResourceTiming","workerMatchedSourceType",140,0],["PerformanceResourceTiming","workerRouterEvaluationStart",140,0],["PerformanceScriptTiming","forcedLayoutDuration",158,0],["PerformanceScriptTiming","forcedStyleDuration",158,0],["ProcessingInstruction","getAttribute",150,0],["ProcessingInstruction","getAttributeNames",150,0],["ProcessingInstruction","hasAttribute",150,0],["ProcessingInstruction","hasAttributes",150,0],["ProcessingInstruction","removeAttribute",150,0],["ProcessingInstruction","setAttribute",150,0],["ProcessingInstruction","toggleAttribute",150,0],["PublicKeyCredential","getClientCapabilities",133,1],["PublicKeyCredential","signalAllAcceptedCredentials",132,1],["PublicKeyCredential","signalCurrentUserDetails",132,1],["PublicKeyCredential","signalUnknownCredential",132,1],["PushMessageData","bytes",132,0],["RTCPeerConnection","cancelDiagnosticLogging",156,1],["RTCPeerConnection","startDiagnosticLogging",156,1],["RTCPeerConnection","stopDiagnosticLogging",156,1],["RTCRtpReceiver","transform",141,0],["RTCRtpSender","transform",141,0],["Request","bytes",132,0],["Request","isReloadNavigation",150,0],["Request","targetAddressSpace",142,0],["Request","textStream",151,0],["Response","bytes",132,0],["Response","textStream",151,0],["SVGAElement","download",142,0],["SVGAElement","hreflang",144,0],["SVGAElement","interestForElement",142,0],["SVGAElement","ping",144,0],["SVGAElement","referrerPolicy",144,0],["SVGAElement","rel",136,0],["SVGAElement","relList",136,0],["SVGAElement","type",144,0],["SVGElement","focusGroup",150,0],["SVGElement","focusGroupStart",150,0],["SVGScriptElement","async",142,0],["SVGTextPathElement","side",158,0],["Selection","direction",137,0],["Selection","getComposedRanges",137,0],["ShadowRoot","appendHTML",157,0],["ShadowRoot","appendHTMLUnsafe",157,0],["ShadowRoot","customElementRegistry",146,0],["ShadowRoot","prependHTML",157,0],["ShadowRoot","prependHTMLUnsafe",157,0],["ShadowRoot","referenceTarget",152,0],["ShadowRoot","setHTML",146,0],["ShadowRoot","streamAppendHTML",157,0],["ShadowRoot","streamAppendHTMLUnsafe",157,0],["ShadowRoot","streamHTML",157,0],["ShadowRoot","streamHTMLUnsafe",157,0],["ShadowRoot","streamPrependHTML",157,0],["ShadowRoot","streamPrependHTMLUnsafe",157,0],["SharedStorage","batchUpdate",134,0],["SharedStorageWorkletGlobalScope","interestGroups",134,0],["SpeechRecognition","available",139,1],["SpeechRecognition","install",139,1],["SpeechRecognition","phrases",142,0],["SpeechRecognition","processLocally",139,0],["SpeechRecognition","unspokenPunctuation",151,0],["SubtleCrypto","decapsulateBits",155,0],["SubtleCrypto","decapsulateKey",155,0],["SubtleCrypto","encapsulateBits",155,0],["SubtleCrypto","encapsulateKey",155,0],["SubtleCrypto","getPublicKey",155,0],["SubtleCrypto","supports",155,1],["ToggleEvent","source",140,0],["TransitionEvent","animation",151,0],["TrustedTypePolicy","createParserOptions",157,0],["VideoFrame","flip",138,0],["VideoFrame","metadata",145,0],["VideoFrame","rotation",138,0],["ViewTransition","transitionRoot",147,0],["ViewTransition","waitUntil",144,0],["WebGL2RenderingContext","texElementSubImage2D",157,0],["WebGLRenderingContext","texElementSubImage2D",157,0],["WebTransport","anticipatedConcurrentIncomingBidirectionalStreams",158,0],["WebTransport","anticipatedConcurrentIncomingUnidirectionalStreams",158,0],["WebTransport","congestionControl",159,0],["WebTransport","createSendGroup",159,0],["WebTransport","draining",158,0],["WebTransport","exportKeyingMaterial",159,0],["WebTransport","getStats",160,0],["WebTransport","protocol",143,0],["WebTransport","reliability",157,0],["WebTransport","responseHeaders",157,0],["WebTransport","supportsReliableOnly",157,1],["WebTransportDatagramDuplexStream","createWritable",159,0],["WebTransportDatagramDuplexStream","incomingMaxBufferedDatagrams",151,0],["WebTransportDatagramDuplexStream","outgoingMaxBufferedDatagrams",151,0],["WheelEvent","momentum",151,0],["Window","browser",148,0],["Window","crashReport",145,0],["Window","fetchLater",135,0],["Window","requestResize",154,0],["Window","viewport",138,0],["WorkerNavigator","globalPrivacyControl",159,0],["XRDepthInformation","projectionMatrix",139,0],["XRDepthInformation","transform",139,0],["XRFrame","detectedPlanes",147,0],["XRRenderState","layers",147,0],["XRSession","depthActive",139,0],["XRSession","depthType",139,0],["XRSession","initiateRoomCapture",147,0],["XRSession","maxRenderLayers",147,0],["XRSession","pauseDepthSensing",139,0],["XRSession","resumeDepthSensing",139,0],["XRView","index",144,0],["XRWebGLBinding","createCubeLayer",147,0],["XRWebGLBinding","createCylinderLayer",147,0],["XRWebGLBinding","createEquirectLayer",147,0],["XRWebGLBinding","createProjectionLayer",147,0],["XRWebGLBinding","createQuadLayer",147,0],["XRWebGLBinding","getSubImage",147,0],["XRWebGLBinding","getViewSubImage",147,0],["XRWebGLBinding","nativeProjectionScaleFactor",147,0],["XRWebGLBinding","usesDepthValues",147,0]],"css":{"props":[["animation-trigger",146],["border-shape",147],["caret-animation",140],["caret-shape",144],["column-height",145],["column-rule-break",149],["column-rule-inset",149],["column-rule-inset-cap",149],["column-rule-inset-cap-end",149],["column-rule-inset-cap-start",149],["column-rule-inset-end",149],["column-rule-inset-junction",149],["column-rule-inset-junction-end",149],["column-rule-inset-junction-start",149],["column-rule-inset-start",149],["column-rule-visibility-items",149],["column-wrap",145],["corner-block-end-shape",139],["corner-block-start-shape",139],["corner-bottom-left-shape",139],["corner-bottom-right-shape",139],["corner-bottom-shape",139],["corner-end-end-shape",139],["corner-end-start-shape",139],["corner-inline-end-shape",139],["corner-inline-start-shape",139],["corner-left-shape",139],["corner-right-shape",139],["corner-shape",139],["corner-start-end-shape",139],["corner-start-start-shape",139],["corner-top-left-shape",139],["corner-top-right-shape",139],["corner-top-shape",139],["dynamic-range-limit",136],["flex-line-count",150],["font-language-override",143],["frame-sizing",154],["interactivity",135],["interest-delay",142],["interest-delay-end",142],["interest-delay-start",142],["margin-trim",155],["overflow-block",135],["overflow-inline",135],["overscroll-behavior",144],["overscroll-behavior-block",144],["overscroll-behavior-inline",144],["overscroll-behavior-x",144],["overscroll-behavior-y",144],["overscroll-container-type",147],["page-margin-safety",150],["path-length",149],["position-anchor",151],["print-color-adjust",136],["reading-flow",137],["reading-order",137],["row-rule",149],["row-rule-break",149],["row-rule-color",149],["row-rule-inset",149],["row-rule-inset-cap",149],["row-rule-inset-cap-end",149],["row-rule-inset-cap-start",149],["row-rule-inset-end",149],["row-rule-inset-junction",149],["row-rule-inset-junction-end",149],["row-rule-inset-junction-start",149],["row-rule-inset-start",149],["row-rule-style",149],["row-rule-visibility-items",149],["row-rule-width",149],["ruby-overhang",151],["rule",149],["rule-break",149],["rule-color",149],["rule-inset",149],["rule-inset-cap",149],["rule-inset-end",149],["rule-inset-junction",149],["rule-inset-start",149],["rule-overlap",149],["rule-style",149],["rule-visibility-items",149],["rule-width",149],["scroll-axis-lock",153],["scroll-initial-target",133],["scroll-marker-group",135],["scroll-target-group",140],["text-autospace",140],["text-box",133],["text-box-edge",133],["text-box-trim",133],["text-decoration-inset",157],["text-decoration-skip-spaces",155],["text-fit",150],["text-justify",145],["timeline-trigger",146],["timeline-trigger-activation-range",146],["timeline-trigger-activation-range-end",146],["timeline-trigger-activation-range-start",146],["timeline-trigger-active-range",146],["timeline-trigger-active-range-end",146],["timeline-trigger-active-range-start",146],["timeline-trigger-name",146],["timeline-trigger-source",146],["trigger-scope",146],["view-transition-group",140],["view-transition-scope",147],["window-drag",152]],"values":[["background-image","conic-gradient(red)",135],["background-image","linear-gradient(red)",135],["background-image","radial-gradient(red)",135],["background-image","repeating-conic-gradient(red)",135],["background-image","repeating-linear-gradient(red)",135],["background-image","repeating-radial-gradient(red)",135],["block-size","stretch",138],["bottom","anchor-size",132],["caret-animation","manual",140],["caret-shape","bar",144],["caret-shape","block",144],["caret-shape","underscore",144],["color","alpha(from red / 0.5)",152],["color","attr(data-x type(<color>))",133],["color","color(display-p3-linear 1 0 0)",144],["color","contrast-color(red)",147],["column-rule-break","intersection",149],["column-rule-visibility-items","around",149],["column-rule-visibility-items","between",149],["column-wrap","nowrap",145],["column-wrap","wrap",145],["columns","column-height",145],["container-type","anchored",143],["container-type","scroll-state",133],["content","attr(data-x type(<string>))",133],["corner-block-end-shape","bevel",139],["corner-block-end-shape","notch",139],["corner-block-end-shape","round",139],["corner-block-end-shape","scoop",139],["corner-block-end-shape","square",139],["corner-block-end-shape","squircle",139],["corner-block-start-shape","bevel",139],["corner-block-start-shape","notch",139],["corner-block-start-shape","round",139],["corner-block-start-shape","scoop",139],["corner-block-start-shape","square",139],["corner-block-start-shape","squircle",139],["corner-bottom-left-shape","bevel",139],["corner-bottom-left-shape","notch",139],["corner-bottom-left-shape","round",139],["corner-bottom-left-shape","scoop",139],["corner-bottom-left-shape","square",139],["corner-bottom-left-shape","squircle",139],["corner-bottom-right-shape","bevel",139],["corner-bottom-right-shape","notch",139],["corner-bottom-right-shape","round",139],["corner-bottom-right-shape","scoop",139],["corner-bottom-right-shape","square",139],["corner-bottom-right-shape","squircle",139],["corner-bottom-shape","bevel",139],["corner-bottom-shape","notch",139],["corner-bottom-shape","round",139],["corner-bottom-shape","scoop",139],["corner-bottom-shape","square",139],["corner-bottom-shape","squircle",139],["corner-end-end-shape","bevel",139],["corner-end-end-shape","notch",139],["corner-end-end-shape","round",139],["corner-end-end-shape","scoop",139],["corner-end-end-shape","square",139],["corner-end-end-shape","squircle",139],["corner-end-start-shape","bevel",139],["corner-end-start-shape","notch",139],["corner-end-start-shape","round",139],["corner-end-start-shape","scoop",139],["corner-end-start-shape","square",139],["corner-end-start-shape","squircle",139],["corner-inline-end-shape","bevel",139],["corner-inline-end-shape","notch",139],["corner-inline-end-shape","round",139],["corner-inline-end-shape","scoop",139],["corner-inline-end-shape","square",139],["corner-inline-end-shape","squircle",139],["corner-inline-start-shape","bevel",139],["corner-inline-start-shape","notch",139],["corner-inline-start-shape","round",139],["corner-inline-start-shape","scoop",139],["corner-inline-start-shape","square",139],["corner-inline-start-shape","squircle",139],["corner-left-shape","bevel",139],["corner-left-shape","notch",139],["corner-left-shape","round",139],["corner-left-shape","scoop",139],["corner-left-shape","square",139],["corner-left-shape","squircle",139],["corner-right-shape","bevel",139],["corner-right-shape","notch",139],["corner-right-shape","round",139],["corner-right-shape","scoop",139],["corner-right-shape","square",139],["corner-right-shape","squircle",139],["corner-shape","bevel",139],["corner-shape","notch",139],["corner-shape","round",139],["corner-shape","scoop",139],["corner-shape","square",139],["corner-shape","squircle",139],["corner-start-end-shape","bevel",139],["corner-start-end-shape","notch",139],["corner-start-end-shape","round",139],["corner-start-end-shape","scoop",139],["corner-start-end-shape","square",139],["corner-start-end-shape","squircle",139],["corner-start-start-shape","bevel",139],["corner-start-start-shape","notch",139],["corner-start-start-shape","round",139],["corner-start-start-shape","scoop",139],["corner-start-start-shape","square",139],["corner-start-start-shape","squircle",139],["corner-top-left-shape","bevel",139],["corner-top-left-shape","notch",139],["corner-top-left-shape","round",139],["corner-top-left-shape","scoop",139],["corner-top-left-shape","square",139],["corner-top-left-shape","squircle",139],["corner-top-right-shape","bevel",139],["corner-top-right-shape","notch",139],["corner-top-right-shape","round",139],["corner-top-right-shape","scoop",139],["corner-top-right-shape","square",139],["corner-top-right-shape","squircle",139],["corner-top-shape","bevel",139],["corner-top-shape","notch",139],["corner-top-shape","round",139],["corner-top-shape","scoop",139],["corner-top-shape","square",139],["corner-top-shape","squircle",139],["dynamic-range-limit","constrained",136],["dynamic-range-limit","dynamic-range-limit-mix values",136],["dynamic-range-limit","no-limit",136],["dynamic-range-limit","standard",136],["flex","stretch",138],["flex-basis","stretch",138],["flex-flow","balance",150],["flex-wrap","balance",150],["font-size","env(preferred-text-scale)",138],["frame-sizing","content-block-size",154],["frame-sizing","content-height",154],["frame-sizing","content-inline-size",154],["frame-sizing","content-width",154],["height","stretch",138],["image-rendering","crisp-edges",148],["inline-size","stretch",138],["inset","anchor-size",132],["inset-block","anchor-size",132],["inset-block-end","anchor-size",132],["inset-block-start","anchor-size",132],["inset-inline","anchor-size",132],["inset-inline-end","anchor-size",132],["inset-inline-start","anchor-size",132],["interactivity","inert",135],["left","anchor-size",132],["letter-spacing","percentages",145],["list-style","symbols",155],["list-style-type","symbols",155],["margin","anchor-size",132],["margin-block","anchor-size",132],["margin-block-end","anchor-size",132],["margin-block-start","anchor-size",132],["margin-bottom","anchor-size",132],["margin-inline","anchor-size",132],["margin-inline-end","anchor-size",132],["margin-inline-start","anchor-size",132],["margin-left","anchor-size",132],["margin-right","anchor-size",132],["margin-top","anchor-size",132],["margin-trim","block",155],["margin-trim","block-end",155],["margin-trim","block-start",155],["margin-trim","context multicol",155],["max-block-size","stretch",138],["max-height","stretch",138],["max-inline-size","stretch",138],["max-width","stretch",138],["min-block-size","stretch",138],["min-height","stretch",138],["min-inline-size","stretch",138],["min-width","stretch",138],["opacity","sign(1)",138],["overflow-block","clip",135],["overflow-block","hidden",135],["overflow-block","overlay",135],["overflow-block","scroll",135],["overflow-block","visible",135],["overflow-inline","clip",135],["overflow-inline","hidden",135],["overflow-inline","overlay",135],["overflow-inline","scroll",135],["overflow-inline","visible",135],["overscroll-behavior","chain",150],["overscroll-behavior-block","chain",150],["overscroll-behavior-inline","chain",150],["overscroll-behavior-x","chain",150],["overscroll-behavior-y","chain",150],["overscroll-container-type","overlay",147],["overscroll-container-type","push",147],["position-area","block-end",144],["position-area","block-start",144],["position-area","bottom",144],["position-area","disables auto margins and insets",143],["position-area","end",144],["position-area","inline-end",144],["position-area","inline-start",144],["position-area","left",144],["position-area","right",144],["position-area","self-block-end",144],["position-area","self-block-start",144],["position-area","self-end",144],["position-area","self-inline-end",144],["position-area","self-inline-start",144],["position-area","self-start",144],["position-area","self-x-end",144],["position-area","self-x-start",144],["position-area","self-y-end",144],["position-area","self-y-start",144],["position-area","span-all",144],["position-area","span-self-x-end",143],["position-area","span-self-x-start",143],["position-area","span-self-y-end",143],["position-area","span-self-y-start",143],["position-area","top",144],["position-area","x-end",144],["position-area","x-start",144],["position-area","y-end",144],["position-area","y-start",144],["position-try","flip-x",144],["position-try","flip-y",144],["position-try","self-x-end",144],["position-try","self-x-start",144],["position-try","self-y-end",144],["position-try","self-y-start",144],["position-try","span-self-x-end",143],["position-try","span-self-x-start",143],["position-try","span-self-y-end",143],["position-try","span-self-y-start",143],["position-try-fallbacks","flip-x",144],["position-try-fallbacks","flip-y",144],["position-try-fallbacks","self-x-end",144],["position-try-fallbacks","self-x-start",144],["position-try-fallbacks","self-y-end",144],["position-try-fallbacks","self-y-start",144],["position-try-fallbacks","span-self-x-end",143],["position-try-fallbacks","span-self-x-start",143],["position-try-fallbacks","span-self-y-end",143],["position-try-fallbacks","span-self-y-start",143],["position-visibility","anchor-valid",157],["position-visibility","anchor-visible",157],["print-color-adjust","economy",136],["print-color-adjust","exact",136],["reading-flow","flex-flow",137],["reading-flow","flex-visual",137],["reading-flow","grid-columns",137],["reading-flow","grid-order",137],["reading-flow","grid-rows",137],["reading-flow","source-order",137],["right","anchor-size",132],["row-rule","currentColor",149],["row-rule","dashed",149],["row-rule","dotted",149],["row-rule","double",149],["row-rule","groove",149],["row-rule","hidden",149],["row-rule","inset",149],["row-rule","medium",149],["row-rule","outset",149],["row-rule","ridge",149],["row-rule","solid",149],["row-rule","thick",149],["row-rule","thin",149],["row-rule","transparent",149],["row-rule-break","intersection",149],["row-rule-color","currentColor",149],["row-rule-color","transparent",149],["row-rule-style","dashed",149],["row-rule-style","dotted",149],["row-rule-style","double",149],["row-rule-style","groove",149],["row-rule-style","hidden",149],["row-rule-style","inset",149],["row-rule-style","outset",149],["row-rule-style","ridge",149],["row-rule-style","solid",149],["row-rule-visibility-items","around",149],["row-rule-visibility-items","between",149],["row-rule-width","medium",149],["row-rule-width","thick",149],["row-rule-width","thin",149],["ruby-overhang","spaces",151],["rule","currentColor",149],["rule","dashed",149],["rule","dotted",149],["rule","double",149],["rule","groove",149],["rule","hidden",149],["rule","inset",149],["rule","medium",149],["rule","outset",149],["rule","ridge",149],["rule","solid",149],["rule","thick",149],["rule","thin",149],["rule","transparent",149],["rule-break","intersection",149],["rule-color","currentColor",149],["rule-color","transparent",149],["rule-overlap","column-over-row",149],["rule-overlap","row-over-column",149],["rule-style","dashed",149],["rule-style","dotted",149],["rule-style","double",149],["rule-style","groove",149],["rule-style","hidden",149],["rule-style","inset",149],["rule-style","outset",149],["rule-style","ridge",149],["rule-style","solid",149],["rule-visibility-items","around",149],["rule-visibility-items","between",149],["rule-width","medium",149],["rule-width","thick",149],["rule-width","thin",149],["scroll-initial-target","nearest",133],["scroll-marker-group","after",135],["scroll-marker-group","before",135],["scroll-snap-type","pair",156],["shape-outside","path",149],["shape-outside","rect",149],["shape-outside","xywh",149],["text-autospace","no-autospace",140],["text-box","alphabetic",133],["text-box","cap",133],["text-box","context block",133],["text-box","ex",133],["text-box","text",133],["text-box","trim-both",133],["text-box","trim-end",133],["text-box","trim-start",133],["text-box-edge","alphabetic",133],["text-box-edge","cap",133],["text-box-edge","ex",133],["text-box-edge","text",133],["text-box-trim","trim-both",133],["text-box-trim","trim-end",133],["text-box-trim","trim-start",133],["text-decoration-skip-spaces","end",155],["text-decoration-skip-spaces","start",155],["text-fit","consistent",150],["text-fit","grow",150],["text-fit","per-line",150],["text-fit","per-line-all",150],["text-fit","percentage",150],["text-fit","shrink",150],["text-indent","each-line",146],["text-indent","hanging",146],["text-justify","inter-character",145],["text-justify","inter-word",145],["top","anchor-size",132],["view-transition-group","contain",140],["view-transition-group","nearest",140],["view-transition-name","match-element",137],["width","abs(-5px)",138],["width","attr(data-x type(<length-percentage>))",133],["width","attr(data-x type(<length>))",133],["width","calc(abs(-5px))",138],["width","calc(progress(10px, 0px, 100px) * 1px)",138],["width","calc(sign(-5) * 1px)",138],["width","if(style(--x: 1): 10px; else: 20px)",137],["width","random(0px, 10px)",156],["width","stretch",138],["window-drag","move",152],["word-spacing","percentages",145],["writing-mode","sideways-lr",132],["writing-mode","sideways-rl",132],["z-index","calc(10px / 2px)",140],["z-index","sibling-count()",138],["z-index","sibling-index()",138],["zoom","is animatable",150]],"exprs":[["at-rule(@apply)",141],["at-rule(@contents)",141],["at-rule(@function)",139],["at-rule(@mixin)",141],["at-rule(@private)",141],["selector(::checkmark)",133],["selector(::column)",135],["selector(::picker(select))",135],["selector(::picker-icon)",133],["selector(::scroll-button(*))",135],["selector(::scroll-button(block-end))",135],["selector(::scroll-button(block-start))",135],["selector(::scroll-button(down))",135],["selector(::scroll-button(inline-end))",135],["selector(::scroll-button(inline-start))",135],["selector(::scroll-button(left))",135],["selector(::scroll-button(right))",135],["selector(::scroll-button(up))",135],["selector(::scroll-marker)",135],["selector(::scroll-marker-group)",135],["selector(:buffering)",158],["selector(:interest-source)",142],["selector(:interest-target)",142],["selector(:muted)",158],["selector(:navigation-source)",156],["selector(:open)",133],["selector(:paused)",158],["selector(:playing)",158],["selector(:seeking)",158],["selector(:stalled)",158],["selector(:target-after)",142],["selector(:target-before)",142],["selector(:target-current)",135],["selector(:volume-locked)",158],["at-rule(*)",148],["named-feature(*)",150],["named-feature(single-axis-scroll-container)",154]],"media":[["display-state",155],["resizable",155],["prefers-bold-text",161]]}}"#;
+const API_VERSION_GATE_RULES: &str = r#"{"max":160,"js":[{"v":134,"k":"g","n":"AsyncDisposableStack"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"adopt"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"defer"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"disposeAsync"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"disposed"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"move"},{"v":134,"k":"m","o":"AsyncDisposableStack","n":"use"},{"v":133,"k":"m","o":"Atomics","n":"pause"},{"v":135,"k":"m","o":"DataView","n":"getFloat16"},{"v":135,"k":"m","o":"DataView","n":"setFloat16"},{"v":144,"k":"m","o":"Date","n":"toTemporalInstant"},{"v":134,"k":"g","n":"DisposableStack"},{"v":134,"k":"m","o":"DisposableStack","n":"adopt"},{"v":134,"k":"m","o":"DisposableStack","n":"defer"},{"v":134,"k":"m","o":"DisposableStack","n":"dispose"},{"v":134,"k":"m","o":"DisposableStack","n":"disposed"},{"v":134,"k":"m","o":"DisposableStack","n":"move"},{"v":134,"k":"m","o":"DisposableStack","n":"use"},{"v":134,"k":"m","o":"Error","n":"isError"},{"v":135,"k":"g","n":"Float16Array"},{"v":146,"k":"m","o":"Iterator","n":"concat"},{"v":154,"k":"m","o":"Iterator","n":"includes"},{"v":153,"k":"m","o":"Iterator","n":"join"},{"v":153,"k":"m","o":"Iterator","n":"zip"},{"v":153,"k":"m","o":"Iterator","n":"zipKeyed"},{"v":145,"k":"m","o":"Map","n":"getOrInsert"},{"v":145,"k":"m","o":"Map","n":"getOrInsertComputed"},{"v":135,"k":"m","o":"Math","n":"f16round"},{"v":147,"k":"m","o":"Math","n":"sumPrecise"},{"v":136,"k":"m","o":"RegExp","n":"escape"},{"v":134,"k":"g","n":"SuppressedError"},{"v":134,"k":"m","o":"SuppressedError","n":"error"},{"v":134,"k":"m","o":"SuppressedError","n":"suppressed"},{"v":144,"k":"g","n":"Temporal"},{"v":140,"k":"m","o":"Uint8Array","n":"fromBase64"},{"v":140,"k":"m","o":"Uint8Array","n":"fromHex"},{"v":140,"k":"m","o":"Uint8Array","n":"setFromBase64"},{"v":140,"k":"m","o":"Uint8Array","n":"setFromHex"},{"v":140,"k":"m","o":"Uint8Array","n":"toBase64"},{"v":140,"k":"m","o":"Uint8Array","n":"toHex"},{"v":145,"k":"m","o":"WeakMap","n":"getOrInsert"},{"v":145,"k":"m","o":"WeakMap","n":"getOrInsertComputed"},{"v":134,"k":"s","o":"Iterator","n":"dispose"},{"v":134,"k":"s","o":"AsyncIterator","n":"asyncDispose"}],"apiNew":[["AnimationTrigger",146],["AudioPlaybackStats",146],["CSSFunctionDeclarations",139],["CSSFunctionDescriptors",139],["CSSFunctionRule",139],["CSSPseudoElement",149],["CanvasPaintEvent",157],["ClipboardChangeEvent",144],["CommandEvent",135],["CrashReportContext",145],["CreateMonitor",138],["DevicePosture",132],["DigitalCredential",141],["ElementGeometryUpdateEvent",157],["ElementImage",157],["FetchLaterResult",135],["FileSystemObserver",133],["HTMLCameraElement",153],["HTMLGeolocationElement",144],["HTMLInstallElement",158],["HTMLMicrophoneElement",153],["HTMLSelectedContentElement",135],["HTMLUserMediaElement",151],["IDBRecord",141],["InstallResultEvent",158],["InteractionContentfulPaint",151],["InterestEvent",142],["LanguageDetector",138],["LanguageModel",148],["NavigationPrecommitController",141],["NodeRange",152],["Observable",135],["Origin",145],["PerformanceSoftNavigation",151],["PerformanceTimingConfidence",145],["PermissionsPolicy",152],["PushSubscriptionChangeEvent",138],["QuotaExceededError",138],["RTCRtpScriptTransform",141],["RTCRtpScriptTransformer",141],["RTCTransformEvent",141],["RestrictionTarget",132],["Sanitizer",146],["SharedStorageAppendMethod",134],["SharedStorageClearMethod",134],["SharedStorageDeleteMethod",134],["SharedStorageModifierMethod",134],["SharedStorageSetMethod",134],["SpeechRecognitionPhrase",142],["Subscriber",135],["Summarizer",138],["TimelineTrigger",146],["TimelineTriggerRange",146],["TimelineTriggerRangeList",146],["Translator",138],["TrustedHTMLParserOptions",157],["Viewport",138],["WEBGL_shader_pixel_local_storage",158],["WebTransportDatagramsWritable",159],["WebTransportReceiveStream",159],["WebTransportSendGroup",159],["WebTransportSendStream",159],["XRCompositionLayer",147],["XRCubeLayer",147],["XRCylinderLayer",147],["XREquirectLayer",147],["XRLayerEvent",147],["XRPlane",147],["XRPlaneSet",147],["XRProjectionLayer",147],["XRQuadLayer",147],["XRSubImage",147],["XRVisibilityMaskChangeEvent",144],["XRWebGLSubImage",147]],"apiMem":[["Animation","overallProgress",133,0],["AnimationEvent","animation",151,0],["AudioContext","playbackStats",146,0],["AudioWorklet","port",160,0],["BaseAudioContext","renderQuantumSize",153,0],["Blob","bytes",144,0],["Blob","textStream",151,0],["BrowserCaptureMediaStreamTrack","restrictTo",132,0],["CSSContainerRule","conditions",150,0],["CanvasRenderingContext2D","drawElementImage",157,0],["CanvasRenderingContext2D","lang",136,0],["CaptureController","decreaseZoomLevel",136,0],["CaptureController","forwardWheel",136,0],["CaptureController","getSupportedZoomLevels",136,0],["CaptureController","increaseZoomLevel",136,0],["CaptureController","resetZoomLevel",136,0],["CaptureController","zoomLevel",136,0],["CharacterData","afterHTML",157,0],["CharacterData","afterHTMLUnsafe",157,0],["CharacterData","beforeHTML",157,0],["CharacterData","beforeHTMLUnsafe",157,0],["CharacterData","replaceWithHTML",157,0],["CharacterData","replaceWithHTMLUnsafe",157,0],["CharacterData","streamAfterHTML",157,0],["CharacterData","streamAfterHTMLUnsafe",157,0],["CharacterData","streamBeforeHTML",157,0],["CharacterData","streamBeforeHTMLUnsafe",157,0],["CharacterData","streamReplaceWithHTML",157,0],["CharacterData","streamReplaceWithHTMLUnsafe",157,0],["Credential","isConditionalMediationAvailable",148,1],["CustomElementRegistry","CustomElementRegistry",146,0],["CustomElementRegistry","initialize",146,0],["DeviceMotionEvent","requestPermission",152,1],["DeviceOrientationEvent","requestPermission",152,1],["Document","activeViewTransition",142,0],["Document","ariaNotify",141,0],["Document","customElementRegistry",146,0],["Document","moveBefore",133,0],["Document","parseHTML",146,1],["DocumentFragment","moveBefore",133,0],["Element","activeViewTransition",147,0],["Element","afterHTML",157,0],["Element","afterHTMLUnsafe",157,0],["Element","appendHTML",157,0],["Element","appendHTMLUnsafe",157,0],["Element","ariaActionsElements",151,0],["Element","ariaActiveDescendantElement",135,0],["Element","ariaControlsElements",135,0],["Element","ariaDescribedByElements",135,0],["Element","ariaDetailsElements",135,0],["Element","ariaErrorMessageElements",135,0],["Element","ariaFlowToElements",135,0],["Element","ariaLabelledByElements",135,0],["Element","ariaNotify",141,0],["Element","beforeHTML",157,0],["Element","beforeHTMLUnsafe",157,0],["Element","customElementRegistry",146,0],["Element","moveBefore",133,0],["Element","prependHTML",157,0],["Element","prependHTMLUnsafe",157,0],["Element","pseudo",149,0],["Element","replaceWithHTML",157,0],["Element","replaceWithHTMLUnsafe",157,0],["Element","setHTML",146,0],["Element","startViewTransition",147,0],["Element","streamAfterHTML",157,0],["Element","streamAfterHTMLUnsafe",157,0],["Element","streamAppendHTML",157,0],["Element","streamAppendHTMLUnsafe",157,0],["Element","streamBeforeHTML",157,0],["Element","streamBeforeHTMLUnsafe",157,0],["Element","streamHTML",157,0],["Element","streamHTMLUnsafe",157,0],["Element","streamPrependHTML",157,0],["Element","streamPrependHTMLUnsafe",157,0],["Element","streamReplaceWithHTML",157,0],["Element","streamReplaceWithHTMLUnsafe",157,0],["ElementInternals","ariaActiveDescendantElement",135,0],["ElementInternals","ariaControlsElements",135,0],["ElementInternals","ariaDescribedByElements",135,0],["ElementInternals","ariaDetailsElements",135,0],["ElementInternals","ariaErrorMessageElements",135,0],["ElementInternals","ariaFlowToElements",135,0],["ElementInternals","ariaLabelledByElements",135,0],["EventTarget","when",135,0],["FontFace","variationSettings",140,0],["FontFace","width",154,0],["GPUAdapterInfo","isFallbackAdapter",136,0],["GPUAdapterInfo","subgroupMaxSize",134,0],["GPUAdapterInfo","subgroupMinSize",134,0],["GPUComputePassEncoder","setImmediates",150,0],["GPUDevice","adapterInfo",132,0],["GPUQueue","drawElementImageToTexture",157,0],["GPURenderBundleEncoder","setImmediates",150,0],["GPURenderPassEncoder","setImmediates",150,0],["GPUSupportedLimits","maxImmediateSize",150,0],["GPUSupportedLimits","maxStorageBuffersInFragmentStage",146,0],["GPUSupportedLimits","maxStorageBuffersInVertexStage",146,0],["GPUSupportedLimits","maxStorageTexturesInFragmentStage",146,0],["GPUSupportedLimits","maxStorageTexturesInVertexStage",146,0],["GPUTexture","textureBindingViewDimension",146,0],["HTMLAnchorElement","interestForElement",142,0],["HTMLAreaElement","attributionSrc",133,0],["HTMLAreaElement","interestForElement",142,0],["HTMLButtonElement","command",135,0],["HTMLButtonElement","commandForElement",135,0],["HTMLButtonElement","interestForElement",142,0],["HTMLCanvasElement","captureElementImage",157,0],["HTMLCanvasElement","clearElementGeometry",157,0],["HTMLCanvasElement","content",157,0],["HTMLCanvasElement","getElementImageDefaultSize",157,0],["HTMLCanvasElement","getElementTransform",157,0],["HTMLCanvasElement","requestPaint",157,0],["HTMLCanvasElement","updateElementGeometry",157,0],["HTMLDialogElement","closedBy",134,0],["HTMLDialogElement","requestClose",134,0],["HTMLElement","autocorrect",153,0],["HTMLElement","focusGroup",150,0],["HTMLElement","focusGroupStart",150,0],["HTMLMediaElement","loading",148,0],["HTMLTemplateElement","htmlFor",150,0],["HTMLTemplateElement","shadowRootCustomElementRegistry",146,0],["HTMLTemplateElement","shadowRootReferenceTarget",152,0],["HTMLTemplateElement","shadowRootSlotAssignment",152,0],["HighlightRegistry","highlightsFromPoint",140,0],["IDBIndex","getAllRecords",141,0],["IDBObjectStore","getAllRecords",141,0],["IdentityCredential","configURL",136,0],["IdentityProvider","resolve",132,1],["ImageData","pixelFormat",137,0],["LargestContentfulPaint","paintTime",145,0],["LargestContentfulPaint","presentationTime",145,0],["MediaStreamTrackProcessor","discardedFrames",150,0],["MediaStreamTrackProcessor","totalFrames",150,0],["NavigateEvent","sourceElement",135,0],["NavigationTransition","committed",141,0],["NavigationTransition","to",145,0],["Navigator","cpuPerformance",152,0],["Navigator","devicePosture",132,0],["Navigator","getInterestGroupAdAuctionData",132,0],["Navigator","globalPrivacyControl",159,0],["Navigator","install",158,0],["OfflineAudioContext","close",158,0],["OffscreenCanvas","clearElementGeometry",157,0],["OffscreenCanvas","getElementImageDefaultSize",157,0],["OffscreenCanvas","updateElementGeometry",157,0],["OffscreenCanvasRenderingContext2D","drawElementImage",157,0],["OffscreenCanvasRenderingContext2D","getContextAttributes",134,0],["OffscreenCanvasRenderingContext2D","lang",136,0],["PaintRenderingContext2D","imageSmoothingQuality",134,0],["PaymentRequest","getSecurePaymentConfirmationCapabilities",148,1],["PaymentRequest","securePaymentConfirmationAvailability",139,1],["Performance","interactionCount",144,0],["PerformanceElementTiming","paintTime",145,0],["PerformanceElementTiming","presentationTime",145,0],["PerformanceEntry","navigationId",151,0],["PerformanceLongAnimationFrameTiming","layoutDuration",158,0],["PerformanceLongAnimationFrameTiming","paintTime",145,0],["PerformanceLongAnimationFrameTiming","presentationTime",145,0],["PerformanceLongAnimationFrameTiming","styleDuration",158,0],["PerformanceNavigationTiming","confidence",145,0],["PerformancePaintTiming","paintTime",145,0],["PerformancePaintTiming","presentationTime",145,0],["PerformanceResourceTiming","contentEncoding",143,0],["PerformanceResourceTiming","contentType",148,0],["PerformanceResourceTiming","finalResponseHeadersStart",133,0],["PerformanceResourceTiming","workerCacheLookupStart",140,0],["PerformanceResourceTiming","workerFinalRouterSource",158,0],["PerformanceResourceTiming","workerFinalSourceType",140,0],["PerformanceResourceTiming","workerMatchedRouterSource",158,0],["PerformanceResourceTiming","workerMatchedSourceType",140,0],["PerformanceResourceTiming","workerRouterEvaluationStart",140,0],["PerformanceScriptTiming","forcedLayoutDuration",158,0],["PerformanceScriptTiming","forcedStyleDuration",158,0],["ProcessingInstruction","getAttribute",150,0],["ProcessingInstruction","getAttributeNames",150,0],["ProcessingInstruction","hasAttribute",150,0],["ProcessingInstruction","hasAttributes",150,0],["ProcessingInstruction","removeAttribute",150,0],["ProcessingInstruction","setAttribute",150,0],["ProcessingInstruction","toggleAttribute",150,0],["PublicKeyCredential","getClientCapabilities",133,1],["PublicKeyCredential","signalAllAcceptedCredentials",132,1],["PublicKeyCredential","signalCurrentUserDetails",132,1],["PublicKeyCredential","signalUnknownCredential",132,1],["PushMessageData","bytes",132,0],["RTCPeerConnection","cancelDiagnosticLogging",156,1],["RTCPeerConnection","startDiagnosticLogging",156,1],["RTCPeerConnection","stopDiagnosticLogging",156,1],["RTCRtpReceiver","transform",141,0],["RTCRtpSender","transform",141,0],["Request","bytes",132,0],["Request","isReloadNavigation",150,0],["Request","targetAddressSpace",142,0],["Request","textStream",151,0],["Response","bytes",132,0],["Response","textStream",151,0],["SVGAElement","download",142,0],["SVGAElement","hreflang",144,0],["SVGAElement","interestForElement",142,0],["SVGAElement","ping",144,0],["SVGAElement","referrerPolicy",144,0],["SVGAElement","rel",136,0],["SVGAElement","relList",136,0],["SVGAElement","type",144,0],["SVGElement","focusGroup",150,0],["SVGElement","focusGroupStart",150,0],["SVGScriptElement","async",142,0],["SVGTextPathElement","side",158,0],["Selection","direction",137,0],["Selection","getComposedRanges",137,0],["ShadowRoot","appendHTML",157,0],["ShadowRoot","appendHTMLUnsafe",157,0],["ShadowRoot","customElementRegistry",146,0],["ShadowRoot","prependHTML",157,0],["ShadowRoot","prependHTMLUnsafe",157,0],["ShadowRoot","referenceTarget",152,0],["ShadowRoot","setHTML",146,0],["ShadowRoot","streamAppendHTML",157,0],["ShadowRoot","streamAppendHTMLUnsafe",157,0],["ShadowRoot","streamHTML",157,0],["ShadowRoot","streamHTMLUnsafe",157,0],["ShadowRoot","streamPrependHTML",157,0],["ShadowRoot","streamPrependHTMLUnsafe",157,0],["SharedStorage","batchUpdate",134,0],["SharedStorageWorkletGlobalScope","interestGroups",134,0],["SpeechRecognition","available",139,1],["SpeechRecognition","install",139,1],["SpeechRecognition","phrases",142,0],["SpeechRecognition","processLocally",139,0],["SpeechRecognition","unspokenPunctuation",151,0],["SubtleCrypto","decapsulateBits",155,0],["SubtleCrypto","decapsulateKey",155,0],["SubtleCrypto","encapsulateBits",155,0],["SubtleCrypto","encapsulateKey",155,0],["SubtleCrypto","getPublicKey",155,0],["SubtleCrypto","supports",155,1],["ToggleEvent","source",140,0],["TransitionEvent","animation",151,0],["TrustedTypePolicy","createParserOptions",157,0],["VideoFrame","flip",138,0],["VideoFrame","metadata",145,0],["VideoFrame","rotation",138,0],["ViewTransition","transitionRoot",147,0],["ViewTransition","waitUntil",144,0],["WebGL2RenderingContext","texElementSubImage2D",157,0],["WebGLRenderingContext","texElementSubImage2D",157,0],["WebTransport","anticipatedConcurrentIncomingBidirectionalStreams",158,0],["WebTransport","anticipatedConcurrentIncomingUnidirectionalStreams",158,0],["WebTransport","congestionControl",159,0],["WebTransport","createSendGroup",159,0],["WebTransport","draining",158,0],["WebTransport","exportKeyingMaterial",159,0],["WebTransport","getStats",160,0],["WebTransport","protocol",143,0],["WebTransport","reliability",157,0],["WebTransport","responseHeaders",157,0],["WebTransport","supportsReliableOnly",157,1],["WebTransportDatagramDuplexStream","createWritable",159,0],["WebTransportDatagramDuplexStream","incomingMaxBufferedDatagrams",151,0],["WebTransportDatagramDuplexStream","outgoingMaxBufferedDatagrams",151,0],["WheelEvent","momentum",151,0],["Window","browser",148,0],["Window","crashReport",145,0],["Window","fetchLater",135,0],["Window","requestResize",154,0],["Window","viewport",138,0],["WorkerNavigator","globalPrivacyControl",159,0],["XRDepthInformation","projectionMatrix",139,0],["XRDepthInformation","transform",139,0],["XRFrame","detectedPlanes",147,0],["XRRenderState","layers",147,0],["XRSession","depthActive",139,0],["XRSession","depthType",139,0],["XRSession","initiateRoomCapture",147,0],["XRSession","maxRenderLayers",147,0],["XRSession","pauseDepthSensing",139,0],["XRSession","resumeDepthSensing",139,0],["XRView","index",144,0],["XRWebGLBinding","createCubeLayer",147,0],["XRWebGLBinding","createCylinderLayer",147,0],["XRWebGLBinding","createEquirectLayer",147,0],["XRWebGLBinding","createProjectionLayer",147,0],["XRWebGLBinding","createQuadLayer",147,0],["XRWebGLBinding","getSubImage",147,0],["XRWebGLBinding","getViewSubImage",147,0],["XRWebGLBinding","nativeProjectionScaleFactor",147,0],["XRWebGLBinding","usesDepthValues",147,0]],"css":{"props":[["animation-trigger",146],["border-shape",147],["caret-animation",140],["caret-shape",144],["column-height",145],["column-rule-break",149],["column-rule-inset",149],["column-rule-inset-cap",149],["column-rule-inset-cap-end",149],["column-rule-inset-cap-start",149],["column-rule-inset-end",149],["column-rule-inset-junction",149],["column-rule-inset-junction-end",149],["column-rule-inset-junction-start",149],["column-rule-inset-start",149],["column-rule-visibility-items",149],["column-wrap",145],["corner-block-end-shape",139],["corner-block-start-shape",139],["corner-bottom-left-shape",139],["corner-bottom-right-shape",139],["corner-bottom-shape",139],["corner-end-end-shape",139],["corner-end-start-shape",139],["corner-inline-end-shape",139],["corner-inline-start-shape",139],["corner-left-shape",139],["corner-right-shape",139],["corner-shape",139],["corner-start-end-shape",139],["corner-start-start-shape",139],["corner-top-left-shape",139],["corner-top-right-shape",139],["corner-top-shape",139],["dynamic-range-limit",136],["flex-line-count",150],["font-language-override",143],["frame-sizing",154],["interactivity",135],["interest-delay",142],["interest-delay-end",142],["interest-delay-start",142],["margin-trim",155],["overflow-block",135],["overflow-inline",135],["overscroll-behavior",144],["overscroll-behavior-block",144],["overscroll-behavior-inline",144],["overscroll-behavior-x",144],["overscroll-behavior-y",144],["overscroll-container-type",147],["page-margin-safety",150],["path-length",149],["position-anchor",151],["print-color-adjust",136],["reading-flow",137],["reading-order",137],["row-rule",149],["row-rule-break",149],["row-rule-color",149],["row-rule-inset",149],["row-rule-inset-cap",149],["row-rule-inset-cap-end",149],["row-rule-inset-cap-start",149],["row-rule-inset-end",149],["row-rule-inset-junction",149],["row-rule-inset-junction-end",149],["row-rule-inset-junction-start",149],["row-rule-inset-start",149],["row-rule-style",149],["row-rule-visibility-items",149],["row-rule-width",149],["ruby-overhang",151],["rule",149],["rule-break",149],["rule-color",149],["rule-inset",149],["rule-inset-cap",149],["rule-inset-end",149],["rule-inset-junction",149],["rule-inset-start",149],["rule-overlap",149],["rule-style",149],["rule-visibility-items",149],["rule-width",149],["scroll-axis-lock",153],["scroll-initial-target",133],["scroll-marker-group",135],["scroll-target-group",140],["text-autospace",140],["text-box",133],["text-box-edge",133],["text-box-trim",133],["text-decoration-inset",157],["text-decoration-skip-spaces",155],["text-fit",150],["text-justify",145],["timeline-trigger",146],["timeline-trigger-activation-range",146],["timeline-trigger-activation-range-end",146],["timeline-trigger-activation-range-start",146],["timeline-trigger-active-range",146],["timeline-trigger-active-range-end",146],["timeline-trigger-active-range-start",146],["timeline-trigger-name",146],["timeline-trigger-source",146],["trigger-scope",146],["view-transition-group",140],["view-transition-scope",147],["window-drag",152],["mask",120],["mask-clip",120],["mask-composite",120],["mask-image",120],["mask-mode",120],["mask-origin",120],["mask-position",120],["mask-repeat",120],["mask-size",120],["scrollbar-color",121],["scrollbar-width",121],["field-sizing",123],["paint-order",123],["text-spacing-trim",123],["anchor-name",125],["position-try",125],["position-try-order",125],["position-visibility",125],["view-transition-class",125],["font-size-adjust",127],["position-try-fallbacks",128],["ruby-align",128],["interpolate-size",129],["position-area",129],["box-decoration-break",130],["text-wrap-mode",130],["text-wrap-style",130],["anchor-scope",131],["font-variant-emoji",131],["timeline-scope",146],["corner",160],["corner-block-end",160],["corner-block-start",160],["corner-bottom",160],["corner-bottom-left",160],["corner-bottom-right",160],["corner-end-end",160],["corner-end-start",160],["corner-inline-end",160],["corner-inline-start",160],["corner-left",160],["corner-right",160],["corner-start-end",160],["corner-start-start",160],["corner-top",160],["corner-top-left",160],["corner-top-right",160]],"values":[["background-image","conic-gradient(red)",135],["background-image","linear-gradient(red)",135],["background-image","radial-gradient(red)",135],["background-image","repeating-conic-gradient(red)",135],["background-image","repeating-linear-gradient(red)",135],["background-image","repeating-radial-gradient(red)",135],["block-size","stretch",138],["bottom","anchor-size",132],["caret-animation","manual",140],["caret-shape","bar",144],["caret-shape","block",144],["caret-shape","underscore",144],["color","alpha(from red / 0.5)",152],["color","attr(data-x type(<color>))",133],["color","color(display-p3-linear 1 0 0)",144],["color","contrast-color(red)",147],["column-rule-break","intersection",149],["column-rule-visibility-items","around",149],["column-rule-visibility-items","between",149],["column-wrap","nowrap",145],["column-wrap","wrap",145],["columns","column-height",145],["container-type","anchored",143],["container-type","scroll-state",133],["content","attr(data-x type(<string>))",133],["corner-block-end-shape","bevel",139],["corner-block-end-shape","notch",139],["corner-block-end-shape","round",139],["corner-block-end-shape","scoop",139],["corner-block-end-shape","square",139],["corner-block-end-shape","squircle",139],["corner-block-start-shape","bevel",139],["corner-block-start-shape","notch",139],["corner-block-start-shape","round",139],["corner-block-start-shape","scoop",139],["corner-block-start-shape","square",139],["corner-block-start-shape","squircle",139],["corner-bottom-left-shape","bevel",139],["corner-bottom-left-shape","notch",139],["corner-bottom-left-shape","round",139],["corner-bottom-left-shape","scoop",139],["corner-bottom-left-shape","square",139],["corner-bottom-left-shape","squircle",139],["corner-bottom-right-shape","bevel",139],["corner-bottom-right-shape","notch",139],["corner-bottom-right-shape","round",139],["corner-bottom-right-shape","scoop",139],["corner-bottom-right-shape","square",139],["corner-bottom-right-shape","squircle",139],["corner-bottom-shape","bevel",139],["corner-bottom-shape","notch",139],["corner-bottom-shape","round",139],["corner-bottom-shape","scoop",139],["corner-bottom-shape","square",139],["corner-bottom-shape","squircle",139],["corner-end-end-shape","bevel",139],["corner-end-end-shape","notch",139],["corner-end-end-shape","round",139],["corner-end-end-shape","scoop",139],["corner-end-end-shape","square",139],["corner-end-end-shape","squircle",139],["corner-end-start-shape","bevel",139],["corner-end-start-shape","notch",139],["corner-end-start-shape","round",139],["corner-end-start-shape","scoop",139],["corner-end-start-shape","square",139],["corner-end-start-shape","squircle",139],["corner-inline-end-shape","bevel",139],["corner-inline-end-shape","notch",139],["corner-inline-end-shape","round",139],["corner-inline-end-shape","scoop",139],["corner-inline-end-shape","square",139],["corner-inline-end-shape","squircle",139],["corner-inline-start-shape","bevel",139],["corner-inline-start-shape","notch",139],["corner-inline-start-shape","round",139],["corner-inline-start-shape","scoop",139],["corner-inline-start-shape","square",139],["corner-inline-start-shape","squircle",139],["corner-left-shape","bevel",139],["corner-left-shape","notch",139],["corner-left-shape","round",139],["corner-left-shape","scoop",139],["corner-left-shape","square",139],["corner-left-shape","squircle",139],["corner-right-shape","bevel",139],["corner-right-shape","notch",139],["corner-right-shape","round",139],["corner-right-shape","scoop",139],["corner-right-shape","square",139],["corner-right-shape","squircle",139],["corner-shape","bevel",139],["corner-shape","notch",139],["corner-shape","round",139],["corner-shape","scoop",139],["corner-shape","square",139],["corner-shape","squircle",139],["corner-start-end-shape","bevel",139],["corner-start-end-shape","notch",139],["corner-start-end-shape","round",139],["corner-start-end-shape","scoop",139],["corner-start-end-shape","square",139],["corner-start-end-shape","squircle",139],["corner-start-start-shape","bevel",139],["corner-start-start-shape","notch",139],["corner-start-start-shape","round",139],["corner-start-start-shape","scoop",139],["corner-start-start-shape","square",139],["corner-start-start-shape","squircle",139],["corner-top-left-shape","bevel",139],["corner-top-left-shape","notch",139],["corner-top-left-shape","round",139],["corner-top-left-shape","scoop",139],["corner-top-left-shape","square",139],["corner-top-left-shape","squircle",139],["corner-top-right-shape","bevel",139],["corner-top-right-shape","notch",139],["corner-top-right-shape","round",139],["corner-top-right-shape","scoop",139],["corner-top-right-shape","square",139],["corner-top-right-shape","squircle",139],["corner-top-shape","bevel",139],["corner-top-shape","notch",139],["corner-top-shape","round",139],["corner-top-shape","scoop",139],["corner-top-shape","square",139],["corner-top-shape","squircle",139],["dynamic-range-limit","constrained",136],["dynamic-range-limit","dynamic-range-limit-mix values",136],["dynamic-range-limit","no-limit",136],["dynamic-range-limit","standard",136],["flex","stretch",138],["flex-basis","stretch",138],["flex-flow","balance",150],["flex-wrap","balance",150],["font-size","env(preferred-text-scale)",138],["frame-sizing","content-block-size",154],["frame-sizing","content-height",154],["frame-sizing","content-inline-size",154],["frame-sizing","content-width",154],["height","stretch",138],["image-rendering","crisp-edges",148],["inline-size","stretch",138],["inset","anchor-size",132],["inset-block","anchor-size",132],["inset-block-end","anchor-size",132],["inset-block-start","anchor-size",132],["inset-inline","anchor-size",132],["inset-inline-end","anchor-size",132],["inset-inline-start","anchor-size",132],["interactivity","inert",135],["left","anchor-size",132],["letter-spacing","percentages",145],["list-style","symbols",155],["list-style-type","symbols",155],["margin","anchor-size",132],["margin-block","anchor-size",132],["margin-block-end","anchor-size",132],["margin-block-start","anchor-size",132],["margin-bottom","anchor-size",132],["margin-inline","anchor-size",132],["margin-inline-end","anchor-size",132],["margin-inline-start","anchor-size",132],["margin-left","anchor-size",132],["margin-right","anchor-size",132],["margin-top","anchor-size",132],["margin-trim","block",155],["margin-trim","block-end",155],["margin-trim","block-start",155],["margin-trim","context multicol",155],["max-block-size","stretch",138],["max-height","stretch",138],["max-inline-size","stretch",138],["max-width","stretch",138],["min-block-size","stretch",138],["min-height","stretch",138],["min-inline-size","stretch",138],["min-width","stretch",138],["opacity","sign(1)",138],["overflow-block","clip",135],["overflow-block","hidden",135],["overflow-block","overlay",135],["overflow-block","scroll",135],["overflow-block","visible",135],["overflow-inline","clip",135],["overflow-inline","hidden",135],["overflow-inline","overlay",135],["overflow-inline","scroll",135],["overflow-inline","visible",135],["overscroll-behavior","chain",150],["overscroll-behavior-block","chain",150],["overscroll-behavior-inline","chain",150],["overscroll-behavior-x","chain",150],["overscroll-behavior-y","chain",150],["overscroll-container-type","overlay",147],["overscroll-container-type","push",147],["position-area","block-end",144],["position-area","block-start",144],["position-area","bottom",144],["position-area","disables auto margins and insets",143],["position-area","end",144],["position-area","inline-end",144],["position-area","inline-start",144],["position-area","left",144],["position-area","right",144],["position-area","self-block-end",144],["position-area","self-block-start",144],["position-area","self-end",144],["position-area","self-inline-end",144],["position-area","self-inline-start",144],["position-area","self-start",144],["position-area","self-x-end",144],["position-area","self-x-start",144],["position-area","self-y-end",144],["position-area","self-y-start",144],["position-area","span-all",144],["position-area","span-self-x-end",143],["position-area","span-self-x-start",143],["position-area","span-self-y-end",143],["position-area","span-self-y-start",143],["position-area","top",144],["position-area","x-end",144],["position-area","x-start",144],["position-area","y-end",144],["position-area","y-start",144],["position-try","flip-x",144],["position-try","flip-y",144],["position-try","self-x-end",144],["position-try","self-x-start",144],["position-try","self-y-end",144],["position-try","self-y-start",144],["position-try","span-self-x-end",143],["position-try","span-self-x-start",143],["position-try","span-self-y-end",143],["position-try","span-self-y-start",143],["position-try-fallbacks","flip-x",144],["position-try-fallbacks","flip-y",144],["position-try-fallbacks","self-x-end",144],["position-try-fallbacks","self-x-start",144],["position-try-fallbacks","self-y-end",144],["position-try-fallbacks","self-y-start",144],["position-try-fallbacks","span-self-x-end",143],["position-try-fallbacks","span-self-x-start",143],["position-try-fallbacks","span-self-y-end",143],["position-try-fallbacks","span-self-y-start",143],["position-visibility","anchor-valid",157],["position-visibility","anchor-visible",157],["print-color-adjust","economy",136],["print-color-adjust","exact",136],["reading-flow","flex-flow",137],["reading-flow","flex-visual",137],["reading-flow","grid-columns",137],["reading-flow","grid-order",137],["reading-flow","grid-rows",137],["reading-flow","source-order",137],["right","anchor-size",132],["row-rule","currentColor",149],["row-rule","dashed",149],["row-rule","dotted",149],["row-rule","double",149],["row-rule","groove",149],["row-rule","hidden",149],["row-rule","inset",149],["row-rule","medium",149],["row-rule","outset",149],["row-rule","ridge",149],["row-rule","solid",149],["row-rule","thick",149],["row-rule","thin",149],["row-rule","transparent",149],["row-rule-break","intersection",149],["row-rule-color","currentColor",149],["row-rule-color","transparent",149],["row-rule-style","dashed",149],["row-rule-style","dotted",149],["row-rule-style","double",149],["row-rule-style","groove",149],["row-rule-style","hidden",149],["row-rule-style","inset",149],["row-rule-style","outset",149],["row-rule-style","ridge",149],["row-rule-style","solid",149],["row-rule-visibility-items","around",149],["row-rule-visibility-items","between",149],["row-rule-width","medium",149],["row-rule-width","thick",149],["row-rule-width","thin",149],["ruby-overhang","spaces",151],["rule","currentColor",149],["rule","dashed",149],["rule","dotted",149],["rule","double",149],["rule","groove",149],["rule","hidden",149],["rule","inset",149],["rule","medium",149],["rule","outset",149],["rule","ridge",149],["rule","solid",149],["rule","thick",149],["rule","thin",149],["rule","transparent",149],["rule-break","intersection",149],["rule-color","currentColor",149],["rule-color","transparent",149],["rule-overlap","column-over-row",149],["rule-overlap","row-over-column",149],["rule-style","dashed",149],["rule-style","dotted",149],["rule-style","double",149],["rule-style","groove",149],["rule-style","hidden",149],["rule-style","inset",149],["rule-style","outset",149],["rule-style","ridge",149],["rule-style","solid",149],["rule-visibility-items","around",149],["rule-visibility-items","between",149],["rule-width","medium",149],["rule-width","thick",149],["rule-width","thin",149],["scroll-initial-target","nearest",133],["scroll-marker-group","after",135],["scroll-marker-group","before",135],["scroll-snap-type","pair",156],["shape-outside","path",149],["shape-outside","rect",149],["shape-outside","xywh",149],["text-autospace","no-autospace",140],["text-box","alphabetic",133],["text-box","cap",133],["text-box","context block",133],["text-box","ex",133],["text-box","text",133],["text-box","trim-both",133],["text-box","trim-end",133],["text-box","trim-start",133],["text-box-edge","alphabetic",133],["text-box-edge","cap",133],["text-box-edge","ex",133],["text-box-edge","text",133],["text-box-trim","trim-both",133],["text-box-trim","trim-end",133],["text-box-trim","trim-start",133],["text-decoration-skip-spaces","end",155],["text-decoration-skip-spaces","start",155],["text-fit","consistent",150],["text-fit","grow",150],["text-fit","per-line",150],["text-fit","per-line-all",150],["text-fit","percentage",150],["text-fit","shrink",150],["text-indent","each-line",146],["text-indent","hanging",146],["text-justify","inter-character",145],["text-justify","inter-word",145],["top","anchor-size",132],["view-transition-group","contain",140],["view-transition-group","nearest",140],["view-transition-name","match-element",137],["width","abs(-5px)",138],["width","attr(data-x type(<length-percentage>))",133],["width","attr(data-x type(<length>))",133],["width","calc(abs(-5px))",138],["width","calc(progress(10px, 0px, 100px) * 1px)",138],["width","calc(sign(-5) * 1px)",138],["width","if(style(--x: 1): 10px; else: 20px)",137],["width","random(0px, 10px)",156],["width","stretch",138],["window-drag","move",152],["word-spacing","percentages",145],["writing-mode","sideways-lr",132],["writing-mode","sideways-rl",132],["z-index","calc(10px / 2px)",140],["z-index","sibling-count()",138],["z-index","sibling-index()",138],["zoom","is animatable",150],["align-content","flow-start",155],["justify-content","flow-start",155],["place-content","flow-start",155],["align-content","flow-end",155],["justify-content","flow-end",155],["place-content","flow-end",155],["align-items","flow-start",158],["align-self","flow-start",158],["justify-items","flow-start",158],["justify-self","flow-start",158],["place-items","flow-start",158],["place-self","flow-start",158],["align-items","flow-end",158],["align-self","flow-end",158],["justify-items","flow-end",158],["justify-self","flow-end",158],["place-items","flow-end",158],["place-self","flow-end",158],["align-items","flow-baseline",158],["align-self","flow-baseline",158],["justify-items","flow-baseline",158],["justify-self","flow-baseline",158],["place-items","flow-baseline",158],["place-self","flow-baseline",158],["appearance","base-select",135],["background-clip","border-area",150],["text-decoration-skip-ink","all",148],["timeline-scope","all",146],["border-down-left-radius","superellipse",139],["border-down-right-radius","superellipse",139],["border-up-left-radius","superellipse",139],["border-up-right-radius","superellipse",139],["clip-path","superellipse",139],["width","anchor-size",125],["height","anchor-size",125],["min-width","anchor-size",125],["max-width","anchor-size",125],["min-height","anchor-size",125],["max-height","anchor-size",125],["block-size","anchor-size",125],["inline-size","anchor-size",125],["min-block-size","anchor-size",125],["max-block-size","anchor-size",125],["min-inline-size","anchor-size",125],["max-inline-size","anchor-size",125],["color","revert-rule",148],["color","AccentColor",149],["color","AccentColorText",149]],"exprs":[["at-rule(@apply)",141],["at-rule(@contents)",141],["at-rule(@function)",139],["at-rule(@mixin)",141],["at-rule(@private)",141],["selector(::checkmark)",133],["selector(::column)",135],["selector(::picker(select))",135],["selector(::picker-icon)",133],["selector(::scroll-button(*))",135],["selector(::scroll-button(block-end))",135],["selector(::scroll-button(block-start))",135],["selector(::scroll-button(down))",135],["selector(::scroll-button(inline-end))",135],["selector(::scroll-button(inline-start))",135],["selector(::scroll-button(left))",135],["selector(::scroll-button(right))",135],["selector(::scroll-button(up))",135],["selector(::scroll-marker)",135],["selector(::scroll-marker-group)",135],["selector(:buffering)",158],["selector(:interest-source)",142],["selector(:interest-target)",142],["selector(:muted)",158],["selector(:navigation-source)",156],["selector(:open)",133],["selector(:paused)",158],["selector(:playing)",158],["selector(:seeking)",158],["selector(:stalled)",158],["selector(:target-after)",142],["selector(:target-before)",142],["selector(:target-current)",135],["selector(:volume-locked)",158],["at-rule(*)",148],["named-feature(*)",150],["named-feature(single-axis-scroll-container)",154],["selector(::search-text)",144],["selector(::interest-button)",149],["selector(::overscroll-open)",147],["selector(::overscroll-closed)",147],["selector(::overscroll-backdrop)",147],["selector(::view-transition-group-children(*))",140],["selector(::view-transition-group-children)",140],["selector(:active-view-transition)",125],["selector(:active-view-transition-type(*))",125],["selector(::details-content)",131],["selector(:state(*))",125],["selector(:host(.a))",131]],"media":[["display-state",155],["resizable",155],["prefers-bold-text",161]]}}"#;
 const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
   if (typeof __ihuiGuard !== 'undefined' && __ihuiGuard && __ihuiGuard['__ihuiApiVersionGate']) return;
   try { if (typeof __ihuiGuard !== 'undefined' && __ihuiGuard) __ihuiGuard['__ihuiApiVersionGate'] = true; } catch (e) {}
@@ -842,6 +842,46 @@ const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
         const ev = Number(e[1]) || 0;
         if (!exprVer[en] || ev > exprVer[en]) exprVer[en] = ev;
       }
+      /* 第 128 批：单关键字值规则按 token 边界在组合值（如 text-indent: 2em hanging）中生效 */
+      const valTokenRules128 = {};
+      for (let i = 0; i < cssValues.length; i++) {
+        const vr = cssValues[i];
+        if (!vr || vr.length < 3) continue;
+        const vp128 = String(vr[0] || '').toLowerCase().trim();
+        const vv128 = String(vr[1] || '').toLowerCase().trim();
+        const vn128 = Number(vr[2]) || 0;
+        if (!vp128 || !/^[a-z][a-z0-9-]*$/.test(vv128)) continue;
+        if (!valTokenRules128[vp128]) valTokenRules128[vp128] = [];
+        valTokenRules128[vp128].push([vv128, vn128, new RegExp('(^|[^a-z0-9-])' + vv128 + '(?=$|[^a-z0-9-])')]);
+      }
+      const cssTopTokenCount128 = function (v) {
+        let depth = 0, quote = '', count = 0, started = false;
+        for (let i = 0; i < v.length; i++) {
+          const c = v.charAt(i);
+          if (quote) { if (c === quote && v.charAt(i - 1) !== '\\') quote = ''; continue; }
+          if (c === '"' || c === "'") { quote = c; started = true; continue; }
+          if (c === '(') { depth++; started = true; continue; }
+          if (c === ')') { if (depth > 0) depth--; continue; }
+          if (depth === 0 && (/\s/.test(c) || c === ',')) { if (started) { count++; started = false; } continue; }
+          started = true;
+        }
+        return started ? count + 1 : count;
+      };
+      const cssPropValueBlocked128 = function (prop, v) {
+        try {
+          if ((prop === 'column-rule-color' || prop === 'row-rule-color' || prop === 'rule-color') && (cssTopTokenCount128(v) > 1 || /(^|[^a-z0-9-])repeat(?=$|[^a-z0-9-])/.test(v))) return true;
+          if (CLAIMED < 144 && (prop === 'background-position-x' || prop === 'background-position-y') && /(^|[^a-z0-9-])(left|right|top|bottom)\s+(?:[0-9.+-]|calc\(|var\()/.test(v)) return true;
+        } catch (e) {}
+        return false;
+      };
+      const cssTokenValueBlocked128 = function (prop, v) {
+        const arr = valTokenRules128[prop];
+        if (!arr) return false;
+        for (let i = 0; i < arr.length; i++) {
+          if (arr[i][1] > CLAIMED && arr[i][2].test(v)) return true;
+        }
+        return false;
+      };
       const cssMediaVer = {};
       for (let i = 0; i < (css.media || []).length; i++) {
         const mv = css.media[i];
@@ -901,7 +941,18 @@ const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
         [144, /display-p3-linear/i],
         [147, /(^|[^\w-])contrast-color\s*\(/i],
         [152, /(^|[^\w-])alpha\s*\(/i],
-        [156, /(^|[^\w-])random\s*\(/i]
+        [156, /(^|[^\w-])random\s*\(/i],
+        [149, /(^|[^a-z0-9-])(?:accentcolor|accentcolortext)(?=$|[^a-z0-9-])/i],
+        [150, /light-dark\s*\([^)]*(?:url\s*\(|gradient\s*\(|image\s*\(|image-set\s*\(|cross-fade\s*\(|element\s*\()/i],
+        [135, /(^|[^\w-])shape\s*\(/i],
+        [150, /(^|[^\w-])polygon\s*\([^)]*\bround(?=$|[^\w-])/i],
+        [139, /(^|[^\w-])superellipse\s*\(/i],
+        [120, /(^|[^\w-])(exp|hypot|log|pow|sqrt)\s*\(/i],
+        [125, /(^|[^\w-])(round|mod|rem|anchor-size|anchor)\s*\(/i],
+        [129, /(^|[^\w-])calc-size\s*\(/i],
+        [136, /attr\s*\([^)]*\braw-string(?=$|[^\w-])/i],
+        [148, /(^|[^\w-])revert-rule(?=$|[^\w-])/i],
+        [125, /(^|[^\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\s*\(\s*from\b/i]
       ];
       const cssValueTextBlocked122 = function (value) {
         const low = String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -921,6 +972,8 @@ const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
         v = v.replace(/\s*!important\s*$/, '').trim();
         const exact = valVer[p + '=' + v];
         if (exact && exact > CLAIMED) return true;
+        try { if (cssTokenValueBlocked128(p, v)) return true; } catch (e) {}
+        try { if (cssPropValueBlocked128(p, v)) return true; } catch (e) {}
         try { if (cssValueTextBlocked122(v)) return true; } catch (e) {}
         return false;
       };
@@ -954,6 +1007,8 @@ const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
       const cssConditionBlocked = function (cond) {
         const low = String(cond || '').toLowerCase().replace(/\s+/g, ' ').trim();
         if (!low) return false;
+        /* 第 128 批：无括号的纯容器名查询（@container sidebar {} 148）在旧版本不支持 */
+        if (CLAIMED < 148 && /^[a-z_-][a-z0-9_-]*$/.test(low)) return true;
         /* 第 127 批：@supports at-rule() 148 / named-feature() 150（单轴滚动容器命名特性 154）按声明版本门控 */
         try {
           const dec127 = decodeCssEsc127(low);
@@ -1397,7 +1452,17 @@ const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
                 try {
                   const cn = rule.constructor && rule.constructor.name;
                   if (rule.type === 12 || cn === 'CSSSupportsRule' || cn === 'CSSContainerRule') {
-                    if (cssConditionBlocked(rule.conditionText || '')) blocked = true;
+                    const ctext128 = String(rule.conditionText || '');
+                    if (cssConditionBlocked(ctext128)) blocked = true;
+                    if (!blocked && CLAIMED < 148 && cn === 'CSSContainerRule') {
+                      let pre128 = '';
+                      try {
+                        const raw128 = String(rule.cssText || '');
+                        const cut128 = raw128.indexOf('{');
+                        pre128 = (cut128 >= 0 ? raw128.slice(0, cut128) : raw128).toLowerCase();
+                      } catch (e) {}
+                      if ((pre128 && pre128.indexOf('(') < 0) || (!pre128 && ctext128 && ctext128.indexOf('(') < 0)) blocked = true;
+                    }
                   }
                 } catch (e) {}
               }
@@ -4901,6 +4966,143 @@ fn css_single_stop_gradient123(low: &str) -> bool {
     false
 }
 
+fn css_ident_token_present128(low: &str, tok: &str) -> bool {
+    let bytes = low.as_bytes();
+    let tb = tok.as_bytes();
+    if tb.is_empty() || bytes.len() < tb.len() {
+        return false;
+    }
+    let mut i = 0usize;
+    while i + tb.len() <= bytes.len() {
+        if &bytes[i..i + tb.len()] == tb {
+            let before_ok = i == 0 || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'-' || bytes[i - 1] == b'_');
+            let after = i + tb.len();
+            let after_ok = after >= bytes.len() || !(bytes[after].is_ascii_alphanumeric() || bytes[after] == b'-' || bytes[after] == b'_');
+            if before_ok && after_ok {
+                return true;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
+fn css_simple_keyword128(kv: &str) -> bool {
+    let b = kv.as_bytes();
+    !b.is_empty() && b[0].is_ascii_alphabetic() && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
+}
+
+fn css_top_token_count128(v: &str) -> usize {
+    let bytes = v.as_bytes();
+    let mut depth = 0i32;
+    let mut quote = 0u8;
+    let mut count = 0usize;
+    let mut started = false;
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let c = bytes[i];
+        if quote != 0 {
+            if c == quote && (i == 0 || bytes[i - 1] != b'\\') {
+                quote = 0;
+            }
+            i += 1;
+            continue;
+        }
+        if c == b'"' || c == b'\'' {
+            quote = c;
+            started = true;
+        } else if c == b'(' {
+            depth += 1;
+            started = true;
+        } else if c == b')' {
+            if depth > 0 {
+                depth -= 1;
+            }
+        } else if c.is_ascii_whitespace() || c == b',' {
+            if depth == 0 && started {
+                count += 1;
+                started = false;
+            }
+        } else {
+            started = true;
+        }
+        i += 1;
+    }
+    if started { count + 1 } else { count }
+}
+
+fn css_prop_value_blocked128(prop: &str, v: &str, claimed: u32) -> bool {
+    if matches!(prop, "column-rule-color" | "row-rule-color" | "rule-color") {
+        if css_top_token_count128(v) > 1 || css_ident_token_present128(v, "repeat") {
+            return true;
+        }
+    }
+    if claimed < 144 && matches!(prop, "background-position-x" | "background-position-y") {
+        for kw in ["left", "right", "top", "bottom"] {
+            let b = v.as_bytes();
+            let tb = kw.as_bytes();
+            let mut i = 0usize;
+            while i + tb.len() <= b.len() {
+                if &b[i..i + tb.len()] == tb {
+                    let before = i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'-');
+                    let mut after = i + tb.len();
+                    if before && after < b.len() && b[after].is_ascii_whitespace() {
+                        while after < b.len() && b[after].is_ascii_whitespace() {
+                            after += 1;
+                        }
+                        if after < b.len() && (b[after].is_ascii_digit() || matches!(b[after], b'+' | b'-' | b'.')) {
+                            return true;
+                        }
+                        if low_after_prefix128(v, after, "calc(") || low_after_prefix128(v, after, "var(") {
+                            return true;
+                        }
+                    }
+                }
+                i += 1;
+            }
+        }
+    }
+    let _ = claimed;
+    false
+}
+
+fn low_after_prefix128(v: &str, at: usize, prefix: &str) -> bool {
+    at <= v.len() && v.is_char_boundary(at) && v[at..].starts_with(prefix)
+}
+
+fn css_light_dark_image128(low: &str) -> bool {
+    let mut from = 0usize;
+    while let Some(rel) = low[from..].find("light-dark(") {
+        let start = from + rel + "light-dark(".len();
+        let end = low[start..].find(')').map(|x| start + x).unwrap_or(low.len());
+        let inner = &low[start..end];
+        if inner.contains("url(") || inner.contains("gradient(") || inner.contains("image(") || inner.contains("image-set(") || inner.contains("cross-fade(") || inner.contains("element(") {
+            return true;
+        }
+        from = end;
+        if from >= low.len() {
+            break;
+        }
+    }
+    false
+}
+
+fn css_polygon_round128(low: &str) -> bool {
+    let mut from = 0usize;
+    while let Some(rel) = low[from..].find("polygon(") {
+        let start = from + rel + "polygon(".len();
+        let end = low[start..].find(')').map(|x| start + x).unwrap_or(low.len());
+        if css_ident_token_present128(&low[start..end], "round") {
+            return true;
+        }
+        from = end;
+        if from >= low.len() {
+            break;
+        }
+    }
+    false
+}
+
 fn css_value_text_blocked123(rules: &CssGateRules123, low: &str) -> bool {
     let claimed = rules.claimed;
     if claimed < 137 && css_has_ident_func123(low, "if") {
@@ -4945,6 +5147,98 @@ fn css_value_text_blocked123(rules: &CssGateRules123, low: &str) -> bool {
     if claimed < 135 && css_single_stop_gradient123(low) {
         return true;
     }
+    if claimed < 149 && (css_ident_token_present128(low, "accentcolor") || css_ident_token_present128(low, "accentcolortext")) {
+        return true;
+    }
+    if claimed < 150 && css_light_dark_image128(low) {
+        return true;
+    }
+    if claimed < 135 && css_has_ident_func123(low, "shape") {
+        return true;
+    }
+    if claimed < 150 && css_polygon_round128(low) {
+        return true;
+    }
+    if claimed < 139 && css_has_ident_func123(low, "superellipse") {
+        return true;
+    }
+    if claimed < 120 {
+        for name in ["exp", "hypot", "log", "pow", "sqrt"] {
+            if css_has_ident_func123(low, name) {
+                return true;
+            }
+        }
+    }
+    if claimed < 125 {
+        for name in ["round", "mod", "rem", "anchor-size", "anchor"] {
+            if css_has_ident_func123(low, name) {
+                return true;
+            }
+        }
+        if css_relative_color128(low) {
+            return true;
+        }
+    }
+    if claimed < 129 && css_has_ident_func123(low, "calc-size") {
+        return true;
+    }
+    if claimed < 136 && css_attr_raw_string128(low) {
+        return true;
+    }
+    if claimed < 148 && css_ident_token_present128(low, "revert-rule") {
+        return true;
+    }
+    false
+}
+
+fn css_attr_raw_string128(low: &str) -> bool {
+    let mut from = 0usize;
+    while let Some(rel) = low[from..].find("attr(") {
+        let start = from + rel + 5;
+        let end = low[start..].find(')').map(|x| start + x).unwrap_or(low.len());
+        if css_ident_token_present128(&low[start..end], "raw-string") {
+            return true;
+        }
+        from = end;
+        if from >= low.len() {
+            break;
+        }
+    }
+    false
+}
+
+fn css_relative_color128(low: &str) -> bool {
+    let bytes = low.as_bytes();
+    for name in ["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color"] {
+        let mut from = 0usize;
+        while let Some(rel) = low[from..].find(name) {
+            let pos = from + rel;
+            let before_ok = pos == 0 || !css_is_ident_byte123(bytes[pos - 1]);
+            let after = pos + name.len();
+            if before_ok && after < bytes.len() && bytes[after] == b'(' {
+                let rest = low[after + 1..].trim_start();
+                if rest.starts_with("from") {
+                    let rb = rest.as_bytes();
+                    if rb.len() == 4 || !css_is_ident_byte123(rb[4]) {
+                        return true;
+                    }
+                }
+            }
+            from = pos + name.len();
+        }
+    }
+    false
+}
+
+fn css_gate_keyword_value_blocked128(rules: &CssGateRules123, prop: &str, value: &str) -> bool {
+    for (p, v, ver) in &rules.values {
+        if p != prop || *ver == 0 || *ver <= rules.claimed || !css_simple_keyword128(v) {
+            continue;
+        }
+        if css_ident_token_present128(value, v) {
+            return true;
+        }
+    }
     false
 }
 
@@ -4961,6 +5255,12 @@ fn css_gate_value_blocked123(rules: &CssGateRules123, prop: &str, value: &str) -
         v = stripped.trim_end().to_string();
     }
     if css_gate_exact_value_blocked123(rules, &p, &v) {
+        return true;
+    }
+    if css_gate_keyword_value_blocked128(rules, &p, &v) {
+        return true;
+    }
+    if css_prop_value_blocked128(&p, &v, rules.claimed) {
         return true;
     }
     css_value_text_blocked123(rules, &v)
@@ -5059,6 +5359,9 @@ fn css_container_condition_blocked125(cond: &str, claimed: u32) -> bool {
     let low = css_norm_ws_lower123(cond);
     if low.is_empty() {
         return false;
+    }
+    if claimed < 148 && !low.contains('(') {
+        return true;
     }
     if low.contains("scroll-state") {
         if claimed < 133 {
@@ -26933,6 +27236,98 @@ mod tests {
         assert_eq!(popup_target_container_for(&tabs, 2, "default"), "mac-de");
         assert_eq!(popup_target_container_for(&tabs, 3, "default"), "default");
         assert_eq!(popup_target_container_for(&tabs, 99, "default"), "default");
+    }
+
+    #[test]
+    fn css_gate_b128_selectors_values_and_container_name_only() {
+        let mut rr = css_gate_rules123(14);
+        assert!(rr.blocked_selectors.iter().any(|s| s == "::search-text"));
+        assert!(rr.blocked_selectors.iter().any(|s| s == "::interest-button"));
+        assert!(rr.blocked_selectors.iter().any(|s| s.contains("::view-transition-group-children")));
+        assert!(rr.blocked_selectors.iter().any(|s| s.contains("overscroll-open")));
+        assert!(rr.blocked_selectors.iter().any(|s| s.contains("overscroll-closed")));
+        rr.claimed = 14;
+        assert!(css_selector_blocked123("p::search-text", &rr));
+        assert!(css_selector_blocked123("button::interest-button", &rr));
+        assert!(css_selector_blocked123("::view-transition-group-children(*)", &rr) || css_selector_blocked123("::view-transition-group-children", &rr));
+        assert!(css_gate_value_blocked123(&rr, "align-content", "flow-start"));
+        assert!(css_gate_value_blocked123(&rr, "justify-content", "flow-end"));
+        assert!(css_gate_value_blocked123(&rr, "appearance", "base-select"));
+        assert!(css_gate_value_blocked123(&rr, "background-clip", "border-area"));
+        assert!(css_gate_value_blocked123(&rr, "text-decoration-skip-ink", "all"));
+        assert!(css_gate_value_blocked123(&rr, "timeline-scope", "all"));
+        assert!(css_gate_value_blocked123(&rr, "text-indent", "2em hanging"));
+        assert!(css_gate_value_blocked123(&rr, "position-try", "flip-x block"));
+        assert!(css_gate_value_blocked123(&rr, "background-position-x", "left 10px"));
+        assert!(css_gate_value_blocked123(&rr, "background-position-y", "top 10px"));
+        assert!(css_gate_value_blocked123(&rr, "column-rule-color", "red blue"));
+        assert!(css_gate_value_blocked123(&rr, "column-rule-color", "red repeat(2)"));
+        assert!(css_gate_value_blocked123(&rr, "color", "AccentColor"));
+        assert!(css_gate_value_blocked123(&rr, "background-image", "light-dark(linear-gradient(red), linear-gradient(blue))"));
+        assert!(css_gate_value_blocked123(&rr, "clip-path", "shape(from 0 0, line to 10px 10px)"));
+        assert!(css_gate_value_blocked123(&rr, "clip-path", "polygon(0 0, 100% 0, 50% 100%, round 8px)"));
+        assert!(css_container_condition_blocked125("sidebar", 147));
+        assert!(css_container_condition_blocked125("sidebar", 14));
+
+        let r124 = css_gate_rules123(124);
+        assert!(css_gate_prop_blocked123(&r124, "anchor-name"));
+        assert!(css_gate_prop_blocked123(&r124, "position-try"));
+        assert!(css_gate_prop_blocked123(&r124, "position-area"));
+        assert!(css_gate_prop_blocked123(&r124, "font-size-adjust"));
+        assert!(css_gate_prop_blocked123(&r124, "anchor-scope"));
+        assert!(!css_gate_prop_blocked123(&r124, "field-sizing"));
+        assert!(css_gate_value_blocked123(&r124, "width", "round(10px, 3px)"));
+        assert!(!css_gate_value_blocked123(&r124, "width", "calc(exp(1) * 1px)"));
+        assert!(css_gate_value_blocked123(&r124, "width", "calc-size(auto, size + 10px)"));
+        assert!(css_gate_value_blocked123(&r124, "bottom", "anchor(--a top)"));
+        assert!(css_gate_value_blocked123(&r124, "width", "anchor-size(width)"));
+        assert!(css_gate_value_blocked123(&r124, "color", "rgb(from red r g b)"));
+        assert!(css_gate_value_blocked123(&r124, "content", "attr(data-x raw-string)"));
+        assert!(css_gate_value_blocked123(&r124, "color", "revert-rule"));
+        assert!(css_selector_blocked123("::details-content", &r124));
+        assert!(css_selector_blocked123("p:state(checked)", &r124));
+        assert!(css_selector_blocked123("input:host(.a)", &r124) || css_selector_blocked123(":host(.a)", &r124));
+
+        let mut r131 = css_gate_rules123(131);
+        r131.claimed = 131;
+        assert!(!css_gate_prop_blocked123(&r131, "anchor-name"));
+        assert!(!css_gate_prop_blocked123(&r131, "position-area"));
+        assert!(!css_gate_prop_blocked123(&r131, "anchor-scope"));
+        assert!(!css_gate_value_blocked123(&r131, "width", "round(10px, 3px)"));
+        assert!(!css_gate_value_blocked123(&r131, "width", "anchor-size(width)"));
+        assert!(!css_gate_value_blocked123(&r131, "bottom", "anchor(--a top)"));
+        assert!(!css_gate_value_blocked123(&r131, "width", "calc-size(auto, size + 10px)"));
+        assert!(!css_gate_value_blocked123(&r131, "color", "rgb(from red r g b)"));
+        assert!(css_gate_value_blocked123(&r131, "content", "attr(data-x raw-string)"));
+        assert!(css_gate_value_blocked123(&r131, "color", "revert-rule"));
+        assert!(!css_selector_blocked123("::details-content", &r131));
+        assert!(css_gate_prop_blocked123(&r131, "corner-shape"));
+
+        let mut r144 = css_gate_rules123(144);
+        r144.claimed = 144;
+        assert!(!css_selector_blocked123("p::search-text", &r144));
+        assert!(css_selector_blocked123("button::interest-button", &r144));
+        assert!(!css_gate_value_blocked123(&r144, "position-try", "flip-x block"));
+
+        let mut r150 = css_gate_rules123(150);
+        r150.claimed = 150;
+        assert!(!css_selector_blocked123("button::interest-button", &r150));
+        assert!(!css_gate_value_blocked123(&r150, "appearance", "base-select"));
+        assert!(css_gate_value_blocked123(&r150, "align-content", "flow-start"));
+        assert!(css_gate_value_blocked123(&r150, "align-items", "flow-start"));
+        assert!(css_gate_value_blocked123(&r150, "column-rule-color", "red blue"));
+        assert!(!css_container_condition_blocked125("sidebar", 148));
+        assert!(!css_container_condition_blocked125("sidebar (width > 100px)", 148));
+        assert!(!css_container_condition_blocked125("style(--tone: teal)", 147));
+
+        let mut r159 = css_gate_rules123(159);
+        r159.claimed = 159;
+        assert!(!css_selector_blocked123("p::search-text", &r159));
+        assert!(!css_selector_blocked123("button::interest-button", &r159));
+        assert!(!css_selector_blocked123("::view-transition-group-children(*)", &r159));
+        assert!(!css_gate_value_blocked123(&r159, "align-items", "flow-start"));
+        assert!(!css_gate_value_blocked123(&r159, "background-position-x", "left 10px"));
+        assert!(!css_gate_value_blocked123(&r159, "clip-path", "polygon(0 0, 100% 0, 50% 100%, round 8px)"));
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
