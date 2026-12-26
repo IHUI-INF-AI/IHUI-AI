@@ -537,13 +537,14 @@ export default function ModelConfigDialog({
                     style={modelConfigChipRowGapStyle(MODEL_CONFIG_CHIP_GAP_PX, toUnit)}
                   >
                     {ASPECT_RATIOS.map((r) => (
-                      <View
+                      <Button
+                        variant="ghost"
                         key={r}
-                        style={modelConfigChipInnerStyle(
+                        style={{ ...modelConfigChipInnerStyle(
                           MODEL_CONFIG_CHIP_PAD_X_PX,
                           MODEL_CONFIG_CHIP_PAD_Y_PX,
                           toUnit,
-                        )}
+                        ), height: 'auto' }}
                         className={`text-label rounded-md border border-line-container ${
                           config.aspectRatio === r
                             ? 'border-line-selected bg-primary/10 text-primary'
@@ -553,7 +554,7 @@ export default function ModelConfigDialog({
                         hoverClass="opacity-60"
                       >
                         {r}
-                      </View>
+                      </Button>
                     ))}
                   </View>
                 </View>
@@ -569,13 +570,14 @@ export default function ModelConfigDialog({
                     style={modelConfigChipRowGapStyle(MODEL_CONFIG_CHIP_GAP_PX, toUnit)}
                   >
                     {RESOLUTIONS.map((r) => (
-                      <View
+                      <Button
+                        variant="ghost"
                         key={r}
-                        style={modelConfigChipInnerStyle(
+                        style={{ ...modelConfigChipInnerStyle(
                           MODEL_CONFIG_CHIP_PAD_X_PX,
                           MODEL_CONFIG_CHIP_PAD_Y_PX,
                           toUnit,
-                        )}
+                        ), height: 'auto' }}
                         className={`text-label rounded-md border border-line-container ${
                           config.resolution === r
                             ? 'border-line-selected bg-primary/10 text-primary'
@@ -585,7 +587,7 @@ export default function ModelConfigDialog({
                         hoverClass="opacity-60"
                       >
                         {r}
-                      </View>
+                      </Button>
                     ))}
                   </View>
                 </View>
@@ -608,13 +610,14 @@ export default function ModelConfigDialog({
                     style={modelConfigChipRowGapStyle(MODEL_CONFIG_CHIP_GAP_PX, toUnit)}
                   >
                     {FRAME_COUNTS.map((f) => (
-                      <View
+                      <Button
+                        variant="ghost"
                         key={f}
-                        style={modelConfigChipInnerStyle(
+                        style={{ ...modelConfigChipInnerStyle(
                           MODEL_CONFIG_CHIP_PAD_X_PX,
                           MODEL_CONFIG_CHIP_PAD_Y_PX,
                           toUnit,
-                        )}
+                        ), height: 'auto' }}
                         className={`text-label rounded-md border border-line-container ${
                           config.frameCount === f
                             ? 'border-line-selected bg-primary/10 text-primary'
@@ -624,7 +627,7 @@ export default function ModelConfigDialog({
                         hoverClass="opacity-60"
                       >
                         {f}fps
-                      </View>
+                      </Button>
                     ))}
                   </View>
                 </View>
@@ -647,13 +650,14 @@ export default function ModelConfigDialog({
                     style={modelConfigChipRowGapStyle(MODEL_CONFIG_CHIP_GAP_PX, toUnit)}
                   >
                     {TIMBRES.map((tb) => (
-                      <View
+                      <Button
+                        variant="ghost"
                         key={tb.id}
-                        style={modelConfigChipInnerStyle(
+                        style={{ ...modelConfigChipInnerStyle(
                           MODEL_CONFIG_CHIP_PAD_X_PX,
                           MODEL_CONFIG_CHIP_PAD_Y_PX,
                           toUnit,
-                        )}
+                        ), height: 'auto' }}
                         className={`text-label rounded-md border border-line-container ${
                           config.timbre === tb.id
                             ? 'border-line-selected bg-primary/10 text-primary'
@@ -663,7 +667,7 @@ export default function ModelConfigDialog({
                         hoverClass="opacity-60"
                       >
                         {tb.name}
-                      </View>
+                      </Button>
                     ))}
                   </View>
                 </View>
@@ -865,11 +869,12 @@ export default function ModelConfigDialog({
                     </View>
                   )}
                   {it.url && (
-                    <View
+                    <Button
+                      variant="ghost"
                       ariaRole="button"
                       ariaLabel={tt('common.delete', '删除')}
                       className="absolute -top-xs -right-xs bg-destructive rounded-2xl flex items-center justify-center"
-                      style={modelConfigDeleteBadgeStyle(toUnit)}
+                      style={{ ...modelConfigDeleteBadgeStyle(toUnit), padding: 0 }}
                       onClick={(e) => {
                         e.stopPropagation()
                         deleteUpload(it.key)
@@ -884,7 +889,7 @@ export default function ModelConfigDialog({
                         size={MODEL_CONFIG_INLINE_GLYPH_PX * TARO_RPX_PER_PX}
                         color="var(--color-destructive-foreground)"
                       />
-                    </View>
+                    </Button>
                   )}
                 </View>
                 <Text className="text-label text-muted-foreground mt-xs">
@@ -947,9 +952,10 @@ export default function ModelConfigDialog({
                   />
                 </View>
                 {/* 克隆音色 - 上传音频文件 */}
-                <View
+                <Button
+                  variant="ghost"
                   className="flex items-center rounded-md border border-line-container"
-                  style={modelConfigMenuRowStyle(MODEL_CONFIG_MENU_ROW_PAD_Y_PX, toUnit)}
+                  style={{ ...modelConfigMenuRowStyle(MODEL_CONFIG_MENU_ROW_PAD_Y_PX, toUnit), height: 'auto', paddingLeft: 0, paddingRight: 0 }}
                   onClick={() => {
                     setShowAudioMenu(false)
                     handleUpload('audio')
@@ -984,7 +990,7 @@ export default function ModelConfigDialog({
                     size={MODEL_CONFIG_INLINE_GLYPH_PX * TARO_RPX_PER_PX}
                     color="var(--color-muted-foreground)"
                   />
-                </View>
+                </Button>
               </View>
             </View>
           )}
