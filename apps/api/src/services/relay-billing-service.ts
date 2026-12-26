@@ -91,6 +91,7 @@ import { stripLiteLLMPrefix } from '../utils/litellm-prefix.js'
 import {
   nonNegativeNumber,
   pickPricingRowForCallType,
+  resolvePublicDisplayBasePrices,
   resolveRelayPriceMultiplier,
   selectModelConfigRow,
   type PricingCallType,
@@ -1144,10 +1145,25 @@ export async function calculateCost(
   const creditsPricedRow = pricingRow?.billingMode === 'per_credit'
 
   if (pricingRow) {
-    baseInputPricePer1k = pricingRow.inputTokenPrice
-    baseOutputPricePer1k = pricingRow.outputTokenPrice
-    source = 'ai_pricing'
     billingMode = (pricingRow.billingMode as CalculateCostResult['billingMode']) ?? 'token'
+    if (billingMode === 'token') {
+      // token 计费基础价与公开目录共用同一判据：优先渠道配置售价（成本×3 真源），
+      // 配置行缺价才回落 ai_pricing；避免旧全局定价行盖掉 SwiftAPI 等渠道的修正价。
+      const resolvedBase = resolvePublicDisplayBasePrices({
+        configInput: modelRow?.inputPricePer1k,
+        configOutput: modelRow?.outputPricePer1k,
+        pricingRow,
+      })
+      baseInputPricePer1k = resolvedBase.inputBase
+      baseOutputPricePer1k = resolvedBase.outputBase
+      const hasConfigPrice =
+        Number(modelRow?.inputPricePer1k ?? 0) > 0 && Number(modelRow?.outputPricePer1k ?? 0) > 0
+      source = hasConfigPrice ? 'model_config' : 'ai_pricing'
+    } else {
+      baseInputPricePer1k = pricingRow.inputTokenPrice
+      baseOutputPricePer1k = pricingRow.outputTokenPrice
+      source = 'ai_pricing'
+    }
   } else if (modelRow) {
     baseInputPricePer1k = Number(modelRow.inputPricePer1k ?? 0)
     baseOutputPricePer1k = Number(modelRow.outputPricePer1k ?? 0)

@@ -147,7 +147,22 @@ describe('relay-billing-service — prompt cache 折扣计费', () => {
       expect(result.cacheReadCostCents).toBe(0)
       expect(result.cacheCreationCostCents).toBe(0)
       expect(result.totalCostCents).toBe(25)
-      expect(result.source).toBe('ai_pricing')
+      // 配置行分项售价与 ai_pricing 同价，按统一口径以配置售价为来源
+      expect(result.source).toBe('model_config')
+    })
+
+    it('配置售价优先于旧 ai_pricing 高价行(避免 Kimi 等公开倍率被旧行抬高)', async () => {
+      mockDbReadSelect
+        .mockReturnValueOnce(
+          chain([{ inputPricePer1k: 4.32, outputPricePer1k: 21.6, relayPriceMultiplier: '1.2' }]),
+        )
+        .mockReturnValueOnce(chain([{ inputTokenPrice: 17.28, outputTokenPrice: 86.4 }]))
+
+      const result = await calculateCost('kimi-test', 1000, 1000)
+      expect(result.source).toBe('model_config')
+      expect(result.inputCostCents).toBeCloseTo(5.184, 6)
+      expect(result.outputCostCents).toBeCloseTo(25.92, 6)
+      expect(result.totalCostCents).toBeCloseTo(31.104, 6)
     })
 
     it('传空 options 也回归原价', async () => {

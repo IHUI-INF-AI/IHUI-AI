@@ -236,7 +236,8 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
       }
 
       // 同模型多配置行先归组，再用与计费相同的选行器选出唯一展示行；
-      // 基础价优先取 ai_pricing 生效价，保证「页面看到的价格 × 倍率」与实际扣费完全一致。
+      // 基础价优先取渠道配置售价（成本×3 真源），配置行缺价才回落 ai_pricing，
+      // 与网关 calculateCost 同源，保证「页面看到的价格 × 倍率」与实际扣费一致。
       const rowsByModel = new Map<string, typeof rows>()
       for (const row of rows) {
         const key = pricingLookupKey(row.modelId)

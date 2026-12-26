@@ -1,9 +1,13 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * 网关定价一致性单一真相源。
  *
  * 公开目录展示价与实际计费必须走同一套口径：
  * 1. 同一模型多条配置行时，展示与计费都调用 pickModelConfigRow 选出同一行；
- * 2. 基础单价优先取当前生效的 aiPricing token 价（真实计费口径），缺省才回落配置行；
+ * 2. token 基础单价以配置行分项售价为真源（渠道隔离、成本×3 同源），配置行缺价才回落 aiPricing；
  * 3. 倍率统一由 resolveRelayPriceMultiplier 归一：0、负数、非法值都按 1 倍，
  *    不会出现「展示 0 元、实际按 1 倍扣费」或「负数倍率免费」；
  * 4. 查表键统一走 pricingLookupKey（官方名归一 + 小写），配置表与定价表不区分大小写；
@@ -150,8 +154,10 @@ function finiteOr(value: unknown, fallback: number): number {
 }
 
 /**
- * 公开目录基础单价：生效的 aiPricing token 行存在时取真实计费基础价，
- * 与 calculateCost 完全同源；没有该行（或非 token 计费）才回落配置行基础价。
+ * 公开目录与网关计费共用的 token 基础单价解析：
+ * 配置行分项售价是渠道隔离后的真源（售 = 采购成本×3），优先使用；
+ * 配置行缺价（0/NULL）或非 token 计费才回落 aiPricing 生效行。
+ * 同一模型跨渠道并存时，调用方已先按 pickModelConfigRow 选定唯一配置行。
  */
 export function resolvePublicDisplayBasePrices(args: {
   configInput: number | string | null | undefined
@@ -163,9 +169,14 @@ export function resolvePublicDisplayBasePrices(args: {
   const pricingRow = args.pricingRow ?? null
   const isTokenPricingRow =
     pricingRow !== null && ((pricingRow.billingMode ?? 'token') as string) === 'token'
-  if (!isTokenPricingRow) return { inputBase: configInput, outputBase: configOutput }
+  const hasConfigPrice = configInput > 0 && configOutput > 0
+  if (!isTokenPricingRow || hasConfigPrice) {
+    return { inputBase: configInput, outputBase: configOutput }
+  }
   return {
-    inputBase: Math.max(0, finiteOr(pricingRow.inputTokenPrice, configInput)),
-    outputBase: Math.max(0, finiteOr(pricingRow.outputTokenPrice, configOutput)),
+    inputBase: configInput > 0 ? configInput : Math.max(0, finiteOr(pricingRow.inputTokenPrice, 0)),
+    outputBase:
+      configOutput > 0 ? configOutput : Math.max(0, finiteOr(pricingRow.outputTokenPrice, 0)),
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
