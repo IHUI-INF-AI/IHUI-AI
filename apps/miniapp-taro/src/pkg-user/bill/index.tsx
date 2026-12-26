@@ -238,7 +238,7 @@ export default function Bill() {
               {tt('bill.wxSubscribeDesc', '订阅后欠费催缴将推送到微信')}
             </Text>
           </View>
-          <View
+          <SharedButton variant="bare"
             className="shrink-0 rounded-xl bg-[var(--color-surface-light)] px-[28rpx] py-[12rpx]"
             hoverClass="opacity-60"
             onClick={() => void onSubscribe()}
@@ -246,7 +246,7 @@ export default function Bill() {
             <Text className="text-body-sm leading-[normal] font-medium text-primary">
               {tt('bill.subscribe', '订阅')}
             </Text>
-          </View>
+          </SharedButton>
         </View>
 
         {/* 学费账单(报名维度) */}

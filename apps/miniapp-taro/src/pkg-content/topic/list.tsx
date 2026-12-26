@@ -14,6 +14,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import EmptyState from '@/components/EmptyState'
 import LineIcon from '@/components/LineIcon'
 import { readCarrierParams } from '@/rn-compat/navigation'
+import Button from '@/components/Button'
 
 interface TopicItem {
   id: string
@@ -158,14 +159,14 @@ export default function TopicListPage() {
             {/* 分类 tab 对齐 RN tab:radius 20dp(rpx)→20rpx / bg card;active bg muted + text.primary */}
             <View className="flex gap-[16rpx] mb-[20rpx]">
               {tabs.map((tab) => (
-                <View
+                <Button variant="bare"
                   key={tab.key}
                   className={`flex-1 flex items-center justify-center h-[64rpx] text-body-sm leading-[normal] rounded-lg ${activeTab === tab.key ? 'text-foreground bg-muted font-semibold' : 'text-[var(--color-text-tertiary)] bg-card'}`}
                   onClick={() => switchTab(tab.key)}
                   hoverClass="opacity-60"
                 >
                   <Text>{tt(tab.label, tab.fb)}</Text>
-                </View>
+                </Button>
               ))}
             </View>
 
@@ -173,7 +174,7 @@ export default function TopicListPage() {
             {list.length > 0 ? (
               <View className="flex flex-col gap-[16rpx]">
                 {list.map((item) => (
-                  <View
+                  <Button variant="bare"
                     key={item.id}
                     className="flex items-center bg-card rounded-lg p-[24rpx]"
                     hoverClass="opacity-85"
@@ -220,7 +221,7 @@ export default function TopicListPage() {
                       className="ml-[16rpx] shrink-0"
                       color="var(--color-text-tertiary)"
                     />
-                  </View>
+                  </Button>
                 ))}
               </View>
             ) : null}

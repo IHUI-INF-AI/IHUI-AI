@@ -6,6 +6,7 @@ import { useTt } from '@/i18n'
 import EmptyState from '@/components/EmptyState'
 import { View, Text, Image } from '@tarojs/components'
 import { UnreadCountBadge } from './UnreadCountBadge'
+import Button from '@/components/Button'
 
 export interface PrivateMessageItem {
   id: string
@@ -37,7 +38,7 @@ export default function PrivateMessageList({ list, onClick }: PrivateMessageList
   return (
     <View className="bg-card">
       {list.map((item) => (
-        <View
+        <Button variant="bare"
           key={item.id}
           className="flex items-center px-md py-md mb-[12rpx]"
           onClick={() => onClick?.(item)}
@@ -73,7 +74,7 @@ export default function PrivateMessageList({ list, onClick }: PrivateMessageList
               {item.unread > 0 && <UnreadCountBadge count={item.unread} className="ml-sm" />}
             </View>
           </View>
-        </View>
+        </Button>
       ))}
     </View>
   )

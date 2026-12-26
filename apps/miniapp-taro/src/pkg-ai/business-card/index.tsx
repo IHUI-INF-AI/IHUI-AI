@@ -147,14 +147,14 @@ export default function BusinessCardIndex() {
               </View>
             </View>
           ) : (
-            <View className="upload-placeholder" onClick={onUploadClick} hoverClass="opacity-85">
+            <SharedButton variant="bare" className="upload-placeholder" onClick={onUploadClick} hoverClass="opacity-85">
               <Text className="upload-icon">+</Text>
               <Text className="upload-text">
                 {uploading
                   ? tt('businessCardEditor.uploading', '上传中…')
                   : tt('businessCardEditor.uploadPlaceholder', '上传名片')}
               </Text>
-            </View>
+            </SharedButton>
           )}
         </View>
       </View>

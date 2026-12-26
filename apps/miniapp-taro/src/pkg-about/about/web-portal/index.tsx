@@ -35,6 +35,7 @@ import {
   toSsoRedirectUri,
   type WebPortalEntry,
 } from '@/constants/web-portal'
+import Button from '@/components/Button'
 
 export default function WebPortalPage() {
   const { t } = useI18n()
@@ -93,7 +94,7 @@ export default function WebPortalPage() {
             </Text>
             <View className="flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-[color:var(--color-line-container)]">
               {section.entries.map((entry) => (
-                <View
+                <Button variant="bare"
                   key={entry.key}
                   className="flex min-h-[120rpx] items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
                   onClick={() => void openEntry(entry)}
@@ -103,7 +104,7 @@ export default function WebPortalPage() {
                     {tt(entry.titleKey, entry.fallbackLabel)}
                   </Text>
                   <LineIcon name="chevron-right" size={24} color="var(--color-text-tertiary)" />
-                </View>
+                </Button>
               ))}
             </View>
           </View>
