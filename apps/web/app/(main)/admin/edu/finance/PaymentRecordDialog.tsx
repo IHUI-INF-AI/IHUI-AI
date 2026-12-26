@@ -119,12 +119,12 @@ export function PaymentRecordDialog({ open, onClose }: Props) {
           </DialogHeader>
           {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
-            <Label>{t('enrollmentLabel')}</Label>
+            <Label htmlFor="pr-enrollment">{t('enrollmentLabel')}</Label>
             <Select
               value={form.enrollmentId}
               onValueChange={(v) => setForm({ ...form, enrollmentId: v })}
             >
-              <SelectTrigger>
+              <SelectTrigger id="pr-enrollment">
                 <SelectValue placeholder={t('enrollmentPlaceholder')} />
               </SelectTrigger>
               <SelectContent>
@@ -180,12 +180,12 @@ export function PaymentRecordDialog({ open, onClose }: Props) {
               />
             </div>
             <div className="space-y-2">
-              <Label>{t('payWayLabel')}</Label>
+              <Label htmlFor="pr-method">{t('payWayLabel')}</Label>
               <Select
                 value={form.paymentMethod}
                 onValueChange={(v) => setForm({ ...form, paymentMethod: v })}
               >
-                <SelectTrigger>
+                <SelectTrigger id="pr-method">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -198,8 +198,9 @@ export function PaymentRecordDialog({ open, onClose }: Props) {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>{t('remarkLabel')}</Label>
+              <Label htmlFor="pr-remark">{t('remarkLabel')}</Label>
               <Input
+                id="pr-remark"
                 value={form.remark}
                 onChange={(e) => setForm({ ...form, remark: e.target.value })}
                 placeholder={t('remarkPlaceholder')}
