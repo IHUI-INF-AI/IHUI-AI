@@ -273,13 +273,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             ?
           </Text>
         </Button>
-        <Image
-          ariaLabel={t('ai.history.title')}
-          src={fileIcon}
-          className="nav-history w-[30rpx] h-[30rpx]"
-          mode="aspectFit"
-          onClick={() => setHistoryDrawerVisible(true)}
-        />
+        <Button variant="bare" ariaLabel={t('ai.history.title')} hoverClass="opacity-60" onClick={() => setHistoryDrawerVisible(true)}><Image src={fileIcon} className="nav-history w-[30rpx] h-[30rpx]" mode="aspectFit" /></Button>
         {messages.length ? (
           <Button variant="bare" hoverClass="opacity-60" onClick={clearChat}>
             <Text className="nav-clear">{t('ai.clear')}</Text>
@@ -328,15 +322,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
       {selectedMaterial ? (
         <View className="material-tag">
           <Text className="material-tag-text">{selectedMaterial.title}</Text>
-          <LineIcon
-            ariaRole="button"
-            ariaLabel={t('a11y.closeTag')}
-            name="x"
-            size={32}
-            color="var(--color-muted-foreground)"
-            className="material-tag-close"
-            onClick={() => setSelectedMaterial(null)}
-          />
+          <Button variant="bare" ariaLabel={t('a11y.closeTag')} ariaRole="button" hoverClass="opacity-60" onClick={() => setSelectedMaterial(null)}><LineIcon name="x" size={32} color="var(--color-muted-foreground)" className="material-tag-close" /></Button>
         </View>
       ) : null}
 
@@ -507,41 +493,19 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             /
           </Text>
         </Button>
-        <Image
-          ariaLabel={t('ai.materialPopup.title')}
-          src={floderInputIcon}
-          className="tool-icon w-[40rpx] h-[40rpx]"
-          mode="aspectFit"
-          onClick={openMaterialDrawer}
-        />
-        <LineIcon
-          ariaRole="button"
-          ariaLabel={t('aiSkill.title')}
-          name="brain"
-          size={40}
-          color="var(--color-muted-foreground)"
-          className="tool-icon w-[40rpx] h-[40rpx]"
-          onClick={(e) => {
+        <Button variant="bare" ariaLabel={t('ai.materialPopup.title')} hoverClass="opacity-60" onClick={openMaterialDrawer}><Image src={floderInputIcon} className="tool-icon w-[40rpx] h-[40rpx]" mode="aspectFit" /></Button>
+        <Button variant="bare" ariaLabel={t('aiSkill.title')} ariaRole="button" hoverClass="opacity-60" onClick={(e) => {
             // 技能图标嵌在输入区内,不 stopPropagation 会穿透触发外层 onFocus/onClick,
             // 弹起键盘后又立刻被弹层顶掉。
             e.stopPropagation()
             openSkillsPopup()
-          }}
-        />
+          }}><LineIcon name="brain" size={40} color="var(--color-muted-foreground)" className="tool-icon w-[40rpx] h-[40rpx]" /></Button>
         {/* 模型参数入口(2026-12-07 接活):与上方工具图标同族,矢量 LineIcon,字色 muted-foreground。
             点开挂载 ModelConfigDialog(default 变体);不 stopPropagation 会穿透输入区聚焦。 */}
-        <LineIcon
-          ariaRole="button"
-          ariaLabel={tt('model.configTitle', '模型配置')}
-          name="sliders-horizontal"
-          size={40}
-          color="var(--color-muted-foreground)"
-          className="tool-icon w-[40rpx] h-[40rpx]"
-          onClick={(e) => {
+        <Button variant="bare" ariaLabel={tt('model.configTitle', '模型配置')} ariaRole="button" hoverClass="opacity-60" onClick={(e) => {
             e.stopPropagation()
             setModelConfigVisible(true)
-          }}
-        />
+          }}><LineIcon name="sliders-horizontal" size={40} color="var(--color-muted-foreground)" className="tool-icon w-[40rpx] h-[40rpx]" /></Button>
       </View>
       <InputArea
         variant="ai-home"
@@ -790,14 +754,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               >
                 {t('ai.chatMessageItem.thinkingProcess')}
               </Text>
-              <LineIcon
-                ariaRole="button"
-                ariaLabel={t('a11y.close')}
-                name="x"
-                size={32}
-                color="var(--color-muted-foreground)"
-                onClick={() => setReasoningPopupVisible(false)}
-              />
+              <Button variant="bare" ariaLabel={t('a11y.close')} ariaRole="button" hoverClass="opacity-60" onClick={() => setReasoningPopupVisible(false)}><LineIcon name="x" size={32} color="var(--color-muted-foreground)" /></Button>
             </View>
             <Text
               style={{
