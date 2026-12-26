@@ -355,7 +355,7 @@ function useRealtimeVoiceController(
   }, [])
 
   /** 统一收尾语音会话:本地 stop、服务端 closed 或底层异常断开都走这一份清理,保证可再次 start。 */
-  const cleanupVoiceSession = React.useCallback((keepReconnectIntent = false) => {
+  const cleanupVoiceSession = React.useCallback((keepReconnectIntent = false, keepScreenContinuity = false) => {
     const keepCapture =
       keepReconnectIntent &&
       !stoppedRef.current &&
@@ -378,7 +378,7 @@ function useRealtimeVoiceController(
     voiceTextUnlistenRef.current?.()
     voiceTextUnlistenRef.current = null
     applyMuted(false)
-    clientRef.current?.close()
+    clientRef.current?.close({ keepScreenContinuity })
     clientRef.current = null
     if (!keepCapture) {
       procRef.current?.disconnect()
@@ -740,7 +740,7 @@ function useRealtimeVoiceController(
             return
           }
           // 首次建连失败也走统一收尾:解绑 HUD 监听、关闭半开客户端、清空看屏/音频状态,再保留错误提示
-          cleanupVoiceSession()
+          cleanupVoiceSession(false, keepBackgroundWatch)
           setErrorText(toFriendlyOr(e, '连接失败'))
           setState('error')
           return
@@ -851,8 +851,11 @@ function useRealtimeVoiceController(
   startRef.current = start
 
   const stop = React.useCallback(() => {
-    watchContinuityIdRef.current = null
-    cleanupVoiceSession()
+    const keepBackgroundWatch = backgroundWatchRef.current
+    // 显式后台看屏仍开启时,停语音只是切回免开麦待命:保留同一续接令牌与摘要;
+    // 未开启后台看屏才是真正结束看屏会话,清令牌并让服务端按显式关闭丢弃暂存。
+    if (!keepBackgroundWatch) watchContinuityIdRef.current = null
+    cleanupVoiceSession(false, keepBackgroundWatch)
   }, [cleanupVoiceSession])
 
   /**

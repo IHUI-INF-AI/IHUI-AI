@@ -217,6 +217,19 @@ describe('VoiceStreamClient.close lifecycle', () => {
     second.client.close()
   })
 
+  it('close 可显式保留后台看屏续接，默认仍发无附加字段的旧 close', async () => {
+    const first = await connectedClient()
+    first.client.close({ keepScreenContinuity: true })
+    expect(first.socket.jsonFrames().at(-1)).toEqual({
+      type: 'close',
+      keepScreenContinuity: true,
+    })
+
+    const second = await connectedClient()
+    second.client.close()
+    expect(second.socket.jsonFrames().at(-1)).toEqual({ type: 'close' })
+  })
+
   it('本地主动 close 不补发 closed 事件', async () => {
     const { client, socket } = await connectedClient()
     const closed: string[] = []

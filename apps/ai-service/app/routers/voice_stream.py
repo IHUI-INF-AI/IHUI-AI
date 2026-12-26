@@ -1526,9 +1526,21 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             if kind == "close":
                 graceful_close = True
                 audit_session["state"] = STATE_CLOSED
-                voice_desktop_actions.forget_live_screen_continuity(
-                    user_id, watch_continuity_id
-                )
+                keep_continuity = payload_obj.get("keepScreenContinuity") is True
+                if (
+                    keep_continuity
+                    and watch_continuity_id
+                    and voice_desktop_actions.remember_live_screen_continuity(
+                        user_id, watch_continuity_id, live_screen
+                    )
+                ):
+                    # 停语音但显式后台看屏仍开启:先暂存给同令牌紧接重建的 watch-only 连接;
+                    # 停表回调不得清掉这份暂存,未带保留标记的普通关闭仍立即丢弃。
+                    preserve_screen_continuity = True
+                else:
+                    voice_desktop_actions.forget_live_screen_continuity(
+                        user_id, watch_continuity_id
+                    )
                 await screen_watcher.stop()
                 await live_screen.close()
                 await _cancel_turn()
@@ -1546,7 +1558,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     finally:
         audit_session["state"] = STATE_CLOSED
         # 非正常关闭(断网/心跳判死/进程异常断开)且带续接令牌:先暂存文字摘要再停表,
-        # 让同一令牌的新连接在短 TTL 内续接;显式 close/隐私/停止看屏走上面的清除路径。
+        # 让同一令牌的新连接在短 TTL 内续接;显式 close(未要求保留)/隐私/停止看屏走上面的清除路径。
         if (
             not graceful_close
             and watch_continuity_id
