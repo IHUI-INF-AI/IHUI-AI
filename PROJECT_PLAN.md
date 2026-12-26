@@ -18,6 +18,8 @@
 - [x] RP-10 〔千段租约〕 本机=lichunchuan-a47da79b 段=RP-1~RP-10(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 
 - [ ] G-83 [auto-triage] 邮件投递通道故障排查(24h 内连续失败 ≥2 封,查 SMTP 出口/进程/配额)(登记@2026-12-26/auto-triage;来源:mail-failure 哨兵;证据:failed=4 why=SMTP 通道不可用(缺 SMTP_HOST、SMTP_USER、SMTP_PASS) / Resend 请求失败: fetch failed)
+- [ ] O52 [deploy-feedback] [deploy_outcome/alert_firing] build-fail /deploy/build-fail 部署异常 ⇒ 排查链路并修复（登记@2026-12-26/deploy-feedback;来源:deploy_outcome;证据:dims=web action=build-fail 窗口=1440min count=2 first=2026-12-25T18:03:52.774Z last=2026-12-26T05:23:03.175Z route=/deploy/build-fail cause="构建失败,未切流,保持当前在线版本:next build 失败(确定性错误,不重试;exit=1)"）
+- [ ] O53 [deploy-feedback] [deploy_outcome/alert_firing] swap-fail /deploy/swap-fail 部署异常 ⇒ 排查链路并修复（登记@2026-12-26/deploy-feedback;来源:deploy_outcome;证据:dims=(none) action=swap-fail 窗口=1440min count=1 first=2026-12-25T17:17:21.283Z last=2026-12-25T17:17:21.283Z route=/deploy/swap-fail cause="灰度对照判据判红(闸 rc=9)⇒ 未切流,保持当前在线版本"）
 
 
 
