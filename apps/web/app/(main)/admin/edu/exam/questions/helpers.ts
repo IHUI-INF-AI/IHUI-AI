@@ -10,7 +10,6 @@ export const TYPE_BADGE: Record<string, string> = {
   judgment: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
   fill_blank: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
   subjective: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-  programming: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
 }
 
 export const TYPE_KEY: Record<string, string> = {
@@ -19,7 +18,6 @@ export const TYPE_KEY: Record<string, string> = {
   judgment: 'type.judgment',
   fill_blank: 'type.fill_blank',
   subjective: 'type.subjective',
-  programming: 'type.programming',
 }
 
 export const TYPES: { value: QType; label: string }[] = [
@@ -28,7 +26,6 @@ export const TYPES: { value: QType; label: string }[] = [
   { value: 'judgment', label: 'typeLabel.judgment' },
   { value: 'fill_blank', label: 'typeLabel.fill_blank' },
   { value: 'subjective', label: 'typeLabel.subjective' },
-  { value: 'programming', label: 'typeLabel.programming' },
 ]
 
 export const EMPTY: QForm = {
