@@ -20,6 +20,8 @@
 #   pwsh -File deploy/machine/install-machine.ps1 -Register -DryRun   # 只看计划任务注册计划（不落盘）
 #   pwsh -File deploy/machine/install-machine.ps1 -Register           # 注册计划任务（SYSTEM 主体原样；旧机管理员 SID 主体的改指当前账户）
 #   pwsh -File deploy/machine/install-machine.ps1 -Register -Force    # 已存在同名任务也按清单重写重注册
+#   pwsh -File deploy/machine/install-machine.ps1 -Register -Force -OnlyStale
+#       只重写「现役任务的动作仍指旧机缺失路径、且清单映射后已 ready」的任务（不新建、不动已正常任务、跳过 roster 有意停用）
 #   pwsh -File deploy/machine/install-machine.ps1 -RegisterServices   # 用 nssm 注册服务（先全部设为手动启动，不启动；同名任务/服务已存在则跳过）
 param(
     [switch]$Json,
@@ -27,6 +29,7 @@ param(
     [switch]$Apply,
     [switch]$Force,
     [switch]$Register,
+    [switch]$OnlyStale,
     [switch]$RegisterServices,
     [switch]$DryRun,
     [string]$Manifest = '',
@@ -255,11 +258,74 @@ function Convert-ManifestText {
     return $t
 }
 if ($Register) {
+    # -OnlyStale：只治「现役任务的动作仍指向旧机缺失路径」这一型（2026-12-26 立）。
+    # 旧机重装清单里有 70+ 条任务的动作仍是 D:\ 旧路径，Last Result 长期非零并被调度哨兵报失效；
+    # 这里复用同一份清单与同一套路径映射，只重写同时满足以下条件的任务：
+    #   ① 同名任务当前存在且未禁用；② 当前 XML 里至少有一枚路径映射后不存在；
+    #   ③ 清单里的映射结果已经 ready；④ roster 未登记 disabledIntent。
+    # 不新建任务、不动正常任务，因此可由部署环每轮幂等调用。
+    $rosterDisabled = @{}
+    try {
+        $rosterPath = Join-Path $RepoRoot 'scripts\data\scheduler-roster.json'
+        if (Test-Path -LiteralPath $rosterPath) {
+            $rjson = Get-Content -LiteralPath $rosterPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($rp in $rjson.tasks.PSObject.Properties) {
+                if ($rp.Value.disabledIntent -eq $true) { $rosterDisabled[$rp.Name.ToLower()] = $true }
+            }
+        }
+    } catch { $rosterDisabled = @{} }
+    $taskByName = @{}
+    foreach ($x in $tasks) { $taskByName[([string]$x.name).ToLower()] = $x }
+
     foreach ($t in $m.tasks) {
         $tname = ([string]$t.name).TrimStart('\')
         $xml = [string]$t.xml
         $registerCounts.total++
         $xml2 = $xml
+        $exists = ($null -ne $taskSet -and $taskSet.ContainsKey($tname.ToLower()))
+        $staleRefs = @()
+        if ($OnlyStale) {
+            if (-not $exists) {
+                $registerCounts.skippedNeedsDecision++
+                [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'skipped-not-existing'; detail = '' })
+                continue
+            }
+            if ($rosterDisabled.ContainsKey($tname.ToLower())) {
+                $registerCounts.skippedNeedsDecision++
+                [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'skipped-disabled-intent'; detail = '' })
+                continue
+            }
+            $curTask = Get-ScheduledTask -TaskName $tname -ErrorAction SilentlyContinue
+            if ($curTask -and ([string]$curTask.State -match 'Disabled')) {
+                $registerCounts.skippedNeedsDecision++
+                [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'skipped-disabled-state'; detail = '' })
+                continue
+            }
+            $curXml = ''
+            try { $curXml = [string](Export-ScheduledTask -TaskName $tname -ErrorAction Stop) } catch { $curXml = '' }
+            if (-not $curXml) {
+                $registerCounts.skippedNeedsDecision++
+                [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'skipped-unreadable-current'; detail = '' })
+                continue
+            }
+            $curParts = New-Object System.Collections.ArrayList
+            foreach ($tag in 'Command', 'Arguments', 'WorkingDirectory') {
+                foreach ($mm in [regex]::Matches($curXml, "<$tag>([\s\S]*?)</$tag>")) { [void]$curParts.Add($mm.Groups[1].Value) }
+            }
+            $curRefs = Map-Paths ($curParts -join ' ')
+            $staleRefs = @($curRefs | Where-Object { -not $_.exists } | ForEach-Object { $_.raw } | Select-Object -Unique)
+            if ($staleRefs.Count -eq 0) {
+                $registerCounts.alreadyRegistered++
+                [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'not-stale'; detail = '' })
+                continue
+            }
+            $man = $taskByName[$tname.ToLower()]
+            if (-not $man -or $man.status -ne 'ready') {
+                $registerCounts.skippedNeedsDecision++
+                [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'skipped-manifest-not-ready'; detail = (($staleRefs -join ',')) })
+                continue
+            }
+        }
         if ($xml -notmatch '<UserId>\s*S-1-5-18\s*</UserId>') {
             if ($curSid -and $xml -match '<UserId>\s*S-1-5-21-[\d-]+\s*</UserId>') {
                 $xml2 = [regex]::Replace($xml, '(?i)<UserId>\s*S-1-5-21-[\d-]+\s*</UserId>', ('<UserId>' + $curSid + '</UserId>'))
@@ -269,22 +335,21 @@ if ($Register) {
                 continue
             }
         }
-        $exists = ($null -ne $taskSet -and $taskSet.ContainsKey($tname.ToLower()))
-        if ($exists -and -not $Force) {
+        if ($exists -and -not ($Force -or $OnlyStale)) {
             $registerCounts.alreadyRegistered++
             [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'already-registered'; detail = '' })
             continue
         }
         if ($DryRun) {
             $registerCounts.wouldRegister++
-            [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'would-register'; detail = '' })
+            [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'would-register'; detail = (($staleRefs -join ',')) })
             continue
         }
         try {
             $newXml = Convert-ManifestText $xml2
             Register-ScheduledTask -TaskName $tname -Xml $newXml -Force -ErrorAction Stop | Out-Null
             $registerCounts.registered++
-            [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'registered'; detail = '' })
+            [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'registered'; detail = (($staleRefs -join ',')) })
         } catch {
             $registerCounts.failed++
             [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'failed'; detail = $_.Exception.Message })
@@ -418,6 +483,12 @@ if ($Json) {
     if ($Register) {
         Write-Output ("[install-machine] -Register: 共 {0} / 已注册 {1} / 将注册 {2} / 已存在 {3} / 跳过待定 {4} / 失败 {5}" -f $registerCounts.total, $registerCounts.registered, $registerCounts.wouldRegister, $registerCounts.alreadyRegistered, $registerCounts.skippedNeedsDecision, $registerCounts.failed)
         foreach ($x in $registerLog) { if ($x.status -eq 'failed') { Write-Output ("  [failed] {0} :: {1}" -f $x.name, $x.detail) } }
+        if ($OnlyStale -and -not $Json) {
+            foreach ($x in $registerLog) {
+                if ($x.status -eq 'registered') { Write-Output ("  [healed] {0} <- 旧动作缺失 {1}" -f $x.name, $x.detail) }
+                elseif ($x.status -eq 'would-register') { Write-Output ("  [would-heal] {0} <- 旧动作缺失 {1}" -f $x.name, $x.detail) }
+            }
+        }
     }
     if ($RegisterServices) {
         Write-Output ("[install-machine] -RegisterServices: 共 {0} / 已装 {1} / 将装 {2} / 已存在 {3} / 同名任务承载跳过 {4} / 未就绪跳过 {5} / 失败 {6}" -f $svcCounts.total, $svcCounts.installed, $svcCounts.wouldInstall, $svcCounts.alreadyRegistered, $svcCounts.skippedTaskCollision, $svcCounts.skippedNotReady, $svcCounts.failed)
