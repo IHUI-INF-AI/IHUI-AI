@@ -5,12 +5,17 @@
 'use client'
 
 import * as React from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
-// 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
-import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
+import { MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
 export interface DropdownItem {
   key: string
@@ -29,8 +34,6 @@ export interface DropdownItem {
   itemClassName?: string
 }
 
-const ITEM_CLASS = cn(MENU_ITEM_CLASS, 'relative')
-
 function ItemBody({ item }: { item: DropdownItem }) {
   return (
     <>
@@ -43,55 +46,35 @@ function ItemBody({ item }: { item: DropdownItem }) {
   )
 }
 
-/** 递归渲染 items:普通项 / 子菜单(children) */
+/** 递归渲染 items:普通项 / 子菜单(children)。浮层样式统一由 ui/dropdown-menu 承载 */
 function DropdownItems({ items }: { items: DropdownItem[] }) {
   return (
     <>
       {items.map((item) => {
         if (item.children?.length) {
           return (
-            <DropdownMenu.Sub key={item.key}>
-              <DropdownMenu.SubTrigger
-                disabled={item.disabled}
-                className={cn(
-                  ITEM_CLASS,
-                  'data-[state=open]:bg-accent data-[state=open]:text-accent-foreground',
-                  item.itemClassName,
-                )}
-              >
+            <DropdownMenuSub key={item.key}>
+              <DropdownMenuSubTrigger disabled={item.disabled} className={item.itemClassName}>
                 <ItemBody item={item} />
-                <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
-              </DropdownMenu.SubTrigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.SubContent
-                  sideOffset={4}
-                  // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
-                  collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
-                  className={cn(
-                    'z-popover min-w-[10rem] overflow-hidden rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md',
-                    'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 duration-(--duration-unified) ease-unified',
-                    item.contentClassName,
-                  )}
-                >
-                  <DropdownItems items={item.children} />
-                </DropdownMenu.SubContent>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Sub>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className={cn('min-w-[10rem]', item.contentClassName)}>
+                <DropdownItems items={item.children} />
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
           )
         }
         return (
-          <DropdownMenu.Item
+          <DropdownMenuItem
             key={item.key}
             disabled={item.disabled}
             onSelect={item.onSelect}
             className={cn(
-              ITEM_CLASS,
               item.danger && 'text-destructive focus:bg-destructive/10',
               item.itemClassName,
             )}
           >
             <ItemBody item={item} />
-          </DropdownMenu.Item>
+          </DropdownMenuItem>
         )
       })}
     </>
@@ -123,25 +106,17 @@ export function Dropdown({
   onOpenChange,
 }: DropdownProps) {
   return (
-    <DropdownMenu.Root open={open} onOpenChange={onOpenChange}>
-      <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          align={align}
-          side={side}
-          sideOffset={4}
-          // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
-          collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
-          className={cn(
-            'z-popover min-w-[10rem] overflow-hidden rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md',
-            'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 duration-(--duration-unified) ease-unified',
-            className,
-          )}
-        >
-          <DropdownItems items={items} />
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+    <DropdownMenu open={open} onOpenChange={onOpenChange}>
+      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+      <DropdownMenuContent
+        align={align}
+        side={side}
+        sideOffset={4}
+        className={cn('min-w-[10rem]', className)}
+      >
+        <DropdownItems items={items} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
