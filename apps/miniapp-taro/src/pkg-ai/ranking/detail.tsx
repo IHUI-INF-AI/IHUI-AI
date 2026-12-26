@@ -345,7 +345,7 @@ export default function RankingDetailPage() {
                   const name = pick(raw, ['name', 'title'])
                   return (
                     <ThemeRoot key={String(it.id)}>
-                      <View
+                      <Button variant="bare"
                         className="drawer-item"
                         onClick={() => {
                           const itemId = it.id
@@ -356,7 +356,7 @@ export default function RankingDetailPage() {
                         hoverClass="opacity-60"
                       >
                         <Text className="drawer-item-text">{name || '-'}</Text>
-                      </View>
+                      </Button>
                     </ThemeRoot>
                   )
                 })}

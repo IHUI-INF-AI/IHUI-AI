@@ -5,6 +5,7 @@
 import { useTt, type TtFn } from '@/i18n'
 import EmptyState from '@/components/EmptyState'
 import { View, Text, Image } from '@tarojs/components'
+import Button from '@/components/Button'
 
 export interface SystemNoticeItem {
   id: string
@@ -47,9 +48,9 @@ export default function SystemNotice({ list, onClick }: SystemNoticeProps) {
   return (
     <View className="px-md py-sm">
       {list.map((item) => (
-        <View
+        <Button variant="bare"
           key={item.id}
-          className="flex bg-card rounded-lg p-md mb-sm"
+          className="flex bg-card rounded-lg p-md mb-sm items-start justify-start"
           onClick={() => onClick?.(item)}
           hoverClass="opacity-60"
         >
@@ -81,7 +82,7 @@ export default function SystemNotice({ list, onClick }: SystemNoticeProps) {
             </Text>
             <Text className="text-badge text-muted-foreground mt-xs">{item.createdAt}</Text>
           </View>
-        </View>
+        </Button>
       ))}
     </View>
   )

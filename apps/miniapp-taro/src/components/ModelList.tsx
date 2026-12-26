@@ -61,6 +61,7 @@ import {
   historyLabel,
   splitModelCatalog,
 } from '@/utils/model-catalog'
+import Button from '@/components/Button'
 
 export type ModelItem = LlmModel
 
@@ -328,7 +329,7 @@ export default function ModelList({
 
         {/* Agent 模式选项(对齐原项目 chu-row pitch === -1)*/}
         {agentVisible ? (
-          <View
+          <Button variant="bare"
             className={cn(
               'ai-chu-row',
               animateEntrance && 'ai-slide-up',
@@ -407,14 +408,14 @@ export default function ModelList({
                 />
               </View>
             ) : null}
-          </View>
+          </Button>
         ) : null}
 
         {/* 默认模型列表项:只展示"最新 + 对话类" */}
         {split.primary.map((model, index) => {
           const selected = selectedSet.has(String(model.id))
           return (
-            <View
+            <Button variant="bare"
               key={model.id}
               className={cn(
                 'ai-chu-row',
@@ -573,13 +574,13 @@ export default function ModelList({
                   </View>
                 ) : null}
               </View>
-            </View>
+            </Button>
           )
         })}
 
         {/* ===== 历史模型折叠区(默认收起,点按钮才展开) ===== */}
         {split.archivedCount > 0 ? (
-          <View
+          <Button variant="bare"
             className="ai-chu-row"
             style={{ background: 'var(--color-muted)', marginTop: rpx(10) }}
             onClick={() => setHistoryExpanded((v) => !v)}
@@ -601,7 +602,7 @@ export default function ModelList({
             >
               {showArchived ? collapseLabel(locale) : expandLabel(locale)}
             </Text>
-          </View>
+          </Button>
         ) : null}
 
         {showArchived
@@ -625,7 +626,7 @@ export default function ModelList({
                 {group.items.map((model) => {
                   const selected = selectedSet.has(String(model.id))
                   return (
-                    <View
+                    <Button variant="bare"
                       key={model.id}
                       className={cn(
                         'ai-chu-row',
@@ -694,7 +695,7 @@ export default function ModelList({
                           </View>
                         ) : null}
                       </View>
-                    </View>
+                    </Button>
                   )
                 })}
               </View>
@@ -752,7 +753,7 @@ export default function ModelList({
       {split.primary.map((model) => {
         const selected = selectedSet.has(String(model.id))
         return (
-          <View
+          <Button variant="bare"
             key={model.id}
             className={`flex items-center py-[20rpx] px-md mb-sm rounded-lg transition-colors ${
               selected ? 'bg-muted' : 'bg-card'
@@ -786,13 +787,13 @@ export default function ModelList({
             <Text className="ml-sm text-label text-muted-foreground shrink-0">
               {categoryLabel(categoryOf(model))}
             </Text>
-          </View>
+          </Button>
         )
       })}
 
       {/* ===== 历史模型折叠区(默认收起) ===== */}
       {split.archivedCount > 0 ? (
-        <View
+        <Button variant="bare"
           className="flex items-center justify-between px-md py-[20rpx] mb-sm rounded-lg bg-muted"
           onClick={() => setHistoryExpanded((v) => !v)}
           hoverClass="opacity-60"
@@ -805,7 +806,7 @@ export default function ModelList({
           <Text className="text-body text-muted-foreground">
             {showArchived ? collapseLabel(locale) : expandLabel(locale)}
           </Text>
-        </View>
+        </Button>
       ) : null}
 
       {showArchived
@@ -823,7 +824,7 @@ export default function ModelList({
               {group.items.map((model) => {
                 const selected = selectedSet.has(String(model.id))
                 return (
-                  <View
+                  <Button variant="bare"
                     key={model.id}
                     className={`flex items-center py-[20rpx] px-md mb-sm rounded-lg transition-colors ${
                       selected ? 'bg-muted' : 'bg-card'
@@ -857,7 +858,7 @@ export default function ModelList({
                     <Text className="ml-sm text-label text-muted-foreground shrink-0">
                       {categoryLabel(group.category)}
                     </Text>
-                  </View>
+                  </Button>
                 )
               })}
             </View>
