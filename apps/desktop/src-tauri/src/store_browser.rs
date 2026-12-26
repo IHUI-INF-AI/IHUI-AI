@@ -325,6 +325,108 @@ fn load_session_seed(platform_code: &str) -> Option<serde_json::Value> {
     v.get("systems")?.get(platform_code).cloned()
 }
 
+/// 判断种子里的 Cookie 是否覆盖目标主机（按浏览器同款域匹配，避免把别家域 Cookie 发出去）。
+fn seed_cookie_header_for_host(seed: &serde_json::Value, host: &str) -> Option<String> {
+    let cookies = seed.get("cookies")?.as_array()?;
+    let host = host.trim().trim_end_matches('.').to_ascii_lowercase();
+    let mut parts: Vec<String> = Vec::new();
+    for c in cookies {
+        let name = c.get("name").and_then(|v| v.as_str()).unwrap_or("").trim();
+        let value = c.get("value").and_then(|v| v.as_str()).unwrap_or("");
+        if name.is_empty() {
+            continue;
+        }
+        let domain = c
+            .get("domain")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .trim_start_matches('.')
+            .to_ascii_lowercase();
+        if domain.is_empty() || !(host == domain || host.ends_with(&format!(".{domain}"))) {
+            continue;
+        }
+        parts.push(format!("{name}={value}"));
+    }
+    if parts.is_empty() {
+        None
+    } else {
+        Some(parts.join("; "))
+    }
+}
+
+/// 启动自动打开后台标签前的轻量探活：只给「种子仍在且平台接口仍认这枚会话」的平台
+/// 建隐藏页。未登录/已过期的平台不建任何 WebView（当前实测多数平台停在登录页却常驻
+/// 渲染进程），等用户主动点开登录或后续云端 HTTP 保活接管；手动打开不受此限制。
+async fn store_seed_session_alive(p: &AutoOpenPlatform) -> bool {
+    let Some(seed) = load_session_seed(p.provider_code) else {
+        return false;
+    };
+    let Some(base) = tauri::Url::parse(p.login_url).ok() else {
+        return false;
+    };
+    let hint = if p.keepalive_hint.starts_with("http://") || p.keepalive_hint.starts_with("https://") {
+        p.keepalive_hint.to_string()
+    } else {
+        format!(
+            "{}{}",
+            base.origin().ascii_serialization(),
+            p.keepalive_hint
+        )
+    };
+    let Ok(url) = reqwest::Url::parse(&hint) else {
+        return false;
+    };
+    let Some(host) = url.host_str().map(str::to_string) else {
+        return false;
+    };
+    let Some(cookie) = seed_cookie_header_for_host(&seed, &host) else {
+        return false;
+    };
+    let Ok(client) = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(std::time::Duration::from_secs(8))
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0")
+        .build()
+    else {
+        return false;
+    };
+    match client
+        .get(url)
+        .header(reqwest::header::COOKIE, cookie)
+        .header(reqwest::header::ACCEPT, "text/html,application/json;q=0.9,*/*;q=0.8")
+        .send()
+        .await
+    {
+        Ok(resp) => {
+            let status = resp.status();
+            if status.is_success() {
+                log::info!(
+                    "[store-browser] 平台 {} 种子会话探活通过({}),本次保留后台保活",
+                    p.provider_code,
+                    status.as_u16()
+                );
+                true
+            } else {
+                log::info!(
+                    "[store-browser] 平台 {} 种子会话已失效({}),不自动打开后台标签",
+                    p.provider_code,
+                    status.as_u16()
+                );
+                false
+            }
+        }
+        Err(e) => {
+            log::info!(
+                "[store-browser] 平台 {} 种子会话探活失败,不自动打开后台标签: {}",
+                p.provider_code,
+                e
+            );
+            false
+        }
+    }
+}
+
 /// 把登录态种子拼成页面初始化脚本:在页面脚本之前写 Cookie/LocalStorage/SessionStorage。
 ///
 /// 语义是**每页只补缺**(见下方循环里的 `if (existing[c.name])`):同名 Cookie 已在就跳过,
@@ -2409,6 +2511,7 @@ pub async fn open_store_accounts_as_tabs(
 ) -> Result<usize, String> {
     let _opening_guard = StoreTabsOpeningGuard::enter();
     ensure_keepalive(app);
+    let startup_auto_open = only.is_none();
     let mut opened = 0usize;
     let mut first_id: Option<u64> = None;
     let mut visible_id: Option<u64> = None;
@@ -2435,6 +2538,11 @@ pub async fn open_store_accounts_as_tabs(
                 opened += 1;
                 continue;
             }
+        }
+        // 启动自动打开只保留「确实还有已登录会话」的平台；未登录/过期的不建隐藏
+        // WebView（省下每平台一个渲染进程的内存），用户手动点开登录时仍按原流程建标签。
+        if startup_auto_open && !store_seed_session_alive(p).await {
+            continue;
         }
         let Some((id, _label)) = crate::embedded_browser::open_background_tab_for_url(
             app.clone(),
@@ -2491,6 +2599,10 @@ pub async fn open_store_accounts_as_tabs(
     }
     start_pending_seed_worker(app);
     if opened == 0 {
+        if startup_auto_open {
+            log::info!("[store-browser] 启动自动打开: 没有探活有效的已登录商店后台，跳过建隐藏标签");
+            return Ok(0);
+        }
         return Err("没有需要打开的商店后台(检查 only 点名)".to_string());
     }
     log::info!(
