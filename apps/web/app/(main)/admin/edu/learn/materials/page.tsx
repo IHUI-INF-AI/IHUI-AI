@@ -18,7 +18,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { isNotFound } from '@/lib/api-error'
 
 import { MaterialsFilter } from './MaterialsFilter'
 import { MaterialsTable } from './MaterialsTable'
@@ -114,7 +113,6 @@ export default function EduLearnMaterialsPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
-  const noEndpoint = isNotFound(error)
 
   React.useEffect(() => {
     if (page > totalPages) setPage(totalPages)
@@ -139,7 +137,6 @@ export default function EduLearnMaterialsPage() {
         isLoading={isLoading}
         error={error as Error | null}
         onRetry={() => void refetch()}
-        noEndpoint={noEndpoint}
         onEdit={openEdit}
         onDelete={(m) => {
           void confirmDialog({ title: t('deleteConfirm', { title: m.title }) }).then((ok) => {

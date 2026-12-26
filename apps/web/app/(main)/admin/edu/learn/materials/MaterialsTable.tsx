@@ -21,7 +21,6 @@ interface Props {
   isLoading: boolean
   error: Error | null
   onRetry?: () => void
-  noEndpoint: boolean
   onEdit: (m: Material) => void
   onDelete: (m: Material) => void
   deletePending: boolean
@@ -32,20 +31,19 @@ export function MaterialsTable({
   isLoading,
   error,
   onRetry,
-  noEndpoint,
   onEdit,
   onDelete,
   deletePending,
 }: Props) {
   const t = useTranslations('admin.edu.learn.materials')
-  if (error && !noEndpoint) {
+  if (error) {
     return (
       <ErrorState
         dense
         message={t('loadFailed')}
         hint={toUserFriendlyMessage(error)}
         onRetry={onRetry}
-              retryLabel={t('retry')}
+            retryLabel={t('retry')}
       />
     )
   }
@@ -144,17 +142,10 @@ export function MaterialsTable({
       rowKey={(m, index) => String(m.id ?? index)}
       loading={isLoading}
       emptyState={
-        noEndpoint ? (
-          <>
-            <FolderTree className="empty-state-icon" />
-            {t('endpointNotConfigured')}
-          </>
-        ) : (
-          <>
-            <FolderTree className="empty-state-icon" />
-            {t('empty')}
-          </>
-        )
+        <>
+          <FolderTree className="empty-state-icon" />
+          {t('empty')}
+        </>
       }
       rowClassName="hover:bg-muted/30"
     />

@@ -21,7 +21,6 @@ interface Props {
   isLoading: boolean
   error: Error | null
   onRetry?: () => void
-  noEndpoint: boolean
   onEdit: (t: Topic) => void
   onDelete: (t: Topic) => void
   deletePending: boolean
@@ -32,20 +31,19 @@ export function CommunityTable({
   isLoading,
   error,
   onRetry,
-  noEndpoint,
   onEdit,
   onDelete,
   deletePending,
 }: Props) {
   const t = useTranslations('admin.edu.learn.community')
-  if (error && !noEndpoint) {
+  if (error) {
     return (
       <ErrorState
         dense
         message={t('loadFailed')}
         hint={toUserFriendlyMessage(error)}
         onRetry={onRetry}
-              retryLabel={t('retry')}
+            retryLabel={t('retry')}
       />
     )
   }
@@ -149,12 +147,7 @@ export function CommunityTable({
       rowKey={(topic, index) => String(topic.id ?? index)}
       loading={isLoading}
       emptyState={
-        noEndpoint ? (
-          <>
-            <Users className="empty-state-icon" />
-            {t('endpointNotConfigured')}
-          </>
-        ) : rows.length === 0 ? (
+        rows.length === 0 ? (
           <>
             <Users className="empty-state-icon" />
             {t('empty')}

@@ -19,7 +19,6 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { isNotFound } from '@/lib/api-error'
 import { exportAllFromApi } from '@/lib/export-utils'
 import { useBatchMutation } from '@/hooks/use-batch-mutation'
 
@@ -200,7 +199,6 @@ export default function EduLearnRecordedPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
-  const noEndpoint = isNotFound(error)
   const allChecked = rows.length > 0 && rows.every((r) => ids.includes(r.id))
   const toggleAll = makeToggleAllHandler(allChecked, rows.map((r) => r.id), setIds)
   const toggleOne = makeToggleOneHandler(setIds)
@@ -230,7 +228,6 @@ export default function EduLearnRecordedPage() {
         rows={rows}
         isLoading={isLoading}
         error={error as Error | null}
-        noEndpoint={noEndpoint}
         ids={ids}
         allChecked={allChecked}
         onToggleAll={toggleAll}

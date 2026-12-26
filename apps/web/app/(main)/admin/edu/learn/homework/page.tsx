@@ -18,7 +18,6 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 
 import { eduApi, buildQs, fetchAllLearnLessons, type PageData } from '@/lib/edu'
-import { isNotFound } from '@/lib/api-error'
 
 import { EMPTY, PAGE_SIZE, homeworkToForm, toIsoDateOrNull } from './helpers'
 import type { Homework, HForm, LessonOption } from './types'
@@ -132,7 +131,6 @@ export default function EduLearnHomeworkPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
-  const noEndpoint = isNotFound(error)
 
   React.useEffect(() => {
     if (page > totalPages) setPage(totalPages)
@@ -155,7 +153,6 @@ export default function EduLearnHomeworkPage() {
         rows={rows}
         isLoading={isLoading}
         error={error}
-        noEndpoint={noEndpoint}
         onEdit={openEdit}
         onDelete={(h) => {
           void confirmDialog({ title: t('deleteConfirm', { title: h.title }) }).then((ok) => {

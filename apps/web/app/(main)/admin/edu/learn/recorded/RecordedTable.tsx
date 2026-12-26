@@ -21,7 +21,6 @@ interface Props {
   rows: Video[]
   isLoading: boolean
   error: Error | null
-  noEndpoint: boolean
   ids: string[]
   allChecked: boolean
   onToggleAll: () => void
@@ -36,7 +35,6 @@ export function RecordedTable({
   rows,
   isLoading,
   error,
-  noEndpoint,
   ids,
   allChecked,
   onToggleAll,
@@ -47,7 +45,7 @@ export function RecordedTable({
   onRetry,
 }: Props) {
   const t = useTranslations('admin.edu.learn.recorded')
-  const showError = !!error && !noEndpoint
+  const showError = !!error
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
@@ -203,13 +201,8 @@ export function RecordedTable({
             message={t('loadFailed')}
             hint={toUserFriendlyMessage(error)}
             onRetry={onRetry}
-                      retryLabel={t('retry')}
+            retryLabel={t('retry')}
           />
-        ) : noEndpoint ? (
-          <>
-            <FileStack className="empty-state-icon" />
-            {t('noEndpoint')}
-          </>
         ) : (
           <>
             <FileStack className="empty-state-icon" />

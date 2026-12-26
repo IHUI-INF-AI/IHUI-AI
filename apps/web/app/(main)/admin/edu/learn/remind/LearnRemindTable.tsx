@@ -21,7 +21,6 @@ interface Props {
   isLoading: boolean
   error: Error | null
   onRetry?: () => void
-  noEndpoint: boolean
   onEdit: (r: Remind) => void
   onDelete: (r: Remind) => void
   deletePending: boolean
@@ -32,20 +31,19 @@ export function LearnRemindTable({
   isLoading,
   error,
   onRetry,
-  noEndpoint,
   onEdit,
   onDelete,
   deletePending,
 }: Props) {
   const t = useTranslations('admin.edu.learn.remind')
-  if (error && !noEndpoint) {
+  if (error) {
     return (
       <ErrorState
         dense
         message={t('loadFailed')}
         hint={toUserFriendlyMessage(error)}
         onRetry={onRetry}
-              retryLabel={t('retry')}
+            retryLabel={t('retry')}
       />
     )
   }
@@ -139,17 +137,10 @@ export function LearnRemindTable({
       rowKey={(r, index) => String(r.id ?? index)}
       loading={isLoading}
       emptyState={
-        noEndpoint ? (
-          <>
-            <Bell className="empty-state-icon" />
-            {t('noEndpoint')}
-          </>
-        ) : (
-          <>
-            <Bell className="empty-state-icon" />
-            {t('noData')}
-          </>
-        )
+        <>
+          <Bell className="empty-state-icon" />
+          {t('noData')}
+        </>
       }
       rowClassName="hover:bg-muted/30"
     />
