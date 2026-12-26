@@ -1593,6 +1593,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
   return (
     <div
+      style={
+        theater
+          ? { left: 'var(--work-area-left, var(--sidebar-width, 160px))' }
+          : undefined
+      }
       className={cn(
         'flex min-h-full shrink-0 flex-col',
         theater && 'fixed inset-0 z-[90] overflow-auto bg-background p-0',
