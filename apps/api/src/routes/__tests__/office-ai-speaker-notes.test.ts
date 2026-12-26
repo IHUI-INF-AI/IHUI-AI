@@ -124,6 +124,26 @@ describe('POST /api/office/speaker-notes 演示文稿 AI 演讲稿', () => {
     expect(data.durationSeconds).toBe(60)
   })
 
+  it('兼容模型输出的 Markdown 演讲稿与演讲提示', async () => {
+    aiServiceFetchMock.mockResolvedValueOnce(
+      llmResponse(
+        '演讲稿：\n各位好，下面回顾三季度经营情况。\n销量同比增长百分之二十，重点市场仍有提升空间。\n\n演讲提示：\n- 开场语气平稳\n- 讲到增长数据时稍加重语气\n\n需要我帮你调整吗？',
+      ),
+    )
+    const res = await speakerNotes({
+      slideNumber: 1,
+      slideTitle: '三季度经营回顾',
+      points: ['销量同比增长 20%', '重点市场仍有提升空间'],
+      style: 'natural',
+      durationSeconds: 60,
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data).toMatchObject({
+      script: '各位好，下面回顾三季度经营情况。\n销量同比增长百分之二十，重点市场仍有提升空间。',
+      deliveryTips: ['开场语气平稳', '讲到增长数据时稍加重语气'],
+    })
+  })
+
   it('模型返回无效演讲稿时统一报 502，不把脏内容交给前端', async () => {
     aiServiceFetchMock.mockResolvedValueOnce(llmResponse('这不是 JSON'))
     const notJson = await speakerNotes({

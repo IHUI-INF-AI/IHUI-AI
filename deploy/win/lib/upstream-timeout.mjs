@@ -25,6 +25,9 @@ const LONG_RUNNING_UPSTREAM_PATTERNS = Object.freeze([
   /^\/api\/master\/chat\/stream$/,
   /^\/api\/master\/chat\/[^/]+\/chat\/stream$/,
   /^\/api\/master\/agents\/[^/]+\/chat\/stream$/,
+  // 办公 AI 需要完整模型生成耗时(演示大纲/表格分析/演讲稿/单页改写/会议纪要等),
+  // 默认 8s 响应头超时会在模型正常生成时截成 504，与 API 侧 120s 模型预算对齐到 180s。
+  /^\/api\/office\/(?:analyze|review|revise|transform|formula|slides|sheet-insights|speaker-notes|slide-rewrite|minutes)(?:\/|$)/,
 ])
 
 function isLongRunningUpstreamPath(pathname) {
@@ -86,7 +89,9 @@ const AI_SERVICE_EXACT_PATHS = Object.freeze([
 
 function isAiServiceProxyPath(pathname) {
   if (AI_SERVICE_EXACT_PATHS.includes(pathname)) return true
-  return AI_SERVICE_PATH_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix + '/'))
+  return AI_SERVICE_PATH_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(prefix + '/'),
+  )
 }
 
 /**
@@ -105,5 +110,7 @@ export function upstreamTimeoutMsFor(url, options = {}) {
   let pathname = raw.split('?')[0].split('#')[0]
   const absolute = pathname.match(/^[a-z][a-z0-9+.-]*:\/\/[^/]*(\/.*)?$/i)
   if (absolute) pathname = absolute[1] || '/'
-  return isLongRunningUpstreamPath(pathname) || isAiServiceProxyPath(pathname) ? longTimeoutMs : defaultTimeoutMs
+  return isLongRunningUpstreamPath(pathname) || isAiServiceProxyPath(pathname)
+    ? longTimeoutMs
+    : defaultTimeoutMs
 }
