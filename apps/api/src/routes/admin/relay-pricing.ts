@@ -146,9 +146,10 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
       if (hit && hit.expiresAt > Date.now()) return reply.send(success(hit.payload))
       const buildPayload = async (): Promise<unknown> => {
         const range = resolveLiveProfitRange(window)
-        const [profit, connectivity] = await Promise.all([
+        const [profit, connectivity, allTraffic] = await Promise.all([
           getLiveProfitReport({ window, limit, until: range.until }),
           collectLiveModelConnectivity(range),
+          collectLiveModelConnectivity(range, { includeInternal: true }),
         ])
         const multiplierAnalysis = await collectModelMultiplierAnalysis({
           range,
@@ -163,6 +164,7 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
           ...profit,
           multiplierAnalysis,
           connectivity,
+          allTraffic,
           insights,
           monitorUrl: `/admin/monitor/panels?view=pnl&window=${window}`,
         }
