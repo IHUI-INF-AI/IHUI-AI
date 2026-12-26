@@ -21,6 +21,7 @@ import { rpx, toUnit } from '@/utils/rpx';
 import { onToast } from '@/host/on-toast';
 
 import { useTt } from '@/i18n';
+import Button from '@/components/Button'
 
 /**
  * FloatBox 浮动组件 — 对齐原项目 FloatBox.vue
@@ -124,7 +125,7 @@ export default function FloatBox({
         }}
       >
         {/* 展开/收起箭头 — 对齐原项目 float-arrow */}
-        <View
+        <Button variant="bare"
           ariaRole="button"
           ariaLabel={isOpen ? tt('a11y.collapse', '折叠') : tt('a11y.expand', '展开')}
           style={{
@@ -156,7 +157,7 @@ export default function FloatBox({
               color="var(--color-foreground)"
             />
           )}
-        </View>
+        </Button>
 
         {/* 悬浮内容 — 对齐原项目 float-content */}
         {isOpen ? (
@@ -172,7 +173,7 @@ export default function FloatBox({
             }}
           >
             {/* 赚米按钮(分享/推广)— 纯图标,无文字标签 */}
-            <View
+            <Button variant="bare"
               ariaRole="button"
               ariaLabel={tStatic('uiText.earnMoney')}
               style={{
@@ -188,10 +189,10 @@ export default function FloatBox({
               hoverClass="opacity-60"
             >
               <LineIcon name="wallet" size={ICON_SIZE} color="var(--color-destructive)" />
-            </View>
+            </Button>
 
             {/* 客服按钮 — 纯图标,无文字标签 */}
-            <View
+            <Button variant="bare"
               ariaRole="button"
               ariaLabel={tStatic('uiText.customerService')}
               style={{
@@ -207,10 +208,10 @@ export default function FloatBox({
               hoverClass="opacity-60"
             >
               <LineIcon name="phone" size={ICON_SIZE} color="var(--color-foreground)" />
-            </View>
+            </Button>
 
             {/* 反馈按钮 — 纯图标,无文字标签 */}
-            <View
+            <Button variant="bare"
               ariaRole="button"
               ariaLabel={tStatic('uiText.feedback')}
               style={{
@@ -226,7 +227,7 @@ export default function FloatBox({
               hoverClass="opacity-60"
             >
               <LineIcon name="mail" size={ICON_SIZE} color="var(--color-muted-foreground)" />
-            </View>
+            </Button>
           </View>
         ) : null}
       </View>

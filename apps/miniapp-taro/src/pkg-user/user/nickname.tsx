@@ -14,6 +14,7 @@ import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import ThemeRoot from '@/components/ThemeRoot'
 import './nickname.css'
 import { onToast } from '@/host/on-toast'
+import SharedButton from '@/components/Button'
 
 const MIN_LENGTH = 2
 const MAX_LENGTH = 20
@@ -145,11 +146,11 @@ export default function Nickname() {
             value={nickname}
             onInput={onInput}
           />
-          <View className="nick-random" hoverClass="opacity-60" onClick={fillRandom}>
+          <SharedButton variant="bare" className="nick-random" hoverClass="opacity-60" onClick={fillRandom}>
             <Text className="nick-random-text">
               {tt('user.nickname.randomNickname', '🎲 随机推荐昵称')}
             </Text>
-          </View>
+          </SharedButton>
         </View>
 
         <View className="nick-rules">

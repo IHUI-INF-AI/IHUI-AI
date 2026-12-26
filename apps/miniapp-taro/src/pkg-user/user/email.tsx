@@ -16,6 +16,7 @@ import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import ThemeRoot from '@/components/ThemeRoot'
 import './email.css'
 import { onToast } from '@/host/on-toast'
+import Button from '@/components/Button'
 
 export default function Email() {
   const { t } = useI18n()
@@ -189,7 +190,7 @@ export default function Email() {
               value={code}
               onInput={(e) => setCode(e.detail.value)}
             />
-            <View
+            <Button variant="bare"
               className={`email-code-btn ${codeCountdown.isRunning ? 'disabled' : ''}`}
               hoverClass={codeCountdown.isRunning ? 'none' : 'opacity-60'}
               onClick={sendCode}
@@ -199,7 +200,7 @@ export default function Email() {
                   ? `${codeCountdown.count}s`
                   : tt('user.email.getCode', '获取验证码')}
               </Text>
-            </View>
+            </Button>
           </View>
         </View>
         <View

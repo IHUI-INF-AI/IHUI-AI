@@ -35,7 +35,7 @@ export function renderVerifySheet(props: VerifySheetProps) {
         <View className="dist-verify-header">
           <Text className="dist-verify-title">{props.title}</Text>
           {props.onClose ? (
-            <View
+            <SharedButton variant="bare"
               className="dist-verify-close"
               aria-role="button"
               aria-label={props.closeLabel ?? '关闭'}
@@ -43,7 +43,7 @@ export function renderVerifySheet(props: VerifySheetProps) {
               hoverClass="opacity-60"
             >
               <Text>×</Text>
-            </View>
+            </SharedButton>
           ) : null}
         </View>
         <View className="dist-verify-avatar">

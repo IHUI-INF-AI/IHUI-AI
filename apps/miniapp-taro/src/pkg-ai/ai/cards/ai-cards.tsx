@@ -45,6 +45,7 @@ import {
 import type { ToolSubjectKind } from '@ihui/shared/chat'
 import './ai-cards.css'
 import { onToast } from '@/host/on-toast'
+import Button from '@/components/Button'
 
 /** 耗时格式化(ms / s,单位非中文,无需 i18n):零/负/非法值返回空串。 */
 function formatDurationValue(ms?: number): string {
@@ -259,7 +260,7 @@ function TerminalTaskItem({
       {task.output ? (
         <View className="ai-card-term-output-wrap">
           <Text className="ai-card-term-output">{task.output}</Text>
-          <View
+          <Button variant="bare"
             className="ai-card-term-copy"
             onClick={copyOutput}
             hoverClass="opacity-60"
@@ -271,7 +272,7 @@ function TerminalTaskItem({
               size={36}
               color="var(--color-muted-foreground)"
             />
-          </View>
+          </Button>
         </View>
       ) : null}
       {/* 后端只下发截断后的文本,复制按钮拿到的也只是这段 → 必须交代原始长度。
@@ -347,13 +348,13 @@ function InjectionRow({
           <Text className="ai-card-term-duration">{item.count}</Text>
         ) : null}
         {item.fullText ? (
-          <View
+          <Button variant="bare"
             className="ai-card-term-duration"
             hoverClass="opacity-60"
             onClick={() => setOpen((v) => !v)}
           >
             <Text>{open ? t('ai.cards.injection.collapse') : t('ai.cards.injection.expand')}</Text>
-          </View>
+          </Button>
         ) : null}
       </View>
       {item.fullText && open ? <Text className="ai-card-term-output">{item.fullText}</Text> : null}
@@ -605,7 +606,7 @@ export function StreamActivityCards({
   if (total === 0) return null
   return (
     <View className="ai-card-root">
-      <View className="ai-card-root-head" onClick={onToggleExpand} hoverClass="opacity-60">
+      <Button variant="bare" className="ai-card-root-head" onClick={onToggleExpand} hoverClass="opacity-60">
         <LineIcon name="flask-conical" size={28} color="var(--color-muted-foreground)" />
         <Text className="ai-card-root-title">
           {t('ai.stream.title')} ({total})
@@ -616,7 +617,7 @@ export function StreamActivityCards({
           color="var(--color-muted-foreground)"
           className="ai-card-root-chevron"
         />
-      </View>
+      </Button>
       {expanded ? (
         <View className="ai-card-root-body">
           <PlanStepsCard steps={planSteps} />

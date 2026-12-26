@@ -42,6 +42,7 @@ import {
   type FormStatePhase,
 } from '@ihui/shared/chat/business-forms'
 import './BusinessFormCard.css'
+import Button from '@/components/Button'
 
 /** 拒绝理由最大长度(与 web host 的 REJECT_REASON_MAX 同值) */
 const REJECT_REASON_MAX = 200
@@ -230,7 +231,7 @@ export default function BusinessFormCard({
             </Text>
           ))}
           {fold.foldNeeded ? (
-            <View
+            <Button variant="bare"
               className="bfc-fold-btn"
               hoverClass="bfc-hover"
               data-attendees-expand={attendeesExpanded ? '' : '1'}
@@ -243,7 +244,7 @@ export default function BusinessFormCard({
                       count: fold.overflowCount,
                     })}
               </Text>
-            </View>
+            </Button>
           ) : null}
         </View>
       ) : null}
@@ -263,7 +264,7 @@ export default function BusinessFormCard({
             />
           </View>
           <View className="bfc-actions">
-            <View
+            <Button variant="bare"
               className="bfc-approve"
               hoverClass="bfc-hover"
               data-action="approve"
@@ -276,8 +277,8 @@ export default function BusinessFormCard({
                   ? tt('ai.businessForms.status.submitting', '提交中…')
                   : approveLabel}
               </Text>
-            </View>
-            <View
+            </Button>
+            <Button variant="bare"
               className="bfc-reject"
               hoverClass="bfc-hover"
               data-action="reject"
@@ -285,7 +286,7 @@ export default function BusinessFormCard({
             >
               <LineIcon name="x-error" size={28} color="var(--color-danger)" />
               <Text>{tt('ai.businessForms.action.reject', '拒绝')}</Text>
-            </View>
+            </Button>
           </View>
         </View>
       ) : null}

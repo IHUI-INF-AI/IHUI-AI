@@ -31,6 +31,7 @@ import { px, toUnit } from '@/utils/rpx';
 import BackChevron from '@/components/BackChevron';
 
 import { TAB_BAR_MARGIN_H } from '@/constants/tab-bar-metrics';
+import Button from '@/components/Button'
 
 /// 档位数字与盒子结构在 @ihui/shared/ui/navbar-spec(与 RN 端同表);本文件只做 rpx 换算 + 挂 Taro 原语。
 
@@ -81,7 +82,7 @@ function NavBarActionButton({ action }: { action: NavBarAction }) {
   const tt = useTt()
   const IconComp = typeof action.icon === 'function' ? (action.icon as AppIcon) : null
   return (
-    <View
+    <Button variant="bare"
       ariaRole="button"
       ariaLabel={action.a11yLabel ?? action.label ?? tt('common.actions', '操作')}
       style={ACTION_BOX_STYLE}
@@ -109,7 +110,7 @@ function NavBarActionButton({ action }: { action: NavBarAction }) {
           {action.label}
         </Text>
       ) : null}
-    </View>
+    </Button>
   )
 }
 
@@ -441,7 +442,7 @@ export default function NavBar({
             ))}
             {rightAction}
             {showFeedback ? (
-              <View
+              <Button variant="bare"
                 ariaRole="button"
                 ariaLabel={tt('setting.feedback', '意见反馈')}
                 style={ACTION_BOX_STYLE}
@@ -453,10 +454,10 @@ export default function NavBar({
                   size={ACTION_GLYPH_RPX_NUM}
                   color="var(--color-muted-foreground)"
                 />
-              </View>
+              </Button>
             ) : null}
             {showFenLei ? (
-              <View
+              <Button variant="bare"
                 ariaRole="button"
                 ariaLabel={tt('a11y.menu', '菜单')}
                 style={ACTION_BOX_STYLE}
@@ -468,10 +469,10 @@ export default function NavBar({
                   size={ACTION_GLYPH_RPX_NUM}
                   color="var(--color-muted-foreground)"
                 />
-              </View>
+              </Button>
             ) : null}
             {showSearch ? (
-              <View
+              <Button variant="bare"
                 ariaRole="button"
                 ariaLabel={tt('common.search', '搜索')}
                 style={ACTION_BOX_STYLE}
@@ -483,10 +484,10 @@ export default function NavBar({
                   size={ACTION_GLYPH_RPX_NUM}
                   color="var(--color-muted-foreground)"
                 />
-              </View>
+              </Button>
             ) : null}
             {onJoinClick ? (
-              <View
+              <Button variant="bare"
                 className="flex flex-shrink-0 items-center justify-center"
                 style={{
                   // 侧按钮盒档(最小宽 + 定高)与同行图标钮、RN 的 actionBtn 同一份 spec 盒子;
@@ -507,7 +508,7 @@ export default function NavBar({
                   size={ACTION_GLYPH_RPX_NUM}
                   color="var(--color-primary)"
                 />
-              </View>
+              </Button>
             ) : null}
           </>
         }

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { CSSProperties } from 'react'
-import { View, type ITouchEvent } from '@tarojs/components'
+import { type ITouchEvent } from '@tarojs/components'
 import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
 import {
   BackChevronCore,
@@ -14,6 +14,7 @@ import {
 import LineIcon from '@/components/LineIcon'
 import { useTt } from '@/i18n'
 import { rpx } from '@/utils/rpx'
+import Button from '@/components/Button'
 
 /**
  * 页头返回键的唯一实现(小程序端)—— 自 O81 票③起它是 **Taro adapter 壳**:
@@ -60,7 +61,7 @@ const TARO_PLATFORM: BackChevronPlatform<string, CSSProperties, ITouchEvent> = {
     children,
   }: BackChevronPressableProps<string, CSSProperties, ITouchEvent>) {
     return (
-      <View
+      <Button variant="bare"
         className={className}
         ariaRole="button"
         ariaLabel={accessibilityLabel}
@@ -69,7 +70,7 @@ const TARO_PLATFORM: BackChevronPlatform<string, CSSProperties, ITouchEvent> = {
         style={{ ...boxStyle, ...style }}
       >
         {children}
-      </View>
+      </Button>
     )
   },
   Glyph: function TaroGlyph({ size, color }: BackChevronGlyphProps) {

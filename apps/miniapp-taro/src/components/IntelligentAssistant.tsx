@@ -24,6 +24,7 @@ import {
 import LineIcon from '@/components/LineIcon'
 import { toUnit } from '@/utils/rpx'
 import './IntelligentAssistant.css'
+import Button from '@/components/Button'
 
 /**
  * 会显形的数字与盒子结构不在本文件取数 —— 单一源是
@@ -122,11 +123,11 @@ export default function IntelligentAssistant({
               : t('ai.intelligentAssistant.loginRequired')}
           </Text>
           {isLoggedIn && (
-            <View style={RECHARGE_HIT_STYLE} hoverClass="opacity-60" onClick={onRecharge}>
+            <Button variant="bare" style={RECHARGE_HIT_STYLE} hoverClass="opacity-60" onClick={onRecharge}>
               <Text className="ia-recharge-btn" style={RECHARGE_LABEL_STYLE}>
                 {t('ai.intelligentAssistant.recharge')}
               </Text>
-            </View>
+            </Button>
           )}
         </View>
       </View>
