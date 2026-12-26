@@ -7,6 +7,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { makeDeleteConfirmHandler } from '@/components/feedback'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -24,6 +25,9 @@ export default function EduExamArrangementsPage() {
   const t = useTranslations('admin.edu.exam.arrangements')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
+  const [search, setSearch] = React.useState('')
+  const [paperId, setPaperId] = React.useState('all')
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Arrangement | null>(null)
   const [form, setForm] = React.useState<AForm>(EMPTY)
@@ -36,10 +40,10 @@ export default function EduExamArrangementsPage() {
   const papers = papersData?.list ?? []
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['edu', 'exam', 'arrangements', page],
+    queryKey: ['edu', 'exam', 'arrangements', debounced, paperId, page],
     queryFn: () =>
       eduApi<PageData<Arrangement>>(
-        `/api/admin/edu/exam/arrangements${buildQs({ page, pageSize: PAGE_SIZE })}`,
+        `/api/admin/edu/exam/arrangements${buildQs({ page, pageSize: PAGE_SIZE, search: debounced || undefined, paperId: paperId === 'all' ? undefined : paperId })}`,
       ),
     retry: false,
   })
@@ -63,7 +67,7 @@ export default function EduExamArrangementsPage() {
         status: form.status,
       }
       if (editing)
-        return eduApi(`/api/admin/edu/exam/arrangements/${editing.id}`, {
+        return eduApi(`/api/admin/edu/exam/arrangements/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -81,7 +85,7 @@ export default function EduExamArrangementsPage() {
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) =>
-      eduApi(`/api/admin/edu/exam/arrangements/${id}`, { method: 'DELETE' }),
+      eduApi(`/api/admin/edu/exam/arrangements/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'exam', 'arrangements'] })
@@ -127,7 +131,14 @@ export default function EduExamArrangementsPage() {
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
-      <ArrangementsFilter onCreate={openCreate} />
+      <ArrangementsFilter
+        onCreate={openCreate}
+        search={search}
+        onSearchChange={setSearch}
+        paperId={paperId}
+        onPaperChange={(v) => { setPaperId(v); setPage(1) }}
+        papers={papers}
+      />
       <ArrangementsTable
         rows={rows}
         isLoading={isLoading}
