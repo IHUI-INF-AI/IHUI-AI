@@ -15,29 +15,11 @@ import { monitorAlerts } from '@ihui/database'
 import { requireAdminWithoutTotp } from '../../plugins/require-permission.js'
 import { success, error, parseOrThrow, emptyToUndefined } from '../../utils/response.js'
 import { idParamSchema } from './_shared.js'
+import { parseRedisInfo } from '../../utils/redis-info.js'
 
 /* -------------------------------------------------------------------------- */
 /*  Redis INFO 解析 & 辅助函数                                                   */
 /* -------------------------------------------------------------------------- */
-
-function parseRedisInfo(info: string): Record<string, Record<string, string>> {
-  const sections: Record<string, Record<string, string>> = {}
-  let currentSection = ''
-  for (const line of info.split('\n')) {
-    const trimmed = line.trim()
-    if (trimmed.startsWith('# ')) {
-      currentSection = trimmed.slice(2)
-      sections[currentSection] = {}
-    } else if (currentSection && trimmed.includes(':')) {
-      const sep = trimmed.indexOf(':')
-      const section = sections[currentSection]
-      if (section) {
-        section[trimmed.slice(0, sep)] = trimmed.slice(sep + 1)
-      }
-    }
-  }
-  return sections
-}
 
 interface TopKey {
   key: string
