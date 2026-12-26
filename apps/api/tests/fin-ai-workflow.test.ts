@@ -277,6 +277,102 @@ describe('AI 财税工作流', () => {
     expect(submitStep?.actionLabel).toBe('去正式报送')
     expect(view.insights.join('\n')).toContain('已复核通过')
   })
+
+  it('已受理任务有可缴款项与待取回凭证时，工作流把缴款步骤列为当前待办', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: [{ ...TASKS[0]!, status: 'accepted', taxAmount: '100.00', paidAmount: '0.00' }],
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 3,
+      inPeriodInvoiceCount: 1,
+      bankStatementCount: 4,
+      voucherCount: 3,
+      returnStatusCounts: { draft: 0, submitted: 0, approved: 0, rejected: 0, filed: 1 },
+      closure: {
+        paymentReadyCount: 1,
+        paymentBlockedCount: 0,
+        paymentReadyAmount: '100.00',
+        certificateReadyCount: 1,
+        certificateBlockedCount: 0,
+        certificateArchivedCount: 1,
+      },
+      today: '2026-12-25',
+    })
+
+    expect(view.nextStepKey).toBe('pay')
+    expect(view.metrics.paymentReadyCount).toBe(1)
+    expect(view.metrics.certificateReadyCount).toBe(1)
+    expect(view.metrics.certificateArchivedCount).toBe(1)
+    const payStep = view.steps.find((s) => s.key === 'pay')
+    expect(payStep?.status).toBe('active')
+    expect(payStep?.actionLabel).toBe('去核对缴款')
+    expect(payStep?.description).toContain('待缴款')
+    expect(payStep?.description).toContain('¥100.00')
+    expect(payStep?.description).toContain('勾选确认缴款')
+    expect(payStep?.description).toContain('不会自动扣款')
+    expect(view.insights.join('\n')).toContain('待取回完税凭证')
+    expect(view.insights.join('\n')).toContain('不会自动扣款')
+  })
+
+  it('缴款或凭证被阻塞时给出警告并说明不冒充可办理', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: [{ ...TASKS[0]!, status: 'accepted', taxAmount: '100.00', paidAmount: '0.00' }],
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 3,
+      inPeriodInvoiceCount: 1,
+      bankStatementCount: 4,
+      voucherCount: 3,
+      closure: {
+        paymentReadyCount: 0,
+        paymentBlockedCount: 1,
+        paymentReadyAmount: '0.00',
+        certificateReadyCount: 0,
+        certificateBlockedCount: 1,
+        certificateArchivedCount: 0,
+      },
+      today: '2026-12-25',
+    })
+
+    const payStep = view.steps.find((s) => s.key === 'pay')
+    expect(payStep?.status).toBe('warning')
+    expect(payStep?.actionLabel).toBe('查看申报与完税')
+    expect(payStep?.description).toContain('暂被阻塞')
+    expect(view.insights.join('\n')).toContain('先补齐再缴款')
+  })
+
+  it('完税凭证全部归档后缴款步骤标为完成', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: [{ ...TASKS[0]!, status: 'accepted', taxAmount: '100.00', paidAmount: '100.00' }],
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 3,
+      inPeriodInvoiceCount: 1,
+      bankStatementCount: 4,
+      voucherCount: 3,
+      closure: {
+        paymentReadyCount: 0,
+        paymentBlockedCount: 0,
+        paymentReadyAmount: '0.00',
+        certificateReadyCount: 0,
+        certificateBlockedCount: 0,
+        certificateArchivedCount: 2,
+      },
+      today: '2026-12-25',
+    })
+
+    const payStep = view.steps.find((s) => s.key === 'pay')
+    expect(payStep?.status).toBe('done')
+    expect(payStep?.description).toContain('已归档 2 份完税凭证')
+    expect(view.nextStepKey).toBeNull()
+    expect(view.insights.join('\n')).toContain('完税凭证完成归档')
+  })
 })
 
 describe('票据 OCR 文本解析', () => {
