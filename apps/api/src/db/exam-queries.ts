@@ -703,7 +703,11 @@ export async function findAdminExamRecordsRich(opts: {
   paperId?: string
   status?: string
   ranked?: boolean
-}): Promise<{ list: AdminExamRecordRow[]; total: number }> {
+}): Promise<{
+  list: AdminExamRecordRow[]
+  total: number
+  stats: { submitted: number; graded: number; passed: number }
+}> {
   const conds = []
   if (opts.paperId) conds.push(eq(examRecords.paperId, opts.paperId))
   if (opts.status) conds.push(eq(examRecords.status, opts.status))
@@ -716,7 +720,7 @@ export async function findAdminExamRecordsRich(opts: {
   const orderBy = opts.ranked
     ? [desc(examRecords.score), asc(examRecords.submittedAt), desc(examRecords.createdAt)]
     : [desc(examRecords.createdAt)]
-  const [rows, totalRows] = await Promise.all([
+  const [rows, totalRows, statRows] = await Promise.all([
     db
       .select({
         record: examRecords,
@@ -734,13 +738,30 @@ export async function findAdminExamRecordsRich(opts: {
       .select({ count: sql<number>`COUNT(*)` })
       .from(examRecords)
       .where(where),
+    db
+      .select({
+        submitted: sql<number>`COUNT(*) FILTER (WHERE ${examRecords.status} <> 'pending')`,
+        graded: sql<number>`COUNT(*) FILTER (WHERE ${examRecords.status} = 'graded')`,
+        passed: sql<number>`COUNT(*) FILTER (WHERE ${examRecords.isPassed} = true)`,
+      })
+      .from(examRecords)
+      .where(where),
   ])
   const list: AdminExamRecordRow[] = rows.map((r) => ({
     ...r.record,
     paperTitle: r.paperTitle,
     nickname: r.nickname,
   }))
-  return { list, total: Number(totalRows[0]?.count ?? 0) }
+  const stats = statRows[0]
+  return {
+    list,
+    total: Number(totalRows[0]?.count ?? 0),
+    stats: {
+      submitted: Number(stats?.submitted ?? 0),
+      graded: Number(stats?.graded ?? 0),
+      passed: Number(stats?.passed ?? 0),
+    },
+  }
 }
 
 // =============================================================================

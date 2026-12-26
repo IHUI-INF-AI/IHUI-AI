@@ -2719,7 +2719,7 @@
           "pageInfo": "Page {page}/{totalPages}",
           "passed": "Passed",
           "prevPage": "Previous",
-          "searchPlaceholder": "Search records...",
+          "searchPlaceholder": "Search by nickname or phone",
           "statGraded": "Graded",
           "statPassed": "Passed",
           "statSubmitted": "Submitted",
@@ -2732,7 +2732,10 @@
             "pending": "In Progress",
             "submitted": "Submitted",
             "unknown": "Unknown"
-          }
+          },
+          "colUser": "User",
+          "colPaper": "Paper",
+          "loadFailed": "Failed to load answer records"
         },
         "online": {
           "answerPlaceholder": "Enter your solution",
