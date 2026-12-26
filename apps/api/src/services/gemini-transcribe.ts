@@ -184,7 +184,7 @@ async function resolveAudio(
   throw new TranscribeError('缺少音频内容', 400, false)
 }
 
-async function loadGeminiKeys(): Promise<string[]> {
+export async function loadGeminiKeys(): Promise<string[]> {
   const rows = await dbRead
     .select({ apiKeyEnc: aiRelayKeyPool.apiKeyEnc })
     .from(aiRelayKeyPool)

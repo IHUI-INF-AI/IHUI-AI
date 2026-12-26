@@ -57,6 +57,7 @@ import {
   serveArtifactSessionEvents,
 } from '../services/relay-magpie-artifacts-runtime-api.js'
 import { attachArtifactRoomSocket } from '../services/relay-magpie-artifacts-room.js'
+import { isArtifactLoopbackRequest } from '../services/relay-magpie-artifacts-access.js'
 import { attachArtifactCallSocket } from '../services/relay-magpie-artifacts-call-ws.js'
 import { closeAllArtifactReplSessions } from '../services/relay-magpie-artifacts-repl.js'
 import magpieArtifactsShareRoutes from './magpie-artifacts-share.js'
@@ -438,20 +439,8 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
 
 type ArtifactPwaAsset = 'manifest' | 'icon192' | 'icon512' | 'sw'
 
-function isLoopbackHost(raw: string): boolean {
-  const host = String(raw || '')
-    .toLowerCase()
-    .replace(/^\[|\]$/g, '')
-  return host === 'localhost' || host === '127.0.0.1' || host === '::1'
-}
-
-function isLoopbackRemote(request: FastifyRequest): boolean {
-  const raw = String(request.socket?.remoteAddress || request.ip || '').replace(/^::ffff:/, '')
-  return !raw || raw === '127.0.0.1' || raw === '::1'
-}
-
 async function serveArtifactLib(request: FastifyRequest, reply: FastifyReply) {
-  if (!isLoopbackHost(request.hostname) || !isLoopbackRemote(request)) {
+  if (!isArtifactLoopbackRequest(request)) {
     return reply
       .status(403)
       .header('Content-Type', 'text/plain; charset=utf-8')

@@ -915,12 +915,16 @@ const SHARE_SEARCH_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /**
  * 分享页用户搜索（对标上游 `user.search(query,{familiar})`）：只返回店主、调用者本人，
  * 以及调用者是店主或已授权访客时 ACL 内已获授权的访客；不返回仅申请未批准的人，
- * 也不返回仅按邮箱邀请的地址本身。自托管没有全网用户目录，familiar 仅作协议字段接收。
+ * 也不返回仅按邮箱邀请的地址本身。
+ *
+ * familiar=true 表示"只找调用者熟悉的人"：对店主而言已邀请的 ACL 访客都熟悉；
+ * 对普通访客而言只保留店主与自己，不会把同一分享里的其他访客暴露出来。
  */
 export function searchShareUsers(
   share: ArtifactShareRecord,
   visitorId: string,
   queryInput: string,
+  familiar = false,
 ): { users: ShareSearchUser[] } {
   const raw = typeof queryInput === 'string' ? queryInput : ''
   if (Array.from(raw).length > 100) return { users: [] }
@@ -947,7 +951,7 @@ export function searchShareUsers(
   }
   add('owner', 'Owner', false)
   add(callerId, callerName, !owner && !share.visitorEmails?.[visitorId])
-  if (owner || shareAclRole(share, visitorId) !== null) {
+  if (owner || (!familiar && shareAclRole(share, visitorId) !== null)) {
     for (const entry of share.acl) {
       const subject = String(entry.subject ?? '')
       const label = String(entry.label ?? '')
@@ -976,7 +980,12 @@ export async function handleShareSearchPost(
     const share = await resolveSharedArtifact(shareId)
     if (!share) throw new ArtifactRuntimeError('revoked', 'this shared artifact is gone', 404)
     assertLiveShareAccess(share, request, visitorId)
-    const out = searchShareUsers(share, visitorId, typeof body.query === 'string' ? body.query : '')
+    const out = searchShareUsers(
+      share,
+      visitorId,
+      typeof body.query === 'string' ? body.query : '',
+      body.familiar === true,
+    )
     return reply
       .header('Content-Type', 'application/json; charset=utf-8')
       .header('Cache-Control', 'no-store')

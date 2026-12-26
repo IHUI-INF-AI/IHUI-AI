@@ -10,8 +10,14 @@
  */
 import { parseArtifactRef, readArtifactMeta } from './relay-magpie-artifacts.js'
 import { verifyArtifactShellToken } from './relay-magpie-artifacts-runtime.js'
+import { isArtifactLoopbackRequest } from './relay-magpie-artifacts-access.js'
 import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
 import { transcribeWithGemini } from './gemini-transcribe.js'
+import { wavFromPcm } from './relay-magpie-artifacts-audio.js'
+import {
+  GeminiLiveBridge,
+  resolveCallRealtimeTarget,
+} from './relay-magpie-artifacts-call-realtime.js'
 import { allowArtifactDictation } from './relay-magpie-artifacts-dictation-api.js'
 import {
   ArtifactCallError,
@@ -66,8 +72,7 @@ function asRecord(v: unknown): JsonRecord {
 }
 
 function loopback(request: CallWsRequest): boolean {
-  const h = (request.hostname || '').toLowerCase().replace(/^\[|\]$/g, '')
-  return h === 'localhost' || h === '127.0.0.1' || h === '::1'
+  return isArtifactLoopbackRequest(request)
 }
 
 function headerOf(request: CallWsRequest, name: string): string {
@@ -85,24 +90,6 @@ function toBuffer(raw: unknown): Buffer {
   }
   if (Array.isArray(raw) && raw.every((x) => typeof x === 'number')) return Buffer.from(raw)
   return Buffer.from(String(raw), 'utf8')
-}
-
-function wavFromPcm(pcm: Buffer, sampleRate = CALL_WS_RATE): Buffer {
-  const header = Buffer.alloc(44)
-  header.write('RIFF', 0, 'ascii')
-  header.writeUInt32LE(36 + pcm.length, 4)
-  header.write('WAVE', 8, 'ascii')
-  header.write('fmt ', 12, 'ascii')
-  header.writeUInt32LE(16, 16)
-  header.writeUInt16LE(1, 20)
-  header.writeUInt16LE(1, 22)
-  header.writeUInt32LE(sampleRate, 24)
-  header.writeUInt32LE(sampleRate * 2, 28)
-  header.writeUInt16LE(2, 32)
-  header.writeUInt16LE(16, 34)
-  header.write('data', 36, 'ascii')
-  header.writeUInt32LE(pcm.length, 40)
-  return Buffer.concat([header, pcm])
 }
 
 function frameRms(frame: Buffer): number {
@@ -213,6 +200,7 @@ export async function attachArtifactCallSocket(
       refuse('not_granted', "this version of the page doesn't declare call")
       return
     }
+    const callCapabilities = version.capabilities.call
     const artifactId = ref.id
     const requestedCallId = typeof query.callId === 'string' ? query.callId : ''
     let callId = ''
@@ -229,6 +217,9 @@ export async function attachArtifactCallSocket(
     let timer: ReturnType<typeof setTimeout> | null = null
     let closingSent = false
     let unsubscribe = (): void => {}
+    let live: GeminiLiveBridge | null = null
+    let liveReady = false
+    let liveConnecting = false
 
     const clearTimer = (): void => {
       if (timer) {
@@ -242,6 +233,12 @@ export async function attachArtifactCallSocket(
       closed = true
       clearTimer()
       unsubscribe()
+      if (live) {
+        const current = live
+        live = null
+        liveReady = false
+        current.close()
+      }
       if (callId && callSockets.get(callId) === socket) callSockets.delete(callId)
     }
 
@@ -296,6 +293,67 @@ export async function attachArtifactCallSocket(
         send({ type: 'state', state: 'speaking' })
       } else {
         send({ type: 'state', state: 'listening' })
+      }
+    }
+
+    /**
+     * 尝试把通话升级到上游 Gemini Live 实时模型（Realtime）；未配置、账号池无 key 或连接
+     * 失败时保持既有本地管线（Gemini 听写 + 通话模型 + edge-tts），不阻断通话。
+     */
+    const activateRealtime = async (): Promise<'pipeline' | 'gemini-live'> => {
+      if (closed || live || liveConnecting) return liveReady ? 'gemini-live' : 'pipeline'
+      liveConnecting = true
+      try {
+        const target = await resolveCallRealtimeTarget()
+        if (!target || closed) return 'pipeline'
+        const bridge = new GeminiLiveBridge(target, {
+          onReady: () => {
+            if (live === bridge && !closed) liveReady = true
+          },
+          onAudio: (audioBase64, audioMime) => {
+            if (closed || live !== bridge) return
+            send({ type: 'audio', audioBase64, audioMime })
+          },
+          onInputText: (text) => {
+            if (!closed && live === bridge && text) send({ type: 'user', text })
+          },
+          onOutputText: (text, final) => {
+            if (closed || live !== bridge || !final || !text) return
+            send({ type: 'replyText', text })
+            send({ type: 'reply', text })
+          },
+          onState: (state) => {
+            if (!closed && live === bridge) send({ type: 'state', state })
+          },
+          onError: (message) => {
+            if (!closed && live === bridge && liveReady) {
+              send({ type: 'error', code: 'unavailable', message })
+            }
+          },
+          onClose: () => {
+            if (live !== bridge) return
+            live = null
+            liveReady = false
+            if (!closed) send({ type: 'state', state: 'listening' })
+          },
+        })
+        live = bridge
+        const ok = await bridge.connect()
+        if (!ok || closed) {
+          if (live === bridge) {
+            live = null
+            liveReady = false
+          }
+          return 'pipeline'
+        }
+        liveReady = true
+        return 'gemini-live'
+      } catch {
+        live = null
+        liveReady = false
+        return 'pipeline'
+      } finally {
+        liveConnecting = false
       }
     }
 
@@ -387,6 +445,11 @@ export async function attachArtifactCallSocket(
       if (closed || !callId || held) return
       const chunk = toBuffer(raw)
       if (!chunk.length) return
+      if (liveReady && live) {
+        live.sendAudio(chunk)
+        return
+      }
+      if (liveConnecting) return
       if (audioIn.length + chunk.length > CALL_WS_MAX_INPUT_BYTES) resetAudio()
       audioIn = Buffer.concat([audioIn, chunk])
       while (audioIn.length >= CALL_WS_FRAME_BYTES) {
@@ -505,18 +568,20 @@ export async function attachArtifactCallSocket(
           callId = requestedCallId
           if (!ensureCallSocket(callId)) return
           subscribeCallEvents()
-          send({
-            type: 'started',
-            callId,
-            canShare: info.canShare,
-            mode: 'pipeline',
-            micRate: CALL_WS_RATE,
+          return activateRealtime().then((mode) => {
+            if (closed) return
+            send({
+              type: 'started',
+              callId,
+              canShare: info.canShare,
+              mode,
+              micRate: CALL_WS_RATE,
+            })
+            send({ type: 'state', state: 'listening' })
           })
-          send({ type: 'state', state: 'listening' })
-          return
         }
-        return startCall(artifactId, version.capabilities.call, msg).then(
-          (started) => {
+        return startCall(artifactId, callCapabilities, msg).then(
+          async (started) => {
             if (closed) {
               endCall(artifactId, { callId: started.callId })
               return
@@ -524,11 +589,13 @@ export async function attachArtifactCallSocket(
             callId = started.callId
             if (!ensureCallSocket(callId)) return
             subscribeCallEvents()
+            const mode = await activateRealtime()
+            if (closed) return
             send({
               type: 'started',
               callId,
               canShare: started.canShare,
-              mode: 'pipeline',
+              mode,
               micRate: CALL_WS_RATE,
             })
             const reply: CallTurnReply = {}
@@ -557,15 +624,17 @@ export async function attachArtifactCallSocket(
         callId = id
         if (!ensureCallSocket(callId)) return
         subscribeCallEvents()
-        send({
-          type: 'attached',
-          callId,
-          canShare: info.canShare,
-          mode: 'pipeline',
-          micRate: CALL_WS_RATE,
+        return activateRealtime().then((mode) => {
+          if (closed) return
+          send({
+            type: 'attached',
+            callId,
+            canShare: info.canShare,
+            mode,
+            micRate: CALL_WS_RATE,
+          })
+          send({ type: 'state', state: 'listening' })
         })
-        send({ type: 'state', state: 'listening' })
-        return
       }
       if (!callId) {
         send({ type: 'error', code: 'ended', message: 'start or attach a call first' })
@@ -585,6 +654,7 @@ export async function attachArtifactCallSocket(
       if (type === 'holdTurn') {
         held = true
         resetAudio()
+        live?.interrupt()
         send({ type: 'state', state: 'listening', reason: 'held' })
         return
       }
@@ -596,11 +666,12 @@ export async function attachArtifactCallSocket(
       if (type === 'interrupt' || type === 'cancel' || type === 'bargeIn') {
         gen++
         resetAudio()
+        live?.interrupt()
         send({ type: 'state', state: 'listening', reason: 'interrupted' })
         return
       }
       if (type === 'commit') {
-        flushSpeech()
+        if (!liveReady) flushSpeech()
         return
       }
       if (type === 'share' || type === 'frame') {
@@ -664,6 +735,10 @@ export async function attachArtifactCallSocket(
         const text = typeof msg.text === 'string' ? msg.text : ''
         if (Buffer.byteLength(text, 'utf8') > CALL_WS_MAX_TEXT_BYTES) {
           send({ type: 'error', code: 'invalid_argument', message: 'text is at most 32 KB' })
+          return
+        }
+        if (liveReady && live && text.trim()) {
+          live.sendText(text)
           return
         }
         const frame = takeFrame()

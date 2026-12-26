@@ -29,6 +29,7 @@ import {
   readArtifactMeta,
 } from './relay-magpie-artifacts.js'
 import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
+import { isArtifactLoopbackRequest } from './relay-magpie-artifacts-access.js'
 import { handleArtifactComments } from './relay-magpie-artifacts-shell-api.js'
 import { handleArtifactFiles } from './relay-magpie-artifacts-files-api.js'
 import { handleArtifactPageMcp } from './relay-magpie-artifacts-page-mcp-api.js'
@@ -99,8 +100,7 @@ export function artifactRuntimeFor(request: FastifyRequest): boolean {
 }
 
 function loopbackRequest(request: FastifyRequest): boolean {
-  const h = (request.hostname || '').toLowerCase().replace(/^\[|\]$/g, '')
-  return h === 'localhost' || h === '127.0.0.1' || h === '::1'
+  return isArtifactLoopbackRequest(request)
 }
 
 export function apiError(reply: FastifyReply, e: unknown) {

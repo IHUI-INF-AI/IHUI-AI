@@ -14,6 +14,7 @@ import { randomBytes } from 'node:crypto'
 import { posix } from 'node:path'
 import { Buffer } from 'node:buffer'
 import * as cheerio from 'cheerio'
+import { openArtifactCdpBrowser, type CdpReplBrowser } from './relay-magpie-artifacts-repl-cdp.js'
 import {
   ArtifactError,
   artifactContentType,
@@ -79,6 +80,7 @@ type ReplSession = {
   lastAt: number
   idleTimer: ReturnType<typeof setTimeout> | null
   building: boolean
+  browser: CdpReplBrowser | null
   ready?: Promise<void>
 }
 
@@ -2517,6 +2519,15 @@ async function buildSession(s: ReplSession): Promise<void> {
 function disposeSession(s: ReplSession): void {
   if (s.idleTimer) clearTimeout(s.idleTimer)
   s.idleTimer = null
+  if (s.browser) {
+    const browser = s.browser
+    s.browser = null
+    try {
+      browser.close()
+    } catch {
+      // ignore
+    }
+  }
   for (const t of s.timers) clearTimeout(t)
   for (const t of s.intervals) clearInterval(t)
   s.timers.clear()
@@ -2653,6 +2664,7 @@ async function getSession(args: Record<string, unknown>): Promise<ReplSession> {
     lastAt: now(),
     idleTimer: null,
     building: true,
+    browser: null,
   }
   sessions.set(sessionId, draft)
   byArtifact.set(ref.id, draft)
@@ -2667,6 +2679,17 @@ async function getSession(args: Record<string, unknown>): Promise<ReplSession> {
     },
   )
   await draft.ready
+  if (String(process.env.MAGPIE_REPL_CDP ?? '') !== 'off') {
+    try {
+      const browser = await openArtifactCdpBrowser(ref.id, version)
+      if (browser) {
+        if (!draft.browser) draft.browser = browser
+        else browser.close()
+      }
+    } catch {
+      // 没有可用真实浏览器目标时保持 dom-lite 沙箱
+    }
+  }
   return draft
 }
 
@@ -2768,7 +2791,7 @@ function stateOf(s: ReplSession): Record<string, unknown> {
     },
     errors: s.errors.slice(-20),
     logs: s.logs.slice(-20),
-    mode: 'dom-lite',
+    mode: s.browser ? 'cdp' : 'dom-lite',
   }
 }
 
@@ -2795,6 +2818,102 @@ async function runOp(args: Record<string, unknown>): Promise<Record<string, unkn
   } catch (e) {
     if (e instanceof ArtifactError) throw e
     throw new ArtifactError('unavailable', e instanceof Error ? e.message : String(e))
+  }
+  const browser = session.browser
+  const dropBrowser = (): void => {
+    if (!session.browser) return
+    const current = session.browser
+    session.browser = null
+    try {
+      current.close()
+    } catch {
+      // ignore
+    }
+  }
+  if (browser) {
+    try {
+      const browserState = async (): Promise<Record<string, unknown>> => ({
+        session: session.id,
+        id: session.artifactId,
+        version: session.version,
+        ...(await browser.state()),
+        url: `/a/${session.artifactId}@${session.version}/`,
+      })
+      if (op === 'state') return await browserState()
+      if (op === 'query') {
+        const selector = typeof args.selector === 'string' ? args.selector.trim() : ''
+        const textNeedle = typeof args.text === 'string' ? args.text.trim() : ''
+        if (!selector && !textNeedle) {
+          throw new ArtifactError('bad_request', 'query needs selector or text')
+        }
+        let limit = 50
+        if (args.limit !== undefined && args.limit !== null && args.limit !== '') {
+          const n = Number(args.limit)
+          if (Number.isFinite(n) && n > 0) limit = Math.min(200, Math.max(1, Math.round(n)))
+        }
+        const result = await browser.query({ selector, text: textNeedle, limit })
+        return { session: session.id, count: result.count, items: result.items }
+      }
+      if (op === 'click') {
+        const selector = typeof args.selector === 'string' ? args.selector.trim() : ''
+        const text =
+          typeof args.text === 'string'
+            ? args.text.trim()
+            : typeof args.name === 'string'
+              ? args.name.trim()
+              : ''
+        if (!selector && !text)
+          throw new ArtifactError('bad_request', 'click needs selector or text')
+        let index = 0
+        if (args.index !== undefined && args.index !== null && args.index !== '') {
+          const n = Number(args.index)
+          if (Number.isInteger(n) && n >= 0) index = n
+        }
+        const clicked = await browser.click({ selector, index, text })
+        await settle()
+        return {
+          session: session.id,
+          clicked,
+          ...(args.state === false ? {} : { state: await browserState() }),
+        }
+      }
+      if (op === 'type') {
+        const selector = typeof args.selector === 'string' ? args.selector.trim() : ''
+        if (!selector) throw new ArtifactError('bad_request', 'type needs a selector')
+        const text =
+          typeof args.text === 'string'
+            ? args.text
+            : typeof args.value === 'string'
+              ? args.value
+              : ''
+        const typed = await browser.type({ selector, text, clear: args.clear !== false })
+        await settle()
+        return {
+          session: session.id,
+          typed,
+          ...(args.state === false ? {} : { state: await browserState() }),
+        }
+      }
+      const exprRaw = args.expression !== undefined ? args.expression : args.code
+      const expression = typeof exprRaw === 'string' ? exprRaw.trim() : ''
+      if (!expression) throw new ArtifactError('bad_request', 'eval needs expression')
+      let ms = REPL_EVAL_TIMEOUT_MS
+      if (args.timeout_ms !== undefined && args.timeout_ms !== null && args.timeout_ms !== '') {
+        const n = Number(args.timeout_ms)
+        if (Number.isFinite(n) && n > 0) ms = Math.min(10_000, Math.max(100, Math.round(n)))
+      }
+      const value = await browser.evaluate(expression, ms)
+      await settle()
+      return {
+        session: session.id,
+        value: safeJsonValue(value),
+        errors: browser.errors(),
+      }
+    } catch (e) {
+      // 目标页断开/崩溃或脚本错误：关闭 CDP 后端并回落到已有 dom-lite 路径，保持工具可用
+      dropBrowser()
+      if (e instanceof ArtifactError) throw e
+    }
   }
   if (op === 'state') return stateOf(session)
   if (op === 'query') {
