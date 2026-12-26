@@ -4,6 +4,7 @@
 
 'use client'
 
+import type { ReactNode } from 'react'
 import { Input, NativeSelect, Textarea } from '@ihui/ui-react'
 import {
   canvasConfigFieldsOf,
@@ -21,7 +22,16 @@ function fieldValue(field: CanvasConfigFieldSpec, node: CanvasNode): string {
 }
 
 /** 通用工作节点正文:按共享 configFields 渲染可编辑配置,Web 与 RN 共用同一份字段定义 */
-export function CanvasWorkNodeBody({ node, live = true }: { node: CanvasNode; live?: boolean }) {
+export function CanvasWorkNodeBody({
+  node,
+  live = true,
+  footer,
+}: {
+  node: CanvasNode
+  live?: boolean
+  /** 节点专属的底部操作区(例如功能调用节点的运行按钮与结果),复用同一套字段渲染 */
+  footer?: ReactNode
+}) {
   const { store, beginEdit, endEdit } = useCanvasWorkbench()
   const spec = getCanvasNodeSpec(node.type)
   const fields = canvasConfigFieldsOf(node.type)
@@ -124,6 +134,7 @@ export function CanvasWorkNodeBody({ node, live = true }: { node: CanvasNode; li
           </label>
         )
       })}
+      {footer}
     </div>
   )
 }
