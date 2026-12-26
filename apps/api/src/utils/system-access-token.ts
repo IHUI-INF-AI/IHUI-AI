@@ -38,4 +38,30 @@ export async function getSystemAccessToken(): Promise<string> {
   cached = { token, exp: now + TTL_MS }
   return token
 }
+
+/** 后台工作流 worker 以真实工作流属主身份调用 ai-service，保留其数据归属与权限边界。 */
+const userTokenCache = new Map<string, { token: string; exp: number }>()
+const MAX_USER_TOKEN_CACHE = 200
+
+export async function getUserAccessToken(userId: string, roleId: number): Promise<string> {
+  const now = Date.now()
+  const key = `${userId}:${roleId}`
+  const hit = userTokenCache.get(key)
+  if (hit && hit.exp > now + 60_000) return hit.token
+  const secret = new TextEncoder().encode(config.JWT_SECRET)
+  const token = await new SignJWT({ userId, roleId, type: 'access' })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuer('ihui-ai')
+    .setAudience('ihui-ai-users')
+    .setSubject(userId)
+    .setIssuedAt()
+    .setExpirationTime('10m')
+    .sign(secret)
+  userTokenCache.set(key, { token, exp: now + TTL_MS })
+  if (userTokenCache.size > MAX_USER_TOKEN_CACHE) {
+    const oldest = userTokenCache.keys().next().value
+    if (oldest !== undefined) userTokenCache.delete(oldest)
+  }
+  return token
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

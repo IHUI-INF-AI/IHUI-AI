@@ -3283,7 +3283,16 @@
           "subtitle": "시험 시간, 고사장 및 감독 관리",
           "title": "시험 일정",
           "totalItems": "총 {total}건",
-          "updateSuccess": "업데이트 성공"
+          "updateSuccess": "업데이트 성공",
+          "fieldTitle": "시험 이름",
+          "titlePlaceholder": "예: 고등수학 기말고사",
+          "fieldDuration": "시험 시간(분)",
+          "colDuration": "시간(분)",
+          "titleRequired": "시험 이름을 입력하세요",
+          "timeRequired": "시작 시간과 종료 시간을 입력하세요",
+          "timeRangeInvalid": "종료 시간은 시작 시간보다 늦어야 합니다",
+          "durationInvalid": "시험 시간은 양의 정수(분)여야 합니다",
+          "loadFailed": "시험 일정을 불러오지 못했습니다"
         },
         "categories": {
           "backToExam": "시험 관리로 돌아가기",

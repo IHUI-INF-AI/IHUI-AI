@@ -318,16 +318,29 @@ const fake = vi.hoisted(() => {
 vi.mock('../src/db/index.js', () => ({ db: fake.db }))
 
 // 身份由生产同一条路给：authenticate 从令牌解出主体写 request.userId。这里只替掉"验签"。
-vi.mock('../src/plugins/auth.js', () => ({
-  authenticate: async (request: { headers: Record<string, string>; userId?: string }) => {
+vi.mock('../src/plugins/auth.js', () => {
+  const authenticate = async (request: { headers: Record<string, string>; userId?: string }) => {
     const m = /^Bearer tok-for-(.+)$/.exec(request.headers.authorization ?? '')
     if (!m) throw Object.assign(new Error('Authentication required'), { statusCode: 401 })
     const userId = m[1]!
     request.userId = userId
     return { userId, phone: '', familyId: 'test', roleId: 0 }
-  },
-  requireActiveUser: async () => {},
-}))
+  }
+  return {
+    authenticate,
+    requireActiveUser: async () => {},
+    checkAuthOrInternalService: async (
+      request: { headers: Record<string, string>; userId?: string },
+      reply: { status: (code: number) => { send: (body: unknown) => unknown } },
+    ) => {
+      try {
+        await authenticate(request)
+      } catch {
+        reply.status(401).send({ code: 401, message: '未登录' })
+      }
+    },
+  }
+})
 
 import { findInstances, findWorkflows } from '../src/db/workflow-queries.js'
 import { workflowRoutes } from '../src/routes/workflows.js'

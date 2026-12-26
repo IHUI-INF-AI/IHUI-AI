@@ -1,7 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
@@ -16,7 +15,7 @@ import { eduApi, buildQs, fetchAllAdminExamPapers, type PageData } from '@/lib/e
 import { ArrangementsFilter } from './ArrangementsFilter'
 import { ArrangementsTable } from './ArrangementsTable'
 import { ArrangementsDialog } from './ArrangementsDialog'
-import { PAGE_SIZE, EMPTY, arrangementToForm } from './helpers'
+import { PAGE_SIZE, EMPTY, arrangementToForm, toIsoDateOrNull } from './helpers'
 import type { AForm, Arrangement, Paper } from './types'
 import { ListPager, AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -36,17 +35,33 @@ export default function EduExamArrangementsPage() {
   })
   const papers = papersData?.list ?? []
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'exam', 'arrangements', page],
     queryFn: () =>
       eduApi<PageData<Arrangement>>(
         `/api/admin/edu/exam/arrangements${buildQs({ page, pageSize: PAGE_SIZE })}`,
       ),
+    retry: false,
   })
 
   const saveMut = useMutation({
     mutationFn: () => {
-      const body = { ...form }
+      const startTime = toIsoDateOrNull(form.startTime)
+      const endTime = toIsoDateOrNull(form.endTime)
+      if (!startTime || !endTime) throw new Error(t('timeRequired'))
+      if (new Date(endTime) <= new Date(startTime)) throw new Error(t('timeRangeInvalid'))
+      const duration = Math.trunc(Number(form.duration))
+      if (!Number.isFinite(duration) || duration < 1) throw new Error(t('durationInvalid'))
+      const body = {
+        paperId: form.paperId,
+        title: form.title.trim(),
+        startTime,
+        endTime,
+        location: form.location.trim() || null,
+        invigilator: form.invigilator.trim() || null,
+        duration,
+        status: form.status,
+      }
       if (editing)
         return eduApi(`/api/admin/edu/exam/arrangements/${editing.id}`, {
           method: 'PUT',
@@ -90,6 +105,13 @@ export default function EduExamArrangementsPage() {
     e.preventDefault()
     setErr(null)
     if (!form.paperId) return setErr(t('paperRequired'))
+    if (!form.title.trim()) return setErr(t('titleRequired'))
+    const startTime = toIsoDateOrNull(form.startTime)
+    const endTime = toIsoDateOrNull(form.endTime)
+    if (!startTime || !endTime) return setErr(t('timeRequired'))
+    if (new Date(endTime) <= new Date(startTime)) return setErr(t('timeRangeInvalid'))
+    const duration = Number(form.duration)
+    if (!Number.isInteger(duration) || duration < 1) return setErr(t('durationInvalid'))
     saveMut.mutate()
   }
   const handleDelete = makeDeleteConfirmHandler(t('deleteConfirm'), (id) => deleteMut.mutate(id))
@@ -98,6 +120,10 @@ export default function EduExamArrangementsPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
 
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
@@ -105,11 +131,12 @@ export default function EduExamArrangementsPage() {
       <ArrangementsTable
         rows={rows}
         isLoading={isLoading}
-        error={error as Error | null}
+        error={error}
         papers={papers}
         onEdit={openEdit}
         onDelete={handleDelete}
         deletePending={deleteMut.isPending}
+        onRetry={() => void refetch()}
       />
       <ListPager
         summary={t('totalItems', { total })}
@@ -119,7 +146,7 @@ export default function EduExamArrangementsPage() {
         prevLabel={t('prev')}
         nextLabel={t('next')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
       <ArrangementsDialog
         open={open}
@@ -135,4 +162,3 @@ export default function EduExamArrangementsPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

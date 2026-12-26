@@ -125,6 +125,10 @@ import {
   startFinTaxAutomationWorker,
   stopFinTaxAutomationWorker,
 } from './workers/fin-tax-automation-worker.js'
+import {
+  startWorkflowRunnerWorker,
+  stopWorkflowRunnerWorker,
+} from './workers/workflow-runner-worker.js'
 import { startFinEtaxSyncWorker } from './workers/fin-etax-sync-worker.js'
 import { startBackupCronScheduler, stopBackupCronScheduler } from './jobs/backup-jobs-cron.js'
 import { startHrJobsScheduler, stopHrJobsScheduler } from './jobs/hr-jobs-cron.js'
@@ -506,6 +510,11 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
     server.log.info('fin tax automation worker started')
   }
 
+  // 启动自定义自动化执行守护：每 5 秒原子认领 /workflows 的 pending 任务并执行
+  if (startWorkflowRunnerWorker(server.log)) {
+    server.log.info('workflow runner worker started')
+  }
+
   // 启动税局自动取数守护(2026-12-17 立):按已托管的税局会话向电子税务局取税种核定,
   // 幂等写入该会话归属客户的核定表;会话失效时只标记需重新登录,不动别的状态。
   if (startFinEtaxSyncWorker(server.log)) {
@@ -658,6 +667,7 @@ async function start() {
       syncStopPhase('stopHrJobsScheduler', stopHrJobsScheduler),
       syncStopPhase('stopFinFilingCronScheduler', stopFinFilingCronScheduler),
       syncStopPhase('stopFinTaxAutomationWorker', stopFinTaxAutomationWorker),
+      syncStopPhase('stopWorkflowRunnerWorker', stopWorkflowRunnerWorker),
       syncStopPhase('stopHrApprovalEscalationScheduler', stopHrApprovalEscalationScheduler),
       syncStopPhase('stopAiTaskCronScheduler', stopAiTaskCronScheduler),
       syncStopPhase('stopNotificationPushRetrySweeper', () => pushRetrySweeper?.stop()),

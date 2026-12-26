@@ -190,6 +190,7 @@ const createArrangementBodySchema = z.object({
 })
 
 const updateArrangementBodySchema = z.object({
+  paperId: z.uuid({ error: '无效的试卷 ID' }).optional(),
   title: z.string().min(1).max(200).optional(),
   startTime: z.iso.datetime().optional(),
   endTime: z.iso.datetime().optional(),
@@ -584,10 +585,11 @@ export const adminEduExtendedRoutes: FastifyPluginAsync = async (server) => {
 
   type ArrangementRow = typeof eduExamArrangements.$inferSelect
 
-  function toArrangementApi(a: ArrangementRow) {
+  function toArrangementApi(a: ArrangementRow, paperTitle?: string | null) {
     return {
       id: a.id,
       paperId: a.paperId,
+      paperTitle: paperTitle ?? null,
       title: a.title,
       startTime: a.startTime.toISOString(),
       endTime: a.endTime.toISOString(),
@@ -612,8 +614,9 @@ export const adminEduExtendedRoutes: FastifyPluginAsync = async (server) => {
     const where = conds.length > 0 ? and(...conds) : undefined
     const [rows, countRows] = await Promise.all([
       db
-        .select()
+        .select({ arrangement: eduExamArrangements, paperTitle: examPapers.title })
         .from(eduExamArrangements)
+        .leftJoin(examPapers, eq(eduExamArrangements.paperId, examPapers.id))
         .where(where)
         .orderBy(desc(eduExamArrangements.createdAt))
         .limit(pageSize)
@@ -625,7 +628,7 @@ export const adminEduExtendedRoutes: FastifyPluginAsync = async (server) => {
     ])
     return reply.send(
       success({
-        list: rows.map(toArrangementApi),
+        list: rows.map((r) => toArrangementApi(r.arrangement, r.paperTitle)),
         total: countRows[0]?.count ?? 0,
         page,
         pageSize,
@@ -679,7 +682,22 @@ export const adminEduExtendedRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
+    const [existing] = await db
+      .select()
+      .from(eduExamArrangements)
+      .where(eq(eduExamArrangements.id, idParsed.data.id))
+      .limit(1)
+    if (!existing) return reply.status(404).send(error(404, '考试安排不存在'))
     const patch: Partial<typeof eduExamArrangements.$inferInsert> = { updatedAt: new Date() }
+    if (parsed.data.paperId !== undefined && parsed.data.paperId !== existing.paperId) {
+      const [paper] = await db
+        .select({ id: examPapers.id })
+        .from(examPapers)
+        .where(eq(examPapers.id, parsed.data.paperId))
+        .limit(1)
+      if (!paper) return reply.status(404).send(error(404, '试卷不存在'))
+      patch.paperId = parsed.data.paperId
+    }
     if (parsed.data.title !== undefined) patch.title = parsed.data.title
     if (parsed.data.startTime !== undefined) patch.startTime = new Date(parsed.data.startTime)
     if (parsed.data.endTime !== undefined) patch.endTime = new Date(parsed.data.endTime)
@@ -687,13 +705,23 @@ export const adminEduExtendedRoutes: FastifyPluginAsync = async (server) => {
     if (parsed.data.invigilator !== undefined) patch.invigilator = parsed.data.invigilator
     if (parsed.data.duration !== undefined) patch.duration = parsed.data.duration
     if (parsed.data.status !== undefined) patch.status = parsed.data.status
+    const nextStart = patch.startTime ?? existing.startTime
+    const nextEnd = patch.endTime ?? existing.endTime
+    if (!(nextEnd > nextStart)) {
+      return reply.status(400).send(error(400, '结束时间必须晚于开始时间'))
+    }
     const [updated] = await db
       .update(eduExamArrangements)
       .set(patch)
       .where(eq(eduExamArrangements.id, idParsed.data.id))
       .returning()
     if (!updated) return reply.status(404).send(error(404, '考试安排不存在'))
-    return reply.send(success(toArrangementApi(updated)))
+    const [paper] = await db
+      .select({ title: examPapers.title })
+      .from(examPapers)
+      .where(eq(examPapers.id, updated.paperId))
+      .limit(1)
+    return reply.send(success(toArrangementApi(updated, paper?.title ?? null)))
   })
 
   // DELETE /admin/edu/exam/arrangements/:id - 删除考试安排
