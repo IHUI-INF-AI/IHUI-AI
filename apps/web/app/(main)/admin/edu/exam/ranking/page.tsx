@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl'
 import { ChevronLeft, Trophy } from 'lucide-react'
 import { eduApi, buildQs, fetchAllAdminExamPapers, selectClass } from '@/lib/edu'
 import { cn } from '@/lib/utils'
+import { formatDateTime } from '@/lib/format'
 import { AdminPageContainer, ListPager } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import {
@@ -23,6 +24,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface Paper {
   id: string
@@ -33,6 +35,7 @@ interface Record {
   id: string
   paperId: string
   userId: string
+  nickname?: string | null
   score: string
   isPassed: boolean
   status: string
@@ -59,18 +62,23 @@ export default function EduExamRankingPage() {
   })
   const papers = papersData?.list ?? []
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'exam', 'records', 'rank', paperId, page],
     queryFn: () =>
       eduApi<{ list: Record[]; total: number }>(
         `/api/admin/exam/records${buildQs({ ranked: 1, page, pageSize: PAGE_SIZE, paperId })}`,
       ).then((d) => ({ list: d.list ?? [], total: d.total ?? 0 })),
     enabled: !!paperId,
+    retry: false,
   })
 
   const ranked = data?.list ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
 
   const columns: Column<(typeof ranked)[number]>[] = [
     {
@@ -99,7 +107,7 @@ export default function EduExamRankingPage() {
     {
       key: 'c2',
       title: t('colUser'),
-      render: (r) => <>{r.userId.slice(0, 8)}…</>,
+      render: (r) => <>{r.nickname ?? `${r.userId.slice(0, 8)}…`}</>,
     },
     {
       key: 'c3',
@@ -114,7 +122,7 @@ export default function EduExamRankingPage() {
     {
       key: 'c5',
       title: t('colSubmittedAt'),
-      render: (r) => <>{r.submittedAt ?? '-'}</>,
+      render: (r) => <>{formatDateTime(r.submittedAt) || '-'}</>,
     },
   ]
 
@@ -155,12 +163,25 @@ export default function EduExamRankingPage() {
         data={ranked}
         rowKey={(r, index) => String(r.id ?? index)}
         loading={isLoading}
-        errorState={error ? toUserFriendlyMessage(error) : undefined}
         emptyState={
-          <>
-            <Trophy className="empty-state-icon" />
-            {t('noRecords')}
-          </>
+          error ? (
+            <ErrorState
+              dense
+              message={t('loadFailed')}
+              hint={toUserFriendlyMessage(error)}
+              onRetry={() => void refetch()}
+            />
+          ) : !paperId ? (
+            <>
+              <Trophy className="empty-state-icon" />
+              {t('selectPaperFirst')}
+            </>
+          ) : ranked.length === 0 ? (
+            <>
+              <Trophy className="empty-state-icon" />
+              {t('noRecords')}
+            </>
+          ) : null
         }
         rowClassName="hover:bg-muted/30"
       />

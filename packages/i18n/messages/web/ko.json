@@ -3590,7 +3590,8 @@
           "selectPaper": "시험지 선택",
           "selectPaperFirst": "먼저 시험지를 선택해 주세요",
           "subtitle": "시험지별 성적 순위 조회",
-          "title": "성적 순위"
+          "title": "성적 순위",
+          "loadFailed": "성적 순위를 불러오지 못했습니다"
         },
         "records": {
           "backToExam": "시험 관리로 돌아가기",
@@ -3619,7 +3620,8 @@
             "pending": "진행 중",
             "submitted": "제출됨",
             "unknown": "알 수 없음"
-          }
+          },
+          "loadFailed": "답안 기록을 불러오지 못했습니다"
         }
       },
       "finance": {

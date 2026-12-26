@@ -3590,7 +3590,8 @@
           "selectPaper": "選擇試卷",
           "selectPaperFirst": "請先選擇試卷",
           "subtitle": "按試卷查看成績排名",
-          "title": "成績排名"
+          "title": "成績排名",
+          "loadFailed": "成績排名載入失敗"
         },
         "records": {
           "backToExam": "返回考試管理",
@@ -3619,7 +3620,8 @@
             "pending": "答題中",
             "submitted": "已提交",
             "unknown": "未知"
-          }
+          },
+          "loadFailed": "答題記錄載入失敗"
         }
       },
       "finance": {
