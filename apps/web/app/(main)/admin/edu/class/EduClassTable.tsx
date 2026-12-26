@@ -4,6 +4,7 @@
 
 'use client'
 
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Users, Edit } from 'lucide-react'
 import { Badge, Button } from '@ihui/ui-react'
@@ -86,6 +87,13 @@ export function EduClassTable({
       align: 'right',
       render: (c) => (
         <div className="flex items-center justify-end gap-1">
+          <Tooltip content={t('members')}>
+            <Button asChild variant="ghost" size="sm">
+              <Link href={`/admin/edu/class/members?classId=${encodeURIComponent(c.id)}`}>
+                <Users className="h-4 w-4" />
+              </Link>
+            </Button>
+          </Tooltip>
           <Tooltip content={t('edit')}>
             <Button variant="ghost" size="sm" onClick={() => onEdit(c)}>
               <Edit className="h-4 w-4" />

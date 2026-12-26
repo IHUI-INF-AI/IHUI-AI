@@ -4,9 +4,10 @@
 
 'use client'
 import { Loader2, Users } from 'lucide-react'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
-import { isNotFound } from '@/lib/api-error'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import type { Member } from './types'
@@ -18,13 +19,25 @@ interface Props {
   isLoading: boolean
   error: unknown
   classId: string
+  onRetry?: () => void
   onRemove: (m: Member) => void
   removePending: boolean
 }
 
-export function MemberTable({ rows, isLoading, error, classId, onRemove, removePending }: Props) {
+function roleLabel(role: string, t: (k: string) => string): string {
+  if (role === 'teacher') return t('roleTeacher')
+  if (role === 'assistant') return t('roleAssistant')
+  return t('roleStudent')
+}
+
+function roleTone(role: string): string {
+  if (role === 'teacher') return 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+  if (role === 'assistant') return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+  return 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+}
+
+export function MemberTable({ rows, isLoading, error, classId, onRetry, onRemove, removePending }: Props) {
   const t = useTranslations('admin.eduClassMembers')
-  const noEndpoint = isNotFound(error)
 
   if (!classId) {
     return (
@@ -42,12 +55,14 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
       </div>
     )
   }
-  if (noEndpoint) {
+  if (error) {
     return (
-      <div className="rounded-lg empty-state">
-        <Users className="empty-state-icon" />
-        {t('endpointNotConfigured')}
-      </div>
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
     )
   }
   if (rows.length === 0) {
@@ -63,28 +78,28 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
     {
       key: 'c1',
       title: t('colStudent'),
-      render: (m) => <>{m.userName ?? m.userId.slice(0, 8)}</>,
+      render: (m) => (
+        <div className="flex flex-col">
+          <span>{m.userNickname ?? m.userEmail ?? m.userId.slice(0, 8)}</span>
+          {m.userNickname && m.userEmail ? (
+            <span className="text-label text-muted-foreground">{m.userEmail}</span>
+          ) : null}
+        </div>
+      ),
     },
     {
       key: 'c2',
       title: t('colRole'),
       render: (m) => (
-        <>
-          <Badge
-            variant="outline"
-            className={cn(
-              'h-auto border-transparent hover:bg-transparent',
-              cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                m.role === 'teacher'
-                  ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                  : 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-              ),
-            )}
-          >
-            {m.role === 'teacher' ? t('roleTeacher') : t('roleStudent')}
-          </Badge>
-        </>
+        <Badge
+          variant="outline"
+          className={cn(
+            'inline-flex h-auto items-center rounded-md border-transparent px-2 py-0.5 text-label font-medium hover:bg-transparent',
+            roleTone(m.role),
+          )}
+        >
+          {roleLabel(m.role, t)}
+        </Badge>
       ),
     },
     {
@@ -96,22 +111,17 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
       key: 'c4',
       title: t('colStatus'),
       render: (m) => (
-        <>
-          <Badge
-            variant="outline"
-            className={cn(
-              'h-auto border-transparent hover:bg-transparent',
-              cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                m.status === 'active'
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                  : 'bg-muted text-muted-foreground',
-              ),
-            )}
-          >
-            {m.status === 'active' ? t('statusActive') : t('statusLeft')}
-          </Badge>
-        </>
+        <Badge
+          variant="outline"
+          className={cn(
+            'inline-flex h-auto items-center rounded-md border-transparent px-2 py-0.5 text-label font-medium hover:bg-transparent',
+            m.status === 'active'
+              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+              : 'bg-muted text-muted-foreground',
+          )}
+        >
+          {m.status === 'active' ? t('statusActive') : t('statusLeft')}
+        </Badge>
       ),
     },
     {
@@ -119,13 +129,11 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
       title: t('colActions'),
       align: 'right',
       render: (m) => (
-        <>
-          <Tooltip content={t('remove')}>
-            <span className="inline-flex">
-              <RowDeleteButton onClick={() => onRemove(m)} disabled={removePending} />
-            </span>
-          </Tooltip>
-        </>
+        <Tooltip content={t('remove')}>
+          <span className="inline-flex">
+            <RowDeleteButton onClick={() => onRemove(m)} disabled={removePending} />
+          </span>
+        </Tooltip>
       ),
     },
   ]
@@ -139,4 +147,3 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

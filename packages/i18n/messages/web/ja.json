@@ -2900,7 +2900,8 @@
           "academic": "文化科目",
           "ai_course": "AI授業",
           "other": "その他"
-        }
+        },
+        "members": "メンバー"
       },
       "course": {
         "audit": {
@@ -4676,7 +4677,11 @@
       "subtitle": "クラスの受講者名簿を管理",
       "title": "クラスメンバー",
       "total": "{total}",
-      "userIdRequired": "ユーザーIDはです"
+      "userIdRequired": "ユーザーIDはです",
+      "labelRole": "役割",
+      "roleAssistant": "助教",
+      "loadFailed": "クラスメンバーの読み込みに失敗しました",
+      "userIdInvalid": "ユーザーIDの形式が正しくありません"
     },
     "eduClassSchedule": {
       "backToClass": "クラスへる",

@@ -2900,7 +2900,8 @@
           "academic": "교과 수업",
           "ai_course": "AI 수업",
           "other": "기타"
-        }
+        },
+        "members": "구성원"
       },
       "course": {
         "audit": {
@@ -4676,7 +4677,11 @@
       "subtitle": "클래스 학생 명단 관리",
       "title": "클래스 멤버",
       "total": "총 {total}건",
-      "userIdRequired": "사용자 ID는 필수입니다"
+      "userIdRequired": "사용자 ID는 필수입니다",
+      "labelRole": "역할",
+      "roleAssistant": "조교",
+      "loadFailed": "반 구성원을 불러오지 못했습니다",
+      "userIdInvalid": "사용자 ID 형식이 올바르지 않습니다"
     },
     "eduClassSchedule": {
       "backToClass": "클래스 관리로 돌아가기",
