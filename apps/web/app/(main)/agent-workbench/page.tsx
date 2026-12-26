@@ -33,6 +33,7 @@ import {
   type RawAgent,
 } from './components/AgentCard'
 import { useAgentRuntime } from '@/hooks/use-agent-runtime'
+import { useConfirm } from '@/hooks/use-confirm'
 
 /** AI 辅助按钮只在空态出现：按需分包，避免把 AI 辅助弹窗整包带进工作台首屏。 */
 const AiAssistButton = dynamic(
@@ -86,12 +87,19 @@ const MODEL_FILTERS: Array<{ value: string; label?: string; i18nKey?: string }> 
   { value: 'default', label: 'default' },
 ]
 
+const AGENTS_PAGE_SIZE = 50
+
 type ViewMode = 'management' | 'runtime'
 
 export default function AgentWorkbenchPage() {
   const t = useTranslations('agentWorkbench')
+  const tc = useTranslations('common')
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [agents, setAgents] = React.useState<Agent[]>([])
+  const [total, setTotal] = React.useState(0)
+  const [page, setPage] = React.useState(1)
   const [loading, setLoading] = React.useState(false)
+  const [loadingMore, setLoadingMore] = React.useState(false)
   const [err, setErr] = React.useState<string | null>(null)
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [statusFilter, setStatusFilter] = React.useState('all')
@@ -103,31 +111,60 @@ export default function AgentWorkbenchPage() {
 
   const runtime = useAgentRuntime(selectedId)
 
-  const loadAgents = React.useCallback(async () => {
-    setLoading(true)
-    setErr(null)
-    try {
-      const res = await fetchApi<{ list?: RawAgent[]; data?: RawAgent[] }>(
-        '/api/agents?pageSize=200',
-      )
-      if (res.success) {
-        const normalized = (res.data.list ?? res.data.data ?? []).map(normalizeAgent)
-        setAgents(normalized)
-        setSelectedId((prev) => (prev && normalized.find((a) => a.id === prev) ? prev : null))
-      } else {
-        setErr(res.error || t('errorLoadFailed'))
-        setAgents([])
+  const loadAgents = React.useCallback(
+    async (targetPage = 1, append = false) => {
+      if (append) setLoadingMore(true)
+      else {
+        setLoading(true)
+        setErr(null)
       }
-    } catch (e) {
-      setErr(toFriendlyOr(e, t('errorNetwork')))
-      setAgents([])
-    } finally {
-      setLoading(false)
-    }
-  }, [t])
+      try {
+        const res = await fetchApi<{
+          list?: RawAgent[]
+          data?: RawAgent[]
+          total?: number
+        }>(`/api/agents?page=${targetPage}&pageSize=${AGENTS_PAGE_SIZE}`)
+        if (res.success) {
+          const payload = res.data ?? {}
+          const rows = payload.list ?? payload.data ?? []
+          const normalized = rows.map(normalizeAgent)
+          const nextTotal = typeof payload.total === 'number' ? payload.total : normalized.length
+          setTotal(nextTotal)
+          setPage(targetPage)
+          setAgents((prev) => {
+            if (!append) return normalized
+            const seen = new Set(prev.map((item) => item.id))
+            return [...prev, ...normalized.filter((item) => !seen.has(item.id))]
+          })
+          if (!append) {
+            setSelectedId((prev) =>
+              prev && normalized.find((a) => a.id === prev) ? prev : null,
+            )
+          }
+        } else if (append) {
+          toast.error(res.error || t('errorLoadFailed'))
+        } else {
+          setErr(res.error || t('errorLoadFailed'))
+          setAgents([])
+        }
+      } catch (e) {
+        const message = toFriendlyOr(e, t('errorNetwork'))
+        if (append) toast.error(message)
+        else {
+          setErr(message)
+          setAgents([])
+        }
+      } finally {
+        setLoading(false)
+        setLoadingMore(false)
+      }
+    },
+    [t],
+  )
 
   React.useEffect(() => {
-    void loadAgents()
+    void loadAgents(1, false)
+    // 首屏只拉第一页,后续由“加载更多”按页追加,避免超过 100 个智能体时看不到。
   }, [loadAgents])
 
   const filtered = agents.filter((a) => {
@@ -167,6 +204,14 @@ export default function AgentWorkbenchPage() {
       }
       return
     }
+    if (action === 'delete') {
+      const confirmed = await confirm({
+        title: t('deleteConfirmTitle'),
+        description: t('deleteConfirmDesc', { name: agent.name }),
+        variant: 'destructive',
+      })
+      if (!confirmed) return
+    }
     setActionLoading(true)
     const endpoint =
       action === 'delete'
@@ -177,9 +222,18 @@ export default function AgentWorkbenchPage() {
         method: action === 'delete' ? 'DELETE' : 'POST',
       })
       if (res.success) {
-        const label = action === 'start' ? '启动' : action === 'stop' ? '停止' : '暂停'
-        showToast(`${agent.name} 已${label}`)
-        await loadAgents()
+        if (action === 'delete') {
+          showToast(`${agent.name} ${t('deleteSuccess')}`)
+        } else {
+          const label =
+            action === 'start'
+              ? t('card.actionStart')
+              : action === 'stop'
+                ? t('card.actionStop')
+                : t('card.actionPause')
+          showToast(`${agent.name} · ${label}`)
+        }
+        await loadAgents(1, false)
       } else {
         showToast(res.error || t('errorOperation'), 'error')
       }
@@ -192,6 +246,7 @@ export default function AgentWorkbenchPage() {
 
   return (
     <div className="mx-auto w-full space-y-4 px-4 py-4">
+      <ConfirmDialogRenderer />
       <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -228,7 +283,12 @@ export default function AgentWorkbenchPage() {
                 <Activity className="h-3.5 w-3.5" /> 运行时
               </Button>
             </div>
-            <Button variant="outline" size="sm" onClick={loadAgents} disabled={loading}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void loadAgents(1, false)}
+              disabled={loading}
+            >
               <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
               刷新
             </Button>
@@ -286,7 +346,7 @@ export default function AgentWorkbenchPage() {
               <CardContent className="space-y-2 py-8 text-center text-body text-destructive">
                 <AlertCircle className="mx-auto h-6 w-6" />
                 <p>{err}</p>
-                <Button variant="outline" size="sm" onClick={loadAgents}>
+                <Button variant="outline" size="sm" onClick={() => void loadAgents(1, false)}>
                   重试
                 </Button>
               </CardContent>
@@ -317,6 +377,18 @@ export default function AgentWorkbenchPage() {
                 </div>
               )}
             </>
+          )}
+          {!loading && !err && agents.length < total && (
+            <div className="flex justify-center pt-1">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={loadingMore}
+                onClick={() => void loadAgents(page + 1, true)}
+              >
+                {loadingMore ? tc('loading') : t('loadMore')}
+              </Button>
+            </div>
           )}
         </div>
 
@@ -391,7 +463,11 @@ export default function AgentWorkbenchPage() {
       </div>
 
       {creatorOpen ? (
-        <AgentCreator open={creatorOpen} onOpenChange={setCreatorOpen} onCreated={loadAgents} />
+        <AgentCreator
+          open={creatorOpen}
+          onOpenChange={setCreatorOpen}
+          onCreated={() => void loadAgents(1, false)}
+        />
       ) : null}
     </div>
   )
