@@ -12,7 +12,7 @@ import { toast } from '@/components/common/Toaster'
 import { Loader2, Plus, Download, Crown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { exportFromApi } from '@/lib/export-utils'
+import { exportAllFromApi, stripPagingParams } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import {
   Button,
@@ -110,10 +110,12 @@ export default function AuthUserVipPage() {
     setPage(1)
   }
   async function handleExport() {
-    const ok = await exportFromApi(
-      `${RESOURCE}?${new URLSearchParams(params)}`,
+    const ok = await exportAllFromApi(
+      RESOURCE,
       t('exportName'),
       buildExportCols((k) => t(k)),
+      undefined,
+      { pageParam: 'pageNum', params: stripPagingParams(params) },
     )
     if (!ok) toast.error(t('exportFailed'))
   }
