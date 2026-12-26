@@ -211,7 +211,13 @@ export async function findPublishedLessons(
  */
 export async function findAllLessons(
   opts: FindPublishedLessonsOpts,
-): Promise<{ list: LessonWithCategory[]; total: number; page: number; pageSize: number }> {
+): Promise<{
+  list: LessonWithCategory[]
+  total: number
+  totalSignups: number
+  page: number
+  pageSize: number
+}> {
   const { page, pageSize } = opts
   const filters = lessonFilterConditions(opts)
   const where = filters.length ? and(...filters) : undefined
@@ -234,12 +240,16 @@ export async function findAllLessons(
   }))
 
   const countRows = await db
-    .select({ count: sql<number>`count(*)::int` })
+    .select({
+      count: sql<number>`count(*)::int`,
+      signups: sql<number>`COALESCE(SUM(${lessons.signupCount}), 0)::int`,
+    })
     .from(lessons)
     .where(where)
   const total = countRows[0]?.count ?? 0
+  const totalSignups = Number(countRows[0]?.signups ?? 0)
 
-  return { list, total, page, pageSize }
+  return { list, total, totalSignups, page, pageSize }
 }
 
 /**
