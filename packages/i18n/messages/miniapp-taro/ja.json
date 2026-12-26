@@ -5123,8 +5123,8 @@
   },
   "searchHistoryPage": {
     "title": "検索履歴",
-    "subtitle": "のなドキュメントとAPIリファレンス",
-    "clearAll": "クリアて",
+    "subtitle": "最近の検索履歴",
+    "clearAll": "すべてクリア",
     "empty": "検索履歴はありません",
     "back": "戻る",
     "retry": "再試行"
@@ -5248,8 +5248,8 @@
     "rules": "コミッション規則",
     "rateTitle": "コミッション比率",
     "openVip": "VIP 会員を開通してコミッションプランに参加",
-    "rateEmpty": "分佣率はまだありません",
-    "aiAskPrompt": "分佣率のデータがまだありません。報酬の発生方法と率の計算方法を教えてください。"
+    "rateEmpty": "報酬率はまだありません",
+    "aiAskPrompt": "報酬率のデータがまだありません。報酬の発生方法と率の計算方法を教えてください。"
   },
   "examQuestion": {
     "loadFailed": "試験問題の読み込みに失敗しました",
@@ -7380,7 +7380,7 @@
     "marketCurrent": "現在のトラック",
     "marketBlank": "千万級の空白市場",
     "marketNoDev": "開発できない？依頼を投稿",
-    "marketGrab": "今すぐ市場を掴もう！",
+    "marketGrab": "今すぐ市場をつかもう！",
     "publish": "依頼を投稿",
     "loadingMore": "さらに読み込む..."
   },
