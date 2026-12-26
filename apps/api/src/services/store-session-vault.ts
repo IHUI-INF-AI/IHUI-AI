@@ -1,0 +1,867 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​‌​​​​‌‍‍‌‌​‌‌​‌‍‍​‌​​​​​‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌‌​‌‌​​​‌​‌‌‌​‌‍‍‌​‌​‌​​‌‍‍​‌​‌​‌‌​​‍‍​‌​‌‌​​‌‍‍‌​‌‌‌​‌‌‌‍‌‌‌​‌‌​‌‌‍‌​‌‌​‌‌‌‍‍​‌​‌‌​​‌‌‍‍​‌​‌‌​‌​​‍‍​‌‌‌​‌‌​‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​‌​‌‌​‍‍​‌‌​​​‌‌‍‍​‌​‌‌​‌‌​‍‍​‌‌​​‌‌​​‍‍​‌‌​​​​‌‍‍​‌‌​‌‌‌​‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​‌​‌‌​‍‍​‌‌​​​‌‌‍‍​‌​‌‌​‌‌​‍‍​‌‌​​‌‌​​‍‍​‌‌​​​​‌‍‍​‌‌​‌‌‌​‍‍‌​‌‌​‌‌‌‍⁠
+
+/**
+ * 应用上架平台（店铺）会话云端托管与 HTTP 保活（2026-12-26 立）。
+ *
+ * 立因：19 个开发者后台此前靠桌面端常驻隐藏 WebView 保活，占内存且离开这台电脑就断；
+ * 改为复用 `ai_relay_account_pool` 的店铺账号行加密保存会话快照，服务端按平台轻量
+ * HTTP 接口定时续期并合并 Set-Cookie，桌面端只在首次登录/扫码/验证码时打开真实页面。
+ *
+ * 存储：仍用 `cookies_enc`（AES-256-GCM，字段级加密）承载完整会话快照 JSON：
+ * `{ cookies, localStorage, sessionStorage, keepaliveRequest, savedAt, renewedAt }`；
+ * 健康字段复用既有 `healthStatus / healthCheckedAt / lastRefreshAt / lastErrorMessage`，
+ * 不新增数据库列、不碰号池调度字段（这些行仍保持 `tempUnschedulable=true`）。
+ *
+ * 安全出口：对外摘要/接口响应永不含 Cookie 值、localStorage 值或自定义请求头值；
+ * 仅 `/pull` 给已鉴权桌面端返回原始快照，并显式跳过全局响应脱敏。
+ */
+
+import { and, asc, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm'
+
+import { aiRelayAccountPool } from '@ihui/database'
+import {
+  STORE_PLATFORMS,
+  storePlatformOf,
+  type StorePlatform,
+} from '@ihui/shared/constants/store-platforms'
+
+import { db } from '../db/index.js'
+import { decryptField, encryptField } from '../utils/crypto.js'
+import { createStoreAccount } from './relay-store-accounts.js'
+import { mergeSetCookieHeaders, type TaxCookie } from './tax-session-renewal.js'
+
+/** 店铺会话 Cookie：字段与桌面端 `store-sessions.json` 对齐，可原样复用税局 Cookie 合并器。 */
+export interface StoreCookie extends TaxCookie {
+  sameSite?: string
+  session?: boolean
+  hostOnly?: boolean
+}
+
+export interface StoreKeepaliveRequest {
+  method?: string
+  url?: string
+  headers?: Record<string, string> | Array<[string, string]>
+}
+
+export interface StoreSessionSnapshot {
+  version?: number
+  cookies: StoreCookie[]
+  localStorage?: Record<string, string>
+  sessionStorage?: Record<string, string>
+  keepaliveRequest?: StoreKeepaliveRequest
+  savedAt?: number | string
+  renewedAt?: number
+}
+
+export interface StoreSessionSummary {
+  providerCode: string
+  label: string
+  healthStatus: string
+  healthCheckedAt: string | null
+  lastRefreshAt: string | null
+  lastErrorMessage: string | null
+  cookieCount: number
+  savedAt: number | null
+  canKeepalive: boolean
+  keepaliveUrl: string | null
+}
+
+export type StoreProbeState = 'alive' | 'expired' | 'transient' | 'unconfigured'
+
+export interface StoreProbeResult {
+  state: StoreProbeState
+  status: number
+  url: string
+  host: string
+  message: string
+  cookiesChanged: boolean
+  cookies: StoreCookie[]
+}
+
+export interface StoreProbeDeps {
+  fetchImpl?: typeof fetch
+  timeoutMs?: number
+  nowSec?: number
+}
+
+const STORE_CODES = STORE_PLATFORMS.map((p) => p.providerCode)
+const DEFAULT_PROBE_TIMEOUT_MS = 12_000
+const DEFAULT_KEEPALIVE_INTERVAL_MS = 10 * 60_000
+const BROWSER_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+const LOGIN_PATH_RE =
+  /(accounts\.google\.com|auth\.alipay\.com|account\.xiaomi\.com|id\.vivo\.com\.cn|hnid-|id1\.cloud\.huawei\.com|passport\.baidu\.com|passport\.kuaishou\.com|passport\.tencent\.com|ptlogin2\.|login\.taobao\.com|account\.apple\.com|appleid\.apple\.com|\/login|login_page|loginauth|\/signin|sign_in|\/register|cas\/portal|service\/login|oauth\/login|oauth2\/login|\/p\/login|devconsole\/register)/i
+const LOGIN_BODY_MARKERS = [
+  '扫码登录',
+  '请登录',
+  '账号登录',
+  'loginForm',
+  'login-form',
+  'passport-login',
+]
+const FORBIDDEN_HEADER_NAMES = new Set([
+  'cookie',
+  'host',
+  'content-length',
+  'connection',
+  'transfer-encoding',
+  'upgrade',
+  'origin',
+  'referer',
+  'user-agent',
+  'accept-encoding',
+  'accept-language',
+  'priority',
+])
+
+function normalizeDomain(value: string | undefined): string {
+  return (value ?? '').trim().replace(/^\./, '').toLowerCase()
+}
+
+function normalizeCookieDomainForMerge(cookie: StoreCookie, host: string): StoreCookie {
+  if (cookie.hostOnly || cookie.name.startsWith('__Host-')) {
+    return { ...cookie, domain: host, hostOnly: true }
+  }
+  return cookie
+}
+
+/** 依据 RFC 6265 的域/路径/过期规则拼 Cookie 请求头；请求时绝不带上别的域或已过期的票。 */
+export function buildStoreCookieHeader(
+  cookies: StoreCookie[],
+  host: string,
+  path = '/',
+  nowSec = Math.floor(Date.now() / 1000),
+): string {
+  const h = host.trim().toLowerCase()
+  const reqPath = path || '/'
+  const matched = (cookies ?? [])
+    .filter((c) => {
+      if (!c || !c.name || typeof c.value !== 'string') return false
+      if (typeof c.expires === 'number' && c.expires > 0 && c.expires <= nowSec) return false
+      const d = normalizeDomain(c.domain)
+      if (!d) return false
+      const domainOk =
+        c.hostOnly || c.name.startsWith('__Host-') ? h === d : h === d || h.endsWith(`.${d}`)
+      if (!domainOk) return false
+      const p = c.path || '/'
+      if (p === '/') return true
+      if (reqPath === p) return true
+      return reqPath.startsWith(p.endsWith('/') ? p : `${p}/`)
+    })
+    .sort((a, b) => (b.path || '/').length - (a.path || '/').length || a.name.localeCompare(b.name))
+  return matched.map((c) => `${c.name}=${c.value}`).join('; ')
+}
+
+function allowedStoreHosts(platform: StorePlatform): string[] {
+  const hosts = new Set<string>()
+  try {
+    hosts.add(new URL(platform.loginUrl).hostname.toLowerCase())
+  } catch {
+    // 登录地址非法由桌面端打开逻辑拦截；这里只做空集合兜底
+  }
+  for (const h of platform.apiHosts ?? []) hosts.add(h.trim().toLowerCase())
+  return [...hosts].filter(Boolean)
+}
+
+export function isAllowedStoreHost(platform: StorePlatform, host: string): boolean {
+  const h = host.trim().toLowerCase()
+  if (!h) return false
+  return allowedStoreHosts(platform).some((allowed) => h === allowed || h.endsWith(`.${allowed}`))
+}
+
+function normalizeKeepaliveHeaders(raw: StoreKeepaliveRequest['headers']): Array<[string, string]> {
+  const pairs: Array<[string, string]> = []
+  const push = (name: unknown, value: unknown) => {
+    if (typeof name !== 'string' || typeof value !== 'string') return
+    const n = name.trim()
+    const v = value.trim()
+    if (!n || !v || v.length > 4096 || n.length > 120) return
+    const lower = n.toLowerCase()
+    if (
+      FORBIDDEN_HEADER_NAMES.has(lower) ||
+      lower.startsWith('sec-') ||
+      lower.startsWith('proxy-')
+    ) {
+      return
+    }
+    if (!/^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/.test(n)) return
+    pairs.push([n, v])
+  }
+  if (Array.isArray(raw)) {
+    for (const entry of raw) {
+      if (Array.isArray(entry)) push(entry[0], entry[1])
+    }
+  } else if (raw && typeof raw === 'object') {
+    for (const [name, value] of Object.entries(raw)) push(name, value)
+  }
+  return pairs.slice(0, 30)
+}
+
+export interface StoreKeepaliveTarget {
+  url: string
+  method: 'GET' | 'HEAD'
+  headers: Record<string, string>
+}
+
+/** 解析本轮云端保活请求：优先用桌面端实测记录的 GET 心跳，否则回落到平台登记入口。 */
+export function resolveStoreKeepaliveTarget(
+  platform: StorePlatform,
+  snapshot: StoreSessionSnapshot,
+): StoreKeepaliveTarget | null {
+  let parsed: URL | null = null
+  let usedRecorded = false
+  const recorded = snapshot.keepaliveRequest
+  const recordedMethod = (recorded?.method || 'GET').trim().toUpperCase()
+  if (recorded?.url && (recordedMethod === 'GET' || recordedMethod === 'HEAD')) {
+    try {
+      const candidate = new URL(recorded.url, platform.loginUrl)
+      if (candidate.protocol === 'https:' && isAllowedStoreHost(platform, candidate.hostname)) {
+        parsed = candidate
+        usedRecorded = true
+      }
+    } catch {
+      parsed = null
+    }
+  }
+  if (!parsed) {
+    const hint = platform.keepaliveHint?.trim()
+    if (!hint) return null
+    try {
+      const candidate = new URL(hint, platform.loginUrl)
+      if (candidate.protocol !== 'https:') return null
+      if (!isAllowedStoreHost(platform, candidate.hostname)) return null
+      parsed = candidate
+    } catch {
+      return null
+    }
+  }
+  const headers: Record<string, string> = {
+    'User-Agent': BROWSER_UA,
+    Accept: 'application/json, text/plain, */*',
+    'Accept-Language': 'zh-CN,zh;q=0.9',
+    Referer: `${parsed.origin}/`,
+  }
+  if (usedRecorded && recorded?.headers) {
+    for (const [name, value] of normalizeKeepaliveHeaders(recorded.headers)) {
+      // 记录头里可能带大小写不同的同名头；统一以规范化后的键覆盖默认值
+      const existing = Object.keys(headers).find((k) => k.toLowerCase() === name.toLowerCase())
+      if (existing) delete headers[existing]
+      headers[name] = value
+    }
+  }
+  return {
+    url: parsed.toString(),
+    method: recordedMethod === 'HEAD' ? 'HEAD' : 'GET',
+    headers,
+  }
+}
+
+export function resolveStoreKeepaliveUrl(
+  platform: StorePlatform,
+  snapshot: StoreSessionSnapshot,
+): string | null {
+  return resolveStoreKeepaliveTarget(platform, snapshot)?.url ?? null
+}
+
+function looksLikeLoginLocation(
+  platform: StorePlatform,
+  requestUrl: string,
+  location: string,
+): boolean {
+  try {
+    const dest = new URL(location, requestUrl)
+    const destHost = dest.hostname.toLowerCase()
+    if (LOGIN_PATH_RE.test(dest.href)) return true
+    const loginHost = new URL(platform.loginUrl).hostname.toLowerCase()
+    if (destHost !== new URL(requestUrl).hostname.toLowerCase() && destHost === loginHost)
+      return true
+    for (const h of platform.loggedOutHosts ?? []) {
+      const host = h.trim().toLowerCase()
+      if (host && (destHost === host || destHost.endsWith(`.${host}`))) return true
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
+export function classifyStoreProbeResponse(input: {
+  platform: StorePlatform
+  requestUrl: string
+  status: number
+  location?: string | null
+  contentType?: string | null
+  bodySample?: string
+}): StoreProbeState {
+  const { status } = input
+  if (status === 401 || status === 403) return 'expired'
+  if (status >= 300 && status < 400) {
+    if (!input.location) return 'transient'
+    return looksLikeLoginLocation(input.platform, input.requestUrl, input.location)
+      ? 'expired'
+      : 'alive'
+  }
+  if (status >= 200 && status < 300) {
+    const ct = (input.contentType ?? '').toLowerCase()
+    if (ct.includes('text/html') && input.bodySample) {
+      if (LOGIN_BODY_MARKERS.some((marker) => input.bodySample!.includes(marker))) return 'expired'
+    }
+    return 'alive'
+  }
+  if (status === 429 || status >= 500 || status === 408) return 'transient'
+  return 'transient'
+}
+
+function readSetCookieHeaders(headers: Headers): string[] {
+  const withGetSetCookie = headers as Headers & { getSetCookie?: () => string[] }
+  if (typeof withGetSetCookie.getSetCookie === 'function') {
+    return withGetSetCookie.getSetCookie()
+  }
+  const single = headers.get('set-cookie')
+  return single ? [single] : []
+}
+
+function mergeStoreCookies(
+  cookies: StoreCookie[],
+  setCookies: string[],
+  host: string,
+  requestPath: string,
+  nowSec: number,
+): { cookies: StoreCookie[]; changed: boolean } {
+  if (setCookies.length === 0) return { cookies, changed: false }
+  const index = requestPath.lastIndexOf('/')
+  const defaultPath = index > 0 ? requestPath.slice(0, index) : '/'
+  const prepared = cookies.map((c) => normalizeCookieDomainForMerge(c, host))
+  const merged = mergeSetCookieHeaders(prepared as TaxCookie[], setCookies, {
+    host,
+    defaultPath,
+    nowSec,
+  })
+  return { cookies: merged.cookies as StoreCookie[], changed: merged.changed }
+}
+
+/** 执行一次纯 HTTP 探活；不依赖浏览器/WebView，可在任意服务端进程跑。 */
+export async function probeStoreSnapshot(
+  platform: StorePlatform,
+  snapshot: StoreSessionSnapshot,
+  deps: StoreProbeDeps = {},
+): Promise<StoreProbeResult> {
+  const target = resolveStoreKeepaliveTarget(platform, snapshot)
+  if (!target) {
+    return {
+      state: 'unconfigured',
+      status: 0,
+      url: '',
+      host: '',
+      message: '平台未配置可用的保活地址',
+      cookiesChanged: false,
+      cookies: snapshot.cookies ?? [],
+    }
+  }
+  const parsedUrl = new URL(target.url)
+  const host = parsedUrl.hostname.toLowerCase()
+  const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
+  const cookieHeader = buildStoreCookieHeader(
+    snapshot.cookies ?? [],
+    host,
+    parsedUrl.pathname,
+    nowSec,
+  )
+  const headers: Record<string, string> = { ...target.headers }
+  if (cookieHeader) headers.Cookie = cookieHeader
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
+  try {
+    const res = await fetchImpl(target.url, {
+      method: target.method,
+      headers,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    const setCookies = readSetCookieHeaders(res.headers)
+    let bodySample = ''
+    const contentType = res.headers.get('content-type') ?? ''
+    const contentLength = Number(res.headers.get('content-length') ?? '0')
+    if (!contentType.toLowerCase().includes('text/html') || contentLength < 512_000) {
+      try {
+        const text = await res.text()
+        bodySample = text.slice(0, 32_768)
+      } catch {
+        bodySample = ''
+      }
+    }
+    const state = classifyStoreProbeResponse({
+      platform,
+      requestUrl: target.url,
+      status: res.status,
+      location: res.headers.get('location'),
+      contentType,
+      bodySample,
+    })
+    const merged = mergeStoreCookies(
+      snapshot.cookies ?? [],
+      setCookies,
+      host,
+      parsedUrl.pathname,
+      nowSec,
+    )
+    const message =
+      state === 'alive'
+        ? `HTTP ${res.status}`
+        : state === 'expired'
+          ? `会话已失效（HTTP ${res.status}）`
+          : `保活接口暂时不可用（HTTP ${res.status}）`
+    return {
+      state,
+      status: res.status,
+      url: target.url,
+      host,
+      message,
+      cookiesChanged: merged.changed,
+      cookies: merged.cookies,
+    }
+  } catch (error) {
+    return {
+      state: 'transient',
+      status: 0,
+      url: target.url,
+      host,
+      message: `保活请求失败：${(error as Error).message.slice(0, 120)}`,
+      cookiesChanged: false,
+      cookies: snapshot.cookies ?? [],
+    }
+  }
+}
+
+function sanitizeStringRecord(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const out: Record<string, string> = {}
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (Object.keys(out).length >= 200) break
+    if (typeof key !== 'string' || key.length > 200 || typeof raw !== 'string') continue
+    out[key] = raw.slice(0, 20_000)
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+function sanitizeCookies(raw: unknown): StoreCookie[] {
+  if (!Array.isArray(raw)) return []
+  const out: StoreCookie[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const c = item as Record<string, unknown>
+    if (typeof c.name !== 'string' || !c.name || typeof c.value !== 'string') continue
+    if (out.length >= 500) break
+    const cookie: StoreCookie = {
+      name: c.name.slice(0, 120),
+      value: c.value.slice(0, 20_000),
+    }
+    if (typeof c.domain === 'string' && c.domain) cookie.domain = c.domain.slice(0, 200)
+    if (typeof c.path === 'string' && c.path) cookie.path = c.path.slice(0, 200)
+    if (typeof c.httpOnly === 'boolean') cookie.httpOnly = c.httpOnly
+    if (typeof c.secure === 'boolean') cookie.secure = c.secure
+    if (typeof c.expires === 'number' && Number.isFinite(c.expires) && c.expires > 0) {
+      cookie.expires = Math.trunc(c.expires)
+    }
+    if (typeof c.sameSite === 'string') cookie.sameSite = c.sameSite.slice(0, 20)
+    if (typeof c.session === 'boolean') cookie.session = c.session
+    if (typeof c.hostOnly === 'boolean') cookie.hostOnly = c.hostOnly
+    out.push(cookie)
+  }
+  return out
+}
+
+export function normalizeStoreSnapshot(input: unknown): StoreSessionSnapshot | null {
+  if (!input || typeof input !== 'object') return null
+  const raw = input as Record<string, unknown>
+  // 兼容旧形态：cookiesEnc 里直接是 Cookie 数组
+  if (Array.isArray(raw)) {
+    const cookies = sanitizeCookies(raw)
+    return cookies.length > 0 ? { version: 1, cookies } : null
+  }
+  const cookies = sanitizeCookies(raw.cookies)
+  const snapshot: StoreSessionSnapshot = { version: 1, cookies }
+  const localStorage = sanitizeStringRecord(raw.localStorage)
+  const sessionStorage = sanitizeStringRecord(raw.sessionStorage)
+  if (localStorage) snapshot.localStorage = localStorage
+  if (sessionStorage) snapshot.sessionStorage = sessionStorage
+  const req = raw.keepaliveRequest
+  if (req && typeof req === 'object') {
+    const r = req as Record<string, unknown>
+    snapshot.keepaliveRequest = {
+      method: typeof r.method === 'string' ? r.method.slice(0, 10) : 'GET',
+      url: typeof r.url === 'string' ? r.url.slice(0, 2000) : undefined,
+      headers: (r.headers as StoreKeepaliveRequest['headers'] | undefined) ?? undefined,
+    }
+  }
+  if (typeof raw.savedAt === 'number' || typeof raw.savedAt === 'string')
+    snapshot.savedAt = raw.savedAt
+  if (typeof raw.renewedAt === 'number') snapshot.renewedAt = raw.renewedAt
+  return snapshot
+}
+
+export function readStoreSnapshotFromRow(row: {
+  cookiesEnc?: string | null
+}): StoreSessionSnapshot | null {
+  if (!row.cookiesEnc) return null
+  try {
+    const plain = decryptField(row.cookiesEnc)
+    const parsed: unknown = JSON.parse(plain)
+    return normalizeStoreSnapshot(parsed)
+  } catch {
+    return null
+  }
+}
+
+async function findStoreRow(providerCode: string) {
+  const rows = await db
+    .select()
+    .from(aiRelayAccountPool)
+    .where(
+      and(
+        eq(aiRelayAccountPool.providerCode, providerCode),
+        isNull(aiRelayAccountPool.ownerUserId),
+      ),
+    )
+    .orderBy(asc(aiRelayAccountPool.createdAt))
+    .limit(1)
+  return rows[0] ?? null
+}
+
+async function ensureStoreRow(providerCode: string) {
+  const existing = await findStoreRow(providerCode)
+  if (existing) return existing
+  const platform = storePlatformOf(providerCode)
+  if (!platform) return null
+  await createStoreAccount({
+    providerCode: platform.providerCode,
+    name: platform.defaultName,
+    uid: platform.defaultUid,
+  })
+  return findStoreRow(providerCode)
+}
+
+function savedAtSeconds(value: StoreSessionSnapshot['savedAt']): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value > 10_000_000_000 ? Math.floor(value / 1000) : Math.floor(value)
+  }
+  if (typeof value === 'string') {
+    const ms = Date.parse(value)
+    if (Number.isFinite(ms)) return Math.floor(ms / 1000)
+  }
+  return null
+}
+
+function summarizeRow(
+  row: typeof aiRelayAccountPool.$inferSelect,
+  platform: StorePlatform,
+  snapshot: StoreSessionSnapshot | null,
+): StoreSessionSummary {
+  const saved = snapshot ? savedAtSeconds(snapshot.savedAt) : null
+  return {
+    providerCode: platform.providerCode,
+    label: platform.label,
+    healthStatus: row.healthStatus,
+    healthCheckedAt: row.healthCheckedAt ? row.healthCheckedAt.toISOString() : null,
+    lastRefreshAt: row.lastRefreshAt ? row.lastRefreshAt.toISOString() : null,
+    lastErrorMessage: row.lastErrorMessage ?? null,
+    cookieCount: snapshot?.cookies.length ?? 0,
+    savedAt: saved,
+    canKeepalive: snapshot ? resolveStoreKeepaliveTarget(platform, snapshot) !== null : false,
+    keepaliveUrl: snapshot ? resolveStoreKeepaliveUrl(platform, snapshot) : null,
+  }
+}
+
+export async function saveStoreSessionSnapshot(
+  providerCode: string,
+  input: unknown,
+): Promise<{ ok: true; summary: StoreSessionSummary } | { ok: false; reason: string }> {
+  const platform = storePlatformOf(providerCode)
+  if (!platform) return { ok: false, reason: '未知的应用上架平台' }
+  const snapshot = normalizeStoreSnapshot(input)
+  if (!snapshot || snapshot.cookies.length === 0) {
+    return { ok: false, reason: '会话快照为空或 Cookie 格式不正确' }
+  }
+  const row = await ensureStoreRow(platform.providerCode)
+  if (!row) return { ok: false, reason: '未找到该平台的号池账号行' }
+  const now = new Date()
+  const nextSnapshot: StoreSessionSnapshot = {
+    ...snapshot,
+    savedAt: snapshot.savedAt ?? Math.floor(now.getTime() / 1000),
+    renewedAt: Math.floor(now.getTime() / 1000),
+  }
+  await db
+    .update(aiRelayAccountPool)
+    .set({
+      cookiesEnc: encryptField(JSON.stringify(nextSnapshot)),
+      healthStatus: 'healthy',
+      healthCheckedAt: now,
+      lastRefreshAt: now,
+      lastErrorMessage: null,
+      updatedAt: now,
+    })
+    .where(eq(aiRelayAccountPool.id, row.id))
+  return {
+    ok: true,
+    summary: summarizeRow(
+      {
+        ...row,
+        healthStatus: 'healthy',
+        healthCheckedAt: now,
+        lastRefreshAt: now,
+        lastErrorMessage: null,
+      },
+      platform,
+      nextSnapshot,
+    ),
+  }
+}
+
+export async function exportStoreSessionSnapshot(providerCode: string): Promise<{
+  providerCode: string
+  snapshot: StoreSessionSnapshot
+  summary: StoreSessionSummary
+} | null> {
+  const platform = storePlatformOf(providerCode)
+  if (!platform) return null
+  const row = await findStoreRow(platform.providerCode)
+  if (!row) return null
+  const snapshot = readStoreSnapshotFromRow(row)
+  if (!snapshot) return null
+  return {
+    providerCode: platform.providerCode,
+    snapshot,
+    summary: summarizeRow(row, platform, snapshot),
+  }
+}
+
+export async function listStoreSessionSummaries(): Promise<StoreSessionSummary[]> {
+  const rows = await db
+    .select()
+    .from(aiRelayAccountPool)
+    .where(
+      and(
+        inArray(aiRelayAccountPool.providerCode, STORE_CODES),
+        isNull(aiRelayAccountPool.ownerUserId),
+      ),
+    )
+    .orderBy(asc(aiRelayAccountPool.providerCode))
+  const byCode = new Map<string, (typeof rows)[number]>()
+  for (const row of rows) {
+    if (!byCode.has(row.providerCode)) byCode.set(row.providerCode, row)
+  }
+  return STORE_PLATFORMS.map((platform) => {
+    const row = byCode.get(platform.providerCode)
+    if (!row) {
+      return {
+        providerCode: platform.providerCode,
+        label: platform.label,
+        healthStatus: 'unlinked',
+        healthCheckedAt: null,
+        lastRefreshAt: null,
+        lastErrorMessage: null,
+        cookieCount: 0,
+        savedAt: null,
+        canKeepalive: Boolean(platform.keepaliveHint),
+        keepaliveUrl: platform.keepaliveHint ?? null,
+      }
+    }
+    return summarizeRow(row, platform, readStoreSnapshotFromRow(row))
+  })
+}
+
+async function persistProbeResult(
+  row: typeof aiRelayAccountPool.$inferSelect,
+  snapshot: StoreSessionSnapshot,
+  result: StoreProbeResult,
+  now: Date,
+): Promise<void> {
+  const base = {
+    healthCheckedAt: now,
+    updatedAt: now,
+  }
+  if (result.state === 'alive') {
+    const nextSnapshot: StoreSessionSnapshot = result.cookiesChanged
+      ? {
+          ...snapshot,
+          cookies: result.cookies,
+          version: 1,
+          renewedAt: Math.floor(now.getTime() / 1000),
+        }
+      : snapshot
+    await db
+      .update(aiRelayAccountPool)
+      .set({
+        ...base,
+        healthStatus: 'healthy',
+        lastRefreshAt: now,
+        lastErrorMessage: null,
+        ...(result.cookiesChanged
+          ? { cookiesEnc: encryptField(JSON.stringify(nextSnapshot)) }
+          : {}),
+      })
+      .where(eq(aiRelayAccountPool.id, row.id))
+    return
+  }
+  if (result.state === 'expired') {
+    await db
+      .update(aiRelayAccountPool)
+      .set({
+        ...base,
+        healthStatus: 'down',
+        lastErrorMessage: result.message.slice(0, 500),
+      })
+      .where(eq(aiRelayAccountPool.id, row.id))
+    return
+  }
+  if (result.state === 'unconfigured') {
+    await db
+      .update(aiRelayAccountPool)
+      .set({
+        ...base,
+        healthStatus: row.healthStatus === 'healthy' ? 'healthy' : 'unknown',
+        lastErrorMessage: result.message.slice(0, 500),
+      })
+      .where(eq(aiRelayAccountPool.id, row.id))
+    return
+  }
+  await db
+    .update(aiRelayAccountPool)
+    .set({
+      ...base,
+      healthStatus: row.healthStatus === 'healthy' ? 'healthy' : 'unknown',
+      lastErrorMessage: result.message.slice(0, 500),
+    })
+    .where(eq(aiRelayAccountPool.id, row.id))
+}
+
+export interface KeepaliveRunOptions {
+  fetchImpl?: typeof fetch
+  now?: Date
+  intervalMs?: number
+  limit?: number
+  timeoutMs?: number
+}
+
+export interface KeepaliveRunResult {
+  checked: number
+  alive: number
+  expired: number
+  transient: number
+  skipped: number
+}
+
+/** 巡检到期店铺会话；每行先用条件 UPDATE 抢占 `healthCheckedAt`，多实例不会重复请求。 */
+export async function runStoreSessionKeepaliveOnce(
+  opts: KeepaliveRunOptions = {},
+): Promise<KeepaliveRunResult> {
+  const now = opts.now ?? new Date()
+  const intervalMs =
+    opts.intervalMs ??
+    (Number(process.env.STORE_SESSION_KEEPALIVE_INTERVAL_MS) || DEFAULT_KEEPALIVE_INTERVAL_MS)
+  const cutoff = new Date(now.getTime() - intervalMs)
+  const limit = Math.max(1, Math.min(100, opts.limit ?? 30))
+  const due = await db
+    .select()
+    .from(aiRelayAccountPool)
+    .where(
+      and(
+        inArray(aiRelayAccountPool.providerCode, STORE_CODES),
+        isNull(aiRelayAccountPool.ownerUserId),
+        isNotNull(aiRelayAccountPool.cookiesEnc),
+        or(
+          isNull(aiRelayAccountPool.healthCheckedAt),
+          lt(aiRelayAccountPool.healthCheckedAt, cutoff),
+        ),
+      ),
+    )
+    .orderBy(asc(aiRelayAccountPool.healthCheckedAt))
+    .limit(limit)
+
+  let checked = 0
+  let alive = 0
+  let expired = 0
+  let transient = 0
+  let skipped = 0
+  for (const row of due) {
+    const platform = storePlatformOf(row.providerCode)
+    if (!platform) continue
+    // 原子抢占：只有检查时间仍是旧值（或为空）的那一个实例拿到本轮权利
+    const claimed = await db
+      .update(aiRelayAccountPool)
+      .set({ healthCheckedAt: now, updatedAt: now })
+      .where(
+        and(
+          eq(aiRelayAccountPool.id, row.id),
+          row.healthCheckedAt
+            ? eq(aiRelayAccountPool.healthCheckedAt, row.healthCheckedAt)
+            : isNull(aiRelayAccountPool.healthCheckedAt),
+        ),
+      )
+      .returning({ id: aiRelayAccountPool.id })
+    if (claimed.length === 0) continue
+    const snapshot = readStoreSnapshotFromRow(row)
+    if (!snapshot || snapshot.cookies.length === 0) {
+      skipped += 1
+      continue
+    }
+    const result = await probeStoreSnapshot(platform, snapshot, {
+      fetchImpl: opts.fetchImpl,
+      timeoutMs: opts.timeoutMs,
+      nowSec: Math.floor(now.getTime() / 1000),
+    })
+    checked += 1
+    if (result.state === 'alive') alive += 1
+    else if (result.state === 'expired') expired += 1
+    else transient += 1
+    await persistProbeResult(row, snapshot, result, now)
+  }
+  return { checked, alive, expired, transient, skipped }
+}
+
+export async function probeStoreSessionNow(
+  providerCode: string,
+  deps: StoreProbeDeps = {},
+): Promise<{
+  ok: boolean
+  result?: StoreProbeResult
+  summary?: StoreSessionSummary
+  reason?: string
+}> {
+  const platform = storePlatformOf(providerCode)
+  if (!platform) return { ok: false, reason: '未知的应用上架平台' }
+  const row = await findStoreRow(platform.providerCode)
+  if (!row) return { ok: false, reason: '未找到该平台的号池账号行' }
+  const snapshot = readStoreSnapshotFromRow(row)
+  if (!snapshot || snapshot.cookies.length === 0) {
+    return { ok: false, reason: '该平台尚未托管会话快照，请先在桌面端登录' }
+  }
+  const now = new Date()
+  const nowSec = deps.nowSec ?? Math.floor(now.getTime() / 1000)
+  const result = await probeStoreSnapshot(platform, snapshot, { ...deps, nowSec })
+  await persistProbeResult(row, snapshot, result, now)
+  const updatedSnapshot: StoreSessionSnapshot = result.cookiesChanged
+    ? { ...snapshot, cookies: result.cookies, renewedAt: nowSec }
+    : snapshot
+  const nextRow: typeof row = {
+    ...row,
+    healthStatus:
+      result.state === 'alive'
+        ? 'healthy'
+        : result.state === 'expired'
+          ? 'down'
+          : row.healthStatus === 'healthy'
+            ? 'healthy'
+            : 'unknown',
+    healthCheckedAt: now,
+    lastRefreshAt: result.state === 'alive' ? now : row.lastRefreshAt,
+    lastErrorMessage: result.state === 'alive' ? null : result.message.slice(0, 500),
+  }
+  return {
+    ok: true,
+    result,
+    summary: summarizeRow(nextRow, platform, updatedSnapshot),
+  }
+}

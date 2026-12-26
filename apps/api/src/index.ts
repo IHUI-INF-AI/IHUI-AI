@@ -70,6 +70,10 @@ import {
   stopTaxSessionKeepaliveScheduler,
 } from './jobs/tax-session-keepalive.js'
 import {
+  startStoreSessionKeepaliveScheduler,
+  stopStoreSessionKeepaliveScheduler,
+} from './jobs/store-session-keepalive.js'
+import {
   startFreeTokenRadarScheduler,
   stopFreeTokenRadarScheduler,
 } from './jobs/free-tokens-radar.js'
@@ -401,6 +405,12 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
     startTaxSessionKeepaliveScheduler()
   }
 
+  // 应用上架平台（店铺）会话云端保活（每 10 分钟按平台轻量 HTTP 续期并回写 Cookie）：
+  // 桌面端不再常驻后台隐藏 WebView；ENABLE_STORE_SESSION_KEEPALIVE=false 可禁用。
+  if (process.env.ENABLE_STORE_SESSION_KEEPALIVE !== 'false') {
+    startStoreSessionKeepaliveScheduler()
+  }
+
   // 官方网厅(医保/人社)登录会话自动入池与保活：每 10 秒巡检内置浏览器已登录页面并加密入池，
   // 每 5 分钟用官方刷新接口续期并写回号池。默认开启，ENABLE_OFFICIAL_SESSION_AUTOSAVE/
   // ENABLE_OFFICIAL_SESSION_KEEPALIVE=false 可分别禁用。
@@ -649,6 +659,7 @@ async function start() {
       syncStopPhase('stopOfficialSessionAutosaveScheduler', stopOfficialSessionAutosaveScheduler),
       syncStopPhase('stopOfficialSessionKeepaliveScheduler', stopOfficialSessionKeepaliveScheduler),
       syncStopPhase('stopTaxSessionKeepaliveScheduler', stopTaxSessionKeepaliveScheduler),
+      syncStopPhase('stopStoreSessionKeepaliveScheduler', stopStoreSessionKeepaliveScheduler),
       syncStopPhase('stopFreeTokenRadarScheduler', stopFreeTokenRadarScheduler),
       syncStopPhase('stopFreeTokenWatchScheduler', stopFreeTokenWatchScheduler),
       syncStopPhase('stopLiteLLMPriceSyncScheduler', stopLiteLLMPriceSyncScheduler),
