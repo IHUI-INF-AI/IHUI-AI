@@ -5,34 +5,17 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
-import { CloseButton } from '@ihui/ui-react'
+import { Drawer as UiDrawer, DrawerBody, DrawerContent, DrawerTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { useLayerEscape } from '@/hooks/use-layer-escape'
 
 /**
- * Drawer 抽屉组件(关闭时焦点归还约束)
+ * Drawer 抽屉组件(Web 端统一薄包装)
  *
- * **使用方必读(2026-09-02 治理)**:
- * Drawer 打开时记录当前 activeElement 作为 triggerRef,关闭时(第 88 行
- * triggerRef.current?.focus())把焦点归还给该元素。该元素通常是打开
- * Drawer 的按钮——若该按钮有 `focus-visible:outline-*` 样式,关闭后焦点
- * 环会常驻显示(浏览器 Chrome 122+ 对 .focus() 程序性触发也会显示
- * focus-visible 焦点环)。
- *
- * 触发 Drawer 的按钮必须满足下列**任一**条件:
- * 1. 使用 Radix Dialog/DropdownMenu/Popover(自带 data-state="closed"),
- *    命中 globals.css:2028 `button[data-state='closed']:focus-visible { outline: none; box-shadow: none }`
- * 2. 自写按钮但加了 `data-state={open ? 'open' : 'closed'}`(参考
- *    apps/web/src/components/ai/permission-history-panel.tsx)
- * 3. 焦点环样式使用 `focus-visible:outline-*` 而非 `focus:outline-*`
- *    (`:focus-visible` 只对键盘 Tab / 脚本式 .focus() 显示,鼠标点击
- *    关闭 Drawer 后浏览器判定为 mouse-initiated focus,不显示焦点环)
- *
- * 守门:scripts/check-popover-trigger-data-state.mjs 会在 CI 拦截
- * 自写 popover + createPortal 但无 data-state 的 trigger(2026-09-02 立)。
+ * 实现单一真相源为 `@ihui/ui-react` 的 Drawer(Radix Dialog 基座):
+ * 焦点陷阱、Esc 层栈、滚动锁、关闭后焦点归还、遮罩与滑入动画均由共享组件承担;
+ * 本文件只保留项目既有 props 契约(open/onClose/side/title/width/height/className)
+ * 与标题栏样式,不再维护第二套手写焦点陷阱与双层遮罩。
  */
-
 type DrawerSide = 'left' | 'right' | 'top' | 'bottom'
 
 interface DrawerProps {
@@ -46,16 +29,6 @@ interface DrawerProps {
   className?: string
 }
 
-const sideMap: Record<DrawerSide, string> = {
-  left: 'left-0 top-0 h-full',
-  right: 'right-0 top-0 h-full',
-  top: 'left-0 top-0 w-full',
-  bottom: 'left-0 bottom-0 w-full',
-}
-
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
-
 export function Drawer({
   open,
   onClose,
@@ -66,98 +39,30 @@ export function Drawer({
   height = 'auto',
   className,
 }: DrawerProps) {
-  const t = useTranslations('a11y')
-  const panelRef = React.useRef<HTMLDivElement>(null)
-  const triggerRef = React.useRef<HTMLElement | null>(null)
-  const titleId = React.useId()
-  // 层栈身份:同组件多实例互不相同
-  const autoId = React.useId()
-  const stackId = `drawer:${autoId}`
-
-  // 打开时入栈；Esc 由栈顶层统一消费。
-  useLayerEscape(open, stackId, onClose)
-
-  React.useEffect(() => {
-    if (!open) return
-    triggerRef.current = document.activeElement as HTMLElement
-
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Tab' && panelRef.current) {
-        const focusable = Array.from(
-          panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-        )
-        if (focusable.length === 0) return
-        const first = focusable[0]!
-        const last = focusable[focusable.length - 1]!
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault()
-          last.focus()
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault()
-          first.focus()
-        }
-      }
-    }
-    document.addEventListener('keydown', handler)
-
-    const panel = panelRef.current
-    if (panel) {
-      const firstFocusable = panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
-      firstFocusable?.focus()
-    }
-
-    return () => {
-      document.removeEventListener('keydown', handler)
-      triggerRef.current?.focus()
-    }
-  }, [open, stackId])
-
-  if (!open) return null
-
   const isHorizontal = side === 'left' || side === 'right'
-
   return (
-    <div className="fixed inset-0 z-modal">
-      <button
-        type="button"
-        aria-label={t('close')}
-        className="absolute inset-0 cursor-default bg-black/80 animate-in fade-in-0 duration-(--duration-unified) ease-unified"
-        onClick={onClose}
-      />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={title ? titleId : undefined}
-        className={cn(
-          'absolute bg-background shadow-elevation-lg',
-          sideMap[side],
-          isHorizontal
-            ? 'animate-in slide-in-from-right duration-(--duration-unified) ease-unified'
-            : 'animate-in slide-in-from-bottom duration-(--duration-unified) ease-unified',
-          className,
-        )}
-        style={{
-          width: isHorizontal ? width : '100%',
-          height: isHorizontal ? '100%' : height,
-        }}
+    <UiDrawer
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+    >
+      <DrawerContent
+        side={side}
+        aria-describedby={undefined}
+        className={cn('p-0', className)}
+        style={isHorizontal ? { width } : { height }}
       >
-        <div className="flex items-center justify-between bg-muted/40 p-3">
-          {title && (
-            <h2 id={titleId} className="section-title">
-              {title}
-            </h2>
+        <div className="flex min-h-14 items-center bg-muted/40 p-3 pr-12">
+          {title ? (
+            <DrawerTitle className="section-title leading-none tracking-tight">{title}</DrawerTitle>
+          ) : (
+            <DrawerTitle className="sr-only">抽屉</DrawerTitle>
           )}
-          <CloseButton aria-label={t('close')} onClick={onClose} className="ml-auto" />
         </div>
-        <div
-          className="overflow-auto p-3"
-          style={{ maxHeight: isHorizontal ? 'calc(100% - 3.5rem)' : 'calc(100% - 3.5rem)' }}
-        >
-          {children}
-        </div>
-      </div>
-    </div>
+        <DrawerBody className="p-3">{children}</DrawerBody>
+      </DrawerContent>
+    </UiDrawer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

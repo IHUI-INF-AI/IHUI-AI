@@ -670,6 +670,8 @@ describe('useRealtimeVoice', () => {
       await result.current.start()
     })
     const sock = FakeSocket.instances[0]!
+    const firstStart = JSON.parse(String(sock.sent[0])) as Record<string, unknown>
+    expect(typeof firstStart.continuityId).toBe('string')
     act(() => {
       sock.emit({
         type: 'ready',
@@ -701,7 +703,10 @@ describe('useRealtimeVoice', () => {
       .map((s) => JSON.parse(s) as Record<string, unknown>)
     expect(frames[0]?.type).toBe('start')
     expect(frames[0]?.threadId).toBe('th_voice_1')
+    // 语音自动重连沿用同一看屏续接令牌,服务端才能把断线前的文字摘要交给新连接。
+    expect(frames[0]?.continuityId).toBe(firstStart.continuityId)
     expect(frames[1]?.type).toBe('watch_start')
+    expect(frames[1]?.continuityId).toBe(firstStart.continuityId)
     expect(result.current.reply).toBe('上一轮回复')
     expect(result.current.errorText).not.toContain('正在重连语音')
     act(() =>
@@ -842,7 +847,9 @@ describe('useRealtimeVoice', () => {
       result.current.stop()
     })
     const sent = sock.sent.map((s) => (typeof s === 'string' ? s : '')).filter(Boolean)
-    expect(sent.some((s) => s.includes('"close"'))).toBe(true)
+    const closeFrame = sent.find((s) => s.includes('"close"'))
+    expect(closeFrame).toBeDefined()
+    expect(JSON.parse(closeFrame!)).toEqual({ type: 'close' })
     expect(result.current.state).toBe('idle')
   })
 
@@ -949,6 +956,14 @@ describe('useRealtimeVoice', () => {
     )
     act(() => bgSock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
     await waitFor(() => expect(result.current.backgroundWatchWatching).toBe(true))
+    const frameOf = (sock: { sent: unknown[] }, type: string) => {
+      const frames = sock.sent
+        .filter((s): s is string => typeof s === 'string')
+        .map((s) => JSON.parse(s) as Record<string, unknown>)
+      return frames.find((f) => f.type === type)
+    }
+    const watchContinuityId = frameOf(bgSock, 'watch_start')?.continuityId
+    expect(typeof watchContinuityId).toBe('string')
 
     await act(async () => {
       await result.current.start()
@@ -963,12 +978,12 @@ describe('useRealtimeVoice', () => {
     act(() => result.current.stop())
     expect(result.current.state).toBe('idle')
     expect(result.current.backgroundWatchEnabled).toBe(true)
+    expect(frameOf(bgSock, 'close')).toEqual({ type: 'close', keepScreenContinuity: true })
     await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
     const nextBgSock = FakeSocket.instances[1]!
-    await waitFor(() =>
-      expect(nextBgSock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
-    )
-    expect(nextBgSock.sent.some((s) => typeof s === 'string' && s.includes('"type":"start"'))).toBe(false)
+    await waitFor(() => expect(frameOf(nextBgSock, 'watch_start')).toBeDefined())
+    expect(frameOf(nextBgSock, 'watch_start')?.continuityId).toBe(watchContinuityId)
+    expect(frameOf(nextBgSock, 'start')).toBeUndefined()
     expect(vi.mocked(navigator.mediaDevices.getUserMedia).mock.calls.length).toBe(micCallsAfterVoice)
   })
 
@@ -989,6 +1004,45 @@ describe('useRealtimeVoice', () => {
     expect(result.current.state).toBe('idle')
     expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"close"'))).toBe(true)
     await waitFor(() => expect(closeDesktopHudVoice).toHaveBeenCalled())
+  })
+
+  it('后台看屏断线重连沿用同一看屏续接令牌，关闭后再开启换新令牌', async () => {
+    const frameOf = (sock: { sent: unknown[] }, type: string) => {
+      const frames = sock.sent
+        .filter((s): s is string => typeof s === 'string')
+        .map((s) => JSON.parse(s) as Record<string, unknown>)
+      return frames.find((f) => f.type === type)
+    }
+    const { result } = renderHook(() => useRealtimeVoice())
+    act(() => result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]!
+    await waitFor(() => expect(frameOf(sock, 'watch_start')).toBeDefined())
+    const firstId = frameOf(sock, 'watch_start')?.continuityId
+    expect(typeof firstId).toBe('string')
+    expect(String(firstId).length).toBeGreaterThanOrEqual(8)
+    act(() => sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
+    await waitFor(() => expect(result.current.backgroundWatchWatching).toBe(true))
+
+    // 异常掉线(transport)后只重建看屏连接,续接令牌保持不变。
+    act(() => sock.emit({ type: 'closed', reason: 'transport', sessionId: 'vsl_bg_drop' }))
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
+    const reconnected = FakeSocket.instances[1]!
+    await waitFor(() => expect(frameOf(reconnected, 'watch_start')).toBeDefined())
+    expect(frameOf(reconnected, 'watch_start')?.continuityId).toBe(firstId)
+    expect(
+      reconnected.sent.some((s) => typeof s === 'string' && s.includes('"type":"start"')),
+    ).toBe(false)
+
+    // 用户关闭后台看屏后再开启属于新一场看屏会话,必须换新令牌,不继承上一场暂存摘要。
+    act(() => result.current.toggleBackgroundWatch())
+    expect(result.current.backgroundWatchEnabled).toBe(false)
+    act(() => result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(3))
+    const reopened = FakeSocket.instances[2]!
+    await waitFor(() => expect(frameOf(reopened, 'watch_start')).toBeDefined())
+    expect(frameOf(reopened, 'watch_start')?.continuityId).toBeTruthy()
+    expect(frameOf(reopened, 'watch_start')?.continuityId).not.toBe(firstId)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

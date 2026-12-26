@@ -3190,3 +3190,275 @@ def test_screen_watcher_loop_exception_clears_cache_and_reports_empty_focus() ->
     assert "记事本" in first
     assert (True, "") in states
     assert states[-1] == (False, "")
+
+
+def test_screen_continuity_store_bounded_text_only_and_ttl() -> None:
+    now = [100.0]
+    store = voice_desktop_actions.LiveScreenContinuityStore(
+        ttl_s=20.0, max_entries=2, clock=lambda: now[0]
+    )
+    normalize = voice_desktop_actions.normalize_screen_continuity_id
+    assert normalize("wc-valid-001") == "wc-valid-001"
+    for bad in ("short", "bad id", "x" * 65, "中文令牌令牌", "", None, 123):
+        assert normalize(bad) == ""
+    assert store.remember(
+        _USER,
+        "wc-valid-001",
+        {0: " 记事本待办 ", 1: "长" * 300, 2: "", 9: "越界"},
+        2,
+    )
+    entry = store.restore(_USER, "wc-valid-001")
+    assert entry is not None
+    summaries, limit = entry
+    assert summaries[0] == "记事本待办"
+    assert 1 in summaries and len(summaries[1]) == 120 and summaries[1].endswith("…")
+    assert 2 not in summaries and 9 not in summaries and limit == 2
+    assert store.restore(_USER, "wc-valid-001") is None  # 取出即消费
+
+    assert not store.remember(_USER, "bad id", {0: "不合法"}, 1)
+    assert store.remember(_USER, "wc-valid-002", {0: "第二屏"}, 1)
+    assert store.remember(_USER, "wc-valid-003", {0: "第三屏"}, 1)
+    assert store.remember(_USER, "wc-valid-004", {0: "第四屏"}, 1)
+    assert store.restore(_USER, "wc-valid-002") is None  # 容量上限 2 挤出最旧
+    assert store.restore(_USER, "wc-valid-003") == ({0: "第三屏"}, 1)
+    assert store.restore(_USER, "wc-valid-004") == ({0: "第四屏"}, 1)
+
+    assert store.remember(_USER, "wc-valid-005", {0: "隐私前"}, 1)
+    store.forget(_USER, "wc-valid-005")
+    assert store.restore(_USER, "wc-valid-005") is None
+
+    assert store.remember(_USER, "wc-valid-006", {0: "过期前"}, 1)
+    now[0] += 20.0
+    assert store.restore(_USER, "wc-valid-006") is None
+    assert not store.remember(_USER, "wc-valid-007", {}, 1)
+
+    assert store.remember(_USER, "wc-valid-008", {0: "用户A"}, 1)
+    assert store.restore(_USER2, "wc-valid-008") is None
+    assert store.restore(_USER, "wc-valid-008") == ({0: "用户A"}, 1)
+    assert len(store) == 0
+
+
+def test_live_screen_context_restore_continuity_respects_privacy_and_display_limit() -> None:
+    ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+    assert ctx.restore_continuity({0: "第一屏", 1: "第二屏"}, 2) == 2
+    assert ctx.summary() == "第1块屏：第一屏；第2块屏：第二屏"
+
+    trimmed = voice_desktop_actions.LiveScreenFrameContext(_USER)
+    assert trimmed.restore_continuity({0: "只留第一屏", 1: "超出上限"}, 1) == 1
+    assert trimmed.summary() == "只留第一屏"
+
+    blocked = voice_desktop_actions.LiveScreenFrameContext(_USER)
+    blocked.set_foreground_available(False)
+    assert blocked.restore_continuity({0: "隐私前画面"}, 1) == 0
+    assert blocked.summary() == ""
+    assert blocked.export_continuity() == ({}, 4)
+
+
+def test_ws_screen_summary_survives_abrupt_disconnect_only_with_same_continuity_id(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    store = voice_desktop_actions._LIVE_SCREEN_CONTINUITY
+    store.clear()
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    _capture_watchers(monkeypatch)
+    direct_calls: list[dict] = []
+    vision_tags: list[str] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(arguments: dict) -> dict:
+        vision_tags.append(str(arguments.get("image_url", ""))[-4:])
+        return {"ok": True, "analysis": "记事本里刚打完一行待办"}
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "看到了。"
+
+    async def _fake_stt(_wav: bytes, _language):
+        return "你好"
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_continuity"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    try:
+        # 第一段连接:带续接令牌开始看屏并产生一条真实摘要,随后不带 close 帧直接断线。
+        with client.websocket_connect("/api/voice/stream?token=t") as ws:
+            assert ws.receive_json()["type"] == "ready"
+            ws.send_json({"type": "watch_start", "continuityId": "wc_resume_001"})
+            event = ws.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            ws.send_json(
+                {
+                    "type": "screen_frame",
+                    "image": "data:image/png;base64,AAAA",
+                    "displayIndex": 0,
+                    "changedRatio": 0.25,
+                }
+            )
+            assert _wait_until(lambda: len(vision_tags) == 1)
+            time.sleep(0.15)
+        assert _wait_until(lambda: len(store) == 1)
+
+        # 不同续接令牌的新连接不能拿到旧摘要,显式关闭也只清自己那份,不误删原令牌暂存。
+        with client.websocket_connect("/api/voice/stream?token=t") as ws:
+            assert ws.receive_json()["type"] == "ready"
+            ws.send_json({"type": "start", "continuityId": "wc_other_002"})
+            assert ws.receive_json()["type"] == "started"
+            ws.send_json({"type": "watch_start", "continuityId": "wc_other_002"})
+            event = ws.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            _send_text_collect(ws, "刚才看到什么")
+            other_context = direct_calls[-1]["screen_context"]
+            assert "连续看屏最新画面" not in other_context
+            assert "记事本里刚打完一行待办" not in other_context
+            ws.send_json({"type": "close"})
+            while True:
+                closed_ev = ws.receive_json()
+                if closed_ev["type"] == "closed":
+                    break
+        assert len(store) == 1
+
+        # 同令牌新连接 watch_start 后无需新帧,下一轮上下文直接带上断线前的同一份文字摘要。
+        with client.websocket_connect("/api/voice/stream?token=t") as ws:
+            assert ws.receive_json()["type"] == "ready"
+            ws.send_json({"type": "start", "continuityId": "wc_resume_001"})
+            assert ws.receive_json()["type"] == "started"
+            ws.send_json({"type": "watch_start", "continuityId": "wc_resume_001"})
+            event = ws.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            assert len(store) == 0
+            _send_text_collect(ws, "刚才看到什么")
+            restored_context = direct_calls[-1]["screen_context"]
+            assert "连续看屏最新画面：记事本里刚打完一行待办" in restored_context
+            assert len(vision_tags) == 1
+            ws.send_json({"type": "close"})
+            while True:
+                closed_ev = ws.receive_json()
+                if closed_ev["type"] == "closed":
+                    break
+        assert len(store) == 0
+    finally:
+        store.clear()
+def test_ws_voice_stop_handoff_to_background_watch_keeps_summary_only_when_flagged(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    store = voice_desktop_actions._LIVE_SCREEN_CONTINUITY
+    store.clear()
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    _capture_watchers(monkeypatch)
+    direct_calls: list[dict] = []
+    vision_calls = 0
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(_arguments: dict) -> dict:
+        nonlocal vision_calls
+        vision_calls += 1
+        return {"ok": True, "analysis": "记事本里刚打完一行待办"}
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "看到了。"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_handoff"
+
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    try:
+        # 普通显式关闭(未带后台看屏保留标记)仍不得暂存摘要。
+        with client.websocket_connect("/api/voice/stream?token=t") as ws:
+            assert ws.receive_json()["type"] == "ready"
+            ws.send_json({"type": "watch_start", "continuityId": "wc_handoff_plain"})
+            event = ws.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            ws.send_json(
+                {
+                    "type": "screen_frame",
+                    "image": "data:image/png;base64,AAAA",
+                    "displayIndex": 0,
+                    "changedRatio": 0.25,
+                }
+            )
+            assert _wait_until(lambda: vision_calls == 1)
+            time.sleep(0.15)
+            ws.send_json({"type": "close"})
+            while True:
+                closed_ev = ws.receive_json()
+                if closed_ev["type"] == "closed":
+                    break
+        assert len(store) == 0
+
+        # 语音会话停止但显式后台看屏仍开启:带保留标记关闭,先暂存给同令牌的 watch-only 新连接。
+        with client.websocket_connect("/api/voice/stream?token=t") as ws:
+            assert ws.receive_json()["type"] == "ready"
+            ws.send_json({"type": "start", "continuityId": "wc_handoff_keep"})
+            assert ws.receive_json()["type"] == "started"
+            ws.send_json({"type": "watch_start", "continuityId": "wc_handoff_keep"})
+            event = ws.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            ws.send_json(
+                {
+                    "type": "screen_frame",
+                    "image": "data:image/png;base64,BBBB",
+                    "displayIndex": 0,
+                    "changedRatio": 0.25,
+                }
+            )
+            assert _wait_until(lambda: vision_calls == 2)
+            time.sleep(0.15)
+            ws.send_json({"type": "close", "keepScreenContinuity": True})
+            while True:
+                closed_ev = ws.receive_json()
+                if closed_ev["type"] == "closed":
+                    break
+        assert len(store) == 1
+
+        # 紧接重建的 watch-only 连接只发 watch_start,即可恢复同一份文字摘要;随后开语音沿用同一线程/令牌。
+        with client.websocket_connect("/api/voice/stream?token=t") as ws:
+            assert ws.receive_json()["type"] == "ready"
+            ws.send_json({"type": "watch_start", "continuityId": "wc_handoff_keep"})
+            event = ws.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            assert len(store) == 0
+            ws.send_json({"type": "start", "continuityId": "wc_handoff_keep"})
+            assert ws.receive_json()["type"] == "started"
+            _send_text_collect(ws, "刚才看到什么")
+            restored_context = direct_calls[-1]["screen_context"]
+            assert "连续看屏最新画面：记事本里刚打完一行待办" in restored_context
+            assert vision_calls == 2
+            ws.send_json({"type": "close"})
+            while True:
+                closed_ev = ws.receive_json()
+                if closed_ev["type"] == "closed":
+                    break
+        assert len(store) == 0
+    finally:
+        store.clear()

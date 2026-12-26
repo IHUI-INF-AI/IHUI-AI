@@ -158,6 +158,13 @@ function frameRms(input: Float32Array): number {
   return Math.sqrt(sum / Math.max(1, input.length))
 }
 
+/** 看屏续接令牌:只标识同一场看屏会话,跨断线重连沿用;关闭/停止后换新,避免不同会话共享服务端暂存摘要 */
+function createWatchContinuityId(): string {
+  const cryptoObj = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined
+  if (cryptoObj && typeof cryptoObj.randomUUID === 'function') return cryptoObj.randomUUID()
+  return `wc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`
+}
+
 function useRealtimeVoiceController(
   options: {
     onTurnEnd?: (metrics: VoiceTurnMetrics) => void
@@ -185,6 +192,14 @@ function useRealtimeVoiceController(
   const [backgroundWatchEnabled, setBackgroundWatchEnabled] = React.useState(false)
   const backgroundWatchRef = React.useRef(false)
   const screenWatchRef = React.useRef(false)
+  /** 当前看屏会话的续接令牌:后台看屏重连/语音自动重连沿用同一令牌,显式停止或关闭后台看屏后清空 */
+  const watchContinuityIdRef = React.useRef<string | null>(null)
+  const ensureWatchContinuityId = React.useCallback(() => {
+    if (!watchContinuityIdRef.current) {
+      watchContinuityIdRef.current = createWatchContinuityId()
+    }
+    return watchContinuityIdRef.current
+  }, [])
   const stateRef = React.useRef<RealtimeVoiceState>('idle')
   const backgroundStartingRef = React.useRef(false)
   const connectPromiseRef = React.useRef<Promise<void> | null>(null)
@@ -340,7 +355,7 @@ function useRealtimeVoiceController(
   }, [])
 
   /** 统一收尾语音会话:本地 stop、服务端 closed 或底层异常断开都走这一份清理,保证可再次 start。 */
-  const cleanupVoiceSession = React.useCallback((keepReconnectIntent = false) => {
+  const cleanupVoiceSession = React.useCallback((keepReconnectIntent = false, keepScreenContinuity = false) => {
     const keepCapture =
       keepReconnectIntent &&
       !stoppedRef.current &&
@@ -363,7 +378,7 @@ function useRealtimeVoiceController(
     voiceTextUnlistenRef.current?.()
     voiceTextUnlistenRef.current = null
     applyMuted(false)
-    clientRef.current?.close()
+    clientRef.current?.close({ keepScreenContinuity })
     clientRef.current = null
     if (!keepCapture) {
       procRef.current?.disconnect()
@@ -399,6 +414,7 @@ function useRealtimeVoiceController(
   const scheduleReconnect = React.useCallback(() => {
     const attemptIndex = reconnectAttemptRef.current
     if (attemptIndex >= reconnectDelaysMs.length) {
+      watchContinuityIdRef.current = null
       cleanupVoiceSession(false)
       setErrorText('语音连接已断开，请重新开始语音')
       setState('error')
@@ -515,6 +531,7 @@ function useRealtimeVoiceController(
             // 对端异常断开/网络掉线:先保留用户意图走有界自动重连;三次都失败才报错让用户手动重开。
             scheduleReconnect()
           } else {
+            watchContinuityIdRef.current = null
             cleanupVoiceSession()
           }
           break
@@ -690,10 +707,16 @@ function useRealtimeVoiceController(
           /* 读不到设置时按空指令继续,语音主链路不能被桌面设置拖住 */
         }
         if (stoppedRef.current) return
+        if (!isReconnect && !keepBackgroundWatch) {
+          // 全新语音会话不复用上一场看屏的续接令牌;后台看屏/自动重连沿用同一令牌。
+          watchContinuityIdRef.current = null
+        }
+        const watchContinuityId = ensureWatchContinuityId()
         try {
           const client = await ensureClient()
           client.start({
             autoCommit: true,
+            continuityId: watchContinuityId,
             ...(isReconnect && voiceThreadIdRef.current
               ? { threadId: voiceThreadIdRef.current }
               : {}),
@@ -708,7 +731,7 @@ function useRealtimeVoiceController(
           }
           if ((isReconnect && wantScreenWatchRef.current) || backgroundWatchRef.current) {
             // 断线前已明确开启持续看屏、或用户已显式开启后台看屏:用幂等控制帧保持/恢复看屏。
-            client.startScreenWatch()
+            client.startScreenWatch(watchContinuityId)
           }
         } catch (e) {
           if (isReconnect) {
@@ -717,7 +740,7 @@ function useRealtimeVoiceController(
             return
           }
           // 首次建连失败也走统一收尾:解绑 HUD 监听、关闭半开客户端、清空看屏/音频状态,再保留错误提示
-          cleanupVoiceSession()
+          cleanupVoiceSession(false, keepBackgroundWatch)
           setErrorText(toFriendlyOr(e, '连接失败'))
           setState('error')
           return
@@ -821,13 +844,18 @@ function useRealtimeVoiceController(
       enqueueSamples,
       ensureCaptureCtx,
       ensureClient,
+      ensureWatchContinuityId,
       scheduleReconnect,
     ],
   )
   startRef.current = start
 
   const stop = React.useCallback(() => {
-    cleanupVoiceSession()
+    const keepBackgroundWatch = backgroundWatchRef.current
+    // 显式后台看屏仍开启时,停语音只是切回免开麦待命:保留同一续接令牌与摘要;
+    // 未开启后台看屏才是真正结束看屏会话,清令牌并让服务端按显式关闭丢弃暂存。
+    if (!keepBackgroundWatch) watchContinuityIdRef.current = null
+    cleanupVoiceSession(false, keepBackgroundWatch)
   }, [cleanupVoiceSession])
 
   /**
@@ -836,15 +864,17 @@ function useRealtimeVoiceController(
    */
   const toggleBackgroundWatch = React.useCallback(() => {
     const next = !backgroundWatchRef.current
+    if (next) ensureWatchContinuityId()
     backgroundWatchRef.current = next
     setBackgroundWatchEnabled(next)
     if (next) {
       setErrorText('')
       stoppedRef.current = false
     } else if (stateRef.current === 'idle') {
+      watchContinuityIdRef.current = null
       cleanupVoiceSession()
     }
-  }, [cleanupVoiceSession])
+  }, [cleanupVoiceSession, ensureWatchContinuityId])
 
   const toggleMute = React.useCallback(() => {
     applyMuted(!mutedRef.current)
@@ -890,7 +920,7 @@ function useRealtimeVoiceController(
       if (cancelled || !backgroundWatchRef.current || stateRef.current !== 'idle') return
       const existing = clientRef.current
       if (existing && existing.getStatus() === 'open') {
-        if (!screenWatchRef.current) existing.startScreenWatch()
+        if (!screenWatchRef.current) existing.startScreenWatch(ensureWatchContinuityId())
         return
       }
       if (backgroundStartingRef.current) return
@@ -907,7 +937,7 @@ function useRealtimeVoiceController(
           }
           return
         }
-        client.startScreenWatch()
+        client.startScreenWatch(ensureWatchContinuityId())
       } catch (e) {
         if (!cancelled) setErrorText(toFriendlyOr(e, '后台看屏连接失败'))
       } finally {
@@ -922,7 +952,7 @@ function useRealtimeVoiceController(
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [enabled, backgroundWatchEnabled, state, screenWatch.enabled, ensureClient])
+  }, [enabled, backgroundWatchEnabled, state, screenWatch.enabled, ensureClient, ensureWatchContinuityId])
 
   // 连续看屏帧流:服务端确认进入“开始看屏”后向桌面壳取当前所有屏幕的变化画面并走既有
 // VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时不传大图。
@@ -1063,6 +1093,7 @@ function useRealtimeVoiceController(
     return () => {
       stoppedRef.current = true
       backgroundWatchRef.current = false
+      watchContinuityIdRef.current = null
       clearReconnectTimer()
       voiceQuickUnlistenRef.current?.()
       voiceQuickUnlistenRef.current = null

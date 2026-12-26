@@ -373,6 +373,68 @@ describe('AI 财税工作流', () => {
     expect(view.nextStepKey).toBeNull()
     expect(view.insights.join('\n')).toContain('完税凭证完成归档')
   })
+
+  it('本期没有流水、票据或凭证时，历史期间的数据不冒充本期已完成', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: TASKS,
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 5,
+      inPeriodInvoiceCount: 0,
+      bankStatementCount: 10,
+      inPeriodBankStatementCount: 0,
+      voucherCount: 8,
+      inPeriodVoucherCount: 0,
+      draftVoucherCount: 0,
+      today: '2026-12-25',
+    })
+
+    const bankStep = view.steps.find((s) => s.key === 'bank')
+    const invoiceStep = view.steps.find((s) => s.key === 'invoice')
+    const reconcileStep = view.steps.find((s) => s.key === 'reconcile')
+    expect(bankStep?.status).toBe('active')
+    expect(bankStep?.description).toContain('本期还没有银行流水')
+    expect(bankStep?.description).toContain('历史已导入 10 笔')
+    expect(invoiceStep?.status).toBe('active')
+    expect(invoiceStep?.description).toContain('本期还没有票据')
+    expect(invoiceStep?.description).toContain('历史已有 5 张')
+    expect(reconcileStep?.status).toBe('todo')
+    expect(view.nextStepKey).toBe('bank')
+    expect(view.metrics.inPeriodBankStatementCount).toBe(0)
+    expect(view.metrics.inPeriodVoucherCount).toBe(0)
+  })
+
+  it('本期只有草稿凭证时提示核对过账，全部过账后核对步骤才算完成', () => {
+    const base = {
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: TASKS,
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 1,
+      inPeriodInvoiceCount: 1,
+      bankStatementCount: 2,
+      inPeriodBankStatementCount: 2,
+      voucherCount: 2,
+      inPeriodVoucherCount: 2,
+      today: '2026-12-25',
+    }
+    const draft = buildFinanceWorkflow({ ...base, draftVoucherCount: 2 })
+    const draftStep = draft.steps.find((s) => s.key === 'reconcile')
+    expect(draftStep?.status).toBe('active')
+    expect(draftStep?.description).toContain('2 张草稿待核对过账')
+    expect(draftStep?.actionLabel).toBe('去核对并过账')
+    expect(draft.metrics.draftVoucherCount).toBe(2)
+    expect(draft.insights.join('\n')).toContain('草稿不会自动进入总账')
+
+    const posted = buildFinanceWorkflow({ ...base, draftVoucherCount: 0 })
+    const postedStep = posted.steps.find((s) => s.key === 'reconcile')
+    expect(postedStep?.status).toBe('done')
+    expect(postedStep?.description).toContain('已全部过账')
+    expect(postedStep?.actionLabel).toBe('查看凭证')
+  })
 })
 
 describe('票据 OCR 文本解析', () => {

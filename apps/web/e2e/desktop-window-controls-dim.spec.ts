@@ -823,11 +823,9 @@ test.describe('桌面端窗口控制按钮 — 模态压暗 + 失焦降亮(真�
   test('分支3:双层遮罩陷阱(父 fixed 无背景,遮罩色在 absolute inset-0 子层)', async ({ page }) => {
     /**
      * ⚠ 判据级验证,非真实入口。
-     * 全站唯一的双层结构是 apps/web/src/components/feedback/Drawer.tsx:117,121,
-     * 其可达入口只有 `app/(main)/admin/users/UserDialog.tsx:104` 与
-     * `app/(main)/admin/distribution/rules/page.tsx:196` —— 均为 admin 路由
-     * (packages/auth preHandler roleId>=1),游客态 e2e 进不去,故按任务授权的
-     * 最后手段在 page.evaluate 里插入**与 Drawer.tsx 逐字相同的 className** 节点驱动判据。
+     * 历史双层结构调整前位于 apps/web/src/components/feedback/Drawer.tsx,
+     * 该组件现已统一到 @ihui/ui-react Drawer(单层 Radix 遮罩),全站不再有真实双层入口;
+     * 本用例保留为压暗探针的双层结构回归护栏,在 page.evaluate 里插入**与历史 Drawer 逐字相同的 className** 节点驱动判据。
      */
     await installTauriStub(page)
     await page.setViewportSize({ width: 1280, height: 800 })
@@ -836,11 +834,11 @@ test.describe('桌面端窗口控制按钮 — 模态压暗 + 失焦降亮(真�
     await expect(page.locator(DIM_LAYER_SELECTOR)).toHaveCSS('opacity', '0', { timeout: 10_000 })
 
     const injected = await page.evaluate(() => {
-      // 父:Drawer.tsx:117 逐字 "fixed inset-0 z-modal"(无背景 —— 陷阱本体)
+      // 父:历史 Drawer 双层结构逐字 "fixed inset-0 z-modal"(无背景 —— 陷阱本体)
       const parent = document.createElement('div')
       parent.setAttribute('class', 'fixed inset-0 z-modal')
       parent.setAttribute('data-e2e-trap', 'drawer-double-layer')
-      // 子:Drawer.tsx:121 逐字遮罩色段 "absolute inset-0 cursor-default bg-black/80"
+      // 子:历史 Drawer 双层结构逐字遮罩色段 "absolute inset-0 cursor-default bg-black/80"
       // (省略 animate-in/fade-in 动画段:动画首帧会让即时采样读到半透明,污染判据)
       const child = document.createElement('button')
       child.setAttribute('class', 'absolute inset-0 cursor-default bg-black/80')

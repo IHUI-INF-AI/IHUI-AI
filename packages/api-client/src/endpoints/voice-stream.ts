@@ -15,7 +15,7 @@
  *             {type:'text',text}(文字回合:跳过转写,直接生成并语音回复) /
  *             {type:'screen_frame',image,displayIndex?,changedRatio?,displayCount?}(持续看屏变化帧,仅看屏开启时) /
  *             {type:'ping'}(连接打开后每 10 秒一次,探测被代理/运营商静默黑洞的连接) /
- *             commit / interrupt / close
+ *             commit / interrupt / close(可带 keepScreenContinuity 保留显式后台看屏续接)
  *   上行二进制: PCM 16kHz 单声道 16bit 小端,建议 100ms 一帧(3200 字节)
  *   下行文本: ready / started / pong / frame / stt / final / segment_start / segment_end /
  *             turn_end / interrupted / closed / error / screen_watch(持续看屏状态与当前前台窗口)
@@ -361,6 +361,8 @@ export class VoiceStreamClient {
       customInstructions?: string
       /** 本机模型速度档（default / fastest，fastest 让实时语音选快档模型） */
       modelSpeed?: 'default' | 'fastest'
+      /** 看屏续接令牌：同一场看屏会话跨重连沿用，服务端只据此短时续接文字摘要 */
+      continuityId?: string
     } = {},
   ): void {
     this.sendJson({ type: 'start', ...input })
@@ -382,9 +384,12 @@ export class VoiceStreamClient {
   }
 
   /** 重连后恢复用户断线前已开启的持续看屏:服务端幂等,仅连接 open 时发送 */
-  startScreenWatch(): boolean {
+  startScreenWatch(continuityId?: string): boolean {
     if (!this.socket || this.socket.readyState !== 1) return false
-    this.sendJson({ type: 'watch_start' })
+    const id = typeof continuityId === 'string' ? continuityId.trim() : ''
+    this.sendJson(
+      id && id.length <= 64 ? { type: 'watch_start', continuityId: id } : { type: 'watch_start' },
+    )
     return true
   }
 
@@ -439,11 +444,14 @@ export class VoiceStreamClient {
     this.sendJson({ type: 'interrupt' })
   }
 
-  /** 正常收尾 */
-  close(): void {
+  /** 正常收尾;显式后台看屏仍开启时传 keepScreenContinuity 让服务端保留同一续接令牌的文字摘要 */
+  close(options: { keepScreenContinuity?: boolean } = {}): void {
     this.closingLocally = true
     this.stopHeartbeat()
-    this.sendJson({ type: 'close' })
+    this.sendJson({
+      type: 'close',
+      ...(options.keepScreenContinuity === true ? { keepScreenContinuity: true } : {}),
+    })
     try {
       this.socket?.close(1000, 'client close')
     } catch {
