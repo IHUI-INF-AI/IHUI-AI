@@ -141,9 +141,32 @@ export type CompanyFlowPriority =
   | { kind: 'todo-blocker'; count: number }
   | { kind: 'finance-overdue'; count: number }
   | { kind: 'hr-alerts'; count: number }
+  | { kind: 'finance-setup' }
   | { kind: 'finance-next'; step: string }
   | { kind: 'todo-open'; count: number }
   | { kind: 'none' }
+
+export interface CompanyFinanceDueStatus {
+  days: number
+  overdue: boolean
+}
+
+/**
+ * 计算财务截止日与今天相差的天数（按本地日历日，不受具体时分秒影响）。
+ * 日期格式不是 YYYY-MM-DD 时返回 null，由调用方回退成只显示日期。
+ */
+export function financeDueStatus(
+  dueDate: string | null | undefined,
+  now: Date = new Date(),
+): CompanyFinanceDueStatus | null {
+  if (!dueDate) return null
+  const matched = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dueDate)
+  if (!matched) return null
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  const dueUtc = Date.UTC(Number(matched[1]), Number(matched[2]) - 1, Number(matched[3]))
+  const days = Math.round((dueUtc - todayUtc) / 86400000)
+  return { days, overdue: days < 0 }
+}
 
 function hrAlertsOf(hr: CompanyHrOverviewView | null): number {
   if (!hr) return 0
@@ -152,15 +175,17 @@ function hrAlertsOf(hr: CompanyHrOverviewView | null): number {
 
 /**
  * 按紧要程度选出首页「今天先办」的唯一建议，Web 与 RN 共用同一优先级。
- * 阻断待办 > 逾期申报 > 人事提醒 > 财务当前步骤 > 普通流程待办 > 无紧急事项。
+ * 阻断待办 > 逾期申报 > 人事提醒 > 先建公司财务档案 > 财务当前步骤 > 普通流程待办 > 无紧急事项。
+ * 新用户还没有财务客户时不能报“没有紧急事项”，必须先把建档设为今天先办。
  */
 export function companyFlowPriority(input: {
   finance: CompanyFinanceWorkflowView | null
   hr: CompanyHrOverviewView | null
   todos: CompanyWorkflowTodoView | null
   isAdmin: boolean
+  hasFinanceClient: boolean
 }): CompanyFlowPriority {
-  const { finance, hr, todos, isAdmin } = input
+  const { finance, hr, todos, isAdmin, hasFinanceClient } = input
   if (isAdmin && todos && todos.blocker > 0) {
     return { kind: 'todo-blocker', count: todos.blocker }
   }
@@ -171,6 +196,7 @@ export function companyFlowPriority(input: {
     const hrAlerts = hrAlertsOf(hr)
     if (hrAlerts > 0) return { kind: 'hr-alerts', count: hrAlerts }
   }
+  if (!hasFinanceClient) return { kind: 'finance-setup' }
   if (finance?.nextStepTitle) {
     return { kind: 'finance-next', step: finance.nextStepTitle }
   }
