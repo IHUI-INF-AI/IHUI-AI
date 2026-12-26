@@ -2767,13 +2767,64 @@ fn mime_from_extension(path: &str) -> String {
         "webp" => "image/webp".to_string(),
         "svg" => "image/svg+xml".to_string(),
         "bmp" => "image/bmp".to_string(),
+        "ico" => "image/x-icon".to_string(),
+        "avif" => "image/avif".to_string(),
+        "heic" => "image/heic".to_string(),
+        "heif" => "image/heif".to_string(),
         "pdf" => "application/pdf".to_string(),
-        "txt" | "md" | "log" | "csv" | "json" | "xml" | "yml" | "yaml" | "toml" => {
-            "text/plain".to_string()
-        }
-        "mp3" | "wav" | "ogg" | "m4a" => "audio/mpeg".to_string(),
-        "mp4" | "webm" | "mov" | "avi" | "mkv" => "video/mp4".to_string(),
-        "zip" | "gz" | "tar" | "rar" | "7z" => "application/zip".to_string(),
+        "epub" => "application/epub+zip".to_string(),
+        "eml" => "message/rfc822".to_string(),
+        "ttf" => "font/ttf".to_string(),
+        "otf" => "font/otf".to_string(),
+        "woff" => "font/woff".to_string(),
+        "woff2" => "font/woff2".to_string(),
+        "mp3" => "audio/mpeg".to_string(),
+        "wav" => "audio/wav".to_string(),
+        "ogg" => "audio/ogg".to_string(),
+        "m4a" | "aac" => "audio/mp4".to_string(),
+        "flac" => "audio/flac".to_string(),
+        "mp4" | "m4v" => "video/mp4".to_string(),
+        "webm" => "video/webm".to_string(),
+        "mov" => "video/quicktime".to_string(),
+        "avi" => "video/x-msvideo".to_string(),
+        "mkv" => "video/x-matroska".to_string(),
+        "zip" => "application/zip".to_string(),
+        "tar" => "application/x-tar".to_string(),
+        "gz" | "tgz" => "application/gzip".to_string(),
+        "rar" => "application/vnd.rar".to_string(),
+        "7z" => "application/x-7z-compressed".to_string(),
+        "adoc" | "asciidoc" | "asm" | "ass" | "astro" | "authors"
+        | "avsc" | "awk" | "babelrc" | "bash" | "bat" | "bib"
+        | "browserslistrc" | "c" | "cfg" | "changelog" | "cjs" | "clj"
+        | "cljs" | "cls" | "cmake" | "cmd" | "conf" | "cpp"
+        | "cs" | "csh" | "csproj" | "css" | "csv" | "cu"
+        | "cuh" | "dart" | "diff" | "dockerfile" | "dockerignore" | "dtd"
+        | "editorconfig" | "elm" | "env" | "envrc" | "erl" | "eslintrc"
+        | "ex" | "exs" | "fish" | "frag" | "fs" | "fsproj"
+        | "fsx" | "gemfile" | "gitattributes" | "gitignore" | "gitmodules" | "glsl"
+        | "go" | "gql" | "gradle" | "graphql" | "groovy" | "h"
+        | "hcl" | "hlsl" | "hpp" | "hrl" | "hs" | "htm"
+        | "html" | "http" | "inf" | "ini" | "ipynb" | "java"
+        | "jenkinsfile" | "jl" | "js" | "json" | "json5" | "jsonc"
+        | "jsonl" | "jsx" | "ksh" | "kt" | "kts" | "less"
+        | "licence" | "license" | "lock" | "log" | "lrc" | "lua"
+        | "m" | "makefile" | "map" | "markdown" | "md" | "mdown"
+        | "mdx" | "mjs" | "mk" | "mkd" | "mm" | "nfo"
+        | "nim" | "nix" | "notice" | "npmrc" | "nvmrc" | "org"
+        | "pas" | "patch" | "php" | "pl" | "plist" | "pm"
+        | "prettierrc" | "procfile" | "properties" | "props" | "proto" | "ps1"
+        | "psd1" | "psm1" | "py" | "r" | "rakefile" | "rb"
+        | "readme" | "reg" | "rest" | "rmd" | "rs" | "rst"
+        | "s" | "sbt" | "scala" | "scss" | "sed" | "sh"
+        | "sln" | "sol" | "sql" | "srt" | "ssa" | "sty"
+        | "stylelintrc" | "sv" | "svelte" | "svh" | "swift" | "targets"
+        | "tcl" | "tex" | "text" | "tf" | "tfvars" | "thrift"
+        | "toml" | "ts" | "tsbuildinfo" | "tsv" | "tsx" | "txt"
+        | "v" | "vagrantfile" | "vb" | "vbe" | "vbs" | "vcxproj"
+        | "vert" | "vhd" | "vhdl" | "vtt" | "vue" | "wgsl"
+        | "wsf" | "xml" | "xsd" | "xsl" | "xslt" | "yaml"
+        | "yarnrc" | "yml" | "zig" | "zsh"
+        => "text/plain; charset=utf-8".to_string(),
         _ => "application/octet-stream".to_string(),
     }
 }
@@ -6450,15 +6501,17 @@ async fn read_opened_local_file(path: String) -> Result<ReadBinaryResult, IpcErr
 ///
 /// 为什么程序里也要做一遍:安装脚本只增不删,老机器上的残留会一直留着;
 /// 而且应用内自动更新只替换程序文件、不重跑安装向导,必须由新版本启动时主动回收。
-/// - 1.33.1 首版误注册的压缩包(zip/7z/rar/tar/gz):桌面端没有解压预览能力。
+/// - 1.33.1 首版误注册的压缩包(7z/rar 仍无解压能力;zip/tar/gz/tgz 现已支持,回收旧 ProgId 后由下方重新登记)。
 /// - 1.38.6 及之前误注册的 AVI/MKV:浏览器内核无法解码这两种容器。
+/// - 1.40.8 误注册的 HEIC/HEIF:浏览器内核不能解码,回收后不再登记。
 /// 每次启动幂等清一次:值不在就立刻返回,零开销;装新包时 Explorer 若仍缓存旧候选,
 /// 一次重启进程即自愈。
 fn purge_legacy_file_associations() {
     use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE};
     use winreg::RegKey;
-    const ARCHIVE_EXTS: [&str; 5] = [".zip", ".7z", ".rar", ".tar", ".gz"];
+    const ARCHIVE_EXTS: [&str; 6] = [".zip", ".7z", ".rar", ".tar", ".gz", ".tgz"];
     const UNSUPPORTED_VIDEO_EXTS: [&str; 2] = [".avi", ".mkv"];
+    const UNSUPPORTED_IMAGE_EXTS: [&str; 2] = [".heic", ".heif"];
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let flags = KEY_SET_VALUE | KEY_READ;
     let mut cleared: Vec<&str> = Vec::new();
@@ -6472,6 +6525,9 @@ fn purge_legacy_file_associations() {
         if let Ok(k) = hkcu.open_subkey_with_flags("Software\\Classes\\Applications\\智汇AI.exe\\SupportedTypes", flags) {
             let _ = k.delete_value(ext);
         }
+        if let Ok(k) = hkcu.open_subkey_with_flags("Software\\IHUI\\Capabilities\\FileAssociations", flags) {
+            let _ = k.delete_value(ext);
+        }
     }
     // 压缩包 ProgId 本体一并收掉(扩展名都不注册了,留着这条只是死候选)。
     let _ = hkcu.delete_subkey_all("Software\\Classes\\IHUI.Archive");
@@ -6482,6 +6538,20 @@ fn purge_legacy_file_associations() {
             }
         }
         if let Ok(k) = hkcu.open_subkey_with_flags("Software\\Classes\\Applications\\智汇AI.exe\\SupportedTypes", flags) {
+            let _ = k.delete_value(ext);
+        }
+    }
+    // 1.40.8 误登记的 HEIC/HEIF(浏览器内核不能解码):从打开方式与能力表彻底回收。
+    for ext in UNSUPPORTED_IMAGE_EXTS {
+        if let Ok(k) = hkcu.open_subkey_with_flags(format!("Software\\Classes\\{ext}\\OpenWithProgids"), flags) {
+            if k.delete_value("IHUI.Media").is_ok() {
+                cleared.push(ext);
+            }
+        }
+        if let Ok(k) = hkcu.open_subkey_with_flags("Software\\Classes\\Applications\\智汇AI.exe\\SupportedTypes", flags) {
+            let _ = k.delete_value(ext);
+        }
+        if let Ok(k) = hkcu.open_subkey_with_flags("Software\\IHUI\\Capabilities\\FileAssociations", flags) {
             let _ = k.delete_value(ext);
         }
     }
@@ -6504,20 +6574,44 @@ fn ensure_file_associations_registered() {
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::RegKey;
 
-    // 与 apps/web/src/lib/file-preview-kind.ts 的 TEXT_EXTS + 办公档 + 3D 档 + 分隔文本同集:
-    // 桌面端有哪个渲染器才登记哪个,登记了却打不开 = 坏候选(见 AVI/MKV 回收)。
+    // 与 apps/web/src/lib/file-preview-kind.ts(TEXT/OFFICE/3D/FONT/ARCHIVE/EPUB/EMAIL/表格/pdf)同集,共 233 项:
     const DOCUMENT_EXTS: &[&str] = &[
-        ".txt", ".md", ".markdown", ".json", ".jsonl", ".log", ".yaml", ".yml", ".toml", ".ini",
-        ".cfg", ".conf", ".xml", ".html", ".htm", ".css", ".scss", ".less", ".js", ".jsx",
-        ".mjs", ".cjs", ".ts", ".tsx", ".py", ".go", ".rs", ".java", ".kt", ".c", ".cpp", ".h",
-        ".hpp", ".cs", ".php", ".rb", ".swift", ".sh", ".bash", ".sql", ".diff", ".patch", ".env",
-        ".csv", ".tsv", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".odp",
-        ".ods", ".rtf", ".epub", ".ibase", ".glb", ".gltf", ".obj", ".stl", ".pdf",
+        ".3ds", ".3mf", ".adoc", ".amf", ".asciidoc", ".asm", ".ass", ".astro",
+        ".authors", ".avsc", ".awk", ".babelrc", ".bash", ".bat", ".bib", ".browserslistrc",
+        ".c", ".cfg", ".changelog", ".cjs", ".clj", ".cljs", ".cls", ".cmake",
+        ".cmd", ".conf", ".cpp", ".cs", ".csh", ".csproj", ".css", ".csv",
+        ".cu", ".cuh", ".dae", ".dart", ".diff", ".doc", ".dockerfile", ".dockerignore",
+        ".docm", ".docx", ".dot", ".dotm", ".dotx", ".dtd", ".editorconfig", ".elm",
+        ".eml", ".env", ".envrc", ".epub", ".erl", ".eslintrc", ".ex", ".exs",
+        ".fbx", ".fish", ".frag", ".fs", ".fsproj", ".fsx", ".gemfile", ".gitattributes",
+        ".gitignore", ".gitmodules", ".glb", ".glsl", ".gltf", ".go", ".gql", ".gradle",
+        ".graphql", ".groovy", ".gz", ".h", ".hcl", ".hlsl", ".hpp", ".hrl",
+        ".hs", ".htm", ".html", ".http", ".ibase", ".inf", ".ini", ".ipynb",
+        ".java", ".jenkinsfile", ".jl", ".js", ".json", ".json5", ".jsonc", ".jsonl",
+        ".jsx", ".ksh", ".kt", ".kts", ".less", ".licence", ".license", ".lock",
+        ".log", ".lrc", ".lua", ".m", ".makefile", ".map", ".markdown", ".md",
+        ".mdown", ".mdx", ".mjs", ".mk", ".mkd", ".mm", ".nfo", ".nim",
+        ".nix", ".notice", ".npmrc", ".nvmrc", ".obj", ".odp", ".ods", ".odt",
+        ".org", ".otf", ".pas", ".patch", ".pdf", ".php", ".pl", ".plist",
+        ".ply", ".pm", ".pot", ".potm", ".potx", ".pps", ".ppsm", ".ppsx",
+        ".ppt", ".pptm", ".pptx", ".prettierrc", ".procfile", ".properties", ".props", ".proto",
+        ".ps1", ".psd1", ".psm1", ".py", ".r", ".rakefile", ".rb", ".readme",
+        ".reg", ".rest", ".rmd", ".rs", ".rst", ".rtf", ".s", ".sbt",
+        ".scala", ".scss", ".sed", ".sh", ".sln", ".sol", ".sql", ".srt",
+        ".ssa", ".stl", ".sty", ".stylelintrc", ".sv", ".svelte", ".svh", ".swift",
+        ".tar", ".targets", ".tcl", ".tex", ".text", ".tf", ".tfvars", ".tgz",
+        ".thrift", ".toml", ".ts", ".tsbuildinfo", ".tsv", ".tsx", ".ttf", ".txt",
+        ".v", ".vagrantfile", ".vb", ".vbe", ".vbs", ".vcxproj", ".vert", ".vhd",
+        ".vhdl", ".vrml", ".vtt", ".vue", ".wgsl", ".woff", ".woff2", ".wrl",
+        ".wsf", ".xls", ".xlsm", ".xlsx", ".xlt", ".xltm", ".xltx", ".xml",
+        ".xsd", ".xsl", ".xslt", ".yaml", ".yarnrc", ".yml", ".zig", ".zip",
+        ".zsh",
     ];
-    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集。
+    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 19 项:
     const MEDIA_EXTS: &[&str] = &[
-        ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg", ".avif", ".ico", ".heic",
-        ".heif", ".mp4", ".webm", ".mov", ".m4v", ".ogg", ".m4a", ".mp3", ".wav", ".aac", ".flac",
+        ".aac", ".avif", ".bmp", ".flac", ".gif", ".ico", ".jpeg", ".jpg",
+        ".m4a", ".m4v", ".mov", ".mp3", ".mp4", ".ogg", ".png", ".svg",
+        ".wav", ".webm", ".webp",
     ];
 
     let Some(root) = crate::update_v2::install_root() else {

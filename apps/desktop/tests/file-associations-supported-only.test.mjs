@@ -50,7 +50,21 @@ test('桌面端启动时同时回收 AVI/MKV 关联（应用内更新不重跑�
 test('打开方式候选覆盖代码/文本档并注册 RegisteredApplications/Capabilities(2026-12-27)', () => {
   const src = readFileSync(HOOKS, 'utf8')
   const postInstall = macroBody(src, 'NSIS_HOOK_POSTINSTALL')
-  for (const ext of ['.js', '.css', '.ts', '.tsx', '.jsx', '.scss', '.yaml', '.toml', '.py', '.go', '.sh', '.sql', '.env']) {
+  for (const ext of [
+    '.js',
+    '.css',
+    '.ts',
+    '.tsx',
+    '.jsx',
+    '.scss',
+    '.yaml',
+    '.toml',
+    '.py',
+    '.go',
+    '.sh',
+    '.sql',
+    '.env',
+  ]) {
     const escaped = ext.replace('.', '\\.')
     assert.match(postInstall, new RegExp('IHUI_ASSOC_EXT\\s+"' + escaped + '"'))
   }
@@ -61,4 +75,52 @@ test('打开方式候选覆盖代码/文本档并注册 RegisteredApplications/C
   const lib = readFileSync(LIB_RS, 'utf8')
   assert.match(lib, /ensure_file_associations_registered\(\);/)
   assert.match(lib, /Software\\\\RegisteredApplications/)
+})
+
+test('新格式与字体/归档/3D/EML 已进打开方式候选，HEIC/HEIF 假候选不再登记(2026-12-27 第二轮)', () => {
+  const hooks = readFileSync(HOOKS, 'utf8')
+  const postInstall = macroBody(hooks, 'NSIS_HOOK_POSTINSTALL')
+  const postUninstall = macroBody(hooks, 'NSIS_HOOK_POSTUNINSTALL')
+  for (const ext of [
+    '.ico',
+    '.ttf',
+    '.woff2',
+    '.eml',
+    '.fbx',
+    '.ply',
+    '.dae',
+    '.3mf',
+    '.docm',
+    '.xlsm',
+    '.pptm',
+    '.tar',
+    '.tgz',
+    '.gz',
+    '.zip',
+    '.vue',
+    '.svelte',
+    '.proto',
+    '.ps1',
+    '.ipynb',
+    '.srt',
+    '.tex',
+    '.text',
+  ]) {
+    const escaped = ext.replace('.', '\\.')
+    assert.match(postInstall, new RegExp('IHUI_ASSOC_EXT\\s+"' + escaped + '"'), ext)
+    assert.match(postUninstall, new RegExp('IHUI_ASSOC_EXT_DEL\\s+"' + escaped + '"'), ext)
+  }
+  assert.doesNotMatch(postInstall, /IHUI_ASSOC_EXT\s+"\.heic"/)
+  assert.doesNotMatch(postInstall, /IHUI_ASSOC_EXT\s+"\.heif"/)
+  assert.match(postInstall, /!insertmacro\s+IHUI_ASSOC_UNSUPPORTED_IMAGE_PURGE/)
+  const purge = macroBody(hooks, 'IHUI_ASSOC_UNSUPPORTED_IMAGE_PURGE')
+  assert.match(purge, /IHUI_ASSOC_EXT_DEL\s+"\.heic"\s+"IHUI\.Media"/)
+  assert.match(purge, /IHUI_ASSOC_EXT_DEL\s+"\.heif"\s+"IHUI\.Media"/)
+
+  const lib = readFileSync(LIB_RS, 'utf8')
+  assert.match(lib, /UNSUPPORTED_IMAGE_EXTS:\s*\[&str;\s*2\]\s*=\s*\["\.heic",\s*"\.heif"\]/)
+  assert.match(lib, /"\.ttf"/)
+  assert.match(lib, /"\.fbx"/)
+  assert.match(lib, /"\.eml"/)
+  assert.match(lib, /"\.zip"/)
 })

@@ -38,13 +38,18 @@ type PreviewKind =
   | 'bitable'
   | 'text'
   | 'three'
+  | 'font'
+  | 'archive'
+  | 'epub'
+  | 'email'
   | 'download'
 
-/** 图片档:从 shared 图片 MIME 档派生,svg/avif 仅渲染。 */
+/** 图片档:从 shared 图片 MIME 档派生,svg/avif/ico 仅渲染。 */
 const IMAGE_EXTS: ReadonlySet<string> = new Set([
   ...Object.keys(UPLOAD_IMAGE_MIME_BY_EXT),
   'svg',
   'avif',
+  'ico',
 ])
 /** 视频档:全仓唯一“档 → 视频渲染器”判据;能力口径仍以 shared 媒体 MIME 档为准。 */
 const VIDEO_EXTS: ReadonlySet<string> = new Set(['mp4', 'webm', 'mov', 'm4v', 'ogg'])
@@ -52,7 +57,10 @@ const VIDEO_EXTS: ReadonlySet<string> = new Set(['mp4', 'webm', 'mov', 'm4v', 'o
 const AUDIO_EXTS: ReadonlySet<string> = new Set(['m4a', 'mp3', 'wav', 'aac', 'flac'])
 /** 浏览器内真渲染的 Office 扩展名(OfficePreview 能力边界,全仓唯一一份)。 */
 export const OFFICE_RENDER_EXTS: ReadonlySet<string> = new Set(['docx', 'xlsx', 'xls', 'pptx'])
-/** 浏览器不解析、交服务端 LibreOffice 转 PDF 的旧版 Office/ODF 扩展名。 */
+/**
+ * 浏览器不解析、交服务端 LibreOffice 转 PDF 的旧版 Office/ODF/宏与模板扩展名。
+ * 与 shared document-capabilities 的 LIBREOFFICE_INPUT_EXTS 同集(API 转换准入表同一份)。
+ */
 export const OFFICE_CONVERT_EXTS: ReadonlySet<string> = new Set([
   'doc',
   'ppt',
@@ -60,6 +68,21 @@ export const OFFICE_CONVERT_EXTS: ReadonlySet<string> = new Set([
   'odp',
   'ods',
   'rtf',
+  'docm',
+  'dot',
+  'dotx',
+  'dotm',
+  'xlsm',
+  'xlt',
+  'xltx',
+  'xltm',
+  'pptm',
+  'pot',
+  'potx',
+  'potm',
+  'pps',
+  'ppsx',
+  'ppsm',
 ])
 /** 统一办公链可在线编辑的表格扩展名：xlsx 走 XML 写回，xls/ods 走表格库写回，csv/tsv 按分隔文本编辑导出。 */
 export const SPREADSHEET_EDIT_EXTS: ReadonlySet<string> = new Set([
@@ -83,12 +106,8 @@ export const PRINTABLE_EXTS: ReadonlySet<string> = new Set([
 export function isPrintableExt(ext: string): boolean {
   return PRINTABLE_EXTS.has(ext.replace(/^\./, '').toLowerCase())
 }
-/** Office 族 = 真渲染 + 服务端转换 + 只给"不支持"卡的 epub。 */
-const OFFICE_EXTS: ReadonlySet<string> = new Set([
-  ...OFFICE_RENDER_EXTS,
-  ...OFFICE_CONVERT_EXTS,
-  'epub',
-])
+/** Office 族 = 浏览器真渲染 + 服务端 LibreOffice 转换(epub 已由独立阅读器承载,不在此列)。 */
+const OFFICE_EXTS: ReadonlySet<string> = new Set([...OFFICE_RENDER_EXTS, ...OFFICE_CONVERT_EXTS])
 /** AI 正文分析 / 转 Markdown / AI 修订三个文档能力面:实现只在 shared `document-capabilities`,这里同源转出 */
 export { AI_ANALYZE_EXTS, MARKDOWN_CONVERT_EXTS, TEXT_REVISION_EXTS }
 /** 会议纪要可处理的来源：可提取正文的文档，或可转写为文字的音频文件。 */
@@ -102,8 +121,29 @@ export function canReviseDocumentName(name: string): boolean {
   return ext.length > 0 && SHARED_REVISE_EXTS.has(ext)
 }
 
-/** 3D 档(与 FilePreview 的 ThreeDViewer 分支同集)。 */
-const THREE_EXTS: ReadonlySet<string> = new Set(['glb', 'gltf', 'obj', 'stl'])
+/** 3D 档(与 ThreeDViewer 的加载器分支同集)。 */
+const THREE_EXTS: ReadonlySet<string> = new Set([
+  'glb',
+  'gltf',
+  'obj',
+  'stl',
+  'ply',
+  'dae',
+  'fbx',
+  '3ds',
+  '3mf',
+  'amf',
+  'wrl',
+  'vrml',
+])
+/** 字体档:浏览器 FontFace 原样渲染的本机/网络字体。 */
+const FONT_EXTS: ReadonlySet<string> = new Set(['ttf', 'otf', 'woff', 'woff2'])
+/** 压缩归档档:ZIP 目录浏览 + TAR / TAR.GZ / GZ 解包预览。 */
+const ARCHIVE_EXTS: ReadonlySet<string> = new Set(['zip', 'tar', 'tgz', 'gz'])
+/** EPUB 电子书档:JSZip + OPF spine 章节阅读。 */
+const EPUB_EXTS: ReadonlySet<string> = new Set(['epub'])
+/** 邮件档:EML (RFC 822) 头/正文/附件解析预览。 */
+const EMAIL_EXTS: ReadonlySet<string> = new Set(['eml'])
 /** 文本档(含代码与网页源码;html 只按源码读,不当 HTML 执行)。 */
 const TEXT_EXTS: ReadonlySet<string> = new Set([
   'txt',
@@ -149,6 +189,162 @@ const TEXT_EXTS: ReadonlySet<string> = new Set([
   'diff',
   'patch',
   'env',
+  'text',
+  'jsonc',
+  'json5',
+  'mdx',
+  'mdown',
+  'mkd',
+  'rmd',
+  'ipynb',
+  'rst',
+  'adoc',
+  'asciidoc',
+  'org',
+  'srt',
+  'vtt',
+  'ass',
+  'ssa',
+  'lrc',
+  'nfo',
+  'tex',
+  'bib',
+  'sty',
+  'cls',
+  'xsl',
+  'xslt',
+  'xsd',
+  'dtd',
+  'plist',
+  'csproj',
+  'sln',
+  'vcxproj',
+  'fsproj',
+  'props',
+  'targets',
+  'http',
+  'rest',
+  'lock',
+  'tsbuildinfo',
+  'map',
+  'vue',
+  'svelte',
+  'astro',
+  'dart',
+  'lua',
+  'r',
+  'jl',
+  'scala',
+  'sbt',
+  'kts',
+  'groovy',
+  'gradle',
+  'pl',
+  'pm',
+  'ex',
+  'exs',
+  'erl',
+  'hrl',
+  'fs',
+  'fsx',
+  'clj',
+  'cljs',
+  'hs',
+  'nim',
+  'zig',
+  'v',
+  'sv',
+  'svh',
+  'vhd',
+  'vhdl',
+  'asm',
+  's',
+  'm',
+  'mm',
+  'vb',
+  'vbs',
+  'vbe',
+  'wsf',
+  'bat',
+  'cmd',
+  'ps1',
+  'psm1',
+  'psd1',
+  'reg',
+  'inf',
+  'awk',
+  'sed',
+  'tcl',
+  'zsh',
+  'fish',
+  'ksh',
+  'csh',
+  'pas',
+  'elm',
+  'cu',
+  'cuh',
+  'glsl',
+  'hlsl',
+  'wgsl',
+  'frag',
+  'vert',
+  'proto',
+  'graphql',
+  'gql',
+  'thrift',
+  'avsc',
+  'tf',
+  'tfvars',
+  'hcl',
+  'nix',
+  'sol',
+  'properties',
+  'cmake',
+  'mk',
+  'editorconfig',
+  'gitignore',
+  'gitattributes',
+  'gitmodules',
+  'npmrc',
+  'nvmrc',
+  'yarnrc',
+  'babelrc',
+  'browserslistrc',
+  'dockerignore',
+  'eslintrc',
+  'prettierrc',
+  'stylelintrc',
+  'envrc',
+  'dockerfile',
+  'makefile',
+  'license',
+  'licence',
+  'readme',
+  'changelog',
+  'authors',
+  'notice',
+  'gemfile',
+  'rakefile',
+  'procfile',
+  'vagrantfile',
+  'jenkinsfile',
+])
+
+/** 无后缀常见文本文件名:统一归到同名小写键,进 TEXT_EXTS 走文本预览。 */
+const NO_EXT_TEXT_NAMES: ReadonlySet<string> = new Set([
+  'makefile',
+  'dockerfile',
+  'license',
+  'licence',
+  'readme',
+  'changelog',
+  'authors',
+  'notice',
+  'gemfile',
+  'rakefile',
+  'procfile',
+  'vagrantfile',
+  'jenkinsfile',
 ])
 
 /**
@@ -156,8 +352,19 @@ const TEXT_EXTS: ReadonlySet<string> = new Set([
  *
  * 唯一实现是 `packages/shared/src/utils/file-ext.ts` 的 `fileExtOf`;
  * 这里只薄委托,走 `@ihui/shared/utils` 桶导出(不再碰曾被判型页 500 的深路径子入口)。
+ * 额外只做两层"文件名即类型"的归一(不写第二套扩展名判型):
+ *  - dotfile/无后缀文本名(.env / .gitignore / Makefile / LICENSE 等):fileExtOf 会返回空串,
+ *    这里按完整文件名回落为同名小写键,否则资源管理器双击这类文件永远只能得到下载卡;
+ *  - .env.local / .env.production 等环境档:统一归到 env。
  */
 export function previewExtOf(src: string): string {
+  const pathPart = (src.split(/[?#]/, 1)[0] ?? '').split(/[\\/]/).pop() ?? ''
+  const lowerName = pathPart.toLowerCase()
+  if (lowerName.startsWith('.env.')) return 'env'
+  if (lowerName.startsWith('.') && lowerName.length > 1 && !lowerName.slice(1).includes('.')) {
+    return lowerName.slice(1)
+  }
+  if (NO_EXT_TEXT_NAMES.has(lowerName)) return lowerName
   return fileExtOf(src)
 }
 
@@ -172,6 +379,10 @@ export function previewKindOf(ext: string): PreviewKind {
   if (normalized === 'csv' || normalized === 'tsv') return 'delimited'
   if (BITABLE_EXTS.has(normalized)) return 'bitable'
   if (THREE_EXTS.has(normalized)) return 'three'
+  if (FONT_EXTS.has(normalized)) return 'font'
+  if (ARCHIVE_EXTS.has(normalized)) return 'archive'
+  if (EPUB_EXTS.has(normalized)) return 'epub'
+  if (EMAIL_EXTS.has(normalized)) return 'email'
   if (TEXT_EXTS.has(normalized)) return 'text'
   return 'download'
 }
@@ -191,11 +402,10 @@ export function documentFormatOf(nameOrPath: string): DocumentFormat {
 /**
  * 该档是否应该交给"文件查看器"打开(IDE 文件树、工作区文件列表用)。
  * 文本/代码档仍进编辑器;未知无扩展名档也保持编辑器(可能是无后缀的文本);
- * 只有明确判为媒体/文档/表格/3D 或 zip 归档案才换查看器。
+ * 只有明确判为媒体/文档/表格/3D/字体/归档/EPUB/邮件才换查看器。
  */
 export function needsFileViewer(ext: string): boolean {
   const normalized = ext.replace(/^\./, '').toLowerCase()
-  if (normalized === 'zip') return true
   return previewKindOf(normalized) !== 'text' && previewKindOf(normalized) !== 'download'
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

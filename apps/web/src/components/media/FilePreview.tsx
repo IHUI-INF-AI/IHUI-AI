@@ -185,7 +185,7 @@ export function FilePreview({
 
   if (detectedType === '3d') {
     // 判型已经由 previewKindOf 收口;这里只做类型收窄,不再维护第二张 3D 扩展名表。
-    const format = (normalizedExt || previewExtOf(url) || 'glb') as 'glb' | 'gltf' | 'obj' | 'stl'
+    const format = normalizedExt || previewExtOf(url) || 'glb'
     return <ThreeDViewer url={url} format={format} className={className} />
   }
 

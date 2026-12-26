@@ -10,15 +10,22 @@ import dynamic from 'next/dynamic'
 import { Canvas, useLoader } from '@react-three/fiber'
 import { OrbitControls, Grid, useGLTF, useProgress, Html } from '@react-three/drei'
 import { Loader2, RotateCcw } from 'lucide-react'
+import { AMFLoader } from 'three/examples/jsm/loaders/AMFLoader.js'
+import { ColladaLoader } from 'three/examples/jsm/loaders/ColladaLoader.js'
+import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
+import { PLYLoader } from 'three/examples/jsm/loaders/PLYLoader.js'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
+import { TDSLoader } from 'three/examples/jsm/loaders/TDSLoader.js'
+import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js'
+import { VRMLLoader } from 'three/examples/jsm/loaders/VRMLLoader.js'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { Button } from '@ihui/ui-react'
 
 interface ThreeDViewerProps {
   url: string
-  format?: 'glb' | 'gltf' | 'obj' | 'stl'
+  format?: string
   className?: string
 }
 
@@ -41,10 +48,57 @@ function STLModel({ url }: { url: string }) {
   )
 }
 
+function PLYModel({ url }: { url: string }) {
+  const geom = useLoader(PLYLoader, url)
+  return (
+    <mesh geometry={geom}>
+      <meshStandardMaterial color="#9ca3af" />
+    </mesh>
+  )
+}
+
+function FBXModel({ url }: { url: string }) {
+  const group = useLoader(FBXLoader, url)
+  return <primitive object={group} />
+}
+
+function ColladaModel({ url }: { url: string }) {
+  const collada = useLoader(ColladaLoader, url)
+  if (!collada?.scene) return null
+  return <primitive object={collada.scene} />
+}
+
+function TDSModel({ url }: { url: string }) {
+  const group = useLoader(TDSLoader, url)
+  return <primitive object={group} />
+}
+
+function ThreeMFModel({ url }: { url: string }) {
+  const group = useLoader(ThreeMFLoader, url)
+  return <primitive object={group} />
+}
+
+function AMFModel({ url }: { url: string }) {
+  const group = useLoader(AMFLoader, url)
+  return <primitive object={group} />
+}
+
+function VRMLModel({ url }: { url: string }) {
+  const group = useLoader(VRMLLoader, url)
+  return <primitive object={group} />
+}
+
 function Model({ url, format }: { url: string; format: string }) {
   if (format === 'glb' || format === 'gltf') return <GLTFModel url={url} />
   if (format === 'obj') return <OBJModel url={url} />
   if (format === 'stl') return <STLModel url={url} />
+  if (format === 'ply') return <PLYModel url={url} />
+  if (format === 'fbx') return <FBXModel url={url} />
+  if (format === 'dae') return <ColladaModel url={url} />
+  if (format === '3ds') return <TDSModel url={url} />
+  if (format === '3mf') return <ThreeMFModel url={url} />
+  if (format === 'amf') return <AMFModel url={url} />
+  if (format === 'wrl' || format === 'vrml') return <VRMLModel url={url} />
   return null
 }
 
