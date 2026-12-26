@@ -452,10 +452,23 @@ async def _voice_turn_stream(
             live_note = f"连续看屏最新画面：{live_summary}"
             screen_context = f"{screen_context}；{live_note}" if screen_context else live_note
     if voice_desktop_actions.looks_like_desktop_command(text, screen_context):
+        goal_kwargs: dict[str, Any] = {"user_id": user_id, "observation": screen_context}
+        if screen_watcher is not None and screen_watcher.enabled:
+            # 显式看屏中:每步桌面动作完成后重读最新前台窗口/控件观察(并并入连续看屏文字摘要),
+            # 让快判模型按最新画面只规划下一步;未看屏时保持原一次性流式快判。
+            async def _observe_next_step() -> str:
+                fresh = await voice_desktop_actions.read_screen_context(user_id)
+                if live_screen is not None:
+                    live_summary = live_screen.summary()
+                    if live_summary:
+                        note = f"连续看屏最新画面：{live_summary}"
+                        fresh = f"{fresh}；{note}" if fresh else note
+                return fresh
+
+            goal_kwargs["incremental"] = True
+            goal_kwargs["step_observer"] = _observe_next_step
         try:
-            desktop_reply = await voice_desktop_actions.run_desktop_goal(
-                text, user_id=user_id, observation=screen_context
-            )
+            desktop_reply = await voice_desktop_actions.run_desktop_goal(text, **goal_kwargs)
         except asyncio.CancelledError as exc:
             if screen_cache is not None:
                 screen_cache.clear()

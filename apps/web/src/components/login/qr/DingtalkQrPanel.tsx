@@ -12,7 +12,7 @@ import { useRouter } from 'next/navigation'
 
 import { getPlatformConfig } from '@/lib/third-party-config'
 import { ensureOAuthConsentRecorded, generateState, saveOAuthState } from '@/lib/oauth-utils'
-import { loadDingtalkQrSdk, type DingtalkFrameInstance } from './sdk-loader'
+import { isDingtalkActionableError, loadDingtalkQrSdk, type DingtalkFrameInstance } from './sdk-loader'
 import { UnconfiguredState, ErrorState, QR_PANEL_BOX } from './WechatQrPanel'
 
 interface DingtalkQrPanelProps {
@@ -83,6 +83,9 @@ export function DingtalkQrPanel({ refreshKey }: DingtalkQrPanelProps) {
             },
             (errMsg) => {
               if (cancelled) return
+              // 钉钉 SDK 会把登录页子框架的任意 postMessage 交给 onError(含无 errorMsg 的
+              // 浏览器扩展消息),只有非空字符串才是钉钉真实报错,否则保持二维码继续加载。
+              if (!isDingtalkActionableError(errMsg)) return
               setErrorMsg(errMsg)
               setStatus('error')
             },
