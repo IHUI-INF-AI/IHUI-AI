@@ -245,7 +245,7 @@
       "usage": "/reload"
     },
     "compact": {
-      "menu": "Manually compact the current conversation (ignores the 88% auto threshold)",
+      "menu": "Manually compact the current chat context (ignores the 88% auto threshold)",
       "usage": "/compact [custom instructions]"
     }
   },
