@@ -24785,7 +24785,11 @@
       "bitableExportCsv": "CSV をエクスポート",
       "bitableImportCsv": "CSV をインポート",
       "bitableImportDone": "{records} 件のレコードをインポートし、{fields} 個の項目を追加しました",
-      "bitableImportFailed": "インポートに失敗しました。CSV ファイルを確認してください"
+      "bitableImportFailed": "インポートに失敗しました。CSV ファイルを確認してください",
+      "bitableFilterAnd": "すべて一致（AND）",
+      "bitableFilterOr": "いずれか一致（OR）",
+      "bitableFilterAdd": "フィルター条件を追加",
+      "bitableFilterRemove": "フィルター条件を削除"
     },
     "navAgent": "Agent開発",
     "navApi": "API リファレンス",
