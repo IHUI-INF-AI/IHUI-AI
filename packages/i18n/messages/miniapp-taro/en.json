@@ -71,7 +71,7 @@
     "analysisEstimate": "About {tokens} tokens · {difficulty}",
     "analysisPickFirst": "Pick a scenario first",
     "analysisSubmit": "Start analysis",
-    "desc": "Import chat history from Claude Code / Codex / Cursor / Aider / WeChat into this platform",
+    "desc": "Import session history from external tools such as Claude Code / Codex / Cursor / Aider and WeChat into this platform",
     "parse": "Parse"
   },
   "search": {
@@ -652,7 +652,7 @@
       "placeholder": "Describe the image you want",
       "share": "Share",
       "title": "Image Generation",
-      "tryThese": "Try these",
+      "tryThese": "Try these prompts",
       "vertical": "Portrait 1024×1792",
       "examples": [
         "A cute cat",
@@ -800,7 +800,7 @@
       "voiceMessage": "[Voice message]",
       "welcome": "Hi, press and hold the button below to start a voice chat"
     },
-    "welcomeDesc": "How can I help you?",
+    "welcomeDesc": "All-in-one AI hub for chat, image generation, video, voice and agents — everything at your fingertips.",
     "welcomeTitle": "Hi, I'm your IHUI AI assistant",
     "businessForms": {
       "ariaLabel": "Business form card",
@@ -917,7 +917,7 @@
     "courseTitle": "Recommended course: {title}",
     "liveTitle": "Recommended live: {title}",
     "index": {
-      "history": "History"
+      "history": "Chat history"
     },
     "creation": {
       "title": "AI Creation Share",
@@ -1007,7 +1007,7 @@
   "agentDialogue": {
     "sendFailed": "Send failed, please retry",
     "loadFailed": "Load failed",
-    "messageEmpty": "Send a message to start",
+    "messageEmpty": "Send a message to start chatting",
     "inputPlaceholder": "Type a message…",
     "userMissing": "User info incomplete",
     "openInBrowser": "Please open in browser",
@@ -3105,7 +3105,7 @@
     "points": "My Points",
     "coupons": "Coupons",
     "orders": "My Orders",
-    "expireAt": "Valid until {date}",
+    "expireAt": "Membership valid until {date}",
     "noExpire": "No expiry information",
     "renew": "Renew now",
     "recentOrders": "Recent orders",
@@ -3292,7 +3292,7 @@
     "verifying": "Verifying…",
     "verifySuccess": "Verified",
     "verifyFailed": "Verification failed",
-    "doneDesc": "Provider created — your key is ready to use (no platform fee).",
+    "doneDesc": "Provider created — your key is ready to use to call models (no platform fee).",
     "verifyIdle": "Pending verification",
     "doneTitle": "All set"
   },
@@ -3426,7 +3426,7 @@
     "empty": "No MCP servers"
   },
   "agentChat": {
-    "empty": "No messages yet. Send the first one to start",
+    "empty": "No messages yet. Send the first one to start chatting",
     "placeholder": "Type a message...",
     "send": "Send",
     "stop": "Stop"
@@ -4419,7 +4419,7 @@
     "empty": "No agents available",
     "favoriteCount": "{count} favorites",
     "searchPlaceholder": "Search agents",
-    "subtitle": "Select an agent to start",
+    "subtitle": "Choose an agent to start a conversation",
     "title": "AI Assistant",
     "useCount": "{count} uses",
     "tenThousandShort": "{n}0k"
@@ -4447,7 +4447,7 @@
     "submitting": "Saving…"
   },
   "eduAiPage": {
-    "aigcAlternatives": "Alternatives",
+    "aigcAlternatives": "Alternative tools",
     "aigcApi": "API",
     "aigcCons": "Cons",
     "aigcCoreFeatures": "Core features",
@@ -5045,7 +5045,7 @@
     "backToMarket": "Back to market",
     "author": "Author",
     "updatedAt": "Updated",
-    "description": "Description",
+    "description": "Skill description",
     "tagsLabel": "Tags",
     "installs": "{count} installs",
     "ratingCount": "{count} ratings",
@@ -5279,7 +5279,7 @@
     "title": "Earnings",
     "today": "Today",
     "total": "Total",
-    "withdrawable": "Withdrawable",
+    "withdrawable": "Withdrawable balance",
     "withdraw": "Withdraw",
     "sectionTitle": "Earnings Details",
     "empty": "No earnings yet",
@@ -5653,7 +5653,7 @@
     "batchDelete": "Delete",
     "cancelSelection": "Cancel selection",
     "claimFree": "Claim Free Materials",
-    "history": "History",
+    "history": "Chat history",
     "newChat": "New Task",
     "noHistory": "No conversations yet",
     "collected": "Favorited",
@@ -5903,13 +5903,13 @@
   },
   "purchase": {
     "title": "Purchase",
-    "amountRange": "Amount must be between {min} and {max} CNY",
+    "amountRange": "Top-up amount must be between {min} and {max} CNY",
     "topupDescription": "Top up credits",
     "mockPaid": "Top-up submitted (no real payment channel is configured)",
     "channelUnavailable": "Payment channel is not available, please contact the administrator",
     "topupSuccess": "Top-up successful: ¥{amount}",
     "subtitle": "Top up credits for subscriptions, compute, and AI services",
-    "amount": "Amount (CNY)",
+    "amount": "Top-up amount (CNY)",
     "payMethod": "Payment method",
     "wechat": "WeChat Pay",
     "alipay": "Alipay",
@@ -6181,7 +6181,7 @@
     },
     "modelCenter": {
       "title": "Model Leaderboard",
-      "subtitle": "One place for two views: the in-site ranking tracks Arena scores, pricing and five capability dimensions; the global authority board aggregates nine official leaderboards without rewriting their metrics.",
+      "subtitle": "One place for two views of model strength: the in-site ranking tracks Arena scores, pricing and five capability dimensions; the global authority board aggregates nine official leaderboards without rewriting their metrics.",
       "overall": "In-site ranking",
       "authoritative": "Global authority board",
       "mainTier": "Main board",
@@ -6316,7 +6316,7 @@
         },
         "mp_account": {
           "label": "WeChat articles",
-          "description": "Ingested through the push API from your own collector or manual curation",
+          "description": "Ingested through the push API from your own collection tools or manual curation",
           "costNote": "Zero cost, no per-call paid API"
         },
         "external": {
@@ -6351,7 +6351,7 @@
     },
     "newsTopics": {
       "title": "AI Topics",
-      "subtitle": "Track {count} topics across companies, technologies and content types · {days}-day volume and momentum",
+      "subtitle": "Track {count} topics across companies and models, technologies and content types · {days}-day volume and momentum",
       "groupAria": "Topic groups",
       "all": "All",
       "rangeAria": "Statistics range",
@@ -6577,7 +6577,7 @@
       "subscriptions": "Feeds",
       "sources": "Sources",
       "reset": "Resets",
-      "leaderboard": "Leaderboard",
+      "leaderboard": "Model leaderboard",
       "agent": "Agent",
       "freeTokens": "Free credits"
     },
@@ -7233,7 +7233,7 @@
     "loadFailed": "Failed to load documents",
     "deleteConfirm": "Delete this document?",
     "backToList": "Back to list",
-    "description": "Auto-generate architecture & module docs from your local repo",
+    "description": "Auto-generate an architecture and module knowledge base from your local repo",
     "repoNamePlaceholder": "Enter repository name",
     "searchBtn": "Search",
     "emptyList": "No documents yet, generate them on the Web first",
@@ -7481,8 +7481,8 @@
     "dispatchNotice": "Sent to this agent. Its reply will appear in team chat.",
     "discussFailed": "The team discussion did not start: {reason}",
     "discussSkippedFallback": "The team discussion was not started this time.",
-    "discussNoticeAll": "Sent to the whole team. Replies will appear in team chat automatically.",
-    "discussNoticeRounds": "Sent to the whole team with {rounds} automatic discussion rounds. Replies will appear in team chat automatically.",
+    "discussNoticeAll": "Sent to all team agents. Replies will appear in team chat automatically.",
+    "discussNoticeRounds": "Sent to all team agents with {rounds} automatic discussion rounds. Replies will appear in team chat automatically.",
     "discussNoticeAgents": "Sent to all {count} agents on the team. Replies will appear in team chat automatically.",
     "discussNoticeAgentsRounds": "Sent to all {count} agents on the team with {rounds} automatic discussion rounds. Replies will appear in team chat automatically.",
     "markedRead": "Marked {count} messages as read.",
