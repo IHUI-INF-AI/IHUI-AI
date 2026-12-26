@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   companyFlowPriority,
+  financeDueStatus,
   financeWorkflowView,
   hrOverviewView,
   pickPrimaryFinanceClient,
@@ -128,6 +129,7 @@ describe('company-ai-workflow 共享整理层', () => {
         hr: { ...emptyHr, expiredContracts: 2 },
         todos: { open: 3, blocker: 1, warn: 1, info: 0 },
         isAdmin: true,
+        hasFinanceClient: true,
       }),
     ).toEqual({ kind: 'todo-blocker', count: 1 })
     expect(
@@ -136,6 +138,7 @@ describe('company-ai-workflow 共享整理层', () => {
         hr: { ...emptyHr, expiredContracts: 2 },
         todos: { open: 3, blocker: 0, warn: 1, info: 0 },
         isAdmin: true,
+        hasFinanceClient: true,
       }),
     ).toEqual({ kind: 'finance-overdue', count: 2 })
     expect(
@@ -144,6 +147,7 @@ describe('company-ai-workflow 共享整理层', () => {
         hr: { ...emptyHr, expiringContracts: 1, hiringGap: 2 },
         todos: { open: 0, blocker: 0, warn: 0, info: 0 },
         isAdmin: true,
+        hasFinanceClient: true,
       }),
     ).toEqual({ kind: 'hr-alerts', count: 3 })
     expect(
@@ -152,6 +156,7 @@ describe('company-ai-workflow 共享整理层', () => {
         hr: emptyHr,
         todos: { open: 0, blocker: 0, warn: 0, info: 0 },
         isAdmin: true,
+        hasFinanceClient: true,
       }),
     ).toEqual({ kind: 'finance-next', step: '导入本期银行流水' })
     expect(
@@ -160,6 +165,7 @@ describe('company-ai-workflow 共享整理层', () => {
         hr: emptyHr,
         todos: { open: 2, blocker: 0, warn: 1, info: 1 },
         isAdmin: true,
+        hasFinanceClient: true,
       }),
     ).toEqual({ kind: 'todo-open', count: 2 })
     expect(
@@ -168,7 +174,53 @@ describe('company-ai-workflow 共享整理层', () => {
         hr: { ...emptyHr, expiredContracts: 1 },
         todos: { open: 2, blocker: 2, warn: 0, info: 0 },
         isAdmin: false,
+        hasFinanceClient: true,
       }),
     ).toEqual({ kind: 'none' })
+  })
+
+  it('新用户还没有财务客户时优先引导建档，不误报没有紧急事项', () => {
+    const emptyHr = {
+      expiredContracts: 0,
+      expiringContracts: 0,
+      probationDue: 0,
+      hiringGap: 0,
+    }
+    expect(
+      companyFlowPriority({
+        finance: null,
+        hr: emptyHr,
+        todos: { open: 2, blocker: 0, warn: 0, info: 0 },
+        isAdmin: true,
+        hasFinanceClient: false,
+      }),
+    ).toEqual({ kind: 'finance-setup' })
+    expect(
+      companyFlowPriority({
+        finance: null,
+        hr: emptyHr,
+        todos: null,
+        isAdmin: false,
+        hasFinanceClient: false,
+      }),
+    ).toEqual({ kind: 'finance-setup' })
+    expect(
+      companyFlowPriority({
+        finance: null,
+        hr: { ...emptyHr, expiredContracts: 1 },
+        todos: { open: 0, blocker: 0, warn: 0, info: 0 },
+        isAdmin: true,
+        hasFinanceClient: false,
+      }),
+    ).toEqual({ kind: 'hr-alerts', count: 1 })
+  })
+
+  it('财务截止倒计时按日历日计算，逾期、当天与无效日期都有确定结果', () => {
+    const now = new Date(2026, 11, 26, 23, 30)
+    expect(financeDueStatus('2027-01-15', now)).toEqual({ days: 20, overdue: false })
+    expect(financeDueStatus('2026-12-26', now)).toEqual({ days: 0, overdue: false })
+    expect(financeDueStatus('2026-12-25', now)).toEqual({ days: -1, overdue: true })
+    expect(financeDueStatus('2027/01/15', now)).toBeNull()
+    expect(financeDueStatus(null, now)).toBeNull()
   })
 })

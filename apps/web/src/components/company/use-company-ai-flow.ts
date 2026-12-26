@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl'
 
 import {
   companyFlowPriority,
+  financeDueStatus,
   financeWorkflowView,
   hrOverviewView,
   pickPrimaryFinanceClient,
@@ -30,7 +31,9 @@ export interface CompanyAiFlowBrief {
   finance: CompanyFinanceWorkflowView | null
   financeDesc: string
   financeProgressText: string
+  financeCurrentStepText: string
   financeStatusText: string
+  financeDueText: string
   financeLoading: boolean
   financeError: boolean
   hr: CompanyHrOverviewView | null
@@ -153,18 +156,42 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
     finance && finance.totalSteps > 0
       ? t('financeProgress', { done: finance.doneSteps, total: finance.totalSteps })
       : ''
+  const financeCurrentStepText = finance?.currentStepNumber
+    ? t('financeCurrentStep', { step: finance.currentStepNumber })
+    : ''
   let financeStatusText = ''
   if (finance?.overdueTaskCount) {
     financeStatusText = t('financeOverdue', { count: finance.overdueTaskCount })
   } else if (finance?.activeTaxCount) {
     financeStatusText = t('financeActiveTax', { count: finance.activeTaxCount })
   }
+  let financeDueText = ''
+  if (finance?.dueDate) {
+    const due = financeDueStatus(finance.dueDate)
+    if (!due) financeDueText = t('financeDue', { date: finance.dueDate })
+    else if (due.days < 0) {
+      financeDueText = t('financeDueOverdue', { date: finance.dueDate, days: -due.days })
+    } else if (due.days === 0) {
+      financeDueText = t('financeDueToday', { date: finance.dueDate })
+    } else {
+      financeDueText = t('financeDueCountdown', { date: finance.dueDate, days: due.days })
+    }
+  }
 
   const briefLoading = financeLoading || (access.isAdmin && (hrQ.isLoading || todosQ.isLoading))
   const priority = React.useMemo(
     () =>
-      briefLoading ? null : companyFlowPriority({ finance, hr, todos, isAdmin: access.isAdmin }),
-    [access.isAdmin, briefLoading, finance, hr, todos],
+      briefLoading
+        ? null
+        : companyFlowPriority({
+            finance,
+            hr,
+            todos,
+            isAdmin: access.isAdmin,
+            // 读取失败时不能当成“还没有客户”，否则会误报成该去建档。
+            hasFinanceClient: Boolean(activeClient) || financeError,
+          }),
+    [access.isAdmin, activeClient, briefLoading, finance, financeError, hr, todos],
   )
 
   const priorityText = React.useMemo(() => {
@@ -176,6 +203,8 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
         return t('priorityFinanceOverdue', { count: priority.count })
       case 'hr-alerts':
         return t('priorityHrAlerts', { count: priority.count })
+      case 'finance-setup':
+        return t('priorityFinanceSetup')
       case 'finance-next':
         return t('priorityFinanceNext', { step: priority.step })
       case 'todo-open':
@@ -191,9 +220,14 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
     if (priority.kind === 'todo-blocker' || priority.kind === 'todo-open') {
       priorityHref = '/admin/hr-data#todo'
       priorityActionLabel = t('customTodoAction')
-    } else if (priority.kind === 'finance-overdue' || priority.kind === 'finance-next') {
+    } else if (
+      priority.kind === 'finance-overdue' ||
+      priority.kind === 'finance-next' ||
+      priority.kind === 'finance-setup'
+    ) {
       priorityHref = '/finance-accounting'
-      priorityActionLabel = t('financeAction')
+      priorityActionLabel =
+        priority.kind === 'finance-setup' ? t('financeSetupAction') : t('financeAction')
     } else if (priority.kind === 'hr-alerts') {
       priorityHref = '/admin/hr-lifecycle'
       priorityActionLabel = t('hrActionAdmin')
@@ -207,8 +241,9 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
     if (priorityText) lines.push(`- ${t('priorityBadge')}：${priorityText}`)
     const financeParts: string[] = []
     if (finance?.period) financeParts.push(finance.period)
+    if (financeCurrentStepText) financeParts.push(financeCurrentStepText)
     if (financeProgressText) financeParts.push(financeProgressText)
-    if (finance?.dueDate) financeParts.push(t('financeDue', { date: finance.dueDate }))
+    if (financeDueText) financeParts.push(financeDueText)
     if (financeStatusText) financeParts.push(financeStatusText)
     financeParts.push(financeDesc)
     lines.push(`- ${t('financeTitle')}：${financeParts.filter(Boolean).join('；')}`)
@@ -221,7 +256,9 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
     access.isAdmin,
     allow,
     finance,
+    financeCurrentStepText,
     financeDesc,
+    financeDueText,
     financeLoading,
     financeProgressText,
     financeStatusText,
@@ -241,7 +278,9 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
     finance,
     financeDesc,
     financeProgressText,
+    financeCurrentStepText,
     financeStatusText,
+    financeDueText,
     financeLoading,
     financeError,
     hr,

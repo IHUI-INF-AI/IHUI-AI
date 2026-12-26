@@ -47775,7 +47775,7 @@
     "aiTakeover": "Let AI take over",
     "deptFooter": "Capability cards only consolidate entries: click the main page to jump straight there, or expand “+N more pages” to see other entries for the same capability. All pages remain; if you cannot find one, search by department in the library's “All pages”.",
     "deptPrompt": "As the head of “{dept}” at my OPC company, review this department's {count} capabilities and all retained pages, identify the 3 gaps that matter most to outcomes, and start executing the first one directly. Ask me where confirmation is needed.",
-    "aiFlowTakeoverHint": "Choosing “Let AI run my company” at the top includes the live progress above.",
+    "aiFlowTakeoverHint": "Choosing “Let AI run my company” includes the live progress above.",
     "aiFlowPromptIntro": "Current actual company progress:",
     "aiFlowPromptOutro": "Based on the live progress above, tell me what to do first today in priority order, what I need to prepare or confirm, and start from the corresponding existing department workflow. Ask for my confirmation before submitting any filing, payment, or external message.",
     "todoSummaryLabel": "Workflow to-dos",
@@ -47792,7 +47792,14 @@
     "priorityTodoOpen": "{count} workflow to-dos pending",
     "financeProgress": "{done}/{total} steps done",
     "financeOverdue": "{count} overdue",
-    "financeActiveTax": "{count} taxes assessed"
+    "financeActiveTax": "{count} taxes assessed",
+    "priorityFinanceSetup": "Set up your company finance profile and ledger first so AI can build a workflow tailored to you.",
+    "financeSetupAction": "Set up company profile",
+    "financeDueCountdown": "Next due {date} ({days} days left)",
+    "financeDueToday": "Due today {date}",
+    "financeDueOverdue": "Next due {date} ({days} days overdue)",
+    "financeCurrentStep": "Step {step}",
+    "aiFlowTakeoverNow": "Let AI handle today's priority"
   },
   "documentAnnotations": {
     "loadFailed": "Failed to load comments",
