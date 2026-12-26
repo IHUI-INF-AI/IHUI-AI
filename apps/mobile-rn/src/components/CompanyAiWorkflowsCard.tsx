@@ -183,6 +183,8 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
     return parts.join(' · ')
   }, [financeView])
 
+  const financeNextAction = financeView?.nextStepActionLabel ?? ''
+
   const financeDueText = useMemo(() => {
     if (!financeDue) return ''
     const due = financeDueStatus(financeDue)
@@ -206,6 +208,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
     const financeParts: string[] = []
     if (financePeriod) financeParts.push(`账期 ${financePeriod}`)
     if (financeMeta) financeParts.push(financeMeta)
+    if (financeNextAction) financeParts.push(`下一步：${financeNextAction}`)
     if (financeDueText) financeParts.push(financeDueText)
     financeParts.push(financeDesc || '尚未设置账期')
     lines.push(`- 财务报税：${financeParts.join('；')}`)
@@ -222,6 +225,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
     financeDesc,
     financeDueText,
     financeMeta,
+    financeNextAction,
     financePeriod,
     hrDesc,
     isAdmin,
@@ -311,6 +315,11 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
             </View>
           ) : null}
           {financeDue ? <Text style={[styles.meta, faint]}>{financeDueText}</Text> : null}
+          {financeNextAction ? (
+            <Text style={[styles.meta, faint]} numberOfLines={1}>
+              下一步：{financeNextAction}
+            </Text>
+          ) : null}
         </View>
         <Text style={[styles.arrow, faint]}>›</Text>
       </Tappable>

@@ -27,6 +27,16 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 
 import { useCompanyAccess } from './company-access'
 
+/** 从公司首页直达财务流程的具体页签，并带上当前客户、账套与账期上下文。 */
+function financeStepHref(finance: CompanyFinanceWorkflowView): string | null {
+  if (!finance.nextStepTargetTab) return null
+  const params = new URLSearchParams({ tab: finance.nextStepTargetTab })
+  if (finance.clientId) params.set('client', finance.clientId)
+  if (finance.selectedLedgerId) params.set('ledger', finance.selectedLedgerId)
+  if (finance.period) params.set('period', finance.period)
+  return `/finance-accounting?${params.toString()}`
+}
+
 export interface CompanyAiFlowBrief {
   finance: CompanyFinanceWorkflowView | null
   financeDesc: string
@@ -220,14 +230,12 @@ export function useCompanyAiFlowBrief(): CompanyAiFlowBrief {
     if (priority.kind === 'todo-blocker' || priority.kind === 'todo-open') {
       priorityHref = '/admin/hr-data#todo'
       priorityActionLabel = t('customTodoAction')
-    } else if (
-      priority.kind === 'finance-overdue' ||
-      priority.kind === 'finance-next' ||
-      priority.kind === 'finance-setup'
-    ) {
+    } else if (priority.kind === 'finance-overdue' || priority.kind === 'finance-next') {
+      priorityHref = (finance && financeStepHref(finance)) || '/finance-accounting'
+      priorityActionLabel = finance?.nextStepActionLabel || t('financeAction')
+    } else if (priority.kind === 'finance-setup') {
       priorityHref = '/finance-accounting'
-      priorityActionLabel =
-        priority.kind === 'finance-setup' ? t('financeSetupAction') : t('financeAction')
+      priorityActionLabel = t('financeSetupAction')
     } else if (priority.kind === 'hr-alerts') {
       priorityHref = '/admin/hr-lifecycle'
       priorityActionLabel = t('hrActionAdmin')
