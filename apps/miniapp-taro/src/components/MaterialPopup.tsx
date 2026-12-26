@@ -119,7 +119,7 @@ export default function MaterialPopup({
             {isImageTab ? (
               <View className="grid grid-cols-3 gap-sm">
                 {items.map((item) => (
-                  <View
+                  <Button variant="bare"
                     key={item.id}
                     /* weapp 端不支持 CSS :active,active:opacity-80 为死样式,精确翻译为 hoverClass */
                     className={`relative aspect-square rounded-lg overflow-hidden bg-muted ${selectedId === item.id ? 'ring-2 ring-line-selected' : ''}`}
@@ -138,13 +138,13 @@ export default function MaterialPopup({
                         {item.title}
                       </Text>
                     </View>
-                  </View>
+                  </Button>
                 ))}
               </View>
             ) : (
               <View>
                 {items.map((item) => (
-                  <View
+                  <Button variant="bare"
                     key={item.id}
                     className={`flex p-md mb-sm rounded-xl ${selectedId === item.id ? 'bg-primary/10 border border-line-selected' : 'bg-muted'}`}
                     onClick={() => onSelect?.(item)}
@@ -190,7 +190,7 @@ export default function MaterialPopup({
                         </Text>
                       ) : null}
                     </View>
-                  </View>
+                  </Button>
                 ))}
               </View>
             )}

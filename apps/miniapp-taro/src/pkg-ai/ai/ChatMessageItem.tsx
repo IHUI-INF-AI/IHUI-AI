@@ -18,6 +18,7 @@ import { APPROVAL_ACTIONS } from './permission-tier-text'
 import { rpx } from '@/utils/rpx'
 import { onToast } from '@/host/on-toast'
 import { ChatMessageItemView } from '@ihui/rn-app/features/chat/ChatMessageItem'
+import SharedButton from '@/components/Button'
 
 const sikaoIcon = aizhsUrl('remote-images/sikao_icon.png')
 const downloadIcon = aizhsUrl('remote-images/download.png')
@@ -172,7 +173,7 @@ export default function ChatMessageItem({
             </Text>
             {onRegenerate ? (
               <View className="px-md pb-sm">
-                <View
+                <SharedButton variant="bare"
                   className="inline-flex items-center"
                   onClick={() => onRegenerate(msg)}
                   hoverClass="opacity-60"
@@ -186,7 +187,7 @@ export default function ChatMessageItem({
                   <Text className="text-label text-destructive">
                     {t('ai.chatMessageItem.retry')}
                   </Text>
-                </View>
+                </SharedButton>
               </View>
             ) : null}
           </View>

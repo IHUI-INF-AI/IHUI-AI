@@ -11,6 +11,7 @@ import { useState, useMemo, useCallback } from 'react'
 import DrawerComponent from './DrawerComponent'
 import EmptyState from './EmptyState'
 import CategoryBar from './CategoryBar'
+import Button from '@/components/Button'
 
 type SkillCategory = 'all' | 'text' | 'image' | 'video' | 'audio'
 
@@ -103,7 +104,7 @@ export default function SkillsPopup({
         ) : filtered.length ? (
           <View className="px-md py-sm">
             {filtered.map((agent) => (
-              <View
+              <Button variant="bare"
                 key={agent.id}
                 className={`flex items-center p-md mb-sm rounded-xl ${selectedId === agent.id ? 'bg-primary/10 border border-line-selected' : 'bg-muted'}`}
                 onClick={() => handleSelect(agent)}
@@ -145,7 +146,7 @@ export default function SkillsPopup({
                     <Text>{t('ai.skillsPopup.uses', { n: agent.useCount })}</Text>
                   </View>
                 ) : null}
-              </View>
+              </Button>
             ))}
           </View>
         ) : (
