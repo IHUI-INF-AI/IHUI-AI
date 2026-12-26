@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { describe, expect, it } from 'vitest'
 import {
   pickModelConfigRow,
@@ -38,8 +42,8 @@ describe('relay-pricing-consistency — 公开展示与计费同源', () => {
     expect(billing?.relayPriceMultiplier).toBe('1.2')
   })
 
-  it('公开目录基础价与计费基础价一致:ai_pricing 优先于陈旧的配置价', () => {
-    // 复现 gpt-6.2-astra 类漂移:配置行 4.32/21.6,ai_pricing 17.28/86.4,倍率 1.2
+  it('公开目录基础价与计费基础价一致:配置售价优先,配置缺价才回落 ai_pricing', () => {
+    // 配置行售价是渠道隔离后的真源，旧 ai_pricing 高价行不得覆盖
     const display = resolvePublicDisplayBasePrices({
       configInput: '4.32',
       configOutput: '21.6',
@@ -49,12 +53,23 @@ describe('relay-pricing-consistency — 公开展示与计费同源', () => {
         outputTokenPrice: '86.4',
       },
     })
-    const billingBase = { inputBase: 17.28, outputBase: 86.4 }
+    expect(display.inputBase).toBe(4.32)
+    expect(display.outputBase).toBe(21.6)
     const multiplier = resolveRelayPriceMultiplier('1.2')
-    expect(display.inputBase).toBe(billingBase.inputBase)
-    expect(display.outputBase).toBe(billingBase.outputBase)
-    expect(display.inputBase * multiplier).toBeCloseTo(20.736, 10)
-    expect(display.outputBase * multiplier).toBeCloseTo(103.68, 10)
+    expect(display.inputBase * multiplier).toBeCloseTo(5.184, 10)
+    expect(display.outputBase * multiplier).toBeCloseTo(25.92, 10)
+
+    // 配置行未填价(0)时才使用 ai_pricing 兜底
+    const fallback = resolvePublicDisplayBasePrices({
+      configInput: 0,
+      configOutput: 0,
+      pricingRow: {
+        billingMode: 'token',
+        inputTokenPrice: '17.28',
+        outputTokenPrice: '86.4',
+      },
+    })
+    expect(fallback).toEqual({ inputBase: 17.28, outputBase: 86.4 })
   })
 
   it('非 token 计费或没有 ai_pricing 时回落配置价;动态成本负哨兵展示为 0', () => {
@@ -113,3 +128,4 @@ describe('relay-pricing-consistency — 公开展示与计费同源', () => {
     expect(resolveRelayPriceMultiplier('0.8')).toBe(0.8)
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

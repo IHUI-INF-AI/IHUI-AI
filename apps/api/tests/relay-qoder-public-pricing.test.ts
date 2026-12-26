@@ -112,19 +112,19 @@ describe('RP-38 qoder 公开档位计费', () => {
     vi.clearAllMocks()
   })
 
-  it('qoder/kmodel:ai_pricing 0.065/0.270 × 倍率 1.2 ⇒ 1000+1000 tokens = 0.402 分', async () => {
+  it('qoder/kmodel:配置售价与 ai_pricing 同价 0.065/0.270 × 倍率 1.2 ⇒ 1000+1000 tokens = 0.402 分', async () => {
     mockDbReadSelect
       .mockReturnValueOnce(
         chain([{ inputPricePer1k: 0.065, outputPricePer1k: 0.27, relayPriceMultiplier: '1.2000' }]),
       )
       .mockReturnValueOnce(chain([{ inputTokenPrice: 0.065, outputTokenPrice: 0.27 }]))
     const r = await calculateCost('qoder/kmodel', 1000, 1000)
-    expect(r.source).toBe('ai_pricing')
+    expect(r.source).toBe('model_config')
     expect(r.multiplier).toBe(1.2)
     expect(r.totalCostCents).toBe(0.402)
   })
 
-  it('qoder/qmodel_38max:ai_pricing 0.375/0.375 × 倍率 1.2 ⇒ 1000+1000 tokens = 0.9 分', async () => {
+  it('qoder/qmodel_38max:配置售价与 ai_pricing 同价 0.375/0.375 × 倍率 1.2 ⇒ 1000+1000 tokens = 0.9 分', async () => {
     mockDbReadSelect
       .mockReturnValueOnce(
         chain([
@@ -133,7 +133,7 @@ describe('RP-38 qoder 公开档位计费', () => {
       )
       .mockReturnValueOnce(chain([{ inputTokenPrice: 0.375, outputTokenPrice: 0.375 }]))
     const r = await calculateCost('qoder/qmodel_38max', 1000, 1000)
-    expect(r.source).toBe('ai_pricing')
+    expect(r.source).toBe('model_config')
     expect(r.totalCostCents).toBe(0.9)
   })
 
