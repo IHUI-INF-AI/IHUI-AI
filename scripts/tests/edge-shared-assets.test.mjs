@@ -125,3 +125,21 @@ test('共享资产缓存：登录态管理/教务外壳只留内存，不写共�
   assert.match(edge, /allowSharedAsset: msg\.sharedSafe === true/)
   assert.match(edge, /sharedSafe: !isAuthShellPathname\(String\(task\.route \|\| ''\)\.split\('\?'\)\[0\]\)/)
 })
+
+test('共享资产缓存：公开 flight 共享盘精确命中优先于旧构建兜底', () => {
+  const edge = readFileSync(join(ROOT, 'deploy/win/ihui-local-edge.mjs'), 'utf8')
+  const start = edge.indexOf('async function serveFlightAsset(')
+  const end = edge.indexOf('function retargetFlightLinkHeader(', start)
+  assert.ok(start > 0 && end > start)
+  const body = edge.slice(start, end)
+  const sharedPos = body.indexOf("sharedEdgeAssets.load(live ? 'flight-live' : 'flight', name)")
+  const legacyPos = body.indexOf('legacyFlightAssetEntry(req)')
+  assert.ok(sharedPos > 0, 'serveFlightAsset 必须接入共享盘回读')
+  assert.ok(legacyPos > sharedPos, '共享盘精确回读必须早于 legacyFlightAssetEntry 兜底')
+})
+
+test('共享资产缓存：容量巡检周期收紧到 10 分钟，避免多次预热后长时间突破 2GB 上限', () => {
+  const edge = readFileSync(join(ROOT, 'deploy/win/ihui-local-edge.mjs'), 'utf8')
+  assert.match(edge, /IHUI_LOCAL_EDGE_SHARED_ASSET_PRUNE_INTERVAL_MS \|\| 10 \* 60 \* 1000/)
+  assert.match(edge, /setInterval\(runSharedAssetPrune, pruneIntervalMs\)/)
+})
