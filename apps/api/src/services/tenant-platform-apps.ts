@@ -72,19 +72,61 @@ export function isTenantPlatformId(value: string): value is TenantPlatformId {
  * 这套键就是项目里已经配好的那套飞书/钉钉/企微/微信自建应用；
  * 多企业 SaaS 下它只允许归属 `PLATFORM_DEFAULT_TENANT_ID` 或没有租户上下文的单租户请求。
  */
+/**
+ * 生产环境已登记的第三方登录回调地址(平台环境凭据唯一口径)。
+ *
+ * 与前端 apps/web/src/lib/third-party-config.ts 的 PROD_OAUTH_REDIRECT_URIS 保持一致:
+ * 钉钉/企微/微信落主域 /callback,飞书按生产应用登记落认证子域 bsm.aizhs.top。
+ * 环境变量若残留 localhost(开发值被部署环境带进生产),发起授权与后端换码必须用同一值,
+ * 否则钉钉换码会因 redirectUri 不一致直接失败。
+ */
+export const PROD_PLATFORM_OAUTH_REDIRECT_URIS: Partial<Record<TenantPlatformId, string>> = {
+  feishu: 'https://bsm.aizhs.top/callback?platform=feishu',
+  dingtalk: 'https://aizhs.top/callback?platform=dingtalk',
+  wecom: 'https://aizhs.top/callback?platform=enterpriseWechat',
+  wechat: 'https://aizhs.top/callback?platform=wechat',
+}
+
+function isLoopbackRedirectUri(value: string): boolean {
+  try {
+    const host = new URL(value).hostname.toLowerCase()
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]' || host === '0.0.0.0'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 解析平台环境凭据里的回调地址:
+ * - 非生产环境原样保留(开发仍可走 localhost);
+ * - 生产环境为空或仍为 loopback 时,回落到已登记的生产回调地址;
+ * - 生产环境显式配置成公网地址时尊重配置值。
+ */
+export function resolvePlatformEnvRedirectUri(
+  platform: TenantPlatformId,
+  configured: string | undefined,
+  isProduction: boolean,
+): string {
+  const trimmed = (configured ?? '').trim()
+  if (!isProduction) return trimmed
+  if (trimmed && !isLoopbackRedirectUri(trimmed)) return trimmed
+  return PROD_PLATFORM_OAUTH_REDIRECT_URIS[platform] ?? trimmed
+}
+
 export function envPlatformCredentials(platform: TenantPlatformId): {
   appId: string
   appSecret: string
   extra: Record<string, string>
 } {
   const env = process.env
+  const isProduction = config.isProductionGuard === true
   switch (platform) {
     case 'feishu':
       return {
         appId: (env.FEISHU_APP_ID ?? '').trim(),
         appSecret: (env.FEISHU_APP_SECRET ?? '').trim(),
         extra: pickNonEmpty({
-          redirect_uri: env.FEISHU_REDIRECT_URI,
+          redirect_uri: resolvePlatformEnvRedirectUri('feishu', env.FEISHU_REDIRECT_URI, isProduction),
           scope: env.FEISHU_SCOPE,
         }),
       }
@@ -96,7 +138,7 @@ export function envPlatformCredentials(platform: TenantPlatformId): {
           agent_id: env.DINGTALK_AGENT_ID,
           robot_code: env.DINGTALK_ROBOT_CODE,
           robot_mode: env.DINGTALK_ROBOT_MODE,
-          redirect_uri: env.DINGTALK_REDIRECT_URI,
+          redirect_uri: resolvePlatformEnvRedirectUri('dingtalk', env.DINGTALK_REDIRECT_URI, isProduction),
         }),
       }
     case 'wecom':
@@ -105,14 +147,16 @@ export function envPlatformCredentials(platform: TenantPlatformId): {
         appSecret: (env.WECOM_SECRET ?? '').trim(),
         extra: pickNonEmpty({
           agent_id: env.WECOM_AGENT_ID,
-          redirect_uri: env.WECOM_REDIRECT_URI,
+          redirect_uri: resolvePlatformEnvRedirectUri('wecom', env.WECOM_REDIRECT_URI, isProduction),
         }),
       }
     case 'wechat':
       return {
         appId: (env.WECHAT_APP_ID ?? '').trim(),
         appSecret: (env.WECHAT_APP_SECRET ?? '').trim(),
-        extra: pickNonEmpty({ redirect_uri: env.WECHAT_REDIRECT_URI }),
+        extra: pickNonEmpty({
+          redirect_uri: resolvePlatformEnvRedirectUri('wechat', env.WECHAT_REDIRECT_URI, isProduction),
+        }),
       }
     case 'wechat_mp':
       return {
