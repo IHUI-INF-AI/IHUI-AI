@@ -223,4 +223,36 @@ async def test_call_normalizes_common_browser_alias(monkeypatch: pytest.MonkeyPa
     )
     assert result == {"ok": True, "tool": "browser_screenshot"}
     assert captured["tool"] == "browser_screenshot"
+
+
+@pytest.mark.asyncio
+async def test_search_finds_finance_tools_by_chinese_keyword() -> None:
+    """中文能力词也能直达：搜“报税”必须命中财务部报税/代账工具，而不是让用户自己记工具名。"""
+    result = await master_tool_pack.handle(
+        {"action": "search", "query": "报税", "limit": 50}, user_id="u-1", user_role=1
+    )
+    assert result["ok"] is True
+    by_name = {item["tool"]: item for item in result["tools"]}
+    assert "ai_tax_filing" in by_name
+    assert "business" in by_name["ai_tax_filing"]["packs"]
+
+
+@pytest.mark.asyncio
+async def test_list_covers_every_registered_tool_and_computer_pack() -> None:
+    """工具包目录必须能一眼看到全量工具收录与电脑操作包，总管据此判断能力边界。"""
+    from app.services.mcp_server import _EXTERNAL_TOOL_NAMES, _TOOLS
+    from app.services.master_tools.tool_pack import _ALL_EXCLUDED
+
+    result = await master_tool_pack.handle({"action": "list"}, user_id="u-1", user_role=1)
+    assert result["ok"] is True
+    expected_total = len(_TOOLS) - len(set(_EXTERNAL_TOOL_NAMES) | set(_ALL_EXCLUDED))
+    assert result["packs"]["all"]["count"] == expected_total
+    assert {
+        "desktop_observe",
+        "desktop_act",
+        "overlay_annotate",
+        "session_status",
+        "session_resume",
+        "session_stop",
+    } <= set(result["packs"]["computer"]["tools"])
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
