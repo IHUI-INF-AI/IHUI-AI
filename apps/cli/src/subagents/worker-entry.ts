@@ -24,13 +24,13 @@ import { installEgressGuard } from './egress-guard.js';
 import { createFollowupQueue } from './followup-queue.js';
 import { encodeWorkerLine } from './worker-protocol.js';
 import { installNetworkBoundary } from '../sandbox/egress/network-boundary.js';
-import type { SubagentPersona, CapabilityMode, NetworkEgressPolicy, WorkerResourceLimits, SubagentSpawnBudget, PermissionMode } from '@ihui/types';
+import type { CapabilityMode, NetworkEgressPolicy, WorkerResourceLimits, SubagentSpawnBudget, PermissionMode } from '@ihui/types';
 import type { PermissionRules } from '../tools/permissions.js';
 
 interface StartMessage {
   type: 'start';
   subagentId: string;
-  persona: SubagentPersona;
+  persona: string;
   task: string;
   workspacePath: string;
   model?: string;
@@ -205,7 +205,7 @@ process.on('message', async (msg: StartMessage | FollowupMessage) => {
     return;
   }
   if (msg.type !== 'start') return;
-  const { subagentId, task, workspacePath, model, maxIterations, budget, permissionMode, permissions } = msg;
+  const { subagentId, persona, task, workspacePath, model, maxIterations, budget, permissionMode, permissions } = msg;
 
   // P1-3 修复:用 IPC 传入的 memoryMb 覆盖默认 OOM 阈值(替代硬编码 SELF_OOM_THRESHOLD_MB)
   // P2 修复:负数 limit 值校验,< 0 记 warning 并视为 undefined(不启用该限制)
@@ -272,6 +272,7 @@ process.on('message', async (msg: StartMessage | FollowupMessage) => {
     const runTurn = (prompt: string) =>
       runAgent({
         prompt,
+        persona,
         modelId: model ?? 'default',
         workspacePath,
         apiUrl: API_BASE_URL,

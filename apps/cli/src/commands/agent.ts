@@ -126,7 +126,8 @@ import { CODEGRAPH_TOOLS, enableCodegraphIncremental, persistCodegraphCache } fr
 // 会被本函数首行 clearTools() 整族抹掉(2026-10-31 回归:tool-family-registration-after-setup)。
 import { LSP_TOOLS } from '../tools/lsp.js';
 import { MEMORY_TOOLS } from '../tools/memory.js';
-import { createSubagentTool, createSpawnParallelTool, createSubagentMessageTool, buildMarkdownPersonaConfigs, type PersonaConfig } from '../tools/subagent.js';
+import { createSubagentTool, createSpawnParallelTool, createSubagentMessageTool, buildMarkdownPersonaConfigs, applyPersona, personaConfigOf, type PersonaConfig } from '../tools/subagent.js';
+import { filterToolsForAudience } from '../tools/tool-registration.js';
 import { discoverMarkdownAgents } from '../personas/markdown-agents.js';
 import { type DangerGate } from '../tools/danger-gate.js';
 import { createAuditedDangerGate } from '../tools/danger-gate-audit.js';
@@ -347,6 +348,8 @@ interface AgentOptions {
   /** 目录判定的通道;号池模型必须显式带 pool,否则服务端按缺省 platform 打发。 */
   modelChannel?: 'platform' | 'pool';
   maxIterations: number;
+  /** 子代理角色预设(worker 进程用):与 dispatch_subagent 同源过滤工具并注入角色提示词。 */
+  persona?: string;
   /**
    * 单批工具并行上限。缺省从 `IHUI_MAX_PARALLEL_TOOL_CALLS` 读取(默认 10,1=串行);
    * 显式传值优先于环境变量。每批开始前重读,运行中改环境变量从下一批生效。
@@ -671,6 +674,8 @@ interface SetupAgentToolsResult {
   mcpServers: string[];
   /** PluginRegistry(若 settings.plugins.enabled 或外部注入,供 runToolLoop 触发 preToolCall/postToolCall hook) */
   pluginRegistry?: PluginRegistry;
+  /** 本次装配发现/继承的 Markdown 子智能体角色表(供 worker 等调用方复用,不重复扫盘) */
+  markdownPersonas?: Readonly<Record<string, PersonaConfig>>;
 }
 
 /**
@@ -803,6 +808,7 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
   // W4-02:能力事实只记**真实接入**的 server 名。MCP 装载失败/无配置时是空数组，
   // 不把「配置里写了但没连上」冒充成已加载能力。
   let mcpServers: string[] = [];
+  let resolvedMarkdownPersonas: Readonly<Record<string, PersonaConfig>> | undefined;
   if (opts.subagentParent) {
     // WP1:Markdown 子智能体角色(.ihui/agents/*.md)。外层已发现过(子代理内再派子代理)就复用
     // 同一份、不重新扫盘;否则按 [用户主目录, 当前工作区] 发现,工作区同名覆盖用户级。
@@ -822,6 +828,7 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
         }
       }
     }
+    resolvedMarkdownPersonas = markdownPersonas
     const subagentParentOpts = {
       modelId: opts.subagentParent.modelId,
       apiUrl: opts.subagentParent.apiUrl,
@@ -1091,7 +1098,17 @@ export async function setupAgentTools(opts: SetupAgentToolsOptions): Promise<Set
     permissionMode: opts.permissionMode,
   };
 
-  return { systemPrompt, ctx, skills, memory: memoryPrompt.entries, pluginRegistry, mcpServers };
+  return {
+    systemPrompt,
+    ctx,
+    skills,
+    memory: memoryPrompt.entries,
+    pluginRegistry,
+    mcpServers,
+    ...(resolvedMarkdownPersonas && Object.keys(resolvedMarkdownPersonas).length > 0
+      ? { markdownPersonas: resolvedMarkdownPersonas }
+      : {}),
+  };
 }
 
 export interface RunToolLoopOptions {
@@ -4359,7 +4376,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
   const isStructured = outputFormat === 'json' || outputFormat === 'markdown' || outputFormat === 'yaml';
   const silent = isStructured;  // 结构化输出时禁用 setupAgentTools 的非结构化日志
 
-  const { systemPrompt, ctx, pluginRegistry } = await setupAgentTools({
+  const { systemPrompt, ctx, pluginRegistry, markdownPersonas = {} } = await setupAgentTools({
     workspacePath: opts.workspacePath,
     workspaceRoots: opts.workspaceRoots,
     additionalRoots: opts.additionalRoots,
@@ -4403,6 +4420,40 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
       sessionId: opts.session?.id,
     }),
   });
+
+  // spawn_parallel worker:消费父进程下发的 persona —— 与 dispatch_subagent 同一套查表、
+  // 工具过滤与提示词注入出口,避免"参数收了但角色不生效"。
+  let finalSystemPrompt = systemPrompt
+  if (opts.persona !== undefined) {
+    const personaConfig = personaConfigOf(opts.persona, markdownPersonas)
+    if (!personaConfig) {
+      const errMsg = `未知 persona: ${opts.persona}`
+      if (opts.jsonMode === true) {
+        process.stdout.write(JSON.stringify({ type: 'error', message: errMsg }) + '\n')
+      } else {
+        console.error(chalk.red(`\n❌ ${errMsg}`))
+      }
+      return {
+        stopReason: 'error',
+        assistantText: '',
+        iterations: 0,
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0, estimatedCostUsd: 0 },
+      }
+    }
+    const allTools = listTools()
+    const filteredTools = filterToolsForAudience(
+      applyPersona(allTools, opts.persona, markdownPersonas),
+      'subagent',
+    )
+    if (filteredTools.length !== allTools.length) {
+      clearTools()
+      registerTools(filteredTools)
+    }
+    finalSystemPrompt =
+      injectHostSection('subagent_persona', personaConfig.systemPrompt, { kind: 'host_directive' }) +
+      '\n\n' +
+      systemPrompt
+  }
 
   // P1-6 Codegraph 增量索引:按 feature flag 启用(默认关闭,启用后加载缓存 + 全量索引一次)
   const codegraphSettings = loadSettings();
@@ -4482,7 +4533,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
 
   const messages: ChatMessage[] = [
     // G-424 ③:sessionStart 钩子回传的 additionalContext 并入系统提示(内容已过唯一成形出口)。
-    { role: 'system', content: startResult.additionalContext !== undefined ? `${systemPrompt}\n\n${startResult.additionalContext}` : systemPrompt },
+    { role: 'system', content: startResult.additionalContext !== undefined ? `${finalSystemPrompt}\n\n${startResult.additionalContext}` : finalSystemPrompt },
     { role: 'user', content: opts.prompt },
   ];
 
