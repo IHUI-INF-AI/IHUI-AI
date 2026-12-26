@@ -45,7 +45,7 @@ function QuestionsContent() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'exam', 'questions', paperId],
     queryFn: () =>
-      eduApi<{ list: Question[] }>(`/api/admin/exam/papers/${paperId}/questions`).then(
+      eduApi<{ list: Question[] }>(`/api/admin/exam/papers/${encodeURIComponent(paperId)}/questions`).then(
         (d) => d.list ?? [],
       ),
     enabled: !!paperId,
@@ -67,7 +67,7 @@ function QuestionsContent() {
   })
   const updateMut = useMutation({
     mutationFn: () =>
-      eduApi(`/api/admin/exam/questions/${editing?.id}`, {
+      eduApi(`/api/admin/exam/questions/${encodeURIComponent(editing?.id ?? '')}`, {
         method: 'PUT',
         body: JSON.stringify(buildBody()),
       }),
@@ -79,7 +79,7 @@ function QuestionsContent() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/exam/questions/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`/api/admin/exam/questions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'exam', 'questions', paperId] })
@@ -212,7 +212,7 @@ export default function EduExamQuestionsPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="flex items-center justify-center py-12 text-muted-foreground">
+        <div role="status" className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>

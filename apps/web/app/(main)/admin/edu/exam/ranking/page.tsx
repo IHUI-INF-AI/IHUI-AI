@@ -11,6 +11,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, Trophy } from 'lucide-react'
 import { eduApi, buildQs, fetchAllAdminExamPapers, selectClass } from '@/lib/edu'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { formatDateTime } from '@/lib/format'
 import { AdminPageContainer, ListPager } from '@/components/common'
@@ -54,6 +56,8 @@ export default function EduExamRankingPage() {
   const t = useTranslations('admin.edu.exam.ranking')
   const tdt = useTranslations('dataTable')
   const [paperId, setPaperId] = React.useState('')
+  const [search, setSearch] = React.useState('')
+  const debounced = useDebouncedSearch(search, () => setPage(1))
   const [page, setPage] = React.useState(1)
 
   const { data: papersData } = useQuery({
@@ -63,10 +67,10 @@ export default function EduExamRankingPage() {
   const papers = papersData?.list ?? []
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['edu', 'exam', 'records', 'rank', paperId, page],
+    queryKey: ['edu', 'exam', 'records', 'rank', paperId, debounced, page],
     queryFn: () =>
       eduApi<{ list: Record[]; total: number }>(
-        `/api/admin/exam/records${buildQs({ ranked: 1, page, pageSize: PAGE_SIZE, paperId })}`,
+        `/api/admin/exam/records${buildQs({ ranked: 1, page, pageSize: PAGE_SIZE, paperId, search: debounced || undefined })}`,
       ).then((d) => ({ list: d.list ?? [], total: d.total ?? 0 })),
     enabled: !!paperId,
     retry: false,
@@ -156,6 +160,12 @@ export default function EduExamRankingPage() {
             </SelectContent>
           </Select>
         </div>
+        <SearchInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          wrapperClassName="w-full max-w-xs"
+        />
       </div>
 
       <DataTable<(typeof ranked)[number]>
@@ -170,6 +180,7 @@ export default function EduExamRankingPage() {
               message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
+              retryLabel={t('retry')}
             />
           ) : !paperId ? (
             <>
