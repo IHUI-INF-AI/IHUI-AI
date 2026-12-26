@@ -50,6 +50,7 @@ export default function EduCourseTrashPage() {
       eduApi<PageData<Course>>(
         `${API}${buildQs({ page, pageSize: PAGE_SIZE, status: 'trash', title: debounced })}`,
       ),
+    retry: false,
   })
 
   const restoreMut = useMutation({
@@ -71,6 +72,10 @@ export default function EduCourseTrashPage() {
   })
 
   const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
   const rows = data?.list ?? []
 
   const columns: Column<Course>[] = [
@@ -187,7 +192,7 @@ export default function EduCourseTrashPage() {
               message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
-                          retryLabel={t('retry')}
+              retryLabel={t('retry')}
             />
           ) : (
             <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">

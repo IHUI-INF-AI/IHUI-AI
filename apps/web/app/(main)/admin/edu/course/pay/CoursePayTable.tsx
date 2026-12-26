@@ -9,6 +9,7 @@ import { Edit, CreditCard } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -21,12 +22,13 @@ interface Props {
   list: CoursePay[]
   isLoading: boolean
   error: unknown
+  onRetry: () => void
   deletePending: boolean
   onEdit: (item: CoursePay) => void
   onDelete: (item: CoursePay) => void
 }
 
-export function CoursePayTable({ list, isLoading, error, deletePending, onEdit, onDelete }: Props) {
+export function CoursePayTable({ list, isLoading, error, onRetry, deletePending, onEdit, onDelete }: Props) {
   const t = useTranslations('admin.edu.course.pay')
   const columns: Column<(typeof list)[number]>[] = [
     {
@@ -116,12 +118,21 @@ export function CoursePayTable({ list, isLoading, error, deletePending, onEdit, 
       data={list}
       rowKey={(r, index) => String(r.id ?? index)}
       loading={isLoading}
-      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
-        <>
-          <CreditCard className="empty-state-icon" />
-          {t('empty')}
-        </>
+        error ? (
+          <ErrorState
+            dense
+            message={t('loadFailed')}
+            hint={toUserFriendlyMessage(error)}
+            onRetry={onRetry}
+            retryLabel={t('retry')}
+          />
+        ) : (
+          <>
+            <CreditCard className="empty-state-icon" />
+            {t('empty')}
+          </>
+        )
       }
       rowClassName="hover:bg-muted/30"
     />
