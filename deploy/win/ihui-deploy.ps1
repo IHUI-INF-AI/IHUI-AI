@@ -7626,6 +7626,28 @@ try {
     else { Log "WARN  PURGE-CDN 跳过(取不到 node 或脚本缺失:$purgeNode / $purgeScript)" }
 }
 catch { Log "WARN  PURGE-CDN 异常(不影响本轮发布):$_" }
+# ── [2026-12-26] 旧机计划任务路径自愈（只补「现役任务仍指旧机缺失路径」这一型）───────────
+# 立因:12-17 换机后部分计划任务仍带旧机 D:\ 路径(Last Result 长期非零,调度哨兵每日误报失效);
+# 部署环以 LocalSystem 运行,是唯一无需交互提权就能重写 SYSTEM 任务的常规通道。
+# install-machine.ps1 -OnlyStale 复用装机清单与同一套路径映射,只重写「当前动作缺失且清单映射 ready」
+# 的任务,不新建、不动正常任务、跳过 roster 有意停用;幂等,无待治任务时零输出。
+# **失败绝不影响本轮发布**:任何异常只记 WARN。
+try {
+    $healScript = Join-Path $Root 'deploy\machine\install-machine.ps1'
+    if (Test-Path -LiteralPath $healScript) {
+        $healPwsh = Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'
+        if (-not (Test-Path -LiteralPath $healPwsh)) { $healPwsh = Join-Path $PSHOME 'pwsh.exe' }
+        $healLines = @(& $healPwsh -NoProfile -NonInteractive -File $healScript -Register -Force -OnlyStale 2>&1 | ForEach-Object { [string]$_ })
+        $healHealed = @($healLines | Where-Object { $_ -match '\[healed\]' })
+        $healSummary = @($healLines | Where-Object { $_ -match '^\[install-machine\] -Register:' } | Select-Object -Last 1)
+        if ($healHealed.Count -gt 0) {
+            Log ("TASK-HEAL " + [string]$healSummary + " ;; " + (($healHealed | Select-Object -First 30) -join ' ;; ').Trim())
+        } elseif (@($healLines | Where-Object { $_ -match '\[failed\]|Access is denied|拒绝访问' }).Count -gt 0) {
+            Log ("WARN  TASK-HEAL 未完成: " + ((@($healLines | Where-Object { $_ -match '\[failed\]|Access is denied|拒绝访问' }) | Select-Object -First 3) -join ' ;; '))
+        }
+    }
+}
+catch { Log "WARN  TASK-HEAL 异常(不影响本轮发布):$_" }
 if ($script:DbMigrateDegraded) {
     Log "WARN  本轮收尾:DB 迁移未落地(发布按设计继续),状态见 deploy\win\.migrate-alert-state.json;-diagnose 的 [7b] 会复述落后条数"
 }

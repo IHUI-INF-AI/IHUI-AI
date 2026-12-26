@@ -576,7 +576,11 @@ function main() {
     // 无法定位剩余慢性失效到底卡在哪一维;补上原因供后续逐项修复(只追加字段,不改判据)。
     breachReasons: result.rows
       .filter((r) => r.verdict === 'breach')
-      .map((r) => ({ name: r.name, reason: r.reason })),
+      .map((r) => ({
+        name: r.name,
+        reason: r.reason,
+        taskToRun: String((base.find((b) => b.name === r.name) || {}).taskToRun || '').slice(0, 300),
+      })),
   })
 
   if (json) {

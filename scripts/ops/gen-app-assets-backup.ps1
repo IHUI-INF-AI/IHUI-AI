@@ -4,12 +4,14 @@
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 # 生成式应用资产备份：本机私有目录 -> Cloudflare R2（10GB 免费层，零成本）
-# 设计：只读生产资产目录，不修改生产文件；rclone sync 保持远端镜像；日志与结果落在 D:\DevEnv\logs。
+# 设计：只读生产资产目录，不修改生产文件；rclone sync 保持远端镜像；日志与结果落在 <DevEnv>\logs。
 # 2026-12-06 起彻底移除腾讯云 COS 目标：账号欠费 17 元导致 EO 被停用，COS 不再作为任何备份/存储后端。
+# 2026-12-26 换机后修正：默认路径从旧机 D: 改为本机 C:\DevEnv；源目录不存在/为空时如实记「无需备份」
+# 并 exit 0（当前本机确无该目录与 rclone），只有真有资产却缺 rclone 时才失败告警。
 param(
-    [string]$SourceDir = $(if ($env:GEN_APP_ASSET_DIR) { $env:GEN_APP_ASSET_DIR } else { 'D:\DevEnv\ihui-prod\apps\api\.data\gen-app-assets' }),
-    [string]$LogDir = 'D:\DevEnv\logs',
-    [string]$Rclone = 'D:\DevEnv\tools\rclone\rclone-v1.76.0-windows-amd64\rclone.exe',
+    [string]$SourceDir = $(if ($env:GEN_APP_ASSET_DIR) { $env:GEN_APP_ASSET_DIR } else { 'C:\DevEnv\ihui-prod\apps\api\.data\gen-app-assets' }),
+    [string]$LogDir = 'C:\DevEnv\logs',
+    [string]$Rclone = 'C:\DevEnv\tools\rclone\rclone-v1.76.0-windows-amd64\rclone.exe',
     [switch]$DryRun
 )
 
@@ -44,14 +46,39 @@ function Invoke-RcloneSync {
     return [pscustomobject]@{ name = $Name; remote = $Remote; exit = $code; seconds = $seconds }
 }
 
-if (-not (Test-Path -LiteralPath $Rclone)) { throw "rclone 不存在: $Rclone" }
-if (-not (Test-Path -LiteralPath $SourceDir)) { throw "资产目录不存在: $SourceDir" }
-
-$fileCount = (Get-ChildItem -LiteralPath $SourceDir -Recurse -File -ErrorAction SilentlyContinue | Measure-Object).Count
-$totalBytes = (Get-ChildItem -LiteralPath $SourceDir -Recurse -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum
+$sourceExists = Test-Path -LiteralPath $SourceDir
+$fileCount = 0
+if ($sourceExists) {
+    $fileCount = (Get-ChildItem -LiteralPath $SourceDir -Recurse -File -ErrorAction SilentlyContinue | Measure-Object).Count
+}
+$totalBytes = 0
+if ($sourceExists) {
+    $totalBytes = (Get-ChildItem -LiteralPath $SourceDir -Recurse -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum
+}
 if ($null -eq $totalBytes) { $totalBytes = 0 }
 
 Write-Log "源目录=$SourceDir 文件=$fileCount 字节=$totalBytes dryRun=$($DryRun.IsPresent)"
+
+# 无资产可备 = 正常空转,不是故障(2026-12-26):换机后本机没有 gen-app 资产目录也没有 rclone,
+# 旧写法先校验 rclone/源目录存在直接 throw,导致任务每天 Last Result=1 被调度哨兵报失效。
+if (-not $sourceExists -or $fileCount -eq 0) {
+    $why = if (-not $sourceExists) { '源目录不存在,无需备份' } else { '源目录为空,无需备份' }
+    $skip = [pscustomobject]@{
+        timestamp = (Get-Date).ToString('o')
+        source = $SourceDir
+        files = 0
+        bytes = 0
+        dryRun = $DryRun.IsPresent
+        targets = @()
+        ok = $true
+        skippedReason = $why
+    }
+    $skip | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $resultPath -Encoding utf8
+    Write-Log "$why; 结果=$resultPath ok=True"
+    exit 0
+}
+
+if (-not (Test-Path -LiteralPath $Rclone)) { throw "rclone 不存在: $Rclone" }
 
 $results = @()
 # 唯一远端：Cloudflare R2（桶级令牌，必须跳过桶存在性检查）
