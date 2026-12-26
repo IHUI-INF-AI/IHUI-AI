@@ -49,6 +49,7 @@ const MEDIA_TYPE_LABELS: Record<string, string> = {
 
 const CANVAS_AI_ACTION_LABELS: Record<string, string> = {
   catalog: '读取画布能力清单',
+  capabilities: '检索画布能力',
   list: '查看画布列表',
   get: '读取当前画布',
   create: '新建画布',
@@ -57,6 +58,7 @@ const CANVAS_AI_ACTION_LABELS: Record<string, string> = {
   delete: '删除画布',
   set_active: '切换当前画布',
   undo: '撤销上一步修改',
+  apply: '批量修改画布',
   import_ai_panels: '导入 AI 面板组件',
 }
 
@@ -76,10 +78,14 @@ const CANVAS_AI_OP_LABELS: Record<string, string> = {
   set_title: '重命名画布',
   set_viewport: '调整画布视角',
   clear_canvas: '清空画布',
+  run_node: '运行功能调用节点',
 }
 
 function nodeTypeLabel(type: string): string {
   if (type.startsWith('ai-panel:')) return 'AI 面板组件'
+  if (type === 'surface:screen') return '功能界面'
+  if (type === 'style:theme') return '画布样式'
+  if (type === 'action:invoke') return '功能调用'
   return MEDIA_TYPE_LABELS[type] ?? '节点'
 }
 

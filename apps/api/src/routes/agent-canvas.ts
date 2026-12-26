@@ -262,7 +262,7 @@ function catalogPayload() {
       total: capabilityTotal,
       byKind: capabilityCounts,
       usage:
-        '用 { action: "capabilities", query?: "课表", kind?: "screen|panel|style|action|node", limit?: 40 } 检索;apply 的 add_node 可直接传 capability 字段一键落节点',
+        '用 { action: "capabilities", query?: "课表", kind?: "screen|panel|style|action|node", limit?: 40 } 检索;apply 的 add_node 可直接传 capability 字段一键落节点;apply 的 run_node 可运行 action:invoke 功能调用节点,执行其 action 与 args 并写回 runStatus/runSummary/runOutput',
     },
     types: CANVAS_NODE_SPECS.map((spec) => ({
       type: spec.type,

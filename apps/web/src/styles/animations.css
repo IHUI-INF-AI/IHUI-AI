@@ -2971,6 +2971,21 @@
   animation: status-breathe 1.4s ease-in-out infinite;
 }
 
+/* 无限画布选中连线的流动虚点(沿连线方向移动;减弱动态效果下改为静态虚线) */
+@keyframes canvas-edge-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+.canvas-edge-flow {
+  animation: canvas-edge-flow 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .canvas-edge-flow {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-status-breathe {
     animation: none;

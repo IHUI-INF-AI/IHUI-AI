@@ -40,7 +40,9 @@ CANVAS_OPS_DESCRIPTION = (
     "auto_layout(mode=grid|row|column,nodeIds?,gap?,columns?)、"
     "align(mode=left|center-x|right|top|middle-y|bottom,nodeIds?)、"
     "distribute(axis=horizontal|vertical,nodeIds?)、set_locked(nodeIds,locked)、import_ai_panels、"
-    "set_title(title)、set_viewport(x?,y?,zoom?)、clear_canvas。"
+    "set_title(title)、set_viewport(x?,y?,zoom?)、clear_canvas、"
+    "run_node(nodeId:运行画布里的功能调用节点 action:invoke,执行其配置的 action 与 args,"
+    "结果写回节点 runStatus/runSummary/runOutput 并推给下游节点)。"
     "默认操作当前网页打开的活跃画布;只有用户明确指定其他画布才传 projectId 或 projectTitle。"
     "用户提到某个功能界面、页面、样式或功能想放进画布时,先用 action=capabilities 搜到能力 ID 再落节点;"
     "不确定节点类型或端口时先调用 action=catalog。修改完成后可用 action=get 或 undo 核对。"
@@ -62,6 +64,7 @@ _APPLY_OPS = [
     "set_title",
     "set_viewport",
     "clear_canvas",
+    "run_node",
 ]
 
 CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
@@ -117,7 +120,10 @@ CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
                 "required": ["op"],
                 "properties": {
                     "op": {"type": "string", "enum": _APPLY_OPS},
-                    "nodeId": {"type": "string"},
+                    "nodeId": {
+                        "type": "string",
+                        "description": "update_node / delete_node / run_node 等操作的节点 ID；run_node 用于运行 action:invoke 功能调用节点",
+                    },
                     "nodeIds": {"type": "array", "items": {"type": "string"}},
                     "type": {
                         "type": "string",

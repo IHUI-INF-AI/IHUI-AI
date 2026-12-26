@@ -27,6 +27,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import {
+  CANVAS_ACTION_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
   canvasInputPortsOf,
   canvasOutputPortsOf,
@@ -38,6 +39,7 @@ import {
 } from '@ihui/shared/canvas'
 import { useCanvasWorkbench } from './canvas-context'
 import { CANVAS_TONE_ICON_CLASS } from './canvas-appearance'
+import { CanvasActionNodeBody } from './canvas-action-node-body'
 import { CanvasMediaNodeBody } from './canvas-media-node-body'
 import { CanvasAiPanelNodeBody } from './canvas-ai-panel-body'
 import { CanvasAiPanelTabIcon } from './canvas-ai-panel-icon'
@@ -125,6 +127,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
   const spec = getCanvasNodeSpec(node.type)
   const isAiPanel = node.type.startsWith('ai-panel:')
   const isSurface = node.type === CANVAS_SURFACE_NODE_TYPE
+  const isAction = node.type === CANVAS_ACTION_NODE_TYPE
   const isMedia = MEDIA_TYPES.has(node.type)
   // AI 面板画布默认总览态只显示内容型摘要卡片;单独选中或放大到 175% 以上才挂载完整组件。
   const live = Boolean(selected) || liveZoom
@@ -229,6 +232,8 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
             <CanvasAiPanelNodeBody node={node} live={live} />
           ) : isSurface ? (
             <CanvasSurfaceNodeBody node={node} live={live} />
+          ) : isAction ? (
+            <CanvasActionNodeBody node={node} live={live} />
           ) : isMedia ? (
             <CanvasMediaNodeBody node={node} />
           ) : (
