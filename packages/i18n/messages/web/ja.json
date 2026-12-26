@@ -48838,7 +48838,11 @@
     "cropLeft": "左",
     "cropTop": "上",
     "cropRight": "右",
-    "cropBottom": "下"
+    "cropBottom": "下",
+    "commentMentionHint": "@名前 と入力するとオンラインの共同編集者に通知できます",
+    "commentMentionAria": "{name} をメンション",
+    "commentMentionToast": "{from} がコメントであなたをメンションしました：{text}",
+    "commentMentionSent": "コメント通知を送信しました：{names}"
   },
   "pptxEdit": {
     "aiSlidesToggle": "AI スライド生成",

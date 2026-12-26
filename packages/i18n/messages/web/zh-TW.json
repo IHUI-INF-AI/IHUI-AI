@@ -48848,7 +48848,11 @@
     "cropLeft": "左",
     "cropTop": "上",
     "cropRight": "右",
-    "cropBottom": "下"
+    "cropBottom": "下",
+    "commentMentionHint": "輸入 @姓名 可提醒線上協作者",
+    "commentMentionAria": "提及 {name}",
+    "commentMentionToast": "{from} 在評論中提到了你：{text}",
+    "commentMentionSent": "已發送評論提醒：{names}"
   },
   "pptxEdit": {
     "aiSlidesToggle": "AI 生成投影片",
