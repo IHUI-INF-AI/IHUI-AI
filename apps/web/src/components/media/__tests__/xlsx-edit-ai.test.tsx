@@ -143,7 +143,7 @@ describe('XlsxEditPanel AI 公式', () => {
     expect(formulaInput.value).toBe('30')
     fireEvent.click(screen.getByTestId('xlsx-edit-ai-formula-apply'))
     await waitFor(() => expect(formulaInput.value).toBe('=IFERROR(C2/B2,0)'))
-    expect(toastSuccessMock).toHaveBeenCalledWith('已填入公式')
+    expect(toastSuccessMock).toHaveBeenCalledWith('已应用公式，保存编辑稿后生效。')
     expect(screen.queryByTestId('xlsx-edit-ai-formula-panel')).toBeNull()
   })
 
@@ -177,7 +177,9 @@ describe('XlsxEditPanel AI 公式', () => {
     expect(screen.getByText(/将填充 2 个单元格/)).toBeTruthy()
 
     fireEvent.click(screen.getByTestId('xlsx-edit-ai-formula-apply'))
-    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith('已填入公式'))
+    await waitFor(() =>
+      expect(toastSuccessMock).toHaveBeenCalledWith('已应用公式，保存编辑稿后生效。'),
+    )
     expect(screen.queryByTestId('xlsx-edit-ai-formula-panel')).toBeNull()
     fireEvent.mouseDown(cellByName(container, 'C3'), { button: 0 })
     const formulaInput = (await screen.findByTestId('xlsx-edit-formula-input')) as HTMLInputElement
@@ -201,9 +203,116 @@ describe('XlsxEditPanel AI 公式', () => {
     fireEvent.mouseDown(cellByName(container, 'C3'), { button: 0 })
     fireEvent.click(screen.getByTestId('xlsx-edit-ai-formula-apply'))
     await waitFor(() =>
-      expect(toastErrorMock).toHaveBeenCalledWith('选中的单元格已变化，请重新选中后再生成'),
+      expect(toastErrorMock).toHaveBeenCalledWith('选区已变化，请重新生成公式后再应用。'),
     )
     const formulaInput = screen.getByTestId('xlsx-edit-formula-input') as HTMLInputElement
     expect(formulaInput.value).toBe('50')
+  })
+})
+
+describe('XlsxEditPanel AI 分析', () => {
+  it('读取当前工作表样本并展示总体结论、关键发现与建议', async () => {
+    fetchApiMock.mockResolvedValueOnce({
+      success: true,
+      data: {
+        analysis: {
+          title: '季度销售回顾',
+          overview: '销量逐月上升，三月利润率偏低。',
+          findings: ['二月销量最高（200）', '三月利润率约 26.7%'],
+          suggestions: ['复盘三月成本结构', '延续二月的促销方式'],
+        },
+      },
+    })
+    await renderPanel()
+    fireEvent.click(screen.getByTestId('xlsx-edit-ai-insights-toggle'))
+    expect(await screen.findByTestId('xlsx-edit-ai-insights-panel')).toBeTruthy()
+
+    fireEvent.change(screen.getByTestId('xlsx-edit-ai-insights-question'), {
+      target: { value: '哪个月销量最高？' },
+    })
+    fireEvent.click(screen.getByTestId('xlsx-edit-ai-insights-run'))
+
+    await waitFor(() => expect(fetchApiMock).toHaveBeenCalledTimes(1))
+    const [url, init] = fetchApiMock.mock.calls[0]!
+    expect(url).toBe('/api/office/sheet-insights')
+    const body = JSON.parse(String(init.body)) as {
+      sheetName: string
+      question?: string
+      headers: string[]
+      sampleRows: string[][]
+    }
+    expect(body.sheetName).toBe('销售表')
+    expect(body.question).toBe('哪个月销量最高？')
+    expect(body.headers).toEqual(['月份', '销量', '利润'])
+    expect(body.sampleRows).toEqual([
+      ['一月', '100', '30'],
+      ['二月', '200', '50'],
+      ['三月', '150', '40'],
+    ])
+
+    expect((await screen.findByTestId('xlsx-edit-ai-insights-title')).textContent).toContain(
+      '季度销售回顾',
+    )
+    expect(screen.getByTestId('xlsx-edit-ai-insights-overview').textContent).toContain(
+      '三月利润率偏低',
+    )
+    expect(screen.getByTestId('xlsx-edit-ai-insights-findings').textContent).toContain(
+      '二月销量最高（200）',
+    )
+    expect(screen.getByTestId('xlsx-edit-ai-insights-suggestions').textContent).toContain(
+      '复盘三月成本结构',
+    )
+    expect(toastSuccessMock).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByTestId('xlsx-edit-ai-insights-close'))
+    expect(screen.queryByTestId('xlsx-edit-ai-insights-panel')).toBeNull()
+  })
+
+  it('不填问题也可以直接分析，失败时给出提示且不崩溃', async () => {
+    fetchApiMock.mockResolvedValueOnce({
+      success: false,
+      error: 'AI 没有返回可用的表格分析，请重试',
+      status: 502,
+    })
+    await renderPanel()
+    fireEvent.click(screen.getByTestId('xlsx-edit-ai-insights-toggle'))
+    fireEvent.click(screen.getByTestId('xlsx-edit-ai-insights-run'))
+
+    await waitFor(() => expect(fetchApiMock).toHaveBeenCalledTimes(1))
+    const body = JSON.parse(String(fetchApiMock.mock.calls[0]![1].body)) as { question?: string }
+    expect(body.question).toBeUndefined()
+    expect((await screen.findByTestId('xlsx-edit-ai-insights-error')).textContent).toContain(
+      'AI 没有返回可用的表格分析，请重试',
+    )
+    expect(screen.queryByTestId('xlsx-edit-ai-insights-result')).toBeNull()
+  })
+
+  it('与 AI 公式面板互斥显示，避免同时占满表格区域', async () => {
+    const { container } = await renderPanel()
+    fireEvent.mouseDown(cellByName(container, 'C2'), { button: 0 })
+    fireEvent.click(screen.getByTestId('xlsx-edit-ai-formula-toggle'))
+    expect(await screen.findByTestId('xlsx-edit-ai-formula-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('xlsx-edit-ai-insights-toggle'))
+    expect(await screen.findByTestId('xlsx-edit-ai-insights-panel')).toBeTruthy()
+    expect(screen.queryByTestId('xlsx-edit-ai-formula-panel')).toBeNull()
+  })
+})
+
+describe('SheetAiInsightsPanel 空数据', () => {
+  it('工作表没有样本行时直接提示，不调用接口', async () => {
+    const { SheetAiInsightsPanel } = await import('../sheet-ai-insights-panel')
+    render(
+      <SheetAiInsightsPanel
+        sheetKey="s1"
+        sheetName="空表"
+        getPayload={() => ({ sheetName: '空表', headers: ['月份'], sampleRows: [] })}
+        onClose={() => undefined}
+      />,
+    )
+    fireEvent.click(screen.getByTestId('xlsx-edit-ai-insights-run'))
+    expect((await screen.findByTestId('xlsx-edit-ai-insights-error')).textContent).toContain(
+      '当前工作表还没有可分析的数据',
+    )
+    expect(fetchApiMock).not.toHaveBeenCalled()
   })
 })

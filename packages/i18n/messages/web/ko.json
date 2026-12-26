@@ -49281,7 +49281,21 @@
     "aiFormulaInstructionRequired": "먼저 계산 방법을 설명해 주세요.",
     "aiFormulaFailed": "수식 생성에 실패했습니다. 잠시 후 다시 시도하거나 표현을 바꿔 보세요.",
     "aiFormulaRangeChanged": "선택 범위가 변경되었습니다. 수식을 다시 생성한 뒤 적용하세요.",
-    "aiFormulaApplied": "수식을 적용했습니다. 편집본을 저장하세요."
+    "aiFormulaApplied": "수식을 적용했습니다. 편집본을 저장하세요.",
+    "aiInsights": "AI 분석",
+    "aiInsightsTitle": "AI 시트 분석",
+    "aiInsightsHint": "\"{sheet}\"의 처음 30행, 최대 15열을 분석합니다(첫 행은 헤더로 간주). 결과는 참고용입니다.",
+    "aiInsightsClose": "AI 분석 닫기",
+    "aiInsightsPlaceholder": "선택 사항: 중점적으로 알고 싶은 내용을 입력하세요. 예: 매출이 이상한 달은?",
+    "aiInsightsRun": "분석 시작",
+    "aiInsightsRunning": "분석 중...",
+    "aiInsightsRegenerate": "다시 분석",
+    "aiInsightsEmpty": "이 시트에는 아직 분석할 데이터가 없습니다.",
+    "aiInsightsFailed": "AI 분석에 실패했습니다. 잠시 후 다시 시도하거나 질문을 바꿔 보세요.",
+    "aiInsightsResultTitle": "분석 결과",
+    "aiInsightsFindings": "주요 발견",
+    "aiInsightsSuggestions": "실행 가능한 제안",
+    "aiInsightsDisclaimer": "AI 분석은 시트 샘플을 바탕으로 생성됩니다. 실제 데이터와 확인한 후 사용하세요."
   },
   "socialInsuranceAssist": {
     "registerRef": "접수번호 등록",
