@@ -2262,6 +2262,21 @@ export const COMPACTION_SUMMARY_PROMPT = [
 ].join('\n');
 
 /**
+ * WP12（Pi `/compact [instructions]` 对齐）：在默认四段式摘要要求后追加用户自定义压缩要求。
+ * 无自定义要求时逐字返回默认 prompt，保证既有行为与缓存产物完全一致。
+ */
+export function buildCompactionSystemPrompt(customInstructions?: string): string {
+  const extra = customInstructions?.trim();
+  if (!extra) return COMPACTION_SUMMARY_PROMPT;
+  return [
+    COMPACTION_SUMMARY_PROMPT,
+    '',
+    '用户对本次压缩的额外要求（在不违反上述硬性要求与四段结构的前提下执行）：',
+    extra,
+  ].join('\n');
+}
+
+/**
  * 单回合、无工具的纯文本模型采样：复用 packages/api-client 的 streamChat，
  * 供上下文压缩摘要与 /tree merge 支线摘要共用（同一模型通道，零第二套调用实现）。
  */
@@ -2312,7 +2327,7 @@ export function createCompactionSampler(
           model,
           ...(modelChannel ? { modelChannel } : {}),
           messages: [
-            { role: 'system', content: COMPACTION_SUMMARY_PROMPT },
+            { role: 'system', content: buildCompactionSystemPrompt(opts.customInstructions) },
             ...messages.map((m) => ({ role: m.role, content: m.content })),
           ],
           timeoutMs: opts.timeoutMs,
@@ -2345,11 +2360,15 @@ export async function decideCompaction(
      * 空闲触发等于不存在 —— 守卫造好了没接线)。
      */
     lastActivityAtMs?: number;
+    /** 自定义压缩要求（/compact <instructions>）；仅 V2 生效，非空时跳过缓存与预压缩 */
+    customInstructions?: string;
     /** 判定时钟(测试注入) */
     nowMs?: number;
   },
 ): Promise<CompressionResult> {
   const v2Config = settings.compactionV2;
+  const hasCustomInstructions =
+    typeof opts.customInstructions === 'string' && opts.customInstructions.trim().length > 0;
   // G-815992 层1(尝试上限):压缩侧有界性的 Auto/非 Auto 分档 —— 自动触发沿用 V2
   // 内建重试帽(DEFAULT_MAX_ATTEMPTS=3,对齐上游 AUTO_COMPACT_MAX_ATTEMPTS=3);
   // 非 Auto 触发(手动 /compact 的 triggerRatioOverride 路径)只许 1 次 —— 手动压缩
@@ -2383,7 +2402,7 @@ export async function decideCompaction(
       const triggerRatio = measuredCompactRatio(v2Config.triggerRatio) ?? DEFAULT_TRIGGER_RATIO;
       const tokensBefore = estimateMessagesTokens(messages);
       const usageRatio = opts.contextLimit > 0 ? tokensBefore / opts.contextLimit : 0;
-      if (usageRatio >= CONTEXT_BUDGET_THRESHOLD && tokensBefore < Math.floor(opts.contextLimit * triggerRatio)) {
+      if (!hasCustomInstructions && usageRatio >= CONTEXT_BUDGET_THRESHOLD && tokensBefore < Math.floor(opts.contextLimit * triggerRatio)) {
         void primeCompactionSummary(sessionId, messages, async (toCompressText) => {
           // 复用同一 sampler 路径(与实时生成同 prompt/模型,保证缓存产物一致)
           const r = await sampler.sampleCompaction(
@@ -2394,7 +2413,9 @@ export async function decideCompaction(
         }, compactionModel);
       }
       // 88% 真压缩:缓存命中 → 跳过阻塞式 LLM 摘要;未命中 → 实时生成并回写缓存
-      const cachedSummary = getCachedCompactionSummary(sessionId, messages, compactionModel) ?? undefined;
+      const cachedSummary = hasCustomInstructions
+        ? undefined
+        : getCachedCompactionSummary(sessionId, messages, compactionModel) ?? undefined;
       const result = await compressContextV2(messages, {
         contextLimit: opts.contextLimit,
         triggerRatio:
@@ -2405,6 +2426,7 @@ export async function decideCompaction(
         samplingTimeoutMs: v2Config.samplingTimeoutMs,
         // G-815992 层1:非 Auto 触发只 1 次(不透传时 V2 走内建默认 3 次,即 Auto 档)
         ...(isManualTrigger ? { maxAttempts: 1 as const } : {}),
+        ...(hasCustomInstructions ? { customInstructions: opts.customInstructions } : {}),
         sampler,
         observer,
         cachedSummary,
@@ -2413,7 +2435,7 @@ export async function decideCompaction(
         // 不传则 reclaim 永远只能靠窗口比例触发(空闲那条腿等于没装)。
         ...(typeof opts.lastActivityAtMs === 'number' ? { lastActivityAtMs: opts.lastActivityAtMs } : {}),
       });
-      if (result.compressed && !cachedSummary) {
+      if (result.compressed && !cachedSummary && !hasCustomInstructions) {
         // 回写:把本次压缩覆盖的消息序列与摘要正文写入缓存(hash 基于除最近 6 条外的序列化,
         // 与 prime/getCached 同 key 逻辑 —— 含模型标识,下次同范围同模型压缩直接命中)
         writeCompactionSummaryCache(sessionId, messages, extractSummaryBody(result.messages), compactionModel);
@@ -2421,7 +2443,11 @@ export async function decideCompaction(
       return result;
     } catch (err) {
       v2AttemptFailed = true;
-      console.warn(chalk.yellow(`  ⚠️ compaction-v2 failed, fallback to v1: ${errorMessage(err)}`));
+      console.warn(
+        chalk.yellow(
+          `  ⚠️ compaction-v2 failed, fallback to v1${hasCustomInstructions ? '（自定义压缩要求未生效）' : ''}: ${errorMessage(err)}`,
+        ),
+      );
     }
   }
   const v1Result = compressContextIfNeeded(messages, {

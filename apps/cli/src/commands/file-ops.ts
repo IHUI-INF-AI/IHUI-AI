@@ -310,17 +310,34 @@ export function cmdGlob(workspacePath: string, pattern: string): void {
   console.info('')
 }
 
+export interface BashCommandResult {
+  ran: boolean;
+  command: string;
+  stdout: string;
+  stderr: string;
+  exitCode: number | null;
+  timedOut: boolean;
+}
+
 // G-424 ②:钩子执行面异步化 ⇒ 本命令整体转 async(pre/postToolCall 都要 await)。
-export async function cmdBash(workspacePath: string, command: string, checkpoints?: CheckpointManager): Promise<void> {
+export async function cmdBash(workspacePath: string, command: string, checkpoints?: CheckpointManager): Promise<BashCommandResult> {
+  const emptyResult = (ran: boolean): BashCommandResult => ({
+    ran,
+    command,
+    stdout: '',
+    stderr: '',
+    exitCode: null,
+    timedOut: false,
+  })
   if (!command) {
     console.info(chalk.yellow('用法: /bash <command>'))
-    return
+    return emptyResult(false)
   }
 
   const preResult = await runPreToolCall('bash', { command, cwd: workspacePath })
   if (!preResult.proceed) {
     console.info(chalk.yellow(`⛔ ${preResult.reason}`))
-    return
+    return emptyResult(false)
   }
 
   let autoCheckpointId: string | null = null
@@ -361,6 +378,14 @@ export async function cmdBash(workspacePath: string, command: string, checkpoint
   const postResult = await runPostToolCall('bash', { exitCode: result.exitCode, timedOut: result.timedOut })
   if (!postResult.proceed) {
     console.info(chalk.yellow(`⚠ ${postResult.reason}`))
+  }
+  return {
+    ran: true,
+    command,
+    stdout: result.stdout,
+    stderr: result.stderr,
+    exitCode: result.exitCode,
+    timedOut: result.timedOut,
   }
 }
 

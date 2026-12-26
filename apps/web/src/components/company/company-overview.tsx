@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useMemo } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, Building2, Sparkles } from 'lucide-react'
@@ -32,12 +33,18 @@ import { COMPANY_USER_PAGE_TOTAL, companyDeptRouteCount } from '@/data/company/r
 import { CompanyAiButton } from './company-ai-button'
 import { CompanyAiWorkflows } from './company-ai-workflows'
 import { useCompanyAccess } from './company-access'
+import { useCompanyAiFlowBrief } from './use-company-ai-flow'
 
 export function CompanyOverview() {
   const t = useTranslations('nav')
   const tp = useTranslations('companyPage')
   const access = useCompanyAccess()
+  const flow = useCompanyAiFlowBrief()
   const companyPrompt = tp('companyPrompt', { count: COMPANY_DEPARTMENTS.length })
+  const takeoverPrompt = useMemo(() => {
+    if (!flow.context) return companyPrompt
+    return `${companyPrompt}\n\n${flow.context}\n\n${tp('aiFlowPromptOutro')}`
+  }, [companyPrompt, flow.context, tp])
 
   return (
     <div className="space-y-6 px-4 py-6 min-[768px]:px-6 min-[768px]:py-8">
@@ -62,7 +69,7 @@ export function CompanyOverview() {
             <Button asChild size="sm" variant="outline">
               <Link href="/company/capabilities">{tp('capabilityLibrary')}</Link>
             </Button>
-            <CompanyAiButton prompt={companyPrompt} label={tp('aiTakeoverCompany')} />
+            <CompanyAiButton prompt={takeoverPrompt} label={tp('aiTakeoverCompany')} />
           </div>
           <p className="mt-2 text-label text-muted-foreground">
             {tp('cantFindPage')}
@@ -78,8 +85,16 @@ export function CompanyOverview() {
 
       <section className="grid grid-cols-3 gap-3">
         {[
-          { label: tp('statDepartments'), value: COMPANY_DEPARTMENTS.length, suffix: tp('unitDept') },
-          { label: tp('statCapabilities'), value: COMPANY_TOTAL_CAPABILITIES, suffix: tp('unitCapability') },
+          {
+            label: tp('statDepartments'),
+            value: COMPANY_DEPARTMENTS.length,
+            suffix: tp('unitDept'),
+          },
+          {
+            label: tp('statCapabilities'),
+            value: COMPANY_TOTAL_CAPABILITIES,
+            suffix: tp('unitCapability'),
+          },
           { label: tp('statPages'), value: COMPANY_USER_PAGE_TOTAL, suffix: tp('unitPage') },
         ].map((item) => (
           <div key={item.label} className="rounded-xl bg-card p-4 shadow-elevation-sm">
@@ -108,9 +123,7 @@ export function CompanyOverview() {
         <span className="text-label text-muted-foreground">
           {tp('deptCount', { count: COMPANY_DEPARTMENTS.length })}
         </span>
-        <span className="text-label text-muted-foreground">
-          {tp('chainHint')}
-        </span>
+        <span className="text-label text-muted-foreground">{tp('chainHint')}</span>
       </section>
 
       <section id="departments" className="scroll-mt-6 space-y-4">
@@ -121,9 +134,7 @@ export function CompanyOverview() {
               <h2 className={SECTION_TITLE}>{tp('deptHall')}</h2>
               <span className={SECTION_COUNT}>{COMPANY_DEPARTMENTS.length}</span>
             </div>
-            <p className="mt-1 text-label text-muted-foreground">
-              {tp('deptHallDesc')}
-            </p>
+            <p className="mt-1 text-label text-muted-foreground">{tp('deptHallDesc')}</p>
           </div>
           <Link
             href="/company/capabilities"

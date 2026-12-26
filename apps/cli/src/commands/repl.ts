@@ -159,7 +159,8 @@ import {
   listSessions as listSessionStates,
   newSessionId,
 } from '../sessions/index.js';
-import { buildToolResultMetadata } from '@ihui/types';
+import { buildToolResultMetadata, type ReasoningEffort } from '@ihui/types';
+import { parseReasoningEffort } from '../subagents/precedence.js';
 import { loadSettings, type Settings } from './settings.js';
 import { handlePluginMarketplaceCommand } from './plugin-marketplace.js';
 import {
@@ -379,6 +380,8 @@ interface ReplOptions {
   permissions?: PermissionRules;
   /** 权限模式:default|acceptEdits|bypassPermissions|plan|manual */
   permissionMode?: PermissionMode;
+  /** 思考档位(来自 settings.sampler.reasoningEffort；/thinking 可运行时切换) */
+  reasoningEffort?: ReasoningEffort;
 }
 
 export interface ReplState {
@@ -427,6 +430,8 @@ export interface ReplState {
   followUpMode: FollowUpMode;
   /** D38 「打断并执行」一次性放行标记:abort 后 drain 仅执行队首一项,用完即清(剩余项仍按中止语义保留) */
   queueInterruptOnce: boolean;
+  /** 运行时思考档位(/thinking 设置；未设置时沿用模型默认) */
+  reasoningEffort?: ReasoningEffort;
 }
 
 /**
@@ -655,6 +660,48 @@ function recordTreeMessage(state: ReplState, msg: { role: string; content: strin
   const tree = ensureReplTree(state);
   state.tree = appendNode(tree, { role: msg.role, content: msg.content });
   if (state.session) state.session.tree = state.tree;
+}
+
+const SHELL_CONTEXT_MAX_CHARS = 20_000;
+
+/**
+ * WP13（Pi `!` / `!!` 对齐）：终端快捷命令。
+ * `!command` 执行并把输出作为用户消息写入会话上下文；`!!command` 仅执行不入历史。
+ */
+export async function handleShellShortcut(input: string, state: ReplState): Promise<void> {
+  const trimmed = input.trim();
+  if (!trimmed.startsWith('!')) return;
+  const includeInContext = !trimmed.startsWith('!!');
+  const command = trimmed.slice(includeInContext ? 1 : 2).trim();
+  if (!command) {
+    console.info(chalk.yellow('用法: !<命令> 执行并带入对话上下文；!!<命令> 仅执行不带入上下文'));
+    return;
+  }
+  if (state.agentRunning) {
+    console.info(chalk.yellow('当前任务正在运行，暂不能执行终端快捷命令，请稍候再试'));
+    return;
+  }
+  const result = await cmdBash(state.opts.workspacePath, command, state.checkpoints ?? undefined);
+  if (!includeInContext || !result.ran) return;
+  const rawOutput = [result.stdout, result.stderr]
+    .filter((part) => part.trim().length > 0)
+    .join('\n');
+  const clipped = truncateToCodePoints(rawOutput, SHELL_CONTEXT_MAX_CHARS);
+  const outputForContext = clipped !== rawOutput ? `${clipped}\n…(输出已截断)` : clipped;
+  const content = [
+    `[终端命令] ${command}`,
+    `[退出码] ${result.exitCode === null ? '无' : String(result.exitCode)}${result.timedOut ? '（超时）' : ''}`,
+    '[输出]',
+    outputForContext.trim() || '(无输出)',
+  ].join('\n');
+  const msg: ChatMessage = { id: randomUUID(), role: 'user', content };
+  state.history.push(msg);
+  recordTreeMessage(state, msg);
+  if (state.session) {
+    state.session.history = state.history;
+    if (state.tree) state.session.tree = state.tree;
+    saveSession(state.session);
+  }
 }
 
 /** WP3:把树投影回 REPL 当前历史与 session 并落盘,返回当前分支消息数。 */
@@ -997,6 +1044,7 @@ export async function startREPL(opts: ReplOptions): Promise<void> {
     // D38 默认 steer(维持现状:运行中输入进插话缓冲);/queue mode 可切 queue
     followUpMode: 'steer',
     queueInterruptOnce: false,
+    ...(opts.reasoningEffort ? { reasoningEffort: opts.reasoningEffort } : {}),
   };
   // 钩子唤醒腿接线(2026-10-31 第二笔):async 钩子 exit 2 的回灌唤醒走**本会话**这份提示队列。
   // 未接线时 hooks 层只落 stderr 审计行 + droppedNoQueue 计数(不静默丢);接线后一次 exit2
@@ -1224,6 +1272,12 @@ export async function startREPL(opts: ReplOptions): Promise<void> {
     // P0-2 Interject:agent 运行中,非斜杠输入进入 buffer(不取消当前回合)
     // 斜杠命令仍立即执行(如 /exit /clear 等紧急命令不能等 agent 完成)
     // P0-4 扩展:输入包装为 text block(支持 image block 的统一数据结构)
+    // WP13：`!` / `!!` 终端快捷命令（在 agentRunning 分支前分流，运行中由 handleShellShortcut 明确拒绝）
+    if (input.startsWith('!')) {
+      await handleShellShortcut(input, state);
+      rl.prompt();
+      return;
+    }
     if (state.agentRunning && !input.startsWith('/')) {
       // D38 setMode:queue 模式下运行中输入排队优先(判据/模式集来自共享层 FOLLOW_UP_MODES)
       if (state.followUpMode === 'queue') {
@@ -1460,6 +1514,16 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
       break;
     }
 
+    case 'resume': {
+      // WP14（Pi 顶层 `/resume` 对齐）：无参列历史会话，带 id 直接恢复（复用 /sessions 唯一实现）。
+      if (args[0]) {
+        await handleSlashCommand(`/sessions resume ${args[0]}`, state, rl);
+      } else {
+        await handleSlashCommand('/sessions', state, rl);
+      }
+      break;
+    }
+
     case 'clone': {
       // 对等 Pi `/clone`：把当前激活分支历史与整棵会话树复制到新会话文件，不改当前会话。
       if (!state.session) {
@@ -1616,6 +1680,33 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
       }
       break;
 
+    case 'thinking': {
+      // WP11（Pi `/thinking` 对齐）：查看或切换当前模型推理档位；下一条消息透传 streamChat。
+      const raw = (args[0] ?? '').trim().toLowerCase();
+      if (!raw) {
+        console.info(
+          chalk.cyan(
+            `当前思考档位: ${state.reasoningEffort ?? '默认（跟随模型）'}\n` +
+              '可选档位: minimal / low / medium / high / xhigh / max / ultra；输入 /thinking default 恢复默认',
+          ),
+        );
+        break;
+      }
+      if (raw === 'default' || raw === 'auto') {
+        delete state.reasoningEffort;
+        console.info(chalk.green('✓ 思考档位已恢复默认（下一条消息生效）'));
+        break;
+      }
+      const level = parseReasoningEffort(raw);
+      if (!level) {
+        console.info(chalk.yellow(`无效思考档位: ${raw}（可选: minimal / low / medium / high / xhigh / max / ultra）`));
+        break;
+      }
+      state.reasoningEffort = level;
+      console.info(chalk.green(`✓ 思考档位已设为 ${level}（下一条消息生效）`));
+      break;
+    }
+
     case 'models':
       // 2026-08-29:支持 `/models --all` 查看历史/专用模型(默认只看最新最强)
       await handleModelsList(state, args.includes('--all') || args.includes('-a'));
@@ -1677,6 +1768,41 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
         allowDangerous: state.opts.allowDangerous ?? false,
       };
       console.info(renderStatusPanel(snap));
+      break;
+    }
+
+    case 'session': {
+      // WP15（Pi `/session` 对齐）：薄聚合当前会话关键信息；详细诊断仍走 /status 与 /context。
+      const msgCount = state.history.length;
+      const tokens =
+        msgCount > 0
+          ? estimateMessagesTokens(
+              state.history.map((m) => ({ role: m.role as 'system' | 'user' | 'assistant', content: m.content })),
+            )
+          : 0;
+      const capacity = getModelContextCapacity(state.opts.modelId);
+      const sessionName = state.session?.name?.trim() || '未命名';
+      console.info(chalk.cyan('╭─ 当前会话'));
+      console.info(`│ 名称: ${sessionName}`);
+      console.info(`│ ID: ${state.session?.id ?? state.opts.sessionId ?? '未分配'}`);
+      console.info(`│ 工作区: ${state.opts.workspacePath}`);
+      console.info(`│ 模型: ${state.opts.modelId}${state.opts.modelChannel === 'pool' ? '（号池通道）' : ''}`);
+      console.info(`│ 消息数: ${msgCount}`);
+      console.info(`│ 上下文: ${tokens} / ${capacity} tokens`);
+      console.info(`│ 思考档位: ${state.reasoningEffort ?? '默认（跟随模型）'}`);
+      console.info(chalk.cyan('╰─ /context 查看上下文明细 · /status 查看完整状态'));
+      break;
+    }
+
+    case 'reload': {
+      // WP14（Pi `/reload` 对齐）：使下一次发送自动重建 agent 上下文（AGENTS.md/skills/memory/plugins）。
+      // 自定义命令每次调用实时读取；hooks 与启动期配置仍在启动时加载，此处明确说明边界。
+      state.agentReady = false;
+      state.ctx = null;
+      state.systemPrompt = null;
+      console.info(
+        chalk.green('✓ 已标记重新加载：下一条消息将重新读取 AGENTS.md、skills、memory 与 plugins（自定义命令本已实时读取）'),
+      );
       break;
     }
 
@@ -2025,9 +2151,23 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
         break;
       }
       const compactSettings = loadSettings() as Settings;
+      const customInstructions = args.join(' ').trim();
+      if (customInstructions && compactSettings.compactionV2?.enabled !== true) {
+        console.info(
+          chalk.yellow(
+            '自定义压缩要求需要启用 compactionV2（在 settings.json 设置 compactionV2.enabled=true）后使用；本次未执行压缩',
+          ),
+        );
+        break;
+      }
       const currentTokens = estimateMessagesTokens(state.history);
       const forcedLimit = Math.max(2000, Math.ceil(currentTokens / 0.87));
-      console.info(chalk.dim(`  🗜️ 手动压缩中...(${currentTokens} tokens,${state.history.length} 条消息)`));
+      console.info(
+        chalk.dim(
+          `  🗜️ 手动压缩中...(${currentTokens} tokens,${state.history.length} 条消息)` +
+            (customInstructions ? '，已附加自定义压缩要求' : ''),
+        ),
+      );
       const compactResult = await decideCompaction(state.history, compactSettings, {
         contextLimit: forcedLimit,
         modelId: state.opts.modelId,
@@ -2035,6 +2175,7 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
         sessionId: state.session?.id ?? state.opts.sessionId,
         // 关键:阈值覆盖 0.87 < 0.88,否则 ceil(t/0.87)*0.88 恒 > t 永不触发(API 端点同此数学)
         triggerRatioOverride: 0.87,
+        ...(customInstructions ? { customInstructions } : {}),
       });
       if (compactResult.compressed) {
         // 运行时安全:state.history 只含 user/assistant(tool 消息仅在 agent 循环内部,
@@ -3573,6 +3714,7 @@ async function sendToAgent(prompt: string, state: ReplState, depth = 0): Promise
     const result = await runToolLoop({
       modelId: state.opts.modelId,
       modelChannel: state.opts.modelChannel,
+      ...(state.reasoningEffort ? { sampler: { reasoningEffort: state.reasoningEffort } } : {}),
       messages,
       ctx: state.ctx!,
       maxIterations: state.opts.maxIterations,
