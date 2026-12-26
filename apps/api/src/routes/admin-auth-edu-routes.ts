@@ -973,17 +973,26 @@ export const adminAuthEduRoutes: FastifyPluginAsync = async (server) => {
     return diff >= 1 && diff <= 1440 ? diff : null
   }
 
+  const scheduleQuerySchema = paginationSchema.extend({
+    status: z.transform(emptyToUndefined).pipe(z.enum(['scheduled', 'ongoing', 'completed', 'cancelled']).optional()),
+  })
+
   server.get('/edu/classes/schedules', async (request, reply) => {
-    const q = paginationSchema.safeParse(request.query)
+    const q = scheduleQuerySchema.safeParse(request.query)
     if (!q.success) return reply.status(400).send(error(400, '参数错误'))
-    const { page, pageSize, search } = q.data
-    const where = search
-      ? or(
+    const { page, pageSize, search, status } = q.data
+    const conditions = []
+    if (search) {
+      conditions.push(
+        or(
           ilike(eduClassesSchedules.lessonName, `%${search}%`),
           ilike(eduClassesSchedules.teacherName, `%${search}%`),
           ilike(eduClassesSchedules.location, `%${search}%`),
-        )
-      : undefined
+        ),
+      )
+    }
+    if (status) conditions.push(eq(eduClassesSchedules.status, status))
+    const where = conditions.length ? and(...conditions) : undefined
     const rows = await db
       .select({ row: eduClassesSchedules, className: eduClass.name })
       .from(eduClassesSchedules)
