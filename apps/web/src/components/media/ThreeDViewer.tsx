@@ -5,11 +5,13 @@
 'use client'
 
 import * as React from 'react'
+import * as THREE from 'three'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
-import { Canvas, useLoader } from '@react-three/fiber'
-import { OrbitControls, Grid, useGLTF, useProgress, Html } from '@react-three/drei'
+import { Canvas } from '@react-three/fiber'
+import { OrbitControls, Grid } from '@react-three/drei'
 import { Loader2, RotateCcw } from 'lucide-react'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { AMFLoader } from 'three/examples/jsm/loaders/AMFLoader.js'
 import { ColladaLoader } from 'three/examples/jsm/loaders/ColladaLoader.js'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
@@ -31,131 +33,102 @@ interface ThreeDViewerProps {
   className?: string
 }
 
-function GLTFModel({ url }: { url: string }) {
-  const { scene } = useGLTF(url)
-  return <primitive object={scene} />
-}
-
-function OBJModel({ url }: { url: string }) {
-  const obj = useLoader(OBJLoader, url)
-  return <primitive object={obj} />
-}
-
-function STLModel({ url }: { url: string }) {
-  const geom = useLoader(STLLoader, url)
-  return (
-    <mesh geometry={geom}>
-      <meshStandardMaterial color="#9ca3af" />
-    </mesh>
-  )
-}
-
-function PLYModel({ url }: { url: string }) {
-  const geom = useLoader(PLYLoader, url)
-  return (
-    <mesh geometry={geom}>
-      <meshStandardMaterial color="#9ca3af" />
-    </mesh>
-  )
-}
-
-function FBXModel({ url }: { url: string }) {
-  const group = useLoader(FBXLoader, url)
-  return <primitive object={group} />
-}
-
-function ColladaModel({ url }: { url: string }) {
-  const collada = useLoader(ColladaLoader, url)
-  if (!collada?.scene) return null
-  return <primitive object={collada.scene} />
-}
-
-function TDSModel({ url }: { url: string }) {
-  const group = useLoader(TDSLoader, url)
-  return <primitive object={group} />
-}
-
-function ThreeMFModel({ url }: { url: string }) {
-  const group = useLoader(ThreeMFLoader, url)
-  return <primitive object={group} />
-}
-
-function AMFModel({ url }: { url: string }) {
-  const group = useLoader(AMFLoader, url)
-  return <primitive object={group} />
-}
-
-function VRMLModel({ url }: { url: string }) {
-  const group = useLoader(VRMLLoader, url)
-  return <primitive object={group} />
-}
-
-function Model({ url, format }: { url: string; format: string }) {
-  if (format === 'glb' || format === 'gltf') return <GLTFModel url={url} />
-  if (format === 'obj') return <OBJModel url={url} />
-  if (format === 'stl') return <STLModel url={url} />
-  if (format === 'ply') return <PLYModel url={url} />
-  if (format === 'fbx') return <FBXModel url={url} />
-  if (format === 'dae') return <ColladaModel url={url} />
-  if (format === '3ds') return <TDSModel url={url} />
-  if (format === '3mf') return <ThreeMFModel url={url} />
-  if (format === 'amf') return <AMFModel url={url} />
-  if (format === 'wrl' || format === 'vrml') return <VRMLModel url={url} />
-  return null
-}
-
-function SceneLoader() {
-  const { progress } = useProgress()
-  return (
-    <Html center>
-      <div className="flex items-center gap-2 rounded-md bg-background px-3 py-1.5 text-body text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        <span>{Math.round(progress)}%</span>
-      </div>
-    </Html>
-  )
+/**
+ * 在 DOM 主树里先显式加载并解析模型，成功后再挂 <Canvas>。
+ * 原因：R3F Canvas 内部是独立 React 根，useLoader 的解析错误会在跨根重抛时绕开普通错误边界、
+ * 打穿整页；这里用 Promise 显式收口，损坏文件只落预览错误卡，不影响文档工作区其余界面。
+ */
+async function loadThreeModel(url: string, format: string): Promise<THREE.Object3D> {
+  if (format === 'glb' || format === 'gltf') {
+    const gltf = await new GLTFLoader().loadAsync(url)
+    return gltf.scene
+  }
+  if (format === 'obj') return new OBJLoader().loadAsync(url)
+  if (format === 'fbx') return new FBXLoader().loadAsync(url)
+  if (format === 'dae') {
+    const collada = await new ColladaLoader().loadAsync(url)
+    if (!collada?.scene) throw new Error('Collada 模型缺少场景')
+    return collada.scene
+  }
+  if (format === '3ds') return new TDSLoader().loadAsync(url)
+  if (format === '3mf') return new ThreeMFLoader().loadAsync(url)
+  if (format === 'amf') return new AMFLoader().loadAsync(url)
+  if (format === 'wrl' || format === 'vrml') return new VRMLLoader().loadAsync(url)
+  if (format === 'stl' || format === 'ply') {
+    const geometry =
+      format === 'stl' ? await new STLLoader().loadAsync(url) : await new PLYLoader().loadAsync(url)
+    return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: '#9ca3af' }))
+  }
+  throw new Error(`不支持的 3D 格式:${format}`)
 }
 
 function ThreeDViewerImpl({ url, format = 'glb', className }: ThreeDViewerProps) {
   const t = useTranslations('a11y')
   const [autoRotate, setAutoRotate] = React.useState(true)
+  const [model, setModel] = React.useState<THREE.Object3D | null>(null)
+  const [failed, setFailed] = React.useState(false)
+
+  React.useEffect(() => {
+    let cancelled = false
+    setModel(null)
+    setFailed(false)
+    void loadThreeModel(url, format)
+      .then((loaded) => {
+        if (!cancelled) setModel(loaded)
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [url, format])
 
   return (
     <div className={cn('relative h-full w-full bg-muted/30', className)}>
-      <ErrorBoundary
-        resetKeys={[url, format]}
-        fallback={
-          <div className="flex h-full w-full items-center justify-center p-4">
-            <PreviewErrorCard failure="corrupt" ext={format} href={url} className="max-w-md" />
-          </div>
-        }
-      >
-        <Canvas camera={{ position: [3, 3, 3], fov: 50 }}>
-          <ambientLight intensity={0.6} />
-          <directionalLight position={[5, 5, 5]} intensity={1.2} />
-          <React.Suspense fallback={<SceneLoader />}>
-            <Model url={url} format={format ?? 'glb'} />
-          </React.Suspense>
-          <Grid
-            args={[20, 20]}
-            cellSize={0.5}
-            cellThickness={0.5}
-            cellColor="#d1d5db"
-            sectionSize={2.5}
-            sectionThickness={1}
-            sectionColor="#6b7280"
-            fadeDistance={25}
-            infiniteGrid
-          />
-          <OrbitControls
-            autoRotate={autoRotate}
-            autoRotateSpeed={1.5}
-            enablePan={false}
-            minDistance={1}
-            maxDistance={20}
-          />
-        </Canvas>
-      </ErrorBoundary>
+      {failed ? (
+        <div className="flex min-h-[320px] h-full w-full items-center justify-center p-4">
+          <PreviewErrorCard failure="corrupt" ext={format} href={url} className="max-w-md" />
+        </div>
+      ) : !model ? (
+        <div className="flex min-h-[320px] h-full w-full items-center justify-center gap-2 p-4 text-body text-muted-foreground">
+          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+          <span>正在解析 3D 模型…</span>
+        </div>
+      ) : (
+        <ErrorBoundary
+          resetKeys={[url, format]}
+          fallback={
+            <div className="flex min-h-[320px] h-full w-full items-center justify-center p-4">
+              <PreviewErrorCard failure="corrupt" ext={format} href={url} className="max-w-md" />
+            </div>
+          }
+        >
+          <Canvas camera={{ position: [3, 3, 3], fov: 50 }}>
+            <ambientLight intensity={0.6} />
+            <directionalLight position={[5, 5, 5]} intensity={1.2} />
+            <primitive object={model} />
+            <Grid
+              args={[20, 20]}
+              cellSize={0.5}
+              cellThickness={0.5}
+              cellColor="#d1d5db"
+              sectionSize={2.5}
+              sectionThickness={1}
+              sectionColor="#6b7280"
+              fadeDistance={25}
+              infiniteGrid
+            />
+            <OrbitControls
+              autoRotate={autoRotate}
+              autoRotateSpeed={1.5}
+              enablePan={false}
+              minDistance={1}
+              maxDistance={20}
+            />
+          </Canvas>
+        </ErrorBoundary>
+      )}
       <Tooltip content={autoRotate ? t('stopAutoRotate') : t('autoRotate')}>
         <Button
           size="icon-3xs"
