@@ -1402,6 +1402,14 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **110 passed**（新增 1 条回归：失败 → 成功但画面变化作废 → 再失败时不暂停，下一拍仍可规划并成功执行动作）。
 - **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
 
+### 9.40 官方 Skydive 对齐第九十一批：条件改写或重新授权期间作废在途规划与执行结果
+
+- **问题**：`configure()` 收到不同条件时只清空历史与修订号，不会取消正在 `await _plan_step`/`_act` 的旧 `run_once`；旧条件返回后因 `self.enabled` 仍为真，会把旧条件算出的动作执行到新条件上，或在配置重置 `_last_revision=-1` 后又把它写回旧修订号，导致新条件跳过当前画面；旧动作完成后还会把结果记进新条件的历史并外显成新条件的 `acted/failed` 事件。
+- **修复**：`BackgroundActionScheduler` 新增配置代次 `_config_seq`，每次实际重配/重臂或 `stop()` 递增；`run_once` 开始时捕获代次，在模型异常分支、规划返回后消费修订号前、以及动作执行返回后都核对代次，变化即返回 `paused`，不执行旧动作、不写 `_last_revision`、不记历史、不外显旧条件的 `acted/failed`。同时把 `_last_revision = revision` 移到授权/看屏有效性检查之后，避免失效规划污染下一次规划。
+- **复用与单一真相源**：沿用既有 `BackgroundActionScheduler`、`configure/stop/run_once` 与 `background_action` 协议，不新增组件、接口或字段。
+- **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **112 passed**（新增 2 条回归：规划期间改写条件时旧动作不执行且新条件从当前画面重新规划；动作执行期间改写条件时旧结果不记入新条件历史、不外显 acted/failed，新条件可继续执行）。
+- **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
+
 ## 9. 验证
 
 ```powershell
