@@ -176,6 +176,56 @@ describe('POST /api/office/minutes 会议纪要', () => {
     }
   })
 
+  it('兼容模型自然返回的编号行动项 Markdown 纪要，并忽略结尾闲聊', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-26T04:00:00Z'))
+    try {
+      aiServiceFetchMock.mockResolvedValueOnce(
+        llmResponse(
+          [
+            '# 三季度经营复盘会会议纪要',
+            '## 一、会议概览',
+            '本次召开三季度经营复盘会，明确后续工作安排。',
+            '## 二、议题要点',
+            '围绕三季度经营情况复盘，确定发布检查与客户反馈分工。',
+            '## 三、决议事项',
+            '按期完成发布检查与客户反馈整理。',
+            '## 四、行动项',
+            '1. 王五：完成发布检查，完成时限：下周五前',
+            '2. 张三：整理客户反馈，完成时限：无（待补充）',
+            '## 五、风险与待确认',
+            '暂无风险事项及待确认内容。',
+            '需要我帮你把这份纪要调整成更正式、适合直接发工作群的版本吗？',
+          ].join('\n'),
+        ),
+      )
+      const res = await generate({
+        transcript:
+          '今天召开三季度经营复盘会，决定下周五前由王五完成发布检查，张三负责整理客户反馈。',
+        title: '三季度经营复盘会',
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data.minutes).toEqual({
+        title: '三季度经营复盘会',
+        overview: '本次召开三季度经营复盘会，明确后续工作安排。',
+        topics: [
+          {
+            heading: '议题要点',
+            points: ['围绕三季度经营情况复盘，确定发布检查与客户反馈分工。'],
+          },
+        ],
+        decisions: ['按期完成发布检查与客户反馈整理。'],
+        actionItems: [
+          { task: '完成发布检查', owner: '王五', dueDate: '2027-01-01' },
+          { task: '整理客户反馈', owner: '张三', dueDate: '未确定' },
+        ],
+        risks: [],
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('兼容模型自然返回的 Markdown 纪要（标题、分节与行动项表格）并换算相对日期', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-12-26T04:00:00Z'))

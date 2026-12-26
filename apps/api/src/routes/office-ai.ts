@@ -1385,11 +1385,10 @@ function buildSheetInsightsMessages(
       role: 'user',
       content: [
         `工作表：${input.sheetName}`,
-        `分析问题：${input.question || '请概括整体表现、关键发现和可执行建议'}`,
         `表头：${headerLine}`,
         ...(rowLines.length > 0 ? rowLines : ['（无样本行）']),
-        '',
-        '要求：只依据以上表头和数据，不要编造；按“整体表现、关键发现、可执行建议”三部分输出，关键发现和建议用短句逐条列出，不要写成长篇报告。',
+        ...(input.question ? [`补充问题：${input.question}`] : []),
+        '请概括整体表现、关键发现和可执行建议。',
       ].join('\n'),
     },
   ]
@@ -1769,27 +1768,20 @@ function buildSlideRewriteMessages(
   const pointLines =
     input.points.length > 0 ? input.points.map((point) => `- ${point}`) : ['- （本页暂无要点）']
   const userLines = [
+    `请把这页幻灯片改得更${SLIDE_REWRITE_TONE_GUIDE[input.tone].split('：')[0]}一些。`,
     `幻灯片：第 ${input.slideNumber} 页`,
     `原标题：${input.title || '（未提供）'}`,
     '原要点：',
     ...pointLines,
+    `补充要求：${input.instruction || '保留原意'}`,
+    '请直接给出改写后的标题和要点。',
   ]
-  if (input.instruction) userLines.push(`补充要求：${input.instruction}`)
-  userLines.push(
-    '请直接改写这页的标题和要点，只输出 1 个版本，不要解释，按以下格式：',
-    '标题：...',
-    '要点：',
-    '- ...',
-    '- ...',
-  )
   return [
     {
       role: 'system',
       content: [
-        '你是演示文稿编辑助手，帮用户优化当前页幻灯片的标题和要点。',
+        '你是幻灯片编辑助手，帮用户优化当前页的标题和要点，保留原意。',
         `风格：${SLIDE_REWRITE_TONE_GUIDE[input.tone]}。`,
-        '保留原意，不新增原文没有的数字、人名、来源或结论。',
-        '只输出 1 个版本，不要解释。',
       ].join('\n'),
     },
     {
@@ -2092,6 +2084,7 @@ function isMinutesPlaceholder(value: string): boolean {
   const text = plainInline(value).replace(/[。.!！？?\s]/g, '')
   if (!text) return true
   if (/^(?:无|暂无|没有|暂无其他|无其他|不适用|略)$/.test(text)) return true
+  if (/^(?:本次|会议)?(?:暂无|无|没有)(?:相关|其他|明确)?(?:风险|待确认)/.test(text)) return true
   return (
     /^(?:本次|会议)?(?:记录)?(?:暂)?(?:未|没有)(?:提及|发现|明确|涉及|记录|提到)/.test(text) &&
     text.length <= 40
@@ -2099,9 +2092,8 @@ function isMinutesPlaceholder(value: string): boolean {
 }
 
 function isMinutesUnsetValue(value: string): boolean {
-  return /^(?:未指派|未指定|待定|暂定|暂无|未确定|未定|无|不知道|不详)$/.test(
-    value.replace(/\s+/g, ''),
-  )
+  const text = value.replace(/\s+/g, '').replace(/[（(][^）)]*[）)]/g, '')
+  return /^(?:未指派|未指定|待定|暂定|待补充|待确认|暂无|未确定|未定|无|不知道|不详)$/.test(text)
 }
 
 function minutesCleanItem(line: string): string {
@@ -2236,6 +2228,7 @@ function parseMinutesMarkdown(raw: string, fallbackTitle: string): MeetingMinute
   for (const line of markdownLinesOf(raw)) {
     if (!line) continue
     if (/^```/.test(line)) continue
+    if (isOfficeChatter(plainInline(line))) break
     const nextSection = matchMinutesSection(line)
     if (nextSection) {
       section = nextSection
@@ -2388,7 +2381,7 @@ function buildMinutesMessages(
         `会议标题：${input.titleHint || input.fallbackTitle || '会议纪要'}`,
         '会议记录：',
         input.text,
-        '请整理成会议纪要，依次包含会议概览、议题要点、决议事项、行动项、风险与待确认五个部分；行动项写成任务、负责人、截止时间。',
+        '请整理成会议纪要，包含会议概览、议题要点、决议事项、行动项、风险与待确认。',
       ].join('\n'),
     },
   ]
