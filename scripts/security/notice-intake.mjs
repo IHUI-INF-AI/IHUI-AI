@@ -49,7 +49,8 @@ function emit(payload, code = 0) {
 }
 
 if (!existsSync(NOTICE_LOG)) {
-  emit({ state: 'undetermined', reason: `告知日志不存在:${NOTICE_LOG}`, scanned: 0, appended: 0, skipped: 0, failed: 0, chainCount: null }, 2)
+  // 尚无拦截告知时路由器不会创建日志文件,这是正常的空输入(没有待入链记录),不是未判定故障
+  emit({ state: 'ok', reason: `暂无拦截告知(告知日志尚未创建:${NOTICE_LOG})`, scanned: 0, appended: 0, skipped: 0, failed: 0, chainCount: null }, 0)
 }
 
 const { entries, error } = readChain(CHAIN)
