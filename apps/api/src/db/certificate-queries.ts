@@ -142,11 +142,13 @@ export async function findCertificates(opts: {
   templateId?: string
   search?: string
   status?: number
+  source?: string
 }): Promise<{ list: CertificateWithUser[]; total: number; page: number; pageSize: number }> {
   const conds = []
   if (opts.userId) conds.push(eq(certificates.userId, opts.userId))
   if (opts.templateId) conds.push(eq(certificates.templateId, opts.templateId))
   if (opts.status !== undefined) conds.push(eq(certificates.status, opts.status))
+  if (opts.source) conds.push(eq(certificates.source, opts.source))
   if (opts.search) {
     const term = asContainsTerm(opts.search)
     conds.push(
