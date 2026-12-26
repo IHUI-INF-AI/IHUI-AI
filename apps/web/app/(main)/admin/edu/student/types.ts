@@ -9,8 +9,8 @@ export interface Student {
   email: string | null
   level: number
   status: number
-  signupCount: number
-  learnHours: number
+  signupCount?: number
+  learnHours?: number
   createdAt: string
 }
 

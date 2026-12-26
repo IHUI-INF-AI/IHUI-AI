@@ -4473,7 +4473,19 @@
         "totalItems": "총 {total}건",
         "totalStudents": "수강생 총수",
         "updateSuccess": "업데이트 성공",
-        "viewDetail": "상세 보기"
+        "viewDetail": "상세 보기",
+        "statusPending": "심사 대기",
+        "statusBanned": "차단됨",
+        "statusClosed": "탈퇴됨",
+        "loadFailed": "수강생 목록을 불러오지 못했습니다",
+        "contactRequired": "휴대폰 번호 또는 이메일 중 하나를 입력하세요",
+        "passwordMin": "비밀번호는 6자 이상이어야 합니다",
+        "level": {
+          "normal": "일반",
+          "silver": "실버",
+          "gold": "골드",
+          "diamond": "다이아몬드"
+        }
       },
       "teacher": {
         "backToEdu": "교육으로 돌아가기",
