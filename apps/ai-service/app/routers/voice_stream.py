@@ -1018,6 +1018,20 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     # 连续看屏帧槽:桌面端每 2.5 秒最多送一帧变化画面,后台分析摘要供下一轮上下文
     live_screen = voice_desktop_actions.LiveScreenFrameContext(user_id)
 
+    async def _notify_background_action(payload: dict[str, Any]) -> None:
+        try:
+            await conn.text({"type": "background_action", **payload})
+        except Exception as exc:  # noqa: BLE001 - 状态外显失败不影响看屏
+            logger.info("[voice-stream] 同步后台主动动作状态失败: %s", exc)
+
+    # 第八十批:后台主动动作调度(默认关闭;只有 watch_start 显式携带开启与条件才启动)
+    background_action = voice_desktop_actions.BackgroundActionScheduler(
+        user_id,
+        live_screen,
+        is_active=lambda: screen_watcher.enabled and _watch_owner_valid(),
+        notify=_notify_background_action,
+    )
+
     async def _handle_watch_revoked() -> None:
         """新连接已接管同一令牌:旧连接停表、清画面并通知客户端停止看屏。"""
         nonlocal watch_continuity_id, watch_superseded
@@ -1606,7 +1620,16 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                         voice_desktop_actions.restore_live_screen_continuity(
                             user_id, watch_continuity_id, live_screen, owner_id=session_id
                         )
+                    action_enabled = payload_obj.get("backgroundActionEnabled") is True
+                    action_goal = voice_desktop_actions.normalize_background_action_goal(
+                        payload_obj.get("backgroundActionGoal")
+                    )
+                    if action_enabled and action_goal:
+                        await background_action.configure(True, action_goal)
+                    else:
+                        await background_action.stop()
                 else:
+                    await background_action.stop()
                     voice_desktop_actions.forget_live_screen_continuity(
                         user_id, watch_continuity_id, owner_id=session_id
                     )
@@ -1685,6 +1708,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     voice_desktop_actions.forget_live_screen_continuity(
                         user_id, watch_continuity_id, owner_id=session_id
                     )
+                await background_action.stop()
                 await screen_watcher.stop()
                 await live_screen.close()
                 await _cancel_turn()
@@ -1718,6 +1742,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             )
         ):
             preserve_screen_continuity = True
+        await background_action.stop()
         await screen_watcher.stop()
         await live_screen.close()
         detached_pending = False

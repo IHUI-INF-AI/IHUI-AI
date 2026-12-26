@@ -1223,6 +1223,116 @@ describe('useRealtimeVoice', () => {
     expect(FakeSocket.instances.length).toBe(2)
   })
 
+  it('后台主动动作默认关闭：填写条件并手动开启才授权，改条件自动取消并收回到服务端', async () => {
+    const framesOf = (sock: { sent: unknown[] }, type: string) =>
+      sock.sent
+        .filter((s): s is string => typeof s === 'string')
+        .map((s) => JSON.parse(s) as Record<string, unknown>)
+        .filter((f) => f.type === type)
+    const lastWatchStart = (sock: { sent: unknown[] }) => framesOf(sock, 'watch_start').at(-1)
+    const { result } = renderHook(() => useRealtimeVoice())
+    expect(result.current.backgroundActionEnabled).toBe(false)
+    expect(result.current.backgroundActionGoal).toBe('')
+    expect(result.current.backgroundActionNotice).toBe('')
+
+    act(() => result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]!
+    await waitFor(() => expect(lastWatchStart(sock)).toBeDefined())
+    expect(lastWatchStart(sock)?.backgroundActionEnabled).toBe(false)
+
+    // 条件为空时点击开启不会授权。
+    act(() => result.current.toggleBackgroundAction())
+    expect(result.current.backgroundActionEnabled).toBe(false)
+
+    act(() => result.current.setBackgroundActionGoal('看到下载完成点确定'))
+    expect(result.current.backgroundActionGoal).toBe('看到下载完成点确定')
+    act(() => result.current.toggleBackgroundAction())
+    expect(result.current.backgroundActionEnabled).toBe(true)
+    await waitFor(() =>
+      expect(lastWatchStart(sock)).toMatchObject({
+        type: 'watch_start',
+        backgroundActionEnabled: true,
+        backgroundActionGoal: '看到下载完成点确定',
+      }),
+    )
+    expect(
+      JSON.parse(
+        window.localStorage.getItem('ihui-realtime-voice-background-watch') ?? 'null',
+      ) as Record<string, unknown> | null,
+    ).toMatchObject({
+      v: 1,
+      enabled: true,
+      actionEnabled: true,
+      actionGoal: '看到下载完成点确定',
+    })
+
+    // 服务端状态回执只作提示,不改写授权开关。
+    act(() =>
+      sock.emit({
+        type: 'background_action',
+        enabled: true,
+        state: 'acted',
+        action: 'click_label',
+        message: '后台主动动作已执行: click_label',
+      }),
+    )
+    expect(result.current.backgroundActionNotice).toBe('后台主动动作已执行: click_label')
+
+    // 修改条件立即收回授权,并通知服务端关闭旧条件。
+    act(() => result.current.setBackgroundActionGoal('看到下载完成点取消'))
+    expect(result.current.backgroundActionEnabled).toBe(false)
+    await waitFor(() =>
+      expect(lastWatchStart(sock)).toMatchObject({
+        type: 'watch_start',
+        backgroundActionEnabled: false,
+        backgroundActionGoal: '',
+      }),
+    )
+
+    // 重新授权后关闭后台看屏:授权与条件一并清除并收回服务端授权。
+    act(() => result.current.toggleBackgroundAction())
+    expect(result.current.backgroundActionEnabled).toBe(true)
+    act(() => result.current.toggleBackgroundWatch())
+    expect(result.current.backgroundWatchEnabled).toBe(false)
+    expect(result.current.backgroundActionEnabled).toBe(false)
+    expect(result.current.backgroundActionGoal).toBe('')
+    expect(window.localStorage.getItem('ihui-realtime-voice-background-watch')).toBeNull()
+  })
+
+  it('重载后恢复已手动开启的后台主动动作授权与条件，并沿用同一看屏令牌', async () => {
+    const watchStarts = (sock: { sent: unknown[] }) =>
+      sock.sent
+        .filter((s): s is string => typeof s === 'string')
+        .map((s) => JSON.parse(s) as Record<string, unknown>)
+        .filter((f) => f.type === 'watch_start')
+    const first = renderHook(() => useRealtimeVoice())
+    act(() => first.result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const firstSock = FakeSocket.instances[0]!
+    await waitFor(() => expect(watchStarts(firstSock).length).toBeGreaterThan(0))
+    const firstId = watchStarts(firstSock).at(-1)?.continuityId
+    act(() => first.result.current.setBackgroundActionGoal('看到下载完成点确定'))
+    act(() => first.result.current.toggleBackgroundAction())
+    expect(first.result.current.backgroundActionEnabled).toBe(true)
+    act(() => first.unmount())
+
+    const reloaded = renderHook(() => useRealtimeVoice())
+    expect(reloaded.result.current.backgroundWatchEnabled).toBe(true)
+    expect(reloaded.result.current.backgroundActionEnabled).toBe(true)
+    expect(reloaded.result.current.backgroundActionGoal).toBe('看到下载完成点确定')
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
+    const secondSock = FakeSocket.instances[1]!
+    await waitFor(() =>
+      expect(watchStarts(secondSock).at(-1)).toMatchObject({
+        type: 'watch_start',
+        continuityId: firstId,
+        backgroundActionEnabled: true,
+        backgroundActionGoal: '看到下载完成点确定',
+      }),
+    )
+  })
+
   it('记住的后台看屏偏好只对原账号恢复，换账号或存储损坏时保持默认关闭', async () => {
     window.localStorage.setItem(
       REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY,

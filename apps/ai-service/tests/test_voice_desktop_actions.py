@@ -3788,3 +3788,199 @@ def test_voice_turn_watching_uses_incremental_goal_with_fresh_screen_observer(mo
     assert callable(captured["observer"])
     assert "无标题 - 记事本" in fresh
     assert "连续看屏最新画面：记事本里写着草稿" in fresh
+
+
+def test_live_screen_summary_revision_tracks_new_summaries() -> None:
+    ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+    assert ctx.summary_snapshot() == (0, "")
+    ctx.restore_continuity({0: "画面一"}, 4)
+    rev1, text1 = ctx.summary_snapshot()
+    assert rev1 == 1 and text1 == "画面一"
+    ctx.restore_continuity({0: "画面一"}, 4)
+    assert ctx.summary_snapshot()[0] == 2
+    ctx.clear()
+    rev2, text2 = ctx.summary_snapshot()
+    assert rev2 > 2 and text2 == ""
+
+
+def test_background_action_scheduler_default_off_and_safe_flow() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 0
+            self.text = ""
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        acted: list[tuple[str, dict[str, Any]]] = []
+        plans: list[dict[str, Any]] = []
+        now = [10.0]
+
+        async def fake_plan(goal: str, observation: str, history: list[dict[str, Any]]):
+            return plans.pop(0)
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append((action, args))
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=fake_plan,
+            act=fake_act,
+            clock=lambda: now[0],
+            cooldown_s=6.0,
+        )
+        assert scheduler.enabled is False
+        assert await scheduler.run_once() == {"state": "off"}
+        await scheduler.configure(True, " 看到下载完成点确定 ")
+        assert scheduler.enabled is True
+        assert events[-1]["state"] == "armed" and events[-1]["enabled"] is True
+
+        # 同版本摘要不重复问模型;等待结论不执行动作。
+        live.revision = 1
+        live.text = "正在下载 40%"
+        plans.append({"wait": True, "reason": "还没完成"})
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "wait"
+        assert acted == []
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "unchanged"
+        assert plans == []
+
+        live.revision = 2
+        live.text = "下载完成弹窗已出现"
+        plans.append({"action": "click_label", "label": "确定"})
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert acted == [("click_label", {"label": "确定"})]
+        assert events[-1]["state"] == "acted" and events[-1]["action"] == "click_label"
+
+        live.revision = 3
+        live.text = "弹窗仍在"
+        plans.append({"action": "click_label", "label": "确定"})
+        now[0] = 12.0
+        assert (await scheduler.run_once())["state"] == "cooldown"
+        assert len(acted) == 1
+        now[0] = 16.5
+        assert (await scheduler.run_once())["state"] == "acted"
+        assert len(acted) == 2
+
+        live.revision = 4
+        live.text = "已完成"
+        plans.append({"done": True, "reason": "已经点好"})
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "done"
+        assert scheduler.enabled is False
+        assert events[-1]["state"] == "done"
+        await scheduler.close()
+
+    asyncio.run(run())
+
+
+def test_background_action_scheduler_rejects_unsafe_and_pauses_after_failures() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "弹窗"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        events: list[dict[str, Any]] = []
+        calls: list[tuple[str, Any]] = []
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            calls.append((action, args))
+            return {"ok": True}
+
+        async def unsafe_plan(*_args: Any):
+            return {"action": "keyboard_type", "text": "密码", "steps": []}
+
+        live = FakeLive()
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=unsafe_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler.configure(True, "看到弹窗点确定")
+        result = await scheduler.run_once(honor_cooldown=False)
+        assert result["state"] == "failed" and "安全白名单" in result["message"]
+        assert scheduler.enabled is False and calls == []
+        assert events[-1]["state"] == "failed"
+
+        async def broken_plan(*_args: Any):
+            raise RuntimeError("model down")
+
+        live2 = FakeLive()
+        scheduler2 = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live2,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=broken_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler2.configure(True, "看到弹窗点确定")
+        assert (await scheduler2.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler2.enabled is True
+        live2.revision = 2
+        assert (await scheduler2.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler2.enabled is False
+        assert events[-1]["state"] == "paused"
+        await scheduler2.close()
+
+        inactive = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            FakeLive(),  # type: ignore[arg-type]
+            is_active=lambda: False,
+            plan_step=unsafe_plan,
+            act=fake_act,
+        )
+        await inactive.configure(True, "看到弹窗点确定")
+        assert (await inactive.run_once(honor_cooldown=False))["state"] == "paused"
+        await inactive.close()
+
+    asyncio.run(run())
+
+
+def test_ws_watch_start_carries_background_action_config(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    _capture_watchers(monkeypatch)
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json(
+            {
+                "type": "watch_start",
+                "backgroundActionEnabled": True,
+                "backgroundActionGoal": "看到下载完成点确定",
+            }
+        )
+        watch = ws.receive_json()
+        assert watch["type"] == "screen_watch" and watch["enabled"] is True
+        armed = ws.receive_json()
+        assert armed["type"] == "background_action"
+        assert armed["state"] == "armed" and armed["enabled"] is True
+
+        # 下一次 watch_start 不带授权/条件:服务端立即收回后台主动动作授权。
+        ws.send_json({"type": "watch_start"})
+        off = ws.receive_json()
+        assert off["type"] == "background_action"
+        assert off["state"] == "off" and off["enabled"] is False
+
+        ws.send_json({"type": "close"})
+        assert ws.receive_json() == {
+            "type": "screen_watch",
+            "enabled": False,
+            "focusWindow": "",
+        }
+        assert ws.receive_json()["type"] == "closed"

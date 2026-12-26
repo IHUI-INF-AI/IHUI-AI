@@ -67,6 +67,13 @@ export type VoiceStreamEvent =
   | { type: 'turn_end'; metrics: VoiceTurnMetrics }
   | { type: 'interrupted'; reason: string }
   | { type: 'screen_watch'; enabled: boolean; focusWindow?: string }
+  | {
+      type: 'background_action'
+      enabled?: boolean
+      state?: string
+      action?: string
+      message?: string
+    }
   | { type: 'closed'; sessionId: string; reason?: 'transport' }
   | { type: 'error'; stage: string; message: string }
 
@@ -383,13 +390,28 @@ export class VoiceStreamClient {
     return true
   }
 
-  /** 重连后恢复用户断线前已开启的持续看屏:服务端幂等,仅连接 open 时发送 */
-  startScreenWatch(continuityId?: string): boolean {
+  /**
+   * 重连后恢复用户断线前已开启的持续看屏:服务端幂等,仅连接 open 时发送。
+   * 第八十批:同时携带后台主动动作的显式授权与条件(默认关闭;条件为空时强制关闭)。
+   */
+  startScreenWatch(
+    continuityId?: string,
+    backgroundAction?: { enabled: boolean; goal: string },
+  ): boolean {
     if (!this.socket || this.socket.readyState !== 1) return false
     const id = typeof continuityId === 'string' ? continuityId.trim() : ''
-    this.sendJson(
-      id && id.length <= 64 ? { type: 'watch_start', continuityId: id } : { type: 'watch_start' },
-    )
+    const payload: Record<string, unknown> = { type: 'watch_start' }
+    if (id && id.length <= 64) payload.continuityId = id
+    if (backgroundAction) {
+      const goal =
+        typeof backgroundAction.goal === 'string'
+          ? backgroundAction.goal.trim().slice(0, 200)
+          : ''
+      const enabled = backgroundAction.enabled === true && goal.length > 0
+      payload.backgroundActionEnabled = enabled
+      payload.backgroundActionGoal = enabled ? goal : ''
+    }
+    this.sendJson(payload)
     return true
   }
 

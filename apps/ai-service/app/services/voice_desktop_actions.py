@@ -44,6 +44,12 @@ MAX_SCREEN_CHANGE_CHARS = 120
 # 连续看屏摘要的跨重连续接:仅内存保存文字摘要(不存图),短时有效且有界。
 SCREEN_CONTINUITY_TTL_S = 20.0
 SCREEN_CONTINUITY_MAX_ENTRIES = 64
+# 第八十批:后台看屏主动动作调度(默认关闭、手动开启;按新摘要节流,单次只做一个安全动作)。
+BACKGROUND_ACTION_GOAL_MAX_CHARS = 200
+BACKGROUND_ACTION_COOLDOWN_S = 6.0
+BACKGROUND_ACTION_POLL_S = 0.4
+BACKGROUND_ACTION_MAX_STEPS = 8
+BACKGROUND_ACTION_TIMEOUT_S = 20.0
 _SCREEN_CONTINUITY_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 _MULTI_SCREEN_SCOPE_RE = re.compile(
     r"(?:所有|全部|每个|每块|多块|几块|两块|三块|四块|双屏|多屏|分屏|两屏|三屏|四屏|[234二三四]块)"
@@ -1028,6 +1034,7 @@ class LiveScreenFrameContext:
         self._foreground_blocked = False
         self._accepted = 0
         self._analyzed = 0
+        self._summary_revision = 0
 
     @staticmethod
     def valid_image(value: Any) -> bool:
@@ -1068,6 +1075,7 @@ class LiveScreenFrameContext:
             ):
                 for stale in [index for index in bucket if index >= limit]:
                     bucket.pop(stale, None)
+            self._summary_revision += 1
             self._pending = {index for index in self._pending if index < limit}
             for stale in [index for index in self._inflight if index >= limit]:
                 for task in self._inflight.pop(stale):
@@ -1231,17 +1239,20 @@ class LiveScreenFrameContext:
             ):
                 self._summaries[index] = summary
                 self._summary_generations[index] = generation
+                self._summary_revision += 1
                 self._analyzed += 1
             return
         if summary:
             self._summaries[index] = summary
             self._summary_generations[index] = generation
+            self._summary_revision += 1
             self._analyzed += 1
             self._failures.pop(index, None)
             self._retry_at.pop(index, None)
             return
         # 最新一帧没看清/返回空摘要:清掉这块屏的旧摘要,避免下一轮把旧画面当当前画面。
-        self._summaries.pop(index, None)
+        if self._summaries.pop(index, None) is not None:
+            self._summary_revision += 1
         self._summary_generations.pop(index, None)
         attempts = self._failures.get(index, 0) + 1
         self._failures[index] = attempts
@@ -1291,6 +1302,8 @@ class LiveScreenFrameContext:
             self._summaries[index] = clean
             self._summary_generations[index] = self._generations.get(index, 0)
             restored += 1
+        if restored:
+            self._summary_revision += 1
         return restored
 
     def clear(self) -> None:
@@ -1311,6 +1324,7 @@ class LiveScreenFrameContext:
                 task.cancel()
         self._inflight.clear()
         self._last_display = None
+        self._summary_revision += 1
         self._wake.set()
 
     def set_foreground_available(self, available: bool) -> None:
@@ -1332,6 +1346,10 @@ class LiveScreenFrameContext:
             if self._summaries[index]
         ]
         return "；".join(parts)
+
+    def summary_snapshot(self) -> tuple[int, str]:
+        """返回摘要版本号与当前文字摘要;版本变化代表有新画面摘要可供后台动作调度判断。"""
+        return self._summary_revision, self.summary()
 
     @property
     def stats(self) -> tuple[int, int]:
@@ -1594,6 +1612,275 @@ def forget_live_screen_continuity(
         return
     _LIVE_SCREEN_CONTINUITY.forget(user_id, cid, owner_id=owner_id)
 
+
+
+
+# ===== 第八十批:后台主动动作调度(默认关闭,只有用户显式手动开启才工作) =====
+def normalize_background_action_goal(raw: Any) -> str:
+    """规整后台守候目标(唤醒指令):去控制字符、压缩空白、截断 200 字。"""
+    if not isinstance(raw, str):
+        return ""
+    cleaned = "".join(ch if ch.isprintable() else " " for ch in raw)
+    return " ".join(cleaned.split())[:BACKGROUND_ACTION_GOAL_MAX_CHARS].strip()
+
+
+async def _background_plan_step(
+    goal: str, observation: str, history: list[dict[str, Any]]
+) -> dict[str, Any]:
+    from .desktop_fast_plan import plan_background_step
+
+    return await plan_background_step(goal, observation, history=history)
+
+
+async def _background_execute_action(
+    user_id: str, action: str, args: dict[str, Any]
+) -> dict[str, Any]:
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    with security_principal_scope(user_id):
+        result = await asyncio.wait_for(
+            mcp_server._tool_desktop_act({"action": action, **args}),
+            timeout=BACKGROUND_ACTION_TIMEOUT_S,
+        )
+    if isinstance(result, dict):
+        return result
+    return {"ok": False, "error": "桌面动作没有返回结果", "errorCode": "EXECUTION_FAILED"}
+
+
+class BackgroundActionScheduler:
+    """后台看屏守候调度器:默认关闭;只有显式开启且给了条件才在屏幕摘要变化时判断下一步。
+
+    安全边界:一次只执行一个白名单安全动作;两次动作至少间隔冷却时间;连续失败/急停/
+    隐私屏蔽/条件完成即停;触发条件和动作全部复用现有 `desktop_act` 与快档模型。
+    """
+
+    def __init__(
+        self,
+        user_id: str,
+        live_screen: LiveScreenFrameContext,
+        *,
+        is_active: Callable[[], bool] | None = None,
+        notify: Callable[[dict[str, Any]], Awaitable[None] | None] | None = None,
+        plan_step: Callable[[str, str, list[dict[str, Any]]], Awaitable[dict[str, Any]]] | None = None,
+        act: Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]] | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        cooldown_s: float = BACKGROUND_ACTION_COOLDOWN_S,
+        poll_s: float = BACKGROUND_ACTION_POLL_S,
+    ) -> None:
+        self._user_id = user_id
+        self._live_screen = live_screen
+        self._is_active = is_active or (lambda: True)
+        self._notify = notify
+        self._plan_step = plan_step or (
+            lambda goal, observation, history: _background_plan_step(
+                goal, observation, history
+            )
+        )
+        self._act = act or (
+            lambda action, args: _background_execute_action(self._user_id, action, args)
+        )
+        self._clock = clock
+        self._cooldown_s = max(0.0, float(cooldown_s))
+        self._poll_s = max(0.05, float(poll_s))
+        self._enabled = False
+        self._goal = ""
+        self._task: asyncio.Task[Any] | None = None
+        self._history: list[dict[str, Any]] = []
+        self._last_revision = -1
+        self._last_acted_at = 0.0
+        self._error_count = 0
+        self._closed = False
+
+    @property
+    def enabled(self) -> bool:
+        return self._enabled and bool(self._goal)
+
+    async def configure(self, enabled: bool, goal: Any) -> None:
+        clean = normalize_background_action_goal(goal)
+        if not enabled or not clean:
+            await self.stop()
+            return
+        if self._enabled and self._goal == clean and self._task is not None and not self._task.done():
+            return
+        if self._goal != clean:
+            self._history.clear()
+            self._last_revision = -1
+            self._last_acted_at = 0.0
+        self._goal = clean
+        self._enabled = True
+        self._error_count = 0
+        if self._closed:
+            return
+        if self._task is None or self._task.done():
+            self._task = asyncio.create_task(self._run())
+        await self._emit(
+            {"enabled": True, "state": "armed", "message": "后台主动动作已开启，等待画面满足条件"}
+        )
+
+    async def stop(self) -> None:
+        was_active = self._enabled or bool(self._goal) or (
+            self._task is not None and not self._task.done()
+        )
+        self._enabled = False
+        self._goal = ""
+        self._history.clear()
+        self._last_revision = -1
+        self._last_acted_at = 0.0
+        self._error_count = 0
+        task = self._task
+        self._task = None
+        if task is not None and not task.done():
+            task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
+        if was_active:
+            await self._emit({"enabled": False, "state": "off", "message": "后台主动动作已关闭"})
+
+    async def close(self) -> None:
+        self._closed = True
+        await self.stop()
+
+    async def _emit(self, payload: dict[str, Any]) -> None:
+        if not callable(self._notify):
+            return
+        try:
+            outcome = self._notify(dict(payload))
+            if inspect.isawaitable(outcome):
+                await outcome
+        except Exception as exc:  # noqa: BLE001 - 状态外显失败不能打断看屏
+            logger.info("[voice-desktop] 后台主动动作状态外显失败: %s", exc)
+
+    async def _run(self) -> None:
+        try:
+            while not self._closed and self._enabled:
+                await asyncio.sleep(self._poll_s)
+                if self._closed or not self._enabled:
+                    return
+                await self.run_once()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 守候任务自身异常只记录并暂停,不拖垮语音会话
+            logger.info("[voice-desktop] 后台主动动作守候循环异常: %s", exc)
+            self._enabled = False
+            await self._emit(
+                {
+                    "enabled": False,
+                    "state": "paused",
+                    "message": "后台主动动作遇到异常，已自动暂停",
+                }
+            )
+
+    async def run_once(self, *, honor_cooldown: bool = True) -> dict[str, Any]:
+        """处理一次最新摘要变化;测试可直接调用,无需等待轮询定时器。"""
+        if not self.enabled:
+            return {"state": "off"}
+        if not self._is_active():
+            return {"state": "paused"}
+        revision, summary = self._live_screen.summary_snapshot()
+        if not isinstance(summary, str) or not summary.strip():
+            return {"state": "empty"}
+        if revision == self._last_revision:
+            return {"state": "unchanged"}
+        if len(self._history) >= BACKGROUND_ACTION_MAX_STEPS:
+            self._enabled = False
+            await self._emit(
+                {
+                    "enabled": False,
+                    "state": "done",
+                    "message": "本条件已完成上限次数的后台动作，已自动暂停",
+                }
+            )
+            return {"state": "done"}
+        now = self._clock()
+        if honor_cooldown and self._last_acted_at and now - self._last_acted_at < self._cooldown_s:
+            return {"state": "cooldown"}
+        self._last_revision = revision
+        try:
+            decision = await self._plan_step(self._goal, summary, list(self._history))
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 模型/格式失败要给用户明确状态并限次暂停
+            self._error_count += 1
+            message = f"后台主动动作判断失败: {str(exc)[:160]}"
+            await self._emit({"enabled": True, "state": "failed", "message": message})
+            if self._error_count >= 2:
+                self._enabled = False
+                await self._emit(
+                    {
+                        "enabled": False,
+                        "state": "paused",
+                        "message": "后台主动动作连续判断失败，已自动暂停",
+                    }
+                )
+            return {"state": "failed", "message": message}
+        self._error_count = 0
+        if not isinstance(decision, dict) or decision.get("wait") is True:
+            return {"state": "wait"}
+        if decision.get("done") is True:
+            self._enabled = False
+            await self._emit(
+                {
+                    "enabled": False,
+                    "state": "done",
+                    "message": str(decision.get("reason") or "后台条件已完成，已自动暂停"),
+                }
+            )
+            return {"state": "done"}
+        from .desktop_fast_plan import validate_background_step
+
+        allowed, reason = validate_background_step(decision)
+        if not allowed:
+            self._enabled = False
+            message = f"后台主动动作被安全白名单拦截: {reason}"
+            await self._emit({"enabled": False, "state": "failed", "message": message})
+            return {"state": "failed", "message": message}
+        action = str(decision.get("action") or "").strip()
+        args = {k: v for k, v in decision.items() if k not in {"action", "wait", "done"}}
+        self._last_acted_at = now
+        try:
+            result = await self._act(action, args)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            result = {
+                "ok": False,
+                "error": str(exc)[:160],
+                "errorCode": "EXECUTION_FAILED",
+            }
+        ok = bool(isinstance(result, dict) and result.get("ok"))
+        entry: dict[str, Any] = {
+            "index": len(self._history) + 1,
+            "action": action,
+            "ok": ok,
+        }
+        self._history.append(entry)
+        if ok:
+            await self._emit(
+                {
+                    "enabled": True,
+                    "state": "acted",
+                    "action": action,
+                    "message": f"后台主动动作已执行: {action}",
+                }
+            )
+            return {"state": "acted", "action": action}
+        code = str(result.get("errorCode") or "") if isinstance(result, dict) else ""
+        message = str(result.get("error") or "桌面动作执行失败")[:160] if isinstance(result, dict) else "桌面动作执行失败"
+        await self._emit({"enabled": True, "state": "failed", "action": action, "message": message})
+        if code in {"USER_TAKEOVER", "PRIVACY_SHIELDED", "COMPUTER_CONTROL_REQUIRED", "USER_DECLINED"}:
+            self._enabled = False
+            await self._emit(
+                {
+                    "enabled": False,
+                    "state": "paused",
+                    "action": action,
+                    "message": "本机已接管/停止电脑控制，后台主动动作自动暂停",
+                }
+            )
+        return {"state": "failed", "action": action, "message": message, "errorCode": code}
 
 def _compose_screen_view_reply(
     entries: list[dict[str, Any]],
