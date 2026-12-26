@@ -16,6 +16,7 @@ import {
   checkProfileStopEligibility,
   defaultScriptFor,
   defaultStopNoteFor,
+  invalidStopReasonMessage,
   isStopJobType,
   isStopReasonRequired,
   JOB_TYPE_LABELS,
@@ -32,6 +33,7 @@ import {
   validateSteps,
   type OfficialStep,
 } from '../src/services/official-channel/step-runner.js'
+import { isUnitMedicalHallLoggedIn } from '../src/services/official-channel/portal-reader.js'
 
 /** 假的 CDP 会话:只回放预先编排的取值,验证执行器本身而不是真浏览器 */
 function fakeSession(answers: unknown[]) {
@@ -499,6 +501,48 @@ describe('全部官方事项的脚本初稿', () => {
     expect(isStopReasonRequired('flexible_hrss_stop')).toBe(true)
     expect(isStopReasonRequired('resident_medical_stop')).toBe(true)
     expect(isStopReasonRequired('flexible_medical_stop')).toBe(false)
+  })
+
+  it('停保原因必须是官方选项之一：转义字面量等乱码原因会被拒绝并列出可选原因', () => {
+    expect(invalidStopReasonMessage('personnel_stop', '解除劳动合同')).toBeNull()
+    expect(invalidStopReasonMessage('medical_stop', '个人申请停保')).toBeNull()
+    expect(invalidStopReasonMessage('personnel_stop', null)).toBeNull()
+    const escapedLiteral = '\\u89e3\\u9664\\u52b3\\u52a8\\u5408\\u540c'
+    const message = invalidStopReasonMessage('personnel_stop', escapedLiteral)
+    expect(message).toContain('不在官方选项中')
+    expect(message).toContain('解除劳动合同')
+    expect(message).toContain('达到法定退休年龄')
+    expect(invalidStopReasonMessage('medical_stop', escapedLiteral)).toContain('不在官方选项中')
+  })
+
+  it('医保单位网厅登录判断只认已进入单位业务界面的页面，与个人网厅互不冒充', () => {
+    const unitHall = {
+      url: 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/unitIndex',
+      title: '单位网厅',
+      text: '单位业务 参保人员暂停缴费 职工暂停参保 减员申报',
+    }
+    expect(isUnitMedicalHallLoggedIn(unitHall)).toBe(true)
+    expect(
+      isUnitMedicalHallLoggedIn({
+        ...unitHall,
+        url: 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/unitLogin',
+      }),
+    ).toBe(false)
+    expect(
+      isUnitMedicalHallLoggedIn({
+        ...unitHall,
+        url: 'https://wt.hs.ybj.jl.gov.cn:18443/hallPersonal/#/InsuranceHisList',
+      }),
+    ).toBe(false)
+    expect(
+      isUnitMedicalHallLoggedIn({
+        ...unitHall,
+        text: '欢迎使用网上服务大厅 进入单位网厅 进入个人网厅',
+      }),
+    ).toBe(false)
+    expect(isUnitMedicalHallLoggedIn({ url: 'https://www.aizhs.top/', text: '单位业务' })).toBe(
+      false,
+    )
   })
 
   it('个人停保资格按参保身份和险种状态判定，不允许跨身份或重复停保', () => {

@@ -165,6 +165,18 @@ export function stopReasonOptionsFor(jobType: string): string[] {
   return STOP_REASON_OPTIONS[jobType] ?? []
 }
 
+/**
+ * 校验停保原因是否落在官方选项内。
+ * 合法、未填或该事项没有选项目录时返回 null；不在目录内返回可直接展示的提示（列出官方可选原因）。
+ */
+export function invalidStopReasonMessage(jobType: string, reason: string | null | undefined): string | null {
+  const value = (reason ?? '').trim()
+  if (!value) return null
+  const options = stopReasonOptionsFor(jobType)
+  if (options.length === 0 || options.includes(value)) return null
+  return `停保原因「${value}」不在官方选项中，请从以下原因里选：${options.join('、')}`
+}
+
 /** 官方页面是否必填停保原因(灵活就业医保暂停缴费部分页面只需勾选后提交,原因选填) */
 export function isStopReasonRequired(jobType: string): boolean {
   return jobType === 'flexible_hrss_stop' || jobType === 'resident_medical_stop' || jobType === 'personnel_stop' || jobType === 'medical_stop'

@@ -1078,19 +1078,20 @@ function MessageInputImpl(props: MessageInputProps) {
                     <Tooltip content={stopLabel ?? t('stop')}>
                       <Button
                         variant="bare"
-                        size="icon-sm"
+                        size="icon-3xs"
                         type="button"
                         onClick={onStop}
                         className={cn(
-                          // 尺寸走 size="icon-sm" 档位(32×32 方形,居中由档位给),className 禁写 h-auto;
-                          // relative:让「任务进行中」激光光带贴住本按钮四边;流式结束本键消失,光带随之卸载
+                          // 尺寸走 size="icon-3xs" 档位(24×24 紧凑方形,居中与 14px 图标由档位给),
+                          // 对齐 VS Code / Trae / Qoder 等 IDE 的紧凑发送·停止动作,不再用 32px 大方块;
+                          // className 禁写 h-auto;relative:让「任务进行中」激光光带贴住本按钮四边
                           'relative bg-cta text-cta-foreground hover:bg-cta/90',
                         )}
                         aria-label={stopLabel ?? t('stop')}
                         data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
                         data-testid="stop-button"
                       >
-                        <Square className="h-4 w-4" fill="currentColor" />
+                        <Square className="h-3.5 w-3.5" fill="currentColor" />
                         <LaserHaloRing active />
                       </Button>
                     </Tooltip>
@@ -1099,13 +1100,14 @@ function MessageInputImpl(props: MessageInputProps) {
                       <span className="inline-flex">
                         <Button
                           variant="bare"
-                          size="icon-sm"
+                          size="icon-3xs"
                           type="button"
                           // 包一层避免把 MouseEvent 传成 submit 的 overrideValue(TS2322)
                           onClick={() => void submitAndDismissLinkPreview()}
                           disabled={!canSend}
                           className={cn(
-                            // 尺寸走 size="icon-sm" 档位(32×32 方形,居中由档位给),className 禁写 h-auto;
+                            // 尺寸走 size="icon-3xs" 档位(24×24 紧凑方形,居中与 14px 图标由档位给),
+                            // 与停止键同档;对齐主流 IDE 的紧凑发送动作,className 禁写 h-auto
                             canSend
                               ? 'bg-cta text-cta-foreground hover:bg-cta/90'
                               : ICON_BUTTON_ACTION_DISABLED_CLASS,
@@ -1113,7 +1115,7 @@ function MessageInputImpl(props: MessageInputProps) {
                           aria-label={sendLabel ?? t('send')}
                           data-testid="send-button"
                         >
-                          <ArrowUp className="h-4 w-4" />
+                          <ArrowUp className="h-3.5 w-3.5" />
                         </Button>
                       </span>
                     </Tooltip>

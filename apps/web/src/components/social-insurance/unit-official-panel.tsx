@@ -27,7 +27,7 @@ import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
 import {
-  arePortalChannelsLoggedIn,
+  areUnitPortalChannelsLoggedIn,
   isPreCommitLoginFailure,
   neededPortalChannels,
   type OfficialPortalKey,
@@ -35,6 +35,7 @@ import {
 import { downloadOfficialEvidence, type EvidenceTranslator } from './official-evidence'
 import {
   checkOfficialMaterialFiles,
+  pendingOfficialMaterials,
   uploadOfficialJobMaterials,
 } from './official-materials'
 import { useOfficialScript } from './official-script'
@@ -110,6 +111,10 @@ export const FALLBACK_STATUS = { label: 'statusPending', tone: 'text-muted-foreg
 interface ChannelSession {
   available: boolean
   loggedIn?: boolean | null
+  /** 单位网厅登录态：只认真实登录的单位网厅页面（号池个人会话不算） */
+  unitLoggedIn?: boolean | null
+  /** 会话由服务端号池托管（可能是个人网厅会话） */
+  poolManaged?: boolean
   url: string | null
   title: string | null
   message: string
@@ -159,10 +164,24 @@ interface EmployeeRow {
   insuranceLabels: string[]
 }
 
-/** 停保事项材料上限（服务端 /stop-options 现读，避免前端写死） */
+/** 停保事项官方原因选项与材料上限（服务端 /stop-options 现读，避免前端写死） */
 interface StopMetaLite {
   jobType: string
   maxMaterials: number
+  options?: string[]
+  defaultReason?: string
+}
+
+const UNIT_STOP_TYPES = ['personnel_stop', 'medical_stop']
+/** 接口暂未返回时的兜底原因（与平台口径一致；选项值必须是正常中文字符串） */
+const FALLBACK_STOP_REASONS = ['个人申请停保', '解除劳动合同', '终止劳动合同', '达到法定退休年龄', '其他']
+/** 官方原因 → 多语言文案键（仅用于显示，提交值始终是官方中文原因） */
+const STOP_REASON_LABEL_KEYS: Record<string, string> = {
+  个人申请停保: 'reasonPersonal',
+  解除劳动合同: 'reasonTerminate',
+  终止劳动合同: 'reasonEnd',
+  达到法定退休年龄: 'reasonRetire',
+  其他: 'reasonOther',
 }
 
 export function UnitOfficialPanel({
@@ -182,7 +201,7 @@ export function UnitOfficialPanel({
   const [error, setError] = React.useState<string | null>(null)
   const [busyKey, setBusyKey] = React.useState<string | null>(null)
   const [employeeId, setEmployeeId] = React.useState('')
-  const [stopReason, setStopReason] = React.useState('\u4e2a\u4eba\u7533\u8bf7\u505c\u4fdd')
+  const [stopReason, setStopReason] = React.useState(FALLBACK_STOP_REASONS[0])
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -245,7 +264,7 @@ export function UnitOfficialPanel({
   React.useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState !== 'visible' || sessionPollingRef.current) return
-      if (arePortalChannelsLoggedIn(session, ['hrss', 'medical'])) return
+      if (areUnitPortalChannelsLoggedIn(session, ['hrss', 'medical'])) return
       sessionPollingRef.current = true
       void refreshSession().finally(() => {
         sessionPollingRef.current = false
@@ -271,7 +290,7 @@ export function UnitOfficialPanel({
   React.useEffect(() => {
     if (!session?.channels) return
     for (const key of ['hrss', 'medical'] as const) {
-      if (session.channels[key]?.available || openedPortalsRef.current[key]) continue
+      if (session.channels[key]?.unitLoggedIn === true || openedPortalsRef.current[key]) continue
       openedPortalsRef.current[key] = true
       try {
         const storageKey = `ihui:social-insurance:unit-auto-open:${key}`
@@ -324,7 +343,7 @@ export function UnitOfficialPanel({
         toast.error(t('readLoginFail'))
         return false
       }
-      if (arePortalChannelsLoggedIn(fresh, needed)) return true
+      if (areUnitPortalChannelsLoggedIn(fresh, needed)) return true
       return queueLoginResume(needed, action)
     },
     [queueLoginResume, refreshSession],
@@ -333,7 +352,7 @@ export function UnitOfficialPanel({
   React.useEffect(() => {
     const pending = pendingResumeRef.current
     if (!pending || resumeRunningRef.current || busyKey) return
-    if (!arePortalChannelsLoggedIn(session, pending.channels)) return
+    if (!areUnitPortalChannelsLoggedIn(session, pending.channels)) return
     pendingResumeRef.current = null
     resumeRunningRef.current = true
     void pending
@@ -355,7 +374,30 @@ export function UnitOfficialPanel({
 
   const maxMaterials = meta.length > 0 ? Math.max(...meta.map((item) => item.maxMaterials)) : 3
 
-  const createAndRunStop = async (jobType: string, options: { autoResumed?: boolean } = {}) => {
+  // 停保原因选项以 /stop-options 返回的官方口径为唯一来源；接口没给出时用中文兜底
+  const reasonOptions = React.useMemo(() => {
+    const merged: string[] = []
+    for (const item of meta) {
+      if (!UNIT_STOP_TYPES.includes(item.jobType)) continue
+      for (const option of item.options ?? []) {
+        if (option && !merged.includes(option)) merged.push(option)
+      }
+    }
+    return merged.length > 0 ? merged : FALLBACK_STOP_REASONS
+  }, [meta])
+
+  // 官方选项加载后，若当前选的原因不在官方列表里（或为空），自动回到默认项
+  React.useEffect(() => {
+    if (reasonOptions.length === 0) return
+    if (reasonOptions.includes(stopReason)) return
+    const preferred = meta.find((item) => UNIT_STOP_TYPES.includes(item.jobType))?.defaultReason
+    setStopReason(preferred && reasonOptions.includes(preferred) ? preferred : reasonOptions[0])
+  }, [meta, reasonOptions, stopReason])
+
+  const createAndRunStop = async (
+    jobType: string,
+    options: { autoResumed?: boolean } = {},
+  ) => {
     if (busyKey) return
     if (!employeeId) {
       toast.error(t('pickEmployee'))
@@ -369,14 +411,21 @@ export function UnitOfficialPanel({
       )
       if (!ready) return
     }
+    const fileList = [...materials]
     setBusyKey(`${jobType}:${employeeId}`)
     try {
       const created = await api<{ job: JobRow }>(`${OFFICIAL}/jobs`, {
         method: 'POST',
         body: JSON.stringify({ periodMonth: period, jobType, employeeId, stopReason }),
       })
-      if (materials.length > 0 && !(created.job.materials?.length ?? 0)) {
-        await uploadMaterials(created.job.id, materials)
+      // 建任务时系统会自动生成一份申请材料；用户自选的材料只要还没挂载过就照常上传
+      const pending = pendingOfficialMaterials(created.job.materials, fileList)
+      if (pending.length > 0) {
+        await uploadMaterials(created.job.id, pending)
+      }
+      if (fileList.length > 0) {
+        setMaterials([])
+        setFileInputKey((key) => key + 1)
       }
       await ensureCalibrated(jobType, item ? t(item.label) : t('stopDefault'), created.job.id)
       const result = await api<{
@@ -388,8 +437,6 @@ export function UnitOfficialPanel({
       toast.success(
         t('itemDone', { label: item ? t(item.label) : t('stopDefault'), official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
       )
-      setMaterials([])
-      setFileInputKey((key) => key + 1)
       await load()
       await onChanged?.()
     } catch (err) {
@@ -411,7 +458,10 @@ export function UnitOfficialPanel({
     }
   }
 
-  const runExisting = async (job: JobRow, options: { autoResumed?: boolean } = {}) => {
+  const runExisting = async (
+    job: JobRow,
+    options: { autoResumed?: boolean; materialsReady?: boolean } = {},
+  ) => {
     if (busyKey) return
     const channels = neededPortalChannels([job.channel])
     if (!options.autoResumed && channels.length > 0) {
@@ -419,9 +469,13 @@ export function UnitOfficialPanel({
       if (!ready) return
     }
     setBusyKey(job.id)
+    let uploadedHere = false
     try {
-      if (materials.length > 0 && !(job.materials?.length ?? 0)) {
-        await uploadMaterials(job.id, materials)
+      const fileList = [...materials]
+      const pending = options.materialsReady ? [] : pendingOfficialMaterials(job.materials, fileList)
+      if (pending.length > 0) {
+        await uploadMaterials(job.id, pending)
+        uploadedHere = true
         setMaterials([])
         setFileInputKey((key) => key + 1)
       }
@@ -439,7 +493,9 @@ export function UnitOfficialPanel({
       await onChanged?.()
     } catch (err) {
       if (!options.autoResumed && channels.length > 0 && isPreCommitLoginFailure(err)) {
-        const queued = await queueLoginResume(channels, () => runExisting(job, { autoResumed: true }))
+        const queued = await queueLoginResume(channels, () =>
+          runExisting(job, { autoResumed: true, materialsReady: options.materialsReady || uploadedHere }),
+        )
         if (queued) {
           await load()
           await onChanged?.()
@@ -570,9 +626,10 @@ export function UnitOfficialPanel({
         {CHANNEL_ITEMS.map((item) => {
           const state = channels?.[item.key]
           const available = state?.available ?? false
-          const loggedIn = state?.loggedIn === true
-          const portal =
-            item.key === 'hrss' || item.key === 'medical' ? UNIT_PORTALS[item.key] : null
+          const isPortalChannel = item.key === 'hrss' || item.key === 'medical'
+          // 人社/医保看「单位网厅」登录态：号池里的个人网厅会话不能冒充单位已登录
+          const loggedIn = isPortalChannel ? state?.unitLoggedIn === true : state?.loggedIn === true
+          const portal = isPortalChannel ? UNIT_PORTALS[item.key] : null
           return (
             <div
               key={item.key}
@@ -598,9 +655,11 @@ export function UnitOfficialPanel({
               <p className="mt-1 break-all text-muted-foreground">
                 {loggedIn
                   ? t('loggedInUrl', { url: state?.url ?? '' })
-                  : available
-                    ? (state?.message ?? t('openedPending'))
-                    : (state?.message ?? t('checkingLogin'))}
+                  : isPortalChannel && state?.poolManaged
+                    ? t('unitLoginPending')
+                    : available
+                      ? (state?.message ?? t('openedPending'))
+                      : (state?.message ?? t('checkingLogin'))}
               </p>
             </div>
           )
@@ -639,11 +698,11 @@ export function UnitOfficialPanel({
               value={stopReason}
               onChange={(e) => setStopReason(e.target.value)}
             >
-              <option value="\u4e2a\u4eba\u7533\u8bf7\u505c\u4fdd">{t('reasonPersonal')}</option>
-              <option value="\u89e3\u9664\u52b3\u52a8\u5408\u540c">{t('reasonTerminate')}</option>
-              <option value="\u7ec8\u6b62\u52b3\u52a8\u5408\u540c">{t('reasonEnd')}</option>
-              <option value="\u8fbe\u5230\u6cd5\u5b9a\u9000\u4f11\u5e74\u9f84">{t('reasonRetire')}</option>
-              <option value="\u5176\u4ed6">{t('reasonOther')}</option>
+              {reasonOptions.map((option) => (
+                <option key={option} value={option}>
+                  {STOP_REASON_LABEL_KEYS[option] ? t(STOP_REASON_LABEL_KEYS[option]) : option}
+                </option>
+              ))}
             </NativeSelect>
           </label>
           {STOP_ITEMS.map((item) => (

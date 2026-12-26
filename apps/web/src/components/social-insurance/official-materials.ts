@@ -26,6 +26,19 @@ export function checkOfficialMaterialFiles(files: File[], max: number): Official
   return { ok: true }
 }
 
+/**
+ * 挑出任务还没挂载过的所选参保材料（按文件名比对）。
+ * 任务建好时系统会自动生成一份申请材料，不能因为“已有材料”就把用户自选的材料挡掉；
+ * 登录续办重放时，已经上传过的同名文件会被滤掉，不重复上传。
+ */
+export function pendingOfficialMaterials(
+  existing: readonly { name?: string | null }[] | null | undefined,
+  files: readonly File[],
+): File[] {
+  const names = new Set((existing ?? []).map((item) => (item.name ?? '').trim()))
+  return files.filter((file) => !names.has(file.name.trim()))
+}
+
 /** 逐份上传参保材料；失败时抛出带可读原因的 Error。 */
 export async function uploadOfficialJobMaterials(
   apiBase: string,
