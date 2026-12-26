@@ -12,7 +12,7 @@ import { eq, desc, and, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../../db/index.js'
 import { monitorAlerts } from '@ihui/database'
-import { requireAdmin, requireAdminWithoutTotp } from '../../plugins/require-permission.js'
+import { requireAdminWithoutTotp } from '../../plugins/require-permission.js'
 import { success, error, parseOrThrow, emptyToUndefined } from '../../utils/response.js'
 import { idParamSchema } from './_shared.js'
 
@@ -191,55 +191,62 @@ export const monitorRoutes: FastifyPluginAsync = async (server) => {
       return reply.send(success({ list, total: totalRow?.c ?? 0 }))
     },
   )
-  server.get('/admin/monitor/redis', { preHandler: requireAdmin }, async (_request, reply) => {
-    const redis = server.redis
+  server.get(
+    '/admin/monitor/redis',
+    { preHandler: requireAdminWithoutTotp },
+    async (_request, reply) => {
+      const redis = server.redis
 
-    // 获取 Redis INFO 完整输出
-    const infoRaw = await redis.info('all')
-    const parsed = parseRedisInfo(infoRaw)
+      // 获取 Redis INFO 完整输出
+      const infoRaw = await redis.info('all')
+      const parsed = parseRedisInfo(infoRaw)
 
-    // 提取数值辅助
-    const num = (section: string, key: string): number => {
-      const val = parsed[section]?.[key]
-      return val ? Number.parseInt(val, 10) : 0
-    }
+      // 提取数值辅助
+      const num = (section: string, key: string): number => {
+        const val = parsed[section]?.[key]
+        return val ? Number.parseInt(val, 10) : 0
+      }
 
-    // 从 Keyspace 汇总总 key 数
-    const keyspace = parsed['Keyspace'] ?? {}
-    const totalKeys = Object.values(keyspace).reduce<number>((sum, line) => {
-      const m = line.match(/keys=(\d+)/)
-      return sum + (m ? Number.parseInt(m[1] ?? '', 10) || 0 : 0)
-    }, 0)
+      // 从 Keyspace 汇总总 key 数
+      const keyspace = parsed['Keyspace'] ?? {}
+      const totalKeys = Object.values(keyspace).reduce<number>((sum, line) => {
+        const m = line.match(/keys=(\d+)/)
+        return sum + (m ? Number.parseInt(m[1] ?? '', 10) || 0 : 0)
+      }, 0)
 
-    // 命中率
-    const hits = num('Stats', 'keyspace_hits')
-    const misses = num('Stats', 'keyspace_misses')
-    const totalOps = hits + misses
-    const hitRate = totalOps > 0 ? Math.round((hits / totalOps) * 10_000) / 100 : 0
-    const missRate = totalOps > 0 ? Math.round((misses / totalOps) * 10_000) / 100 : 0
+      // 命中率
+      const hits = num('Stats', 'keyspace_hits')
+      const misses = num('Stats', 'keyspace_misses')
+      const totalOps = hits + misses
+      const hitRate = totalOps > 0 ? Math.round((hits / totalOps) * 10_000) / 100 : 0
+      const missRate = totalOps > 0 ? Math.round((misses / totalOps) * 10_000) / 100 : 0
 
-    // 并行扫描 keys
-    const [topKeys, byPrefix] = await Promise.all([getTopRedisKeys(redis), getKeysByPrefix(redis)])
+      // 并行扫描 keys
+      const [topKeys, byPrefix] = await Promise.all([
+        getTopRedisKeys(redis),
+        getKeysByPrefix(redis),
+      ])
 
-    return reply.send(
-      success({
-        overview: {
-          totalKeys,
-          usedMemory: num('Memory', 'used_memory'),
-          maxMemory: num('Memory', 'maxmemory'),
-          hitRate,
-          missRate,
-          hits,
-          misses,
-          evictions: num('Stats', 'evicted_keys'),
-          connectedClients: num('Clients', 'connected_clients'),
-          uptime: num('Server', 'uptime_in_seconds'),
-          opsPerSec: num('Stats', 'instantaneous_ops_per_sec'),
-        },
-        topKeys,
-        byPrefix,
-      }),
-    )
-  })
+      return reply.send(
+        success({
+          overview: {
+            totalKeys,
+            usedMemory: num('Memory', 'used_memory'),
+            maxMemory: num('Memory', 'maxmemory'),
+            hitRate,
+            missRate,
+            hits,
+            misses,
+            evictions: num('Stats', 'evicted_keys'),
+            connectedClients: num('Clients', 'connected_clients'),
+            uptime: num('Server', 'uptime_in_seconds'),
+            opsPerSec: num('Stats', 'instantaneous_ops_per_sec'),
+          },
+          topKeys,
+          byPrefix,
+        }),
+      )
+    },
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
