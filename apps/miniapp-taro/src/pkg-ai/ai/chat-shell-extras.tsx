@@ -53,6 +53,7 @@ import { ChatListHeader, ChatThinkingPlaceholder } from './chat-list-extras'
 import { ModelDrawer, AgentDrawer, HistoryDrawer } from './ChatDrawers'
 import AgentTipDialog from './AgentTipDialog'
 import type { ChatScreenMessage, ChatScreenProps } from '@ihui/rn-app'
+import Button from '@/components/Button'
 
 // 端内壳上下文:页级状态/回调按页内局部名 shorthand 传入。
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -233,7 +234,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
 
   const headerNode = (
     <View className="nav-bar safe-area-bottom" style={{ background: 'transparent' }}>
-      <View className="nav-left" onClick={openModelDrawer} hoverClass="opacity-60">
+      <Button variant="bare" className="nav-left" onClick={openModelDrawer} hoverClass="opacity-60">
         {/* 对齐 RN ChatScreen modelBar 的「{模型}: {当前模型}」:选择器此前没有字段名,只有值 */}
         <Text
           style={{
@@ -251,7 +252,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           color="var(--color-muted-foreground)"
           className="nav-arrow"
         />
-      </View>
+      </Button>
       {/* 顶栏标题位(共享屏 header 第一行是产品名,本端此前整块缺失):
           与共享屏同一视觉层级——标题居左组与入口组之间、弱化字号。
           取共享屏同一个键,端内不再自立标题文案。 */}
@@ -260,18 +261,18 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
       </Text>
       <View className="nav-right">
         {agent ? (
-          <View hoverClass="opacity-60" onClick={() => setAgentDrawerVisible(true)}>
+          <Button variant="bare" hoverClass="opacity-60" onClick={() => setAgentDrawerVisible(true)}>
             <Text className="nav-agent">{agent.name}</Text>
-          </View>
+          </Button>
         ) : null}
-        <View hoverClass="opacity-60" onClick={() => setAgentTipVisible(true)}>
+        <Button variant="bare" hoverClass="opacity-60" onClick={() => setAgentTipVisible(true)}>
           <Text
             className="nav-history"
             style={{ fontSize: taroType.strong.fontSize, fontWeight: FONT_WEIGHTS.semibold }}
           >
             ?
           </Text>
-        </View>
+        </Button>
         <Image
           ariaLabel={t('ai.history.title')}
           src={fileIcon}
@@ -280,9 +281,9 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           onClick={() => setHistoryDrawerVisible(true)}
         />
         {messages.length ? (
-          <View hoverClass="opacity-60" onClick={clearChat}>
+          <Button variant="bare" hoverClass="opacity-60" onClick={clearChat}>
             <Text className="nav-clear">{t('ai.clear')}</Text>
-          </View>
+          </Button>
         ) : null}
       </View>
     </View>
@@ -470,7 +471,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         <View className="mx-[8rpx] mb-[8rpx] overflow-hidden ui-popover rounded-md border border-line-container bg-card">
           <ScrollView scrollY showScrollbar={false} className="max-h-[360rpx]">
             {slashCandidates.map((cmd) => (
-              <View
+              <Button variant="bare"
                 key={cmd.id}
                 className="px-[20rpx] py-[14rpx]"
                 hoverClass="opacity-60"
@@ -485,14 +486,14 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
                     {cmd.description}
                   </Text>
                 ) : null}
-              </View>
+              </Button>
             ))}
           </ScrollView>
         </View>
       ) : null}
       <View className="tool-icons">
         {/* `/` 入口:小程序没有键盘斜杠习惯,给一个可见触发钮,点一下即打开候选。 */}
-        <View
+        <Button variant="bare"
           className="tool-icon flex h-[40rpx] w-[40rpx] items-center justify-center"
           hoverClass="opacity-60"
           ariaRole="button"
@@ -505,7 +506,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           >
             /
           </Text>
-        </View>
+        </Button>
         <Image
           ariaLabel={t('ai.materialPopup.title')}
           src={floderInputIcon}
@@ -561,9 +562,9 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         }}
       />
       {thinking ? (
-        <View className="send-btn" onClick={stopGeneration} hoverClass="opacity-60">
+        <Button variant="bare" className="send-btn" onClick={stopGeneration} hoverClass="opacity-60">
           <Text>{t('ai.stop')}</Text>
-        </View>
+        </Button>
       ) : null}
     </View>
   )
@@ -905,7 +906,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           <View className="msg-item assistant">
             <View className="avatar assistant">{t('ai.chatMessageItem.ai')}</View>
             <View className="bubble">
-              <View
+              <Button variant="bare"
                 hoverClass="opacity-60"
                 onClick={() => setStreamActivityExpanded((v: boolean) => !v)}
               >
@@ -919,7 +920,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
                   {t('ai.stream.title')} ({streamActivities.length}){' '}
                   {streamActivityExpanded ? t('ai.chatMessageItem.collapse') : t('ai.tishi.view')}
                 </Text>
-              </View>
+              </Button>
               {streamActivityExpanded ? (
                 <View style={{ marginTop: 'var(--spacing-xs)' }}>
                   {streamActivities.map((a: { id: string; text: string }) => (

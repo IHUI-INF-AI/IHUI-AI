@@ -76,13 +76,13 @@ export default function Comment({
                     {item.content}
                   </Text>
                   <View className="flex justify-end mt-xs">
-                    <View
+                    <Button variant="bare"
                       className="text-label text-primary"
                       hoverClass="opacity-60"
                       onClick={() => onReply?.(item.id)}
                     >
                       <Text>{tt('comment.reply', '回复')}</Text>
-                    </View>
+                    </Button>
                   </View>
                   {item.replies && item.replies.length > 0 && (
                     <View className="mt-sm ml-sm pl-md py-[12rpx] pr-sm bg-muted rounded-md">

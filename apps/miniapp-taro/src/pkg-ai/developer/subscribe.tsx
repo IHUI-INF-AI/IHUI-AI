@@ -13,6 +13,7 @@ import EmptyState from '@/components/EmptyState'
 import { getRnTokens } from '@ihui/design-tokens'
 import { useAppTheme } from '@/lib/theme'
 import { onToast } from '@/host/on-toast'
+import SharedButton from '@/components/Button'
 
 interface DevInfo {
   id: string
@@ -263,13 +264,13 @@ export default function DeveloperSubscribePage() {
                       {m.description || tt('developer.subscribe.noDesc', '暂无描述')}
                     </Text>
                   </View>
-                  <View
+                  <SharedButton variant="bare"
                     className="flex-shrink-0 px-[24rpx] py-[12rpx] text-label font-medium text-[var(--color-brand-accent-deep)] border-[length:2rpx] border-line-selected rounded-xl"
                     onClick={() => handleUseModel(m)}
                     hoverClass="opacity-60"
                   >
                     <Text>{tt('developer.subscribe.use', '使用')}</Text>
-                  </View>
+                  </SharedButton>
                 </View>
               ))}
             </View>

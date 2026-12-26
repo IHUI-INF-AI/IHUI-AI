@@ -5,6 +5,7 @@
 import { View, Text } from '@tarojs/components'
 import { useI18n } from '@/i18n'
 import LineIcon from '@/components/LineIcon'
+import Button from '@/components/Button'
 
 /**
  * 注册页协议同意行 — 对齐共享屏 packages/app/src/features/register/RegisterScreen.tsx 的 agreementRow:
@@ -30,7 +31,7 @@ export default function AgreementRow({
   return (
     <View className="reg-agreement">
       <View className="reg-agreement-main">
-        <View
+        <Button variant="bare"
           ariaRole="button"
           ariaLabel={t('auth.agreeTermsCheckbox')}
           className={`reg-checkbox ${agreed ? 'reg-checkbox-checked' : ''}`}
@@ -39,7 +40,7 @@ export default function AgreementRow({
         >
           {/* 勾选符原为字符「✓」,按图标纪律改用 LineIcon;居中由父级 .reg-checkbox 的 flex 负责 */}
           {agreed ? <LineIcon name="check" size={22} color="var(--color-card)" /> : null}
-        </View>
+        </Button>
         <Text className="reg-agreement-text">
           {t('auth.agreePrefix')}
           <View className="inline-block" hoverClass="opacity-60" onClick={onOpenTerms}>

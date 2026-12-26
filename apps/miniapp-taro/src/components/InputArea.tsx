@@ -57,6 +57,7 @@ import { rpx, toUnit } from '@/utils/rpx'
 // 聚焦态描边:ai-home 的描边画在外层 .search-box-bor 容器上 ⇒ hook 文档的 WRAP 形态②
 // (handlers 留 Textarea,focusStyle 铺容器);取色只有 use-field-focus 那一处。
 import { useFieldFocus } from '@/hooks/use-field-focus'
+import Button from '@/components/Button'
 
 /**
  * 几何档 → 本平台数值的唯一换算点(形状同 `components/IntelligentAssistant.tsx`):
@@ -456,7 +457,7 @@ export default function InputArea({
                   <View key={`img-${index}-${item.imgUrl || index}`} className="imgs-list-item">
                     {/* 删除附件角标:圆形底色与命中盒仍由 .imgs-list-close 类臂负责,
                         里面的叉号换成与 RN `thumbClose` 同一个 lucide 字形(X ⇒ name="x")。 */}
-                    <View
+                    <Button variant="bare"
                       ariaRole="button"
                       ariaLabel={t('chat.imageDelete')}
                       className="imgs-list-close"
@@ -465,7 +466,7 @@ export default function InputArea({
                       onClick={() => handleRemoveImage(index)}
                     >
                       <LineIcon name="x" size={toUnit(INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX)} />
-                    </View>
+                    </Button>
                     {item.fileType === 'document' && item.filename ? (
                       <View
                         style={{
@@ -572,7 +573,7 @@ export default function InputArea({
                   style={{ padding: toUnit(INPUT_AREA_AI_HOME_INLINE_GAP_PX) }}
                 >
                   {EMOJI_LIST.map((e, i) => (
-                    <View
+                    <Button variant="bare"
                       key={i}
                       className="flex items-center justify-center"
                       // 字级 rpx(32) 留在端内:16 这一档两端共享(RN 图标墨迹同为 16),
@@ -586,7 +587,7 @@ export default function InputArea({
                       hoverClass="opacity-60"
                     >
                       <Text>{e}</Text>
-                    </View>
+                    </Button>
                   ))}
                 </View>
               </ScrollView>
@@ -607,7 +608,7 @@ export default function InputArea({
               }}
             >
               {/* 语音切换按钮 search-box1:50rpx×48rpx */}
-              <View
+              <Button variant="bare"
                 ariaRole="button"
                 ariaLabel={t('aiMultimodal.audioMode')}
                 className={cn('search-box1', mode === 'voice' ? 'active' : '')}
@@ -631,7 +632,7 @@ export default function InputArea({
                   name={mode === 'voice' ? 'keyboard' : 'mic'}
                   size={toUnit(INPUT_AREA_GLYPH_MD_PX)}
                 />
-              </View>
+              </Button>
 
               {/* textarea search-input(对齐原项目 textarea.search-input)
                   始终渲染:语音模式时通过 position:absolute + zIndex:-1 隐藏(对齐原项目 disabled 控制逻辑) */}
@@ -797,7 +798,7 @@ export default function InputArea({
                 }}
               >
                 {/* 附件按钮 search-box2:44rpx×44rpx,默认可见,isShowIcon 只控制旋转 */}
-                <View
+                <Button variant="bare"
                   ariaRole="button"
                   ariaLabel={t('a11y.addAttachment')}
                   className="search-box2"
@@ -824,7 +825,7 @@ export default function InputArea({
                       color={isShowIcon ? 'var(--color-cta-foreground)' : undefined}
                     />
                   </View>
-                </View>
+                </Button>
 
                 {/* 清空 + 发送 search-box3 */}
                 <View className="search-box3">
@@ -844,7 +845,7 @@ export default function InputArea({
                   {/* 发送按钮:与 RN `<Send>`、web 发送钮同一组档 —— 方块 `GEOMETRY_PX.controlBox`(32)
                       实底 cta + 配对前景,墨迹 `controlGlyph`(14)。此前本端是 25 的裸图标 + 品牌绿前景,
                       而 RN/web 是 32 黑底白字方块的同一枚控件,即"两端还是不一样"里最显眼的一格。 */}
-                  <View
+                  <Button variant="bare"
                     ariaRole="button"
                     ariaLabel={t('chat.send')}
                     className="flex items-center justify-center ml-sm rounded-md bg-cta text-cta-foreground"
@@ -861,7 +862,7 @@ export default function InputArea({
                       size={toUnit(INPUT_AREA_CONTROL_GLYPH_PX)}
                       color="var(--color-cta-foreground)"
                     />
-                  </View>
+                  </Button>
                 </View>
               </View>
             </View>
@@ -879,14 +880,14 @@ export default function InputArea({
           <View className="flex flex-wrap p-sm">
             {EMOJI_LIST.map((e, i) => (
               // 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈
-              <View
+              <Button variant="bare"
                 key={i}
                 className="w-11 h-11 flex items-center justify-center text-display"
                 onClick={() => handleEmojiPick(e)}
                 hoverClass="opacity-60"
               >
                 <Text>{e}</Text>
-              </View>
+              </Button>
             ))}
           </View>
         </ScrollView>
@@ -895,7 +896,7 @@ export default function InputArea({
       <View className="flex items-center w-full">
         <View className="flex items-center mr-sm flex-shrink-0">
           {/* 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈 */}
-          <View
+          <Button variant="bare"
             ariaRole="button"
             ariaLabel={t(mode === 'text' ? 'aiMultimodal.audioMode' : 'aiMultimodal.textMode')}
             className={`w-9 h-9 flex items-center justify-center rounded-md ${mode === 'voice' ? 'text-primary' : 'text-muted-foreground'}`}
@@ -909,7 +910,7 @@ export default function InputArea({
               size={toUnit(INPUT_AREA_GLYPH_MD_PX)}
               color={mode === 'voice' ? 'var(--color-primary)' : 'var(--color-muted-foreground)'}
             />
-          </View>
+          </Button>
         </View>
 
         {mode === 'text' ? (
@@ -963,7 +964,7 @@ export default function InputArea({
         <View className="flex items-center ml-sm flex-shrink-0">
           {mode === 'text' ? (
             // 开关钮载体 = 矢量(AGENTS §4「UI 图标一律用矢量图标库,禁止 emoji 充当图标」);命中盒 w-9 h-9 / 圆角档 rounded-md / 开合两态色档与原字符实现同档,墨迹取本文件既有具名档 ⇒ 不新增端内数字
-            <View
+            <Button variant="bare"
               ariaRole="button"
               ariaLabel={t('common.actions')}
               className={`min-w-[88rpx] min-h-[88rpx] flex items-center justify-center rounded-md ${showEmoji ? 'text-primary' : 'text-muted-foreground'}`}
@@ -975,11 +976,11 @@ export default function InputArea({
                 size={toUnit(INPUT_AREA_GLYPH_MD_PX)}
                 color={showEmoji ? 'var(--color-primary)' : 'var(--color-muted-foreground)'}
               />
-            </View>
+            </Button>
           ) : null}
           <View className="flex flex-col items-center ml-xs">
             {/* 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈 */}
-            <View
+            <Button variant="bare"
               ariaRole="button"
               ariaLabel={t('a11y.addAttachment')}
               className="w-9 h-9 flex items-center justify-center rounded-md text-muted-foreground"
@@ -988,7 +989,7 @@ export default function InputArea({
             >
               {/* 与 RN `PlusButton`(附件槽位)同字形:lucide Plus */}
               <LineIcon name="plus" size={toUnit(INPUT_AREA_GLYPH_MD_PX)} />
-            </View>
+            </Button>
             <Text className="text-badge text-muted-foreground leading-none mt-[4rpx]">
               {t('messageInput.addFile')}
             </Text>
@@ -997,13 +998,13 @@ export default function InputArea({
 
         {mode === 'text' ? (
           // active:bg-primary 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈
-          <View
+          <Button variant="bare"
             className={`ml-sm px-lg h-9 leading-9 rounded-md text-body flex-shrink-0 ${canSend ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground'}`}
             onClick={handleSend}
             hoverClass="opacity-60"
           >
             <Text>{t('messageInput.send')}</Text>
-          </View>
+          </Button>
         ) : null}
       </View>
     </View>

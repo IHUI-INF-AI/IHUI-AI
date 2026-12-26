@@ -170,13 +170,13 @@ export default function ForgotPassword() {
                       onInput={(e) => setCode(e.detail.value)}
                     />
                   </View>
-                  <View
+                  <Button variant="bare"
                     className={`fp-codebtn ${codeBtnDisabled ? 'fp-codebtn-disabled' : ''}`}
                     hoverClass="opacity-60"
                     onClick={sendCode}
                   >
                     <Text className="fp-codebtn-text">{codeBtnText}</Text>
-                  </View>
+                  </Button>
                 </View>
               </View>
             </>

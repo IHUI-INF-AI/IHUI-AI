@@ -5,6 +5,7 @@
 // 部分收敛保留段:开发者密码行(RN 数据模型无 password,无法两端显式传值 ⇒ 按用户裁决不迁、
 // 不用"可选 prop+缺省"掩盖单端;留页内本地组件,其余行走共享信息卡)。
 import { View, Text } from '@tarojs/components'
+import Button from '@/components/Button'
 
 interface DevPasswordCardProps {
   title: string
@@ -29,13 +30,13 @@ export default function DevPasswordCard({
         <Text className="flex-1 min-w-none text-body text-foreground overflow-hidden ihui-ellipsis whitespace-nowrap">
           {value || '-'}
         </Text>
-        <View
+        <Button variant="bare"
           className="pl-[16rpx] shrink-0 text-body text-[var(--color-brand)]"
           hoverClass="opacity-60"
           onClick={onCopy}
         >
           <Text>{copyLabel}</Text>
-        </View>
+        </Button>
       </View>
     </View>
   )
