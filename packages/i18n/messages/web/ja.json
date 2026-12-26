@@ -33,6 +33,10 @@
     "prevPageAriaLabel": "前のページ",
     "pageAriaLabel": "{page} ページ",
     "nextPageAriaLabel": "次のページ"
+,
+    "prevPage": "前へ"
+,
+    "nextPage": "次へ"
   },
   "onboarding": {
     "capabilityMarket": "機能マーケット",
@@ -24966,6 +24970,8 @@
       "memberLoadFailed": "メンバーの読み込みに失敗しました",
       "loadingMembers": "メンバーを読み込み中...",
       "retry": "再試行"
+,
+      "confirmRemoveMember": "このメンバーをグループから削除しますか？"
     },
     "letters": {
       "delete": "削除",
@@ -24986,6 +24992,8 @@
       "sendFailed": "メッセージの送信に失敗しました",
       "deleteSuccess": "メッセージを削除しました",
       "deleteFailed": "メッセージの削除に失敗しました。後でもう一度お試しください。"
+,
+      "loadOlder": "以前のメッセージを読み込む"
     },
     "live": {
       "allCategories": "すべてのカテゴリ",
@@ -32060,6 +32068,8 @@
       "rescheduled": "{time} に変更しました",
       "cancelPrompt": "この予約を取り消しますか?取り消すと投稿されません。",
       "cancelled": "取り消しました"
+,
+      "loadFailed": "公開履歴の読み込みに失敗しました。後でもう一度お試しください。"
     },
     "new": {
       "clearAll": "すべて解除",

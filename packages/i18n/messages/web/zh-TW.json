@@ -33,6 +33,10 @@
     "prevPageAriaLabel": "上一頁",
     "pageAriaLabel": "第 {page} 頁",
     "nextPageAriaLabel": "下一頁"
+,
+    "prevPage": "上一頁"
+,
+    "nextPage": "下一頁"
   },
   "onboarding": {
     "capabilityMarket": "能力市場",
@@ -24977,6 +24981,8 @@
       "memberLoadFailed": "成員載入失敗",
       "loadingMembers": "載入成員中...",
       "retry": "重試"
+,
+      "confirmRemoveMember": "確定要將該成員移出群組嗎？"
     },
     "letters": {
       "delete": "刪除",
@@ -24997,6 +25003,8 @@
       "sendFailed": "私信發送失敗",
       "deleteSuccess": "已刪除私信",
       "deleteFailed": "刪除私信失敗，請稍後重試"
+,
+      "loadOlder": "載入更早的訊息"
     },
     "live": {
       "allCategories": "全部分類",
@@ -32071,6 +32079,8 @@
       "rescheduled": "已改期至 {time}",
       "cancelPrompt": "確認取消這條任務的排期?取消後不會發佈。",
       "cancelled": "已取消"
+,
+      "loadFailed": "載入發布歷史失敗，請稍後重試"
     },
     "new": {
       "clearAll": "清空",

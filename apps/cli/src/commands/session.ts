@@ -21,6 +21,8 @@ const SESSION_FORMATS = createSessionFormatRegistry();
 
 export interface Session {
   id: string;
+  /** 用户可读会话名（/name 设置，用于 /sessions 列表与恢复辨识） */
+  name?: string;
   createdAt: string;
   updatedAt: string;
   workspacePath: string;
