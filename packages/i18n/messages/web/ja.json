@@ -4245,7 +4245,6 @@
         "topics": {
           "backToLearn": "学習管理に戻る",
           "cancel": "キャンセル",
-          "cidListPlaceholder": "例: uuid1, uuid2",
           "colActions": "操作",
           "colImage": "カバー",
           "colPrice": "価格",
@@ -4260,10 +4259,8 @@
           "deleteSuccess": "削除しました",
           "edit": "編集",
           "editTitle": "トピックを編集",
-          "fieldCidList": "コースカテゴリ（複数ID選択）",
           "fieldDescription": "説明",
           "fieldImage": "カバー",
-          "fieldLidList": "学習レベル（複数ID選択）",
           "fieldOriginalPrice": "定価",
           "fieldPrice": "価格",
           "fieldShowIndex": "トップページ表示",
@@ -4272,11 +4269,9 @@
           "fieldStatus": "ステータス",
           "fieldTitle": "タイトル",
           "imageUploadPlaceholder": "カバー画像をアップロード",
-          "lidListPlaceholder": "例: uuid1, uuid2",
           "loading": "読み込み中...",
           "next": "次のページ",
           "noData": "トピックがありません",
-          "noEndpoint": "トピックエンドポイントがです",
           "pageOf": "{page} / {totalPages} ページ",
           "prev": "前のページ",
           "save": "保存",
@@ -4288,7 +4283,13 @@
           "title": "トピック",
           "titleRequired": "タイトルはです",
           "total": "{total}",
-          "updateSuccess": "更新しました"
+          "updateSuccess": "更新しました",
+          "searchPlaceholder": "トピックを検索...",
+          "allStatus": "すべての状態",
+          "priceInvalid": "価格の形式が正しくありません（小数2桁まで）",
+          "originalPriceInvalid": "定価の形式が正しくありません（小数2桁まで）",
+          "sortInvalid": "並び順は0以上の整数で入力してください",
+          "loadFailed": "トピック一覧の読み込みに失敗しました"
         }
       },
       "organization": {

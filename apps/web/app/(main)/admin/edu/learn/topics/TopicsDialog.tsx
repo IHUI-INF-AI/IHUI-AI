@@ -22,7 +22,6 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 import { selectClass, textareaClass } from '@/lib/edu'
-import { splitIds } from '@/lib/split-ids'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import type { TForm, Topic } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
@@ -93,24 +92,6 @@ export function TopicsDialog({
                 setForm({ ...form, image: typeof v === 'string' ? v : (v[0] ?? '') })
               }
               placeholder={t('imageUploadPlaceholder')}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="t-cid">{t('fieldCidList')}</Label>
-            <Input
-              id="t-cid"
-              value={form.cidList.join(',')}
-              onChange={(e) => setForm({ ...form, cidList: splitIds(e.target.value) })}
-              placeholder={t('cidListPlaceholder')}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="t-lid">{t('fieldLidList')}</Label>
-            <Input
-              id="t-lid"
-              value={form.lidList.join(',')}
-              onChange={(e) => setForm({ ...form, lidList: splitIds(e.target.value) })}
-              placeholder={t('lidListPlaceholder')}
             />
           </div>
           <div className="space-y-2">
