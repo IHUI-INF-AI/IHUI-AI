@@ -262,6 +262,11 @@ import {
 // 旧实现只调 alignSharedIndex,于是"索引已对齐、磁盘仍缺"会留下假 `D ` / 编译缺文件;本层在索引
 // 对齐后按"磁盘仍缺才 checkout HEAD -- <path>"补最后一格,判据不在这里另抄第二份。
 import { alignLandingPaths } from './lib/landing-worktree-align.mjs'
+// 删除档自动登记防回潮台账(2026-12-26 回潮根治):删除必须记账,判据与格式只有一份(lib)。
+import {
+  appendDeletionNoticeRows,
+  INTENTIONAL_FILE_DELETION_FILE,
+} from './lib/intentional-file-deletion.mjs'
 import {
   analyze as staleAncestorAnalysis,
   ancestorCommits,
@@ -4088,6 +4093,8 @@ async function main() {
   let gatesPassedOnce = false
   // 先验后落:通过的那一轮的结论存在这里,供 CAS 成功后原样打出(pre 本身活在循环块内)。
   let lastFace = null
+  // 删除档自动登记的台账路径(仅当本轮确实往台账追加了新行;成功后与声明路径一并回写索引/磁盘)。
+  let ledgerAutoPath = null
   for (let attempt = 1; attempt <= MAX_CAS_ATTEMPTS; attempt++) {
     const head = git(['rev-parse', 'HEAD'], { root })
     const clobber = clobberedPaths(paths, base, head, { root })
@@ -4114,6 +4121,25 @@ async function main() {
     // 删除档(G-926):声明要从树里摘掉的路径走底层 commitTreeWithIndex 的删除出口
     // (`{path, deleted:true}`,两条护栏住在那一层,不在这里复刻)。
     for (const p of removePaths) entries.push({ path: p, deleted: true })
+    // 删除必须记账(2026-12-26 回潮根治):LAND_REMOVE_PATHS 摘掉的路径在同一枚提交里
+    // 自动写入防回潮台账,台账与删除同生共死;不再依赖调用方事后补记录。
+    ledgerAutoPath = null
+    if (removePaths.length > 0 && !removePaths.includes(INTENTIONAL_FILE_DELETION_FILE) && !paths.includes(INTENTIONAL_FILE_DELETION_FILE)) {
+      const ledgerOid = headBlobOf(head, INTENTIONAL_FILE_DELETION_FILE, { root })
+      const ledgerText = ledgerOid === ABSENT ? '' : git(['cat-file', 'blob', ledgerOid], { root, raw: true })
+      const appended = appendDeletionNoticeRows(ledgerText, removePaths, {
+        reason: '对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书',
+      })
+      if (!appended.ok) {
+        console.error(`❌ 防回潮台账自动登记失败 ⇒ 拒绝落地(未创建任何 commit):${appended.why}`)
+        process.exit(2)
+      }
+      if (appended.added.length > 0) {
+        const ledgerNewOid = writeBlob(appended.text, { root })
+        entries.push({ path: INTENTIONAL_FILE_DELETION_FILE, blob: ledgerNewOid })
+        ledgerAutoPath = INTENTIONAL_FILE_DELETION_FILE
+      }
+    }
     const made = commitTreeWithIndex({
       root,
       parent: head,
@@ -4395,14 +4421,18 @@ async function main() {
   //    过的一律不动并点名(§12)。失败/让路逐条打印并**影响退出码**,不静默:
   //      failed / lockAbandoned / alignFailed ⇒ 1(落地已在 HEAD,但回写没做完)
   //      undetermined / skipped(归属他人)⇒ 2(未判定/让路,不冒充完成)
+  const alignPaths = ledgerAutoPath ? paths.concat(removePaths, ledgerAutoPath) : paths.concat(removePaths)
   const landingAlign = alignLandingPaths({
     root,
-    paths: paths.concat(removePaths),
+    paths: alignPaths,
     parentRef: parentSha,
   })
   console.log(
-    `✅ 主索引 + 工作树已对齐 ${landingAlign.aligned.length}/${paths.concat(removePaths).length} 路径(索引 ${landingAlign.aligned.length} / checkout ${landingAlign.checkedOut.length})`,
+    `✅ 主索引 + 工作树已对齐 ${landingAlign.aligned.length}/${alignPaths.length} 路径(索引 ${landingAlign.aligned.length} / checkout ${landingAlign.checkedOut.length})`,
   )
+  if (ledgerAutoPath) {
+    console.log(`🧾 防回潮台账已随删除同批登记:${ledgerAutoPath}`)
+  }
   if ((landingAlign.removedFromDisk?.length ?? 0) > 0) {
     console.log(
       `🧹 已清理 ${landingAlign.removedFromDisk.length} 个已删路径的磁盘旧副本(与父提交逐字节相同的纯残留,防下次整工作区收口回潮)`,
@@ -4554,7 +4584,7 @@ export function uiRoutesFreshnessNotice({ root, paths }) {
 const SELF_TEST_PLAN = [
   {
     id: 'ST1',
-    name: '正控:摘一枚基线在位的跟踪件 ⇒ 树里没有、盘上字节未变、反向自证留痕',
+    name: '正控:摘一枚基线在位的跟踪件 ⇒ 树里没有、磁盘纯残骸清掉、台账同批登记、反向自证留痕',
     expect: 'accept',
   },
   {
@@ -4712,13 +4742,13 @@ async function runSelfTest() {
   }
 
   await one('ST1', SELF_TEST_PLAN[0].name, (dir) => {
-    const before = readFileSync(join(dir, 'gone.txt'), 'utf8')
     const r = stRun(dir, { remove: 'gone.txt' })
     if (r.rc !== 0) return `正控必须放行,实得 rc=${r.rc}:${r.out.slice(0, 300)}`
     if (stTreeHas(dir, 'gone.txt')) return '落地后 gone.txt 仍在 HEAD 树里 ⇒ 删除没生效'
-    const after = readFileSync(join(dir, 'gone.txt'), 'utf8')
-    if (after !== before)
-      return `工作树字节被改动(取消跟踪≠删盘上文件):${JSON.stringify(before)} ⇒ ${JSON.stringify(after)}`
+    if (existsSync(join(dir, 'gone.txt')))
+      return '磁盘旧副本还在(与父提交逐字节相同的纯残骸必须清掉,否则下次整工作区快照会把它带回 HEAD)'
+    const ledger = stGit(dir, ['show', 'HEAD:scripts/data/intentional-file-deletions.jsonl'])
+    if (!ledger.includes('gone.txt')) return '防回潮台账未随删除同批登记 gone.txt'
     if (!r.out.includes('反向自证')) return '输出里没有"反向自证"留痕行 ⇒ 自证可见性丢失'
     return null
   })
@@ -4755,8 +4785,8 @@ async function runSelfTest() {
     const treeKeep = stGit(dir, ['show', 'HEAD:keep.txt'])
     if (!treeKeep.includes('v2'))
       return `树里 keep.txt 不是新内容:${JSON.stringify(treeKeep.slice(0, 80))}`
-    if (readFileSync(join(dir, 'gone.txt'), 'utf8') !== 'to be untracked\n')
-      return 'gone.txt 盘上字节被改动'
+    if (existsSync(join(dir, 'gone.txt')))
+      return 'gone.txt 盘上旧副本未被清理(应只清理与父提交逐字节相同的纯残骸)'
     return null
   })
 
@@ -4765,8 +4795,8 @@ async function runSelfTest() {
     if (r.rc !== 0) return `嵌套路径摘除必须放行,实得 rc=${r.rc}:${r.out.slice(0, 300)}`
     if (stTreeHas(dir, 'sub/stay.txt')) return 'sub/stay.txt 仍在树里'
     if (!stTreeHas(dir, 'keep.txt')) return '无关文件 keep.txt 被连带摘掉'
-    if (readFileSync(join(dir, 'sub', 'stay.txt'), 'utf8') !== 'stay\n')
-      return 'sub/stay.txt 盘上字节被改动'
+    if (existsSync(join(dir, 'sub', 'stay.txt')))
+      return 'sub/stay.txt 盘上旧副本未被清理'
     return null
   })
 
