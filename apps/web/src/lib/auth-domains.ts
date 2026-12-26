@@ -79,6 +79,22 @@ function extractHost(origin: string): string {
 }
 
 /**
+ * 判断 OAuth 扫码回调落点 origin 是否可信：
+ * 只允许当前页 origin、主域(aizhs.top / www)与认证子域(bsm.aizhs.top)，
+ * 避免飞书扫码回调落在认证子域时被同源判据误拦，同时挡住外站开放重定向。
+ */
+export function isTrustedOAuthCallbackOrigin(
+  targetOrigin: string,
+  currentOrigin: string = typeof window !== 'undefined' ? window.location.origin : '',
+): boolean {
+  if (!targetOrigin) return false
+  if (currentOrigin && targetOrigin === currentOrigin) return true
+  const host = extractHost(targetOrigin)
+  if (!host) return false
+  return isMainDomainHost(host) || isAuthSubdomainHost(host)
+}
+
+/**
  * 构造认证子域上的 OAuth 启动 URL
  * @param platform 平台标识
  * @param returnTo 登录成功后的回跳地址(主域上的页面)

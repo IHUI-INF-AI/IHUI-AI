@@ -10,6 +10,7 @@ import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { getPlatformConfig } from '@/lib/third-party-config'
+import { isTrustedOAuthCallbackOrigin } from '@/lib/auth-domains'
 import { ensureOAuthConsentRecorded, generateState, saveOAuthState } from '@/lib/oauth-utils'
 import { loadFeishuQrSdk, type FeishuQrInstance } from './sdk-loader'
 import { UnconfiguredState, ErrorState, QR_PANEL_BOX } from './WechatQrPanel'
@@ -78,8 +79,9 @@ export function FeishuQrPanel({ refreshKey }: FeishuQrPanelProps) {
       if (typeof url === 'string' && (url.includes('code=') || url.includes('state='))) {
         try {
           const u = new URL(url, window.location.origin)
-          // 只接受回本源的落点:否则一条消息就成了开放重定向,把带 code 的 URL 整条送给外站。
-          if (u.searchParams.get('code') && u.origin === window.location.origin) {
+          // 只接受受信任落点(当前页/主域/认证子域):否则一条消息就成了开放重定向,
+          // 把带 code 的 URL 整条送给外站;生产回调登记在 bsm.aizhs.top,不能只认当前 origin。
+          if (u.searchParams.get('code') && isTrustedOAuthCallbackOrigin(u.origin)) {
             window.location.href = u.toString()
           }
         } catch {
