@@ -201,6 +201,8 @@ export const UPLOAD_AUDIO_MIME_BY_EXT: Readonly<Record<string, string>> = {
 /** 仅渲染/文本导出需要的档(不在上传白名单;不得据此放行上传)。 */
 const RENDER_ONLY_MIME_BY_EXT: Readonly<Record<string, string>> = {
   svg: 'image/svg+xml',
+  tif: 'image/tiff',
+  tiff: 'image/tiff',
   heic: 'image/heic',
   heif: 'image/heif',
   html: 'text/html',

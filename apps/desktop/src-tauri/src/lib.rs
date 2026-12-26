@@ -2768,6 +2768,7 @@ fn mime_from_extension(path: &str) -> String {
         "svg" => "image/svg+xml".to_string(),
         "bmp" => "image/bmp".to_string(),
         "ico" => "image/x-icon".to_string(),
+        "tif" | "tiff" => "image/tiff".to_string(),
         "avif" => "image/avif".to_string(),
         "heic" => "image/heic".to_string(),
         "heif" => "image/heif".to_string(),
@@ -6521,13 +6522,8 @@ fn purge_legacy_file_associations() {
                 cleared.push(ext);
             }
         }
-        // 键名是安装器写的 Applications\<PRODUCTNAME>.exe,不是当前二进制的 ihui-app.exe。
-        if let Ok(k) = hkcu.open_subkey_with_flags("Software\\Classes\\Applications\\智汇AI.exe\\SupportedTypes", flags) {
-            let _ = k.delete_value(ext);
-        }
-        if let Ok(k) = hkcu.open_subkey_with_flags("Software\\IHUI\\Capabilities\\FileAssociations", flags) {
-            let _ = k.delete_value(ext);
-        }
+        // 只清旧 IHUI.Archive 候选值;zip/tar/gz/tgz 已由 DOCUMENT_EXTS 重新登记为 IHUI.Document,
+        // 不再删除 SupportedTypes / Capabilities,否则启动中途崩溃会把这 4 项新关联一起带丢。
     }
     // 压缩包 ProgId 本体一并收掉(扩展名都不注册了,留着这条只是死候选)。
     let _ = hkcu.delete_subkey_all("Software\\Classes\\IHUI.Archive");
@@ -6607,11 +6603,11 @@ fn ensure_file_associations_registered() {
         ".xsd", ".xsl", ".xslt", ".yaml", ".yarnrc", ".yml", ".zig", ".zip",
         ".zsh",
     ];
-    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 19 项:
+    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 21 项:
     const MEDIA_EXTS: &[&str] = &[
         ".aac", ".avif", ".bmp", ".flac", ".gif", ".ico", ".jpeg", ".jpg",
         ".m4a", ".m4v", ".mov", ".mp3", ".mp4", ".ogg", ".png", ".svg",
-        ".wav", ".webm", ".webp",
+        ".tif", ".tiff", ".wav", ".webm", ".webp",
     ];
 
     let Some(root) = crate::update_v2::install_root() else {
