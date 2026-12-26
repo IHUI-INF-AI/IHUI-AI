@@ -993,7 +993,7 @@ LiteLLM 게이트웨이로 통합 연동, 스마트 라우팅 + 60% 캐시 적�
 | 2       | check-i18n-keys.mjs                   | i18n 키 완전성 + parity                            |
 | 2b      | scan-i18n-zh-residue.mjs zh-TW        | zh-TW 간체자 잔류(opencc 자형 변환)                |
 | 2c      | scan-i18n-zh-residue.mjs ko           | ko.json 중국어 잔류(문자 범위 감지)                |
-| 2d      | scan-i18n-zh-residue.mjs ja           | ja.json 중국어 잔류(warn-only)                     |
+| 2d      | scan-i18n-zh-residue.mjs ja           | ja.json 중국어 잔류(상용한자표 joyo 판정, 순수 잔류 차단)                     |
 | 2e      | check-i18n-broken-en.mjs              | en.json 깨진 기계번역 영어 게이트                  |
 | 3       | check-db-schema-drift.mjs             | schema drift 감지                                  |
 | 4       | check-stale-dist.mjs                  | packages 노후 dist 감지                            |

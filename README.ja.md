@@ -993,7 +993,7 @@ LiteLLM ゲートウェイで統一接続、インテリジェントルーティ
 | 2       | check-i18n-keys.mjs                   | i18n キー完全性 + parity                                 |
 | 2b      | scan-i18n-zh-residue.mjs zh-TW        | zh-TW 簡体字残留(opencc 字形変換)                        |
 | 2c      | scan-i18n-zh-residue.mjs ko           | ko.json 中国語残留(文字範囲検出)                         |
-| 2d      | scan-i18n-zh-residue.mjs ja           | ja.json 中国語残留(warn-only)                            |
+| 2d      | scan-i18n-zh-residue.mjs ja           | ja.json 中国語残留(常用漢字表 joyo 判定、純残留はブロック)                            |
 | 2e      | check-i18n-broken-en.mjs              | en.json 破綻機翻英語ゲート                               |
 | 3       | check-db-schema-drift.mjs             | schema drift 検出                                        |
 | 4       | check-stale-dist.mjs                  | packages 古い dist 検出                                  |
