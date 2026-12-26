@@ -24250,7 +24250,8 @@ mod tests {
         assert!(js.contains("0x9245"));
         assert!(js.contains("0x9246"));
         assert!(js.contains("__ihuiWebglCapsPatched"));
-        assert!(js.contains("__ihuiSeen('__ihuiWebglCapsPatched').has("));
+        assert!(js.contains("__ihuiSeen('__ihuiFpPatched').has(proto)"));
+        assert!(js.contains("__ihuiGuard['__ihuiWebglCapsPatched'] = true;"));
         assert!(!js.contains("Object.defineProperty(proto, '__ihuiWebglCapsPatched'"));
         assert!(js.contains("__ihuiWebglApiPatched"));
         assert!(js.contains("__ihuiWebglAttrsPatched"));
@@ -24281,18 +24282,27 @@ mod tests {
         spec.max_touch_points = Some(5);
         let js = container_fingerprint_script(&spec).unwrap();
         assert!(js.contains("const TOUCH = 5, MOBILE = true;"));
-        assert!(js.contains("if (MOBILE) {"));
-        assert!(js.contains("if (!MOBILE) {"));
-        assert!(js.contains("delete window.getScreenDetails;"));
-        assert!(js.contains("delete Window.prototype.getScreenDetails;"));
-        assert!(js.contains("delete window.ScreenDetails;"));
-        assert!(js.contains("delete window.ScreenDetailed;"));
-        assert!(js.contains("delete Screen.prototype.isExtended;"));
-        assert!(js.contains("delete screen.isExtended;"));
         assert!(js.contains("const AW = 800, AH = 1600;"));
-        let hide_at = js.find("delete window.getScreenDetails;").unwrap();
+        // 移动端桌面接口隐藏已拆到基础指纹脚本之后追加的独立脚本:
+        // 先由基础脚本装好假 getScreenDetails,再由移动端脚本按 UA/版本删掉桌面接口。
+        assert!(js.contains("__ihuiMobileDesktopApiHidden"));
+        assert!(js.contains("const WIN = ["));
+        for key in [
+            "getScreenDetails",
+            "ScreenDetails",
+            "ScreenDetailed",
+            "documentPictureInPicture",
+            "queryLocalFonts",
+        ] {
+            assert!(js.contains(&format!("\"{key}\"")), "移动端隐藏清单应包含 {key}");
+        }
+        assert!(js.contains("drop(window, WIN[i]);"));
+        assert!(js.contains("drop(Window.prototype, WIN[i]);"));
+        assert!(js.contains("drop(Screen.prototype, 'isExtended');"));
+        assert!(js.contains("drop(window.screen, 'isExtended');"));
         let fake_at = js.find("const fakeGetScreenDetails").unwrap();
-        assert!(hide_at < fake_at);
+        let hide_at = js.find("__ihuiMobileDesktopApiHidden").unwrap();
+        assert!(fake_at < hide_at, "移动端隐藏脚本必须在基础假 getScreenDetails 之后注入");
 
         let mut desktop = default_container();
         desktop.screen_width = Some(1920);
@@ -24944,7 +24954,9 @@ mod tests {
         assert!(gpu_js.contains("origDevice"));
         assert!(gpu_js.contains("maxTextureDimension1D: 16384"));
         assert!(gpu_js.contains("maxComputeInvocationsPerWorkgroup: 1024"));
-        assert!(!gpu_js.contains("WGL_VENDOR"));
+        let gpu_main = gpu_js.split("__ihuiWorkerPrelude").next().unwrap();
+        assert!(!gpu_main.contains("WGL_VENDOR"));
+        assert!(gpu_js.contains("const WGL_VENDOR = null, WGL_RENDERER = null;"));
         let mut worker_gl_only = default_container();
         worker_gl_only.webgl_vendor = Some("NVIDIA Corporation".to_string());
         worker_gl_only.webgl_renderer = Some("ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0)".to_string());
@@ -24959,13 +24971,14 @@ mod tests {
         gpu_off.webgpu_profile = Some("disabled".to_string());
         let gpu_off_js = container_fingerprint_script(&gpu_off).unwrap();
         assert!(gpu_off_js.contains("__ihuiWebgpuPatched"));
-        assert!(gpu_off_js.contains("Navigator.prototype, 'gpu'"));
+        assert!(gpu_off_js.contains("Object.defineProperty(NAVPROTO, 'gpu', { get: function () { return undefined; }, configurable: true });"));
+        assert!(gpu_off_js.contains("})(window, navigator, Navigator.prototype, null, true);"));
         assert!(gpu_off_js.contains("typeof WorkerNavigator !== 'undefined'"));
-        assert!(gpu_off_js.contains("self.navigator, 'gpu'") || gpu_off_js.contains("WorkerNavigator.prototype") );
-        assert_eq!(gpu_off_js.matches("__ihuiWebgpuPatched").count(), 2);
+        assert!(gpu_off_js.contains("WorkerNavigator.prototype"));
+        assert_eq!(gpu_off_js.matches("__ihuiWebgpuPatched").count(), 4);
         assert!(gpu_js.contains("self.navigator"));
         assert!(gpu_js.contains("WorkerNavigator"));
-        assert_eq!(gpu_js.matches("__ihuiWebgpuPatched").count(), 2);
+        assert_eq!(gpu_js.matches("__ihuiWebgpuPatched").count(), 4);
         assert!(!gpu_js.contains("__TARGET_"));
         assert!(!gpu_js.contains("__PRESET__"));
         assert!(!gpu_js.contains("__WWEBGPU_PATCH__"));
@@ -24985,7 +24998,8 @@ mod tests {
         assert!(quota_js.contains("__ihuiStorageQuotaPatched"));
         assert!(quota_js.contains("__ihuiMarkNative(wrapped, 'estimate');"));
         assert!(quota_js.contains("__ihuiMarkNative(wrappedEst, 'estimate');"));
-        assert!(!quota_js.contains("Function.prototype.toString.bind(orig"));
+        let quota_main = quota_js.split("__ihuiWorkerPrelude").next().unwrap();
+        assert!(!quota_main.contains("Function.prototype.toString.bind(orig"));
         assert!(quota_js.contains("StorageManager"));
         assert!(quota_js.contains("estimate"));
         assert!(quota_js.contains("WORKER_QUOTA"));
@@ -25014,7 +25028,7 @@ mod tests {
         codec_only.media_codec_profile = Some("extended".to_string());
         let codec_js = container_fingerprint_script(&codec_only).unwrap();
         assert!(codec_js.contains("__ihuiMediaCodecPatched"));
-        assert!(codec_js.contains("const PROFILE = 'extended'"));
+        assert!(codec_js.contains("const PROFILE = \"extended\""));
         assert!(codec_js.contains("canPlayType"));
         assert!(codec_js.contains("isTypeSupported"));
         assert!(codec_js.contains("MediaRecorder"));
@@ -25161,9 +25175,9 @@ mod tests {
         assert!(net_js.contains("Navigator.prototype, 'connection'"));
         assert!(net_js.contains("WORKER_CONN"));
         assert!(net_js.contains("def('appVersion', WORKER_UA.replace"));
-        assert!(net_js.contains("effectiveType: WORKER_CONN.effectiveType"));
-        assert!(net_js.contains("\"effectiveType\":\"3g\""));
-        assert!(net_js.contains("\"rtt\":300"));
+        assert!(net_js.contains("defConn('effectiveType', WORKER_CONN.effectiveType)"));
+        assert!(net_js.contains(r#"\"effectiveType\":\"3g\""#));
+        assert!(net_js.contains(r#"\"rtt\":300"#));
         assert!(!net_js.contains("__WCONN__"));
         assert!(!net_js.contains("PLATFORM_OVERRIDE"));
 
@@ -25275,8 +25289,12 @@ mod tests {
         assert!(js.contains("const pluginStore = new WeakMap();"));
         assert!(js.contains("const pluginArrayStore = new WeakMap();"));
         assert!(js.contains("const mimeArrayStore = new WeakMap();"));
-        assert!(js.contains("Object.defineProperty(pluginProto, field, { get: getter"));
-        assert!(js.contains("Object.defineProperty(pluginArrayProto, key, { value: method"));
+        assert!(js.contains("const patchGetter = function (proto, field, read) {"));
+        assert!(js.contains("Object.defineProperty(proto, field, { get: getter, enumerable: desc ? !!desc.enumerable : true, configurable: true });"));
+        assert!(js.contains("patchGetter(pluginProto, 'name', function (self)"));
+        assert!(js.contains("const patchMethod = function (proto, key, read, fallback) {"));
+        assert!(js.contains("Object.defineProperty(proto, key, { value: method, writable: true, configurable: true, enumerable: false });"));
+        assert!(js.contains("patchMethod(pluginArrayProto, 'item', function (self)"));
         assert!(js.contains("const mime = Object.create(mimeProto);"));
         assert!(js.contains("const plugin = pluginProto ? Object.create(pluginProto)"));
         assert!(js.contains("const pluginList = pluginArrayProto ? Object.create(pluginArrayProto) : {};"));
@@ -25438,13 +25456,18 @@ mod tests {
     fn container_timezone_all_frame_script_keeps_native_match_guard() {
         let mut spec = default_container();
         spec.timezone = Some("Asia/Tokyo".to_string());
+        // 同时启用 Worker 指纹字段,覆盖主页面与 Worker 前置脚本两路时区补丁。
+        spec.cpu_cores = Some(4);
         let js = container_fingerprint_script(&spec).unwrap();
         assert!(js.contains("__ihuiTzPatched"));
         assert!(js.contains("Intl.DateTimeFormat().resolvedOptions().timeZone === TZ"));
         assert!(js.contains("const TZ = \"Asia/Tokyo\""));
         assert!(js.contains("PatchedDTF"));
         assert!(js.contains("Date.prototype, 'getTimezoneOffset'"));
-        assert!(js.contains("WORKER_TZ_PATCH"));
+        // 占位符已分别替换成页面版(window)与 Worker 版(self)的时区补丁。
+        assert!(js.contains("__ihuiWorkerPrelude"));
+        assert!(js.contains("const G = window;"));
+        assert!(js.contains("const G = self;"));
         assert!(!js.contains("__TZ__"));
         assert!(!js.contains("__WORKER_TZ_PATCH__"));
         let mut with_locale = spec.clone();
@@ -26722,6 +26745,8 @@ mod tests {
         spec.screen_width = Some(1600);
         spec.screen_height = Some(900);
         spec.device_pixel_ratio = Some(1.25);
+        // 启用 Worker 指纹字段,同时覆盖主文档与 Worker Navigator 的 webdriver 隐藏。
+        spec.cpu_cores = Some(8);
         let js = container_fingerprint_script(&spec).unwrap();
         assert!(js.contains("__ihuiAutomationShimPatched"));
         assert!(js.contains("Navigator.prototype, 'webdriver'"));
@@ -26733,6 +26758,7 @@ mod tests {
         assert!(js.contains("window-controls-overlay"));
         assert!(js.contains("f === 'update'"));
         assert!(js.contains("f === 'scripting'"));
+        assert!(js.contains("__ihuiWorkerPrelude"));
         assert!(js.contains("def('webdriver', false)"));
     }
 
@@ -26849,8 +26875,9 @@ mod tests {
 
         let module_uri = "http://probe.test/sw.js?__ihui_worker_wrap=1&__ihui_worker_kind=shared&__ihui_worker_module=1&__ihui_worker_orig=http%3A%2F%2Fprobe.test%2Fsw.js";
         let module = dock_worker_wrapper_script(tab_id, module_uri).expect("module shared wrapper");
-        assert!(module.contains("await import(\"http://probe.test/sw.js\");"));
-        assert!(!module.contains("importScripts("));
+        assert!(module.ends_with("await import(\"http://probe.test/sw.js\");"));
+        // 前置脚本内部会包装 importScripts 供经典 Worker 使用,这里只校验模块包装本身不追加经典加载语句。
+        assert!(!module.contains("importScripts(\"http://probe.test/sw.js\");"));
 
         let worker_uri = "http://probe.test/dw.js?__ihui_worker_wrap=1&__ihui_worker_kind=worker&__ihui_worker_module=0&__ihui_worker_orig=http%3A%2F%2Fprobe.test%2Fdw.js";
         let worker = dock_worker_wrapper_script(tab_id, worker_uri).expect("dedicated worker wrapper");
@@ -26860,8 +26887,8 @@ mod tests {
 
         let worker_module_uri = "http://probe.test/dw.mjs?__ihui_worker_wrap=1&__ihui_worker_kind=worker&__ihui_worker_module=1&__ihui_worker_orig=http%3A%2F%2Fprobe.test%2Fdw.mjs";
         let worker_module = dock_worker_wrapper_script(tab_id, worker_module_uri).expect("module dedicated worker wrapper");
-        assert!(worker_module.contains("await import(\"http://probe.test/dw.mjs\");"));
-        assert!(!worker_module.contains("importScripts("));
+        assert!(worker_module.ends_with("await import(\"http://probe.test/dw.mjs\");"));
+        assert!(!worker_module.contains("importScripts(\"http://probe.test/dw.mjs\");"));
 
         assert!(dock_worker_wrapper_script(
             tab_id,
