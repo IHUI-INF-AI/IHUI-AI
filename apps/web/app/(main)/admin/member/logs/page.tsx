@@ -17,6 +17,7 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { AdminTablePage, DataTable, type Column } from '@/components/common'
+import { useDebounce } from '@/hooks/use-debounce'
 
 interface LogRow {
   id: string
@@ -34,12 +35,13 @@ export default function AdminMemberLogsPage() {
   const t = useTranslations('admin.memberLogsPage')
   const [search, setSearch] = React.useState('')
   const [status, setStatus] = React.useState('all')
+  const debouncedSearch = useDebounce(search.trim(), 300)
 
   const { data: list = [], isLoading } = useQuery({
-    queryKey: ['admin', 'member', 'logs', search, status],
+    queryKey: ['admin', 'member', 'logs', debouncedSearch, status],
     queryFn: () => {
       const qs = new URLSearchParams()
-      if (search) qs.set('search', search)
+      if (debouncedSearch) qs.set('search', debouncedSearch)
       if (status !== 'all') qs.set('status', status)
       return apiOrThrow<{ list: LogRow[] }>(`/api/admin/member/logs?${qs.toString()}`).then(
         (d) => d.list ?? [],

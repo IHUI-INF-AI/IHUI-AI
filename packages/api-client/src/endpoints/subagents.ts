@@ -232,12 +232,16 @@ export function getActiveSubagentDispatches(): Promise<{ dispatches: SubagentDis
 export function getAllSubagentDispatches(query?: {
   status?: DispatchStatus
   limit?: number
-}): Promise<{ dispatches: SubagentDispatch[] }> {
+  offset?: number
+  id?: string
+}): Promise<{ dispatches: SubagentDispatch[]; total?: number }> {
   const qs = new URLSearchParams()
   if (query?.status) qs.append('status', query.status)
   if (query?.limit !== undefined) qs.append('limit', String(query.limit))
+  if (query?.offset !== undefined) qs.append('offset', String(query.offset))
+  if (query?.id) qs.append('id', query.id)
   const suffix = qs.toString() ? `?${qs.toString()}` : ''
-  return api<{ dispatches: SubagentDispatch[] }>(`/api/subagents/all${suffix}`)
+  return api<{ dispatches: SubagentDispatch[]; total?: number }>(`/api/subagents/all${suffix}`)
 }
 
 /** 发起调度(POST /api/subagents/dispatch) */

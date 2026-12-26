@@ -21,14 +21,18 @@ import { api } from './helpers'
 import { formatDate } from '@/lib/date-utils'
 import { escapeHtml } from '@ihui/shared'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, ListPager } from '@/components/common'
 import type { Certificate, CertsData } from './types'
+
+const PAGE_SIZE = 20
 
 export default function CertificateDownloadPage() {
   const t = useTranslations('certificate')
   // 2026-10-15 登录态门(与 /chat/favorites、签到助手同型):未就绪/未登录不发注定 401 的查询
   const tGate = useTranslations('chatHistory')
+  const tdt = useTranslations('dataTable')
   const { allow } = useAuthGate()
+  const [page, setPage] = React.useState(1)
   const [downloadingId, setDownloadingId] = React.useState<string | null>(null)
   const [printingId, setPrintingId] = React.useState<string | null>(null)
 
@@ -38,12 +42,14 @@ export default function CertificateDownloadPage() {
   }
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['certificates', 'my'],
+    queryKey: ['certificates', 'my', page],
     enabled: allow,
-    queryFn: () => api<CertsData>(`/api/certificates/my?page=1&pageSize=20`),
+    queryFn: () => api<CertsData>(`/api/certificates/my?page=${page}&pageSize=${PAGE_SIZE}`),
   })
 
   const list = data?.list ?? []
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   /** 调用接口获取 PDF 文件并触发浏览器下载 */
   const handleDownload = async (cert: Certificate) => {
@@ -167,6 +173,17 @@ export default function CertificateDownloadPage() {
       )}
 
       <CertificatePrintArea list={list} statusText={STATUS_TEXT} />
+      {allow && !isLoading && !error && total > PAGE_SIZE ? (
+        <ListPager
+          summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+          page={page}
+          totalPages={totalPages}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+          prevLabel={tdt('prevPageAriaLabel')}
+          nextLabel={tdt('nextPageAriaLabel')}
+        />
+      ) : null}
     </div>
   )
 }

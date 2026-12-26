@@ -13,9 +13,10 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Badge, Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
-import { AuthGatePrompt, PageShell, Empty } from '@/components/common'
+import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import * as React from 'react'
 
 interface Certificate {
   id: string
@@ -43,17 +44,22 @@ const STATUS_STYLE: Record<number, string> = {
 export default function MyCertificatesPage() {
   const t = useTranslations('student')
   const tc = useTranslations('common')
+  const tdt = useTranslations('dataTable')
+  const [page, setPage] = React.useState(1)
 
   // 2026-09-30 登录态门
   const { allow } = useAuthGate()
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['student', 'my-certificates'],
-    queryFn: () => apiOrThrow<CertsData>(`/api/edu/my-certificates?page=1&pageSize=${PAGE_SIZE}`),
+    queryKey: ['student', 'my-certificates', page],
+    queryFn: () =>
+      apiOrThrow<CertsData>(`/api/edu/my-certificates?page=${page}&pageSize=${PAGE_SIZE}`),
     enabled: allow,
   })
 
   const list = data?.list ?? []
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
@@ -123,6 +129,17 @@ export default function MyCertificatesPage() {
           })}
         </div>
       )}
+      {allow && !isLoading && !error && total > PAGE_SIZE ? (
+        <ListPager
+          summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+          page={page}
+          totalPages={totalPages}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+          prevLabel={tdt('prevPageAriaLabel')}
+          nextLabel={tdt('nextPageAriaLabel')}
+        />
+      ) : null}
     </PageShell>
   )
 }

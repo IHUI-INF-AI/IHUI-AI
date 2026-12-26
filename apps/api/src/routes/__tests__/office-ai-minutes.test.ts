@@ -245,12 +245,16 @@ describe('POST /api/office/minutes 会议纪要', () => {
   })
 
   it('模型返回非纪要内容或空内容时判失败，不把脏内容交给前端', async () => {
-    aiServiceFetchMock.mockResolvedValueOnce(llmResponse('好的，我来帮你整理会议纪要：'))
+    aiServiceFetchMock
+      .mockResolvedValueOnce(llmResponse('好的，我来帮你整理会议纪要：'))
+      .mockResolvedValueOnce(llmResponse('好的，我来帮你整理会议纪要：'))
     const bad = await generate({ transcript: '讨论发布计划' })
     expect(bad.statusCode).toBe(502)
     expect(bad.json().message).toContain('会议纪要')
 
-    aiServiceFetchMock.mockResolvedValueOnce(llmResponse('{}'))
+    aiServiceFetchMock
+      .mockResolvedValueOnce(llmResponse('{}'))
+      .mockResolvedValueOnce(llmResponse('{}'))
     const empty = await generate({ transcript: '讨论发布计划' })
     expect(empty.statusCode).toBe(502)
   })

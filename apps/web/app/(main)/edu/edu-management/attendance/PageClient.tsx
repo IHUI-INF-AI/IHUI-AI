@@ -35,6 +35,7 @@ import {
   eduLeaveList,
 } from '@ihui/api-client'
 import { TruncatedText } from '@/components/common'
+import { confirmDialog } from '@/components/feedback'
 import { FeaturePageShell } from '@/components/layout/FeaturePageShell'
 import {
   Card,
@@ -524,7 +525,16 @@ export default function AttendancePage() {
                                 variant="ghost"
                                 size="xs"
                                 className="text-label text-red-500"
-                                onClick={() => deleteAttendanceMutation.mutate(r.id)}
+                                onClick={() => {
+                                  void confirmDialog({
+                                    title: t('deleteAction'),
+                                    content: tc('confirmIrreversibleDesc'),
+                                    confirmText: t('deleteAction'),
+                                    variant: 'danger',
+                                  }).then((ok) => {
+                                    if (ok) deleteAttendanceMutation.mutate(r.id)
+                                  })
+                                }}
                                 disabled={deleteAttendanceMutation.isPending}
                               >
                                 {t('deleteAction')}

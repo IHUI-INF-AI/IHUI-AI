@@ -23,7 +23,7 @@ import {
 
 import { FeaturePageShell } from '@/components/layout'
 import { ErrorState } from '@/components/common/ErrorState'
-import { api, rowsOf, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
+import { api, rowsOf, FIN_RESOURCE, fetchAllFinClients, type FinClient, type FinLedger } from './types'
 import { SelectableChip } from '@ihui/ui-react'
 
 /** 财务账套各标签页仅在选中时加载:首屏默认只拉客户标签,其余账套/凭证/报表/税务分包按需加载。 */
@@ -112,7 +112,7 @@ export default function FinAccountingPage() {
 
   const clientsQ = useQuery({
     queryKey: ['fin', 'clients'],
-    queryFn: () => api<unknown>(`${FIN_RESOURCE}/clients?limit=50`),
+    queryFn: () => fetchAllFinClients(),
   })
   const ledgersQ = useQuery({
     queryKey: ['fin', 'ledgers'],

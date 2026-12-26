@@ -19,7 +19,7 @@
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import type { Redis } from 'ioredis'
 import { z } from 'zod'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { userAutomations, chatConversations } from '@ihui/database'
 import type { AutomationLastResult, AutomationTerminalReason } from '@ihui/database'
@@ -339,7 +339,11 @@ const automationsRoutes: FastifyPluginAsync = async (server) => {
       .orderBy(desc(userAutomations.updatedAt))
       .limit(limit)
       .offset(offset)
-    return reply.send(success({ items: rows, total: rows.length }))
+    const [countRow] = await db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(userAutomations)
+      .where(eq(userAutomations.userId, userId))
+    return reply.send(success({ items: rows, total: countRow?.total ?? 0 }))
   })
 
   // GET /:id — 详情(仅本人)

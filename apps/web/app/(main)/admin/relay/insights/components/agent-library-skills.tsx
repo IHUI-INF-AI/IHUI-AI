@@ -16,6 +16,7 @@ import { makeLibraryRefreshHandler } from './agent-library-refresh'
 import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-types'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
 import { ScanLegend, ScanTags } from './agent-library-scan-ui'
+import { confirmDialog } from '@/components/feedback'
 
 export function AgentLibrarySkills({
   status,
@@ -25,6 +26,7 @@ export function AgentLibrarySkills({
   onSaved: () => void
 }) {
   const t = useTranslations('admin.agentLibrarySkills')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const [name, setName] = React.useState('')
   const [description, setDescription] = React.useState('')
@@ -149,7 +151,16 @@ export function AgentLibrarySkills({
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => removeMut.mutate(s.name)}
+                  onClick={() => {
+                    void confirmDialog({
+                      title: tc('delete'),
+                      content: tc('confirmIrreversibleDesc'),
+                      confirmText: tc('delete'),
+                      variant: 'danger',
+                    }).then((ok) => {
+                      if (ok) removeMut.mutate(s.name)
+                    })
+                  }}
                   aria-label={t('deleteAria', { name: s.name })}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden />

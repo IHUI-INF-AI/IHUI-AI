@@ -153,7 +153,9 @@ describe('POST /api/office/sheet-insights 表格 AI 分析', () => {
   })
 
   it('模型返回无效分析时判失败，不把脏内容交给前端', async () => {
-    aiServiceFetchMock.mockResolvedValueOnce(llmResponse('抱歉，我无法分析'))
+    aiServiceFetchMock
+      .mockResolvedValueOnce(llmResponse('抱歉，我无法分析'))
+      .mockResolvedValueOnce(llmResponse('抱歉，我无法分析'))
     const bad = await insights({
       sheetName: '销售表',
       headers: ['月份'],
@@ -162,7 +164,9 @@ describe('POST /api/office/sheet-insights 表格 AI 分析', () => {
     expect(bad.statusCode).toBe(502)
     expect(bad.json().message).toContain('表格分析')
 
-    aiServiceFetchMock.mockResolvedValueOnce(llmResponse('{"overview":"","findings":[]}'))
+    aiServiceFetchMock
+      .mockResolvedValueOnce(llmResponse('{"overview":"","findings":[]}'))
+      .mockResolvedValueOnce(llmResponse('{"overview":"","findings":[]}'))
     const empty = await insights({
       sheetName: '销售表',
       headers: ['月份'],

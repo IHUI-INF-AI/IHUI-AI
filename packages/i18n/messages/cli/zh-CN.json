@@ -82,6 +82,14 @@
       "empty": "当前会话为空，无需复制",
       "done": "已复制为新会话：{id}（{count} 条消息），当前会话不变"
     },
+    "copy": {
+      "menu": "复制最后一条 assistant 回复到系统剪贴板",
+      "usage": "/copy",
+      "empty": "当前会话还没有可复制的 assistant 回复",
+      "done": "✓ 已复制最后一条 assistant 回复（{chars} 字符）",
+      "truncated": "回复超出剪贴板单次写入上限，已截断并丢弃 {dropped} 字符",
+      "failed": "复制失败：当前环境无法写入系统剪贴板"
+    },
     "new": {
       "menu": "保存当前会话并开启一份全新的空会话（不退出 REPL）",
       "usage": "/new",

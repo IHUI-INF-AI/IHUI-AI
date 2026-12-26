@@ -1202,10 +1202,10 @@ function bulletTextOf(line: string): string | null {
 }
 
 function parsePageHeading(line: string): { title: string } | null {
-  const plain = plainInline(line)
+  const plain = plainInline(line).replace(/^(?:[-*•·–—]|\d+[.)、])\s*/, '')
   if (!plain) return null
   const match = plain.match(
-    /^(?:第\s*\d+\s*页|幻灯片\s*\d+|Slide\s*\d+)\s*(?:[：:、.\-—]\s*)?(.*)$/i,
+    /^(?:第\s*(?:\d+|[一二三四五六七八九十百]+)\s*页|幻灯片\s*(?:\d+|[一二三四五六七八九十百]+)|Slide\s*\d+)\s*(?:[：:、.\-—]\s*)?(.*)$/i,
   )
   if (!match) return null
   const rest = (match[1] ?? '').replace(/^(?:标题\s*[:：]\s*)/, '').trim()
@@ -1314,7 +1314,7 @@ async function completeOfficeLlm<T>(
     const raw = json.content ?? ''
     const value = normalize(raw)
     if (value) return { value, model: json.model, usage: json.usage }
-    if (!isOfficeRefusal(raw)) break
+    // 安全拒答、格式跑偏或空返回都再给模型一次机会；两次仍不可用才按业务错误码报 502。
   }
   throw new Error(badCode)
 }

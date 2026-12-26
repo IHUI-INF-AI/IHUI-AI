@@ -19,7 +19,7 @@ import {
   DialogDescription,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { Tooltip } from '@/components/feedback'
+import { Tooltip, confirmDialog } from '@/components/feedback'
 import { DataTable, type Column } from '@/components/data'
 import { fetchCommentDetail, deleteComment, formatTime, initials } from './helpers'
 import type { CommentItem } from './types'
@@ -169,6 +169,7 @@ interface DrawerProps {
 
 export function CommentDrawer({ open, commentId, onClose }: DrawerProps) {
   const t = useTranslations('admin.comments')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'comment-detail', commentId],
@@ -266,7 +267,16 @@ export function CommentDrawer({ open, commentId, onClose }: DrawerProps) {
                 <RowDeleteButton
                   variant="destructive"
                   size="sm"
-                  onClick={() => deleteMut.mutate(comment.id)}
+                  onClick={() => {
+                    void confirmDialog({
+                      title: tc('delete'),
+                      content: tc('confirmIrreversibleDesc'),
+                      confirmText: tc('delete'),
+                      variant: 'danger',
+                    }).then((ok) => {
+                      if (ok) deleteMut.mutate(comment.id)
+                    })
+                  }}
                   disabled={deleteMut.isPending}
                   tone="default"
                   iconClassName="h-4 w-4"

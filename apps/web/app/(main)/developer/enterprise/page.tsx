@@ -84,6 +84,7 @@ export default function DeveloperEnterprisePage() {
   const tc = useTranslations('common')
   const qc = useQueryClient()
   const [msg, setMsg] = React.useState('')
+  const [listLimit, setListLimit] = React.useState(20)
   const [busy, setBusy] = React.useState(false)
   const [profile, setProfile] = React.useState({
     companyName: '',
@@ -135,15 +136,28 @@ export default function DeveloperEnterprisePage() {
     enabled: allow,
   })
   const listsQ = useQuery({
-    queryKey: ['developer', 'enterprise', 'lists'],
+    queryKey: ['developer', 'enterprise', 'lists', listLimit],
     queryFn: async () => {
       const [inv, ct, cp] = await Promise.all([
-        fetchApi<{ list: Invoice[] }>('/api/developer/enterprise/invoices?pageSize=20'),
-        fetchApi<{ list: Contract[] }>('/api/developer/enterprise/contracts?pageSize=20'),
-        fetchApi<{ list: Voucher[] }>('/api/developer/enterprise/corporate-payments?pageSize=20'),
+        fetchApi<{ list: Invoice[]; total?: number }>(
+          `/api/developer/enterprise/invoices?page=1&pageSize=${listLimit}`,
+        ),
+        fetchApi<{ list: Contract[]; total?: number }>(
+          `/api/developer/enterprise/contracts?page=1&pageSize=${listLimit}`,
+        ),
+        fetchApi<{ list: Voucher[]; total?: number }>(
+          `/api/developer/enterprise/corporate-payments?page=1&pageSize=${listLimit}`,
+        ),
       ])
       if (!inv.success || !ct.success || !cp.success) throw new Error(t('loadFailed'))
-      return { invoices: inv.data.list, contracts: ct.data.list, vouchers: cp.data.list }
+      return {
+        invoices: inv.data.list,
+        invoicesTotal: inv.data.total ?? inv.data.list.length,
+        contracts: ct.data.list,
+        contractsTotal: ct.data.total ?? ct.data.list.length,
+        vouchers: cp.data.list,
+        vouchersTotal: cp.data.total ?? cp.data.list.length,
+      }
     },
     enabled: allow,
   })
@@ -372,6 +386,11 @@ export default function DeveloperEnterprisePage() {
                 )}
               </div>
             ))}
+            {(listsQ.data?.invoices.length ?? 0) < (listsQ.data?.invoicesTotal ?? 0) ? (
+              <Button size="sm" variant="outline" onClick={() => setListLimit((n) => n + 20)}>
+                {tc('viewMore')}
+              </Button>
+            ) : null}
           </div>
         </CardContent>
       </Card>
@@ -428,6 +447,11 @@ export default function DeveloperEnterprisePage() {
                 <span>{yuan(v.amountCents)}</span>
               </div>
             ))}
+            {(listsQ.data?.vouchers.length ?? 0) < (listsQ.data?.vouchersTotal ?? 0) ? (
+              <Button size="sm" variant="outline" onClick={() => setListLimit((n) => n + 20)}>
+                {tc('viewMore')}
+              </Button>
+            ) : null}
           </div>
         </CardContent>
       </Card>
@@ -457,25 +481,32 @@ export default function DeveloperEnterprisePage() {
               <AiAssistButton ctx={{ channel: 'list', errorCode: 'developer.contracts_empty' }} />
             </div>
           ) : (
-            (listsQ.data?.contracts ?? []).map((c) => (
-              <div
-                key={c.id}
-                className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-label"
-              >
-                <ToneBadge status={c.status} tone={BADGE} />
-                <span className="font-medium">{c.title}</span>
-                <span className="text-muted-foreground">{c.contractNo}</span>
-                <span>{yuan(c.amountCents)}</span>
-                <Button
-                  size="xs"
-                  disabled={busy || c.status !== 'pending_sign'}
-                  // method: POST (post() 为同文件 wrapper,路由脚本作用域推断会误判为 PUT)
-                  onClick={() => post(`/api/developer/enterprise/contracts/${c.id}/sign`, {})}
+            <>
+              {(listsQ.data?.contracts ?? []).map((c) => (
+                <div
+                  key={c.id}
+                  className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-label"
                 >
-                  <span>{t('signConfirm')}</span>
+                  <ToneBadge status={c.status} tone={BADGE} />
+                  <span className="font-medium">{c.title}</span>
+                  <span className="text-muted-foreground">{c.contractNo}</span>
+                  <span>{yuan(c.amountCents)}</span>
+                  <Button
+                    size="xs"
+                    disabled={busy || c.status !== 'pending_sign'}
+                    // method: POST (post() 为同文件 wrapper,路由脚本作用域推断会误判为 PUT)
+                    onClick={() => post(`/api/developer/enterprise/contracts/${c.id}/sign`, {})}
+                  >
+                    <span>{t('signConfirm')}</span>
+                  </Button>
+                </div>
+              ))}
+              {(listsQ.data?.contracts.length ?? 0) < (listsQ.data?.contractsTotal ?? 0) ? (
+                <Button size="sm" variant="outline" onClick={() => setListLimit((n) => n + 20)}>
+                  {tc('viewMore')}
                 </Button>
-              </div>
-            ))
+              ) : null}
+            </>
           )}
         </CardContent>
       </Card>

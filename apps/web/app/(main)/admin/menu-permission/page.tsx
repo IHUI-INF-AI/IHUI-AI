@@ -18,6 +18,7 @@ import { fetchApi } from '@/lib/api'
 import type { MenuPermissionListData, MenuPermissionStatus } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { useDebounce } from '@/hooks/use-debounce'
 
 const filterSchema = z.object({
   name: z.string().max(64, 'maxLength'),
@@ -52,11 +53,17 @@ export default function AdminMenuPermissionPage() {
     defaultValues: { name: '' },
   })
   const search = form.watch('name')
+  const debouncedSearch = useDebounce(search.trim(), 300)
+
+  React.useEffect(() => {
+    setPage(1)
+  }, [debouncedSearch])
+
   const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'menu-permission', search, page],
+    queryKey: ['admin', 'menu-permission', debouncedSearch, page],
     queryFn: async () => {
       const qs = new URLSearchParams({ page: String(page), pageSize: '10' })
-      if (search.trim()) qs.set('name', search.trim())
+      if (debouncedSearch) qs.set('name', debouncedSearch)
       const r = await fetchApi<MenuPermissionListData>(`/api/admin/sys-menu/list?${qs}`)
       return unwrapApiResult(r)
     },

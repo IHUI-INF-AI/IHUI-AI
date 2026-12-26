@@ -68,11 +68,21 @@ export default function ProfilePage() {
 
   const aiStats = React.useMemo(() => {
     const list = usageData?.list ?? []
+    const stats = usageData?.stats
+    if (stats) {
+      return {
+        promptTokens: stats.promptTokens,
+        completionTokens: stats.completionTokens,
+        totalTokens: stats.totalTokens,
+        latestModel: stats.latestModel ?? '—',
+      }
+    }
     return {
       promptTokens: list.reduce((s, i) => s + i.promptTokens, 0),
       completionTokens: list.reduce((s, i) => s + i.completionTokens, 0),
       totalTokens: list.reduce((s, i) => s + i.totalTokens, 0),
-      latestModel: list[list.length - 1]?.model ?? '—',
+      // 接口按 createdAt 倒序返回，最新模型在列表第一条而不是最后一条。
+      latestModel: list[0]?.model ?? '—',
     }
   }, [usageData])
 

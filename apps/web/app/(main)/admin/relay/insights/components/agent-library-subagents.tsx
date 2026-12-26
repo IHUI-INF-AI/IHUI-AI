@@ -20,6 +20,7 @@ import { makeLibraryRefreshHandler } from './agent-library-refresh'
 import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-types'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
 import { ScanLegend, ScanTags } from './agent-library-scan-ui'
+import { confirmDialog } from '@/components/feedback'
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
 export function AgentLibrarySubagents({
@@ -30,6 +31,7 @@ export function AgentLibrarySubagents({
   onSaved: () => void
 }) {
   const t = useTranslations('admin.agentLibrarySubagents') as unknown as TFn
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const [editing, setEditing] = React.useState<LibrarySubagent | null>(null)
   const [formKey, setFormKey] = React.useState(0)
@@ -119,7 +121,16 @@ export function AgentLibrarySubagents({
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => removeMut.mutate(s.name)}
+                  onClick={() => {
+                    void confirmDialog({
+                      title: tc('delete'),
+                      content: tc('confirmIrreversibleDesc'),
+                      confirmText: tc('delete'),
+                      variant: 'danger',
+                    }).then((ok) => {
+                      if (ok) removeMut.mutate(s.name)
+                    })
+                  }}
                   disabled={removeMut.isPending}
                   aria-label={t('deleteAria', { name: s.name })}
                 >

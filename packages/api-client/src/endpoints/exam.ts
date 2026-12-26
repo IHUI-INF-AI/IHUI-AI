@@ -302,9 +302,9 @@ export async function getMySignUps(
 }
 
 export async function getMyRecords(
-  query: { page?: number; pageSize?: number; examId?: string } = {},
-): Promise<ApiResult<PageData<ExamResult>>> {
-  return fetchApi<PageData<ExamResult>>(`/exam/records${buildQs(query)}`)
+  query: { page?: number; pageSize?: number; examId?: string; search?: string } = {},
+): Promise<ApiResult<PageData<ExamResult> & { stats?: { submitted: number; graded: number; passed: number } }>> {
+  return fetchApi<PageData<ExamResult> & { stats?: { submitted: number; graded: number; passed: number } }>(`/exam/records${buildQs(query)}`)
 }
 
 /** 卷详情 — GET /api/exam/papers/:id */

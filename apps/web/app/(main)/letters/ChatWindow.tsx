@@ -42,10 +42,16 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
   const [sendError, setSendError] = React.useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<PrivateLetter | null>(null)
   const [deletingId, setDeletingId] = React.useState<number | null>(null)
+  const [olderMessages, setOlderMessages] = React.useState<PrivateLetter[]>([])
+  const [loadingOlder, setLoadingOlder] = React.useState(false)
 
   const scrollRef = React.useRef<HTMLDivElement | null>(null)
-
   const queryKey = ['private-letters', 'list', memberId] as const
+
+  React.useEffect(() => {
+    setOlderMessages([])
+    setLoadingOlder(false)
+  }, [memberId])
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey,
@@ -63,19 +69,50 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
     },
   })
 
-  // 后端按 id 降序（最新在前），渲染时按 id 升序展示
+  // 后端按 id 降序（最新在前），渲染时按 id 升序展示；更早的消息由「加载更早消息」按游标补齐。
   const messages = React.useMemo<PrivateLetter[]>(() => {
-    const list = data?.list ?? []
-    return [...list].sort((a, b) => a.id - b.id)
-  }, [data])
+    const byId = new Map<number, PrivateLetter>()
+    for (const msg of data?.list ?? []) byId.set(msg.id, msg)
+    for (const msg of olderMessages) byId.set(msg.id, msg)
+    return [...byId.values()].sort((a, b) => a.id - b.id)
+  }, [data, olderMessages])
 
+  const latestMessageId = messages[messages.length - 1]?.id ?? 0
+  const total = data?.total ?? data?.list?.length ?? 0
+  const hasOlder = total > messages.length
   const currentUserId = data?.currentUserId ?? ''
 
-  // 消息变化或切换会话后滚动到底部
+  const loadOlder = React.useCallback(async () => {
+    if (loadingOlder || !hasOlder) return
+    const oldestId = messages[0]?.id
+    if (!oldestId) return
+    setLoadingOlder(true)
+    try {
+      const qs = new URLSearchParams({
+        page: '1',
+        pageSize: '50',
+        senderId: memberId,
+        id: String(oldestId),
+      })
+      const r = await fetchApi<LetterListData>(`/api/private-letters/list?${qs.toString()}`)
+      if (!r.success) throw apiFailureToError(r)
+      setOlderMessages((prev) => {
+        const seen = new Set(prev.map((m) => m.id))
+        const additions = (r.data.list ?? []).filter((m) => !seen.has(m.id))
+        return [...additions, ...prev]
+      })
+    } catch (e) {
+      toast.error(toFriendlyOr(e, t('error')))
+    } finally {
+      setLoadingOlder(false)
+    }
+  }, [hasOlder, loadingOlder, memberId, messages, t])
+
+  // 消息变化或切换会话后滚动到底部；加载更早消息不应把用户拉回底部。
   React.useEffect(() => {
     const el = scrollRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [messages, memberId])
+  }, [latestMessageId, memberId])
 
   const handleSend = async () => {
     const content = draft.trim()
@@ -111,7 +148,11 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
       // 本地移除该条消息，同时刷新会话列表摘要
       queryClient.setQueryData<LetterListData>(queryKey, (old) => {
         if (!old) return old
-        return { ...old, list: old.list.filter((m) => m.id !== target.id) }
+        return {
+          ...old,
+          list: old.list.filter((m) => m.id !== target.id),
+          total: Math.max(0, (old.total ?? old.list.length) - 1),
+        }
       })
       await queryClient.invalidateQueries({ queryKey: ['private-letters', 'members'] })
       setDeleteTarget(null)
@@ -165,7 +206,24 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
         ) : messages.length === 0 ? (
           <Empty icon={MessageSquare} title={t('empty')} variant="dense" />
         ) : (
-          messages.map((msg) => {
+          <>
+            {hasOlder ? (
+              <div className="flex justify-center pb-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => void loadOlder()}
+                  disabled={loadingOlder}
+                >
+                  {loadingOlder ? (
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  ) : null}
+                  {t('loadOlder')}
+                </Button>
+              </div>
+            ) : null}
+            {messages.map((msg) => {
             const isMine = msg.senderId === currentUserId
             const isDeleting = deletingId === msg.id
             const deleteBtn = (
@@ -213,7 +271,8 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
                 {!isMine && deleteBtn}
               </div>
             )
-          })
+            })}
+          </>
         )}
       </div>
 

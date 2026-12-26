@@ -210,7 +210,15 @@ function MemberPanel({ group }: { group: Group }) {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => removeMember.mutate(member.userId)}
+                    onClick={() => {
+                      void confirmDialog({
+                        title: t('removeMember'),
+                        content: t('confirmRemoveMember', { name: member.name || member.userId }),
+                        variant: 'danger',
+                      }).then((ok) => {
+                        if (ok) removeMember.mutate(member.userId)
+                      })
+                    }}
                     disabled={removeMember.isPending}
                   >
                     {t('removeMember')}
