@@ -78,7 +78,7 @@ export default function EduLearnPage() {
         sort: Number(form.sort),
       }
       if (editing)
-        return eduApi(`/api/admin/learn/lessons/${editing.id}`, {
+        return eduApi(`/api/admin/learn/lessons/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -92,7 +92,7 @@ export default function EduLearnPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/learn/lessons/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`/api/admin/learn/lessons/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'learn', 'lessons'] })

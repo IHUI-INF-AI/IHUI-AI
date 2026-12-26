@@ -73,7 +73,7 @@ export default function EduExamPage() {
         cidList: form.cidList,
       }
       return editing
-        ? eduApi(`${API}/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) })
+        ? eduApi(`${API}/${encodeURIComponent(editing.id)}`, { method: 'PUT', body: JSON.stringify(body) })
         : eduApi(API, { method: 'POST', body: JSON.stringify(body) })
     },
     onSuccess: () => {
@@ -85,7 +85,7 @@ export default function EduExamPage() {
   })
 
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`${API}/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`${API}/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'exam', 'papers'] })

@@ -59,7 +59,7 @@ export default function EduStudentPage() {
       const email = form.email.trim()
       if (editing) {
         // 编辑:手机号/邮箱允许清空(传 null),密码修改走单独端点
-        return eduApi(`/api/admin/users/${editing.id}`, {
+        return eduApi(`/api/admin/users/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify({
             nickname: form.nickname.trim(),
@@ -91,7 +91,7 @@ export default function EduStudentPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/users/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`/api/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'student'] })
