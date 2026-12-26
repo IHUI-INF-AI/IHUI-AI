@@ -25,12 +25,17 @@ export function readRouterEvents(logPath) {
   const events = []
   let badLines = 0
   const text = readFileSync(logPath, 'utf8')
-  for (const line of text.split(/\r?\n/)) {
+  const endsWithNewline = text.endsWith('\n')
+  const lines = text.split(/\r?\n/)
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i]
     if (!line.startsWith('{')) continue
     let o
     try {
       o = JSON.parse(line)
     } catch {
+      // 路由器持续追加写日志，读盘撞上正在写入的末尾半行是常态；无换行结尾的末尾残行不能当成日志损坏。
+      if (!endsWithNewline && i === lines.length - 1) continue
       badLines += 1
       continue
     }
