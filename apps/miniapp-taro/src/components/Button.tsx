@@ -42,6 +42,8 @@ interface ButtonProps extends Omit<ComponentProps<typeof View>, 'onClick'> {
   disabled?: boolean
   onClick?: () => void
   children?: ReactNode
+  /** 覆盖内层文字样式(默认 text-body font-medium leading-none) */
+  textClassName?: string
 }
 
 /**
@@ -58,6 +60,7 @@ export function Button({
   disabled = false,
   onClick,
   children,
+  textClassName,
   ...props
 }: ButtonProps) {
   const isDisabled = disabled || loading
@@ -77,7 +80,7 @@ export function Button({
       {loading ? (
         <View className="h-lg w-lg animate-spin rounded-full border-2 border-current border-t-transparent" />
       ) : (
-        <Text className="text-body font-medium leading-none">{children}</Text>
+        <Text className={cn('text-body font-medium leading-none', textClassName)}>{children}</Text>
       )}
     </View>
   )
