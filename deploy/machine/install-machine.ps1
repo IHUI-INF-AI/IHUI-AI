@@ -270,7 +270,7 @@ if ($Register) {
         if (Test-Path -LiteralPath $rosterPath) {
             $rjson = Get-Content -LiteralPath $rosterPath -Raw -Encoding UTF8 | ConvertFrom-Json
             foreach ($rp in $rjson.tasks.PSObject.Properties) {
-                if ($rp.Value.disabledIntent -eq $true) { $rosterDisabled[$rp.Name.ToLower()] = $true }
+                if ($rp.Value.disabledIntent -eq $true -or $rp.Value.ignoreFailure -eq $true) { $rosterDisabled[$rp.Name.ToLower()] = $true }
             }
         }
     } catch { $rosterDisabled = @{} }
