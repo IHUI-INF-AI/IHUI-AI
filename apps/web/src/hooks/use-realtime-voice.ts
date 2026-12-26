@@ -158,6 +158,13 @@ function frameRms(input: Float32Array): number {
   return Math.sqrt(sum / Math.max(1, input.length))
 }
 
+/** 看屏续接令牌:只标识同一场看屏会话,跨断线重连沿用;关闭/停止后换新,避免不同会话共享服务端暂存摘要 */
+function createWatchContinuityId(): string {
+  const cryptoObj = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined
+  if (cryptoObj && typeof cryptoObj.randomUUID === 'function') return cryptoObj.randomUUID()
+  return `wc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`
+}
+
 function useRealtimeVoiceController(
   options: {
     onTurnEnd?: (metrics: VoiceTurnMetrics) => void
@@ -185,6 +192,14 @@ function useRealtimeVoiceController(
   const [backgroundWatchEnabled, setBackgroundWatchEnabled] = React.useState(false)
   const backgroundWatchRef = React.useRef(false)
   const screenWatchRef = React.useRef(false)
+  /** 当前看屏会话的续接令牌:后台看屏重连/语音自动重连沿用同一令牌,显式停止或关闭后台看屏后清空 */
+  const watchContinuityIdRef = React.useRef<string | null>(null)
+  const ensureWatchContinuityId = React.useCallback(() => {
+    if (!watchContinuityIdRef.current) {
+      watchContinuityIdRef.current = createWatchContinuityId()
+    }
+    return watchContinuityIdRef.current
+  }, [])
   const stateRef = React.useRef<RealtimeVoiceState>('idle')
   const backgroundStartingRef = React.useRef(false)
   const connectPromiseRef = React.useRef<Promise<void> | null>(null)
@@ -340,65 +355,69 @@ function useRealtimeVoiceController(
   }, [])
 
   /** 统一收尾语音会话:本地 stop、服务端 closed 或底层异常断开都走这一份清理,保证可再次 start。 */
-  const cleanupVoiceSession = React.useCallback((keepReconnectIntent = false) => {
-    const keepCapture =
-      keepReconnectIntent &&
-      !stoppedRef.current &&
-      streamRef.current !== null &&
-      procRef.current !== null
-    if (!keepReconnectIntent) {
-      clearReconnectTimer()
-      reconnectAttemptRef.current = 0
-      wantScreenWatchRef.current = false
-      voiceThreadIdRef.current = ''
-      audioOutboxRef.current = []
-      voiceActivatedRef.current = false
-    }
-    reconnectingRef.current = keepReconnectIntent
-    if (!keepCapture) stoppedRef.current = true
-    voiceQuickUnlistenRef.current?.()
-    voiceQuickUnlistenRef.current = null
-    voiceMuteUnlistenRef.current?.()
-    voiceMuteUnlistenRef.current = null
-    voiceTextUnlistenRef.current?.()
-    voiceTextUnlistenRef.current = null
-    applyMuted(false)
-    clientRef.current?.close()
-    clientRef.current = null
-    if (!keepCapture) {
-      procRef.current?.disconnect()
-      procRef.current = null
-      streamRef.current?.getTracks().forEach((t) => t.stop())
-      streamRef.current = null
-      if (volumeTimerRef.current !== null) {
-        window.clearInterval(volumeTimerRef.current)
-        volumeTimerRef.current = null
+  const cleanupVoiceSession = React.useCallback(
+    (keepReconnectIntent = false) => {
+      const keepCapture =
+        keepReconnectIntent &&
+        !stoppedRef.current &&
+        streamRef.current !== null &&
+        procRef.current !== null
+      if (!keepReconnectIntent) {
+        clearReconnectTimer()
+        reconnectAttemptRef.current = 0
+        wantScreenWatchRef.current = false
+        voiceThreadIdRef.current = ''
+        audioOutboxRef.current = []
+        voiceActivatedRef.current = false
       }
-      pendingRef.current = []
-      pendingSamplesRef.current = 0
-    }
-    if (!keepReconnectIntent) {
-      stopAllAudio()
-      speakingRef.current = false
-      setSpeakingText('')
-    }
-    volumeRef.current = 0
-    loudFramesRef.current = 0
-    watchFrameBusyRef.current = false
-    watchDisplayCountRef.current = undefined
-    watchNextDisplayRef.current = undefined
-    setVolume(0)
-    setScreenWatch({ enabled: false, focusWindow: '' })
-    if (!keepReconnectIntent) {
-      stateRef.current = 'idle'
-      setState('idle')
-    }
-  }, [applyMuted, clearReconnectTimer, stopAllAudio])
+      reconnectingRef.current = keepReconnectIntent
+      if (!keepCapture) stoppedRef.current = true
+      voiceQuickUnlistenRef.current?.()
+      voiceQuickUnlistenRef.current = null
+      voiceMuteUnlistenRef.current?.()
+      voiceMuteUnlistenRef.current = null
+      voiceTextUnlistenRef.current?.()
+      voiceTextUnlistenRef.current = null
+      applyMuted(false)
+      clientRef.current?.close()
+      clientRef.current = null
+      if (!keepCapture) {
+        procRef.current?.disconnect()
+        procRef.current = null
+        streamRef.current?.getTracks().forEach((t) => t.stop())
+        streamRef.current = null
+        if (volumeTimerRef.current !== null) {
+          window.clearInterval(volumeTimerRef.current)
+          volumeTimerRef.current = null
+        }
+        pendingRef.current = []
+        pendingSamplesRef.current = 0
+      }
+      if (!keepReconnectIntent) {
+        stopAllAudio()
+        speakingRef.current = false
+        setSpeakingText('')
+      }
+      volumeRef.current = 0
+      loudFramesRef.current = 0
+      watchFrameBusyRef.current = false
+      watchDisplayCountRef.current = undefined
+      watchNextDisplayRef.current = undefined
+      setVolume(0)
+      setScreenWatch({ enabled: false, focusWindow: '' })
+      if (!keepReconnectIntent) {
+        stateRef.current = 'idle'
+        setState('idle')
+      }
+    },
+    [applyMuted, clearReconnectTimer, stopAllAudio],
+  )
 
   /** 异常断开后的有界自动重连:保留用户开启看屏的意图与当前对话文本,退避耗尽才报错。 */
   const scheduleReconnect = React.useCallback(() => {
     const attemptIndex = reconnectAttemptRef.current
     if (attemptIndex >= reconnectDelaysMs.length) {
+      watchContinuityIdRef.current = null
       cleanupVoiceSession(false)
       setErrorText('语音连接已断开，请重新开始语音')
       setState('error')
@@ -515,6 +534,7 @@ function useRealtimeVoiceController(
             // 对端异常断开/网络掉线:先保留用户意图走有界自动重连;三次都失败才报错让用户手动重开。
             scheduleReconnect()
           } else {
+            watchContinuityIdRef.current = null
             cleanupVoiceSession()
           }
           break
@@ -690,10 +710,16 @@ function useRealtimeVoiceController(
           /* 读不到设置时按空指令继续,语音主链路不能被桌面设置拖住 */
         }
         if (stoppedRef.current) return
+        if (!isReconnect && !keepBackgroundWatch) {
+          // 全新语音会话不复用上一场看屏的续接令牌;后台看屏/自动重连沿用同一令牌。
+          watchContinuityIdRef.current = null
+        }
+        const watchContinuityId = ensureWatchContinuityId()
         try {
           const client = await ensureClient()
           client.start({
             autoCommit: true,
+            continuityId: watchContinuityId,
             ...(isReconnect && voiceThreadIdRef.current
               ? { threadId: voiceThreadIdRef.current }
               : {}),
@@ -708,7 +734,7 @@ function useRealtimeVoiceController(
           }
           if ((isReconnect && wantScreenWatchRef.current) || backgroundWatchRef.current) {
             // 断线前已明确开启持续看屏、或用户已显式开启后台看屏:用幂等控制帧保持/恢复看屏。
-            client.startScreenWatch()
+            client.startScreenWatch(watchContinuityId)
           }
         } catch (e) {
           if (isReconnect) {
@@ -723,94 +749,94 @@ function useRealtimeVoiceController(
           return
         }
         reconnectAttemptRef.current = 0
-    if (streamRef.current && procRef.current) {
-      // 重连期间采集未中断:不重复申请麦克风,继续用同一条采集管线。
-      setState(speakingRef.current ? 'speaking' : 'listening')
-      return
-    }
-    // 开麦(失败则退回"仅自测"模式,不强行要求权限)
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      })
-      streamRef.current = stream
-      const ctx = ensureCaptureCtx()
-      // 不能假设构造参数生效:手机浏览器常把 16k 静默忽略,按实际采样率降频
-      const captureRate = ctx.sampleRate
-      const source = ctx.createMediaStreamSource(stream)
-      const proc = ctx.createScriptProcessor(1024, 1, 1)
-      proc.onaudioprocess = (e: AudioProcessingEvent) => {
-        if (stoppedRef.current) return
-        if (mutedRef.current) {
-          volumeRef.current = 0
-          loudFramesRef.current = 0
+        if (streamRef.current && procRef.current) {
+          // 重连期间采集未中断:不重复申请麦克风,继续用同一条采集管线。
+          setState(speakingRef.current ? 'speaking' : 'listening')
           return
         }
-        const raw = e.inputBuffer.getChannelData(0)
-        const pcm16k = downsampleTo16k(raw, captureRate)
-        const rms = frameRms(pcm16k)
-        volumeRef.current = rms
-        // 本地打断:它正在说 + 用户真开口 ⇒ 立刻闭嘴,不等服务端那 600~800ms
-        if (speakingRef.current) {
-          if (rms >= INTERRUPT_RMS) loudFramesRef.current += 1
-          else loudFramesRef.current = 0
-          const now = Date.now()
-          if (
-            loudFramesRef.current >= INTERRUPT_FRAMES &&
-            now - lastInterruptAtRef.current > INTERRUPT_COOLDOWN_MS
-          ) {
-            lastInterruptAtRef.current = now
-            loudFramesRef.current = 0
-            // 先本地静音(立即生效),再通知服务端停推(下一跳才生效),顺序不能反
-            stopAllAudio()
-            speakingRef.current = false
-            clientRef.current?.interrupt()
-            setState('listening')
-          }
-        } else {
-          loudFramesRef.current = 0
-        }
-        enqueueSamples(floatToPcm16(pcm16k))
-      }
-      source.connect(proc)
-      proc.connect(ctx.destination)
-      procRef.current = proc
-      setState(speakingRef.current ? 'speaking' : 'listening')
-      // 音量 10Hz 上报给 UI(逐帧 setState 会让手机在语音时掉帧)
-      if (volumeTimerRef.current === null) {
-        volumeTimerRef.current = window.setInterval(() => {
-          // 默认取麦克风电平(聆听态);它说话时改取播放侧电平,否则那几秒球是僵的
-          let rms = volumeRef.current
-          const analyser = analyserRef.current
-          if (speakingRef.current && analyser) {
-            const buf = new Uint8Array(analyser.fftSize)
-            analyser.getByteTimeDomainData(buf)
-            let sum = 0
-            for (let i = 0; i < buf.length; i += 1) {
-              const v = ((buf[i] ?? 128) - 128) / 128
-              sum += v * v
+        // 开麦(失败则退回"仅自测"模式,不强行要求权限)
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              channelCount: 1,
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          })
+          streamRef.current = stream
+          const ctx = ensureCaptureCtx()
+          // 不能假设构造参数生效:手机浏览器常把 16k 静默忽略,按实际采样率降频
+          const captureRate = ctx.sampleRate
+          const source = ctx.createMediaStreamSource(stream)
+          const proc = ctx.createScriptProcessor(1024, 1, 1)
+          proc.onaudioprocess = (e: AudioProcessingEvent) => {
+            if (stoppedRef.current) return
+            if (mutedRef.current) {
+              volumeRef.current = 0
+              loudFramesRef.current = 0
+              return
             }
-            rms = Math.sqrt(sum / buf.length)
+            const raw = e.inputBuffer.getChannelData(0)
+            const pcm16k = downsampleTo16k(raw, captureRate)
+            const rms = frameRms(pcm16k)
+            volumeRef.current = rms
+            // 本地打断:它正在说 + 用户真开口 ⇒ 立刻闭嘴,不等服务端那 600~800ms
+            if (speakingRef.current) {
+              if (rms >= INTERRUPT_RMS) loudFramesRef.current += 1
+              else loudFramesRef.current = 0
+              const now = Date.now()
+              if (
+                loudFramesRef.current >= INTERRUPT_FRAMES &&
+                now - lastInterruptAtRef.current > INTERRUPT_COOLDOWN_MS
+              ) {
+                lastInterruptAtRef.current = now
+                loudFramesRef.current = 0
+                // 先本地静音(立即生效),再通知服务端停推(下一跳才生效),顺序不能反
+                stopAllAudio()
+                speakingRef.current = false
+                clientRef.current?.interrupt()
+                setState('listening')
+              }
+            } else {
+              loudFramesRef.current = 0
+            }
+            enqueueSamples(floatToPcm16(pcm16k))
           }
-          const next = Math.min(1, rms * 4)
-          setVolume((prev) => (Math.abs(next - prev) < 0.02 ? prev : next))
-        }, 100)
-      }
-    } catch (e) {
-      setErrorText(
-        e instanceof Error && e.name === 'NotAllowedError'
-          ? '麦克风权限被拒绝,可用「用音频文件测试」验证链路'
-          : '麦克风不可用,可用「用音频文件测试」验证链路',
-      )
-      // 连接还在,允许走 feedAudioBlob 自测
-      setState(speakingRef.current ? 'speaking' : 'listening')
-    }
-  } finally {
+          source.connect(proc)
+          proc.connect(ctx.destination)
+          procRef.current = proc
+          setState(speakingRef.current ? 'speaking' : 'listening')
+          // 音量 10Hz 上报给 UI(逐帧 setState 会让手机在语音时掉帧)
+          if (volumeTimerRef.current === null) {
+            volumeTimerRef.current = window.setInterval(() => {
+              // 默认取麦克风电平(聆听态);它说话时改取播放侧电平,否则那几秒球是僵的
+              let rms = volumeRef.current
+              const analyser = analyserRef.current
+              if (speakingRef.current && analyser) {
+                const buf = new Uint8Array(analyser.fftSize)
+                analyser.getByteTimeDomainData(buf)
+                let sum = 0
+                for (let i = 0; i < buf.length; i += 1) {
+                  const v = ((buf[i] ?? 128) - 128) / 128
+                  sum += v * v
+                }
+                rms = Math.sqrt(sum / buf.length)
+              }
+              const next = Math.min(1, rms * 4)
+              setVolume((prev) => (Math.abs(next - prev) < 0.02 ? prev : next))
+            }, 100)
+          }
+        } catch (e) {
+          setErrorText(
+            e instanceof Error && e.name === 'NotAllowedError'
+              ? '麦克风权限被拒绝,可用「用音频文件测试」验证链路'
+              : '麦克风不可用,可用「用音频文件测试」验证链路',
+          )
+          // 连接还在,允许走 feedAudioBlob 自测
+          setState(speakingRef.current ? 'speaking' : 'listening')
+        }
+      } finally {
         startingRef.current = false
       }
     },
@@ -821,12 +847,14 @@ function useRealtimeVoiceController(
       enqueueSamples,
       ensureCaptureCtx,
       ensureClient,
+      ensureWatchContinuityId,
       scheduleReconnect,
     ],
   )
   startRef.current = start
 
   const stop = React.useCallback(() => {
+    watchContinuityIdRef.current = null
     cleanupVoiceSession()
   }, [cleanupVoiceSession])
 
@@ -836,15 +864,17 @@ function useRealtimeVoiceController(
    */
   const toggleBackgroundWatch = React.useCallback(() => {
     const next = !backgroundWatchRef.current
+    if (next) ensureWatchContinuityId()
     backgroundWatchRef.current = next
     setBackgroundWatchEnabled(next)
     if (next) {
       setErrorText('')
       stoppedRef.current = false
     } else if (stateRef.current === 'idle') {
+      watchContinuityIdRef.current = null
       cleanupVoiceSession()
     }
-  }, [cleanupVoiceSession])
+  }, [cleanupVoiceSession, ensureWatchContinuityId])
 
   const toggleMute = React.useCallback(() => {
     applyMuted(!mutedRef.current)
@@ -890,7 +920,7 @@ function useRealtimeVoiceController(
       if (cancelled || !backgroundWatchRef.current || stateRef.current !== 'idle') return
       const existing = clientRef.current
       if (existing && existing.getStatus() === 'open') {
-        if (!screenWatchRef.current) existing.startScreenWatch()
+        if (!screenWatchRef.current) existing.startScreenWatch(ensureWatchContinuityId())
         return
       }
       if (backgroundStartingRef.current) return
@@ -907,7 +937,7 @@ function useRealtimeVoiceController(
           }
           return
         }
-        client.startScreenWatch()
+        client.startScreenWatch(ensureWatchContinuityId())
       } catch (e) {
         if (!cancelled) setErrorText(toFriendlyOr(e, '后台看屏连接失败'))
       } finally {
@@ -922,18 +952,31 @@ function useRealtimeVoiceController(
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [enabled, backgroundWatchEnabled, state, screenWatch.enabled, ensureClient])
+  }, [
+    enabled,
+    backgroundWatchEnabled,
+    state,
+    screenWatch.enabled,
+    ensureClient,
+    ensureWatchContinuityId,
+  ])
 
   // 连续看屏帧流:服务端确认进入“开始看屏”后向桌面壳取当前所有屏幕的变化画面并走既有
-// VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时不传大图。
-// 多屏时同一拍遍历最多前 4 块屏(按桌面壳回执的 displays 数量),每块屏每拍都会刷新,不再
-// 等到下一拍才轮到副屏;单屏或旧壳仍只取一次并跟随前台屏幕。轮询改为自适应节拍:本拍有
-// 变化帧上送则下一拍立即续拍(不设固定活跃等待,端到端节奏由桌面桥取帧耗时决定),静态画面
-// 恢复 2.5 秒低开销轮询,避免高变化时多等一个固定周期。
+  // VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时不传大图。
+  // 多屏时同一拍遍历最多前 4 块屏(按桌面壳回执的 displays 数量),每块屏每拍都会刷新,不再
+  // 等到下一拍才轮到副屏;单屏或旧壳仍只取一次并跟随前台屏幕。轮询改为自适应节拍:本拍有
+  // 变化帧上送则下一拍立即续拍(不设固定活跃等待,端到端节奏由桌面桥取帧耗时决定),静态画面
+  // 恢复 2.5 秒低开销轮询,避免高变化时多等一个固定周期。
   const voiceSessionActive = state !== 'idle'
   React.useEffect(() => {
     const client = clientRef.current
-    if (!enabled || !screenWatch.enabled || (!voiceSessionActive && !backgroundWatchEnabled) || !client) return
+    if (
+      !enabled ||
+      !screenWatch.enabled ||
+      (!voiceSessionActive && !backgroundWatchEnabled) ||
+      !client
+    )
+      return
     let cancelled = false
     let timer: number | null = null
     watchDisplayCountRef.current = undefined
@@ -1063,6 +1106,7 @@ function useRealtimeVoiceController(
     return () => {
       stoppedRef.current = true
       backgroundWatchRef.current = false
+      watchContinuityIdRef.current = null
       clearReconnectTimer()
       voiceQuickUnlistenRef.current?.()
       voiceQuickUnlistenRef.current = null

@@ -26,6 +26,7 @@ import math
 import os
 import re
 import time
+from collections import OrderedDict
 from typing import Any, Callable
 
 logger = logging.getLogger(__name__)
@@ -40,6 +41,10 @@ SCREEN_VIEW_VISION_TIMEOUT_S = 35.0
 SCREEN_VIEW_SUMMARY_MAX_CHARS = 80
 SCREEN_CHANGE_TTL_S = 12.0
 MAX_SCREEN_CHANGE_CHARS = 120
+# 连续看屏摘要的跨重连续接:仅内存保存文字摘要(不存图),短时有效且有界。
+SCREEN_CONTINUITY_TTL_S = 20.0
+SCREEN_CONTINUITY_MAX_ENTRIES = 64
+_SCREEN_CONTINUITY_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 _MULTI_SCREEN_SCOPE_RE = re.compile(
     r"(?:所有|全部|每个|每块|多块|几块|两块|三块|四块|双屏|多屏|分屏|两屏|三屏|四屏|[234二三四]块)"
 )
@@ -358,6 +363,14 @@ def _clip(raw: Any, limit: int) -> str:
     if len(text) <= limit:
         return text
     return text[: max(1, limit - 1)].rstrip() + "…"
+
+
+def normalize_screen_continuity_id(value: Any) -> str:
+    """看屏续接令牌只接受客户端生成的短随机标识,非法值直接忽略(不回落共享键)。"""
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    return text if _SCREEN_CONTINUITY_ID_RE.fullmatch(text) else ""
 
 
 def _strip_polite_prefixes(clean: str) -> str:
@@ -1238,6 +1251,48 @@ class LiveScreenFrameContext:
             self._retry_at[index] = time.monotonic() + delay
             self._wake.set()
 
+    def export_continuity(self) -> tuple[dict[int, str], int]:
+        """导出当前可续接的文字摘要与显示器上限;不导出任何画面 base64。"""
+        if self._closed or self._foreground_blocked:
+            return {}, self._display_limit
+        return (
+            {
+                index: text
+                for index, text in self._summaries.items()
+                if index < self._display_limit and isinstance(text, str) and text
+            },
+            self._display_limit,
+        )
+
+    def restore_continuity(
+        self, summaries: dict[int, str], display_limit: int
+    ) -> int:
+        """把同一续接令牌带来的文字摘要灌入新连接;隐私屏蔽/已关闭时拒绝恢复。"""
+        if self._closed or self._foreground_blocked:
+            return 0
+        limit = self.normalize_display_count(display_limit)
+        if limit is not None:
+            self._apply_display_limit(limit)
+        restored = 0
+        for index, text in summaries.items():
+            if (
+                not isinstance(index, int)
+                or isinstance(index, bool)
+                or index < 0
+                or index >= self._display_limit
+                or not isinstance(text, str)
+            ):
+                continue
+            clean = _clip(text, _SCREEN_FRAME_SUMMARY_MAX_CHARS).rstrip(
+                "。！？!?；;，, "
+            )
+            if not clean:
+                continue
+            self._summaries[index] = clean
+            self._summary_generations[index] = self._generations.get(index, 0)
+            restored += 1
+        return restored
+
     def clear(self) -> None:
         """清空所有屏幕画面与摘要(前台进入隐私屏蔽/读不到当前窗口时),并让在途旧帧结果失效。"""
         self._epoch += 1
@@ -1311,6 +1366,146 @@ class LiveScreenFrameContext:
         self._last_display = None
         self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
         self._foreground_blocked = False
+
+
+class LiveScreenContinuityStore:
+    """跨重连看屏摘要的短时有界内存暂存:只存文字摘要,不存图片/不落盘/不进日志。
+
+    键为 (user_id, continuity_id),其中 continuity_id 是客户端为同一场看屏会话生成的
+    随机令牌;取出即消费(一次性交接给新连接),过期/容量挤出/显式关闭/隐私屏蔽立即释放。
+    """
+
+    def __init__(
+        self,
+        ttl_s: float = SCREEN_CONTINUITY_TTL_S,
+        max_entries: int = SCREEN_CONTINUITY_MAX_ENTRIES,
+        clock: Callable[[], float] | None = None,
+    ) -> None:
+        self._ttl_s = max(1.0, float(ttl_s))
+        self._max_entries = max(1, int(max_entries))
+        self._clock = clock or time.monotonic
+        self._entries: OrderedDict[
+            tuple[str, str], tuple[float, dict[int, str], int]
+        ] = OrderedDict()
+
+    def __len__(self) -> int:
+        return len(self._entries)
+
+    def _prune(self, now: float) -> None:
+        expired = [
+            key
+            for key, (remembered_at, _summaries, _limit) in self._entries.items()
+            if now - remembered_at >= self._ttl_s
+        ]
+        for key in expired:
+            self._entries.pop(key, None)
+        while len(self._entries) > self._max_entries:
+            self._entries.popitem(last=False)
+
+    def remember(
+        self,
+        user_id: str,
+        continuity_id: str,
+        summaries: dict[int, str] | None,
+        display_limit: int,
+    ) -> bool:
+        uid = str(user_id or "")
+        cid = normalize_screen_continuity_id(continuity_id)
+        if not uid or not cid:
+            return False
+        clean: dict[int, str] = {}
+        for index, text in (summaries or {}).items():
+            if (
+                not isinstance(index, int)
+                or isinstance(index, bool)
+                or index < 0
+                or index >= LIVE_SCREEN_MAX_DISPLAYS
+                or not isinstance(text, str)
+            ):
+                continue
+            clipped = _clip(text, _SCREEN_FRAME_SUMMARY_MAX_CHARS).rstrip(
+                "。！？!?；;，, "
+            )
+            if clipped:
+                clean[index] = clipped
+        key = (uid, cid)
+        if not clean:
+            self._entries.pop(key, None)
+            return False
+        limit = (
+            LiveScreenFrameContext.normalize_display_count(display_limit)
+            or LIVE_SCREEN_MAX_DISPLAYS
+        )
+        now = self._clock()
+        self._entries.pop(key, None)
+        self._entries[key] = (now, clean, limit)
+        self._prune(now)
+        return True
+
+    def restore(
+        self, user_id: str, continuity_id: str
+    ) -> tuple[dict[int, str], int] | None:
+        uid = str(user_id or "")
+        cid = normalize_screen_continuity_id(continuity_id)
+        if not uid or not cid:
+            return None
+        now = self._clock()
+        self._prune(now)
+        entry = self._entries.pop((uid, cid), None)
+        if entry is None:
+            return None
+        _remembered_at, summaries, limit = entry
+        return dict(summaries), limit
+
+    def forget(self, user_id: str, continuity_id: str = "") -> None:
+        uid = str(user_id or "")
+        if not uid:
+            return
+        cid = normalize_screen_continuity_id(continuity_id)
+        if cid:
+            self._entries.pop((uid, cid), None)
+            return
+        for key in [item for item in self._entries if item[0] == uid]:
+            self._entries.pop(key, None)
+
+    def clear(self) -> None:
+        self._entries.clear()
+
+
+_LIVE_SCREEN_CONTINUITY = LiveScreenContinuityStore()
+
+
+def remember_live_screen_continuity(
+    user_id: str, continuity_id: str, live_screen: LiveScreenFrameContext
+) -> bool:
+    """异常断线前暂存文字摘要;没有合法续接令牌或没有摘要时不保存。"""
+    cid = normalize_screen_continuity_id(continuity_id)
+    if not cid:
+        return False
+    summaries, limit = live_screen.export_continuity()
+    return _LIVE_SCREEN_CONTINUITY.remember(user_id, cid, summaries, limit)
+
+
+def restore_live_screen_continuity(
+    user_id: str, continuity_id: str, live_screen: LiveScreenFrameContext
+) -> int:
+    """新连接显式 watch_start 且令牌匹配时恢复文字摘要(一次性消费)。"""
+    cid = normalize_screen_continuity_id(continuity_id)
+    if not cid:
+        return 0
+    entry = _LIVE_SCREEN_CONTINUITY.restore(user_id, cid)
+    if entry is None:
+        return 0
+    summaries, limit = entry
+    return live_screen.restore_continuity(summaries, limit)
+
+
+def forget_live_screen_continuity(user_id: str, continuity_id: str) -> None:
+    """显式停止看屏/隐私屏蔽/正常关闭时清掉本令牌暂存;空令牌不误删其他会话。"""
+    cid = normalize_screen_continuity_id(continuity_id)
+    if not cid:
+        return
+    _LIVE_SCREEN_CONTINUITY.forget(user_id, cid)
 
 
 def _compose_screen_view_reply(

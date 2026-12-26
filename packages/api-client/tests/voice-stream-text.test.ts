@@ -133,8 +133,18 @@ describe('VoiceStreamClient.sendScreenFrame', () => {
       }),
     ).toBe(true)
     expect(socket.jsonFrames()).toEqual([
-      { type: 'screen_frame', image: 'data:image/png;base64,AAAA', displayIndex: 0, changedRatio: 0 },
-      { type: 'screen_frame', image: 'data:image/png;base64,BBBB', displayIndex: 0, changedRatio: 0 },
+      {
+        type: 'screen_frame',
+        image: 'data:image/png;base64,AAAA',
+        displayIndex: 0,
+        changedRatio: 0,
+      },
+      {
+        type: 'screen_frame',
+        image: 'data:image/png;base64,BBBB',
+        displayIndex: 0,
+        changedRatio: 0,
+      },
     ])
     client.close()
   })
@@ -143,8 +153,25 @@ describe('VoiceStreamClient.sendScreenFrame', () => {
     const { client, socket } = await connectedClient()
     expect(client.startScreenWatch()).toBe(true)
     expect(socket.jsonFrames().at(-1)).toEqual({ type: 'watch_start' })
+    expect(client.startScreenWatch('wc-continuity-1')).toBe(true)
+    expect(socket.jsonFrames().at(-1)).toEqual({
+      type: 'watch_start',
+      continuityId: 'wc-continuity-1',
+    })
+    // 超长续接令牌不发送，仍保留旧客户端兼容的无令牌恢复帧。
+    expect(client.startScreenWatch('x'.repeat(65))).toBe(true)
+    expect(socket.jsonFrames().at(-1)).toEqual({ type: 'watch_start' })
     client.close()
     expect(client.startScreenWatch()).toBe(false)
+  })
+
+  it('start 帧原样携带看屏续接令牌，让服务端记住断线时应暂存给哪个令牌', async () => {
+    const { client, socket } = await connectedClient()
+    client.start({ autoCommit: true, continuityId: 'wc-continuity-2' })
+    expect(socket.jsonFrames()).toEqual([
+      { type: 'start', autoCommit: true, continuityId: 'wc-continuity-2' },
+    ])
+    client.close()
   })
 
   it('记录服务端 started 回执的对话线程标识，供重连续接上下文', async () => {
@@ -158,7 +185,9 @@ describe('VoiceStreamClient.sendScreenFrame', () => {
   it('拒绝非 PNG/JPEG 帧和超大帧，未连接也不假装发送成功', async () => {
     const { client } = await connectedClient()
     expect(client.sendScreenFrame({ image: 'data:image/webp;base64,AAAA' })).toBe(false)
-    expect(client.sendScreenFrame({ image: `data:image/png;base64,${'A'.repeat(5_000_001)}` })).toBe(false)
+    expect(
+      client.sendScreenFrame({ image: `data:image/png;base64,${'A'.repeat(5_000_001)}` }),
+    ).toBe(false)
     client.close()
     expect(client.sendScreenFrame({ image: 'data:image/png;base64,AAAA' })).toBe(false)
   })
