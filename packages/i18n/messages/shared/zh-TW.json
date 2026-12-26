@@ -1021,7 +1021,7 @@
       }
     },
     "icuProbe": {
-      "flowState": "{state, select, running {{count, plural, =0 {對話流執行中，暫無待處理工具} other {對話流執行中，已排程 {count} 個工具}}} paused {對話流已暫停} failed {執行失敗：<b>{reason}</b>}}"
+      "flowState": "{state, select, running {{count, plural, =0 {對話流執行中，暫無待處理工具} other {對話流執行中，已排程 {count} 個工具}}} paused {對話流已暫停} failed {執行失敗：<b>{reason}</b>} other {對話流狀態未知}}"
     },
     "send": "發送",
     "goal": {
@@ -1036,9 +1036,9 @@
     },
     "terminal": {
       "waitingInput": "等待你的輸入",
-      "promptLabel": "命令提示：{{prompt}}",
+      "promptLabel": "命令提示：{prompt}",
       "submit": "傳送",
-      "timeoutNoInput": "{{seconds}} 秒內未收到輸入",
+      "timeoutNoInput": "{seconds} 秒內未收到輸入",
       "mobileUnsupported": "此命令需要鍵盤輸入，手機端暫不能代答，請在桌面端處理或停止本次執行"
     },
     "compactionNotice": "上下文已自動壓縮:{before} → {after}(移除 {removed} 條歷史)",
@@ -3199,7 +3199,7 @@
     "apiKeyLabel": "模型金鑰",
     "apiKeyPlaceholder": "貼上或輸入你的模型金鑰",
     "apiKeyHelp": "模型金鑰是模型廠商發給你的呼叫憑證，用於呼叫 AI 模型。在廠商官網註冊後即可取得。",
-"stepPasteKey": "第 2 步：貼上模型金鑰",
+    "stepPasteKey": "第 2 步：貼上模型金鑰",
     "getApiKey": "取得模型金鑰",
     "pasteFailed": "貼上失敗,請手動輸入",
     "freeBadge": "免費",
@@ -3578,8 +3578,7 @@
         "empty": "暫無退訂記錄",
         "restoreAction": "恢復"
       }
-    }
-,
+    },
     "adminDataMonitor": {
       "hotPagesTop5": "熱門頁面 Top 5"
     }
