@@ -46,8 +46,10 @@ import {
   worldToScreen,
   canvasNodeSummaryOf,
   canvasToneHexOfNode,
+  type CanvasNode,
+  type CanvasNodeCategory,
+  type CanvasViewport,
 } from '@ihui/shared/canvas'
-import type { CanvasNode, CanvasNodeCategory, CanvasViewport } from '@ihui/shared/canvas'
 import { useTheme } from '../../context/ThemeContext'
 import { textOf } from '../../utils/text-of'
 import { CanvasNodePreview } from './CanvasNodePreview'
@@ -90,10 +92,19 @@ interface CanvasNodeCardProps {
   viewport: CanvasViewport
   selected: boolean
   store: CanvasStore
+  /** 画布样式预设的节点圆角(像素);来自文档里层级最高的「画布样式」节点 */
+  nodeRadius?: number
   onTap: (nodeId: string) => void
 }
 
-function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasNodeCardProps) {
+function CanvasNodeCardInner({
+  node,
+  viewport,
+  selected,
+  store,
+  nodeRadius,
+  onTap,
+}: CanvasNodeCardProps) {
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
   const styles = useMemo(() => makeStyles(tk), [tk])
@@ -189,7 +200,9 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
   return (
     <View style={positionerStyle} {...panResponder.panHandlers} testID={`canvas-node-${node.id}`}>
       <View style={scaleBoxStyle}>
-        <View style={styles.nodeShell}>
+        <View
+          style={[styles.nodeShell, nodeRadius !== undefined ? { borderRadius: nodeRadius } : null]}
+        >
           <View style={styles.nodeHead}>
             <View style={[styles.nodeIconBox, { backgroundColor: `${toneHex}1F` }]}>
               <CanvasNodeIcon node={node} color={toneHex} />
@@ -303,6 +316,7 @@ export const CanvasNodeCard = memo(
     prev.node === next.node &&
     prev.selected === next.selected &&
     prev.store === next.store &&
+    prev.nodeRadius === next.nodeRadius &&
     prev.onTap === next.onTap &&
     prev.viewport.x === next.viewport.x &&
     prev.viewport.y === next.viewport.y &&

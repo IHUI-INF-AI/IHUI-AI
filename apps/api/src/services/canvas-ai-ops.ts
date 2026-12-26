@@ -17,6 +17,7 @@ import {
   alignCanvasNodes,
   appendMissingAiPanelNodes,
   autoLayoutCanvasNodes,
+  canvasCapabilityNodeSeed,
   canvasInputPortsOf,
   canvasOutputPortsOf,
   createCanvasNode,
@@ -24,6 +25,7 @@ import {
   distributeCanvasNodes,
   duplicateCanvasNodes,
   findCanvasNodePlacement,
+  getCanvasCapability,
   isCanvasPortConnectionAllowed,
   normalizeCanvasDocument,
   removeCanvasEdge,
@@ -142,8 +144,20 @@ function addNode(
   document: CanvasDocument
   result: Record<string, unknown>
 } {
-  const type = trimmed(op.type)
-  if (!type) throw new CanvasAiOperationError('缺少节点 type；可用类型见 action=catalog')
+  const capabilityId = trimmed(op.capabilityId) || trimmed(op.capability)
+  const capability = capabilityId ? getCanvasCapability(capabilityId) : undefined
+  if (capabilityId && !capability) {
+    throw new CanvasAiOperationError(
+      `未知能力: ${capabilityId}；请先调用 action=capabilities 搜索功能界面/样式/功能动作`,
+    )
+  }
+  const seed = capability ? canvasCapabilityNodeSeed(capability) : undefined
+  const type = trimmed(op.type) || seed?.type || ''
+  if (!type) {
+    throw new CanvasAiOperationError(
+      '缺少节点 type 或 capability；可用类型见 action=catalog，可用能力见 action=capabilities',
+    )
+  }
   if (!KNOWN_NODE_TYPES.has(type)) {
     throw new CanvasAiOperationError(`未知节点类型: ${type}；请先调用 action=catalog 查看可用类型`)
   }
@@ -164,9 +178,9 @@ function addNode(
     finiteNumber(op.x) !== undefined && finiteNumber(op.y) !== undefined
       ? { x: finiteNumber(op.x)!, y: finiteNumber(op.y)! }
       : findCanvasNodePlacement(document.nodes, desired, 24)
-  const data = asRecord(op.data) ?? {}
+  const data = { ...(seed?.data ?? {}), ...(asRecord(op.data) ?? {}) }
   const node = createCanvasNode(type, placement, {
-    title: trimmed(op.title) || spec.label,
+    title: trimmed(op.title) || seed?.title || spec.label,
     width,
     height,
     data,
@@ -175,7 +189,14 @@ function addNode(
   })
   const next = addCanvasNode(document, node)
   const placed = next.nodes.find((item) => item.id === node.id) ?? node
-  return { document: next, result: { nodeId: placed.id, node: summarizeNode(placed) } }
+  return {
+    document: next,
+    result: {
+      nodeId: placed.id,
+      ...(capability ? { capabilityId: capability.id } : {}),
+      node: summarizeNode(placed),
+    },
+  }
 }
 
 function updateNode(

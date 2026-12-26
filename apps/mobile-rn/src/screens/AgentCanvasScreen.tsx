@@ -37,8 +37,10 @@ import {
   aiPanelTabOfNodeType,
   autoLayoutGridTargets,
   bezierEdgePath,
+  canvasCapabilityNodeSeed,
   canvasEdgeArrowPath,
   canvasEdgeToneHexes,
+  canvasStylePresetOfDocument,
   centerOnWorldPoint,
   chooseAutoLayoutColumns,
   clampZoom,
@@ -46,6 +48,7 @@ import {
   createAiPanelBoardDocument,
   createCanvasStore,
   createStarterCanvasDocument,
+  getCanvasCapability,
   getCanvasNodeSpec,
   isAiPanelNodeType,
   nodeInputPoint,
@@ -215,6 +218,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
   const state = useCanvasStoreState(store)
   const sync = useCanvasSyncState(controller)
   const { doc, selectedNodeIds, selectedEdgeId, canUndo, canRedo } = state
+  const stylePreset = useMemo(() => canvasStylePresetOfDocument(doc), [doc])
 
   const [sheet, setSheet] = useState<SheetKind>('none')
   const [connectFromId, setConnectFromIdState] = useState<string | null>(null)
@@ -366,7 +370,11 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
 
   // ─── 新增节点 ───
   const addNodeAt = useCallback(
-    (type: string, worldPoint?: CanvasPoint) => {
+    (
+      type: string,
+      worldPoint?: CanvasPoint,
+      overrides?: { title?: string; data?: Record<string, unknown> },
+    ) => {
       const { width, height } = canvasSizeRef.current
       const viewport = store.getState().doc.viewport
       const spec = getCanvasNodeSpec(type)
@@ -378,6 +386,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
       const node = store.addNode(
         type,
         centerOnWorldPoint(target, spec.defaultWidth, spec.defaultHeight),
+        overrides,
       )
       if (node) setConnectFrom(null)
     },
@@ -387,6 +396,17 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
   const handlePaletteAdd = useCallback(
     (type: string) => {
       addNodeAt(type)
+      setSheet('none')
+    },
+    [addNodeAt],
+  )
+
+  const handlePaletteAddCapability = useCallback(
+    (capabilityId: string) => {
+      const capability = getCanvasCapability(capabilityId)
+      if (!capability) return
+      const seed = canvasCapabilityNodeSeed(capability)
+      addNodeAt(seed.type, undefined, { title: seed.title, data: seed.data })
       setSheet('none')
     },
     [addNodeAt],
@@ -879,6 +899,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                 viewport={doc.viewport}
                 selected={selectedNodeSet.has(node.id)}
                 store={store}
+                nodeRadius={stylePreset.nodeRadius}
                 onTap={handleNodeTap}
               />
             ))}
@@ -978,6 +999,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
           <CanvasPaletteSheet
             onClose={() => setSheet('none')}
             onAddNode={handlePaletteAdd}
+            onAddCapability={handlePaletteAddCapability}
             onImportAiPanel={handleImportAiPanel}
           />
         ) : null}

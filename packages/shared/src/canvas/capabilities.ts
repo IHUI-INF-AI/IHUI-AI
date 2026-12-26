@@ -1,0 +1,277 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { FUNCTION_CATALOG, type FunctionCatalogGroupId } from '../data/function-catalog'
+import { CANVAS_FUNCTION_ACTIONS } from './actions'
+import {
+  CANVAS_ACTION_NODE_TYPE,
+  CANVAS_STYLE_NODE_TYPE,
+  CANVAS_SURFACE_NODE_TYPE,
+} from './constants'
+import {
+  AI_PANEL_CHAT_TYPE,
+  AI_PANEL_TOOL_TABS,
+  CANVAS_NODE_SPECS,
+  getCanvasNodeSpec,
+} from './registry'
+import { CANVAS_STYLE_PRESETS } from './style-presets'
+
+/**
+ * 无限画布「全域能力目录」(单一真相源)。
+ *
+ * 把本项目全部可放进画布的东西聚合到一个可检索目录,让 AI 与用户都能:
+ *  - 搜到任意功能界面(FUNCTION_CATALOG)、AI 面板组件(AI_PANEL_TOOL_TABS)、
+ *    画布样式(CANVAS_STYLE_PRESETS)、功能动作(CANVAS_FUNCTION_ACTIONS)与节点物料(CANVAS_NODE_SPECS);
+ *  - 一键变成画布上的节点(功能界面节点 / 画布样式节点 / 功能调用节点 / 对应物料节点)。
+ * 这里不另造第二套清单,所有条目都从现有单一真相源派生。
+ */
+
+export type CanvasCapabilityKind = 'screen' | 'panel' | 'style' | 'action' | 'node'
+
+export interface CanvasCapability {
+  /** 全局唯一 ID:screen:<route> / panel:<tab> / style:<preset> / action:<id> / node:<type> */
+  id: string
+  kind: CanvasCapabilityKind
+  label: string
+  group: string
+  description: string
+  /** 小写检索词(标签、路由、关键词、说明拼接) */
+  keywords: string
+  /** 放进画布时使用的节点类型 */
+  nodeType: string
+  /** 放进画布时预填到节点 data 的字段 */
+  prefill: Record<string, unknown>
+  /** 对应的功能路由/面板 tab/样式预设/动作 ID/节点类型 */
+  ref: string
+}
+
+export const CANVAS_CAPABILITY_KIND_LABELS: Record<CanvasCapabilityKind, string> = {
+  screen: '功能界面',
+  panel: 'AI 面板',
+  style: '样式',
+  action: '功能动作',
+  node: '节点物料',
+}
+
+const SCREEN_GROUP_LABELS: Record<FunctionCatalogGroupId, string> = {
+  edu: '教育',
+  work: '工作与协作',
+  content: '内容与创作',
+  trade: '交易与金融',
+  account: '账号与服务',
+  developer: '开发者',
+}
+
+/** 功能目录里只有 i18n 键,这里取关键词里的中文短名作为能力标签(没有中文词时回落路由名) */
+function screenLabelOf(keywords: string, route: string): string {
+  const token = keywords.split(/\s+/).find((part) => /[\u4e00-\u9fff]/.test(part))
+  return token ?? route
+}
+
+function screenCapabilities(): CanvasCapability[] {
+  return FUNCTION_CATALOG.map((item) => {
+    const label = screenLabelOf(item.keywords, item.route)
+    return {
+      id: `screen:${item.route}`,
+      kind: 'screen',
+      label,
+      group: `功能界面 · ${SCREEN_GROUP_LABELS[item.group] ?? item.group}`,
+      description: `把功能界面「${label}」放进画布,可内嵌打开或交给 AI 操作(${item.route})`,
+      keywords: `${item.route} ${item.keywords} ${item.labelKey}`.toLowerCase(),
+      nodeType: CANVAS_SURFACE_NODE_TYPE,
+      prefill: { route: item.route, label },
+      ref: item.route,
+    }
+  })
+}
+
+function panelCapabilities(): CanvasCapability[] {
+  const chatSpec = getCanvasNodeSpec(AI_PANEL_CHAT_TYPE)
+  const list: CanvasCapability[] = [
+    {
+      id: 'panel:chat',
+      kind: 'panel',
+      label: chatSpec.label,
+      group: `AI 面板 · ${chatSpec.group}`,
+      description: chatSpec.description,
+      keywords: `chat 对话 ai 面板 conversation`.toLowerCase(),
+      nodeType: AI_PANEL_CHAT_TYPE,
+      prefill: { tab: 'chat' },
+      ref: 'chat',
+    },
+  ]
+  for (const tab of AI_PANEL_TOOL_TABS) {
+    list.push({
+      id: `panel:${tab.key}`,
+      kind: 'panel',
+      label: tab.label,
+      group: `AI 面板 · ${tab.group}`,
+      description: tab.description,
+      keywords: `${tab.key} ${tab.label} ${tab.group} ${tab.description}`.toLowerCase(),
+      nodeType: `ai-panel:${tab.key}`,
+      prefill: { tab: tab.key },
+      ref: tab.key,
+    })
+  }
+  return list
+}
+
+function styleCapabilities(): CanvasCapability[] {
+  return CANVAS_STYLE_PRESETS.map((preset) => ({
+    id: `style:${preset.id}`,
+    kind: 'style',
+    label: preset.label,
+    group: '画布样式',
+    description: preset.description,
+    keywords: `style 样式 ${preset.id} ${preset.label} ${preset.keywords}`.toLowerCase(),
+    nodeType: CANVAS_STYLE_NODE_TYPE,
+    prefill: { preset: preset.id },
+    ref: preset.id,
+  }))
+}
+
+function actionCapabilities(): CanvasCapability[] {
+  return CANVAS_FUNCTION_ACTIONS.map((action) => ({
+    id: `action:${action.id}`,
+    kind: 'action',
+    label: action.label,
+    group: '功能动作',
+    description: action.description,
+    keywords: `${action.id} ${action.label} ${action.keywords}`.toLowerCase(),
+    nodeType: CANVAS_ACTION_NODE_TYPE,
+    prefill: { action: action.id },
+    ref: action.id,
+  }))
+}
+
+const CAPABILITY_NODE_TYPE_SET = new Set([
+  CANVAS_SURFACE_NODE_TYPE,
+  CANVAS_STYLE_NODE_TYPE,
+  CANVAS_ACTION_NODE_TYPE,
+])
+
+function nodeCapabilities(): CanvasCapability[] {
+  return CANVAS_NODE_SPECS.filter(
+    (spec) => !spec.type.startsWith('ai-panel:') && !CAPABILITY_NODE_TYPE_SET.has(spec.type),
+  ).map((spec) => ({
+    id: `node:${spec.type}`,
+    kind: 'node',
+    label: spec.label,
+    group: `节点物料 · ${spec.group}`,
+    description: spec.description,
+    keywords: `${spec.type} ${spec.label} ${spec.group} ${spec.description}`.toLowerCase(),
+    nodeType: spec.type,
+    prefill: {},
+    ref: spec.type,
+  }))
+}
+
+/** 全域能力目录:功能界面 → AI 面板 → 样式 → 功能动作 → 其余节点物料 */
+export const CANVAS_CAPABILITIES: readonly CanvasCapability[] = [
+  ...screenCapabilities(),
+  ...panelCapabilities(),
+  ...styleCapabilities(),
+  ...actionCapabilities(),
+  ...nodeCapabilities(),
+]
+
+const CAPABILITY_KIND_ORDER: Record<CanvasCapabilityKind, number> = {
+  screen: 0,
+  panel: 1,
+  style: 2,
+  action: 3,
+  node: 4,
+}
+
+export interface CanvasCapabilitySearchOptions {
+  kind?: CanvasCapabilityKind | 'all'
+  /** 返回数量上限,默认 40,最大 200 */
+  limit?: number
+}
+
+function capabilityScore(capability: CanvasCapability, tokens: readonly string[]): number {
+  const label = capability.label.toLowerCase()
+  const ref = capability.ref.toLowerCase()
+  const id = capability.id.toLowerCase()
+  const description = capability.description.toLowerCase()
+  const group = capability.group.toLowerCase()
+  let score = 0
+  for (const token of tokens) {
+    if (label === token) score += 12
+    else if (label.includes(token)) score += 6
+    if (ref === token || id === token) score += 10
+    else if (ref.includes(token) || id.includes(token)) score += 4
+    if (capability.keywords.includes(token)) score += 3
+    if (description.includes(token)) score += 1
+    if (group.includes(token)) score += 1
+  }
+  return score
+}
+
+/** 按关键词检索全域能力(空查询按目录顺序返回全部/某一类,受 limit 限制) */
+export function searchCanvasCapabilities(
+  query: string,
+  options: CanvasCapabilitySearchOptions = {},
+): CanvasCapability[] {
+  const kind = options.kind && options.kind !== 'all' ? options.kind : null
+  const pool = kind ? CANVAS_CAPABILITIES.filter((item) => item.kind === kind) : CANVAS_CAPABILITIES
+  const limit = Math.min(200, Math.max(1, Math.floor(options.limit ?? 40)))
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (tokens.length === 0) return pool.slice(0, limit)
+  return pool
+    .map((capability, index) => ({
+      capability,
+      index,
+      score: capabilityScore(capability, tokens),
+    }))
+    .filter((entry) => entry.score > 0)
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        CAPABILITY_KIND_ORDER[a.capability.kind] - CAPABILITY_KIND_ORDER[b.capability.kind] ||
+        a.index - b.index,
+    )
+    .slice(0, limit)
+    .map((entry) => entry.capability)
+}
+
+const CAPABILITY_BY_ID = new Map(
+  CANVAS_CAPABILITIES.map((capability) => [capability.id.toLowerCase(), capability]),
+)
+
+/** 按 ID 取能力;也支持直接用节点类型(如 text)命中 node:<type> */
+export function getCanvasCapability(id: string): CanvasCapability | null {
+  const normalized = id.trim().toLowerCase()
+  if (!normalized) return null
+  return CAPABILITY_BY_ID.get(normalized) ?? CAPABILITY_BY_ID.get(`node:${normalized}`) ?? null
+}
+
+export interface CanvasCapabilityNodeSeed {
+  type: string
+  title: string
+  data: Record<string, unknown>
+}
+
+/** 能力 → 画布节点种子(人工侧栏与 AI 落节点共用同一份口径) */
+export function canvasCapabilityNodeSeed(capability: CanvasCapability): CanvasCapabilityNodeSeed {
+  return {
+    type: capability.nodeType,
+    title: capability.label,
+    data: { ...capability.prefill },
+  }
+}
+
+/** 各类能力数量统计(catalog 概览用) */
+export function canvasCapabilityCounts(): Record<CanvasCapabilityKind, number> {
+  const counts: Record<CanvasCapabilityKind, number> = {
+    screen: 0,
+    panel: 0,
+    style: 0,
+    action: 0,
+    node: 0,
+  }
+  for (const capability of CANVAS_CAPABILITIES) counts[capability.kind] += 1
+  return counts
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

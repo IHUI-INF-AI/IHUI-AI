@@ -4,6 +4,8 @@
 
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createCanvasStore, createStarterCanvasDocument } from '@ihui/shared/canvas'
 import { CanvasWorkbenchContext } from '@/components/canvas/canvas-context'
@@ -77,25 +79,51 @@ describe('CanvasInspector · 节点锁定与强调色', () => {
 })
 
 describe('CanvasSidebar · 物料搜索与工作流模板', () => {
+  const messages = {
+    canvasUi: {
+      sidebarTitle: '物料库',
+      collapseSidebar: '收起侧栏',
+      newCanvas: '新建画布',
+      workflowCanvas: '工作流画布',
+      aiBoardCanvas: 'AI 面板画布',
+      searchMaterialsAria: '搜索节点物料',
+      searchMaterialsPlaceholder: '搜索节点物料',
+      myCanvases: '我的画布',
+      projectMeta: '{count} 个节点 · v{version}',
+      deleteCanvas: '删除画布 {title}',
+      noMaterials: '没有匹配的物料',
+      importAll: '导入全部',
+    },
+  }
+  const withIntl = (node: ReactNode) => (
+    <NextIntlClientProvider locale="zh-CN" messages={messages}>
+      {node}
+    </NextIntlClientProvider>
+  )
+
   it('搜索只保留匹配物料,并触发工作流画布创建', () => {
     const onCreateWorkflow = vi.fn()
     render(
-      <CanvasSidebar
-        projects={[]}
-        currentProjectId={null}
-        onOpenProject={vi.fn()}
-        onCreateStarter={vi.fn()}
-        onCreateWorkflow={onCreateWorkflow}
-        onCreateAiBoard={vi.fn()}
-        onDeleteProject={vi.fn()}
-        onImportAiPanels={vi.fn()}
-        onAddNode={vi.fn()}
-        onClose={vi.fn()}
-      />,
+      withIntl(
+        <CanvasSidebar
+          projects={[]}
+          currentProjectId={null}
+          onOpenProject={vi.fn()}
+          onCreateStarter={vi.fn()}
+          onCreateWorkflow={onCreateWorkflow}
+          onCreateAiBoard={vi.fn()}
+          onDeleteProject={vi.fn()}
+          onImportAiPanels={vi.fn()}
+          onAddNode={vi.fn()}
+          onClose={vi.fn()}
+        />,
+      ),
     )
-    fireEvent.change(screen.getByLabelText('搜索节点物料'), { target: { value: '条件分支' } })
+    fireEvent.click(screen.getByRole('button', { name: '搜索节点物料' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '条件分支' } })
     expect(screen.queryByTestId('canvas-add-control:condition')).toBeTruthy()
     expect(screen.queryByTestId('canvas-add-text')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '取消' }))
     fireEvent.click(screen.getByRole('button', { name: /工作流画布/ }))
     expect(onCreateWorkflow).toHaveBeenCalledTimes(1)
   })

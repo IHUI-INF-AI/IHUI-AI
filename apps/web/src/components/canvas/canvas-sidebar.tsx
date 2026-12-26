@@ -10,7 +10,12 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Layers, Plus, Sparkles, Workflow, X } from 'lucide-react'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { groupCanvasNodeSpecs, type CanvasProjectSummary } from '@ihui/shared/canvas'
+import {
+  CANVAS_CAPABILITY_KIND_LABELS,
+  groupCanvasNodeSpecs,
+  searchCanvasCapabilities,
+  type CanvasProjectSummary,
+} from '@ihui/shared/canvas'
 
 interface CanvasSidebarProps {
   projects: CanvasProjectSummary[]
@@ -22,10 +27,12 @@ interface CanvasSidebarProps {
   onDeleteProject: (id: string) => void
   onImportAiPanels: () => void
   onAddNode: (type: string) => void
+  /** 从全域能力目录(功能界面/样式/功能动作/面板/物料)一键落节点 */
+  onAddCapability?: (capabilityId: string) => void
   onClose: () => void
 }
 
-/** 无限画布左侧浮动侧栏:我的画布 + 节点物料库(含全部 AI 面板组件) */
+/** 无限画布左侧浮动侧栏:我的画布 + 节点物料库(含全部 AI 面板组件与全域能力检索) */
 export function CanvasSidebar({
   projects,
   currentProjectId,
@@ -36,10 +43,15 @@ export function CanvasSidebar({
   onDeleteProject,
   onImportAiPanels,
   onAddNode,
+  onAddCapability,
   onClose,
 }: CanvasSidebarProps) {
   const t = useTranslations('canvasUi')
   const [query, setQuery] = React.useState('')
+  const capabilities = React.useMemo(() => {
+    if (!query.trim()) return []
+    return searchCanvasCapabilities(query, { limit: 24 })
+  }, [query])
   const groups = React.useMemo(() => {
     const keyword = query.trim().toLowerCase()
     if (!keyword) return groupCanvasNodeSpecs()
@@ -145,10 +157,40 @@ export function CanvasSidebar({
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2.5">
+        {capabilities.length > 0 && (
+          <div data-testid="canvas-capability-results" className="mb-3">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-size-caption text-muted-foreground">
+                {`全部能力 · ${capabilities.length}`}
+              </span>
+            </div>
+            <div className="flex flex-col gap-1">
+              {capabilities.map((capability) => (
+                <Button
+                  key={capability.id}
+                  type="button"
+                  size="2xs"
+                  variant="outline"
+                  data-testid={`canvas-add-capability-${capability.id}`}
+                  aria-label={`${capability.label}：${capability.description}`}
+                  onClick={() => onAddCapability?.(capability.id)}
+                  className="w-full justify-start gap-1.5 overflow-hidden"
+                >
+                  <span className="shrink-0 rounded-xs bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
+                    {CANVAS_CAPABILITY_KIND_LABELS[capability.kind]}
+                  </span>
+                  <span className="truncate">{capability.label}</span>
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
         {groups.length === 0 ? (
-          <p className="py-6 text-center text-size-caption text-muted-foreground">
-            {t('noMaterials')}
-          </p>
+          capabilities.length === 0 ? (
+            <p className="py-6 text-center text-size-caption text-muted-foreground">
+              {t('noMaterials')}
+            </p>
+          ) : null
         ) : (
           groups.map(({ group, specs }) => (
             <div key={group} className="mb-3 last:mb-0">

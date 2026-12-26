@@ -1,10 +1,10 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { describe, it, expect } from 'vitest'
 import { createEmptyCanvasDocument } from '@ihui/shared/canvas'
-import {
-  CanvasAiOperationError,
-  applyCanvasAiOperations,
-} from '../src/services/canvas-ai-ops.js'
+import { CanvasAiOperationError, applyCanvasAiOperations } from '../src/services/canvas-ai-ops.js'
 
 describe('applyCanvasAiOperations 画布 AI 原子操作', () => {
   it('批量新增文本与图片节点、连线、改标题并自动排版', () => {
@@ -12,7 +12,14 @@ describe('applyCanvasAiOperations 画布 AI 原子操作', () => {
     const added = applyCanvasAiOperations(empty, [
       { op: 'set_title', title: 'AI 新画布' },
       { op: 'add_node', type: 'text', title: '验收文本', x: 40, y: 60, data: { text: '你好' } },
-      { op: 'add_node', type: 'image', title: '验收图片', x: 400, y: 60, data: { url: 'https://example.com/a.png' } },
+      {
+        op: 'add_node',
+        type: 'image',
+        title: '验收图片',
+        x: 400,
+        y: 60,
+        data: { url: 'https://example.com/a.png' },
+      },
     ])
     const [textId, imageId] = added.document.nodes.map((node) => node.id)
     const { document, results } = applyCanvasAiOperations(added.document, [
@@ -43,7 +50,9 @@ describe('applyCanvasAiOperations 画布 AI 原子操作', () => {
     ]).document
     const a = base.nodes[0]!.id
     const b = base.nodes[1]!.id
-    const connected = applyCanvasAiOperations(base, [{ op: 'connect', source: a, target: b }]).document
+    const connected = applyCanvasAiOperations(base, [
+      { op: 'connect', source: a, target: b },
+    ]).document
 
     const updated = applyCanvasAiOperations(connected, [
       { op: 'set_node_data', nodeId: a, data: { text: '更新后的内容' } },
@@ -86,4 +95,38 @@ describe('applyCanvasAiOperations 画布 AI 原子操作', () => {
     expect(cleared.title).toBe('保留标题')
     expect(cleared.viewport).toMatchObject({ x: 12, y: 34, zoom: 0.8 })
   })
+
+  it('add_node 可用 capability 一键落功能界面/样式/功能调用节点,并保留显式覆盖', () => {
+    const base = applyCanvasAiOperations(createEmptyCanvasDocument('能力画布'), [
+      { op: 'add_node', capability: 'screen:EduSchedule', x: 40, y: 40 },
+      { op: 'add_node', capability: 'style:compact', x: 320, y: 40 },
+      {
+        op: 'add_node',
+        capability: 'action:apply',
+        x: 40,
+        y: 280,
+        data: { args: { mode: 'row' } },
+      },
+    ])
+    const [screen, style, action] = base.results
+    expect(base.document.nodes).toHaveLength(3)
+    expect(screen).toMatchObject({ op: 'add_node', capabilityId: 'screen:EduSchedule' })
+    expect(base.document.nodes[0]?.type).toBe('surface:screen')
+    expect(base.document.nodes[0]?.title).toBe('课表')
+    expect(base.document.nodes[0]?.data).toMatchObject({ route: 'EduSchedule' })
+    expect(base.document.nodes[1]?.type).toBe('style:theme')
+    expect(base.document.nodes[1]?.data).toMatchObject({ preset: 'compact' })
+    expect(base.document.nodes[2]?.type).toBe('action:invoke')
+    expect(base.document.nodes[2]?.data).toMatchObject({ action: 'apply', args: { mode: 'row' } })
+    expect(style).toMatchObject({ capabilityId: 'style:compact' })
+    expect(action).toMatchObject({ capabilityId: 'action:apply' })
+  })
+
+  it('add_node 未知 capability 抛中文错误并提示 action=capabilities', () => {
+    const empty = createEmptyCanvasDocument('原始')
+    expect(() =>
+      applyCanvasAiOperations(empty, [{ op: 'add_node', capability: 'screen:NotExists' }]),
+    ).toThrow(/未知能力/)
+  })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

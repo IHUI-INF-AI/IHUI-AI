@@ -27,9 +27,12 @@ import {
   CANVAS_MIN_ZOOM,
   CanvasSyncController,
   autoLayoutGridTargets,
+  canvasCapabilityNodeSeed,
   canvasEdgeToneHexes,
   canvasAiActivityNodeBadges,
   canvasAiActivityTargetNodeIds,
+  canvasStyleCssVars,
+  canvasStylePresetOfDocument,
   canvasToneHexOfNode,
   chooseAutoLayoutColumns,
   computeCanvasAiFollowViewport,
@@ -39,6 +42,7 @@ import {
   createStarterCanvasDocument,
   createWorkflowCanvasDocument,
   describeCanvasAiActivity,
+  getCanvasCapability,
   getCanvasNodeSpec,
   isCanvasPortConnectionAllowed,
   resolveCanvasAiCursor,
@@ -319,17 +323,40 @@ export function InfiniteCanvasWorkbench() {
   }, [doc.edges, doc.nodes, selectedEdgeId, aiFlashEdgeIds])
 
   const addNodeAtLocalPoint = React.useCallback(
-    (type: string, local: { x: number; y: number }) => {
+    (
+      type: string,
+      local: { x: number; y: number },
+      overrides?: { title?: string; data?: Record<string, unknown> },
+    ) => {
       const viewport = store.getState().doc.viewport
       const world = screenToWorld(local, viewport)
       const spec = getCanvasNodeSpec(type)
       const cascade = (store.getState().doc.nodes.length % 8) * 20
-      store.addNode(type, {
-        x: world.x - spec.defaultWidth / 2 + cascade,
-        y: world.y - spec.defaultHeight / 2 + cascade,
-      })
+      store.addNode(
+        type,
+        {
+          x: world.x - spec.defaultWidth / 2 + cascade,
+          y: world.y - spec.defaultHeight / 2 + cascade,
+        },
+        overrides,
+      )
     },
     [store],
+  )
+
+  const addCapabilityAtViewportCenter = React.useCallback(
+    (capabilityId: string) => {
+      const capability = getCanvasCapability(capabilityId)
+      if (!capability) return
+      const seed = canvasCapabilityNodeSeed(capability)
+      const el = containerRef.current
+      addNodeAtLocalPoint(
+        seed.type,
+        { x: (el?.clientWidth ?? 1000) / 2, y: (el?.clientHeight ?? 640) / 2 },
+        { title: seed.title, data: seed.data },
+      )
+    },
+    [addNodeAtLocalPoint],
   )
 
   const addNodeAtViewportCenter = React.useCallback(
@@ -704,7 +731,9 @@ export function InfiniteCanvasWorkbench() {
       }
       setAiActivityOutcome(outcome)
       if (outcome === 'error') {
-        setAiActivity((current) => (current ? { ...current, label: t('aiRequestIncomplete') } : current))
+        setAiActivity((current) =>
+          current ? { ...current, label: t('aiRequestIncomplete') } : current,
+        )
       }
       setAiActivitySettled(true)
       aiIdleTimerRef.current = window.setTimeout(
@@ -934,6 +963,8 @@ export function InfiniteCanvasWorkbench() {
       ? (doc.nodes.find((node) => node.id === selectedNodeIds[0]) ?? null)
       : null
   const hasProject = Boolean(sync.currentProjectId)
+  // 画布样式由文档里的「画布样式」节点决定;节点改动后容器圆角与点阵立即跟着变。
+  const stylePreset = canvasStylePresetOfDocument(doc)
 
   return (
     <CanvasWorkbenchContext.Provider value={ctx}>
@@ -968,6 +999,8 @@ export function InfiniteCanvasWorkbench() {
         <div
           ref={containerRef}
           data-testid="infinite-canvas"
+          data-canvas-style={stylePreset.id}
+          style={canvasStyleCssVars(stylePreset)}
           data-canvas-sync={[
             sync.currentVersion ?? '0',
             doc.nodes.length,
@@ -1022,22 +1055,26 @@ export function InfiniteCanvasWorkbench() {
           >
             <Background
               variant={BackgroundVariant.Dots}
-              gap={24}
-              size={1}
+              gap={stylePreset.gridGap}
+              size={stylePreset.gridSize}
               color="var(--color-line-container)"
             />
-            <MiniMap
-              pannable
-              zoomable
-              nodeColor={(node) => {
-                const data = node.data as { node?: CanvasNode } | undefined
-                return data?.node ? canvasToneHexOfNode(data.node) : 'var(--color-muted-foreground)'
-              }}
-              nodeStrokeWidth={0}
-              style={{ width: 84, height: 54 }}
-              className="!rounded-lg !border !border-line-container !bg-card !opacity-90 !transition-opacity hover:!opacity-100"
-              maskColor="rgba(127,127,127,0.12)"
-            />
+            {!stylePreset.hideMiniMap && (
+              <MiniMap
+                pannable
+                zoomable
+                nodeColor={(node) => {
+                  const data = node.data as { node?: CanvasNode } | undefined
+                  return data?.node
+                    ? canvasToneHexOfNode(data.node)
+                    : 'var(--color-muted-foreground)'
+                }}
+                nodeStrokeWidth={0}
+                style={{ width: 84, height: 54 }}
+                className="!rounded-lg !border !border-line-container !bg-card !opacity-90 !transition-opacity hover:!opacity-100"
+                maskColor="rgba(127,127,127,0.12)"
+              />
+            )}
           </ReactFlow>
 
           <CanvasAiCursor point={aiCursorPoint} state={aiCursor?.state ?? 'acting'} />
@@ -1122,6 +1159,7 @@ export function InfiniteCanvasWorkbench() {
               onDeleteProject={(id) => void handleDeleteProject(id)}
               onImportAiPanels={handleImportAiPanels}
               onAddNode={addNodeAtViewportCenter}
+              onAddCapability={addCapabilityAtViewportCenter}
               onClose={() => setPaletteOpen(false)}
             />
           )}
@@ -1148,9 +1186,7 @@ export function InfiniteCanvasWorkbench() {
 
           {sync.status === 'conflict' && (
             <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
-              <span className="text-label text-foreground">
-                {sync.error ?? t('cloudNewer')}
-              </span>
+              <span className="text-label text-foreground">{sync.error ?? t('cloudNewer')}</span>
               <Button type="button" size="sm" onClick={() => void controller.overwriteRemote()}>
                 {t('keepLocalOverwrite')}
               </Button>

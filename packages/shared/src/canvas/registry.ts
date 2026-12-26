@@ -3,6 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { CanvasConfigFieldSpec, CanvasNodeCategory, CanvasPortSpec } from './types'
+import { CANVAS_FUNCTION_ACTIONS } from './actions'
+import {
+  CANVAS_ACTION_NODE_TYPE,
+  CANVAS_STYLE_NODE_TYPE,
+  CANVAS_SURFACE_NODE_TYPE,
+} from './constants'
+import { CANVAS_STYLE_PRESETS } from './style-presets'
 
 /**
  * AI 面板全部工具 tab 的单一真相源。
@@ -1054,9 +1061,99 @@ export const WORK_NODE_SPECS: readonly CanvasNodeSpec[] = [
   ...APP_AGENT_NODE_SPECS,
 ]
 
+/**
+ * 全域能力节点:把项目里的任意功能界面、画布样式与功能动作放进无限画布。
+ * 与「功能界面 / 画布样式 / 功能调用」三类能力一一对应,AI 与人工共用同一套规格。
+ */
+export const CAPABILITY_NODE_SPECS: readonly CanvasNodeSpec[] = [
+  workNode({
+    type: CANVAS_SURFACE_NODE_TYPE,
+    category: 'app',
+    label: '功能界面',
+    description: '把项目里的任意功能界面放进画布,选中或放大即可内嵌打开',
+    group: '界面与能力',
+    defaultWidth: 440,
+    defaultHeight: 380,
+    minWidth: 240,
+    minHeight: 180,
+    inputs: [PORT_ANY_IN],
+    outputs: [{ id: 'out', label: '界面上下文', dataType: 'app', required: true }],
+    configFields: [
+      {
+        key: 'route',
+        label: '功能路由',
+        kind: 'text',
+        placeholder: '例如 EduEnrollment、ChatWorkbench',
+      },
+      { key: 'path', label: '页面路径', kind: 'text', placeholder: 'Web 页面路径,例如 /chat' },
+      { key: 'params', label: '界面参数', kind: 'textarea', placeholder: '传给界面的参数或说明' },
+    ],
+  }),
+  workNode({
+    type: CANVAS_STYLE_NODE_TYPE,
+    category: 'structure',
+    label: '画布样式',
+    description: '设置整张画布的样式:默认、紧凑、宽松或专注',
+    group: '界面与能力',
+    defaultWidth: 300,
+    defaultHeight: 220,
+    minWidth: 220,
+    minHeight: 150,
+    acceptsInput: false,
+    producesOutput: false,
+    inputs: [],
+    outputs: [],
+    configFields: [
+      {
+        key: 'preset',
+        label: '样式预设',
+        kind: 'select',
+        options: CANVAS_STYLE_PRESETS.map((preset) => ({
+          value: preset.id,
+          label: preset.label,
+        })),
+        defaultValue: 'default',
+      },
+      { key: 'note', label: '备注', kind: 'text', placeholder: '这套样式用在哪' },
+    ],
+  }),
+  workNode({
+    type: CANVAS_ACTION_NODE_TYPE,
+    category: 'tool',
+    label: '功能调用',
+    description: '把项目的一项功能动作作为节点接入画布工作流,可串联上下游',
+    group: '界面与能力',
+    defaultWidth: 320,
+    defaultHeight: 240,
+    minWidth: 220,
+    minHeight: 140,
+    inputs: [PORT_ANY_IN],
+    outputs: [{ id: 'out', label: '调用结果', dataType: 'artifact', required: true }],
+    configFields: [
+      {
+        key: 'action',
+        label: '功能动作',
+        kind: 'select',
+        options: CANVAS_FUNCTION_ACTIONS.map((action) => ({
+          value: action.id,
+          label: action.label,
+        })),
+        defaultValue: 'capabilities',
+      },
+      {
+        key: 'args',
+        label: '调用参数',
+        kind: 'textarea',
+        placeholder: 'JSON 参数,例如 {"query":"课表"}',
+      },
+    ],
+  }),
+]
+
 export const CANVAS_NODE_SPECS: readonly CanvasNodeSpec[] = [
   ...MEDIA_NODE_SPECS,
   ...AI_PANEL_NODE_SPECS,
+  ...CAPABILITY_NODE_SPECS,
   ...WORK_NODE_SPECS,
 ]
 
