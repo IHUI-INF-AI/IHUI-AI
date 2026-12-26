@@ -41,7 +41,7 @@ describe('office:collab 文档状态补丁帧', () => {
   })
 
   it('三种办公格式都在封闭集内,未知格式一律拒绝', () => {
-    expect([...OFFICE_COLLAB_SCOPES]).toEqual(['xlsx', 'docx', 'pptx'])
+    expect([...OFFICE_COLLAB_SCOPES]).toEqual(['xlsx', 'docx', 'pptx', 'ibase'])
     for (const scope of OFFICE_COLLAB_SCOPES) expect(isOfficeCollabScope(scope)).toBe(true)
     expect(isOfficeCollabScope('pdf')).toBe(false)
     expect(() =>
