@@ -8674,7 +8674,11 @@ pub fn run() {
                 std::thread::spawn(move || {
                     // 等主窗和内置浏览器完成首绘，再启动隐藏保活环境，避免冷启动多套 WebView2 并发抢 CPU。
                     std::thread::sleep(std::time::Duration::from_secs(5));
-                    crate::tax_session_keepalive::ensure_started(&bg_app);
+                    // 税局会话保活已由服务端独立进程托管；桌面端默认不再常驻隐藏税局页，
+                    // 只有显式开启本地兜底开关才启动本地保活环（手动打开税局标签仍照常续期回写）。
+                    if std::env::var("IHUI_ENABLE_LOCAL_TAX_KEEPER").is_ok() {
+                        crate::tax_session_keepalive::ensure_started(&bg_app);
+                    }
                     let _ = crate::store_browser::auto_open_store_accounts(&bg_app);
                 });
             }
