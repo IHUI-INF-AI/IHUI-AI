@@ -1,4 +1,5 @@
-﻿#requires -Version 7
+﻿#requires -Version 5.1
+# 计划任务以系统自带 powershell.exe(5.1) 调用本脚本,语法按 5.1 兼容维护(勿使用 PS7 专属语法)
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -28,7 +29,9 @@ param(
 
 $ErrorActionPreference = 'SilentlyContinue'
 $now = Get-Date
-$logDir = 'D:\DevEnv\logs'
+$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$devenvRoot = if ($env:IHUI_DEVENV_ROOT) { $env:IHUI_DEVENV_ROOT } elseif ([IO.Directory]::Exists('D:\DevEnv')) { 'D:\DevEnv' } else { Split-Path -Parent $repoRoot }
+$logDir = Join-Path $devenvRoot 'logs'
 if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
 $logFile = Join-Path $logDir ("disk-rolling-cleanup_{0:yyyyMM}.log" -f $now)
 
@@ -78,7 +81,7 @@ if (Test-Path $webRoot) {
 }
 
 # 2. 生产构建快照
-$artRoot = 'D:\DevEnv\ihui-prod\tmp'
+$artRoot = Join-Path $repoRoot 'tmp'
 if (Test-Path $artRoot) {
     Get-ChildItem -LiteralPath $artRoot -Directory -Force -Filter 'build-artifacts-*' | ForEach-Object {
         $snapRoot = $_.FullName
@@ -95,7 +98,7 @@ if (Test-Path $artRoot) {
 }
 
 # 3. DevEnv 临时目录
-$tempRoot = 'D:\DevEnv\Temp'
+$tempRoot = Join-Path $devenvRoot 'Temp'
 if (Test-Path $tempRoot) {
     $cut = $now.AddDays(-$TempDays)
     Get-ChildItem -LiteralPath $tempRoot -Force | Where-Object { $_.LastWriteTime -lt $cut } | ForEach-Object {
@@ -111,8 +114,10 @@ if (Test-Path $tempRoot) {
 }
 
 # 4. 豆包 SDK 日志
-$sdkLog = 'C:\Users\Administrator\AppData\Local\Doubao\User Data\sdk_storage\log'
-if (Test-Path $sdkLog) {
+$sdkLog = Get-ChildItem -LiteralPath 'C:\Users' -Directory -ErrorAction SilentlyContinue |
+    ForEach-Object { Join-Path $_.FullName 'AppData\Local\Doubao\User Data\sdk_storage\log' } |
+    Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if ($sdkLog -and (Test-Path -LiteralPath $sdkLog)) {
     $cut = $now.AddHours(-$LogHours)
     Get-ChildItem -LiteralPath $sdkLog -Recurse -File -Force | Where-Object { $_.LastWriteTime -lt $cut } | ForEach-Object {
         $sz = $_.Length
@@ -123,7 +128,6 @@ if (Test-Path $sdkLog) {
 }
 
 # 5. 项目运行日志：只清超过保留期未更新的 *.log / *.log.*，活跃日志 (mtime 新) 不动
-$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $runtimeLogRoot = Join-Path $repoRoot 'logs'
 if (Test-Path -LiteralPath $runtimeLogRoot) {
     $cut = $now.AddDays(-$RuntimeLogRetentionDays)

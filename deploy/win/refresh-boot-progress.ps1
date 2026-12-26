@@ -39,7 +39,7 @@ $bluegreen = Get-Content (Join-Path $repoRoot 'deploy\run\web-bluegreen.json') -
 $active = if ($bluegreen.active -eq 'blue') { 'blue' } else { 'green' }
 $webPort = if ($active -eq 'blue') { 8851 } else { 8852 }
 $webService = if ($active -eq 'blue') { 'IHUI-WEB-BLUE' } else { 'IHUI-WEB-GREEN' }
-$webRunning = (nssm status $webService 2>$null) -eq 'SERVICE_RUNNING'
+$webRunning = (Get-Service -Name $webService -ErrorAction SilentlyContinue).Status -eq 'Running'
 $webOk = $webRunning -and (Test-Http "http://127.0.0.1:$webPort/")
 
 $postgres = Test-Tcp 8810
@@ -48,7 +48,7 @@ $apiRouter = Test-Http 'http://127.0.0.1:8802/api/health'
 $webRouter = Test-Http 'http://127.0.0.1:8801/'
 $ai = Test-Tcp 8803
 $tunnel = Test-Http 'https://aizhs.top/api/health'
-$loopRunning = (nssm status IHUI-DEPLOYLOOP 2>$null) -eq 'SERVICE_RUNNING'
+$loopRunning = (Get-Service -Name IHUI-DEPLOYLOOP -ErrorAction SilentlyContinue).Status -eq 'Running'
 
 $checks = @(
   @{ key = 'postgres'; name = '数据库'; status = $(if ($postgres) { 'ok' } else { 'fail' }); detail = $(if ($postgres) { '连接正常' } else { '连接失败' }); action = ''; checkedAt = $now },
@@ -63,7 +63,17 @@ $checks = @(
 
 $failed = @($checks | Where-Object { $_.status -eq 'fail' })
 $warned = @($checks | Where-Object { $_.status -eq 'warn' })
-$existing = if (Test-Path $guardPath) { Get-Content $guardPath -Raw | ConvertFrom-Json } else { $null }
+# 系统自带 PowerShell 5.1 默认按本地代码页读无 BOM 的 UTF-8 文件,中文会被读坏导致 JSON 解析失败;
+# 本脚本会被 powershell.exe 5.1 定时调用,读写一律显式 UTF-8(写回不带 BOM)。
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$existing = $null
+if (Test-Path $guardPath) {
+  try {
+    $existing = [System.IO.File]::ReadAllText($guardPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+  } catch {
+    $existing = $null
+  }
+}
 $problems = @()
 foreach ($item in @($failed + $warned)) {
   $problems += @{ level = $(if ($item.status -eq 'fail') { 'fail' } else { 'warn' }); text = $item.detail }
@@ -86,10 +96,10 @@ $guard = [ordered]@{
   lastHeal = $(if ($existing -and $existing.lastHeal) { $existing.lastHeal } else { @{} })
   summary = $summary
 }
-$guard | ConvertTo-Json -Depth 8 | Set-Content $guardPath -Encoding utf8
+[System.IO.File]::WriteAllText($guardPath, [string]($guard | ConvertTo-Json -Depth 8), $utf8NoBom)
 
 if (Test-Path $bootPath) {
-  $boot = Get-Content $bootPath -Raw | ConvertFrom-Json
+  $boot = [System.IO.File]::ReadAllText($bootPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
   if ($null -eq $boot) {
     $boot = [pscustomobject]@{ schema = 1; bootAt = $now; phase = 'unknown'; checks = @(); problems = @(); summary = @{} }
   }
@@ -100,6 +110,6 @@ if (Test-Path $bootPath) {
     $uptimeSec = [int]((New-TimeSpan -Start $bootAt -End (Get-Date)).TotalSeconds)
     $boot | Add-Member -NotePropertyName uptimeSec -NotePropertyValue $uptimeSec -Force
   } catch { }
-  $boot | ConvertTo-Json -Depth 8 | Set-Content $bootPath -Encoding utf8
+  $boot | ConvertTo-Json -Depth 8 | ForEach-Object { [System.IO.File]::WriteAllText($bootPath, [string]$_, $utf8NoBom) }
 }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

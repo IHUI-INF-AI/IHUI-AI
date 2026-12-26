@@ -6,8 +6,11 @@
 // 可重复执行：已是目标值则跳过；未通过则不动并如实报告。
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ENVS = ['D:/IHUI-AI/apps/api/.env', 'D:/DevEnv/ihui-prod/apps/api/.env'];
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const ENVS = [join(REPO_ROOT, 'apps', 'api', '.env')];
 
 // 本次申请的模板 → env 键映射（注意：验证码单变量模板不配给 _REGISTER，
 // 注册承诺 10 分钟有效，与本模板"5 分钟内有效"文案不符，注册走阿里云 SMS_491200014）
@@ -37,7 +40,7 @@ function loadEnv(p) {
   }
   return vals;
 }
-const vals = loadEnv(ENVS[1]);
+const vals = loadEnv(ENVS[0]);
 
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const hmac = (k, s) => crypto.createHmac('sha256', k).update(s).digest();
@@ -104,7 +107,7 @@ for (const m of MAP) {
 }
 
 console.log('\n=== 回填后校验（生产 .env）===');
-const v2 = loadEnv(ENVS[1]);
+const v2 = loadEnv(ENVS[0]);
 for (const m of MAP) for (const k of m.keys) console.log(`${k}=${v2[k] || '(空)'}`);
 console.log(`TENCENT_SMS_TEMPLATE_CODE_REGISTER=${v2.TENCENT_SMS_TEMPLATE_CODE_REGISTER || '(空,走阿里云10分钟模板)'}`);
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

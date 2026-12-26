@@ -14,6 +14,22 @@
       "ignoreFailure": true,
       "note": "2026-12-26 复核:本机未安装 ClamAV(C:\\Program Files\\ClamAV\\freshclam.exe 不存在),生成式应用平台也未启用;任务保留但无载荷,失败只留痕不告警"
     },
+    "IHUI-AI-SERVICE": {
+      "ignoreFailure": true,
+      "note": "2026-12-26 复核:同名 Windows 服务 IHUI-AI-SERVICE 已由 run-ai.ps1 直接托管(uvicorn 8803)且健康;此计划任务尝试再起一个监听同端口的 uvicorn 实例,属于换机后遗留的重复入口,失败只留痕不告警,不重注册"
+    },
+    "IHUI-API": {
+      "ignoreFailure": true,
+      "note": "2026-12-26 复核:现行生产 API 由 IHUI-API-BLUE/GREEN 蓝绿服务 + 路由器承载,旧计划任务(node22 --import tsx src/index.ts)是旧端口遗留入口;失败只留痕不告警,不重注册"
+    },
+    "IHUI-EO-Origin-Heal": {
+      "ignoreFailure": true,
+      "note": "2026-12-26 复核:入口已修成仓库相对路径,但本机生产 .env 只有通用 TENCENT_SECRET_ID/KEY 且其账号下查不到 EdgeOne 站点 aizhs.top(zone-not-found),只读对账恒判未判定;未配置 IHUI_EO_SECRET_ID/KEY 前不告警,只留痕,需要时配好专属凭据后人工带 --apply 运行"
+    },
+    "IHUI-DesktopWallpaper": {
+      "ignoreFailure": true,
+      "note": "2026-12-26 复核:桌面数据大屏壁纸属外观类非关键维护腿;脚本已改成 Windows PowerShell 5.1 可运行(原 #requires -Version 7 导致 exit 1),但运行会改任务栏颜色并重启 explorer,不便于从 SYSTEM 部署腿强触,待下次登录自然验证;失败只留痕不告警"
+    },
     "IHUI-Security-Audit-Boot": {
       "ignoreFailure": true,
       "note": "2026-12-03:开机触发型审计快照,启动顺序未稳时会把依赖未就绪判红(本次 exit 1;同日 01:12 全量审计 100/100、判红 0)。调度哨兵据此寄『调度失效』属语义假警报;只留 warn 不寄信,权威结论由每日 IHUI-Security-Audit(03:30)承担"
