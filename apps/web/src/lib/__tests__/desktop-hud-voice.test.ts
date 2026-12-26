@@ -18,7 +18,10 @@ import {
   nextDesktopWatchDisplayIndex,
   onDesktopHudVoiceQuickMatch,
   onDesktopHudVoiceText,
+  startDesktopBackgroundWatch,
+  stopDesktopBackgroundWatch,
   syncDesktopHudVoice,
+  takeDesktopBackgroundWatchFrame,
 } from '@/lib/desktop-hud-voice'
 
 describe('HUD 本地口令命中事件桥', () => {
@@ -143,6 +146,67 @@ describe('HUD 本地口令命中事件桥', () => {
 
     invokeMock.mockRejectedValueOnce(new Error('not ready'))
     await expect(captureDesktopWatchFrame(1)).resolves.toBeNull()
+  })
+
+  it('原生后台看屏引擎动作经既有 HUD 窄桥提交并解析数字 displayCount 与状态', async () => {
+    invokeMock.mockResolvedValueOnce({
+      active: true,
+      queuedFrames: 0,
+      displayCount: 2,
+      captures: 1,
+      changedFrames: 0,
+      privacyPaused: false,
+    })
+    await expect(startDesktopBackgroundWatch('wc_test-1')).resolves.toEqual({
+      active: true,
+      privacyPaused: false,
+      queuedFrames: 0,
+      displayCount: 2,
+      captures: 1,
+      changedFrames: 0,
+    })
+    expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', {
+      action: 'watch-engine:start:wc_test-1',
+    })
+
+    invokeMock.mockResolvedValueOnce({
+      screenshot: 'AAAA',
+      displayIndex: 1,
+      changedRatio: 0.5,
+      displayCount: 2,
+    })
+    await expect(takeDesktopBackgroundWatchFrame()).resolves.toEqual({
+      changed: true,
+      image: 'data:image/png;base64,AAAA',
+      displayIndex: 1,
+      changedRatio: 0.5,
+      displayCount: 2,
+    })
+    expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', {
+      action: 'watch-engine:next',
+    })
+
+    invokeMock.mockResolvedValueOnce({ changed: false, displayIndex: 0, displayCount: 2 })
+    await expect(takeDesktopBackgroundWatchFrame(0)).resolves.toEqual({
+      changed: false,
+      displayIndex: 0,
+      displayCount: 2,
+    })
+    expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', {
+      action: 'watch-engine:next:0',
+    })
+
+    invokeMock.mockResolvedValueOnce({ active: false, queuedFrames: 0, displayCount: 0 })
+    await expect(stopDesktopBackgroundWatch()).resolves.toMatchObject({ active: false })
+    expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', {
+      action: 'watch-engine:stop',
+    })
+
+    invokeMock.mockResolvedValueOnce({ unexpected: true })
+    await expect(startDesktopBackgroundWatch('bad id')).resolves.toBeNull()
+    expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', {
+      action: 'watch-engine:start',
+    })
   })
 
   it('多屏轮询按活动屏序号循环且单屏/旧壳保持跟随前台', () => {

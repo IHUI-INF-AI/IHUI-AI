@@ -170,6 +170,17 @@ export interface DesktopWatchFrame {
   displayCount?: number
 }
 
+/** 原生后台看屏引擎状态(第七十六批):只用于诊断/单测,不落任何画面内容。 */
+export interface DesktopBackgroundWatchEngineStatus {
+  active: boolean
+  privacyPaused: boolean
+  queuedFrames: number
+  displayCount: number
+  captures: number
+  changedFrames: number
+  lastError?: string
+}
+
 /** 持续看屏最多轮询前 4 块屏,与按需多屏观察上限保持一致,避免无限扩张采集。 */
 export const MAX_DESKTOP_WATCH_DISPLAYS = 4
 
@@ -194,6 +205,71 @@ export function nextDesktopWatchDisplayIndex(
   return (base + 1) % count
 }
 
+function safeDisplayIndex(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined
+}
+
+/**
+ * 统一解析桌面壳看屏帧回执:兼容旧壳 `displays` 数组长度与原生后台看屏引擎的
+ * 数字 `displayCount`,两处消费共用这一份解析,避免字段漂移。
+ */
+function parseDesktopWatchFrame(raw: unknown): DesktopWatchFrame | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const record = raw as Record<string, unknown>
+  const rawIndex = safeDisplayIndex(record.displayIndex)
+  const displaysCount = Array.isArray(record.displays) ? record.displays.length : 0
+  const numericCount =
+    typeof record.displayCount === 'number' &&
+    Number.isInteger(record.displayCount) &&
+    record.displayCount > 0
+      ? record.displayCount
+      : 0
+  const countValue = numericCount || displaysCount
+  const displayCount = countValue > 0 ? countValue : undefined
+  const meta: Pick<DesktopWatchFrame, 'displayIndex' | 'displayCount'> = {}
+  if (rawIndex !== undefined) meta.displayIndex = rawIndex
+  if (displayCount !== undefined) meta.displayCount = displayCount
+  if (record.changed === false) return { changed: false, ...meta }
+  const screenshot = typeof record.screenshot === 'string' ? record.screenshot : ''
+  if (!screenshot || screenshot.length > 5_000_000) return { changed: true, ...meta }
+  const ratio = typeof record.changedRatio === 'number' ? record.changedRatio : 0
+  return {
+    changed: true,
+    image: `data:image/png;base64,${screenshot}`,
+    displayIndex: rawIndex ?? 0,
+    changedRatio: ratio,
+    ...(displayCount !== undefined ? { displayCount } : {}),
+  }
+}
+
+function parseEngineStatus(raw: unknown): DesktopBackgroundWatchEngineStatus | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const record = raw as Record<string, unknown>
+  if (typeof record.active !== 'boolean') return null
+  const numberOrZero = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0
+  const lastError = typeof record.lastError === 'string' ? record.lastError : undefined
+  return {
+    active: record.active,
+    privacyPaused: record.privacyPaused === true,
+    queuedFrames: numberOrZero(record.queuedFrames),
+    displayCount: numberOrZero(record.displayCount),
+    captures: numberOrZero(record.captures),
+    changedFrames: numberOrZero(record.changedFrames),
+    ...(lastError ? { lastError } : {}),
+  }
+}
+
+async function invokeWatchAction(action: string): Promise<unknown | null> {
+  const invoke = await loadInvoke()
+  if (!invoke) return null
+  try {
+    return await invoke<unknown>(DESKTOP_COMMANDS.desktopHudAction, { action })
+  } catch {
+    return null
+  }
+}
+
 /**
  * 取一帧桌面变化画面:复用 `desktop_hud_action` 的 `watch-frame[:显示器序号]` 窄桥,
  * 由 Rust 侧走既有截图安全门/隐私屏蔽/变化帧门控;普通浏览器或旧壳返回 null。
@@ -201,41 +277,35 @@ export function nextDesktopWatchDisplayIndex(
 export async function captureDesktopWatchFrame(
   displayIndex?: number,
 ): Promise<DesktopWatchFrame | null> {
-  const invoke = await loadInvoke()
-  if (!invoke) return null
-  const action =
-    typeof displayIndex === 'number' && Number.isInteger(displayIndex) && displayIndex >= 0
-      ? `watch-frame:${displayIndex}`
-      : 'watch-frame'
-  try {
-    const raw = await invoke<Record<string, unknown>>(DESKTOP_COMMANDS.desktopHudAction, {
-      action,
-    })
-    if (!raw || typeof raw !== 'object') return null
-    const rawIndex = raw.displayIndex
-    const displayIndexValue =
-      typeof rawIndex === 'number' && Number.isInteger(rawIndex) && rawIndex >= 0
-        ? rawIndex
-        : undefined
-    const displayCount =
-      Array.isArray(raw.displays) && raw.displays.length > 0 ? raw.displays.length : undefined
-    const meta: Pick<DesktopWatchFrame, 'displayIndex' | 'displayCount'> = {}
-    if (displayIndexValue !== undefined) meta.displayIndex = displayIndexValue
-    if (displayCount !== undefined) meta.displayCount = displayCount
-    if (raw.changed === false) return { changed: false, ...meta }
-    const screenshot = typeof raw.screenshot === 'string' ? raw.screenshot : ''
-    if (!screenshot || screenshot.length > 5_000_000) return { changed: true, ...meta }
-    const ratio = typeof raw.changedRatio === 'number' ? raw.changedRatio : 0
-    return {
-      changed: true,
-      image: `data:image/png;base64,${screenshot}`,
-      displayIndex: displayIndexValue ?? 0,
-      changedRatio: ratio,
-      ...(displayCount !== undefined ? { displayCount } : {}),
-    }
-  } catch {
-    return null
-  }
+  const index = safeDisplayIndex(displayIndex)
+  const action = index !== undefined ? `watch-frame:${index}` : 'watch-frame'
+  return parseDesktopWatchFrame(await invokeWatchAction(action))
+}
+
+/**
+ * 显式开启后台看屏的原生引擎(第七十六批):WebView 只提交开启意图,采集节拍、
+ * 多屏轮询与最新变化帧缓存由 Rust 线程负责;同一会话标识重复开启保持原队列。
+ */
+export async function startDesktopBackgroundWatch(
+  sessionId?: string,
+): Promise<DesktopBackgroundWatchEngineStatus | null> {
+  const trimmed = typeof sessionId === 'string' ? sessionId.trim() : ''
+  const suffix = /^[A-Za-z0-9_-]{1,128}$/.test(trimmed) ? `:${trimmed}` : ''
+  return parseEngineStatus(await invokeWatchAction(`watch-engine:start${suffix}`))
+}
+
+/** 停止后台看屏原生引擎:关闭开关或进入语音会话时调用,只清原生缓存与开关状态。 */
+export async function stopDesktopBackgroundWatch(): Promise<DesktopBackgroundWatchEngineStatus | null> {
+  return parseEngineStatus(await invokeWatchAction('watch-engine:stop'))
+}
+
+/** 从原生后台看屏引擎取走某块屏(或自动最新一块屏)的最新变化帧;旧壳返回 null。 */
+export async function takeDesktopBackgroundWatchFrame(
+  displayIndex?: number,
+): Promise<DesktopWatchFrame | null> {
+  const index = safeDisplayIndex(displayIndex)
+  const action = index !== undefined ? `watch-engine:next:${index}` : 'watch-engine:next'
+  return parseDesktopWatchFrame(await invokeWatchAction(action))
 }
 
 /** 语音会话结束/组件卸载时收起协作条;电脑控制仍在急停/接管时由 Rust 侧保留 HUD。 */
