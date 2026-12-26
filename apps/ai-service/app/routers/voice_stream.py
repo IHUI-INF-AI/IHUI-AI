@@ -1044,6 +1044,9 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             return
         watch_revoked_notice = True
         try:
+            # 先收回后台主动动作授权:取消可能仍在等模型规划的守候任务,并通知旧客户端已关闭,
+            # 避免旧连接被接管后其过期规划结果仍执行桌面动作。
+            await background_action.stop()
             await screen_watcher.stop()
             await live_screen.close()
         finally:

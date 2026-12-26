@@ -1349,6 +1349,14 @@ cargo test --lib desktop_background_watch
 - **验证（最终现读）**：`CARGO_TARGET_DIR` 指向隔离构建缓存执行 `cargo test --no-run` 后，全部 8 个测试可执行文件（lib、main、3 个 bin、`ipc_channel_real`、`native_module_real`、`tool_host`）链接通过；对 lib 单测与集成测试 exe 用 `mt.exe` 提取 `#1` 资源均含 `Microsoft.Windows.Common-Controls`，且无 `.exe.manifest` 旁路文件；全目标 `cargo test` 结果：lib **954 passed; 0 failed; 13 ignored**，`ipc_channel_real` **6 passed**，`native_module_real` **6 passed**，`tool_host` **7 passed**（此前一次并行运行中 `tool_host` 两条用例因沙箱可写根瞬态消失失败，已连续 5 次默认并行复跑全部 7 passed 且目录数只增不减，未改动工具宿主产品代码）。证据日志：`D:/DevCaches/Temp/ihui-b30-rust/embed-bg-err.log`（最终方案 `cargo test --no-run` 全部测试目标链接通过）、`final-test-out.log`（最终方案全目标 `cargo test -- --test-threads=1` 实读结果）、`rerun1.log`~`rerun5.log`（`tool_host` 连续 5 次默认并行复跑）。
 - **边界**：本批仅为桌面端 Rust 测试清单/构建工程修复，不新增 Skydive 功能，也不改变 §3.1 剩余硬件或架构级差距（30fps 视频编码流、跨重连用户级常驻后台看屏、真实物理麦克风整链路、完整语音页面断网 E2E、真实物理拔插显示器 E2E 及第八十批真实桌面截图/生产端到端验收仍待对应条件）。
 
+### 9.33 官方 Skydive 对齐第八十四批：后台主动动作授权收回与执行冷却竞态修复
+
+- **问题**：第八十批后台主动动作调度在等待模型规划（`await _plan_step`）期间未复核授权；若此时看屏所有权被新连接接管（superseded）、用户关闭看屏或看屏失效，旧连接迟到的规划结果仍可能继续执行桌面动作。另外动作冷却时间在规划前就写入 `_last_acted_at`，模型规划耗时超过 6 秒冷却时会抵扣两次动作间隔。
+- **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 的 `BackgroundActionScheduler.run_once` 在规划返回后先复核 `enabled` 与 `_is_active()`，授权被收回即返回 `paused` 且不执行动作；`_last_acted_at` 改为实际调用动作前按当前时钟记录，冷却从执行时刻起算。`apps/ai-service/app/routers/voice_stream.py` 的 `_handle_watch_revoked` 在停表前先 `await background_action.stop()`，取消旧连接守候任务并向旧客户端外显 `background_action` 关闭态，再清画面与发送 superseded。
+- **复用与单一真相源**：不新增调度器、不改协议字段和白名单，沿用既有 `BackgroundActionScheduler`、`_handle_watch_revoked` 与现有 `background_action` 状态事件；授权收回复用 `stop()` 的统一取消与外显路径。
+- **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **105 passed**（新增 3 条：规划期间看屏失效不执行动作、冷却从实际执行时刻起算、WS 新连接接管同一令牌时旧连接收到 `background_action` 关闭态并被收回授权），`tests/test_desktop_fast_plan.py` **8 passed**。
+- **边界**：仍为 AI 服务端单进程内单连接调度器，不改变 30fps 视频流、真实物理麦克风整链路、完整语音页面断网 E2E、真实物理拔插显示器及生产端到端实测等 §3.1 剩余项。
+
 ## 9. 验证
 
 ```powershell

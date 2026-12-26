@@ -552,6 +552,13 @@
 - **验证（最终现读）**：`cargo test --no-run` 全部 8 个测试可执行文件链接通过；`mt.exe` 提取 lib 单测与集成测试 exe 的 `#1` 资源均含 `Microsoft.Windows.Common-Controls` 且无旁路 `.exe.manifest`；全目标 `cargo test`：lib **954 passed; 0 failed; 13 ignored**，`ipc_channel_real` **6 passed**，`native_module_real` **6 passed**，`tool_host` **7 passed**（此前一次并行瞬态失败连续 5 次默认并行复跑全过，未改产品代码）。日志：`D:/DevCaches/Temp/ihui-b30-rust/embed-bg-err.log`（最终方案 `cargo test --no-run` 全部测试目标链接通过）、`final-test-out.log`（最终方案全目标 `cargo test -- --test-threads=1` 实读结果）、`rerun1.log`~`rerun5.log`（`tool_host` 连续 5 次默认并行复跑）。
 - **边界**：仅测试构建工程修复，不改 §3.1 剩余差距与 §3 功能边界。
 
+**第八十四批（2026-12-26，后台主动动作授权收回与冷却竞态修复）：**
+
+- **问题**：后台主动动作的模型规划是异步慢调用，等待期间若看屏所有权被新连接接管（superseded）、授权被收回或看屏失效，迟到规划结果仍可能执行桌面动作；动作冷却起点原先记在规划前，模型耗时能抵扣 6 秒冷却间隔。
+- **修复**：`BackgroundActionScheduler.run_once` 规划返回后先复核 `enabled` 与 `_is_active()`，失效即返回 `paused` 且绝不执行动作；`_last_acted_at` 改到真正调用动作前按当前时钟记录；`voice_stream.py` 的 `_handle_watch_revoked` 先 `await background_action.stop()` 取消旧连接守候任务并外显 `background_action` 关闭态，再停表清画面发 superseded。不新增组件或协议字段，沿用既有调度器与事件。
+- **验证**：隔离切片基于最新 HEAD，`tests/test_voice_desktop_actions.py` **105 passed**（新增 3 条：规划期间看屏失效不执行、冷却从执行时刻起算、WS 接管同一令牌收回旧连接后台主动动作），`tests/test_desktop_fast_plan.py` **8 passed**，`py_compile` 通过。
+- **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
+
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像官方一样顺手"的影响排序:
