@@ -32,7 +32,9 @@
     "paginationSummary": "共 {total} 條 · 第 {page} / {pageCount} 頁",
     "prevPageAriaLabel": "上一頁",
     "pageAriaLabel": "第 {page} 頁",
-    "nextPageAriaLabel": "下一頁"
+    "nextPageAriaLabel": "下一頁",
+    "prevPage": "上一頁",
+    "nextPage": "下一頁"
   },
   "onboarding": {
     "capabilityMarket": "能力市場",

@@ -32,7 +32,9 @@
     "paginationSummary": "{total} rows · page {page} / {pageCount}",
     "prevPageAriaLabel": "Previous page",
     "pageAriaLabel": "Page {page}",
-    "nextPageAriaLabel": "Next page"
+    "nextPageAriaLabel": "Next page",
+    "prevPage": "Previous page",
+    "nextPage": "Next page"
   },
   "onboarding": {
     "capabilityMarket": "Capability Market",
