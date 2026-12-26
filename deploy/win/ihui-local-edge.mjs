@@ -137,7 +137,11 @@ if (isMainThread) {
   }
   const pruneTimer = setTimeout(runSharedAssetPrune, 60 * 1000)
   pruneTimer.unref?.()
-  const pruneInterval = setInterval(runSharedAssetPrune, 6 * 60 * 60 * 1000)
+  const configuredPruneInterval = Number(process.env.IHUI_LOCAL_EDGE_SHARED_ASSET_PRUNE_INTERVAL_MS || 10 * 60 * 1000)
+  const pruneIntervalMs = Number.isFinite(configuredPruneInterval) && configuredPruneInterval > 0
+    ? configuredPruneInterval
+    : 10 * 60 * 1000
+  const pruneInterval = setInterval(runSharedAssetPrune, pruneIntervalMs)
   pruneInterval.unref?.()
 }
 const FLIGHT_I18N_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_I18N_CACHE_MAX_ENTRIES || 12000)
