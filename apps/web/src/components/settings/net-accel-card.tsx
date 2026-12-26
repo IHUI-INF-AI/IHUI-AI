@@ -1,0 +1,178 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+'use client'
+
+/**
+ * 「网络加速 · 8K」卡片（桌面端独占）。
+ *
+ * 一句话：点一下开关，这台电脑上的 YouTube 等境外流量就走「最快免费节点自动切换」，
+ * 用户不需要装 Python / 代理软件 —— 证书、免费 WARP 身份、内核、加速器都由桌面端自己准备好。
+ * 浏览器里不渲染（没有"本机进程"这回事），由 `isTauriRuntime()` 判定。
+ */
+
+import { errorMessage } from '@ihui/shared/utils/error-messages'
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import { Gauge, Loader2, Power, RefreshCw } from 'lucide-react'
+
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+
+import { isTauriRuntime } from '@/lib/api-base-url'
+import {
+  disableNetAccel,
+  enableNetAccel,
+  getNetAccelStatus,
+  isNetAccelBusyPhase,
+  type NetAccelStatus,
+} from '@/lib/net-accel'
+import { cn } from '@/lib/utils'
+import { AiAlert } from '@/components/ai/ai-assist'
+
+const POLL_MS = 1200
+
+export function NetAccelCard() {
+  const t = useTranslations('settings')
+  const desktop = React.useMemo(() => isTauriRuntime(), [])
+  const [status, setStatus] = React.useState<NetAccelStatus | null>(null)
+  const [busy, setBusy] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+
+  const load = React.useCallback(async () => {
+    try {
+      setStatus(await getNetAccelStatus())
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }, [])
+
+  React.useEffect(() => {
+    if (!desktop) return
+    void load()
+  }, [desktop, load])
+
+  // 过渡态（正在准备/启动/停止）每 1.2 秒复读一次，直到出结果；稳定态不轮询
+  const pending = busy || isNetAccelBusyPhase(status?.phase)
+  React.useEffect(() => {
+    if (!desktop || !pending) return
+    const timer = window.setInterval(() => void load(), POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [desktop, pending, load])
+
+  const toggle = async (on: boolean) => {
+    setBusy(true)
+    setError(null)
+    try {
+      setStatus(on ? await enableNetAccel() : await disableNetAccel())
+    } catch (e) {
+      setError(errorMessage(e))
+      await load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!desktop) return null
+
+  const supported = status?.supported === true
+  const running = status?.running === true
+  const on = running || status?.enabled === true
+  const pendingPhase = isNetAccelBusyPhase(status?.phase)
+  const disabled = busy || pendingPhase || status === null || !supported
+  // 服务端 phase=error 时把「开启失败：」前缀去掉，红条标题只要原因
+  const phaseError = status?.phase === 'error' ? status.message.replace(/^开启失败：/, '') : null
+  const shownError = error ?? phaseError
+
+  return (
+    <Card className="mt-3">
+      <CardHeader className="flex flex-row items-center justify-between gap-2">
+        <CardTitle className="flex items-center gap-2 text-title">
+          <Gauge className="h-4 w-4 text-muted-foreground" aria-hidden />
+          {t('netAccel.title')}
+        </CardTitle>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('netAccel.refresh')}
+            disabled={busy}
+            onClick={() => void load()}
+          >
+            <RefreshCw className={cn('h-4 w-4', pending && 'animate-spin')} aria-hidden />
+          </Button>
+          <Button
+            size="sm"
+            data-testid="net-accel-toggle"
+            disabled={disabled}
+            onClick={() => void toggle(!on)}
+          >
+            {busy || pendingPhase ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <Power className="h-4 w-4" aria-hidden />
+            )}
+            {pendingPhase
+              ? status?.phase === 'stopping'
+                ? t('netAccel.disabling')
+                : t('netAccel.enabling')
+              : on
+                ? t('netAccel.disable')
+                : t('netAccel.enable')}
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <p className="text-label text-muted-foreground">{t('netAccel.hint')}</p>
+        {shownError ? (
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.settings.error' }}
+            variant="danger"
+            title={shownError}
+            closable
+          />
+        ) : null}
+        {status && !supported ? (
+          <p className="text-label text-muted-foreground">{t('netAccel.unsupported')}</p>
+        ) : null}
+        {status && supported ? (
+          <>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label">
+              <span
+                data-testid="net-accel-state"
+                className={cn(
+                  'inline-flex items-center gap-1 font-medium',
+                  running ? 'text-emerald-600' : 'text-muted-foreground',
+                )}
+              >
+                <span
+                  className={cn(
+                    'inline-block h-2 w-2 rounded-full',
+                    running ? 'bg-emerald-500' : 'bg-muted-foreground/50',
+                  )}
+                  aria-hidden
+                />
+                {running ? t('netAccel.running') : t('netAccel.stopped')}
+              </span>
+              <span className="text-muted-foreground tabular-nums">
+                {t('netAccel.portLabel', { port: status.mixedPort })}
+              </span>
+              {status.systemProxy ? (
+                <span className="text-muted-foreground">{t('netAccel.systemProxyOn')}</span>
+              ) : null}
+            </div>
+            {!running && status.message ? (
+              <p className="text-label text-muted-foreground" data-testid="net-accel-message">
+                {status.message}
+              </p>
+            ) : null}
+            {running && status.message ? (
+              <p className="text-label text-muted-foreground" data-testid="net-accel-message">
+                {status.message}
+              </p>
+            ) : null}
+          </>
+        ) : null}
+      </CardContent>
+    </Card>
+  )
+}

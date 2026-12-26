@@ -31,6 +31,12 @@ export const DESKTOP_COMMANDS = {
   desktopSkydiveSettingsGet: 'desktop_skydive_settings_get',
   /** 桌面操控动作:开协作条/设置/急停/恢复/保存速度与快捷键(owner: desktop-hud-action) */
   desktopHudAction: 'desktop_hud_action',
+  /** 读取「网络加速 · 8K」本机状态(owner: desktop-net-accel) */
+  netAccelStatus: 'net_accel_status',
+  /** 一键开启「网络加速 · 8K」(owner: desktop-net-accel) */
+  netAccelEnable: 'net_accel_enable',
+  /** 一键关闭「网络加速 · 8K」并还原系统代理(owner: desktop-net-accel) */
+  netAccelDisable: 'net_accel_disable',
   /** 打开浏览器画中画窗口(owner: tauri-bridge) */
   openBrowserPipWindow: 'open_browser_pip_window',
   /** 关闭浏览器画中画窗口(owner: tauri-bridge) */
@@ -89,8 +95,6 @@ export const DESKTOP_COMMANDS = {
   defaultBrowserRegister: 'default_browser_register',
   /** 打开系统「默认应用」设置页让用户手动确认(owner: tauri-bridge) */
   defaultBrowserOpenSettings: 'default_browser_open_settings',
-  /** 读取用户通过「打开方式」交来的本地文件(owner: tauri-bridge) */
-  readOpenedLocalFile: 'read_opened_local_file',
 } as const
 
 export type DesktopCommand = (typeof DESKTOP_COMMANDS)[keyof typeof DESKTOP_COMMANDS]

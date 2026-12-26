@@ -1,0 +1,888 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+'use strict'
+
+/**
+ * IHUI 本地 8K 加速器（Node 版，原 8k_accel.py v5 的等价移植，零第三方依赖）。
+ *
+ * 工作方式：mihomo 把 googlevideo.com 的 HTTPS 流量送到本机 127.0.0.1:<listen>。
+ * 本进程在本地用「本机专属 leaf 证书」终结 TLS，把视频请求拆成 1MiB 小块，经
+ * 127.0.0.1:<ports.txt 里 40 个专属端口>（一节点一端口，CONNECT 隧道 + TLS 到 googlevideo）
+ * 并行预取 96 块（约 96MiB 窗口），块就绪即按顺序流式回给播放器/下载器。
+ * 端口健康管理：连续失败/403/502 的端口会被隔离冷却（最长 90 秒），自动换健康端口重试；
+ * 没有在线客户端时停止预取，不空烧带宽。
+ *
+ * 用法：node accel.cjs --data <数据目录> --listen 18899
+ * 读取：<data>/ports.txt、<data>/leaf.crt、<data>/leaf.key；追加日志到 <data>/accel.log
+ */
+const fs = require('node:fs')
+const http = require('node:http')
+const net = require('node:net')
+const path = require('node:path')
+const tls = require('node:tls')
+
+// ---------- 参数 ----------
+function parseArgs(argv) {
+  const out = {}
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    if (!a.startsWith('--')) continue
+    const k = a.slice(2)
+    const next = argv[i + 1]
+    if (next === undefined || next.startsWith('--')) out[k] = 'true'
+    else {
+      out[k] = next
+      i++
+    }
+  }
+  return out
+}
+const args = parseArgs(process.argv.slice(2))
+const DATA = path.resolve(args.data || __dirname)
+const LISTEN_PORT = Number(args.listen || 18899)
+const BLOCK = 1024 * 1024
+const AHEAD_BLOCKS = 96
+const LOG = path.join(DATA, 'accel.log')
+const UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+const CR_RE = /bytes\s+(\d+)-(\d+)\/(\d+|\*)/
+
+let PORTS = []
+try {
+  PORTS = fs
+    .readFileSync(path.join(DATA, 'ports.txt'), 'utf8')
+    .split(/\s+/)
+    .map((x) => parseInt(x, 10))
+    .filter((x) => Number.isFinite(x))
+} catch {
+  PORTS = []
+}
+const LANES = Math.max(PORTS.length, 1)
+
+function log(...parts) {
+  try {
+    const d = new Date()
+    const ts = [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':')
+    fs.appendFileSync(LOG, `${ts} ${parts.map((x) => String(x)).join(' ')}\n`)
+  } catch {
+    /* 日志写失败不影响转发 */
+  }
+}
+const nowSec = () => Date.now() / 1000
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// ---------- 端口健康 ----------
+const ph = new Map()
+for (const p of PORTS) ph.set(p, { fails: 0, badUntil: 0, busy: 0, last: 0, ok: 0, fail: 0 })
+let portRr = 0
+
+function pickPort(exclude) {
+  const now = nowSec()
+  const n = PORTS.length
+  if (!n) return null
+  let best = null
+  for (let i = 0; i < n; i++) {
+    const p = PORTS[(portRr + i) % n]
+    if (exclude && exclude.has(p)) continue
+    const h = ph.get(p)
+    if (h.badUntil > now) continue
+    const score = [h.busy, h.last, (i + portRr) % n]
+    if (
+      best === null ||
+      score[0] < best.score[0] ||
+      (score[0] === best.score[0] &&
+        (score[1] < best.score[1] || (score[1] === best.score[1] && score[2] < best.score[2])))
+    ) {
+      best = { score, p }
+    }
+  }
+  if (!best) return null
+  portRr = (portRr + 1) % n
+  const h = ph.get(best.p)
+  h.busy += 1
+  h.last = now
+  return best.p
+}
+function portRelease(p, ok, hard = false) {
+  const now = nowSec()
+  const h = ph.get(p)
+  if (!h) return
+  h.busy = Math.max(0, h.busy - 1)
+  if (ok) {
+    h.fails = 0
+    h.ok += 1
+  } else {
+    h.fails += 1
+    h.fail += 1
+    if (hard || h.fails >= 2) {
+      h.badUntil = now + Math.min(90, 8 * h.fails + (hard ? 25 : 0))
+      h.fails = 0
+    }
+  }
+}
+
+// ---------- 分块任务表 ----------
+const entries = new Map()
+function getEntry(url, host, path) {
+  let e = entries.get(url)
+  if (!e) {
+    e = {
+      url,
+      host,
+      path,
+      blocks: new Map(),
+      claimed: new Set(),
+      claimT: new Map(),
+      tries: new Map(),
+      total: null,
+      play: 0,
+      ctype: 'video/mp4',
+      last: nowSec(),
+      clients: 0,
+      dead: false,
+    }
+    entries.set(url, e)
+  }
+  return e
+}
+
+let entrySeq = 0
+const entryIds = new WeakMap()
+function idOf(e) {
+  let id = entryIds.get(e)
+  if (!id) {
+    id = ++entrySeq
+    entryIds.set(e, id)
+  }
+  return id
+}
+function cmpCand(a, b) {
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] < b[i]) return -1
+    if (a[i] > b[i]) return 1
+  }
+  return 0
+}
+
+function nextTask() {
+  const now = nowSec()
+  let best = null
+  for (const e of entries.values()) {
+    if (e.dead || e.clients <= 0) continue
+    const pb = Math.floor(e.play / BLOCK)
+    const nb = e.total ? Math.ceil(e.total / BLOCK) : pb + AHEAD_BLOCKS
+    const end = Math.min(nb, pb + AHEAD_BLOCKS)
+    for (let idx = pb; idx < end; idx++) {
+      if (e.blocks.has(idx)) continue
+      const tries = e.tries.get(idx) || 0
+      if (e.claimed.has(idx)) {
+        // 慢块对冲：已领取超过 4 秒还没回来，就再派一条通道并行去抢
+        if (tries < 5 && now - (e.claimT.get(idx) || 0) > 4.0) {
+          const cand = [idx - pb, 1, idx, idOf(e)]
+          if (best === null || cmpCand(cand, best.cand) < 0) best = { cand, e, idx }
+        }
+        continue
+      }
+      if (tries >= 8) continue
+      const cand = [idx - pb, 0, idx, idOf(e)]
+      if (best === null || cmpCand(cand, best.cand) < 0) best = { cand, e, idx }
+      break
+    }
+  }
+  if (!best) return null
+  const { e, idx } = best
+  e.claimed.add(idx)
+  e.tries.set(idx, (e.tries.get(idx) || 0) + 1)
+  e.claimT.set(idx, now)
+  if (e.claimT.size > 400) {
+    const minKeep = Math.floor(e.play / BLOCK) - 16
+    for (const k of [...e.claimT.keys()]) if (k < minKeep) e.claimT.delete(k)
+  }
+  return { e, idx }
+}
+
+// ---------- socket 读缓冲（同时用于服务端 TLS 与上游隧道连接） ----------
+class SocketReader {
+  constructor(sock) {
+    this.sock = sock
+    this.buf = Buffer.alloc(0)
+    this.waiters = []
+    this.err = null
+    this.ended = false
+    this.onData = (d) => {
+      this.buf = Buffer.concat([this.buf, d])
+      this.wake()
+    }
+    this.onErr = (e) => {
+      this.err = e || new Error('socket error')
+      this.wake()
+    }
+    this.onClose = () => {
+      this.ended = true
+      this.wake()
+    }
+    sock.on('data', this.onData)
+    sock.on('error', this.onErr)
+    sock.on('close', this.onClose)
+    sock.on('end', this.onClose)
+  }
+  detach() {
+    this.sock.removeListener('data', this.onData)
+    this.sock.removeListener('error', this.onErr)
+    this.sock.removeListener('close', this.onClose)
+    this.sock.removeListener('end', this.onClose)
+    this.waiters = []
+  }
+  wake() {
+    const ws = this.waiters
+    this.waiters = []
+    for (const w of ws) w()
+  }
+  wait(timeoutMs) {
+    if (this.err) return Promise.reject(this.err)
+    if (this.ended) return Promise.reject(new Error('EOF'))
+    return new Promise((resolve, reject) => {
+      let done = false
+      const t = setTimeout(() => {
+        if (done) return
+        done = true
+        reject(new Error('timeout'))
+      }, timeoutMs || 15000)
+      this.waiters.push(() => {
+        if (done) return
+        done = true
+        clearTimeout(t)
+        resolve()
+      })
+    })
+  }
+  async ensure(n, timeoutMs) {
+    while (this.buf.length < n) {
+      if (this.err) throw this.err
+      if (this.ended) throw new Error('EOF')
+      await this.wait(timeoutMs)
+    }
+  }
+  async readExact(n, timeoutMs) {
+    await this.ensure(n, timeoutMs)
+    const out = this.buf.subarray(0, n)
+    this.buf = this.buf.subarray(n)
+    return out
+  }
+  /** 读到 \r\n\r\n 为止，返回 { lines, bodyHead } */
+  async readHead(maxBytes = 65536, timeoutMs = 30000) {
+    while (true) {
+      if (this.err) throw this.err
+      const i = this.buf.indexOf('\r\n\r\n')
+      if (i >= 0) {
+        const head = this.buf.subarray(0, i).toString('latin1')
+        this.buf = this.buf.subarray(i + 4)
+        return head
+      }
+      if (this.ended) {
+        if (this.buf.length === 0) throw new Error('EOF')
+        // 不完整头也按 EOF 处理
+        const head = this.buf.toString('latin1')
+        this.buf = Buffer.alloc(0)
+        if (head.trim().length === 0) throw new Error('EOF')
+        return head
+      }
+      if (this.buf.length > maxBytes) throw new Error('header too large')
+      await this.wait(timeoutMs)
+    }
+  }
+  /** 读到连接关闭（用于无 content-length 的响应） */
+  async readToEnd(timeoutMs) {
+    const dl = Date.now() + (timeoutMs || 15000)
+    while (!this.ended && !this.err) {
+      const left = dl - Date.now()
+      if (left <= 0) throw new Error('timeout')
+      try {
+        await this.wait(left)
+      } catch (e) {
+        if (this.ended) break
+        throw e
+      }
+    }
+    const out = this.buf
+    this.buf = Buffer.alloc(0)
+    if (out.length === 0) throw new Error('EOF')
+    return out
+  }
+}
+
+// ---------- 上游隧道连接（CONNECT 经本地端口 → TLS → googlevideo） ----------
+class UpstreamConn {
+  constructor(sock, head) {
+    this.sock = sock
+    this.dead = false
+    this.reader = new SocketReader(sock)
+    if (head && head.length) this.reader.buf = Buffer.concat([head, this.reader.buf])
+    this.headers = {}
+    this.closed = false
+  }
+  close() {
+    if (this.closed) return
+    this.closed = true
+    this.reader.detach()
+    try {
+      this.sock.destroy()
+    } catch {
+      /* ignore */
+    }
+  }
+  async request({ path: reqPath, headers }) {
+    if (this.dead || this.closed) throw new Error('conn closed')
+    let raw = `GET ${reqPath} HTTP/1.1\r\n`
+    for (const [k, v] of Object.entries(headers)) raw += `${k}: ${v}\r\n`
+    raw += '\r\n'
+    this.sock.write(raw, 'latin1')
+    const head = await this.reader.readHead(65536, 15000)
+    const lines = head.split(/\r?\n/)
+    const m = /^HTTP\/\d(?:\.\d)?\s+(\d{3})/.exec(lines[0] || '')
+    if (!m) throw new Error('bad status line')
+    const status = Number(m[1])
+    const hdrs = {}
+    for (const line of lines.slice(1)) {
+      const i = line.indexOf(':')
+      if (i > 0) hdrs[line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim()
+    }
+    this.headers = hdrs
+    return { status, headers: hdrs }
+  }
+  /** 读取视频块响应体（最多 BLOCK+64 字节）；返回 Buffer，必要时把连接标记为用完即弃 */
+  async readBlockBody() {
+    const te = (this.headers['transfer-encoding'] || '').toLowerCase()
+    const hasCl = this.headers['content-length'] !== undefined
+    const connClose = (this.headers.connection || '').toLowerCase() === 'close'
+    if (te.includes('chunked') || !hasCl) {
+      this.dead = true
+      const all = await this.reader.readToEnd(15000)
+      return all.subarray(0, BLOCK + 64)
+    }
+    const cl = Number(this.headers['content-length'])
+    if (!Number.isFinite(cl) || cl <= 0) throw new Error('bad content-length')
+    const want = Math.min(cl, BLOCK + 64)
+    const data = await this.reader.readExact(want, 15000)
+    if (cl > want || connClose) this.dead = true
+    return data
+  }
+  /** 丢弃重定向/错误响应体：能喂掉就喂掉保持复用，喂不掉就标记弃用 */
+  async drainSmallBody() {
+    try {
+      const hasCl = this.headers['content-length'] !== undefined
+      const connClose = (this.headers.connection || '').toLowerCase() === 'close'
+      if (!hasCl || connClose || !Number.isFinite(Number(this.headers['content-length']))) {
+        this.dead = true
+        this.close()
+        return
+      }
+      const cl = Number(this.headers['content-length'])
+      if (cl > 0 && cl <= 65536) {
+        await this.reader.readExact(cl, 5000)
+      } else if (cl > 65536) {
+        this.dead = true
+        this.close()
+      }
+    } catch {
+      this.dead = true
+      this.close()
+    }
+  }
+}
+
+function newUpstreamConn(port, host) {
+  return new Promise((resolve, reject) => {
+    let settled = false
+    const fail = (e) => {
+      if (settled) return
+      settled = true
+      reject(e)
+    }
+    const req = http.request({
+      host: '127.0.0.1',
+      port,
+      method: 'CONNECT',
+      path: `${host}:443`,
+      headers: { Host: `${host}:443` },
+      agent: false,
+    })
+    req.setTimeout(15000, () => req.destroy(new Error('connect timeout')))
+    req.on('error', (e) => fail(e))
+    req.on('connect', (res, socket, head) => {
+      if (res.statusCode !== 200) {
+        try {
+          socket.destroy()
+        } catch {
+          /* ignore */
+        }
+        return fail(new Error(`CONNECT ${res.statusCode}`))
+      }
+      const tsock = tls.connect({ socket, servername: host, ALPNProtocols: ['http/1.1'] }, () => {
+        if (settled) {
+          try {
+            tsock.destroy()
+          } catch {
+            /* ignore */
+          }
+          return
+        }
+        settled = true
+        resolve(new UpstreamConn(tsock, head))
+      })
+      tsock.on('error', (e) => fail(e))
+    })
+    req.end()
+  })
+}
+
+// ---------- 通道 ----------
+async function lane(lid) {
+  const conns = new Map() // `${port}\0${host}` -> UpstreamConn
+  const final = new Map() // url -> { host, path }
+  while (true) {
+    let task = null
+    try {
+      task = nextTask()
+    } catch {
+      task = null
+    }
+    if (!task) {
+      await sleep(40)
+      continue
+    }
+    const { e, idx } = task
+    const t0 = nowSec()
+    let ok = false
+    let err = ''
+    const tried = new Set()
+    for (let attempt = 0; attempt < 5; attempt++) {
+      let curHost = e.host
+      let curPath = e.path
+      let port = null
+      let reused = false
+      try {
+        if (final.has(e.url)) {
+          const f = final.get(e.url)
+          curHost = f.host
+          curPath = f.path
+        }
+        // 优先复用这条通道已经连到 curHost 的某个健康端口
+        const now = nowSec()
+        for (const [ck, c] of conns) {
+          if (c.dead || c.closed) {
+            conns.delete(ck)
+            continue
+          }
+          const sep = ck.indexOf('\0')
+          const pp = Number(ck.slice(0, sep))
+          const hh = ck.slice(sep + 1)
+          if (hh === curHost && !tried.has(pp) && ph.get(pp) && ph.get(pp).badUntil <= now) {
+            port = pp
+            break
+          }
+        }
+        if (port !== null) {
+          const h = ph.get(port)
+          h.busy += 1
+          h.last = now
+          reused = true
+        } else {
+          port = pickPort(tried)
+          if (port === null) {
+            await sleep(500)
+            port = pickPort(tried)
+          }
+          if (port === null) throw new Error('no healthy port')
+        }
+        tried.add(port)
+        const ck = `${port}\0${curHost}`
+        let conn = conns.get(ck)
+        if (!conn || conn.dead || conn.closed) {
+          if (conn) conn.close()
+          conn = await newUpstreamConn(port, curHost)
+          conns.set(ck, conn)
+          reused = false
+        }
+        const tReq = nowSec()
+        const start = idx * BLOCK
+        const end = start + BLOCK - 1
+        const r = await conn.request({
+          path: curPath,
+          headers: {
+            Host: curHost,
+            'User-Agent': UA,
+            'Accept-Encoding': 'identity',
+            Range: `bytes=${start}-${end}`,
+            Connection: 'keep-alive',
+          },
+        })
+        const stt = r.status
+        if (stt === 301 || stt === 302 || stt === 303 || stt === 307) {
+          const loc = r.headers.location || ''
+          await conn.drainSmallBody()
+          if (conn.dead || conn.closed) conns.delete(ck)
+          portRelease(port, true)
+          port = null
+          if (loc) {
+            try {
+              const pu = new URL(loc)
+              if (pu.hostname && pu.pathname) {
+                final.set(e.url, { host: pu.hostname, path: pu.pathname + (pu.search || '') })
+              }
+              continue
+            } catch {
+              throw new Error('302 bad location')
+            }
+          }
+          throw new Error('302 no location')
+        }
+        if (stt !== 206) {
+          conn.close()
+          conns.delete(ck)
+          portRelease(port, false, stt === 403 || stt === 407 || stt === 502)
+          port = null
+          throw new Error(`status ${stt}`)
+        }
+        const m = CR_RE.exec(r.headers['content-range'] || '')
+        const total = m && m[3] !== '*' ? Number(m[3]) : null
+        const ctype = r.headers['content-type'] || ''
+        const data = await conn.readBlockBody()
+        if (!data || data.length === 0) throw new Error('empty body')
+        if (conn.dead || conn.closed) conns.delete(ck)
+        e.blocks.set(idx, data)
+        if (total) e.total = total
+        if (ctype && /video|audio|mp4|octet/.test(ctype)) e.ctype = ctype
+        e.claimed.delete(idx)
+        e.last = nowSec()
+        const pb = Math.floor(e.play / BLOCK)
+        for (const k of [...e.blocks.keys()]) if (k < pb - 8) e.blocks.delete(k)
+        portRelease(port, true)
+        port = null
+        ok = true
+        log(
+          `lane=${lid}`,
+          idx,
+          `dur=${(nowSec() - t0).toFixed(1)}`,
+          `req=${(nowSec() - tReq).toFixed(1)}`,
+          `len=${data.length}`,
+          `reused=${reused ? 1 : 0}`,
+          `port=${ck.split('\0')[0]}`,
+        )
+        break
+      } catch (ex) {
+        err = String((ex && ex.message) || ex).slice(0, 110)
+        log('lane retry', lid, idx, `a${attempt}`, err)
+        if (port !== null) {
+          try {
+            portRelease(port, false, false)
+          } catch {
+            /* ignore */
+          }
+          if (curHost) {
+            const ck = `${port}\0${curHost}`
+            const c = conns.get(ck)
+            if (c) {
+              c.close()
+              conns.delete(ck)
+            }
+          }
+          port = null
+        }
+      }
+    }
+    if (!ok) {
+      e.claimed.delete(idx)
+      if ((e.tries.get(idx) || 0) >= 8) e.tries.set(idx, 8)
+      log('lane fail', lid, idx, err, '')
+    }
+  }
+}
+
+// ---------- 后台维护 ----------
+function gcLoop() {
+  setInterval(() => {
+    const now = nowSec()
+    for (const e of [...entries.values()]) {
+      if (e.clients <= 0 && now - e.last > 30) {
+        e.dead = true
+        if (entries.get(e.url) === e) entries.delete(e.url)
+      }
+    }
+  }, 10000)
+}
+function healthLoop() {
+  setInterval(() => {
+    const now = nowSec()
+    let ok = 0
+    let bad = 0
+    const det = []
+    for (const p of PORTS) {
+      const h = ph.get(p)
+      if (h.badUntil > now) {
+        bad++
+        det.push(`${p}:X`)
+      } else {
+        ok++
+        det.push(`${p}:o`)
+      }
+    }
+    log(`health ok=${ok} bad=${bad} | ${det.join(' ')}`)
+  }, 20000)
+}
+
+// ---------- 播放侧（本机 TLS 终结 → 206 流式回传） ----------
+function parseRange(hdrs, reqPath, total) {
+  let rng = hdrs.range
+  if (!rng) {
+    const qi = reqPath.indexOf('?')
+    if (qi >= 0) {
+      const q = new URLSearchParams(reqPath.slice(qi + 1))
+      if (q.has('range')) rng = 'bytes=' + q.get('range')
+    }
+  }
+  let a = 0
+  let b = null
+  if (rng && rng.toLowerCase().startsWith('bytes=')) {
+    const r = rng.slice(6).split(',')[0].trim()
+    const dash = r.indexOf('-')
+    const s = dash >= 0 ? r.slice(0, dash) : r
+    const e2 = dash >= 0 ? r.slice(dash + 1) : ''
+    try {
+      if (s === '' && e2) {
+        if (total) {
+          const n = parseInt(e2, 10)
+          a = Math.max(0, total - n)
+          b = total - 1
+        }
+      } else {
+        a = parseInt(s, 10) || 0
+        b = e2 ? parseInt(e2, 10) : null
+      }
+    } catch {
+      a = 0
+      b = null
+    }
+  }
+  return [a, b]
+}
+
+function writeAll(sock, buf) {
+  return new Promise((resolve, reject) => {
+    if (!sock.writable) return reject(new Error('socket not writable'))
+    const ok = sock.write(buf, (e) => {
+      if (e) reject(e)
+      else resolve()
+    })
+    if (ok) resolve()
+    else sock.once('drain', resolve)
+  })
+}
+
+async function serveVideo(tlsSock, hostname, reqPath, hdrs, method) {
+  const url = `https://${hostname}${reqPath}`
+  const e = getEntry(url, hostname, reqPath)
+  e.clients += 1
+  e.last = nowSec()
+  const tStart = nowSec()
+  let sent = 0
+  try {
+    const [a0, b0] = parseRange(hdrs, reqPath, null)
+    void b0
+    if (a0 > 0) e.play = a0
+    const deadline = nowSec() + 25
+    while (true) {
+      if (e.total !== null || e.dead || nowSec() > deadline) break
+      await sleep(120)
+    }
+    if (e.total === null) {
+      await writeAll(tlsSock, Buffer.from('HTTP/1.1 504 Gateway Timeout\r\nContent-Length: 0\r\nConnection: close\r\n\r\n'))
+      return false
+    }
+    let [a, b] = parseRange(hdrs, reqPath, e.total)
+    if (a < 0) a = 0
+    if (b === null || b >= e.total) b = e.total - 1
+    if (a > b) {
+      await writeAll(tlsSock, Buffer.from('HTTP/1.1 416 Range Not Satisfiable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n'))
+      return false
+    }
+    const length = b - a + 1
+    e.play = a
+    const ctype = e.ctype
+    const header =
+      `HTTP/1.1 206 Partial Content\r\n` +
+      `Content-Type: ${ctype}\r\n` +
+      `Content-Range: bytes ${a}-${b}/${e.total}\r\n` +
+      `Content-Length: ${length}\r\n` +
+      `Accept-Ranges: bytes\r\n` +
+      `Connection: keep-alive\r\n\r\n`
+    await writeAll(tlsSock, Buffer.from(header, 'latin1'))
+    if (String(method).toUpperCase() === 'HEAD') return true
+    let pos = a
+    while (pos <= b) {
+      const bi = Math.floor(pos / BLOCK)
+      const dl = nowSec() + 40
+      let data
+      while (true) {
+        e.play = pos
+        e.last = nowSec()
+        if (e.blocks.has(bi)) {
+          data = e.blocks.get(bi)
+          break
+        }
+        if (!e.claimed.has(bi) && (e.tries.get(bi) || 0) >= 8) e.tries.set(bi, 0)
+        if (nowSec() > dl) throw new Error(`block ${bi} timeout`)
+        await sleep(25)
+      }
+      const off = pos - bi * BLOCK
+      const len = Math.min(data.length - off, b - pos + 1)
+      if (len <= 0) throw new Error('empty chunk')
+      const chunk = data.subarray(off, off + len)
+      await writeAll(tlsSock, chunk)
+      sent += chunk.length
+      pos += chunk.length
+    }
+    const dt = nowSec() - tStart
+    log(
+      `served ${hostname} ${(sent / 1e6).toFixed(1)}MB in ${dt.toFixed(1)}s = ${((sent * 8) / 1e6 / Math.max(dt, 0.01)).toFixed(1)} Mbps range=${a}-${b}/${e.total}`,
+    )
+    return true
+  } finally {
+    e.clients -= 1
+    e.last = nowSec()
+  }
+}
+
+let ctxSrv
+try {
+  ctxSrv = tls.createSecureContext({
+    cert: fs.readFileSync(path.join(DATA, 'leaf.crt')),
+    key: fs.readFileSync(path.join(DATA, 'leaf.key')),
+  })
+} catch (e) {
+  log('fatal: 读取本地证书失败', e.message)
+  process.exit(2)
+}
+
+async function handleClient(conn) {
+  let tlsSock = null
+  try {
+    const reader = new SocketReader(conn)
+    const head = await reader.readHead(65536, 30000)
+    const lines = head.split(/\r?\n/)
+    const first = (lines[0] || '').trim()
+    if (!/^CONNECT\s/i.test(first)) {
+      try {
+        conn.write('HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\n\r\n')
+      } catch {
+        /* ignore */
+      }
+      return
+    }
+    const target = first.split(/\s+/)[1] || ''
+    let hostname = target
+    if (target.startsWith('[')) hostname = target.slice(1, target.indexOf(']'))
+    else if (target.split(':').length === 2) hostname = target.split(':')[0]
+    conn.write('HTTP/1.1 200 Connection established\r\n\r\n')
+    const leftover = reader.buf
+    reader.detach()
+    conn.pause()
+    if (leftover.length) {
+      try {
+        conn.unshift(leftover)
+      } catch {
+        /* ignore */
+      }
+    }
+    tlsSock = new tls.TLSSocket(conn, {
+      isServer: true,
+      secureContext: ctxSrv,
+      ALPNProtocols: ['http/1.1'],
+      requestCert: false,
+    })
+    const tre = new SocketReader(tlsSock)
+    while (true) {
+      let reqHead
+      try {
+        reqHead = await tre.readHead(65536, 180000)
+      } catch (ex) {
+        if (String((ex && ex.message) || ex) === 'EOF') break
+        throw ex
+      }
+      const reqLines = reqHead.split(/\r?\n/)
+      const s = (reqLines[0] || '').trim()
+      if (!s) continue
+      const parts = s.split(/\s+/)
+      if (parts.length < 2) break
+      const method = parts[0]
+      let reqPath = parts[1]
+      const hdrs = {}
+      for (const line of reqLines.slice(1)) {
+        const i = line.indexOf(':')
+        if (i > 0) hdrs[line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim()
+      }
+      if (reqPath.startsWith('http://') || reqPath.startsWith('https://')) {
+        try {
+          const pu = new URL(reqPath)
+          reqPath = pu.pathname + pu.search
+          if (pu.hostname) hostname = pu.hostname
+        } catch {
+          /* ignore */
+        }
+      }
+      if (!/^(GET|HEAD)$/i.test(method)) {
+        try {
+          await writeAll(
+            tlsSock,
+            Buffer.from('HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nConnection: close\r\n\r\n'),
+          )
+        } catch {
+          /* ignore */
+        }
+        break
+      }
+      const ok = await serveVideo(tlsSock, hostname, reqPath, hdrs, method)
+      if (!ok) break
+    }
+  } catch (ex) {
+    const msg = String((ex && ex.message) || ex)
+    if (!/EOF|timeout|timed out|reset|EPIPE|socket not writable|destroyed/i.test(msg)) {
+      log('client err', msg.slice(0, 200))
+    }
+  } finally {
+    try {
+      if (tlsSock) tlsSock.destroy()
+    } catch {
+      /* ignore */
+    }
+    try {
+      conn.destroy()
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+// ---------- 入口 ----------
+function main() {
+  log('=== accel v1(node) starting === lanes', LANES, 'ports', PORTS.length, 'listen', LISTEN_PORT)
+  for (let i = 0; i < LANES; i++) {
+    lane(i).catch((e) => log('lane crashed', i, String((e && e.message) || e)))
+  }
+  gcLoop()
+  healthLoop()
+  const srv = net.createServer((sock) => {
+    sock.setNoDelay(true)
+    handleClient(sock)
+  })
+  srv.on('error', (e) => {
+    log('server error', e.message)
+    process.exit(1)
+  })
+  srv.listen(LISTEN_PORT, '127.0.0.1', () => {
+    log('listening on', LISTEN_PORT, 'lanes', LANES)
+  })
+}
+
+if (require.main === module) main()
+module.exports = { parseRange, SocketReader }

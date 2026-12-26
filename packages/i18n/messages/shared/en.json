@@ -634,9 +634,9 @@
     "toolRequestBusinessForm": "Request a business form",
     "fileActivity": "{state, select, running {Processing file} completed {Processed file} other {Process file}}",
     "imageActivity": "{state, select, running {Processing image} completed {Processed image} other {Process image}}",
-    "searchActivity": "{state, select, running {Searching} completed {Searched} other {Search}}",
-    "thinkingActivity": "{state, select, running {Analyzing} completed {Analyzed} other {Analyze}}",
-    "customActivity": "{state, select, running {Running} completed {Ran} other {Run}}",
+    "searchActivity": "{state, select, running Searching completed Searched other Search}",
+    "thinkingActivity": "{state, select, running Analyzing completed Analyzed other Analyze}",
+    "customActivity": "{state, select, running Running completed Ran other Run}",
     "showAllLines": "Show all",
     "hideLines": "Collapse",
     "sourcesButton": "Sources",
@@ -1021,7 +1021,7 @@
       }
     },
     "icuProbe": {
-      "flowState": "{state, select, running {{count, plural, =0 {Stream running, no tools pending} one {Stream running, {count} tool scheduled} other {Stream running, {count} tools scheduled}}} paused {Stream paused} failed {Execution failed: <b>{reason}</b>} other {Unknown stream state}}"
+      "flowState": "{state, select, running {{count, plural, =0 {Stream running, no tools pending} one {Stream running, {count} tool scheduled} other {Stream running, {count} tools scheduled}}} paused {Stream paused} failed {Execution failed: <b>{reason}</b>}}"
     },
     "send": "Send",
     "goal": {
@@ -1036,9 +1036,9 @@
     },
     "terminal": {
       "waitingInput": "Waiting for your input",
-      "promptLabel": "Command prompt: {prompt}",
+      "promptLabel": "Command prompt: {{prompt}}",
       "submit": "Send",
-      "timeoutNoInput": "No input received within {seconds} seconds",
+      "timeoutNoInput": "No input received within {{seconds}} seconds",
       "mobileUnsupported": "This command needs keyboard input. Mobile can't answer it - handle it on desktop or stop this run."
     },
     "compactionNotice": "Context auto-compacted: {before} → {after} ({removed} messages removed)",
@@ -1821,6 +1821,20 @@
     "rumEnabledDesc": "Real User Monitoring enabled",
     "event2faDisabled": "Two-factor authentication disabled",
     "eventIpBlocked": "Login blocked by IP allowlist",
+    "netAccel": {
+      "title": "Network Boost · 8K",
+      "hint": "Flip the switch once and this PC prepares its own local certificate and free WARP identity, then starts the built-in acceleration core: YouTube and other overseas traffic automatically picks the fastest free node, and turning it off restores your system proxy. No extra software needed.",
+      "enable": "Turn on",
+      "disable": "Turn off",
+      "enabling": "Starting…",
+      "disabling": "Stopping…",
+      "running": "Running",
+      "stopped": "Off",
+      "refresh": "Refresh status",
+      "unsupported": "Not supported on this system (Windows desktop only).",
+      "portLabel": "Local proxy port {port}",
+      "systemProxyOn": "System proxy points to the local accelerator"
+    },
     "devices": {
       "revokeConfirmTitle": "Confirm Revoke",
       "revokeConfirmContent": "Revoke access for device {name}?",
@@ -3185,7 +3199,7 @@
     "apiKeyLabel": "API Key",
     "apiKeyPlaceholder": "Paste or type your API Key",
     "apiKeyHelp": "API Key is a credential issued by the provider to call AI models. Get it after registering on the provider's website.",
-    "stepPasteKey": "Step 2: Paste your model key",
+"stepPasteKey": "Step 2: Paste your model key",
     "getApiKey": "Get API Key",
     "pasteFailed": "Paste failed, please type manually",
     "freeBadge": "Free",
@@ -3564,7 +3578,8 @@
         "empty": "No unsubscribes yet",
         "restoreAction": "Restore"
       }
-    },
+    }
+,
     "adminDataMonitor": {
       "hotPagesTop5": "Top 5 pages"
     }

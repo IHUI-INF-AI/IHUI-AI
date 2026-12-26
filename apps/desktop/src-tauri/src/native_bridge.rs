@@ -28,6 +28,10 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "desktop_skydive_settings_get",
     // 2026-12-24:侧栏桌面操控菜单/设置页经 desktop_hud_action 打开协作条/设置/急停/恢复/改键。
     "desktop_hud_action",
+    // 2026-12-26:「网络加速 · 8K」本机托管开关与状态（设置页客户端卡片）。
+    "net_accel_status",
+    "net_accel_enable",
+    "net_accel_disable",
     "open_browser_pip_window",
     "close_browser_pip_window",
     "handover_browser_pip_window",
@@ -61,8 +65,6 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "default_browser_status",
     "default_browser_register",
     "default_browser_open_settings",
-    // 2026-12-24:「打开方式」本地文件读取(web 侧 readOpenedLocalFile 调用,Rust 命令已注册)
-    "read_opened_local_file",
 ];
 
 #[derive(Debug, Serialize)]
@@ -112,8 +114,8 @@ mod tests {
         // 2026-12-13:清单并集到 28 项(补 embedded_browser_dock_repair 与 set_home_wallpaper_mode)。
         // 2026-12-15:并到 31 项(补 default_browser_status/register/open_settings ——
         // 「设为默认浏览器」从托盘菜单迁到设置页,需要 web 侧能直接调这三条)。
-        // 2026-12-24:并到 37 项(补 dock_repair / wallpaper_mode / 模型用量上报 / Skydive 设置读取 / 桌面操控动作)。
-        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "c41bdf85");
+        // 2026-12-24:并到 36 项(补 dock_repair / wallpaper_mode / 模型用量上报 / Skydive 设置读取 / 桌面操控动作)。
+        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "48aca2fe");
     }
 
     #[test]

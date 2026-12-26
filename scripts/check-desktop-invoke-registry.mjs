@@ -35,11 +35,12 @@ const NATIVE_MANIFEST = 'apps/desktop/src-tauri/src/native_bridge.rs'
 // 2026-12-23:增 desktop_hud_voice_update / desktop_hud_voice_close(桌面协作条 HUD 语音状态同步),
 // 预算 31→33;两枚是同一件事(语音态/关闭)的窄桥,不扩远程文件/键鼠等高危面。
 // 2026-12-24:增 desktop_hud_model_usage_update(对话流 usage 帧→桌面统计看板,仅数值),预算 33→34。
-// 2026-12-24:增 read_opened_local_file(「打开方式」读取用户选定文件),预算 34→35。
-// 2026-12-24:增 desktop_skydive_settings_get(实时语音启动前读取本机自定义长期指令,只读),预算 35→36。
+// 2026-12-24:增 desktop_skydive_settings_get(实时语音启动前读取本机自定义长期指令,只读),预算 34→35。
 // 2026-12-24:增 desktop_hud_action(侧栏桌面操控菜单/设置页:开协作条/设置/急停/恢复/保存速度与快捷键),
-// 预算 36→37;复用 HUD 既有动作入口,不新增高危面。
-const BRIDGE_BUDGET = 37
+// 预算 35→36;复用 HUD 既有动作入口,不新增高危面。
+// 2026-12-26:增 net_accel_status / net_accel_enable / net_accel_disable(「网络加速 · 8K」本机托管:
+// 查状态/一键开/一键关并还原系统代理),预算 36→39;同属一件事(开关+状态),只动 127.0.0.1 固定端口。
+const BRIDGE_BUDGET = 39
 
 function gitGrepLines(pattern, paths) {
   try {

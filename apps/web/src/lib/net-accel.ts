@@ -1,0 +1,55 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 「网络加速 · 8K」本机托管（桌面端独占）—— Web 侧窄桥。
+ *
+ * 命令名来自统一注册表 `DESKTOP_COMMANDS`，与 Rust `net_accel_*`、native_bridge 清单三处同名。
+ * 真正干活的是 Rust 侧 `net_accel.rs`（准备证书/WARP 身份 → 起内置内核与加速器 → 切系统代理），
+ * 这里只负责调用与类型收口；普通浏览器里这些函数不会被调用（卡片本身不渲染）。
+ */
+import { isTauriRuntime } from './api-base-url'
+import { DESKTOP_COMMANDS } from './desktop-commands'
+
+export type NetAccelPhase = 'idle' | 'preparing' | 'starting' | 'running' | 'stopping' | 'error'
+
+export interface NetAccelStatus {
+  supported: boolean
+  /** 用户上次是否开启（跨启动保留） */
+  enabled: boolean
+  /** 链路是否真的在跑（子进程活着 + 系统代理指向本机端口） */
+  running: boolean
+  phase: NetAccelPhase
+  /** 进度 / 错误的人话说明 */
+  message: string
+  mixedPort: number
+  apiPort: number
+  accelPort: number
+  /** 系统代理当前是否指向本机加速端口 */
+  systemProxy: boolean
+}
+
+type TauriInvoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>
+
+async function invokeCmd<T>(cmd: string): Promise<T> {
+  if (!isTauriRuntime()) throw new Error('仅桌面端可用')
+  const mod = await import('@tauri-apps/api/core')
+  return (mod.invoke as TauriInvoke)(cmd) as Promise<T>
+}
+
+export function getNetAccelStatus(): Promise<NetAccelStatus> {
+  return invokeCmd<NetAccelStatus>(DESKTOP_COMMANDS.netAccelStatus)
+}
+
+export function enableNetAccel(): Promise<NetAccelStatus> {
+  return invokeCmd<NetAccelStatus>(DESKTOP_COMMANDS.netAccelEnable)
+}
+
+export function disableNetAccel(): Promise<NetAccelStatus> {
+  return invokeCmd<NetAccelStatus>(DESKTOP_COMMANDS.netAccelDisable)
+}
+
+/** 是否处于「正在准备/启动/停止」的过渡态（界面需要轮询直到出结果） */
+export function isNetAccelBusyPhase(phase: NetAccelPhase | undefined): boolean {
+  return phase === 'preparing' || phase === 'starting' || phase === 'stopping'
+}

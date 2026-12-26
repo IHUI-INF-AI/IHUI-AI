@@ -181,6 +181,10 @@ fn main() {
             "desktop_hud_status",
             "desktop_hud_action",
             "desktop_skydive_settings_get",
+            // 2026-12-26:「网络加速 · 8K」开关与状态（设置页客户端卡片 → 本机托管）
+            "net_accel_status",
+            "net_accel_enable",
+            "net_accel_disable",
             "desktop_quick_command_parse",
             "desktop_quick_command_execute",
             "read_text_file",
@@ -203,10 +207,6 @@ fn main() {
             "set_desktop_badge",
             "take_pending_deep_links",
             "take_pending_tray_actions",
-            // 2026-12-25:系统文件关联双击 → 主窗统一办公系统打开;仅允许读取本次
-            // 桌面壳登记白名单内的文件(与 capabilities/default.json 的
-            // allow-read-opened-local-file 同批登记;2026-12-24 重排该表时被误删过一次)。
-            "read_opened_local_file",
             "checkin_detect_trae_dir",
             "checkin_capture_jwts",
             "checkin_capture_qoder",
