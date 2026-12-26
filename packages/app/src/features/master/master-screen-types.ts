@@ -327,6 +327,19 @@ export interface SharedMasterScreenProps {
   teamsLabel?: string
   opsGroupLabel?: string
   /**
+   * 智能体运营四页（2026-12-27 入口唯一性收敛，与 Web 总管「更多」同一组）：
+   * 子智能体派单 / 编排监控 / 运行时可视化 / 活动时间线。不注入就不出对应入口。
+   */
+  onOpenSubagents?: () => void
+  subagentsLabel?: string
+  onOpenOrchestration?: () => void
+  orchestrationLabel?: string
+  onOpenAgentRuntime?: () => void
+  agentRuntimeLabel?: string
+  onOpenAgentTimeline?: () => void
+  agentTimelineLabel?: string
+  groupAgentOpsLabel?: string
+  /**
    * 总管三态（2026-12-09）：与 Web 侧栏胶囊、悬浮窗同一条判据
    * （@ihui/shared 的 judgeMasterPulse）。不传就不显示，窄屏宿主可以只留对话。
    */

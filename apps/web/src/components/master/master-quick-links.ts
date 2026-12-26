@@ -10,16 +10,20 @@
  */
 import type { LucideIcon } from 'lucide-react'
 import {
+  Activity,
   BookOpen,
   CalendarClock,
+  History,
   ListTodo,
   PackageOpen,
+  Server,
   ShieldCheck,
   Stethoscope,
   Store,
   UserPlus,
   Users,
   UsersRound,
+  Workflow,
 } from 'lucide-react'
 
 export interface MasterQuickLinkDef {
@@ -101,6 +105,36 @@ export const MASTER_QUICK_LINKS: readonly MasterQuickLinkDef[] = [
     icon: CalendarClock,
     labelKey: 'linkSchedule',
   },
+  // 2026-12-27 入口唯一性收敛：智能体运营四页此前只能从侧栏「高级 AI 工具」或「全部功能」找，
+  // 收进总管「更多」的「智能体运营」组，从总管一个门就能直达。
+  {
+    key: 'subagents',
+    testId: 'master-open-subagents',
+    href: '/subagents',
+    icon: Workflow,
+    labelKey: 'linkSubagents',
+  },
+  {
+    key: 'orchestration',
+    testId: 'master-open-orchestration',
+    href: '/orchestration',
+    icon: Server,
+    labelKey: 'linkOrchestration',
+  },
+  {
+    key: 'agentRuntime',
+    testId: 'master-open-agent-runtime',
+    href: '/agent-runtime',
+    icon: Activity,
+    labelKey: 'linkAgentRuntime',
+  },
+  {
+    key: 'agentTimeline',
+    testId: 'master-open-agent-timeline',
+    href: '/agent-timeline',
+    icon: History,
+    labelKey: 'linkAgentTimeline',
+  },
 ]
 
 /** 常驻区固定保留的四项；其余进「更多」。带角标的入口由调用方自动晋升。 */
@@ -111,8 +145,12 @@ export const MASTER_PINNED_KEYS: ReadonlySet<string> = new Set([
   'approvals',
 ])
 
-/** 「更多」分组菜单的两组；只写 key，图标/链接/文案统一从 MASTER_QUICK_LINKS 取。 */
+/** 「更多」分组菜单的三组；只写 key，图标/链接/文案统一从 MASTER_QUICK_LINKS 取。 */
 export const MASTER_MORE_GROUPS: ReadonlyArray<{ labelKey: string; keys: readonly string[] }> = [
   { labelKey: 'groupTeam', keys: ['teams', 'expand'] },
+  {
+    labelKey: 'groupAgentOps',
+    keys: ['subagents', 'orchestration', 'agentRuntime', 'agentTimeline'],
+  },
   { labelKey: 'groupOps', keys: ['health', 'ledger', 'monetize', 'schedule'] },
 ]

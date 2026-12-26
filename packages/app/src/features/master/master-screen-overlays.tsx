@@ -95,6 +95,15 @@ export function MasterScreenOverlays({
     onOpenTeams,
     teamsLabel: teamsLabelProp,
     opsGroupLabel: opsGroupLabelProp,
+    onOpenSubagents,
+    subagentsLabel: subagentsLabelProp,
+    onOpenOrchestration,
+    orchestrationLabel: orchestrationLabelProp,
+    onOpenAgentRuntime,
+    agentRuntimeLabel: agentRuntimeLabelProp,
+    onOpenAgentTimeline,
+    agentTimelineLabel: agentTimelineLabelProp,
+    groupAgentOpsLabel: groupAgentOpsLabelProp,
     onOpenAgentChat,
     memory,
     memoryLabel: memoryLabelProp,
@@ -118,6 +127,11 @@ export function MasterScreenOverlays({
   const monetizeLabel = monetizeLabelProp ?? t('master.more.monetize')
   const teamsLabel = teamsLabelProp ?? t('master.more.teams')
   const opsGroupLabel = opsGroupLabelProp ?? t('master.more.groupOps')
+  const subagentsLabel = subagentsLabelProp ?? t('master.more.subagents')
+  const orchestrationLabel = orchestrationLabelProp ?? t('master.more.orchestration')
+  const agentRuntimeLabel = agentRuntimeLabelProp ?? t('master.more.agentRuntime')
+  const agentTimelineLabel = agentTimelineLabelProp ?? t('master.more.agentTimeline')
+  const groupAgentOpsLabel = groupAgentOpsLabelProp ?? t('master.more.groupAgentOps')
   const memoryLabel = memoryLabelProp ?? t('master.more.memory')
   const personaLabel = personaLabelProp ?? t('master.more.persona')
   const reportsLabel = reportsLabelProp ?? t('master.more.reports')
@@ -202,6 +216,15 @@ export function MasterScreenOverlays({
         onOpenTeams={onOpenTeams}
         teamsLabel={teamsLabel}
         opsGroupLabel={opsGroupLabel}
+        onOpenSubagents={onOpenSubagents}
+        subagentsLabel={subagentsLabel}
+        onOpenOrchestration={onOpenOrchestration}
+        orchestrationLabel={orchestrationLabel}
+        onOpenAgentRuntime={onOpenAgentRuntime}
+        agentRuntimeLabel={agentRuntimeLabel}
+        onOpenAgentTimeline={onOpenAgentTimeline}
+        agentTimelineLabel={agentTimelineLabel}
+        groupAgentOpsLabel={groupAgentOpsLabel}
         onOpenMemory={memory ? toggleMemory : undefined}
         onOpenPersona={persona ? togglePersona : undefined}
         onOpenHistory={onRefreshAgents || onOpenSession ? toggleHistory : undefined}

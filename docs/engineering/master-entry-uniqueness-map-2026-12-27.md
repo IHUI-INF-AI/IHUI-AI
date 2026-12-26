@@ -1,0 +1,72 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+-->
+
+# 总管主智能体 · 入口唯一性地图与收敛清单（2026-12-27）
+
+> 承接 2026-12-09《总管主智能体能力与体验打磨审计》。本文只做**现读核对**（核对时 HEAD `b3a34dc57b`），不改业务代码。
+> 目标：回答「总管入口有几个门、每个门通向哪、哪些属于重复、哪些还该收敛」。
+
+## 结论速览
+
+- **能力面没有缺口**：总管工具面（`apps/ai-service/app/agents/master.md`、`app/services/master_tools/`）覆盖增删改查、十种编排、运行操控、对话追溯、记忆、定时、工具包。
+- **入口已经收敛成「一个对话入口 + 一个驾驶舱 + 一组深链」**，不是十几条平级入口。
+- **上一轮口述的两条判断经现读纠正**：① `created-agents-*` 与 `MasterCreatedAgentsPanel` / `MasterRegistryConsole` 不是两代重复，是分层复用；② 总管组件无大块死代码（218 个非测试文件里只有 3 个零引用测试桩）。
+- **真正的缺口只有一处（P1）**：智能体运营类页面（子智能体派单、编排监控、运行时可视化、活动时间线）没有被总管快捷入口收进来；且 Web 与 RN 的「更多」入口清单是两处各自硬编码，有漂移风险。
+
+## 一、入口全景（现读）
+
+### 1. 对话入口（唯一）
+
+| 端 | 入口 | 承载 |
+| --- | --- | --- |
+| Web 桌面 | 侧栏快捷区「AI总管」→ `useAiPanelStore.openMaster()`（`apps/web/src/stores/ai-panel.ts`） | AI 面板总管模式 → `MasterAssistantPanel` |
+| Web 桌面托盘 | `/master-float` | 悬浮窗，只同步 `masterSessionId` |
+| 手机网页 | `/m/master` | 复用 `MasterChatPanel` + 同一份 `master-quick-links.ts` |
+| RN | `MasterAgentChatScreen` / `MasterScreen` 等 12 屏 | `packages/app/src/features/master/`（82 个文件，共享包） |
+| 小程序 | `pages/master` | 复用 `@ihui/rn-app/features/master/MasterScreen`，另有 `pkg-mirror/master*` 8 个、`pkg-user/master-*` 3 个 |
+
+### 2. 驾驶舱与深链（唯一）
+
+- 页面：`/master` → `MasterCockpit`（左「智能体库」`MasterCreatedAgentsPanel`，右「动态脉冲」`MasterPulseRail`）。
+- 深链白名单（`apps/web/app/(main)/master/page.tsx`）：`artifacts`、`tasks`、`collab`、`health`、`schedule`、`ledger`、`expand`、`monetize`、`project` 共 9 个。
+- 刻意不进白名单：`registry`（左栏就是智能体库）、`approvals`（统一走 `/master/approvals` 三端同一份屏，逐字输入名称确认）。
+
+### 3. 快捷入口单一真相源（Web 侧）
+
+`apps/web/src/components/master/master-quick-links.ts`，10 项：
+
+- 常驻 4：当前对话产物 `?view=artifacts`、我的智能体 `/master`、我的任务 `?view=tasks`、待你确认 `/master/approvals`
+- 「团队与人手」2：协作团队 `?view=collab`、扩编 `?view=expand`
+- 「运营与计划」4：全员体检 `?view=health`、经营账本 `?view=ledger`、变现路径 `?view=monetize`、定时待办 `?view=schedule`
+
+消费方：`MasterAssistantQuickLinks.tsx`（桌面 AI 面板）、`app/m/master/page.tsx`（手机网页）。RN 对应 `packages/app/src/features/master/master-screen-more-sheet.tsx` 的「更多」sheet（执行 / 运营 / 待办 / 观察 四组，回调式接线）。
+
+### 4. 「全部功能」里的总管组
+
+`apps/web/src/components/sidebar/nav-data.ts`：AI 总管组 2 项（`/master`、`/master/approvals`）；另有「计划与运行时」组（`/agent-plan`、`/plan/new`、`/agent-timeline`、`/agent-runtime`）。
+
+### 5. 智能体运营旁路页（独立入口，未进总管快捷入口）
+
+`/subagents`、`/subagents/dispatch`、`/subagents/topology`、`/orchestration`、`/agent-runtime`、`/agent-timeline`、`/agent-plan`、`/agent-plan/progress`、`/agent-workbench`、`/agents`、`/agents/categories`、`/agents/featured`、`/agents/stats`、`/teams`、`/super-agent`（已确认全部路由页面存在）。
+
+各有独立后端（`/api/agents`、`/api/orchestration/*`、`/api/timeline`、`/api/agent-plan/*` 等），**不是重复页面，不能删**。
+
+## 二、经现读纠正的两条判断（上一轮口述有误）
+
+1. **不是两代重复**：`MasterCreatedAgentsPanel.tsx` 内部渲染 `CreatedAgentsUnified`；`MasterRegistryConsole.tsx` 的 `embedded` 模式里 `registry` 视图也是 `<MasterCreatedAgentsPanel />`。`created-agents-*` 全部是它的拆分件，属分层复用，无需合并。
+2. **无大块死代码**：`apps/web/src/components/master` 非测试文件 218 个、约 1.66MB（另有 76 个测试文件）；按文件名全仓扫描仅 3 个零引用文件：`envelope-response.ts`、`intl-harness.tsx`、`search-input-stub.tsx`（测试辅助桩，先保留）。
+
+## 三、真正的缺口与收敛清单（按优先级）
+
+1. **P1 · 总管快捷入口没覆盖智能体运营四页**：`subagents / orchestration / runtime / timeline` 只能从侧栏「高级 AI 工具」或「全部功能」找。建议在「更多」里加一组「智能体运营」，直达这四页（Web 与 RN 同批，遵循跨端同批交付）。
+2. **P1 · Web / RN 入口清单两处硬编码**：Web 在 `master-quick-links.ts`、RN 在 `master-screen-more-sheet.tsx`，键名/分组/文案各自维护。建议把「键 + 分组」沉淀到 `@ihui/shared` 单一真相源，两端各自映射路由/图标/回调。
+3. **P2 · 巨组件**：`MasterTeamsPanel.tsx` 47KB、`WebMasterTasksPanel.tsx` 27KB、`created-agents-source.ts` 23KB、`MasterCockpit.tsx` 20KB，按 ≤250 行约束继续拆（O76 遗留）。
+4. **P2 · 实时感与自治可感知**：运行中脉冲、派活进度时间线、预演确认卡、失败三选一（重试 / 换人 / 接手）卡片化。
+5. **P3 · 三端对齐**：新增总管入口必须 Web + RN + 小程序同批；本次仅盘点，未动代码，避免半成品。
+
+## 四、本轮处置
+
+- 只读盘点，未改任何业务代码（工作树中另有 4 个 master 文件处于未提交状态，非本轮产生，未触碰）。
+- 建议下一步按 P1-1 → P1-2 一次做完（同一批改动覆盖两端），再做 P2-4 实时感。

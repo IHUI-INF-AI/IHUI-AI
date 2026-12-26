@@ -8026,6 +8026,11 @@
       "groupExec": "実行",
       "groupOps": "一人会社",
       "groupReview": "承認とヘルス",
+      "subagents": "サブエージェント派遣",
+      "orchestration": "オーケストレーション監視",
+      "agentRuntime": "ランタイム可視化",
+      "agentTimeline": "アクティビティタイムライン",
+      "groupAgentOps": "エージェント運用",
       "groupObserve": "観察と設定",
       "rowA11yUnread": "{label}、未読 {count} 件",
       "rowA11yPending": "{label}、未処理 {count} 件"

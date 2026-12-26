@@ -399,6 +399,16 @@ export default function MasterPage() {
         onOpenExpand={() => void Taro.navigateTo({ url: '/pkg-mirror/master-expand/index' })}
         onOpenMonetize={() => void Taro.navigateTo({ url: '/pkg-mirror/master-monetize/index' })}
         onOpenTeams={() => void Taro.navigateTo({ url: '/pkg-user/agent-teams/index' })}
+        onOpenSubagents={() => void Taro.navigateTo({ url: '/pkg-user/subagents/index' })}
+        onOpenOrchestration={() =>
+          void Taro.navigateTo({ url: '/pkg-mirror3/ai-orchestration/index' })
+        }
+        onOpenAgentRuntime={() =>
+          void Taro.navigateTo({ url: '/pkg-mirror3/agent-runtime/index' })
+        }
+        onOpenAgentTimeline={() =>
+          void Taro.navigateTo({ url: '/pkg-mirror3/agent-timeline/index' })
+        }
         onOpenAgentChat={(definitionId, name) =>
           void Taro.navigateTo({
             url:
