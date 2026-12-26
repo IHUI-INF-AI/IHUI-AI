@@ -137,7 +137,11 @@ if (isMainThread) {
   }
   const pruneTimer = setTimeout(runSharedAssetPrune, 60 * 1000)
   pruneTimer.unref?.()
-  const pruneInterval = setInterval(runSharedAssetPrune, 6 * 60 * 60 * 1000)
+  const configuredPruneInterval = Number(process.env.IHUI_LOCAL_EDGE_SHARED_ASSET_PRUNE_INTERVAL_MS || 10 * 60 * 1000)
+  const pruneIntervalMs = Number.isFinite(configuredPruneInterval) && configuredPruneInterval > 0
+    ? configuredPruneInterval
+    : 10 * 60 * 1000
+  const pruneInterval = setInterval(runSharedAssetPrune, pruneIntervalMs)
   pruneInterval.unref?.()
 }
 const FLIGHT_I18N_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_I18N_CACHE_MAX_ENTRIES || 12000)
@@ -2438,10 +2442,6 @@ async function serveFlightAsset(req, res, started) {
   const name = rawUrl.startsWith(prefix) ? rawUrl.slice(prefix.length) : ''
   let entry = re.test(name) ? cache.get(name) : null
   let legacy = false
-  if (!entry && !live) {
-    const ref = legacyFlightAssetEntry(req)
-    if (ref && ref.asset) { entry = ref.asset; legacy = true }
-  }
   if (!entry && re.test(name)) {
     const raw = sharedEdgeAssets.load(live ? 'flight-live' : 'flight', name)
     if (raw) {
@@ -2450,6 +2450,12 @@ async function serveFlightAsset(req, res, started) {
       if (live) pruneFlightCache(flightLiveCache, FLIGHT_LIVE_CACHE_MAX_ENTRIES, FLIGHT_LIVE_CACHE_PROTECT_MS)
       else pruneFlightCache(flightCache, FLIGHT_CACHE_MAX_ENTRIES, FLIGHT_CACHE_PROTECT_MS)
     }
+  }
+  // 旧构建兼容兜底：只有进程内存和共享盘都没有同名内容寻址资产时，才按 Referer 回退到当前页的等价 flight；
+  // 必须先查共享盘精确命中，否则主备切换时会错误返回最新一份无关 flight。
+  if (!entry && !live) {
+    const ref = legacyFlightAssetEntry(req)
+    if (ref && ref.asset) { entry = ref.asset; legacy = true }
   }
   if (!entry) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
