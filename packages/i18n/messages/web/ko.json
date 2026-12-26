@@ -4710,7 +4710,7 @@
       "colRole": "역할",
       "colStatus": "상태",
       "colStudent": "학생",
-      "confirmRemove": "제거하시겠습니까?",
+      "confirmRemove": "「{name}」님을 클래스에서 내보내시겠습니까?",
       "dialogTitle": "클래스 멤버 추가",
       "endpointNotConfigured": "멤버 엔드포인트가 미설정",
       "enterClassId": "클래스 ID를 입력하세요",
@@ -4735,7 +4735,8 @@
       "labelRole": "역할",
       "roleAssistant": "조교",
       "loadFailed": "반 구성원을 불러오지 못했습니다",
-      "userIdInvalid": "사용자 ID 형식이 올바르지 않습니다"
+      "userIdInvalid": "사용자 ID 형식이 올바르지 않습니다",
+      "invalidClassId": "클래스 ID 형식이 올바르지 않습니다. 전체 클래스 ID를 입력하세요."
     },
     "eduClassSchedule": {
       "backToClass": "클래스 관리로 돌아가기",

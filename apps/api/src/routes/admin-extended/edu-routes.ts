@@ -163,6 +163,24 @@ export const eduRoutes: FastifyPluginAsync = async (server) => {
     async (request, reply) => {
       const { id: classId } = parseOrThrow(uuidIdParamSchema, request.params)
       const body = parseOrThrow(addClassMemberSchema, request.body)
+      const [targetUser] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, body.userId))
+        .limit(1)
+      if (!targetUser) {
+        return reply.status(404).send(error(404, '用户不存在'))
+      }
+      const [existingMember] = await db
+        .select({ id: eduClassesMembers.id })
+        .from(eduClassesMembers)
+        .where(
+          and(eq(eduClassesMembers.classId, classId), eq(eduClassesMembers.userId, body.userId)),
+        )
+        .limit(1)
+      if (existingMember) {
+        return reply.status(409).send(error(409, '该用户已在班级中'))
+      }
       const [row] = await db
         .insert(eduClassesMembers)
         .values({ classId, userId: body.userId, role: body.role })

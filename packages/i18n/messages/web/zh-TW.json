@@ -4710,7 +4710,7 @@
       "colRole": "角色",
       "colStatus": "狀態",
       "colStudent": "學員",
-      "confirmRemove": "確定移除？",
+      "confirmRemove": "確定將「{name}」移出班級？",
       "dialogTitle": "添加班級成員",
       "endpointNotConfigured": "成員端點未配置",
       "enterClassId": "請輸入班級ID",
@@ -4735,7 +4735,8 @@
       "labelRole": "角色",
       "roleAssistant": "助教",
       "loadFailed": "班級成員載入失敗",
-      "userIdInvalid": "使用者ID格式不正確"
+      "userIdInvalid": "使用者ID格式不正確",
+      "invalidClassId": "班級ID格式不正確，請輸入完整的班級ID"
     },
     "eduClassSchedule": {
       "backToClass": "返回班級管理",

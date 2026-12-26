@@ -4710,7 +4710,7 @@
       "colRole": "Role",
       "colStatus": "Status",
       "colStudent": "Student",
-      "confirmRemove": "Confirm remove?",
+      "confirmRemove": "Remove \"{name}\" from this class?",
       "dialogTitle": "Add Class Member",
       "endpointNotConfigured": "Member endpoint not configured",
       "enterClassId": "Please enter class ID",
@@ -4735,7 +4735,8 @@
       "labelRole": "Role",
       "roleAssistant": "Assistant",
       "loadFailed": "Failed to load class members",
-      "userIdInvalid": "Invalid user ID format"
+      "userIdInvalid": "Invalid user ID format",
+      "invalidClassId": "Invalid class ID. Please enter the complete class ID."
     },
     "eduClassSchedule": {
       "backToClass": "Back to Classes",
