@@ -13,6 +13,6 @@ describe('教育后台班级排课可用性守护', () => {
   })
   it('非法开始时间在提交前被拦截', () => {
     const page = read('apps/web/app/(main)/admin/edu/class/schedule/page.tsx')
-    expect(page).toContain('if (Number.isNaN(start.getTime())) return setErr(t('startTimeRequired'))')
+    expect(page).toContain("if (Number.isNaN(start.getTime())) return setErr(t('startTimeRequired'))")
   })
 })
