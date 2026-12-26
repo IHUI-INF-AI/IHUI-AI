@@ -10,8 +10,6 @@ export const EMPTY: CForm = {
   name: '',
   prentId: '',
   typeId: '',
-  img: '',
-  butImg: '',
   isInvalid: '0',
   sort: '0',
 }
@@ -24,11 +22,14 @@ export const LIST_API = `${API}/list`
 
 export const EXPORT_COLS: ExportColumn[] = [
   { key: 'id', title: 'ID' },
-  { key: 'code', title: 'col.code' },
-  { key: 'name', title: 'col.name' },
-  { key: 'prentId', title: 'col.parentId' },
-  { key: 'typeId', title: 'col.typeId' },
-  { key: 'sort', title: 'col.sort' },
-  { key: 'creator', title: 'col.creator' },
+  { key: 'code', title: 'column.code' },
+  { key: 'name', title: 'column.name' },
+  { key: 'prentId', title: 'column.prentId' },
+  { key: 'typeId', title: 'column.typeId' },
+  {
+    key: 'isInvalid',
+    title: 'column.status',
+    formatter: (v) => (Number(v) === 1 ? 'dialog.invalid' : 'dialog.valid'),
+  },
+  { key: 'sort', title: 'column.sort' },
 ]
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
