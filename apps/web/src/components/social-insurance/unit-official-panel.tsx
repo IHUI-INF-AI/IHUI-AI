@@ -201,7 +201,7 @@ export function UnitOfficialPanel({
   const [error, setError] = React.useState<string | null>(null)
   const [busyKey, setBusyKey] = React.useState<string | null>(null)
   const [employeeId, setEmployeeId] = React.useState('')
-  const [stopReason, setStopReason] = React.useState(FALLBACK_STOP_REASONS[0])
+  const [stopReason, setStopReason] = React.useState<string>(FALLBACK_STOP_REASONS[0] ?? '')
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -391,7 +391,7 @@ export function UnitOfficialPanel({
     if (reasonOptions.length === 0) return
     if (reasonOptions.includes(stopReason)) return
     const preferred = meta.find((item) => UNIT_STOP_TYPES.includes(item.jobType))?.defaultReason
-    setStopReason(preferred && reasonOptions.includes(preferred) ? preferred : reasonOptions[0])
+    setStopReason(preferred && reasonOptions.includes(preferred) ? preferred : (reasonOptions[0] ?? ''))
   }, [meta, reasonOptions, stopReason])
 
   const createAndRunStop = async (
@@ -629,7 +629,7 @@ export function UnitOfficialPanel({
           const isPortalChannel = item.key === 'hrss' || item.key === 'medical'
           // 人社/医保看「单位网厅」登录态：号池里的个人网厅会话不能冒充单位已登录
           const loggedIn = isPortalChannel ? state?.unitLoggedIn === true : state?.loggedIn === true
-          const portal = isPortalChannel ? UNIT_PORTALS[item.key] : null
+          const portal = item.key === 'hrss' || item.key === 'medical' ? UNIT_PORTALS[item.key] : null
           return (
             <div
               key={item.key}
