@@ -3323,7 +3323,9 @@
           "statusLabel": "상태",
           "subtitle": "시험 분류 관리",
           "title": "시험 카테고리",
-          "updateSuccess": "업데이트 성공"
+          "updateSuccess": "업데이트 성공",
+          "loadFailed": "시험 분류를 불러오지 못했습니다",
+          "sortInvalid": "정렬 순서는 0 이상의 정수여야 합니다"
         },
         "grades": {
           "backToExam": "시험 관리로 돌아가기",
