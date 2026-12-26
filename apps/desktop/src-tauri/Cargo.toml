@@ -21,6 +21,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2.6", features = [] }
+# 2026-12-26: 仅为 Windows Rust 测试主体嵌入 Common-Controls v6 清单资源;不新增依赖版本
+# (tauri-build 已依赖同一版本 3.0.11,此处改为直接声明以在 build.rs 调用)。
+embed-resource = "3.0"
 # 2026-10-09 本机故障规避(同 [dependencies] 内注释):tauri-build ⇒ schemars 0.8.x
 # ⇒ indexmap 1.9.3(default-features=false)走 has_std 探针,而探针在 cargo
 # build-script 环境下静默失败 ⇒ E0107。host 图单独统一 feature,须在此重复声明。
