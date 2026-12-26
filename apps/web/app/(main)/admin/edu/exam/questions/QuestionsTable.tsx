@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { TYPE_BADGE, TYPE_KEY } from './helpers'
 import { Tooltip } from '@/components/feedback'
 import type { Question } from './types'
@@ -18,6 +19,7 @@ interface Props {
   rows: Question[]
   isLoading: boolean
   error: Error | null
+  onRetry?: () => void
   hasPaperId: boolean
   onEdit: (q: Question) => void
   onDelete: (q: Question) => void
@@ -28,6 +30,7 @@ export function QuestionsTable({
   rows,
   isLoading,
   error,
+  onRetry,
   hasPaperId,
   onEdit,
   onDelete,
@@ -93,13 +96,23 @@ export function QuestionsTable({
     },
   ]
 
+  if (error) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
+
   return (
     <DataTable<(typeof rows)[number]>
       columns={columns}
       data={rows}
       rowKey={(q, index) => String(q.id ?? index)}
       loading={isLoading}
-      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
         hasPaperId ? (
           <>
