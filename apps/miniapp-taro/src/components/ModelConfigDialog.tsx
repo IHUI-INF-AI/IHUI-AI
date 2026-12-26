@@ -199,7 +199,9 @@ function SamplingNumberRow({
         <Text className="text-label font-medium text-foreground">{field.label}</Text>
         <View className="mcd-param-control">
           {draft !== '' ? (
-            <View
+            <Button
+              variant="ghost"
+              style={{ height: 'auto', padding: 0 }}
               className="mcd-param-clear"
               hoverClass="opacity-60"
               ariaRole="button"
@@ -214,7 +216,7 @@ function SamplingNumberRow({
                 size={MODEL_CONFIG_INLINE_GLYPH_PX * TARO_RPX_PER_PX}
                 color="var(--color-muted-foreground)"
               />
-            </View>
+            </Button>
           ) : null}
           <Input
             className="mcd-param-input text-label"
@@ -405,7 +407,9 @@ export default function ModelConfigDialog({
                 />
                 <Text className="text-title text-foreground">{SAMPLING_DIALOG_COPY.title}</Text>
               </View>
-              <View
+              <Button
+                variant="ghost"
+                style={{ height: 'auto', padding: 0 }}
                 className="mcd-panel-close"
                 hoverClass="opacity-60"
                 ariaRole="button"
@@ -417,7 +421,7 @@ export default function ModelConfigDialog({
                   size={MODEL_CONFIG_BLOCK_GLYPH_PX * TARO_RPX_PER_PX}
                   color="var(--color-muted-foreground)"
                 />
-              </View>
+              </Button>
             </View>
             <Text className="mcd-panel-desc text-caption text-muted-foreground">
               {SAMPLING_DIALOG_COPY.desc}
@@ -812,19 +816,23 @@ export default function ModelConfigDialog({
           <Text className="text-body font-medium text-foreground">
             {tt('model.configTitle', '模型配置')}
           </Text>
-          <View
+          <Button
+            variant="ghost"
+            style={{ height: 'auto', padding: 0 }}
             className="text-body text-muted-foreground"
             hoverClass="opacity-60"
             onClick={onClose}
           >
             <Text>{tt('common.close', '关闭')}</Text>
-          </View>
+          </Button>
         </View>
         <View className="px-lg py-md">
           {/* 4 个上传按钮 */}
           <View className="flex items-center justify-between py-sm">
             {uploadItems.map((it) => (
-              <View
+              <Button
+                variant="ghost"
+                style={{ height: 'auto', padding: 0 }}
                 key={it.key}
                 className="flex flex-col items-center"
                 onClick={() => (it.key === 'audio' ? setShowAudioMenu(true) : handleUpload(it.key))}
@@ -882,7 +890,7 @@ export default function ModelConfigDialog({
                 <Text className="text-label text-muted-foreground mt-xs">
                   {it.name || it.label}
                 </Text>
-              </View>
+              </Button>
             ))}
           </View>
 
@@ -904,7 +912,9 @@ export default function ModelConfigDialog({
                   {/* 载体换为矢量:lucide X(登记表键 x),与 RN 音色菜单头部同槽
                       `<X size={INLINE_GLYPH} color={tokens.text.secondary}>` 同字形同档;
                       墨迹档走 spec 具名档(不新增端内字面量),前景仍是本元素原档 muted-foreground。 */}
-                  <View
+                  <Button
+                    variant="ghost"
+                    style={{ height: 'auto', padding: 0 }}
                     ariaRole="button"
                     ariaLabel={tt('a11y.close', '关闭')}
                     hoverClass="opacity-60"
@@ -915,7 +925,7 @@ export default function ModelConfigDialog({
                       size={MODEL_CONFIG_INLINE_GLYPH_PX * TARO_RPX_PER_PX}
                       color="var(--color-muted-foreground)"
                     />
-                  </View>
+                  </Button>
                 </View>
                 {/* 系统音色选择 - Selecter type='voice' */}
                 <View style={{ marginBottom: 'var(--spacing-md)' }}>

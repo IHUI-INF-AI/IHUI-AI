@@ -43,6 +43,7 @@ import {
   interactionAllowed,
   type FollowUpMode,
 } from '@ihui/shared/chat/queue-interactions'
+import Button from '@/components/Button'
 
 /** 词包键拼接(queueOps 命名空间在 shared 五语言词包,深合并后可直取) */
 /** D69 拒绝文案本体住在 inputNotices 命名空间(2026-09-24 单点消费收口,不得在 queueOps 留副本) */
@@ -142,7 +143,9 @@ export default function QueueInteractionBar({
       data-testid="queue-interaction-bar"
       className="mx-[20rpx] mt-[8rpx] overflow-hidden rounded-xl border border-line-container bg-card"
     >
-      <View
+      <Button
+        variant="ghost"
+        style={{ height: 'auto' }}
         data-testid="queue-title"
         ariaRole="button"
         ariaLabel={t(qk(expanded ? 'collapseQueue' : 'expandQueue'))}
@@ -163,7 +166,7 @@ export default function QueueInteractionBar({
         >
           <LineIcon name="chevron-down" size={28} color="var(--color-muted-foreground)" />
         </View>
-      </View>
+      </Button>
 
       {expanded ? (
         <View className="px-[12rpx] py-[8rpx]">
@@ -179,7 +182,9 @@ export default function QueueInteractionBar({
                 {/* 重排把手:小程序无 HTML5 拖拽 ⇒ 退化为 ↑/↓(与 RN 同法);流式中同样可用 */}
                 {!editing && items.length > 1 ? (
                   <>
-                    <View
+                    <Button
+                      variant="ghost"
+                      style={{ height: 'auto', padding: 0 }}
                       ariaRole="button"
                       ariaLabel={t('planPage.moveUp')}
                       data-testid={`queue-op-reorder-up-${index}`}
@@ -195,8 +200,10 @@ export default function QueueInteractionBar({
                       }}
                     >
                       <LineIcon name="chevron-up" size={24} color="var(--color-muted-foreground)" />
-                    </View>
-                    <View
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      style={{ height: 'auto', padding: 0 }}
                       ariaRole="button"
                       ariaLabel={t('planPage.moveDown')}
                       data-testid={`queue-op-reorder-down-${index}`}
@@ -216,7 +223,7 @@ export default function QueueInteractionBar({
                         size={24}
                         color="var(--color-muted-foreground)"
                       />
-                    </View>
+                    </Button>
                   </>
                 ) : null}
                 {editing ? (
@@ -227,15 +234,19 @@ export default function QueueInteractionBar({
                       data-testid={`queue-op-edit-input-${item.id}`}
                       onInput={(e) => setEditDraft(e.detail.value)}
                     />
-                    <View
+                    <Button
+                      variant="ghost"
+                      style={{ height: 'auto' }}
                       data-testid={`queue-op-edit-confirm-${item.id}`}
                       className="ml-[12rpx] flex min-h-[64rpx] items-center px-[8rpx]"
                       hoverClass="opacity-60"
                       onClick={confirmEdit}
                     >
                       <Text className="text-caption text-primary">{t(qk('editConfirm'))}</Text>
-                    </View>
-                    <View
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      style={{ height: 'auto' }}
                       data-testid={`queue-op-edit-cancel-${item.id}`}
                       className="ml-[12rpx] flex min-h-[64rpx] items-center px-[8rpx]"
                       hoverClass="opacity-60"
@@ -244,7 +255,7 @@ export default function QueueInteractionBar({
                       <Text className="text-caption text-muted-foreground">
                         {t(qk('editCancel'))}
                       </Text>
-                    </View>
+                    </Button>
                   </>
                 ) : (
                   <>
@@ -254,7 +265,9 @@ export default function QueueInteractionBar({
                     >
                       {item.text}
                     </Text>
-                    <View
+                    <Button
+                      variant="ghost"
+                      style={{ height: 'auto' }}
                       data-testid={`queue-op-guide-${item.id}`}
                       ariaRole="button"
                       ariaLabel={t(qk('guideAria'))}
@@ -263,8 +276,10 @@ export default function QueueInteractionBar({
                       onClick={() => onGuide?.(item.id)}
                     >
                       <Text className="text-caption text-primary">{t(qk('guide'))}</Text>
-                    </View>
-                    <View
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      style={{ height: 'auto', padding: 0 }}
                       data-testid={`queue-op-undo-${item.id}`}
                       ariaRole="button"
                       ariaLabel={t(qk('undo'))}
@@ -279,8 +294,10 @@ export default function QueueInteractionBar({
                       }}
                     >
                       <LineIcon name="rotate-ccw" size={26} color="var(--color-muted-foreground)" />
-                    </View>
-                    <View
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      style={{ height: 'auto', padding: 0 }}
                       data-testid={`queue-op-edit-${item.id}`}
                       ariaRole="button"
                       ariaLabel={t(qk('edit'))}
@@ -289,7 +306,7 @@ export default function QueueInteractionBar({
                       onClick={() => startEdit(item.id, item.text)}
                     >
                       <LineIcon name="pencil" size={26} color="var(--color-muted-foreground)" />
-                    </View>
+                    </Button>
                   </>
                 )}
               </View>

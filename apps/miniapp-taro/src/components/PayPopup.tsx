@@ -13,6 +13,7 @@ import {
   type PayResult,
 } from '@/platform/pay'
 import './PayPopup.css'
+import Button from '@/components/Button'
 
 /**
  * 支付按钮变体(对齐历史项目 pay_btn.vue 的 5 类型语义)
@@ -146,13 +147,15 @@ export default function PayPopup({
           <Text className="text-title font-medium text-foreground">
             {title || tt('pay.purchaseContent', '购买内容')}
           </Text>
-          <View
+          <Button
+            variant="ghost"
+            style={{ height: 'auto', padding: 0 }}
             className="text-body text-muted-foreground"
             hoverClass="opacity-60"
             onClick={onClose}
           >
             <Text>{tt('common.close', '关闭')}</Text>
-          </View>
+          </Button>
         </View>
 
         {/* 价格区(对齐原项目 product-price:¥符号 + 大号金额 + 划线原价) */}
@@ -201,7 +204,9 @@ export default function PayPopup({
               {tt('pay.paymentMethod', '支付方式')}
             </Text>
             <View className="flex space-x-md">
-              <View
+              <Button
+                variant="ghost"
+                style={{ height: 'auto', paddingLeft: 0, paddingRight: 0 }}
                 className={`flex-1 flex items-center justify-center py-md rounded-lg border-2 ${
                   paymentMethod === 'wechat'
                     ? 'border-line-selected bg-primary/10'
@@ -211,8 +216,10 @@ export default function PayPopup({
                 hoverClass="opacity-60"
               >
                 <Text className="text-body text-foreground">{tt('pay.wechat', '微信支付')}</Text>
-              </View>
-              <View
+              </Button>
+              <Button
+                variant="ghost"
+                style={{ height: 'auto', paddingLeft: 0, paddingRight: 0 }}
                 className={`flex-1 flex items-center justify-center py-md rounded-lg border-2 ${
                   paymentMethod === 'alipay'
                     ? 'border-line-selected bg-primary/10'
@@ -222,7 +229,7 @@ export default function PayPopup({
                 hoverClass="opacity-60"
               >
                 <Text className="text-body text-foreground">{tt('pay.alipay', '支付宝')}</Text>
-              </View>
+              </Button>
             </View>
           </View>
         )}
@@ -237,16 +244,20 @@ export default function PayPopup({
         {/* 按钮区(对齐原项目 button-area.pay-button,支持 5 类型变体) */}
         <View className="flex space-x-md">
           {!isFree && !isLimitFree && !isPaid && (
-            <View
+            <Button
+              variant="ghost"
+              style={{ height: 'auto', paddingLeft: 0, paddingRight: 0 }}
               className="flex-1 py-md rounded-md border border-line-selected bg-[var(--color-muted)] text-center"
               onClick={onPay}
               hoverClass="opacity-60"
             >
               <Text className="text-body text-warning">{tt('pay.memberFree', '会员免费')}</Text>
-            </View>
+            </Button>
           )}
           {isPaid && (
-            <View
+            <Button
+              variant="ghost"
+              style={{ height: 'auto', paddingLeft: 0, paddingRight: 0 }}
               className={`flex-1 py-md rounded-md text-center pp-pay-button ${btnVariantClass} ${
                 isLoading ? 'pp-pay-button--loading' : ''
               }`}
@@ -258,7 +269,7 @@ export default function PayPopup({
                   ? tt('pay.paying', '支付中...')
                   : `${tt('pay.buyNow', '立即支付')} ¥${displayAmount}`}
               </Text>
-            </View>
+            </Button>
           )}
         </View>
 
