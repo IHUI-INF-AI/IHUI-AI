@@ -6,7 +6,18 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, Minus, Plus, Search, Trash2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Copy,
+  Download,
+  Minus,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+} from 'lucide-react'
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
@@ -16,8 +27,13 @@ import {
   addBitableTable,
   addBitableView,
   BITABLE_FIELD_TYPES,
+  BITABLE_FILTER_OPERATORS,
   bitableRecordTitle,
+  bitableTableToCsv,
+  duplicateBitableView,
   groupBitableRecords,
+  importBitableCsv,
+  moveBitableView,
   queryBitableRecords,
   removeBitableField,
   removeBitableRecord,
@@ -31,6 +47,7 @@ import {
   type BitableDoc,
   type BitableField,
   type BitableFieldType,
+  type BitableFilterOperator,
   type BitableRecord,
   type BitableViewType,
 } from './bitable-model'
@@ -63,6 +80,10 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [newFieldType, setNewFieldType] = React.useState<BitableFieldType>('text')
   const [newFieldOptions, setNewFieldOptions] = React.useState('')
   const [fieldError, setFieldError] = React.useState('')
+  const [csvStatus, setCsvStatus] = React.useState<{ kind: 'ok' | 'error'; text: string } | null>(
+    null,
+  )
+  const csvInputRef = React.useRef<HTMLInputElement>(null)
   const formId = React.useId()
 
   const table = doc.tables.find((item) => item.id === activeTableId) ?? doc.tables[0]
@@ -83,6 +104,9 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
 
   if (!table || !activeView) return null
 
+  const activeViewIndex = views.findIndex((view) => view.id === activeView.id)
+  const filterOperator: BitableFilterOperator = activeView.filterOp ?? 'contains'
+  const needsFilterValue = filterOperator !== 'is_empty' && filterOperator !== 'is_not_empty'
   const visibleRecords = queryBitableRecords(table, activeView, viewQuery)
   const summary = summarizeBitableRecords(table, visibleRecords)
   const singleSelectFields = table.fields.filter((field) => field.type === 'single_select')
@@ -108,8 +132,66 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     }
   }
 
+  const filterOperatorLabel = (operator: BitableFilterOperator): string => {
+    switch (operator) {
+      case 'contains':
+        return t('bitableFilterOpContains')
+      case 'not_contains':
+        return t('bitableFilterOpNotContains')
+      case 'equals':
+        return t('bitableFilterOpEquals')
+      case 'not_equals':
+        return t('bitableFilterOpNotEquals')
+      case 'is_empty':
+        return t('bitableFilterOpIsEmpty')
+      case 'is_not_empty':
+        return t('bitableFilterOpIsNotEmpty')
+    }
+  }
+
   const patch = (updater: (current: BitableDoc) => BitableDoc): void => {
     onChange?.(updater)
+  }
+
+  const exportCsv = (): void => {
+    if (
+      typeof document === 'undefined' ||
+      typeof URL === 'undefined' ||
+      typeof URL.createObjectURL !== 'function'
+    ) {
+      return
+    }
+    const csv = bitableTableToCsv(table, visibleRecords)
+    const blob = new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    const safeName = (table.name.trim() || '多维表格').replace(/[\\/:*?"<>|]/g, '_')
+    anchor.href = url
+    anchor.download = `${safeName}.csv`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  const importCsvFile = async (file: File): Promise<void> => {
+    try {
+      const text = await file.text()
+      const result = importBitableCsv(doc, table.id, text)
+      patch(() => result.doc)
+      setCsvStatus({
+        kind: 'ok',
+        text: t('bitableImportDone', {
+          records: result.addedRecords,
+          fields: result.addedFields,
+        }),
+      })
+    } catch (error) {
+      setCsvStatus({
+        kind: 'error',
+        text: error instanceof Error && error.message ? error.message : t('bitableImportFailed'),
+      })
+    }
   }
 
   const submitNewField = (): void => {
@@ -306,6 +388,59 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               }
               className="h-8 w-32 text-body"
             />
+            <Tooltip content={t('bitableDuplicateView')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-testid="bitable-duplicate-view"
+                  aria-label={t('bitableDuplicateView')}
+                  onClick={() => {
+                    const beforeIds = new Set(views.map((view) => view.id))
+                    const next = duplicateBitableView(doc, table.id, activeView.id)
+                    const added = next.tables
+                      .find((item) => item.id === table.id)
+                      ?.views.find((view) => !beforeIds.has(view.id))
+                    patch(() => next)
+                    if (added) setActiveViewId(added.id)
+                  }}
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip content={t('bitableMoveViewUp')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-testid="bitable-move-view-up"
+                  aria-label={t('bitableMoveViewUp')}
+                  disabled={activeViewIndex <= 0}
+                  onClick={() =>
+                    patch((current) => moveBitableView(current, table.id, activeView.id, 'up'))
+                  }
+                >
+                  <ArrowUp className="h-3.5 w-3.5" />
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip content={t('bitableMoveViewDown')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-testid="bitable-move-view-down"
+                  aria-label={t('bitableMoveViewDown')}
+                  disabled={activeViewIndex < 0 || activeViewIndex >= views.length - 1}
+                  onClick={() =>
+                    patch((current) => moveBitableView(current, table.id, activeView.id, 'down'))
+                  }
+                >
+                  <ArrowDown className="h-3.5 w-3.5" />
+                </Button>
+              </span>
+            </Tooltip>
             <Button
               variant="outline"
               size="sm"
@@ -401,6 +536,30 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
           </NativeSelect>
         </label>
         {activeView.filterFieldId ? (
+          <label className="flex flex-col gap-0.5 text-label text-muted-foreground">
+            {t('bitableFilterOp')}
+            <NativeSelect
+              aria-label={t('bitableFilterOp')}
+              data-testid="bitable-filter-op"
+              value={filterOperator}
+              onChange={(event) =>
+                patch((current) =>
+                  updateBitableView(current, table.id, activeView.id, {
+                    filterOp: event.target.value as BitableFilterOperator,
+                  }),
+                )
+              }
+              className="h-8 w-28 text-body"
+            >
+              {BITABLE_FILTER_OPERATORS.map((operator) => (
+                <option key={operator} value={operator}>
+                  {filterOperatorLabel(operator)}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+        ) : null}
+        {activeView.filterFieldId && needsFilterValue ? (
           <label className="flex min-w-[8rem] flex-1 flex-col gap-0.5 text-label text-muted-foreground">
             {t('bitableFilterValue')}
             <Input
@@ -610,9 +769,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                     const cardFields = groupField
                       ? [
                           groupField,
-                          ...table.fields
-                            .filter((field) => field.id !== groupField.id)
-                            .slice(0, 3),
+                          ...table.fields.filter((field) => field.id !== groupField.id).slice(0, 3),
                         ]
                       : table.fields.slice(0, 4)
                     return (
@@ -663,150 +820,152 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
           </div>
         </div>
       ) : (
-      <div className="min-h-0 overflow-auto rounded-md border border-line-container">
-        <table className="w-full min-w-max border-separate border-spacing-0 text-body">
-          <thead className="sticky top-0 z-10 bg-muted/70">
-            <tr>
-              <th className="w-10 border-b border-line-container px-2 py-2 text-left text-label font-medium text-muted-foreground">
-                #
-              </th>
-              {table.fields.map((field) => (
-                <th
-                  key={field.id}
-                  className="min-w-[10rem] border-b border-l border-line-container px-2 py-2 text-left align-top font-medium"
-                >
-                  {editable ? (
-                    <div className="grid gap-1">
-                      <Input
-                        aria-label={t('bitableFieldName')}
-                        value={field.name}
-                        onChange={(event) =>
-                          patch((current) =>
-                            updateBitableField(current, table.id, field.id, {
-                              name: event.target.value,
-                            }),
-                          )
-                        }
-                        className="h-8 text-body font-medium"
-                      />
-                      <div className="flex items-center gap-1">
-                        <NativeSelect
-                          aria-label={`${t('bitableFieldType')} ${field.name}`}
-                          value={field.type}
+        <div className="min-h-0 overflow-auto rounded-md border border-line-container">
+          <table className="w-full min-w-max border-separate border-spacing-0 text-body">
+            <thead className="sticky top-0 z-10 bg-muted/70">
+              <tr>
+                <th className="w-10 border-b border-line-container px-2 py-2 text-left text-label font-medium text-muted-foreground">
+                  #
+                </th>
+                {table.fields.map((field) => (
+                  <th
+                    key={field.id}
+                    className="min-w-[10rem] border-b border-l border-line-container px-2 py-2 text-left align-top font-medium"
+                  >
+                    {editable ? (
+                      <div className="grid gap-1">
+                        <Input
+                          aria-label={t('bitableFieldName')}
+                          value={field.name}
                           onChange={(event) =>
                             patch((current) =>
                               updateBitableField(current, table.id, field.id, {
-                                type: event.target.value as BitableFieldType,
+                                name: event.target.value,
                               }),
                             )
                           }
-                          className="h-7 text-label"
-                        >
-                          {BITABLE_FIELD_TYPES.map((type) => (
-                            <option key={type} value={type}>
-                              {fieldTypeLabel(type)}
-                            </option>
-                          ))}
-                        </NativeSelect>
-                        <Tooltip content={t('bitableDeleteField')}>
-                          <span className="inline-flex shrink-0">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              disabled={table.fields.length <= 1}
-                              aria-label={`${t('bitableDeleteField')} ${field.name}`}
-                              onClick={() =>
-                                patch((current) => removeBitableField(current, table.id, field.id))
-                              }
-                              className="h-7 shrink-0 px-1.5"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      </div>
-                      {field.type === 'single_select' ? (
-                        <FieldOptionsInput
-                          field={field}
-                          placeholder={t('bitableFieldOptions')}
-                          onCommit={(options) =>
-                            patch((current) =>
-                              updateBitableField(current, table.id, field.id, { options }),
-                            )
-                          }
+                          className="h-8 text-body font-medium"
                         />
-                      ) : null}
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1.5">
-                      <span>{field.name}</span>
-                      <span className="rounded bg-background px-1.5 py-0.5 text-label font-normal text-muted-foreground">
-                        {fieldTypeLabel(field.type)}
-                      </span>
-                    </div>
-                  )}
-                </th>
-              ))}
-              {editable ? <th className="w-10 border-b border-l border-line-container" /> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {table.records.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={table.fields.length + (editable ? 2 : 1)}
-                  className="px-3 py-8 text-center text-body text-muted-foreground"
-                >
-                  {t('bitableEmptyRecords')}
-                </td>
+                        <div className="flex items-center gap-1">
+                          <NativeSelect
+                            aria-label={`${t('bitableFieldType')} ${field.name}`}
+                            value={field.type}
+                            onChange={(event) =>
+                              patch((current) =>
+                                updateBitableField(current, table.id, field.id, {
+                                  type: event.target.value as BitableFieldType,
+                                }),
+                              )
+                            }
+                            className="h-7 text-label"
+                          >
+                            {BITABLE_FIELD_TYPES.map((type) => (
+                              <option key={type} value={type}>
+                                {fieldTypeLabel(type)}
+                              </option>
+                            ))}
+                          </NativeSelect>
+                          <Tooltip content={t('bitableDeleteField')}>
+                            <span className="inline-flex shrink-0">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                disabled={table.fields.length <= 1}
+                                aria-label={`${t('bitableDeleteField')} ${field.name}`}
+                                onClick={() =>
+                                  patch((current) =>
+                                    removeBitableField(current, table.id, field.id),
+                                  )
+                                }
+                                className="h-7 shrink-0 px-1.5"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </span>
+                          </Tooltip>
+                        </div>
+                        {field.type === 'single_select' ? (
+                          <FieldOptionsInput
+                            field={field}
+                            placeholder={t('bitableFieldOptions')}
+                            onCommit={(options) =>
+                              patch((current) =>
+                                updateBitableField(current, table.id, field.id, { options }),
+                              )
+                            }
+                          />
+                        ) : null}
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <span>{field.name}</span>
+                        <span className="rounded bg-background px-1.5 py-0.5 text-label font-normal text-muted-foreground">
+                          {fieldTypeLabel(field.type)}
+                        </span>
+                      </div>
+                    )}
+                  </th>
+                ))}
+                {editable ? <th className="w-10 border-b border-l border-line-container" /> : null}
               </tr>
-            ) : visibleRecords.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={table.fields.length + (editable ? 2 : 1)}
-                  className="px-3 py-8 text-center text-body text-muted-foreground"
-                  data-testid="bitable-no-matching-records"
-                >
-                  {t('bitableNoMatchingRecords')}
-                </td>
-              </tr>
-            ) : (
-              visibleRecords.map((record, recordIndex) => (
-                <tr key={record.id} className="hover:bg-muted/20">
-                  <td className="border-b border-line-container px-2 py-1.5 text-label text-muted-foreground">
-                    {recordIndex + 1}
+            </thead>
+            <tbody>
+              {table.records.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={table.fields.length + (editable ? 2 : 1)}
+                    className="px-3 py-8 text-center text-body text-muted-foreground"
+                  >
+                    {t('bitableEmptyRecords')}
                   </td>
-                  {table.fields.map((field) => (
-                    <td
-                      key={field.id}
-                      className="border-b border-l border-line-container px-2 py-1.5 align-middle"
-                    >
-                      {cellInput(field, record)}
-                    </td>
-                  ))}
-                  {editable ? (
-                    <td className="border-b border-l border-line-container px-1 py-1.5 text-center">
-                      <Tooltip content={t('bitableDeleteRecord')}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`${t('bitableDeleteRecord')} ${recordIndex + 1}`}
-                          onClick={() =>
-                            patch((current) => removeBitableRecord(current, table.id, record.id))
-                          }
-                          className="h-7 px-1.5"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </Tooltip>
-                    </td>
-                  ) : null}
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : visibleRecords.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={table.fields.length + (editable ? 2 : 1)}
+                    className="px-3 py-8 text-center text-body text-muted-foreground"
+                    data-testid="bitable-no-matching-records"
+                  >
+                    {t('bitableNoMatchingRecords')}
+                  </td>
+                </tr>
+              ) : (
+                visibleRecords.map((record, recordIndex) => (
+                  <tr key={record.id} className="hover:bg-muted/20">
+                    <td className="border-b border-line-container px-2 py-1.5 text-label text-muted-foreground">
+                      {recordIndex + 1}
+                    </td>
+                    {table.fields.map((field) => (
+                      <td
+                        key={field.id}
+                        className="border-b border-l border-line-container px-2 py-1.5 align-middle"
+                      >
+                        {cellInput(field, record)}
+                      </td>
+                    ))}
+                    {editable ? (
+                      <td className="border-b border-l border-line-container px-1 py-1.5 text-center">
+                        <Tooltip content={t('bitableDeleteRecord')}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`${t('bitableDeleteRecord')} ${recordIndex + 1}`}
+                            onClick={() =>
+                              patch((current) => removeBitableRecord(current, table.id, record.id))
+                            }
+                            className="h-7 px-1.5"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </Tooltip>
+                      </td>
+                    ) : null}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <div
@@ -835,34 +994,76 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         ))}
       </div>
 
-      {editable ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            data-testid="bitable-add-record"
-            onClick={() => patch((current) => addBitableRecord(current, table.id))}
+      <div className="flex flex-wrap items-center gap-2">
+        {editable ? (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="bitable-add-record"
+              onClick={() => patch((current) => addBitableRecord(current, table.id))}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {t('bitableAddRecord')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              data-testid="bitable-open-field-form"
+              onClick={() => {
+                setNewFieldName('')
+                setNewFieldType('text')
+                setNewFieldOptions('')
+                setFieldError('')
+                setFieldFormOpen(true)
+              }}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {t('bitableAddField')}
+            </Button>
+          </>
+        ) : null}
+        <Button variant="ghost" size="sm" data-testid="bitable-export-csv" onClick={exportCsv}>
+          <Download className="mr-1 h-3.5 w-3.5" />
+          {t('bitableExportCsv')}
+        </Button>
+        {editable ? (
+          <>
+            <input
+              ref={csvInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              data-testid="bitable-import-csv-input"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) void importCsvFile(file)
+              }}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              data-testid="bitable-import-csv"
+              onClick={() => csvInputRef.current?.click()}
+            >
+              <Upload className="mr-1 h-3.5 w-3.5" />
+              {t('bitableImportCsv')}
+            </Button>
+          </>
+        ) : null}
+        {csvStatus ? (
+          <span
+            data-testid="bitable-csv-status"
+            className={cn(
+              'text-label',
+              csvStatus.kind === 'error' ? 'text-destructive' : 'text-muted-foreground',
+            )}
           >
-            <Plus className="mr-1 h-3.5 w-3.5" />
-            {t('bitableAddRecord')}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            data-testid="bitable-open-field-form"
-            onClick={() => {
-              setNewFieldName('')
-              setNewFieldType('text')
-              setNewFieldOptions('')
-              setFieldError('')
-              setFieldFormOpen(true)
-            }}
-          >
-            <Plus className="mr-1 h-3.5 w-3.5" />
-            {t('bitableAddField')}
-          </Button>
-        </div>
-      ) : null}
+            {csvStatus.text}
+          </span>
+        ) : null}
+      </div>
     </div>
   )
 }

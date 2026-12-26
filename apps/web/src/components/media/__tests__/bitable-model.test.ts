@@ -8,12 +8,16 @@ import {
   addBitableRecord,
   addBitableTable,
   addBitableView,
+  bitableTableToCsv,
   BitableFormatError,
   bitableRecordTitle,
   bitableToPlainText,
   createBitableDoc,
+  duplicateBitableView,
   filterBitableRecords,
   groupBitableRecords,
+  importBitableCsv,
+  moveBitableView,
   parseBitable,
   queryBitableRecords,
   removeBitableField,
@@ -26,6 +30,7 @@ import {
   updateBitableCell,
   updateBitableField,
   updateBitableView,
+  type BitableFilterOperator,
 } from '../bitable-model'
 
 describe('bitable-model 多维表格文件模型', () => {
@@ -141,9 +146,7 @@ describe('bitable-model 多维表格文件模型', () => {
     }
     delete legacy.tables[0]!.views
     const parsedLegacy = parseBitable(JSON.stringify(legacy))
-    expect(parsedLegacy.tables[0]?.views).toEqual([
-      expect.objectContaining({ type: 'grid' }),
-    ])
+    expect(parsedLegacy.tables[0]?.views).toEqual([expect.objectContaining({ type: 'grid' })])
 
     doc = removeBitableView(doc, tableId, kanban.id)
     expect(doc.tables[0]?.views).toHaveLength(1)
@@ -160,12 +163,7 @@ describe('bitable-model 多维表格文件模型', () => {
     doc = addBitableField(doc, tableId, '工时', 'number')
     const hoursField = doc.tables[0]!.fields.find((field) => field.name === '工时')!
 
-    const addRecord = (
-      title: string,
-      status: string,
-      hours: number,
-      done: boolean,
-    ): string => {
+    const addRecord = (title: string, status: string, hours: number, done: boolean): string => {
       doc = addBitableRecord(doc, tableId)
       const recordId = doc.tables[0]!.records.at(-1)!.id
       doc = updateBitableCell(doc, tableId, recordId, titleField.id, title)
@@ -181,9 +179,7 @@ describe('bitable-model 多维表格文件模型', () => {
     const table = doc.tables[0]!
 
     expect(filterBitableRecords(table, { query: 'beta' }).map((r) => r.id)).toHaveLength(1)
-    expect(
-      filterBitableRecords(table, { fieldId: statusField.id, value: '完成' }),
-    ).toHaveLength(1)
+    expect(filterBitableRecords(table, { fieldId: statusField.id, value: '完成' })).toHaveLength(1)
     expect(
       sortBitableRecords(table, table.records, {
         fieldId: hoursField.id,
@@ -191,21 +187,14 @@ describe('bitable-model 多维表格文件模型', () => {
       }).map((record) => bitableRecordTitle(table, record)),
     ).toEqual(['Gamma 方案', 'Beta 方案', 'Alpha 方案', '无状态事项'])
 
-    const filteredView = updateBitableView(
-      doc,
-      tableId,
-      table.views[0]!.id,
-      {
-        filterFieldId: titleField.id,
-        filterValue: '方案',
-        sort: { fieldId: hoursField.id, direction: 'asc' },
-      },
-    ).tables[0]!.views[0]!
-    expect(queryBitableRecords(table, filteredView).map((r) => bitableRecordTitle(table, r))).toEqual([
-      'Alpha 方案',
-      'Beta 方案',
-      'Gamma 方案',
-    ])
+    const filteredView = updateBitableView(doc, tableId, table.views[0]!.id, {
+      filterFieldId: titleField.id,
+      filterValue: '方案',
+      sort: { fieldId: hoursField.id, direction: 'asc' },
+    }).tables[0]!.views[0]!
+    expect(
+      queryBitableRecords(table, filteredView).map((r) => bitableRecordTitle(table, r)),
+    ).toEqual(['Alpha 方案', 'Beta 方案', 'Gamma 方案'])
     expect(queryBitableRecords(table, table.views[0], 'gamma')).toHaveLength(1)
 
     const groups = groupBitableRecords(table, table.records, statusField.id)
@@ -216,6 +205,167 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(summary.total).toBe(4)
     expect(summary.checked).toBe(2)
     expect(summary.numbers[0]).toEqual({ fieldId: hoursField.id, name: '工时', sum: 10 })
+  })
+
+  it('字段筛选支持不包含、等于、不等于、为空与不为空，并可往返序列化', () => {
+    let doc = createBitableDoc('筛选测试')
+    const tableId = doc.tables[0]!.id
+    const titleField = doc.tables[0]!.fields[0]!
+    const statusField = doc.tables[0]!.fields[1]!
+
+    const add = (title: string, status: string): void => {
+      doc = addBitableRecord(doc, tableId)
+      const record = doc.tables[0]!.records.at(-1)!
+      doc = updateBitableCell(doc, tableId, record.id, titleField.id, title)
+      doc = updateBitableCell(doc, tableId, record.id, statusField.id, status)
+    }
+    add('已完成任务', '已完成')
+    add('已完成文档', '待开始')
+    add('待处理事项', '')
+
+    const table = doc.tables[0]!
+    const filterTitles = (
+      fieldId: string,
+      operator: BitableFilterOperator | undefined,
+      value = '',
+    ): string[] =>
+      filterBitableRecords(table, { fieldId, operator, value }).map((record) =>
+        bitableRecordTitle(table, record),
+      )
+
+    expect(filterTitles(titleField.id, 'contains', '完成')).toEqual(['已完成任务', '已完成文档'])
+    expect(filterTitles(titleField.id, 'not_contains', '完成')).toEqual(['待处理事项'])
+    expect(filterTitles(statusField.id, 'equals', '待开始')).toEqual(['已完成文档'])
+    expect(filterTitles(statusField.id, 'not_equals', '待开始')).toEqual([
+      '已完成任务',
+      '待处理事项',
+    ])
+    expect(filterTitles(statusField.id, 'is_empty')).toEqual(['待处理事项'])
+    expect(filterTitles(statusField.id, 'is_not_empty')).toEqual(['已完成任务', '已完成文档'])
+
+    doc = updateBitableView(doc, tableId, table.views[0]!.id, {
+      filterFieldId: statusField.id,
+      filterOp: 'not_equals',
+      filterValue: '待开始',
+    })
+    const view = doc.tables[0]!.views[0]!
+    expect(view.filterOp).toBe('not_equals')
+    expect(
+      queryBitableRecords(table, view).map((record) => bitableRecordTitle(table, record)),
+    ).toEqual(['已完成任务', '待处理事项'])
+    const roundtrip = parseBitable(serializeBitable(doc)).tables[0]!.views[0]!
+    expect(roundtrip.filterOp).toBe('not_equals')
+    expect(roundtrip.filterValue).toBe('待开始')
+
+    // 清空筛选字段时一并清掉运算符与值；默认运算符不落盘
+    const cleared = updateBitableView(doc, tableId, table.views[0]!.id, {
+      filterFieldId: null,
+    }).tables[0]!.views[0]!
+    expect(cleared.filterFieldId).toBeUndefined()
+    expect(cleared.filterOp).toBeUndefined()
+    expect(cleared.filterValue).toBeUndefined()
+    const defaultOp = updateBitableView(doc, tableId, table.views[0]!.id, {
+      filterOp: 'contains',
+    })
+    expect(serializeBitable(defaultOp)).not.toContain('filterOp')
+    expect(parseBitable(serializeBitable(defaultOp)).tables[0]!.views[0]!.filterOp).toBeUndefined()
+  })
+
+  it('支持复制视图与上下移动视图，复制保留配置并自动重名避让', () => {
+    let doc = createBitableDoc('视图管理')
+    const tableId = doc.tables[0]!.id
+    const statusField = doc.tables[0]!.fields[1]!
+    const originalView = doc.tables[0]!.views[0]!
+    doc = updateBitableView(doc, tableId, originalView.id, {
+      name: '全部任务',
+      filterFieldId: statusField.id,
+      filterOp: 'not_equals',
+      filterValue: '已完成',
+      sort: { fieldId: statusField.id, direction: 'desc' },
+    })
+    doc = duplicateBitableView(doc, tableId, originalView.id)
+    let views = doc.tables[0]!.views
+    expect(views).toHaveLength(2)
+    expect(views[0]!.name).toBe('全部任务')
+    expect(views[1]!.name).toBe('全部任务 副本')
+    expect(views[1]!.id).not.toBe(originalView.id)
+    expect(views[1]!.filterFieldId).toBe(statusField.id)
+    expect(views[1]!.filterOp).toBe('not_equals')
+    expect(views[1]!.filterValue).toBe('已完成')
+    expect(views[1]!.sort).toEqual({ fieldId: statusField.id, direction: 'desc' })
+
+    doc = duplicateBitableView(doc, tableId, originalView.id)
+    views = doc.tables[0]!.views
+    expect(views.map((view) => view.name)).toEqual(['全部任务', '全部任务 副本 2', '全部任务 副本'])
+
+    doc = moveBitableView(doc, tableId, originalView.id, 'down')
+    expect(doc.tables[0]!.views.map((view) => view.name)[0]).toBe('全部任务 副本 2')
+    doc = moveBitableView(doc, tableId, originalView.id, 'up')
+    expect(doc.tables[0]!.views.map((view) => view.name)[0]).toBe('全部任务')
+    const unchanged = moveBitableView(doc, tableId, originalView.id, 'up')
+    expect(unchanged).toEqual(doc)
+    expect(moveBitableView(doc, tableId, 'missing', 'down').tables[0]!.views).toHaveLength(3)
+  })
+
+  it('CSV 导出与导入可往返，导入自动补字段、选项与勾选值并拒绝非法输入', () => {
+    let doc = createBitableDoc('数据交换')
+    const tableId = doc.tables[0]!.id
+    const fields = doc.tables[0]!.fields
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, recordId, fields[0]!.id, '含逗号,和"引号"')
+    doc = updateBitableCell(doc, tableId, recordId, fields[1]!.id, '进行中')
+    doc = updateBitableCell(doc, tableId, recordId, fields[4]!.id, true)
+    doc = addBitableField(doc, tableId, '工时', 'number')
+    const hoursField = doc.tables[0]!.fields.find((field) => field.name === '工时')!
+    doc = updateBitableCell(doc, tableId, recordId, hoursField.id, '3.5')
+
+    const table = doc.tables[0]!
+    const csv = bitableTableToCsv(table)
+    expect(csv.split('\r\n')[0]).toBe('任务名称,状态,负责人,截止日期,已完成,工时')
+    expect(csv).toContain('"含逗号,和""引号"""')
+
+    // 导出文件再导入空表，应还原同样的单元格数据
+    let target = createBitableDoc('导入目标')
+    const targetTableId = target.tables[0]!.id
+    const imported = importBitableCsv(target, targetTableId, `\ufeff${csv}`)
+    expect(imported.addedRecords).toBe(1)
+    expect(imported.addedFields).toBe(1)
+    target = imported.doc
+    const importedTable = target.tables[0]!
+    const importedRecord = importedTable.records[0]!
+    expect(importedRecord.cells[importedTable.fields[0]!.id]).toBe('含逗号,和"引号"')
+    expect(importedRecord.cells[importedTable.fields[1]!.id]).toBe('进行中')
+    expect(importedRecord.cells[importedTable.fields[4]!.id]).toBe(true)
+    expect(
+      importedRecord.cells[importedTable.fields.find((field) => field.name === '工时')!.id],
+    ).toBe('3.5')
+
+    // 新表头自动建成文本字段；单选新值自动补选项；常见勾选写法可识别
+    const extra = importBitableCsv(
+      target,
+      targetTableId,
+      '任务名称,状态,已完成,备注\r\n二次导入,待评审,1,"含 ""引号"""\r\n"再次导入","已完成",否,',
+    )
+    expect(extra.addedRecords).toBe(2)
+    expect(extra.addedFields).toBe(1)
+    const extraTable = extra.doc.tables[0]!
+    expect(extraTable.fields.at(-1)?.name).toBe('备注')
+    expect(extraTable.fields.find((field) => field.name === '状态')?.options).toContain('待评审')
+    expect(extraTable.records).toHaveLength(3)
+    expect(
+      extraTable.records[1]?.cells[extraTable.fields.find((field) => field.name === '已完成')!.id],
+    ).toBe(true)
+    expect(
+      extraTable.records[2]?.cells[extraTable.fields.find((field) => field.name === '已完成')!.id],
+    ).toBe(false)
+    expect(
+      extraTable.records[1]?.cells[extraTable.fields.find((field) => field.name === '备注')!.id],
+    ).toBe('含 "引号"')
+
+    expect(() => importBitableCsv(doc, tableId, '')).toThrow(BitableFormatError)
+    expect(() => importBitableCsv(doc, 'missing', csv)).toThrow(BitableFormatError)
+    expect(() => importBitableCsv(doc, tableId, '   \r\n')).toThrow(BitableFormatError)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
