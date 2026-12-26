@@ -4,7 +4,7 @@
 
 export interface Video {
   id: string
-  courseId?: string
+  courseId?: number | string
   binding?: string
   videoPath?: string
   title?: string
@@ -12,19 +12,15 @@ export interface Video {
   content?: string
   remark?: string
   lecturer?: string
-  duration?: string
+  duration?: number | string | null
   adjunctUrl?: string
   isPay?: number
-  amount?: string
+  amount?: number | string | null
   label?: string
-  agentIds?: string
-  hot?: number
-  collect?: number
   status?: number
   auditStatus?: number
   sort?: number
   creator?: string
-  nickname?: string
 }
 
 export interface CForm {
@@ -37,9 +33,6 @@ export interface CForm {
   adjunctUrl: string
   amount: string
   label: string
-  agentIds: string
-  hot: string
-  collect: string
   sort: string
   creator: string
   binding: string
@@ -55,4 +48,3 @@ export interface RecordedSearch {
   label: string
   creator: string
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

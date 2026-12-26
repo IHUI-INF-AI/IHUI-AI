@@ -12,6 +12,7 @@ import { Button, Checkbox } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
+import { ErrorState } from '@/components/common/ErrorState'
 import { PERM, badgeCls, LEVEL_KEY, AUDIT_KEY } from './helpers'
 import type { Video } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -20,6 +21,7 @@ interface Props {
   rows: Video[]
   isLoading: boolean
   error: Error | null
+  noEndpoint: boolean
   ids: string[]
   allChecked: boolean
   onToggleAll: () => void
@@ -27,12 +29,14 @@ interface Props {
   onEdit: (r: Video) => void
   onDelete: (r: Video) => void
   deletePending: boolean
+  onRetry: () => void
 }
 
 export function RecordedTable({
   rows,
   isLoading,
   error,
+  noEndpoint,
   ids,
   allChecked,
   onToggleAll,
@@ -40,15 +44,21 @@ export function RecordedTable({
   onEdit,
   onDelete,
   deletePending,
+  onRetry,
 }: Props) {
   const t = useTranslations('admin.edu.learn.recorded')
+  const showError = !!error && !noEndpoint
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
-      title: <Checkbox checked={allChecked} onCheckedChange={onToggleAll} />,
+      title: <Checkbox checked={allChecked} onCheckedChange={onToggleAll} aria-label={t('selectAll')} />,
       render: (r) => (
         <>
-          <Checkbox checked={ids.includes(r.id)} onCheckedChange={() => onToggleOne(r.id)} />
+          <Checkbox
+            checked={ids.includes(r.id)}
+            onCheckedChange={() => onToggleOne(r.id)}
+            aria-label={`${t('selectRow')}：${r.title ?? r.id}`}
+          />
         </>
       ),
     },
@@ -70,7 +80,7 @@ export function RecordedTable({
           {r.binding ? (
             <Image
               src={r.binding}
-              alt=""
+              alt={r.title ?? ''}
               width={40}
               height={40}
               className="h-10 w-10 rounded object-cover"
@@ -142,7 +152,7 @@ export function RecordedTable({
     {
       key: 'c13',
       title: t('colCreator'),
-      render: (r) => <>{r.nickname ?? r.creator ?? '-'}</>,
+      render: (r) => <>{r.creator ?? '-'}</>,
     },
     {
       key: 'c14',
@@ -153,7 +163,12 @@ export function RecordedTable({
           <div className="flex items-center justify-end gap-1">
             <HasPermi code={`${PERM}edit`}>
               <Tooltip content={t('edit')}>
-                <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onEdit(r)}
+                  aria-label={`${t('edit')}：${r.title ?? r.id}`}
+                >
                   <Edit className="h-4 w-4" />
                 </Button>
               </Tooltip>
@@ -161,7 +176,11 @@ export function RecordedTable({
             <HasPermi code={`${PERM}remove`}>
               <Tooltip content={t('delete')}>
                 <span className="inline-flex">
-                  <RowDeleteButton onClick={() => onDelete(r)} disabled={deletePending} />
+                  <RowDeleteButton
+                    onClick={() => onDelete(r)}
+                    disabled={deletePending}
+                    aria-label={`${t('delete')}：${r.title ?? r.id}`}
+                  />
                 </span>
               </Tooltip>
             </HasPermi>
@@ -177,15 +196,27 @@ export function RecordedTable({
       data={rows}
       rowKey={(r, index) => String(r.id ?? index)}
       loading={isLoading}
-      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
-        <>
-          <FileStack className="empty-state-icon" />
-          {t('noData')}
-        </>
+        showError ? (
+          <ErrorState
+            dense
+            message={t('loadFailed')}
+            hint={toUserFriendlyMessage(error)}
+            onRetry={onRetry}
+          />
+        ) : noEndpoint ? (
+          <>
+            <FileStack className="empty-state-icon" />
+            {t('noEndpoint')}
+          </>
+        ) : (
+          <>
+            <FileStack className="empty-state-icon" />
+            {t('noData')}
+          </>
+        )
       }
       rowClassName="hover:bg-muted/30"
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
