@@ -223,4 +223,17 @@ export function loadDingtalkQrSdk(): Promise<void> {
     if (!window.DTFrameLogin) throw new Error('DTFrameLogin SDK 加载完成但未挂载到 window')
   })
 }
+
+/**
+ * 判断钉钉扫码 SDK 回调的错误信息是否值得进入错误态。
+ *
+ * 钉钉 DTFrameLogin 会把来自 login.dingtalk.com 的任意 postMessage 都交给 onError:
+ * 只要消息为真且没有 success + redirectUrl 就调用 onError(data.errorMsg)。
+ * 浏览器扩展(例如豆包侧栏的 right-panel-shortcut)会在子框架内发消息且不带 errorMsg,
+ * 导致 onError(undefined) 把正常二维码误判成“二维码元件载入失败”并销毁 iframe。
+ * 因此只有非空字符串才视为钉钉返回的真实错误。
+ */
+export function isDingtalkActionableError(errMsg: unknown): errMsg is string {
+  return typeof errMsg === 'string' && errMsg.trim().length > 0
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1285,6 +1285,14 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证**:AI 合并运行 `pytest tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py -q` → **116 passed, 1 warning**(桌面动作 96 + 语音流 WS 20;扩展存储所有权单测断言 `owner_of` 随 claim/remember 变化;新增真实 FastAPI WebSocket 用例:旧连接看屏并上传画面触发第 1 次视觉调用→新连接同令牌 `watch_start` 接管→旧连接收到 `reason=superseded` 撤销通知且旧看屏器停表→旧连接迟到 `screen_frame` 被拒且不触发视觉调用→旧连接重复 `watch_start` 被拒且不重新开表→新连接继续上传画面触发第 2 次视觉调用→旧连接关闭不影响新连接令牌所有权);`py_compile app/services/voice_desktop_actions.py app/routers/voice_stream.py` 退出码 0。
 - **未覆盖/边界(如实说明)**:本批只改 AI 服务端与测试/文档,无 Web/共享客户端/Rust/桌面壳/HUD/界面改动,没有新增真实桌面 E2E 截图;由存储单测与 FastAPI TestClient 真实双连接 WebSocket 协议用例覆盖,不是真实浏览器整页断网或真实麦克风 E2E。连接表与所有权均只在单进程内存,服务重启即失;不强制断开旧 WebSocket(旧连接语音连接仍正常关闭,但看屏被停表且画面被拒收);旧连接在撤销事件送达前的极短竞态窗口内仍可能已有一帧进入分析,撤销后不再接收;仍是变化帧采样截图,不是逐帧视频流,也不是用户级长期常驻视觉流;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:AI 服务端看屏协议。
 
+### 9.25 官方 Skydive 对齐第七十四批:显式看屏中的桌面目标每步观察增量调度
+
+- **背景与边界**:此前语音桌面口令由快判模型一次性流式规划最多 8 步,只吃本轮开始时的屏幕观察;动作执行后画面/控件变化不会反馈给规划器。第七十四批只在用户显式看屏(`ScreenWatcher.enabled`)时启用增量调度:每完成一步桌面动作后重读最新前台窗口/控件文字观察(并并入当前连续看屏文字摘要),让同一快判模型基于已执行步骤和最新观察只规划下一步。未看屏时保持原一次性流式快判,不增加额外模型调用。
+- **规划器**:`desktop_fast_plan.py` 在同一 `FAST_PLAN_SYSTEM_PROMPT` 上派生 `INCREMENTAL_PLAN_SYSTEM_PROMPT`(强调增量、不重复成功动作、完成时输出 `{"done":true}`),`build_fast_plan_messages(..., incremental=True, history=...)` 追加最新观察摘要与已执行步骤;`_parse_plan_line(..., allow_done=True)` 仅增量模式接受 `done`(不能同时带 `action`),旧流式模式仍拒绝;`stream_desktop_plan` 新增 `incremental/history/single_step` 并产出 `{"type":"done"}`;`next_desktop_step` 只取下一步或完成信号,复用同一模型通道、动作白名单与解析逻辑。
+- **执行与语音接线**:`mcp_server._tool_desktop_run_goal` 新增内部 `incremental` 与 `_step_observer` 支持,抽出共用 `execute_step` 复用既有 `_validate_desktop_plan` 与 `_tool_desktop_act` 安全门;每步成功后按 `delayMs` 等待再读取新观察,达到 8 步上限停止并报错,模型在已执行至少一步后返回 `done`/`desktop:false` 才按已完成收尾(未执行任何动作先 `done` 视为空计划),执行失败仍立即停。`voice_desktop_actions.run_desktop_goal` 只在 `incremental=True` 时把标记与观察回调放进内部载荷;`voice_stream._voice_turn_stream` 仅在 `screen_watcher.enabled` 时开启增量调度,观察回调复用 `read_screen_context` 并并入 `LiveScreenFrameContext.summary()` 的最新文字摘要;普通关闭/隐私屏蔽/停止看屏时 `screen_watcher.enabled` 为假并保持旧路径。
+- **验证**:AI 合并运行 `pytest tests/test_desktop_fast_plan.py tests/test_desktop_plan_steps.py tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py -q` → **130 passed, 1 warning**(桌面快判 7 + 桌面小计划 5 + 桌面动作 98 + 语音流 WS 20;新增用例覆盖增量 prompt/历史/`done` 解析、旧模式拒收 `done`、每步刷新观察与失败即停、语音看屏传参与观察回调,既有 116 个桌面/语音流用例全部回归);`py_compile` 退出码 0。
+- **未覆盖/边界(如实说明)**:仍是语音回合触发的桌面目标增量调度,不是后台常驻看屏主动找时机执行动作;每步后读取的是 UIA 前台窗口/控件文字观察与服务端已有连续看屏文字摘要,不是逐帧视频流;观察回调读不到画面时清空旧观察,不据旧画面继续规划;增量模式只对显式看屏中的桌面口令生效,无 UI/Rust/桌面壳改动、无新增真实桌面 E2E 截图;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:AI 服务端语音流/桌面规划。
+
 ## 9. 验证
 
 ```powershell
