@@ -73,6 +73,16 @@ const fmtYuan = (cents: number) => {
   return `¥${formatPrice(cents)}`
 }
 const fmtPct = (v: number) => `${(v * 100).toFixed(1)}%`
+const fmtTokenShort = (value: number) => {
+  if (!Number.isFinite(value) || value <= 0) return '0'
+  if (value >= 100_000_000) return `${(value / 100_000_000).toFixed(2)}亿`
+  if (value >= 10_000) return `${(value / 10_000).toFixed(2)}万`
+  return Math.round(value).toLocaleString('zh-CN')
+}
+const fmtLatencyShort = (ms: number | null) => {
+  if (ms === null || !Number.isFinite(ms)) return '—'
+  return ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${Math.round(ms)}ms`
+}
 type TFn = (key: string, values?: Record<string, string | number>) => string
 const fmtComparePct = (t: TFn, v: number | null) => {
   if (v === null || !Number.isFinite(v)) return t('noBase')
@@ -172,6 +182,8 @@ interface LiveProfitReport {
   comparison: LiveProfitComparison
   multiplierAnalysis: LiveMultiplierAnalysis
   connectivity: LiveConnectivityReport
+  /** 全部大模型调用口径（含内部自用/测试），用于补齐全量观测，不混入对外经营账本 */
+  allTraffic?: LiveConnectivityReport
   insights: LiveMonitorInsight[]
   rows: LiveProfitModelRow[]
   rowsTotal: number
@@ -339,7 +351,10 @@ function KpiCard(props: {
         <span className="truncate">{props.label}</span>
       </div>
       <div
-        className={cn('mt-1 truncate text-xl font-semibold leading-tight tabular-nums', toneCls)}
+        className={cn(
+          'mt-1 truncate text-heading font-semibold leading-tight tabular-nums',
+          toneCls,
+        )}
       >
         {props.value}
       </div>
@@ -403,6 +418,143 @@ function SecondaryMetric(props: {
         </span>
       </div>
     </div>
+  )
+}
+
+/** 全量大模型调用概览：补齐内部自用/测试调用的调用量、Token、延迟、错误与成本，不改对外经营账本口径。 */
+function AllTrafficOverview({
+  report,
+  allCostCents,
+  externalCostCents,
+  onOpenModels,
+}: {
+  report: LiveConnectivityReport
+  allCostCents: number
+  externalCostCents: number
+  onOpenModels: () => void
+}) {
+  const t = useTranslations('admin.modelPnlView') as unknown as TFn
+  const s = report.summary
+  const successRate = s.errorRate === null ? null : 1 - s.errorRate
+  const external = s.externalCalls ?? s.calls
+  const internal = s.internalCalls ?? 0
+  const tokens = s.tokens > 0 ? s.tokens : s.promptTokens + s.completionTokens
+  const breakdown = s.errorBreakdown
+  return (
+    <section className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5">
+        <MonitorTechIcon tone="info" size="sm">
+          <Activity />
+        </MonitorTechIcon>
+        <h2 className="text-label font-medium text-foreground">{t('overviewTitle')}</h2>
+        <span className="hidden text-size-badge text-muted-foreground sm:inline">
+          {t('overviewSub')}
+        </span>
+        <span className="inline-flex items-center rounded-md bg-info/[0.06] px-1.5 py-0.5 text-size-badge tabular-nums text-info-text">
+          {t('overviewSplit', { external, internal })}
+        </span>
+        <Button
+          variant="bare"
+          type="button"
+          onClick={onOpenModels}
+          className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          {t('overviewOpenDetail')}
+        </Button>
+      </div>
+      <div className="grid gap-px border-t border-line-container bg-line-container/70 [grid-template-columns:repeat(auto-fit,minmax(190px,1fr))]">
+        <SecondaryMetric
+          label={t('overviewCalls')}
+          value={`${s.calls.toLocaleString('zh-CN')} 次`}
+          hint={t('overviewCallsHint', {
+            success: s.successCalls,
+            errors: s.errors,
+          })}
+          icon={<Activity className="h-3.5 w-3.5" />}
+        />
+        <SecondaryMetric
+          label={t('overviewSuccess')}
+          value={successRate === null ? '—' : fmtPct(successRate)}
+          hint={t('overviewSuccessHint', {
+            rate: s.errorRate === null ? '—' : fmtPct(s.errorRate),
+            errors: s.errors,
+            retryable: s.retryableErrors,
+          })}
+          icon={<ShieldCheck className="h-3.5 w-3.5" />}
+          tone={
+            successRate === null
+              ? 'default'
+              : successRate >= 0.95
+                ? 'ok'
+                : successRate >= 0.8
+                  ? 'warn'
+                  : 'bad'
+          }
+        />
+        <SecondaryMetric
+          label={t('overviewTokens')}
+          value={`${fmtTokenShort(tokens)} Token`}
+          hint={t('overviewTokensHint', {
+            prompt: fmtTokenShort(s.promptTokens),
+            completion: fmtTokenShort(s.completionTokens),
+          })}
+          icon={<MessageSquare className="h-3.5 w-3.5" />}
+        />
+        <SecondaryMetric
+          label={t('overviewLatency')}
+          value={fmtLatencyShort(s.avgLatencyMs)}
+          hint={t('overviewLatencyHint', {
+            p95: fmtLatencyShort(s.p95LatencyMs),
+            ttft: fmtLatencyShort(s.ttftP95Ms),
+          })}
+          icon={<TrendingUp className="h-3.5 w-3.5" />}
+        />
+        <SecondaryMetric
+          label={t('overviewModels')}
+          value={`${s.activeModels} 个`}
+          hint={t('overviewModelsHint', {
+            errors: s.errorModels,
+            degraded: s.degradedModels,
+          })}
+          icon={<Server className="h-3.5 w-3.5" />}
+          tone={s.errorModels > 0 ? 'warn' : 'default'}
+        />
+        <SecondaryMetric
+          label={t('overviewThroughput')}
+          value={`${s.realtime1m.tps.toFixed(2)} TPS`}
+          hint={t('overviewThroughputHint', {
+            calls: s.realtime1m.calls,
+            tokens: fmtTokenShort(s.realtime1m.tokens),
+            qps: s.realtime1m.qps.toFixed(2),
+            rpm: s.realtime1m.rpm.toFixed(1),
+          })}
+          icon={<Activity className="h-3.5 w-3.5" />}
+        />
+        <SecondaryMetric
+          label={t('overviewErrors')}
+          value={`${s.errors.toLocaleString('zh-CN')} 次`}
+          hint={t('overviewErrorsHint', {
+            auth: breakdown.auth,
+            rateLimit: breakdown.rateLimit,
+            server: breakdown.server,
+            timeout: breakdown.timeout,
+            other: breakdown.client + breakdown.other,
+          })}
+          icon={<AlertTriangle className="h-3.5 w-3.5" />}
+          tone={s.errors > 0 ? 'warn' : 'default'}
+        />
+        <SecondaryMetric
+          label={t('overviewCost')}
+          value={fmtYuan(allCostCents)}
+          hint={t('overviewCostHint', {
+            external: fmtYuan(externalCostCents),
+            internal: fmtYuan(Math.max(0, allCostCents - externalCostCents)),
+          })}
+          icon={<Wallet className="h-3.5 w-3.5" />}
+          tone="warn"
+        />
+      </div>
+    </section>
   )
 }
 
@@ -981,7 +1133,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
       return unwrapApiResult(r)
     },
     refetchInterval: paused ? false : 5_000,
-    refetchIntervalInBackground: false,
+    // 后台标签页/切走后仍保持轮询，避免回到大屏时停留在旧快照并误报“数据滞后”。
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: 'always',
     staleTime: 0,
   })
   const data = query.data
@@ -1432,6 +1586,17 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               </div>
             </div>
 
+            {data.allTraffic ? (
+              <AllTrafficOverview
+                report={data.allTraffic}
+                allCostCents={s.costCents + s.gatewayCostCents + data.internalCompute.costCents}
+                externalCostCents={s.costCents + s.gatewayCostCents}
+                onOpenModels={() =>
+                  connRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+              />
+            ) : null}
+
             <BusinessFunnel profit={data} connectivity={data.connectivity} />
 
             {s.calls > 0 && s.costCoverage < 0.9 ? (
@@ -1568,6 +1733,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <div ref={connRef}>
               <ConnectivityAnalysisPanel
                 connectivity={data.connectivity}
+                allConnectivity={data.allTraffic}
                 onSelectModel={(model) => setSelectedModel({ model })}
               />
             </div>
@@ -1629,7 +1795,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               </div>
               {data.rows.length === 0 ? (
                 <div className="px-3 py-8 text-center text-label text-muted-foreground">
-                  {t('emptyWindow')}
+                  {data.allTraffic && data.allTraffic.summary.calls > 0
+                    ? t('emptyWindowAllHint', { calls: data.allTraffic.summary.calls })
+                    : t('emptyWindow')}
                 </div>
               ) : (
                 <>

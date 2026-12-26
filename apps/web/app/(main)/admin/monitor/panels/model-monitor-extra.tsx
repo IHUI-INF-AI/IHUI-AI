@@ -398,6 +398,8 @@ export interface LiveConnectivityRow {
   providerCode: string | null
   source: 'relay' | 'gateway'
   calls: number
+  externalCalls?: number
+  internalCalls?: number
   successCalls: number
   errors: number
   errorRate: number | null
@@ -433,6 +435,8 @@ export interface LiveConnectivityReport {
   until: string
   summary: {
     calls: number
+    externalCalls?: number
+    internalCalls?: number
     successCalls: number
     errors: number
     errorRate: number | null
@@ -1632,34 +1636,46 @@ function RealtimePulseStrip({ series }: { series: LiveConnectivityReport['realti
 
 export function ConnectivityAnalysisPanel({
   connectivity,
+  allConnectivity,
   onSelectModel,
 }: {
+  /** 仅对外业务口径（经营账本同源） */
   connectivity: LiveConnectivityReport
+  /** 全部调用口径（含内部自用/测试），切换后复用同一套连通性面板 */
+  allConnectivity?: LiveConnectivityReport
   onSelectModel?: (model: string) => void
 }) {
   const t = useTranslations('admin.modelMonitorExtra') as unknown as TFn
-  const s = connectivity.summary
+  const [dataScope, setDataScope] = React.useState<'all' | 'external'>('all')
+  const active = dataScope === 'all' && allConnectivity ? allConnectivity : connectivity
+  const s = active.summary
   const successRate = s.errorRate === null ? null : 1 - s.errorRate
   const last1hSuccess = s.last1h.errorRate === null ? null : 1 - s.last1h.errorRate
   const grade = s.grade
-  const seriesMaxCalls = Math.max(0, ...connectivity.series.map((p) => p.calls))
+  const seriesMaxCalls = Math.max(0, ...active.series.map((p) => p.calls))
   const totalErrors = ERROR_KIND_LABEL.reduce((sum, { key }) => sum + s.errorBreakdown[key], 0)
   const [query, setQuery] = React.useState('')
-  const [scope, setScope] = React.useState<'all' | 'degraded' | 'error' | 'probe_fail'>('all')
+  const [scope, setScope] = React.useState<
+    'all' | 'degraded' | 'error' | 'probe_fail' | 'internal' | 'external'
+  >('all')
   const [showAll, setShowAll] = React.useState(false)
   const [expandedRow, setExpandedRow] = React.useState<string | null>(null)
   const [trendOpen, setTrendOpen] = React.useState(false)
   const [chartMode, setChartMode] = React.useState<'realtime' | 'window'>('realtime')
-  const degradedCount = connectivity.rows.filter((r) => r.degraded).length
-  const errorCount = connectivity.rows.filter((r) => r.errors > 0).length
-  const probeFailCount = connectivity.rows.filter((r) => r.testStatus === 'FAIL').length
-  const visibleRows = connectivity.rows.filter((r) => {
+  const degradedCount = active.rows.filter((r) => r.degraded).length
+  const errorCount = active.rows.filter((r) => r.errors > 0).length
+  const probeFailCount = active.rows.filter((r) => r.testStatus === 'FAIL').length
+  const internalCount = active.rows.filter((r) => (r.internalCalls ?? 0) > 0).length
+  const externalCount = active.rows.filter((r) => (r.externalCalls ?? r.calls) > 0).length
+  const visibleRows = active.rows.filter((r) => {
     if (!matchesModelQuery(query, [r.model, r.displayName, r.providerCode, r.lastError])) {
       return false
     }
     if (scope === 'degraded') return r.degraded
     if (scope === 'error') return r.errors > 0
     if (scope === 'probe_fail') return r.testStatus === 'FAIL'
+    if (scope === 'internal') return (r.internalCalls ?? 0) > 0
+    if (scope === 'external') return (r.externalCalls ?? r.calls) > 0
     return true
   })
   React.useEffect(() => {
@@ -1734,6 +1750,50 @@ export function ConnectivityAnalysisPanel({
         >
           <Info className="h-3.5 w-3.5" />
         </span>
+        {allConnectivity ? (
+          <div
+            className="inline-flex items-center gap-0.5 rounded-md border border-line-container bg-muted/30 p-0.5 text-size-badge"
+            role="group"
+            aria-label={t('scopeSwitchAria')}
+          >
+            <Button
+              variant="bare"
+              type="button"
+              onClick={() => setDataScope('all')}
+              aria-pressed={dataScope === 'all'}
+              className={cn(
+                'h-auto rounded px-1.5 py-0.5 transition-colors',
+                dataScope === 'all'
+                  ? 'bg-info/10 font-medium text-info-text'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
+            >
+              {t('scopeAllCalls')}
+            </Button>
+            <Button
+              variant="bare"
+              type="button"
+              onClick={() => setDataScope('external')}
+              aria-pressed={dataScope === 'external'}
+              className={cn(
+                'h-auto rounded px-1.5 py-0.5 transition-colors',
+                dataScope === 'external'
+                  ? 'bg-info/10 font-medium text-info-text'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
+            >
+              {t('scopeExternalOnly')}
+            </Button>
+          </div>
+        ) : null}
+        {allConnectivity && dataScope === 'all' ? (
+          <span className="inline-flex items-center rounded-md bg-muted/40 px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground">
+            {t('scopeSplit', {
+              external: s.externalCalls ?? s.calls,
+              internal: s.internalCalls ?? 0,
+            })}
+          </span>
+        ) : null}
         <span className="inline-flex items-center gap-1 rounded-md bg-info/[0.06] px-1.5 py-px text-size-badge text-info-text">
           <LiveSignalMeter />
           <span>{t('realtimeMonitor')}</span>
@@ -1749,13 +1809,13 @@ export function ConnectivityAnalysisPanel({
           )}
           data-tooltip={t('windowGradeTitle', {
             window:
-              connectivity.window === 'today'
+              active.window === 'today'
                 ? t('windowToday')
-                : connectivity.window === '1h'
+                : active.window === '1h'
                   ? t('window1h')
-                  : connectivity.window === '24h'
+                  : active.window === '24h'
                     ? t('window24h')
-                    : connectivity.window === '7d'
+                    : active.window === '7d'
                       ? t('window7d')
                       : t('window30d'),
             sample: grade.sample,
@@ -1925,7 +1985,7 @@ export function ConnectivityAnalysisPanel({
               <span className="text-size-badge text-muted-foreground">{t('listeningNoCalls')}</span>
             ) : null}
           </div>
-          <RealtimePulseStrip series={connectivity.realtimeSeries ?? []} />
+          <RealtimePulseStrip series={active.realtimeSeries ?? []} />
         </div>
         <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
           <div className="flex items-center justify-between gap-2">
@@ -2191,9 +2251,9 @@ export function ConnectivityAnalysisPanel({
         {trendOpen ? (
           <div className="mt-2 rounded-md bg-muted/10 p-2">
             {chartMode === 'realtime' ? (
-              <RealtimeThroughputChart series={connectivity.realtimeSeries ?? []} />
+              <RealtimeThroughputChart series={active.realtimeSeries ?? []} />
             ) : seriesMaxCalls > 0 ? (
-              <ConnectivityTrendChart series={connectivity.series} />
+              <ConnectivityTrendChart series={active.series} />
             ) : (
               <div className="rounded-md border border-line-container px-3 py-4 text-center text-size-caption text-muted-foreground">
                 {t('trendEmpty')}
@@ -2203,7 +2263,7 @@ export function ConnectivityAnalysisPanel({
         ) : null}
       </div>
 
-      {connectivity.rows.length === 0 ? (
+      {active.rows.length === 0 ? (
         <div className="px-3 py-8 text-center text-label text-muted-foreground">
           {t('connEmpty')}
         </div>
@@ -2214,7 +2274,7 @@ export function ConnectivityAnalysisPanel({
             onQueryChange={setQuery}
             placeholder={t('searchModelChannelError')}
             shown={visibleRows.length}
-            total={connectivity.rows.length}
+            total={active.rows.length}
           >
             <span className="hidden text-size-badge text-muted-foreground lg:inline">
               {t('sortErrorFirst')}
@@ -2222,9 +2282,25 @@ export function ConnectivityAnalysisPanel({
             <TableFilterChip
               active={scope === 'all'}
               label={t('commonAll')}
-              count={connectivity.rows.length}
+              count={active.rows.length}
               onClick={() => setScope('all')}
             />
+            {allConnectivity ? (
+              <TableFilterChip
+                active={scope === 'internal'}
+                label={t('filterInternal')}
+                count={internalCount}
+                onClick={() => setScope('internal')}
+              />
+            ) : null}
+            {allConnectivity ? (
+              <TableFilterChip
+                active={scope === 'external'}
+                label={t('filterExternal')}
+                count={externalCount}
+                onClick={() => setScope('external')}
+              />
+            ) : null}
             <TableFilterChip
               active={scope === 'degraded'}
               label={t('filterOnlyDegraded')}
@@ -2334,6 +2410,18 @@ export function ConnectivityAnalysisPanel({
                                 >
                                   {r.source === 'relay' ? t('sourceRelay') : t('sourceGateway')}
                                 </span>
+                                {allConnectivity &&
+                                dataScope === 'all' &&
+                                (r.internalCalls ?? 0) > 0 ? (
+                                  <span className="shrink-0 rounded bg-info/[0.06] px-1 py-0.5 tabular-nums text-info-text">
+                                    {(r.externalCalls ?? 0) > 0
+                                      ? t('rowScopeSplit', {
+                                          external: r.externalCalls ?? 0,
+                                          internal: r.internalCalls ?? 0,
+                                        })
+                                      : t('rowInternalOnly', { internal: r.internalCalls ?? 0 })}
+                                  </span>
+                                ) : null}
                                 <span className={cn('shrink-0 rounded px-1 py-0.5', gradeTone)}>
                                   {t(GRADE_KEY[r.grade.tier])}
                                 </span>
