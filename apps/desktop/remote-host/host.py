@@ -17,6 +17,8 @@
   python host.py --token <accessToken> --fps 60 --bitrate 20 --name 办公主机
 """
 
+from __future__ import annotations
+
 import argparse
 import asyncio
 import base64
@@ -38,15 +40,58 @@ import uuid
 from ctypes import wintypes
 from fractions import Fraction
 
-import av
-import dxcam
-import numpy as np
+# 待机常驻期间不加载视频/图像大库（numpy、PyAV、DXCam、aiortc、soundcard 合计约 75MB），
+# 只在控制端真正发起观看/打洞/声音回采时按需导入，保持后台被控端待机内存尽量低。
+np = None
+av = None
+dxcam = None
+_MEDIA_LOADED = False
+
+
+def load_media_modules() -> bool:
+    """按需加载屏幕采集与编码依赖（只加载一次）。"""
+    global np, av, dxcam, _MEDIA_LOADED
+    if _MEDIA_LOADED:
+        return True
+    import av as _av
+    import dxcam as _dxcam
+    import numpy as _np
+
+    av, dxcam, np = _av, _dxcam, _np
+    _MEDIA_LOADED = True
+    return True
+
 
 # 系统声音回采（WASAPI loopback）：缺库或非 Windows 时音频能力静默降级，不阻断远控。
-try:
-    import soundcard as _soundcard
-except Exception:  # noqa: BLE001 - 没有 soundcard 只是没有声音
-    _soundcard = None
+_soundcard = None
+_SOUNDCARD_LOADED = False
+
+
+def load_soundcard() -> bool:
+    global _soundcard, _SOUNDCARD_LOADED
+    if _SOUNDCARD_LOADED:
+        return _soundcard is not None
+    _SOUNDCARD_LOADED = True
+    try:
+        import soundcard as _mod
+
+        _soundcard = _mod
+    except Exception:  # noqa: BLE001 - 没有 soundcard 只是没有声音
+        _soundcard = None
+    return _soundcard is not None
+
+def trim_working_set() -> None:
+    """远控结束后把空闲页还给系统，避免一次观看后大库占用的物理内存长期驻留。"""
+    try:
+        kernel32 = ctypes.windll.kernel32
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+        psapi = ctypes.windll.psapi
+        psapi.EmptyWorkingSet.argtypes = [ctypes.c_void_p]
+        psapi.EmptyWorkingSet.restype = ctypes.c_bool
+        psapi.EmptyWorkingSet(kernel32.GetCurrentProcess())
+    except Exception:  # noqa: BLE001 - 回收失败不影响远控功能
+        pass
+
 
 # ────────────────────────── 输入注入（SendInput） ──────────────────────────
 
@@ -472,6 +517,7 @@ def to_avcc(nalus) -> bytes:
 
 def make_encoder(width: int, height: int, fps: int, bitrate_mbps: float):
     """优先 NVENC（RTX 上延迟最低），不行退回 libx264。"""
+    load_media_modules()
     bitrate = int(bitrate_mbps * 1_000_000)
     for name, options in (
         (
@@ -644,6 +690,8 @@ def send_magic_packet(mac_raw: str, broadcast: str = "") -> bool:
 TERM_TIMEOUT_SEC = 30
 TERM_MAX_CHARS = 6000
 ALLOW_TERMINAL = os.environ.get("IHUI_REMOTE_ALLOW_TERMINAL", "0").strip() == "1"
+# 后台待命只做屏幕/键鼠，不执行任何电源相关动作（上报唤醒地址、阻止休眠、代发唤醒包）。
+NO_POWER = os.environ.get("IHUI_REMOTE_NO_POWER", "0").strip() == "1"
 
 
 def _decode_console(raw: bytes) -> str:
@@ -719,6 +767,7 @@ class AudioStreamer:
         self._thread: threading.Thread | None = None
 
     def start(self) -> None:
+        load_soundcard()
         if _soundcard is None or sys.platform != "win32":
             return
         if self._thread is not None and self._thread.is_alive():
@@ -735,6 +784,7 @@ class AudioStreamer:
         self._thread = None
 
     def _run(self) -> None:
+        load_media_modules()
         try:
             # soundcard 走 MediaFoundation，后台线程必须先初始化 COM，否则 0x800401f0
             ctypes.windll.ole32.CoInitialize(None)
@@ -1081,6 +1131,7 @@ class CapturePipeline:
         self.thread = None
 
     def _run(self) -> None:
+        load_media_modules()
         try:
             cam = dxcam.create(output_color="RGB", output_idx=self.monitor)
         except Exception:  # noqa: BLE001 - 显示器序号越界时退回主屏
@@ -1503,6 +1554,7 @@ class Fmp4Pipeline:
         return sink, container, encoder
 
     def _run(self) -> None:
+        load_media_modules()
         # 2026-12-05 二轮实测：dxcam 0.3.0 的 grab(new_frame_only=False) 在静态
         # 桌面下会复用上一帧，2560x1440 只要 3.0ms；mss 的 BitBlt 要 35-50ms。
         # 之前「DXGI 只有 2.7fps」是 new_frame_only=True 造成的：静态时它永远
@@ -1806,6 +1858,10 @@ def login_any(api_bases: list[str], account: str, password: str) -> tuple[str, s
     raise RuntimeError(f"全部 API 入口登录失败：{last_err}")
 
 
+class HostTokenInvalid(RuntimeError):
+    """长效被控端票据被服务端拒绝；主进程退出，由守护进程刷新票据后重启。"""
+
+
 class TokenSource:
     """access token 供给：持有的那枚失效(401/403)时，用账号密码换新的。
 
@@ -1813,15 +1869,39 @@ class TokenSource:
     换票时可显式指定本次使用的入口。
     """
 
-    def __init__(self, api_base: str, token: str, account: str = "", password: str = ""):
+    def __init__(
+        self,
+        api_base: str,
+        token: str,
+        account: str = "",
+        password: str = "",
+        host_token_file: str = "",
+    ):
         bases = [part.strip().rstrip("/") for part in str(api_base).split(",") if part.strip()]
         self.api_bases = bases or [api_base.rstrip("/")]
         self.api_base = self.api_bases[0]
         self.token = token
         self.account = account
         self.password = password
+        self.host_token_file = host_token_file
+        self.uses_host_token = bool(host_token_file)
+
+    def _host_token(self) -> str:
+        try:
+            with open(self.host_token_file, "r", encoding="utf-8") as fh:
+                payload = json.load(fh)
+            token = str(payload.get("hostToken") or "").strip()
+            if token:
+                return token
+        except Exception:  # noqa: BLE001
+            pass
+        raise RuntimeError(f"长效主机凭据缺失或格式错误：{self.host_token_file}")
 
     def ticket(self, api_base: str | None = None) -> str:
+        if self.uses_host_token:
+            # 长效主机票（type=host）可直接作为 /ws/remote?role=host 的连接票，
+            # 不需要走 5 分钟 ws ticket 换票；文件由守护进程按需刷新。
+            return self._host_token()
         base = (api_base or self.api_base).rstrip("/")
         try:
             return fetch_ws_ticket(base, self.token)
@@ -1836,18 +1916,26 @@ class TokenSource:
 # ────────────────────── P2P 打洞（WebRTC DataChannel，2026-12-07） ──────────────────────
 # 打洞优先、中继兜底：控制端经原有 WS 通道发 p2p_offer，这里建 PeerConnection，
 # 打通后视频帧和输入事件都走 DataChannel（UDP 直连），WS 只留控制消息。
-# 依赖 aiortc；装不上就整体禁用 P2P，原 WS 路径逐字节不变。
-try:
-    from aiortc import (
-        RTCConfiguration,
-        RTCIceServer,
-        RTCPeerConnection,
-        RTCSessionDescription,
-    )
+# 依赖 aiortc；装不上就整体禁用 P2P，原 WS 路径逐字节不变。首次收到打洞请求时才导入。
+_AIORTC = None
 
-    _HAS_AIORTC = True
-except Exception:  # noqa: BLE001 - 缺依赖只关 P2P，不拖垮被控端
-    _HAS_AIORTC = False
+
+def load_aiortc():
+    global _AIORTC
+    if _AIORTC is not None:
+        return _AIORTC or None
+    try:
+        from aiortc import (
+            RTCConfiguration,
+            RTCIceServer,
+            RTCPeerConnection,
+            RTCSessionDescription,
+        )
+
+        _AIORTC = (RTCConfiguration, RTCIceServer, RTCPeerConnection, RTCSessionDescription)
+    except Exception:  # noqa: BLE001 - 缺依赖只关 P2P，不拖垮被控端
+        _AIORTC = False
+    return _AIORTC or None
 
 # 单段负载 32KB：SCTP 单条消息上限 64KB 量级，留足余量；大帧切成多段并发发。
 P2P_SEG = 32 * 1024
@@ -1907,8 +1995,10 @@ class P2PSession:
 
     async def handle_offer(self, event: dict, reply) -> None:
         """收到控制端 offer：建 PC、回 answer（非 trickle，一次带全 SDP）。"""
-        if not _HAS_AIORTC:
+        mods = load_aiortc()
+        if not mods:
             return
+        RTCConfiguration, RTCIceServer, RTCPeerConnection, RTCSessionDescription = mods
         sdp = str(event.get("sdp") or "")
         nonce = str(event.get("nonce") or "")
         if not sdp:
@@ -2032,6 +2122,9 @@ async def serve_forever(
             attempt = 0
             skip_until.pop(index, None)
             await asyncio.sleep(2)
+        except HostTokenInvalid as exc:
+            print(f"[host] 主机凭据被拒绝（{exc}），退出等待守护进程刷新凭据", flush=True)
+            raise SystemExit(3)
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - 任何异常都不该让被控端死掉
@@ -2062,7 +2155,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
     # P2P 打洞会话：一条视频通道 + 一条控制通道；WS 永远是信令与兜底，
     # 打洞通了帧和输入都切到 UDP，断了 send_unit 自然失败、回到 WS 老路。
     p2p = P2PSession(apply_input)
-    print(f"[host] P2P 打洞 {'已启用' if _HAS_AIORTC else '不可用（未安装 aiortc）'}", flush=True)
+    print("[host] P2P 打洞：按需启用（首次协商时加载）", flush=True)
 
     # 多连接（2026-12-06）：一条 WS 经 Cloudflare 实测只有约 600kbps（带宽时延积
     # 卡死单条 TCP），三路并发实测总吞吐 5.2 倍。这里按 --lanes 建 N 条独立连接，
@@ -2593,8 +2686,10 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     pipeline.stop()
                     pipeline = None
                 last_ready_payload = None
+                trim_working_set()
                 print("[host] 停止推流", flush=True)
             elif kind == "audio_start":
+                load_soundcard()
                 if _soundcard is None:
                     await main_ws.send(
                         json.dumps({"type": "audio_error", "message": "被控端缺少 soundcard，声音不可用"})
@@ -2637,22 +2732,28 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     await main_ws.send(json.dumps({"type": "term_output", **result}))
             elif kind == "wol_send":
                 # 远程开机：替同网段的关机电脑广播魔术包，本机只是代理
-                ok = await asyncio.to_thread(
-                    send_magic_packet, str(event.get("mac") or ""), str(event.get("broadcast") or "")
-                )
-                await main_ws.send(
-                    json.dumps({"type": "wol_ack", "ok": ok, "mac": str(event.get("mac") or "")})
-                )
+                if NO_POWER:
+                    await main_ws.send(
+                        json.dumps({"type": "wol_ack", "ok": False, "mac": str(event.get("mac") or "")})
+                    )
+                else:
+                    ok = await asyncio.to_thread(
+                        send_magic_packet, str(event.get("mac") or ""), str(event.get("broadcast") or "")
+                    )
+                    await main_ws.send(
+                        json.dumps({"type": "wol_ack", "ok": ok, "mac": str(event.get("mac") or "")})
+                    )
             elif kind == "viewer_left":
                 viewer_watching = False
                 if pipeline:
                     pipeline.stop()
                     pipeline = None
                 last_ready_payload = None
+                trim_working_set()
                 print("[host] 控制端断开，暂停推流", flush=True)
             elif kind == "p2p_offer":
                 # 打洞协商在后台跑（等 ICE 收集最多 4 秒），不阻塞主循环收 start/input
-                if _HAS_AIORTC:
+                if load_aiortc():
                     async def _reply(payload, _ws=main_ws):
                         await _ws.send(json.dumps(payload))
 
@@ -2666,6 +2767,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                 except Exception as exc:  # noqa: BLE001 - 单个事件失败不该断流
                     print(f"[host] 输入注入失败：{exc}", flush=True)
     finally:
+        auth_close = getattr(main_ws, "close_code", None)
         pump.cancel()
         control_task.cancel()
         send_watchdog_task.cancel()
@@ -2689,6 +2791,8 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                 pass
         if pipeline:
             pipeline.stop()
+        if auth_close in (4001, 4003, 4004):
+            raise HostTokenInvalid(f"close={auth_close}")
 
 
 FIREWALL_RULE = "IHUI-Remote-P2P-UDP"
@@ -2733,6 +2837,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="IHUI 远程控制 Windows 被控端")
     parser.add_argument("--token", help="access token（不填则读环境变量 IHUI_ACCESS_TOKEN）")
     parser.add_argument(
+        "--host-token-file",
+        default="",
+        help="长效主机凭据 JSON 文件（含 hostToken 字段；守护进程按需刷新）",
+    )
+    parser.add_argument(
         "--api",
         default="http://127.0.0.1:8802",
         help="API 地址；可用逗号分隔多个入口按顺序故障转移（直连入口,备用入口）",
@@ -2762,16 +2871,20 @@ def main() -> int:
     account = os.environ.get("IHUI_REMOTE_ACCOUNT", "")
     password = os.environ.get("IHUI_REMOTE_PASSWORD", "")
     token = args.token or os.environ.get("IHUI_ACCESS_TOKEN", "")
-    if not token and not (account and password):
+    host_token_file = args.host_token_file or os.environ.get("IHUI_HOST_TOKEN_FILE", "")
+    if host_token_file and not os.path.isfile(host_token_file):
+        print(f"找不到长效主机凭据文件：{host_token_file}", file=sys.stderr)
+        return 2
+    if not token and not host_token_file and not (account and password):
         print(
-            "缺少凭据：--token 或 IHUI_ACCESS_TOKEN，或 IHUI_REMOTE_ACCOUNT + IHUI_REMOTE_PASSWORD",
+            "缺少凭据：--token 或 IHUI_ACCESS_TOKEN、--host-token-file，或 IHUI_REMOTE_ACCOUNT + IHUI_REMOTE_PASSWORD",
             file=sys.stderr,
         )
         return 2
 
-    tokens = TokenSource(args.api, token, account, password)
+    tokens = TokenSource(args.api, token, account, password, host_token_file)
     login_base = ""
-    if not token:
+    if not token and not host_token_file:
         try:
             tokens.token, login_base = login_any(tokens.api_bases, account, password)
             print("[host] 已用账号密码换到 access token", flush=True)
@@ -2783,10 +2896,15 @@ def main() -> int:
     from urllib.parse import quote
 
     # 远程开机：被控端把自己的网卡 MAC 与网段广播报给服务端存档，关机后读取
-    mac_addr = primary_mac()
-    bcast_addr = lan_broadcast()
-    if mac_addr:
-        print(f"[host] 远程开机就绪：MAC {mac_addr} 广播 {bcast_addr}", flush=True)
+    if NO_POWER:
+        mac_addr = ""
+        bcast_addr = ""
+        print("[host] 已禁用电源相关能力（不阻止休眠、不上报唤醒地址、不代发唤醒包）", flush=True)
+    else:
+        mac_addr = primary_mac()
+        bcast_addr = lan_broadcast()
+        if mac_addr:
+            print(f"[host] 远程开机就绪：MAC {mac_addr} 广播 {bcast_addr}", flush=True)
 
     lanes = max(1, min(7, args.lanes))
 
@@ -2813,7 +2931,7 @@ def main() -> int:
     try:
         # 被控端常驻期间阻止 Windows 自动息屏/睡眠：息屏后 DXGI 抓不到桌面，手机
         # 总览预览和随时接管都会失效。SetThreadExecutionState 需要当前线程常驻（asyncio 主线程）。
-        if sys.platform == "win32":
+        if sys.platform == "win32" and not NO_POWER:
             try:
                 ES_CONTINUOUS = 0x80000000
                 ES_SYSTEM_REQUIRED = 0x00000001
