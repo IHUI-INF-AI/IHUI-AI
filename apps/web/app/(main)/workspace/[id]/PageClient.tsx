@@ -233,7 +233,7 @@ export default function ProjectDetailPage() {
 
       <AIWorkspaceTabs />
 
-      <PreviewDialog preview={preview} onClose={closePreview} />
+      <PreviewDialog preview={preview} projectId={projectId} onClose={closePreview} />
 
       <MarkdownResultDialog result={markdownResult} onClose={() => setMarkdownResult(null)} />
     </div>

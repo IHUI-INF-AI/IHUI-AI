@@ -13,6 +13,7 @@ import type { PreviewState } from './types'
 
 interface Props {
   preview: PreviewState | null
+  projectId?: string
   onClose: () => void
 }
 
@@ -25,13 +26,15 @@ interface Props {
  *  - AI 文档助手直接读取 `preview.blob`,不重复请求文件接口;
  *  - 预览仍由 UniversalFilePreview 全格式派发。
  */
-export function PreviewDialog({ preview, onClose }: Props) {
+export function PreviewDialog({ preview, projectId, onClose }: Props) {
   const t = useTranslations('workspace.preview')
 
   const target = React.useMemo<FileViewerTarget | null>(() => {
     if (!preview?.url || !preview.file.name) return null
     return {
       name: preview.file.name,
+      fileId: preview.file.id,
+      ...(projectId ? { projectId } : {}),
       load: preview.blob
         ? async () => preview.blob as Blob
         : async () => {
@@ -40,7 +43,7 @@ export function PreviewDialog({ preview, onClose }: Props) {
             return await res.blob()
           },
     }
-  }, [preview, t])
+  }, [preview, projectId, t])
 
   if (preview?.loading || (preview && !preview.url)) {
     return (
