@@ -15,16 +15,27 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { selectClass } from '@/lib/edu'
 import { TYPE_MAP } from './helpers'
 
 interface Props {
+  search: string
+  onSearchChange: (v: string) => void
   typeFilter: string
   onTypeChange: (v: string) => void
+  onReset: () => void
   onCreate: () => void
 }
 
-export function MaterialsFilter({ typeFilter, onTypeChange, onCreate }: Props) {
+export function MaterialsFilter({
+  search,
+  onSearchChange,
+  typeFilter,
+  onTypeChange,
+  onReset,
+  onCreate,
+}: Props) {
   const t = useTranslations('admin.edu.learn.materials')
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -34,6 +45,13 @@ export function MaterialsFilter({ typeFilter, onTypeChange, onCreate }: Props) {
           {t('backToLearn')}
         </Link>
       </Button>
+      <SearchInput
+        value={search}
+        onChange={(e) => onSearchChange(e.target.value)}
+        placeholder={t('searchPlaceholder')}
+        size="lg"
+        wrapperClassName="w-full max-w-xs"
+      />
       <div className="w-full max-w-[160px]">
         <Select value={typeFilter} onValueChange={onTypeChange}>
           <SelectTrigger className={selectClass} aria-label={t('typeAriaLabel')}>
@@ -49,6 +67,9 @@ export function MaterialsFilter({ typeFilter, onTypeChange, onCreate }: Props) {
           </SelectContent>
         </Select>
       </div>
+      <Button variant="outline" size="sm" onClick={onReset}>
+        {t('reset')}
+      </Button>
       <Button onClick={onCreate} size="sm" className="ml-auto">
         <Plus className="h-4 w-4" />
         {t('create')}
@@ -56,4 +77,3 @@ export function MaterialsFilter({ typeFilter, onTypeChange, onCreate }: Props) {
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

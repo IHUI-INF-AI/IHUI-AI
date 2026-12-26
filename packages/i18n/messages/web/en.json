@@ -4033,7 +4033,7 @@
           "createSuccess": "Created successfully",
           "createTitle": "New Material",
           "delete": "Delete",
-          "deleteConfirm": "Confirm delete?",
+          "deleteConfirm": "Delete material \"{title}\"? This cannot be undone.",
           "deleteSuccess": "Deleted successfully",
           "edit": "Edit",
           "editTitle": "Edit Material",
@@ -4058,7 +4058,13 @@
           "typeAudio": "Audio",
           "typeDoc": "Document",
           "typeImage": "Image",
-          "typeOther": "Other"
+          "typeOther": "Other",
+          "searchPlaceholder": "Search title...",
+          "reset": "Reset",
+          "viewFile": "View file",
+          "fieldFileSize": "File Size (KB)",
+          "fileSizeInvalid": "File size must be a number greater than or equal to 0.",
+          "loadFailed": "Failed to load. Please retry."
         },
         "progress": {
           "backToLearn": "Back to learning management",

@@ -8,11 +8,11 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
-  createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
-import { makeDeleteConfirmHandler } from '@/components/feedback'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
+import { confirmDialog } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -32,22 +32,23 @@ export default function EduLearnMaterialsPage() {
   const t = useTranslations('admin.edu.learn.materials')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
+  const [search, setSearch] = React.useState('')
   const [typeFilter, setTypeFilter] = React.useState('all')
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Material | null>(null)
   const [form, setForm] = React.useState<MForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  React.useEffect(() => {
-    setPage(1)
-  }, [typeFilter])
-
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['edu', 'learn', 'materials', page, typeFilter],
-    queryFn: () =>
-      eduApi<PageData<Material>>(
-        `/api/admin/learn/materials${buildQs({ page, pageSize: PAGE_SIZE, type: typeFilter === 'all' ? '' : typeFilter })}`,
-      ),
+  const debounced = useDebouncedSearch(search, () => setPage(1))
+  const params = {
+    page,
+    pageSize: PAGE_SIZE,
+    search: debounced,
+    type: typeFilter === 'all' ? '' : typeFilter,
+  }
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['edu', 'learn', 'materials', params],
+    queryFn: () => eduApi<PageData<Material>>(`/api/admin/learn/materials${buildQs(params)}`),
     retry: false,
   })
 
@@ -57,6 +58,7 @@ export default function EduLearnMaterialsPage() {
         title: form.title.trim(),
         type: form.type,
         fileUrl: form.fileUrl.trim() || null,
+        fileSize: Math.round(Number(form.fileSizeKb.trim() || 0) * 1024),
       }
       if (editing)
         return eduApi(`/api/admin/learn/materials/${editing.id}`, {
@@ -93,29 +95,57 @@ export default function EduLearnMaterialsPage() {
     })
   }
   const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  const submit = createRequiredFormSubmit({
-    setErr,
-    requiredValue: form.title,
-    requiredMessage: t('titleRequired'),
-    onSubmit: () => saveMut.mutate(),
-  })
-  const handleDelete = makeDeleteConfirmHandler(t('deleteConfirm'), (id) => deleteMut.mutate(id))
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setErr(null)
+    if (!form.title.trim()) return setErr(t('titleRequired'))
+    const kb = form.fileSizeKb.trim()
+    if (kb && (!Number.isFinite(Number(kb)) || Number(kb) < 0)) {
+      return setErr(t('fileSizeInvalid'))
+    }
+    saveMut.mutate()
+  }
+  function resetFilters() {
+    setSearch('')
+    setTypeFilter('all')
+    setPage(1)
+  }
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
   const noEndpoint = isNotFound(error)
 
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
-      <MaterialsFilter typeFilter={typeFilter} onTypeChange={setTypeFilter} onCreate={openCreate} />
+      <MaterialsFilter
+        search={search}
+        onSearchChange={setSearch}
+        typeFilter={typeFilter}
+        onTypeChange={(v) => {
+          setTypeFilter(v)
+          setPage(1)
+        }}
+        onReset={resetFilters}
+        onCreate={openCreate}
+      />
       <MaterialsTable
         rows={rows}
         isLoading={isLoading}
+        error={error as Error | null}
+        onRetry={() => void refetch()}
         noEndpoint={noEndpoint}
         onEdit={openEdit}
-        onDelete={handleDelete}
+        onDelete={(m) => {
+          void confirmDialog({ title: t('deleteConfirm', { title: m.title }) }).then((ok) => {
+            if (ok) deleteMut.mutate(m.id)
+          })
+        }}
         deletePending={deleteMut.isPending}
       />
       <ListPager

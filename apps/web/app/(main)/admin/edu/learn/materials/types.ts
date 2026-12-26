@@ -15,4 +15,5 @@ export interface MForm {
   title: string
   type: string
   fileUrl: string
+  fileSizeKb: string
 }

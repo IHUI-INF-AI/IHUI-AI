@@ -4033,7 +4033,7 @@
           "createSuccess": "作成しました",
           "createTitle": "資料を作成",
           "delete": "削除",
-          "deleteConfirm": "削除しますか？",
+          "deleteConfirm": "資料「{title}」を削除しますか？削除すると元に戻せません。",
           "deleteSuccess": "削除しました",
           "edit": "編集",
           "editTitle": "資料を編集",
@@ -4058,7 +4058,13 @@
           "typeAudio": "音声",
           "typeDoc": "ドキュメント",
           "typeImage": "画像",
-          "typeOther": "その他"
+          "typeOther": "その他",
+          "searchPlaceholder": "タイトルを検索...",
+          "reset": "リセット",
+          "viewFile": "ファイルを表示",
+          "fieldFileSize": "ファイルサイズ（KB）",
+          "fileSizeInvalid": "ファイルサイズは 0 以上の数値で入力してください。",
+          "loadFailed": "読み込みに失敗しました。再試行してください。"
         },
         "progress": {
           "backToLearn": "学習管理に戻る",
