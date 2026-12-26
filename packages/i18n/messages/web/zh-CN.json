@@ -15334,6 +15334,10 @@
     "topologyViewAriaLabel": "拓扑视图"
   },
   "agentWorkbench": {
+    "loadMore": "加载更多",
+    "deleteConfirmTitle": "删除智能体",
+    "deleteConfirmDesc": "确定删除「{name}」吗？删除后无法恢复。",
+    "deleteSuccess": "已删除",
     "errorLoadFailed": "加载失败",
     "errorNetwork": "网络异常",
     "errorOperation": "操作失败",

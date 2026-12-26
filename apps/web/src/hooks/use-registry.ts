@@ -5,7 +5,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { registryApi } from '@/lib/api-registry'
 import type {
   RegistryItem,
@@ -19,6 +19,9 @@ import type {
   RegistryWorkerStats,
 } from '@ihui/types'
 
+/** 资源更新中心每页条数:页面翻页与请求必须共用同一数值。 */
+export const REGISTRY_PAGE_SIZE = 24
+
 export function useRegistryItems(sort: RegistrySortKey, sourceType?: RegistrySourceType) {
   const [items, setItems] = useState<RegistryItem[]>([])
   const [installedIds, setInstalledIds] = useState<string[]>([])
@@ -26,19 +29,24 @@ export function useRegistryItems(sort: RegistrySortKey, sourceType?: RegistrySou
   const [error, setError] = useState<string | null>(null)
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  const requestSeq = useRef(0)
 
   const refresh = useCallback(async () => {
+    // 快速翻页/切换排序时只采用最后一次请求的结果,避免旧响应覆盖新页面。
+    const seq = ++requestSeq.current
     setLoading(true)
     setError(null)
     try {
-      const res = await registryApi.listItems({ sort, sourceType, page, pageSize: 24 })
+      const res = await registryApi.listItems({ sort, sourceType, page, pageSize: REGISTRY_PAGE_SIZE })
+      if (seq !== requestSeq.current) return
       setItems(res.items)
       setInstalledIds(res.installedIds)
       setTotal(res.total)
     } catch (e) {
+      if (seq !== requestSeq.current) return
       setError(toFriendlyOr(e, '加载失败'))
     } finally {
-      setLoading(false)
+      if (seq === requestSeq.current) setLoading(false)
     }
   }, [sort, sourceType, page])
 
