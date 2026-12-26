@@ -45,6 +45,7 @@ import {
   collectModelMultiplierAnalysis,
 } from '../../services/model-live-analysis.js'
 import { collectLiveModelConnectivity } from '../../services/ai-model-telemetry-v2.js'
+import { buildLiveReconciliation } from '../../services/model-live-reconciliation.js'
 import {
   MAX_PROMOTION_DISCOUNT_MULTIPLIER,
   MIN_PROMOTION_DISCOUNT_MULTIPLIER,
@@ -160,11 +161,23 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
           multiplier: multiplierAnalysis,
           connectivity,
         })
+        const reconciliation = buildLiveReconciliation({
+          generatedAt: profit.generatedAt,
+          profit,
+          allTraffic,
+        })
+        if (!reconciliation.ok) {
+          request.log.error(
+            { anomalies: reconciliation.anomalies, window },
+            '[model-live-reconciliation] 实时监控数据对账发现异常',
+          )
+        }
         return {
           ...profit,
           multiplierAnalysis,
           connectivity,
           allTraffic,
+          reconciliation,
           insights,
           monitorUrl: `/admin/monitor/panels?view=pnl&window=${window}`,
         }

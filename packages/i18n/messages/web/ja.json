@@ -3349,7 +3349,13 @@
           "submit": "採点を提出",
           "subtitle": "主観問題を人手で採点し、評点を確定",
           "title": "成績採点",
-          "totalItems": "{total}"
+          "totalItems": "{total}",
+          "studentAnswer": "学生の解答",
+          "noAnswer": "未解答",
+          "loadFailed": "採点待ち記録の読み込みに失敗しました",
+          "detailLoadFailed": "解答詳細の読み込みに失敗しました",
+          "scoreRequired": "第 {index} 問の点数を入力してください",
+          "scoreInvalid": "第 {index} 問の点数は 0〜{max} の数値で入力してください"
         },
         "index": {
           "cancel": "キャンセル",
