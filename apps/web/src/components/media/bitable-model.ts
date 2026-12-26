@@ -352,7 +352,11 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
         if (view.filterLogic === 'or') next.filterLogic = 'or'
       }
     }
-    if (!next.filters && typeof view.filterFieldId === 'string' && fieldIds.has(view.filterFieldId)) {
+    if (
+      !next.filters &&
+      typeof view.filterFieldId === 'string' &&
+      fieldIds.has(view.filterFieldId)
+    ) {
       next.filterFieldId = view.filterFieldId
       if (
         isBitableFilterOperator(view.filterOp) &&
