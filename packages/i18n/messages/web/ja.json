@@ -37583,9 +37583,7 @@
     "backToHome": "ホームに戻る"
   },
   "mcpProjects": {
-    "title": "拡張ワークベンチ",
-    "store": "ツール拡張",
-    "description": "外部ツールの接続と呼び出し管理"
+    "title": "拡張ワークベンチ"
   },
   "rules": {
     "totalRulesSorted": "合計 {n} 件のルール、優先度の降順で並べ替え",
@@ -49881,36 +49879,6 @@
     "colFingerprint": "フィンガープリント",
     "certificatesEmpty": "今期のアーカイブ証明書はありません。官方渠道代行で納税証明書を取得すると自動的に登録されます。",
     "certificatesHint": "納税証明書と単位・従業員の納付記録は官方原件のみ受付します。索引は「官方渠道代行」の「納税/納付証明書の発行」を使用してください。"
-  },
-  "aiApprovedRules": {
-    "revokeConfirmTitle": "許可ルールを取り消す",
-    "revokeConfirmContentNetwork": "ネットワーク対象「{target}」の許可ルールを取り消しますか？今後アクセスすると再度承認が必要になります。",
-    "revokeConfirmContent": "コマンド接頭辞「{prefix}」の許可ルールを取り消しますか？今後同じコマンドを実行すると再度承認が必要になります。",
-    "sectionCommands": "コマンド接頭辞",
-    "sectionNetwork": "ネットワーク対象",
-    "title": "有効な許可ルール",
-    "refresh": "更新",
-    "description": "承認後に生成された一時的な許可ルールです。ここで確認し、いつでも取り消せます。",
-    "loadFailed": "許可ルールの読み込みに失敗しました",
-    "empty": "有効な許可ルールはありません",
-    "createdAtHeader": "作成日時",
-    "expiresAtHeader": "有効期限",
-    "neverExpires": "無期限",
-    "revoke": "取り消す"
-  },
-  "conversationDetailMode": {
-    "label": "メッセージ表示モード",
-    "steps": "手順",
-    "commands": "コマンド",
-    "narrative": "ナラティブ"
-  },
-  "taskMonitor": {
-    "sections": {
-      "progress": "進捗とコンテキスト",
-      "activity": "実行アクティビティ",
-      "results": "結果と出典",
-      "auxiliary": "補助入口"
-    }
   },
   "officeCollab": {
     "online": "{count} 人がオンライン",
