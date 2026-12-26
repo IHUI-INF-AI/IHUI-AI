@@ -66,10 +66,16 @@ describe('桌面宽视口侧栏预水合折叠兜底(2026-12-27 截图根治)', 
     expect(at).toBeLessThan(CSS.indexOf("html[data-workbench-immersive='true']"))
   })
 
-  it('④ Sidebar 在真实折叠分支提交后才撤标记(恢复偏好前保持兜底)', () => {
+  it('④ Sidebar 在真实折叠分支提交后才撤标记(恢复偏好前保持兜底,且不在同拍重读被持久化 effect 回写的 localStorage)', () => {
     expect(SIDEBAR).toContain("root.hasAttribute('data-sidebar-prehydrate-collapsed')")
     expect(SIDEBAR).toContain("root.removeAttribute('data-sidebar-prehydrate-collapsed')")
-    expect(SIDEBAR).toMatch(/if \(!savedCollapsed \|\| collapsed \|\| isNarrowViewport\) \{/)
+    expect(SIDEBAR).toContain('const savedCollapsedRef = React.useRef<boolean | null>(null)')
+    expect(SIDEBAR).toContain("savedCollapsedRef.current = saved === 'true'")
+    expect(SIDEBAR).toContain('if (savedCollapsedRef.current === null) return')
+    expect(SIDEBAR).toMatch(
+      /if \(!savedCollapsedRef\.current \|\| collapsed \|\| isNarrowViewport\) \{/,
+    )
+    expect(SIDEBAR).not.toMatch(/let savedCollapsed = false/)
     expect(SIDEBAR).toMatch(/\}, \[collapsed, isNarrowViewport\]\)/)
   })
 
