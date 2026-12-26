@@ -60,9 +60,10 @@ export default function EduExamRankingPage() {
   const debounced = useDebouncedSearch(search, () => setPage(1))
   const [page, setPage] = React.useState(1)
 
-  const { data: papersData } = useQuery({
+  const { data: papersData, error: papersError, refetch: refetchPapers } = useQuery({
     queryKey: ['edu', 'exam', 'papers', 'all'],
     queryFn: () => fetchAllAdminExamPapers<Paper>().then((list) => ({ list })),
+    retry: false,
   })
   const papers = papersData?.list ?? []
 
@@ -174,7 +175,15 @@ export default function EduExamRankingPage() {
         rowKey={(r, index) => String(r.id ?? index)}
         loading={isLoading}
         emptyState={
-          error ? (
+          papersError && !paperId ? (
+            <ErrorState
+              dense
+              message={t('loadFailed')}
+              hint={toUserFriendlyMessage(papersError)}
+              onRetry={() => void refetchPapers()}
+              retryLabel={t('retry')}
+            />
+          ) : error ? (
             <ErrorState
               dense
               message={t('loadFailed')}

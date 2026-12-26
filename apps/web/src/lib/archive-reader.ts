@@ -28,6 +28,23 @@ export interface ArchiveListing {
 
 const textDecoder = new TextDecoder('utf-8')
 
+/**
+ * 保守判断一段字节是否像 UTF-8 纯文本。
+ * 只用于归档内"完全无后缀"的条目(GZ 还原出的裸文件名等)在扩展名无法判型时的兜底;
+ * 含 NUL 或非法 UTF-8 的二进制一律返回 false,继续走下载出口。
+ */
+export function looksLikeUtf8Text(bytes: Uint8Array): boolean {
+  if (bytes.length === 0) return true
+  const sample = bytes.length > 65536 ? bytes.subarray(0, 65536) : bytes
+  if (sample.includes(0)) return false
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(sample, { stream: true })
+    return true
+  } catch {
+    return false
+  }
+}
+
 function normalizePath(raw: string): string {
   return raw
     .replace(/\\/g, '/')

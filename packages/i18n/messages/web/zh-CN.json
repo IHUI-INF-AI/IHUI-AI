@@ -3080,7 +3080,8 @@
           "sortOrderInvalid": "排序需为非负整数",
           "videoUrlLabel": "视频地址（可选）",
           "videoUrlTooLong": "视频地址不能超过 512 个字符",
-          "retry": "重试"
+          "retry": "重试",
+          "lessonsLoadFailed": "课程列表加载失败"
         },
         "index": {
           "allStages": "全部阶段",

@@ -33,7 +33,8 @@ import { extractText, getDocumentProxy } from 'unpdf'
 import { parseXlsx, parseXls, parseCsv } from './xlsx-parser.js'
 import { logger } from '../utils/logger.js'
 import { checkMagicNumber } from '../utils/file-type-validator.js'
-import { extOfMime } from '@ihui/shared/utils/file-mime'
+import { extOfMime, mimeOfExt } from '@ihui/shared/utils/file-mime'
+import { fileExtOf } from '@ihui/shared/utils/file-ext'
 import { htmlToPlainText } from '@ihui/shared/utils/html-to-text'
 import { parseWithRustDocparse } from './docparse-bridge.js'
 
@@ -52,6 +53,22 @@ const TEXT_MIMES = new Set([
   'text/html',
   'application/json',
   'text/json',
+  // 2026-12-27 画布文件互通：统一查看器可读的纯文本/结构化数据/邮件档
+  'application/x-ndjson',
+  'application/yaml',
+  'text/yaml',
+  'application/xml',
+  'text/xml',
+  'application/toml',
+  'application/x-subrip',
+  'text/vtt',
+  'application/x-tex',
+  'application/x-bibtex',
+  'text/x-rst',
+  'text/asciidoc',
+  'text/x-diff',
+  'application/x-ipynb+json',
+  'message/rfc822',
 ])
 
 function looksBinary(buffer: Buffer): boolean {
@@ -180,6 +197,29 @@ const JSON_MIME = 'application/json'
 const ODS_MIME = 'application/vnd.oasis.opendocument.spreadsheet'
 const ODP_MIME = 'application/vnd.oasis.opendocument.presentation'
 
+/** 直接按 UTF-8 返回正文的纯文本 MIME（HTML/CSV 仍走各自结构化处理）。 */
+const RAW_TEXT_MIMES = new Set([
+  TEXT_MIME,
+  MD_MIME,
+  TSV_MIME,
+  JSON_MIME,
+  'application/x-ndjson',
+  'application/yaml',
+  'text/yaml',
+  'application/xml',
+  'text/xml',
+  'application/toml',
+  'application/x-subrip',
+  'text/vtt',
+  'application/x-tex',
+  'application/x-bibtex',
+  'text/x-rst',
+  'text/asciidoc',
+  'text/x-diff',
+  'application/x-ipynb+json',
+  'message/rfc822',
+])
+
 /** 走 anydoc 主路径的 MIME 集合(PDF/DOCX 失败可降级,新格式独占)。 */
 const ANYDOC_MIMES = new Set([
   PDF_MIME,
@@ -198,29 +238,11 @@ const ANYDOC_MIMES = new Set([
 /** anydoc 失败后仍有降级实现的 MIME(unpdf / mammoth)。 */
 const ANYDOC_FALLBACK_MIMES = new Set([PDF_MIME, DOCX_MIME])
 
-/** 按文件名后缀推断 MIME(MIME 缺失或 application/octet-stream 时兜底) */
+/** 按文件名后缀推断 MIME(MIME 缺失或 application/octet-stream 时兜底);来源唯一是 shared file-mime。 */
 function detectByExt(filename: string): string {
-  const m = /\.([a-z0-9]+)$/i.exec(filename)
-  const ext = (m?.[1] ?? '').toLowerCase()
-  if (ext === 'pdf') return PDF_MIME
-  if (ext === 'docx') return DOCX_MIME
-  if (ext === 'pptx') return PPTX_MIME
-  if (ext === 'ppt') return PPT_MIME
-  if (ext === 'doc') return DOC_MIME
-  if (ext === 'odt') return ODT_MIME
-  if (ext === 'ods') return ODS_MIME
-  if (ext === 'odp') return ODP_MIME
-  if (ext === 'rtf') return RTF_MIME
-  if (ext === 'epub') return EPUB_MIME
-  if (ext === 'md' || ext === 'markdown') return MD_MIME
-  if (ext === 'txt' || ext === 'log') return TEXT_MIME
-  if (ext === 'html' || ext === 'htm') return HTML_MIME
-  if (ext === 'xlsx' || ext === 'xlsm') return XLSX_MIME
-  if (ext === 'xls') return XLS_MIME
-  if (ext === 'csv') return CSV_MIME
-  if (ext === 'tsv') return TSV_MIME
-  if (ext === 'json' || ext === 'ibase') return JSON_MIME
-  return ''
+  const ext = fileExtOf(filename)
+  if (ext === 'xlsm') return XLSX_MIME_ALT
+  return mimeOfExt(ext, '')
 }
 
 /** 把 HTML 转为纯文本(粗粒度,够 RAG 切片用,避免引入 cheerio) */
@@ -342,7 +364,7 @@ export async function parseDocument(opts: {
     return result.value
   }
 
-  if (mime === MD_MIME || mime === TEXT_MIME || mime === TSV_MIME || mime === JSON_MIME) {
+  if (RAW_TEXT_MIMES.has(mime)) {
     return buffer.toString('utf8')
   }
 

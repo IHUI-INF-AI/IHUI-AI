@@ -4,7 +4,7 @@
 
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
-import { openArchive } from '@/lib/archive-reader'
+import { looksLikeUtf8Text, openArchive } from '@/lib/archive-reader'
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
@@ -97,5 +97,12 @@ describe('archive-reader', () => {
     expect(listing.entries).toHaveLength(1)
     expect(listing.entries[0]).toMatchObject({ path: 'notes.txt', dir: false, size: 15 })
     expect(decoder.decode(await listing.read('notes.txt'))).toBe('plain gzip body')
+  })
+
+  it('无后缀条目的文本兜底嗅探只放行 UTF-8 文本', () => {
+    expect(looksLikeUtf8Text(encoder.encode('纯文本 .text 预览样例'))).toBe(true)
+    expect(looksLikeUtf8Text(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0x01]))).toBe(false)
+    expect(looksLikeUtf8Text(new Uint8Array([0xff, 0xfe, 0xfd]))).toBe(false)
+    expect(looksLikeUtf8Text(new Uint8Array())).toBe(true)
   })
 })

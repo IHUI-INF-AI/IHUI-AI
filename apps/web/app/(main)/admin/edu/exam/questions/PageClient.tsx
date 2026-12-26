@@ -39,6 +39,7 @@ function QuestionsContent() {
   const { data: papersData } = useQuery({
     queryKey: ['edu', 'exam', 'papers', 'all'],
     queryFn: () => fetchAllAdminExamPapers<Paper>().then((list) => ({ list })),
+    retry: false,
   })
   const papers = papersData?.list ?? []
 

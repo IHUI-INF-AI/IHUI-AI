@@ -59,6 +59,33 @@ const MAGIC_EXEMPT: readonly string[] = [
   'json',
   // 2026-12-26 多维表格：.ibase 是统一办公自有的 JSON 结构化文本文件，无容器头。
   'ibase',
+  // 2026-12-27 画布文件互通：统一文件查看器已支持的纯文本/数据/邮件档，无固定容器头。
+  'jsonl',
+  'log',
+  'yaml',
+  'yml',
+  'xml',
+  'toml',
+  'ini',
+  'cfg',
+  'conf',
+  'jsonc',
+  'json5',
+  'srt',
+  'vtt',
+  'lrc',
+  'tex',
+  'bib',
+  'rst',
+  'adoc',
+  'diff',
+  'patch',
+  'mdx',
+  'ipynb',
+  'nfo',
+  'eml',
+  'gltf',
+  'obj',
 ]
 
 /** 每个需要魔数判据的扩展名的正样本(必须与"并集 - MAGIC_EXEMPT"逐项对齐)。 */
@@ -104,6 +131,31 @@ const MAGIC_FIXTURES: Record<string, Buffer> = {
   webm: Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x01, 0x00]),
   // 2026-11-04(同上):m4v 与 m4a/mp4 同 MP4 容器,brand 位为 'M4V '
   m4v: ftypBox('M4V '),
+  // 2026-12-27 画布文件互通:统一文件查看器已支持的图片/归档/3D/字体正样本。
+  avif: Buffer.from('\x00\x00\x00\x1cftypavif\x00\x00\x00\x00', 'latin1'),
+  ico: Buffer.from([0x00, 0x00, 0x01, 0x00, 0x01, 0x00]),
+  tar: (() => {
+    const b = Buffer.alloc(512)
+    b.write('ustar', 257, 'latin1')
+    return b
+  })(),
+  tgz: Buffer.from([0x1f, 0x8b, 0x08, 0x00]),
+  gz: Buffer.from([0x1f, 0x8b, 0x08, 0x00]),
+  glb: Buffer.from('glTF\x02\x00\x00\x00', 'latin1'),
+  stl: Buffer.from('solid canvas-file\n', 'latin1'),
+  ply: Buffer.from('ply\nformat ascii 1.0\n', 'latin1'),
+  dae: Buffer.from(
+    '<?xml version="1.0"?><COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema"></COLLADA>',
+    'utf8',
+  ),
+  fbx: Buffer.from('Kaydara FBX Binary  \x00\x1a\x00', 'latin1'),
+  amf: Buffer.from('<?xml version="1.0"?><amf unit="millimeter"></amf>', 'utf8'),
+  wrl: Buffer.from('#VRML V2.0 utf8\n', 'latin1'),
+  vrml: Buffer.from('#VRML V2.0 utf8\n', 'latin1'),
+  ttf: Buffer.from([0x00, 0x01, 0x00, 0x00, 0x00]),
+  otf: Buffer.from('OTTO\x00\x0c\x00\x80', 'latin1'),
+  woff: Buffer.from('wOFF\x00\x01\x00\x00', 'latin1'),
+  woff2: Buffer.from('wOF2\x00\x01\x00\x00', 'latin1'),
 }
 
 /** 任意二进制垃圾:除豁免类型外,任何扩展名都不许让它通过魔数闸。 */

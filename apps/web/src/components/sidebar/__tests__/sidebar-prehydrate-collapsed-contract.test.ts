@@ -29,15 +29,31 @@ const WEB_ROOT = join(HERE, '..', '..', '..', '..')
 const CSS = readFileSync(join(WEB_ROOT, 'app', 'globals.css'), 'utf8')
 const LAYOUT = readFileSync(join(WEB_ROOT, 'app', 'layout.tsx'), 'utf8')
 const SIDEBAR = readFileSync(join(HERE, '..', 'Sidebar.tsx'), 'utf8')
+const GLOBAL_SHELL = readFileSync(
+  join(WEB_ROOT, 'src', 'components', 'layout', 'GlobalShell.tsx'),
+  'utf8',
+)
+const PREF = readFileSync(join(WEB_ROOT, 'src', 'lib', 'sidebar-preference.ts'), 'utf8')
 const HELPERS = readFileSync(
   join(WEB_ROOT, 'src', 'components', 'ai', 'ai-side-panel.helpers.tsx'),
   'utf8',
 )
+const BRAND_DEFERRED = readFileSync(
+  join(WEB_ROOT, 'src', 'components', 'ai', 'brand-icon-deferred.tsx'),
+  'utf8',
+)
+const MODEL_SELECTOR_PARTS = readFileSync(
+  join(WEB_ROOT, 'src', 'components', 'chat', 'model-selector-parts.tsx'),
+  'utf8',
+)
 
-describe('桌面宽视口侧栏预水合折叠兜底(2026-12-27 截图根治)', () => {
-  it('① 内联脚本只在 sidebar-collapsed=true 时打预水合折叠标记(与压窄宽度同一分支)', () => {
+describe('桌面宽视口侧栏折叠根治(2026-12-27 服务端首屏 + 预水合兜底)', () => {
+  it('① 内联脚本兜底:localStorage 旧偏好回写 cookie,折叠时(含只有 cookie)压窄宽度并打预水合折叠标记', () => {
+    expect(LAYOUT).toContain("localStorage.getItem('sidebar-collapsed')")
+    expect(LAYOUT).toContain("document.cookie='sidebar-collapsed='+_sl")
+    expect(LAYOUT).toContain('sidebar-collapsed=(true|false)')
     expect(LAYOUT).toMatch(
-      /if\(localStorage\.getItem\('sidebar-collapsed'\)==='true'\)\{d\.style\.setProperty\('--sidebar-width','\$\{rnGeometry\.sidebarCollapsedWidth\}px'\);d\.setAttribute\('data-sidebar-prehydrate-collapsed','true'\);\}/,
+      /if\(_sc==='true'\|\|\(_sc===null&&_sl==='true'\)\)\{d\.style\.setProperty\('--sidebar-width','\$\{rnGeometry\.sidebarCollapsedWidth\}px'\);d\.setAttribute\('data-sidebar-prehydrate-collapsed','true'\);\}/,
     )
   })
 
@@ -66,24 +82,48 @@ describe('桌面宽视口侧栏预水合折叠兜底(2026-12-27 截图根治)', 
     expect(at).toBeLessThan(CSS.indexOf("html[data-workbench-immersive='true']"))
   })
 
-  it('④ Sidebar 在真实折叠分支提交后才撤标记(恢复偏好前保持兜底,且不在同拍重读被持久化 effect 回写的 localStorage)', () => {
+  it('④ Sidebar 用 SSR 传入的 initialCollapsed 作初值;真实折叠态提交后才撤标记;偏好读写走单一出口', () => {
+    expect(SIDEBAR).toContain('initialCollapsed = false')
+    expect(SIDEBAR).toContain('React.useState(initialCollapsed)')
     expect(SIDEBAR).toContain("root.hasAttribute('data-sidebar-prehydrate-collapsed')")
     expect(SIDEBAR).toContain("root.removeAttribute('data-sidebar-prehydrate-collapsed')")
-    expect(SIDEBAR).toContain('const savedCollapsedRef = React.useRef<boolean | null>(null)')
-    expect(SIDEBAR).toContain("savedCollapsedRef.current = saved === 'true'")
-    expect(SIDEBAR).toContain('if (savedCollapsedRef.current === null) return')
+    expect(SIDEBAR).toContain('const bootCollapsedRef = React.useRef<boolean | null>(null)')
+    expect(SIDEBAR).toContain('bootCollapsedRef.current = saved ?? initialCollapsedRef.current')
+    expect(SIDEBAR).toContain('if (bootCollapsedRef.current === null) return')
     expect(SIDEBAR).toMatch(
-      /if \(!savedCollapsedRef\.current \|\| collapsed \|\| isNarrowViewport\) \{/,
+      /if \(collapsed === bootCollapsedRef\.current \|\| isNarrowViewport\) \{/,
     )
-    expect(SIDEBAR).not.toMatch(/let savedCollapsed = false/)
+    expect(SIDEBAR).toContain('writeSidebarCollapsed(collapsed)')
+    expect(SIDEBAR).not.toMatch(/localStorage\.setItem\('sidebar-collapsed'/)
     expect(SIDEBAR).toMatch(/\}, \[collapsed, isNarrowViewport\]\)/)
   })
 
-  it('⑤ AI 面板品牌图标预水合占位直出真实 logo,不再留空槽', () => {
-    const start = HELPERS.indexOf('function BrandIconDeferred')
-    const body = HELPERS.slice(start)
-    expect(body).toMatch(/src="\/images\/logo-36\.png[^"]*"/)
-    expect(body).not.toContain('bg-muted')
+  it('⑤ 品牌图标占位唯一真相源:直出真实 logo 不留空槽,AI 面板与模型选择器共用同一份', () => {
+    const start = BRAND_DEFERRED.indexOf('function BrandIconDeferred')
+    expect(start).toBeGreaterThan(-1)
+    expect(BRAND_DEFERRED).toMatch(/src="\/images\/logo-36\.png[^"]*"/)
+    expect(BRAND_DEFERRED).not.toContain('bg-muted')
+    // 两个消费方都只是 re-export,不许再各写一份占位实现
+    expect(HELPERS).toContain("from '@/components/ai/brand-icon-deferred'")
+    expect(HELPERS).not.toContain('function BrandIconDeferred')
+    expect(MODEL_SELECTOR_PARTS).toContain("from '@/components/ai/brand-icon-deferred'")
+    expect(MODEL_SELECTOR_PARTS).not.toContain('function BrandIconDeferred')
+    expect(MODEL_SELECTOR_PARTS).not.toMatch(/const\s+BrandIconLazy\s*=\s*dynamic\(/)
+    // SSR 与水合首帧都必须直出真实 logo(mounted 门控),不能依赖 next/dynamic(ssr:false) 的 null
+    expect(BRAND_DEFERRED).toContain('React.useState(false)')
+    expect(BRAND_DEFERRED).toMatch(/if \(!mounted\) \{\s*return <BrandIconPlaceholder/)
+  })
+
+  it('⑥ 服务端首屏:RootLayout 读折叠 cookie → GlobalShell → Sidebar 初值,SSR 直接输出折叠态;偏好唯一出口双写 localStorage+cookie', () => {
+    expect(PREF).toContain("export const SIDEBAR_KEY = 'sidebar-collapsed'")
+    expect(PREF).toContain('export const SIDEBAR_COOKIE_MAX_AGE = 31536000')
+    expect(PREF).toMatch(
+      /export function writeSidebarCollapsed\(value: boolean\): void \{[\s\S]*localStorage\.setItem\(SIDEBAR_KEY, String\(value\)\)[\s\S]*document\.cookie = buildSidebarCookie\(value\)/,
+    )
+    expect(LAYOUT).toContain('parseSidebarCollapsed(cookieStore?.get(SIDEBAR_KEY)?.value) ?? false')
+    expect(LAYOUT).toContain('<GlobalShell initialSidebarCollapsed={initialSidebarCollapsed}>')
+    expect(GLOBAL_SHELL).toContain('initialSidebarCollapsed = false')
+    expect(GLOBAL_SHELL).toContain('initialCollapsed={initialSidebarCollapsed}')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

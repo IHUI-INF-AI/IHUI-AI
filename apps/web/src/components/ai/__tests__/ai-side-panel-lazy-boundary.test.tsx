@@ -34,10 +34,12 @@ function readRepo(relPath: string): string {
 }
 
 const HOST_REL = 'src/components/ai/ai-side-panel.tsx'
-/** 2026-12-11 拆分：BrandIconDeferred / BrandIconLazy 搬到同目录辅助件（动态导入口径不变） */
+/** 2026-12-11 拆分:BrandIconDeferred/BrandIconLazy 先搬到同目录辅助件;2026-12-27 单一真相源收敛到 brand-icon-deferred.tsx(辅助件只 re-export)。 */
 const HELPER_REL = 'src/components/ai/ai-side-panel.helpers.tsx'
+const BRAND_DEFERRED_REL = 'src/components/ai/brand-icon-deferred.tsx'
 const HOST_SRC = readRepo(HOST_REL)
 const HELPER_SRC = readRepo(HELPER_REL)
+const BRAND_DEFERRED_SRC = readRepo(BRAND_DEFERRED_REL)
 
 /** 懒加载边界内的模块(改动 2 点名的 8 个,2026-11-08 起 question-dialog 已退场 → 7 个) */
 const LAZY_MODULES = [
@@ -144,7 +146,11 @@ function collectImports(src: string): ImportSite[] {
 }
 
 const IMPORTS = collectImports(HOST_SRC)
-const ALL_IMPORTS = [...IMPORTS, ...collectImports(HELPER_SRC)]
+const ALL_IMPORTS = [
+  ...IMPORTS,
+  ...collectImports(HELPER_SRC),
+  ...collectImports(BRAND_DEFERRED_SRC),
+]
 
 describe('AISidePanel 懒加载边界 · L0 判定器自证', () => {
   it('判定器抓到了足够多的 import 位点(防"静态分析空转导致后续断言恒绿")', () => {
@@ -198,7 +204,7 @@ describe('AISidePanel 懒加载边界 · L1 懒加载模块不得改回静态 im
   })
 
   it('每个 dynamic(...) 都带 ssr:false(与 GlobalShell 的 ssr:false 语义一致)', () => {
-    const code = blankBlockComments(HOST_SRC)
+    const code = blankBlockComments(`${HOST_SRC}\n${HELPER_SRC}\n${BRAND_DEFERRED_SRC}`)
     for (const mod of LAZY_MODULES) {
       if (mod === TYPE_ONLY_ALLOWED) continue // brand-icon 走 React.lazy,不是 dynamic()
       const idx = code.indexOf(`import('${mod}')`)
@@ -206,11 +212,11 @@ describe('AISidePanel 懒加载边界 · L1 懒加载模块不得改回静态 im
       const tail = code.slice(idx, idx + 200)
       expect(tail, `${mod} 的 dynamic 调用应带 ssr: false`).toMatch(/ssr:\s*false/)
     }
-    // brand-icon 的动态导入在辅助件里，同样必须 ssr:false
-    const helperCode = blankBlockComments(HELPER_SRC)
-    const brandIdx = helperCode.indexOf("import('@/components/ai/brand-icon')")
+    // brand-icon 的动态导入在唯一真相源 brand-icon-deferred.tsx 里,同样必须 ssr:false
+    const deferredCode = blankBlockComments(BRAND_DEFERRED_SRC)
+    const brandIdx = deferredCode.indexOf("import('@/components/ai/brand-icon')")
     expect(brandIdx).toBeGreaterThan(-1)
-    expect(helperCode.slice(brandIdx, brandIdx + 200)).toMatch(/ssr:\s*false/)
+    expect(deferredCode.slice(brandIdx, brandIdx + 200)).toMatch(/ssr:\s*false/)
   })
 })
 
@@ -245,30 +251,38 @@ describe('AISidePanel 懒加载边界 · L2 inferVendor 来自零依赖模块', 
 
 describe('AISidePanel 懒加载边界 · L3 BrandIconDeferred 等尺寸占位(真实品牌图)', () => {
   const anchor = 'function BrandIconDeferred'
-  const start = HELPER_SRC.indexOf(anchor)
+  const start = BRAND_DEFERRED_SRC.indexOf(anchor)
 
-  it('存在 BrandIconDeferred(dynamic + Suspense 包装体)', () => {
-    expect(start, '应定义 BrandIconDeferred').toBeGreaterThan(-1)
-    expect(HELPER_SRC).toMatch(/const\s+BrandIconLazy\s*=\s*dynamic\(/)
+  it('存在 BrandIconDeferred(dynamic + Suspense 包装体,单一真相源 brand-icon-deferred.tsx)', () => {
+    expect(start, '应在 brand-icon-deferred.tsx 定义 BrandIconDeferred').toBeGreaterThan(-1)
+    expect(BRAND_DEFERRED_SRC).toMatch(/const\s+BrandIconLazy\s*=\s*dynamic\(/)
+    expect(HELPER_SRC, 'AI 面板辅助件只 re-export,不得再留第二份实现').toContain(
+      "from '@/components/ai/brand-icon-deferred'",
+    )
+    expect(HELPER_SRC).not.toContain('function BrandIconDeferred')
   })
 
   it('fallback 占位按 size 设宽高并直出真实 logo 图(加载完成时不跳动、不留空槽)', () => {
     expect(start).toBeGreaterThan(-1)
-    const end = HELPER_SRC.indexOf('\n}', start)
+    const end = BRAND_DEFERRED_SRC.indexOf('\n}', start)
     expect(end, 'BrandIconDeferred 函数体应有结束').toBeGreaterThan(start)
-    const body = HELPER_SRC.slice(start, end)
+    const body = BRAND_DEFERRED_SRC.slice(start, end)
 
     // 2026-12-27 李总截图根治:旧占位是 bg-muted 空方块,暗色面板里肉眼就是空白 logo 槽;
     // 现改为同尺寸直出真实品牌图 logo-36.png(SSR 可直出,预水合不再空洞)。
-    expect(body, 'fallback 应渲染 <span> 占位容器').toMatch(/<span/)
-    expect(body, '占位不得被读屏命中').toMatch(/aria-hidden/)
-    expect(body, '占位应按 size 设宽高').toMatch(
+    expect(BRAND_DEFERRED_SRC, 'fallback 应渲染 <span> 占位容器').toMatch(/<span/)
+    expect(BRAND_DEFERRED_SRC, '占位不得被读屏命中').toMatch(/aria-hidden/)
+    expect(BRAND_DEFERRED_SRC, '占位应按 size 设宽高').toMatch(
       /style=\{\{\s*width:\s*size\s*,\s*height:\s*size\s*\}\}/,
     )
-    expect(body, '占位内应直出真实品牌图').toMatch(
+    expect(BRAND_DEFERRED_SRC, '占位内应直出真实品牌图').toMatch(
       /<img[\s\S]*src="\/images\/logo-36\.png[^"]*"[\s\S]*width=\{size\}[\s\S]*height=\{size\}/,
     )
-    expect(body, '不得退回空方块占位').not.toContain('bg-muted')
+    expect(BRAND_DEFERRED_SRC, '不得退回空方块占位').not.toContain('bg-muted')
+    expect(
+      body,
+      'SSR/水合首帧 mounted=false 必须直接返回真实 logo 占位(dynamic ssr:false 服务端只吐 null)',
+    ).toMatch(/if \(!mounted\) \{\s*return <BrandIconPlaceholder/)
     expect(body, '应挂 React.Suspense 边界').toMatch(/React\.Suspense/)
     expect(body, '应把 size/className/vendor/fallbackIcon 透传给懒加载图标').toMatch(
       /<BrandIconLazy[\s\S]*size=\{size\}/,
