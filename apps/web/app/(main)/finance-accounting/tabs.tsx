@@ -386,13 +386,26 @@ interface IncomeStatement {
 }
 
 /** 报表与结账:试算平衡 + 资产负债表 + 利润表 + 期末结账 */
-export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
+export function ReportsTab({
+  ledgers,
+  initialLedgerId,
+  initialPeriod,
+}: {
+  ledgers: FinLedger[]
+  initialLedgerId?: string
+  initialPeriod?: string
+}) {
   const t = useTranslations('finAccounting')
   const qc = useQueryClient()
-  const [ledgerId, setLedgerId] = React.useState('')
+  const [ledgerId, setLedgerId] = React.useState(initialLedgerId ?? '')
   const ledger = ledgers.find((l) => l.id === ledgerId)
-  const [period, setPeriod] = React.useState('')
+  const [period, setPeriod] = React.useState(initialPeriod ?? '')
   const effectivePeriod = period || ledger?.currentPeriod || ''
+  const [confirmAction, setConfirmAction] = React.useState<'close' | 'reopen' | null>(null)
+
+  React.useEffect(() => {
+    setConfirmAction(null)
+  }, [ledgerId, effectivePeriod])
 
   const tbQ = useQuery({
     queryKey: ['fin', 'tb', ledgerId, effectivePeriod],
@@ -431,6 +444,8 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
       }),
     onSuccess: () => {
       toast.success(t('actionDone'))
+      setConfirmAction(null)
+      setPeriod('')
       qc.invalidateQueries({ queryKey: ['fin'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -462,7 +477,7 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
           size="sm"
           variant="outline"
           disabled={!ledgerId || !effectivePeriod}
-          onClick={() => closeMut.mutate('close')}
+          onClick={() => setConfirmAction('close')}
         >
           {t('closePeriod')}
         </Button>
@@ -470,11 +485,36 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
           size="sm"
           variant="outline"
           disabled={!ledgerId || !effectivePeriod}
-          onClick={() => closeMut.mutate('reopen')}
+          onClick={() => setConfirmAction('reopen')}
         >
           {t('reopenPeriod')}
         </Button>
       </div>
+
+      {confirmAction && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-label">
+          <span className="min-w-0 flex-1 leading-relaxed">
+            {confirmAction === 'close'
+              ? `确认对「${ledger?.name ?? ''}」的 ${effectivePeriod} 期间结账？系统会生成损益结转凭证并推进到下一期间。`
+              : `确认反结账「${ledger?.name ?? ''}」的 ${effectivePeriod} 期间？反结账会退回当前期间，可能影响已生成的报表和申报数据，请谨慎操作。`}
+          </span>
+          <Button
+            size="sm"
+            disabled={closeMut.isPending}
+            onClick={() => closeMut.mutate(confirmAction)}
+          >
+            {confirmAction === 'close' ? '确认结账' : '确认反结账'}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={closeMut.isPending}
+            onClick={() => setConfirmAction(null)}
+          >
+            取消
+          </Button>
+        </div>
+      )}
 
       {!ledgerId ? (
         <Empty text={t('needLedger')} />
