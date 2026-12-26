@@ -32,3 +32,19 @@ describe('Loading 共享加载态唯一实现', () => {
     expect(html).toContain('处理中')
   })
 })
+
+
+describe('Loading iconOnly 图标体型', () => {
+  it('只渲染旋转图标本体，尺寸与调用方类名可合并且不强制灰字色', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(Loading, { iconOnly: true, size: 'sm', className: 'shrink-0' }),
+    )
+    expect(html).toContain('animate-spin')
+    expect(html).toContain('h-4')
+    expect(html).toContain('w-4')
+    expect(html).toContain('shrink-0')
+    expect(html).toContain('aria-hidden="true"')
+    expect(html).not.toContain('flex items-center')
+    expect(html).not.toContain('text-muted-foreground')
+  })
+})

@@ -44,12 +44,14 @@ type PreviewKind =
   | 'email'
   | 'download'
 
-/** 图片档:从 shared 图片 MIME 档派生,svg/avif/ico 仅渲染。 */
+/** 图片档:从 shared 图片 MIME 档派生,svg/avif/ico/tif/tiff 仅渲染。 */
 const IMAGE_EXTS: ReadonlySet<string> = new Set([
   ...Object.keys(UPLOAD_IMAGE_MIME_BY_EXT),
   'svg',
   'avif',
   'ico',
+  'tif',
+  'tiff',
 ])
 /** 视频档:全仓唯一“档 → 视频渲染器”判据;能力口径仍以 shared 媒体 MIME 档为准。 */
 const VIDEO_EXTS: ReadonlySet<string> = new Set(['mp4', 'webm', 'mov', 'm4v', 'ogg'])

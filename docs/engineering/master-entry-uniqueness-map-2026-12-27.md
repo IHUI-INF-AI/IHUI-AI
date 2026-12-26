@@ -74,4 +74,9 @@
   - RN 宿主 `apps/mobile-rn/src/screens/MasterScreen.tsx` 注入 `Subagents / AiOrchestration / AgentRuntime / AgentTimeline` 四个原生路由；小程序 `apps/miniapp-taro/src/pages/master/index.tsx` 注入四个分包页面。
   - i18n：web 五语言 `masterQuickLinks` + shared 五语言 `master.more` 各增 5 个键。
   - 验证：共享包 master 测试 4 passed；web `MasterAssistantPanel` 8 passed；`@ihui/i18n` 131 passed；web tsc 0 错；真实页面（桌面 AI 面板总管模式 + `/m/master`）截图确认「智能体运营」组与四个入口，点「子智能体派单」落在 `/subagents`。
-- **下一步（未动）**：P1-2（把「键 + 分组」沉淀到 `@ihui/shared` 单一真相源）、P2-3（巨组件拆分）、P2-4（实时感卡片化）、P3（三端对账）。
+- **P1-2 已落地（2026-12-27，提交 `c8abc9ffbd`，三端同批）**：总管入口的「键 + 分组」上收 `@ihui/shared` 单一真相源——
+  - 新增 `packages/shared/src/master/entry-catalog.ts`：入口键全集 20 枚（`MASTER_ENTRY_KEYS`）、Web 快捷入口有序键表（`MASTER_QUICK_LINK_KEYS`）、常驻四键（`MASTER_PINNED_KEYS`）、Web「更多」三组（`MASTER_MORE_GROUPS`）、手机端「更多」抽屉五组（`MASTER_SHEET_GROUPS`），自 `packages/shared/src/master/index.ts` 导出。
+  - Web `master-quick-links.ts` 改为从 shared 键表派生，本文件只留 href / testId / 图标 / 文案键映射；`MASTER_PINNED_KEYS` 与 `MASTER_MORE_GROUPS` 直接取 shared；`MasterAssistantQuickLinks` 与 `/m/master` 零改动、页面展示零变化。
+  - RN/小程序 `MasterMoreSheet` 改为按 shared `MASTER_SHEET_GROUPS` 渲染分组，只按 key 登记回调 / 图标 / 角标，原有分组、顺序、文案与角标逻辑全部保留。
+  - 测试：新增 `packages/shared/src/master/__tests__/entry-catalog.test.ts` 5 条（键全集无重复、两端清单只引用已登记键、Web 三组恰好覆盖非驻留入口、手机端五组覆盖除 artifacts 外全部入口、两端「智能体运营」组键一致）；`@ihui/rn-app` master-more 4 文件 29 passed、web `MasterAssistantPanel` 通过、本地化守卫 `master-quick-links` 用例通过；真实页面截图确认桌面总管面板与 `/m/master`「更多」菜单与上一轮一致。
+- **下一步（未动）**：P2-3（巨组件拆分）、P2-4（实时感卡片化）、P3（三端逐项对账）。
