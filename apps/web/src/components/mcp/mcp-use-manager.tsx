@@ -12,8 +12,6 @@ import { Activity, CheckCircle2, Clock, Loader2 } from 'lucide-react'
 
 import {
   Button,
-  Card,
-  CardContent,
   Select,
   SelectContent,
   SelectItem,
