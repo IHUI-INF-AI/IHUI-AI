@@ -22,6 +22,7 @@ import {
 import { searchShareUsers } from '../src/services/relay-magpie-artifacts-share-live.js'
 import {
   GeminiLiveBridge,
+  callRealtimeProxyForUrl,
   resolveCallRealtimeTarget,
   setCallRealtimeSocketFactoryForTest,
 } from '../src/services/relay-magpie-artifacts-call-realtime.js'
@@ -292,6 +293,23 @@ describe('B548 boundary 3: Gemini Live realtime call bridge', () => {
       this.emit('close')
     }
   }
+
+  it('uses MAGPIE_CALL_REALTIME_PROXY without a global PROXY_URL', () => {
+    const savedLive = process.env.MAGPIE_CALL_REALTIME_PROXY
+    const savedProxy = process.env.PROXY_URL
+    try {
+      process.env.MAGPIE_CALL_REALTIME_PROXY = 'http://127.0.0.1:7890'
+      delete process.env.PROXY_URL
+      expect(
+        callRealtimeProxyForUrl('wss://generativelanguage.googleapis.com/ws/live'),
+      ).toBe('http://127.0.0.1:7890')
+    } finally {
+      if (savedLive === undefined) delete process.env.MAGPIE_CALL_REALTIME_PROXY
+      else process.env.MAGPIE_CALL_REALTIME_PROXY = savedLive
+      if (savedProxy === undefined) delete process.env.PROXY_URL
+      else process.env.PROXY_URL = savedProxy
+    }
+  })
 
   it('speaks the Gemini Live setup/audio protocol and falls back cleanly when disabled', async () => {
     process.env.MAGPIE_CALL_REALTIME = 'off'
