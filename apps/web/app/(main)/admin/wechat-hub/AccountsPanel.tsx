@@ -23,7 +23,7 @@ import { readWechatPushHealth, WECHAT_STATUS_DOT_CLASS, WechatStatusBadge } from
 import { wechatHubApi } from './wechat-hub-api'
 import { formatWechatMonthDayTime } from './format-time'
 import { AiAlert } from '@/components/ai/ai-assist'
-import { Tooltip } from '@/components/feedback'
+import { Tooltip, confirmDialog } from '@/components/feedback'
 
 /** 账号是否已接入 AI 总管（metadata.master.enabled === true）。 */
 function isMasterEnabled(metadata: Record<string, unknown>): boolean {
@@ -57,6 +57,7 @@ export default function AccountsPanel({
 }) {
   const t = useTranslations('admin.wechatAccountsPanel')
   const tCommon = useTranslations('admin.wechatCommon')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const [qrAccountId, setQrAccountId] = React.useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<WechatAccountView | null>(null)
@@ -199,7 +200,16 @@ export default function AccountsPanel({
                         size="sm"
                         variant="outline"
                         disabled={busy}
-                        onClick={() => disconnectMutation.mutate(account.id)}
+                        onClick={() => {
+                          void confirmDialog({
+                            title: t('disconnect'),
+                            content: tc('confirmIrreversibleDesc'),
+                            confirmText: t('disconnect'),
+                            variant: 'danger',
+                          }).then((ok) => {
+                            if (ok) disconnectMutation.mutate(account.id)
+                          })
+                        }}
                       >
                         {disconnectMutation.isPending ? (
                           <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />

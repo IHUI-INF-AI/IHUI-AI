@@ -198,8 +198,8 @@ export default function RegistryPage() {
           totalPages={totalPages}
           onPrev={() => setPage(Math.max(1, page - 1))}
           onNext={() => setPage(page + 1)}
-          prevLabel={tdt('prevPage')}
-          nextLabel={tdt('nextPage')}
+          prevLabel={tdt('prevPageAriaLabel')}
+          nextLabel={tdt('nextPageAriaLabel')}
         />
       ) : null}
 

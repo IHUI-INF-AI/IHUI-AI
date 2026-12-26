@@ -19,6 +19,7 @@ import { Card, Empty, StatusBadge, field } from './tabs'
 import { ReconCard } from './recon-card'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
+import { confirmDialog } from '@/components/feedback'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 interface FinInvoice {
@@ -60,6 +61,7 @@ export function DocsTab({
   initialLedgerId?: string
 }) {
   const t = useTranslations('finAccounting')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const [ledgerId, setLedgerId] = React.useState(initialLedgerId ?? '')
   const ledger = ledgers.find((l) => l.id === ledgerId)
@@ -410,7 +412,16 @@ export function DocsTab({
           )}
           <IconDeleteButton
             className="inline-flex items-center gap-0.5 text-size-caption text-destructive underline"
-            onClick={() => deleteInvoiceMut.mutate(r.id)}
+            onClick={() => {
+              void confirmDialog({
+                title: t('remove'),
+                content: tc('confirmIrreversibleDesc'),
+                confirmText: t('remove'),
+                variant: 'danger',
+              }).then((ok) => {
+                if (ok) deleteInvoiceMut.mutate(r.id)
+              })
+            }}
             iconClassName={'h-3 w-3'}
           >
             {t('remove')}

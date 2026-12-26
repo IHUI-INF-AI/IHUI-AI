@@ -165,8 +165,8 @@ export default function ChatHistoryPage() {
               totalPages={totalPages}
               onPrev={() => setPage((p) => Math.max(1, p - 1))}
               onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
-              prevLabel={tdt('prevPage')}
-              nextLabel={tdt('nextPage')}
+              prevLabel={tdt('prevPageAriaLabel')}
+              nextLabel={tdt('nextPageAriaLabel')}
             />
           )}
         </>

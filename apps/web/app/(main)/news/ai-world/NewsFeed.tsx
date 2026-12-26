@@ -23,6 +23,7 @@ import {
 import { Flame } from '@/components/icons/lucide-safe'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { useDebounce } from '@/hooks/use-debounce'
 import { useNewsReadIds } from '@ihui/shared/hooks/use-news-read-ids'
 import { useNewsFavorites } from '@ihui/shared/hooks/use-news-favorites'
 import { formatNumber } from '@/lib/format'
@@ -212,6 +213,8 @@ export function NewsFeed() {
   const [scope, setScope] = React.useState<ScopeKey>('selected')
   const [category, setCategory] = React.useState('')
   const [search, setSearch] = React.useState('')
+  // 搜索框原来直接进无限列表的 queryKey，每敲一个字都会发一次服务端请求；统一防抖 300ms。
+  const debouncedSearch = useDebounce(search, 300)
   const [onlyUnread, setOnlyUnread] = React.useState(false)
   const pageSize = 18
   const { readIds, markRead } = useNewsReadIds(NEWS_WEB_STORAGE)
@@ -251,13 +254,13 @@ export function NewsFeed() {
     fetchNextPage,
     hasNextPage,
   } = useInfiniteQuery({
-    queryKey: ['ai-world-news-list', scope, category, search],
+    queryKey: ['ai-world-news-list', scope, category, debouncedSearch],
     queryFn: ({ pageParam }) =>
       fetchAiWorldNews({
         provider: scopeConfig.provider,
         window: scopeConfig.window,
         newsCategory: scope === 'all' ? undefined : category || undefined,
-        search: search.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
         order: 'latest',
         limit: pageSize,
         offset: pageParam,
@@ -447,7 +450,7 @@ export function NewsFeed() {
             <div className="text-body text-muted-foreground">
               {onlyUnread
                 ? t('emptyUnread')
-                : search
+                : debouncedSearch
                   ? t('emptySearchNew')
                   : scope === 'selected'
                     ? t('emptySelectedNew')

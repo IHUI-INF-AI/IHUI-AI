@@ -16,6 +16,7 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { AdminTablePage, DataTable, type Column } from '@/components/common'
+import { useDebounce } from '@/hooks/use-debounce'
 
 interface AuthRecord {
   id: string
@@ -44,12 +45,13 @@ export default function AdminOAuthAuditPage() {
   const t = useTranslations('admin.oauthAudit')
   const [search, setSearch] = React.useState('')
   const [status, setStatus] = React.useState('all')
+  const debouncedSearch = useDebounce(search.trim(), 300)
 
   const { data: list = [], isLoading } = useQuery({
-    queryKey: ['admin', 'oauth', 'audit', search, status],
+    queryKey: ['admin', 'oauth', 'audit', debouncedSearch, status],
     queryFn: () => {
       const qs = new URLSearchParams()
-      if (search) qs.set('search', search)
+      if (debouncedSearch) qs.set('search', debouncedSearch)
       if (status !== 'all') qs.set('status', status)
       return apiOrThrow<{ list: AuthRecord[] }>(`/api/admin/oauth/audit?${qs.toString()}`).then(
         (d) => d.list ?? [],

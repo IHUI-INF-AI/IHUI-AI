@@ -14,7 +14,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useMutation } from '@tanstack/react-query'
 import { Loader2, RefreshCw, UserMinus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { Alert } from '@/components/feedback'
+import { Alert, confirmDialog } from '@/components/feedback'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -32,6 +32,7 @@ export default function ContactPlatformActions({
   onChanged: () => void
 }) {
   const t = useTranslations('admin.wechatContactActions') as unknown as TFn
+  const tc = useTranslations('common')
   const syncMutation = useMutation({
     mutationFn: () => wechatHubApi.syncContacts(accountId),
     onSuccess: onChanged,
@@ -61,7 +62,16 @@ export default function ContactPlatformActions({
           <Button
             size="sm"
             variant="outline"
-            onClick={() => remoteDeleteMutation.mutate(contactId)}
+            onClick={() => {
+              void confirmDialog({
+                title: t('deleteFriend'),
+                content: tc('confirmIrreversibleDesc'),
+                confirmText: t('deleteFriend'),
+                variant: 'danger',
+              }).then((ok) => {
+                if (ok) remoteDeleteMutation.mutate(contactId)
+              })
+            }}
             disabled={remoteDeleteMutation.isPending}
           >
             {remoteDeleteMutation.isPending ? (

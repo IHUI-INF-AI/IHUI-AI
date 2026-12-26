@@ -13,8 +13,10 @@ import { Loader2, ArrowLeft, Sparkles } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatYuan } from '@/lib/display-currency'
+import * as React from 'react'
 import { Avatar, Badge, Card, CardContent } from '@ihui/ui-react'
-import { PageShell } from '@/components/common'
+import { ListPager, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
@@ -48,11 +50,16 @@ interface AgentsData {
   total: number
 }
 
+const AGENTS_PAGE_SIZE = 24
+
 /** 智能体分类详情（Web 原生版，2026-12-20 收口）。 */
 export default function AgentCategoryDetailPage() {
   const params = useParams<{ id: string }>()
   const locale = useLocale()
   const t = useTranslations('agentsCategoriesPage')
+  const tc = useTranslations('common')
+  const tdt = useTranslations('dataTable')
+  const [page, setPage] = React.useState(1)
 
   const {
     data: category,
@@ -64,11 +71,16 @@ export default function AgentCategoryDetailPage() {
     enabled: !!params.id,
   })
 
-  const { data: agentsData } = useQuery({
-    queryKey: ['agents', 'list', params.id],
+  const {
+    data: agentsData,
+    isError: agentsError,
+    error: agentsErrorObj,
+    refetch: refetchAgents,
+  } = useQuery({
+    queryKey: ['agents', 'list', params.id, page],
     queryFn: () =>
       apiOrThrow<AgentsData>(
-        `/api/agents/list?categoryId=${params.id}&status=published&page=1&pageSize=100`,
+        `/api/agents/list?categoryId=${params.id}&status=published&page=${page}&pageSize=${AGENTS_PAGE_SIZE}`,
       ),
     enabled: !!params.id,
   })
@@ -76,6 +88,8 @@ export default function AgentCategoryDetailPage() {
   const dateFmt = createDateFormatter(locale, 'yearMonthDay')
 
   const agents = agentsData?.list ?? []
+  const total = agentsData?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / AGENTS_PAGE_SIZE))
 
   if (isLoading) {
     return (
@@ -159,7 +173,14 @@ export default function AgentCategoryDetailPage() {
           </span>
         </div>
 
-        {agentsData ? (
+        {agentsError ? (
+          <ErrorState
+            message={tc('loadFailed')}
+            hint={toUserFriendlyMessage(agentsErrorObj)}
+            onRetry={() => void refetchAgents()}
+            retryLabel={tc('retry')}
+          />
+        ) : agentsData ? (
           agents.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-xl py-8">
               <Sparkles className="h-8 w-8 text-muted-foreground/40" />
@@ -210,6 +231,17 @@ export default function AgentCategoryDetailPage() {
             {t('loadingAgents')}
           </div>
         )}
+        {!agentsError && total > AGENTS_PAGE_SIZE ? (
+          <ListPager
+            summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+            page={page}
+            totalPages={totalPages}
+            onPrev={() => setPage((p) => Math.max(1, p - 1))}
+            onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+            prevLabel={tdt('prevPageAriaLabel')}
+            nextLabel={tdt('nextPageAriaLabel')}
+          />
+        ) : null}
       </div>
     </PageShell>
   )

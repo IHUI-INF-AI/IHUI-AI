@@ -221,7 +221,19 @@ const privateLetterRoutes: FastifyPluginAsync = async (server) => {
       .orderBy(desc(tPrivateLetter.id))
       .limit(pageSize)
       .offset(offset)
-    return reply.send(success({ list, currentUserId: userId, page, pageSize }))
+    // 总数按完整会话统计（不带游标），前端据此判断是否还有更早记录可加载。
+    const totalConds = [
+      or(
+        and(eq(tPrivateLetter.senderId, userId), eq(tPrivateLetter.receiverId, senderId)),
+        and(eq(tPrivateLetter.senderId, senderId), eq(tPrivateLetter.receiverId, userId)),
+      ),
+    ]
+    const countResult = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(tPrivateLetter)
+      .where(and(...totalConds))
+    const total = countResult[0]?.count ?? 0
+    return reply.send(success({ list, currentUserId: userId, page, pageSize, total }))
   })
 
   // GET /new — 获取最新私信列表(Java: GET /auth-api/private-letter/new/list)

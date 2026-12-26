@@ -85,6 +85,7 @@ import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export default function FinancePage() {
   const t = useTranslations('eduFinance')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const queryClient = useQueryClient()
 
@@ -600,7 +601,16 @@ export default function FinancePage() {
                                 variant="ghost"
                                 size="xs"
                                 className="text-label text-red-500"
-                                onClick={() => deleteTuition.mutate(item.id)}
+                                onClick={() => {
+                                  void confirmDialog({
+                                    title: t('delete'),
+                                    content: tc('confirmIrreversibleDesc'),
+                                    confirmText: t('delete'),
+                                    variant: 'danger',
+                                  }).then((ok) => {
+                                    if (ok) deleteTuition.mutate(item.id)
+                                  })
+                                }}
                                 disabled={deleteTuition.isPending}
                                 tone="default"
                                 iconClassName="mr-1 h-3 w-3"

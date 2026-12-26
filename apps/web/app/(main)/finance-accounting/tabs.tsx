@@ -19,6 +19,7 @@ import {
   api,
   rowsOf,
   FIN_RESOURCE,
+  fetchAllFinClients,
   type FinClient,
   type FinLedger,
   type FinVoucher,
@@ -59,7 +60,7 @@ export function ClientsTab() {
 
   const clientsQ = useQuery({
     queryKey: ['fin', 'clients'],
-    queryFn: () => api<unknown>(`${FIN_RESOURCE}/clients?limit=50`),
+    queryFn: () => fetchAllFinClients(),
   })
   const ledgersQ = useQuery({
     queryKey: ['fin', 'ledgers'],

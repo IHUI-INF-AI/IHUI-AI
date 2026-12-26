@@ -31,6 +31,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ManageRow } from './ManageRow'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { confirmDialog } from '@/components/feedback'
 
 interface DocSummary {
   id: number
@@ -214,7 +215,16 @@ export default function KnowledgeRagManagePage() {
                   deleteLabel={t('singleDelete')}
                   disabled={singleDeleteMut.isPending}
                   onToggle={() => toggleOne(d.id)}
-                  onDelete={() => singleDeleteMut.mutate(d.id)}
+                  onDelete={() => {
+                    void confirmDialog({
+                      title: t('batchDelete'),
+                      content: t('deleteConfirm', { count: 1 }),
+                      confirmText: tCommon('delete'),
+                      variant: 'danger',
+                    }).then((ok) => {
+                      if (ok) singleDeleteMut.mutate(d.id)
+                    })
+                  }}
                 />
               ))}
             </div>

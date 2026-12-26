@@ -19,6 +19,7 @@ import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { PasswordInput } from '@/components/ui/password-input'
 import { useConfirm } from '@/hooks/use-confirm'
+import { useDebounce } from '@/hooks/use-debounce'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 const PAGE_SIZE = 20
@@ -51,12 +52,13 @@ export default function AdminOssConfigPage() {
   const [open, setOpen] = React.useState(false)
   const [search, setSearch] = React.useState('')
   const [page, setPage] = React.useState(1)
+  const debouncedSearch = useDebounce(search.trim(), 300)
 
   const query = React.useMemo(() => {
     const q = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
-    if (search.trim()) q.set('search', search.trim())
+    if (debouncedSearch) q.set('search', debouncedSearch)
     return q.toString()
-  }, [page, search])
+  }, [page, debouncedSearch])
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'oss-config', query],

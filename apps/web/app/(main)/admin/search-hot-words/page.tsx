@@ -14,6 +14,7 @@ import { Search } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data'
+import { confirmDialog } from '@/components/feedback'
 
 interface HotWord {
   id: string
@@ -106,7 +107,16 @@ export default function AdminSearchHotWordsPage() {
           </button>
           <button
             className="text-destructive hover:underline"
-            onClick={() => deleteMut.mutate(item.id)}
+            onClick={() => {
+              void confirmDialog({
+                title: tc('delete'),
+                content: tc('confirmIrreversibleDesc'),
+                confirmText: tc('delete'),
+                variant: 'danger',
+              }).then((ok) => {
+                if (ok) deleteMut.mutate(item.id)
+              })
+            }}
             disabled={deleteMut.isPending}
           >
             {t('delete')}

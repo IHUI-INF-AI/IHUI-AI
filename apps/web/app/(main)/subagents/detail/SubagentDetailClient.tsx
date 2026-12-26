@@ -89,10 +89,10 @@ export default function SubagentDetailClient() {
   // 详情页必须能打开终态派单:数据源改 /subagents/all(active 只是 pending/running 子集),
   // 否则 completed 单恒落到「不存在或已结束」分支(2026-11-08 P2)。
   const allQ = useQuery({
-    queryKey: ['subagents', 'all', { limit: 200 }],
-    queryFn: () => getAllSubagentDispatches({ limit: 200 }),
+    queryKey: ['subagents', 'detail', id],
+    queryFn: () => getAllSubagentDispatches({ limit: 1, id }),
     refetchInterval: 5000,
-    enabled: allow,
+    enabled: allow && !!id,
   })
   const dagQ = useQuery({
     queryKey: ['subagents', id, 'dag'],

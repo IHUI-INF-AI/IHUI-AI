@@ -18,6 +18,7 @@ import { getMyRecords, type PageData } from '@ihui/api-client'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ListPager, PageShell } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { useDebounce } from '@/hooks/use-debounce'
 
 interface AnswerRecord {
   id: string
@@ -49,28 +50,47 @@ function CardContent2() {
   const t = useTranslations('admin.edu.answer.card')
   const router = useRouter()
   const sp = useSearchParams()
-  const search = sp.get('search') ?? ''
+  const [searchInput, setSearchInput] = React.useState(() => sp.get('search') ?? '')
+  const debouncedSearch = useDebounce(searchInput.trim(), 300)
   const [page, setPage] = React.useState(1)
 
+  // 输入防抖 300ms 后再写回地址栏，避免每敲一个字都路由替换并重发列表请求。
+  React.useEffect(() => {
+    setPage(1)
+    const p = new URLSearchParams(window.location.search)
+    if (debouncedSearch) p.set('search', debouncedSearch)
+    else p.delete('search')
+    const next = p.toString()
+    const current = window.location.search.replace(/^\?/, '')
+    if (next !== current) {
+      router.replace(next ? `${window.location.pathname}?${next}` : window.location.pathname)
+    }
+  }, [debouncedSearch, router])
+
   const { data, isLoading, error } = useQuery({
-    queryKey: ['edu', 'answer', 'card', 'records', page, search],
-    queryFn: async (): Promise<PageData<AnswerRecord>> => {
-      const r = await getMyRecords({ page, pageSize: PAGE_SIZE })
+    queryKey: ['edu', 'answer', 'card', 'records', page, debouncedSearch],
+    queryFn: async (): Promise<
+      PageData<AnswerRecord> & { stats?: { submitted: number; graded: number; passed: number } }
+    > => {
+      const r = await getMyRecords({
+        page,
+        pageSize: PAGE_SIZE,
+        search: debouncedSearch || undefined,
+      })
       if (!r.success) throw new Error(r.error)
-      return r.data as unknown as PageData<AnswerRecord>
+      return r.data as unknown as PageData<AnswerRecord> & {
+        stats?: { submitted: number; graded: number; passed: number }
+      }
     },
   })
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const records = data?.list ?? []
-
-  function onSearch(v: string) {
-    const p = new URLSearchParams(sp.toString())
-    if (v) p.set('search', v)
-    else p.delete('search')
-    setPage(1)
-    router.replace(`/admin/edu/answer/card?${p.toString()}`)
+  const stats = data?.stats ?? {
+    submitted: records.filter((r: AnswerRecord) => r.status !== 'pending').length,
+    graded: records.filter((r) => r.status === 'graded').length,
+    passed: records.filter((r) => r.isPassed).length,
   }
 
   const columns: Column<(typeof records)[number]>[] = [
@@ -161,19 +181,19 @@ function CardContent2() {
         <div className="rounded-lg p-3">
           <div className="text-label text-muted-foreground">{t('statSubmitted')}</div>
           <div className="mt-1 text-display font-semibold text-primary">
-            {records.filter((r: AnswerRecord) => r.status !== 'pending').length}
+            {stats.submitted}
           </div>
         </div>
         <div className="rounded-lg p-3">
           <div className="text-label text-muted-foreground">{t('statGraded')}</div>
           <div className="mt-1 text-display font-semibold text-emerald-600">
-            {records.filter((r) => r.status === 'graded').length}
+            {stats.graded}
           </div>
         </div>
         <div className="rounded-lg p-3">
           <div className="text-label text-muted-foreground">{t('statPassed')}</div>
           <div className="mt-1 text-display font-semibold text-emerald-600">
-            {records.filter((r) => r.isPassed).length}
+            {stats.passed}
           </div>
         </div>
       </div>
@@ -202,9 +222,9 @@ function CardContent2() {
         nextLabel={t('nextPage')}
         extraRight={
           <SearchInput
-            value={search}
+            value={searchInput}
             onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-              onSearch(e.target.value)
+              setSearchInput(e.target.value)
             }
             placeholder={t('searchPlaceholder')}
             size="lg"

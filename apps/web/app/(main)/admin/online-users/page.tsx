@@ -18,6 +18,7 @@ import { DataTable, type Column, Badge } from '@/components/data'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { useConfirm } from '@/hooks/use-confirm'
+import { useDebounce } from '@/hooks/use-debounce'
 import { createDateFormatter } from '@/lib/date-format'
 
 interface OnlineUser {
@@ -50,14 +51,15 @@ export default function OnlineUsersPage() {
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [search, setSearch] = React.useState('')
   const [page, setPage] = React.useState(1)
+  const debouncedSearch = useDebounce(search.trim(), 300)
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'online-users', search, page],
+    queryKey: ['admin', 'online-users', debouncedSearch, page],
     queryFn: async () => {
       const qs = new URLSearchParams({
         page: String(page),
         pageSize: String(PAGE_SIZE),
-        keyword: search,
+        keyword: debouncedSearch,
       })
       const res = await apiOrThrow<OnlineUsersData | OnlineUser[]>(`/api/admin/online-users?${qs}`)
       const list = Array.isArray(res) ? res : (res.list ?? [])

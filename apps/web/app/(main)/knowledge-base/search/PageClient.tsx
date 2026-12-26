@@ -13,7 +13,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Search, Loader2, FileText, ArrowLeft } from 'lucide-react'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, ListPager } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { withPageLoadingSuspense } from '@/components/common/PageSuspense'
 import { searchKnowledgeBase } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
@@ -33,6 +34,8 @@ interface KBSearchData {
   list: KBArticle[]
   total: number
 }
+
+const PAGE_SIZE = 20
 
 function Highlight({ text, kw }: { text: string; kw: string }) {
   if (!kw.trim()) return <>{text}</>
@@ -59,20 +62,25 @@ function SearchContent() {
   const t = useTranslations('knowledgeBase.search')
   const tKb = useTranslations('knowledgeBase')
   const tCommon = useTranslations('common')
+  const tdt = useTranslations('dataTable')
   const tGate = useTranslations('chatHistory')
   const { ready, allow } = useAuthGate()
   const q = searchParams.get('q') ?? ''
   const category = searchParams.get('category') ?? 'all'
+  const rawPage = Number(searchParams.get('page') ?? '1')
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1
   const [input, setInput] = React.useState(q)
 
   React.useEffect(() => setInput(q), [q])
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['kb', 'search', q, category],
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['kb', 'search', q, category, page],
     queryFn: async (): Promise<KBSearchData> => {
       const res = await searchKnowledgeBase<KBSearchData>(
         q,
-        category !== 'all' ? { categoryId: category, pageSize: 50 } : { pageSize: 50 },
+        category !== 'all'
+          ? { categoryId: category, page, pageSize: PAGE_SIZE }
+          : { page, pageSize: PAGE_SIZE },
       )
       if (!res.success) throw new Error(res.error || tCommon('loadFailed'))
       return res.data
@@ -84,6 +92,16 @@ function SearchContent() {
 
   const items = data?.list ?? []
   const total = data?.total ?? 0
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  function goToPage(nextPage: number) {
+    const params = new URLSearchParams()
+    params.set('q', q.trim())
+    if (category !== 'all') params.set('category', category)
+    if (nextPage > 1) params.set('page', String(nextPage))
+    router.push(`/knowledge-base/search?${params.toString()}`)
+  }
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault()
@@ -144,7 +162,12 @@ function SearchContent() {
           {t('searching')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{toUserFriendlyMessage(error)}</div>
+        <ErrorState
+          message={tCommon('loadFailed')}
+          hint={toUserFriendlyMessage(error)}
+          onRetry={() => void refetch()}
+          retryLabel={tCommon('retry')}
+        />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <FileText className="h-8 w-8 text-muted-foreground" />
@@ -174,6 +197,17 @@ function SearchContent() {
               </Card>
             </Link>
           ))}
+          {total > PAGE_SIZE ? (
+            <ListPager
+              summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+              page={page}
+              totalPages={totalPages}
+              onPrev={() => goToPage(Math.max(1, page - 1))}
+              onNext={() => goToPage(Math.min(totalPages, page + 1))}
+              prevLabel={tdt('prevPageAriaLabel')}
+              nextLabel={tdt('nextPageAriaLabel')}
+            />
+          ) : null}
         </div>
       )}
     </div>

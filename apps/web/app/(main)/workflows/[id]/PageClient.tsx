@@ -625,8 +625,8 @@ export default function WorkflowDetailPage() {
                   totalPages={instTotalPages}
                   onPrev={() => setInstPage((p) => Math.max(1, p - 1))}
                   onNext={() => setInstPage((p) => p + 1)}
-                  prevLabel={tdt('prevPage')}
-                  nextLabel={tdt('nextPage')}
+                  prevLabel={tdt('prevPageAriaLabel')}
+                  nextLabel={tdt('nextPageAriaLabel')}
                 />
               )}
             </div>
