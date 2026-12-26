@@ -8,7 +8,7 @@
  */
 import { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 
 const FAQS = [
@@ -33,16 +33,16 @@ export default function HelpPage() {
         const isOpen = openIdx === idx
         return (
           <Card key={faq.title} className="hover:bg-muted/50 transition-colors">
-            <button
+            <Button variant="bare"
               type="button"
               onClick={() => setOpenIdx(isOpen ? null : idx)}
-              className="w-full flex items-center justify-between gap-2 px-4 py-3 text-left bg-transparent border-none cursor-pointer"
+              className="h-auto gap-0 w-full flex items-center justify-between gap-2 px-4 py-3 text-left bg-transparent border-none cursor-pointer"
             >
               <span className="text-sm font-medium">{t(faq.title)}</span>
               <span aria-hidden className="text-muted-foreground text-xs">
                 {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
               </span>
-            </button>
+            </Button>
             {isOpen ? (
               <CardContent className="px-4 pb-4 pt-1 text-sm leading-relaxed text-muted-foreground">
                 {t(faq.body)}

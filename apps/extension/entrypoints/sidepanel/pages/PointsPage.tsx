@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react'
 import { BookOpen, Gift, MessageCircle, PartyPopper, Star, Check } from 'lucide-react'
 import { getPoints, signIn, type PointsInfo } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 
 function fmt(n: number | undefined): string {
@@ -67,13 +67,13 @@ export default function PointsPage() {
     return (
       <div className="m-2 bg-destructive/10 text-destructive px-2.5 py-2 ui-card rounded-lg border border-line-danger text-xs">
         <div className="mb-2">{error}</div>
-        <button
+        <Button variant="bare"
           type="button"
           onClick={load}
-          className="px-2 py-1 rounded-md border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
+          className="h-auto gap-0 px-2 py-1 rounded-md border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
         >
           {t('common.retry')}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -93,22 +93,22 @@ export default function PointsPage() {
                 {fmt(data.balanceCents)}
               </div>
               {data.todaySignedIn ? (
-                <button
+                <Button variant="bare"
                   type="button"
                   disabled
-                  className="mt-1 px-3 py-1 text-xs rounded-md border border-line-container bg-muted/50 text-muted-foreground cursor-not-allowed"
+                  className="h-auto gap-0 mt-1 px-3 py-1 text-xs rounded-md border border-line-container bg-muted/50 text-muted-foreground cursor-not-allowed"
                 >
                   <Check className="h-3.5 w-3.5 inline-block -mt-0.5" aria-hidden />{' '}
                   {t('page.points.todaySigned')}
-                </button>
+                </Button>
               ) : (
-                <button
+                <Button variant="bare"
                   type="button"
                   onClick={onSignIn}
-                  className="mt-1 px-3 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                  className="h-auto gap-0 mt-1 px-3 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
                 >
                   {t('page.points.signIn')}
-                </button>
+                </Button>
               )}
             </CardContent>
           </Card>

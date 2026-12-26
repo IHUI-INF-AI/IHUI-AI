@@ -12,7 +12,7 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { getAnnouncements, type Announcement } from '@ihui/api-client'
 import { stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities'
-import { Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { fmtDate } from '../../../lib/date-utils'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
@@ -58,13 +58,13 @@ export default function AnnouncementsPage() {
         <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs text-center">
           {error}
         </div>
-        <button
+        <Button variant="bare"
           type="button"
           onClick={() => void load()}
-          className="px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="h-auto gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           {t('common.retry')}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -117,15 +117,15 @@ export default function AnnouncementsPage() {
                     </p>
                   )}
                   <div className="mt-1.5 flex items-center justify-end">
-                    <button
+                    <Button variant="bare"
                       type="button"
                       onClick={() =>
                         openItemInWeb(`/news/announcements/${encodeURIComponent(a.id)}`)
                       }
-                      className="text-size-caption text-primary cursor-pointer hover:underline bg-transparent border-none p-0"
+                      className="h-auto gap-0 text-size-caption text-primary cursor-pointer hover:underline bg-transparent border-none p-0"
                     >
                       {t('apps.openInWeb')} ↗
-                    </button>
+                    </Button>
                   </div>
                 </CardContent>
               </Card>

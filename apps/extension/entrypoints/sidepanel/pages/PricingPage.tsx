@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { getVipLevels, type VipLevel } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { MEMBER_BENEFIT_KEYS } from '../../../lib/member-benefits'
 import { openInWeb } from '../../../lib/open-in-web'
@@ -53,13 +53,13 @@ export default function PricingPage() {
             <CardContent className="p-4 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold">{l.levelName}</span>
-                <button
+                <Button variant="bare"
                   type="button"
                   onClick={() => openInWeb('/vip')}
-                  className="px-2.5 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors shrink-0"
+                  className="h-auto gap-0 px-2.5 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors shrink-0"
                 >
                   {t('page.pricing.open')} ↗
-                </button>
+                </Button>
               </div>
               <div className="text-size-heading font-semibold tabular-nums">
                 ¥ {fmtPrice(l.price)}

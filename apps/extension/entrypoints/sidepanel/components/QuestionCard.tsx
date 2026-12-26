@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useI18n } from '../../../src/i18n'
-import { Textarea } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 
 /**
  * 扩展侧栏「AI 主动提问」卡(2026-11-13 立)。
@@ -113,10 +113,10 @@ export function QuestionCard({
         {question.options.map((opt) => {
           const checked = selectedOptionIds.includes(opt.id)
           return (
-            <button
+            <Button variant="bare"
               key={opt.id}
               type="button"
-              className={`block w-full text-left px-2 py-1 rounded-md border border-line-container ${
+              className={`h-auto gap-0 block w-full text-left px-2 py-1 rounded-md border border-line-container ${
                 checked ? 'border-line-selected bg-cta/10' : 'border-line-container'
               }`}
               onClick={() => onToggleOption(opt.id)}
@@ -124,7 +124,7 @@ export function QuestionCard({
               aria-pressed={checked}
             >
               {opt.label}
-            </button>
+            </Button>
           )
         })}
       </div>
@@ -139,22 +139,22 @@ export function QuestionCard({
         />
       ) : null}
       <div className="mt-2 flex gap-2">
-        <button
+        <Button variant="bare"
           type="button"
-          className="px-2 py-1 rounded-md bg-cta text-cta-foreground disabled:opacity-50"
+          className="h-auto gap-0 px-2 py-1 rounded-md bg-cta text-cta-foreground disabled:opacity-50"
           onClick={onSubmit}
           disabled={!canSubmit || !sessionId}
         >
           {submitting ? t('chat.questionSubmitting') : t('chat.questionSubmit')}
-        </button>
-        <button
+        </Button>
+        <Button variant="bare"
           type="button"
-          className="px-2 py-1 rounded-md border border-line-container disabled:opacity-50"
+          className="h-auto gap-0 px-2 py-1 rounded-md border border-line-container disabled:opacity-50"
           onClick={onWithdraw}
           disabled={submitting}
         >
           {t('chat.questionWithdraw')}
-        </button>
+        </Button>
       </div>
       {question.allowMultiple ? (
         <div className="mt-1 text-muted-foreground">{t('chat.questionMultiHint')}</div>

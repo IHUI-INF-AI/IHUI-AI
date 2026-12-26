@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Gem } from 'lucide-react'
 import { getCoupons } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { MEMBER_BENEFIT_KEYS } from '../../../lib/member-benefits'
 import { openInWeb } from '../../../lib/open-in-web'
@@ -50,13 +50,13 @@ export default function MemberPage() {
             <span className="text-muted-foreground">{t('page.member.coupons')}</span>
             <span className="tabular-nums">{coupons === null ? '—' : coupons}</span>
           </div>
-          <button
+          <Button variant="bare"
             type="button"
             onClick={() => openInWeb('/vip')}
-            className="mt-1 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
+            className="h-auto gap-0 mt-1 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
           >
             {t('page.member.open')} ↗
-          </button>
+          </Button>
         </CardContent>
       </Card>
       <Card>

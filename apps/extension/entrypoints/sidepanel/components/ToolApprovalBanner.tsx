@@ -4,6 +4,7 @@
 
 import type { ToolApprovalEvent } from '@ihui/api-client'
 import { useI18n } from '../../../src/i18n'
+import { Button } from '@ihui/ui-react'
 
 /**
  * 扩展侧栏「工具执行审批」横幅(V3 #58 的扩展端补位)。
@@ -148,15 +149,15 @@ export function ToolApprovalBanner({ event, onResolve }: ToolApprovalBannerProps
       </pre>
       <div className="mt-2 flex items-center gap-1.5">
         {APPROVAL_BUTTON_KINDS.map((kind) => (
-          <button
+          <Button variant="bare"
             key={kind}
             type="button"
-            className={BUTTON_BY_KIND[kind].className}
+            className={`h-auto gap-0 ${BUTTON_BY_KIND[kind].className}`}
             data-testid={`tool-approval-${kind}`}
             onClick={() => fire(kind)}
           >
             <span>{t(BUTTON_BY_KIND[kind].labelKey)}</span>
-          </button>
+          </Button>
         ))}
       </div>
     </section>
