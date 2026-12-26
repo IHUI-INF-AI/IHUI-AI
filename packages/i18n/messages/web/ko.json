@@ -3767,7 +3767,6 @@
           "colOrders": "주문 수",
           "colRevenue": "수익",
           "colType": "유형",
-          "endpointNotConfigured": "통계 엔드포인트가 미설정되었습니다",
           "loadFailed": "로딩 실패",
           "loading": "로딩 중...",
           "month": "이번 달",
@@ -3781,7 +3780,8 @@
           "totalOrders": "총 주문 수",
           "totalRevenue": "총 수익",
           "week": "이번 주",
-          "year": "연간"
+          "year": "연간",
+          "retry": "다시 시도"
         }
       },
       "index": {
