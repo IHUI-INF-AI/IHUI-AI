@@ -49239,7 +49239,21 @@
     "showSheetAria": "シート {name} を再表示",
     "collabOnline": "{count} 人がオンライン",
     "collabConnected": "リアルタイム共同編集中 — セルの変更は即時同期されます",
-    "collabSelf": "自分"
+    "collabSelf": "自分",
+    "aiFormula": "AI 数式",
+    "aiFormulaTitle": "AI で数式を生成",
+    "aiFormulaPlaceholder": "計算内容を入力（例：単価×数量で金額を計算）",
+    "aiFormulaRun": "数式を生成",
+    "aiFormulaHint": "AI は現在の見出し、サンプル行、選択範囲を参考に数式を提案します。プレビューを確認してから適用してください。",
+    "aiFormulaPreviewTitle": "数式プレビュー",
+    "aiFormulaSummary": "{count} 個のセルに反映",
+    "aiFormulaApply": "数式を適用",
+    "aiFormulaDiscard": "破棄",
+    "aiFormulaEmpty": "先に数式を入力するセルまたは範囲を選択してください。",
+    "aiFormulaInstructionRequired": "計算方法を先に入力してください。",
+    "aiFormulaFailed": "数式の生成に失敗しました。時間をおいて再試行するか、表現を変えてください。",
+    "aiFormulaRangeChanged": "選択範囲が変更されました。もう一度生成してから適用してください。",
+    "aiFormulaApplied": "数式を適用しました。編集版を保存してください。"
   },
   "socialInsuranceAssist": {
     "registerRef": "受理番号を登録",

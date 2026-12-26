@@ -49235,7 +49235,21 @@
     "showSheetAria": "Show sheet {name}",
     "collabOnline": "{count} online",
     "collabConnected": "Live collaboration on — cell edits sync instantly",
-    "collabSelf": "you"
+    "collabSelf": "you",
+    "aiFormula": "AI Formula",
+    "aiFormulaTitle": "Generate formula with AI",
+    "aiFormulaPlaceholder": "Describe the calculation, e.g. price × quantity",
+    "aiFormulaRun": "Generate",
+    "aiFormulaHint": "AI uses the current headers, sample rows and selection to draft a formula. Preview it before applying.",
+    "aiFormulaPreviewTitle": "Formula preview",
+    "aiFormulaSummary": "Fills {count} cells",
+    "aiFormulaApply": "Apply formula",
+    "aiFormulaDiscard": "Discard",
+    "aiFormulaEmpty": "Select a cell or range first.",
+    "aiFormulaInstructionRequired": "Describe how you want to calculate first.",
+    "aiFormulaFailed": "Failed to generate a formula. Try again or rephrase.",
+    "aiFormulaRangeChanged": "The selection changed. Generate the formula again before applying.",
+    "aiFormulaApplied": "Formula applied. Save the edited copy to keep it."
   },
   "socialInsuranceAssist": {
     "registerRef": "Register receipt no.",
