@@ -57,6 +57,12 @@ test('办公 AI 长耗时接口放宽到 180s,避免模型正常生成时被默�
   assert.equal(upstreamTimeoutMsFor('/api/offices'), DEFAULT_UPSTREAM_TIMEOUT_MS)
 })
 
+test('Office 文档转换预览放宽到 180s,避免 LibreOffice 转换超过 8s 被路由截成 504', () => {
+  assert.equal(upstreamTimeoutMsFor('/api/office/preview'), DEFAULT_LONG_RUNNING_UPSTREAM_TIMEOUT_MS)
+  assert.equal(upstreamTimeoutMsFor('/api/office/preview?x=1'), 180000)
+  assert.equal(upstreamTimeoutMsFor('/api/office/preview-extra'), DEFAULT_UPSTREAM_TIMEOUT_MS)
+})
+
 test('AI 服务代理路径首字节放宽到 180s,避免后端重启排队时被路由 8s/16s 截成 504', () => {
   for (const p of [
     '/api/llm/models?probe=1',

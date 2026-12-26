@@ -28,6 +28,9 @@ const LONG_RUNNING_UPSTREAM_PATTERNS = Object.freeze([
   // 办公 AI 需要完整模型生成耗时(演示大纲/表格分析/演讲稿/单页改写/会议纪要等),
   // 默认 8s 响应头超时会在模型正常生成时截成 504，与 API 侧 120s 模型预算对齐到 180s。
   /^\/api\/office\/(?:analyze|review|revise|transform|formula|slides|sheet-insights|speaker-notes|slide-rewrite|minutes)(?:\/|$)/,
+  // LibreOffice 文档转换预览(旧版 Office / 宏 / 模板等)受 soffice 冷启动与文档大小影响，
+  // 实测转换常超 8s；默认 8s 会把请求截成 504，前端只能看到“网关超时”而拿不到 PDF。
+  /^\/api\/office\/preview$/,
 ])
 
 function isLongRunningUpstreamPath(pathname) {
