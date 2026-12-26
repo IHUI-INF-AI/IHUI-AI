@@ -41,6 +41,13 @@ import {
   computeOfficialRate,
   lookupOfficialListPrice,
 } from '../services/pricing/official-list-price.js'
+import { getActivePointsPromotions } from '../services/points-promotion-resolver.js'
+import {
+  applySplitTokenPromotion,
+  selectActivePointsPromotion,
+  toPublicPointsPromotion,
+  type PublicPointsPromotion,
+} from '../services/points-promotion.js'
 
 /** prompt cache 折扣系数(与 relay-billing-service 计费保持一致,勿单独调整) */
 const CACHE_READ_FACTOR = 0.1
@@ -82,10 +89,12 @@ interface PublicRelayModelItem {
   relayCacheWritePricePer1k: number
   /** 当前生效的分时(高峰/低谷)倍率,无规则或未命中为 1 */
   peakMultiplier: number
-  /** 含分时倍率的输入实付价(分/千 token,= relayInputPricePer1k × peakMultiplier) */
+  /** 含限时活动与分时倍率的输入实付价(分/千 token),与网关实际扣费一致 */
   effectiveInputPricePer1k: number
-  /** 含分时倍率的输出实付价(分/千 token) */
+  /** 含限时活动与分时倍率的输出实付价(分/千 token) */
   effectiveOutputPricePer1k: number
+  /** 当前命中的限时活动(未命中或折后未生效为 null) */
+  promotion: PublicPointsPromotion | null
   /** 包含本模型的订阅套餐名(空数组 = 不属任何订阅专享) */
   subscriptionPlans: string[]
   /** 网关展示排序(越小越靠前) */
@@ -235,6 +244,10 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
         // 套餐表异常不影响公开目录(降级为无订阅标记)
       }
 
+      // 限时活动(2026-12-26):与后台模型页、消费端积分扣费、网关 calculateCost 同源，
+      // 当前生效活动只作用于 token 模型，折后价同样受成本×1.8 保底。
+      const activePromotions = await getActivePointsPromotions()
+
       // 同模型多配置行先归组，再用与计费相同的选行器选出唯一展示行；
       // 基础价优先取渠道配置售价（成本×3 真源），配置行缺价才回落 ai_pricing，
       // 与网关 calculateCost 同源，保证「页面看到的价格 × 倍率」与实际扣费一致。
@@ -259,6 +272,50 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
           pricingRow: p ?? null,
         })
         const billingMode = (p?.billingMode as PublicRelayModelItem['billingMode']) ?? 'token'
+        const promo =
+          billingMode === 'token'
+            ? selectActivePointsPromotion(activePromotions, r.modelId, r.displayName)
+            : null
+        let effectiveBaseInput = inputBase
+        let effectiveBaseOutput = outputBase
+        let appliedPromotion: PublicPointsPromotion | null = null
+        if (promo && promo.discountMultiplier < 1) {
+          const hasConfigPrice =
+            Number(r.inputPricePer1k ?? 0) > 0 && Number(r.outputPricePer1k ?? 0) > 0
+          const configCostIn =
+            r.costInputPricePer1k === null || r.costInputPricePer1k === undefined
+              ? null
+              : Number(r.costInputPricePer1k)
+          const configCostOut =
+            r.costOutputPricePer1k === null || r.costOutputPricePer1k === undefined
+              ? null
+              : Number(r.costOutputPricePer1k)
+          const hasConfigCost =
+            hasConfigPrice &&
+            configCostIn !== null &&
+            configCostOut !== null &&
+            Number.isFinite(configCostIn) &&
+            Number.isFinite(configCostOut) &&
+            (configCostIn > 0 || configCostOut > 0)
+          const promoted = applySplitTokenPromotion(
+            {
+              inputPointsPer1k: inputBase,
+              outputPointsPer1k: outputBase,
+              inputCostPer1k: hasConfigCost ? (configCostIn ?? 0) : 0,
+              outputCostPer1k: hasConfigCost ? (configCostOut ?? 0) : 0,
+              costBasis: hasConfigCost ? 'config' : 'points_3x',
+            },
+            promo.discountMultiplier,
+          )
+          effectiveBaseInput = promoted.inputPointsPer1k
+          effectiveBaseOutput = promoted.outputPointsPer1k
+          if (
+            effectiveBaseInput !== inputBase ||
+            effectiveBaseOutput !== outputBase
+          ) {
+            appliedPromotion = toPublicPointsPromotion(promo)
+          }
+        }
         const perUnit = toNumber(p?.perUnitPrice, 0)
         const tiered = p?.tieredCallPrices as {
           le256k?: unknown
@@ -275,8 +332,8 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
         const officialRate =
           officialQuote !== null
             ? computeOfficialRate(r.modelId, {
-                inputPer1k: inputBase * multiplier * peakMultiplier,
-                outputPer1k: outputBase * multiplier * peakMultiplier,
+                inputPer1k: effectiveBaseInput * multiplier * peakMultiplier,
+                outputPer1k: effectiveBaseOutput * multiplier * peakMultiplier,
               })
             : null
 
@@ -296,11 +353,12 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
           // 2026-09-13: 价格列已 numeric,小数分价是常态;Math.round 会把 0.0126 抹成 0
           relayInputPricePer1k: inputBase * multiplier,
           relayOutputPricePer1k: outputBase * multiplier,
-          relayCacheReadPricePer1k: inputBase * CACHE_READ_FACTOR * multiplier,
-          relayCacheWritePricePer1k: inputBase * CACHE_WRITE_FACTOR * multiplier,
+          relayCacheReadPricePer1k: effectiveBaseInput * CACHE_READ_FACTOR * multiplier,
+          relayCacheWritePricePer1k: effectiveBaseInput * CACHE_WRITE_FACTOR * multiplier,
           peakMultiplier,
-          effectiveInputPricePer1k: inputBase * multiplier * peakMultiplier,
-          effectiveOutputPricePer1k: outputBase * multiplier * peakMultiplier,
+          effectiveInputPricePer1k: effectiveBaseInput * multiplier * peakMultiplier,
+          effectiveOutputPricePer1k: effectiveBaseOutput * multiplier * peakMultiplier,
+          promotion: appliedPromotion,
           subscriptionPlans: subscriptionPlanMap.get(key) ?? [],
           relaySortOrder: toNumber(r.relaySortOrder, 0),
           // 长上下文加价与推理输出倍率公示(G,2026-09-16):未配置为 null(= 不加价)
