@@ -4071,6 +4071,13 @@
       "when": 1798200000000,
       "tag": "20261225120000_provider_true_cost_pricing",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 584,
+      "when": 1798250400000,
+      "tag": "20261226100000_fix_swiftapi_domestic_official_pricing",
+      "breakpoints": true
     }
   ]
 }
