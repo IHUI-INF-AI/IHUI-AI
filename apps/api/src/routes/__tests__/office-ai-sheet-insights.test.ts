@@ -184,6 +184,33 @@ describe('POST /api/office/sheet-insights 表格 AI 分析', () => {
     })
   })
 
+  it('整体结论夹带 Markdown 表格时只保留文字结论', async () => {
+    aiServiceFetchMock.mockResolvedValueOnce(
+      llmResponse(
+        JSON.stringify({
+          title: '销售表',
+          overview:
+            '7–9 月销量与利润同步增长。\n| 月份 | 销量 | 利润 |\n| --- | --- | --- |\n| 7月 | 100 | 30 |\n| 8月 | 120 | 50 |\n| 9月 | 150 | 60 |\n整体趋势向好。',
+          findings: ['销量逐月提升'],
+          suggestions: ['复盘增长原因'],
+        }),
+      ),
+    )
+    const res = await insights({
+      sheetName: '销售表',
+      headers: ['月份', '销量', '利润'],
+      sampleRows: [
+        ['7月', '100', '30'],
+        ['8月', '120', '50'],
+        ['9月', '150', '60'],
+      ],
+    })
+    expect(res.statusCode).toBe(200)
+    const analysis = res.json().data.analysis as { overview: string }
+    expect(analysis.overview).toBe('7–9 月销量与利润同步增长。 整体趋势向好。')
+    expect(analysis.overview).not.toContain('|')
+  })
+
   it('模型返回无效分析时判失败，不把脏内容交给前端', async () => {
     aiServiceFetchMock
       .mockResolvedValueOnce(llmResponse('抱歉，我无法分析'))
