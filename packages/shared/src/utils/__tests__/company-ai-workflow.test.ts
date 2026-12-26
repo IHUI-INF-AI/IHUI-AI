@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import {
   companyFlowPriority,
   financeDueStatus,
+  financeWorkflowTargetTab,
   financeWorkflowView,
   hrOverviewView,
   pickPrimaryFinanceClient,
@@ -32,16 +33,23 @@ describe('company-ai-workflow 共享整理层', () => {
     expect(pickPrimaryFinanceClient(null)).toBeNull()
   })
 
-  it('提取财务 AI 流程的账期、截止日、当前步骤进度与关键指标', () => {
+  it('提取财务 AI 流程的账期、截止日、当前步骤进度、下一步动作与关键指标', () => {
     expect(
       financeWorkflowView({
+        clientId: 'client-1',
+        selectedLedgerId: 'ledger-9',
         period: '2026-10',
         headline: ' 导入本期银行流水 ',
-        nextStepKey: 'bank',
+        nextStepKey: ' bank ',
         steps: [
-          { key: 'profile', title: '核对税种', status: 'done' },
-          { key: 'ledger', title: '建账', status: 'done' },
-          { key: 'bank', title: '导入本期银行流水', status: 'active' },
+          { key: 'profile', title: '核对税种', status: 'done', targetTab: 'taxprofile' },
+          {
+            key: 'bank',
+            title: '导入本期银行流水',
+            status: 'active',
+            actionLabel: ' 去导入流水 ',
+            targetTab: 'docs',
+          },
         ],
         metrics: {
           currentDueDate: '2027-01-15',
@@ -50,20 +58,30 @@ describe('company-ai-workflow 共享整理层', () => {
         },
       }),
     ).toEqual({
+      clientId: 'client-1',
+      selectedLedgerId: 'ledger-9',
       period: '2026-10',
       dueDate: '2027-01-15',
+      nextStepKey: 'bank',
       nextStepTitle: '导入本期银行流水',
+      nextStepActionLabel: '去导入流水',
+      nextStepTargetTab: 'docs',
       headline: '导入本期银行流水',
-      currentStepNumber: 3,
-      doneSteps: 2,
-      totalSteps: 3,
+      currentStepNumber: 2,
+      doneSteps: 1,
+      totalSteps: 2,
       activeTaxCount: 2,
       overdueTaskCount: 1,
     })
     expect(financeWorkflowView({ steps: [] })).toEqual({
+      clientId: null,
+      selectedLedgerId: null,
       period: null,
       dueDate: null,
+      nextStepKey: null,
       nextStepTitle: null,
+      nextStepActionLabel: null,
+      nextStepTargetTab: null,
       headline: null,
       currentStepNumber: null,
       doneSteps: 0,
@@ -71,6 +89,15 @@ describe('company-ai-workflow 共享整理层', () => {
       activeTaxCount: 0,
       overdueTaskCount: 0,
     })
+    expect(
+      financeWorkflowView({
+        nextStepKey: 'bank',
+        steps: [{ key: 'bank', title: '导入流水', status: 'active', targetTab: 'evil-tab' }],
+      }).nextStepTargetTab,
+    ).toBeNull()
+    expect(financeWorkflowTargetTab('docs')).toBe('docs')
+    expect(financeWorkflowTargetTab('evil-tab')).toBeNull()
+    expect(financeWorkflowTargetTab(null)).toBeNull()
   })
 
   it('提取人事总览四类待办数量，异常值归零', () => {
@@ -107,9 +134,14 @@ describe('company-ai-workflow 共享整理层', () => {
 
   it('按统一优先级选出今天先办，阻断待办优先且非管理员忽略人事与待办', () => {
     const finance = {
+      clientId: 'client-1',
+      selectedLedgerId: 'ledger-9',
       period: '2026-10',
       dueDate: '2027-01-15',
+      nextStepKey: 'bank',
       nextStepTitle: '导入本期银行流水',
+      nextStepActionLabel: '去导入流水',
+      nextStepTargetTab: 'docs' as const,
       headline: null,
       currentStepNumber: 3,
       doneSteps: 2,
