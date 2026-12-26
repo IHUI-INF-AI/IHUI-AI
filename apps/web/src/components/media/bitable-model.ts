@@ -31,6 +31,45 @@ export interface BitableField {
 
 export type BitableCellValue = string | boolean
 
+export type BitableViewType = 'grid' | 'kanban'
+
+export const BITABLE_VIEW_TYPES: readonly BitableViewType[] = ['grid', 'kanban']
+
+export interface BitableViewSort {
+  fieldId: string
+  direction: 'asc' | 'desc'
+}
+
+/** 数据表视图配置：网格与看板共用同一份记录，切换视图不复制数据。 */
+export interface BitableView {
+  id: string
+  name: string
+  type: BitableViewType
+  /** 看板按单选字段分组；网格视图忽略该配置。 */
+  groupBy?: string
+  sort?: BitableViewSort
+  filterFieldId?: string
+  filterValue?: string
+}
+
+export interface BitableViewFilter {
+  /** 全局关键词，跨所有字段模糊匹配。 */
+  query?: string
+  fieldId?: string
+  value?: string
+}
+
+export interface BitableGroup {
+  key: string
+  records: BitableRecord[]
+}
+
+export interface BitableRecordSummary {
+  total: number
+  checked: number
+  numbers: Array<{ fieldId: string; name: string; sum: number }>
+}
+
 export interface BitableRecord {
   id: string
   cells: Record<string, BitableCellValue>
@@ -41,6 +80,7 @@ export interface BitableTable {
   name: string
   fields: BitableField[]
   records: BitableRecord[]
+  views: BitableView[]
 }
 
 export interface BitableDoc {
@@ -59,6 +99,7 @@ export class BitableFormatError extends Error {
 const MAX_TABLES = 20
 const MAX_FIELDS = 80
 const MAX_RECORDS = 5000
+const MAX_VIEWS = 20
 
 function makeId(prefix: string): string {
   const cryptoApi = globalThis.crypto as Crypto | undefined
@@ -92,6 +133,19 @@ export function createBitableField(
   }
 }
 
+export function createBitableView(
+  name: string,
+  type: BitableViewType = 'grid',
+  groupBy?: string,
+): BitableView {
+  return {
+    id: makeId('viw'),
+    name: name.trim() || (type === 'kanban' ? '看板视图' : '表格视图'),
+    type,
+    ...(groupBy ? { groupBy } : {}),
+  }
+}
+
 export function createBitableTable(name = '任务清单'): BitableTable {
   return {
     id: makeId('tbl'),
@@ -104,6 +158,7 @@ export function createBitableTable(name = '任务清单'): BitableTable {
       createBitableField('已完成', 'checkbox'),
     ],
     records: [],
+    views: [createBitableView('表格视图', 'grid')],
   }
 }
 
@@ -132,6 +187,7 @@ export function serializeBitable(doc: BitableDoc): string {
         }
         return next
       }),
+      views: normalizeViews(table),
     })),
   }
   return JSON.stringify(clean, null, 2)
@@ -181,6 +237,7 @@ function parseTable(raw: unknown, tableIndex: number): BitableTable {
     throw new BitableFormatError('记录数量超过上限')
   }
   const records = recordsRaw.map((item, recordIndex) => parseRecord(item, fields, recordIndex))
+  const views = parseViews(table.views, fields)
   return {
     id: typeof table.id === 'string' && table.id ? table.id : makeId('tbl'),
     name:
@@ -189,7 +246,76 @@ function parseTable(raw: unknown, tableIndex: number): BitableTable {
         : `数据表 ${tableIndex + 1}`,
     fields,
     records,
+    views,
   }
+}
+
+function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableView[] {
+  const fields = table.fields
+  const fieldIds = new Set(fields.map((field) => field.id))
+  const selectIds = new Set(
+    fields.filter((field) => field.type === 'single_select').map((field) => field.id),
+  )
+  const source = Array.isArray(table.views) && table.views.length > 0 ? table.views : []
+  const views: BitableView[] = []
+  for (const raw of source) {
+    if (!raw || typeof raw !== 'object') continue
+    const view = raw as BitableView
+    const type: BitableViewType = view.type === 'kanban' ? 'kanban' : 'grid'
+    const name = typeof view.name === 'string' && view.name.trim() ? view.name.trim() : type === 'kanban' ? '看板视图' : '表格视图'
+    const next: BitableView = {
+      id: typeof view.id === 'string' && view.id ? view.id : makeId('viw'),
+      name,
+      type,
+    }
+    if (typeof view.groupBy === 'string' && selectIds.has(view.groupBy)) next.groupBy = view.groupBy
+    if (
+      view.sort &&
+      typeof view.sort.fieldId === 'string' &&
+      fieldIds.has(view.sort.fieldId) &&
+      (view.sort.direction === 'asc' || view.sort.direction === 'desc')
+    ) {
+      next.sort = { fieldId: view.sort.fieldId, direction: view.sort.direction }
+    }
+    if (typeof view.filterFieldId === 'string' && fieldIds.has(view.filterFieldId)) {
+      next.filterFieldId = view.filterFieldId
+      if (typeof view.filterValue === 'string') next.filterValue = view.filterValue
+    }
+    views.push(next)
+    if (views.length >= MAX_VIEWS) break
+  }
+  if (views.length === 0) views.push(createBitableView('表格视图', 'grid'))
+  return views
+}
+
+function parseViews(raw: unknown, fields: BitableField[]): BitableView[] {
+  if (!Array.isArray(raw)) return normalizeViews({ fields, views: [] })
+  const parsed: BitableView[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const view = item as Record<string, unknown>
+    const sortRaw =
+      view.sort && typeof view.sort === 'object'
+        ? (view.sort as Record<string, unknown>)
+        : null
+    parsed.push({
+      id: typeof view.id === 'string' && view.id ? view.id : makeId('viw'),
+      name: typeof view.name === 'string' ? view.name : '表格视图',
+      type: view.type === 'kanban' ? 'kanban' : 'grid',
+      ...(typeof view.groupBy === 'string' ? { groupBy: view.groupBy } : {}),
+      ...(sortRaw && typeof sortRaw.fieldId === 'string'
+        ? {
+            sort: {
+              fieldId: sortRaw.fieldId,
+              direction: sortRaw.direction === 'desc' ? 'desc' : 'asc',
+            },
+          }
+        : {}),
+      ...(typeof view.filterFieldId === 'string' ? { filterFieldId: view.filterFieldId } : {}),
+      ...(typeof view.filterValue === 'string' ? { filterValue: view.filterValue } : {}),
+    })
+  }
+  return normalizeViews({ fields, views: parsed })
 }
 
 function parseField(raw: unknown, tableIndex: number, fieldIndex: number): BitableField {
@@ -377,6 +503,216 @@ export function removeBitableRecord(
     ...table,
     records: table.records.filter((record) => record.id !== recordId),
   }))
+}
+
+export function addBitableView(
+  doc: BitableDoc,
+  tableId: string,
+  type: BitableViewType = 'grid',
+  name?: string,
+): BitableDoc {
+  return mapTable(doc, tableId, (table) => {
+    const views = table.views ?? []
+    if (views.length >= MAX_VIEWS) return table
+    const sameType = views.filter((view) => view.type === type).length
+    const baseName = type === 'kanban' ? '看板视图' : '表格视图'
+    const viewName = name?.trim() || (sameType === 0 ? baseName : `${baseName} ${sameType + 1}`)
+    const groupBy =
+      type === 'kanban'
+        ? table.fields.find((field) => field.type === 'single_select')?.id
+        : undefined
+    const view = createBitableView(viewName, type, groupBy)
+    return { ...table, views: [...views, view] }
+  })
+}
+
+export function updateBitableView(
+  doc: BitableDoc,
+  tableId: string,
+  viewId: string,
+  patch: {
+    name?: string
+    type?: BitableViewType
+    groupBy?: string | null
+    sort?: BitableViewSort | null
+    filterFieldId?: string | null
+    filterValue?: string | null
+  },
+): BitableDoc {
+  return mapTable(doc, tableId, (table) => {
+    const fieldIds = new Set(table.fields.map((field) => field.id))
+    const selectIds = new Set(
+      table.fields.filter((field) => field.type === 'single_select').map((field) => field.id),
+    )
+    const views = (table.views ?? []).map((view) => {
+      if (view.id !== viewId) return view
+      const next: BitableView = {
+        ...view,
+        ...(patch.name !== undefined
+          ? { name: patch.name.trim() || (view.type === 'kanban' ? '看板视图' : '表格视图') }
+          : {}),
+        ...(patch.type !== undefined ? { type: patch.type } : {}),
+      }
+      if (patch.groupBy !== undefined) {
+        if (patch.groupBy && selectIds.has(patch.groupBy)) next.groupBy = patch.groupBy
+        else delete next.groupBy
+      }
+      if (next.type === 'kanban' && !next.groupBy) {
+        const fallback = table.fields.find((field) => field.type === 'single_select')?.id
+        if (fallback) next.groupBy = fallback
+      }
+      if (patch.sort !== undefined) {
+        if (patch.sort && fieldIds.has(patch.sort.fieldId)) next.sort = patch.sort
+        else delete next.sort
+      }
+      if (patch.filterFieldId !== undefined) {
+        if (patch.filterFieldId && fieldIds.has(patch.filterFieldId)) {
+          next.filterFieldId = patch.filterFieldId
+        } else {
+          delete next.filterFieldId
+          delete next.filterValue
+        }
+      }
+      if (patch.filterValue !== undefined) {
+        if (patch.filterValue.trim()) next.filterValue = patch.filterValue
+        else delete next.filterValue
+      }
+      return next
+    })
+    return { ...table, views }
+  })
+}
+
+export function removeBitableView(doc: BitableDoc, tableId: string, viewId: string): BitableDoc {
+  return mapTable(doc, tableId, (table) => {
+    const views = table.views ?? []
+    if (views.length <= 1) return table
+    return { ...table, views: views.filter((view) => view.id !== viewId) }
+  })
+}
+
+function bitableCellText(value: BitableCellValue | undefined): string {
+  if (typeof value === 'boolean') return value ? '是' : '否'
+  return typeof value === 'string' ? value : ''
+}
+
+/** 按全局关键词与字段筛选条件过滤记录；所有字段都参与关键词匹配。 */
+export function filterBitableRecords(
+  table: BitableTable,
+  filter: BitableViewFilter = {},
+): BitableRecord[] {
+  const query = filter.query?.trim().toLowerCase() ?? ''
+  const fieldValue = filter.value?.trim().toLowerCase() ?? ''
+  return table.records.filter((record) => {
+    if (query) {
+      const hit = table.fields.some((field) =>
+        bitableCellText(record.cells[field.id]).toLowerCase().includes(query),
+      )
+      if (!hit) return false
+    }
+    if (filter.fieldId && fieldValue) {
+      const cell = bitableCellText(record.cells[filter.fieldId]).toLowerCase()
+      if (!cell.includes(fieldValue)) return false
+    }
+    return true
+  })
+}
+
+export function sortBitableRecords(
+  table: BitableTable,
+  records: BitableRecord[],
+  sort?: BitableViewSort,
+): BitableRecord[] {
+  const field = sort ? table.fields.find((item) => item.id === sort.fieldId) : undefined
+  if (!field || !sort) return records
+  const direction = sort.direction === 'desc' ? -1 : 1
+  const valueOf = (record: BitableRecord): number | string => {
+    const raw = record.cells[field.id]
+    if (field.type === 'checkbox') return raw === true ? 1 : 0
+    if (field.type === 'number') {
+      const parsed = Number(raw)
+      return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY
+    }
+    return bitableCellText(raw)
+  }
+  return [...records].sort((a, b) => {
+    const av = valueOf(a)
+    const bv = valueOf(b)
+    if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * direction
+    return String(av).localeCompare(String(bv), 'zh-CN', { numeric: true }) * direction
+  })
+}
+
+/** 执行视图配置：持久筛选 → 搜索框关键词 → 视图排序。 */
+export function queryBitableRecords(
+  table: BitableTable,
+  view?: BitableView | null,
+  query = '',
+): BitableRecord[] {
+  const filtered = filterBitableRecords(table, {
+    query,
+    fieldId: view?.filterFieldId,
+    value: view?.filterValue,
+  })
+  return sortBitableRecords(table, filtered, view?.sort)
+}
+
+export function groupBitableRecords(
+  table: BitableTable,
+  records: BitableRecord[],
+  groupById?: string | null,
+): BitableGroup[] {
+  const field =
+    table.fields.find((item) => item.id === groupById && item.type === 'single_select') ??
+    table.fields.find((item) => item.type === 'single_select')
+  if (!field) return [{ key: '', records }]
+  const buckets = new Map<string, BitableRecord[]>()
+  for (const option of field.options ?? []) buckets.set(option, [])
+  for (const record of records) {
+    const key = bitableCellText(record.cells[field.id]).trim()
+    const list = buckets.get(key)
+    if (list) list.push(record)
+    else buckets.set(key, [record])
+  }
+  // 未分组（空值）排最后；选项顺序保持字段定义顺序，其他值按首次出现顺序追加。
+  const ordered: BitableGroup[] = []
+  let ungrouped: BitableRecord[] | null = null
+  for (const [key, list] of buckets) {
+    if (key === '') ungrouped = list
+    else ordered.push({ key, records: list })
+  }
+  if (ungrouped && ungrouped.length > 0) ordered.push({ key: '', records: ungrouped })
+  return ordered
+}
+
+export function bitableRecordTitle(table: BitableTable, record: BitableRecord): string {
+  const preferred =
+    table.fields.find((field) => field.type === 'text') ?? table.fields[0]
+  if (!preferred) return ''
+  const value = bitableCellText(record.cells[preferred.id]).trim()
+  return value ? value.slice(0, 80) : ''
+}
+
+export function summarizeBitableRecords(
+  table: BitableTable,
+  records: BitableRecord[],
+): BitableRecordSummary {
+  let checked = 0
+  const numbers: Array<{ fieldId: string; name: string; sum: number }> = []
+  for (const field of table.fields) {
+    if (field.type === 'checkbox') {
+      for (const record of records) if (record.cells[field.id] === true) checked += 1
+    }
+    if (field.type === 'number') {
+      let sum = 0
+      for (const record of records) {
+        const value = Number(record.cells[field.id])
+        if (Number.isFinite(value)) sum += value
+      }
+      numbers.push({ fieldId: field.id, name: field.name, sum })
+    }
+  }
+  return { total: records.length, checked, numbers }
 }
 
 /** 把多维表格压成供 AI 阅读的紧凑文本（不直接甩 JSON 噪音给模型）。 */

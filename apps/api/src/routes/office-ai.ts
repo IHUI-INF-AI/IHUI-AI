@@ -20,6 +20,16 @@ import {
 } from '../utils/ai-service-fetch.js'
 import { error, success } from '../utils/response.js'
 import { buildDocx } from '../utils/docx-builder.js'
+import { and, eq, inArray, or } from 'drizzle-orm'
+import { users } from '@ihui/database'
+import { db } from '../db/index.js'
+import { createNotificationIdempotent } from '../db/notification-queries.js'
+import {
+  buildCommentMentionNotification,
+  commentMentionIdempotencyKey,
+  matchMentionTargets,
+  normalizeCommentMentionInput,
+} from '../services/office-comment-mention.js'
 
 /** 与 document-parser 的单文件上限保持一致,避免先读 50MB 再在解析器里被拒。 */
 const MAX_ANALYZE_BYTES = 20 * 1024 * 1024
@@ -3397,6 +3407,71 @@ export const officeAiRoutes: FastifyPluginAsync = async (server) => {
         await streamAnalyze(request, reply, input, extracted)
       } catch (err) {
         return sendDocumentFailure(request, reply, err, input.ext, `analyze:${input.mode}`)
+      }
+    },
+  )
+
+  /**
+   * 评论 @ 提醒落库：POST /api/office/comment-mention
+   * 复用现站内通知中心（mention 类型与幂等创建），在线广播之外提供持久提醒。
+   */
+  server.post(
+    '/comment-mention',
+    { preHandler: requireAuth, bodyLimit: 64 * 1024 },
+    async (request, reply) => {
+      const senderId = request.userId
+      if (!senderId) return reply.status(401).send(error(401, '请先登录'))
+      const input = normalizeCommentMentionInput(request.body, senderId)
+      if (!input) return reply.send(success({ matched: 0, created: 0, userIds: [] }))
+      try {
+        const rows = await db
+          .select({
+            id: users.id,
+            nickname: users.nickname,
+            username: users.username,
+            status: users.status,
+          })
+          .from(users)
+          .where(
+            and(
+              eq(users.status, 1),
+              or(
+                inArray(users.nickname, input.mentions),
+                inArray(users.username, input.mentions),
+                inArray(
+                  users.username,
+                  input.mentions.map((mention) => mention.toLowerCase()),
+                ),
+              ),
+            ),
+          )
+        const targets = matchMentionTargets(input.mentions, rows, senderId)
+        const payload = buildCommentMentionNotification(input)
+        let created = 0
+        for (const target of targets) {
+          const result = await createNotificationIdempotent({
+            userId: target.userId,
+            type: 'mention',
+            title: payload.title,
+            content: payload.content,
+            data: { ...payload.data, matched: target.matched },
+            idempotencyKey: commentMentionIdempotencyKey(senderId, input.mentionId, target.userId),
+          })
+          if (result.created) created += 1
+        }
+        return reply.send(
+          success({
+            matched: targets.length,
+            created,
+            userIds: targets.map((target) => target.userId),
+          }),
+        )
+      } catch (err) {
+        request.log.error(
+          { err, userId: senderId, mentionId: input.mentionId },
+          '[office] comment mention notify failed',
+        )
+        return reply.status(500).send(error(500, '评论提醒发送失败，请稍后重试'))
       }
     },
   )
