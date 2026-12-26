@@ -402,7 +402,7 @@ export function RealtimeVoiceDialog({
           </Button>
         </div>
 
-        {/* 显式后台看屏：默认关闭，必须用户主动点击；开启后桌面 HUD 常驻显示，隐私界面自动暂停。 */}
+        {/* 显式后台看屏：默认关闭，必须用户主动点击；开启后按当前账号记住以跨重载/重启恢复，桌面 HUD 常驻显示，隐私界面自动暂停。 */}
         <div className="flex w-full items-center">
           <Button
             size="xs"

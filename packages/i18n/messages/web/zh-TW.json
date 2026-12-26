@@ -21980,7 +21980,7 @@
     "realtimeVoiceBackgroundWatchOff": "後台看屏（預設關閉）",
     "realtimeVoiceBackgroundWatchOn": "後台看屏中（未開麥）",
     "realtimeVoiceBackgroundWatchConnecting": "後台看屏：連線中…",
-    "realtimeVoiceBackgroundWatchHint": "預設關閉：開啟後不用開麥也會持續看屏，桌面頂部常駐提示；隱私介面自動暫停，只走現有免費帳號池，畫面變化有界合併",
+    "realtimeVoiceBackgroundWatchHint": "預設關閉：開啟後不用開麥也會持續看屏，桌面頂部常駐提示；會按目前帳號記住，重開頁面或應用自動恢復；再次點擊關閉即清除並斷開。隱私介面自動暫停，只走現有免費帳號池，畫面變化有界合併",
     "realtimeVoiceHintIdle": "點麥克風直接說話",
     "realtimeVoiceHintConnecting": "正在把聲音接上…",
     "realtimeVoiceHintListening": "你說，我聽著",

@@ -1293,6 +1293,13 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证**:AI 合并运行 `pytest tests/test_desktop_fast_plan.py tests/test_desktop_plan_steps.py tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py -q` → **130 passed, 1 warning**(桌面快判 7 + 桌面小计划 5 + 桌面动作 98 + 语音流 WS 20;新增用例覆盖增量 prompt/历史/`done` 解析、旧模式拒收 `done`、每步刷新观察与失败即停、语音看屏传参与观察回调,既有 116 个桌面/语音流用例全部回归);`py_compile` 退出码 0。
 - **未覆盖/边界(如实说明)**:仍是语音回合触发的桌面目标增量调度,不是后台常驻看屏主动找时机执行动作;每步后读取的是 UIA 前台窗口/控件文字观察与服务端已有连续看屏文字摘要,不是逐帧视频流;观察回调读不到画面时清空旧观察,不据旧画面继续规划;增量模式只对显式看屏中的桌面口令生效,无 UI/Rust/桌面壳改动、无新增真实桌面 E2E 截图;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:AI 服务端语音流/桌面规划。
 
+### 9.26 官方 Skydive 对齐第七十五批:显式后台看屏按账号记住并跨重载/重启恢复
+
+- **背景与边界**:第六十九批的显式后台看屏默认关闭且只存在内存,WebView 重载/应用重启或重开窗口后会丢开关与续接令牌;第七十五批把这一个用户显式选择按当前登录账号记住到本机 `localStorage`(只存开关、续接令牌、所属账号标识,不存画面与文字摘要),页面重载或应用重启后重新建立 watch-only 连接并沿用原续接令牌;再次点开关关闭立刻清除本地记忆并断开看屏。默认仍为关闭,换账号或未登录不恢复上一位用户的偏好;隐私界面自动暂停与 HUD 常驻提示保持原实现。
+- **实现**:`use-realtime-voice.ts` 新增统一存储键 `ihui-realtime-voice-background-watch` 与读写/清理函数;初始化只在存储记录的 `ownerId` 与 `useAuthStore.getState().user.id` 一致且令牌有效时恢复 `backgroundWatchEnabled` 与 `watchContinuityIdRef`;`toggleBackgroundWatch` 开启时写入当前令牌、关闭时清除;`ensureWatchContinuityId` 在后台看屏开启时同步持久化新建令牌;卸载清理不再把内存 ref 写死为关闭/清空,避免 StrictMode/effect 重放把恢复态抹掉;`realtime-voice-dialog.tsx` 注释与 5 个语言文件的提示文案同步说明按账号记住、关闭即清除并断开。
+- **验证**:Web 语音 hook 隔离切片运行 `use-realtime-voice.test.ts` → **33 passed**(原 31 例全部回归 + 2 个新增:按当前账号记住/页面重载恢复同一令牌/关闭清除且不再自动开;换账号或损坏存储保持默认关闭);`git diff --check` 通过。
+- **未覆盖/边界(如实说明)**:仍是用户显式开启的 Web 页面内后台看屏 + 变化帧按需采样,不是逐帧视频流,也不是独立于 WebView 的原生后台守护;页面未加载/应用进程退出期间不会采集屏幕,重开后自动恢复;服务端暂存仍是单进程内存、20 秒 TTL/64 条上限,跨重启摘要不保留(同一旧令牌仅用于重连幂等,不会复活过期摘要);后台主动动作调度仍未实现;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:Web 桌面语音 hook、界面文案与 AI 服务端协议(本批不改服务端)。
+
 ## 9. 验证
 
 ```powershell

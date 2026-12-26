@@ -21980,7 +21980,7 @@
     "realtimeVoiceBackgroundWatchOff": "Background viewing (off by default)",
     "realtimeVoiceBackgroundWatchOn": "Background viewing (mic off)",
     "realtimeVoiceBackgroundWatchConnecting": "Background viewing: connecting…",
-    "realtimeVoiceBackgroundWatchHint": "Off by default: once enabled, I keep watching without the mic and show a persistent desktop indicator; automatic pause on privacy screens, existing free account pool only, bounded frame merge",
+    "realtimeVoiceBackgroundWatchHint": "Off by default: once enabled, I keep watching without the mic and show a persistent desktop indicator; remembered for the current account and restored after reloading the page or restarting the app; click again to clear and disconnect. Automatic pause on privacy screens, existing free account pool only, bounded frame merge",
     "realtimeVoiceHintIdle": "Tap the mic to start talking",
     "realtimeVoiceHintConnecting": "Connecting your audio…",
     "realtimeVoiceHintListening": "Go ahead, I'm listening",

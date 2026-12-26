@@ -21980,7 +21980,7 @@
     "realtimeVoiceBackgroundWatchOff": "后台看屏（默认关闭）",
     "realtimeVoiceBackgroundWatchOn": "后台看屏中（未开麦）",
     "realtimeVoiceBackgroundWatchConnecting": "后台看屏：连接中…",
-    "realtimeVoiceBackgroundWatchHint": "默认关闭：开启后不用开麦也会持续看屏，桌面顶部常驻提示；隐私界面自动暂停，只走现有免费账号池，画面变化有界合并",
+    "realtimeVoiceBackgroundWatchHint": "默认关闭：开启后不用开麦也会持续看屏，桌面顶部常驻提示；会按当前账号记住，重开页面或应用自动恢复；再次点击关闭即清除并断开。隐私界面自动暂停，只走现有免费账号池，画面变化有界合并",
     "realtimeVoiceHintIdle": "点麦克风直接说话",
     "realtimeVoiceHintConnecting": "正在把声音接上…",
     "realtimeVoiceHintListening": "你说，我听着",

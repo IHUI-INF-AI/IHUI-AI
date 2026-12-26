@@ -21980,7 +21980,7 @@
     "realtimeVoiceBackgroundWatchOff": "백그라운드 화면 보기(기본 꺼짐)",
     "realtimeVoiceBackgroundWatchOn": "백그라운드 화면 보기 중(마이크 꺼짐)",
     "realtimeVoiceBackgroundWatchConnecting": "백그라운드 화면 보기: 연결 중…",
-    "realtimeVoiceBackgroundWatchHint": "기본 꺼짐: 켜면 마이크 없이도 계속 화면을 보며 데스크톱 상단에 항상 표시됩니다. 개인정보 화면에서는 자동 일시정지, 기존 무료 계정 풀만 사용, 변화 프레임은 상한 내 병합",
+    "realtimeVoiceBackgroundWatchHint": "기본 꺼짐: 켜면 마이크 없이도 계속 화면을 보며 데스크톱 상단에 항상 표시됩니다. 현재 계정에 기억되어 페이지 새로고침이나 앱 재시작 후 자동 복원됩니다. 다시 클릭하면 해제되고 연결이 끊어집니다. 개인정보 화면에서는 자동 일시정지, 기존 무료 계정 풀만 사용, 변화 프레임은 상한 내 병합",
     "realtimeVoiceHintIdle": "마이크를 눌러 바로 말하세요",
     "realtimeVoiceHintConnecting": "소리를 연결하고 있어요…",
     "realtimeVoiceHintListening": "말씀하세요, 듣고 있어요",
