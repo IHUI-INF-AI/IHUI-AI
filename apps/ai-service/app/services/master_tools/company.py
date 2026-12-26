@@ -18,7 +18,28 @@ from ...tools.api_ops_common import dispatch, fail
 
 TOOL_NAME = "company_ops"
 
-ACTION_VALUES = ["overview", "catalog", "todos_list", "todo_claim", "todo_resolve"]
+ACTION_VALUES = [
+    "overview",
+    "catalog",
+    "todos_list",
+    "todo_claim",
+    "todo_resolve",
+    "workflows_list",
+    "workflow_get",
+    "workflow_create",
+    "workflow_update",
+    "workflow_delete",
+    "workflow_trigger",
+    "workflow_instances",
+    "workflow_instance_get",
+    "workflow_instance_tasks",
+    "workflow_instance_logs",
+    "workflow_instance_cancel",
+    "workflow_instance_retry",
+]
+
+_WORKFLOW_STATUS_VALUES = ["pending", "running", "completed", "failed", "cancelled", "timeout"]
+_TRIGGER_TYPE_VALUES = ["manual", "schedule", "event", "webhook"]
 
 INPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -28,7 +49,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         "action": {
             "type": "string",
             "enum": ACTION_VALUES,
-            "description": "动作名：overview / catalog / todos_list / todo_claim / todo_resolve",
+            "description": "动作名：概览/能力检索/待办管理/自定义自动化工作流与运行实例管理（完整枚举见 description）",
         },
         "query": {
             "type": "string",
@@ -42,6 +63,8 @@ INPUT_SCHEMA: dict[str, Any] = {
         },
         "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
         "offset": {"type": "integer", "minimum": 0, "default": 0},
+        "page": {"type": "integer", "minimum": 1, "default": 1},
+        "pageSize": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
         "todoId": {
             "type": "string",
             "maxLength": 64,
@@ -54,8 +77,8 @@ INPUT_SCHEMA: dict[str, Any] = {
         },
         "status": {
             "type": "string",
-            "enum": ["open", "resolved", "ignored", "all"],
-            "description": "todos_list 的待办状态筛选（默认 open）；todo_resolve 只能传 resolved 或 ignored",
+            "enum": ["open", "resolved", "ignored", "all", *_WORKFLOW_STATUS_VALUES],
+            "description": "todos_list 状态筛选（默认 open）；todo_resolve 只能 resolved/ignored；workflow_instances 可用 pending/running/completed/failed/cancelled/timeout",
         },
         "severity": {
             "type": "string",
@@ -72,21 +95,86 @@ INPUT_SCHEMA: dict[str, Any] = {
             "maxLength": 2000,
             "description": "todo_resolve 必填：处理说明，写清怎么处理或为什么忽略，不能留空",
         },
+        "workflowId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "自定义自动化工作流 id：workflow_get/workflow_update/workflow_delete/workflow_trigger 必填；workflow_instances 可选作筛选（先用 workflows_list 查）",
+        },
+        "workflowName": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "workflow_create 必填：工作流名称；workflow_update 可选改名",
+        },
+        "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "workflow_create/workflow_update 可选：工作流说明",
+        },
+        "triggerType": {
+            "type": "string",
+            "enum": _TRIGGER_TYPE_VALUES,
+            "description": "workflow_create/workflow_update：触发方式（manual/schedule/event/webhook）",
+        },
+        "triggerConfig": {
+            "type": "object",
+            "additionalProperties": True,
+            "description": "workflow_create/workflow_update：触发配置对象（如定时表达式）",
+        },
+        "steps": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {"type": "object", "additionalProperties": True},
+            "description": "workflow_create 必填、workflow_update 可选：步骤数组（至少一个步骤对象）",
+        },
+        "isActive": {
+            "type": "boolean",
+            "description": "workflow_update：启用（true）或停用（false）该自定义自动化",
+        },
+        "projectId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "workflow_trigger 可选：关联项目 id",
+        },
+        "context": {
+            "type": "object",
+            "additionalProperties": True,
+            "description": "workflow_trigger 可选：传给本次运行实例的上下文对象",
+        },
+        "instanceId": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "运行实例 id：workflow_instance_get/tasks/logs/cancel/retry 必填（先用 workflow_instances 查）",
+        },
+        "confirm": {
+            "type": "boolean",
+            "description": "workflow_trigger/workflow_delete/workflow_instance_cancel/workflow_instance_retry 必须用户明确确认后传 true；仅在工具层校验，不发给后端",
+        },
     },
 }
 
 DESCRIPTION = (
-    "一人公司总管统一入口：统筹公司十大部门能力与当前真实运营进度。优先用它回答"
-    "「公司现在怎么样 / 今天先办什么 / 十个部门都有什么能力 / AI 能接管哪些工作 / 流程待办有哪些」："
+    "一人公司总管统一入口：统筹公司十大部门能力、当前真实运营进度与自定义自动化。"
+    "优先用它回答「公司现在怎么样 / 今天先办什么 / 十个部门都有什么能力 / AI 能接管哪些工作 / "
+    "流程待办有哪些 / 我有哪些自定义自动化、跑得怎么样」："
     "overview 返回十个部门完整目录概览（含每部门可调工具包与常用工具）、客户/账套/账期/下一步/截止日与进度、"
-    "人事提醒、流程待办摘要、今天先办优先级与下一步落点（只读，先调它掌握全貌）；"
+    "人事提醒、流程待办摘要、本人自定义自动化数量/启停/最近运行实例、今天先办优先级与下一步落点（只读，先调它掌握全貌）；"
     "catalog 按关键词或部门检索完整能力目录（部门、章节、能力、页面、路径与执行通道），用于定位该去哪办；"
     "todos_list 列出流程待办（可按状态/严重度/来源筛选）；"
     "todo_claim 认领或取消认领一条待办（todoId 必填，默认认领到自己）；"
-    "todo_resolve 结清或忽略一条待办（todoId + status=resolved|ignored + note 必填，必须用户明确确认后才能调用）。"
-    "本工具只做盘点与流程待办管理，不替代具体专业动作：看清目录里的执行通道后，再按部门用 "
-    "tool_pack（如 business 里的财务/人事/教务动作、ops 的派活与产物）或 agent_ops.dispatch 办理；"
+    "todo_resolve 结清或忽略一条待办（todoId + status=resolved|ignored + note 必填，必须用户明确确认后才能调用）；"
+    "自定义自动化全套管理走这里（对接用户在 /workflows 页面看到的工作流）："
+    "workflows_list 分页列出本人工作流；workflow_get 看工作流详情（含步骤）；"
+    "workflow_create 创建工作流（workflowName + steps 必填，可选 description/triggerType/triggerConfig）；"
+    "workflow_update 更新工作流（workflowId 必填，可改 workflowName/description/triggerType/triggerConfig/steps/isActive）；"
+    "workflow_delete 删除工作流；workflow_trigger 手动触发一次工作流（可带 projectId/context）；"
+    "workflow_instances 列出运行实例（可按 workflowId/status 筛选）；workflow_instance_get 看实例详情与任务；"
+    "workflow_instance_tasks 看实例任务；workflow_instance_logs 看实例日志（分页）；"
+    "workflow_instance_cancel 取消运行中实例；workflow_instance_retry 重试失败实例。"
+    "workflow_delete/workflow_trigger/workflow_instance_cancel/workflow_instance_retry 必须用户明确确认后传 confirm=true 才能调用；"
     "涉及提交申报、扣款、对外发送或不可逆动作前必须先征得用户确认。"
+    "本工具只做盘点、流程待办与自定义自动化管理，不替代具体专业动作：看清目录里的执行通道后，再按部门用 "
+    "tool_pack（如 business 里的财务/人事/教务动作、ops 的派活与产物）或 agent_ops.dispatch 办理。"
 )
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys()) - {"action"}
@@ -97,11 +185,29 @@ _ROUTES: dict[str, tuple[str, str]] = {
     "todos_list": ("GET", "/api/workflow-todos"),
     "todo_claim": ("POST", "/api/workflow-todos/:id/claim"),
     "todo_resolve": ("POST", "/api/workflow-todos/:id/resolve"),
+    "workflows_list": ("GET", "/api/workflows"),
+    "workflow_get": ("GET", "/api/workflows/:id"),
+    "workflow_create": ("POST", "/api/workflows"),
+    "workflow_update": ("PATCH", "/api/workflows/:id"),
+    "workflow_delete": ("DELETE", "/api/workflows/:id"),
+    "workflow_trigger": ("POST", "/api/workflows/:id/trigger"),
+    "workflow_instances": ("GET", "/api/workflows/instances"),
+    "workflow_instance_get": ("GET", "/api/workflows/instances/:id"),
+    "workflow_instance_tasks": ("GET", "/api/workflows/instances/:id/tasks"),
+    "workflow_instance_logs": ("GET", "/api/workflows/instances/:id/logs"),
+    "workflow_instance_cancel": ("POST", "/api/workflows/instances/:id/cancel"),
+    "workflow_instance_retry": ("POST", "/api/workflows/instances/:id/retry"),
 }
+
+_CONFIRM_REQUIRED_ACTIONS = frozenset(
+    {"workflow_trigger", "workflow_delete", "workflow_instance_cancel", "workflow_instance_retry"}
+)
 
 _HINT = (
     "公司实时进度读取失败时先如实说明哪一项不可用（不要当成没有客户或没有待办）；"
-    "部门能力走 catalog，具体办理按目录里的执行通道用 tool_pack 或 agent_ops。"
+    "部门能力走 catalog，具体办理按目录里的执行通道用 tool_pack 或 agent_ops；"
+    "自定义自动化先 workflows_list/overview 查清工作流，再对具体 workflowId/instanceId 操作；"
+    "回执向用户说明时讲中文名称与状态，不念十六进制 id；触发/取消/重试/删除前必须用户明确确认。"
 )
 
 
@@ -117,6 +223,30 @@ def _build_payload(action: str, arguments: dict[str, Any]) -> dict[str, Any]:
         "todos_list": frozenset({"status", "sourceType", "severity", "limit", "offset"}),
         "todo_claim": frozenset({"todoId", "assign"}),
         "todo_resolve": frozenset({"todoId", "status", "note"}),
+        "workflows_list": frozenset({"page", "pageSize"}),
+        "workflow_get": frozenset({"workflowId"}),
+        "workflow_create": frozenset(
+            {"workflowName", "description", "triggerType", "triggerConfig", "steps"}
+        ),
+        "workflow_update": frozenset(
+            {
+                "workflowId",
+                "workflowName",
+                "description",
+                "triggerType",
+                "triggerConfig",
+                "steps",
+                "isActive",
+            }
+        ),
+        "workflow_delete": frozenset({"workflowId", "confirm"}),
+        "workflow_trigger": frozenset({"workflowId", "projectId", "context", "confirm"}),
+        "workflow_instances": frozenset({"workflowId", "status", "page", "pageSize"}),
+        "workflow_instance_get": frozenset({"instanceId"}),
+        "workflow_instance_tasks": frozenset({"instanceId"}),
+        "workflow_instance_logs": frozenset({"instanceId", "page", "pageSize"}),
+        "workflow_instance_cancel": frozenset({"instanceId", "confirm"}),
+        "workflow_instance_retry": frozenset({"instanceId", "confirm"}),
     }
     keys = allowed.get(action, frozenset())
     payload: dict[str, Any] = {}
@@ -134,6 +264,11 @@ def _build_payload(action: str, arguments: dict[str, Any]) -> dict[str, Any]:
             payload["limit"] = 20
         if "offset" not in payload:
             payload["offset"] = 0
+    if action in {"workflows_list", "workflow_instances", "workflow_instance_logs"}:
+        if "page" not in payload:
+            payload["page"] = 1
+        if "pageSize" not in payload:
+            payload["pageSize"] = 20
     return payload
 
 
@@ -147,12 +282,66 @@ def validate_arguments(action: str, payload: dict[str, Any]) -> dict[str, Any] |
             return fail(TOOL_NAME, "MISSING_TODO_ID", "需要指明要处理的流程待办")
     if action == "todo_claim" and "assign" not in payload:
         payload["assign"] = True
+    if action == "todos_list":
+        status = _clean_text(payload.get("status"))
+        if status and status not in {"open", "resolved", "ignored", "all"}:
+            return fail(TOOL_NAME, "INVALID_TODO_STATUS", "待办状态只能是 open / resolved / ignored / all")
     if action == "todo_resolve":
         status = _clean_text(payload.get("status"))
         if status not in {"resolved", "ignored"}:
             return fail(TOOL_NAME, "INVALID_RESOLVE_STATUS", "结清状态只能是 resolved 或 ignored")
         if not _clean_text(payload.get("note")):
             return fail(TOOL_NAME, "MISSING_RESOLVE_NOTE", "结清或忽略待办必须填写处理说明")
+
+    if action in {"workflow_get", "workflow_update", "workflow_delete", "workflow_trigger"}:
+        if not _clean_text(payload.get("workflowId")):
+            return fail(TOOL_NAME, "MISSING_WORKFLOW_ID", "需要指明要处理的自定义自动化工作流")
+    if action in {
+        "workflow_instance_get",
+        "workflow_instance_tasks",
+        "workflow_instance_logs",
+        "workflow_instance_cancel",
+        "workflow_instance_retry",
+    }:
+        if not _clean_text(payload.get("instanceId")):
+            return fail(TOOL_NAME, "MISSING_INSTANCE_ID", "需要指明要处理的运行实例")
+    if action == "workflow_instances":
+        status = _clean_text(payload.get("status"))
+        if status and status not in _WORKFLOW_STATUS_VALUES:
+            return fail(
+                TOOL_NAME,
+                "INVALID_INSTANCE_STATUS",
+                f"实例状态只能是 {' / '.join(_WORKFLOW_STATUS_VALUES)}",
+            )
+    if action in {"workflow_create", "workflow_update"}:
+        if action == "workflow_create" and not _clean_text(payload.get("workflowName")):
+            return fail(TOOL_NAME, "MISSING_WORKFLOW_NAME", "创建自定义自动化必须填写工作流名称")
+        if action == "workflow_update" and not any(
+            key in payload
+            for key in ("workflowName", "description", "triggerType", "triggerConfig", "steps", "isActive")
+        ):
+            return fail(TOOL_NAME, "MISSING_WORKFLOW_FIELDS", "更新工作流至少要改一项内容或启停状态")
+        trigger_type = _clean_text(payload.get("triggerType"))
+        if trigger_type and trigger_type not in _TRIGGER_TYPE_VALUES:
+            return fail(
+                TOOL_NAME,
+                "INVALID_TRIGGER_TYPE",
+                f"触发方式只能是 {' / '.join(_TRIGGER_TYPE_VALUES)}",
+            )
+        if "triggerConfig" in payload and not isinstance(payload.get("triggerConfig"), dict):
+            return fail(TOOL_NAME, "INVALID_TRIGGER_CONFIG", "触发配置必须是对象")
+        if "steps" in payload:
+            steps = payload.get("steps")
+            if not isinstance(steps, list) or not steps:
+                return fail(TOOL_NAME, "INVALID_WORKFLOW_STEPS", "步骤必须是非空数组，至少包含一个步骤")
+            if len(steps) > 100:
+                return fail(TOOL_NAME, "TOO_MANY_WORKFLOW_STEPS", "步骤最多 100 个")
+    if action in _CONFIRM_REQUIRED_ACTIONS and payload.get("confirm") is not True:
+        return fail(
+            TOOL_NAME,
+            "CONFIRM_REQUIRED",
+            "该动作会触发运行、取消/重试实例或删除工作流，必须用户明确确认后传 confirm=true 才能执行",
+        )
     return None
 
 
@@ -165,6 +354,22 @@ class CompanyOpsTool:
             return invalid
         if action in {"todo_claim", "todo_resolve"}:
             payload["id"] = _clean_text(payload.pop("todoId", ""))
+        elif action in {"workflow_get", "workflow_update", "workflow_delete", "workflow_trigger"}:
+            payload["id"] = _clean_text(payload.pop("workflowId", ""))
+        elif action in {
+            "workflow_instance_get",
+            "workflow_instance_tasks",
+            "workflow_instance_logs",
+            "workflow_instance_cancel",
+            "workflow_instance_retry",
+        }:
+            payload["id"] = _clean_text(payload.pop("instanceId", ""))
+        if action == "workflow_create":
+            payload["name"] = _clean_text(payload.pop("workflowName", ""))
+        elif action == "workflow_update" and "workflowName" in payload:
+            payload["name"] = _clean_text(payload.pop("workflowName", ""))
+        if action in _CONFIRM_REQUIRED_ACTIONS:
+            payload.pop("confirm", None)
         return await dispatch(
             TOOL_NAME,
             {"action": action, "payload": payload, "__user_id": user_id},

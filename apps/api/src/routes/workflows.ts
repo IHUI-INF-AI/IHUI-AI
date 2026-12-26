@@ -5,7 +5,7 @@
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { WORKFLOW_TRIGGER_TYPES } from '@ihui/types'
-import { authenticate } from '../plugins/auth.js'
+import { checkAuthOrInternalService } from '../plugins/auth.js'
 import {
   createWorkflow,
   findWorkflows,
@@ -143,15 +143,9 @@ async function loadOwnedInstance(
 // =============================================================================
 
 export const workflowRoutes: FastifyPluginAsync = async (server) => {
-  // 统一鉴权：所有工作流路由均需登录
+  // 统一鉴权：用户登录态与 ai-service 内部票同权属校验（总管 company_ops 代理管理自定义自动化）。
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      await authenticate(request)
-    } catch (e) {
-      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
-      const message = (e as Error).message || '操作失败,请稍后重试'
-      return reply.status(statusCode).send(error(statusCode, message))
-    }
+    await checkAuthOrInternalService(request, reply)
   })
 
   // POST /workflows - 创建工作流
