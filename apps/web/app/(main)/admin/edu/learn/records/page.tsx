@@ -67,6 +67,10 @@ export default function EduLearnRecordsPage() {
   })
 
   const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
   const rows = data?.list ?? []
 
   function changeType(value: string) {
