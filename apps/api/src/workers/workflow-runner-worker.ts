@@ -23,6 +23,7 @@ import {
 } from '../db/workflow-queries.js'
 import { executeWorkflowTask } from '../services/workflow-task-executor.js'
 import { getUserAccessToken } from '../utils/system-access-token.js'
+import { triggerDueWorkflowSchedules } from './workflow-schedule-runner.js'
 
 interface ClaimedTask {
   id: string
@@ -228,13 +229,22 @@ export async function processWorkflowTasksOnce(): Promise<{
   processed: number
   completed: number
   failed: number
+  scheduledTriggered: number
 }> {
-  if (running) return { processed: 0, completed: 0, failed: 0 }
+  if (running) return { processed: 0, completed: 0, failed: 0, scheduledTriggered: 0 }
   running = true
   let processed = 0
   let completed = 0
   let failed = 0
+  let scheduledTriggered = 0
   try {
+    // 先触发到点的定时自动化，让它们新建的任务有机会在同一轮被认领执行。
+    try {
+      const scheduled = await triggerDueWorkflowSchedules()
+      scheduledTriggered = scheduled.triggered
+    } catch (err) {
+      console.error('[workflow-runner] 定时调度扫描异常:', err instanceof Error ? err.message : err)
+    }
     await recoverStaleTasks()
     for (let i = 0; i < MAX_TASKS_PER_TICK; i++) {
       const task = await claimNextTask()
@@ -244,7 +254,7 @@ export async function processWorkflowTasksOnce(): Promise<{
       if (status === 'completed') completed++
       else if (status === 'failed') failed++
     }
-    return { processed, completed, failed }
+    return { processed, completed, failed, scheduledTriggered }
   } finally {
     running = false
   }
@@ -258,9 +268,14 @@ export function startWorkflowRunnerWorker(log: FastifyBaseLogger): boolean {
   const run = () => {
     void processWorkflowTasksOnce()
       .then((r) => {
-        if (r.processed > 0) {
+        if (r.processed > 0 || r.scheduledTriggered > 0) {
           log.info(
-            { processed: r.processed, completed: r.completed, failed: r.failed },
+            {
+              processed: r.processed,
+              completed: r.completed,
+              failed: r.failed,
+              scheduledTriggered: r.scheduledTriggered,
+            },
             'workflow runner: 本轮任务执行完成',
           )
         }
