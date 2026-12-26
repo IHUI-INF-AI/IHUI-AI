@@ -107,6 +107,8 @@ export const VOICE_WATCH_ACTIVE_INTERVAL_MS = 0
 export const VOICE_WATCH_IDLE_INTERVAL_MS = 2500
 /** 第七十七批:原生持续帧流最多 5 帧/秒发布变化帧,网页按 200ms 取最新帧;没变化不发送。 */
 export const VOICE_WATCH_STREAM_POLL_MS = 200
+/** 第七十八批:原生引擎无人取帧 15 秒自动停采,网页发现失活后按 3 秒节流重拉同一看屏会话。 */
+export const VOICE_WATCH_ENGINE_RESTART_MS = 3000
 
 /**
  * 本地打断阈值(与服务端 `voice_barge_in.py` 的 VOICED_RMS_THRESHOLD 同值)。
@@ -333,6 +335,8 @@ function useRealtimeVoiceController(
   const watchFrameBusyRef = React.useRef(false)
   /** 第七十七批:原生后台看屏引擎上报持续帧流模式后,待命/语音活跃均按短间隔取最新帧。 */
   const watchStreamModeRef = React.useRef(false)
+  /** 第七十八批:引擎失活后限流重拉的时间戳,避免 200ms 轮询把 start 打成风暴。 */
+  const watchEngineRestartAtRef = React.useRef(0)
   /** 多屏持续看屏轮询:记录活动屏总数与下一拍要取的显式序号(undefined=跟随前台屏)。 */
   const watchDisplayCountRef = React.useRef<number | undefined>(undefined)
   const watchNextDisplayRef = React.useRef<number | undefined>(undefined)
@@ -1108,6 +1112,21 @@ function useRealtimeVoiceController(
           const frame = backgroundWatchEnabled
             ? await takeDesktopBackgroundWatchFrame(requestedDisplay)
             : await captureDesktopWatchFrame(requestedDisplay)
+          if (
+            frame &&
+            frame.engineActive === false &&
+            backgroundWatchEnabled &&
+            watchStreamModeRef.current
+          ) {
+            // 页面休眠/断网超过租约后原生引擎自动停采:网页恢复取帧时按 3 秒节流重拉同一会话。
+            const nowMs = Date.now()
+            if (nowMs - watchEngineRestartAtRef.current >= VOICE_WATCH_ENGINE_RESTART_MS) {
+              watchEngineRestartAtRef.current = nowMs
+              void startDesktopBackgroundWatch(ensureWatchContinuityId()).then((status) => {
+                if (status) watchStreamModeRef.current = status.streamMode === true
+              })
+            }
+          }
           if (!frame) {
             // 取帧失败(如 WGC 临时失败):已请求的屏计入本轮避免原地打转;总数未知就收拍。
             if (requestedDisplay === undefined) break
@@ -1189,7 +1208,13 @@ function useRealtimeVoiceController(
         timer = null
       }
     }
-  }, [enabled, screenWatch.enabled, voiceSessionActive, backgroundWatchEnabled])
+  }, [
+    enabled,
+    screenWatch.enabled,
+    voiceSessionActive,
+    backgroundWatchEnabled,
+    ensureWatchContinuityId,
+  ])
 
   // 桌面端协作条:与语音状态/实时音量同源同步,不另建第二套状态机;字幕取当前说话方那一句。
   // 后台看屏(无语音会话)也常驻显示,让用户明确知道 AI 还在看屏,可直接在语音胶囊关闭。

@@ -1093,6 +1093,36 @@ describe('useRealtimeVoice', () => {
     expect(vi.mocked(captureDesktopWatchFrame)).not.toHaveBeenCalled()
   })
 
+  it('原生引擎无人取帧自动停采后，网页按同一看屏会话限流重拉', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    act(() => result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]!
+    await waitFor(() =>
+      expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
+    )
+    await waitFor(() => expect(vi.mocked(startDesktopBackgroundWatch)).toHaveBeenCalledTimes(1))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    vi.mocked(takeDesktopBackgroundWatchFrame).mockResolvedValue({
+      changed: false,
+      displayIndex: 0,
+      displayCount: 1,
+      engineActive: false,
+    })
+    act(() => sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
+    await waitFor(
+      () => expect(vi.mocked(startDesktopBackgroundWatch)).toHaveBeenCalledTimes(2),
+      { timeout: 1600 },
+    )
+    const calls = vi.mocked(startDesktopBackgroundWatch).mock.calls
+    // 重拉沿用同一续接令牌;3 秒节流窗口内 200ms 轮询不会继续打 start。
+    expect(calls[1]![0]).toBe(calls[0]![0])
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    expect(vi.mocked(startDesktopBackgroundWatch)).toHaveBeenCalledTimes(2)
+  })
+
   it('再点一次后台看屏开关立即断开看屏连接并收起 HUD 常驻指示', async () => {
     const { result } = renderHook(() => useRealtimeVoice())
     act(() => result.current.toggleBackgroundWatch())

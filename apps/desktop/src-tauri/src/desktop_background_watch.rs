@@ -12,7 +12,8 @@
 //! - 显示器布局每秒核对,拔插/分辨率变化只重建采集会话并裁掉越界屏帧。
 //!
 //! 边界:这是应用进程内的连续帧采样流(最高 10fps 签名采样、5fps 变化帧发布),不是 30fps
-//! 视频编码流,也不在应用进程退出后继续采集;后台主动动作调度仍未在本模块实现。
+//! 视频编码流,也不在应用进程退出后继续采集;消费者租约 15 秒无人取帧时自动停采并释放
+//! WGC 会话,避免页面卸载/退出登录后仍在采集;后台主动动作调度仍未在本模块实现。
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -32,6 +33,9 @@ const STREAM_LAYOUT_CHECK_MS: u64 = 1000;
 const STREAM_OPEN_RETRY_MS: u64 = 2000;
 /// 空闲等待粒度:不忙等,关闭后最多 40ms 内退出本轮并释放 WGC 会话。
 const LOOP_SLEEP_MS: u64 = 40;
+/// 消费者租约:网页每拍 `watch-engine:next` 取帧都会续约;15 秒没有任何取帧即自动停采,
+/// 防止 WebView 卸载、退出登录或崩溃后原生线程仍持续截屏。
+const STREAM_CONSUMER_LEASE_MS: u64 = 15_000;
 const MAX_SESSION_ID_CHARS: usize = 128;
 
 #[derive(Clone, Debug)]
@@ -60,6 +64,8 @@ struct EngineState {
     window_started_ms: u64,
     window_samples: u64,
     sample_fps: f64,
+    /// 最近一次消费者取帧时间(毫秒时间戳);无人取帧超过租约即自动停采。
+    last_consumer_ms: u64,
     seq: u64,
 }
 
@@ -86,6 +92,7 @@ impl EngineState {
         self.window_started_ms = 0;
         self.window_samples = 0;
         self.sample_fps = 0.0;
+        self.last_consumer_ms = now_ms();
         self.seq = 0;
     }
 
@@ -101,6 +108,31 @@ impl EngineState {
         self.window_started_ms = 0;
         self.window_samples = 0;
         self.sample_fps = 0.0;
+        self.last_consumer_ms = 0;
+    }
+
+    /// 消费者取帧续约:只有仍在活跃采集且有人取帧时才刷新租约。
+    fn touch_consumer_at(&mut self, now_ms: u64) {
+        if self.active {
+            self.last_consumer_ms = now_ms;
+        }
+    }
+
+    /// 距最近一次取帧超过租约即判定消费者已消失(页面卸载/退出登录/崩溃)。
+    fn consumer_lease_expired_at(&self, now_ms: u64) -> bool {
+        self.active
+            && self.last_consumer_ms > 0
+            && now_ms.saturating_sub(self.last_consumer_ms) > STREAM_CONSUMER_LEASE_MS
+    }
+
+    /// 租约过期时停表、清队列并留下诊断原因;返回是否本次发生了自动停采。
+    fn stop_expired_consumer(&mut self, now_ms: u64) -> bool {
+        if !self.consumer_lease_expired_at(now_ms) {
+            return false;
+        }
+        self.stop();
+        self.last_error = Some("后台看屏页面已停止取帧，原生引擎已自动停采".to_string());
+        true
     }
 
     fn enqueue(&mut self, display_index: usize, mut value: Value) -> u64 {
@@ -145,8 +177,19 @@ impl EngineState {
         self.queued.retain(|index, _| *index < count);
     }
 
-    /// 取走某块屏的最新变化帧;未指定显示器时取全局最新的一帧(自动跟随首拍)。
+    /// 取走某块屏的最新变化帧;每次取帧同时为消费者租约续期。
     fn take(&mut self, display_index: Option<usize>, fallback_display_count: usize) -> Value {
+        self.take_at(display_index, fallback_display_count, now_ms())
+    }
+
+    /// 带显式时间戳的取帧实现,供租约逻辑做确定性单测。
+    fn take_at(
+        &mut self,
+        display_index: Option<usize>,
+        fallback_display_count: usize,
+        now_ms: u64,
+    ) -> Value {
+        self.touch_consumer_at(now_ms);
         let picked = match display_index {
             Some(index) => self.queued.remove(&index),
             None => {
@@ -204,6 +247,8 @@ impl EngineState {
             "sampleFps": self.sample_fps,
             "lastCaptureMs": self.last_capture_ms,
             "lastChangeMs": self.last_change_ms,
+            "consumerLeaseMs": STREAM_CONSUMER_LEASE_MS,
+            "lastConsumerMs": self.last_consumer_ms,
         })
     }
 }
@@ -342,7 +387,10 @@ fn engine_loop() {
     loop {
         thread::sleep(Duration::from_millis(LOOP_SLEEP_MS));
         let (active, generation) = {
-            let state = lock_engine();
+            let mut state = lock_engine();
+            // 页面卸载/退出登录/崩溃后不再有 `watch-engine:next`:租约过期立即停采,
+            // 下面统一走 !active 分支释放持久 WGC 会话与队列,避免后台持续截屏。
+            let _ = state.stop_expired_consumer(now_ms());
             (state.active, state.generation)
         };
         if !active {
@@ -625,6 +673,34 @@ mod tests {
         assert_eq!(empty["changed"], Value::Bool(false));
         assert_eq!(empty["displayIndex"], json!(1));
         assert_eq!(empty["engineActive"], Value::Bool(true));
+    }
+
+    #[test]
+    fn consumer_lease_renews_on_take_and_expires_when_consumer_disappears() {
+        let mut state = EngineState::default();
+        state.start("wc_lease");
+        let started = state.last_consumer_ms;
+        assert_eq!(
+            state.status_value()["consumerLeaseMs"],
+            json!(STREAM_CONSUMER_LEASE_MS)
+        );
+        assert!(!state.consumer_lease_expired_at(started + STREAM_CONSUMER_LEASE_MS));
+        assert!(state.consumer_lease_expired_at(started + STREAM_CONSUMER_LEASE_MS + 1));
+        let renewed = started.saturating_add(10_000);
+        state.take_at(None, 1, renewed);
+        assert_eq!(state.last_consumer_ms, renewed);
+        assert!(!state.consumer_lease_expired_at(renewed + STREAM_CONSUMER_LEASE_MS));
+        assert!(state.stop_expired_consumer(renewed + STREAM_CONSUMER_LEASE_MS + 1));
+        assert!(!state.active);
+        assert_eq!(
+            state.last_error.as_deref(),
+            Some("后台看屏页面已停止取帧，原生引擎已自动停采")
+        );
+        assert!(!state.consumer_lease_expired_at(u64::MAX));
+        assert!(state.queued.is_empty());
+        let after = state.take_at(Some(0), 1, u64::MAX);
+        assert_eq!(after["engineActive"], Value::Bool(false));
+        assert_eq!(after["changed"], Value::Bool(false));
     }
 
     #[test]
