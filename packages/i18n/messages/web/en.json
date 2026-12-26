@@ -3023,7 +3023,6 @@
           "updateSuccess": "Updated successfully"
         },
         "chapters": {
-          "backToCourse": "Back to Course Management",
           "cancel": "Cancel",
           "confirmDelete": "Confirm delete?",
           "course": "Course",
@@ -3050,7 +3049,19 @@
           "titleLabel": "Title",
           "titleRequired": "Title cannot be empty",
           "updateSuccess": "Updated successfully",
-          "expand": "Expand"
+          "expand": "Expand",
+          "backToLearn": "Back to learning content",
+          "loadFailed": "Failed to load chapters",
+          "sectionsTitle": "Sections",
+          "createSection": "Add section",
+          "editSection": "Edit section",
+          "confirmDeleteSection": "Delete this section?",
+          "sectionsLoadFailed": "Failed to load sections",
+          "durationLabel": "Duration (minutes)",
+          "durationInvalid": "Duration must be a non-negative whole number of minutes",
+          "sortOrderInvalid": "Sort order must be a non-negative whole number",
+          "videoUrlLabel": "Video URL (optional)",
+          "videoUrlTooLong": "Video URL cannot exceed 512 characters"
         },
         "index": {
           "allStages": "All Stages",
@@ -3107,14 +3118,23 @@
           "stage": {
             "0": "Beginner",
             "1": "Intermediate",
-            "2": "Advanced"
+            "2": "Advanced",
+            "unknown": "Unknown stage"
           },
           "subtitle": "Manage course CRUD, categories, chapters",
           "title": "Course Management",
           "titleRequired": "Title is required",
           "totalItems": "{count} items",
           "updateSuccess": "Updated successfully",
-          "videoManageTitle": "Video Management"
+          "videoManageTitle": "Video Management",
+          "audit": {
+            "0": "Pending review",
+            "1": "Under review",
+            "2": "Needs revision",
+            "3": "Rejected",
+            "4": "Approved",
+            "unknown": "Unknown status"
+          }
         },
         "pay": {
           "ID": "ID",
@@ -3202,16 +3222,12 @@
         "trash": {
           "backToCourse": "Back to Course Management",
           "colAction": "Action",
-          "colCategory": "Category",
           "colDeletedAt": "Deleted At",
-          "colLecturer": "Lecturer",
-          "colPrice": "Price",
           "colTitle": "Title",
           "confirmDestroy": "This action cannot be undone. Confirm permanent deletion?",
           "destroy": "Delete Permanently",
           "destroySuccess": "Deleted permanently",
           "empty": "Recycle bin is empty",
-          "free": "Free",
           "loading": "Loading...",
           "nextPage": "Next",
           "pageInfo": "Page {page} / {totalPages}",

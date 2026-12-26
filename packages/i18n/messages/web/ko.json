@@ -3023,7 +3023,6 @@
           "updateSuccess": "수정 성공"
         },
         "chapters": {
-          "backToCourse": "코스 관리로 돌아가기",
           "cancel": "취소",
           "confirmDelete": "삭제하시겠습니까?",
           "course": "코스",
@@ -3050,7 +3049,19 @@
           "titleLabel": "제목",
           "titleRequired": "제목을 입력해 주세요",
           "updateSuccess": "업데이트되었습니다",
-          "expand": "펼치기"
+          "expand": "펼치기",
+          "backToLearn": "학습 콘텐츠로 돌아가기",
+          "loadFailed": "챕터를 불러오지 못했습니다",
+          "sectionsTitle": "섹션",
+          "createSection": "섹션 추가",
+          "editSection": "섹션 수정",
+          "confirmDeleteSection": "이 섹션을 삭제할까요?",
+          "sectionsLoadFailed": "섹션을 불러오지 못했습니다",
+          "durationLabel": "길이(분)",
+          "durationInvalid": "길이는 0 이상의 정수(분)로 입력하세요",
+          "sortOrderInvalid": "정렬 순서는 0 이상의 정수로 입력하세요",
+          "videoUrlLabel": "동영상 주소(선택)",
+          "videoUrlTooLong": "동영상 주소는 512자를 넘을 수 없습니다"
         },
         "index": {
           "allStages": "전체 단계",
@@ -3107,14 +3118,23 @@
           "stage": {
             "0": "초급",
             "1": "중급",
-            "2": "고급"
+            "2": "고급",
+            "unknown": "알 수 없는 단계"
           },
           "subtitle": "강의 CRUD, 분류, 챕터 관리",
           "title": "강의 관리",
           "titleRequired": "제목은 필수입니다",
           "totalItems": "총 {count}건",
           "updateSuccess": "수정 성공",
-          "videoManageTitle": "동영상 관리"
+          "videoManageTitle": "동영상 관리",
+          "audit": {
+            "0": "심사 대기",
+            "1": "심사 중",
+            "2": "수정 필요",
+            "3": "반려됨",
+            "4": "승인됨",
+            "unknown": "알 수 없는 상태"
+          }
         },
         "pay": {
           "ID": "ID",
@@ -3202,16 +3222,12 @@
         "trash": {
           "backToCourse": "코스 관리로 돌아가기",
           "colAction": "작업",
-          "colCategory": "카테고리",
           "colDeletedAt": "삭제 시간",
-          "colLecturer": "강사",
-          "colPrice": "가격",
           "colTitle": "제목",
           "confirmDestroy": "완전히 삭제하면 복원할 수 없습니다. 확인하시겠습니까?",
           "destroy": "완전히 삭제",
           "destroySuccess": "완전히 삭제됨",
           "empty": "휴지통이 비어 있습니다",
-          "free": "무료",
           "loading": "불러오는 중...",
           "nextPage": "다음",
           "pageInfo": "{page} / {totalPages} 페이지",

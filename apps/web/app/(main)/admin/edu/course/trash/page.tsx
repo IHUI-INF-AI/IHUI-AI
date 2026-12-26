@@ -13,7 +13,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { cn } from '@/lib/utils'
 import { BookOpen, Button, ChevronLeft, RotateCcw } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { formatDateOnly } from '@/lib/date-utils'
@@ -23,22 +22,24 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { STAGE_KEY, AUDIT_KEY, badgeCls } from '../helpers'
 
 interface Course {
-  id: string
+  id: number
   title: string
-  intro: string | null
-  categoryName: string | null
-  lecturerName: string | null
-  price: string
-  isFree: boolean
-  deletedAt: string | null
+  subtitle: string | null
+  stage: string | null
+  auditStatus: number
+  creator: string | null
+  updatedAt: string
 }
 
 const PAGE_SIZE = 10
+const API = '/api/admin/zhs-legacy/courses'
 
 export default function EduCourseTrashPage() {
   const t = useTranslations('admin.edu.course.trash')
+  const tc = useTranslations('admin.edu.course.index')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
@@ -47,24 +48,24 @@ export default function EduCourseTrashPage() {
     queryKey: ['edu', 'course', 'trash', debounced, page],
     queryFn: () =>
       eduApi<PageData<Course>>(
-        `/api/admin/courses${buildQs({ page, pageSize: PAGE_SIZE, status: 'trash', search: debounced })}`,
+        `${API}${buildQs({ page, pageSize: PAGE_SIZE, status: 'trash', title: debounced })}`,
       ),
   })
 
   const restoreMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/courses/${id}/restore`, { method: 'POST' }),
+    mutationFn: (id: number) => eduApi(`${API}/${id}/restore`, { method: 'POST' }),
     onSuccess: () => {
       toast.success(t('restoreSuccess'))
-      qc.invalidateQueries({ queryKey: ['edu', 'course', 'trash'] })
+      qc.invalidateQueries({ queryKey: ['edu', 'course'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const destroyMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/courses/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: number) => eduApi(`${API}/${id}/purge`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('destroySuccess'))
-      qc.invalidateQueries({ queryKey: ['edu', 'course', 'trash'] })
+      qc.invalidateQueries({ queryKey: ['edu', 'course'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -79,34 +80,39 @@ export default function EduCourseTrashPage() {
       render: (c) => (
         <div>
           <div className="font-medium">{c.title}</div>
-          {c.intro && (
-            <div className="max-w-xs break-words text-label text-muted-foreground">{c.intro}</div>
+          {c.subtitle && (
+            <div className="max-w-xs break-words text-label text-muted-foreground">
+              {c.subtitle}
+            </div>
           )}
         </div>
       ),
     },
-    { key: 'categoryName', title: t('colCategory'), render: (c) => c.categoryName ?? '-' },
-    { key: 'lecturerName', title: t('colLecturer'), render: (c) => c.lecturerName ?? '-' },
     {
-      key: 'price',
-      title: t('colPrice'),
+      key: 'stage',
+      title: tc('colStage'),
       render: (c) => (
-        <span
-          className={cn(
-            'text-label font-medium',
-            c.isFree ? 'text-sky-600 dark:text-sky-400' : 'text-amber-600 dark:text-amber-400',
-          )}
-        >
-          {c.isFree ? t('free') : c.price}
+        <span className={badgeCls(Number(c.stage) === 2)}>
+          {tc(STAGE_KEY[Number(c.stage ?? 0)] ?? 'stage.0')}
         </span>
       ),
     },
     {
-      key: 'deletedAt',
+      key: 'auditStatus',
+      title: tc('colAudit'),
+      render: (c) => (
+        <span className={badgeCls(c.auditStatus === 4)}>
+          {tc(AUDIT_KEY[c.auditStatus] ?? 'audit.unknown')}
+        </span>
+      ),
+    },
+    { key: 'creator', title: tc('colCreator'), render: (c) => c.creator || '-' },
+    {
+      key: 'updatedAt',
       title: t('colDeletedAt'),
       render: (c) => (
         <span className="text-label text-muted-foreground">
-          {c.deletedAt ? formatDateOnly(c.deletedAt) : '-'}
+          {c.updatedAt ? formatDateOnly(c.updatedAt) : '-'}
         </span>
       ),
     },
@@ -171,7 +177,7 @@ export default function EduCourseTrashPage() {
       <DataTable
         columns={columns}
         data={rows}
-        rowKey={(c) => c.id}
+        rowKey={(c) => String(c.id)}
         loading={isLoading}
         // 接口报错与"回收站为空"必须分开：报错说明取不到数据，不能让人以为课程已被清空。
         emptyState={
@@ -195,4 +201,3 @@ export default function EduCourseTrashPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

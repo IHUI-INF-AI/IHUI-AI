@@ -121,8 +121,8 @@ export function CourseTable({
       title: t('colStage'),
       render: (r) => (
         <>
-          <span className={badgeCls(r.stage === 2)}>
-            {t(STAGE_KEY[r.stage ?? 0] ?? 'stage.unknown')}
+          <span className={badgeCls(Number(r.stage) === 2)}>
+            {t(STAGE_KEY[Number(r.stage ?? 0)] ?? 'stage.unknown')}
           </span>
         </>
       ),

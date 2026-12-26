@@ -53,17 +53,22 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
 
   // ========== 课程 CRUD（zhs_course，后台课程管理） ==========
   fastify.get('/courses', async (request) => {
-    const { page, pageSize, title, stage, label, creator } = z
+    const { page, pageSize, title, search, stage, label, creator, status } = z
       .object({
         ...pageQuery,
         title: z.string().optional(),
+        search: z.string().optional(),
         stage: z.string().optional(),
         label: z.string().optional(),
         creator: z.string().optional(),
+        status: z.enum(['active', 'trash']).optional(),
       })
       .parse(request.query)
-    const conditions = [eq(zhsCourse.isDel, 0)]
-    if (title?.trim()) conditions.push(ilike(zhsCourse.title, `%${title.trim()}%`))
+    // 回收站与课程列表共用同一条 zhs_course 查询：status=trash 只看软删行(is_del=1)，
+    // 默认只看未删除行，避免回收站把在架课程混进来。
+    const conditions = [eq(zhsCourse.isDel, status === 'trash' ? 1 : 0)]
+    const titleKeyword = title?.trim() || search?.trim()
+    if (titleKeyword) conditions.push(ilike(zhsCourse.title, `%${titleKeyword}%`))
     if (stage?.trim()) conditions.push(eq(zhsCourse.stage, stage.trim()))
     if (label?.trim()) conditions.push(ilike(zhsCourse.label, `%${label.trim()}%`))
     if (creator?.trim()) conditions.push(ilike(zhsCourse.creator, `%${creator.trim()}%`))
@@ -161,6 +166,29 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
       .where(and(inArray(zhsCourse.id, ids), eq(zhsCourse.isDel, 0)))
       .returning({ id: zhsCourse.id })
     return { deleted: removed.length > 0, count: removed.length }
+  })
+
+  // 回收站恢复：只允许恢复 is_del=1 的行，避免把在架课程误当回收站记录。
+  fastify.post('/courses/:id/restore', async (request, reply) => {
+    const { id } = z.object({ id: z.coerce.number().int().min(1) }).parse(request.params)
+    const [restored] = await db
+      .update(zhsCourse)
+      .set({ isDel: 0, updatedAt: new Date() })
+      .where(and(eq(zhsCourse.id, id), eq(zhsCourse.isDel, 1)))
+      .returning()
+    if (!restored) return reply.status(404).send(error(404, '回收站中不存在该课程'))
+    return { restored: true, course: restored }
+  })
+
+  // 回收站彻底删除：只允许清除已在回收站(is_del=1)的课程，防止绕过软删直接抹掉在架课程。
+  fastify.delete('/courses/:id/purge', async (request, reply) => {
+    const { id } = z.object({ id: z.coerce.number().int().min(1) }).parse(request.params)
+    const removed = await db
+      .delete(zhsCourse)
+      .where(and(eq(zhsCourse.id, id), eq(zhsCourse.isDel, 1)))
+      .returning({ id: zhsCourse.id })
+    if (removed.length === 0) return reply.status(404).send(error(404, '回收站中不存在该课程'))
+    return { deleted: true, id }
   })
 
   // ========== 课程视频 CRUD (10端点) ==========

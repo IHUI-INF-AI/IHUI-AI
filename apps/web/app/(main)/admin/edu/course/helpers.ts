@@ -47,16 +47,16 @@ export const badgeCls = (ok: boolean) =>
   )
 
 export const EXPORT_COLS: ExportColumn[] = [
-  { key: 'id', title: 'ID' },
-  { key: 'title', title: 'col.title' },
-  { key: 'subtitle', title: 'col.subtitle' },
-  { key: 'stage', title: 'col.stage', formatter: (v) => STAGE_KEY[Number(v)] ?? String(v) },
-  { key: 'label', title: 'col.label' },
+  { key: 'id', title: 'colId' },
+  { key: 'title', title: 'colTitle' },
+  { key: 'subtitle', title: 'colSubtitle' },
+  { key: 'stage', title: 'colStage', formatter: (v) => STAGE_KEY[Number(v)] ?? String(v) },
+  { key: 'label', title: 'colLabel' },
   {
     key: 'auditStatus',
-    title: 'col.auditStatus',
-    formatter: (v) => AUDIT_KEY[Number(v)] ?? String(v),
+    title: 'colAudit',
+    formatter: (v) => AUDIT_KEY[Number(v)] ?? 'audit.unknown',
   },
-  { key: 'creator', title: 'col.creator' },
+  { key: 'creator', title: 'colCreator' },
 ]
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

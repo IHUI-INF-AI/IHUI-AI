@@ -3023,7 +3023,6 @@
           "updateSuccess": "更新成功"
         },
         "chapters": {
-          "backToCourse": "返回課程管理",
           "cancel": "取消",
           "confirmDelete": "確定刪除？",
           "course": "課程",
@@ -3050,7 +3049,19 @@
           "titleLabel": "標題",
           "titleRequired": "標題不能為空",
           "updateSuccess": "更新成功",
-          "expand": "展開"
+          "expand": "展開",
+          "backToLearn": "返回學習內容",
+          "loadFailed": "章節載入失敗",
+          "sectionsTitle": "小節",
+          "createSection": "新增小節",
+          "editSection": "編輯小節",
+          "confirmDeleteSection": "確定刪除該小節？",
+          "sectionsLoadFailed": "小節載入失敗",
+          "durationLabel": "時長（分鐘）",
+          "durationInvalid": "時長需為非負整數分鐘",
+          "sortOrderInvalid": "排序需為非負整數",
+          "videoUrlLabel": "影片網址（選填）",
+          "videoUrlTooLong": "影片網址不能超過 512 個字元"
         },
         "index": {
           "allStages": "全部階段",
@@ -3107,14 +3118,23 @@
           "stage": {
             "0": "初級",
             "1": "中級",
-            "2": "高級"
+            "2": "高級",
+            "unknown": "未知階段"
           },
           "subtitle": "管理課程CRUD、分類、章節",
           "title": "課程管理",
           "titleRequired": "標題不能為空",
           "totalItems": "共{count}條",
           "updateSuccess": "更新成功",
-          "videoManageTitle": "視頻管理"
+          "videoManageTitle": "視頻管理",
+          "audit": {
+            "0": "待審核",
+            "1": "審核中",
+            "2": "待整改",
+            "3": "已駁回",
+            "4": "已通過",
+            "unknown": "未知狀態"
+          }
         },
         "pay": {
           "ID": "ID",
@@ -3202,16 +3222,12 @@
         "trash": {
           "backToCourse": "返回課程管理",
           "colAction": "操作",
-          "colCategory": "分類",
           "colDeletedAt": "刪除時間",
-          "colLecturer": "講師",
-          "colPrice": "價格",
           "colTitle": "標題",
           "confirmDestroy": "徹底刪除後無法恢復，確定？",
           "destroy": "徹底刪除",
           "destroySuccess": "已徹底刪除",
           "empty": "回收站為空",
-          "free": "免費",
           "loading": "加載中...",
           "nextPage": "下一頁",
           "pageInfo": "第 {page} / {totalPages} 頁",

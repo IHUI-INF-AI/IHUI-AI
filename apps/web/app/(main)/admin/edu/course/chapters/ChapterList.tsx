@@ -3,12 +3,17 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { Edit, Loader2, ListOrdered, ChevronDown, ChevronRight } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { Edit, Loader2, ListOrdered, ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { eduApi } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
 import { Tooltip } from '@/components/feedback'
-import type { Chapter } from './types'
+import { ErrorState } from '@/components/common/ErrorState'
+import type { Chapter, Section } from './types'
+import { sectionDurationMinutes } from './helpers'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
@@ -20,7 +25,104 @@ interface Props {
   onToggleExpand: (id: string) => void
   onEdit: (c: Chapter) => void
   onDelete: (c: Chapter) => void
+  onCreateSection: (chapterId: string) => void
+  onEditSection: (chapterId: string, section: Section) => void
+  onDeleteSection: (chapterId: string, section: Section) => void
+  onRetry: () => void
   deletePending: boolean
+  sectionDeletePending: boolean
+}
+
+interface SectionProps {
+  lessonId: string
+  chapterId: string
+  onCreateSection: (chapterId: string) => void
+  onEditSection: (chapterId: string, section: Section) => void
+  onDeleteSection: (chapterId: string, section: Section) => void
+  deletePending: boolean
+}
+
+function ChapterSections({
+  lessonId,
+  chapterId,
+  onCreateSection,
+  onEditSection,
+  onDeleteSection,
+  deletePending,
+}: SectionProps) {
+  const t = useTranslations('admin.edu.course.chapters')
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['edu', 'course', 'chapters', lessonId, chapterId, 'sections'],
+    queryFn: async () => {
+      const res = await eduApi<{ list?: Section[] } | Section[]>(
+        `/api/admin/learn/lessons/${lessonId}/chapters/${chapterId}/sections`,
+      )
+      return Array.isArray(res) ? res : (res.list ?? [])
+    },
+  })
+  const sections = data ?? []
+
+  return (
+    <div className="bg-muted/20 px-4 py-2">
+      <div className="flex items-center justify-between py-1">
+        <span className="text-label text-muted-foreground">{t('sectionsTitle')}</span>
+        <Button variant="ghost" size="sm" onClick={() => onCreateSection(chapterId)}>
+          <Plus className="h-4 w-4" />
+          {t('createSection')}
+        </Button>
+      </div>
+      {isLoading ? (
+        <p className="py-2 text-label text-muted-foreground">
+          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          {t('loading')}
+        </p>
+      ) : error ? (
+        <ErrorState
+          dense
+          message={t('sectionsLoadFailed')}
+          hint={toUserFriendlyMessage(error)}
+          onRetry={() => void refetch()}
+        />
+      ) : sections.length === 0 ? (
+        <p className="py-2 text-label text-muted-foreground">{t('noSections')}</p>
+      ) : (
+        sections.map((s) => (
+          <div key={s.id} className="flex items-center gap-2 py-1.5 text-body">
+            <span className="text-muted-foreground">└</span>
+            <span>{s.title}</span>
+            <span className="text-label text-muted-foreground">
+              {t('minutes', { count: sectionDurationMinutes(s.duration) })}
+            </span>
+            {s.isFree && (
+              <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-label text-sky-600 dark:text-sky-400">
+                {t('free')}
+              </span>
+            )}
+            <div className="ml-auto flex items-center gap-1">
+              <Tooltip content={t('edit')}>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={t('edit')}
+                  onClick={() => onEditSection(chapterId, s)}
+                >
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+              <Tooltip content={t('delete')}>
+                <span className="inline-flex">
+                  <RowDeleteButton
+                    onClick={() => onDeleteSection(chapterId, s)}
+                    disabled={deletePending}
+                  />
+                </span>
+              </Tooltip>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  )
 }
 
 export function ChapterList({
@@ -32,7 +134,12 @@ export function ChapterList({
   onToggleExpand,
   onEdit,
   onDelete,
+  onCreateSection,
+  onEditSection,
+  onDeleteSection,
+  onRetry,
   deletePending,
+  sectionDeletePending,
 }: Props) {
   const t = useTranslations('admin.edu.course.chapters')
   const noEndpoint = isNotFound(error)
@@ -59,6 +166,16 @@ export function ChapterList({
         <ListOrdered className="empty-state-icon" />
         {t('endpointNotConfigured')}
       </div>
+    )
+  }
+  if (error) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
     )
   }
   if (rows.length === 0) {
@@ -102,26 +219,14 @@ export function ChapterList({
               </div>
             </div>
             {isExp && (
-              <div className="bg-muted/20 px-4 py-2">
-                {ch.sections?.length ? (
-                  ch.sections.map((s) => (
-                    <div key={s.id} className="flex items-center gap-2 py-1.5 text-body">
-                      <span className="text-muted-foreground">└</span>
-                      <span>{s.title}</span>
-                      <span className="text-label text-muted-foreground">
-                        {t('minutes', { count: s.duration })}
-                      </span>
-                      {s.isFree && (
-                        <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-label text-sky-600 dark:text-sky-400">
-                          {t('free')}
-                        </span>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <p className="py-2 text-label text-muted-foreground">{t('noSections')}</p>
-                )}
-              </div>
+              <ChapterSections
+                lessonId={lessonId}
+                chapterId={ch.id}
+                onCreateSection={onCreateSection}
+                onEditSection={onEditSection}
+                onDeleteSection={onDeleteSection}
+                deletePending={sectionDeletePending}
+              />
             )}
           </div>
         )
@@ -129,4 +234,3 @@ export function ChapterList({
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

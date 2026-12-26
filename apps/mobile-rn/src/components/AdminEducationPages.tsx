@@ -758,9 +758,11 @@ export function AdminCourseChapters({ colorScheme, params, query }: AdminPagePro
     setLoading(true)
     setError('')
     try {
-      const data = await apiJson<unknown>(`/api/learn/lessons/${encodeURIComponent(lid)}`)
-      const box = data as { chapters?: unknown } | null
-      setChapters((asList(box?.chapters ?? data) as ChapterRow[]) ?? [])
+      const data = await apiJson<unknown>(
+        `/api/admin/learn/lessons/${encodeURIComponent(lid)}/chapters`,
+      )
+      const box = data as { list?: unknown; chapters?: unknown } | null
+      setChapters((asList(box?.list ?? box?.chapters ?? data) as ChapterRow[]) ?? [])
     } catch (e) {
       setError(toFriendlyOr(e, '加载章节失败'))
       setChapters([])

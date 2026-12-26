@@ -3023,7 +3023,6 @@
           "updateSuccess": "更新しました"
         },
         "chapters": {
-          "backToCourse": "コース管理に戻る",
           "cancel": "キャンセル",
           "confirmDelete": "削除しますか？",
           "course": "コース",
@@ -3050,7 +3049,19 @@
           "titleLabel": "タイトル",
           "titleRequired": "タイトルはです",
           "updateSuccess": "更新しました",
-          "expand": "展開"
+          "expand": "展開",
+          "backToLearn": "学習コンテンツに戻る",
+          "loadFailed": "章の読み込みに失敗しました",
+          "sectionsTitle": "セクション",
+          "createSection": "セクションを追加",
+          "editSection": "セクションを編集",
+          "confirmDeleteSection": "このセクションを削除しますか？",
+          "sectionsLoadFailed": "セクションの読み込みに失敗しました",
+          "durationLabel": "再生時間（分）",
+          "durationInvalid": "再生時間は0以上の整数（分）で入力してください",
+          "sortOrderInvalid": "並び順は0以上の整数で入力してください",
+          "videoUrlLabel": "動画URL（任意）",
+          "videoUrlTooLong": "動画URLは512文字以内で入力してください"
         },
         "index": {
           "allStages": "すべてフェーズ",
@@ -3107,14 +3118,23 @@
           "stage": {
             "0": "初級",
             "1": "中級",
-            "2": "高度"
+            "2": "高度",
+            "unknown": "不明な段階"
           },
           "subtitle": "コースの作成・分類・章を管理",
           "title": "コース",
           "titleRequired": "タイトルはです",
           "totalItems": "{count}",
           "updateSuccess": "更新しました",
-          "videoManageTitle": "ビデオ管理"
+          "videoManageTitle": "ビデオ管理",
+          "audit": {
+            "0": "審査待ち",
+            "1": "審査中",
+            "2": "要修正",
+            "3": "却下",
+            "4": "承認済み",
+            "unknown": "不明なステータス"
+          }
         },
         "pay": {
           "ID": "ID",
@@ -3202,16 +3222,12 @@
         "trash": {
           "backToCourse": "コース管理に戻る",
           "colAction": "操作",
-          "colCategory": "カテゴリー",
           "colDeletedAt": "削除日時",
-          "colLecturer": "講師",
-          "colPrice": "価格",
           "colTitle": "タイトル",
           "confirmDestroy": "するとできません。よろしいですか？",
           "destroy": "完全削除",
           "destroySuccess": "完全に削除しました",
           "empty": "ごみはです",
-          "free": "無料",
           "loading": "読み込み中...",
           "nextPage": "次のページ",
           "pageInfo": "{page} / {totalPages} ページ",

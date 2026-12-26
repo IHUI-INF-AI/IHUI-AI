@@ -10,7 +10,7 @@ export interface Course {
   remark?: string
   remarkFile?: string
   binding?: string
-  stage?: number
+  stage?: number | string
   label?: string
   auditStatus?: number
   creator?: string
