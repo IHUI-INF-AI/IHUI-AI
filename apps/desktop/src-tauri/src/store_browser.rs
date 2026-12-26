@@ -1668,10 +1668,8 @@ fn generic_page_logged_out(wv: &tauri::webview::Webview) -> bool {
           && /登\s*录/.test(head) && head.indexOf("注册") >= 0) {
         return JSON.stringify({ loggedOut: true, reason: "yyb-marketing" });
       }
-      if (host === "open.flyme.cn" && /登\s*录/.test(head)
-          && head.indexOf("注册") >= 0 && text.indexOf("退出") < 0) {
-        return JSON.stringify({ loggedOut: true, reason: "meizu-marketing" });
-      }
+      // 魅族开放平台已登录首页的静态壳里仍可能带隐藏的「登录/注册」模板文本，
+      // 不能按文案判掉线；魅族改用账号状态接口探针(window.__ihuiStoreKeepalive 内)。
       if (host === "developer.apkpure.com" && path.indexOf("/console") !== 0
           && /SIGN\s*IN|登\s*录/i.test(head)) {
         return JSON.stringify({ loggedOut: true, reason: "apkpure-signin" });
@@ -2426,6 +2424,7 @@ const STORE_PAGE_SCRIPT: &str = r#"
     if (window.__ihuiKeepaliveRunning) return;
     window.__ihuiKeepaliveRunning = true;
     var isWx = location.hostname === "mp.weixin.qq.com";
+    var isMeizu = location.hostname === "open.flyme.cn" || location.hostname === "www.flyme.cn";
     window.__ihuiStoreProbeState = "pending";
     window.__ihuiStoreSessionLost = false;
     var loginRe = /(accounts\.google\.com|auth\.alipay\.com|account\.xiaomi\.com|id\.vivo\.com\.cn|hnid-|id1\.cloud\.huawei\.com|passport\.baidu\.com|passport\.kuaishou\.com|passport\.tencent\.com|ptlogin2\.|login\.taobao\.com|account\.apple\.com|appleid\.apple\.com|\/login|login_page|loginauth|\/signin|sign_in|\/register|cas\/portal|service\/login|oauth\/login|oauth2\/login|\/p\/login|devconsole\/register)/i;
@@ -2442,6 +2441,23 @@ const STORE_PAGE_SCRIPT: &str = r#"
       }
     }
     try {
+      if (isMeizu) {
+        setTimeout(function () { window.__ihuiKeepaliveRunning = false; }, 60000);
+        fetch("https://apiopen.flyme.cn/api/dev/v1/account/status", { credentials: "include", cache: "no-store" })
+          .then(function (res) {
+            if (!res.ok) { window.__ihuiStoreProbeState = "unknown"; return null; }
+            return res.json();
+          })
+          .then(function (data) {
+            if (!data) return;
+            var logged = String(data.code || "") === "200";
+            window.__ihuiStoreSessionLost = !logged;
+            window.__ihuiStoreProbeState = logged ? "alive" : "lost";
+          })
+          .catch(function () { window.__ihuiStoreProbeState = "unknown"; })
+          .then(function () { window.__ihuiKeepaliveRunning = false; });
+        return;
+      }
       var root = location.origin + "/";
       // 微信公众平台不能用固定 "/" 的本地假续期：用当前登录 Cookie 访问根路径，
       // 由平台 302 到最新 token 的控制台并刷新服务端会话；同时检查返回内容是否已变扫码页。
@@ -3392,7 +3408,9 @@ fn keepalive_worker_loop(app: AppHandle) {
                     }
                 }
             }
-            if probe_lost || webview_page_logged_out(&wv, &code) {
+            // 魅族以账号状态接口探针为准，页面隐藏模板文案不参与掉线判定。
+            let page_lost = if code == "meizu" { false } else { webview_page_logged_out(&wv, &code) };
+            if probe_lost || page_lost {
                 let _ = native_webview_eval_bounded(
                     &wv,
                     "window.__ihuiStoreSessionLost = true;",
