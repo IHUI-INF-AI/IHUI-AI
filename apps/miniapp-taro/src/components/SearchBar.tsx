@@ -10,6 +10,7 @@ import { useUiField } from '@/lib/ui-field-registry'
 import { useSearchHistory } from '@/hooks/use-search-history'
 // 聚焦态描边走本端唯一实现(墨档 var(--color-primary),只换色不换宽 ⇒ 零布局跳动)
 import { useFieldFocus } from '@/hooks/use-field-focus'
+import Button from '@/components/Button'
 
 type ConfirmType = NonNullable<InputProps['confirmType']>
 
@@ -96,13 +97,13 @@ export default function SearchBar({
           onConfirm={submit}
         />
         {value && (
-          <View
+          <Button variant="bare"
             className="text-body text-muted-foreground"
             hoverClass="opacity-60"
             onClick={onClear}
           >
             <Text>×</Text>
-          </View>
+          </Button>
         )}
       </View>
       {historyOpen && !value.trim() && history.length > 0 ? (
@@ -114,22 +115,22 @@ export default function SearchBar({
             <Text className="text-caption text-muted-foreground">
               {t('searchHistoryPage.title')}
             </Text>
-            <View hoverClass="opacity-60" onClick={() => clearHistory()}>
+            <Button variant="bare" hoverClass="opacity-60" onClick={() => clearHistory()}>
               <Text className="text-caption text-muted-foreground">
                 {t('searchHistoryPage.clearAll')}
               </Text>
-            </View>
+            </Button>
           </View>
           <View className="flex flex-wrap gap-sm">
             {history.map((item) => (
-              <View
+              <Button variant="bare"
                 key={item}
                 className="px-md py-xs bg-muted rounded-md"
                 hoverClass="opacity-60"
                 onClick={() => chooseHistory(item)}
               >
                 <Text className="text-caption text-foreground">{item}</Text>
-              </View>
+              </Button>
             ))}
           </View>
         </View>

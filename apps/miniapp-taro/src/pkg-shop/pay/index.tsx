@@ -17,6 +17,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { createNumberFormatter } from '@ihui/shared/utils/number-format'
 import { pad2 } from '@ihui/shared/utils/pad'
+import SharedButton from '@/components/Button'
 
 type PayMethod = 'wechat' | 'alipay' | 'balance'
 
@@ -417,7 +418,7 @@ export default function PayIndex() {
         <View className="py-method-card">
           <Text className="py-section-title">{t('pay.selectMethod')}</Text>
 
-          <View
+          <SharedButton variant="bare"
             className={`${methodBase}${payMethod === 'wechat' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
             onClick={() => onSelectMethod('wechat')}
@@ -433,9 +434,9 @@ export default function PayIndex() {
                 <LineIcon name="check" size={24} color="var(--color-cta-foreground)" />
               )}
             </View>
-          </View>
+          </SharedButton>
 
-          <View
+          <SharedButton variant="bare"
             className={`${methodBase}${payMethod === 'alipay' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
             onClick={() => onSelectMethod('alipay')}
@@ -451,9 +452,9 @@ export default function PayIndex() {
                 <LineIcon name="check" size={24} color="var(--color-cta-foreground)" />
               )}
             </View>
-          </View>
+          </SharedButton>
 
-          <View
+          <SharedButton variant="bare"
             className={`${methodBase}${payMethod === 'balance' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
             onClick={() => onSelectMethod('balance')}
@@ -487,10 +488,10 @@ export default function PayIndex() {
                 )}
               </View>
             )}
-          </View>
+          </SharedButton>
         </View>
 
-        <View className="py-coupon-card" hoverClass="opacity-60" onClick={onSelectCoupon}>
+        <SharedButton variant="bare" className="py-coupon-card" hoverClass="opacity-60" onClick={onSelectCoupon}>
           <Text className="py-coupon-label">{tt('pay.coupon', '优惠券')}</Text>
           <View className="py-coupon-right">
             {selectedCoupon ? (
@@ -509,7 +510,7 @@ export default function PayIndex() {
               className="py-coupon-arrow"
             />
           </View>
-        </View>
+        </SharedButton>
 
         <Button
           className={`py-submit${payDisabled ? ' py-submit--disabled' : ''}`}
