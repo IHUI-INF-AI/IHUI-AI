@@ -68,5 +68,17 @@ export async function fetchAllStudentRoster<T = unknown>(): Promise<T[]> {
     ),
   )
 }
+/** 循环分页拉取全部学期，供班级下拉筛选与新建班级使用。 */
+export async function fetchAllTerms<T = unknown>(): Promise<T[]> {
+  return fetchAllOptionPages<T>((page, pageSize) =>
+    eduApi<{ list?: T[]; total?: number }>(`/api/edu-ai-management/term${buildQs({ page, pageSize })}`),
+  )
+}
+/** 循环分页拉取全部班级，供排课下拉选择使用。 */
+export async function fetchAllClasses<T = unknown>(): Promise<T[]> {
+  return fetchAllOptionPages<T>((page, pageSize) =>
+    eduApi<{ list?: T[]; total?: number }>(`/api/admin/edu/classes${buildQs({ page, pageSize })}`),
+  )
+}
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
