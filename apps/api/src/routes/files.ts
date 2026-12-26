@@ -33,6 +33,7 @@ import {
 } from '../services/markdown-converter-service.js'
 import {
   validateUploadFile,
+  normalizeMultipartMime,
   sanitizeFilename,
   getCanonicalMime,
   extractExt,
@@ -864,7 +865,9 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
       }
 
       const filename = data.filename || `upload-${Date.now()}`
-      const mimeType = data.mimetype || 'application/octet-stream'
+      // 浏览器对 Windows 未注册扩展名会送 application/octet-stream(通用占位),
+      // 统一按"未声明 MIME"归一化;白名单与魔数闸仍在 validateUploadFile 内生效。
+      const mimeType = normalizeMultipartMime(data.mimetype ?? '')
 
       // CWE-434 防护:扩展名白名单 + MIME 一致性 + magic number + 大小限制(100MB,对齐 multipart 配置)
       const validation = validateUploadFile(buffer, filename, mimeType, MAX_MULTIPART_UPLOAD_SIZE)
