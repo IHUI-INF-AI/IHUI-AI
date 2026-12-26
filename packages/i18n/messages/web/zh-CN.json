@@ -3044,7 +3044,6 @@
           "deleteSuccess": "删除成功",
           "edit": "编辑",
           "editChapter": "编辑章节",
-          "endpointNotConfigured": "章节端点未配置",
           "free": "免费",
           "loading": "加载中...",
           "minutes": "{count}分钟",
