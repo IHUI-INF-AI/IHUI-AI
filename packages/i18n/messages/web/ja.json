@@ -12542,7 +12542,8 @@
       "searchPlaceholder": "会員名を検索",
       "loadFailed": "受講者学習レポートの読み込みに失敗しました",
       "noData": "データなし",
-      "retry": "再試行"
+      "retry": "再試行",
+      "pageCompleted": "このページの完了数"
     },
     "companyStudyReportPage": {
       "totalLessons": "コース総数",

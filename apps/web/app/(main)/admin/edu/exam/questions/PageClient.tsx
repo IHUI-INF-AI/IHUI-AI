@@ -55,7 +55,7 @@ function QuestionsContent() {
 
   const createMut = useMutation({
     mutationFn: () =>
-      eduApi(`/api/admin/exam/papers/${paperId}/questions`, {
+      eduApi(`/api/admin/exam/papers/${encodeURIComponent(paperId)}/questions`, {
         method: 'POST',
         body: JSON.stringify(buildBody()),
       }),

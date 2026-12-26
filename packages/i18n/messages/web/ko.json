@@ -12542,7 +12542,8 @@
       "searchPlaceholder": "회원 이름 검색",
       "loadFailed": "수강생 학습 리포트를 불러오지 못했습니다",
       "noData": "데이터 없음",
-      "retry": "다시 시도"
+      "retry": "다시 시도",
+      "pageCompleted": "이 페이지 완료"
     },
     "companyStudyReportPage": {
       "totalLessons": "전체 강좌",

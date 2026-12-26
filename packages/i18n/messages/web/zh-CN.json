@@ -12542,7 +12542,8 @@
       "searchPlaceholder": "搜索会员名称",
       "loadFailed": "学员学习报表加载失败",
       "noData": "暂无数据",
-      "retry": "重试"
+      "retry": "重试",
+      "pageCompleted": "本页已完成"
     },
     "companyStudyReportPage": {
       "totalLessons": "课程总数",
