@@ -1504,6 +1504,47 @@ function cleanSheetOverview(raw: string): string {
     .slice(0, MAX_SHEET_INSIGHT_TEXT_CHARS)
 }
 
+function splitSheetInlineSections(text: string): {
+  overview: string
+  findings: string[]
+  suggestions: string[]
+} {
+  const markers: Array<{ kind: 'findings' | 'suggestions'; index: number; length: number }> = []
+  const findHeading = /(?:关键发现|主要发现|核心发现)\s*[:：]/.exec(text)
+  if (findHeading)
+    markers.push({ kind: 'findings', index: findHeading.index, length: findHeading[0].length })
+  const suggestHeading = /(?:可执行建议|行动建议|建议)\s*[:：]/.exec(text)
+  if (suggestHeading) {
+    markers.push({
+      kind: 'suggestions',
+      index: suggestHeading.index,
+      length: suggestHeading[0].length,
+    })
+  }
+  if (markers.length === 0) return { overview: text, findings: [], suggestions: [] }
+  markers.sort((a, b) => a.index - b.index)
+  const overview = text.slice(0, markers[0]!.index).trim()
+  const findings: string[] = []
+  const suggestions: string[] = []
+  for (let i = 0; i < markers.length; i += 1) {
+    const marker = markers[i]!
+    const end = markers[i + 1]?.index ?? text.length
+    const segment = text.slice(marker.index + marker.length, end)
+    const pieces = segment
+      .split(/(?<=[。；;！？!?])/)
+      .map((piece) => piece.replace(/^[\s：:、，,]+/, '').trim())
+      .filter((piece) => piece.length >= 2)
+    if (marker.kind === 'findings') {
+      findings.push(...pieces.slice(0, MAX_SHEET_FINDINGS).map((piece) => piece.slice(0, 160)))
+    } else {
+      suggestions.push(
+        ...pieces.slice(0, MAX_SHEET_SUGGESTIONS).map((piece) => piece.slice(0, 160)),
+      )
+    }
+  }
+  return { overview, findings, suggestions }
+}
+
 function normalizeSheetInsightsFromMarkdown(raw: string): SheetInsightAnalysis | null {
   if (isOfficeRefusal(raw)) return null
   if (/^(?:抱歉|对不起|很遗憾|无法(?:分析|生成|提供|完成))/.test(plainInline(raw))) return null
@@ -1548,14 +1589,18 @@ function normalizeSheetInsightsFromMarkdown(raw: string): SheetInsightAnalysis |
     }
     buckets[section].push(line)
   }
-  const overview = cleanSheetOverview(
+  let overview = cleanSheetOverview(
     buckets.overview
       .map((line) => plainInline(line).replace(/^(?:[-*•·–—]|\d+[.)、])\s*/, ''))
       .filter(Boolean)
       .join(' '),
   )
-  const findings = markdownListItems(buckets.findings, MAX_SHEET_FINDINGS)
-  const suggestions = markdownListItems(buckets.suggestions, MAX_SHEET_SUGGESTIONS)
+  let findings = markdownListItems(buckets.findings, MAX_SHEET_FINDINGS)
+  let suggestions = markdownListItems(buckets.suggestions, MAX_SHEET_SUGGESTIONS)
+  const inline = splitSheetInlineSections(overview)
+  overview = inline.overview
+  if (findings.length === 0) findings = inline.findings
+  if (suggestions.length === 0) suggestions = inline.suggestions
   if (!overview && findings.length === 0) return null
   const title = (normalizeInsightList(buckets.title, 1)[0] ?? titleHeading).slice(0, 60)
   return { title, overview, findings, suggestions }
@@ -1574,12 +1619,16 @@ function normalizeSheetInsights(raw: string): SheetInsightAnalysis | null {
         : typeof record.summary === 'string'
           ? record.summary
           : ''
-    const overview = cleanSheetOverview(overviewRaw)
-    const findings = normalizeInsightList(record.findings ?? record.insights, MAX_SHEET_FINDINGS)
-    const suggestions = normalizeInsightList(
+    let overview = cleanSheetOverview(overviewRaw)
+    let findings = normalizeInsightList(record.findings ?? record.insights, MAX_SHEET_FINDINGS)
+    let suggestions = normalizeInsightList(
       record.suggestions ?? record.recommendations,
       MAX_SHEET_SUGGESTIONS,
     )
+    const inline = splitSheetInlineSections(overview)
+    overview = inline.overview
+    if (findings.length === 0) findings = inline.findings
+    if (suggestions.length === 0) suggestions = inline.suggestions
     if (!overview && findings.length === 0) return null
     return { title, overview, findings, suggestions }
   }
