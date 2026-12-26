@@ -126,8 +126,7 @@ class FakeSocket {
 }
 
 class FakeScriptProcessor {
-  onaudioprocess: ((e: { inputBuffer: { getChannelData: () => Float32Array } }) => void) | null =
-    null
+  onaudioprocess: ((e: { inputBuffer: { getChannelData: () => Float32Array } }) => void) | null = null
   connect() {}
   disconnect() {}
 }
@@ -664,7 +663,9 @@ describe('useRealtimeVoice', () => {
 
   it('语音流异常断开后自动重连，保留对话文本并恢复此前开启的持续看屏', async () => {
     vi.mocked(closeDesktopHudVoice).mockClear()
-    const { result } = renderHook(() => useRealtimeVoice({ reconnectDelaysMs: [5, 10, 15] }))
+    const { result } = renderHook(() =>
+      useRealtimeVoice({ reconnectDelaysMs: [5, 10, 15] }),
+    )
     await act(async () => {
       await result.current.start()
     })
@@ -708,7 +709,9 @@ describe('useRealtimeVoice', () => {
     expect(frames[1]?.continuityId).toBe(firstStart.continuityId)
     expect(result.current.reply).toBe('上一轮回复')
     expect(result.current.errorText).not.toContain('正在重连语音')
-    act(() => reconnected.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
+    act(() =>
+      reconnected.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }),
+    )
     await waitFor(() =>
       expect(syncDesktopHudVoice).toHaveBeenLastCalledWith(
         'listening',
@@ -720,7 +723,9 @@ describe('useRealtimeVoice', () => {
   })
 
   it('断线重连期间不中断采集，缓存的语音帧在建连后按序补发', async () => {
-    const getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] })
+    const getUserMedia = vi
+      .fn()
+      .mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] })
     Object.defineProperty(globalThis.navigator, 'mediaDevices', {
       configurable: true,
       value: { getUserMedia },
@@ -728,7 +733,9 @@ describe('useRealtimeVoice', () => {
     FakeAudioContext.last = null
     vi.stubGlobal('AudioContext', FakeAudioContext)
     vi.stubGlobal('webkitAudioContext', FakeAudioContext)
-    const { result } = renderHook(() => useRealtimeVoice({ reconnectDelaysMs: [80, 80, 80] }))
+    const { result } = renderHook(() =>
+      useRealtimeVoice({ reconnectDelaysMs: [80, 80, 80] }),
+    )
     await act(async () => {
       await result.current.start()
     })
@@ -758,7 +765,9 @@ describe('useRealtimeVoice', () => {
     FakeAudioContext.decodeShouldResolve = true
     vi.stubGlobal('AudioContext', FakeAudioContext)
     vi.stubGlobal('webkitAudioContext', FakeAudioContext)
-    const { result } = renderHook(() => useRealtimeVoice({ reconnectDelaysMs: [80, 80, 80] }))
+    const { result } = renderHook(() =>
+      useRealtimeVoice({ reconnectDelaysMs: [80, 80, 80] }),
+    )
     await act(async () => {
       await result.current.start()
     })
@@ -787,7 +796,9 @@ describe('useRealtimeVoice', () => {
   })
 
   it('自动重连三次都失败后进入错误态，用户可手动重新开始', async () => {
-    const { result } = renderHook(() => useRealtimeVoice({ reconnectDelaysMs: [5, 5, 5] }))
+    const { result } = renderHook(() =>
+      useRealtimeVoice({ reconnectDelaysMs: [5, 5, 5] }),
+    )
     await act(async () => {
       await result.current.start()
     })
@@ -802,16 +813,15 @@ describe('useRealtimeVoice', () => {
     })
     await waitFor(() => expect(FakeSocket.instances.length).toBe(5))
     await waitFor(() => expect(result.current.state).toBe('listening'))
-    const manualStart = JSON.parse(String(FakeSocket.instances[4]!.sent[0])) as Record<
-      string,
-      unknown
-    >
+    const manualStart = JSON.parse(String(FakeSocket.instances[4]!.sent[0])) as Record<string, unknown>
     expect(manualStart.threadId).toBeUndefined()
     expect(result.current.errorText).not.toBe('语音连接已断开，请重新开始语音')
   })
 
   it('重连等待期间用户 stop 会取消重连，不再偷偷建连', async () => {
-    const { result } = renderHook(() => useRealtimeVoice({ reconnectDelaysMs: [80, 80, 80] }))
+    const { result } = renderHook(() =>
+      useRealtimeVoice({ reconnectDelaysMs: [80, 80, 80] }),
+    )
     await act(async () => {
       await result.current.start()
     })
@@ -852,9 +862,7 @@ describe('useRealtimeVoice', () => {
     await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
     const sock = FakeSocket.instances[0]!
     await waitFor(() =>
-      expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(
-        true,
-      ),
+      expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
     )
     expect(result.current.state).toBe('idle')
     expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"type":"start"'))).toBe(false)
@@ -900,9 +908,7 @@ describe('useRealtimeVoice', () => {
     await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
     const sock = FakeSocket.instances[0]!
     await waitFor(() =>
-      expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(
-        true,
-      ),
+      expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
     )
     act(() => sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
     await waitFor(() => expect(result.current.backgroundWatchWatching).toBe(true))
@@ -944,9 +950,7 @@ describe('useRealtimeVoice', () => {
     await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
     const bgSock = FakeSocket.instances[0]!
     await waitFor(() =>
-      expect(bgSock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(
-        true,
-      ),
+      expect(bgSock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
     )
     act(() => bgSock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
     await waitFor(() => expect(result.current.backgroundWatchWatching).toBe(true))
@@ -956,9 +960,9 @@ describe('useRealtimeVoice', () => {
     })
     expect(FakeSocket.instances.length).toBe(1)
     expect(result.current.state).toBe('listening')
-    expect(bgSock.sent.some((s) => typeof s === 'string' && s.includes('"type":"start"'))).toBe(
-      true,
-    )
+    expect(
+      bgSock.sent.some((s) => typeof s === 'string' && s.includes('"type":"start"')),
+    ).toBe(true)
     const micCallsAfterVoice = vi.mocked(navigator.mediaDevices.getUserMedia).mock.calls.length
 
     act(() => result.current.stop())
@@ -967,16 +971,10 @@ describe('useRealtimeVoice', () => {
     await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
     const nextBgSock = FakeSocket.instances[1]!
     await waitFor(() =>
-      expect(
-        nextBgSock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"')),
-      ).toBe(true),
+      expect(nextBgSock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
     )
-    expect(nextBgSock.sent.some((s) => typeof s === 'string' && s.includes('"type":"start"'))).toBe(
-      false,
-    )
-    expect(vi.mocked(navigator.mediaDevices.getUserMedia).mock.calls.length).toBe(
-      micCallsAfterVoice,
-    )
+    expect(nextBgSock.sent.some((s) => typeof s === 'string' && s.includes('"type":"start"'))).toBe(false)
+    expect(vi.mocked(navigator.mediaDevices.getUserMedia).mock.calls.length).toBe(micCallsAfterVoice)
   })
 
   it('再点一次后台看屏开关立即断开看屏连接并收起 HUD 常驻指示', async () => {
@@ -985,9 +983,7 @@ describe('useRealtimeVoice', () => {
     await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
     const sock = FakeSocket.instances[0]!
     await waitFor(() =>
-      expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(
-        true,
-      ),
+      expect(sock.sent.some((s) => typeof s === 'string' && s.includes('"watch_start"'))).toBe(true),
     )
     act(() => sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' }))
     await waitFor(() => expect(result.current.backgroundWatchWatching).toBe(true))
