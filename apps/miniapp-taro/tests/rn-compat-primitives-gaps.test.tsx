@@ -25,6 +25,7 @@ const captured = vi.hoisted(() => ({
   scrollView: null as Record<string, unknown> | null,
   text: null as Record<string, unknown> | null,
   taroView: null as Record<string, unknown> | null,
+  image: null as Record<string, unknown> | null,
   portal: null as Record<string, unknown> | null,
   input: null as Record<string, unknown> | null,
   /** 每次 TaroView 渲染都留一份:多列栅格的"行容器"不是最后渲染的那个,只能全量留痕再找 */
@@ -56,7 +57,10 @@ vi.mock('@tarojs/components', () => ({
     captured.text = props
     return null
   },
-  Image: () => null,
+  Image: (props: Record<string, unknown>) => {
+    captured.image = props
+    return null
+  },
   Textarea: () => null,
   Switch: () => null,
   RootPortal: (props: Record<string, unknown>) => {
@@ -382,6 +386,7 @@ beforeEach(() => {
   captured.scrollView = null
   captured.text = null
   captured.taroView = null
+  captured.image = null
   captured.portal = null
   captured.input = null
   captured.views = []
@@ -960,6 +965,60 @@ describe('rn-compat View 无障碍与点击兼容', () => {
       }),
     )
     expect(captured.taroView?.onClick).toBeUndefined()
+    await act(async () => root.unmount())
+  })
+})
+
+// === 10. 网络 WebP 图解析与失败事件透传(2026-12-26) ===
+/**
+ * 微信 image 的 webp 属性默认 false(官方文档)，社区轮播与智能体封面都是 WebP 网络图；
+ * 不显式打开时只有缓存过的图能显示，其余全部触发 onError 走灰块/紫底兜底。
+ * onError 必须继续桥成 RN 的 nativeEvent.error，否则 AppImage/Carousel 的失败摘除链断掉。
+ */
+describe('rn-compat Image 网络 WebP、缓存代际与 onError 桥', () => {
+  it('统一打开 webp 解析开关并给站内图片加缓存代际参数', async () => {
+    const { Image } = await import('../src/rn-compat/primitives')
+    const root = await renderNode(
+      createElement(Image as never, {
+        source: { uri: 'https://www.aizhs.top/images/content-covers/books-03.webp' },
+      }),
+    )
+    expect(captured.image?.webp).toBe(true)
+    expect(captured.image?.src).toBe(
+      'https://www.aizhs.top/images/content-covers/books-03.webp?v=20261226a',
+    )
+    await act(async () => root.unmount())
+  })
+
+  it('缓存代际参数只改站内图片 URL，保留已有查询串、hash 与 data URI', async () => {
+    const { withSiteImageCacheBust } = await import('../src/rn-compat/primitives')
+    expect(withSiteImageCacheBust('https://www.aizhs.top/a.webp?x=1#frag')).toBe(
+      'https://www.aizhs.top/a.webp?x=1&v=20261226a#frag',
+    )
+    expect(withSiteImageCacheBust('https://fast.aizhs.top:8443/a.webp')).toBe(
+      'https://fast.aizhs.top:8443/a.webp?v=20261226a',
+    )
+    expect(withSiteImageCacheBust('https://www.aizhs.top/a.webp?v=1')).toBe(
+      'https://www.aizhs.top/a.webp?v=1',
+    )
+    expect(withSiteImageCacheBust('https://example.com/a.webp')).toBe(
+      'https://example.com/a.webp',
+    )
+    expect(withSiteImageCacheBust('data:image/png;base64,AAAA')).toBe('data:image/png;base64,AAAA')
+  })
+
+  it('onError 派发 RN 形状的 nativeEvent.error', async () => {
+    const { Image } = await import('../src/rn-compat/primitives')
+    const errors: unknown[] = []
+    const root = await renderNode(
+      createElement(Image as never, {
+        source: { uri: 'https://www.aizhs.top/images/content-covers/books-03.webp' },
+        onError: (e: unknown) => errors.push(e),
+      }),
+    )
+    const handler = captured.image?.onError as (e: unknown) => void
+    handler({ detail: { errMsg: 'load image failed' } })
+    expect(errors).toEqual([{ nativeEvent: { error: 'load image failed' } }])
     await act(async () => root.unmount())
   })
 })

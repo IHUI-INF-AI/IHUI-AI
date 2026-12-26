@@ -1,5 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use strict'
 
 /**
@@ -18,9 +20,11 @@
  *                  [--api-port 19090] [--mixed-port 17890]
  * 输出：进度行 + 最后一行 `RESULT {json}`；成功退出码 0，失败 1（RESULT 里带 error）。
  */
+const { execFileSync } = require('node:child_process')
 const crypto = require('node:crypto')
 const fs = require('node:fs')
 const http = require('node:http')
+const os = require('node:os')
 const path = require('node:path')
 const tls = require('node:tls')
 
@@ -347,8 +351,61 @@ async function ensureIdentities(idsFile) {
   return ids
 }
 
+// ---------- 网卡探测（与其它 TUN 代理共存时绑定物理网卡，避免回环/断流） ----------
+const PROBE_URL = 'https://www.gstatic.com/generate_204'
+const TUN_IF_RE = /(mihomo|clash|meta|wintun|sing-?box|tailscale|zerotier|wireguard|openvpn|\btun\b|\btap\b)/i
+const VIRTUAL_IF_RE =
+  /(mihomo|clash|meta|wintun|sing-?box|tailscale|zerotier|wireguard|openvpn|vpn|loopback|vethernet|hyper-v|vmware|virtualbox|docker|npcap|bluetooth|teredo|isatap|\btun\b|\btap\b)/i
+
+function isIpv4(a) {
+  return a && (a.family === 'IPv4' || a.family === 4)
+}
+
+/**
+ * 选默认出口的物理网卡：排除 TUN/虚拟网卡/无 MAC/链路本地/198.18 测试段，
+ * 优先用 Windows 默认路由（0.0.0.0）对应的网卡 IP 反查名称。
+ */
+function detectNetInfo() {
+  if (process.platform !== 'win32') return { interfaceName: '', tun: false }
+  const nets = os.networkInterfaces()
+  const cands = []
+  let tun = false
+  for (const [name, addrs] of Object.entries(nets)) {
+    if (!addrs || !addrs.length) continue
+    if (TUN_IF_RE.test(name)) tun = true
+    for (const a of addrs) {
+      if (!isIpv4(a)) continue
+      if (a.address.startsWith('198.18.') || a.address.startsWith('198.19.')) tun = true
+      if (a.internal || VIRTUAL_IF_RE.test(name)) continue
+      if (a.address.startsWith('169.254.')) continue
+      if (a.address.startsWith('198.18.') || a.address.startsWith('198.19.')) continue
+      if (!a.mac || /^00:00:00:00:00:00$/.test(a.mac)) continue
+      cands.push({ name, address: a.address })
+      break
+    }
+  }
+  if (!tun || !cands.length) return { interfaceName: '', tun }
+  if (cands.length === 1) return { interfaceName: cands[0].name, tun }
+  try {
+    const out = execFileSync('route', ['print', '-4'], {
+      encoding: 'utf8',
+      timeout: 2500,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+    const m = out.match(/^\s*0\.0\.0\.0\s+0\.0\.0\.0\s+\S+\s+(\d+\.\d+\.\d+\.\d+)/m)
+    if (m) {
+      const hit = cands.find((c) => c.address === m[1])
+      if (hit) return { interfaceName: hit.name, tun }
+    }
+  } catch {
+    /* route 命令不可用时退回第一块候选网卡 */
+  }
+  return { interfaceName: cands[0].name, tun }
+}
+
 // ---------- 配置生成 ----------
-function buildConfig(ids, nodes, tpl) {
+function buildConfig(ids, nodes, tpl, interfaceName = '') {
   const proxies = []
   ids.forEach((it, i) => {
     const priv = it.masque_priv
@@ -410,11 +467,20 @@ function buildConfig(ids, nodes, tpl) {
     'DOMAIN-SUFFIX,ggpht.com,📹 油管视频',
     'DOMAIN-SUFFIX,googleusercontent.com,📹 油管视频',
     'DOMAIN-SUFFIX,youtubei.googleapis.com,📹 油管视频',
+    // 系统代理接管后，浏览器/系统的 Google 后台请求如果落 MATCH,DIRECT 会在国内直连超时刷屏，统一走代理出口
+    'DOMAIN-SUFFIX,googleapis.com,📹 油管视频',
+    'DOMAIN-SUFFIX,gstatic.com,📹 油管视频',
+    'DOMAIN-SUFFIX,google.com,📹 油管视频',
+    'DOMAIN-SUFFIX,googlesyndication.com,📹 油管视频',
+    'DOMAIN-SUFFIX,googleadservices.com,📹 油管视频',
+    'DOMAIN-SUFFIX,doubleclick.net,📹 油管视频',
+    'DOMAIN-SUFFIX,gvt1.com,📹 油管视频',
+    'DOMAIN-SUFFIX,gvt2.com,📹 油管视频',
   ]
   if (upstreamName) rules.push(`MATCH,${upstreamName}`)
   else rules.push('MATCH,DIRECT')
 
-  return {
+  const doc = {
     'mixed-port': MIXED_PORT,
     'allow-lan': false,
     mode: 'rule',
@@ -438,27 +504,27 @@ function buildConfig(ids, nodes, tpl) {
       {
         name: '♻️ 自动选择',
         type: 'url-test',
-        url: 'http://www.gstatic.com/generate_204',
-        interval: 180,
+        url: PROBE_URL,
+        // 5 分钟测一次即可：自动挑最快节点，同时避免高频 40 路 TLS 健康检查把 8K 吞吐拖垮
+        interval: 300,
         tolerance: 50,
+        timeout: 3000,
+        'max-failed-times': 2,
+        'expected-status': 204,
         lazy: false,
         proxies: nodeNames,
       },
       {
+        // 纯兜底通道：不再单独做健康检查，避免与自动选择重复 40 路探测叠加拖速
         name: '⚡ 精选快节点',
         type: 'load-balance',
         strategy: 'round-robin',
-        url: 'http://www.gstatic.com/generate_204',
-        interval: 120,
-        lazy: false,
         proxies: nodeNames,
       },
       {
+        // 无测速字段时 mihomo 按顺序选第一个可用子组（自动选择优先，失败再落到精选快节点）
         name: '🛰 整合代理',
         type: 'fallback',
-        url: 'http://www.gstatic.com/generate_204',
-        interval: 120,
-        lazy: false,
         proxies: ['♻️ 自动选择', '⚡ 精选快节点'],
       },
       {
@@ -470,6 +536,8 @@ function buildConfig(ids, nodes, tpl) {
     rules,
     listeners,
   }
+  if (interfaceName) doc['interface-name'] = interfaceName
+  return doc
 }
 
 // ---------- 主流程 ----------
@@ -517,13 +585,21 @@ async function main() {
   }
   log(`STEP 免费 WARP 身份就绪 ${ids.length} 个`)
 
-  // 3) 生成配置
-  const cfg = buildConfig(ids, nodes, tpl)
+  // 3) 生成配置（检测到其它 TUN 时绑定默认物理网卡，与旧代理并存不断流）
+  const netInfo = detectNetInfo()
+  const cfg = buildConfig(ids, nodes, tpl, netInfo.interfaceName)
   const cfgText = toYaml(cfg)
   fs.writeFileSync(path.join(DATA, 'mihomo.yaml'), cfgText)
   const ports = Array.from({ length: Math.min(SLOT_COUNT, nodes.length) }, (_, i) => String(SLOT_BASE + i))
   fs.writeFileSync(path.join(DATA, 'ports.txt'), ports.join('\n') + '\n')
   log(`STEP 已生成 mihomo.yaml（${ids.length} 身份 × ${nodes.length} 节点，${ports.length} 通道）`)
+  if (netInfo.tun) {
+    log(
+      netInfo.interfaceName
+        ? `STEP 检测到 TUN 共存，出口绑定物理网卡：${netInfo.interfaceName}`
+        : 'WARN 检测到 TUN 但没找到可用物理网卡，保持系统默认出口'
+    )
+  }
 
   out({
     ok: true,
@@ -543,3 +619,4 @@ main().catch((e) => {
   out({ ok: false, error: String((e && e.message) || e) })
   process.exit(1)
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
