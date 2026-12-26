@@ -70,6 +70,7 @@ const listUsersQuerySchema = z.object({
   // P1 修复(2026-08-06):z.coerce.boolean() 将 "false"/"0" 解析为 true,改用严格布尔 schema
   includeDeleted: booleanStringSchemaOptional,
   deptId: z.transform(emptyToUndefined).pipe(z.coerce.number().int().optional()),
+  level: z.transform(emptyToUndefined).pipe(z.coerce.number().int().min(0).max(3).optional()),
 })
 import { buildResponseSchema, paginationQuerySchema } from '../utils/api-schemas.js'
 import { toSafeMoneyInt } from './admin/stats.js'
@@ -118,6 +119,7 @@ const createUserBodySchema = z.object({
   nickname: z.string().trim().min(1, '昵称不能为空'),
   roleId: z.number().int().min(0).optional(),
   status: z.number().int().min(0).optional(),
+  level: z.number().int().min(0).max(3).optional(),
 })
 
 // =============================================================================
@@ -879,7 +881,7 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
     {
       schema: {
         summary: '获取用户列表',
-        description: '分页查询用户,支持 search/role/status 筛选',
+        description: '分页查询用户,支持 search/role/status/level 筛选',
         tags: ['admin'],
         querystring: {
           type: 'object',
@@ -889,6 +891,7 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
             role: { type: 'integer', description: '角色 ID 筛选(可选)' },
             status: { type: 'integer', description: '状态筛选(可选)' },
             deptId: { type: 'integer', description: '部门 ID 筛选(可选)' },
+            level: { type: 'integer', description: '会员等级筛选(可选 0-3)' },
           },
         },
         response: buildResponseSchema(400, 401, 403),
@@ -899,7 +902,8 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
       if (!parsed.success) {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
-      const { page, pageSize, search, role, status, includeDeleted, deptId } = parsed.data
+      const { page, pageSize, search, role, status, includeDeleted, deptId, level } =
+        parsed.data
       const { list, total } = await findUsers(
         page,
         pageSize,
@@ -908,6 +912,7 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
         status,
         includeDeleted === true,
         deptId,
+        level,
       )
       return reply.send(success({ list, total, page, pageSize }))
     },
@@ -1046,6 +1051,7 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
             nickname: { type: 'string', minLength: 1, description: '昵称' },
             roleId: { type: 'integer', minimum: 0, description: '角色 ID(可选,默认 0)' },
             status: { type: 'integer', minimum: 0, description: '状态(可选,默认 1)' },
+            level: { type: 'integer', minimum: 0, maximum: 3, description: '会员等级(可选 0-3,默认 0)' },
           },
         },
         response: {
@@ -1079,6 +1085,7 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
         nickname: parsed.data.nickname,
         roleId: parsed.data.roleId,
         status: parsed.data.status,
+        level: parsed.data.level,
       } as CreateUserInput)
       return reply.status(201).send(success({ user }))
     },

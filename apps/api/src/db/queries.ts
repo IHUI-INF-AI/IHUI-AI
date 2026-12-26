@@ -22,6 +22,7 @@ export interface CreateUserInput {
   familyId?: string
   roleId?: number
   status?: number
+  level?: number
 }
 
 interface UpdateUserInput {
@@ -197,6 +198,7 @@ export async function createUser(data: CreateUserInput): Promise<User> {
       familyId: data.familyId,
       roleId: data.roleId ?? 0,
       status: data.status ?? 1,
+      level: data.level ?? 0,
     })
     .returning()
   const row = rows[0]

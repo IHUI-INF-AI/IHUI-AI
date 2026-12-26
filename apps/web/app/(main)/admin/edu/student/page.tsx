@@ -8,7 +8,6 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
-  createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
@@ -45,27 +44,27 @@ export default function EduStudentPage() {
     setPage(1)
   }, [levelFilter])
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'student', debounced, levelFilter, page],
     queryFn: () =>
       eduApi<PageData<Student>>(
         `/api/admin/users${buildQs({ page, pageSize: PAGE_SIZE, search: debounced, role: 0, level: levelFilter === 'all' ? '' : levelFilter })}`,
       ),
+    retry: false,
   })
 
   const saveMut = useMutation({
     mutationFn: () => {
-      const base = {
-        nickname: form.nickname.trim(),
-        phone: form.phone.trim() || null,
-        email: form.email.trim() || null,
-      }
+      const phone = form.phone.trim()
+      const email = form.email.trim()
       if (editing) {
-        // 编辑:不支持改密码(stub PUT /admin/users/:id strict 模式),密码修改走单独端点
+        // 编辑:手机号/邮箱允许清空(传 null),密码修改走单独端点
         return eduApi(`/api/admin/users/${editing.id}`, {
           method: 'PUT',
           body: JSON.stringify({
-            ...base,
+            nickname: form.nickname.trim(),
+            phone: phone || null,
+            email: email || null,
             level: Number(form.level),
             status: form.status,
           }),
@@ -74,10 +73,13 @@ export default function EduStudentPage() {
       return eduApi(`/api/admin/users`, {
         method: 'POST',
         body: JSON.stringify({
-          ...base,
-          password: form.password || '123456',
+          nickname: form.nickname.trim(),
+          ...(phone ? { phone } : {}),
+          ...(email ? { email } : {}),
+          password: form.password,
           roleId: 0,
           status: form.status,
+          level: Number(form.level),
         }),
       })
     },
@@ -116,16 +118,24 @@ export default function EduStudentPage() {
     })
   }
   const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  const submit = createRequiredFormSubmit({
-    setErr,
-    requiredValue: form.nickname,
-    requiredMessage: t('nicknameRequired'),
-    onSubmit: () => saveMut.mutate(),
-  })
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setErr(null)
+    if (!form.nickname.trim()) return setErr(t('nicknameRequired'))
+    if (!editing) {
+      if (!form.phone.trim() && !form.email.trim()) return setErr(t('contactRequired'))
+      if (form.password.trim().length < 6) return setErr(t('passwordMin'))
+    }
+    saveMut.mutate()
+  }
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
+
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
 
   return (
     <AdminPageContainer>
@@ -141,7 +151,7 @@ export default function EduStudentPage() {
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="text-body text-muted-foreground">{t('currentPageSignups')}</div>
             <div className="mt-1 text-display font-semibold">
-              {rows.reduce((a, s) => a + s.signupCount, 0)}
+              {rows.reduce((a, s) => a + (s.signupCount ?? 0), 0)}
             </div>
           </CardContent>
         </Card>
@@ -149,7 +159,7 @@ export default function EduStudentPage() {
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="text-body text-muted-foreground">{t('currentPageLearnHours')}</div>
             <div className="mt-1 text-display font-semibold">
-              {rows.reduce((a, s) => a + s.learnHours, 0)}h
+              {rows.reduce((a, s) => a + Number(s.learnHours ?? 0), 0)}h
             </div>
           </CardContent>
         </Card>
@@ -165,6 +175,7 @@ export default function EduStudentPage() {
         rows={rows}
         isLoading={isLoading}
         error={error as Error | null}
+        onRetry={() => void refetch()}
         onEdit={openEdit}
         onDelete={(s) => {
           confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(s.id))
@@ -179,7 +190,7 @@ export default function EduStudentPage() {
         prevLabel={t('prev')}
         nextLabel={t('next')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
       <StudentDialog
         open={open}
