@@ -110,6 +110,20 @@ describe('厂商官方牌价基准倍率', () => {
     expect(lookupOfficialListPrice('doubao-seed-2.1-turbo')?.inputYuanPerMillion).toBe(3)
     expect(lookupOfficialListPrice('xiaomi/mimo-v2.6-flash')?.outputYuanPerMillion).toBe(2)
     expect(lookupOfficialListPrice('stepfun/step-5-preview')?.outputYuanPerMillion).toBe(20)
+    expect(lookupOfficialListPrice('deepseek-v4-pro-official')?.inputYuanPerMillion).toBe(9)
+    expect(lookupOfficialListPrice('deepseek-v41-flash-1017')?.outputYuanPerMillion).toBe(8)
+    expect(lookupOfficialListPrice('hy4flash')?.inputYuanPerMillion).toBe(0.5)
+    expect(lookupOfficialListPrice('hy4')?.outputYuanPerMillion).toBe(18)
+    expect(lookupOfficialListPrice('hy4-preview')?.inputYuanPerMillion).toBe(6)
+    expect(lookupOfficialListPrice('hy3')?.outputYuanPerMillion).toBe(4)
+  })
+
+  it('批处理模型按厂商已公告折扣换算官方牌价,未核实厂商仍为 null', () => {
+    expect(lookupOfficialListPrice('claude-opus-5:batch')?.inputYuanPerMillion).toBe(18)
+    expect(lookupOfficialListPrice('gpt-6.2-sol:batch')?.outputYuanPerMillion).toBe(36)
+    expect(lookupOfficialListPrice('gemini-4-neon:batch')?.inputYuanPerMillion).toBe(10.8)
+    expect(lookupOfficialListPrice('grok-4.6:batch')?.outputYuanPerMillion).toBe(34.56)
+    expect(lookupOfficialListPrice('deepseek-v4.1-flash:batch')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

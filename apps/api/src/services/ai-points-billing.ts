@@ -17,11 +17,13 @@
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import { LLM_COST_MARKUP, getLlmPointsRates, type LlmPointsRates } from './llm-points-pricing.js'
+import { getLlmPointsRates, LLM_COST_MARKUP } from './llm-points-pricing.js'
 import { resolvePersonalPoolCost } from './personal-pool-cost.js'
 import { getPointsMultiplier } from './points-multiplier-resolver.js'
 import { getActivePointsPromotionForModel } from './points-promotion-resolver.js'
-import { applyPromotionToUnitPrice } from './points-promotion.js'
+import { applySplitTokenPromotion } from './points-promotion.js'
+
+export { applySplitTokenPromotion } from './points-promotion.js'
 import { recordAiCost } from '../plugins/ai-cost.js'
 import { logger } from '../utils/logger.js'
 import {
@@ -118,38 +120,6 @@ export function isSplitTokenBillingModel(modelId: string): boolean {
   if (!raw) return false
   if (/(?:^|[\/\-_.:])tts(?:$|[\/\-_.:])/.test(raw)) return true
   return /:batch$/.test(raw)
-}
-
-/**
- * 分项计费模型(TTS / :batch)的活动折后费率。
- *
- * 2026-12-22 加固:与媒体单位价使用同一条成本保底(折后不低于成本×1.8)。
- * 只有 costBasis='config'(真实后台采购成本)才作为保底;无成本时按零售价基线
- * 正常打折,不把零售价当成本二次放大。
- */
-export function applySplitTokenPromotion(
-  rates: Pick<
-    LlmPointsRates,
-    'inputPointsPer1k' | 'outputPointsPer1k' | 'inputCostPer1k' | 'outputCostPer1k' | 'costBasis'
-  >,
-  discountMultiplier?: number | null,
-): { inputPointsPer1k: number; outputPointsPer1k: number } {
-  const inputCost = rates.costBasis === 'config' ? rates.inputCostPer1k : null
-  const outputCost = rates.costBasis === 'config' ? rates.outputCostPer1k : null
-  return {
-    inputPointsPer1k: applyPromotionToUnitPrice(
-      rates.inputPointsPer1k,
-      discountMultiplier,
-      inputCost,
-      6,
-    ),
-    outputPointsPer1k: applyPromotionToUnitPrice(
-      rates.outputPointsPer1k,
-      discountMultiplier,
-      outputCost,
-      6,
-    ),
-  }
 }
 
 /** 读取模型当前倍率并算出应扣智汇值;免倍率模型(0x)返回 0。 */

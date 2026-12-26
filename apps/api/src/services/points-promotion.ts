@@ -202,4 +202,38 @@ export function applyPromotionToUnitPrice(
   // 日常价已低于保底线时最多退回日常价,不允许活动价高于日常价。
   return Math.max(discounted, Math.min(baseUnitPrice, floor))
 }
+
+export interface SplitTokenPromotionRates {
+  inputPointsPer1k: number
+  outputPointsPer1k: number
+  inputCostPer1k: number
+  outputCostPer1k: number
+  costBasis: 'config' | 'points_3x'
+}
+
+/**
+ * 分项计费模型(TTS / :batch / 普通 token)的活动折后费率。
+ * 2026-12-26 收敛到单一来源：后台、消费端扣费、公开目录与网关 calculateCost 共用。
+ */
+export function applySplitTokenPromotion(
+  rates: SplitTokenPromotionRates,
+  discountMultiplier?: number | null,
+): { inputPointsPer1k: number; outputPointsPer1k: number } {
+  const inputCost = rates.costBasis === 'config' ? rates.inputCostPer1k : null
+  const outputCost = rates.costBasis === 'config' ? rates.outputCostPer1k : null
+  return {
+    inputPointsPer1k: applyPromotionToUnitPrice(
+      rates.inputPointsPer1k,
+      discountMultiplier,
+      inputCost,
+      6,
+    ),
+    outputPointsPer1k: applyPromotionToUnitPrice(
+      rates.outputPointsPer1k,
+      discountMultiplier,
+      outputCost,
+      6,
+    ),
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

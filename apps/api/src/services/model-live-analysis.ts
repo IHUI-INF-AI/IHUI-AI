@@ -870,7 +870,7 @@ export function buildMonitorInsights(input: {
       level: 'info',
       category: 'pricing',
       title: `积分活动「${promo.name}」生效中（${promo.discountLabel}，至 ${end}）`,
-      detail: `活动只作用于消费端积分倍率，不改变网关接口倍率；当前有 ${multiplier.rows.filter((r) => r.pointsPromotion).length} 个活跃计费模型命中活动。`,
+      detail: `活动作用于 token 计费模型（消费端积分与网关接口均按折后价计费），媒体与按次计费模型不变；当前有 ${multiplier.rows.filter((r) => r.pointsPromotion).length} 个活跃计费模型命中活动。`,
       suggestion: '核对积分活动毛利率，活动结束后倍率会自动恢复日常基准。',
       link: '/admin/relay/models',
     })
