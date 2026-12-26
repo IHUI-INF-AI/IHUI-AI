@@ -6,9 +6,12 @@
 /**
  * 访客链路测速 + 边缘缓存预热(2026-10-19 立)。
  *
- * 为什么放在 api 进程内而不是仓库里一个脚本:本机跑的那份 api 在 `D:\DevEnv\ihui-prod`,
- * 与仓库树不是同一棵树 ⇒ "脚本落 `.ihui-agent/state/` 文件、大屏读文件"这条形态跨树必然读不到。
- * 现读依据:`nssm get IHUI-API AppDirectory` = `D:\DevEnv\ihui-prod\apps\api`。
+ * 为什么放在 api 进程内而不是仓库里一个脚本:生产 api 与本仓可能不在同一棵检出树,
+ * 落盘文件会跨树读不到,进程内环形缓冲由大屏接口直接吐给前端最稳。
+ *
+ * 注意本机 hosts 可能把 www.aizhs.top 指到 127.0.0.1(本地边缘自签根),而公网用户走
+ * Cloudflare 正常证书链。测「访客链路」应连公网入口:通过同域名的公网解析入口建连,
+ * 但仍以 www.aizhs.top 做 SNI/Host 与证书校验,不关闭 TLS 校验、不绕过证书。
  *
  * 一轮做两件事:① 访问首页即刷新边缘缓存(首页 HIT 0.13s,而 MISS 实测 4~7s,
  * 夜间没人访问时第一个真实访客就要付这 7 秒);② 把耗时与命中率留在内存环形缓冲里,
@@ -31,11 +34,11 @@ export interface EdgeLegSample {
   ttfbMs: number | null
   bytes: number | null
   encoding: string | null
-  /** EdgeOne 自己加的 `EO-Cache-Status`(HIT/MISS/…);取不到 ⇒ null。 */
+  /** 边缘缓存状态(Cloudflare `cf-cache-status` / EdgeOne `eo-cache-status` 的 HIT/MISS/…);取不到 ⇒ null。 */
   edgeStatus: string | null
   /** 边缘 `Age` 头(秒);响应不是边缘给的 ⇒ null。 */
   edgeAgeSec: number | null
-  /** 响应头里有 EO 头 ⇒ 这一条确实落在边缘,不是被 Cloudflare 直接接走。 */
+  /** 响应头里有边缘缓存状态头 ⇒ 这一条确实落在 CDN 边缘(字段名为兼容旧接口保留)。 */
   landedViaEdgeOne: boolean
   reason: string | null
 }
@@ -60,12 +63,18 @@ interface EdgeSnapshot {
 interface Target {
   key: EdgeLegKey
   url: string
+  /** 建连目标(可绕开本机 hosts 对 www 的本地回环映射),SNI/Host/证书校验仍按 url 域名。 */
+  connectHost?: string
 }
 
 const TARGETS: Target[] = [
-  { key: 'edgeHomepage', url: 'https://www.aizhs.top/' },
+  { key: 'edgeHomepage', url: 'https://www.aizhs.top/', connectHost: 'aizhs.top' },
   { key: 'apexRedirect', url: 'https://aizhs.top/' },
-  { key: 'edgeStatic', url: 'https://www.aizhs.top/images/logo-icon.svg' },
+  {
+    key: 'edgeStatic',
+    url: 'https://www.aizhs.top/images/logo-icon.svg',
+    connectHost: 'aizhs.top',
+  },
   { key: 'originViaCf', url: 'https://bsm.aizhs.top/' },
 ]
 
@@ -90,14 +99,14 @@ function emptyLeg(): EdgeLegSample {
   }
 }
 
-function probe(url: string): Promise<EdgeLegSample> {
+function probe(url: string, connectHost?: string): Promise<EdgeLegSample> {
   return new Promise((resolve) => {
     const u = new URL(url)
     const started = Date.now()
     const base = emptyLeg()
     const req = request(
       {
-        hostname: u.hostname,
+        hostname: connectHost ?? u.hostname,
         port: 443,
         path: u.pathname + u.search,
         method: 'GET',
@@ -118,17 +127,22 @@ function probe(url: string): Promise<EdgeLegSample> {
         })
         res.on('end', () => {
           const age = res.headers.age
+          const status = res.statusCode ?? null
+          const eoCache = res.headers['eo-cache-status']
+          const cfCache = res.headers['cf-cache-status']
+          const edgeStatus =
+            typeof eoCache === 'string' ? eoCache : typeof cfCache === 'string' ? cfCache : null
           resolve({
             ...base,
-            ok: true,
-            status: res.statusCode ?? null,
+            ok: status !== null && status >= 200 && status < 400,
+            status,
             totalMs: Date.now() - started,
             ttfbMs: ttfb,
             bytes,
             encoding: (res.headers['content-encoding'] as string | undefined) ?? 'identity',
-            edgeStatus: (res.headers['eo-cache-status'] as string | undefined) ?? null,
+            edgeStatus,
             edgeAgeSec: age === undefined ? null : Number(age),
-            landedViaEdgeOne: res.headers['eo-cache-status'] !== undefined,
+            landedViaEdgeOne: eoCache !== undefined || cfCache !== undefined,
           })
         })
         res.resume()
@@ -184,7 +198,7 @@ function statsFrom(samples: EdgeSnapshot[]): EdgeStats {
 async function runEdgeRound(): Promise<EdgeSnapshot> {
   const legs = {} as Record<EdgeLegKey, EdgeLegSample>
   for (const t of TARGETS) {
-    legs[t.key] = await probe(t.url)
+    legs[t.key] = await probe(t.url, t.connectHost)
   }
   const snapshot: EdgeSnapshot = { at: new Date().toISOString(), legs, stats: statsFrom([]) }
   ring = [...ring, snapshot].slice(-RING_MAX)

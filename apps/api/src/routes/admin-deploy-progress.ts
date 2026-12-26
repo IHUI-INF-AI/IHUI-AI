@@ -5,12 +5,12 @@
 /**
  * /api/admin/ops-wallboard/deploy —— 数据大屏「部署与启动进度」面板的后端。
  *
- * 只读本机运行态文件,不触库、不触发部署:
- *   - D:\DevEnv\state\boot-progress.json     开机自检脚本(ihui-boot-guard.ps1)写的逐步状态
- *   - D:\DevEnv\state\production-guard.json 每 2 分钟巡检 + 自愈动作
- *   - D:\DevEnv\ihui-prod\deploy\win\ihui-deploy-window.json  当前/最近一次部署窗口
- *   - D:\DevEnv\ihui-prod\deploy\win\.build-fail-state.json   最近一次构建失败
- *   - D:\DevEnv\ihui-prod\deploy\win\deploy-loop.log          最近部署事件(尾部 64KB)
+ * 只读本机运行态文件,不触库、不触发部署(路径按仓库位置现推,不写死盘符):
+ *   - <DevEnv>/state/boot-progress.json    开机自检脚本(ihui-boot-guard.ps1)写的逐步状态
+ *   - <DevEnv>/state/production-guard.json 每 2 分钟巡检 + 自愈动作
+ *   - <DevEnv>/state/ihui-deploy-window.json  当前/最近一次部署窗口(与 deploy-window-common.ps1 同源)
+ *   - <仓库>/deploy/win/.build-fail-state.json 最近一次构建失败
+ *   - <仓库>/deploy/win/deploy-loop.log        最近部署事件(尾部 64KB)
  *
  * 设计边界(与后端大屏同一口径):单文件读失败只让对应块变 null,绝不拖垮整块 payload;
  * 前端必须能区分「没有部署」与「部署状态读不出」,所以每块都带 null 语义。
@@ -18,17 +18,42 @@
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync } from 'fastify'
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { requireAdminWithoutTotp } from '../plugins/require-permission.js'
 import { success } from '../utils/response.js'
 
-const STATE_DIR = process.env.IHUI_STATE_DIR ?? 'D:\\DevEnv\\state'
-const PROD_ROOT = process.env.IHUI_PROD_ROOT ?? 'D:\\DevEnv\\ihui-prod'
+const HERE = dirname(fileURLToPath(import.meta.url))
+
+/** 取第一个真实存在的目录;环境变量指向已删目录时忽略并回落推导值。 */
+function firstExistingDir(candidates: (string | undefined)[], marker?: string): string | null {
+  for (const raw of candidates) {
+    const dir = raw?.trim()
+    if (dir && existsSync(marker ? join(dir, marker) : dir)) return dir
+  }
+  return null
+}
+
+const PROD_ROOT =
+  firstExistingDir(
+    [process.env.IHUI_PROD_ROOT, resolve(HERE, '..', '..', '..', '..')],
+    join('deploy', 'win'),
+  ) ?? resolve(HERE, '..', '..', '..', '..')
+const STATE_DIR =
+  firstExistingDir([
+    process.env.IHUI_STATE_DIR,
+    process.env.IHUI_DEVENV_ROOT?.trim()
+      ? join(process.env.IHUI_DEVENV_ROOT.trim(), 'state')
+      : undefined,
+    resolve(PROD_ROOT, '..', 'state'),
+  ]) ?? resolve(PROD_ROOT, '..', 'state')
+const DEPLOY_WINDOW_FILE =
+  process.env.IHUI_DEPLOY_WINDOW_FILE?.trim() || join(STATE_DIR, 'ihui-deploy-window.json')
 
 const FILES = {
   boot: join(STATE_DIR, 'boot-progress.json'),
   guard: join(STATE_DIR, 'production-guard.json'),
-  deployWindow: join(PROD_ROOT, 'deploy', 'win', 'ihui-deploy-window.json'),
+  deployWindow: DEPLOY_WINDOW_FILE,
   buildFail: join(PROD_ROOT, 'deploy', 'win', '.build-fail-state.json'),
   deployLog: join(PROD_ROOT, 'deploy', 'win', 'deploy-loop.log'),
 }
@@ -39,8 +64,10 @@ interface JsonResult<T> {
   error: string | null
 }
 
-function readJson<T>(path: string): JsonResult<T> {
-  if (!existsSync(path)) return { ok: false, data: null, error: '文件不存在' }
+function readJson<T>(path: string, opts: { missingIsEmpty?: boolean } = {}): JsonResult<T> {
+  if (!existsSync(path)) {
+    return { ok: false, data: null, error: opts.missingIsEmpty ? null : '文件不存在' }
+  }
   try {
     const raw = readFileSync(path, 'utf8')
     if (!raw.trim()) return { ok: false, data: null, error: '文件为空' }
@@ -150,8 +177,10 @@ const adminDeployProgressRoutes: FastifyPluginAsync = async (server) => {
     const now = new Date()
     const boot = readJson<Record<string, unknown>>(FILES.boot)
     const guard = readJson<Record<string, unknown>>(FILES.guard)
-    const win = readJson<DeployWindow>(FILES.deployWindow)
-    const buildFail = readJson<{ head?: string; ts?: string }>(FILES.buildFail)
+    const win = readJson<DeployWindow>(FILES.deployWindow, { missingIsEmpty: true })
+    const buildFail = readJson<{ head?: string; ts?: string }>(FILES.buildFail, {
+      missingIsEmpty: true,
+    })
     const recent = parseRecentDeployEvents(tailText(FILES.deployLog))
 
     const w = win.data

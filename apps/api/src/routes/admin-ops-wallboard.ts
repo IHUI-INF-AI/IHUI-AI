@@ -86,6 +86,8 @@ const ALERTMANAGER_URL = (process.env.ALERTMANAGER_URL ?? 'http://127.0.0.1:9093
   /\/$/,
   '',
 )
+/** 告警桥自身暴露的 Prometheus 文本指标;Prometheus 停机时直接读取它,不把有数据的格子留空。 */
+const BRIDGE_METRICS_URL = process.env.ALERT_BRIDGE_METRICS_URL ?? 'http://127.0.0.1:9096/metrics'
 /** 单次探测超时:大屏每 5s 轮询,任一数据源卡住都不得拖到下一轮。 */
 const FETCH_TIMEOUT_MS = 5000
 /** 业务库聚合口径的主库名(PG exporter 的 datname 标签值)。 */
@@ -718,6 +720,36 @@ interface BridgeSnapshot {
   dedupSuppressed: number | null
 }
 
+/** Prometheus 停机时直读告警桥 /metrics,解析其四个核心指标(取不到保持 null,不折成 0)。 */
+async function readBridgeMetricsDirect(): Promise<BridgeSnapshot | null> {
+  try {
+    const res = await fetch(BRIDGE_METRICS_URL, { signal: AbortSignal.timeout(2000) })
+    if (!res.ok) return null
+    const text = await res.text()
+    const metric = (name: string): number | null => {
+      const m = text.match(new RegExp(`^${name}(?:\\{[^}]*\\})?\\s+(\\S+)`, 'm'))
+      if (!m) return null
+      const n = Number(m[1])
+      return Number.isFinite(n) ? n : null
+    }
+    const recv = metric('ihui_alertbridge_alerts_received_total')
+    const delivered = metric('ihui_alertbridge_mail_alerts_delivered_total')
+    const undelivered = metric('ihui_alertbridge_mail_undelivered')
+    const suppressed = metric('ihui_alertbridge_alerts_dedup_suppressed_total')
+    if (recv === null && delivered === null && undelivered === null && suppressed === null) {
+      return null
+    }
+    return {
+      alertsReceived: recv,
+      mailDelivered: delivered,
+      mailUndelivered: undelivered !== null ? undelivered === 1 : null,
+      dedupSuppressed: suppressed,
+    }
+  } catch {
+    return null
+  }
+}
+
 async function buildBridge(): Promise<BridgeSnapshot | null> {
   try {
     const [recv, delivered, undelivered, suppressed] = await Promise.all([
@@ -726,11 +758,28 @@ async function buildBridge(): Promise<BridgeSnapshot | null> {
       promQuery('ihui_alertbridge_mail_undelivered'),
       promQuery('ihui_alertbridge_alerts_dedup_suppressed_total'),
     ])
-    return {
+    const undeliveredRaw = firstNum(undelivered)
+    const fromProm: BridgeSnapshot = {
       alertsReceived: firstNum(recv),
       mailDelivered: firstNum(delivered),
-      mailUndelivered: firstNum(undelivered) !== null ? firstNum(undelivered) === 1 : null,
+      mailUndelivered: undeliveredRaw !== null ? undeliveredRaw === 1 : null,
       dedupSuppressed: firstNum(suppressed),
+    }
+    if (
+      fromProm.alertsReceived !== null &&
+      fromProm.mailDelivered !== null &&
+      fromProm.mailUndelivered !== null &&
+      fromProm.dedupSuppressed !== null
+    ) {
+      return fromProm
+    }
+    const direct = await readBridgeMetricsDirect()
+    if (!direct) return fromProm
+    return {
+      alertsReceived: fromProm.alertsReceived ?? direct.alertsReceived,
+      mailDelivered: fromProm.mailDelivered ?? direct.mailDelivered,
+      mailUndelivered: fromProm.mailUndelivered ?? direct.mailUndelivered,
+      dedupSuppressed: fromProm.dedupSuppressed ?? direct.dedupSuppressed,
     }
   } catch {
     return null
