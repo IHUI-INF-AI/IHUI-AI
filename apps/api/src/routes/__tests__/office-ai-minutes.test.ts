@@ -153,6 +153,29 @@ describe('POST /api/office/minutes 会议纪要', () => {
     expect(body.messages[1]?.content).toContain('周五先灰度发布')
   })
 
+  it('把模型输出的相对截止日期按北京时间换算成具体日期', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-26T04:00:00Z'))
+    try {
+      aiServiceFetchMock.mockResolvedValueOnce(
+        llmResponse(
+          JSON.stringify({
+            title: '发布准备会',
+            overview: '确认上线前待办。',
+            actionItems: [{ task: '完成发布检查', owner: '王五', dueDate: '下周五前' }],
+          }),
+        ),
+      )
+      const res = await generate({ transcript: '王五下周五前完成发布检查。' })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data.minutes.actionItems).toEqual([
+        { task: '完成发布检查', owner: '王五', dueDate: '2027-01-01' },
+      ])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('支持上传会议文档，由服务端提取正文后生成纪要', async () => {
     aiServiceFetchMock.mockResolvedValueOnce(llmResponse(MINUTES_JSON))
     const res = await generateFromDocument('周会记录')

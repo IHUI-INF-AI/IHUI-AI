@@ -128,6 +128,30 @@ describe('POST /api/office/sheet-insights 表格 AI 分析', () => {
     expect(analysis.suggestions).toEqual(['建议 1', '建议 2', '建议 3', '建议 4'])
   })
 
+  it('兼容模型输出的分段 Markdown 分析，并过滤末尾寒暄', async () => {
+    aiServiceFetchMock.mockResolvedValueOnce(
+      llmResponse(
+        '### 整体表现\n7–9 月销量持续稳步增长，整体呈向好趋势。\n\n### 关键发现\n- 7 月至 9 月销量依次为 100、120、150\n- 环比持续提升，增长动能增强\n\n### 可执行建议\n1. 复盘 9 月增长原因并复制有效做法\n2. 提前备货匹配上涨需求\n\n需要我帮你做成简短汇报版吗？',
+      ),
+    )
+    const res = await insights({
+      sheetName: '销售表',
+      headers: ['月份', '销量'],
+      sampleRows: [
+        ['7月', '100'],
+        ['8月', '120'],
+        ['9月', '150'],
+      ],
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data.analysis).toEqual({
+      title: '',
+      overview: '7–9 月销量持续稳步增长，整体呈向好趋势。',
+      findings: ['7 月至 9 月销量依次为 100、120、150', '环比持续提升，增长动能增强'],
+      suggestions: ['复盘 9 月增长原因并复制有效做法', '提前备货匹配上涨需求'],
+    })
+  })
+
   it('模型返回无效分析时判失败，不把脏内容交给前端', async () => {
     aiServiceFetchMock.mockResolvedValueOnce(llmResponse('抱歉，我无法分析'))
     const bad = await insights({

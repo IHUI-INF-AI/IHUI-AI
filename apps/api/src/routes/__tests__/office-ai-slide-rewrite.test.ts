@@ -99,7 +99,16 @@ describe('POST /api/office/slide-rewrite 演示文稿单页 AI 改写', () => {
       llmResponse(
         JSON.stringify({
           title: '  产品发布\n\n  核心亮点  ',
-          bullets: ['- 要点一', '• 要点二', '要点三', '要点四', '要点五', '要点六', '要点七', '要点八'],
+          bullets: [
+            '- 要点一',
+            '• 要点二',
+            '要点三',
+            '要点四',
+            '要点五',
+            '要点六',
+            '要点七',
+            '要点八',
+          ],
         }),
       ),
     )
@@ -116,13 +125,30 @@ describe('POST /api/office/slide-rewrite 演示文稿单页 AI 改写', () => {
   })
 
   it('原页没有要点时允许模型返回空要点，只保留标题', async () => {
-    aiServiceFetchMock.mockResolvedValueOnce(
-      llmResponse('{"title":"精炼后的标题","points":[]}'),
-    )
+    aiServiceFetchMock.mockResolvedValueOnce(llmResponse('{"title":"精炼后的标题","points":[]}'))
     const res = await rewrite({ slideNumber: 2, title: '原始标题', points: [] })
 
     expect(res.statusCode).toBe(200)
     expect(res.json().data).toMatchObject({ title: '精炼后的标题', points: [] })
+  })
+
+  it('兼容模型输出的 Markdown 改写结果，只取第一个版本并忽略后续备选', async () => {
+    aiServiceFetchMock.mockResolvedValueOnce(
+      llmResponse(
+        '# 幻灯片第1页\n**标题：三季度经营情况回顾**\n- 销量同比提升 20%\n- 重点市场存在进一步增长潜力\n\n如果你想要优化版本，我给你两个可选：\n版本一（偏正式汇报）\n标题：另一个版本\n- 不应采用\n',
+      ),
+    )
+    const res = await rewrite({
+      slideNumber: 1,
+      title: '三季度经营回顾',
+      points: ['销量同比增长 20%', '重点市场仍有提升空间'],
+      tone: 'formal',
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data).toMatchObject({
+      title: '三季度经营情况回顾',
+      points: ['销量同比提升 20%', '重点市场存在进一步增长潜力'],
+    })
   })
 
   it('模型返回无效结果时统一报 502，不把脏内容交给前端', async () => {

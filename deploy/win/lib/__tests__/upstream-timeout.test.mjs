@@ -39,6 +39,24 @@ test('超时值可由部署环境覆盖,且只影响登记路径', () => {
   assert.equal(upstreamTimeoutMsFor('/api/health/reports', opts), 9000)
 })
 
+test('办公 AI 长耗时接口放宽到 180s,避免模型正常生成时被默认 8s 截成 504', () => {
+  for (const p of [
+    '/api/office/slides',
+    '/api/office/sheet-insights',
+    '/api/office/speaker-notes',
+    '/api/office/slide-rewrite',
+    '/api/office/minutes/docx',
+    '/api/office/transform',
+    '/api/office/formula',
+    '/api/office/revise',
+    '/api/office/analyze',
+  ]) {
+    assert.equal(upstreamTimeoutMsFor(p), DEFAULT_LONG_RUNNING_UPSTREAM_TIMEOUT_MS, p)
+  }
+  assert.equal(upstreamTimeoutMsFor('/api/office/slideshow'), DEFAULT_UPSTREAM_TIMEOUT_MS)
+  assert.equal(upstreamTimeoutMsFor('/api/offices'), DEFAULT_UPSTREAM_TIMEOUT_MS)
+})
+
 test('AI 服务代理路径首字节放宽到 180s,避免后端重启排队时被路由 8s/16s 截成 504', () => {
   for (const p of [
     '/api/llm/models?probe=1',

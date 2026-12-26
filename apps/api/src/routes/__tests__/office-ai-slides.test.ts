@@ -111,6 +111,33 @@ describe('POST /api/office/slides 演示大纲', () => {
     expect(data.slides[0]?.points[0]!.length).toBeLessThanOrEqual(160)
   })
 
+  it('兼容模型输出的纯文本分页大纲，并在安全拒答时自动重试一次', async () => {
+    aiServiceFetchMock.mockResolvedValueOnce(
+      llmResponse(
+        '第1页：三季度经营回顾\n- 销量同比增长 20%\n- 重点市场仍有提升空间\n\n第2页：下一步行动\n- 深耕重点市场\n- 跟踪销量变化\n\n需要我帮你调整吗？',
+      ),
+    )
+    const markdown = await slides({ topic: '三季度经营回顾', slideCount: 3 })
+    expect(markdown.statusCode).toBe(200)
+    expect(markdown.json().data.slides).toEqual([
+      { title: '三季度经营回顾', points: ['销量同比增长 20%', '重点市场仍有提升空间'] },
+      { title: '下一步行动', points: ['深耕重点市场', '跟踪销量变化'] },
+    ])
+
+    aiServiceFetchMock.mockResolvedValueOnce(
+      llmResponse(
+        '该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal/community_guidelines)，请反馈。',
+      ),
+    )
+    aiServiceFetchMock.mockResolvedValueOnce(llmResponse('第1页：封面\n- 主题概述\n- 核心目标'))
+    const retried = await slides({ topic: '年度复盘', slideCount: 3 })
+    expect(retried.statusCode).toBe(200)
+    expect(retried.json().data.slides).toEqual([
+      { title: '封面', points: ['主题概述', '核心目标'] },
+    ])
+    expect(aiServiceFetchMock).toHaveBeenCalledTimes(3)
+  })
+
   it('模型返回非大纲内容时判失败，不把脏内容交给前端', async () => {
     aiServiceFetchMock.mockResolvedValueOnce(llmResponse('抱歉，我无法完成这个请求'))
     const bad = await slides({ topic: '做一个演示' })
