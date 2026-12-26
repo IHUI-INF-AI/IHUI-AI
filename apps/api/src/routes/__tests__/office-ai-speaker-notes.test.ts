@@ -144,7 +144,9 @@ describe('POST /api/office/speaker-notes 演示文稿 AI 演讲稿', () => {
   })
 
   it('模型返回无效演讲稿时统一报 502，不把脏内容交给前端', async () => {
-    aiServiceFetchMock.mockResolvedValueOnce(llmResponse('这不是 JSON'))
+    aiServiceFetchMock
+      .mockResolvedValueOnce(llmResponse('这不是 JSON'))
+      .mockResolvedValueOnce(llmResponse('这不是 JSON'))
     const notJson = await speakerNotes({
       slideNumber: 1,
       slideTitle: '第一页标题',
@@ -153,7 +155,9 @@ describe('POST /api/office/speaker-notes 演示文稿 AI 演讲稿', () => {
     expect(notJson.statusCode).toBe(502)
     expect(notJson.json().message).toContain('演讲稿')
 
-    aiServiceFetchMock.mockResolvedValueOnce(llmResponse('{"script":"   ","tips":["提示"]}'))
+    aiServiceFetchMock
+      .mockResolvedValueOnce(llmResponse('{"script":"   ","tips":["提示"]}'))
+      .mockResolvedValueOnce(llmResponse('{"script":"   ","tips":["提示"]}'))
     const emptyScript = await speakerNotes({
       slideNumber: 1,
       slideTitle: '第一页标题',

@@ -152,12 +152,16 @@ describe('POST /api/office/slide-rewrite 演示文稿单页 AI 改写', () => {
   })
 
   it('模型返回无效结果时统一报 502，不把脏内容交给前端', async () => {
-    aiServiceFetchMock.mockResolvedValueOnce(llmResponse('这不是 JSON'))
+    aiServiceFetchMock
+      .mockResolvedValueOnce(llmResponse('这不是 JSON'))
+      .mockResolvedValueOnce(llmResponse('这不是 JSON'))
     const notJson = await rewrite({ slideNumber: 1, title: '第一页标题', points: ['要点'] })
     expect(notJson.statusCode).toBe(502)
     expect(notJson.json().message).toContain('改写')
 
-    aiServiceFetchMock.mockResolvedValueOnce(llmResponse('{"title":"   ","points":["要点"]}'))
+    aiServiceFetchMock
+      .mockResolvedValueOnce(llmResponse('{"title":"   ","points":["要点"]}'))
+      .mockResolvedValueOnce(llmResponse('{"title":"   ","points":["要点"]}'))
     const emptyTitle = await rewrite({ slideNumber: 1, title: '第一页标题', points: ['要点'] })
     expect(emptyTitle.statusCode).toBe(502)
   })
