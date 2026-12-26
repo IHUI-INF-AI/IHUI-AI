@@ -16,7 +16,7 @@ import { Eye, Loader2, Sparkles } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { createDateFormatter } from '@/lib/date-format'
@@ -33,13 +33,12 @@ interface ListData {
   list: AiWorldItem[]
 }
 
-/** AI 世界「我的收藏」（Web 原生版，2026-12-20 收口）。 */
-export default function AiWorldFavoritesPage() {
+/** AI 世界收藏面板：从旧 /news/ai-world/favorites 页迁入统一收藏中心的「AI 世界」页签。 */
+export function AiWorldFavoritesPanel() {
   const router = useRouter()
   const { ready, allow } = useAuthGate()
   const t = useTranslations('aiWorldFavoritesPage')
   const tCommon = useTranslations('common')
-  const tNav = useTranslations('nav')
   const locale = useLocale()
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -49,22 +48,17 @@ export default function AiWorldFavoritesPage() {
   })
 
   const items = data?.list ?? []
+  const dateFmt = createDateFormatter(locale, 'yearMonthDay')
 
   return (
-    <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-4xl space-y-5">
-      <div className="flex items-center gap-2">
+    <div className="space-y-4">
+      <div className="flex justify-end">
         <Button variant="ghost" size="sm" onClick={() => router.push('/news/ai-world')}>
           {tCommon('back')}
         </Button>
       </div>
 
-      <header className="space-y-1">
-        <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">
-          IHUI AI
-        </p>
-        <h1 className="text-display font-semibold tracking-tight">{tNav('aiWorldFavorites')}</h1>
-        <p className="text-body text-muted-foreground">{t('subtitle')}</p>
-      </header>
+      <p className="text-body text-muted-foreground">{t('subtitle')}</p>
 
       {!ready ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
@@ -119,11 +113,7 @@ export default function AiWorldFavoritesPage() {
                           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                           {item.viewCount}
                         </span>
-                        <span>
-                          {createDateFormatter(locale, 'yearMonthDay').format(
-                            new Date(item.createdAt),
-                          )}
-                        </span>
+                        <span>{dateFmt.format(new Date(item.createdAt))}</span>
                       </div>
                     </div>
                   </CardContent>
@@ -133,6 +123,7 @@ export default function AiWorldFavoritesPage() {
           })}
         </div>
       )}
-    </PageShell>
+    </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -36,7 +36,7 @@ import {
   updateWorkflow,
 } from '@ihui/api-client'
 import { WORKFLOW_TRIGGER_TYPES, type WorkflowTriggerType } from '@ihui/types'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -102,6 +102,7 @@ export default function WorkflowDetailPage() {
   const router = useRouter()
   const t = useTranslations('workflows')
   const tc = useTranslations('common')
+  const tdt = useTranslations('dataTable')
   const locale = useLocale()
   const qc = useQueryClient()
 
@@ -137,7 +138,7 @@ export default function WorkflowDetailPage() {
 
   const insts = instQ.data?.list ?? []
   const instTotal = instQ.data?.total ?? 0
-  const instTotalPages = Math.ceil(instTotal / INST_PAGE_SIZE)
+  const instTotalPages = Math.max(1, Math.ceil(instTotal / INST_PAGE_SIZE))
 
   const triggerMut = useMutation({
     mutationFn: async () => {
@@ -614,27 +615,19 @@ export default function WorkflowDetailPage() {
               ))}
               {/* 分页 */}
               {instTotalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 pt-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={instPage <= 1}
-                    onClick={() => setInstPage((p) => Math.max(1, p - 1))}
-                  >
-                    {t('prev') ?? '上一页'}
-                  </Button>
-                  <span className="text-label text-muted-foreground">
-                    {instPage} / {instTotalPages}
-                  </span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={instPage >= instTotalPages}
-                    onClick={() => setInstPage((p) => p + 1)}
-                  >
-                    {t('next') ?? '下一页'}
-                  </Button>
-                </div>
+                <ListPager
+                  summary={tdt('paginationSummary', {
+                    total: instTotal,
+                    page: instPage,
+                    pageCount: instTotalPages,
+                  })}
+                  page={instPage}
+                  totalPages={instTotalPages}
+                  onPrev={() => setInstPage((p) => Math.max(1, p - 1))}
+                  onNext={() => setInstPage((p) => p + 1)}
+                  prevLabel={tdt('prevPage')}
+                  nextLabel={tdt('nextPage')}
+                />
               )}
             </div>
           )

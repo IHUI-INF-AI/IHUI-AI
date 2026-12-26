@@ -16,6 +16,7 @@ import { AgentLibraryMarketCard } from './agent-library-market-card'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
 import { ScanLegend } from './agent-library-scan-ui'
 import { NativeSelect, ShareGlyph, Button } from '@ihui/ui-react'
+import { useDebounce } from '@/hooks/use-debounce'
 
 const KINDS: Array<{
   value: string
@@ -45,6 +46,7 @@ export function AgentLibraryMarket() {
   const [kind, setKind] = React.useState('')
   const [sort, setSort] = React.useState('popular')
   const [q, setQ] = React.useState('')
+  const debouncedQ = useDebounce(q, 300)
   const [viewReport, setViewReport] = React.useState<LibraryScanReport | null>(null)
   const [pendingInstall, setPendingInstall] = React.useState<{
     item: LibraryMarketItem
@@ -64,12 +66,12 @@ export function AgentLibraryMarket() {
   const hasWarnings = (scanQ.data?.items ?? []).some((r) => r.summary.warnings > 0)
 
   const listQ = useQuery({
-    queryKey: ['admin', 'relay', 'library', 'market', tab, kind, sort, q],
+    queryKey: ['admin', 'relay', 'library', 'market', tab, kind, sort, debouncedQ],
     queryFn: () => {
       const params = new URLSearchParams()
       if (kind) params.set('kind', kind)
       if (sort) params.set('sort', sort)
-      if (q.trim()) params.set('q', q.trim())
+      if (debouncedQ.trim()) params.set('q', debouncedQ.trim())
       const base =
         tab === 'market' ? '/api/admin/relay/library/market' : '/api/admin/relay/library/shares'
       return libraryRequest<{ items: LibraryMarketItem[] }>(`${base}?${params.toString()}`)

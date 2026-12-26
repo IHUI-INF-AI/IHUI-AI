@@ -93,7 +93,7 @@ export default function ChatFavoritesPage() {
           <Card
             key={f.id}
             className="rounded-lg border-line-container shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
-            onClick={() => openItemInWeb('/chat/favorites')}
+            onClick={() => openItemInWeb('/favorites?tab=chat')}
           >
             <CardContent className="p-3 min-[640px]:p-3">
               <div className="font-medium text-sm truncate">{f.title || '—'}</div>

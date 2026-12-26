@@ -23102,6 +23102,7 @@
     "capabilityFooterPrefix": "{lead}的靜態展示，不含執行時期程式碼；每條能力的實際實作進度以",
     "capabilityFooterSuffix": "對應登記列為準。",
     "crudDeleteConfirm": "確認刪除該筆記錄？刪除後無法復原",
+    "confirmIrreversibleDesc": "此操作無法復原，確定要繼續嗎？",
     "selectPlaceholder": "請選擇",
     "saving": "儲存中…",
     "edit": "編輯",

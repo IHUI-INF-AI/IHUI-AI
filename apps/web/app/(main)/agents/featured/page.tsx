@@ -3,7 +3,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { formatDateYmd } from '@/lib/format'
 
-import { Empty } from '@/components/common'
+import { Empty, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
@@ -11,6 +11,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 
 import Link from 'next/link'
 import Image from 'next/image'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, ArrowLeft, Sparkles, Star } from 'lucide-react'
@@ -41,20 +42,30 @@ interface AgentsData {
   total: number
 }
 
+const PAGE_SIZE = 24
+
 export default function FeaturedAgentsPage() {
   const locale = useLocale()
   const tc = useTranslations('common')
+  const tdt = useTranslations('dataTable')
+  const [page, setPage] = useState(1)
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['agents', 'featured'],
-    // 原请求带 `featured=1`,但后端列表 schema 从未接收该参数(agents.ts 的 handleListAgents 只认
-    // page/pageSize/status/categoryId/userId/keyword)⇒ 它一直是空转,页面实际展示的是运营排序
-    // (asc(sort), desc(updatedAt))的前 20 条、124 枚里静默丢掉 104 枚。目录一次取全(服务端
-    // limit(pageSize) 无上限钳制),排序语义不变 —— 不在这里发明"精选"的数据口径。
-    queryFn: () => apiOrThrow<AgentsData>('/api/agents/list?status=published&page=1&pageSize=200'),
+    queryKey: ['agents', 'featured', page],
+    // 原请求 pageSize=200 会被后端单页上限 100 静默截断,改为正常分页拉取。
+    queryFn: () =>
+      apiOrThrow<AgentsData>(
+        `/api/agents/list?status=published&page=${page}&pageSize=${PAGE_SIZE}`,
+      ),
+    placeholderData: (prev) => prev,
   })
 
   const agents = data?.list ?? []
+  const total = data?.total ?? agents.length
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  useEffect(() => {
+    if (data && page > totalPages) setPage(totalPages)
+  }, [data, page, totalPages])
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
@@ -94,57 +105,70 @@ export default function FeaturedAgentsPage() {
           className="rounded-lg border border-line-container border-dashed"
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
-          {agents.map((agent) => (
-            <Link key={agent.agentId} href={`/agents/${agent.agentId}`}>
-              <Card className="overflow-hidden transition-colors hover:bg-accent/40">
-                <div className="relative h-24 w-full bg-muted">
-                  {agent.cover ? (
-                    <Image
-                      fill
-                      src={agent.cover}
-                      alt={agent.name}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center">
-                      <Sparkles className="h-8 w-8 text-muted-foreground/40" />
-                    </div>
-                  )}
-                  <span className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-md bg-amber-500/90 px-2 py-0.5 text-label font-medium text-white">
-                    <Star className="h-3 w-3" />
-                    精选
-                  </span>
-                </div>
-                <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-                  <div className="flex items-start gap-2">
-                    <Avatar
-                      src={resolveAgentAvatarPath(agent.avatar)}
-                      name={agent.name}
-                      size="sm"
-                      fallback={<Sparkles className="h-4 w-4 text-muted-foreground" />}
-                    />
-                    <h3 className="line-clamp-2 pt-1 text-body font-medium">{agent.name}</h3>
-                  </div>
-                  <p className="line-clamp-2 text-label text-muted-foreground">
-                    {agent.description ?? '暂无描述'}
-                  </p>
-                  <div className="flex items-center justify-between text-label text-muted-foreground">
-                    <span
-                      className={cn(
-                        'font-semibold',
-                        agent.isFree ? 'text-emerald-600 dark:text-emerald-500' : 'text-primary',
-                      )}
-                    >
-                      {agent.isFree ? '免费' : formatYuan(agent.price)}
+        <>
+          <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+            {agents.map((agent) => (
+              <Link key={agent.agentId} href={`/agents/${agent.agentId}`}>
+                <Card className="overflow-hidden transition-colors hover:bg-accent/40">
+                  <div className="relative h-24 w-full bg-muted">
+                    {agent.cover ? (
+                      <Image
+                        fill
+                        src={agent.cover}
+                        alt={agent.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center">
+                        <Sparkles className="h-8 w-8 text-muted-foreground/40" />
+                      </div>
+                    )}
+                    <span className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-md bg-amber-500/90 px-2 py-0.5 text-label font-medium text-white">
+                      <Star className="h-3 w-3" />
+                      精选
                     </span>
-                    <span>{formatDateYmd(agent.createdAt, locale)}</span>
                   </div>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
+                  <CardContent className="min-[640px]:p-3 space-y-2 p-3">
+                    <div className="flex items-start gap-2">
+                      <Avatar
+                        src={resolveAgentAvatarPath(agent.avatar)}
+                        name={agent.name}
+                        size="sm"
+                        fallback={<Sparkles className="h-4 w-4 text-muted-foreground" />}
+                      />
+                      <h3 className="line-clamp-2 pt-1 text-body font-medium">{agent.name}</h3>
+                    </div>
+                    <p className="line-clamp-2 text-label text-muted-foreground">
+                      {agent.description ?? '暂无描述'}
+                    </p>
+                    <div className="flex items-center justify-between text-label text-muted-foreground">
+                      <span
+                        className={cn(
+                          'font-semibold',
+                          agent.isFree ? 'text-emerald-600 dark:text-emerald-500' : 'text-primary',
+                        )}
+                      >
+                        {agent.isFree ? '免费' : formatYuan(agent.price)}
+                      </span>
+                      <span>{formatDateYmd(agent.createdAt, locale)}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+          {totalPages > 1 && (
+            <ListPager
+              summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+              page={page}
+              totalPages={totalPages}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+              prevLabel={tdt('prevPage')}
+              nextLabel={tdt('nextPage')}
+            />
+          )}
+        </>
       )}
     </div>
   )

@@ -22,16 +22,15 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
  * 否则一句注释、一个未使用的 import 都能骗绿(本仓最高频失效型就是"看起来有、其实没装车")。
  */
 function sortsItemsAtSource(src: string): boolean {
-  const importsSort = /import\s*\{[^}]*\bsortPinnedFirst\b[^}]*\}\s*from\s*['"]@ihui\/shared['"]/.test(
-    src,
-  )
+  const importsSort =
+    /import\s*\{[^}]*\bsortPinnedFirst\b[^}]*\}\s*from\s*['"]@ihui\/shared['"]/.test(src)
   const appliesToItems = /const\s+items\s*=\s*sortPinnedFirst\s*\(/.test(src)
   return importsSort && appliesToItems
 }
 
 const PAGES = [
   'app/(main)/chat/history/page.tsx',
-  'app/(main)/chat/favorites/page.tsx',
+  'app/(main)/favorites/panels/ChatFavoritesPanel.tsx',
 ] as const
 
 describe('D20 web 侧置顶落位装车证明', () => {

@@ -23091,6 +23091,7 @@
     "capabilityFooterPrefix": "{lead} の静的な表示であり、実行時コードは含みません。各機能の実際の実装状況は",
     "capabilityFooterSuffix": "の該当登録行をご確認ください。",
     "crudDeleteConfirm": "このレコードを削除しますか？削除後は復元できません",
+    "confirmIrreversibleDesc": "この操作は元に戻せません。続けますか？",
     "selectPlaceholder": "選択してください",
     "saving": "保存中…",
     "edit": "編集",

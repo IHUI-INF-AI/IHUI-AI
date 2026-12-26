@@ -513,7 +513,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: 'AI 世界',
             summary: 'AI 资讯、收藏与趋势观察。',
             href: '/news/ai-world',
-            pages: [p('AI 收藏', '/news/ai-world/favorites')],
+            pages: [p('AI 收藏', '/favorites?tab=aiworld')],
           },
           {
             name: '经营看板',

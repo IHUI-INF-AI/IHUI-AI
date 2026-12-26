@@ -29,6 +29,7 @@ import { Textarea } from '@/components/form'
 import { Tooltip } from '@/components/feedback'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useConfirm } from '@/hooks/use-confirm'
 import { cn } from '@/lib/utils'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
@@ -90,6 +91,7 @@ export default function KnowledgeGraphPage() {
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
 
   const graphQuery = useQuery({
     queryKey: ['knowledgeGraph', 'data'],
@@ -218,7 +220,17 @@ export default function KnowledgeGraphPage() {
                 variant="outline"
                 size="sm"
                 tone="default"
-                onClick={() => clearMutation.mutate()}
+                onClick={() => {
+                  void (async () => {
+                    const ok = await confirm({
+                      title: t('clearButton'),
+                      description: tCommon('confirmIrreversibleDesc'),
+                      confirmText: tCommon('clear'),
+                      variant: 'destructive',
+                    })
+                    if (ok) clearMutation.mutate()
+                  })()
+                }}
                 disabled={clearMutation.isPending || entities.length === 0}
                 loading={clearMutation.isPending}
               >
@@ -347,6 +359,7 @@ export default function KnowledgeGraphPage() {
           )}
         </Card>
       )}
+      <ConfirmDialogRenderer />
     </div>
   )
 }

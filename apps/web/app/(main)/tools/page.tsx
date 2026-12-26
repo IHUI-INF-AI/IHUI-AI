@@ -17,7 +17,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, Wrench, Zap } from 'lucide-react'
 
-import { PageShell } from '@/components/common'
+import { ListPager, PageShell } from '@/components/common'
 import { Button, Card } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 
@@ -39,7 +39,12 @@ interface ToolListPayload {
     url?: unknown
     category?: unknown
   }>
+  total?: number
+  page?: number
+  pageSize?: number
 }
+
+const PAGE_SIZE = 24
 
 const KNOWN_CATEGORIES = new Set<ToolCategory>(['ai', 'efficiency'])
 
@@ -73,8 +78,11 @@ function mapToolRows(payload: ToolListPayload | undefined): ToolRow[] {
 
 export default function ToolsPage() {
   const t = useTranslations()
+  const tdt = useTranslations('dataTable')
   const router = useRouter()
   const [tools, setTools] = React.useState<ToolRow[]>([])
+  const [total, setTotal] = React.useState(0)
+  const [page, setPage] = React.useState(1)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState(false)
 
@@ -82,24 +90,31 @@ export default function ToolsPage() {
     setLoading(true)
     setError(false)
     try {
-      const res = await fetchApi<ToolListPayload>('/api/tools?pageSize=100')
+      const res = await fetchApi<ToolListPayload>(`/api/tools?page=${page}&pageSize=${PAGE_SIZE}`)
       if (!res.success) {
         setError(true)
         setTools([])
         return
       }
-      setTools(mapToolRows(res.data))
+      const list = mapToolRows(res.data)
+      setTools(list)
+      setTotal(Number(res.data.total ?? list.length))
     } catch {
       setError(true)
       setTools([])
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [page])
 
   React.useEffect(() => {
     void load()
   }, [load])
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  React.useEffect(() => {
+    if (!loading && !error && page > totalPages) setPage(totalPages)
+  }, [error, loading, page, totalPages])
 
   const openTool = (tool: ToolRow) => {
     if (!tool.url) return
@@ -129,59 +144,72 @@ export default function ToolsPage() {
           </Button>
         </div>
       ) : (
-        CATEGORIES.map(({ key, labelKey, Icon }) => {
-          const items = tools.filter((item) => item.category === key)
-          return (
-            <section key={key} data-testid={`tools-section-${key}`} className="space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <h2 className="text-heading font-semibold">{t(`toolsPage.${labelKey}`)}</h2>
-              </div>
-
-              {items.length === 0 ? (
-                <p className="rounded-lg bg-muted px-4 py-6 text-center text-body text-muted-foreground">
-                  {t('toolsPage.empty')}
-                </p>
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {items.map((tool) => (
-                    <Card
-                      key={tool.id}
-                      role="button"
-                      tabIndex={0}
-                      data-testid={`tool-card-${tool.id}`}
-                      aria-label={tool.name}
-                      className="flex cursor-pointer flex-row items-center gap-3 p-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
-                      onClick={() => openTool(tool)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault()
-                          openTool(tool)
-                        }
-                      }}
-                    >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                        <Icon className="h-5 w-5" aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 flex-1 space-y-0.5">
-                        <span className="block truncate text-body font-medium">{tool.name}</span>
-                        <span className="line-clamp-2 block text-label text-muted-foreground">
-                          {tool.description}
-                        </span>
-                      </span>
-                      <ArrowRight
-                        className="h-4 w-4 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    </Card>
-                  ))}
+        <>
+          {CATEGORIES.map(({ key, labelKey, Icon }) => {
+            const items = tools.filter((item) => item.category === key)
+            return (
+              <section key={key} data-testid={`tools-section-${key}`} className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <h2 className="text-heading font-semibold">{t(`toolsPage.${labelKey}`)}</h2>
                 </div>
-              )}
-            </section>
-          )
-        })
+
+                {items.length === 0 ? (
+                  <p className="rounded-lg bg-muted px-4 py-6 text-center text-body text-muted-foreground">
+                    {t('toolsPage.empty')}
+                  </p>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {items.map((tool) => (
+                      <Card
+                        key={tool.id}
+                        role="button"
+                        tabIndex={0}
+                        data-testid={`tool-card-${tool.id}`}
+                        aria-label={tool.name}
+                        className="flex cursor-pointer flex-row items-center gap-3 p-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
+                        onClick={() => openTool(tool)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault()
+                            openTool(tool)
+                          }
+                        }}
+                      >
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1 space-y-0.5">
+                          <span className="block truncate text-body font-medium">{tool.name}</span>
+                          <span className="line-clamp-2 block text-label text-muted-foreground">
+                            {tool.description}
+                          </span>
+                        </span>
+                        <ArrowRight
+                          className="h-4 w-4 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )
+          })}
+          {totalPages > 1 && (
+            <ListPager
+              summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+              page={page}
+              totalPages={totalPages}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+              prevLabel={tdt('prevPage')}
+              nextLabel={tdt('nextPage')}
+            />
+          )}
+        </>
       )}
     </PageShell>
   )

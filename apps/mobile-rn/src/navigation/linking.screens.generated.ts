@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=2a09d032de384f13179e4799b7b4ca0f8f3d68b6f9cf28de42dff3f65d4cdafe navigator=14d434814be87e33760ee0bff29fe4c627d7b54034ad6a38d7077ef6a21313c4 overrides=58912e59fc69c494448dfe8a5541ca11f58accc1e38585c7a9e83f1669daba86
+// inputSha256: contract=c56cd14753a59a23470340f5fffecc6a68aba184735ee8c3fcfb9c965ad8dcf3 navigator=14d434814be87e33760ee0bff29fe4c627d7b54034ad6a38d7077ef6a21313c4 overrides=58912e59fc69c494448dfe8a5541ca11f58accc1e38585c7a9e83f1669daba86
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -269,7 +269,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   AiWorldCreate: 'news/ai-world/create',
   AiWorldDetail: { path: 'news/ai-world/:id', alias: ['news/ai-world/share/:id'] },
   AiWorldEdit: 'news/ai-world/edit/:id',
-  AiWorldFavorites: 'news/ai-world/favorites',
   Announcement: 'news/announcements',
   AnnouncementDetail: 'news/announcements/:id',
   ApiKeys: 'settings/api-keys',
@@ -459,7 +458,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   ExamResult: 'exam/:id/result',
   ExamSignUp: 'member/exam/sign-up',
   ExchangeRates: 'tools/exchange-rates',
-  Favorites: { path: 'favorites', alias: ['business-card/favorites', 'chat/favorites'] },
+  Favorites: 'favorites',
   FeatureCenter: 'feature-center',
   FeatureCenterList: {
     path: 'feature-center/apis',
@@ -492,7 +491,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   IcpRecord: 'settings/icp-record',
   ImageGenCreate: 'image-gen',
   ImageGenGallery: 'image-gen/gallery',
-  ImageGenHistory: { path: 'image-gen/history', alias: ['image-gen/favorites'] },
+  ImageGenHistory: 'image-gen/history',
   ImageGenTemplates: 'image-gen/templates',
   Invitations: 'invitations',
   Invite: { path: 'commission/plan', alias: ['distribution/team/:id'] },

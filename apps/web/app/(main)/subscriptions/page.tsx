@@ -12,7 +12,7 @@ import { Bell, BellOff, User, Folder, Tag, FolderTree, Loader2 } from 'lucide-re
 
 import { cancelSubscription, getSubscriptions } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
-import { PageShell, AuthGatePrompt } from '@/components/common'
+import { ListPager, PageShell, AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -65,28 +65,41 @@ const TABS: { value: 'all' | TargetType }[] = [
   { value: 'category' },
 ]
 
+const PAGE_SIZE = 20
+
 export default function SubscriptionsPage() {
   const t = useTranslations('subscriptions')
   const tc = useTranslations('common')
+  const tdt = useTranslations('dataTable')
   const locale = useLocale()
   const qc = useQueryClient()
   const [tab, setTab] = React.useState<'all' | TargetType>('all')
+  const [page, setPage] = React.useState(1)
 
   // 2026-09-30 登录态门
   const { ready, allow } = useAuthGate()
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['subscriptions', tab],
-    queryFn: async (): Promise<Subscription[]> => {
+    queryKey: ['subscriptions', tab, page],
+    queryFn: async (): Promise<{ list: Subscription[]; total: number }> => {
       const r = await getSubscriptions({
-        pageSize: 100,
+        page,
+        pageSize: PAGE_SIZE,
         ...(tab !== 'all' ? { targetType: tab } : {}),
       })
       if (!r.success) throw new Error(r.error)
-      return (r.data.list ?? []) as unknown as Subscription[]
+      const list = (r.data.list ?? []) as unknown as Subscription[]
+      return { list, total: Number(r.data.total ?? list.length) }
     },
     enabled: allow,
+    placeholderData: (prev) => prev,
   })
+
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  React.useEffect(() => {
+    if (data && page > totalPages) setPage(totalPages)
+  }, [data, page, totalPages])
 
   const cancelMut = useMutation({
     mutationFn: async (s: { targetType: TargetType; targetId: string }) => {
@@ -104,7 +117,7 @@ export default function SubscriptionsPage() {
   })
 
   const dateFmt = createDateFormatter(locale, 'monthDay')
-  const items = data ?? []
+  const items = data?.list ?? []
 
   return (
     <PageShell className="mx-auto max-w-3xl">
@@ -121,7 +134,10 @@ export default function SubscriptionsPage() {
           <Button
             variant="bare"
             key={tabItem.value}
-            onClick={() => setTab(tabItem.value)}
+            onClick={() => {
+              setTab(tabItem.value)
+              setPage(1)
+            }}
             className={cn(
               'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
               tab === tabItem.value
@@ -159,49 +175,62 @@ export default function SubscriptionsPage() {
           <p className="text-body">{t('empty')}</p>
         </div>
       ) : (
-        <ul className="space-y-2 rounded-lg border p-2">
-          {items.map((s) => {
-            const Icon = TYPE_ICON[s.targetType] ?? Bell
-            const typeKey = TYPE_KEY[s.targetType]
-            const createdDate = new Date(s.createdAt)
-            const createdText = Number.isNaN(createdDate.getTime())
-              ? s.createdAt
-              : dateFmt.format(createdDate)
-            return (
-              <li
-                key={s.id}
-                className="flex items-center gap-3 rounded-md px-4 py-2.5 transition-colors hover:bg-muted/30"
-              >
-                <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-body font-medium">
-                    {typeKey ? t(typeKey) : t('tabs.unknown')}
-                  </p>
-                  <p className="break-words font-mono text-label text-muted-foreground">
-                    {s.targetId}
-                  </p>
-                </div>
-                <span className="shrink-0 text-label text-muted-foreground">{createdText}</span>
-                <Tooltip content={t('cancel')}>
-                  <span className="inline-flex">
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={t('cancel')}
-                      className="shrink-0 text-muted-foreground hover:text-destructive"
-                      onClick={() =>
-                        cancelMut.mutate({ targetType: s.targetType, targetId: s.targetId })
-                      }
-                      disabled={cancelMut.isPending}
-                    >
-                      <BellOff className="h-3.5 w-3.5" />
-                    </Button>
-                  </span>
-                </Tooltip>
-              </li>
-            )
-          })}
-        </ul>
+        <>
+          <ul className="space-y-2 rounded-lg border p-2">
+            {items.map((s) => {
+              const Icon = TYPE_ICON[s.targetType] ?? Bell
+              const typeKey = TYPE_KEY[s.targetType]
+              const createdDate = new Date(s.createdAt)
+              const createdText = Number.isNaN(createdDate.getTime())
+                ? s.createdAt
+                : dateFmt.format(createdDate)
+              return (
+                <li
+                  key={s.id}
+                  className="flex items-center gap-3 rounded-md px-4 py-2.5 transition-colors hover:bg-muted/30"
+                >
+                  <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-body font-medium">
+                      {typeKey ? t(typeKey) : t('tabs.unknown')}
+                    </p>
+                    <p className="break-words font-mono text-label text-muted-foreground">
+                      {s.targetId}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-label text-muted-foreground">{createdText}</span>
+                  <Tooltip content={t('cancel')}>
+                    <span className="inline-flex">
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t('cancel')}
+                        className="shrink-0 text-muted-foreground hover:text-destructive"
+                        onClick={() =>
+                          cancelMut.mutate({ targetType: s.targetType, targetId: s.targetId })
+                        }
+                        disabled={cancelMut.isPending}
+                      >
+                        <BellOff className="h-3.5 w-3.5" />
+                      </Button>
+                    </span>
+                  </Tooltip>
+                </li>
+              )
+            })}
+          </ul>
+          {totalPages > 1 && (
+            <ListPager
+              summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+              page={page}
+              totalPages={totalPages}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+              prevLabel={tdt('prevPage')}
+              nextLabel={tdt('nextPage')}
+            />
+          )}
+        </>
       )}
     </PageShell>
   )

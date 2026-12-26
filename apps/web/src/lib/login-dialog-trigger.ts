@@ -63,7 +63,6 @@ const PROTECTED_PATHS_UNDER_PUBLIC_PREFIX = [
   '/news/articles/edit',
   '/news/ai-world/create',
   '/news/ai-world/edit',
-  '/news/ai-world/favorites',
 ] as const
 
 /**

@@ -59,7 +59,7 @@ describe('工具中心（Web 原生）', () => {
     render(<ToolsPage />)
 
     await waitFor(() => expect(screen.getByTestId('tool-card-builtin-pdf')).toBeTruthy())
-    expect(fetchApi).toHaveBeenCalledWith('/api/tools?pageSize=100')
+    expect(fetchApi).toHaveBeenCalledWith('/api/tools?page=1&pageSize=24')
     expect(screen.getByTestId('tools-section-ai')).toBeTruthy()
     expect(screen.getByTestId('tools-section-efficiency')).toBeTruthy()
     expect(screen.queryByTestId('tools-section-dev')).toBeNull()

@@ -59,7 +59,7 @@ vi.mock('@/components/chat/conversation-list', () => ({
 vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: vi.fn() }))
 
 import ChatHistoryPage from '../../app/(main)/chat/history/page'
-import ChatFavoritesPage from '../../app/(main)/chat/favorites/page'
+import { ChatFavoritesPanel } from '../../app/(main)/favorites/panels/ChatFavoritesPanel'
 import MemberHistoryPage from '../../app/(main)/member/history/page'
 import { useAuthStore } from '@/stores/auth'
 
@@ -95,17 +95,17 @@ describe('/chat/history 登录态三态', () => {
   })
 })
 
-describe('/chat/favorites 登录态三态', () => {
+describe('收藏中心会话页签登录态三态', () => {
   it('ready=false ⇒ 不得出现「请先登录」(校验中只给加载态)', () => {
     h.ready = false
-    renderPage(<ChatFavoritesPage />)
+    renderPage(<ChatFavoritesPanel />)
     expect(screen.queryByText('请先登录')).toBeNull()
     expect(screen.getByText('loading')).toBeTruthy()
   })
 
   it('ready=true 且未登录 ⇒ 「请先登录」必须仍在(正向对照,判据未放宽)', () => {
     h.ready = true
-    renderPage(<ChatFavoritesPage />)
+    renderPage(<ChatFavoritesPanel />)
     expect(screen.getAllByText('请先登录').length).toBeGreaterThanOrEqual(1)
   })
 })

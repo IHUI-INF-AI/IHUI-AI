@@ -132,7 +132,6 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/models/usage',
   '/news/ai-world',
   '/news/ai-world/create',
-  '/news/ai-world/favorites',
   '/orchestration',
   '/personas',
   '/plan',
@@ -336,13 +335,15 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 上下文压缩页(-1 档位项)、/knowledge-planet 补进知识库子菜单(+1 未标档项) → 55/25；〔2026-12-22〕知识星球三端真删(-1)→ 54/24。
     // 〔2026-12-23〕/models/openclaw 接入 AI 域(未标档,四档全藏时仍可见)→ 26。
     // 〔2026-12-23 页面治理〕/schedule 由教育域归位 AI 域(未标档)→ 27。
-    expect(flattenNavItems(allHidden)).toHaveLength(28)
+    // 〔2026-12-26 收藏合并〕旧 /news/ai-world/favorites 侧栏项并入统一 /favorites 页签后现读 27。
+    expect(flattenNavItems(allHidden)).toHaveLength(27)
     // 正向对照:不藏时普通用户 54 项全在(管理员 55,多 adminOnly 的 /personas) —— 否则上面的 not.toContain 会因为"项压根不在"而空过
     // 〔2026-12-23 页面治理〕摘除旧 /agent-canvas(experimental 档)→ 53→52。
     // 〔2026-12-23 页面治理〕/schedule 由教育域归位 AI 域 → 54→55（管理员）；
     // 2026-12-24 现读复核:此处 sidebarStyleFilter(AI_HUB_ITEMS, false, [], []) 已先按非管理员过滤掉 /personas,
     // 普通用户实为 54（旧断言 55 是漏减 /personas 的过期读数）。
-    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(54)
+    // 〔2026-12-26 收藏合并〕旧 /news/ai-world/favorites 侧栏项并入统一 /favorites 页签后现读 53。
+    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(53)
     // role 层:管理员比普通用户只多出 /personas(内部角色契约页仅管理员可见)
     const adminAiHrefs = collectHrefs(sidebarStyleFilter(AI_HUB_ITEMS, true, ['*:*:*'], []))
     const normalAiHrefs = collectHrefs(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))

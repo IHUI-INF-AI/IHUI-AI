@@ -6,7 +6,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -24,7 +24,7 @@ import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { useDebounce } from '@/hooks/use-debounce'
 import { ErrorState } from '@/components/common/ErrorState'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
-import { PageShell } from '@/components/common'
+import { ListPager, PageShell } from '@/components/common'
 import { openChatHome } from '@/lib/open-chat-home'
 
 interface ConversationsResponse {
@@ -34,11 +34,12 @@ interface ConversationsResponse {
   pageSize: number
 }
 
-async function fetchConversations(search: string): Promise<ConversationsResponse> {
+const PAGE_SIZE = 20
+
+async function fetchConversations(search: string, page: number): Promise<ConversationsResponse> {
   // search 走服务端(GET /chat/conversations 的 querystring 支持按 title 搜索)。
-  // 原先固定 pageSize=100 再在本地 filter ⇒ 会话数超过 100 时,早期会话永远搜不到,
-  // 而标题徽章却写着服务端总数,读起来像"这里有 300 条只是我没找到"。
-  const qs = new URLSearchParams({ pageSize: '100' })
+  // 按页拉取,超过 100 条的早期会话也能翻到;搜索命中总数与分页均由服务端返回。
+  const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
   if (search) qs.set('search', search)
   const res = await fetchApi<ConversationsResponse>(`/api/chat/conversations?${qs.toString()}`)
   return unwrapApiResult(res)
@@ -46,8 +47,10 @@ async function fetchConversations(search: string): Promise<ConversationsResponse
 
 export default function ChatHistoryPage() {
   const t = useTranslations('chatHistory')
+  const tdt = useTranslations('dataTable')
   const router = useRouter()
   const [q, setQ] = useState('')
+  const [page, setPage] = useState(1)
 
   // 2026-09-30:登录态门。此前 useQuery 无 enabled 门,未登录/会话过期时照样发请求:
   // 401 → TanStack 重试三轮(「加载中...」空转约 8s)→ 落到「操作失败,请稍后重试」,
@@ -60,18 +63,28 @@ export default function ChatHistoryPage() {
   const keyword = q.trim().toLowerCase()
   const debouncedSearch = useDebounce(q.trim(), 300)
 
+  useEffect(() => {
+    setPage(1)
+  }, [debouncedSearch])
+
   const { data, isLoading, error, refetch } = useQuery({
     // 前两段 ['chat','conversations'] 是全仓共享的失效契约(行级动作/侧栏同键),
-    // invalidateQueries 按前缀匹配 ⇒ 追加第三段仍能被打中。
-    queryKey: ['chat', 'conversations', debouncedSearch],
-    queryFn: () => fetchConversations(debouncedSearch),
+    // invalidateQueries 按前缀匹配 ⇒ 追加后两段仍能被打中。
+    queryKey: ['chat', 'conversations', debouncedSearch, page],
+    queryFn: () => fetchConversations(debouncedSearch, page),
     enabled: ready && isAuthenticated,
+    placeholderData: (prev) => prev,
   })
 
   // 列表渲染序必须过唯一排序出口:ConversationList 的置顶乐观更新只翻标记,
   // 不在这里排的话,"取消置顶"那一行会原地停到下次 refetch 才落位。
   const items = sortPinnedFirst(data?.conversations ?? [])
   const total = data?.total ?? items.length
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  useEffect(() => {
+    if (data && page > totalPages) setPage(totalPages)
+  }, [data, page, totalPages])
 
   return (
     <PageShell className="mx-auto max-w-3xl space-y-4">
@@ -82,7 +95,7 @@ export default function ChatHistoryPage() {
             {t('title')}
             {total > 0 && (
               <span className="rounded-md bg-muted px-1.5 py-0.5 text-label font-medium tabular-nums leading-none text-muted-foreground">
-                {items.length < total ? `${items.length}/${total}` : total}
+                {total}
               </span>
             )}
           </h1>
@@ -91,7 +104,7 @@ export default function ChatHistoryPage() {
         <div className="flex items-center gap-2">
           <Tooltip content={t('viewFavorites')}>
             <Button variant="outline" size="icon" asChild>
-              <Link href="/chat/favorites">
+              <Link href="/favorites?tab=chat">
                 <Star className="h-4 w-4" />
               </Link>
             </Button>
@@ -143,7 +156,20 @@ export default function ChatHistoryPage() {
           <p className="text-body">{keyword ? t('noResults') : t('empty')}</p>
         </div>
       ) : (
-        <ConversationList items={items} />
+        <>
+          <ConversationList items={items} />
+          {totalPages > 1 && (
+            <ListPager
+              summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+              page={page}
+              totalPages={totalPages}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+              prevLabel={tdt('prevPage')}
+              nextLabel={tdt('nextPage')}
+            />
+          )}
+        </>
       )}
     </PageShell>
   )

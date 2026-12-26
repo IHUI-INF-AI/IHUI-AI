@@ -36,7 +36,7 @@ import {
 import { Badge } from '@/components/data'
 import { Button, Tabs, TabsList, TabsTrigger, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { PageShell } from '@/components/common'
+import { ListPager, PageShell } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { CapabilitiesOverview } from './CapabilitiesOverview'
 
@@ -72,6 +72,7 @@ function healthBadge(health: CapabilityHealth): {
 export default function CapabilityMarketPageClient() {
   const t = useTranslations('capabilityMarket')
   const tc = useTranslations('common')
+  const tdt = useTranslations('dataTable')
   const qc = useQueryClient()
   const [q, setQ] = React.useState('')
   const [debouncedQ, setDebouncedQ] = React.useState('')
@@ -234,28 +235,16 @@ export default function CapabilityMarketPageClient() {
               ))}
             </div>
           )}
-          {!isLoading && !error && total > PAGE_SIZE && (
-            <div className="flex items-center justify-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page <= 1}
-                onClick={() => setPage(Math.max(1, page - 1))}
-              >
-                {tc('prevPage')}
-              </Button>
-              <span className="text-label text-muted-foreground">
-                {tc('pageOf', { page, total: totalPages })}
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page >= totalPages}
-                onClick={() => setPage(page + 1)}
-              >
-                {tc('nextPage')}
-              </Button>
-            </div>
+          {!isLoading && !error && totalPages > 1 && (
+            <ListPager
+              summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+              page={page}
+              totalPages={totalPages}
+              onPrev={() => setPage(Math.max(1, page - 1))}
+              onNext={() => setPage(page + 1)}
+              prevLabel={tdt('prevPage')}
+              nextLabel={tdt('nextPage')}
+            />
           )}
         </>
       ) : (

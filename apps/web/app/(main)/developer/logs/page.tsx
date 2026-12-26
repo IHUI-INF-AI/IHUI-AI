@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useDebounce } from '@/hooks/use-debounce'
 import { Tooltip } from '@/components/feedback'
 import { createDateFormatter } from '@/lib/date-format'
 
@@ -61,6 +62,7 @@ export default function LogsPage() {
   const tc = useTranslations('common')
   const [statusFilter, setStatusFilter] = React.useState<string>('all')
   const [keyword, setKeyword] = React.useState('')
+  const debouncedKeyword = useDebounce(keyword, 300)
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
 
   const dateFmt = createDateFormatter(locale, 'monthDayTimeSeconds')
@@ -69,10 +71,10 @@ export default function LogsPage() {
   const { ready, allow } = useAuthGate()
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['developer', 'logs', statusFilter, keyword],
+    queryKey: ['developer', 'logs', statusFilter, debouncedKeyword],
     queryFn: () =>
       apiOrThrow<LogsData>(
-        `/api/developer/logs?status=${statusFilter}&keyword=${encodeURIComponent(keyword)}`,
+        `/api/developer/logs?status=${statusFilter}&keyword=${encodeURIComponent(debouncedKeyword)}`,
       ).catch(() => ({ list: [], total: 0 }) as LogsData),
     enabled: allow,
   })

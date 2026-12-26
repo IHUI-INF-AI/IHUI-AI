@@ -45,13 +45,12 @@ interface FavListData {
   list: FavoriteEntry[]
 }
 
-export default function CardFavoritesPage() {
+/** 名片收藏面板：从旧 /business-card/favorites 页迁入统一收藏中心的「名片」页签。 */
+export function CardFavoritesPanel() {
   const locale = useLocale()
   const tc = useTranslations('common')
   const qc = useQueryClient()
-
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['business-card', 'favorites', 'list'],
@@ -67,28 +66,24 @@ export default function CardFavoritesPage() {
   })
 
   const dateFmt = createDateFormatter(locale, 'monthDay')
-
   const items = data ?? []
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
+    <div className="space-y-4">
       <Link
         href="/business-card"
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
-        返回列表
+        {tc('back')}
       </Link>
 
-      <header className="space-y-1">
-        <div className="flex items-center gap-2">
-          <Star className="h-6 w-6 text-amber-500" />
-          <h1 className="page-heading">收藏的名片</h1>
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {tc('loading')}
         </div>
-        <p className="text-label text-muted-foreground">共收藏 {items.length} 张名片</p>
-      </header>
-
-      {!allow ? (
+      ) : !allow ? (
         <AuthGatePrompt message={tc('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
@@ -139,7 +134,9 @@ export default function CardFavoritesPage() {
                         <p className="truncate text-body text-muted-foreground">{card.company}</p>
                       )}
                       <div className="flex items-center gap-2 pt-1.5 text-label">
-                        <span className="text-muted-foreground">收藏于 {formatWithDateFormatter(entry.createdAt, dateFmt, '')}</span>
+                        <span className="text-muted-foreground">
+                          收藏于 {formatWithDateFormatter(entry.createdAt, dateFmt, '')}
+                        </span>
                         <div className="flex flex-1 justify-end gap-1">
                           <Tooltip content="查看">
                             <Link

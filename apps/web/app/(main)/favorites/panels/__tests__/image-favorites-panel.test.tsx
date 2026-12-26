@@ -16,7 +16,7 @@ import React from 'react'
 import { render, cleanup, waitFor, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-import ImageGenFavoritesPage from '../page'
+import { ImageFavoritesPanel } from '../ImageFavoritesPanel'
 
 const mocks = vi.hoisted(() => ({
   ready: true,
@@ -77,7 +77,11 @@ vi.mock('@ihui/api-client', () => ({
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    React.createElement(QueryClientProvider, { client: qc }, React.createElement(ImageGenFavoritesPage)),
+    React.createElement(
+      QueryClientProvider,
+      { client: qc },
+      React.createElement(ImageFavoritesPanel),
+    ),
   )
 }
 
@@ -89,7 +93,7 @@ beforeEach(() => {
   mocks.empty = false
 })
 
-describe('图片收藏页（Web 原生）', () => {
+describe('收藏中心图片页签（Web 原生）', () => {
   it('登录态未就绪只显示加载，不误显登录引导、不发请求', async () => {
     mocks.ready = false
     mocks.allow = false

@@ -105,7 +105,6 @@ describe('isPublicPath 公开路径白名单', () => {
     expect(isPublicPath('/news/articles/edit')).toBe(false)
     expect(isPublicPath('/news/ai-world/create')).toBe(false)
     expect(isPublicPath('/news/ai-world/edit/1')).toBe(false)
-    expect(isPublicPath('/news/ai-world/favorites')).toBe(false)
   })
 
   it('PUBLIC_PATHS 白名单包含所有 13 条公开路径', () => {

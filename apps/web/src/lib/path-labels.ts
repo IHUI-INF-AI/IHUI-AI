@@ -167,10 +167,8 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   // AI 任务的实际入口仍是左侧 SidebarChatHistory + 右侧 AISidePanel,标签栏不再
   // 重复出现"AI任务"概念。
   // /chat/history 已通过 NAV_ENTRIES(nav.chatHistory="对话历史")注册,此处不重复。
-  // /chat/favorites 复用 chatHistory.favoritesTitle(5 语言均有)。
   // /chat/templates /chat/settings /chat/share/[id] 保留原 aiChat spec(独立功能页)。
   { href: '/chat', spec: { ns: 'nav', key: 'home' } },
-  { href: '/chat/favorites', spec: { ns: 'chatHistory', key: 'favoritesTitle' } },
   { href: '/chat/share/[id]', spec: { ns: 'aiChat', key: 'share' } },
 
   // ===== 2026-07-28 自动扩展(用户反馈"标签栏卡片文本没做好 i18n")=====
@@ -204,7 +202,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/news/articles/edit', spec: { ns: 'articles', key: 'editTitle' } },
   { href: '/news/articles/hot', spec: { ns: 'articles', key: 'hotTitle' } },
   { href: '/news/blog/[slug]', spec: { ns: 'blog', key: 'title' } },
-  { href: '/business-card/favorites', spec: { ns: 'businessCardPage', key: 'favorites' } },
   { href: '/certificate/download', spec: { ns: 'certificate', key: 'download.title' } },
   { href: '/community/circles/post', spec: { ns: 'circlePostPage', key: 'cardTitle' } },
   { href: '/distribution/commission', spec: { ns: 'distribution', key: 'commissionTitle' } },
@@ -214,7 +211,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/edu', spec: { ns: 'eduHub', key: 'title' } },
   { href: '/feature-center/agents', spec: { ns: 'featureCenter.agents', key: 'title' } },
   { href: '/hr', spec: { ns: 'hrHub', key: 'title' } },
-  { href: '/image-gen/favorites', spec: { ns: 'imageGenPage', key: 'favoritesTitle' } },
   { href: '/knowledge-rag/[id]/chunks', spec: { ns: 'knowledgeRag', key: 'chunks.title' } },
   { href: '/knowledge-rag/manage', spec: { ns: 'knowledgeRag', key: 'manage.title' } },
   { href: '/learn/topic/[id]', spec: { ns: 'learn', key: 'topic.title' } },
