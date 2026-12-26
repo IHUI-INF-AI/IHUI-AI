@@ -1259,7 +1259,7 @@ async function transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, 
     if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
     const cssRewritten = await runTransformStage(() => rewriteCssBundleHtml(body, String(req.url || '').split('?')[0] || '/'), lowPriority, manifestOverride)
     if (Buffer.isBuffer(cssRewritten) && !cssRewritten.equals(body)) body = cssRewritten
-    const flighted = await runTransformStage(() => externalizeFlightHtml(body, true, bundleKey), lowPriority, manifestOverride)
+    const flighted = await runTransformStage(() => externalizeFlightHtml(body, true, bundleKey, opts.allowSharedAsset === true), lowPriority, manifestOverride)
     if (flighted !== body) { body = flighted; rewrote = true }
     await runTransformStage(() => {
       if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
@@ -1277,7 +1277,7 @@ async function transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, 
   return { status, outHeaders, body, compressible, rewrote }
 }
 
-function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
+function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb, opts = {}) {
   const headers = { ...upstreamHeaders(req), 'accept-encoding': 'identity' }
   const candidates = webUpstreamCandidates()
   let done = false
@@ -1320,7 +1320,7 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
           }
           let built
           try {
-            built = await transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, Buffer.concat(chunks))
+            built = await transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, Buffer.concat(chunks), opts)
           } catch (err) {
             finish({ error: err })
             return
@@ -1342,7 +1342,7 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
   attempt(0)
 }
 
-function hydrateDynamicHtmlTransformed(req, bundleKey, cacheKey, staged, cb) {
+function hydrateDynamicHtmlTransformed(req, bundleKey, cacheKey, staged, cb, opts = {}) {
   const adopted = adoptedStagedHtml
   const revision = adopted && adopted.revision
   const lowPriority = Boolean(req.headers['x-ihui-edge-prewarm'])
@@ -1364,10 +1364,10 @@ function hydrateDynamicHtmlTransformed(req, bundleKey, cacheKey, staged, cb) {
       })
       const status = Number(staged.status) || 200
       const outHeaders = applyAltSvc({ ...(staged.headers || {}) })
-      const built = await transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, raw, { lowPriority })
+      const built = await transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, raw, { lowPriority, allowSharedAsset: opts.allowSharedAsset === true })
       if (webBuildRevision(activeWebBuildSignature) !== revision) {
         dropStaged()
-        fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, finishOnce)
+        fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, finishOnce, opts)
         return
       }
       let stored = null
@@ -1382,13 +1382,14 @@ function hydrateDynamicHtmlTransformed(req, bundleKey, cacheKey, staged, cb) {
       if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
         console.log(`${new Date().toISOString()} staged dynamic hydrate failed ${req.url}: ${err && err.message}`)
       }
-      fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, finishOnce)
+      fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, finishOnce, opts)
     }
   })()
 }
 
 function registerWorkerPrehydratedAssets(msg) {
   if (!msg) return
+  const sharedSafe = msg.sharedSafe === true
   if (msg.flightName && msg.flightRaw) {
     const name = String(msg.flightName)
     if (name && !flightLiveCache.has(name)) {
@@ -1396,7 +1397,7 @@ function registerWorkerPrehydratedAssets(msg) {
       flightLiveCache.set(name, { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() })
       pruneFlightCache(flightLiveCache, FLIGHT_LIVE_CACHE_MAX_ENTRIES, FLIGHT_LIVE_CACHE_PROTECT_MS)
     }
-    if (FLIGHT_LIVE_RE.test(name) && msg.flightRaw) {
+    if (sharedSafe && FLIGHT_LIVE_RE.test(name) && msg.flightRaw) {
       const raw = Buffer.from(msg.flightRaw.buffer, msg.flightRaw.byteOffset, msg.flightRaw.byteLength)
       sharedEdgeAssets.persist('flight-live', name, raw)
     }
@@ -1406,7 +1407,7 @@ function registerWorkerPrehydratedAssets(msg) {
     const name = String(item.name)
     if (!FLIGHT_I18N_RE.test(name)) continue
     const raw = Buffer.from(item.raw.buffer, item.raw.byteOffset, item.raw.byteLength)
-    sharedEdgeAssets.persist('i18n', name, raw)
+    if (sharedSafe) sharedEdgeAssets.persist('i18n', name, raw)
     if (flightI18nAssetCache.has(name)) continue
     const entry = { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() }
     flightI18nAssetCache.set(name, entry)
@@ -1639,6 +1640,7 @@ function hydrateStagedDynamicHtmlEntries() {
           const bodyCopy = new Uint8Array(bodyBuf)
           w.postMessage({
             type: 'task', id, route: task.route, lang: task.lang, cookie: task.cookie,
+            sharedSafe: !isAuthShellPathname(String(task.route || '').split('?')[0]),
             status, headers, body: bodyCopy, plain, deriveAutoCny,
           }, [bodyCopy.buffer])
         } catch (err) {
@@ -1724,21 +1726,21 @@ function hydrateStagedDynamicHtmlEntries() {
   return p
 }
 
-function refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, entry) {
+function refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, entry, allowSharedAsset = false) {
   if (!cacheKey || dynamicHtmlRefreshing.has(cacheKey) || dynamicHtmlInflight.has(cacheKey)) return
   const now = Date.now()
   // 同一份陈旧页面刷新失败时不连续打源站：间隔 5 秒再允许下一次尝试。
   if (entry && entry.lastRefreshAt && now - entry.lastRefreshAt < DYNAMIC_HTML_REFRESH_RETRY_MS) return
   if (entry) entry.lastRefreshAt = now
   dynamicHtmlRefreshing.add(cacheKey)
-  dynamicHtmlBackgroundQueue.push({ req, bundleKey, cacheKey, entry })
+  dynamicHtmlBackgroundQueue.push({ req, bundleKey, cacheKey, entry, allowSharedAsset })
   drainDynamicHtmlBackgroundQueue()
 }
 
 function drainDynamicHtmlBackgroundQueue() {
   while (dynamicHtmlBackgroundActive < DYNAMIC_HTML_BACKGROUND_CONCURRENCY && dynamicHtmlBackgroundQueue.length) {
     const task = dynamicHtmlBackgroundQueue.shift()
-    const { req, bundleKey, cacheKey, entry } = task
+    const { req, bundleKey, cacheKey, entry, allowSharedAsset } = task
     const live = readDynamicHtmlCache(cacheKey)
     if (dynamicHtmlInflight.has(cacheKey) || (live && live.expiresAt > Date.now())) {
       dynamicHtmlRefreshing.delete(cacheKey)
@@ -1759,7 +1761,7 @@ function drainDynamicHtmlBackgroundQueue() {
       drainDynamicHtmlBackgroundQueue()
     }
     try {
-      fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => done(result))
+      fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => done(result), { allowSharedAsset })
     } catch (err) {
       done({ error: err })
     }
@@ -1779,6 +1781,8 @@ function serveDynamicBundleHtml(req, res, started, match, cacheKeySuffix = '') {
   const baseCacheKey = dynamicHtmlCacheKey(req)
   const cacheKey = baseCacheKey ? baseCacheKey + (cacheKeySuffix || '') : ''
   const prewarmRefresh = isInternalPrewarmRequest(req)
+  // 登录后管理/教务外壳含登录态数据，只允许留在进程内存，不写共享盘供另一实例回读。
+  const allowSharedAsset = !String(cacheKeySuffix || '').startsWith('\nAUTH:')
   if (cacheKey) {
     const hit = readDynamicHtmlCache(cacheKey)
     if (hit) {
@@ -1804,12 +1808,12 @@ function serveDynamicBundleHtml(req, res, started, match, cacheKeySuffix = '') {
           if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
             console.log(`${new Date().toISOString()} ${req.method} ${req.url} 304 ${Date.now() - started}ms ${cacheState}`)
           }
-          if (!fresh && !prewarmRefresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit)
+          if (!fresh && !prewarmRefresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit, allowSharedAsset)
           return
         }
         const hitHeaders = { ...hit.headers, 'x-ihui-edge-cache': cacheState }
         finishDynamicHtml(req, res, started, hit.status, hitHeaders, hit.body, hit.compressible, hit.rewrote, hit.encoded, hit.etag)
-        if (!fresh && !prewarmRefresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit)
+        if (!fresh && !prewarmRefresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit, allowSharedAsset)
         return
       }
     }
@@ -1859,11 +1863,11 @@ function serveDynamicBundleHtml(req, res, started, match, cacheKeySuffix = '') {
     // 切流前备色实例已渲染好应用外壳：切流后首个请求直接水合暂存原始 HTML 入内存缓存，
     // 不必让真实访客或应用壳预热再吃一次 0.3~1.8 秒的新进程 SSR。
     const staged = cacheKeySuffix ? null : takeAdoptedStagedDynamicHtml(req)
-    if (staged) hydrateDynamicHtmlTransformed(req, bundleKey, cacheKey, staged, finishInflight)
-    else fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, finishInflight)
+    if (staged) hydrateDynamicHtmlTransformed(req, bundleKey, cacheKey, staged, finishInflight, { allowSharedAsset })
+    else fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, finishInflight, { allowSharedAsset })
     return
   }
-  fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => sendResult(req, res, started, result))
+  fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => sendResult(req, res, started, result), { allowSharedAsset })
 }
 
 
@@ -2022,7 +2026,7 @@ function pruneFlightCache(cache, maxEntries, protectMs) {
 // R40：Flight 载荷约 150KB，同步 Brotli q11 单份要 ~190ms；启动预热 100+ 页面时会连续阻塞事件循环数秒，
 // 造成缓存 HIT 也要等 2~3 秒。改为 q6（实测 ~4ms，体积只多 ~4KB）并把 gzip 降到 6 档。
 const FLIGHT_BROTLI_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_FLIGHT_BR_QUALITY || 6)
-function registerFlightAsset(scriptBody, live = false) {
+function registerFlightAsset(scriptBody, live = false, sharedSafe = false) {
   const raw = Buffer.from(scriptBody, 'utf8')
   const hash = crypto.createHash(live ? 'sha256' : 'sha1').update(raw).digest('hex').slice(0, live ? 24 : 12)
   const name = `flight-${hash}.js`
@@ -2033,7 +2037,7 @@ function registerFlightAsset(scriptBody, live = false) {
     if (live) pruneFlightCache(flightLiveCache, FLIGHT_LIVE_CACHE_MAX_ENTRIES, FLIGHT_LIVE_CACHE_PROTECT_MS)
     else pruneFlightCache(flightCache, FLIGHT_CACHE_MAX_ENTRIES, FLIGHT_CACHE_PROTECT_MS)
   }
-  sharedEdgeAssets.persist(live ? 'flight-live' : 'flight', name, raw)
+  if (sharedSafe) sharedEdgeAssets.persist(live ? 'flight-live' : 'flight', name, raw)
   return { name, prefix: live ? FLIGHT_LIVE_PREFIX : FLIGHT_PREFIX }
 }
 
@@ -2056,7 +2060,7 @@ function pruneFlightI18nAssetCache() {
   }
 }
 
-function registerFlightI18nAsset(body, brQuality = FLIGHT_I18N_BROTLI_QUALITY) {
+function registerFlightI18nAsset(body, brQuality = FLIGHT_I18N_BROTLI_QUALITY, sharedSafe = false) {
   const raw = Buffer.from(body, 'utf8')
   const hash = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12)
   const name = `i18n-${hash}.js`
@@ -2079,7 +2083,7 @@ function registerFlightI18nAsset(body, brQuality = FLIGHT_I18N_BROTLI_QUALITY) {
     }
     pruneFlightI18nAssetCache()
   }
-  sharedEdgeAssets.persist('i18n', name, raw)
+  if (sharedSafe) sharedEdgeAssets.persist('i18n', name, raw)
   return `${FLIGHT_I18N_PREFIX}${name}`
 }
 
@@ -2252,7 +2256,7 @@ function flightI18nCoreOfLocale(locale) {
     const coreJson = JSON.stringify(core)
     const keySet = new Set(Object.keys(core))
     const body = `(function(){var F=self.__next_f=self.__next_f||[];var P=F.push;var parts=[];F.push=function(E){try{if(E&&E[0]===1&&typeof E[1]==='string'){var k='"initialMessages":null',j=E[1].indexOf(k);if(j!==-1)E[1]=E[1].slice(0,j)+'"initialMessages":{'+parts.join(',')+'}'+E[1].slice(j+k.length)}}catch(_){}return P.apply(this,arguments)};self.__IHUI_I18N_ADD__=function(s){if(s&&s!=='{}')parts.push(s.slice(1,-1))};self.__IHUI_I18N_ADD__(${JSON.stringify(coreJson)})})();\n`
-    const asset = registerFlightI18nAsset(body, 11)
+    const asset = registerFlightI18nAsset(body, 11, true)
     const entry = { keySet, assetPath: asset }
     flightI18nCoreByLocale.set(locale, entry)
     return entry
@@ -2300,7 +2304,7 @@ function extractInitialMessagesSpan(decoded) {
   return { start, end }
 }
 
-function splitFlightI18nPayload(scriptBody, html) {
+function splitFlightI18nPayload(scriptBody, html, sharedSafe = false) {
   const matches = [...scriptBody.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/gs)]
   if (matches.length !== 1) return null
   let decoded
@@ -2322,7 +2326,7 @@ function splitFlightI18nPayload(scriptBody, html) {
   }
   const extraJson = JSON.stringify(extra)
   const assets = [core.assetPath]
-  if (extraJson !== '{}') assets.push(registerFlightI18nAsset(`self.__IHUI_I18N_ADD__(${JSON.stringify(extraJson)});\n`))
+  if (extraJson !== '{}') assets.push(registerFlightI18nAsset(`self.__IHUI_I18N_ADD__(${JSON.stringify(extraJson)});\n`, FLIGHT_I18N_BROTLI_QUALITY, sharedSafe))
   const replaced = `${decoded.slice(0, span.start)}null${decoded.slice(span.end)}`
   const pushExpr = `self.__next_f.push([1,${JSON.stringify(replaced)}])`
   const flightScript = scriptBody.slice(0, matches[0].index) + pushExpr + scriptBody.slice(matches[0].index + matches[0][0].length)
@@ -2343,7 +2347,7 @@ function stripBundledFlightChunkScripts(scriptBody, routePath) {
   )
 }
 
-function externalizeFlightHtml(raw, live = false, routePath = '') {
+function externalizeFlightHtml(raw, live = false, routePath = '', sharedSafe = false) {
   if (!raw) return raw
   const html = raw.toString('utf8')
   if (flightAssetPathOfHtml(html)) return raw
@@ -2373,9 +2377,9 @@ function externalizeFlightHtml(raw, live = false, routePath = '') {
   }
   // 只有合并包已生效（所有脚本均为 defer，可按文档顺序执行）时才拆词库；
   // 未套用合并包的回退页仍走原单脚本阻塞加载，避免多脚本串行拉长首屏。
-  const i18nSplit = bundleShell ? splitFlightI18nPayload(scriptBody, html) : null
+  const i18nSplit = bundleShell ? splitFlightI18nPayload(scriptBody, html, sharedSafe) : null
   if (i18nSplit) scriptBody = i18nSplit.flightScript
-  const { name, prefix } = registerFlightAsset(scriptBody, live)
+  const { name, prefix } = registerFlightAsset(scriptBody, live, sharedSafe)
   const assetPath = `${prefix}${name}`
   // R43：flight 外置脚本必须早于其余 Next/Turbopack 分片执行。
   // 原先 tag 留在 body 原位置，85 个 async 分片会抢在 100KB+ 外置 flight 之前执行，
@@ -4696,7 +4700,7 @@ function cloneContentTemplateEntry(seed, targetInfo) {
     const flightStr = flightRef.asset.raw.toString('utf8')
     if (!rawStr.includes(seed.info.id) || !flightStr.includes(seed.info.id)) return null
     const newFlightRaw = Buffer.from(flightStr.replaceAll(seed.info.id, targetInfo.id), 'utf8')
-    const registered = registerFlightAsset(newFlightRaw.toString('utf8'), Boolean(flightRef.live))
+    const registered = registerFlightAsset(newFlightRaw.toString('utf8'), Boolean(flightRef.live), true)
     const newName = registered.name
     const newHtml = Buffer.from(
       rawStr.replaceAll(seed.info.id, targetInfo.id).replaceAll(flightRef.name, newName),
@@ -4855,7 +4859,7 @@ function deriveCurrencyHtml(raw, target) {
         if (n) js = js.replaceAll(from, to)
       }
       if (jsCount !== 2) return null
-      const newName = registerFlightAsset(js).name
+      const newName = registerFlightAsset(js, false, true).name
       html = html.replace(replacements[0][0], replacements[0][1])
       html = html.replaceAll(`${FLIGHT_PREFIX}${flightName}`, `${FLIGHT_PREFIX}${newName}`)
       return Buffer.from(html, 'utf8')
@@ -5588,7 +5592,7 @@ async function buildLoginEntryFromRaw(url, headers, statusCode, rawUpHeaders, ra
     // 精确公开页与公开动态详情页统一外置 flight：HTML 仅 ~14KB，词库核心跨页共享
     // 且 flight/i18n 资产 immutable 缓存，后续进入其它动态详情页可复用，避免每页重复 130KB。
     if (bundleKey === routePath || PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(bundleKey)) {
-      next = externalizeFlightHtml(next, false, bundleKey)
+      next = externalizeFlightHtml(next, false, bundleKey, true)
     }
     return next
   })
@@ -9592,6 +9596,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
             const bodyCopy = new Uint8Array(task.staged.body)
             w.postMessage({
               type: 'task', id, route: task.route, lang: task.lang, cookie: task.cookie,
+              sharedSafe: !isAuthShellPathname(String(task.route || '').split('?')[0]),
               status: task.staged.status || 200, headers: task.staged.headers || {}, body: bodyCopy,
             }, [bodyCopy.buffer])
             // 转交后原暂存 Buffer 已 detach，及时清引用，结果回传后只保留预水合正文一份。
@@ -9689,7 +9694,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
             Number(staged.status) || 200,
             outHeaders,
             raw,
-            { lowPriority: true, manifestOverride },
+            { lowPriority: true, manifestOverride, allowSharedAsset: !isAuthShellPathname(routePath) },
           )
           if (isCancelled()) return
           if (!built || built.status !== 200 || !built.compressible) continue
@@ -10614,7 +10619,7 @@ async function runPrehydrateWorker() {
         Number(msg.status) || 200,
         outHeaders,
         raw,
-        { lowPriority: true, manifestOverride },
+        { lowPriority: true, manifestOverride, allowSharedAsset: msg.sharedSafe === true },
       )
       if (!built || built.status !== 200 || !built.compressible || !Buffer.isBuffer(built.body)) {
         parentPort.postMessage({ type: 'result', id: msg.id, skip: true })
@@ -10656,6 +10661,7 @@ async function runPrehydrateWorker() {
         flightName,
         flightRaw,
         i18nAssets,
+        sharedSafe: msg.sharedSafe === true,
       }, transfers)
     } catch (err) {
       parentPort.postMessage({ type: 'result', id: msg.id, error: String(err && err.message || err) })
