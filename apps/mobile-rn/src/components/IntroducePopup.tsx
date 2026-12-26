@@ -47,9 +47,9 @@ import {
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { badgeTextStyle, badgeBox, Button, CloseButton } from '@ihui/ui-native'
 
-type IntroducePopupVariant = 'index' | 'indexs' | 'levelIndex' | 'privateAdvisory'
+export type IntroducePopupVariant = 'index' | 'indexs' | 'levelIndex' | 'privateAdvisory'
 
-interface IntroducePopupProps {
+export interface IntroducePopupProps {
   visible: boolean
   onClose: () => void
   variant: IntroducePopupVariant

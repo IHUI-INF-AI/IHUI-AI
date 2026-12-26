@@ -606,7 +606,9 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
         baseUrl,
         apiFormat: data.apiFormat,
         apiKeyEnc: JSON.stringify(encryptJSON(data.apiKey)),
-        modelIdForTest: null,
+        // 模板默认模型先落为测试模型:创建后即便上游 /models 拉取失败,auto-configure
+        // 也能直接用模板默认模型测试连通,兑现「选模板后零填写」。
+        modelIdForTest: tpl.defaultModelId?.trim() || null,
         enabled: true,
         description: data.description ?? null,
         sortOrder: data.sortOrder,

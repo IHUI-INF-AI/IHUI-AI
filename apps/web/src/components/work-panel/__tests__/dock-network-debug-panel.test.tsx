@@ -7,8 +7,16 @@ import { DockNetworkDebugPanel } from '../dock-network-debug-panel'
 
 const toastSuccess = vi.fn()
 const toastError = vi.fn()
+const setNetworkConditions = vi.fn()
+const emulatePage = vi.fn()
 vi.mock('sonner', () => ({
   toast: { success: (...args: unknown[]) => toastSuccess(...args), error: (...args: unknown[]) => toastError(...args) },
+}))
+vi.mock('@/lib/tauri-bridge', () => ({
+  isTauri: () => true,
+  embeddedBrowserAgent: vi.fn(),
+  dockedBrowserSetNetworkConditions: (...args: unknown[]) => setNetworkConditions(...args),
+  dockedBrowserEmulate: (...args: unknown[]) => emulatePage(...args),
 }))
 
 const T: Record<string, string> = {
@@ -58,6 +66,35 @@ const T: Record<string, string> = {
   aiNetworkKindRedirect: '重定向 {status}',
   aiNetworkKindAllow: '放行',
   aiNetworkKindBlock: '拦截',
+  aiNetworkConditionTitle: '弱网与离线模拟',
+  aiNetworkConditionOffline: '模拟离线',
+  aiNetworkConditionLatency: '延迟（毫秒）',
+  aiNetworkConditionDownload: '下行限速（KB/s）',
+  aiNetworkConditionUpload: '上行限速（KB/s）',
+  aiNetworkConditionApply: '应用',
+  aiNetworkConditionReset: '恢复网络',
+  aiNetworkConditionApplied: '已应用网络条件',
+  aiNetworkConditionResetDone: '已恢复默认网络',
+  aiNetworkConditionFailed: '网络条件设置失败：{error}',
+  aiNetworkConditionHint: '只影响当前标签页',
+  aiEmulateTitle: '页面环境模拟',
+  aiEmulateWidth: '视口宽（px）',
+  aiEmulateHeight: '视口高（px）',
+  aiEmulateColorScheme: '配色偏好',
+  aiEmulateColorAuto: '跟随系统',
+  aiEmulateColorLight: '浅色',
+  aiEmulateColorDark: '深色',
+  aiEmulateReduceMotion: '减弱动效',
+  aiEmulateTimezone: '时区',
+  aiEmulateLocale: '语言',
+  aiEmulateApply: '应用环境',
+  aiEmulateReset: '重置环境',
+  aiEmulateApplied: '已应用页面环境模拟',
+  aiEmulateResetDone: '已重置页面环境模拟',
+  aiEmulateFailed: '页面环境模拟失败：{error}',
+  aiEmulateViewportInvalid: '视口宽高需为 100-8000 的整数',
+  aiEmulateEmpty: '至少填写一项模拟条件',
+  aiEmulateHint: '只影响当前标签页',
 }
 
 const t = (key: string, values?: Record<string, string | number>): string => {
@@ -303,5 +340,50 @@ describe('DockNetworkDebugPanel', () => {
     await waitFor(() => expect(saveExport).toHaveBeenCalledTimes(1))
     expect(toastSuccess).not.toHaveBeenCalled()
     expect(toastError).not.toHaveBeenCalled()
+  })
+
+  it('弱网与离线模拟及页面环境模拟会调用桌面命令', async () => {
+    setNetworkConditions.mockReset().mockResolvedValue({ ok: true })
+    emulatePage.mockReset().mockResolvedValue({ ok: true })
+    const server = makeServer([])
+    render(
+      <DockNetworkDebugPanel
+        t={t}
+        agentRequest={server.agentRequest}
+        loadNetworkSummary={async () => ({ total: 0, pending: 0 })}
+      />,
+    )
+    await screen.findByText('还没有自定义规则')
+
+    fireEvent.click(screen.getByTestId('dock-network-conditions-toggle'))
+    fireEvent.click(screen.getByTestId('dock-network-conditions-offline'))
+    fireEvent.change(screen.getByTestId('dock-network-conditions-latency'), { target: { value: '300' } })
+    fireEvent.click(screen.getByTestId('dock-network-conditions-apply'))
+    await waitFor(() =>
+      expect(setNetworkConditions).toHaveBeenCalledWith({
+        offline: true,
+        latencyMs: 300,
+        downloadKbps: 0,
+        uploadKbps: 0,
+      }),
+    )
+    fireEvent.click(screen.getByTestId('dock-network-conditions-reset'))
+    await waitFor(() => expect(setNetworkConditions).toHaveBeenCalledWith({ reset: true }))
+
+    fireEvent.click(screen.getByTestId('dock-emulate-toggle'))
+    fireEvent.change(screen.getByTestId('dock-emulate-width'), { target: { value: '390' } })
+    fireEvent.change(screen.getByTestId('dock-emulate-height'), { target: { value: '844' } })
+    fireEvent.click(screen.getByTestId('dock-emulate-color-dark'))
+    fireEvent.change(screen.getByTestId('dock-emulate-timezone'), { target: { value: 'Asia/Shanghai' } })
+    fireEvent.click(screen.getByTestId('dock-emulate-apply'))
+    await waitFor(() =>
+      expect(emulatePage).toHaveBeenCalledWith({
+        viewport: { width: 390, height: 844, deviceScaleFactor: 1, mobile: false },
+        colorScheme: 'dark',
+        timezone: 'Asia/Shanghai',
+      }),
+    )
+    fireEvent.click(screen.getByTestId('dock-emulate-reset'))
+    await waitFor(() => expect(emulatePage).toHaveBeenCalledWith({ operation: 'reset' }))
   })
 })
