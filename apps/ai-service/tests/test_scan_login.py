@@ -1695,4 +1695,154 @@ def test_capture_candidate_pages_uses_task_context_not_shared_context():
     assert scan_login_mod._capture_candidate_pages(task2, main) == [main]
 
 
+def test_own_browser_sync_context_empty_scope_is_fail_closed(tmp_path):
+    """显式开启域作用域但白名单为空(平台规则缺失)时必须 fail-closed:
+    绝不清空/整读整个共享内置浏览器,storage_state 落盘也必须是过滤后的。"""
+    import json
+
+    from app.services.own_browser import OwnBrowserSyncContext
+
+    class _FakeShared:
+        def __init__(self) -> None:
+            self.jar = [
+                {"name": "z_c0", "value": "a", "domain": ".zhihu.com", "path": "/"},
+                {"name": "aizhs_sid", "value": "c", "domain": "www.aizhs.top", "path": "/"},
+            ]
+            self.cleared: list[dict[str, object]] = []
+            self.added: list[dict[str, object]] = []
+            self.state_calls: list[dict[str, object]] = []
+
+        def cookies(self, *a: object, **k: object) -> list[dict[str, object]]:
+            return list(self.jar)
+
+        def clear_cookies(self, **kw: object) -> None:
+            self.cleared.append(kw)
+
+        def add_cookies(self, cookies: list[dict[str, object]]) -> None:
+            self.added.extend(cookies)
+
+        def storage_state(self, **kw: object) -> dict[str, object]:
+            self.state_calls.append(dict(kw))
+            return {
+                "cookies": list(self.jar),
+                "origins": [
+                    {"origin": "https://www.zhihu.com"},
+                    {"origin": "https://www.aizhs.top"},
+                ],
+            }
+
+    shared = _FakeShared()
+    scoped_empty = OwnBrowserSyncContext(shared, cookie_domains=())
+    assert scoped_empty.cookies() == []
+    scoped_empty.clear_cookies()
+    assert shared.cleared == [], "白名单为空时绝不能调用无过滤 clear_cookies(会清空用户整个内置浏览器)"
+    scoped_empty.add_cookies(
+        [{"name": "z_c0", "value": "x", "domain": ".zhihu.com", "path": "/"}]
+    )
+    assert shared.added == []
+    state = scoped_empty.storage_state()
+    assert state["cookies"] == [] and state["origins"] == []
+    out = tmp_path / "empty-scope.json"
+    scoped_empty.storage_state(path=str(out))
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert data["cookies"] == [] and data["origins"] == []
+
+    # 有白名单时:path 落盘只写本平台域,且不把 path 透传给共享上下文(否则会写整库)
+    scoped = OwnBrowserSyncContext(shared, cookie_domains=("zhihu.com",))
+    out2 = tmp_path / "scoped.json"
+    scoped.storage_state(path=str(out2))
+    assert "path" not in shared.state_calls[-1]
+    data2 = json.loads(out2.read_text(encoding="utf-8"))
+    assert [c["name"] for c in data2["cookies"]] == ["z_c0"]
+    assert [o["origin"] for o in data2["origins"]] == ["https://www.zhihu.com"]
+
+    # 未传 cookie_domains 的其它调用方:行为保持原样(全量 + path 透传)
+    plain = OwnBrowserSyncContext(shared)
+    assert [c["name"] for c in plain.cookies()] == ["z_c0", "aizhs_sid"]
+    plain.storage_state(path="plain.json")
+    assert shared.state_calls[-1].get("path") == "plain.json"
+
+
+def test_platform_cookie_domains_falls_back_to_login_host_when_rule_missing(monkeypatch):
+    """平台归属规则缺失时,从登录页主机兜底收窄域作用域,不返回空来放开整库。"""
+    monkeypatch.setitem(
+        scan_login_mod.PLATFORM_SCAN_CONFIG,
+        "no_rule_demo",
+        {"login_url": "https://www.example-demo.com/signin", "name": "demo"},
+    )
+    assert scan_login_mod._platform_cookie_domains("no_rule_demo") == (
+        "www.example-demo.com",
+        "example-demo.com",
+    )
+    monkeypatch.setitem(scan_login_mod.PLATFORM_SCAN_CONFIG, "no_rule_empty", {})
+    assert scan_login_mod._platform_cookie_domains("no_rule_empty") == ()
+
+
+def test_run_scan_task_always_closes_lease_on_failure(monkeypatch):
+    """共享内置浏览器下,登录页打不开(提前 return)或中途异常也必须关掉本任务标签页。"""
+    import playwright.sync_api as sync_api
+
+    class _FakePW:
+        def __enter__(self) -> _FakePW:
+            return self
+
+        def __exit__(self, *a: object) -> bool:
+            return False
+
+    class _FakePage:
+        url = "about:blank"
+
+        def on(self, *a: object, **k: object) -> None:
+            pass
+
+        def goto(self, *a: object, **k: object) -> None:
+            raise RuntimeError("net::ERR_NAME_NOT_RESOLVED")
+
+    class _FakeContext:
+        def __init__(self, fail_on_new_page: bool) -> None:
+            self.fail_on_new_page = fail_on_new_page
+
+        def clear_cookies(self, *a: object, **k: object) -> None:
+            pass
+
+        def route(self, *a: object, **k: object) -> None:
+            pass
+
+        def new_page(self) -> _FakePage:
+            if self.fail_on_new_page:
+                raise RuntimeError("boom")
+            return _FakePage()
+
+    class _FakeLease:
+        def __init__(self, ctx: _FakeContext) -> None:
+            self.context = ctx
+            self.closed = False
+
+        def close(self) -> None:
+            self.closed = True
+
+    monkeypatch.setattr(sync_api, "sync_playwright", lambda: _FakePW())
+    monkeypatch.setattr(scan_login_mod, "_persist_task", lambda task: False)
+
+    # 场景一:登录页 goto 失败 → 提前 return,lease 必须被 finally 收尾
+    lease1 = _FakeLease(_FakeContext(fail_on_new_page=False))
+    monkeypatch.setattr(
+        scan_login_mod, "_open_browser_and_lease", lambda p, platform, *a, **k: lease1
+    )
+    task1 = ScanTask(task_id="t-close-1", user_id="u", platform="zhihu", reuse_session=False)
+    scan_login_mod._run_scan_task(task1)
+    assert task1.status == "failed"
+    assert lease1.closed is True
+
+    # 场景二:打开页面阶段抛异常 → 走 except,lease 同样必须关掉
+    lease2 = _FakeLease(_FakeContext(fail_on_new_page=True))
+    monkeypatch.setattr(
+        scan_login_mod, "_open_browser_and_lease", lambda p, platform, *a, **k: lease2
+    )
+    task2 = ScanTask(task_id="t-close-2", user_id="u", platform="zhihu", reuse_session=False)
+    scan_login_mod._run_scan_task(task2)
+    assert task2.status == "failed"
+    assert lease2.closed is True
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
