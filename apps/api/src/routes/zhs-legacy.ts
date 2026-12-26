@@ -606,10 +606,11 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
   fastify.post('/pay', async (request, reply) => {
     const body = z
       .object({
-        courseId: z.number().int(),
-        userUuid: z.string().min(1),
-        orderNo: z.string().max(64).optional(),
-        amount: z.number().int().default(0),
+        courseId: z.number().int().min(1),
+        userUuid: z.string().trim().min(1).max(64),
+        orderNo: z.string().trim().max(64).optional(),
+        amount: z.number().int().min(0).default(0),
+        status: z.number().int().min(0).max(2).default(0),
       })
       .parse(request.body)
     const [created] = await db
@@ -617,8 +618,9 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
       .values({
         courseId: body.courseId,
         userUuid: body.userUuid,
-        orderNo: body.orderNo,
+        orderNo: body.orderNo || null,
         amount: body.amount,
+        status: body.status,
       })
       .returning()
     if (!created) return reply.status(500).send(error(500, '创建支付记录失败'))
@@ -663,13 +665,22 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
   fastify.put('/pay/:id', async (request, reply) => {
     const { id } = z.object({ id: z.coerce.number().int() }).parse(request.params)
     const body = z
-      .object({ status: z.number().int().optional(), amount: z.number().optional() })
+      .object({
+        courseId: z.number().int().min(1).optional(),
+        userUuid: z.string().trim().min(1).max(64).optional(),
+        orderNo: z.string().trim().max(64).nullable().optional(),
+        amount: z.number().int().min(0).optional(),
+        status: z.number().int().min(0).max(2).optional(),
+      })
       .parse(request.body)
     const [updated] = await db
       .update(zhsCoursePay)
       .set({
-        ...(body.status !== undefined && { status: body.status }),
+        ...(body.courseId !== undefined && { courseId: body.courseId }),
+        ...(body.userUuid !== undefined && { userUuid: body.userUuid }),
+        ...(body.orderNo !== undefined && { orderNo: body.orderNo || null }),
         ...(body.amount !== undefined && { amount: body.amount }),
+        ...(body.status !== undefined && { status: body.status }),
         updatedAt: new Date(),
       })
       .where(eq(zhsCoursePay.id, id))
@@ -690,14 +701,18 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
 
   // 支付日志列表
   fastify.get('/pay-logs', async (request) => {
-    const { payId, page, pageSize } = z
+    const { payId, action, detail, page, pageSize } = z
       .object({
         ...pageQuery,
-        payId: z.coerce.number().optional(),
+        payId: z.coerce.number().int().optional(),
+        action: z.string().optional(),
+        detail: z.string().optional(),
       })
       .parse(request.query)
     const conditions = []
     if (payId) conditions.push(eq(zhsCoursePayLog.payId, Number(payId)))
+    if (action?.trim()) conditions.push(ilike(zhsCoursePayLog.action, `%${action.trim()}%`))
+    if (detail?.trim()) conditions.push(ilike(zhsCoursePayLog.detail, `%${detail.trim()}%`))
     const where = conditions.length ? and(...conditions) : sql`TRUE`
     const list = await db
       .select()
@@ -722,14 +737,14 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
   fastify.post('/pay-logs', async (request, reply) => {
     const body = z
       .object({
-        payId: z.number().int(),
-        action: z.string().min(1).max(32),
+        payId: z.number().int().min(1),
+        action: z.string().trim().min(1).max(32),
         detail: z.string().optional(),
       })
       .parse(request.body)
     const [created] = await db
       .insert(zhsCoursePayLog)
-      .values({ payId: body.payId, action: body.action, detail: body.detail })
+      .values({ payId: body.payId, action: body.action, detail: body.detail || null })
       .returning()
     return reply.code(201).send(created)
   })
@@ -738,13 +753,18 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
   fastify.put('/pay-logs/:id', async (request, reply) => {
     const { id } = z.object({ id: z.coerce.number().int() }).parse(request.params)
     const body = z
-      .object({ action: z.string().min(1).max(32).optional(), detail: z.string().optional() })
+      .object({
+        payId: z.number().int().min(1).optional(),
+        action: z.string().trim().min(1).max(32).optional(),
+        detail: z.string().optional(),
+      })
       .parse(request.body)
     const [updated] = await db
       .update(zhsCoursePayLog)
       .set({
+        ...(body.payId !== undefined && { payId: body.payId }),
         ...(body.action && { action: body.action }),
-        ...(body.detail !== undefined && { detail: body.detail }),
+        ...(body.detail !== undefined && { detail: body.detail || null }),
         updatedAt: new Date(),
       })
       .where(eq(zhsCoursePayLog.id, id))

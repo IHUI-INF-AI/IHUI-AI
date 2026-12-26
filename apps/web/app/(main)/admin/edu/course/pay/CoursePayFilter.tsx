@@ -6,9 +6,17 @@
 
 import { Plus, Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Input } from '@ihui/ui-react'
+import {
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { PERM } from './helpers'
+import { PERM, STATUS_KEY, STATUS_OPTIONS } from './helpers'
 import type { CoursePaySearch } from './types'
 
 interface Props {
@@ -25,17 +33,34 @@ export function CoursePayFilter({ q, onQChange, onReset, onCreate, onExport }: P
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Input
-        placeholder={t('payCrowdLabel')}
-        value={q.payCrowd}
-        onChange={(e) => onQChange({ payCrowd: e.target.value })}
+        placeholder={t('courseId')}
+        value={q.courseId}
+        inputMode="numeric"
+        onChange={(e) => onQChange({ courseId: e.target.value })}
         className={inputCls}
       />
       <Input
-        placeholder={t('creator')}
-        value={q.creator}
-        onChange={(e) => onQChange({ creator: e.target.value })}
+        placeholder={t('userUuid')}
+        value={q.userUuid}
+        onChange={(e) => onQChange({ userUuid: e.target.value })}
         className={inputCls}
       />
+      <Select
+        value={q.status || 'all'}
+        onValueChange={(v) => onQChange({ status: v === 'all' ? '' : v })}
+      >
+        <SelectTrigger className="h-9 w-32">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{t('allStatuses')}</SelectItem>
+          {STATUS_OPTIONS.map((s) => (
+            <SelectItem key={s} value={s}>
+              {t(STATUS_KEY[Number(s)] ?? 'statusText.unknown')}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <Button variant="outline" size="sm" onClick={onReset}>
         {t('reset')}
       </Button>

@@ -47,9 +47,12 @@ export function PayLogTable({
       title: <Checkbox checked={allChecked} onCheckedChange={onToggleAll} />,
       render: (r) => (
         <>
-          <Checkbox checked={ids.includes(r.id)} onCheckedChange={() => onToggleOne(r.id)} />
-        </>
-      ),
+          <Checkbox
+              checked={ids.includes(String(r.id))}
+              onCheckedChange={() => onToggleOne(String(r.id))}
+            />
+          </>
+        ),
     },
     {
       key: 'c2',
@@ -58,46 +61,30 @@ export function PayLogTable({
     },
     {
       key: 'c3',
-      title: t('colUserUuid'),
-      render: (r) => <>{r.userUuid}</>,
+      title: t('colPayId'),
+      render: (r) => <>{r.payId}</>,
     },
     {
       key: 'c4',
-      title: t('colCourseId'),
-      render: (r) => <>{r.courseId ?? '-'}</>,
+      title: t('colLogAction'),
+      render: (r) => <>{r.action}</>,
     },
     {
       key: 'c5',
-      title: t('colVideoId'),
-      render: (r) => <>{r.videoId ?? '-'}</>,
+      title: t('colDetail'),
+      render: (r) => (
+        <span className="line-clamp-2 max-w-md" title={r.detail ?? ''}>
+          {r.detail || '-'}
+        </span>
+      ),
     },
     {
       key: 'c6',
-      title: t('colOutBillOn'),
-      render: (r) => <>{r.outBillOn ?? '-'}</>,
-    },
-    {
-      key: 'c7',
-      title: t('colPayWay'),
-      render: (r) => <>{r.payWay ?? '-'}</>,
-    },
-    {
-      key: 'c8',
-      title: t('colAmount'),
-      render: (r) => <>{r.amount ?? '-'}</>,
-    },
-    {
-      key: 'c9',
-      title: t('colRealAmount'),
-      render: (r) => <>{r.realAmount ?? '-'}</>,
-    },
-    {
-      key: 'c10',
       title: t('colCreatedAt'),
       render: (r) => <>{r.createdAt ? formatDate(r.createdAt) : '-'}</>,
     },
     {
-      key: 'c11',
+      key: 'c7',
       title: t('colAction'),
       align: 'right',
       render: (r) => (

@@ -46,68 +46,31 @@ export function PayLogDialog({
           {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="pl-user">{t('userUuidLabel')}</Label>
+              <Label htmlFor="pl-payId">{t('payIdLabel')}</Label>
               <Input
-                id="pl-user"
-                value={form.userUuid}
-                onChange={(e) => onFormChange({ userUuid: e.target.value })}
+                id="pl-payId"
+                inputMode="numeric"
+                value={form.payId}
+                onChange={(e) => onFormChange({ payId: e.target.value })}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="pl-course">{t('courseIdLabel')}</Label>
+              <Label htmlFor="pl-action">{t('actionLabel')}</Label>
               <Input
-                id="pl-course"
-                value={form.courseId}
-                onChange={(e) => onFormChange({ courseId: e.target.value })}
+                id="pl-action"
+                maxLength={32}
+                value={form.action}
+                onChange={(e) => onFormChange({ action: e.target.value })}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="pl-video">{t('videoIdLabel')}</Label>
-              <Input
-                id="pl-video"
-                value={form.videoId}
-                onChange={(e) => onFormChange({ videoId: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="pl-outBillOn">{t('outBillOnLabel')}</Label>
-              <Input
-                id="pl-outBillOn"
-                type="date"
-                value={form.outBillOn}
-                onChange={(e) => onFormChange({ outBillOn: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="pl-payWay">{t('payWayLabel')}</Label>
-              <Input
-                id="pl-payWay"
-                value={form.payWay}
-                onChange={(e) => onFormChange({ payWay: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="pl-amount">{t('amountLabel')}</Label>
-              <Input
-                id="pl-amount"
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.amount}
-                onChange={(e) => onFormChange({ amount: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="pl-realAmount">{t('realAmountLabel')}</Label>
-              <Input
-                id="pl-realAmount"
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.realAmount}
-                onChange={(e) => onFormChange({ realAmount: e.target.value })}
-              />
-            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="pl-detail">{t('detailLabel')}</Label>
+            <Input
+              id="pl-detail"
+              value={form.detail}
+              onChange={(e) => onFormChange({ detail: e.target.value })}
+            />
           </div>
           <FormDialogFooter
             pending={pending}

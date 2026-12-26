@@ -3,17 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ExportColumn } from '@/lib/export-utils'
-import type { CForm, PaymentRecordForm } from './types'
+import type { CForm, PayLog, PayLogSearch, PaymentRecordForm } from './types'
 
-export const EMPTY: CForm = {
-  userUuid: '',
-  courseId: '',
-  videoId: '',
-  outBillOn: '',
-  payWay: '',
-  amount: '0',
-  realAmount: '0',
-}
+export const EMPTY: CForm = { payId: '', action: '', detail: '' }
+
+export const EMPTY_SEARCH: PayLogSearch = { payId: '', action: '', detail: '' }
 
 export const PAGE_SIZE = 10
 export const PERM = 'course:coursepaylog:'
@@ -21,16 +15,19 @@ export const API = '/api/admin/zhs-legacy/pay-logs'
 
 export const EXPORT_COLS: ExportColumn[] = [
   { key: 'id', title: 'ID' },
-  { key: 'userUuid', title: 'col.userUuid' },
-  { key: 'courseId', title: 'col.courseId' },
-  { key: 'videoId', title: 'col.videoId' },
-  { key: 'outBillOn', title: 'col.billDate' },
-  { key: 'payWay', title: 'col.payMethod' },
-  { key: 'amount', title: 'col.amount' },
-  { key: 'realAmount', title: 'col.paidAmount' },
-  { key: 'type', title: 'col.type' },
-  { key: 'createdAt', title: 'col.createdAt' },
+  { key: 'payId', title: 'colPayId' },
+  { key: 'action', title: 'colLogAction' },
+  { key: 'detail', title: 'colDetail' },
+  { key: 'createdAt', title: 'colCreatedAt' },
 ]
+
+export function payLogToForm(r: PayLog): CForm {
+  return {
+    payId: String(r.payId),
+    action: r.action ?? '',
+    detail: r.detail ?? '',
+  }
+}
 
 // ── G-28 登记缴费(POST /payment-record,归属报名 enrollmentId)──
 // 支付方式取值与 edu-management/finance 现有 PAYMENT_METHODS 同源(cash/transfer/wechat/alipay),

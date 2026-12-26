@@ -33,6 +33,13 @@ export default function EduCoursePayPage() {
   const [form, setForm] = React.useState<CForm>(EMPTY_FORM)
   const [err, setErr] = React.useState<string | null>(null)
 
+  React.useEffect(() => {
+    const courseId = new URLSearchParams(window.location.search).get('courseId')?.trim() ?? ''
+    if (!/^\d+$/.test(courseId)) return
+    setQ((s) => ({ ...s, courseId }))
+    setPage(1)
+  }, [])
+
   const params = { page, pageSize: PAGE_SIZE, ...q }
   const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'course-pay', params],
@@ -41,10 +48,11 @@ export default function EduCoursePayPage() {
   const saveMut = useMutation({
     mutationFn: () => {
       const body = {
-        courseId: form.courseId,
-        payType: Number(form.payType),
-        payCrowd: Number(form.payCrowd),
-        amount: form.amount,
+        courseId: Number(form.courseId),
+        userUuid: form.userUuid.trim(),
+        orderNo: form.orderNo.trim(),
+        amount: Number(form.amount),
+        status: Number(form.status),
       }
       return editing
         ? eduApi(`/api/admin/zhs-legacy/pay/${editing.id}`, {
@@ -61,7 +69,7 @@ export default function EduCoursePayPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/zhs-legacy/pay/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: number) => eduApi(`/api/admin/zhs-legacy/pay/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'course-pay'] })
@@ -69,7 +77,13 @@ export default function EduCoursePayPage() {
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
-  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
+  const openCreate = makeOpenFormHandler({
+    setEditing,
+    setForm,
+    form: { ...EMPTY_FORM, courseId: q.courseId },
+    setErr,
+    setOpen,
+  })
   function openEdit(r: CoursePay) {
     openEditFormDialog({
       item: r,
@@ -84,7 +98,10 @@ export default function EduCoursePayPage() {
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)
-    if (!form.courseId.trim()) return setErr(t('courseIdRequired'))
+    if (!/^\d+$/.test(form.courseId.trim()) || Number(form.courseId) < 1)
+      return setErr(t('courseIdInvalid'))
+    if (!form.userUuid.trim()) return setErr(t('userUuidRequired'))
+    if (!/^\d+$/.test(form.amount.trim())) return setErr(t('amountInvalid'))
     saveMut.mutate()
   }
   function handleDelete(r: CoursePay) {
@@ -135,7 +152,7 @@ export default function EduCoursePayPage() {
         prevLabel={t('prevPage')}
         nextLabel={t('nextPage')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
       <CoursePayDialog
         open={open}

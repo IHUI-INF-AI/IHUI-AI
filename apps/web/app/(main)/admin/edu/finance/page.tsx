@@ -17,8 +17,8 @@ import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { exportAllFromApi } from '@/lib/export-utils'
 import { Button } from '@ihui/ui-react'
 
-import { EMPTY, PAGE_SIZE, API, EXPORT_COLS } from './helpers'
-import type { PayLog, CForm } from './types'
+import { EMPTY, EMPTY_SEARCH, PAGE_SIZE, API, EXPORT_COLS, payLogToForm } from './helpers'
+import type { PayLog, CForm, PayLogSearch } from './types'
 import { PayLogFilter } from './PayLogFilter'
 import { PayLogTable } from './PayLogTable'
 import { PayLogDialog } from './PayLogDialog'
@@ -31,13 +31,7 @@ export default function EduFinancePage() {
   const t = useTranslations('admin.edu.finance.index')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
-  const [q, setQ] = React.useState({
-    userUuid: '',
-    courseId: '',
-    videoId: '',
-    outBillOn: '',
-    payWay: '',
-  })
+  const [q, setQ] = React.useState<PayLogSearch>(EMPTY_SEARCH)
   const [ids, setIds] = React.useState<string[]>([])
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<PayLog | null>(null)
@@ -54,13 +48,9 @@ export default function EduFinancePage() {
   const saveMut = useMutation({
     mutationFn: () => {
       const body = {
-        userUuid: form.userUuid.trim(),
-        courseId: form.courseId.trim() || null,
-        videoId: form.videoId.trim() || null,
-        outBillOn: form.outBillOn || null,
-        payWay: form.payWay.trim() || null,
-        amount: form.amount,
-        realAmount: form.realAmount,
+        payId: Number(form.payId),
+        action: form.action.trim(),
+        detail: form.detail.trim(),
       }
       return editing
         ? eduApi(`${API}/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) })
@@ -74,7 +64,7 @@ export default function EduFinancePage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`${API}/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: number | string) => eduApi(`${API}/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'course-pay-log'] })
@@ -95,15 +85,7 @@ export default function EduFinancePage() {
   function openEdit(r: PayLog) {
     openEditFormDialog({
       item: r,
-      toForm: (r) => ({
-        userUuid: r.userUuid ?? '',
-        courseId: r.courseId ?? '',
-        videoId: r.videoId ?? '',
-        outBillOn: r.outBillOn ?? '',
-        payWay: r.payWay ?? '',
-        amount: r.amount ?? '0',
-        realAmount: r.realAmount ?? '0',
-      }),
+      toForm: payLogToForm,
       setEditing,
       setForm,
       setErr,
@@ -114,12 +96,14 @@ export default function EduFinancePage() {
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)
-    if (!form.userUuid.trim()) return setErr(t('userUuidRequired'))
-    if (!form.outBillOn) return setErr(t('outBillOnRequired'))
+    if (!/^\d+$/.test(form.payId.trim()) || Number(form.payId) < 1)
+      return setErr(t('payIdInvalid'))
+    if (!form.action.trim()) return setErr(t('actionRequired'))
+    if (form.action.trim().length > 32) return setErr(t('actionTooLong'))
     saveMut.mutate()
   }
   function handleExport() {
-    exportAllFromApi(API, `coursePayLog_${Date.now()}`, EXPORT_COLS, t, { params: q }).then((ok) =>
+    exportAllFromApi(API, `coursePayLog_${Date.now()}`, EXPORT_COLS, t, { params: { ...q } }).then((ok) =>
       toast[ok ? 'success' : 'error'](ok ? t('exportSuccess') : t('exportFailed')),
     )
   }
@@ -127,9 +111,22 @@ export default function EduFinancePage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
-  const allChecked = rows.length > 0 && rows.every((r) => ids.includes(r.id))
-  const toggleAll = makeToggleAllHandler(allChecked, rows.map((r) => r.id), setIds)
+  const allChecked = rows.length > 0 && rows.every((r) => ids.includes(String(r.id)))
+  const toggleAll = makeToggleAllHandler(
+    allChecked,
+    rows.map((r) => String(r.id)),
+    setIds,
+  )
   const toggleOne = makeToggleOneHandler(setIds)
+  function changePage(next: number) {
+    setIds([])
+    setPage(next)
+  }
+  function patchQ(patch: Partial<PayLogSearch>) {
+    setQ((s) => ({ ...s, ...patch }))
+    setIds([])
+    setPage(1)
+  }
 
   return (
     <AdminPageContainer>
@@ -142,12 +139,10 @@ export default function EduFinancePage() {
       </div>
       <PayLogFilter
         q={q}
-        onQChange={(patch) => {
-          setQ({ ...q, ...patch })
-          setPage(1)
-        }}
+        onQChange={patchQ}
         onReset={() => {
-          setQ({ userUuid: '', courseId: '', videoId: '', outBillOn: '', payWay: '' })
+          setQ(EMPTY_SEARCH)
+          setIds([])
           setPage(1)
         }}
         onCreate={openCreate}
@@ -184,8 +179,8 @@ export default function EduFinancePage() {
         pageLabel={t('pageInfo', { page, totalPages })}
         prevLabel={t('prevPage')}
         nextLabel={t('nextPage')}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onPrev={() => changePage(Math.max(1, page - 1))}
+        onNext={() => changePage(Math.min(totalPages, page + 1))}
       />
       <PayLogDialog
         open={open}
