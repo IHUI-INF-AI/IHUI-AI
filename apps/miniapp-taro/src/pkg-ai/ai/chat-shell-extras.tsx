@@ -701,7 +701,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             {pendingQuestion.prompt}
           </Text>
           {pendingQuestion.options.map((o: { id: string; label: string }) => (
-            <View
+            <Button variant="bare" className="justify-start"
               key={o.id}
               hoverClass="opacity-60"
               onClick={() => {
@@ -721,9 +721,9 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               <Text style={{ fontSize: taroType.body.fontSize, color: 'var(--color-foreground)' }}>
                 {o.label}
               </Text>
-            </View>
+            </Button>
           ))}
-          <View
+          <Button variant="bare" className="justify-start"
             hoverClass="opacity-60"
             onClick={() => {
               // 2026-11-13 修:旧实现只在前端清卡片,服务端那条流仍在等答复(等满超时)。
@@ -741,7 +741,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
                   : '可自行输入,也可关闭'
                 : '关闭'}
             </Text>
-          </View>
+          </Button>
         </View>
       ) : null}
       {reasoningPopupVisible ? (

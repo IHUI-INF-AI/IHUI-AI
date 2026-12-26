@@ -12,6 +12,7 @@ import { FONT_WEIGHTS, RADIUS_CSS_PX, taroType } from '@ihui/design-tokens'
 import { WEB_BASE_URL } from '@/constants/web-portal'
 import ThemeRoot from '@/components/ThemeRoot'
 import { navigateToWebView } from '@/utils/open-webview'
+import Button from '@/components/Button'
 
 /**
  * 小程序「公司」一级入口（2026-12-09 李总定稿）。
@@ -70,7 +71,7 @@ export default function CompanyPage() {
           {COMPANY_DEPARTMENT_META.length} 个部门 · 全公司能力入口 · 原有页面与入口全部保留
         </Text>
 
-        <View
+        <Button variant="bare" className="justify-center"
           onClick={() => navigateToWebView(`${WEB_BASE_URL}/company`, '我的公司')}
           style={{
             background: 'var(--color-brand-accent-deep, #4a7a96)',
@@ -84,10 +85,10 @@ export default function CompanyPage() {
           }}
         >
           进入完整公司大厅
-        </View>
+        </Button>
 
         {DEPARTMENTS.map((department) => (
-          <View
+          <Button variant="bare" className="flex-col items-stretch justify-start"
             key={department.id}
             onClick={() =>
               void Taro.navigateTo({
@@ -116,7 +117,7 @@ export default function CompanyPage() {
             >
               {department.cardSummary}
             </Text>
-          </View>
+          </Button>
         ))}
       </View>
     </ThemeRoot>

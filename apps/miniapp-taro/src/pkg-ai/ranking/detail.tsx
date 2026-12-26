@@ -299,8 +299,8 @@ export default function RankingDetailPage() {
 
           {/* 官方网址(点击复制 + "点击复制"提示) */}
           {data.url ? (
-            <View
-              className="field-card"
+            <Button variant="bare"
+              className="field-card flex-col items-stretch justify-start"
               onClick={() => onCopyUrl(data.url!)}
               hoverClass="opacity-60"
             >
@@ -309,7 +309,7 @@ export default function RankingDetailPage() {
                 <Text className="field-value link-value">{data.url}</Text>
               </View>
               <Text className="copy-hint">{tt('ranking.detail.copyHint', '点击复制')}</Text>
-            </View>
+            </Button>
           ) : null}
 
           {/* 详细介绍文本:context(RN contextBox 形态) */}

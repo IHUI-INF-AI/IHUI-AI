@@ -1091,7 +1091,7 @@ export default function UserIndex() {
               </Button>
             </View>
           ) : (
-            <View className="flex items-center" hoverClass="opacity-60" onClick={goLogin}>
+            <Button variant="bare" className="flex items-center justify-start" hoverClass="opacity-60" onClick={goLogin}>
               <Image
                 className="w-[120rpx] h-[120rpx] rounded-md"
                 src={defaultAvatar}
@@ -1105,7 +1105,7 @@ export default function UserIndex() {
                   {t('user.loginHint')}
                 </Text>
               </View>
-            </View>
+            </Button>
           )}
         </View>
 
@@ -1231,7 +1231,7 @@ export default function UserIndex() {
         {!isshow ? (
           <View className="membership-benefits-container mx-[20rpx] mt-[16rpx] mb-none">
             {/* 折叠头:点击展开/收起(对齐 RN membershipHeaderText + membershipArrow) */}
-            <View
+            <Button variant="bare"
               className="membership-benefits-header"
               hoverClass="opacity-60"
               onClick={toggleBenefits}
@@ -1247,7 +1247,7 @@ export default function UserIndex() {
                   color="var(--color-muted-foreground)"
                 />
               </View>
-            </View>
+            </Button>
             {/* 会员权益内容（对齐原项目 membership-benefits-content v-show="showMembershipBenefits"） */}
             {showBenefits ? (
               <View className="membership-benefits-content">
@@ -1491,9 +1491,9 @@ export default function UserIndex() {
         <View className="mx-[20rpx] my-[24rpx] py-[28rpx]">
           <View className="flex">
             {quickEntries.map((entry) => (
-              <View
+              <Button variant="bare"
                 key={entry.path}
-                className="flex-1 flex flex-col items-center"
+                className="flex-1 flex flex-col items-center justify-start"
                 hoverClass="opacity-60"
                 onClick={() => goPage(entry.path)}
               >
@@ -1503,7 +1503,7 @@ export default function UserIndex() {
                   'w-[44rpx] h-[44rpx]',
                 )}
                 <Text className="mt-[6rpx] text-label text-foreground">{t(entry.key)}</Text>
-              </View>
+              </Button>
             ))}
           </View>
         </View>
@@ -1511,7 +1511,7 @@ export default function UserIndex() {
         {/* 功能列表 */}
         <View className="mx-[20rpx] my-[24rpx] overflow-hidden">
           {menus.map((item, idx) => (
-            <View
+            <Button variant="bare"
               key={item.path ?? item.webPath}
               className={`flex items-center px-[32rpx] py-[32rpx] ${
                 idx < menus.length - 1 ? 'mb-[8rpx]' : ''
@@ -1526,7 +1526,7 @@ export default function UserIndex() {
               <Text className="text-body-sm leading-[normal] text-[var(--color-brand-accent-deep)]">
                 {'>'}
               </Text>
-            </View>
+            </Button>
           ))}
         </View>
 

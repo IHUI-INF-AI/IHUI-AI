@@ -214,9 +214,9 @@ export function HistoryDrawer({
       {histories.length ? (
         <ScrollView scrollY className="history-list">
           {histories.map((h) => (
-            <View
+            <Button variant="bare"
               key={h.id}
-              className="history-item"
+              className="history-item flex-col items-stretch justify-start"
               onClick={() => onSelect(h)}
               hoverClass="opacity-60"
             >
@@ -225,7 +225,7 @@ export function HistoryDrawer({
               </Text>
               <Text className="history-item-preview">{h.preview}</Text>
               <Text className="history-item-time">{formatHistoryTime(h.timestamp)}</Text>
-            </View>
+            </Button>
           ))}
         </ScrollView>
       ) : (

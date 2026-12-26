@@ -177,7 +177,7 @@ export default function UserInfoCard({
           </Text>
         </Button>
       ) : (
-        <View hoverClass="opacity-85" onClick={onClick}>
+        <Button variant="bare" className="flex-col items-stretch justify-start" hoverClass="opacity-85" onClick={onClick}>
           <View className="flex items-center" style={HEADER_GAP_STYLE}>
             {/* 头像:有 avatar 用 avatar,无则用原项目默认头像 daixaodiming.png(可点击编辑) */}
             {/* 头像半径 = 2xl(16),与 RN 两份实现(features/cards 的 avatar/avatarImg、
@@ -284,7 +284,7 @@ export default function UserInfoCard({
 
               {/* ===== 成长值进度条(对齐原项目 growth-bar:外层灰底 + 内层渐变填充)===== */}
               {showGrowthBar ? (
-                <View style={ROW_MARGIN_STYLE} onClick={onOpenLevel} hoverClass="opacity-85">
+                <Button variant="bare" className="flex-col items-stretch justify-start" style={ROW_MARGIN_STYLE} onClick={onOpenLevel} hoverClass="opacity-85">
                   <View className="flex items-center justify-between mb-xs">
                     <Text className="text-muted-foreground" style={SMALL_FONT_STYLE}>
                       {tt('member.index.growth', '成长值')}
@@ -312,7 +312,7 @@ export default function UserInfoCard({
                       }}
                     />
                   </View>
-                </View>
+                </Button>
               ) : null}
 
               {/* ===== 操作按钮行(对齐原项目:开通会员 / 退订 / 充值)===== */}
@@ -380,7 +380,7 @@ export default function UserInfoCard({
               </View>
             </View>
           </View>
-        </View>
+        </Button>
       )}
     </View>
   )

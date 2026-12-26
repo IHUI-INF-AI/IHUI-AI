@@ -38,6 +38,7 @@ import {
   type ToolCallView,
 } from './cards/types'
 import './task-status-bar.css'
+import Button from '@/components/Button'
 
 interface TaskStatusBarProps {
   /** 最后一条 assistant 消息的 aiCards(SSE 事件累积写入;undefined = 尚无卡片数据) */
@@ -136,8 +137,8 @@ export default function TaskStatusBar({ cards, isStreaming }: TaskStatusBarProps
       data-kind={view.kind}
       data-expanded={open ? 'true' : 'false'}
     >
-      <View
-        className={view.active ? 'task-status-bar-card is-active' : 'task-status-bar-card'}
+      <Button variant="bare"
+        className={`${view.active ? 'task-status-bar-card is-active' : 'task-status-bar-card'} flex-col items-stretch justify-start`}
         hoverClass="tsb-hover"
         onClick={() => setUserOpen(!open)}
       >
@@ -184,7 +185,7 @@ export default function TaskStatusBar({ cards, isStreaming }: TaskStatusBarProps
             ))}
           </View>
         ) : null}
-      </View>
+      </Button>
     </View>
   )
 }
