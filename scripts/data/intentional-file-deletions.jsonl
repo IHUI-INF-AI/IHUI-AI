@@ -18358,3 +18358,4 @@
 {"path":"docs/audits/streaming-audit-2026-11/F-streamchat.md","reason":"回潮根治合并后历史删除补齐登记(2026-12-26 推送门完备性补录,原文件早已不在主线树)"}
 {"path":"docs/audits/streaming-audit-2026-11/G-codexpp-benchmark.md","reason":"回潮根治合并后历史删除补齐登记(2026-12-26 推送门完备性补录,原文件早已不在主线树)"}
 {"path":"packages/database/drizzle/meta/0295_snapshot.json","reason":"回潮根治合并后历史删除补齐登记(2026-12-26 推送门完备性补录,原文件早已不在主线树)"}
+{"path":"apps/miniapp-taro/src/pkg-user/docs/index.tsx","reason":"小程序用户端旧文档页已随社区首屏统一重构移除，不再恢复"}

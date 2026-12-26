@@ -952,6 +952,30 @@ export function AiWorkflowTab({
 
   const scanning = analyzeMutation.isPending
   const saving = saveMutation.isPending
+  const nextStep = workflow?.steps.find((s) => s.key === workflow.nextStepKey) ?? null
+  const overdueCount = workflow?.metrics.overdueTaskCount ?? 0
+  const dueDate = workflow?.metrics.currentDueDate ?? null
+  let dueInfo: { text: string; overdue: boolean } | null = null
+  if (dueDate) {
+    const matched = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dueDate)
+    if (matched) {
+      const now = new Date()
+      const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+      const dueUtc = Date.UTC(Number(matched[1]), Number(matched[2]) - 1, Number(matched[3]))
+      const days = Math.round((dueUtc - todayUtc) / 86400000)
+      dueInfo = {
+        text:
+          days < 0
+            ? `最近截止 ${dueDate}（已逾期 ${-days} 天）`
+            : days === 0
+              ? `今天截止 ${dueDate}`
+              : `最近截止 ${dueDate}（还剩 ${days} 天）`,
+        overdue: days < 0,
+      }
+    } else {
+      dueInfo = { text: `最近截止 ${dueDate}`, overdue: false }
+    }
+  }
 
   const updateDraft = <K extends keyof InvoiceDraft>(key: K, value: InvoiceDraft[K]) => {
     setDraft((prev) => (prev ? { ...prev, [key]: value } : prev))
@@ -1017,7 +1041,7 @@ export function AiWorkflowTab({
             <div className="rounded-lg border border-line-container bg-muted/20 p-3">
               <div className="flex items-start gap-2">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">{workflow.headline}</p>
                   <div className="mt-2 flex flex-wrap gap-1">
                     {workflow.profileBadges.map((badge) => (
@@ -1028,8 +1052,38 @@ export function AiWorkflowTab({
                         {badge}
                       </span>
                     ))}
+                    {overdueCount > 0 && (
+                      <span className="rounded-md bg-destructive/10 px-2 py-0.5 text-size-caption font-medium text-destructive">
+                        有 {overdueCount} 项申报已逾期
+                      </span>
+                    )}
+                    {dueInfo && (
+                      <span
+                        className={`rounded-md px-2 py-0.5 text-size-caption font-medium ${
+                          dueInfo.overdue
+                            ? 'bg-destructive/10 text-destructive'
+                            : 'bg-primary/10 text-primary'
+                        }`}
+                      >
+                        {dueInfo.text}
+                      </span>
+                    )}
                   </div>
                 </div>
+                {nextStep && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="shrink-0"
+                    onClick={() =>
+                      document
+                        .getElementById(`fin-workflow-step-${nextStep.key}`)
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                    }
+                  >
+                    定位当前步骤
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -1353,6 +1407,7 @@ export function AiWorkflowTab({
               {workflow.steps.map((step, index) => (
                 <div
                   key={step.key}
+                  id={`fin-workflow-step-${step.key}`}
                   className={`rounded-lg border p-3 ${STATUS_STYLE[step.status]}`}
                 >
                   <div className="flex items-start gap-2">

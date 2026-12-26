@@ -28,6 +28,8 @@ interface QrCodeLoginProps {
    * - 保留二维码面板的恒白底(暗色主题下也能扫码)
    */
   embed?: boolean
+  /** 独立扫码页的 App 扫码成功收尾(由调用方负责跳转)；弹窗模式不传 */
+  onAppQrSuccess?: () => void
 }
 
 function isQrPlatform(p: ThirdPartyPlatform): p is QrPlatform {
@@ -53,7 +55,12 @@ function isQrPlatform(p: ThirdPartyPlatform): p is QrPlatform {
  * 各厂商未配置(appId / agentId / redirectUri 任一缺失)时显示"未配置"提示,
  * 不会渲染二维码。
  */
-export function QrCodeLogin({ platform, refreshKey, embed = false }: QrCodeLoginProps) {
+export function QrCodeLogin({
+  platform,
+  refreshKey,
+  embed = false,
+  onAppQrSuccess,
+}: QrCodeLoginProps) {
   const t = useTranslations()
   // 2026-12-04 回调:本站 App 面板会建会话并把 agreementAccepted 写进扫码会话,
   // 这就是一次个人信息收集 —— 必须先由访客点"同意并继续",不能由组件代填 true。
@@ -70,7 +77,7 @@ export function QrCodeLogin({ platform, refreshKey, embed = false }: QrCodeLogin
     <div className={embed ? 'w-full [&>div]:!border-0' : 'w-full'}>
       {platform === 'app' &&
         (appAgreed ? (
-          <AppQrPanel refreshKey={refreshKey} agreementAccepted />
+          <AppQrPanel refreshKey={refreshKey} agreementAccepted onSuccess={onAppQrSuccess} />
         ) : (
           <div className="mx-auto flex aspect-square w-full max-w-[300px] flex-col items-center justify-center gap-3 rounded-xl bg-card px-4 text-center shadow-elevation-sm">
             <p className="text-label leading-5 text-muted-foreground">

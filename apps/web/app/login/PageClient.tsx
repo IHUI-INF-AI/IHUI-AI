@@ -96,7 +96,14 @@ export default function LoginPageClient() {
 
   // QR 模式(嵌入或完整面板):按需加载独立分包;普通软路由不下载二维码代码。
   if (isQrMode) {
-    return <LoginQrPanel platform={platformParam} refreshKey={refreshKey} embed={embed} />
+    return (
+      <LoginQrPanel
+        platform={platformParam}
+        refreshKey={refreshKey}
+        embed={embed}
+        redirect={redirect}
+      />
+    )
   }
 
   return null
