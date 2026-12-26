@@ -52,10 +52,16 @@ interface FinBankAccount {
 }
 
 /** 票据与对账(2026-11-23 补):发票台账 / 银行账户与流水 / 自动匹配。 */
-export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
+export function DocsTab({
+  ledgers,
+  initialLedgerId,
+}: {
+  ledgers: FinLedger[]
+  initialLedgerId?: string
+}) {
   const t = useTranslations('finAccounting')
   const qc = useQueryClient()
-  const [ledgerId, setLedgerId] = React.useState('')
+  const [ledgerId, setLedgerId] = React.useState(initialLedgerId ?? '')
   const ledger = ledgers.find((l) => l.id === ledgerId)
   const period = ledger?.currentPeriod ?? ''
 

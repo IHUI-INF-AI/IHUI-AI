@@ -47,10 +47,16 @@ interface ReviewSummary {
 }
 
 /** 凭证返工作业:红冲 / 删除 / 改摘要与日期 / 批量过账 / 复核汇总 / 余额重算 */
-export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
+export function VoucherOpsTab({
+  ledgers,
+  initialLedgerId,
+}: {
+  ledgers: FinLedger[]
+  initialLedgerId?: string
+}) {
   const t = useTranslations('finAccounting')
   const qc = useQueryClient()
-  const [ledgerId, setLedgerId] = React.useState('')
+  const [ledgerId, setLedgerId] = React.useState(initialLedgerId ?? '')
   const [period, setPeriod] = React.useState('')
   const [selected, setSelected] = React.useState<string[]>([])
   const [acting, setActing] = React.useState<{ kind: 'reverse' | 'delete'; id: string } | null>(

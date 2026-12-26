@@ -32,10 +32,16 @@ interface AccountRow {
 const STANDARDS = ['small_business', 'general'] as const
 const LEDGER_STATUSES = ['active', 'paused', 'closed'] as const
 
-export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
+export function LedgerOpsCard({
+  ledgers,
+  initialLedgerId,
+}: {
+  ledgers: FinLedger[]
+  initialLedgerId?: string
+}) {
   const t = useTranslations('finAccounting')
   const qc = useQueryClient()
-  const [ledgerId, setLedgerId] = React.useState('')
+  const [ledgerId, setLedgerId] = React.useState(initialLedgerId ?? '')
   const [name, setName] = React.useState('')
   const [standard, setStandard] = React.useState<string>('small_business')
   const [status, setStatus] = React.useState<string>('active')

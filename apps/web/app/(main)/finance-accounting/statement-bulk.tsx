@@ -40,11 +40,19 @@ interface VoucherRow {
   summary: string | null
 }
 
-export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
+export function StatementBulkCard({
+  ledgers,
+  initialLedgerId,
+  initialPeriod,
+}: {
+  ledgers: FinLedger[]
+  initialLedgerId?: string
+  initialPeriod?: string
+}) {
   const t = useTranslations('finAccounting')
   const qc = useQueryClient()
-  const [ledgerId, setLedgerId] = React.useState('')
-  const [period, setPeriod] = React.useState(curMonth())
+  const [ledgerId, setLedgerId] = React.useState(initialLedgerId ?? '')
+  const [period, setPeriod] = React.useState(initialPeriod || curMonth())
   const [selected, setSelected] = React.useState<string[]>([])
   const [voucherId, setVoucherId] = React.useState('')
 

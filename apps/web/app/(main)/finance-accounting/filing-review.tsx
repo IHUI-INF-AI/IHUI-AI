@@ -60,10 +60,16 @@ interface FilingTask {
   dueDate: string
 }
 
-export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
+export function FilingReturnReview({
+  clients,
+  initialClientId,
+}: {
+  clients: FinClient[]
+  initialClientId?: string
+}) {
   const t = useTranslations('finAccounting')
   const qc = useQueryClient()
-  const [clientId, setClientId] = React.useState('')
+  const [clientId, setClientId] = React.useState(initialClientId ?? '')
   const [taskId, setTaskId] = React.useState('')
   const [formCode, setFormCode] = React.useState('')
   const [rejecting, setRejecting] = React.useState<string | null>(null)

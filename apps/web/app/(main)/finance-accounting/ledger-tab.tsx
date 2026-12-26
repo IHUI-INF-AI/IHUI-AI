@@ -61,10 +61,16 @@ interface QuickLine {
 }
 
 /** 账套基础数据(2026-11-23 补):科目表 / 期初余额 / 快速凭证录入。 */
-export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
+export function LedgerTab({
+  ledgers,
+  initialLedgerId,
+}: {
+  ledgers: FinLedger[]
+  initialLedgerId?: string
+}) {
   const t = useTranslations('finAccounting')
   const qc = useQueryClient()
-  const [ledgerId, setLedgerId] = React.useState('')
+  const [ledgerId, setLedgerId] = React.useState(initialLedgerId ?? '')
   const ledger = ledgers.find((l) => l.id === ledgerId)
   const period = ledger?.currentPeriod ?? ''
 

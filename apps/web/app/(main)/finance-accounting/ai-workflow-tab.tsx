@@ -30,7 +30,11 @@ type WorkflowStatus = 'done' | 'active' | 'todo' | 'warning'
 type WorkflowTabKey =
   'clients' | 'ledger' | 'vouchers' | 'docs' | 'reports' | 'taxprofile' | 'tax' | 'gap'
 
-type WorkflowNavContext = { ledgerId?: string | null; period?: string | null }
+type WorkflowNavContext = {
+  clientId?: string | null
+  ledgerId?: string | null
+  period?: string | null
+}
 
 interface WorkflowStep {
   key: string
@@ -528,11 +532,12 @@ export function AiWorkflowTab({
   const goToTab = React.useCallback(
     (target: WorkflowTabKey) => {
       onNavigate?.(target, {
+        clientId: clientId || workflow?.clientId || null,
         ledgerId: activeLedgerId || null,
         period: workflow?.period ?? null,
       })
     },
-    [onNavigate, activeLedgerId, workflow?.period],
+    [onNavigate, clientId, activeLedgerId, workflow?.clientId, workflow?.period],
   )
   const pendingPrefillCount = workflow?.metrics.pendingPrefillCount ?? 0
   const approvedReturnCount = workflow?.metrics.approvedReturnCount ?? 0
