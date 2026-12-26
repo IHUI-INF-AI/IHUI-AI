@@ -244,6 +244,90 @@ function extractSize(tag) {
   const m = tag.match(/\bsize\s*=\s*"([^"]*)"/) || tag.match(/\bsize\s*=\s*\{\s*'([^']*)'\s*\}/)
   return m ? m[1] : null
 }
+
+// ─────────────── 尺寸抵消冲突判据(2026-12-27 发送按钮 32×16 塌陷根治) ───────────────
+// 立因:12-26「按钮统一收编」把原生 <button> 换成 <Button variant="bare"> 时,为抵消
+// Button 默认档(h-9 px-4 py-2 gap-2)在 className 里塞了 `h-auto px-0 py-0 gap-0 justify-start`。
+// 但图标方块的 h-8/justify-center 来自 ICON_BUTTON_ACTION_BASE_CLASS 常量,经 tailwind-merge
+// 后 `h-auto` 把 h-8 吃掉(只余 w-8)→ 按钮塌成 32×16 扁条,`justify-start` 把箭头推偏。
+// 既有 extractClasses 只认单引号字面量,模板串/双引号/常量引用全漏,故新增宽松取词函数;
+// 不改 extractClasses 的既有语义(避免全仓存量判据瞬时漂移成恒红门)。
+const FIXED_H_RE = /^h-(7|8|9|10|11|12|\[.+\])$/
+const FIXED_W_RE = /^w-(7|8|9|10|11|12|\[.+\])$/
+const ICON_BUTTON_SIZE_CONST_RE =
+  /\b(ICON_BUTTON_(?:ACTION_BASE_CLASS|BASE_CLASS|SIZE|SIZES|SIZE_ALIAS)|iconButtonClasses)\b/
+
+/** 取 <Button> 开标签里 className 的原始表达式片段(双引号 / 单引号 / {...} 配平 / 模板串) */
+function extractClassNameChunks(tag) {
+  const chunks = []
+  let i = 0
+  while (i < tag.length) {
+    const idx = tag.indexOf('className', i)
+    if (idx < 0) break
+    // 词边界:避免命中 data-className 之类
+    const prev = idx === 0 ? '' : tag[idx - 1]
+    if (/[A-Za-z0-9_-]/.test(prev)) {
+      i = idx + 9
+      continue
+    }
+    let j = idx + 'className'.length
+    while (j < tag.length && /\s/.test(tag[j])) j++
+    if (tag[j] !== '=') {
+      i = j
+      continue
+    }
+    j++
+    while (j < tag.length && /\s/.test(tag[j])) j++
+    if (tag[j] === '"' || tag[j] === "'") {
+      const q = tag[j]
+      const end = tag.indexOf(q, j + 1)
+      if (end < 0) break
+      chunks.push(tag.slice(j + 1, end))
+      i = end + 1
+    } else if (tag[j] === '{') {
+      let depth = 0
+      let k = j
+      let quote = null
+      while (k < tag.length) {
+        const c = tag[k]
+        if (quote) {
+          if (c === '\\') k++
+          else if (c === quote) quote = null
+        } else if (c === '"' || c === "'" || c === '`') quote = c
+        else if (c === '{') depth++
+        else if (c === '}') {
+          depth--
+          if (depth === 0) {
+            k++
+            break
+          }
+        }
+        k++
+      }
+      chunks.push(tag.slice(j + 1, k - 1))
+      i = k
+    } else {
+      i = j
+    }
+  }
+  return chunks
+}
+
+/** className 表达式里的字面量类名(模板串插值 ${...} 先剥掉;单双引号串全收) */
+function extractLooseClassTokens(tag) {
+  const out = []
+  for (const chunk of extractClassNameChunks(tag)) {
+    const local = []
+    for (const m of chunk.matchAll(/(['"`])((?:\\.|(?!\1)[\s\S])*?)\1/g)) {
+      const body = m[2].replace(/\$\{[^}]*\}/g, ' ')
+      local.push(...body.split(/\s+/))
+    }
+    // 裸 className="..." 的片段本身没有引号(外层引号已被 extractClassNameChunks 剥掉)
+    if (local.length === 0) local.push(...chunk.replace(/\$\{[^}]*\}/g, ' ').split(/\s+/))
+    out.push(...local)
+  }
+  return out.filter(Boolean)
+}
 /** 豁免文件:button.tsx 定义本体、测试目录/测试文件(与旧版逐字同口径) */
 function isScannedFile(rel) {
   if (rel === EXCLUDE_FILE) return false
@@ -272,8 +356,41 @@ function collectViolationsInSource(src, validSizes, rel = '<memory>') {
       size !== null && !validSizes.has(size)
         ? [`size="${size}" 不在档位表 ${[...validSizes].join('/')}`]
         : []
-    if (bad.length || badSize.length) {
-      violations.push({ file: rel, line: lineOf(masked, m.index), bad: [...bad, ...badSize] })
+    // 尺寸抵消冲突族(宽松取词,覆盖模板串/双引号/常量引用;先剥标签内注释,防注释里的
+    // h-auto/justify-start 示例被当代码判红)
+    const cleanTag = maskComments(tag)
+    const looseClasses = extractLooseClassTokens(cleanTag)
+    const fixedH = [...new Set(looseClasses.filter((c) => FIXED_H_RE.test(c)))]
+    const fixedW = [...new Set(looseClasses.filter((c) => FIXED_W_RE.test(c)))]
+    const hasHAuto = looseClasses.includes('h-auto')
+    const hasWAuto = looseClasses.includes('w-auto')
+    const iconSize = typeof size === 'string' && size.startsWith('icon-')
+    const usesIconConst = ICON_BUTTON_SIZE_CONST_RE.test(extractClassNameChunks(cleanTag).join(' '))
+    const conflict = []
+    if (hasHAuto && fixedH.length)
+      conflict.push(
+        `h-auto 与 ${fixedH.join('/')} 并存(抵消类按书写顺序吃掉固定高度→塌成扁条;固定高度改走 size 档位)`,
+      )
+    if (hasWAuto && fixedW.length)
+      conflict.push(
+        `w-auto 与 ${fixedW.join('/')} 并存(抵消类按书写顺序吃掉固定宽度;固定宽度改走 size 档位)`,
+      )
+    if (iconSize && hasHAuto)
+      conflict.push(`size="${size}" 与 className 的 h-auto 冲突(h-auto 吃掉档位高度→塌成扁条)`)
+    if (iconSize && looseClasses.includes('justify-start'))
+      conflict.push(`size="${size}" 的图标钮被 className 的 justify-start 推偏(图标须居中)`)
+    if (usesIconConst)
+      conflict.push(
+        'className 引用 ICON_BUTTON_* 尺寸常量(Button 尺寸必须走 size 档位;常量只给原生 <button>/<IconButton>)',
+      )
+    if (usesIconConst && looseClasses.includes('justify-start'))
+      conflict.push('justify-start 会盖掉图标常量里的 justify-center(图标被推到左侧)')
+    if (bad.length || badSize.length || conflict.length) {
+      violations.push({
+        file: rel,
+        line: lineOf(masked, m.index),
+        bad: [...bad, ...conflict, ...badSize],
+      })
     }
   }
   return violations
@@ -625,6 +742,58 @@ async function runSelfTest() {
       ).length === 0,
     )
 
+    // ── 8 尺寸抵消冲突族(2026-12-27 发送按钮塌成 32×16 扁条根治,正反成对) ──
+    const FIX_SQUASH = `export const S = () => <Button variant="bare" className={cn(ICON_BUTTON_ACTION_BASE_CLASS, 'h-auto px-0 py-0 gap-0 justify-start')} />`
+    const squashVio = collectViolationsInSource(FIX_SQUASH, new Set(['icon-sm']))
+    ck(
+      '抵消冲突:ICON_BUTTON_ACTION_BASE_CLASS + h-auto/justify-start 收编形态必红(常量与推偏均点名)',
+      squashVio.length === 1 &&
+        squashVio[0].bad.some((b) => b.includes('ICON_BUTTON_*')) &&
+        squashVio[0].bad.some((b) => b.includes('justify-start')),
+    )
+    ck(
+      '抵消冲突:h-auto 与 h-7 并存(模板串形态)必红',
+      collectViolationsInSource(
+        '<Button variant="bare" className={`h-auto inline-flex h-7 px-2`} />',
+        new Set(['icon-sm']),
+      ).some((v) => v.bad.some((b) => b.includes('h-auto') && b.includes('h-7'))),
+    )
+    ck(
+      '抵消冲突:size="icon-sm" + className 的 h-auto 必红',
+      collectViolationsInSource(
+        `<Button variant="bare" size="icon-sm" className="h-auto px-0 py-0" />`,
+        new Set(['icon-sm']),
+      ).some((v) => v.bad.some((b) => b.includes('h-auto') && b.includes('扁条'))),
+    )
+    ck(
+      '抵消冲突:size="icon-sm" + className 的 justify-start 必红',
+      collectViolationsInSource(
+        `<Button variant="bare" size="icon-sm" className="justify-start" />`,
+        new Set(['icon-sm']),
+      ).some((v) => v.bad.some((b) => b.includes('justify-start'))),
+    )
+    ck(
+      '抵消冲突对照:size="icon-sm" + 纯颜色 className(32×32 修复终态)必绿',
+      collectViolationsInSource(
+        `<Button variant="bare" size="icon-sm" className="bg-cta text-cta-foreground hover:bg-cta/90" />`,
+        new Set(['icon-sm']),
+      ).length === 0,
+    )
+    ck(
+      '抵消冲突:标签内注释里的 h-auto 示例不判红(先剥注释只判代码面)',
+      collectViolationsInSource(
+        `<Button variant="bare" size="icon-sm"\n // 禁写 h-auto / justify-start\n className="bg-cta" />`,
+        new Set(['icon-sm']),
+      ).length === 0,
+    )
+    ck(
+      '抵消冲突对照:文本按钮 h-auto px-0 py-0 gap-0 justify-start(无固定尺寸/无图标档/无常量)仍放行',
+      collectViolationsInSource(
+        `<Button variant="bare" className="h-auto px-0 py-0 gap-0 justify-start text-primary" />`,
+        new Set(['icon-sm']),
+      ).length === 0,
+    )
+
     // ── 6 动态档位解析:双向探针(防"动态解析其实没生效、回落到硬编码兜底表") ──
     ck(
       '探针①:夹具独有档位 zz-mega 被 loadValidSizes 认出(兜底表无此档,回退即红)',
@@ -797,6 +966,8 @@ export const __test__ = {
   extractTag,
   extractClasses,
   extractSize,
+  extractClassNameChunks,
+  extractLooseClassTokens,
   isScannedFile,
   collectViolationsInSource,
   scanTree,
