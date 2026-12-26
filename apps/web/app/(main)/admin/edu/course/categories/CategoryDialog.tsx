@@ -5,7 +5,6 @@
 'use client'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ImageUpload } from '@/components/form/ImageUpload'
 import { selectClass } from '@/lib/edu'
 import {
   Dialog,
@@ -63,6 +62,7 @@ export function CategoryDialog({
               <Label htmlFor="cd-code">{t('dialog.codeRequired')}</Label>
               <Input
                 id="cd-code"
+                maxLength={50}
                 value={form.code}
                 onChange={(e) => onFormChange({ code: e.target.value })}
               />
@@ -71,6 +71,7 @@ export function CategoryDialog({
               <Label htmlFor="cd-name">{t('dialog.name')}</Label>
               <Input
                 id="cd-name"
+                maxLength={100}
                 value={form.name}
                 onChange={(e) => onFormChange({ name: e.target.value })}
               />
@@ -79,6 +80,7 @@ export function CategoryDialog({
               <Label htmlFor="cd-prentId">{t('dialog.prentId')}</Label>
               <Input
                 id="cd-prentId"
+                inputMode="numeric"
                 value={form.prentId}
                 onChange={(e) => onFormChange({ prentId: e.target.value })}
               />
@@ -87,6 +89,7 @@ export function CategoryDialog({
               <Label htmlFor="cd-typeId">{t('dialog.typeIdRequired')}</Label>
               <Input
                 id="cd-typeId"
+                maxLength={50}
                 value={form.typeId}
                 onChange={(e) => onFormChange({ typeId: e.target.value })}
               />
@@ -97,6 +100,7 @@ export function CategoryDialog({
                 id="cd-sort"
                 type="number"
                 min="0"
+                step="1"
                 value={form.sort}
                 onChange={(e) => onFormChange({ sort: e.target.value })}
               />
@@ -114,17 +118,6 @@ export function CategoryDialog({
               </Select>
             </div>
           </div>
-          <div className="space-y-2">
-            <Label>{t('dialog.image')}</Label>
-            <ImageUpload value={form.img} onChange={(v) => onFormChange({ img: v as string })} />
-          </div>
-          <div className="space-y-2">
-            <Label>{t('dialog.buttonImage')}</Label>
-            <ImageUpload
-              value={form.butImg}
-              onChange={(v) => onFormChange({ butImg: v as string })}
-            />
-          </div>
           <FormDialogFooter
             pending={pending}
             onCancel={onClose}
@@ -136,4 +129,3 @@ export function CategoryDialog({
     </Dialog>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4,13 +4,14 @@
 
 'use client'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import Image from 'next/image'
 import { Edit, FolderTree } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Checkbox } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { Tooltip } from '@/components/feedback'
+import { cn } from '@/lib/utils'
 import { PERM } from './helpers'
 import type { Category } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -19,6 +20,7 @@ interface Props {
   rows: Category[]
   isLoading: boolean
   error: Error | null
+  onRetry?: () => void
   ids: string[]
   allChecked: boolean
   onToggleAll: () => void
@@ -32,6 +34,7 @@ export function CategoryTable({
   rows,
   isLoading,
   error,
+  onRetry,
   ids,
   allChecked,
   onToggleAll,
@@ -41,6 +44,16 @@ export function CategoryTable({
   deletePending,
 }: Props) {
   const t = useTranslations('admin.edu.course.categories')
+  if (error) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
@@ -64,7 +77,7 @@ export function CategoryTable({
     {
       key: 'c4',
       title: t('column.name'),
-      render: (r) => <>{r.name}</>,
+      render: (r) => <>{r.name || '-'}</>,
     },
     {
       key: 'c5',
@@ -78,54 +91,27 @@ export function CategoryTable({
     },
     {
       key: 'c7',
-      title: t('column.image'),
+      title: t('column.status'),
       render: (r) => (
-        <>
-          {r.img ? (
-            <Image
-              src={r.img}
-              alt=""
-              width={40}
-              height={40}
-              className="h-10 w-10 rounded object-cover"
-            />
-          ) : (
-            '-'
+        <span
+          className={cn(
+            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+            r.isInvalid === 1
+              ? 'bg-muted text-muted-foreground'
+              : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
           )}
-        </>
+        >
+          {r.isInvalid === 1 ? t('dialog.invalid') : t('dialog.valid')}
+        </span>
       ),
     },
     {
       key: 'c8',
-      title: t('column.buttonImage'),
-      render: (r) => (
-        <>
-          {r.butImg ? (
-            <Image
-              src={r.butImg}
-              alt=""
-              width={40}
-              height={40}
-              className="h-10 w-10 rounded object-cover"
-            />
-          ) : (
-            '-'
-          )}
-        </>
-      ),
-    },
-    {
-      key: 'c9',
       title: t('column.sort'),
       render: (r) => <>{r.sort ?? 0}</>,
     },
     {
-      key: 'c10',
-      title: t('column.creator'),
-      render: (r) => <>{r.creator ?? '-'}</>,
-    },
-    {
-      key: 'c11',
+      key: 'c9',
       title: t('column.actions'),
       align: 'right',
       render: (r) => (
@@ -133,7 +119,12 @@ export function CategoryTable({
           <div className="flex items-center justify-end gap-1">
             <HasPermi code={`${PERM}edit`}>
               <Tooltip content={t('edit')}>
-                <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onEdit(r)}
+                  aria-label={`${t('edit')}：${r.name || r.code}`}
+                >
                   <Edit className="h-4 w-4" />
                 </Button>
               </Tooltip>
@@ -141,7 +132,11 @@ export function CategoryTable({
             <HasPermi code={`${PERM}remove`}>
               <Tooltip content={t('delete')}>
                 <span className="inline-flex">
-                  <RowDeleteButton onClick={() => onDelete(r)} disabled={deletePending} />
+                  <RowDeleteButton
+                    onClick={() => onDelete(r)}
+                    disabled={deletePending}
+                    aria-label={`${t('delete')}：${r.name || r.code}`}
+                  />
                 </span>
               </Tooltip>
             </HasPermi>
@@ -157,7 +152,6 @@ export function CategoryTable({
       data={rows}
       rowKey={(r, index) => String(r.id ?? index)}
       loading={isLoading}
-      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
         <>
           <FolderTree className="empty-state-icon" />
@@ -168,4 +162,3 @@ export function CategoryTable({
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

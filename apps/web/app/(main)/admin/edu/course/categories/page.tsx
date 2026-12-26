@@ -25,22 +25,40 @@ import { CategoryDialog } from './CategoryDialog'
 import { ListPager, AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
+function isNonNegativeInt(v: string) {
+  const s = v.trim()
+  if (!s) return false
+  const n = Number(s)
+  return Number.isInteger(n) && n >= 0
+}
 
 export default function EduCourseCategoriesPage() {
   const t = useTranslations('admin.edu.course.categories')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
-  const [q, setQ] = React.useState({ code: '', name: '', prentId: '' })
+  const [q, setQ] = React.useState({ code: '', name: '', prentId: '', status: '' })
+  const [settledQ, setSettledQ] = React.useState(q)
   const [ids, setIds] = React.useState<string[]>([])
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Category | null>(null)
   const [form, setForm] = React.useState<CForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const params = { page, pageSize: PAGE_SIZE, showAll: '1', ...q }
-  const { data, isLoading, error } = useQuery({
+  React.useEffect(() => {
+    if (q === settledQ) return
+    const timer = setTimeout(() => {
+      setSettledQ(q)
+      setPage(1)
+      setIds([])
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [q, settledQ])
+
+  const params = { page, pageSize: PAGE_SIZE, showAll: '1', ...settledQ }
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'category-dictionary', params],
     queryFn: () => eduApi<PageData<Category>>(`${LIST_API}${buildQs(params)}`),
+    retry: false,
   })
   const saveMut = useMutation({
     mutationFn: () => {
@@ -49,8 +67,6 @@ export default function EduCourseCategoriesPage() {
         name: form.name.trim(),
         prentId: form.prentId.trim() || null,
         typeId: form.typeId.trim() || null,
-        img: form.img || null,
-        butImg: form.butImg || null,
         isInvalid: Number(form.isInvalid),
         sort: Number(form.sort) || 0,
       }
@@ -67,8 +83,9 @@ export default function EduCourseCategoriesPage() {
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) => eduApi(`${API}/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
+    onSuccess: (_res, id) => {
       toast.success(t('deleteSuccess'))
+      setIds((prev) => prev.filter((x) => x !== id))
       qc.invalidateQueries({ queryKey: ['edu', 'category-dictionary'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -90,10 +107,8 @@ export default function EduCourseCategoriesPage() {
       toForm: (r) => ({
         code: r.code ?? '',
         name: r.name ?? '',
-        prentId: r.prentId ?? '',
+        prentId: r.prentId !== undefined && r.prentId !== null ? String(r.prentId) : '',
         typeId: r.typeId ?? '',
-        img: r.img ?? '',
-        butImg: r.butImg ?? '',
         isInvalid: String(r.isInvalid ?? 0),
         sort: String(r.sort ?? 0),
       }),
@@ -109,11 +124,13 @@ export default function EduCourseCategoriesPage() {
     setErr(null)
     if (!form.code.trim()) return setErr(t('codeRequired'))
     if (!form.typeId.trim()) return setErr(t('typeIdRequired'))
+    if (form.prentId.trim() && !isNonNegativeInt(form.prentId)) return setErr(t('parentIdInvalid'))
+    if (!isNonNegativeInt(form.sort)) return setErr(t('sortInvalid'))
     saveMut.mutate()
   }
   function handleExport() {
     exportAllFromApi(LIST_API, `categoryDictionary_${Date.now()}`, EXPORT_COLS, t, {
-      params: { showAll: '1', ...q },
+      params: { showAll: '1', ...settledQ },
     }).then((ok) => toast[ok ? 'success' : 'error'](ok ? t('exportSuccess') : t('exportFailed')))
   }
 
@@ -124,19 +141,17 @@ export default function EduCourseCategoriesPage() {
   const toggleAll = makeToggleAllHandler(allChecked, rows.map((r) => r.id), setIds)
   const toggleOne = makeToggleOneHandler(setIds)
 
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
       <CategoryFilter
         q={q}
-        onQChange={(patch) => {
-          setQ({ ...q, ...patch })
-          setPage(1)
-        }}
-        onReset={() => {
-          setQ({ code: '', name: '', prentId: '' })
-          setPage(1)
-        }}
+        onQChange={(patch) => setQ({ ...q, ...patch })}
+        onReset={() => setQ({ code: '', name: '', prentId: '', status: '' })}
         onCreate={openCreate}
         onBatchDelete={() => {
           void confirmDialog({ title: t('confirmBatchDelete', { count: ids.length }) }).then(
@@ -146,19 +161,22 @@ export default function EduCourseCategoriesPage() {
           )
         }}
         onExport={handleExport}
-        hasSelection={ids.length > 0}
+        selectionCount={ids.length}
       />
       <CategoryTable
         rows={rows}
         isLoading={isLoading}
         error={error as Error | null}
+        onRetry={() => void refetch()}
         ids={ids}
         allChecked={allChecked}
         onToggleAll={toggleAll}
         onToggleOne={toggleOne}
         onEdit={openEdit}
         onDelete={(r) => {
-          void confirmDialog({ title: t('confirmDelete') }).then((ok) => {
+          void confirmDialog({
+            title: t('confirmDelete', { name: r.name || r.code }),
+          }).then((ok) => {
             if (ok) deleteMut.mutate(r.id)
           })
         }}
@@ -172,7 +190,7 @@ export default function EduCourseCategoriesPage() {
         prevLabel={t('prevPage')}
         nextLabel={t('nextPage')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
       <CategoryDialog
         open={open}
@@ -187,4 +205,3 @@ export default function EduCourseCategoriesPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
