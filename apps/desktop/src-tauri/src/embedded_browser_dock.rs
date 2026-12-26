@@ -957,6 +957,19 @@ const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
         }
       } catch (e) {}
       const markFn = function (fn, name) { try { if (typeof __ihuiMarkNative === 'function') return __ihuiMarkNative(fn, name); } catch (e) {} return fn; };
+      /* 第 123 批：在包装 CSSStyleDeclaration 读写前保留原始 cssText 读写器，供静态样式表清洗直接改写底层声明 */
+      let rawCssTextGet123 = null, rawCssTextSet123 = null;
+      try {
+        let dp = G.CSSStyleDeclaration && G.CSSStyleDeclaration.prototype;
+        let dd = null;
+        while (dp && !dd) { dd = Object.getOwnPropertyDescriptor(dp, 'cssText'); if (!dd) dp = Object.getPrototypeOf(dp); }
+        if (dd && typeof dd.get === 'function' && typeof dd.set === 'function') { rawCssTextGet123 = dd.get; rawCssTextSet123 = dd.set; }
+      } catch (e) {}
+      let rawNodeTextGet123 = null, rawNodeTextSet123 = null;
+      try {
+        const nd = G.Node && Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+        if (nd && typeof nd.get === 'function' && typeof nd.set === 'function') { rawNodeTextGet123 = nd.get; rawNodeTextSet123 = nd.set; }
+      } catch (e) {}
       const patchCssProto = function (proto) {
         if (!proto) return;
         for (let i = 0; i < blockedCamel.length; i++) {
@@ -1259,6 +1272,209 @@ const API_VERSION_GATE_TEMPLATE: &str = r#"(function () {
             }
           }
         } catch (e) {}
+        /* 第 123 批：静态 CSS 样式表、@supports 块与静态 style 属性按容器声明版本门控。
+           复用本模板已有的 selectorBlocked122 / cssValueBlocked / filterDeclList120 / cssConditionBlocked，
+           对 DOM 可读样式表（<style>、同源外链、adoptedStyleSheets、ShadowRoot）逐条删除被门控规则并改写声明；
+           跨域外链由 Rust 响应清洗器按同一规则表处理；静态 style 属性重写为清洗后的声明文本。 */
+        (function () {
+          let busy123 = false, dirty123 = true, pending123 = false;
+          const shadowRoots123 = [];
+          const seenSheets123 = new WeakSet();
+          const sanitizeDeclText123 = function (raw) {
+            if (typeof raw !== 'string' || raw.indexOf(':') < 0) return raw;
+            try { return filterDeclList120(raw); } catch (e) { return raw; }
+          };
+          const rewriteStyleDecl123 = function (decl) {
+            if (!decl || !rawCssTextGet123 || !rawCssTextSet123) return;
+            let raw = '';
+            try { raw = rawCssTextGet123.call(decl); } catch (e) { return; }
+            const next = sanitizeDeclText123(raw);
+            if (next === raw) return;
+            try { rawCssTextSet123.call(decl, next); } catch (e) {}
+          };
+          const sanitizeSheet123 = function (sheet, depth) {
+            if (!sheet || (depth || 0) > 32) return;
+            let rules = null;
+            try { rules = sheet.cssRules; } catch (e) { return; }
+            if (!rules) return;
+            try { if (seenSheets123.has(sheet)) return; } catch (e) {}
+            try { seenSheets123.add(sheet); } catch (e) {}
+            sanitizeRuleList123(sheet, rules, (depth || 0) + 1);
+          };
+          const sanitizeRuleList123 = function (owner, rules, depth) {
+            if (!rules || depth > 32) return;
+            let count = 0;
+            try { count = rules.length; } catch (e) { return; }
+            for (let i = count - 1; i >= 0; i--) {
+              let rule = null;
+              try { rule = rules[i]; } catch (e) { continue; }
+              if (!rule) continue;
+              let blocked = false;
+              try { if (typeof rule.selectorText === 'string' && selectorBlocked122(rule.selectorText)) blocked = true; } catch (e) {}
+              if (!blocked) {
+                try {
+                  const cn = rule.constructor && rule.constructor.name;
+                  if (rule.type === 12 || cn === 'CSSSupportsRule') {
+                    if (cssConditionBlocked(rule.conditionText || '')) blocked = true;
+                  }
+                } catch (e) {}
+              }
+              if (blocked) {
+                try {
+                  if (owner && typeof owner.deleteRule === 'function') owner.deleteRule(i);
+                  else if (rule.parentRule && typeof rule.parentRule.deleteRule === 'function') rule.parentRule.deleteRule(i);
+                } catch (e) {}
+                continue;
+              }
+              try { if (rule.style) rewriteStyleDecl123(rule.style); } catch (e) {}
+              try { const kids = rule.cssRules; if (kids && kids.length) sanitizeRuleList123(rule, kids, depth + 1); } catch (e) {}
+              try { if (rule.styleSheet) sanitizeSheet123(rule.styleSheet, depth + 1); } catch (e) {}
+            }
+          };
+          const sanitizeStyleElement123 = function (el) {
+            if (!el || el.tagName !== 'STYLE') return;
+            try {
+              let text = '';
+              try { text = rawNodeTextGet123 ? rawNodeTextGet123.call(el) : String(el.textContent || ''); } catch (e) { text = String(el.textContent || ''); }
+              if (typeof text === 'string' && text) {
+                const next = filterCssText120(text);
+                if (next !== text) {
+                  try { if (rawNodeTextSet123) rawNodeTextSet123.call(el, next); else el.textContent = next; } catch (e) {}
+                }
+              }
+            } catch (e) {}
+            try { if (el.sheet) sanitizeSheet123(el.sheet, 0); } catch (e) {}
+          };
+          const sanitizeElementStyleAttr123 = function (el) {
+            if (!el || el.nodeType !== 1) return;
+            let cur = null;
+            try { cur = el.getAttribute ? el.getAttribute('style') : null; } catch (e) { cur = null; }
+            if (typeof cur === 'string' && cur) {
+              const next = sanitizeDeclText123(cur);
+              if (next !== cur) {
+                try {
+                  if (next) el.setAttribute('style', next);
+                  else el.removeAttribute('style');
+                } catch (e) {}
+              }
+            }
+          };
+          const sanitizeRoot123 = function (root) {
+            if (!root) return;
+            try {
+              const sheets = root.styleSheets || [];
+              for (let i = 0; i < sheets.length; i++) sanitizeSheet123(sheets[i], 0);
+            } catch (e) {}
+            try {
+              const list = root.querySelectorAll ? root.querySelectorAll('style,link') : [];
+              for (let i = 0; i < list.length; i++) {
+                const el = list[i];
+                if (el.tagName === 'STYLE') sanitizeStyleElement123(el);
+                else if (el.tagName === 'LINK') { try { if (el.sheet) sanitizeSheet123(el.sheet, 0); } catch (e) {} }
+              }
+            } catch (e) {}
+            try {
+              const styled = root.querySelectorAll ? root.querySelectorAll('[style]') : [];
+              for (let i = 0; i < styled.length; i++) sanitizeElementStyleAttr123(styled[i]);
+            } catch (e) {}
+          };
+          const sanitizeDocumentSurface123 = function (force) {
+            if (busy123) return;
+            if (!force && !dirty123) return;
+            busy123 = true; dirty123 = false;
+            try {
+              sanitizeRoot123(document);
+              for (let i = 0; i < shadowRoots123.length; i++) { try { sanitizeRoot123(shadowRoots123[i]); } catch (e) {} }
+              try {
+                const adopted = document.adoptedStyleSheets || [];
+                for (let i = 0; i < adopted.length; i++) sanitizeSheet123(adopted[i], 0);
+              } catch (e) {}
+            } catch (e) {}
+            busy123 = false;
+          };
+          const schedule123 = function () {
+            dirty123 = true;
+            if (pending123) return;
+            pending123 = true;
+            try {
+              Promise.resolve().then(function () { pending123 = false; try { sanitizeDocumentSurface123(false); } catch (e) {} });
+            } catch (e) { pending123 = false; }
+          };
+          const observeRoot123 = function (root) {
+            try {
+              if (typeof MutationObserver === 'function') {
+                const mo = new MutationObserver(function () { schedule123(); });
+                mo.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style'] });
+              }
+            } catch (e) {}
+          };
+          observeRoot123(document);
+          try {
+            const EP = G.Element && Element.prototype;
+            const origSetAttr123 = EP && EP.setAttribute;
+            if (typeof origSetAttr123 === 'function' && !origSetAttr123.__ihuiStyleAttrGate123) {
+              const wrappedSetAttr123 = function setAttribute(name, value) {
+                try {
+                  if (this && this.nodeType === 1 && String(name).toLowerCase() === 'style' && typeof value === 'string') {
+                    const next = sanitizeDeclText123(value);
+                    if (next !== value) return origSetAttr123.call(this, name, next);
+                  }
+                } catch (e) {}
+                return origSetAttr123.apply(this, arguments);
+              };
+              try { Object.defineProperty(wrappedSetAttr123, '__ihuiStyleAttrGate123', { value: true }); } catch (e) {}
+              try { EP.setAttribute = markFn(wrappedSetAttr123, 'setAttribute'); } catch (e) {}
+            }
+            const origAttach123 = EP && EP.attachShadow;
+            if (typeof origAttach123 === 'function' && !origAttach123.__ihuiShadowGate123) {
+              const wrappedAttach123 = function attachShadow() {
+                const root = origAttach123.apply(this, arguments);
+                try { if (root && shadowRoots123.indexOf(root) < 0) { shadowRoots123.push(root); observeRoot123(root); } } catch (e) {}
+                return root;
+              };
+              try { Object.defineProperty(wrappedAttach123, '__ihuiShadowGate123', { value: true }); } catch (e) {}
+              try { EP.attachShadow = markFn(wrappedAttach123, 'attachShadow'); } catch (e) {}
+            }
+          } catch (e) {}
+          try {
+            document.addEventListener('DOMContentLoaded', function () { sanitizeDocumentSurface123(true); }, true);
+            document.addEventListener('readystatechange', function () { sanitizeDocumentSurface123(true); }, true);
+            window.addEventListener('load', function () { sanitizeDocumentSurface123(true); }, true);
+            document.addEventListener('load', function (ev) {
+              try { const t = ev && ev.target; if (t && (t.tagName === 'LINK' || t.tagName === 'STYLE')) schedule123(); } catch (e) {}
+            }, true);
+          } catch (e) {}
+          try {
+            const origGCS123 = window.getComputedStyle;
+            if (typeof origGCS123 === 'function' && !origGCS123.__ihuiMeasureGate123) {
+              const wrappedGCS123 = function getComputedStyle() { try { sanitizeDocumentSurface123(false); } catch (e) {} return origGCS123.apply(this, arguments); };
+              try { Object.defineProperty(wrappedGCS123, '__ihuiMeasureGate123', { value: true }); } catch (e) {}
+              try { Object.defineProperty(window, 'getComputedStyle', { configurable: true, enumerable: true, writable: true, value: markFn(wrappedGCS123, 'getComputedStyle') }); } catch (e) {}
+            }
+            const wrapGet123 = function (proto, prop) {
+              if (!proto) return;
+              try {
+                const desc = Object.getOwnPropertyDescriptor(proto, prop);
+                if (!desc || desc.configurable === false) return;
+                if (typeof desc.value === 'function' && !desc.value.__ihuiMeasureGate123) {
+                  const orig = desc.value;
+                  const wrapped = function () { try { sanitizeDocumentSurface123(false); } catch (e) {} return orig.apply(this, arguments); };
+                  try { Object.defineProperty(wrapped, '__ihuiMeasureGate123', { value: true }); } catch (e) {}
+                  Object.defineProperty(proto, prop, { configurable: true, enumerable: desc.enumerable, writable: desc.writable, value: markFn(wrapped, String(prop)) });
+                } else if (typeof desc.get === 'function' && !desc.get.__ihuiMeasureGate123) {
+                  const origGet = desc.get;
+                  const wrappedGet = function () { try { sanitizeDocumentSurface123(false); } catch (e) {} return origGet.call(this); };
+                  try { Object.defineProperty(wrappedGet, '__ihuiMeasureGate123', { value: true }); } catch (e) {}
+                  Object.defineProperty(proto, prop, { configurable: true, enumerable: desc.enumerable, get: markFn(wrappedGet, 'get ' + String(prop)), set: desc.set });
+                }
+              } catch (e) {}
+            };
+            wrapGet123(G.Element && G.Element.prototype, 'getBoundingClientRect');
+            wrapGet123(G.Element && G.Element.prototype, 'getClientRects');
+            ['offsetWidth', 'offsetHeight', 'clientWidth', 'clientHeight', 'scrollWidth', 'scrollHeight'].forEach(function (key) { wrapGet123(G.HTMLElement && G.HTMLElement.prototype, key); });
+          } catch (e) {}
+          sanitizeDocumentSurface123(true);
+        })();
       } catch (e) {}
     }
   } catch (e) {}
@@ -4315,6 +4531,707 @@ fn encode_css_font_sanitize_text(
     }
 }
 
+
+/// 第 123 批：从同一份 `API_VERSION_GATE_RULES` 解析跨域样式表版本门控所需的 CSS 规则子集。
+#[derive(Clone)]
+struct CssGateRules123 {
+    claimed: u32,
+    props: Vec<(String, u32)>,
+    values: Vec<(String, String, u32)>,
+    exprs: Vec<(String, u32)>,
+    blocked_selectors: Vec<String>,
+}
+
+fn css_norm_ws_lower123(text: &str) -> String {
+    let mut out = String::new();
+    let mut pending_space = false;
+    for ch in text.trim().chars() {
+        if ch.is_whitespace() {
+            pending_space = !out.is_empty();
+        } else {
+            if pending_space {
+                out.push(' ');
+                pending_space = false;
+            }
+            for lc in ch.to_lowercase() {
+                out.push(lc);
+            }
+        }
+    }
+    out
+}
+
+fn css_gate_rules123(claimed: u32) -> CssGateRules123 {
+    let mut rules = CssGateRules123 {
+        claimed,
+        props: Vec::new(),
+        values: Vec::new(),
+        exprs: Vec::new(),
+        blocked_selectors: Vec::new(),
+    };
+    let Ok(root) = serde_json::from_str::<Value>(API_VERSION_GATE_RULES) else {
+        return rules;
+    };
+    let Some(css) = root.get("css") else {
+        return rules;
+    };
+    if let Some(arr) = css.get("props").and_then(Value::as_array) {
+        for item in arr {
+            let Some(a) = item.as_array() else { continue };
+            let (Some(name), Some(ver)) = (a.first().and_then(Value::as_str), a.get(1).and_then(Value::as_u64)) else { continue };
+            rules.props.push((name.to_ascii_lowercase(), ver as u32));
+        }
+    }
+    if let Some(arr) = css.get("values").and_then(Value::as_array) {
+        for item in arr {
+            let Some(a) = item.as_array() else { continue };
+            let (Some(prop), Some(val), Some(ver)) = (
+                a.first().and_then(Value::as_str),
+                a.get(1).and_then(Value::as_str),
+                a.get(2).and_then(Value::as_u64),
+            ) else { continue };
+            rules.values.push((
+                prop.to_ascii_lowercase(),
+                css_norm_ws_lower123(val),
+                ver as u32,
+            ));
+        }
+    }
+    if let Some(arr) = css.get("exprs").and_then(Value::as_array) {
+        for item in arr {
+            let Some(a) = item.as_array() else { continue };
+            let (Some(expr), Some(ver)) = (a.first().and_then(Value::as_str), a.get(1).and_then(Value::as_u64)) else { continue };
+            let en = css_norm_ws_lower123(expr);
+            let ver = ver as u32;
+            if en.starts_with("selector(") && en.ends_with(')') && ver > claimed {
+                let inner = en[9..en.len() - 1].trim();
+                let token = match inner.find('(') {
+                    Some(pos) => format!("{}(", &inner[..pos]),
+                    None => inner.to_string(),
+                };
+                if !token.is_empty() && !rules.blocked_selectors.iter().any(|t| t == &token) {
+                    rules.blocked_selectors.push(token);
+                }
+            }
+            rules.exprs.push((en, ver));
+        }
+    }
+    rules
+}
+
+fn css_gate_prop_blocked123(rules: &CssGateRules123, prop: &str) -> bool {
+    if prop.is_empty() || prop.starts_with("--") {
+        return false;
+    }
+    rules.props.iter().any(|(p, v)| p == prop && *v > rules.claimed)
+}
+
+fn css_gate_exact_value_blocked123(rules: &CssGateRules123, prop: &str, val: &str) -> bool {
+    rules.values.iter().any(|(p, v, ver)| p == prop && v == val && *ver > rules.claimed)
+}
+
+fn css_is_ident_byte123(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'-' || b == b'_'
+}
+
+fn css_has_ident_func123(low: &str, name: &str) -> bool {
+    let bytes = low.as_bytes();
+    let mut from = 0usize;
+    while let Some(rel) = low[from..].find(name) {
+        let pos = from + rel;
+        let before_ok = pos == 0 || !css_is_ident_byte123(bytes[pos - 1]);
+        let mut q = pos + name.len();
+        while q < bytes.len() && bytes[q].is_ascii_whitespace() {
+            q += 1;
+        }
+        if before_ok && q < bytes.len() && bytes[q] == b'(' {
+            return true;
+        }
+        from = pos + name.len();
+    }
+    false
+}
+
+fn css_has_attr_type123(low: &str) -> bool {
+    let bytes = low.as_bytes();
+    let mut from = 0usize;
+    while let Some(rel) = low[from..].find("attr") {
+        let pos = from + rel;
+        let before_ok = pos == 0 || !css_is_ident_byte123(bytes[pos - 1]);
+        let mut q = pos + 4;
+        while q < bytes.len() && bytes[q].is_ascii_whitespace() {
+            q += 1;
+        }
+        if before_ok && q < bytes.len() && bytes[q] == b'(' {
+            let content_start = q + 1;
+            let mut end = content_start;
+            while end < bytes.len() && bytes[end] != b')' {
+                end += 1;
+            }
+            let inner = &low[content_start..end];
+            let ib = inner.as_bytes();
+            let mut t = 0usize;
+            while let Some(trel) = inner[t..].find("type") {
+                let tp = t + trel;
+                let tb = tp == 0 || !css_is_ident_byte123(ib[tp - 1]);
+                let mut k = tp + 4;
+                while k < ib.len() && ib[k].is_ascii_whitespace() {
+                    k += 1;
+                }
+                if tb && k < ib.len() && ib[k] == b'(' {
+                    return true;
+                }
+                t = tp + 4;
+            }
+        }
+        from = pos + 4;
+    }
+    false
+}
+
+fn css_calc_unit_div123(low: &str) -> bool {
+    if !low.contains("calc(") {
+        return false;
+    }
+    let units = [
+        "%", "px", "em", "rem", "vh", "vw", "vmin", "vmax", "cm", "mm", "in", "pt", "pc", "ex", "ch", "ic", "cap", "lh",
+    ];
+    let bytes = low.as_bytes();
+    for i in 0..bytes.len() {
+        if bytes[i] != b'/' {
+            continue;
+        }
+        let mut j = i + 1;
+        while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+            j += 1;
+        }
+        let mut digits = 0usize;
+        let mut seen_dot = false;
+        while j < bytes.len() {
+            let c = bytes[j];
+            if c.is_ascii_digit() {
+                digits += 1;
+                j += 1;
+            } else if c == b'.' && !seen_dot {
+                seen_dot = true;
+                j += 1;
+            } else {
+                break;
+            }
+        }
+        if digits == 0 {
+            continue;
+        }
+        let unit_start = j;
+        if j < bytes.len() && bytes[j] == b'%' {
+            j += 1;
+        } else {
+            while j < bytes.len() && bytes[j].is_ascii_alphabetic() {
+                j += 1;
+            }
+        }
+        if j == unit_start {
+            continue;
+        }
+        let unit = &low[unit_start..j];
+        if units.contains(&unit) && (j == bytes.len() || !css_is_ident_byte123(bytes[j])) {
+            return true;
+        }
+    }
+    false
+}
+
+fn css_single_stop_gradient123(low: &str) -> bool {
+    let names = [
+        "repeating-linear-gradient",
+        "repeating-radial-gradient",
+        "repeating-conic-gradient",
+        "linear-gradient",
+        "radial-gradient",
+        "conic-gradient",
+    ];
+    let bytes = low.as_bytes();
+    for name in names {
+        let needle = format!("{name}(");
+        let mut from = 0usize;
+        while let Some(rel) = low[from..].find(&needle) {
+            let pos = from + rel;
+            let mut j = pos + needle.len();
+            let mut depth = 1i32;
+            let mut quote: u8 = 0;
+            let mut commas = 0usize;
+            let inner_start = j;
+            let mut inner_end = j;
+            while j < bytes.len() {
+                let c = bytes[j];
+                if quote != 0 {
+                    if c == quote && (j == 0 || bytes[j - 1] != b'\\') {
+                        quote = 0;
+                    }
+                    j += 1;
+                    continue;
+                }
+                if c == b'"' || c == b'\'' {
+                    quote = c;
+                    j += 1;
+                    continue;
+                }
+                if c == b'(' {
+                    depth += 1;
+                    j += 1;
+                    continue;
+                }
+                if c == b')' {
+                    depth -= 1;
+                    if depth == 0 {
+                        inner_end = j;
+                        break;
+                    }
+                    j += 1;
+                    continue;
+                }
+                if c == b',' && depth == 1 {
+                    commas += 1;
+                    j += 1;
+                    continue;
+                }
+                j += 1;
+            }
+            if inner_end == j && depth != 0 {
+                inner_end = j;
+            }
+            let inner = low[inner_start..inner_end].trim();
+            if commas == 0 && !inner.is_empty() && !inner.contains("var(") && !inner.contains("env(") {
+                return true;
+            }
+            from = pos + needle.len();
+        }
+    }
+    false
+}
+
+fn css_value_text_blocked123(rules: &CssGateRules123, low: &str) -> bool {
+    let claimed = rules.claimed;
+    if claimed < 137 && css_has_ident_func123(low, "if") {
+        return true;
+    }
+    if claimed < 138 {
+        for name in ["abs", "sign", "progress", "sibling-index", "sibling-count"] {
+            if css_has_ident_func123(low, name) {
+                return true;
+            }
+        }
+    }
+    if claimed < 133 && css_has_attr_type123(low) {
+        return true;
+    }
+    if claimed < 138
+        && (low.contains("preferred-text-scale")
+            || low.contains("viewport-segment-top")
+            || low.contains("viewport-segment-bottom")
+            || low.contains("viewport-segment-left")
+            || low.contains("viewport-segment-right")
+            || low.contains("viewport-segment-width")
+            || low.contains("viewport-segment-height"))
+    {
+        return true;
+    }
+    if claimed < 144 && low.contains("display-p3-linear") {
+        return true;
+    }
+    if claimed < 147 && css_has_ident_func123(low, "contrast-color") {
+        return true;
+    }
+    if claimed < 152 && css_has_ident_func123(low, "alpha") {
+        return true;
+    }
+    if claimed < 156 && css_has_ident_func123(low, "random") {
+        return true;
+    }
+    if claimed < 140 && css_calc_unit_div123(low) {
+        return true;
+    }
+    if claimed < 135 && css_single_stop_gradient123(low) {
+        return true;
+    }
+    false
+}
+
+fn css_gate_value_blocked123(rules: &CssGateRules123, prop: &str, value: &str) -> bool {
+    let p = css_norm_ws_lower123(prop);
+    if p.is_empty() || p.starts_with("--") {
+        return false;
+    }
+    if css_gate_prop_blocked123(rules, &p) {
+        return true;
+    }
+    let mut v = css_norm_ws_lower123(value);
+    if let Some(stripped) = v.strip_suffix("!important") {
+        v = stripped.trim_end().to_string();
+    }
+    if css_gate_exact_value_blocked123(rules, &p, &v) {
+        return true;
+    }
+    css_value_text_blocked123(rules, &v)
+}
+
+fn css_strip_comments123(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
+            let mut j = i + 2;
+            while j + 1 < bytes.len() && !(bytes[j] == b'*' && bytes[j + 1] == b'/') {
+                j += 1;
+            }
+            i = if j + 1 < bytes.len() { j + 2 } else { bytes.len() };
+            out.push(' ');
+            continue;
+        }
+        let ch = text[i..].chars().next().unwrap_or('\0');
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
+fn css_selector_blocked123(selector: &str, rules: &CssGateRules123) -> bool {
+    if rules.blocked_selectors.is_empty() {
+        return false;
+    }
+    let low = css_strip_comments123(selector).to_ascii_lowercase();
+    rules.blocked_selectors.iter().any(|tok| low.contains(tok.as_str()))
+}
+
+fn css_condition_decl_blocked123(cond_low: &str, rules: &CssGateRules123) -> bool {
+    let bytes = cond_low.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] != b'(' {
+            i += 1;
+            continue;
+        }
+        let mut j = i + 1;
+        while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+            j += 1;
+        }
+        let pstart = j;
+        while j < bytes.len() && (bytes[j].is_ascii_alphabetic() || bytes[j] == b'-' || bytes[j] == b'_' || bytes[j].is_ascii_digit()) {
+            j += 1;
+        }
+        if j > pstart {
+            let prop = &cond_low[pstart..j];
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            if j < bytes.len() && bytes[j] == b':' {
+                let mut vs = j + 1;
+                let mut depth = 0i32;
+                while vs < bytes.len() {
+                    let c = bytes[vs];
+                    if c == b'(' {
+                        depth += 1;
+                    } else if c == b')' {
+                        if depth == 0 {
+                            break;
+                        }
+                        depth -= 1;
+                    } else if c == b'{' || c == b'}' || c == b';' {
+                        break;
+                    }
+                    vs += 1;
+                }
+                let val = &cond_low[j + 1..vs];
+                if css_gate_value_blocked123(rules, prop, val) {
+                    return true;
+                }
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
+fn css_condition_blocked123(cond: &str, rules: &CssGateRules123) -> bool {
+    let low = css_norm_ws_lower123(cond);
+    if low.is_empty() {
+        return false;
+    }
+    if rules.exprs.iter().any(|(e, v)| *v > rules.claimed && low == *e) {
+        return true;
+    }
+    if rules.blocked_selectors.iter().any(|tok| low.contains(tok.as_str())) {
+        return true;
+    }
+    if css_value_text_blocked123(rules, &low) {
+        return true;
+    }
+    css_condition_decl_blocked123(&low, rules)
+}
+
+fn css_find_top_delim123(text: &str, start: usize) -> Option<(usize, u8)> {
+    let bytes = text.as_bytes();
+    let len = bytes.len();
+    let mut i = start;
+    let mut paren = 0i32;
+    let mut bracket = 0i32;
+    while i < len {
+        let c = bytes[i];
+        if c == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
+            i += 2;
+            while i + 1 < len && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
+                i += 1;
+            }
+            i = if i + 1 < len { i + 2 } else { len };
+            continue;
+        }
+        if c == b'"' || c == b'\'' {
+            let quote = c;
+            i += 1;
+            while i < len {
+                if bytes[i] == b'\\' {
+                    i += 2;
+                    continue;
+                }
+                if bytes[i] == quote {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            continue;
+        }
+        if c == b'(' {
+            paren += 1;
+        } else if c == b')' {
+            if paren > 0 { paren -= 1; }
+        } else if c == b'[' {
+            bracket += 1;
+        } else if c == b']' {
+            if bracket > 0 { bracket -= 1; }
+        } else if paren == 0 && bracket == 0 && matches!(c, b'{' | b'}' | b';') {
+            return Some((i, c));
+        }
+        i += 1;
+    }
+    None
+}
+
+fn css_find_block_end123(text: &str, open: usize) -> usize {
+    let bytes = text.as_bytes();
+    let len = bytes.len();
+    let mut depth = 1i32;
+    let mut i = open + 1;
+    while i < len {
+        let c = bytes[i];
+        if c == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
+            i += 2;
+            while i + 1 < len && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
+                i += 1;
+            }
+            i = if i + 1 < len { i + 2 } else { len };
+            continue;
+        }
+        if c == b'"' || c == b'\'' {
+            let quote = c;
+            i += 1;
+            while i < len {
+                if bytes[i] == b'\\' {
+                    i += 2;
+                    continue;
+                }
+                if bytes[i] == quote {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            continue;
+        }
+        if c == b'{' {
+            depth += 1;
+        } else if c == b'}' {
+            depth -= 1;
+            if depth == 0 {
+                return i;
+            }
+        }
+        i += 1;
+    }
+    len
+}
+
+fn css_find_decl_colon123(seg: &str) -> Option<usize> {
+    let bytes = seg.as_bytes();
+    let len = bytes.len();
+    let mut i = 0usize;
+    let mut paren = 0i32;
+    let mut bracket = 0i32;
+    while i < len {
+        let c = bytes[i];
+        if c == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
+            i += 2;
+            while i + 1 < len && !(bytes[i] == b'*' && bytes[i + 1] == b'/') { i += 1; }
+            i = if i + 1 < len { i + 2 } else { len };
+            continue;
+        }
+        if c == b'"' || c == b'\'' {
+            let quote = c;
+            i += 1;
+            while i < len {
+                if bytes[i] == b'\\' { i += 2; continue; }
+                if bytes[i] == quote { i += 1; break; }
+                i += 1;
+            }
+            continue;
+        }
+        if c == b'(' { paren += 1; } else if c == b')' { if paren > 0 { paren -= 1; } }
+        else if c == b'[' { bracket += 1; } else if c == b']' { if bracket > 0 { bracket -= 1; } }
+        else if c == b':' && paren == 0 && bracket == 0 { return Some(i); }
+        i += 1;
+    }
+    None
+}
+
+fn css_sanitize_decl_stmt123(seg: &str, rules: &CssGateRules123) -> String {
+    let body = seg.strip_suffix(';').unwrap_or(seg);
+    if let Some(colon) = css_find_decl_colon123(body) {
+        let prop = css_strip_comments123(&body[..colon]).trim().to_ascii_lowercase();
+        let val = body[colon + 1..].trim();
+        if css_gate_value_blocked123(rules, &prop, val) {
+            return String::new();
+        }
+    }
+    seg.to_string()
+}
+
+fn css_at_rule_name123(trimmed: &str) -> String {
+    let rest = trimmed.strip_prefix('@').unwrap_or(trimmed);
+    let name: String = rest
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+        .collect();
+    name.to_ascii_lowercase()
+}
+
+fn css_at_rule_is_decl_block123(name: &str) -> bool {
+    matches!(
+        name,
+        "font-face" | "page" | "property" | "counter-style" | "font-palette-values" | "font-feature-values" | "viewport"
+    )
+}
+
+fn css_sanitize_seq123(text: &str, rules: &CssGateRules123, decl_mode: bool, depth: u32) -> String {
+    if depth > 32 || text.is_empty() {
+        return text.to_string();
+    }
+    let bytes = text.as_bytes();
+    let len = bytes.len();
+    let mut out = String::with_capacity(len);
+    let mut start = 0usize;
+    let mut i = 0usize;
+    let mut paren = 0i32;
+    let mut bracket = 0i32;
+    while i < len {
+        let c = bytes[i];
+        if c == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
+            i += 2;
+            while i + 1 < len && !(bytes[i] == b'*' && bytes[i + 1] == b'/') { i += 1; }
+            i = if i + 1 < len { i + 2 } else { len };
+            continue;
+        }
+        if c == b'"' || c == b'\'' {
+            let quote = c;
+            i += 1;
+            while i < len {
+                if bytes[i] == b'\\' { i += 2; continue; }
+                if bytes[i] == quote { i += 1; break; }
+                i += 1;
+            }
+            continue;
+        }
+        if c == b'(' { paren += 1; i += 1; continue; }
+        if c == b')' { if paren > 0 { paren -= 1; } i += 1; continue; }
+        if c == b'[' { bracket += 1; i += 1; continue; }
+        if c == b']' { if bracket > 0 { bracket -= 1; } i += 1; continue; }
+        if paren == 0 && bracket == 0 && c == b';' {
+            let seg = &text[start..=i];
+            if decl_mode {
+                out.push_str(&css_sanitize_decl_stmt123(seg, rules));
+            } else {
+                out.push_str(seg);
+            }
+            i += 1;
+            start = i;
+            continue;
+        }
+        if paren == 0 && bracket == 0 && c == b'{' {
+            let prelude = &text[start..i];
+            let close = css_find_block_end123(text, i);
+            let body_end = if close < len { close } else { len };
+            let body = &text[i + 1..body_end];
+            let stripped = css_strip_comments123(prelude);
+            let trimmed = stripped.trim();
+            let mut keep_rule = true;
+            let mut body_decl_mode = decl_mode;
+            if trimmed.starts_with('@') {
+                let name = css_at_rule_name123(trimmed);
+                if name == "supports" {
+                    let cond = trimmed[9..].trim();
+                    if css_condition_blocked123(cond, rules) {
+                        keep_rule = false;
+                    }
+                    body_decl_mode = false;
+                } else if css_at_rule_is_decl_block123(&name) {
+                    body_decl_mode = true;
+                } else {
+                    body_decl_mode = false;
+                }
+            } else {
+                if css_selector_blocked123(trimmed, rules) {
+                    keep_rule = false;
+                }
+                body_decl_mode = true;
+            }
+            if keep_rule {
+                out.push_str(prelude);
+                out.push('{');
+                out.push_str(&css_sanitize_seq123(body, rules, body_decl_mode, depth + 1));
+                out.push('}');
+            }
+            i = if close < len { close + 1 } else { len };
+            start = i;
+            continue;
+        }
+        if paren == 0 && bracket == 0 && c == b'}' {
+            out.push_str(&text[start..=i]);
+            i += 1;
+            start = i;
+            continue;
+        }
+        i += 1;
+    }
+    if start < len {
+        let tail = &text[start..];
+        if decl_mode && !tail.trim().is_empty() {
+            out.push_str(&css_sanitize_decl_stmt123(tail, rules));
+        } else {
+            out.push_str(tail);
+        }
+    }
+    out
+}
+
+/// 第 123 批：跨域样式表响应文本清洗（静态 @supports 块、版本化选择器规则、声明属性/值门控）。
+fn rewrite_css_gated_rules123(text: &str, gate: ContainerApiVersionGate) -> String {
+    if !gate.any() {
+        return text.to_string();
+    }
+    let rules = css_gate_rules123(gate.claimed_chrome_major);
+    css_sanitize_seq123(text, &rules, false, 0)
+}
+
 /// 原生样式表清洗字节入口（第 97 批字体 local 屏蔽 + 第 116 批版本门控媒体特性）：
 /// 按样式表实际编码解码、清洗后按原编码回写；无需改动时返回 None，调用方直接放行原响应。
 fn rewrite_css_style_response(
@@ -4334,6 +5251,7 @@ fn rewrite_css_style_response(
     };
     if gate.any() {
         rewritten = rewrite_css_gated_media_rules(&rewritten, gate);
+        rewritten = rewrite_css_gated_rules123(&rewritten, gate);
     }
     if rewritten == text {
         return None;
@@ -14293,7 +15211,14 @@ async fn handle_css_rewrite_request_paused(app: &AppHandle, tab_id: u64, raw_jso
     let gate = if gate.any()
         && dock_stylesheet_request_same_origin(&wv, frame_id, request_url).await
     {
-        ContainerApiVersionGate::default()
+        // 第 123 批：同源样式表也要按声明/选择器/@supports 版本清洗；媒体特性改写仍留给 CSSOM JS 层，
+        // 避免与第 116/117 批同源媒体查询恢复逻辑重复改写。
+        ContainerApiVersionGate {
+            hide_device_posture: false,
+            hide_viewport_segments: false,
+            hide_post_ua_apis: gate.hide_post_ua_apis,
+            claimed_chrome_major: gate.claimed_chrome_major,
+        }
     } else {
         gate
     };
