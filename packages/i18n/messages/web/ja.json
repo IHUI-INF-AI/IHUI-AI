@@ -32,10 +32,8 @@
     "paginationSummary": "全 {total} 件 · {page} / {pageCount} ページ",
     "prevPageAriaLabel": "前のページ",
     "pageAriaLabel": "{page} ページ",
-    "nextPageAriaLabel": "次のページ"
-,
-    "prevPage": "前へ"
-,
+    "nextPageAriaLabel": "次のページ",
+    "prevPage": "前へ",
     "nextPage": "次へ"
   },
   "onboarding": {
@@ -24473,6 +24471,11 @@
       "versionHistory": "バージョン履歴",
       "versionEmpty": "バージョン履歴はまだありません。AI 改訂を保存するとここに表示されます",
       "versionDownload": "このバージョンをダウンロード",
+      "versionRestore": "このバージョンを復元",
+      "versionRestoring": "復元中…",
+      "versionRestoreLog": "v{version} から復元",
+      "versionRestoreSuccess": "最新の v{version} として復元しました",
+      "versionRestoreFailed": "バージョンの復元に失敗しました。後でもう一度お試しください",
       "versionLoadFailed": "バージョンの読み込みに失敗しました。後でもう一度お試しください",
       "reviseNoChanges": "AI は変更が必要な箇所を見つけませんでした。現在の版は要件を満たしています。",
       "reviseLoadProjectsFailed": "プロジェクト一覧の読み込みに失敗しました",
@@ -25006,8 +25009,7 @@
       "noMembers": "メンバーはまだいません",
       "memberLoadFailed": "メンバーの読み込みに失敗しました",
       "loadingMembers": "メンバーを読み込み中...",
-      "retry": "再試行"
-,
+      "retry": "再試行",
       "confirmRemoveMember": "このメンバーをグループから削除しますか？"
     },
     "letters": {
@@ -25028,8 +25030,7 @@
       "loginRequired": "プライベートメッセージを表示するにはログインしてください",
       "sendFailed": "メッセージの送信に失敗しました",
       "deleteSuccess": "メッセージを削除しました",
-      "deleteFailed": "メッセージの削除に失敗しました。後でもう一度お試しください。"
-,
+      "deleteFailed": "メッセージの削除に失敗しました。後でもう一度お試しください。",
       "loadOlder": "以前のメッセージを読み込む"
     },
     "live": {
@@ -32105,8 +32106,7 @@
       "rescheduleSave": "新しい日時を保存",
       "rescheduled": "{time} に変更しました",
       "cancelPrompt": "この予約を取り消しますか?取り消すと投稿されません。",
-      "cancelled": "取り消しました"
-,
+      "cancelled": "取り消しました",
       "loadFailed": "公開履歴の読み込みに失敗しました。後でもう一度お試しください。"
     },
     "new": {

@@ -32,10 +32,8 @@
     "paginationSummary": "총 {total}개 · {page} / {pageCount} 페이지",
     "prevPageAriaLabel": "이전 페이지",
     "pageAriaLabel": "{page} 페이지",
-    "nextPageAriaLabel": "다음 페이지"
-,
-    "prevPage": "이전 페이지"
-,
+    "nextPageAriaLabel": "다음 페이지",
+    "prevPage": "이전 페이지",
     "nextPage": "다음 페이지"
   },
   "onboarding": {
@@ -24473,6 +24471,11 @@
       "versionHistory": "버전 기록",
       "versionEmpty": "아직 버전 기록이 없습니다. AI 수정본을 저장하면 여기에 표시됩니다",
       "versionDownload": "이 버전 다운로드",
+      "versionRestore": "이 버전 복원",
+      "versionRestoring": "복원 중…",
+      "versionRestoreLog": "v{version}에서 복원",
+      "versionRestoreSuccess": "최신 v{version}(으)로 복원되었습니다",
+      "versionRestoreFailed": "버전을 복원하지 못했습니다. 잠시 후 다시 시도하세요",
       "versionLoadFailed": "버전을 불러오지 못했습니다. 잠시 후 다시 시도하세요",
       "reviseNoChanges": "AI가 수정할 내용을 찾지 못했습니다. 현재 버전이 이미 요구를 충족합니다.",
       "reviseLoadProjectsFailed": "프로젝트 목록을 불러오지 못했습니다",
@@ -25006,8 +25009,7 @@
       "noMembers": "아직 멤버가 없습니다",
       "memberLoadFailed": "멤버를 불러오지 못했습니다",
       "loadingMembers": "멤버 불러오는 중...",
-      "retry": "다시 시도"
-,
+      "retry": "다시 시도",
       "confirmRemoveMember": "이 구성원을 그룹에서 제거하시겠습니까?"
     },
     "letters": {
@@ -25028,8 +25030,7 @@
       "loginRequired": "쪽지를 보려면 로그인하세요",
       "sendFailed": "쪽지 전송에 실패했습니다",
       "deleteSuccess": "쪽지를 삭제했습니다",
-      "deleteFailed": "쪽지 삭제에 실패했습니다. 다시 시도하세요."
-,
+      "deleteFailed": "쪽지 삭제에 실패했습니다. 다시 시도하세요.",
       "loadOlder": "이전 메시지 불러오기"
     },
     "live": {
@@ -32105,8 +32106,7 @@
       "rescheduleSave": "새 시간 저장",
       "rescheduled": "{time}(으)로 변경됨",
       "cancelPrompt": "이 예약을 취소할까요? 취소하면 게시되지 않습니다.",
-      "cancelled": "취소됨"
-,
+      "cancelled": "취소됨",
       "loadFailed": "게시 이력을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."
     },
     "new": {

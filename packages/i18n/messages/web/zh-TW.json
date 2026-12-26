@@ -32,10 +32,8 @@
     "paginationSummary": "共 {total} 條 · 第 {page} / {pageCount} 頁",
     "prevPageAriaLabel": "上一頁",
     "pageAriaLabel": "第 {page} 頁",
-    "nextPageAriaLabel": "下一頁"
-,
-    "prevPage": "上一頁"
-,
+    "nextPageAriaLabel": "下一頁",
+    "prevPage": "上一頁",
     "nextPage": "下一頁"
   },
   "onboarding": {
@@ -24483,6 +24481,11 @@
       "versionHistory": "歷史版本",
       "versionEmpty": "尚無版本記錄,儲存一次 AI 修訂後會出現在這裡",
       "versionDownload": "下載此版本",
+      "versionRestore": "恢復此版本",
+      "versionRestoring": "正在還原…",
+      "versionRestoreLog": "恢復自 v{version}",
+      "versionRestoreSuccess": "已還原為最新 v{version}",
+      "versionRestoreFailed": "還原版本失敗，請稍後重試",
       "versionLoadFailed": "版本載入失敗,請稍後重試",
       "reviseNoChanges": "AI 沒有給出需要修改的內容，目前版本已符合要求。",
       "reviseLoadProjectsFailed": "專案列表載入失敗",
@@ -25016,8 +25019,7 @@
       "noMembers": "暫無成員",
       "memberLoadFailed": "成員載入失敗",
       "loadingMembers": "載入成員中...",
-      "retry": "重試"
-,
+      "retry": "重試",
       "confirmRemoveMember": "確定要將該成員移出群組嗎？"
     },
     "letters": {
@@ -25038,8 +25040,7 @@
       "loginRequired": "請先登入後查看私信",
       "sendFailed": "私信發送失敗",
       "deleteSuccess": "已刪除私信",
-      "deleteFailed": "刪除私信失敗，請稍後重試"
-,
+      "deleteFailed": "刪除私信失敗，請稍後重試",
       "loadOlder": "載入更早的訊息"
     },
     "live": {
@@ -32115,8 +32116,7 @@
       "rescheduleSave": "儲存新時間",
       "rescheduled": "已改期至 {time}",
       "cancelPrompt": "確認取消這條任務的排期?取消後不會發佈。",
-      "cancelled": "已取消"
-,
+      "cancelled": "已取消",
       "loadFailed": "載入發布歷史失敗，請稍後重試"
     },
     "new": {

@@ -32,10 +32,8 @@
     "paginationSummary": "{total} rows · page {page} / {pageCount}",
     "prevPageAriaLabel": "Previous page",
     "pageAriaLabel": "Page {page}",
-    "nextPageAriaLabel": "Next page"
-,
-    "prevPage": "Previous page"
-,
+    "nextPageAriaLabel": "Next page",
+    "prevPage": "Previous page",
     "nextPage": "Next page"
   },
   "onboarding": {
@@ -24468,6 +24466,11 @@
       "versionHistory": "Version history",
       "versionEmpty": "No versions yet — save an AI revision and it will show up here",
       "versionDownload": "Download this version",
+      "versionRestore": "Restore this version",
+      "versionRestoring": "Restoring…",
+      "versionRestoreLog": "Restored from v{version}",
+      "versionRestoreSuccess": "Restored as latest v{version}",
+      "versionRestoreFailed": "Failed to restore version, please try again later",
       "versionLoadFailed": "Failed to load versions, please retry later",
       "reviseNoChanges": "AI found nothing to change; the current version already meets the requirements.",
       "reviseLoadProjectsFailed": "Failed to load projects",
@@ -25001,8 +25004,7 @@
       "noMembers": "No members yet",
       "memberLoadFailed": "Failed to load members",
       "loadingMembers": "Loading members...",
-      "retry": "Retry"
-,
+      "retry": "Retry",
       "confirmRemoveMember": "Remove this member from the group?"
     },
     "letters": {
@@ -25023,8 +25025,7 @@
       "loginRequired": "Please sign in to view private messages",
       "sendFailed": "Failed to send the message",
       "deleteSuccess": "Message deleted",
-      "deleteFailed": "Failed to delete the message. Please try again."
-,
+      "deleteFailed": "Failed to delete the message. Please try again.",
       "loadOlder": "Load older messages"
     },
     "live": {
@@ -30875,18 +30876,12 @@
     "learnNavAria": "Learning navigation",
     "eduAiNavAria": "AI teaching tools navigation",
     "eduServicesNavAria": "Education services navigation",
-    "pendingCountAria": "{count} pending confirmations"
-,
-    "agentPlanNav": "Agent Plan"
-,
-    "openclawWorkspace": "OpenClaw Workspace"
-,
-    "vipDetails": "VIP Details"
-,
-    "vipEnterprise": "Enterprise"
-,
-    "vipLicense": "License Terms"
-,
+    "pendingCountAria": "{count} pending confirmations",
+    "agentPlanNav": "Agent Plan",
+    "openclawWorkspace": "OpenClaw Workspace",
+    "vipDetails": "VIP Details",
+    "vipEnterprise": "Enterprise",
+    "vipLicense": "License Terms",
     "vipRefund": "Refund Policy"
   },
   "news": {
@@ -32106,8 +32101,7 @@
       "rescheduleSave": "Save new time",
       "rescheduled": "Rescheduled to {time}",
       "cancelPrompt": "Cancel this scheduled task? It will not be published.",
-      "cancelled": "Cancelled"
-,
+      "cancelled": "Cancelled",
       "loadFailed": "Failed to load publish history. Please try again later."
     },
     "new": {
