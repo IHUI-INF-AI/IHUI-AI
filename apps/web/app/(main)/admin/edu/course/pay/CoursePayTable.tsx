@@ -10,9 +10,10 @@ import { useTranslations } from 'next-intl'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
+import { formatDate } from '@/lib/date-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
-import { PERM, PAY_TYPE_KEY, PAY_CROWD_KEY } from './helpers'
+import { PERM, STATUS_KEY } from './helpers'
 import type { CoursePay } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
@@ -35,37 +36,18 @@ export function CoursePayTable({ list, isLoading, error, deletePending, onEdit, 
     },
     {
       key: 'c2',
-      title: t('courseTitle'),
-      render: (r) => <>{r.title ?? r.courseId}</>,
+      title: t('courseId'),
+      render: (r) => <>{r.courseId}</>,
     },
     {
       key: 'c3',
-      title: t('payTypeLabel'),
-      render: (r) => (
-        <>
-          <Badge
-            variant="outline"
-            className={cn(
-              'h-auto border-transparent hover:bg-transparent',
-              cn(
-                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                r.payType === 0
-                  ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                  : r.payType === 2
-                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                    : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
-              ),
-            )}
-          >
-            {t(PAY_TYPE_KEY[r.payType] ?? 'payType.unknown')}
-          </Badge>
-        </>
-      ),
+      title: t('userUuid'),
+      render: (r) => <span className="font-mono text-xs">{r.userUuid}</span>,
     },
     {
       key: 'c4',
-      title: t('payCrowdLabel'),
-      render: (r) => <>{t(PAY_CROWD_KEY[r.payCrowd] ?? 'payCrowd.unknown')}</>,
+      title: t('orderNo'),
+      render: (r) => <>{r.orderNo || '-'}</>,
     },
     {
       key: 'c5',
@@ -74,11 +56,35 @@ export function CoursePayTable({ list, isLoading, error, deletePending, onEdit, 
     },
     {
       key: 'c6',
-      title: t('creator'),
-      render: (r) => <>{r.nickname ?? r.creator ?? '-'}</>,
+      title: t('statusLabel'),
+      render: (r) => (
+        <>
+          <Badge
+            variant="outline"
+            className={cn(
+              'h-auto border-transparent hover:bg-transparent',
+              cn(
+                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                r.status === 1
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  : r.status === 2
+                    ? 'bg-muted text-muted-foreground'
+                    : 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+              ),
+            )}
+          >
+            {t(STATUS_KEY[r.status] ?? 'statusText.unknown')}
+          </Badge>
+        </>
+      ),
     },
     {
       key: 'c7',
+      title: t('createdAt'),
+      render: (r) => <>{r.createdAt ? formatDate(r.createdAt) : '-'}</>,
+    },
+    {
+      key: 'c8',
       title: t('actions'),
       align: 'right',
       render: (r) => (

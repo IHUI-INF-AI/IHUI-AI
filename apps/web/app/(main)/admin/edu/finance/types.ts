@@ -3,26 +3,25 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 export interface PayLog {
-  id: string
-  userUuid: string
-  courseId?: string
-  videoId?: string
-  outBillOn?: string
-  payWay?: string
-  amount?: string
-  realAmount?: string
-  type?: number
+  id: number
+  payId: number
+  action: string
+  detail: string | null
+  createTime?: string | null
   createdAt?: string
+  updatedAt?: string
 }
 
 export interface CForm {
-  userUuid: string
-  courseId: string
-  videoId: string
-  outBillOn: string
-  payWay: string
-  amount: string
-  realAmount: string
+  payId: string
+  action: string
+  detail: string
+}
+
+export interface PayLogSearch {
+  payId: string
+  action: string
+  detail: string
 }
 
 /** GET /student-roster 的报名行(供登记缴费选 enrollmentId,欠费由账目出口带,前端不自减) */

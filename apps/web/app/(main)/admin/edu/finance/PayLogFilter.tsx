@@ -10,18 +10,11 @@ import { useTranslations } from 'next-intl'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Input } from '@ihui/ui-react'
 import { PERM } from './helpers'
-
-interface PayLogQuery {
-  userUuid: string
-  courseId: string
-  videoId: string
-  outBillOn: string
-  payWay: string
-}
+import type { PayLogSearch } from './types'
 
 interface Props {
-  q: PayLogQuery
-  onQChange: (patch: Partial<PayLogQuery>) => void
+  q: PayLogSearch
+  onQChange: (patch: Partial<PayLogSearch>) => void
   onReset: () => void
   onCreate: () => void
   onBatchDelete: () => void
@@ -39,7 +32,7 @@ export function PayLogFilter({
   hasSelection,
 }: Props) {
   const t = useTranslations('admin.edu.finance.index')
-  const inputCls = 'h-9 w-32'
+  const inputCls = 'h-9 w-36'
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button asChild variant="ghost" size="sm">
@@ -49,34 +42,22 @@ export function PayLogFilter({
         </Link>
       </Button>
       <Input
-        placeholder={t('filterUserUuid')}
-        value={q.userUuid}
-        onChange={(e) => onQChange({ userUuid: e.target.value })}
+        placeholder={t('filterPayId')}
+        value={q.payId}
+        inputMode="numeric"
+        onChange={(e) => onQChange({ payId: e.target.value })}
         className={inputCls}
       />
       <Input
-        placeholder={t('filterCourseId')}
-        value={q.courseId}
-        onChange={(e) => onQChange({ courseId: e.target.value })}
+        placeholder={t('filterAction')}
+        value={q.action}
+        onChange={(e) => onQChange({ action: e.target.value })}
         className={inputCls}
       />
       <Input
-        placeholder={t('filterVideoId')}
-        value={q.videoId}
-        onChange={(e) => onQChange({ videoId: e.target.value })}
-        className={inputCls}
-      />
-      <Input
-        type="date"
-        placeholder={t('filterOutBillOn')}
-        value={q.outBillOn}
-        onChange={(e) => onQChange({ outBillOn: e.target.value })}
-        className={inputCls}
-      />
-      <Input
-        placeholder={t('filterPayWay')}
-        value={q.payWay}
-        onChange={(e) => onQChange({ payWay: e.target.value })}
+        placeholder={t('filterDetail')}
+        value={q.detail}
+        onChange={(e) => onQChange({ detail: e.target.value })}
         className={inputCls}
       />
       <Button variant="outline" size="sm" onClick={onReset}>
