@@ -9,6 +9,7 @@ import { Edit, UserCog, Star, Eye } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import type { Teacher } from './types'
@@ -17,13 +18,22 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 interface Props {
   rows: Teacher[]
   isLoading: boolean
-  error: Error | null
+  error: unknown
+  onRetry?: () => void
   onEdit: (tc: Teacher) => void
   onDelete: (tc: Teacher) => void
   deletePending: boolean
 }
 
-export function TeacherTable({ rows, isLoading, error, onEdit, onDelete, deletePending }: Props) {
+export function TeacherTable({
+  rows,
+  isLoading,
+  error,
+  onRetry,
+  onEdit,
+  onDelete,
+  deletePending,
+}: Props) {
   const t = useTranslations('admin.edu.teacher')
   const columns: Column<(typeof rows)[number]>[] = [
     {
@@ -38,18 +48,18 @@ export function TeacherTable({ rows, isLoading, error, onEdit, onDelete, deleteP
     },
     {
       key: 'c2',
-      title: t('colTitle'),
-      render: (tc) => <>{tc.title}</>,
+      title: t('colEmail'),
+      render: (tc) => <>{tc.email ?? '-'}</>,
     },
     {
       key: 'c3',
       title: t('colCourses'),
-      render: (tc) => <>{tc.courseCount}</>,
+      render: (tc) => <>{Number(tc.courseCount ?? 0)}</>,
     },
     {
       key: 'c4',
       title: t('colStudents'),
-      render: (tc) => <>{tc.studentCount}</>,
+      render: (tc) => <>{Number(tc.studentCount ?? 0)}</>,
     },
     {
       key: 'c5',
@@ -57,7 +67,7 @@ export function TeacherTable({ rows, isLoading, error, onEdit, onDelete, deleteP
       render: (tc) => (
         <>
           <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
-            {tc.rating.toFixed(1)}
+            {Number(tc.rating ?? 0).toFixed(1)}
             <Star className="h-3 w-3 fill-current" />
           </span>
         </>
@@ -120,13 +130,23 @@ export function TeacherTable({ rows, isLoading, error, onEdit, onDelete, deleteP
     },
   ]
 
+  if (error) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
+
   return (
     <DataTable<(typeof rows)[number]>
       columns={columns}
       data={rows}
       rowKey={(tc, index) => String(tc.id ?? index)}
       loading={isLoading}
-      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
         <>
           <UserCog className="empty-state-icon" />
@@ -137,4 +157,3 @@ export function TeacherTable({ rows, isLoading, error, onEdit, onDelete, deleteP
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -8,7 +8,6 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
-  createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
@@ -50,15 +49,17 @@ export default function EduLearnPage() {
     queryKey: ['edu', 'learn', 'categories'],
     queryFn: () =>
       eduApi<{ list: Category[] }>(`/api/admin/learn/categories`).then((d) => d.list ?? []),
+    retry: false,
   })
   const categories = categoriesData ?? []
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'learn', 'lessons', debounced, categoryId, page],
     queryFn: () =>
       eduApi<PageData<Lesson>>(
         `/api/admin/learn/lessons${buildQs({ page, pageSize: PAGE_SIZE, search: debounced, categoryId: categoryId === 'all' ? '' : categoryId })}`,
       ),
+    retry: false,
   })
 
   const saveMut = useMutation({
@@ -67,14 +68,14 @@ export default function EduLearnPage() {
         title: form.title.trim(),
         categoryId: form.categoryId || null,
         intro: form.intro.trim() || null,
-        introduction: form.introduction.trim() || null,
-        image: form.image.trim() || null,
-        cidList: form.cidList,
+        coverImage: form.coverImage.trim() || null,
         lecturerName: form.lecturerName.trim() || null,
-        price: form.price,
+        difficulty: form.difficulty || null,
+        price: form.price.trim() || '0',
+        originalPrice: form.originalPrice.trim() || null,
         isFree: form.isFree,
         isPublished: form.isPublished,
-        sort: Number(form.sort) || 0,
+        sort: Number(form.sort),
       }
       if (editing)
         return eduApi(`/api/admin/learn/lessons/${editing.id}`, {
@@ -111,12 +112,19 @@ export default function EduLearnPage() {
     })
   }
   const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  const submit = createRequiredFormSubmit({
-    setErr,
-    requiredValue: form.title,
-    requiredMessage: t('titleRequired'),
-    onSubmit: () => saveMut.mutate(),
-  })
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setErr(null)
+    if (!form.title.trim()) return setErr(t('titleRequired'))
+    const price = form.price.trim() || '0'
+    if (!/^\d+(\.\d{1,2})?$/.test(price)) return setErr(t('priceInvalid'))
+    const originalPrice = form.originalPrice.trim()
+    if (originalPrice && !/^\d+(\.\d{1,2})?$/.test(originalPrice))
+      return setErr(t('originalPriceInvalid'))
+    const sort = Number(form.sort)
+    if (!Number.isInteger(sort) || sort < 0) return setErr(t('sortInvalid'))
+    saveMut.mutate()
+  }
   function handleDelete(l: Lesson) {
     void confirmDialog({ title: t('confirmDelete') }).then((ok) => {
       if (ok) deleteMut.mutate(l.id)
@@ -126,6 +134,10 @@ export default function EduLearnPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const lessons = data?.list ?? []
+
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
 
   return (
     <AdminPageContainer>
@@ -178,7 +190,7 @@ export default function EduLearnPage() {
             <div>
               <div className="text-body text-muted-foreground">{t('totalSignups')}</div>
               <div className="mt-1 text-display font-semibold">
-                {lessons.reduce((a, l) => a + l.signupCount, 0)}
+                {lessons.reduce((a, l) => a + Number(l.signupCount ?? 0), 0)}
               </div>
             </div>
           </CardContent>
@@ -197,7 +209,8 @@ export default function EduLearnPage() {
       <LearnTable
         rows={lessons}
         isLoading={isLoading}
-        error={error as Error | null}
+        error={error}
+        onRetry={() => void refetch()}
         onEdit={openEdit}
         onDelete={handleDelete}
         deletePending={deleteMut.isPending}
@@ -211,7 +224,7 @@ export default function EduLearnPage() {
         prevLabel={t('prevPage')}
         nextLabel={t('nextPage')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
 
       <LearnDialog
@@ -228,4 +241,3 @@ export default function EduLearnPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

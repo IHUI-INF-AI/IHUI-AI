@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Edit, BookOpen, ListOrdered } from 'lucide-react'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { Lesson } from './types'
@@ -18,13 +19,22 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 interface Props {
   rows: Lesson[]
   isLoading: boolean
-  error: Error | null
+  error: unknown
+  onRetry?: () => void
   onEdit: (l: Lesson) => void
   onDelete: (l: Lesson) => void
   deletePending: boolean
 }
 
-export function LearnTable({ rows, isLoading, error, onEdit, onDelete, deletePending }: Props) {
+export function LearnTable({
+  rows,
+  isLoading,
+  error,
+  onRetry,
+  onEdit,
+  onDelete,
+  deletePending,
+}: Props) {
   const t = useTranslations('admin.edu.learn.index')
   const columns: Column<(typeof rows)[number]>[] = [
     {
@@ -52,7 +62,7 @@ export function LearnTable({ rows, isLoading, error, onEdit, onDelete, deletePen
     {
       key: 'c4',
       title: t('colSignup'),
-      render: (l) => <>{l.signupCount}</>,
+      render: (l) => <>{Number(l.signupCount ?? 0)}</>,
     },
     {
       key: 'c5',
@@ -131,13 +141,23 @@ export function LearnTable({ rows, isLoading, error, onEdit, onDelete, deletePen
     },
   ]
 
+  if (error) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
+
   return (
     <DataTable<(typeof rows)[number]>
       columns={columns}
       data={rows}
       rowKey={(l, index) => String(l.id ?? index)}
       loading={isLoading}
-      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
         <>
           <BookOpen className="empty-state-icon" />
@@ -148,4 +168,3 @@ export function LearnTable({ rows, isLoading, error, onEdit, onDelete, deletePen
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

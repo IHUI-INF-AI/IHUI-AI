@@ -3922,7 +3922,17 @@
             "records": "記録",
             "remind": "リマインダー",
             "topics": "トピック"
-          }
+          },
+          "labelDifficulty": "難易度",
+          "difficultyNone": "未設定",
+          "difficultyBeginner": "入門",
+          "difficultyIntermediate": "中級",
+          "difficultyAdvanced": "上級",
+          "labelOriginalPrice": "定価",
+          "priceInvalid": "価格の形式が正しくありません（小数2桁まで）",
+          "originalPriceInvalid": "定価の形式が正しくありません（小数2桁まで）",
+          "sortInvalid": "並び順は0以上の整数で入力してください",
+          "loadFailed": "コース一覧の読み込みに失敗しました"
         },
         "live": {
           "backToLearn": "学習管理に戻る",
@@ -4542,8 +4552,8 @@
           "colAction": "操作",
           "colApplicant": "申請者",
           "colAppliedAt": "申請日時",
-          "colIntro": "概要",
-          "colTitle": "タイトル",
+          "colIntro": "自己紹介",
+          "colTitle": "メール",
           "endpointNotConfigured": "エンドポイントがです",
           "loading": "読み込み中...",
           "nextPage": "次のページ",
@@ -4564,7 +4574,15 @@
         "title": "講師管理",
         "totalItems": "{total}",
         "updateSuccess": "更新しました",
-        "viewDetail": "詳細を見る"
+        "viewDetail": "詳細を見る",
+        "colEmail": "メール",
+        "fieldEmail": "メール",
+        "fieldBio": "自己紹介",
+        "fieldPassword": "パスワード",
+        "passwordKeepHint": "空欄の場合は変更しません",
+        "passwordMin": "パスワードは6文字以上で入力してください",
+        "contactRequired": "電話番号またはメールを入力してください",
+        "loadFailed": "読み込みに失敗しました。再試行してください"
       },
       "title": "教育管理"
     },

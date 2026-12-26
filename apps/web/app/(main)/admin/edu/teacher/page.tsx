@@ -8,7 +8,6 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
-  createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
@@ -39,12 +38,13 @@ export default function EduTeacherPage() {
   const [err, setErr] = React.useState<string | null>(null)
 
   const debounced = useDebouncedSearch(search, () => setPage(1))
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'teacher', debounced, page],
     queryFn: () =>
       eduApi<PageData<Teacher>>(
-        `/api/admin/users${buildQs({ page, pageSize: PAGE_SIZE, search: debounced, role: 'teacher' })}`,
+        `/api/admin/edu/teachers${buildQs({ page, pageSize: PAGE_SIZE, search: debounced })}`,
       ),
+    retry: false,
   })
 
   const saveMut = useMutation({
@@ -52,18 +52,18 @@ export default function EduTeacherPage() {
       const body = {
         nickname: form.nickname.trim(),
         phone: form.phone.trim() || null,
-        title: form.title,
-        intro: form.intro.trim() || null,
+        email: form.email.trim() || null,
+        bio: form.bio.trim() || null,
         status: form.status,
       }
       if (editing)
-        return eduApi(`/api/admin/users/${editing.id}`, {
+        return eduApi(`/api/admin/edu/teachers/${editing.id}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
-      return eduApi(`/api/admin/users`, {
+      return eduApi(`/api/admin/edu/teachers`, {
         method: 'POST',
-        body: JSON.stringify({ ...body, role: 'teacher' }),
+        body: JSON.stringify({ ...body, password: form.password }),
       })
     },
     onSuccess: () => {
@@ -74,7 +74,8 @@ export default function EduTeacherPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/users/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) =>
+      eduApi(`/api/admin/edu/teachers/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'teacher'] })
@@ -89,8 +90,9 @@ export default function EduTeacherPage() {
       toForm: (tc) => ({
         nickname: tc.nickname,
         phone: tc.phone ?? '',
-        title: tc.title,
-        intro: tc.intro ?? '',
+        email: tc.email ?? '',
+        bio: tc.bio ?? '',
+        password: '',
         status: tc.status,
       }),
       setEditing,
@@ -100,16 +102,22 @@ export default function EduTeacherPage() {
     })
   }
   const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  const submit = createRequiredFormSubmit({
-    setErr,
-    requiredValue: form.nickname,
-    requiredMessage: t('nicknameRequired'),
-    onSubmit: () => saveMut.mutate(),
-  })
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setErr(null)
+    if (!form.nickname.trim()) return setErr(t('nicknameRequired'))
+    if (!form.phone.trim() && !form.email.trim()) return setErr(t('contactRequired'))
+    if (!editing && form.password.length < 6) return setErr(t('passwordMin'))
+    saveMut.mutate()
+  }
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
+
+  React.useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
 
   return (
     <AdminPageContainer>
@@ -118,7 +126,8 @@ export default function EduTeacherPage() {
       <TeacherTable
         rows={rows}
         isLoading={isLoading}
-        error={error as Error | null}
+        error={error}
+        onRetry={() => void refetch()}
         onEdit={openEdit}
         onDelete={(tc) => {
           confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(tc.id))
@@ -133,7 +142,7 @@ export default function EduTeacherPage() {
         prevLabel={t('prev')}
         nextLabel={t('next')}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
       />
       <TeacherDialog
         open={open}
@@ -148,4 +157,3 @@ export default function EduTeacherPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
