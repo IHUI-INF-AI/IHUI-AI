@@ -16,6 +16,14 @@ function Test-WarpConnected {
   $s = Get-WarpStateText
   return ($s -match 'Status update: Connected' -and $s -notmatch 'Connecting')
 }
+function Test-HealBusy {
+  # warp-heal 正在测速/换点（持有 warp-heal.lock，15 分钟内）→ 让路，不要同时重启服务/断开 WARP
+  $lk = 'C:\ProgramData\ihui-net-proxy\warp-heal.lock'
+  if (Test-Path -LiteralPath $lk) {
+    if (((Get-Date) - (Get-Item -LiteralPath $lk).LastWriteTime).TotalMinutes -lt 15) { return $true }
+  }
+  return $false
+}
 function Repair-Warp {
   # 目标：要么把 WARP 连上（国外可用），要么彻底断开 WARP（保证国内直连一定能上网，避免 WARP 卡死堵死整机网络）
   if (-not (Test-Path -LiteralPath $warpCli)) { return $false }
@@ -61,15 +69,22 @@ if (Test-Path -LiteralPath $stateFile) {
 if (Test-Online) {
   if ($st.consecutiveFail -gt 0) { Log ("连通恢复（此前连续失败 " + $st.consecutiveFail + " 次）") }
   $st.consecutiveFail = 0
-  if (-not (Test-WarpConnected)) { Repair-Warp | Out-Null }
+  if (-not (Test-WarpConnected)) {
+    if (Test-HealBusy) { Log 'warp-heal 正在测速/换点（持有自愈锁），本轮跳过 WARP 自愈' }
+    else { Repair-Warp | Out-Null }
+  }
 } else {
   $st.consecutiveFail = [int]$st.consecutiveFail + 1
   Log ("巡检发现断网（连续第 " + $st.consecutiveFail + " 次）")
   # 先看是不是 WARP 卡住堵网：处理 WARP 后复测
   if (-not (Test-WarpConnected)) {
-    Repair-Warp | Out-Null
-    Start-Sleep -Seconds 3
-    if (Test-Online) { Log '处理 WARP 后网络已恢复'; $st.consecutiveFail = 0 }
+    if (Test-HealBusy) {
+      Log '断网但 warp-heal 正在测速/换点（持有自愈锁），本轮跳过 WARP 自愈'
+    } else {
+      Repair-Warp | Out-Null
+      Start-Sleep -Seconds 3
+      if (Test-Online) { Log '处理 WARP 后网络已恢复'; $st.consecutiveFail = 0 }
+    }
   }
   if ($st.consecutiveFail -ge 3) {
     $last = $null

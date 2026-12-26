@@ -143,10 +143,12 @@ try {
   W ('registered NetKeep-Harvest anchor=' + $a.ToString('HH:mm:ss'))
 
   # 6) NetKeep-WarpHeal: 每 15 分钟，分钟 mod 15 = 14，秒 21
+  #    时限 25 分钟：3 个候选接入点逐个「切点+重连(最多 90 秒等待)+静置+测速」最坏要 10 分钟以上，
+  #    12 分钟会把收尾的「切回原接入点+写状态/日志」直接杀掉（2026-12-26 实撞：日志没有收尾行、state 没更新）
   $a = NextAnchor 14 15 21
   $act = New-ScheduledTaskAction -Execute $pwsh -Argument '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\ProgramData\ihui-net-proxy\warp-heal.ps1"'
   $trg = New-ScheduledTaskTrigger -Once -At $a -RepetitionInterval (New-TimeSpan -Minutes 15)
-  $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 12) -MultipleInstances IgnoreNew
+  $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 25) -MultipleInstances IgnoreNew
   Register-ScheduledTask -TaskName 'NetKeep-WarpHeal' -Action $act -Trigger $trg -Principal $pr -Settings $set -Force | Out-Null
   W ('registered NetKeep-WarpHeal anchor=' + $a.ToString('HH:mm:ss'))
 

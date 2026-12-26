@@ -6,6 +6,7 @@ $ErrorActionPreference = 'SilentlyContinue'
 $dir = 'C:\ProgramData\ihui-net-proxy'
 $log = Join-Path $dir 'warp-heal.log'
 $stateFile = Join-Path $dir 'warp-heal-state.json'
+$healLock = Join-Path $dir 'warp-heal.lock'
 $warp = 'C:\Program Files\Cloudflare\Cloudflare WARP\warp-cli.exe'
 $curl = 'C:\Windows\System32\curl.exe'
 $testUrl = 'https://ash-speed.hetzner.com/100MB.bin'
@@ -13,6 +14,32 @@ $endpoints = @('162.159.198.2:443', '162.159.198.1:443', '[2606:4700:103::2]:443
 $minMbps = 15
 
 function Log([string]$m) { Add-Content -LiteralPath $log -Value ("[" + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + "] " + $m) -Encoding UTF8 }
+
+function Test-Busy {
+  # 免费节点抓取（harvest.lock 45 分钟内）或节点测速（14000 口）在跑 → 带宽被占，测速结果不可信，本轮不折腾 WARP
+  $hlock = Join-Path $dir 'harvest\harvest.lock'
+  if (Test-Path -LiteralPath $hlock) {
+    if (((Get-Date) - (Get-Item -LiteralPath $hlock).LastWriteTime).TotalMinutes -lt 45) { return $true }
+  }
+  try {
+    $tc = New-Object System.Net.Sockets.TcpClient
+    $iar = $tc.BeginConnect('127.0.0.1', 14000, $null, $null)
+    $ok = $iar.AsyncWaitHandle.WaitOne(300) -and $tc.Connected
+    $tc.Close()
+    if ($ok) { return $true }
+  } catch {}
+  return $false
+}
+
+function Touch-HealLock {
+  # 自愈锁：本轮在动 WARP（重连/换点）期间，net-guard / net-baseline-guard 看到它就让路，别同时重启服务/断开 WARP
+  try { Set-Content -LiteralPath $healLock -Value ((Get-Date).ToString('o') + ' pid=' + $PID) -Encoding UTF8 } catch {}
+}
+
+function Done {
+  Remove-Item -LiteralPath $healLock -Force -ErrorAction SilentlyContinue
+  exit 0
+}
 
 function Get-WarpStatus {
   $o = (& $warp status 2>&1 | Out-String)
@@ -56,6 +83,7 @@ function Wait-Ready([int]$seconds) {
 }
 
 function Reconnect {
+  Touch-HealLock
   & $warp disconnect 2>&1 | Out-Null
   Start-Sleep -Seconds 2
   & $warp connect 2>&1 | Out-Null
@@ -63,19 +91,12 @@ function Reconnect {
 }
 
 # 跳过：免费节点抓取或节点测速正在进行时，避免互抢带宽造成误判
-$hlock = Join-Path $dir 'harvest\harvest.lock'
-if (Test-Path -LiteralPath $hlock) {
-  $age = ((Get-Date) - (Get-Item -LiteralPath $hlock).LastWriteTime).TotalMinutes
-  if ($age -lt 45) { exit 0 }
-}
-$busy = $false
-try {
-  $tc = New-Object System.Net.Sockets.TcpClient
-  $iar = $tc.BeginConnect('127.0.0.1', 14000, $null, $null)
-  if ($iar.AsyncWaitHandle.WaitOne(300) -and $tc.Connected) { $busy = $true }
-  $tc.Close()
-} catch {}
-if ($busy) { exit 0 }
+if (Test-Busy) { exit 0 }
+
+# 2026-12-26 实撞：warp-heal 换点断开 WARP 期间，net-guard(5 分钟) / net-baseline-guard 误判「WARP 未就绪」，
+# 冲进来重启 CloudflareWARP 服务并断开 WARP，把 warp-heal 的 connect 全打断（3 个接入点全「连接失败」）。
+# 从本轮起：动 WARP 期间持有 warp-heal.lock，另外两个守护见锁让路；测速中途只要抓到抓取/测速起来就作废退出。
+Touch-HealLock
 
 $state = @{ fails = 0; lastEp = ''; lastTry = '' }
 if (Test-Path -LiteralPath $stateFile) {
@@ -85,11 +106,12 @@ if (Test-Path -LiteralPath $stateFile) {
 $st = Get-WarpStatus
 if (-not $st.connected) {
   Log ('WARP 未连接（' + $st.raw + '），尝试重连')
-  if (-not (Reconnect)) { Log '重连后仍未连上，本轮结束'; exit 0 }
+  if (-not (Reconnect)) { Log '重连后仍未连上，本轮结束'; Done }
 }
 
 # 只认“实测速度”这一个硬指标：>=15 Mbps 即视为正常（状态里的 unstable 字样偶发，不单独作为换线依据）
 $sp = Measure-Best
+if (Test-Busy) { Log '测速期间抓到抓取/测速启动，本轮测速作废，不动 WARP'; Done }
 if ($sp -ge $minMbps) {
   if ($state.fails -gt 0) {
     Log ("WARP 速度正常（$sp Mbps），失败计数清零")
@@ -97,7 +119,7 @@ if ($sp -ge $minMbps) {
     $state.lastTry = ''
     $state | ConvertTo-Json -Compress | Set-Content -LiteralPath $stateFile -Encoding UTF8
   }
-  exit 0
+  Done
 }
 
 # 冷却：上一轮刚重连/切换过仍达不到阈值（多半是整条国际线路当时都慢），按失败次数递增退避（20 分钟×次数，封顶 120 分钟）内不再折腾，避免反复断线
@@ -105,7 +127,7 @@ $cool = 20 * [math]::Max(1, [int]$state.fails)
 if ($cool -gt 120) { $cool = 120 }
 if ($state.fails -ge 1 -and $state.lastTry) {
   try {
-    if (((Get-Date) - [datetime]::ParseExact($state.lastTry, 'yyyy-MM-dd HH:mm:ss', $null)).TotalMinutes -lt $cool) { exit 0 }
+    if (((Get-Date) - [datetime]::ParseExact($state.lastTry, 'yyyy-MM-dd HH:mm:ss', $null)).TotalMinutes -lt $cool) { Done }
   } catch {}
 }
 
@@ -115,12 +137,13 @@ Log ("WARP 速度偏低（两次测最好 $sp Mbps），第 $($state.fails) 次�
 
 if (Reconnect) {
   $v0 = Measure-Best
+  if (Test-Busy) { Log ("重连后测速时抓到抓取/测速启动，结果作废（$v0 Mbps）"); Done }
   if ($v0 -ge $minMbps) {
     Log ("原地重连后恢复：$v0 Mbps")
     $state.fails = 0
     $state.lastTry = ''
     $state | ConvertTo-Json -Compress | Set-Content -LiteralPath $stateFile -Encoding UTF8
-    exit 0
+    Done
   }
   Log ("原地重连后仍只有 $v0 Mbps，开始轮换接入点")
 }
@@ -130,7 +153,7 @@ if ($state.fails -ge 3) {
   if (-not (Get-WarpStatus).connected) { $null = Reconnect }
   Log ("已连续 $($state.fails) 次不达标，本轮只做重连、不轮换接入点")
   $state | ConvertTo-Json -Compress | Set-Content -LiteralPath $stateFile -Encoding UTF8
-  exit 0
+  Done
 }
 
 $cands = @()
@@ -139,10 +162,12 @@ foreach ($e in $endpoints) { if ($cands -notcontains $e) { $cands += $e } }
 
 $best = $null; $bestMbps = -1; $ok = $false
 foreach ($ep in $cands) {
+  Touch-HealLock
   & $warp tunnel endpoint set $ep 2>&1 | Out-Null
   if (-not (Reconnect)) { Log ("接入点 $ep 连接失败"); continue }
   Start-Sleep -Seconds 3
   $v = Measure-Best
+  if (Test-Busy) { Log ("接入点 $ep 测速时抓到抓取/测速启动，结果作废，停止轮换"); $ok = $false; break }
   Log ("接入点 $ep 实测 $v Mbps")
   if ($v -gt $bestMbps) { $bestMbps = $v; $best = $ep }
   if ($v -ge $minMbps) { $ok = $true; break }
@@ -162,4 +187,5 @@ if ($ok) {
   Log ("自愈未达预期：候选最优 $bs（$bestMbps Mbps），已切回 $restore（重连=$rc）")
 }
 $state | ConvertTo-Json -Compress | Set-Content -LiteralPath $stateFile -Encoding UTF8
+Done
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
