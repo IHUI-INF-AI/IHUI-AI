@@ -49298,7 +49298,21 @@
     "aiFormulaInstructionRequired": "請先描述你想怎麼計算。",
     "aiFormulaFailed": "AI 產生公式失敗，請稍後重試或換個說法。",
     "aiFormulaRangeChanged": "選取範圍已變更，請重新產生公式後再套用。",
-    "aiFormulaApplied": "已套用公式，儲存編輯稿後生效。"
+    "aiFormulaApplied": "已套用公式，儲存編輯稿後生效。",
+    "aiInsights": "AI 分析",
+    "aiInsightsTitle": "AI 分析表格",
+    "aiInsightsHint": "將分析「{sheet}」前 30 行、最多 15 列（第一行視為表頭），結論僅供參考。",
+    "aiInsightsClose": "關閉 AI 分析",
+    "aiInsightsPlaceholder": "可選：輸入你想重點了解的問題，例如：哪些月份銷量異常？",
+    "aiInsightsRun": "開始分析",
+    "aiInsightsRunning": "分析中...",
+    "aiInsightsRegenerate": "重新分析",
+    "aiInsightsEmpty": "目前工作表還沒有可分析的資料。",
+    "aiInsightsFailed": "AI 分析失敗，請稍後重試或換個問題。",
+    "aiInsightsResultTitle": "分析結果",
+    "aiInsightsFindings": "關鍵發現",
+    "aiInsightsSuggestions": "可執行建議",
+    "aiInsightsDisclaimer": "分析由 AI 根據表格樣本產生，請結合實際資料核對後使用。"
   },
   "socialInsuranceAssist": {
     "registerRef": "登記受理號",
