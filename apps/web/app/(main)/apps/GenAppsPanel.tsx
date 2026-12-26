@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { ArchiveRestore, Loader2, Plus, Settings2, Sparkles } from 'lucide-react'
@@ -39,52 +40,99 @@ function fmtDate(value: string | null | undefined, locale: string): string {
   return createDateFormatter(locale, 'monthDayTime').format(d)
 }
 
+const PAGE_SIZE = 60
+
 export function GenAppsPanel() {
   const t = useTranslations('apps')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [items, setItems] = React.useState<GenAppDetail[]>([])
+  const [total, setTotal] = React.useState(0)
+  const [page, setPage] = React.useState(1)
   const [loading, setLoading] = React.useState(true)
+  const [loadingMore, setLoadingMore] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
   const [busyId, setBusyId] = React.useState<string | null>(null)
   const [q, setQ] = React.useState('')
+  const [debouncedQ, setDebouncedQ] = React.useState('')
   const [status, setStatus] = React.useState('')
   const [trashOpen, setTrashOpen] = React.useState(false)
   const [trash, setTrash] = React.useState<
     Array<{ id: string; name: string; deletedAt: string; purgeAt: string; expired: boolean }>
   >([])
   const [trashLoading, setTrashLoading] = React.useState(false)
-
-  const load = React.useCallback(async () => {
-    setLoading(true)
-    try {
-      const data = await listMyApps({ pageSize: 60, status, q })
-      setItems(data.items ?? [])
-    } catch {
-      toast.error(t('loadAppsFailed'))
-    } finally {
-      setLoading(false)
-    }
-  }, [q, status, t])
+  const requestSeq = React.useRef(0)
+  const trashSeq = React.useRef(0)
 
   React.useEffect(() => {
-    void load()
+    const timer = window.setTimeout(() => setDebouncedQ(q.trim()), q ? 280 : 0)
+    return () => window.clearTimeout(timer)
+  }, [q])
+
+  const load = React.useCallback(
+    async (targetPage: number) => {
+      const seq = ++requestSeq.current
+      if (targetPage <= 1) {
+        setLoading(true)
+        setError(null)
+      } else {
+        setLoadingMore(true)
+      }
+      try {
+        const data = await listMyApps({
+          page: targetPage,
+          pageSize: PAGE_SIZE,
+          status,
+          q: debouncedQ,
+        })
+        if (seq !== requestSeq.current) return
+        const nextItems = data.items ?? []
+        setTotal(data.total ?? 0)
+        setPage(data.page || targetPage)
+        setItems((current) => {
+          if (targetPage <= 1) return nextItems
+          const next = [...current]
+          for (const entry of nextItems) {
+            if (!next.some((item) => item.id === entry.id)) next.push(entry)
+          }
+          return next
+        })
+      } catch (err) {
+        if (seq !== requestSeq.current) return
+        if (targetPage <= 1) setError(toFriendlyOr(err, t('loadAppsFailed')))
+        else toast.error(toFriendlyOr(err, t('loadAppsFailed')))
+      } finally {
+        if (seq === requestSeq.current) {
+          setLoading(false)
+          setLoadingMore(false)
+        }
+      }
+    },
+    [debouncedQ, status, t],
+  )
+
+  React.useEffect(() => {
+    void load(1)
   }, [load])
 
-  const loadTrash = async () => {
+  const loadTrash = React.useCallback(async () => {
+    const seq = ++trashSeq.current
     setTrashLoading(true)
     try {
       const data = await listTrashApps()
+      if (seq !== trashSeq.current) return
       setTrash(data.items ?? [])
     } catch {
-      toast.error(t('loadTrashFailed'))
+      if (seq === trashSeq.current) toast.error(t('loadTrashFailed'))
     } finally {
-      setTrashLoading(false)
+      if (seq === trashSeq.current) setTrashLoading(false)
     }
-  }
+  }, [t])
 
   const onDelete = async (app: GenAppDetail) => {
     const confirmed = await confirm({
-      title: t('trash'),
+      title: t('moveToTrashTitle'),
       description: t('moveToTrashConfirm', { name: app.name }),
       variant: 'destructive',
     })
@@ -93,7 +141,7 @@ export function GenAppsPanel() {
     try {
       await deleteGenApp(app.id)
       toast.success(t('movedToTrash'))
-      await load()
+      await load(1)
     } catch {
       toast.error(t('deleteFailed'))
     } finally {
@@ -106,7 +154,7 @@ export function GenAppsPanel() {
     try {
       await restoreGenApp(id)
       toast.success(t('restored'))
-      await Promise.all([load(), loadTrash()])
+      await Promise.all([load(1), loadTrash()])
     } catch {
       toast.error(t('restoreFailed'))
     } finally {
@@ -127,8 +175,9 @@ export function GenAppsPanel() {
             variant="outline"
             type="button"
             onClick={() => {
-              setTrashOpen((v) => !v)
-              if (!trashOpen) void loadTrash()
+              const next = !trashOpen
+              setTrashOpen(next)
+              if (next) void loadTrash()
             }}
             className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 text-caption hover:bg-accent"
           >
@@ -172,7 +221,12 @@ export function GenAppsPanel() {
             <p className="text-caption font-medium">{t('trashTitle')}</p>
             {trashLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           </div>
-          {trash.length === 0 ? (
+          {trashLoading ? (
+            <div className="flex items-center justify-center gap-2 py-4 text-caption text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {tc('loading')}
+            </div>
+          ) : trash.length === 0 ? (
             <p className="text-caption text-muted-foreground">{t('trashEmpty')}</p>
           ) : (
             <ul className="space-y-2">
@@ -212,107 +266,144 @@ export function GenAppsPanel() {
         </div>
       ) : null}
 
+      {error ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-line-danger bg-destructive/10 px-4 py-3 text-body text-destructive"
+        >
+          <p>{error}</p>
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            className="mt-2"
+            onClick={() => void load(1)}
+          >
+            {tc('retry')}
+          </Button>
+        </div>
+      ) : null}
+
       {loading && items.length === 0 ? (
         <div className="flex h-40 items-center justify-center text-caption text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('loadingApps')}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-lg p-8 text-center">
-          <Sparkles className="mx-auto h-8 w-8 text-muted-foreground" />
-          <p className="mt-3 text-body font-medium">{t('noGenApps')}</p>
-          <p className="mt-1 text-caption text-muted-foreground">{t('noGenAppsHint')}</p>
-          <Link
-            href="/"
-            onClick={() => useAiPanelStore.getState().openPanel()}
-            className="mt-4 inline-flex h-9 items-center rounded-md bg-cta px-4 text-caption font-medium text-cta-foreground"
-          >
-            {t('goCreate')}
-          </Link>
-          <div className="mt-3 flex justify-center">
-            <AiAssistButton ctx={{ channel: 'list', errorCode: 'gen_apps.empty' }} />
-          </div>
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((app) => (
-            <article
-              key={app.id}
-              className="flex flex-col rounded-lg bg-card p-4 shadow-elevation-sm"
+        error ? null : (
+          <div className="rounded-lg p-8 text-center">
+            <Sparkles className="mx-auto h-8 w-8 text-muted-foreground" />
+            <p className="mt-3 text-body font-medium">{t('noGenApps')}</p>
+            <p className="mt-1 text-caption text-muted-foreground">{t('noGenAppsHint')}</p>
+            <Link
+              href="/"
+              onClick={() => useAiPanelStore.getState().openPanel()}
+              className="mt-4 inline-flex h-9 items-center rounded-md bg-cta px-4 text-caption font-medium text-cta-foreground"
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h3 className="truncate section-title-sm">{app.name}</h3>
-                  <p className="mt-1 line-clamp-2 min-h-[2.4em] text-caption text-muted-foreground">
-                    {app.description || t('noDesc')}
-                  </p>
+              {t('goCreate')}
+            </Link>
+            <div className="mt-3 flex justify-center">
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'gen_apps.empty' }} />
+            </div>
+          </div>
+        )
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {items.map((app) => (
+              <article
+                key={app.id}
+                className="flex flex-col rounded-lg bg-card p-4 shadow-elevation-sm"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="truncate section-title-sm">{app.name}</h3>
+                    <p className="mt-1 line-clamp-2 min-h-[2.4em] text-caption text-muted-foreground">
+                      {app.description || t('noDesc')}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      'shrink-0 rounded-md px-2 py-0.5 text-caption font-medium',
+                      STATUS_STYLE[app.status] ?? STATUS_STYLE.archived,
+                    )}
+                  >
+                    {app.status === 'draft'
+                      ? t('statusDraft')
+                      : app.status === 'published'
+                        ? t('statusPublished')
+                        : app.status === 'archived'
+                          ? t('statusArchived')
+                          : app.status}
+                  </span>
                 </div>
-                <span
-                  className={cn(
-                    'shrink-0 rounded-md px-2 py-0.5 text-caption font-medium',
-                    STATUS_STYLE[app.status] ?? STATUS_STYLE.archived,
-                  )}
-                >
-                  {app.status === 'draft'
-                    ? t('statusDraft')
-                    : app.status === 'published'
-                      ? t('statusPublished')
-                      : app.status === 'archived'
-                        ? t('statusArchived')
-                        : app.status}
-                </span>
-              </div>
 
-              <p className="mt-2 text-caption text-muted-foreground">
-                {t('pagesAndTables', {
-                  pages: app.pageCount,
-                  tables: app.collectionCount ?? 0,
-                  version: app.version,
-                })}
-                {app.status === 'published'
-                  ? ' · ' + t('onlineVersion', { version: app.publishedVersion ?? '' })
-                  : ''}
-              </p>
-              <p className="mt-0.5 text-caption text-muted-foreground">
-                {t('updatedAt', { date: fmtDate(app.updatedAt, locale) })}
-              </p>
+                <p className="mt-2 text-caption text-muted-foreground">
+                  {t('pagesAndTables', {
+                    pages: app.pageCount,
+                    tables: app.collectionCount ?? 0,
+                    version: app.version,
+                  })}
+                  {app.status === 'published'
+                    ? ' · ' + t('onlineVersion', { version: app.publishedVersion ?? '' })
+                    : ''}
+                </p>
+                <p className="mt-0.5 text-caption text-muted-foreground">
+                  {t('updatedAt', { date: fmtDate(app.updatedAt, locale) })}
+                </p>
 
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Link
-                  href={`/apps/${app.id}`}
-                  className="inline-flex h-8 items-center rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground hover:opacity-90"
-                >
-                  {t('openApp')}
-                </Link>
-                <Link
-                  href={`/apps/${app.id}/settings`}
-                  className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container px-2 text-caption hover:bg-accent"
-                >
-                  <Settings2 className="h-3.5 w-3.5" /> {t('settings')}
-                </Link>
-                {app.status === 'published' ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <Link
-                    href={`/s/${app.shortCode}`}
+                    href={`/apps/${app.id}`}
+                    className="inline-flex h-8 items-center rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground hover:opacity-90"
+                  >
+                    {t('openApp')}
+                  </Link>
+                  <Link
+                    href={`/apps/${app.id}/settings`}
                     className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container px-2 text-caption hover:bg-accent"
                   >
-                    {t('publicPage')}
+                    <Settings2 className="h-3.5 w-3.5" /> {t('settings')}
                   </Link>
-                ) : null}
-                <RowDeleteButton
-                  variant="bare"
-                  size="sm"
-                  type="button"
-                  tone="default"
-                  aria-label={t('deleteAppAria', { name: app.name })}
-                  disabled={busyId === app.id}
-                  loading={busyId === app.id}
-                  onClick={() => void onDelete(app)}
-                  className=" ml-auto inline-flex items-center gap-1 rounded-md px-2 text-caption text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-                  iconClassName="h-3.5 w-3.5"
-                />
-              </div>
-            </article>
-          ))}
-        </div>
+                  {app.status === 'published' ? (
+                    <Link
+                      href={`/s/${app.shortCode}`}
+                      className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container px-2 text-caption hover:bg-accent"
+                    >
+                      {t('publicPage')}
+                    </Link>
+                  ) : null}
+                  <RowDeleteButton
+                    variant="bare"
+                    size="sm"
+                    type="button"
+                    tone="default"
+                    aria-label={t('deleteAppAria', { name: app.name })}
+                    disabled={busyId === app.id}
+                    loading={busyId === app.id}
+                    onClick={() => void onDelete(app)}
+                    className=" ml-auto inline-flex items-center gap-1 rounded-md px-2 text-caption text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                    iconClassName="h-3.5 w-3.5"
+                  />
+                </div>
+              </article>
+            ))}
+          </div>
+          {items.length < total ? (
+            <div className="flex justify-center pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                disabled={loadingMore}
+                onClick={() => void load(page + 1)}
+                className="inline-flex items-center gap-1.5"
+              >
+                {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {loadingMore ? tc('loading') : t('loadMore')}
+              </Button>
+            </div>
+          ) : null}
+        </>
       )}
     </section>
   )
