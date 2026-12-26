@@ -7648,11 +7648,13 @@ try {
     }
 }
 catch { Log "WARN  TASK-HEAL 异常(不影响本轮发布):$_" }
-# ── [2026-12-26] 修复外部网络代理工具任务的 30 天有限重复窗口 ─────────────────
-# C:\ProgramData\ihui-net-proxy 下三条巡检/测速任务(EdgeWatch/NetRace/NodeRace)由安装脚本
-# 用带 <Duration>720H</Duration> 的重复窗口创建,30 天后会静默停摆;调度哨兵因此每日判红。
-# 部署环以 LocalSystem 运行,原地去掉 Duration 改成无限重复(动作/触发器其余部分原样保留)。
-foreach ($ptn in @('IHUI-EdgeWatch', 'IHUI-NetRace', 'IHUI-NodeRace')) {
+# ── [2026-12-26] 修复网络代理/巡检任务的 30 天有限重复窗口 ─────────────────
+# 网络守护体系的任务清单与注册脚本统一在仓库 ops/net-keep（唯一真源；部署副本在
+# C:\ProgramData\ihui-net-proxy 与 C:\ProgramData\ihui-net-heal）。新版 install-tasks.ps1
+# 已改成本身就不带 Duration；这里兜底清掉旧版安装脚本留下的 <Duration>720H 重复窗口
+# （30 天后会静默停摆，调度哨兵每日判红）。部署环以 LocalSystem 运行，原地去掉 Duration
+# 改成无限重复（动作/触发器其余部分原样保留）。
+foreach ($ptn in @('IHUI-EdgeWatch', 'NetKeep-Race', 'NetKeep-NodeRace', 'NetKeep-WarpHeal', 'NetKeep-Harvest', 'NetKeep-Discover')) {
     try {
         $pxml = Export-ScheduledTask -TaskName $ptn -ErrorAction Stop
         if ($pxml -match '<Duration>[^<]+</Duration>') {
