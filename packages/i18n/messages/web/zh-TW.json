@@ -3999,7 +3999,7 @@
           "createSuccess": "創建成功",
           "createTitle": "新建學習地圖",
           "delete": "刪除",
-          "deleteConfirm": "確認刪除?",
+          "deleteConfirm": "確定刪除學習地圖「{title}」嗎？刪除後不可恢復。",
           "deleteSuccess": "刪除成功",
           "edit": "編輯",
           "editTitle": "編輯學習地圖",
@@ -4022,7 +4022,11 @@
           "titleRequired": "標題不能為空",
           "total": "共 {total} 條",
           "updateSuccess": "更新成功",
-          "loadFailed": "學習地圖列表載入失敗"
+          "loadFailed": "學習地圖列表載入失敗",
+          "searchPlaceholder": "搜尋地圖標題",
+          "allStatus": "全部狀態",
+          "reset": "重設",
+          "sortInvalid": "排序必須是非負整數"
         },
         "materials": {
           "allTypes": "全部類型",

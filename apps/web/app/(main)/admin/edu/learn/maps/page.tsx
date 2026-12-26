@@ -8,16 +8,17 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
-  createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
-import { makeDeleteConfirmHandler } from '@/components/feedback'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
+import { confirmDialog } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
+import { isNotFound } from '@/lib/api-error'
 
 import { MapsFilter } from './MapsFilter'
 import { MapsTable } from './MapsTable'
@@ -31,15 +32,23 @@ export default function EduLearnMapsPage() {
   const t = useTranslations('admin.edu.learn.maps')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
+  const [search, setSearch] = React.useState('')
+  const [published, setPublished] = React.useState('')
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Map | null>(null)
   const [form, setForm] = React.useState(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
+  const debounced = useDebouncedSearch(search, () => setPage(1))
+  const params = {
+    page,
+    pageSize: PAGE_SIZE,
+    search: debounced,
+    isPublished: published === '' ? undefined : published,
+  }
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['edu', 'learn', 'maps', page],
-    queryFn: () =>
-      eduApi<PageData<Map>>(`/api/admin/learn/maps/list${buildQs({ page, pageSize: PAGE_SIZE })}`),
+    queryKey: ['edu', 'learn', 'maps', params],
+    queryFn: () => eduApi<PageData<Map>>(`/api/admin/learn/maps/list${buildQs(params)}`),
     retry: false,
   })
 
@@ -49,7 +58,7 @@ export default function EduLearnMapsPage() {
         title: form.title.trim(),
         description: form.description.trim() || null,
         cover: form.cover.trim() || null,
-        sort: Math.max(0, Math.trunc(Number(form.sort) || 0)),
+        sort: Number(form.sort.trim()),
         isPublished: form.isPublished,
       }
       if (editing)
@@ -87,17 +96,33 @@ export default function EduLearnMapsPage() {
     })
   }
   const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  const submit = createRequiredFormSubmit({
-    setErr,
-    requiredValue: form.title,
-    requiredMessage: t('titleRequired'),
-    onSubmit: () => saveMut.mutate(),
-  })
-  const handleDelete = makeDeleteConfirmHandler(t('deleteConfirm'), (id) => deleteMut.mutate(id))
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!form.title.trim()) {
+      setErr(t('titleRequired'))
+      return
+    }
+    if (!/^\d+$/.test(form.sort.trim())) {
+      setErr(t('sortInvalid'))
+      return
+    }
+    setErr(null)
+    saveMut.mutate()
+  }
+  function resetFilters() {
+    setSearch('')
+    setPublished('')
+    setPage(1)
+  }
+  function changePublished(value: string) {
+    setPublished(value)
+    setPage(1)
+  }
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
+  const noEndpoint = isNotFound(error)
 
   React.useEffect(() => {
     if (page > totalPages) setPage(totalPages)
@@ -106,13 +131,25 @@ export default function EduLearnMapsPage() {
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
-      <MapsFilter onCreate={openCreate} />
+      <MapsFilter
+        search={search}
+        onSearchChange={setSearch}
+        published={published}
+        onPublishedChange={changePublished}
+        onReset={resetFilters}
+        onCreate={openCreate}
+      />
       <MapsTable
         rows={rows}
         isLoading={isLoading}
         error={error}
+        noEndpoint={noEndpoint}
         onEdit={openEdit}
-        onDelete={handleDelete}
+        onDelete={(m) => {
+          void confirmDialog({ title: t('deleteConfirm', { title: m.title }) }).then((ok) => {
+            if (ok) deleteMut.mutate(m.id)
+          })
+        }}
         deletePending={deleteMut.isPending}
         onRetry={() => void refetch()}
       />
@@ -139,4 +176,3 @@ export default function EduLearnMapsPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

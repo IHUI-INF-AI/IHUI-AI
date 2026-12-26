@@ -11,7 +11,6 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
-import { isNotFound } from '@/lib/api-error'
 import { Tooltip } from '@/components/feedback'
 import { ErrorState } from '@/components/common/ErrorState'
 import { STATUS_MAP } from './helpers'
@@ -22,8 +21,9 @@ interface Props {
   rows: Map[]
   isLoading: boolean
   error: unknown
+  noEndpoint: boolean
   onEdit: (m: Map) => void
-  onDelete: (id: string) => void
+  onDelete: (m: Map) => void
   deletePending: boolean
   onRetry: () => void
 }
@@ -32,13 +32,13 @@ export function MapsTable({
   rows,
   isLoading,
   error,
+  noEndpoint,
   onEdit,
   onDelete,
   deletePending,
   onRetry,
 }: Props) {
   const t = useTranslations('admin.edu.learn.maps')
-  const noEndpoint = isNotFound(error)
   const showError = !!error && !noEndpoint
   const columns: Column<(typeof rows)[number]>[] = [
     {
@@ -105,13 +105,22 @@ export function MapsTable({
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" onClick={() => onEdit(m)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onEdit(m)}
+                aria-label={`${t('edit')}：${m.title}`}
+              >
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <RowDeleteButton onClick={() => onDelete(m.id)} disabled={deletePending} />
+                <RowDeleteButton
+                  onClick={() => onDelete(m)}
+                  disabled={deletePending}
+                  aria-label={`${t('delete')}：${m.title}`}
+                />
               </span>
             </Tooltip>
           </div>
@@ -150,4 +159,3 @@ export function MapsTable({
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
