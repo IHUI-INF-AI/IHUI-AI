@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuth } from '@/hooks/use-auth'
 import {
+  REGISTRY_PAGE_SIZE,
   useRegistryItems,
   useRegistrySyncLogs,
   useRegistrySync,
@@ -40,6 +41,7 @@ const FILTER_LABELS: Record<string, string> = { mcp: 'MCP', skill: 'Skill', plug
 
 export default function RegistryPage() {
   const t = useTranslations('registryPage')
+  const tc = useTranslations('common')
   const { user } = useAuth()
   const isAdmin = (user?.roleId ?? 0) >= 1
 
@@ -47,15 +49,40 @@ export default function RegistryPage() {
   const [filter, setFilter] = React.useState<RegistrySourceType | 'all'>('all')
 
   const sourceType = filter === 'all' ? undefined : filter
-  const { items, installedIds, loading, error, refresh } = useRegistryItems(sort, sourceType)
+  const { items, installedIds, loading, error, total, page, setPage, refresh } = useRegistryItems(
+    sort,
+    sourceType,
+  )
   const install = useRegistryInstall()
   const upgradeAll = useRegistryUpgradeAll()
   const sync = useRegistrySync()
   const syncLogs = useRegistrySyncLogs()
+  const refreshSyncLogs = syncLogs.refresh
   const drift = useRegistryConfigDrift()
   const workerStats = useRegistryWorkerStats()
 
   const upgradableCount = installedIds.length
+  const totalPages = Math.max(1, Math.ceil(total / REGISTRY_PAGE_SIZE))
+  const actionError =
+    install.error ??
+    upgradeAll.error ??
+    sync.error ??
+    drift.error ??
+    workerStats.error ??
+    syncLogs.error
+
+  const handleSortChange = React.useCallback((next: RegistrySortKey) => {
+    setSort(next)
+    setPage(1)
+  }, [setPage])
+
+  const handleFilterChange = React.useCallback(
+    (next: RegistrySourceType | 'all') => {
+      setFilter(next)
+      setPage(1)
+    },
+    [setPage],
+  )
 
   const handleInstall = React.useCallback(
     async (item: RegistryItem) => {
@@ -71,10 +98,15 @@ export default function RegistryPage() {
   const handleSync = React.useCallback(async () => {
     const res = await sync.trigger({})
     if (res) {
-      syncLogs.refresh()
+      void refreshSyncLogs()
       refresh()
     }
-  }, [sync, syncLogs, refresh])
+  }, [sync, refreshSyncLogs, refresh])
+
+  React.useEffect(() => {
+    if (isAdmin) void refreshSyncLogs()
+    // 管理员打开页面时就加载同步日志,不再等手动触发一次同步后才出现。
+  }, [isAdmin, refreshSyncLogs])
 
   const getStatus = (item: RegistryItem): RegistryInstallStatus =>
     installedIds.includes(item.id) ? 'installed' : 'not_installed'
@@ -82,6 +114,12 @@ export default function RegistryPage() {
   return (
     <PageShell className="space-y-4">
       <h1 className="section-title">{t('title')}</h1>
+
+      {actionError ? (
+        <div role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-body text-destructive">
+          {actionError}
+        </div>
+      ) : null}
 
       {upgradableCount > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-lg bg-card px-4 py-3">
@@ -95,12 +133,13 @@ export default function RegistryPage() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <RegistryTabs value={sort} onChange={setSort} />
+        <RegistryTabs value={sort} onChange={handleSortChange} />
         <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
           {FILTERS.map((f) => (
             <TapTarget
               key={f.key}
-              onClick={() => setFilter(f.key)}
+              onClick={() => handleFilterChange(f.key)}
+              aria-pressed={filter === f.key}
               className={cn(
                 'rounded-md px-3 py-1 text-body font-medium transition-colors',
                 filter === f.key
@@ -115,7 +154,15 @@ export default function RegistryPage() {
       </div>
 
       {error ? (
-        <div className="rounded-lg bg-card p-3 text-body text-rose-600">{error}</div>
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card p-3 text-body text-destructive"
+        >
+          <span>{error}</span>
+          <Button size="sm" variant="outline" onClick={() => void refresh()}>
+            {tc('retry')}
+          </Button>
+        </div>
       ) : loading ? (
         <div className="py-8 text-center text-body text-muted-foreground">{t('loading')}</div>
       ) : items.length === 0 ? (
@@ -136,6 +183,30 @@ export default function RegistryPage() {
           ))}
         </div>
       )}
+
+      {!loading && !error && total > REGISTRY_PAGE_SIZE ? (
+        <div className="flex items-center justify-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page <= 1 || loading}
+            onClick={() => setPage(Math.max(1, page - 1))}
+          >
+            {tc('prevPage')}
+          </Button>
+          <span className="text-label text-muted-foreground">
+            {tc('pageOf', { page, total: totalPages })}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page >= totalPages || loading}
+            onClick={() => setPage(page + 1)}
+          >
+            {tc('nextPage')}
+          </Button>
+        </div>
+      ) : null}
 
       {isAdmin && (
         <Card>

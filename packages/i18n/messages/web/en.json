@@ -15334,6 +15334,10 @@
     "topologyViewAriaLabel": "Topology view"
   },
   "agentWorkbench": {
+    "loadMore": "Load more",
+    "deleteConfirmTitle": "Delete agent",
+    "deleteConfirmDesc": "Delete \"{name}\"? This action cannot be undone.",
+    "deleteSuccess": "deleted",
     "errorLoadFailed": "Load failed",
     "errorNetwork": "Network error",
     "errorOperation": "Operation failed",

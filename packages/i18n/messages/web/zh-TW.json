@@ -15334,6 +15334,10 @@
     "topologyViewAriaLabel": "拓撲視圖"
   },
   "agentWorkbench": {
+    "loadMore": "載入更多",
+    "deleteConfirmTitle": "刪除智慧體",
+    "deleteConfirmDesc": "確定刪除「{name}」嗎？刪除後無法復原。",
+    "deleteSuccess": "已刪除",
     "errorLoadFailed": "加載失敗",
     "errorNetwork": "網絡異常",
     "errorOperation": "操作失敗",
