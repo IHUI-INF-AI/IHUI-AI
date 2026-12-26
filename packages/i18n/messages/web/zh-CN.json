@@ -4245,7 +4245,6 @@
         "topics": {
           "backToLearn": "返回学习管理",
           "cancel": "取消",
-          "cidListPlaceholder": "如:uuid1, uuid2",
           "colActions": "操作",
           "colImage": "封面",
           "colPrice": "价格",
@@ -4260,10 +4259,8 @@
           "deleteSuccess": "删除成功",
           "edit": "编辑",
           "editTitle": "编辑话题",
-          "fieldCidList": "课程分类(多选 ID)",
           "fieldDescription": "描述",
           "fieldImage": "封面图",
-          "fieldLidList": "学习层级(多选 ID)",
           "fieldOriginalPrice": "原价",
           "fieldPrice": "价格",
           "fieldShowIndex": "首页展示",
@@ -4272,11 +4269,9 @@
           "fieldStatus": "状态",
           "fieldTitle": "标题",
           "imageUploadPlaceholder": "上传封面图",
-          "lidListPlaceholder": "如:uuid1, uuid2",
           "loading": "加载中...",
           "next": "下一页",
           "noData": "暂无话题",
-          "noEndpoint": "话题端点未配置",
           "pageOf": "第 {page}/{totalPages} 页",
           "prev": "上一页",
           "save": "保存",
@@ -4288,7 +4283,13 @@
           "title": "学习话题",
           "titleRequired": "标题不能为空",
           "total": "共 {total} 条",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "searchPlaceholder": "搜索话题...",
+          "allStatus": "全部状态",
+          "priceInvalid": "价格格式不正确（最多两位小数）",
+          "originalPriceInvalid": "原价格式不正确（最多两位小数）",
+          "sortInvalid": "排序需为非负整数",
+          "loadFailed": "话题列表加载失败"
         }
       },
       "organization": {
