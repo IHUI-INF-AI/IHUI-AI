@@ -36,6 +36,7 @@ import {
 import * as api from '@/api'
 import LineIcon from '@/components/LineIcon'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import Button from '@/components/Button'
 
 /** 最小账号形态(只取本区块要用的字段,不耦合页面完整类型)。 */
 interface TaskSectionAccount {
@@ -263,7 +264,9 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
 
   return (
     <View className="mt-[24rpx] rounded-lg bg-card" data-testid="wb-task-section">
-      <View
+      <Button
+        variant="ghost"
+        style={{ height: 'auto' }}
         className="flex items-center justify-between p-[24rpx]"
         onClick={() => setOpen((v) => !v)}
         hoverClass="opacity-80"
@@ -272,7 +275,7 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
           {t('checkinAssistant.taskTitle')}
         </Text>
         <LineIcon name={open ? 'chevron-down' : 'chevron-right'} size={28} />
-      </View>
+      </Button>
 
       {open && (
         <View className="p-[24rpx]">
@@ -330,7 +333,9 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
           </Text>
           <View className="mt-[10rpx] flex flex-wrap gap-[12rpx]">
             {wbAccounts.map((a) => (
-              <View
+              <Button
+                variant="ghost"
+                style={{ height: 'auto' }}
                 key={a.id}
                 className={`${actionBase} ${
                   accountId === a.id
@@ -348,12 +353,14 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
                 }}
               >
                 <Text>{a.name}</Text>
-              </View>
+              </Button>
             ))}
           </View>
 
           <View className="mt-[16rpx] flex flex-wrap gap-[12rpx]">
-            <View
+            <Button
+              variant="ghost"
+              style={{ height: 'auto' }}
               className={`${actionBase} ${disabled ? 'opacity-60' : ''} bg-muted text-foreground`}
               hoverClass={disabled ? 'none' : 'opacity-60'}
               onClick={() => {
@@ -366,8 +373,10 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
                   ? t('checkinAssistant.taskAutoLoading')
                   : t('checkinAssistant.taskList')}
               </Text>
-            </View>
-            <View
+            </Button>
+            <Button
+              variant="ghost"
+              style={{ height: 'auto' }}
               className={`${actionBase} ${disabled ? 'opacity-60' : ''} bg-muted text-foreground`}
               hoverClass={disabled ? 'none' : 'opacity-60'}
               onClick={() => {
@@ -376,8 +385,10 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
               }}
             >
               <Text>{t('checkinAssistant.taskDryRun')}</Text>
-            </View>
-            <View
+            </Button>
+            <Button
+              variant="ghost"
+              style={{ height: 'auto' }}
               className={`${actionBase} bg-[var(--color-cta)] text-[var(--color-cta-foreground)] ${
                 disabled ? 'opacity-60' : ''
               }`}
@@ -390,7 +401,7 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
               <Text>
                 {busy === 'run' ? t('checkinAssistant.taskRunning') : t('checkinAssistant.taskRun')}
               </Text>
-            </View>
+            </Button>
           </View>
 
           {error ? (

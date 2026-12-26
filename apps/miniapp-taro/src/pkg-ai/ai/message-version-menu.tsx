@@ -23,6 +23,7 @@ import {
   versionFamilyPosition,
   type VersionFamilyMessage,
 } from '@ihui/shared/chat/message-version-family'
+import Button from '@/components/Button'
 
 /** 切换器需要读正文摘要与 role,消息形状取共享族判定的超集 */
 interface VersionMenuMessage extends VersionFamilyMessage {
@@ -69,7 +70,9 @@ export default function MessageVersionMenu({
 
   return (
     <View className="inline-flex items-center gap-xs rounded-md bg-muted/60 px-sm py-[4rpx]">
-      <View
+      <Button
+        variant="ghost"
+        style={{ height: 'auto' }}
         ariaRole="button"
         ariaLabel={t('modelRecord.prev')}
         className="inline-flex items-center px-xs"
@@ -81,11 +84,13 @@ export default function MessageVersionMenu({
           size={28}
           color={prev ? 'var(--color-muted-foreground)' : 'var(--color-line-container)'}
         />
-      </View>
+      </Button>
       <Text className="min-w-3xl text-center text-caption font-semibold leading-none tabular-nums text-muted-foreground">
         {pos.index + 1}/{pos.total}
       </Text>
-      <View
+      <Button
+        variant="ghost"
+        style={{ height: 'auto' }}
         ariaRole="button"
         ariaLabel={t('modelRecord.next')}
         className="inline-flex items-center px-xs"
@@ -97,8 +102,10 @@ export default function MessageVersionMenu({
           size={28}
           color={next ? 'var(--color-muted-foreground)' : 'var(--color-line-container)'}
         />
-      </View>
-      <View
+      </Button>
+      <Button
+        variant="ghost"
+        style={{ height: 'auto' }}
         className="inline-flex items-center px-xs"
         onClick={openHistory}
         hoverClass="opacity-60"
@@ -107,7 +114,7 @@ export default function MessageVersionMenu({
         <Text className="ml-xs text-badge text-muted-foreground">
           {t('ai.messageVersion.history')}
         </Text>
-      </View>
+      </Button>
     </View>
   )
 }
