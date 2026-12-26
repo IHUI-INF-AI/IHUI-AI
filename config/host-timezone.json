@@ -11,12 +11,12 @@
     "rtcNote": "本机注册表没有 RealTimeIsUniversal ⇒ Windows 约定硬件时钟存'当前时区的本地时间'。2026-09-30 改时区当场由内核改写 RTC(事件日志:RTC 时间 2026-09-30T01:17:29 / 当前时间偏移 -480),所以重启后时钟不会错 8 小时。若将来把 RTC 改成存 UTC,必须同时设 RealTimeIsUniversal 并改本字段。"
   },
   "changedAt": {
-    "utc": "2026-09-29T17:17:29Z",
-    "local": "2026-09-30T01:17:29+08:00",
-    "from": "UTC",
+    "utc": "2026-12-16T05:57:27Z",
+    "local": "2026-12-16T13:57:27+08:00",
+    "from": "China Standard Time",
     "to": "China Standard Time",
-    "by": "agent 会话(用户 2026-09-30 01:14 明确授权),入口 .ihui-agent/tmp/tz-restore/restore-cn-tz.ps1,取证 .ihui-agent/tmp/tz-restore/flip.evidence.txt",
-    "reason": "2026-09-04 时区被一次未登记的改动从东八区改成 UTC,持续 25 天无人发现;期间支付宝对账单网关签名按主机本地时间算(应为 GMT+8 ⇒ 一直差 8 小时)、异常检测把北京 08:00-13:00 高峰当时判成'凌晨可疑行为'、数据库备份在全机最忙的 11:00 跑。"
+    "by": "系统组件 Windows\\System32\\wbem\\WmiPrvSE.exe",
+    "reason": "2026-12-26 复核:主机时区实读三通道一致(注册表/tzutil=China Standard Time,node=Asia/Shanghai,+480),与期望无漂移;System 日志 2026-12-16T05:57:27Z 的时区事件由 WmiPrvSE.exe 触发、事件载荷 newT/oldT 均为零值,判定为系统组件刷新/重复应用同一时区,未发生实际改区。按『改了必须能被指认』把声明 changedAt 补记到该事件,避免持续误报。前一次真实改区(2026-09-30 01:17:29+08:00,UTC→China Standard Time)保留在 incidentTrail。"
   },
   "incidentTrail": [
     {
@@ -36,6 +36,12 @@
       "what": "改回东八区(当前时间偏移 -480),调整量 0 ms(UTC 瞬间未跳变),RTC 同步改写为本地时间",
       "byProcess": "tzutil.exe (PID 36108) ← agent 会话",
       "source": "同上"
+    },
+    {
+      "utc": "2026-12-16T05:57:27Z",
+      "what": "系统时区刷新事件(载荷旧/新偏移为零值,实读区名仍为 China Standard Time,未改区);2026-12-26 复核后把 changedAt 补记到此事件",
+      "byProcess": "C:\\Windows\\System32\\wbem\\WmiPrvSE.exe",
+      "source": "System 日志 / Microsoft-Windows-Kernel-General / Event ID 1 / 'System time adjusted to the new time zone'"
     }
   ],
   "logStampConsumers": {
