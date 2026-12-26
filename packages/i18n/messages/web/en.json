@@ -3999,7 +3999,7 @@
           "createSuccess": "Created successfully",
           "createTitle": "New Learning Map",
           "delete": "Delete",
-          "deleteConfirm": "Confirm delete?",
+          "deleteConfirm": "Delete learning map \"{title}\"? This cannot be undone.",
           "deleteSuccess": "Deleted successfully",
           "edit": "Edit",
           "editTitle": "Edit Learning Map",
@@ -4022,7 +4022,11 @@
           "titleRequired": "Title is required",
           "total": "{total} total",
           "updateSuccess": "Updated successfully",
-          "loadFailed": "Failed to load learning maps"
+          "loadFailed": "Failed to load learning maps",
+          "searchPlaceholder": "Search map title",
+          "allStatus": "All statuses",
+          "reset": "Reset",
+          "sortInvalid": "Sort order must be a non-negative integer."
         },
         "materials": {
           "allTypes": "All Types",
