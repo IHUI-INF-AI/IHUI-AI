@@ -100,6 +100,26 @@ describe('scanUndeliveredDir — 标记扫描三态', () => {
     expect(r[0]!.detail).toContain('未判定')
   })
 
+  it('UTF-8 BOM 是编码签名不是坏 JSON —— 带 BOM 的标记照常读出(不得判成 JSON 坏)', () => {
+    writeFileSync(
+      join(dir, 'pg-backup-alert-UNDELIVERED.json'),
+      '\uFEFF' +
+        JSON.stringify({
+          producer: 'deploy/win/ihui-pg-backup.ps1',
+          alertId: 'pg-backup-failure',
+          title: '数据库备份失败',
+          reason: '双通道未送达',
+          at: '2026-12-25 15:31:40 +08:00',
+        }),
+      'utf8',
+    )
+    const r = scanUndeliveredDir(dir)
+    expect(r).toHaveLength(1)
+    expect(r[0]!.title).not.toContain('JSON 坏')
+    expect(r[0]!.title).toContain('有告警从未到人')
+    expect(r[0]!.detail).toContain('数据库备份失败')
+  })
+
   it('非 UNDELIVERED 文件不命中(正则与 check-ops-patrol P8 同一条)', () => {
     writeFileSync(join(dir, 'alert-bridge-state.json'), '{}')
     writeFileSync(join(dir, 'normal.json'), '{}')
@@ -173,6 +193,28 @@ describe('runOpsWatchTick — 去重/冷却(机主明令:重复告警是缺陷)'
     t += 1
     await runOpsWatchTick(deps)
     expect(count, '同一笔债未清除前不得复读(2026-11-30 收口)').toBe(1)
+  })
+
+  it('坏 JSON 标记在清除前也只发一次(跨过 1h 冷却不复读,不得整夜重复报警)', async () => {
+    writeFileSync(join(dir, '.ihui-agent', 'state', 'bad-alert-UNDELIVERED.json'), '{broken')
+    let t = 2_500_000
+    let count = 0
+    const deps = {
+      repoRoot: dir,
+      stateDirs: [],
+      cdnUrl: 'http://x/',
+      probe: async () => true,
+      push: () => {
+        count++
+      },
+      now: () => t,
+    }
+    await runOpsWatchTick(deps)
+    expect(count).toBe(1)
+    t += ALERT_COOLDOWN_MS + 1
+    await runOpsWatchTick(deps)
+    await runOpsWatchTick(deps)
+    expect(count, '坏标记也是同一笔未送达欠账,清除前不得按 1h 冷却复读').toBe(1)
   })
 
   it('push 失败不外抛且不写冷却(下一轮重试)', async () => {

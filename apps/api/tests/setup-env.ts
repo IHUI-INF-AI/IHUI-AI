@@ -4,7 +4,8 @@
 
 import { config as dotenvConfig } from 'dotenv'
 import { randomBytes } from 'node:crypto'
-import { dirname, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // 测试环境启动时加载 .env.test,与生产/开发的 .env 完全隔离
@@ -62,6 +63,11 @@ process.env.JWT_SECRET ??= randomBytes(32).toString('hex')
 // 不靠测试环境全局放宽来掩盖。
 process.env.INTERNAL_SECRET_AUTH_MODE ??= 'dual'
 process.env.CREDENTIALS_ENCRYPTION_KEY ??= randomBytes(32).toString('hex')
+// 2026-12-26:ops-watch-reader 的去重文件缺省落点改为随仓库根推导(<DevEnv>/state/ops-watch-dedup.json,
+// 生产机 C:\DevEnv\state)。测试面必须隔离到临时文件 —— 否则 `_resetDedupForTests()`(beforeEach)
+// 会把生产运行态去重台账清空(测试禁止碰生产状态,同上面 DB/Redis 哨兵同一条纪律)。
+process.env.OPS_WATCH_DEDUP_FILE ??= join(tmpdir(), `ihui-api-test-ops-watch-dedup-${process.pid}.json`)
+process.env.OPS_WATCH_STATE_DIR ??= join(tmpdir(), `ihui-api-test-ops-watch-state-${process.pid}`)
 // 测试专用 Redis 兜底(2026-11-03 安全修复):兜底必须是**确认无人监听**的哨兵地址。
 // 旧值 redis://localhost:8811/1 是生产 Redis 的宿主映射端口(docker-compose.yml:339
 // `127.0.0.1:${REDIS_PORT:-8811}:6379`;docs/PRODUCTION_INFRASTRUCTURE.md:155),
