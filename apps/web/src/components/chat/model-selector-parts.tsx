@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import dynamic from 'next/dynamic'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { ChevronDown, Lock, TriangleAlert } from 'lucide-react'
 import { Button, Badge } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
@@ -270,7 +270,7 @@ export function ModelOptionRow({
           ? t('modelOffline')
           : ''
   return (
-    <DropdownMenu.Item
+    <DropdownMenuItem
       onSelect={unusable ? undefined : onSelect}
       disabled={unusable !== null}
       className={cn(
@@ -367,7 +367,7 @@ export function ModelOptionRow({
         </Button>
       </div>
       {detailsOpen && <ModelDetailPanel opt={opt} />}
-    </DropdownMenu.Item>
+    </DropdownMenuItem>
   )
 }
 

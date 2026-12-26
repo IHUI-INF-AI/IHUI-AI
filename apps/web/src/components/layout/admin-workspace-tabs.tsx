@@ -4,7 +4,12 @@
 
 'use client'
 
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -69,8 +74,8 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
           )
         })}
         {hidden.length > 0 && (
-          <DropdownMenu.Root modal={false}>
-            <DropdownMenu.Trigger asChild>
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
               <button
                 type="button"
                 aria-label={t('moreAria', { count: hidden.length })}
@@ -79,27 +84,25 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
                 {t('more')}
                 <ChevronDown className="size-3.5" aria-hidden />
               </button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
-                align="start"
-                sideOffset={6}
-                className="z-[2200] max-h-[60vh] min-w-[10rem] overflow-y-auto rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
-              >
-                {hidden.map((item) => (
-                  <DropdownMenu.Item key={item.href} asChild>
-                    <Link
-                      href={item.href}
-                      aria-current={item.href === activeHref ? 'page' : undefined}
-                      className={MENU_ITEM_CLASS}
-                    >
-                      {labelOf(item)}
-                    </Link>
-                  </DropdownMenu.Item>
-                ))}
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="start"
+              sideOffset={6}
+              className="z-[2200] max-h-[60vh] min-w-[10rem] !overflow-y-auto rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
+            >
+              {hidden.map((item) => (
+                <DropdownMenuItem key={item.href} asChild>
+                  <Link
+                    href={item.href}
+                    aria-current={item.href === activeHref ? 'page' : undefined}
+                    className={MENU_ITEM_CLASS}
+                  >
+                    {labelOf(item)}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </PageTabBar>
     </nav>

@@ -18,7 +18,13 @@
  */
 
 import * as React from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu'
 import { Camera, Check, ChevronDown, ImagePlus, Loader2, Send, Sparkles, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -194,8 +200,8 @@ export function AiInputBar({
           {`${images.length}/${maxImages}`}
         </span>
 
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger asChild>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
             <Button
               variant="bare"
               size="sm"
@@ -213,42 +219,40 @@ export function AiInputBar({
               <span className="truncate">{selectedName}</span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             </Button>
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content
-              align="center"
-              sideOffset={6}
-              className="z-popover max-h-80 w-64 overflow-y-auto rounded-md border border-line-container bg-popover p-1 shadow-elevation-md"
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="center"
+            sideOffset={6}
+            className="z-popover max-h-80 w-64 !overflow-y-auto rounded-md border border-line-container bg-popover p-1 shadow-elevation-md"
+          >
+            <DropdownMenuLabel className="px-2 py-1 text-label text-muted-foreground">
+              {modelLabel}
+            </DropdownMenuLabel>
+            <DropdownMenuItem
+              onSelect={() => onModelChange('')}
+              className={cn(
+                'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
+                'data-[highlighted]:bg-muted',
+              )}
             >
-              <DropdownMenu.Label className="px-2 py-1 text-label text-muted-foreground">
-                {modelLabel}
-              </DropdownMenu.Label>
-              <DropdownMenu.Item
-                onSelect={() => onModelChange('')}
+              <Check className={cn('h-4 w-4', model === '' ? 'opacity-100' : 'opacity-0')} />
+              <span className="truncate">{autoLabel}</span>
+            </DropdownMenuItem>
+            {models.map((m) => (
+              <DropdownMenuItem
+                key={m.id}
+                onSelect={() => onModelChange(m.id)}
                 className={cn(
                   'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
                   'data-[highlighted]:bg-muted',
                 )}
               >
-                <Check className={cn('h-4 w-4', model === '' ? 'opacity-100' : 'opacity-0')} />
-                <span className="truncate">{autoLabel}</span>
-              </DropdownMenu.Item>
-              {models.map((m) => (
-                <DropdownMenu.Item
-                  key={m.id}
-                  onSelect={() => onModelChange(m.id)}
-                  className={cn(
-                    'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
-                    'data-[highlighted]:bg-muted',
-                  )}
-                >
-                  <Check className={cn('h-4 w-4', model === m.id ? 'opacity-100' : 'opacity-0')} />
-                  <span className="truncate">{m.name}</span>
-                </DropdownMenu.Item>
-              ))}
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
+                <Check className={cn('h-4 w-4', model === m.id ? 'opacity-100' : 'opacity-0')} />
+                <span className="truncate">{m.name}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         <Button type="button" size="sm" onClick={onSubmit} disabled={!canSubmit}>
           {loading ? (
