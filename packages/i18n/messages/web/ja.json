@@ -4225,7 +4225,7 @@
           "nextPage": "次のページ",
           "pageInfo": "{page} / {totalPages} ページ",
           "prevPage": "前のページ",
-          "searchPlaceholder": "記録を検索...",
+          "searchPlaceholder": "タイトルで記録を検索...",
           "subtitle": "受講者の学習記録とオフライン活動記録",
           "title": "コース",
           "totalItems": "{count}",
@@ -4238,7 +4238,8 @@
             "study": "学習",
             "unknown": "不明"
           },
-          "loadFailed": "学習記録の読み込みに失敗しました"
+          "loadFailed": "学習記録の読み込みに失敗しました",
+          "reset": "リセット"
         },
         "remind": {
           "backToLearn": "学習管理に戻る",
