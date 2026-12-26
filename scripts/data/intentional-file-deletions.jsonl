@@ -18287,3 +18287,9 @@
 {"path":"apps/web/app/(main)/news/ai-world/favorites/page.tsx","reason":"2026-12-26 全站页面治理：收藏页并入统一 /favorites 分 Tab 后旧页与迁移前测试物理删除，旧地址 404 不保留"}
 {"path":"apps/web/app/(main)/image-gen/favorites/__tests__/image-gen-favorites.test.tsx","reason":"2026-12-26 全站页面治理：收藏页并入统一 /favorites 分 Tab 后旧页与迁移前测试物理删除，旧地址 404 不保留"}
 {"path":"apps/web/app/(main)/news/ai-world/favorites/__tests__/ai-world-favorites.test.tsx","reason":"2026-12-26 全站页面治理：收藏页并入统一 /favorites 分 Tab 后旧页与迁移前测试物理删除，旧地址 404 不保留"}
+{"path":"apps/web/app/(main)/admin/edu/learn/plan/page.tsx","reason":"2026-12-26 全站页面治理：学习计划存在真实页面 /edu/edu-management/study-plan，旧后台错位页（读写学习地图、字段丢弃）物理删除，旧地址 404 不保留"}
+{"path":"apps/web/app/(main)/admin/edu/learn/plan/types.ts","reason":"2026-12-26 全站页面治理：学习计划存在真实页面 /edu/edu-management/study-plan，旧后台错位页（读写学习地图、字段丢弃）物理删除，旧地址 404 不保留"}
+{"path":"apps/web/app/(main)/admin/edu/learn/plan/helpers.ts","reason":"2026-12-26 全站页面治理：学习计划存在真实页面 /edu/edu-management/study-plan，旧后台错位页（读写学习地图、字段丢弃）物理删除，旧地址 404 不保留"}
+{"path":"apps/web/app/(main)/admin/edu/learn/plan/PlanDialog.tsx","reason":"2026-12-26 全站页面治理：学习计划存在真实页面 /edu/edu-management/study-plan，旧后台错位页（读写学习地图、字段丢弃）物理删除，旧地址 404 不保留"}
+{"path":"apps/web/app/(main)/admin/edu/learn/plan/PlanFilter.tsx","reason":"2026-12-26 全站页面治理：学习计划存在真实页面 /edu/edu-management/study-plan，旧后台错位页（读写学习地图、字段丢弃）物理删除，旧地址 404 不保留"}
+{"path":"apps/web/app/(main)/admin/edu/learn/plan/PlanTable.tsx","reason":"2026-12-26 全站页面治理：学习计划存在真实页面 /edu/edu-management/study-plan，旧后台错位页（读写学习地图、字段丢弃）物理删除，旧地址 404 不保留"}

@@ -542,7 +542,6 @@ describe('admin-missing-routes', () => {
       { method: 'GET', url: '/api/admin/edu/classes/schedules' },
       { method: 'GET', url: '/api/admin/finance/statistics' },
       { method: 'GET', url: '/api/admin/learn/materials' },
-      { method: 'GET', url: '/api/admin/learn/plans' },
       { method: 'GET', url: '/api/admin/learn/reminds' },
       // 平台
       { method: 'GET', url: '/api/admin/api-groups' },

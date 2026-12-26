@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=c56cd14753a59a23470340f5fffecc6a68aba184735ee8c3fcfb9c965ad8dcf3 navigator=14d434814be87e33760ee0bff29fe4c627d7b54034ad6a38d7077ef6a21313c4 overrides=58912e59fc69c494448dfe8a5541ca11f58accc1e38585c7a9e83f1669daba86
+// inputSha256: contract=8578a4a8530b52712a5ce382b7a1c8d6b41be7c6aa4722675e7906c4ad3a7338 navigator=14d434814be87e33760ee0bff29fe4c627d7b54034ad6a38d7077ef6a21313c4 overrides=58912e59fc69c494448dfe8a5541ca11f58accc1e38585c7a9e83f1669daba86
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -88,7 +88,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/edu/learn/homework',
       'admin/edu/learn/maps',
       'admin/edu/learn/materials',
-      'admin/edu/learn/plan',
       'admin/edu/learn/recorded',
       'admin/edu/learn/records',
       'admin/edu/learn/remind',

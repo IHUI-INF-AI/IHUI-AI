@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 1be905c05cc1c70009bd08d1880050e165804312
-// inputsSha256: edb335eadfdf37bec542119e710857e943fba9f5c42b445450b538221bb9bcc1
+// sourceCommit: 98131cd0e302cb8939c16f55b02d7287cc511385
+// inputsSha256: 43f3ee62ac1b701395a371d54010eb6b299a9e2801c32ff0f14cadf248ec8435
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -91,7 +91,6 @@
 // input: apps/web/app/(main)/admin/edu/learn/maps/page.tsx 73d60b7efdee723c6e48590524bc64984d70b1ce60844fc1f484583a645e5c86
 // input: apps/web/app/(main)/admin/edu/learn/materials/page.tsx 9601e5a53de19f1a0cdb2b91f8d78d8f0b9fc8ce93979bc1c5cc208d436af446
 // input: apps/web/app/(main)/admin/edu/learn/page.tsx 1aa71711dda3feb92cd5e6d4b11b0ff4cd5152aa41bad5b275467d773973e9cf
-// input: apps/web/app/(main)/admin/edu/learn/plan/page.tsx b23bb8d10646465edc3df2b3c07ff16e5162cf2eaa9c0c79cf4d9c51ece16678
 // input: apps/web/app/(main)/admin/edu/learn/recorded/page.tsx 84108fbb78329205aa64d5d74a288227c1a5f5f6f0158213b96f827b037e932a
 // input: apps/web/app/(main)/admin/edu/learn/records/page.tsx 32bacfe264dfd7a6b5bf3e5779294a442b0ef7b269f8bfb8ae6b41e411b25f62
 // input: apps/web/app/(main)/admin/edu/learn/remind/page.tsx ec4b63a11da7e42b35c85399ecf487ba4c1bf1e561f38dc641c45d2c60186336
@@ -748,7 +747,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 188b30c20a34f1e4c198ecf451a62f65f0c7141200642d92edcb5dd16c29bd76
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-26T10:01:46.533Z
+// generatedAt: 2026-12-26T09:51:22.536Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -827,7 +826,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/edu/learn/homework', param: false, group: 'admin' },
   { path: '/admin/edu/learn/maps', param: false, group: 'admin' },
   { path: '/admin/edu/learn/materials', param: false, group: 'admin' },
-  { path: '/admin/edu/learn/plan', param: false, group: 'admin' },
   { path: '/admin/edu/learn/recorded', param: false, group: 'admin' },
   { path: '/admin/edu/learn/records', param: false, group: 'admin' },
   { path: '/admin/edu/learn/remind', param: false, group: 'admin' },

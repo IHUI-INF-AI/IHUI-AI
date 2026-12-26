@@ -141,7 +141,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/admin/edu/learn/homework': '作业学习',
   '/admin/edu/learn/maps': '学习地图',
   '/admin/edu/learn/materials': '资料学习',
-  '/admin/edu/learn/plan': '学习计划',
   '/admin/edu/learn/recorded': '课程视频',
   '/admin/edu/learn/records': '学习记录',
   '/admin/edu/learn/remind': '学习提醒',

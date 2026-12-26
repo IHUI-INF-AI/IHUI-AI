@@ -77,6 +77,7 @@ const retiredAdminPageRoutes = [
   '/admin/edu/platform',
   '/admin/edu/user-platform',
   '/admin/edu/zhs-identity',
+  '/admin/edu/learn/plan',
   '/admin/edu/course/audit',
   '/admin/edu/course/platform-log',
   '/admin/system/tasks/log',
@@ -1401,6 +1402,29 @@ describe('2026-12-18 后台旧页零保留守卫', () => {
       }
     }
     expect(hits).toEqual([])
+  })
+
+  it('已退役后台学习计划页不再残留于入口、词库、部署与跨端台账', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
+    const legacy = '/admin/edu/learn/plan'
+    expect(existsSync(join(root, 'apps/web/app/(main)/admin/edu/learn/plan'))).toBe(false)
+    const ns = JSON.parse(read('apps/web/src/i18n/route-ns-map.json')) as Record<string, unknown>
+    expect(Object.prototype.hasOwnProperty.call(ns, legacy)).toBe(false)
+    for (const rel of [
+      'apps/web/app/(main)/admin/edu/learn/helpers.ts',
+      'apps/web/src/components/layout/admin-workspace-tabs-data.ts',
+      'apps/web/src/lib/ui-routes.generated.ts',
+      'packages/shared/src/chat/page-names.ts',
+      'deploy/win/edge-auth-app-routes.json',
+      'apps/mobile-rn/src/screens/admin-pages.generated.ts',
+      'scripts/data/web-rn-screen-map.jsonl',
+      'scripts/data/cross-end-route-contract.jsonl',
+    ]) {
+      expect(read(rel), `${rel} 不得残留旧学习计划页`).not.toContain(legacy)
+    }
+    expect(read('apps/mobile-rn/src/screens/admin-pages.generated.ts')).not.toContain("'edu/learn/plan'")
+    expect(read('apps/mobile-rn/src/navigation/linking.screens.generated.ts')).not.toContain("'admin/edu/learn/plan'")
   })
 })
 

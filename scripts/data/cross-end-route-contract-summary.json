@@ -1,16 +1,16 @@
 {
-  "face": "head",
-  "webRoutes": 709,
+  "face": "staged",
+  "webRoutes": 708,
   "rnScreens": 461,
-  "miniPages": 332,
-  "registryEntries": 251,
-  "carrierLedgerRows": 305,
+  "miniPages": 491,
+  "registryEntries": 282,
+  "carrierLedgerRows": 307,
   "categories": {
-    "web-only": 21,
-    "rn-only": 456,
-    "mini-native": 213,
-    "mini-native-own": 9,
-    "mini-native-direct": 10
+    "web-only": 25,
+    "mini-native-direct": 384,
+    "mini-native": 276,
+    "rn-only": 14,
+    "mini-native-own": 9
   },
   "gaps": {
     "unclassified": 0,
@@ -28,20 +28,20 @@
     "gapJudged": []
   },
   "review": {
-    "rnOnly": 456,
-    "rnOnlyScreens": 131,
-    "rnOnlyDecided": 131,
+    "rnOnly": 14,
+    "rnOnlyScreens": 10,
+    "rnOnlyDecided": 10,
     "rnOnlyNeedsReview": 0,
-    "rnOnlyPlatformDifference": 122,
+    "rnOnlyPlatformDifference": 8,
     "rnOnlyVerdicts": "scripts/data/cross-end-rn-only-verdicts.jsonl",
     "rnOnlyReview": "scripts/data/cross-end-route-contract-rn-only-review.json",
     "rnPending": 0,
     "miniNativeOwn": 9,
-    "miniNativeDirect": 10,
-    "note": "rn-only 是 RN 有屏但小程序无同对象原生页/共享壳的平台差；当前 131/131 屏已完成逐屏裁决（122 屏落 cross-end-rn-only-verdicts.jsonl，另有既有 not-applicable 裁决），0 屏待审；有同对象页的已改判 mini-native-own。rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头/人工复核显式声明的自有页。四者都不冒充共享屏全量承载"
+    "miniNativeDirect": 384,
+    "note": "rn-only 是 RN 有屏但小程序无同对象原生页/共享壳的平台差；当前 10/10 屏已完成逐屏裁决（8 屏落 cross-end-rn-only-verdicts.jsonl，另有既有 not-applicable 裁决），0 屏待审；有同对象页的已改判 mini-native-own。rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头/人工复核显式声明的自有页。四者都不冒充共享屏全量承载"
   },
-  "contractHash": "18107eae0111906d1a703d1af73b3e4c5c143971a44760b32feaafcd0a58b0db",
-  "contractRows": 709,
+  "contractHash": "8578a4a8530b52712a5ce382b7a1c8d6b41be7c6aa4722675e7906c4ad3a7338",
+  "contractRows": 708,
   "sources": [
     "scripts/data/cross-end-screen-registry.json",
     "scripts/data/web-mp-route-carrier-ledger.jsonl",

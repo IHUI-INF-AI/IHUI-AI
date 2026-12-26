@@ -41,7 +41,6 @@ export const deprecatedRoutes: FastifyPluginAsync = async (server) => {
   server.put('/admin/learn/maps', { preHandler: requireAdmin }, gone)
   server.put('/admin/learn/materials', { preHandler: requireAdmin }, gone)
   server.put('/admin/learn/lessons', { preHandler: requireAdmin }, gone)
-  server.put('/admin/learn/plans', { preHandler: requireAdmin }, gone)
   server.put('/admin/learn/reminds', { preHandler: requireAdmin }, gone)
   server.put('/admin/learn/premium-topics', { preHandler: requireAdmin }, gone)
   server.patch('/admin/help/articles', { preHandler: requireAdmin }, gone)
