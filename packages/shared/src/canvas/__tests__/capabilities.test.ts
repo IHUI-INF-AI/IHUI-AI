@@ -5,6 +5,10 @@
 import { describe, expect, it } from 'vitest'
 import { FUNCTION_CATALOG } from '../../data/function-catalog'
 import {
+  FUNCTION_CATALOG_RN_ONLY_ROUTES,
+  FUNCTION_CATALOG_WEB_PATHS,
+} from '../../data/function-catalog/web-paths.generated'
+import {
   AI_PANEL_TOOL_TABS,
   CANVAS_ACTION_NODE_TYPE,
   CANVAS_AI_ACTION_IDS,
@@ -48,6 +52,22 @@ describe('全域能力目录:从现有单一真相源派生', () => {
       CANVAS_AI_ACTION_IDS.filter((id) => !asyncIds.has(id)).sort(),
     )
     expect(CANVAS_AI_ACTION_IDS).toContain('read_file')
+    const screenIds = CANVAS_CAPABILITIES.filter((item) => item.kind === 'screen').map(
+      (item) => item.ref,
+    )
+    expect(screenIds).toHaveLength(FUNCTION_CATALOG.length)
+    // 功能界面能力:除显式声明的移动端专属路由外,必须带真实站内 Web 路径,否则画布节点无法内嵌。
+    const rnOnly = new Set<string>(FUNCTION_CATALOG_RN_ONLY_ROUTES)
+    for (const capability of CANVAS_CAPABILITIES.filter((item) => item.kind === 'screen')) {
+      const webPath = FUNCTION_CATALOG_WEB_PATHS[capability.ref]
+      if (rnOnly.has(capability.ref)) {
+        expect(capability.prefill.path).toBeUndefined()
+        expect(capability.description).toContain('移动端专属')
+      } else {
+        expect(webPath).toMatch(/^\/[^:]+$/)
+        expect(capability.prefill.path).toBe(webPath)
+      }
+    }
     const fileCap = searchCanvasCapabilities('file:asset')[0]
     expect(fileCap?.id).toBe('node:file:asset')
     expect(fileCap?.prefill).toEqual({})
@@ -81,6 +101,7 @@ describe('能力检索与一键落节点', () => {
     expect(schedule[0]?.id).toBe('screen:EduSchedule')
     expect(schedule[0]?.nodeType).toBe(CANVAS_SURFACE_NODE_TYPE)
     expect(schedule[0]?.prefill.route).toBe('EduSchedule')
+    expect(schedule[0]?.prefill.path).toBe('/edu/schedule')
 
     expect(searchCanvasCapabilities('紧凑')[0]?.id).toBe('style:compact')
     expect(searchCanvasCapabilities('style focus').map((item) => item.id)).toContain('style:focus')
@@ -101,7 +122,11 @@ describe('能力检索与一键落节点', () => {
     expect(canvasCapabilityNodeSeed(screen!)).toEqual({
       type: CANVAS_SURFACE_NODE_TYPE,
       title: '报名',
-      data: { route: 'EduEnrollment', label: '报名' },
+      data: {
+        route: 'EduEnrollment',
+        label: '报名',
+        path: '/edu/edu-management/enrollment',
+      },
     })
     const style = getCanvasCapability('style:compact')
     expect(canvasCapabilityNodeSeed(style!)).toEqual({

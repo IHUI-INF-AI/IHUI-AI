@@ -7,7 +7,12 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CANVAS_SURFACE_NODE_TYPE, createCanvasNode } from '@ihui/shared/canvas'
+import {
+  CANVAS_SURFACE_NODE_TYPE,
+  canvasCapabilityNodeSeed,
+  createCanvasNode,
+  getCanvasCapability,
+} from '@ihui/shared/canvas'
 import { CanvasSurfaceNodeBody } from '@/components/canvas/canvas-surface-node-body'
 import { CanvasSidebar } from '@/components/canvas/canvas-sidebar'
 
@@ -66,6 +71,16 @@ describe('CanvasSurfaceNodeBody · 功能界面节点', () => {
     expect(screen.getByLabelText('新窗口打开课表').getAttribute('href')).toBe('/timetable')
   })
 
+  it('能力目录落出的课表节点自带站内路径,选中即可内嵌真实页面', () => {
+    const seed = canvasCapabilityNodeSeed(getCanvasCapability('screen:EduSchedule')!)
+    expect(seed.type).toBe(CANVAS_SURFACE_NODE_TYPE)
+    const node = createCanvasNode(CANVAS_SURFACE_NODE_TYPE, { x: 0, y: 0 }, seed)
+    render(<CanvasSurfaceNodeBody node={node} live />)
+    const iframe = screen.getByTestId(`canvas-surface-iframe-${node.id}`) as HTMLIFrameElement
+    expect(iframe.getAttribute('src')).toBe('/edu/schedule')
+    expect(screen.getByLabelText('新窗口打开课表').getAttribute('href')).toBe('/edu/schedule')
+  })
+
   it('没有合法站内路径时给出提示,拒绝 // 协议相对地址', () => {
     const node = surfaceNode({ path: '//evil.example.com/x' })
     render(<CanvasSurfaceNodeBody node={node} live />)
@@ -94,7 +109,6 @@ describe('CanvasSidebar · 全域能力检索', () => {
         />,
       ),
     )
-    fireEvent.click(screen.getByRole('button', { name: '搜索节点物料' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '课表' } })
     const result = screen.getByTestId('canvas-add-capability-screen:EduSchedule')
     expect(result.textContent).toContain('功能界面')
@@ -122,7 +136,6 @@ describe('CanvasSidebar · 全域能力检索', () => {
         />,
       ),
     )
-    fireEvent.click(screen.getByRole('button', { name: '搜索节点物料' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '紧凑' } })
     const style = screen.getByTestId('canvas-add-capability-style:compact')
     expect(style.textContent).toContain('样式')
