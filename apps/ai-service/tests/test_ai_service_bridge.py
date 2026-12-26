@@ -294,4 +294,26 @@ async def test_search_entry_points_to_the_other_bridge(monkeypatch: pytest.Monke
     assert "apps/api" in desc, "必须说清另一半在哪个后端"
     # 反向提示同样重要:不能只说"还有别的",要说清"搜不到该怎么办"
     assert "不要断言" in desc
+
+
+def test_main_lifespan_wires_ai_service_bridge() -> None:
+    """装车证明:main.py lifespan 必须真的调用 setup_ai_service_bridge。
+
+    立因(实测发现):桥接模块与单测齐备,但 lifespan 从未调用它,生产工具面
+    只有 api_* 而没有 ais_*,导致「AI 可调用项目全部接口」少了一整半。
+    """
+    from pathlib import Path
+
+    src = (
+        Path(__file__).resolve().parents[1]
+        .joinpath("app", "main.py")
+        .read_text(encoding="utf-8")
+    )
+    start = src.find("async def lifespan")
+    assert start > 0, "main.py 找不到 lifespan"
+    yield_at = src.find("\n    yield", start)
+    assert yield_at > start, "lifespan 中找不到 yield"
+    body = src[start:yield_at]
+    assert "from app.services.ai_service_bridge import setup_ai_service_bridge" in body
+    assert "await setup_ai_service_bridge()" in body
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
