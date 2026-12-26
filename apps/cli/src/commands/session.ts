@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { errorMessage } from '@ihui/shared/utils/error-messages';
 import { errorCodeOrUnknown as sessionReadCode } from '@ihui/shared/utils/error-code';
 
@@ -9,6 +13,7 @@ import { repairMessages, type RepairableMessage, type ChatMessage } from '@ihui/
 import { tryParseJson, isRecord } from '../util/json.js';
 import { writeFileAtomicSync } from '../util/atomic-write.js';
 import { assertPathInside, segmentFilePathInside } from '../util/path-guard.js';
+import type { SessionTree } from '../sessions/session-tree.js';
 export type { ChatMessage };
 
 /** W4-13:会话格式迁移注册表(v0 历史文件 → v1 现行)。 */
@@ -26,6 +31,8 @@ export interface Session {
    */
   modelChannel?: 'platform' | 'pool';
   history: ChatMessage[];
+  /** WP3 本地会话树(可选;旧会话没有该字段时按线性历史惰性建树,不迁移旧文件) */
+  tree?: SessionTree;
   /** 落盘格式版本;旧文件缺省按 v0 读入,保存时盖成当前版 */
   formatVersion?: number;
   /** 有损迁移标记:由注册表按迁移链的 lossy 声明写入 */

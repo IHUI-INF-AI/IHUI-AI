@@ -424,6 +424,11 @@ await registry.runTeardowns()
 
 启动 Agent Client Protocol server,供 Zed / VSCode / Cursor 等编辑器通过 JSON-RPC 嵌入 IHUI Agent。
 
+```bash
+ihui acp
+# 编辑器侧通过 stdio 启动该命令，按 ACP JSON-RPC 协议与 Agent 通信
+```
+
 ### server 模式(`src/server/`)
 
 | 文件 | 职责 |
@@ -434,10 +439,35 @@ await registry.runTeardowns()
 | `index.ts` | 入口 |
 
 ```bash
-ihui server --port 7788 --host 127.0.0.1
+ihui serve --port 7788 --host 127.0.0.1
 # 鉴权两条通道:IHUI_AGENT_TOKEN(共享 Bearer)或服务端 API Key 透传,详见「机器凭据接入」
 # 两条都未配置则无鉴权,仅本地开发
 ```
+
+### SDK 嵌入（`@ihui/agent-sdk`，仓库内包，非公开 npm 包）
+
+外部 Node/TypeScript 程序可以不经过 REPL，直接以 SDK 方式驱动 ACP 子进程：`query()` 返回异步生成器，逐条产出 `AgentEvent`（`message` / `tool_call` / `tool_update` 等），结束时返回 `QueryResult`（会话 ID、停止原因、退出码）。
+
+```ts
+import { query } from '@ihui/agent-sdk';
+
+const run = query({
+  cwd: process.cwd(),
+  prompt: '解释 README 的启动步骤',
+  // 可按需传入 canUseTool 处理工具审批（这里示例为全部放行）
+  canUseTool: async () => ({ behavior: 'allow' }),
+});
+
+let step = await run.next();
+while (!step.done) {
+  if (step.value.type === 'message') process.stdout.write(step.value.text);
+  step = await run.next();
+}
+const result = step.value;
+console.log(`\nstop=${result.stopReason} exit=${result.exitCode}`);
+```
+
+> 说明：该包在仓库内为 `private`（`packages/agent-sdk`），仓库内脚本可通过 workspace 依赖引用；仓库外使用请走 `ihui acp` 协议或 `ihui serve` HTTP/WS 服务。
 
 ### 配置文件(`src/config/`)
 

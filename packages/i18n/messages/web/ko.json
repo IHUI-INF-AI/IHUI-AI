@@ -15451,6 +15451,7 @@
     "total": "총 {count}개"
   },
   "agentsMyPage": {
+    "loadMore": "더 불러오기",
     "back": "뒤로",
     "create": "만들기",
     "empty": "에이전트가 없습니다",
@@ -40079,6 +40080,9 @@
     "publicPage": "공개 페이지",
     "deleteAppAria": "앱 {name} 삭제",
     "loadAppsFailed": "앱 불러오기 실패",
+    "loadMore": "더 불러오기",
+    "moveToTrashTitle": "휴지통으로 이동",
+    "deleteConfirm": "앱 “{title}”을(를) 삭제할까요? 삭제 후 복구할 수 없습니다.",
     "loadTrashFailed": "휴지통 불러오기 실패",
     "moveToTrashConfirm": "“{name}”을(를) 휴지통으로 이동할까요? 7일 이내 복원할 수 있습니다.",
     "movedToTrash": "휴지통으로 이동했습니다",

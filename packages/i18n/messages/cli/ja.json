@@ -75,6 +75,26 @@
       "modeSet": "✓ 追加入力モード = {mode}",
       "degradedNote": "（降格: {reason}）"
     },
+    "tree": {
+      "menu": "ローカルセッションツリー：任意のメッセージで枝分かれ、切り替え、枝の要約を作成",
+      "usage": "使い方: /tree new [メッセージ番号] <名前> | /tree list | /tree switch <名前> | /tree merge [名前]",
+      "usageShort": "/tree new [番号] <名前> | /tree list | /tree switch <名前> | /tree merge [名前]",
+      "created": "枝「{name}」(id {id}) を作成しました。メッセージ #{index} から分岐、現在 {count} 件です",
+      "switched": "枝「{name}」(id {id}) に切り替えました。現在 {count} 件です",
+      "listHeader": "セッションツリーの枝:",
+      "row": "{marker} {name} (id {id}、{count} 件)",
+  "merging": "枝「{name}」を要約にまとめています。しばらくお待ちください…",
+  "merged": "枝「{name}」の要約をメインラインに追加し、メインラインに切り替えました。現在 {count} 件です",
+  "mergeFailed": "要約の生成に失敗しました：{error}（セッションツリーは変更されていません）",
+  "mergeEmpty": "モデルが空の要約を返しました。セッションツリーは変更されていません",
+  "mergeMain": "メインラインは統合不要です。枝を指定してください",
+  "mergeMissing": "枝「{name}」が見つかりません",
+      "unknownSub": "不明なサブコマンド: {sub}（利用可能: new / list / switch / merge）"
+    },
+    "modelSwitch": {
+      "notCapable": "モデル {id} はツール呼び出し対応を宣言していないため、このコーディング場面では使用できません。切り替えていません。利用可能なモデルは /models で確認してください。",
+      "emptyList": "現在のカタログにはツール呼び出し対応を宣言したモデルがありません。"
+    },
     "branch": {
       "usage": "使い方: /branch [タイトル] | /branch -c <会話ID> [タイトル]",
       "usageShort": "/branch [タイトル] | /branch -c <会話ID> [タイトル]",

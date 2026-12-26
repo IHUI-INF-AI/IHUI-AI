@@ -15451,6 +15451,7 @@
     "total": "共 {count} 個"
   },
   "agentsMyPage": {
+    "loadMore": "載入更多",
     "back": "返回",
     "create": "創建",
     "empty": "暫無智能體",
@@ -40090,6 +40091,9 @@
     "publicPage": "公開頁",
     "deleteAppAria": "刪除應用 {name}",
     "loadAppsFailed": "載入應用失敗",
+    "loadMore": "載入更多",
+    "moveToTrashTitle": "移入回收站",
+    "deleteConfirm": "確定刪除應用「{title}」？刪除後不可恢復。",
     "loadTrashFailed": "載入資源回收筒失敗",
     "moveToTrashConfirm": "把「{name}」放進資源回收筒？7 天內可以還原。",
     "movedToTrash": "已移入資源回收筒",
