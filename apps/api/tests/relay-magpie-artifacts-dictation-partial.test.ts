@@ -58,7 +58,11 @@ describe('Magpie Artifacts dictation boundaries', () => {
       innerHeight: 600,
       navigator: { userActivation: { isActive: true } },
       addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-        listeners[type] = fn
+        const prev = listeners[type]
+        listeners[type] = (e) => {
+          prev?.(e)
+          fn(e)
+        }
       },
       getSelection: () => '',
     }
@@ -139,7 +143,7 @@ describe('Magpie Artifacts dictation boundaries', () => {
       source: parent,
       data: { magpie: 'artifact-shell', t: 'dictation', req: 1, event: 'partial', text: 'ignored' },
     })
-    expect(partials).toEqual(['hel'])
+    expect(partials).toEqual(['hel', ''])
     offFinal()
     listeners.message?.({
       source: parent,

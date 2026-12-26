@@ -34,6 +34,7 @@ function makeRuntimeEnv(
   }
   const parent = {
     postMessage(m: Record<string, unknown>) {
+      if (m && m.__frame_embed_hello === true) return
       messages.push(m)
     },
   }
@@ -79,7 +80,11 @@ function makeRuntimeEnv(
     body,
     activeElement: input,
     addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-      listeners[`doc:${type}`] = fn
+      const prev = listeners[`doc:${type}`]
+      listeners[`doc:${type}`] = (e) => {
+        prev?.(e)
+        fn(e)
+      }
     },
     querySelectorAll(sel: string) {
       return sel === '#name' ? [input] : []
@@ -111,7 +116,11 @@ function makeRuntimeEnv(
       scrollCalls.push(o)
     },
     addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-      listeners[type] = fn
+      const prev = listeners[type]
+      listeners[type] = (e) => {
+        prev?.(e)
+        fn(e)
+      }
     },
     getSelection: () => '',
   }

@@ -509,7 +509,7 @@ describe('artifact_room MCP tool', () => {
     expect(names).toEqual(
       expect.arrayContaining(['artifact_comments', 'artifact_room', 'artifact_check']),
     )
-    expect(names).toHaveLength(12)
+    expect(names).toHaveLength(13)
     const comments = (ARTIFACTS_MCP_TOOLS as unknown as Array<Record<string, unknown>>).find(
       (t) => t.name === 'artifact_comments',
     )

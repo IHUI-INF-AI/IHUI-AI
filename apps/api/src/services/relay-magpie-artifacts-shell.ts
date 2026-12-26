@@ -25,7 +25,24 @@ interface ArtifactShellConfig {
   composerOnly?: boolean
   customAnchors?: boolean
   files?: string
-  mcp?: { servers: { server: string; tools: string[] }[] }
+  mcp?: {
+    servers: {
+      server: string
+      kind?: string
+      artifact?: string
+      tools: string[]
+      resources?: boolean
+      prompts?: boolean
+    }[]
+    artifactServers?: {
+      server: string
+      kind?: string
+      artifact?: string
+      tools: string[]
+      resources?: boolean
+      prompts?: boolean
+    }[]
+  }
   dictation?: boolean
   tts?: boolean
   paste?: boolean
@@ -354,7 +371,8 @@ function handleFilesMsg(d){
 function mgEl(id){return document.getElementById(id)}
 var mg=mgEl("mg"),mgTitle=mgEl("mgTitle"),mgMeta=mgEl("mgMeta"),mgAllow=mgEl("mgAllow"),mgDeny=mgEl("mgDeny"),mgOnce=mgEl("mgOnce"),mgAlways=mgEl("mgAlways"),mgWait=null,mgTimer=null;
 var mcpAborts={},mcpConsentBase="magpie.artifact."+S.id+".mcp:",mMan={};
-function mcpEntry(server){if(!S.mcp||!S.mcp.servers)return null;for(var i=0;i<S.mcp.servers.length;i++)if(S.mcp.servers[i].server===server)return S.mcp.servers[i];return null}
+function mcpAll(){var out=[];if(S.mcp&&Array.isArray(S.mcp.servers))out=out.concat(S.mcp.servers);if(S.mcp&&Array.isArray(S.mcp.artifactServers))out=out.concat(S.mcp.artifactServers);return out}
+function mcpEntry(server){var all=mcpAll();for(var i=0;i<all.length;i++)if(all[i].server===server)return all[i];return null}
 function mScope(m){return {kind:m.kind==="artifact"?"artifact":"connector",artifact:String(m.artifact||""),tools:Array.isArray(m.tools)?m.tools.slice():[],resources:!!m.resources,prompts:!!m.prompts}}
 function mcpWordList(r){var of=Array.isArray(r.tools)?r.tools.slice():[];if(r.resources)of.push("resources");if(r.prompts)of.push("prompts");return of}
 function mRecGet(server){
@@ -469,7 +487,7 @@ function replyMcpMsg(d,result,error){
   else m.result=result||{};
   frame.contentWindow.postMessage(m,"*");
 }
-function mcpGrantsNow(){var m={};if(S.mcp&&S.mcp.servers)S.mcp.servers.forEach(function(s){m[s.server]=mcpGrantState(s.server)});return m}
+function mcpGrantsNow(){var m={};mcpAll().forEach(function(s){m[s.server]=mcpGrantState(s.server)});return m}
 function mcpList(only){
   return mcpPost({op:"list"}).then(function(j){
     var on={},out=[],told=JSON.stringify(mcpGrantsNow());
@@ -2244,7 +2262,7 @@ function permSnap(){
   if(S.paste)g.paste=permMap(pconsent());
   if(S.files)g.files=permMap(fconsent());
   if(S.comments&&!S.composerOnly)g.comments=permMap(consentState());
-  if(S.mcp){var m={};S.mcp.servers.forEach(function(s){m[s.server]=mcpGrantState(s.server)});g.mcp=m}
+  if(S.mcp){var m={};mcpAll().forEach(function(s){m[s.server]=mcpGrantState(s.server)});g.mcp=m}
   if(S.devices&&S.devices.length){var dv={};S.devices.forEach(function(c){dv[c]=permMap(devGet(c))});g.devices=dv}
   return g;
 }
@@ -2265,7 +2283,7 @@ function permAskAll(names){
   });
   if(S.files&&permWanted(names,"files")&&fconsent()==="prompt")step(function(){return ensureFilesConsent()});
   if(S.comments&&!S.composerOnly&&permWanted(names,"comments")&&consentState()==="prompt")step(function(){return consent()});
-  if(S.mcp)S.mcp.servers.forEach(function(s){
+  if(S.mcp)mcpAll().forEach(function(s){
     if(permWanted(names,"mcp",s.server)&&mcpGrantState(s.server)==="prompt")step(function(){return ensureMcpConsent(s.server)});
   });
   return chain.then(function(){permPush();return permSnap()});
@@ -2277,7 +2295,7 @@ function permItems(){
   if(S.devices)S.devices.forEach(function(c){if(DEV_CAPS.indexOf(c)>=0)it.push({kind:"device",cap:c,label:"Use "+(DEV_NAMES[c]||c)})});
   if(S.files)it.push({kind:"files",label:"Read project files"});
   if(S.comments&&!S.composerOnly)it.push({kind:"comments",label:"Comment as you"});
-  if(S.mcp)(S.mcp.servers||[]).forEach(function(s){
+  if(S.mcp)mcpAll().forEach(function(s){
     it.push({kind:"mcp",server:s.server,label:"MCP server: "+s.server});
     var mm=mcpEntry(s.server),rr=mRecGet(s.server);
     if(mm&&rr&&!rr.old&&rr.g!=="denied"&&!mCovers(rr,mm)){var of=mcpWordList(rr);it.push({kind:"mcpPart",server:s.server,label:"Always allow "+(of.length?of.join(", "):s.server)})}

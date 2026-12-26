@@ -99,7 +99,11 @@ describe('Magpie Artifacts theme sync', () => {
       innerHeight: 600,
       navigator: { userActivation: { isActive: true } },
       addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-        listeners[type] = fn
+        const prev = listeners[type]
+        listeners[type] = (e) => {
+          prev?.(e)
+          fn(e)
+        }
       },
       getSelection: () => '',
     }
@@ -108,7 +112,11 @@ describe('Magpie Artifacts theme sync', () => {
       navigator: win.navigator,
       document: {
         addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-          listeners[`doc:${type}`] = fn
+          const prev = listeners[`doc:${type}`]
+          listeners[`doc:${type}`] = (e) => {
+            prev?.(e)
+            fn(e)
+          }
         },
         documentElement: root,
         querySelectorAll: () => [],

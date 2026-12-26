@@ -230,7 +230,7 @@ describe('Magpie Artifacts page mcp resources and prompts', () => {
     const listeners: Record<string, (e: Record<string, unknown>) => void> = {}
     const parent = {
       postMessage(m: Record<string, unknown>) {
-        posted.push(m)
+        if (!m.__frame_embed_hello) posted.push(m)
       },
     }
     const win: Record<string, unknown> = {
@@ -245,7 +245,15 @@ describe('Magpie Artifacts page mcp resources and prompts', () => {
       },
       parent,
       addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-        listeners[type] = fn
+        if (type === 'message') {
+          const prev = listeners.message
+          listeners.message = (e) => {
+            prev?.(e)
+            fn(e)
+          }
+        } else {
+          listeners[type] = fn
+        }
       },
       getSelection: () => '',
     }

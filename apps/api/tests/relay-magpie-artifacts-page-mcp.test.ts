@@ -50,7 +50,7 @@ describe('Magpie Artifacts page mcp capability', () => {
       }),
     ).toThrow(/1 to 32/)
     expect(() =>
-      normalizeArtifactMcpManifest({ servers: [{ server: 'bad name', tools: ['t'] }] }),
+      normalizeArtifactMcpManifest({ servers: [{ server: 'bad\nname', tools: ['t'] }] }),
     ).toThrow(/server/)
     expect(() =>
       normalizeArtifactMcpManifest({ servers: [{ server: 'demo', tools: [] }] }),
@@ -221,7 +221,7 @@ describe('Magpie Artifacts page mcp capability', () => {
     const listeners: Record<string, (e: Record<string, unknown>) => void> = {}
     const parent = {
       postMessage(m: Record<string, unknown>) {
-        posted.push(m)
+        if (!m.__frame_embed_hello) posted.push(m)
       },
     }
     const win: Record<string, unknown> = {
@@ -236,7 +236,15 @@ describe('Magpie Artifacts page mcp capability', () => {
       },
       parent,
       addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-        listeners[type] = fn
+        if (type === 'message') {
+          const prev = listeners.message
+          listeners.message = (e) => {
+            prev?.(e)
+            fn(e)
+          }
+        } else {
+          listeners[type] = fn
+        }
       },
       getSelection: () => '',
     }
@@ -366,7 +374,7 @@ describe('Magpie Artifacts page mcp capability', () => {
     const listeners: Record<string, (e: Record<string, unknown>) => void> = {}
     const parent = {
       postMessage(m: Record<string, unknown>) {
-        posted.push(m)
+        if (!m.__frame_embed_hello) posted.push(m)
       },
     }
     const win: Record<string, unknown> = {
@@ -381,7 +389,15 @@ describe('Magpie Artifacts page mcp capability', () => {
       },
       parent,
       addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-        listeners[type] = fn
+        if (type === 'message') {
+          const prev = listeners.message
+          listeners.message = (e) => {
+            prev?.(e)
+            fn(e)
+          }
+        } else {
+          listeners[type] = fn
+        }
       },
       getSelection: () => '',
     }

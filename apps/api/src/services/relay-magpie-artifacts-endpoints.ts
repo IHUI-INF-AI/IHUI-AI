@@ -49,7 +49,7 @@ const ENDPOINT_MAX_BODY_CHARS = 65_536
 const ENDPOINT_MAX_BINARY = 1 << 20
 const ENDPOINT_MAX_INPUT_BINARY = 512 << 10
 const ENDPOINT_MAX_HEADERS = 32
-const ENDPOINT_PATH_RE = /^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$/
+const ENDPOINT_PATH_RE = /^\/[\p{L}\p{N}\p{M}._~!$&'()*+,;=:@%/-]*$/u
 const ENDPOINT_TOKEN_RE = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/
 const ENDPOINT_BASE64_RE = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
 const ENDPOINT_EXPORT_DEFAULT_RE = /^[ \t]*export[ \t]+default\b[ \t]*/m

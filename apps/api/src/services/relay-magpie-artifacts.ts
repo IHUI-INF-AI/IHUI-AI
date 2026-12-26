@@ -140,6 +140,8 @@ export interface ArtifactPublishFile {
   path?: string
   version?: number
   remove?: boolean
+  ifMatch?: string | null
+  contentType?: string
 }
 
 export interface ArtifactFileEdit {
@@ -164,6 +166,8 @@ export interface ArtifactPublishInput {
   sessionContext?: string
   pinned?: boolean
   edits?: ArtifactFileEdit[]
+  /** 页面自发布：按路径给出期望的最新版 sha256（null 表示文件应不存在）。 */
+  ifMatch?: Record<string, string | null>
   force?: boolean
   overwriteUnread?: boolean
 }
@@ -232,10 +236,12 @@ let tmpSeq = 0
 
 export class ArtifactError extends Error {
   code: string
-  constructor(code: string, message: string) {
+  extra?: Record<string, unknown>
+  constructor(code: string, message: string, extra?: Record<string, unknown>) {
     super(message)
     this.name = 'ArtifactError'
     this.code = code
+    if (extra) this.extra = extra
   }
 }
 
@@ -776,6 +782,26 @@ function validateCapabilities(
       if (cfg.shared !== undefined && typeof cfg.shared !== 'boolean') {
         throw new ArtifactError('bad_capabilities', 'sample.shared must be true or false')
       }
+      const ws = cfg.webSearch
+      if (ws !== undefined && ws !== null && ws !== false && ws !== true) {
+        if (!ws || typeof ws !== 'object' || Array.isArray(ws)) {
+          throw new ArtifactError(
+            'bad_capabilities',
+            'sample.webSearch must be true, false, or {"maxSearches": 1..20}',
+          )
+        }
+        const max = (ws as Record<string, unknown>).maxSearches
+        if (
+          max !== undefined &&
+          max !== null &&
+          (typeof max !== 'number' || !Number.isInteger(max) || max < 1 || max > 20)
+        ) {
+          throw new ArtifactError(
+            'bad_capabilities',
+            `sample.webSearch.maxSearches is 1 to 20, not ${JSON.stringify(max)}`,
+          )
+        }
+      }
     }
     if (key === 'room') {
       const cfg = val as Record<string, unknown>
@@ -1034,6 +1060,89 @@ async function resolvePublishContent(
   return null
 }
 
+const BARE_MEDIA_TYPE_RE = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/
+const TEXT_MEDIA_TYPES = new Set([
+  'application/json',
+  'application/javascript',
+  'application/xml',
+  'image/svg+xml',
+  'application/manifest+json',
+])
+
+export function artifactTextType(type: string): boolean {
+  const bare = String(type).toLowerCase().split(';')[0]!.trim()
+  return bare.startsWith('text/') || TEXT_MEDIA_TYPES.has(bare)
+}
+
+/** 校验自发布条目的 contentType：必须是无参数小写裸媒体类型，文本只能声明文本类型。 */
+export function checkArtifactPublishContentType(
+  path: string,
+  contentType: string,
+  isText: boolean,
+): void {
+  if (!contentType) return
+  if (!BARE_MEDIA_TYPE_RE.test(contentType)) {
+    throw new ArtifactError(
+      'bad_file',
+      `${path}: ${JSON.stringify(contentType)} isn't a bare media type`,
+    )
+  }
+  if (isText && !artifactTextType(contentType)) {
+    throw new ArtifactError(
+      'bad_file',
+      `${path}: text goes as a text type, not ${contentType}; send bytes as a Blob`,
+    )
+  }
+}
+
+/** 读取某版本文件的 sha256；文件不存在返回 null。 */
+export async function artifactFileSha(
+  id: string,
+  version: number,
+  path: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string | null> {
+  const clean = path === 'index.html' ? 'index.html' : cleanArtifactPath(path)
+  try {
+    const buf = await fs.readFile(join(artifactsDir(env), id, `v${version}`, ...clean.split('/')))
+    return createHash('sha256').update(buf).digest('hex')
+  } catch (e) {
+    if (e && typeof e === 'object' && (e as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw e
+  }
+}
+
+/** 两个版本之间变动的文件（含页面）；无法比较时返回 null。 */
+export async function artifactChangedBetween(
+  id: string,
+  from: number,
+  to: number,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<Array<{ path: string; sha256: string | null }> | null> {
+  if (from <= 0 || to <= 0) return null
+  try {
+    const meta = await readArtifactMeta(id, env)
+    const fromVer = meta.versions.find((v) => v.n === from)
+    const toVer = meta.versions.find((v) => v.n === to)
+    if (!fromVer || !toVer) return null
+    if (from === to) return []
+    const names = new Set<string>(['index.html'])
+    for (const f of fromVer.files) names.add(cleanArtifactPath(f.path))
+    for (const f of toVer.files) names.add(cleanArtifactPath(f.path))
+    const out: Array<{ path: string; sha256: string | null }> = []
+    for (const name of [...names].sort()) {
+      const was = await artifactFileSha(id, from, name, env).catch(() => undefined)
+      const now = await artifactFileSha(id, to, name, env).catch(() => undefined)
+      if (was === undefined || now === undefined) return null
+      if (was === now) continue
+      out.push({ path: name, sha256: now })
+    }
+    return out
+  } catch {
+    return null
+  }
+}
+
 async function prepareSupportingFiles(
   rawFiles: ArtifactPublishInput['files'],
   callerDir?: string,
@@ -1046,6 +1155,16 @@ async function prepareSupportingFiles(
       continue
     }
     const max = fileLabel(path) === 'HTML file' ? ARTIFACT_MAX_PAGE : ARTIFACT_MAX_FILE
+    if (typeof spec !== 'string' && spec.contentType !== undefined) {
+      if (typeof spec.contentType !== 'string') {
+        throw new ArtifactError('bad_file', `${path}: contentType is a string`)
+      }
+      checkArtifactPublishContentType(
+        path,
+        spec.contentType,
+        typeof spec.text === 'string' && spec.contentType !== '',
+      )
+    }
     if (typeof spec === 'string') {
       const buf = await readSourceFile(resolveArtifactLocalPath(spec, callerDir), max)
       out.set(path, { buf, remove: false, size: buf.length })
@@ -1383,12 +1502,50 @@ export async function publishArtifact(
           throw new ArtifactError(
             'conflict',
             `artifact ${id} is already at version ${prev!.n}: read it again and publish on what is there`,
+            { live: prev!.n },
           )
         }
         if (baseVersion !== prev!.n) {
           throw new ArtifactError(
             'conflict',
             `artifact ${id} has no version ${baseVersion} to publish on (newest is ${prev!.n})`,
+            { live: prev!.n },
+          )
+        }
+      }
+      const ifMatch: Record<string, string | null> = {}
+      if (input.ifMatch !== undefined) {
+        if (!input.ifMatch || typeof input.ifMatch !== 'object' || Array.isArray(input.ifMatch)) {
+          throw new ArtifactError(
+            'bad_request',
+            'ifMatch must be an object of path → sha256 or null',
+          )
+        }
+        for (const [rawPath, want] of Object.entries(input.ifMatch)) {
+          if (want !== null && typeof want !== 'string') {
+            throw new ArtifactError('bad_file', `${rawPath}: ifMatch is a sha256 or null`)
+          }
+          const clean = rawPath === 'index.html' ? 'index.html' : cleanArtifactPath(rawPath)
+          ifMatch[clean] = want
+        }
+      }
+      if (existing && prev && Object.keys(ifMatch).length > 0) {
+        const bad: Array<{ path: string; expected: string | null; actual: string | null }> = []
+        for (const name of Object.keys(ifMatch).sort()) {
+          const want = ifMatch[name]!
+          const actual = await artifactFileSha(id, prev.n, name, env)
+          if (
+            (actual !== null && (want === null || want !== actual)) ||
+            (actual === null && want !== null)
+          ) {
+            bad.push({ path: name, expected: want, actual })
+          }
+        }
+        if (bad.length > 0) {
+          throw new ArtifactError(
+            'conflict',
+            `conflict: ${bad.map((p) => p.path).join(', ')} changed in version ${prev.n}`,
+            { live: prev.n, paths: bad, fileConflict: true },
           )
         }
       }

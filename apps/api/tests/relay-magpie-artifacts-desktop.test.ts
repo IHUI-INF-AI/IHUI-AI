@@ -104,7 +104,11 @@ function runDesktopRuntime(parent: Record<string, unknown> | null, caps: Record<
     innerHeight: 600,
     name: '',
     addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-      listeners[type] = fn
+      const prev = listeners[type]
+      listeners[type] = (e) => {
+        prev?.(e)
+        fn(e)
+      }
     },
     removeEventListener() {},
     getSelection: () => '',
@@ -555,7 +559,10 @@ describe('Magpie Artifacts desktop capability', () => {
     expect(spawned.ok).toBe(true)
     if (!spawned.ok) return
     expect((spawned.value as { nativePty: boolean }).nativePty).toBe(true)
-    const data = await waitEvent(events, (e) => e.id === 'p1' && e.event === 'data')
+    const data = await waitEvent(
+      events,
+      (e) => e.id === 'p1' && e.event === 'data' && String(e.payload).includes('pty-ok'),
+    )
     expect(String(data.payload)).toContain('pty-ok')
     const exit = await waitEvent(events, (e) => e.id === 'p1' && e.event === 'exit')
     expect(exit.payload).toEqual({ exitCode: 0, nativePty: true })

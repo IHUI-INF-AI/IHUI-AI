@@ -44,7 +44,13 @@ function runRuntime(
     innerWidth: 800,
     innerHeight: 600,
     addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-      listeners[type] = fn
+      const prev = listeners[type]
+      listeners[type] = prev
+        ? (e) => {
+            prev(e)
+            fn(e)
+          }
+        : fn
     },
     getSelection: () => '',
     ...(extra.win || {}),
@@ -125,7 +131,7 @@ describe('Magpie Artifacts permissions capability', () => {
     const posted: Record<string, unknown>[] = []
     const parent = {
       postMessage(message: Record<string, unknown>) {
-        posted.push(message)
+        if (!message.__frame_embed_hello) posted.push(message)
       },
     }
     const { win, listeners } = runRuntime(FULL_CAPS, parent)
@@ -326,7 +332,7 @@ describe('Magpie Artifacts permissions capability', () => {
     const posted: Record<string, unknown>[] = []
     const parent = {
       postMessage(message: Record<string, unknown>) {
-        posted.push(message)
+        if (!message.__frame_embed_hello) posted.push(message)
       },
     }
     const { win, listeners } = runRuntime({ camera: {}, microphone: {}, geolocation: {} }, parent)
@@ -376,7 +382,7 @@ describe('Magpie Artifacts permissions capability', () => {
     const posted: Record<string, unknown>[] = []
     const parent = {
       postMessage(message: Record<string, unknown>) {
-        posted.push(message)
+        if (!message.__frame_embed_hello) posted.push(message)
       },
     }
     const gumCalls: Record<string, unknown>[] = []

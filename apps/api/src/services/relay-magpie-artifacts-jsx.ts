@@ -127,11 +127,11 @@ export async function compileArtifactScript(source: string, filePath: string): P
       })
       return result.code
     } catch (e) {
+      const details = (e as { errors?: Array<{ text?: string }> }).errors
+      const firstError = Array.isArray(details) ? details[0] : undefined
       const first =
         e instanceof Error
-          ? String((e as { errors?: Array<{ text?: string }> }).errors?.[0]?.text || e.message)
-              .split('\n')[0]
-              .slice(0, 300)
+          ? (String(firstError?.text || e.message).split('\n')[0] ?? '').slice(0, 300)
           : String(e)
       throw new ArtifactError('bad_request', `script compile failed: ${first}`)
     }
@@ -167,6 +167,37 @@ const REACT_GLOBAL_MODULES = new Set([
   'lucide-react',
 ])
 
+/** 离线 UMD 全局库：esbuild 打包时把模块导入绑定到页面已加载的全局，脚本标签按需补齐。 */
+const OFFLINE_GLOBAL_MODULES: Record<string, { global: string; lib: string }> = {
+  pele: { global: 'pele', lib: 'pele.js' },
+  mermaid: { global: 'mermaid', lib: 'mermaid.js' },
+  d3: { global: 'd3', lib: 'd3.js' },
+  three: { global: 'THREE', lib: 'three-188.js' },
+  recharts: { global: 'Recharts', lib: 'recharts.js' },
+  papaparse: { global: 'Papa', lib: 'papaparse.js' },
+  lodash: { global: '_', lib: 'lodash.js' },
+  'chart.js': { global: 'Chart', lib: 'chart.js' },
+  katex: { global: 'katex', lib: 'katex.js' },
+  marked: { global: 'marked', lib: 'marked.js' },
+}
+
+function offlineLibScriptsForSource(source: string): string[] {
+  const found: string[] = []
+  const add = (spec: string) => {
+    const entry = OFFLINE_GLOBAL_MODULES[spec]
+    if (entry && !found.includes(entry.lib)) found.push(entry.lib)
+  }
+  for (const re of [
+    /\bfrom\s*["']([^"']+)["']/g,
+    /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
+    /\brequire\s*\(\s*["']([^"']+)["']\s*\)/g,
+    /(?:^|[;\n])\s*import\s*["']([^"']+)["']/g,
+  ]) {
+    for (const match of source.matchAll(re)) add(match[1]!)
+  }
+  return found
+}
+
 function standaloneReactPlugin(): {
   name: string
   setup: (b: {
@@ -181,7 +212,7 @@ function standaloneReactPlugin(): {
     name: 'magpie-standalone-react',
     setup(b) {
       b.onResolve({ filter: /.*/ }, (args) => {
-        if (!REACT_GLOBAL_MODULES.has(args.path)) {
+        if (!REACT_GLOBAL_MODULES.has(args.path) && !OFFLINE_GLOBAL_MODULES[args.path]) {
           return {
             errors: [
               {
@@ -201,6 +232,13 @@ function standaloneReactPlugin(): {
         }
         if (args.path === 'lucide-react') {
           return { contents: 'module.exports = globalThis.LucideReact || {};', loader: 'js' }
+        }
+        const offline = OFFLINE_GLOBAL_MODULES[args.path]
+        if (offline) {
+          return {
+            contents: `module.exports = globalThis.${offline.global} || {};\n`,
+            loader: 'js',
+          }
         }
         return {
           contents: `
@@ -223,7 +261,7 @@ exports.jsxDEV = jsx;
 }
 
 /**
- * 独立 React `.jsx`/`.tsx` 文件编译：类型与 JSX 全部去掉，React/ReactDOM/Lucide 绑定到离线全局，
+ * 独立 React `.jsx`/`.tsx` 文件编译：类型与 JSX 全部去掉，React/ReactDOM/Lucide 及离线 UMD 库绑定到离线全局，
  * 输出可直接放进 `<script>` 的单文件 IIFE（导出挂在 `__MagpieEntry` 上供外壳挂载）。
  */
 export async function compileStandaloneReact(source: string, filePath: string): Promise<string> {
@@ -264,11 +302,11 @@ export async function compileStandaloneReact(source: string, filePath: string): 
       const raw = result.outputFiles[0]?.text ?? ''
       return raw.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')
     } catch (e) {
+      const details = (e as { errors?: Array<{ text?: string }> }).errors
+      const firstError = Array.isArray(details) ? details[0] : undefined
       const first =
         e instanceof Error
-          ? String((e as { errors?: Array<{ text?: string }> }).errors?.[0]?.text || e.message)
-              .split('\n')[0]
-              .slice(0, 300)
+          ? (String(firstError?.text || e.message).split('\n')[0] ?? '').slice(0, 300)
           : String(e)
       throw new ArtifactError('bad_request', `script compile failed: ${first}`)
     }
@@ -283,9 +321,9 @@ export async function wrapStandaloneReactArtifact(
   filePath: string,
 ): Promise<string> {
   const code = await compileStandaloneReact(source, filePath)
-  const libs = ARTIFACT_REACT_LIB_SCRIPTS.map(
-    (name) => `<script src="/a/_libs/${name}"></script>`,
-  ).join('\n')
+  const libs = [...ARTIFACT_REACT_LIB_SCRIPTS, ...offlineLibScriptsForSource(source)]
+    .map((name) => `<script src="/a/_libs/${name}"></script>`)
+    .join('\n')
   return `<!doctype html>
 <html lang="en">
 <head>

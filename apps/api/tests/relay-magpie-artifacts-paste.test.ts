@@ -51,7 +51,11 @@ function runRuntime(caps: Record<string, unknown>, parent: Record<string, unknow
     innerWidth: 800,
     innerHeight: 600,
     addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-      listeners[type] = fn
+      const prev = listeners[type]
+      listeners[type] = (e) => {
+        prev?.(e)
+        fn(e)
+      }
     },
     getSelection: () => '',
   }
@@ -121,6 +125,7 @@ describe('Magpie Artifacts paste capability', () => {
     const posted: Record<string, unknown>[] = []
     const parent = {
       postMessage(message: Record<string, unknown>) {
+        if (message && message.__frame_embed_hello === true) return
         posted.push(message)
       },
     }

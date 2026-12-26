@@ -10,11 +10,7 @@
  * 工具目录与参数校验由调用方注入，本层不绑定具体工具。
  */
 
-const MCP_STREAMABLE_PROTOCOL_VERSIONS = [
-  '2024-11-05',
-  '2025-03-26',
-  '2025-06-18',
-] as const
+const MCP_STREAMABLE_PROTOCOL_VERSIONS = ['2024-11-05', '2025-03-26', '2025-06-18'] as const
 const MCP_STREAMABLE_LATEST_PROTOCOL_VERSION = '2025-06-18'
 
 export interface StreamableMcpToolDefinition {
@@ -22,6 +18,7 @@ export interface StreamableMcpToolDefinition {
   title?: string
   description: string
   inputSchema: Record<string, unknown>
+  outputSchema?: Record<string, unknown>
   annotations?: Record<string, unknown>
 }
 
@@ -138,7 +135,11 @@ export async function dispatchMcpMessage(
     case 'tools/list':
       return resultResponse(id, { tools: cfg.tools })
     case 'tools/call': {
-      if (!isMcpRecord(params) || typeof params.name !== 'string' || params.name.trim().length === 0) {
+      if (
+        !isMcpRecord(params) ||
+        typeof params.name !== 'string' ||
+        params.name.trim().length === 0
+      ) {
         return errorResponse(id, -32602, 'tools/call 需要提供工具名称 name')
       }
       const toolName = params.name.trim()
@@ -172,7 +173,8 @@ export async function dispatchMcpPayload(
   cfg: StreamableMcpDispatchConfig,
 ): Promise<{ status: number; body: unknown }> {
   if (Array.isArray(payload)) {
-    if (payload.length === 0) return { status: 200, body: errorResponse(null, -32600, '空的批量请求') }
+    if (payload.length === 0)
+      return { status: 200, body: errorResponse(null, -32600, '空的批量请求') }
     const responses: StreamableMcpJsonRpcResponse[] = []
     for (const item of payload) {
       const response = await dispatchMcpMessage(item, cfg)

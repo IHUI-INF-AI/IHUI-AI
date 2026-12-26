@@ -18,16 +18,17 @@ import {
   resetArtifactCallState,
 } from '../src/services/relay-magpie-artifacts-call.js'
 import { resetArtifactSampleState } from '../src/services/relay-magpie-artifacts-sample-api.js'
+import type * as UpstreamForwarderModule from '../src/services/relay-upstream-forwarder.js'
+import type * as AiServiceFetchModule from '../src/utils/ai-service-fetch.js'
 
 const forwardMock = vi.hoisted(() => vi.fn())
 const aiServiceFetchMock = vi.hoisted(() => vi.fn())
 vi.mock('../src/services/relay-upstream-forwarder.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../src/services/relay-upstream-forwarder.js')>()
+  const actual = await importOriginal<typeof UpstreamForwarderModule>()
   return { ...actual, forwardToChannel: forwardMock }
 })
 vi.mock('../src/utils/ai-service-fetch.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/utils/ai-service-fetch.js')>()
+  const actual = await importOriginal<typeof AiServiceFetchModule>()
   return { ...actual, aiServiceFetch: aiServiceFetchMock }
 })
 
@@ -548,7 +549,11 @@ describe('Magpie Artifacts call capability', () => {
       innerHeight: 600,
       name: '',
       addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
-        listeners[type] = fn
+        const prev = listeners[type]
+        listeners[type] = (e) => {
+          prev?.(e)
+          fn(e)
+        }
       },
       removeEventListener() {},
       getSelection: () => '',
