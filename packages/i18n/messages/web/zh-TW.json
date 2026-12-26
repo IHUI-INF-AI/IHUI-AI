@@ -2852,17 +2852,12 @@
         "issuedLoadFailed": "發放記錄載入失敗"
       },
       "class": {
-        "active": "進行中",
         "backToEdu": "返回教育後臺",
         "cancel": "取消",
         "colActions": "操作",
         "colClass": "班級",
-        "colCourse": "課程",
         "colPeriod": "週期",
-        "colStatus": "狀態",
         "colStudents": "學員數",
-        "colTeacher": "講師",
-        "courseIdPlaceholder": "可選",
         "create": "新建班級",
         "createSuccess": "創建成功",
         "createTitle": "新建班級",
@@ -2874,12 +2869,7 @@
         "editTitle": "編輯班級",
         "empty": "暫無班級",
         "endpointNotConfigured": "班級端點未配置",
-        "fieldCourseId": "課程ID",
-        "fieldEndDate": "結束日期",
         "fieldName": "班級名稱",
-        "fieldStartDate": "開始日期",
-        "fieldStatus": "狀態",
-        "fieldTeacher": "講師",
         "loading": "加載中...",
         "nameRequired": "班級名稱不能為空",
         "next": "下一頁",
@@ -2887,14 +2877,29 @@
         "prev": "上一頁",
         "save": "保存",
         "searchPlaceholder": "搜索班級...",
-        "statusActive": "進行中",
-        "statusEnded": "已結束",
-        "statusPending": "未開始",
         "subtitle": "管理班級、學員與排課",
         "title": "班級管理",
         "total": "班級總數",
         "totalItems": "共 {total} 條",
-        "updateSuccess": "更新成功"
+        "updateSuccess": "更新成功",
+        "colGrade": "年級",
+        "colBusinessLine": "業務線",
+        "colTerm": "學期",
+        "fieldTerm": "學期",
+        "termPlaceholder": "請選擇學期",
+        "currentTerm": "當前學期",
+        "noTermsHint": "暫無可選學期，請先在學期管理中新增學期",
+        "fieldGrade": "年級",
+        "gradePlaceholder": "可選，如三年級",
+        "fieldBusinessLine": "業務線",
+        "termRequired": "請選擇學期",
+        "business": {
+          "after_school_care": "託管",
+          "kindergarten": "幼兒園",
+          "academic": "文化課",
+          "ai_course": "AI課",
+          "other": "其他"
+        }
       },
       "course": {
         "audit": {
@@ -3977,7 +3982,13 @@
           "titleRequired": "標題不能為空",
           "totalItems": "共 {total} 條",
           "typeAriaLabel": "類型",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "typePdf": "PDF",
+          "typeVideo": "影片",
+          "typeAudio": "音訊",
+          "typeDoc": "文件",
+          "typeImage": "圖片",
+          "typeOther": "其他"
         },
         "plan": {
           "backToLearn": "返回學習管理",
@@ -4206,8 +4217,12 @@
             "homework": "作業",
             "live": "直播",
             "study": "學習",
-            "system": "系統"
-          }
+            "system": "系統",
+            "unknown": "未知"
+          },
+          "fieldUserId": "接收會員ID",
+          "userIdInvalid": "會員ID必須為非負整數",
+          "remindAtHint": "留空表示立即提醒"
         },
         "topics": {
           "backToLearn": "返回學習管理",
@@ -4657,7 +4672,11 @@
       "title": "班級排課",
       "titleRequired": "標題不能為空",
       "total": "共 {total} 條",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "classPlaceholder": "請選擇班級",
+      "noClassesHint": "暫無可選班級，請先在班級管理中新增班級",
+      "startTimeRequired": "請選擇開始時間",
+      "endTimeInvalid": "結束時間必須晚於開始時間"
     },
     "eduSettings": {
       "addGroupPlaceholder": "輸入分組名篩選",

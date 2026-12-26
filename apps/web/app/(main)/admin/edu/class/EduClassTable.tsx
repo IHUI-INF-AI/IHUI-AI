@@ -10,7 +10,7 @@ import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
-import { STATUS_CLASS } from './helpers'
+import { BUSINESS_LINE_KEY } from './helpers'
 import type { ClassGroup } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
@@ -40,75 +40,63 @@ export function EduClassTable({
     },
     {
       key: 'c2',
-      title: t('colCourse'),
-      render: (c) => <>{c.courseName ?? '-'}</>,
+      title: t('colGrade'),
+      render: (c) => <>{c.grade ?? '-'}</>,
     },
     {
       key: 'c3',
-      title: t('colTeacher'),
-      render: (c) => <>{c.teacherName ?? '-'}</>,
+      title: t('colBusinessLine'),
+      render: (c) => (
+        <Badge
+          variant="outline"
+          className={cn(
+            'h-auto border-transparent bg-sky-500/10 text-sky-600 hover:bg-transparent dark:text-sky-400',
+            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+          )}
+        >
+          {t(BUSINESS_LINE_KEY[c.businessLine] ?? 'business.other')}
+        </Badge>
+      ),
     },
     {
       key: 'c4',
+      title: t('colTerm'),
+      render: (c) => <>{c.termName ?? '-'}</>,
+    },
+    {
+      key: 'c5',
       title: t('colStudents'),
       render: (c) => <>{c.studentCount}</>,
     },
     {
-      key: 'c5',
-      title: t('colPeriod'),
-      render: (c) => (
-        <>
-          {c.startDate} ~ {c.endDate}
-        </>
-      ),
-    },
-    {
       key: 'c6',
-      title: t('colStatus'),
-      render: (c) => {
-        const stCls = STATUS_CLASS[c.status] ?? 'bg-muted text-muted-foreground'
-        const stLabel =
-          c.status === 'active'
-            ? t('statusActive')
-            : c.status === 'pending'
-              ? t('statusPending')
-              : c.status === 'ended'
-                ? t('statusEnded')
-                : c.status
-        return (
+      title: t('colPeriod'),
+      render: (c) =>
+        c.startDate && c.endDate ? (
           <>
-            <Badge
-              variant="outline"
-              className={cn(
-                'h-auto border-transparent hover:bg-transparent',
-                cn('inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium', stCls),
-              )}
-            >
-              {stLabel}
-            </Badge>
+            {c.startDate} ~ {c.endDate}
           </>
-        )
-      },
+        ) : (
+          <>-</>
+        ),
     },
     {
       key: 'c7',
       title: t('colActions'),
       align: 'right',
       render: (c) => (
-        <>
-          <div className="flex items-center justify-end gap-1">
-            <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" onClick={() => onEdit(c)}>
-                <Edit className="h-4 w-4" />
-              </Button>
-            </Tooltip>
-            <Tooltip content={t('delete')}>
-              <span className="inline-flex">
-                <RowDeleteButton onClick={() => onDelete(c)} disabled={deletePending} />
-              </span>
-            </Tooltip>
-          </div>
-        </>
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content={t('edit')}>
+            <Button variant="ghost" size="sm" onClick={() => onEdit(c)}>
+              <Edit className="h-4 w-4" />
+            </Button>
+          </Tooltip>
+          <Tooltip content={t('delete')}>
+            <span className="inline-flex">
+              <RowDeleteButton onClick={() => onDelete(c)} disabled={deletePending} />
+            </span>
+          </Tooltip>
+        </div>
       ),
     },
   ]
@@ -136,4 +124,3 @@ export function EduClassTable({
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

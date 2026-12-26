@@ -7,28 +7,33 @@ import type { ClassGroup, CForm } from './types'
 export const PAGE_SIZE = 10
 
 export const EMPTY: CForm = {
+  termId: '',
   name: '',
-  courseId: '',
-  teacherName: '',
-  startDate: '',
-  endDate: '',
-  status: 'active',
+  grade: '',
+  businessLine: 'other',
 }
 
-export const STATUS_CLASS: Record<string, string> = {
-  active: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
-  pending: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  ended: 'bg-muted text-muted-foreground',
+export const BUSINESS_LINES = [
+  'after_school_care',
+  'kindergarten',
+  'academic',
+  'ai_course',
+  'other',
+] as const
+
+export const BUSINESS_LINE_KEY: Record<string, string> = {
+  after_school_care: 'business.after_school_care',
+  kindergarten: 'business.kindergarten',
+  academic: 'business.academic',
+  ai_course: 'business.ai_course',
+  other: 'business.other',
 }
 
 export function classToForm(c: ClassGroup): CForm {
   return {
+    termId: c.termId,
     name: c.name,
-    courseId: c.courseId ?? '',
-    teacherName: c.teacherName ?? '',
-    startDate: c.startDate,
-    endDate: c.endDate,
-    status: c.status,
+    grade: c.grade ?? '',
+    businessLine: c.businessLine || 'other',
   }
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
