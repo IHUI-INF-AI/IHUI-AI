@@ -78,8 +78,9 @@ interface RealtimeVoiceApi {
   /** 无麦克风自测:把一段音频按 100ms 实时喂进去,走完整条链路 */
   feedAudioBlob: (blob: Blob) => Promise<void>
   /**
-   * 显式后台看屏总开关(默认关闭,不落盘;必须用户主动开启)。
-   * 开启后即使没开麦/关闭语音胶囊也保持看屏连接;隐私界面由既有隐私屏蔽与服务端门控自动暂停。
+   * 显式后台看屏总开关(默认关闭;只有用户主动点开才生效)。
+   * 开启后即使没开麦/关闭语音胶囊也保持看屏连接;按当前登录账号记住这次选择,页面重载/应用重启后自动恢复;
+   * 隐私界面由既有隐私屏蔽与服务端门控自动暂停;再次点击关闭即清除记住的选择并断开看屏。
    */
   backgroundWatchEnabled: boolean
   /** 后台看屏是否已得到服务端确认(真正在看屏为 true;连接中/隐私暂停/重试中为 false) */
@@ -165,6 +166,72 @@ function createWatchContinuityId(): string {
   return `wc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`
 }
 
+/** 显式后台看屏偏好本地存储键:只保存开关、续接令牌与所属账号标识,不保存画面或文字摘要 */
+export const REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY = 'ihui-realtime-voice-background-watch'
+
+interface StoredBackgroundWatchPreference {
+  v: 1
+  enabled: boolean
+  continuityId: string
+  ownerId: string
+}
+
+function currentAuthOwnerId(): string {
+  const user = useAuthStore.getState().user
+  return typeof user?.id === 'string' ? user.id : ''
+}
+
+function readStoredBackgroundWatchPreference(): {
+  enabled: boolean
+  continuityId: string | null
+} {
+  if (typeof window === 'undefined') return { enabled: false, continuityId: null }
+  try {
+    const raw = window.localStorage.getItem(REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY)
+    if (!raw) return { enabled: false, continuityId: null }
+    const parsed = JSON.parse(raw) as Partial<StoredBackgroundWatchPreference> | null
+    const continuityId = typeof parsed?.continuityId === 'string' ? parsed.continuityId.trim() : ''
+    if (parsed?.v !== 1 || parsed.enabled !== true || continuityId.length < 8) {
+      return { enabled: false, continuityId: null }
+    }
+    const ownerId = currentAuthOwnerId()
+    // 偏好按账号隔离:换账号/未登录时不恢复上一位用户的看屏,避免误开。
+    if (!ownerId || parsed.ownerId !== ownerId) return { enabled: false, continuityId: null }
+    return { enabled: true, continuityId }
+  } catch {
+    return { enabled: false, continuityId: null }
+  }
+}
+
+function writeStoredBackgroundWatchPreference(continuityId: string): void {
+  if (typeof window === 'undefined') return
+  const ownerId = currentAuthOwnerId()
+  if (!ownerId) return
+  try {
+    const payload: StoredBackgroundWatchPreference = {
+      v: 1,
+      enabled: true,
+      continuityId,
+      ownerId,
+    }
+    window.localStorage.setItem(
+      REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY,
+      JSON.stringify(payload),
+    )
+  } catch {
+    /* 隐私模式/存储配额不可用时只保留本次会话内存态 */
+  }
+}
+
+function clearStoredBackgroundWatchPreference(): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.removeItem(REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY)
+  } catch {
+    /* 无法写存储时忽略,内存态仍已关闭 */
+  }
+}
+
 function useRealtimeVoiceController(
   options: {
     onTurnEnd?: (metrics: VoiceTurnMetrics) => void
@@ -189,14 +256,23 @@ function useRealtimeVoiceController(
     enabled: false,
     focusWindow: '',
   })
-  const [backgroundWatchEnabled, setBackgroundWatchEnabled] = React.useState(false)
-  const backgroundWatchRef = React.useRef(false)
+  // 只恢复当前登录账号显式记住的后台看屏偏好;默认仍关闭,没有存储记录时不会自动开启。
+  const [initialBackgroundWatch] = React.useState(() =>
+    enabled ? readStoredBackgroundWatchPreference() : { enabled: false, continuityId: null },
+  )
+  const [backgroundWatchEnabled, setBackgroundWatchEnabled] = React.useState(
+    initialBackgroundWatch.enabled,
+  )
+  const backgroundWatchRef = React.useRef(initialBackgroundWatch.enabled)
   const screenWatchRef = React.useRef(false)
   /** 当前看屏会话的续接令牌:后台看屏重连/语音自动重连沿用同一令牌,显式停止或关闭后台看屏后清空 */
-  const watchContinuityIdRef = React.useRef<string | null>(null)
+  const watchContinuityIdRef = React.useRef<string | null>(initialBackgroundWatch.continuityId)
   const ensureWatchContinuityId = React.useCallback(() => {
     if (!watchContinuityIdRef.current) {
       watchContinuityIdRef.current = createWatchContinuityId()
+      if (backgroundWatchRef.current) {
+        writeStoredBackgroundWatchPreference(watchContinuityIdRef.current)
+      }
     }
     return watchContinuityIdRef.current
   }, [])
@@ -864,13 +940,17 @@ function useRealtimeVoiceController(
    */
   const toggleBackgroundWatch = React.useCallback(() => {
     const next = !backgroundWatchRef.current
-    if (next) ensureWatchContinuityId()
-    backgroundWatchRef.current = next
-    setBackgroundWatchEnabled(next)
     if (next) {
+      backgroundWatchRef.current = true
+      writeStoredBackgroundWatchPreference(ensureWatchContinuityId())
       setErrorText('')
       stoppedRef.current = false
-    } else if (stateRef.current === 'idle') {
+    } else {
+      backgroundWatchRef.current = false
+      clearStoredBackgroundWatchPreference()
+    }
+    setBackgroundWatchEnabled(next)
+    if (!next && stateRef.current === 'idle') {
       watchContinuityIdRef.current = null
       cleanupVoiceSession()
     }
@@ -1092,8 +1172,7 @@ function useRealtimeVoiceController(
     if (!enabled) return
     return () => {
       stoppedRef.current = true
-      backgroundWatchRef.current = false
-      watchContinuityIdRef.current = null
+      // 不在卸载清理里改写后台看屏意图与续接令牌:组件销毁时 ref 自然回收,恢复态留给下一次挂载读取。
       clearReconnectTimer()
       voiceQuickUnlistenRef.current?.()
       voiceQuickUnlistenRef.current = null

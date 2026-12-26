@@ -21,6 +21,7 @@ import {
   downsampleTo16k,
   useRealtimeVoice,
   REALTIME_VOICE_FRAME_BYTES,
+  REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY,
   VOICE_WATCH_ACTIVE_INTERVAL_MS,
   VOICE_WATCH_IDLE_INTERVAL_MS,
 } from '@/hooks/use-realtime-voice'
@@ -31,9 +32,10 @@ import {
   syncDesktopHudVoice,
 } from '@/lib/desktop-hud-voice'
 
-const { quickHandlerRef, voiceTextHandlerRef } = vi.hoisted(() => ({
+const { quickHandlerRef, voiceTextHandlerRef, authUserRef } = vi.hoisted(() => ({
   quickHandlerRef: { current: null as null | (() => void) },
   voiceTextHandlerRef: { current: null as null | ((text: string) => void) },
+  authUserRef: { current: { id: 'u-test' } as { id: string } | null },
 }))
 
 vi.mock('@/lib/desktop-hud-voice', () => ({
@@ -73,7 +75,7 @@ vi.mock('@/lib/api', () => ({
 
 vi.mock('@/stores/auth', () => ({
   useAuthStore: {
-    getState: () => ({ token: 'test-token' }),
+    getState: () => ({ token: 'test-token', user: authUserRef.current }),
   },
 }))
 
@@ -246,6 +248,8 @@ describe('downsampleTo16k', () => {
 
 describe('useRealtimeVoice', () => {
   beforeEach(() => {
+    window.localStorage.clear()
+    authUserRef.current = { id: 'u-test' }
     FakeSocket.instances = []
     FakeSocket.failConnectOnce = false
     FakeSocket.failConnectRemaining = 0
@@ -266,6 +270,7 @@ describe('useRealtimeVoice', () => {
   })
 
   afterEach(() => {
+    window.localStorage.clear()
     vi.unstubAllGlobals()
     vi.useRealTimers()
   })
@@ -907,6 +912,7 @@ describe('useRealtimeVoice', () => {
   it('后台看屏遇到隐私界面暂停时保留开关与常驻 HUD 提示，但明确标记当前未在看屏', async () => {
     const { result } = renderHook(() => useRealtimeVoice())
     act(() => result.current.toggleBackgroundWatch())
+    expect(window.localStorage.getItem(REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY)).not.toBeNull()
     await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
     const sock = FakeSocket.instances[0]!
     await waitFor(() =>
@@ -1043,6 +1049,70 @@ describe('useRealtimeVoice', () => {
     await waitFor(() => expect(frameOf(reopened, 'watch_start')).toBeDefined())
     expect(frameOf(reopened, 'watch_start')?.continuityId).toBeTruthy()
     expect(frameOf(reopened, 'watch_start')?.continuityId).not.toBe(firstId)
+  })
+
+  it('显式后台看屏按当前账号记住：页面重载后自动恢复同一令牌，关闭即清除且不再自动打开', async () => {
+    const frameOf = (sock: { sent: unknown[] }, type: string) => {
+      const frames = sock.sent
+        .filter((s): s is string => typeof s === 'string')
+        .map((s) => JSON.parse(s) as Record<string, unknown>)
+      return frames.find((f) => f.type === type)
+    }
+    const first = renderHook(() => useRealtimeVoice())
+    act(() => first.result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const firstSock = FakeSocket.instances[0]!
+    await waitFor(() => expect(frameOf(firstSock, 'watch_start')).toBeDefined())
+    const firstId = frameOf(firstSock, 'watch_start')?.continuityId
+    expect(typeof firstId).toBe('string')
+    expect(
+      JSON.parse(
+        window.localStorage.getItem(REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY) ?? 'null',
+      ) as Record<string, unknown> | null,
+    ).toMatchObject({ v: 1, enabled: true, continuityId: firstId, ownerId: 'u-test' })
+
+    // 模拟 WebView 重载/应用重启：旧 hook 卸载后再挂载，自动恢复看屏并沿用同一续接令牌。
+    act(() => first.unmount())
+    const reloaded = renderHook(() => useRealtimeVoice())
+    expect(reloaded.result.current.backgroundWatchEnabled).toBe(true)
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(2))
+    const secondSock = FakeSocket.instances[1]!
+    await waitFor(() => expect(frameOf(secondSock, 'watch_start')).toBeDefined())
+    expect(frameOf(secondSock, 'watch_start')?.continuityId).toBe(firstId)
+
+    // 用户再次点击开关：清除记住的选择，后续重载不得再自动开启。
+    act(() => reloaded.result.current.toggleBackgroundWatch())
+    expect(reloaded.result.current.backgroundWatchEnabled).toBe(false)
+    expect(window.localStorage.getItem(REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY)).toBeNull()
+    act(() => reloaded.unmount())
+    const reopened = renderHook(() => useRealtimeVoice())
+    expect(reopened.result.current.backgroundWatchEnabled).toBe(false)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    expect(FakeSocket.instances.length).toBe(2)
+  })
+
+  it('记住的后台看屏偏好只对原账号恢复，换账号或存储损坏时保持默认关闭', async () => {
+    window.localStorage.setItem(
+      REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY,
+      JSON.stringify({ v: 1, enabled: true, continuityId: 'wc_other_account', ownerId: 'u-other' }),
+    )
+    const otherAccount = renderHook(() => useRealtimeVoice())
+    expect(otherAccount.result.current.backgroundWatchEnabled).toBe(false)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    expect(FakeSocket.instances.length).toBe(0)
+    act(() => otherAccount.unmount())
+
+    window.localStorage.setItem(REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY, '{broken-json')
+    const broken = renderHook(() => useRealtimeVoice())
+    expect(broken.result.current.backgroundWatchEnabled).toBe(false)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    expect(FakeSocket.instances.length).toBe(0)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

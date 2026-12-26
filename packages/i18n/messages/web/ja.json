@@ -21980,7 +21980,7 @@
     "realtimeVoiceBackgroundWatchOff": "バックグラウンド視聴（既定はオフ）",
     "realtimeVoiceBackgroundWatchOn": "バックグラウンド視聴中（マイクオフ）",
     "realtimeVoiceBackgroundWatchConnecting": "バックグラウンド視聴：接続中…",
-    "realtimeVoiceBackgroundWatchHint": "既定はオフ：オンにするとマイクなしでも画面を見続け、デスクトップ上部に常時表示します。プライバシー画面では自動一時停止し、既存の無料アカウントプールのみ使用、変化フレームは上限付きで統合します",
+    "realtimeVoiceBackgroundWatchHint": "既定はオフ：オンにするとマイクなしでも画面を見続け、デスクトップ上部に常時表示します。現在のアカウントに記憶され、ページ再読み込みやアプリ再起動後に自動復元されます。もう一度クリックすると解除して切断します。プライバシー画面では自動一時停止し、既存の無料アカウントプールのみ使用、変化フレームは上限付きで統合します",
     "realtimeVoiceHintIdle": "マイクを押して話しかけてください",
     "realtimeVoiceHintConnecting": "音声を接続しています…",
     "realtimeVoiceHintListening": "どうぞ、聞いています",
