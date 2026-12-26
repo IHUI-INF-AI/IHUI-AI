@@ -230,7 +230,7 @@ export default function LoginPopUp({
           }}
         />
         {/* 右上 × 关闭(矢量 LineIcon,与 RN lucide X 同槽) */}
-        <View
+        <SharedButton variant="bare"
           className="absolute flex items-center justify-center"
           style={{
             top: toUnit(LOGIN_POPUP_CLOSE_INSET_PX),
@@ -248,7 +248,7 @@ export default function LoginPopUp({
             size={LOGIN_POPUP_CLOSE_ICON_FONT_PX}
             color="var(--color-muted-foreground)"
           />
-        </View>
+        </SharedButton>
 
         {/* 内容区独立滚动:抽屉固定 78vh,长内容不顶穿屏幕,协议/footer 可滚到。 */}
         <ScrollView scrollY className="w-full" style={{ flex: 1, minHeight: 0 }}>
@@ -603,7 +603,7 @@ export default function LoginPopUp({
 
           {/* 用户协议勾选(受控;传入 onAgreeChange 才渲染)。勾选框内用矢量 LineIcon check。 */}
           {onAgreeChange ? (
-            <View
+            <SharedButton variant="bare"
               className="w-full flex items-center justify-center"
               style={{
                 marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX),
@@ -637,7 +637,7 @@ export default function LoginPopUp({
               >
                 {tt('login.agreement', '登录即代表同意《用户协议》和《隐私政策》')}
               </Text>
-            </View>
+            </SharedButton>
           ) : null}
 
           {/* 资料操作 footer(保存 / 绑定手机 / 登出) */}

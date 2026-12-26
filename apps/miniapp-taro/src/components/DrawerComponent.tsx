@@ -39,6 +39,7 @@ import { rpx } from '@/utils/rpx';
 import { getTopBarMetrics } from '@/utils/system-info';
 
 import { useDrawerScrollBump } from '@/lib/use-drawer-scroll-fade';
+import Button from '@/components/Button'
 
 
 /**
@@ -324,9 +325,9 @@ export default function DrawerComponent(props: DrawerComponentProps) {
               与下方 3 个标签项同一形态;行高取 tapBox 档保证可点面积。 */}
           <View className="flex flex-col" style={{ padding: 'var(--spacing-xs) var(--spacing-md-loose) var(--spacing-sm)' }}>
             {menuItems.map((item) => (
-              <View
+              <Button variant="bare"
                 key={item.key}
-                className="flex items-center"
+                className="flex items-center justify-start"
                 style={{ minHeight: rpx(taroGeometry.tapBox) }}
                 onClick={() => onMenuItemClick?.(item)}
                 hoverClass="opacity-60"
@@ -344,16 +345,16 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                 >
                   {item.label}
                 </Text>
-              </View>
+              </Button>
             ))}
           </View>
 
           {/* 3 个标签项(我的公司/领取资料/创建新对话)*/}
           <View className="flex flex-col">
             {labelItems.map((item) => (
-              <View
+              <Button variant="bare"
                 key={item.key}
-                className="flex items-center"
+                className="flex items-center justify-start"
                 style={{
                   fontSize: rpx(taroGeometry.textBody),
                   lineHeight: rpx(56),
@@ -382,7 +383,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                   size={taroGeometry.glyphSm}
                   color="var(--color-muted-foreground)"
                 />
-              </View>
+              </Button>
             ))}
           </View>
 
@@ -454,7 +455,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                       {dateGroup.chats.map((chat) => {
                         const isActive = chat.id === activeChatId
                         return (
-                          <View
+                          <Button variant="bare"
                             key={chat.id}
                             className={cn(
                               'flex items-center justify-between',
@@ -492,7 +493,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                                 }}
                               />
                             ) : null}
-                          </View>
+                          </Button>
                         )
                       })}
                     </View>
@@ -518,7 +519,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                   </Text>
                 </View>
                 {crossEndChats.map((chat) => (
-                  <View
+                  <Button variant="bare"
                     key={chat.id}
                     className="flex items-center"
                     style={{ padding: 'var(--spacing-sm-loose) 23rpx' }}
@@ -545,7 +546,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                     >
                       {chat.source === 'rn' ? tt('sourceApp', 'App') : tt('sourceWeb', '网页')}
                     </Text>
-                  </View>
+                  </Button>
                 ))}
               </View>
             ) : null}

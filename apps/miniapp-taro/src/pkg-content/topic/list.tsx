@@ -235,7 +235,7 @@ export default function TopicListPage() {
             ) : null}
 
             {error && !loading ? (
-              <View
+              <Button variant="bare"
                 className="flex flex-col items-center py-[120rpx] text-[var(--color-text-tertiary)] text-body-sm leading-[normal]"
                 onClick={() => load(true)}
                 hoverClass="opacity-60"
@@ -246,7 +246,7 @@ export default function TopicListPage() {
                 <Text className="text-body-sm leading-[normal] text-foreground mt-[12rpx]">
                   {tt('topic.list.retry', '点击重试')}
                 </Text>
-              </View>
+              </Button>
             ) : null}
 
             {loading ? (

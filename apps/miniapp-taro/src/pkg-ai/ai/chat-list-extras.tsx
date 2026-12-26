@@ -132,14 +132,14 @@ export function ChatListHeader({
           ) : null}
           <View className="suggest-list">
             {suggestions.map((s, i) => (
-              <View
+              <Button variant="bare"
                 key={i}
                 className="suggest-item"
                 onClick={() => onSuggestion(s)}
                 hoverClass="opacity-60"
               >
                 <Text>{s}</Text>
-              </View>
+              </Button>
             ))}
           </View>
         </View>

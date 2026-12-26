@@ -341,7 +341,7 @@ export default function SpecialModelsPage() {
       ) : null}
 
       {error && !loading ? (
-        <View
+        <Button variant="bare"
           className="flex flex-col items-center py-[80rpx] text-body-sm leading-[normal] text-muted-foreground"
           onClick={() => void load(true)}
           hoverClass="opacity-60"
@@ -357,7 +357,7 @@ export default function SpecialModelsPage() {
           <Text className="mt-[12rpx] text-body-sm leading-[normal] text-primary">
             {tt('common.retry', '重试')}
           </Text>
-        </View>
+        </Button>
       ) : null}
 
       {loading ? (

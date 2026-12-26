@@ -473,8 +473,8 @@ export default function ModelConfigDialog({
                         {field.hint}
                       </Text>
                     </View>
-                    <View
-                      className={`mcd-switch${knowledgeEnabled ? ' is-on' : ''}`}
+                    <Button variant="bare"
+                      className={`mcd-switch${knowledgeEnabled ? ' is-on' : ''} justify-start`}
                       style={modelConfigSwitchTrackStyle(toUnit)}
                       hoverClass="opacity-80"
                       ariaRole="switch"
@@ -490,7 +490,7 @@ export default function ModelConfigDialog({
                             : 'translateX(0)',
                         }}
                       />
-                    </View>
+                    </Button>
                   </View>
                 )
               }
@@ -1003,8 +1003,8 @@ export default function ModelConfigDialog({
               return (
                 <View key={item.name} className="flex items-center justify-between py-sm mb-sm">
                   <Text className="text-body text-foreground">{item.desc}</Text>
-                  <View
-                    className="rounded-lg flex items-center"
+                  <Button variant="bare"
+                    className="rounded-lg flex items-center justify-start"
                     style={{
                       ...modelConfigSwitchTrackStyle(toUnit),
                       backgroundColor: checked ? 'var(--color-primary)' : 'var(--color-muted)',
@@ -1022,7 +1022,7 @@ export default function ModelConfigDialog({
                           : 'translateX(0)',
                       }}
                     />
-                  </View>
+                  </Button>
                 </View>
               )
             }
