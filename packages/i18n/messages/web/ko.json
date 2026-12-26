@@ -3823,7 +3823,12 @@
           "title": "과제 학습",
           "titleRequired": "제목은 필수입니다",
           "total": "총 {total}건",
-          "updateSuccess": "업데이트 성공"
+          "updateSuccess": "업데이트 성공",
+          "fieldLesson": "과정",
+          "lessonRequired": "과정을 선택하세요",
+          "selectLesson": "과정 선택",
+          "noLessons": "선택 가능한 과정이 없습니다. 먼저 과정을 만드세요.",
+          "loadFailed": "과제 목록을 불러오지 못했습니다"
         },
         "index": {
           "allCategories": "전체 카테고리",

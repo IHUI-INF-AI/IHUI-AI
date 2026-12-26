@@ -84,6 +84,7 @@ export async function createHomework(data: CreateHomeworkInput): Promise<LearnHo
 }
 
 interface UpdateHomeworkInput {
+  lessonId?: string
   chapterId?: string | null
   title?: string
   description?: string | null
@@ -100,6 +101,7 @@ export async function updateHomework(
   const rows = await db
     .update(learnHomework)
     .set({
+      ...(data.lessonId !== undefined ? { lessonId: data.lessonId } : {}),
       ...(data.chapterId !== undefined ? { chapterId: data.chapterId } : {}),
       ...(data.title !== undefined ? { title: data.title } : {}),
       ...(data.description !== undefined ? { description: data.description } : {}),

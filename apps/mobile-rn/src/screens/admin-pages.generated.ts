@@ -84,7 +84,7 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   'edu/finance/statistics': { label: '财务统计', endpoint: '/api/admin/finance/statistics' },
   'edu/learn': { label: '学习地图', endpoint: '/api/admin/learn/categories' },
   'edu/learn/community': { label: '学习地图', endpoint: '/api/admin/learn/community' },
-  'edu/learn/homework': { label: '学习地图', endpoint: '/api/admin/learn/homework' },
+  'edu/learn/homework': { label: '作业学习', endpoint: '/api/admin/learn/homework' },
   'edu/learn/maps': { label: '学习地图', endpoint: '/api/admin/learn/maps/list' },
   'edu/learn/materials': { label: '学习地图', endpoint: '/api/admin/learn/materials' },
   'edu/learn/recorded': { label: '学习地图', endpoint: '/api/admin/zhs-legacy/videos' },

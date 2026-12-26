@@ -3823,7 +3823,12 @@
           "title": "Homework",
           "titleRequired": "Title cannot be empty",
           "total": "{total} total",
-          "updateSuccess": "Updated successfully"
+          "updateSuccess": "Updated successfully",
+          "fieldLesson": "Lesson",
+          "lessonRequired": "Please select a lesson",
+          "selectLesson": "Select a lesson",
+          "noLessons": "No lessons available. Create a lesson first.",
+          "loadFailed": "Failed to load homework list"
         },
         "index": {
           "allCategories": "All Categories",

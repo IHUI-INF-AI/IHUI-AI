@@ -3823,7 +3823,12 @@
           "title": "作业学习",
           "titleRequired": "标题不能为空",
           "total": "共 {total} 条",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "fieldLesson": "所属课程",
+          "lessonRequired": "请先选择课程",
+          "selectLesson": "请选择课程",
+          "noLessons": "暂无可选课程，请先创建课程",
+          "loadFailed": "作业列表加载失败"
         },
         "index": {
           "allCategories": "全部分类",

@@ -53,6 +53,8 @@
     "id": "push-channel-failed",
     "prefix": "push-channel",
     "cooldownMs": 86400000,
+    "standing": true,
+    "standingReminderMs": 604800000,
     "reason": "`push-state` 族级防抖(24h 只留首封 + 累计抑制计数),severity 与修复判定不动。[2026-11-25 收口] 当天上午实测主仓 refs/heads/main 与远端 main **无共同祖先**(本地 116 枚 security 独立历史 vs 远端 684 枚主线,git merge-base --all 返回空),git-sync-converge 在该形态下 rc=1 merge-base 失败,巡检因此恒红、约每 4 小时一封。当日晚已收口:原 116 枚整线留档到 tag local-security-line-20261125,主仓 HEAD 以 git reset --mixed 追平 origin/main(34f0dd52),工作树内容一字未动,check-push-sync 现读 exit=0 并打印\"本地与 origin/main 已同步\"。残留风险只剩\"远端高频推进导致落后\"(落后仍判红,但可直接 ff 整改,不再是无解分叉)。本条续期只为保留族级防抖;复核动作 = 再看一次是否退回无共同祖先形态,若仍同步即可撤。 [2026-12-26 批量复核] 前次 30 天复核期(12-24)届满未续导致族窗失效、重复告警回升(12-25 部署失败等族多次寄出);逐条核对 42/42 prefix 仍在产出代码中引用,统一续期 30 天至 2027-01-25。",
     "owner": "git-guardian",
     "reviewBy": "2027-01-25",
