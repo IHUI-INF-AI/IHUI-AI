@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import * as React from 'react'
+import { cn } from '../lib/utils'
 import { Card, CardContent } from './card'
 
 /**
@@ -34,6 +35,13 @@ export interface StatCardProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: 'default' | 'success' | 'danger' | 'warning'
   /** icon:声明时显示在 label 前 */
   icon?: React.ReactNode
+  /**
+   * 外观:default 为标准数字卡;media 为左侧彩色图标块 + 右侧数字卡
+   * (原 apps/web/src/components/common/stat-card.tsx 的视觉,统一收敛至此)。
+   */
+  appearance?: 'default' | 'media'
+  /** appearance=media 时图标容器附加类(尺寸之外的圆角/底色/渐变由调用方给) */
+  iconClassName?: string
 }
 
 const VALUE_VARIANT: Record<NonNullable<StatCardProps['variant']>, string> = {
@@ -49,9 +57,31 @@ export function StatCard({
   hint,
   variant = 'default',
   icon,
+  appearance = 'default',
+  iconClassName,
   className,
   ...rest
 }: StatCardProps) {
+  if (appearance === 'media') {
+    return (
+      <Card className={className} {...rest}>
+        <CardContent className="flex items-center gap-4 p-3 min-[640px]:p-3">
+          <div
+            className={cn(
+              'flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-white',
+              iconClassName,
+            )}
+          >
+            {icon}
+          </div>
+          <div className="min-w-0">
+            <div className="whitespace-nowrap text-body text-muted-foreground">{label}</div>
+            <div className="mt-1 text-display font-semibold tabular-nums tracking-tight">{value}</div>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
   return (
     <Card className={className} {...rest}>
       <CardContent className="flex flex-col gap-1 p-3 min-[640px]:p-3">
