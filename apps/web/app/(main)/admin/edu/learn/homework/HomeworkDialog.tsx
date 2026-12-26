@@ -20,13 +20,15 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import type { Homework, HForm } from './types'
+import type { Homework, HForm, LessonOption } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
 interface Props {
   open: boolean
   editing: Homework | null
   form: HForm
+  lessons: LessonOption[]
+  lessonsLoading: boolean
   onFormChange: (patch: Partial<HForm>) => void
   onClose: () => void
   onSubmit: (e: React.FormEvent) => void
@@ -38,6 +40,8 @@ export function HomeworkDialog({
   open,
   editing,
   form,
+  lessons,
+  lessonsLoading,
   onFormChange,
   onClose,
   onSubmit,
@@ -45,6 +49,13 @@ export function HomeworkDialog({
   err,
 }: Props) {
   const t = useTranslations('admin.edu.learn.homework')
+  const lessonOptions = React.useMemo(() => {
+    if (!editing?.lessonId || lessons.some((l) => l.id === editing.lessonId)) return lessons
+    return [
+      { id: editing.lessonId, title: editing.lessonTitle ?? editing.lessonId },
+      ...lessons,
+    ]
+  }, [editing, lessons])
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : onClose())}>
       <DialogContent className="max-w-xl">
@@ -60,6 +71,28 @@ export function HomeworkDialog({
               value={form.title}
               onChange={(e) => onFormChange({ title: e.target.value })}
             />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="h-lesson">{t('fieldLesson')}</Label>
+            <Select
+              value={form.lessonId}
+              onValueChange={(v) => onFormChange({ lessonId: v })}
+              disabled={lessonsLoading || lessonOptions.length === 0}
+            >
+              <SelectTrigger className={selectClass} id="h-lesson">
+                <SelectValue placeholder={t('selectLesson')} />
+              </SelectTrigger>
+              <SelectContent>
+                {lessonOptions.map((l) => (
+                  <SelectItem key={l.id} value={l.id}>
+                    {l.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {!lessonsLoading && lessonOptions.length === 0 && (
+              <p className="text-xs text-muted-foreground">{t('noLessons')}</p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="h-desc">{t('fieldDescription')}</Label>
