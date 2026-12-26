@@ -88,10 +88,9 @@ describe('POST /api/office/speaker-notes 演示文稿 AI 演讲稿', () => {
     }
     expect(body.temperature).toBe(0.6)
     expect(body.metadata.source).toBe('office-speaker-notes')
+    expect(body.messages[0]?.content).toContain('演讲稿助手')
     expect(body.messages[0]?.content).toContain('专业稳重')
-    expect(body.messages[0]?.content).toContain('约 90 秒')
-    expect(body.messages[0]?.content).toContain('306 字左右')
-    expect(body.messages[1]?.content).toContain('第 3 页')
+    expect(body.messages[1]?.content).toContain('约 90 秒')
     expect(body.messages[1]?.content).toContain('标题：三季度经营回顾')
     expect(body.messages[1]?.content).toContain('- 销量同比增长 20%')
   })

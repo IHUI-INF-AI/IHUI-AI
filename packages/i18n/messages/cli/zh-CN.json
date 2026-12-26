@@ -75,10 +75,24 @@
       "modeSet": "✓ 后续输入模式 = {mode}",
       "degradedNote": "(已降级: {reason})"
     },
+    "clone": {
+      "menu": "把当前会话（激活支线历史 + 完整会话树）复制为新会话",
+      "usage": "/clone",
+      "noSession": "当前没有可复制的会话",
+      "empty": "当前会话为空，无需复制",
+      "done": "已复制为新会话：{id}（{count} 条消息），当前会话不变"
+    },
+    "export": {
+      "menu": "导出当前会话快照（Markdown / HTML / JSON，本地离线可读）",
+      "usage": "/export [markdown|html|json]",
+      "invalidFormat": "不支持的导出格式：{format}（可用: {formats}）",
+      "done": "✓ 当前会话快照已导出",
+      "failed": "导出失败：{error}"
+    },
     "tree": {
       "menu": "本地会话树:在任意消息处开支线、切换分支、生成支线摘要",
-      "usage": "用法: /tree new [消息序号] <名字> | /tree list | /tree switch <名字> | /tree merge [名字]",
-      "usageShort": "/tree new [序号] <名字> | /tree list | /tree switch <名字> | /tree merge [名字]",
+      "usage": "用法: /tree new [消息序号] <名字> | /tree list | /tree switch <名字> [--summarize] | /tree merge [名字]",
+      "usageShort": "/tree new [序号] <名字> | /tree list | /tree switch <名字> [--summarize] | /tree merge [名字]",
       "created": "已创建支线「{name}」(id {id})，从第 {index} 条消息分叉，当前 {count} 条消息",
       "switched": "已切换到支线「{name}」(id {id})，当前 {count} 条消息",
       "listHeader": "会话树分支:",

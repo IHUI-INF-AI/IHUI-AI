@@ -75,10 +75,24 @@
       "modeSet": "✓ 追加入力モード = {mode}",
       "degradedNote": "（降格: {reason}）"
     },
+    "clone": {
+      "menu": "現在のセッション（有効ブランチの履歴 + 完全なセッションツリー）を新しいセッションへコピー",
+      "usage": "/clone",
+      "noSession": "コピーできるセッションがありません",
+      "empty": "現在のセッションは空のためコピー不要です",
+      "done": "新しいセッションにコピーしました: {id}（{count} 件のメッセージ）、現在のセッションは変更されません"
+    },
+    "export": {
+      "menu": "現在のセッションスナップショットをエクスポート（Markdown / HTML / JSON、ローカルでオフライン閲覧可能）",
+      "usage": "/export [markdown|html|json]",
+      "invalidFormat": "サポートされていないエクスポート形式: {format}（利用可能: {formats}）",
+      "done": "✓ 現在のセッションスナップショットをエクスポートしました",
+      "failed": "エクスポートに失敗しました: {error}"
+    },
     "tree": {
       "menu": "ローカルセッションツリー：任意のメッセージで枝分かれ、切り替え、枝の要約を作成",
-      "usage": "使い方: /tree new [メッセージ番号] <名前> | /tree list | /tree switch <名前> | /tree merge [名前]",
-      "usageShort": "/tree new [番号] <名前> | /tree list | /tree switch <名前> | /tree merge [名前]",
+      "usage": "使い方: /tree new [メッセージ番号] <名前> | /tree list | /tree switch <名前> [--summarize] | /tree merge [名前]",
+      "usageShort": "/tree new [番号] <名前> | /tree list | /tree switch <名前> [--summarize] | /tree merge [名前]",
       "created": "枝「{name}」(id {id}) を作成しました。メッセージ #{index} から分岐、現在 {count} 件です",
       "switched": "枝「{name}」(id {id}) に切り替えました。現在 {count} 件です",
       "listHeader": "セッションツリーの枝:",

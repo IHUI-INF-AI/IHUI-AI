@@ -41,12 +41,16 @@ import { captureWriteBaseline, commitAtomicWrite } from '../util/atomic-write.js
 import { assertPathInside } from '../util/path-guard.js';
 import { findSlashCommand, getAllSlashNames } from './slash-registry.js';
 
-/** 全部参数的占位符(唯一写法之一,与上游逐字同形) */
-const ALL_ARGUMENTS_TOKEN = '$ARGUMENTS';
-/** 位置参数 $1..$n */
+/** 位置参数 $1..$n；只统计裸占位符（带花括号的默认值/切片由 maxReferencedPositional 先剥离） */
 const POSITIONAL_ARGUMENT_PATTERN = /\$(\d+)/g;
-/** 两型占位符合遍一次扫完($ARGUMENTS ∪ $<数字>)—— 见 expandCustomCommandPrompt 内的合遍理由 */
-const TEMPLATE_PATTERN = /\$(?:ARGUMENTS|(\d+))/g;
+/** 支持默认值与切片的模板占位符：${N:-default} / ${@} / ${@:-default} / ${@:N} / ${@:N:L} */
+const BRACED_TEMPLATE_RANGE = /\$\{[^}]*\}/g;
+/**
+ * 两型占位符合遍一次扫完：旧形态 `$ARGUMENTS` / `$<数字>` + 花括号扩展形态。
+ * 合遍替换确保用户参数/默认值里写出的 `$1` 不会被二次展开（数据不能变模板）。
+ */
+const TEMPLATE_PATTERN =
+  /\$\{(?:(\d+):-([^}]*)|@(?::-([^}]*)|:(\d+)(?::(\d+))?)?)\}|\$(ARGUMENTS|(\d+))/g;
 /** 不支持的动态 shell:行内 `!`cmd`` 形态 */
 const INLINE_SHELL_PATTERN = /!`[^`]*`/;
 /** 不支持的动态 shell:```! 围栏块形态 */
@@ -124,7 +128,7 @@ interface CustomCommandDefinition {
   readonly description: string;
   readonly body: string;
   readonly source: string;
-  readonly scope: 'user';
+  readonly scope: 'user' | 'project';
 }
 
 /** 展开结果 */
@@ -167,6 +171,25 @@ function normalizeCommandName(raw: string): string {
 /** 用户级存放目录:`~/.ihui/commands` */
 export function getCustomCommandsDir(): string {
   return path.join(getIhuiRoot(), COMMANDS_DIR_NAME);
+}
+
+/** 项目级存放目录：`<workspace>/.ihui/commands`（同名时覆盖用户级，与 Pi 项目模板优先语义一致）。 */
+function getProjectCommandsDir(workspacePath: string): string {
+  return path.join(workspacePath, '.ihui', COMMANDS_DIR_NAME);
+}
+
+function readCustomCommandFile(
+  source: string,
+  name: string,
+  scope: 'user' | 'project',
+): CustomCommandDefinition {
+  // 权限/IO 失败继续冒泡:把"读不到"报成"没这条命令"会盖掉真因
+  const raw = fs.readFileSync(source, 'utf-8');
+  const parsed = parseCustomCommandFile(raw);
+  if (parsed.body.trim().length === 0) {
+    throw new CustomCommandError('empty_body', name, { path: source });
+  }
+  return { name, description: parsed.description, body: parsed.body, source, scope };
 }
 
 /** 名字形态校验(不含保留名判据):load 与 save 都用它,把 `..`/`/` 这类形态挡在拼路径之前。 */
@@ -246,10 +269,10 @@ export function splitCustomCommandArguments(input: string): string[] {
   return args;
 }
 
-/** 正文引用到的最大位置参数下标(`$0` 不是合法槽位,不计入需求)。 */
+/** 正文引用到的最大位置参数下标(`$0` 不是合法槽位,不计入需求；带默认值/切片的花括号占位符不强制补参)。 */
 function maxReferencedPositional(content: string): number {
   let max = 0;
-  for (const match of content.matchAll(POSITIONAL_ARGUMENT_PATTERN)) {
+  for (const match of content.replace(BRACED_TEMPLATE_RANGE, '').matchAll(POSITIONAL_ARGUMENT_PATTERN)) {
     const index = Number(match[1]);
     if (Number.isFinite(index) && index > max) max = index;
   }
@@ -260,32 +283,31 @@ function maxReferencedPositional(content: string): number {
  * 读一条自定义命令。只做"读盘 + 解析",**不展开、不执行**(硬约束 3)。
  * 名字先过形态校验再拼路径 —— 未校验的 `..`/绝对路径会把读盘变成越界读。
  */
-export function loadCustomCommand(name: string): CustomCommandDefinition {
+export function loadCustomCommand(name: string, workspacePath?: string): CustomCommandDefinition {
   const normalized = assertCustomCommandNameShape(name);
+
+  // 项目级优先：`.ihui/commands/<name>.md` 存在即用；不存在再回落用户级。
+  if (workspacePath) {
+    const projectDir = getProjectCommandsDir(workspacePath);
+    const projectSource = assertPathInside(
+      workspacePath,
+      path.join(projectDir, `${normalized}${COMMAND_FILE_EXT}`),
+      '自定义命令文件',
+    );
+    if (fs.existsSync(projectSource)) {
+      return readCustomCommandFile(projectSource, normalized, 'project');
+    }
+  }
+
   const dir = getCustomCommandsDir();
   // 名字本身已不含分隔符/`..`;这里堵的是"根内符号链接文件指向根外"的只读越界。
   const source = assertPathInside(dir, path.join(dir, `${normalized}${COMMAND_FILE_EXT}`), '自定义命令文件');
-
-  let raw: string;
-  try {
-    raw = fs.readFileSync(source, 'utf-8');
-  } catch (e) {
-    if (isNotFound(e)) {
-      throw new CustomCommandError('not_found', normalized, { dir });
-    }
-    throw e; // 权限/IO 一类失败继续冒泡:把"读不到"报成"没这条命令"会盖掉真因
+  if (!fs.existsSync(source)) {
+    throw new CustomCommandError('not_found', normalized, { dir });
   }
-
-  const parsed = parseCustomCommandFile(raw);
-  if (parsed.body.trim().length === 0) {
-    throw new CustomCommandError('empty_body', normalized, { path: source });
-  }
-  return { name: normalized, description: parsed.description, body: parsed.body, source, scope: 'user' };
+  return readCustomCommandFile(source, normalized, 'user');
 }
 
-function isNotFound(e: unknown): boolean {
-  return typeof e === 'object' && e !== null && 'code' in e && (e as { code: unknown }).code === 'ENOENT';
-}
 
 /** 解析 frontmatter:只有文件以 `---` 行开始且有配对的结束行时才当 frontmatter,否则整份是正文。 */
 function parseCustomCommandFile(raw: string): { description: string; body: string } {
@@ -326,13 +348,42 @@ export function expandCustomCommandPrompt(
   // 两种占位符在**一遍**替换里完成:上游是 replaceAll('$ARGUMENTS') 再 replace($n) 两遍
   // (`custom-command-expand.ts:34-39`),于是用户参数里带的 `$1` 会被第二轮再展开一次 ——
   // 参数内容是数据,不该成为第二次模板输入。合遍后替换进去的文本永远不会被重新扫描。
-  const substituted = definition.body.replace(TEMPLATE_PATTERN, (match, digits?: string) => {
-    usedArgumentsPlaceholder = true;
-    if (match === ALL_ARGUMENTS_TOKEN) return args;
-    const slot = Number(digits);
-    // 上面已保证 slot ≤ positional.length 且 slot ≥ 1 才算需求($0 不占名额),取不到只会是 $0
-    return slot >= 1 ? (positional[slot - 1] ?? '') : '';
-  });
+  const substituted = definition.body.replace(
+    TEMPLATE_PATTERN,
+    (
+      match,
+      positionalDefaultSlot?: string,
+      positionalDefaultText?: string,
+      allArgumentsDefault?: string,
+      sliceStart?: string,
+      sliceLength?: string,
+      legacy?: string,
+    ) => {
+      usedArgumentsPlaceholder = true;
+      if (legacy !== undefined) {
+        if (legacy === 'ARGUMENTS') return args;
+        const slot = Number(legacy);
+        // 上面已保证 slot ≤ positional.length 且 slot ≥ 1 才算需求($0 不占名额),取不到只会是 $0
+        return slot >= 1 ? (positional[slot - 1] ?? '') : '';
+      }
+      if (positionalDefaultSlot !== undefined) {
+        const slot = Number(positionalDefaultSlot);
+        if (slot < 1) return '';
+        const value = positional[slot - 1];
+        return value !== undefined && value.length > 0 ? value : (positionalDefaultText ?? '');
+      }
+      if (sliceStart !== undefined) {
+        const start = Number(sliceStart);
+        if (!Number.isFinite(start) || start < 1) return '';
+        const length = sliceLength !== undefined ? Number(sliceLength) : positional.length;
+        if (!Number.isFinite(length) || length < 0) return '';
+        return positional.slice(start - 1, start - 1 + length).join(' ');
+      }
+      if (allArgumentsDefault !== undefined) return args.length > 0 ? args : allArgumentsDefault;
+      // `${@}`：全部参数；空参数时保持空串
+      return match.startsWith('${@') ? args : match;
+    },
+  );
 
   let body = substituted;
   if (args.length > 0 && !usedArgumentsPlaceholder) {
@@ -357,11 +408,11 @@ export function expandCustomCommandPrompt(
  * 后者会走展开与 shell 判据,拿它探测等于在校验阶段碰执行路径。
  * 只有 `not_found` 算不可解析;`empty_body`/IO 失败继续冒泡,否则一句"没这条命令"会盖掉真因。
  */
-export function probeCustomCommand(name: string): boolean {
+export function probeCustomCommand(name: string, workspacePath?: string): boolean {
   const normalized = normalizeCommandName(name);
   if (isReservedCustomCommandName(normalized)) return false;
   try {
-    loadCustomCommand(normalized);
+    loadCustomCommand(normalized, workspacePath);
     return true;
   } catch (e) {
     if (e instanceof CustomCommandError && e.code === 'not_found') return false;
@@ -382,6 +433,7 @@ export function probeCustomCommand(name: string): boolean {
 export function buildCustomCommandInvocation(
   name: string,
   argsRaw: string,
+  workspacePath?: string,
 ): CustomCommandInvocation {
   const normalized = normalizeCommandName(name);
   if (isReservedCustomCommandName(normalized)) {
@@ -390,7 +442,7 @@ export function buildCustomCommandInvocation(
 
   let definition: CustomCommandDefinition;
   try {
-    definition = loadCustomCommand(normalized);
+    definition = loadCustomCommand(normalized, workspacePath);
   } catch (e) {
     if (e instanceof CustomCommandError && e.code === 'not_found') {
       return { handled: false, reason: 'not_found', message: e.message };

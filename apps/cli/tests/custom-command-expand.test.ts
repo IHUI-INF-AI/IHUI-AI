@@ -91,6 +91,51 @@ describe('自定义命令:加载 + 展开(G-814413)', () => {
     expect(splitCustomCommandArguments('a "b c" \\"d\\"')).toEqual(['a', 'b c', '"d"']);
   });
 
+  it('模板默认值:${1:-default} 缺参走默认值且不报 missing_arguments', () => {
+    const definition = loadCustomCommandFrom('review', '审查 [${1:-correctness}]');
+    expect(expandCustomCommandPrompt(definition, '').prompt).toContain('审查 [correctness]');
+    expect(expandCustomCommandPrompt(definition, 'security').prompt).toContain('审查 [security]');
+  });
+
+  it('模板整参:${@} / ${@:-default} 在有无参数时分别取参数与默认值', () => {
+    const withToken = loadCustomCommandFrom('allargs', '内容 [${@}]');
+    expect(expandCustomCommandPrompt(withToken, 'a b').prompt).toContain('内容 [a b]');
+    const definition = loadCustomCommandFrom('alldefault', '内容 [${@:-全部文件}]');
+    expect(expandCustomCommandPrompt(definition, '').prompt).toContain('内容 [全部文件]');
+    expect(expandCustomCommandPrompt(definition, 'a b').prompt).toContain('内容 [a b]');
+  });
+
+  it('模板切片:${@:2} / ${@:2:2} 按位置参数取后续片段', () => {
+    const definition = loadCustomCommandFrom('slice', '尾段 [${@:2}] 两点 [${@:2:2}]');
+    const out = expandCustomCommandPrompt(definition, '甲 乙 丙 丁');
+    expect(out.prompt).toContain('尾段 [乙 丙 丁] 两点 [乙 丙]');
+    // 默认值里写的占位符不再二次展开（参数/默认值都是数据）
+    const literalDefault = loadCustomCommandFrom('literaldefault', '[${1:-$2}]');
+    expect(expandCustomCommandPrompt(literalDefault, '').prompt).toContain('[$2]');
+  });
+
+  it('项目级模板:.ihui/commands 同名覆盖用户级，无项目文件回落用户级', () => {
+    saveCustomCommand({ name: 'shared', description: '用户版', body: '用户正文 $1' });
+    const workspace = path.join(tmpHome, 'workspace');
+    const projectDir = path.join(workspace, '.ihui', 'commands');
+    fsNode.mkdirSync(projectDir, { recursive: true });
+    fsNode.writeFileSync(path.join(projectDir, 'shared.md'), '项目正文 ${1:-default}\n', 'utf-8');
+    const projectDef = loadCustomCommand('shared', workspace);
+    expect(projectDef.scope).toBe('project');
+    expect(projectDef.source).toContain(path.join('.ihui', 'commands'));
+    const out = buildCustomCommandInvocation('shared', '', workspace);
+    expect(out.handled).toBe(true);
+    if (out.handled) expect(out.prompt).toContain('项目正文 default');
+
+    const userOnly = loadCustomCommand('shared');
+    expect(userOnly.scope).toBe('user');
+    const invocation = buildCustomCommandInvocation('shared', '甲', workspace);
+    expect(invocation.handled).toBe(true);
+    if (invocation.handled) expect(invocation.prompt).toContain('项目正文');
+    expect(probeCustomCommand('shared', workspace)).toBe(true);
+    expect(probeCustomCommand('missing-cmd', workspace)).toBe(false);
+  });
+
   it('参数内容里的 $1 不被第二轮再展开(合遍替换的正向证明)', () => {
     // 上游两遍替换(replaceAll 后 replace)会把用户参数里的 `$1` 当模板二次吃进去;
     // 参数是数据不是模板输入 —— 这里必须原样出现在结果里。
