@@ -1338,14 +1338,7 @@ export default function UserIndex() {
                       {/* 纵向单列大图(对齐 RN imageColumn gap rpx(taroSpacing.sm) + imageColumnImg 高 200dp)*/}
                       <View className="flex flex-col" style={{ gap: rpx(taroSpacing.sm) }}>
                         {(item.imageList || []).map((imgUrl, imgIdx) => (
-                          <Image
-                            ariaLabel={tt('chat.imagePreviewA11y', '图片预览')}
-                            key={imgIdx}
-                            src={imgUrl}
-                            mode="aspectFill"
-                            style={{ width: '100%', height: rpx(400), borderRadius: rnRadius.lg }}
-                            onClick={() => previewImage(imgUrl, item.imageList)}
-                          />
+                          <Button variant="bare" key={imgIdx} className="w-full" ariaLabel={tt('chat.imagePreviewA11y', '图片预览')} hoverClass="opacity-60" onClick={() => previewImage(imgUrl, item.imageList)}><Image src={imgUrl} mode="aspectFill" style={{ width: '100%', height: rpx(400), borderRadius: rnRadius.lg }} /></Button>
                         ))}
                       </View>
                     </View>
@@ -1376,7 +1369,7 @@ export default function UserIndex() {
                         </Text>
                         <Text className="text-label text-muted-foreground">{item.time}</Text>
                       </View>
-                      <View
+                      <Button variant="bare"
                         ariaRole="button"
                         ariaLabel={tt('livePlayback.play', '播放')}
                         className="relative mx-[24rpx] mb-[24rpx] rounded-lg overflow-hidden bg-muted"
@@ -1402,7 +1395,7 @@ export default function UserIndex() {
                             />
                           </View>
                         </View>
-                      </View>
+                      </Button>
                     </View>
                   ))
                 )}
