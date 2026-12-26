@@ -979,7 +979,7 @@ LiteLLM ゲートウェイで統一接続、インテリジェントルーティ
 | ko    | `apps/web/messages/ko.json`    | 文字範囲で中国語残留を検出(ブロック)                    |
 | ja    | `apps/web/messages/ja.json`    | 中国語残留検出(warn-only、日本語漢字語の誤報が多いため) |
 
-**19 i18n ツールチェーンスクリプト**(`scripts/`):apply-brand-glossary / apply-i18n-translations / apply-translation-fallback / audit-i18n-missing-evaluate / deep-i18n-audit / export-untranslated-i18n / fix-i18n-deep / fix-missing-i18n-keys / fix-zh-tw-simp / fix-zhtw-parity / generate-i18n / prune-orphan-i18n-namespaces / scan-hardcoded-zh / scan-i18n-zh-residue / scan-zh-tw-untranslated / sync-i18n-fixes / translate-i18n-batch / analyze-unique-i18n-values / verify-i18n
+**i18n ツールチェーンスクリプト**(`scripts/`):i18n-add-keys / i18n-sync / i18n-report / i18n-apply / deep-i18n-audit / verify-i18n / scan-i18n-zh-residue / check-i18n-icu-syntax / check-i18n-glossary / check-i18n-parity / check-i18n-production-preflight / apply-brand-glossary / apply-i18n-translations / apply-translation-fallback / export-untranslated-i18n / fix-zh-tw-residue / analyze-unique-i18n-values / audit-i18n-unused-keys / scan-hardcoded-zh（旧 `fix-i18n-deep` / `fix-zh-tw-simp` / `fix-zhtw-parity` / `translate-i18n-batch` / `sync-i18n-fixes` / `generate-i18n` は削除または廃止）
 
 **ブランド翻訳戦略**:公式英名を優先(Zhipu AI、Baidu ERNIE、Volcengine 等)、機械可読マッピングテーブルは `scripts/brand-glossary.json` 参照。
 

@@ -31,17 +31,17 @@ const __dirname = fileURLToPath(new URL('.', import.meta.url))
 const SCRIPT_PATH = path.join(__dirname, '..', 'apply-i18n-translations.mjs')
 const LANGS = ['ja', 'ko', 'zh-CN', 'zh-TW']
 
-// ─── 辅助:创建临时项目根目录(含 apps/web/messages/ + .ihui-agent/goal-runtime/) ───
+// ─── 辅助:创建临时项目根目录(含 packages/i18n/messages/web/ + .ihui-agent/goal-runtime/) ───
 function createTempProject() {
   const root = mkScratch("ihui-apply-i18n-")
-  fs.mkdirSync(path.join(root, 'apps', 'web', 'messages'), { recursive: true })
+  fs.mkdirSync(path.join(root, 'packages', 'i18n', 'messages', 'web'), { recursive: true })
   fs.mkdirSync(path.join(root, '.ihui-agent', 'goal-runtime'), { recursive: true })
   return root
 }
 
 function writeMessages(root, lang, obj) {
   fs.writeFileSync(
-    path.join(root, 'apps', 'web', 'messages', `${lang}.json`),
+    path.join(root, 'packages', 'i18n', 'messages', 'web', `${lang}.json`),
     JSON.stringify(obj, null, 2),
     'utf8',
   )
@@ -49,7 +49,7 @@ function writeMessages(root, lang, obj) {
 
 function writeMessagesWithBOM(root, lang, obj) {
   fs.writeFileSync(
-    path.join(root, 'apps', 'web', 'messages', `${lang}.json`),
+    path.join(root, 'packages', 'i18n', 'messages', 'web', `${lang}.json`),
     '\uFEFF' + JSON.stringify(obj, null, 2),
     'utf8',
   )
@@ -65,12 +65,12 @@ function writeTranslationMap(root, lang, obj) {
 
 function readMessages(root, lang) {
   return JSON.parse(
-    fs.readFileSync(path.join(root, 'apps', 'web', 'messages', `${lang}.json`), 'utf8'),
+    fs.readFileSync(path.join(root, 'packages', 'i18n', 'messages', 'web', `${lang}.json`), 'utf8'),
   )
 }
 
 function readMessagesRaw(root, lang) {
-  return fs.readFileSync(path.join(root, 'apps', 'web', 'messages', `${lang}.json`), 'utf8')
+  return fs.readFileSync(path.join(root, 'packages', 'i18n', 'messages', 'web', `${lang}.json`), 'utf8')
 }
 
 // 写入完整 fixture(en + 4 lang + 4 translation map),未指定的 lang/translation 默认 {}

@@ -29,10 +29,10 @@ const __dirname = fileURLToPath(new URL('.', import.meta.url))
 const SCRIPT_PATH = path.join(__dirname, '..', 'apply-brand-glossary.mjs')
 const GLOSSARY_SRC = path.join(__dirname, '..', 'brand-glossary.json')
 
-// ─── 辅助:创建临时项目根目录(含 apps/web/messages/ 结构 + 复制 brand-glossary.json) ───
+// ─── 辅助:创建临时项目根目录(含 packages/i18n/messages/web/ 结构 + 复制 brand-glossary.json) ───
 function createTempProject() {
   const root = mkScratch("ihui-brand-gloss-")
-  fs.mkdirSync(path.join(root, 'apps', 'web', 'messages'), { recursive: true })
+  fs.mkdirSync(path.join(root, 'packages', 'i18n', 'messages', 'web'), { recursive: true })
   fs.mkdirSync(path.join(root, 'scripts'), { recursive: true })
   // 复制真实 brand-glossary.json(测试真实映射数据)
   fs.copyFileSync(GLOSSARY_SRC, path.join(root, 'scripts', 'brand-glossary.json'))
@@ -42,7 +42,7 @@ function createTempProject() {
 // 辅助:写入指定 locale 的 i18n 文件
 function writeLocale(root, locale, obj) {
   fs.writeFileSync(
-    path.join(root, 'apps', 'web', 'messages', `${locale}.json`),
+    path.join(root, 'packages', 'i18n', 'messages', 'web', `${locale}.json`),
     JSON.stringify(obj, null, 2),
     'utf8',
   )
@@ -51,7 +51,7 @@ function writeLocale(root, locale, obj) {
 // 辅助:读取指定 locale 的 i18n 文件
 function readLocale(root, locale) {
   return JSON.parse(
-    fs.readFileSync(path.join(root, 'apps', 'web', 'messages', `${locale}.json`), 'utf8'),
+    fs.readFileSync(path.join(root, 'packages', 'i18n', 'messages', 'web', `${locale}.json`), 'utf8'),
   )
 }
 

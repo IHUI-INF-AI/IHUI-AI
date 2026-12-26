@@ -226,7 +226,7 @@
 | **症状** | pre-commit 第 2b 项报 `scan-i18n-zh-residue.mjs zh-TW` 失败;繁体中文文件中出现简体字 |
 | **根因** | 翻译时直接从 `zh-CN.json` 复制未做简繁转换 |
 | **排查命令** | `node scripts/scan-i18n-zh-residue.mjs zh-TW --staged`(opencc-js cn→tw 字形转换检测) |
-| **修复方案** | 1. `node scripts/fix-zh-tw-simp.mjs` 自动转换简体→繁体<br>2. 手动校验品牌名 / 术语(简繁可能用字不同) |
+| **修复方案** | 1. `node scripts/scan-i18n-zh-residue.mjs zh-TW --target=web` 定位残留键<br>2. `node scripts/fix-zh-tw-residue.mjs --target=web --dry-run` 核对后写回，或 `node scripts/i18n-sync.mjs --target=all --auto-safe` 补译<br>3. 手动校验品牌名 / 术语(简繁可能用字不同) |
 | **预防** | 繁体翻译用 OpenCC 转换后人工校验;品牌名参考 `scripts/brand-glossary.json` |
 
 ### 4.3 ko.json 中文残留
@@ -259,7 +259,7 @@ pre-commit 共 23 项守门(完整清单见 [AGENTS.md §守门脚本速查](../
 |---|---|---|---|
 | 1 | `check-api-key-leak.mjs` | 代码中硬编码了真实 API key | 删除 key,改用环境变量;确认 `.env` 已 gitignore |
 | 2 | `check-i18n-keys.mjs` | 5 语言 key 不齐 | 补齐缺失语言的 key(见 §4.1) |
-| 2b | `scan-i18n-zh-residue.mjs zh-TW` | 繁体文件有简体字 | `node scripts/fix-zh-tw-simp.mjs`(见 §4.2) |
+| 2b | `scan-i18n-zh-residue.mjs zh-TW` | 繁体文件有简体字 | `node scripts/fix-zh-tw-residue.mjs --target=web --dry-run` 核对后写回(见 §4.2) |
 | 2c | `scan-i18n-zh-residue.mjs ko` | 韩语文件有中文 | 手动翻译残留中文(见 §4.3) |
 | 2e | `check-i18n-broken-en.mjs` | 英文破碎机翻 | 手动修正(见 §4.4) |
 | 3 | `check-db-schema-drift.mjs` | 改 schema 未 generate 迁移 | `pnpm --filter @ihui/database db:generate`(见 §2.2) |
