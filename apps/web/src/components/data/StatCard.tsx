@@ -3,8 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import * as React from 'react'
-import { TrendingUp, TrendingDown } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { StatCard as SharedStatCard } from '@ihui/ui-react'
 import { TruncatedText } from '@/components/common'
 
 interface StatCardProps {
@@ -17,6 +16,10 @@ interface StatCardProps {
   className?: string
 }
 
+/**
+ * 后台指标卡兼容薄壳：涨跌、加载占位与右图标版式已统一收敛到
+ * @ihui/ui-react 的 StatCard(metric)，本文件只做入参映射。
+ */
 export function StatCard({
   title,
   value,
@@ -26,52 +29,22 @@ export function StatCard({
   loading = false,
   className,
 }: StatCardProps) {
-  // trend 是相对涨跌(百分比 + 涨跌箭头),不是积分正负。
-  // 涨红跌绿走文字令牌;主数值保持中性,积分正绿负红不在这张卡上。
-  const rising = (trend ?? 0) >= 0
   return (
-    <div
-      className={cn(
-        'rounded-lg bg-card p-3 text-card-foreground shadow-elevation-md',
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
+    <SharedStatCard
+      appearance="metric"
+      label={title}
+      titleSlot={
         <TruncatedText
           value={title}
           className="min-w-0 flex-1 whitespace-nowrap text-body text-muted-foreground"
         />
-        {Icon && (
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Icon className="h-4 w-4" />
-          </div>
-        )}
-      </div>
-      <div data-stat-value="" className="mt-2 text-display font-bold tabular-nums tracking-tight">
-        {loading ? (
-          <span className="inline-block h-7 w-20 animate-pulse rounded bg-muted" />
-        ) : (
-          value
-        )}
-      </div>
-      {trend !== undefined && !loading && (
-        <div className="mt-1 flex flex-nowrap items-center gap-1 text-label">
-          <span
-            data-stat-trend={rising ? 'rise' : 'fall'}
-            className={cn(
-              'inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap font-medium',
-              rising ? 'text-danger-text' : 'text-success-text',
-            )}
-          >
-            {rising ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-            {Math.abs(trend).toFixed(1)}%
-          </span>
-          {trendLabel && (
-            <span className="min-w-0 flex-1 truncate text-muted-foreground">{trendLabel}</span>
-          )}
-        </div>
-      )}
-    </div>
+      }
+      value={value}
+      icon={Icon ? <Icon className="h-4 w-4" /> : undefined}
+      trend={trend}
+      trendLabel={trendLabel}
+      loading={loading}
+      className={className}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
