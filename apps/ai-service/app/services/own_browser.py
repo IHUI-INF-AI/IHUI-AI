@@ -13,6 +13,7 @@ Playwright / Puppeteer 自带 Chromium。连不上时直接抛 OwnBrowserUnavail
 """
 from __future__ import annotations
 
+import json
 import os
 import urllib.request
 from collections.abc import Sequence
@@ -208,6 +209,9 @@ class OwnBrowserSyncContext:
         self._shared = shared
         self._label = label
         self._viewport = viewport
+        # 显式传了 cookie_domains(含空元组)= 开启平台作用域,且 fail-closed:白名单为空时
+        # 宁可读写不到任何 cookie,也绝不放开成整个共享内置浏览器(误清/串读用户其它站点)。
+        self._scope_enabled = cookie_domains is not None
         self._cookie_domains = _normalize_domain_scope(cookie_domains)
         self._pages: list[Any] = []
         self._routes: list[tuple[str, Any, dict[str, Any]]] = []
@@ -246,15 +250,26 @@ class OwnBrowserSyncContext:
             page.route(pattern, handler, **kwargs)
         return page
 
+    def _in_scope(self, cookie: dict[str, Any]) -> bool:
+        """开启作用域时:只有命中域白名单的 cookie 才允许读写;白名单为空 = 全不放行。"""
+        if not self._scope_enabled:
+            return True
+        if not self._cookie_domains:
+            return False
+        return cookie_in_domain_scope(cookie, self._cookie_domains)
+
     def cookies(self, *args: Any, **kwargs: Any) -> list[dict[str, Any]]:
         cookies = self._shared.cookies(*args, **kwargs)
-        if not self._cookie_domains:
+        if not self._scope_enabled:
             return cookies
-        return [c for c in cookies if cookie_in_domain_scope(c, self._cookie_domains)]
+        return [c for c in cookies if self._in_scope(c)]
 
     def clear_cookies(self, **kwargs: Any) -> None:
-        if not self._cookie_domains:
+        if not self._scope_enabled:
             return self._shared.clear_cookies(**kwargs)
+        if not self._cookie_domains:
+            # 显式作用域但白名单为空(平台规则缺失):宁可不清理,也绝不整库清空共享内置浏览器。
+            return
         # 共享默认上下文绝不能被无过滤清空(会抹掉用户内置浏览器所有站点登录态):
         # 平台作用域内只删落在该平台域白名单里的 cookie。
         for cookie in self.cookies():
@@ -267,18 +282,19 @@ class OwnBrowserSyncContext:
             )
 
     def add_cookies(self, cookies: list[dict[str, Any]]) -> None:
-        if self._cookie_domains:
-            cookies = [c for c in cookies if cookie_in_domain_scope(c, self._cookie_domains)]
+        if self._scope_enabled:
+            cookies = [c for c in cookies if self._in_scope(c)]
         if cookies:
             self._shared.add_cookies(cookies)
 
     def storage_state(self, **kwargs: Any) -> dict[str, Any]:
+        if not self._scope_enabled:
+            return self._shared.storage_state(**kwargs)
+        # path 参数若原样漏给共享上下文,Playwright 会把用户整个内置浏览器的 cookie 写进
+        # 磁盘文件(绕过过滤)⇒ 这里自己取过滤后的状态再落盘。
+        path = kwargs.pop("path", None)
         state = self._shared.storage_state(**kwargs)
-        if not self._cookie_domains:
-            return state
-        cookies = [
-            c for c in (state.get("cookies") or []) if cookie_in_domain_scope(c, self._cookie_domains)
-        ]
+        cookies = [c for c in (state.get("cookies") or []) if self._in_scope(c)]
         origins: list[Any] = []
         for item in state.get("origins") or []:
             try:
@@ -287,7 +303,10 @@ class OwnBrowserSyncContext:
                 host = ""
             if host and any(host == s or host.endswith("." + s) for s in self._cookie_domains):
                 origins.append(item)
-        return {**state, "cookies": cookies, "origins": origins}
+        filtered = {**state, "cookies": cookies, "origins": origins}
+        if path:
+            Path(path).write_text(json.dumps(filtered, ensure_ascii=False), encoding="utf-8")
+        return filtered
 
     def route(self, url: str, handler: Any, **kwargs: Any) -> None:
         self._routes.append((url, handler, kwargs))
