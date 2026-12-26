@@ -6,6 +6,7 @@ import {
   Copy,
   Download,
   FileText,
+  ListTodo,
   Loader2,
   RefreshCw,
   Sparkles,
@@ -19,13 +20,10 @@ import { toast } from '@/components/common'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { fetchApi, fetchRaw } from '@/lib/api'
 import { downloadBlob } from '@/lib/download'
-import {
-  isMeetingMinutesSource,
-  previewExtOf,
-  previewKindOf,
-} from '@/lib/file-preview-kind'
+import { isMeetingMinutesSource, previewExtOf, previewKindOf } from '@/lib/file-preview-kind'
 import { cn } from '@/lib/utils'
 import { useWebAuthStore } from '@/stores/auth-store'
+import { isFutureTodoDateTime, suggestTodoDateTime } from './meeting-minutes-todo'
 
 /**
  * 会议纪要面板(2026-12-26 立)。
@@ -129,19 +127,12 @@ function minutesToMarkdown(
     )
   }
   if (minutes.risks.length > 0) {
-    blocks.push(
-      `## ${labels.risks}\n\n${minutes.risks.map((item) => `- ${item}`).join('\n')}`,
-    )
+    blocks.push(`## ${labels.risks}\n\n${minutes.risks.map((item) => `- ${item}`).join('\n')}`)
   }
   return blocks.join('\n\n')
 }
 
-export function MeetingMinutesPanel({
-  file,
-  name,
-  className,
-  onClose,
-}: MeetingMinutesPanelProps) {
+export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingMinutesPanelProps) {
   const t = useTranslations('docs.projectFiles')
   const token = useWebAuthStore((state) => state.token)
   const sourceKind = isMeetingMinutesSource(name)
@@ -156,6 +147,11 @@ export function MeetingMinutesPanel({
   const [result, setResult] = React.useState<MinutesResponse | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [exporting, setExporting] = React.useState(false)
+  /** 正在确认提醒时间的行动项下标；null = 没有展开的时间选择。 */
+  const [todoDraft, setTodoDraft] = React.useState<{ index: number; at: string } | null>(null)
+  const [todoBusy, setTodoBusy] = React.useState<number | null>(null)
+  const [todoDone, setTodoDone] = React.useState<Record<number, boolean>>({})
+  const [todoError, setTodoError] = React.useState<string | null>(null)
   const { copied, copy: copyFeedback, reset: resetCopied } = useCopyFeedback()
   const requestSeq = React.useRef(0)
 
@@ -169,6 +165,10 @@ export function MeetingMinutesPanel({
     setResult(null)
     setError(null)
     setExporting(false)
+    setTodoDraft(null)
+    setTodoBusy(null)
+    setTodoDone({})
+    setTodoError(null)
     resetCopied()
     // 只在文件身份变化时重置
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -228,6 +228,10 @@ export function MeetingMinutesPanel({
     setResult(null)
     setTranscript('')
     resetCopied()
+    setTodoDraft(null)
+    setTodoBusy(null)
+    setTodoDone({})
+    setTodoError(null)
     setPhase(sourceKind === 'audio' ? 'transcribing' : 'generating')
     try {
       let audioTranscript = ''
@@ -294,6 +298,66 @@ export function MeetingMinutesPanel({
       toast.error(t('minutesExportFailed'))
     } finally {
       setExporting(false)
+    }
+  }
+
+  const openTodo = (index: number, item: MeetingMinutesActionItem) => {
+    if (todoDone[index]) return
+    setTodoError(null)
+    setTodoDraft({ index, at: suggestTodoDateTime(item.dueDate) })
+  }
+
+  /**
+   * 把行动项写成总管的一次性提醒（复用 /api/master/schedule，不另建待办表）。
+   * 到点由总管在会话/绑定 IM 里提醒；失败时把原因留在行动项下方，不吞掉。
+   */
+  const submitTodo = async (index: number, item: MeetingMinutesActionItem) => {
+    if (!result || !todoDraft || todoDraft.index !== index || todoBusy !== null) return
+    if (!todoDraft.at) {
+      setTodoError(t('minutesTodoTimeRequired'))
+      return
+    }
+    if (!isFutureTodoDateTime(todoDraft.at)) {
+      setTodoError(t('minutesTodoTimePast'))
+      return
+    }
+    setTodoError(null)
+    setTodoBusy(index)
+    try {
+      const when = new Date(todoDraft.at)
+      const body = {
+        title: t('minutesTodoTitle', { task: item.task }).trim().slice(0, 80),
+        text: t('minutesTodoReminder', {
+          task: item.task,
+          owner: item.owner,
+          due: item.dueDate,
+          title: result.minutes.title,
+        })
+          .trim()
+          .slice(0, 2000),
+        at: when.toISOString(),
+      }
+      const res = await fetchApi<unknown>('/api/master/schedule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      if (!res.success) {
+        const code = res.errorCode ?? ''
+        if (code === 'SCHEDULE_QUOTA_REACHED') setTodoError(t('minutesTodoQuota'))
+        else if (code === 'SCHEDULER_UNAVAILABLE' || code === 'SCHEDULE_LOGIN_REQUIRED') {
+          setTodoError(t('minutesTodoUnavailable'))
+        } else setTodoError(t('minutesTodoFailed'))
+        return
+      }
+      setTodoDone((prev) => ({ ...prev, [index]: true }))
+      setTodoDraft(null)
+      toast.success(t('minutesTodoAddedToast'))
+    } catch {
+      setTodoError(t('minutesTodoFailed'))
+      toast.error(t('minutesTodoFailed'))
+    } finally {
+      setTodoBusy(null)
     }
   }
 
@@ -470,14 +534,99 @@ export function MeetingMinutesPanel({
                       className="rounded-lg border border-line-container p-2 text-label"
                     >
                       <p className="font-medium leading-relaxed">{item.task}</p>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5 text-size-caption text-muted-foreground">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
                         <span className="rounded bg-muted px-1.5 py-0.5">
                           {t('minutesOwner', { value: item.owner })}
                         </span>
                         <span className="rounded bg-muted px-1.5 py-0.5">
                           {t('minutesDue', { value: item.dueDate })}
                         </span>
+                        {todoDone[index] ? (
+                          <span
+                            data-testid={`meeting-minutes-todo-done-${index}`}
+                            className="ml-auto inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5"
+                          >
+                            <Check className="h-3 w-3" />
+                            {t('minutesTodoAdded')}
+                            <a
+                              href="/master?view=schedule"
+                              className="underline underline-offset-2 hover:text-foreground"
+                            >
+                              {t('minutesTodoView')}
+                            </a>
+                          </span>
+                        ) : (
+                          <Button
+                            data-testid={`meeting-minutes-todo-${index}`}
+                            variant="outline"
+                            type="button"
+                            className="ml-auto inline-flex items-center gap-1 rounded border border-line-divider px-2 py-1 hover:bg-muted"
+                            onClick={() => openTodo(index, item)}
+                          >
+                            <ListTodo className="h-3 w-3" />
+                            {t('minutesTodoAdd')}
+                          </Button>
+                        )}
                       </div>
+                      {todoDraft?.index === index && !todoDone[index] ? (
+                        <div
+                          data-testid={`meeting-minutes-todo-form-${index}`}
+                          className="mt-2 rounded-md border border-dashed border-line-container p-2"
+                        >
+                          <label
+                            htmlFor={`meeting-minutes-todo-at-${index}`}
+                            className="block text-size-caption text-muted-foreground"
+                          >
+                            {t('minutesTodoHint')}
+                          </label>
+                          <input
+                            id={`meeting-minutes-todo-at-${index}`}
+                            data-testid={`meeting-minutes-todo-at-${index}`}
+                            type="datetime-local"
+                            value={todoDraft.at}
+                            onChange={(event) => setTodoDraft({ index, at: event.target.value })}
+                            className="mt-1 w-full rounded-md border border-line-container bg-background px-2 py-1 text-label outline-none focus:border-violet-500"
+                          />
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <Button
+                              data-testid={`meeting-minutes-todo-confirm-${index}`}
+                              variant="brand-ai"
+                              type="button"
+                              disabled={todoBusy === index}
+                              className="inline-flex items-center gap-1 rounded px-2 py-1 text-size-caption font-medium"
+                              onClick={() => void submitTodo(index, item)}
+                            >
+                              {todoBusy === index ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Check className="h-3 w-3" />
+                              )}
+                              {t('minutesTodoConfirm')}
+                            </Button>
+                            <Button
+                              data-testid={`meeting-minutes-todo-cancel-${index}`}
+                              variant="outline"
+                              type="button"
+                              disabled={todoBusy === index}
+                              className="rounded border border-line-divider px-2 py-1 text-size-caption hover:bg-muted"
+                              onClick={() => {
+                                setTodoDraft(null)
+                                setTodoError(null)
+                              }}
+                            >
+                              {t('minutesTodoCancel')}
+                            </Button>
+                          </div>
+                          {todoError ? (
+                            <p
+                              data-testid="meeting-minutes-todo-error"
+                              className="mt-1.5 text-size-caption text-destructive"
+                            >
+                              {todoError}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </li>
                   ))}
                 </ol>
