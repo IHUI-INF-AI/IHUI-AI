@@ -3842,7 +3842,7 @@
           "createSuccess": "创建成功",
           "createTitle": "新建作业",
           "delete": "删除",
-          "deleteConfirm": "确定删除？",
+          "deleteConfirm": "确定删除作业「{title}」吗？删除后不可恢复。",
           "deleteSuccess": "删除成功",
           "edit": "编辑",
           "editTitle": "编辑作业",
@@ -3869,7 +3869,11 @@
           "lessonRequired": "请先选择课程",
           "selectLesson": "请选择课程",
           "noLessons": "暂无可选课程，请先创建课程",
-          "loadFailed": "作业列表加载失败"
+          "loadFailed": "作业列表加载失败",
+          "searchPlaceholder": "按标题搜索作业",
+          "allLessons": "全部课程",
+          "reset": "重置",
+          "lessonsLoadFailed": "课程列表加载失败，请稍后重试"
         },
         "index": {
           "allCategories": "全部分类",

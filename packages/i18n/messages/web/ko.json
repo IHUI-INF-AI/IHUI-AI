@@ -3842,7 +3842,7 @@
           "createSuccess": "생성 성공",
           "createTitle": "새 과제",
           "delete": "삭제",
-          "deleteConfirm": "삭제하시겠습니까?",
+          "deleteConfirm": "과제 \"{title}\"을(를) 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.",
           "deleteSuccess": "삭제 성공",
           "edit": "편집",
           "editTitle": "과제 편집",
@@ -3869,7 +3869,11 @@
           "lessonRequired": "과정을 선택하세요",
           "selectLesson": "과정 선택",
           "noLessons": "선택 가능한 과정이 없습니다. 먼저 과정을 만드세요.",
-          "loadFailed": "과제 목록을 불러오지 못했습니다"
+          "loadFailed": "과제 목록을 불러오지 못했습니다",
+          "searchPlaceholder": "제목으로 과제 검색",
+          "allLessons": "전체 과정",
+          "reset": "초기화",
+          "lessonsLoadFailed": "과정 목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요."
         },
         "index": {
           "allCategories": "전체 카테고리",

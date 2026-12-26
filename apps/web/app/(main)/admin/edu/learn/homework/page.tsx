@@ -11,12 +11,14 @@ import {
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
-import { confirmDeleteAction } from '@/components/feedback'
-import { useTranslations } from 'next-intl'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
+import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 
 import { eduApi, buildQs, fetchAllLearnLessons, type PageData } from '@/lib/edu'
+import { isNotFound } from '@/lib/api-error'
 
 import { EMPTY, PAGE_SIZE, homeworkToForm, toIsoDateOrNull } from './helpers'
 import type { Homework, HForm, LessonOption } from './types'
@@ -30,21 +32,31 @@ export default function EduLearnHomeworkPage() {
   const t = useTranslations('admin.edu.learn.homework')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
+  const [search, setSearch] = React.useState('')
+  const [lessonId, setLessonId] = React.useState('')
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<Homework | null>(null)
   const [form, setForm] = React.useState<HForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
+  const debounced = useDebouncedSearch(search, () => setPage(1))
+  const params = {
+    page,
+    pageSize: PAGE_SIZE,
+    search: debounced,
+    lessonId: lessonId || undefined,
+  }
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['edu', 'learn', 'homework', page],
-    queryFn: () =>
-      eduApi<PageData<Homework>>(
-        `/api/admin/learn/homework${buildQs({ page, pageSize: PAGE_SIZE })}`,
-      ),
+    queryKey: ['edu', 'learn', 'homework', params],
+    queryFn: () => eduApi<PageData<Homework>>(`/api/admin/learn/homework${buildQs(params)}`),
     retry: false,
   })
 
-  const { data: lessons = [], isLoading: lessonsLoading } = useQuery({
+  const {
+    data: lessons = [],
+    isLoading: lessonsLoading,
+    isError: lessonsError,
+  } = useQuery({
     queryKey: ['edu', 'learn', 'homework', 'lessons'],
     queryFn: () => fetchAllLearnLessons<LessonOption>(),
     retry: false,
@@ -107,10 +119,20 @@ export default function EduLearnHomeworkPage() {
     setErr(null)
     saveMut.mutate()
   }
+  function resetFilters() {
+    setSearch('')
+    setLessonId('')
+    setPage(1)
+  }
+  function changeLesson(value: string) {
+    setLessonId(value)
+    setPage(1)
+  }
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = data?.list ?? []
+  const noEndpoint = isNotFound(error)
 
   React.useEffect(() => {
     if (page > totalPages) setPage(totalPages)
@@ -119,14 +141,26 @@ export default function EduLearnHomeworkPage() {
   return (
     <AdminPageContainer>
       <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
-      <HomeworkFilter onCreate={openCreate} />
+      <HomeworkFilter
+        search={search}
+        onSearchChange={setSearch}
+        lessonId={lessonId}
+        onLessonChange={changeLesson}
+        lessons={lessons}
+        lessonsLoading={lessonsLoading}
+        onReset={resetFilters}
+        onCreate={openCreate}
+      />
       <HomeworkTable
         rows={rows}
         isLoading={isLoading}
         error={error}
+        noEndpoint={noEndpoint}
         onEdit={openEdit}
         onDelete={(h) => {
-          confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(h.id))
+          void confirmDialog({ title: t('deleteConfirm', { title: h.title }) }).then((ok) => {
+            if (ok) deleteMut.mutate(h.id)
+          })
         }}
         deletePending={deleteMut.isPending}
         onRetry={() => void refetch()}
@@ -147,6 +181,7 @@ export default function EduLearnHomeworkPage() {
         form={form}
         lessons={lessons}
         lessonsLoading={lessonsLoading}
+        lessonsError={lessonsError}
         onFormChange={(patch) => setForm({ ...form, ...patch })}
         onClose={closeDialog}
         onSubmit={submit}
@@ -156,4 +191,3 @@ export default function EduLearnHomeworkPage() {
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
