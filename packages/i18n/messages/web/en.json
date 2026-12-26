@@ -3278,7 +3278,6 @@
           "loading": "Loading...",
           "next": "Next",
           "noData": "No arrangements",
-          "noDataError": "No arrangements yet (backend endpoint required)",
           "pageOf": "Page {page} / {totalPages}",
           "paperRequired": "Please select a paper",
           "prev": "Previous",
@@ -3301,7 +3300,11 @@
           "timeRequired": "Please enter the start and end time",
           "timeRangeInvalid": "The end time must be later than the start time",
           "durationInvalid": "Duration must be a positive whole number of minutes",
-          "loadFailed": "Failed to load exam arrangements"
+          "loadFailed": "Failed to load exam arrangements",
+          "searchPlaceholder": "Search exam name",
+          "allPapers": "All papers",
+          "colTitle": "Exam name",
+          "retry": "Retry"
         },
         "categories": {
           "backToExam": "Back to exam management",
