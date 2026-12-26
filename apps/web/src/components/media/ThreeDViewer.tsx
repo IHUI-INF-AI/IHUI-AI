@@ -39,24 +39,35 @@ interface ThreeDViewerProps {
  * 打穿整页；这里用 Promise 显式收口，损坏文件只落预览错误卡，不影响文档工作区其余界面。
  */
 async function loadThreeModel(url: string, format: string): Promise<THREE.Object3D> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`3D 文件读取失败:${response.status}`)
+  const buffer = await response.arrayBuffer()
+  const text = () => new TextDecoder().decode(buffer)
   if (format === 'glb' || format === 'gltf') {
-    const gltf = await new GLTFLoader().loadAsync(url)
+    const gltf = await new Promise<{ scene: THREE.Object3D }>((resolve, reject) => {
+      // GLTFLoader 的 onError 是离散回调；Promise 收口后损坏的 GLB/glTF 一律走错误卡。
+      try {
+        new GLTFLoader().parse(buffer, '', resolve, reject)
+      } catch (error) {
+        reject(error)
+      }
+    })
     return gltf.scene
   }
-  if (format === 'obj') return new OBJLoader().loadAsync(url)
-  if (format === 'fbx') return new FBXLoader().loadAsync(url)
+  if (format === 'obj') return new OBJLoader().parse(text())
+  if (format === 'fbx') return new FBXLoader().parse(buffer, '')
   if (format === 'dae') {
-    const collada = await new ColladaLoader().loadAsync(url)
+    const collada = new ColladaLoader().parse(text(), '')
     if (!collada?.scene) throw new Error('Collada 模型缺少场景')
     return collada.scene
   }
-  if (format === '3ds') return new TDSLoader().loadAsync(url)
-  if (format === '3mf') return new ThreeMFLoader().loadAsync(url)
-  if (format === 'amf') return new AMFLoader().loadAsync(url)
-  if (format === 'wrl' || format === 'vrml') return new VRMLLoader().loadAsync(url)
+  if (format === '3ds') return new TDSLoader().parse(buffer, '')
+  if (format === '3mf') return new ThreeMFLoader().parse(buffer)
+  if (format === 'amf') return new AMFLoader().parse(buffer)
+  if (format === 'wrl' || format === 'vrml') return new VRMLLoader().parse(text(), '')
   if (format === 'stl' || format === 'ply') {
     const geometry =
-      format === 'stl' ? await new STLLoader().loadAsync(url) : await new PLYLoader().loadAsync(url)
+      format === 'stl' ? new STLLoader().parse(buffer) : new PLYLoader().parse(buffer)
     return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: '#9ca3af' }))
   }
   throw new Error(`不支持的 3D 格式:${format}`)
