@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 //! 「网络加速 · 8K」本机托管（桌面端独占，2026-12-26）。
 //!
@@ -7,7 +8,8 @@
 //! Python / Node / 任何代理软件：
 //!   1. 调内置 Node 跑 `resources/net-accel/setup.cjs`（生成本机专属 CA + 叶子证书、
 //!      免费注册用户自己的 WARP 身份、生成 mihomo 配置与 40 个通道端口）；
-//!   2. 把本机 CA 静默装进「当前用户受信任根证书」（crypt32，不走会弹框的 certutil）；
+//!   2. 把本机 CA 装进「当前用户受信任根证书」（crypt32 直写；已信任就直接跳过，
+//!      首次未信任由 Windows 弹一次「安全警告」请用户点「是」，不反复打扰）；
 //!   3. 用随包分发的 `mihomo.exe`（本地配置 `mihomo.yaml`）与 `accel.cjs`（本地 8K
 //!      加速器）起两个隐藏子进程，并在启动时清掉上次遗留的同名进程；
 //!   4. 把 Windows 系统代理（HKCU Internet Settings）指向 `127.0.0.1:17890`，并备份原值；
@@ -22,6 +24,7 @@ use serde::{Deserialize, Serialize};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -112,7 +115,9 @@ pub fn data_dir() -> PathBuf {
 /// 资源目录：安装包 `resource_dir()/net-accel`；开发态回落到源码树 `resources/net-accel`。
 fn resource_dir(app: &AppHandle) -> Option<PathBuf> {
     if let Ok(dir) = app.path().resource_dir() {
-        let p = dir.join("net-accel");
+        // Tauri 的 resource_dir 可能带 Windows verbatim 前缀 `\\?\D:\...`：
+        // Node 作为脚本参数解析会报 `EISDIR: lstat 'D:'`，这里先剥成普通路径。
+        let p = simplify_path(dir).join("net-accel");
         if p.is_dir() {
             return Some(p);
         }
@@ -128,7 +133,7 @@ fn resource_dir(app: &AppHandle) -> Option<PathBuf> {
 
 // ---------- 隐藏子进程（复用 device_executor 的实现，不另写第二份） ----------
 
-use crate::device_executor::{find_node, hidden_command};
+use crate::device_executor::{find_node, hidden_command, simplify_path};
 
 fn kill_pid(pid: u32) {
     if pid == 0 {
@@ -192,6 +197,47 @@ fn wait_port(port: u16, secs: u64) -> bool {
         std::thread::sleep(Duration::from_millis(250));
     }
     false
+}
+
+fn op_lock() -> &'static Mutex<()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+}
+
+/// 应用正在退出：阻止进行中的准备流程在退出后又把系统代理切回本机端口。
+static EXITING: AtomicBool = AtomicBool::new(false);
+/// 后台看门狗只起一次。
+#[cfg(windows)]
+static WATCHDOG_STARTED: AtomicBool = AtomicBool::new(false);
+
+fn write_enabled_marker(enabled: bool) {
+    let _ = std::fs::write(
+        data_dir().join("state.json"),
+        format!("{{\"enabled\":{enabled}}}"),
+    );
+}
+
+/// 整条链路是否健康：两个子进程都活着，混合端口 / 控制口 / 加速器端口都在监听。
+fn link_healthy() -> bool {
+    #[cfg(windows)]
+    {
+        let data = data_dir();
+        let (m, a) = read_pids(&data);
+        match (m, a) {
+            (Some(mp), Some(ap)) => {
+                win::process_alive(mp)
+                    && win::process_alive(ap)
+                    && port_open(MIXED_PORT)
+                    && port_open(API_PORT)
+                    && port_open(ACCEL_PORT)
+            }
+            _ => false,
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
 }
 
 // ---------- Windows 系统代理 / CA ----------
@@ -342,9 +388,27 @@ mod win {
         fn CertCloseStore(store: *mut c_void, flags: u32) -> i32;
     }
 
-    /// 把 PEM 证书静默装进「当前用户 → 受信任的根证书颁发机构」。
-    /// 走 crypt32 直写，不调会弹确认框的 certutil（仓库 §0a 16 零弹窗）。
-    pub fn install_root_ca(pem_path: &Path) -> Result<(), String> {
+    /// 本机当前用户根证书库里是否已经有这张 CA（按指纹查注册表投影）。
+    /// Windows 的根证书库落在 HKCU\Software\Microsoft\SystemCertificates\Root\Certificates\<SHA1>。
+    pub fn root_ca_trusted(thumbprint: &str) -> bool {
+        let thumb = thumbprint.trim();
+        if thumb.is_empty() {
+            return false;
+        }
+        let subkey = format!("Software\\Microsoft\\SystemCertificates\\Root\\Certificates\\{thumb}");
+        winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+            .open_subkey(&subkey)
+            .is_ok()
+    }
+
+    /// 把 PEM 证书装进「当前用户 → 受信任的根证书颁发机构」。
+    /// 已在根证书库则直接跳过：对已存在的 Root 证书再调 `CertAddEncodedCertificateToStore`
+    /// 仍会让 Windows 弹出「安全警告」并阻塞工作线程（实测），导致每次开启都卡住。
+    /// 首次未信任时由 Windows 弹一次安全确认，用户点「是」后生效。
+    pub fn install_root_ca(pem_path: &Path, thumbprint: &str) -> Result<(), String> {
+        if root_ca_trusted(thumbprint) {
+            return Ok(());
+        }
         use base64::Engine as _;
         let pem = std::fs::read_to_string(pem_path).map_err(|e| format!("读 CA 证书失败: {e}"))?;
         let body: String = pem
@@ -381,10 +445,36 @@ mod win {
             );
             CertCloseStore(store, 0);
             if ok == 0 {
-                return Err("把本机 CA 装进受信任根证书失败".into());
+                return Err("未信任本机证书：首次开启请在 Windows 弹出的「安全警告」里点「是」".into());
             }
         }
         Ok(())
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> *mut c_void;
+        fn GetExitCodeProcess(handle: *mut c_void, code: *mut u32) -> i32;
+        fn CloseHandle(handle: *mut c_void) -> i32;
+    }
+
+    /// 进程是否仍活着（不误把已退出但 pid 残留当成健康）。
+    pub fn process_alive(pid: u32) -> bool {
+        if pid == 0 {
+            return false;
+        }
+        const PROCESS_QUERY_LIMITED_INFORMATION: u32 = 0x1000;
+        const STILL_ACTIVE: u32 = 259;
+        unsafe {
+            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if h.is_null() {
+                return false;
+            }
+            let mut code = 0u32;
+            let ok = GetExitCodeProcess(h, &mut code);
+            CloseHandle(h);
+            ok != 0 && code == STILL_ACTIVE
+        }
     }
 }
 
@@ -500,99 +590,159 @@ fn spawn_logged(cmd: &mut Command, log_path: &Path) -> Result<Child, String> {
     cmd.spawn().map_err(|e| format!("启动失败: {e}"))
 }
 
+#[cfg(not(windows))]
+fn do_enable(_app: &AppHandle) -> Result<(), String> {
+    Err("当前系统暂不支持：网络加速 8K 目前只在 Windows 桌面端提供".into())
+}
+
+#[cfg(windows)]
 fn do_enable(app: &AppHandle) -> Result<(), String> {
-    #[cfg(not(windows))]
-    return Err("当前系统暂不支持：网络加速 8K 目前只在 Windows 桌面端提供".into());
-
-    #[cfg(windows)]
-    {
-        let data = data_dir();
-        std::fs::create_dir_all(&data).map_err(|e| format!("建数据目录失败: {e}"))?;
-        let res = resource_dir(app).ok_or_else(|| "安装包缺少 net-accel 资源目录".to_string())?;
-        let mihomo_exe = res.join("mihomo.exe");
-        if !mihomo_exe.is_file() {
-            return Err("安装包缺少内置 mihomo 内核（mihomo.exe）".into());
-        }
-        let accel_js = res.join("accel.cjs");
-        if !accel_js.is_file() {
-            return Err("安装包缺少本地加速器脚本（accel.cjs）".into());
-        }
-
-        // 0) 清掉上次残留（pid 来自自己的记录）
-        kill_recorded(&data);
-
-        // 1) 端口占用检查（提示用户关掉占用程序，别悄悄换端口）
-        for (p, label) in [
-            (MIXED_PORT, "混合代理端口"),
-            (API_PORT, "内核控制端口"),
-            (ACCEL_PORT, "本地加速器端口"),
-        ] {
-            if !port_free(p) {
-                return Err(format!("{label} {p} 已被其它程序占用，请先关掉它再试"));
+    let _guard = op_lock().lock().unwrap_or_else(|e| e.into_inner());
+    match do_enable_inner(app) {
+        Ok(()) => Ok(()),
+        Err(e) => {
+            let data = data_dir();
+            kill_recorded(&data);
+            if win::system_proxy_is_ours() {
+                win::restore_system_proxy(&data);
+            }
+            let proxy_clean = !win::system_proxy_is_ours();
+            write_enabled_marker(false);
+            write_state(|s| s.enabled = false);
+            if proxy_clean {
+                Err(e)
+            } else {
+                Err(format!(
+                    "{e}；系统代理未能自动还原，请在 Windows 设置 → 网络和 Internet → 代理 里关闭「使用代理服务器」"
+                ))
             }
         }
-
-        // 2) 准备：证书 / 免费 WARP 身份 / 配置
-        set_phase("preparing", "正在准备本机证书与免费 WARP 身份（首次约半分钟）…");
-        ensure_data_assets(&res, &data);
-        let result = run_setup(app, &data, &res)?;
-        let thumb = result
-            .get("thumbprint")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .to_string();
-
-        // 3) 把本机 CA 装进当前用户根证书库（静默）
-        set_phase("starting", "正在信任本机证书并启动本地加速内核…");
-        let ca = data.join("ca.crt");
-        if ca.is_file() {
-            win::install_root_ca(&ca)?;
-        }
-
-        // 4) 启动 mihomo 内核
-        let log = data.join("mihomo.log");
-        let mut m = hidden_command(&mihomo_exe.to_string_lossy());
-        m.arg("-d").arg(&data).arg("-f").arg(data.join("mihomo.yaml"));
-        let mihomo = spawn_logged(&mut m, &log)?;
-        let mihomo_pid = mihomo.id();
-        write_pids(&data, Some(mihomo_pid), None);
-        if !wait_port(API_PORT, 25) {
-            kill_pid(mihomo_pid);
-            let _ = std::fs::remove_file(data.join("pids.json"));
-            return Err("加速内核启动超时（控制端口 19090 没起来）".into());
-        }
-
-        // 5) 启动本地 8K 加速器（Node，随包运行时）
-        let node = find_node(Some(app)).ok_or_else(|| "没找到内置 Node 运行时".to_string())?;
-        let mut a = hidden_command(&node);
-        a.arg(&accel_js).arg("--data").arg(&data).arg("--listen").arg(ACCEL_PORT.to_string());
-        let accel = spawn_logged(&mut a, &data.join("accel.out.log"))?;
-        let accel_pid = accel.id();
-        write_pids(&data, Some(mihomo_pid), Some(accel_pid));
-        if !wait_port(ACCEL_PORT, 15) {
-            kill_pid(accel_pid);
-            kill_pid(mihomo_pid);
-            let _ = std::fs::remove_file(data.join("pids.json"));
-            return Err("本地 8K 加速器启动超时（端口 18899 没起来）".into());
-        }
-
-        // 6) 切换系统代理（先备份原值）
-        win::enable_system_proxy(&data, MIXED_PORT)?;
-
-        // 7) 记住「用户要的是开启态」
-        let _ = std::fs::write(data.join("state.json"), r#"{"enabled":true}"#);
-        set_phase("running", format!("已启用（本机证书 {thumb}，出口 127.0.0.1:{MIXED_PORT}）"));
-        let _ = (mihomo_pid, accel_pid);
-        Ok(())
     }
 }
 
+#[cfg(windows)]
+fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
+    let data = data_dir();
+    std::fs::create_dir_all(&data).map_err(|e| format!("建数据目录失败: {e}"))?;
+    // 安全第一：如果系统代理还指向上次遗留的本机端口，先撤下来再准备，
+    // 避免准备耗时或准备失败时把用户网络留在死端口上。
+    if win::system_proxy_is_ours() {
+        win::restore_system_proxy(&data);
+    }
+
+    let res = resource_dir(app).ok_or_else(|| "安装包缺少 net-accel 资源目录".to_string())?;
+    let mihomo_exe = res.join("mihomo.exe");
+    if !mihomo_exe.is_file() {
+        return Err("安装包缺少内置 mihomo 内核（mihomo.exe）".into());
+    }
+    let accel_js = res.join("accel.cjs");
+    if !accel_js.is_file() {
+        return Err("安装包缺少本地加速器脚本（accel.cjs）".into());
+    }
+
+    // 0) 清掉上次残留（pid 来自自己的记录）
+    kill_recorded(&data);
+
+    // 1) 端口占用检查（提示用户关掉占用程序，别悄悄换端口）
+    for (p, label) in [
+        (MIXED_PORT, "混合代理端口"),
+        (API_PORT, "内核控制端口"),
+        (ACCEL_PORT, "本地加速器端口"),
+    ] {
+        if !port_free(p) {
+            return Err(format!("{label} {p} 已被其它程序占用，请先关掉它再试"));
+        }
+    }
+
+    // 2) 准备：证书 / 免费 WARP 身份 / 配置
+    set_phase("preparing", "正在准备本机证书与免费 WARP 身份（首次约半分钟）…");
+    ensure_data_assets(&res, &data);
+    let result = run_setup(app, &data, &res)?;
+    if EXITING.load(Ordering::SeqCst) {
+        return Err("应用正在退出，已取消开启".into());
+    }
+    let thumb = result
+        .get("thumbprint")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+
+    // 3) 把本机 CA 装进当前用户根证书库（已信任直接跳过；首次需用户在 Windows 确认框点「是」）
+    let trusted = win::root_ca_trusted(&thumb);
+    if !trusted {
+        set_phase(
+            "starting",
+            "首次开启：请在 Windows 弹出的「安全警告」里点「是」信任本机证书（只需一次）…",
+        );
+    } else {
+        set_phase("starting", "正在启动本地 8K 加速内核…");
+    }
+    let ca = data.join("ca.crt");
+    if ca.is_file() {
+        win::install_root_ca(&ca, &thumb)?;
+    }
+
+    // 4) 启动 mihomo 内核
+    let log = data.join("mihomo.log");
+    let mut m = hidden_command(&mihomo_exe.to_string_lossy());
+    m.arg("-d").arg(&data).arg("-f").arg(data.join("mihomo.yaml"));
+    let mihomo = spawn_logged(&mut m, &log)?;
+    let mihomo_pid = mihomo.id();
+    write_pids(&data, Some(mihomo_pid), None);
+    if !wait_port(API_PORT, 25) {
+        kill_pid(mihomo_pid);
+        let _ = std::fs::remove_file(data.join("pids.json"));
+        return Err("加速内核启动超时（控制端口 19090 没起来）".into());
+    }
+    if !wait_port(MIXED_PORT, 10) {
+        kill_pid(mihomo_pid);
+        let _ = std::fs::remove_file(data.join("pids.json"));
+        return Err("加速内核启动超时（混合代理端口 17890 没起来）".into());
+    }
+
+    // 5) 启动本地 8K 加速器（Node，随包运行时）
+    let node = find_node(Some(app)).ok_or_else(|| "没找到内置 Node 运行时".to_string())?;
+    let mut a = hidden_command(&node);
+    a.arg(&accel_js).arg("--data").arg(&data).arg("--listen").arg(ACCEL_PORT.to_string());
+    let accel = spawn_logged(&mut a, &data.join("accel.out.log"))?;
+    let accel_pid = accel.id();
+    write_pids(&data, Some(mihomo_pid), Some(accel_pid));
+    if !wait_port(ACCEL_PORT, 15) {
+        kill_pid(accel_pid);
+        kill_pid(mihomo_pid);
+        let _ = std::fs::remove_file(data.join("pids.json"));
+        return Err("本地 8K 加速器启动超时（端口 18899 没起来）".into());
+    }
+
+    // 6) 切换系统代理（先备份原值）
+    if EXITING.load(Ordering::SeqCst) {
+        kill_recorded(&data);
+        return Err("应用正在退出，已取消开启".into());
+    }
+    win::enable_system_proxy(&data, MIXED_PORT)?;
+    if !win::system_proxy_is_ours() {
+        return Err("系统代理没能切到本机加速端口（可能被安全软件拦截）".into());
+    }
+    if EXITING.load(Ordering::SeqCst) {
+        win::restore_system_proxy(&data);
+        kill_recorded(&data);
+        return Err("应用正在退出，已取消开启".into());
+    }
+
+    // 7) 记住「用户要的是开启态」
+    write_enabled_marker(true);
+    set_phase("running", format!("已启用（本机证书 {thumb}，出口 127.0.0.1:{MIXED_PORT}）"));
+    let _ = (mihomo_pid, accel_pid);
+    Ok(())
+}
+
 fn do_disable() {
+    let _guard = op_lock().lock().unwrap_or_else(|e| e.into_inner());
     let data = data_dir();
     kill_recorded(&data);
     #[cfg(windows)]
     win::restore_system_proxy(&data);
-    let _ = std::fs::write(data.join("state.json"), r#"{"enabled":false}"#);
+    write_enabled_marker(false);
     set_phase("idle", "已关闭，系统代理已还原");
     write_state(|s| s.enabled = false);
 }
@@ -607,11 +757,65 @@ fn state_enabled() -> bool {
 
 /// 把子进程是否活着同步进状态（错误/进行中状态不动）
 fn refresh_running() {
-    let data = data_dir();
-    let (m, a) = read_pids(&data);
-    let alive = m.is_some() && port_open(API_PORT) && a.is_some() && port_open(ACCEL_PORT);
+    let alive = link_healthy();
     write_state(|s| {
         s.running = s.phase == "running" && alive;
+    });
+}
+
+/// 后台看门狗：链路断了自动恢复；三次仍失败就断开系统代理，保证用户能正常上网。
+#[cfg(windows)]
+fn ensure_watchdog(app: &AppHandle) {
+    if WATCHDOG_STARTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let mut window_start = Instant::now();
+        let mut recoveries = 0u32;
+        loop {
+            std::thread::sleep(Duration::from_secs(4));
+            let data = data_dir();
+            let st = read_state();
+            let enabled = state_enabled();
+            if st.phase == "running" && enabled {
+                if link_healthy() {
+                    if !win::system_proxy_is_ours() {
+                        let _ = win::enable_system_proxy(&data, MIXED_PORT);
+                    }
+                    continue;
+                }
+                if window_start.elapsed() > Duration::from_secs(180) {
+                    window_start = Instant::now();
+                    recoveries = 0;
+                }
+                recoveries += 1;
+                if recoveries > 2 {
+                    kill_recorded(&data);
+                    win::restore_system_proxy(&data);
+                    write_enabled_marker(false);
+                    write_state(|s| s.enabled = false);
+                    set_phase(
+                        "error",
+                        "加速链路反复异常，已自动断开系统代理恢复上网；请稍后重新开启",
+                    );
+                    // 放弃本轮后清空计数：用户下次手动重新开启时重新获得完整的自动恢复机会
+                    window_start = Instant::now();
+                    recoveries = 0;
+                    continue;
+                }
+                set_phase("preparing", "加速链路异常，正在自动恢复…");
+                if let Err(e) = do_enable(&app) {
+                    set_phase(
+                        "error",
+                        format!("加速链路异常且自动恢复失败，已断开系统代理恢复上网：{e}"),
+                    );
+                }
+            } else if !enabled && win::system_proxy_is_ours() && !link_healthy() {
+                // 兜底清理：已经不在开启态却还指着我们的死端口，把系统代理撤下来
+                win::restore_system_proxy(&data);
+            }
+        }
     });
 }
 
@@ -619,6 +823,14 @@ fn refresh_running() {
 
 /// 应用启动时调用：读上次的开启标记，是就自动恢复整条链路（后台线程，不阻塞启动）。
 pub fn init(app: &AppHandle) {
+    #[cfg(windows)]
+    {
+        // 启动先自救：上次异常退出留下指向我们端口的系统代理、但服务没在跑，先还原上网。
+        let data = data_dir();
+        if win::system_proxy_is_ours() && !link_healthy() {
+            win::restore_system_proxy(&data);
+        }
+    }
     let enabled = state_enabled();
     write_state(|s| {
         s.supported = cfg!(windows);
@@ -628,18 +840,23 @@ pub fn init(app: &AppHandle) {
             s.message = "正在自动恢复上次开启的网络加速…".into();
         }
     });
-    if enabled && cfg!(windows) {
-        let app = app.clone();
-        std::thread::spawn(move || {
-            if let Err(e) = do_enable(&app) {
-                set_phase("error", e);
-            }
-        });
+    #[cfg(windows)]
+    {
+        ensure_watchdog(app);
+        if enabled {
+            let app = app.clone();
+            std::thread::spawn(move || {
+                if let Err(e) = do_enable(&app) {
+                    set_phase("error", format!("自动恢复失败：{e}"));
+                }
+            });
+        }
     }
 }
 
 /// 应用退出时调用：停子进程 + 还原系统代理（保留开启标记，下次启动自动恢复）。
 pub fn on_app_exit() {
+    EXITING.store(true, Ordering::SeqCst);
     let data = data_dir();
     kill_recorded(&data);
     #[cfg(windows)]
@@ -668,6 +885,7 @@ pub fn net_accel_enable(app: AppHandle) -> Result<NetAccelStatus, String> {
         return Ok(net_accel_status());
     }
     set_phase("preparing", "正在开启网络加速…");
+    write_enabled_marker(true);
     write_state(|s| s.enabled = true);
     let handle = app.clone();
     std::thread::spawn(move || {
@@ -687,3 +905,18 @@ pub fn net_accel_disable() -> Result<NetAccelStatus, String> {
 
 #[allow(dead_code)]
 fn _unused(_: &mut Command) {}
+
+#[cfg(test)]
+mod tests {
+    use super::setup_result_line;
+
+    #[test]
+    fn setup_result_line_takes_last_result_json() {
+        let text = "STEP 1\nRESULT {\"ok\":false,\"error\":\"old\"}\nSTEP 2\nRESULT {\"ok\":true,\"thumbprint\":\"ABC\"}\n";
+        let v = setup_result_line(text).expect("应当解析到最后一行 RESULT");
+        assert_eq!(v.get("ok").and_then(|x| x.as_bool()), Some(true));
+        assert_eq!(v.get("thumbprint").and_then(|x| x.as_str()), Some("ABC"));
+        assert!(setup_result_line("no result here").is_none());
+    }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
