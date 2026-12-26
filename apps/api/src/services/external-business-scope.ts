@@ -27,7 +27,18 @@ export function internalLlmCallCondition(
   metadataColumn: SQLWrapper,
   userIdColumn: SQLWrapper,
 ): SQL {
-  return sql`(coalesce(${metadataColumn}->>'internalTest', '') = 'true' or (${metadataColumn}->>'isTestCall') = 'true' or exists (select 1 from users u where u.id = ${userIdColumn} and (u.is_system_admin = true or coalesce(u.role_id, 0) >= 1 or lower(coalesce(u.username, '')) ~ ${INTERNAL_TEST_USERNAME_PATTERN})))`
+  return sql`(coalesce(${metadataColumn}->>'internalTest', '') = 'true' or coalesce(${metadataColumn}->>'isTestCall', '') = 'true' or exists (select 1 from users u where u.id = ${userIdColumn} and (u.is_system_admin = true or coalesce(u.role_id, 0) >= 1 or lower(coalesce(u.username, '')) ~ ${INTERNAL_TEST_USERNAME_PATTERN})))`
+}
+
+/**
+ * 内部自用中的「测试/探测」调用（用于质量评级样本剔除）。
+ * 管理员真实使用属于内部自用，但仍参与质量评级；只有带测试标记或测试账号的调用被剔除。
+ */
+export function internalTestProbeCallCondition(
+  metadataColumn: SQLWrapper,
+  userIdColumn: SQLWrapper,
+): SQL {
+  return sql`(coalesce(${metadataColumn}->>'internalTest', '') = 'true' or coalesce(${metadataColumn}->>'isTestCall', '') = 'true' or exists (select 1 from users u where u.id = ${userIdColumn} and lower(coalesce(u.username, '')) ~ ${INTERNAL_TEST_USERNAME_PATTERN}))`
 }
 
 /** llm_call_logs 对外业务调用过滤（带前置 and，用于已有 WHERE 子句之后）。 */
