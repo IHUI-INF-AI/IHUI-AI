@@ -472,15 +472,15 @@ export default function PayIndex() {
               </Text>
             </View>
             {balanceInsufficient ? (
-              <Text
-                className="py-recharge-link"
+              <SharedButton variant="bare"
+                className="py-recharge-link" hoverClass="opacity-60"
                 onClick={(e) => {
                   e.stopPropagation()
                   goRecharge()
                 }}
               >
                 {tt('pay.recharge', '充值')}
-              </Text>
+              </SharedButton>
             ) : (
               <View className={`${radioBase}${payMethod === 'balance' ? ` ${radioOn}` : ''}`}>
                 {payMethod === 'balance' && (

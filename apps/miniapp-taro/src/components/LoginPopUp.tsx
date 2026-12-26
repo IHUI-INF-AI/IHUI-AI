@@ -529,12 +529,12 @@ export default function LoginPopUp({
                   <View className="login-field">
                     <View className="login-label-row">
                       <Text className="login-label">{tt('login.password', '密码')}</Text>
-                      <Text
-                        className="text-label text-muted-foreground"
+                      <SharedButton variant="bare"
+                        className="text-label text-muted-foreground" hoverClass="opacity-60"
                         onClick={() => Taro.navigateTo({ url: '/pages/forgot-password/index' })}
                       >
                         {tt('login.forgotPassword', '忘记密码')}
-                      </Text>
+                      </SharedButton>
                     </View>
                     <FocusInput
                       className="login-input"
@@ -587,8 +587,8 @@ export default function LoginPopUp({
                   </Button>
                 </>
               ) : (
-                <Text
-                  className="text-label text-muted-foreground"
+                <SharedButton variant="bare"
+                  className="text-label text-muted-foreground justify-start" hoverClass="opacity-60"
                   style={{
                     lineHeight: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX),
                     fontSize: toUnit(LOGIN_POPUP_NOTE_FONT_PX),
@@ -596,7 +596,7 @@ export default function LoginPopUp({
                   onClick={() => setPwdOpen(true)}
                 >
                   {tt('login.passwordLogin', '密码登录')}
-                </Text>
+                </SharedButton>
               )}
             </View>
           ) : null}

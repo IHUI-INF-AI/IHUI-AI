@@ -43,13 +43,13 @@ export default function AgreementRow({
         </Button>
         <Text className="reg-agreement-text">
           {t('auth.agreePrefix')}
-          <View className="inline-block" hoverClass="opacity-60" onClick={onOpenTerms}>
+          <Button variant="bare" className="inline-flex items-center" hoverClass="opacity-60" onClick={onOpenTerms}>
             <Text className="reg-agreement-link">{t('auth.termsOfService')}</Text>
-          </View>
+          </Button>
           {t('auth.and')}
-          <View className="inline-block" hoverClass="opacity-60" onClick={onOpenPrivacy}>
+          <Button variant="bare" className="inline-flex items-center" hoverClass="opacity-60" onClick={onOpenPrivacy}>
             <Text className="reg-agreement-link">{t('auth.privacyPolicy')}</Text>
-          </View>
+          </Button>
         </Text>
       </View>
       {showError ? (
