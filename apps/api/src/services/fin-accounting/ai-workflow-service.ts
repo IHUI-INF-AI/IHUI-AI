@@ -22,6 +22,7 @@ import { taxTypeLabel } from './filing-prep-guide.js'
 import { listFilingClosurePending } from './ai-closure-service.js'
 import { readReconcile } from './filing-reconcile-service.js'
 import { getClient, listLedgers } from './ledger-service.js'
+import { getPeriodStatus } from './balance-service.js'
 import { listFilingTasks, listTaxProfiles } from './tax-service.js'
 import { ymd } from '../../utils/ymd.js'
 
@@ -76,6 +77,9 @@ export interface FinanceWorkflowInput {
   voucherCount: number
   inPeriodVoucherCount?: number
   draftVoucherCount?: number
+  periodClose?: {
+    currentPeriod: string
+  }
   returnStatusCounts?: {
     draft: number
     submitted: number
@@ -89,7 +93,8 @@ export interface FinanceWorkflowInput {
 }
 
 export interface FinanceWorkflowStep {
-  key: 'profile' | 'ledger' | 'bank' | 'invoice' | 'reconcile' | 'return' | 'submit' | 'pay'
+  key:
+    'profile' | 'ledger' | 'bank' | 'invoice' | 'reconcile' | 'close' | 'return' | 'submit' | 'pay'
   title: string
   description: string
   status: WorkflowStepStatus
@@ -226,6 +231,12 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
   const hasInvoice = inPeriodInvoiceCount > 0
   const hasVoucher = inPeriodVoucherCount > 0
   const hasPendingDraftVoucher = hasVoucher && draftVoucherCount > 0
+  const currentMonth = input.today.slice(0, 7)
+  const periodLagsMonth = Boolean(
+    selectedLedger &&
+    /^\d{4}-\d{2}$/.test(selectedLedger.currentPeriod) &&
+    selectedLedger.currentPeriod < currentMonth,
+  )
 
   let payDescription: string
   if (paymentReadyCount > 0) {
@@ -261,6 +272,26 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
       : certificateReadyCount > 0
         ? '去取回凭证'
         : '查看申报与完税'
+
+  const lagNote = periodLagsMonth
+    ? `（当前账期 ${selectedLedger!.currentPeriod} 早于本月 ${currentMonth}）`
+    : ''
+  const closeStep: FinanceWorkflowStep | null = input.periodClose
+    ? {
+        key: 'close',
+        title: '月末结账并结转损益',
+        description: !hasLedger
+          ? '建好账套后再结账'
+          : hasPendingDraftVoucher
+            ? `本期还有 ${draftVoucherCount} 张草稿凭证未过账，先到「凭证与复核」核对过账，再回来结账`
+            : hasVoucher
+              ? `本期 ${inPeriodVoucherCount} 张凭证已全部过账，请到「报表与结账」核对利润表后结账；结账会生成本期损益结转凭证，并把账期推进到下个月${lagNote}`
+              : `本期暂无凭证；确认没有业务可直接在「报表与结账」结账推进账期，有业务则先补录流水和票据${lagNote}`,
+        status: !hasLedger ? 'todo' : hasVoucher && !hasPendingDraftVoucher ? 'active' : 'todo',
+        actionLabel: '去结账',
+        targetTab: 'reports',
+      }
+    : null
 
   const steps: FinanceWorkflowStep[] = [
     {
@@ -338,6 +369,7 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
       actionLabel: hasPendingDraftVoucher ? '去核对并过账' : hasVoucher ? '查看凭证' : '去核对凭证',
       targetTab: 'vouchers',
     },
+    ...(closeStep ? [closeStep] : []),
     {
       key: 'return',
       title: '生成本期申报表',
@@ -452,6 +484,17 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
     insights.push(
       `本期有 ${draftVoucherCount} 张草稿凭证待核对过账；草稿不会自动进入总账，请到「凭证与复核」核对科目和金额后过账。`,
     )
+  }
+  if (input.periodClose && hasLedger) {
+    if (periodLagsMonth) {
+      insights.push(
+        `账套当前账期 ${selectedLedger!.currentPeriod} 早于本月 ${currentMonth}；如果各期业务已经核对完，可到「报表与结账」按顺序结账把账期推进到本月。`,
+      )
+    } else if (hasVoucher && !hasPendingDraftVoucher) {
+      insights.push(
+        '本期凭证已全部过账；做完月末结账后，系统会结转损益并把账期推进到下个月，再继续下期流水和票据。',
+      )
+    }
   }
   if (draftedTasks.length > 0) {
     insights.push(
@@ -577,6 +620,8 @@ export async function getFinanceAiWorkflow(
     (options?.ledgerId ? ledgers.find((l) => l.id === options.ledgerId) : null) ??
     ledgers[0] ??
     null
+
+  const closeStatus = selectedLedger ? await getPeriodStatus(selectedLedger.id) : null
 
   const [
     invoiceCount,
@@ -719,6 +764,7 @@ export async function getFinanceAiWorkflow(
     voucherCount,
     inPeriodVoucherCount,
     draftVoucherCount,
+    periodClose: closeStatus ? { currentPeriod: closeStatus.currentPeriod } : undefined,
     returnStatusCounts,
     pendingPrefillCount,
     closure: {

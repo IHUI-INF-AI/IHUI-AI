@@ -435,6 +435,86 @@ describe('AI 财税工作流', () => {
     expect(postedStep?.description).toContain('已全部过账')
     expect(postedStep?.actionLabel).toBe('查看凭证')
   })
+
+  it('提供结账状态时，本期凭证全部过账后引导先做月末结账并结转损益', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: TASKS,
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 1,
+      inPeriodInvoiceCount: 1,
+      bankStatementCount: 2,
+      inPeriodBankStatementCount: 2,
+      voucherCount: 2,
+      inPeriodVoucherCount: 2,
+      draftVoucherCount: 0,
+      periodClose: { currentPeriod: '2026-12' },
+      today: '2026-12-25',
+    })
+
+    expect(view.steps.map((s) => s.key)).toContain('close')
+    expect(view.steps).toHaveLength(9)
+    const closeStep = view.steps.find((s) => s.key === 'close')
+    expect(closeStep?.status).toBe('active')
+    expect(closeStep?.actionLabel).toBe('去结账')
+    expect(closeStep?.targetTab).toBe('reports')
+    expect(closeStep?.description).toContain('损益结转凭证')
+    expect(closeStep?.description).toContain('推进到下个月')
+    expect(view.nextStepKey).toBe('close')
+    expect(view.insights.join('\n')).toContain('做完月末结账后')
+  })
+
+  it('账期比本月落后且本期没有凭证时，保留补录步骤并提示结账推进账期', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: TASKS,
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-10' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-10' },
+      invoiceCount: 0,
+      inPeriodInvoiceCount: 0,
+      bankStatementCount: 0,
+      inPeriodBankStatementCount: 0,
+      voucherCount: 0,
+      inPeriodVoucherCount: 0,
+      draftVoucherCount: 0,
+      periodClose: { currentPeriod: '2026-10' },
+      today: '2026-12-26',
+    })
+
+    const closeStep = view.steps.find((s) => s.key === 'close')
+    expect(closeStep?.status).toBe('todo')
+    expect(closeStep?.description).toContain('确认没有业务')
+    expect(closeStep?.description).toContain('早于本月 2026-12')
+    expect(view.nextStepKey).toBe('bank')
+    expect(view.insights.join('\n')).toContain('账套当前账期 2026-10 早于本月 2026-12')
+  })
+
+  it('本期有草稿凭证时，结账步骤提示先核对过账再结账', () => {
+    const view = buildFinanceWorkflow({
+      client: CLIENT,
+      profiles: PROFILES,
+      tasks: TASKS,
+      ledgers: [{ id: 'l1', name: '默认账套', currentPeriod: '2026-12' }],
+      selectedLedger: { id: 'l1', name: '默认账套', currentPeriod: '2026-12' },
+      invoiceCount: 1,
+      inPeriodInvoiceCount: 1,
+      bankStatementCount: 1,
+      inPeriodBankStatementCount: 1,
+      voucherCount: 1,
+      inPeriodVoucherCount: 1,
+      draftVoucherCount: 1,
+      periodClose: { currentPeriod: '2026-12' },
+      today: '2026-12-25',
+    })
+
+    const closeStep = view.steps.find((s) => s.key === 'close')
+    expect(closeStep?.status).toBe('todo')
+    expect(closeStep?.description).toContain('草稿凭证未过账')
+    expect(closeStep?.description).toContain('再回来结账')
+  })
 })
 
 describe('票据 OCR 文本解析', () => {
