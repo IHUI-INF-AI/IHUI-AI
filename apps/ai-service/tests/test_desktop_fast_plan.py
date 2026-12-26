@@ -321,3 +321,60 @@ def test_desktop_act_incremental_replans_after_each_step_with_fresh_observation(
     assert failed["completedSteps"] == 1 and failed["failedStep"] == 2
     assert failed["errorCode"] == "WINDOW_MISMATCH"
     assert [call["action"] for call in calls] == ["launch_app", "keyboard_type"]
+
+
+def test_background_plan_waits_acts_done_and_rejects_unsafe_actions() -> None:
+    import app.services.desktop_fast_plan as fast_plan
+
+    seen: dict[str, Any] = {}
+    waited = asyncio.run(
+        fast_plan.plan_background_step(
+            "看到下载完成点确定",
+            "正在下载 40%",
+            stream_fn=_chunk_stream(['{"wait":true,"reason":"还没完成"}\n'], seen),
+        )
+    )
+    assert waited == {"wait": True, "reason": "还没完成"}
+    assert "看到下载完成点确定" in seen["messages"][1]["content"]
+    assert "正在下载 40%" in seen["messages"][1]["content"]
+    assert "后台看屏守候" in seen["messages"][0]["content"]
+    assert '"wait":true' in seen["messages"][0]["content"]
+
+    acted = asyncio.run(
+        fast_plan.plan_background_step(
+            "看到下载完成点确定",
+            "下载完成弹窗已出现",
+            stream_fn=_chunk_stream(['{"action":"click_label","label":"确定"}\n']),
+        )
+    )
+    assert acted == {"action": "click_label", "label": "确定"}
+
+    done = asyncio.run(
+        fast_plan.plan_background_step(
+            "看到下载完成点确定",
+            "已点确定",
+            stream_fn=_chunk_stream(['{"done":true,"reason":"已经点好"}\n']),
+        )
+    )
+    assert done == {"done": True, "reason": "已经点好"}
+
+    with pytest.raises(fast_plan.DesktopPlanError) as typed:
+        asyncio.run(
+            fast_plan.plan_background_step(
+                "看到下载完成点确定",
+                "画面",
+                stream_fn=_chunk_stream(['{"action":"keyboard_type","text":"密码"}\n']),
+            )
+        )
+    assert typed.value.code == "PLAN_ACTION_UNSUPPORTED"
+    with pytest.raises(fast_plan.DesktopPlanError) as bad_key:
+        asyncio.run(
+            fast_plan.plan_background_step(
+                "看到下载完成点确定",
+                "画面",
+                stream_fn=_chunk_stream(['{"action":"keyboard_press","key":"a"}\n']),
+            )
+        )
+    assert bad_key.value.code == "PLAN_ACTION_UNSUPPORTED"
+    assert fast_plan.validate_background_step({"action": "mouse_drag", "x": 1, "y": 2})[0] is False
+    assert fast_plan.validate_background_step({"action": "keyboard_press", "key": "Enter"})[0] is True

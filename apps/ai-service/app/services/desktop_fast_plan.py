@@ -270,3 +270,168 @@ async def next_desktop_step(
         return None
     finally:
         await plan.aclose()
+
+
+# ===== 第八十批:后台看屏守候调度(只读条件判断 + 有界安全动作白名单) =====
+BACKGROUND_GOAL_MAX_CHARS = 200
+BACKGROUND_SAFE_ACTIONS = frozenset(
+    {
+        "activate_window",
+        "active_window",
+        "screenshot_screen",
+        "click_index",
+        "click_label",
+        "hover_label",
+        "hover_index",
+        "mouse_click",
+        "mouse_move",
+        "mouse_scroll",
+        "keyboard_press",
+        "minimize_window",
+        "maximize_window",
+        "restore_window",
+        "topmost_window",
+        "move_window",
+    }
+)
+# 键盘只放行导航/确认类按键;禁止输入文字、设置剪贴板与危险快捷键。
+BACKGROUND_SAFE_KEYS = frozenset(
+    {
+        "enter",
+        "return",
+        "escape",
+        "esc",
+        "tab",
+        "space",
+        "up",
+        "down",
+        "left",
+        "right",
+        "pageup",
+        "pagedown",
+        "home",
+        "end",
+    }
+)
+BACKGROUND_PLAN_SYSTEM_PROMPT = """你是 IHUI 后台看屏守候调度模型。只输出一行 JSON 对象,不要解释、Markdown 或代码围栏。
+先判断最新观察摘要是否明确满足用户设定的触发条件;不满足时只输出: {"wait":true,"reason":"简短原因"}
+满足时才输出一个桌面动作 JSON,例如: {"action":"click_label","label":"确定"}
+如果画面已经显示目标完成,只输出: {"done":true,"reason":"简短原因"}
+可用动作仅限: activate_window{window}; active_window{}; screenshot_screen{}; click_index{index,double}; click_label{label}; hover_label{label}; hover_index{index}; mouse_click{x,y,button,count}; mouse_move{x,y,absolute}; mouse_scroll{deltaX,deltaY}; keyboard_press{key}(仅 Enter/Esc/Tab/方向/翻页/Home/End); minimize_window{}; maximize_window{}; restore_window{}; topmost_window{enabled}; move_window{...}.
+禁止输出 launch_app、keyboard_type、clipboard_set、close_window、show_desktop、mouse_drag、drag_label 以及删除、清空、付款、转账、密码、验证码、发送、提交、关机等危险动作;这些必须由用户在场时另行处理。不要编造坐标或控件序号,拿不准就输出 wait。每次只输出下一步一个动作。"""
+
+
+def validate_background_step(step: dict[str, Any]) -> tuple[bool, str]:
+    """校验后台守候调度允许执行的最小安全动作集;返回 (是否允许, 原因)。"""
+    if not isinstance(step, dict):
+        return False, "后台动作必须是 JSON 对象"
+    if "steps" in step or "goal" in step:
+        return False, "后台守候只允许单步动作,不允许嵌套步骤或目标"
+    action = str(step.get("action") or "").strip()
+    if action not in BACKGROUND_SAFE_ACTIONS:
+        return False, f"后台守候不允许该动作: {action or '(空)'}"
+    if action not in _allowed_actions():
+        return False, f"后台守候动作不在现有桌面动作白名单内: {action}"
+    if action == "keyboard_press":
+        key = str(step.get("key") or "").strip().lower()
+        if key not in BACKGROUND_SAFE_KEYS:
+            return False, f"后台守候不允许按该键: {key or '(空)'}"
+    return True, ""
+
+
+def build_background_plan_messages(
+    goal: str,
+    observation: str,
+    *,
+    history: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    clean_goal = (goal or "").strip()
+    if not clean_goal:
+        raise DesktopPlanError("PARAM_INVALID", "后台守候条件不能为空")
+    if len(clean_goal) > BACKGROUND_GOAL_MAX_CHARS:
+        raise DesktopPlanError(
+            "PARAM_INVALID", f"后台守候条件最多 {BACKGROUND_GOAL_MAX_CHARS} 字"
+        )
+    user = f"用户设定的触发条件和动作: {clean_goal}"
+    if observation.strip():
+        user += f"\n最新观察摘要: {observation.strip()[:MAX_OBSERVATION_CHARS]}"
+    lines: list[str] = []
+    for fallback_index, item in enumerate((history or [])[-MAX_PLAN_STEPS:], 1):
+        if not isinstance(item, dict):
+            continue
+        action = str(item.get("action") or "").strip()[:60]
+        if not action:
+            continue
+        ok = "成功" if item.get("ok") else "失败"
+        lines.append(f"{item.get('index') or fallback_index}. {action} {ok}")
+    if lines:
+        user += "\n已执行步骤:\n" + "\n".join(lines)[-MAX_OBSERVATION_CHARS:]
+    user += '\n请只输出一行 JSON: 满足条件时给一个安全动作,不满足给 {"wait":true},已完成给 {"done":true}。'
+    return [
+        {"role": "system", "content": BACKGROUND_PLAN_SYSTEM_PROMPT},
+        {"role": "user", "content": user},
+    ]
+
+
+def parse_background_plan_text(text: str) -> dict[str, Any]:
+    """解析后台守候模型的一行 JSON;wait/done/单个安全动作,其余一律拒绝。"""
+    candidate = ""
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("```"):
+            continue
+        candidate = line
+        break
+    if not candidate:
+        raise DesktopPlanError("PLAN_FORMAT_INVALID", "后台守候模型没有输出动作或等待结论")
+    try:
+        obj = json.loads(candidate)
+    except json.JSONDecodeError as exc:
+        raise DesktopPlanError("PLAN_FORMAT_INVALID", f"后台守候模型输出不是合法 JSON: {candidate[:120]}") from exc
+    if not isinstance(obj, dict):
+        raise DesktopPlanError("PLAN_FORMAT_INVALID", "后台守候模型输出必须是 JSON 对象")
+    if obj.get("wait") is True:
+        return {"wait": True, "reason": str(obj.get("reason") or "").strip()[:160]}
+    if obj.get("done") is True:
+        return {"done": True, "reason": str(obj.get("reason") or "").strip()[:160]}
+    if obj.get("desktop") is False:
+        return {"wait": True, "reason": str(obj.get("reason") or "").strip()[:160]}
+    if "action" not in obj:
+        raise DesktopPlanError("PLAN_FORMAT_INVALID", "后台守候模型输出缺少 action")
+    allowed, reason = validate_background_step(obj)
+    if not allowed:
+        raise DesktopPlanError("PLAN_ACTION_UNSUPPORTED", reason)
+    return {k: v for k, v in obj.items() if k not in {"wait", "done"}}
+
+
+async def plan_background_step(
+    goal: str,
+    observation: str = "",
+    *,
+    history: list[dict[str, Any]] | None = None,
+    model: str | None = None,
+    stream_fn: StreamFn | None = None,
+) -> dict[str, Any]:
+    """后台守候增量判断:复用快档模型,只返回 wait / done / 一个安全动作。"""
+    messages = build_background_plan_messages(goal, observation, history=history)
+    used_model = (model or "").strip() or fast_plan_model()
+    stream = (stream_fn or _default_stream)(messages, used_model)
+    buffer = ""
+    try:
+        async for event in stream:
+            kind = str(event.get("type") or "")
+            if kind == "error":
+                raise DesktopPlanError(
+                    "PLAN_MODEL_ERROR",
+                    str(event.get("message") or "后台守候模型调用失败")[:200],
+                )
+            if kind == "chunk":
+                buffer += str(event.get("content") or "")
+    finally:
+        closer = getattr(stream, "aclose", None)
+        if callable(closer):
+            try:
+                await closer()
+            except Exception:
+                pass
+    return parse_background_plan_text(buffer)

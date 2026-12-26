@@ -155,6 +155,45 @@ describe('VoiceStreamClient.sendScreenFrame', () => {
     expect(client.startScreenWatch()).toBe(false)
   })
 
+  it('watch_start 可显式携带后台主动动作授权与条件，条件为空时强制关闭', async () => {
+    const { client, socket } = await connectedClient()
+    expect(
+      client.startScreenWatch('wc-continuity-1', {
+        enabled: true,
+        goal: '  看到下载完成点确定  ',
+      }),
+    ).toBe(true)
+    expect(socket.jsonFrames().at(-1)).toEqual({
+      type: 'watch_start',
+      continuityId: 'wc-continuity-1',
+      backgroundActionEnabled: true,
+      backgroundActionGoal: '看到下载完成点确定',
+    })
+    // 空白条件不能授权;关闭授权时条件一起清空,避免服务端拿到半截授权。
+    expect(client.startScreenWatch(undefined, { enabled: true, goal: '   ' })).toBe(true)
+    expect(socket.jsonFrames().at(-1)).toEqual({
+      type: 'watch_start',
+      backgroundActionEnabled: false,
+      backgroundActionGoal: '',
+    })
+    expect(
+      client.startScreenWatch(undefined, { enabled: false, goal: '看到下载完成点确定' }),
+    ).toBe(true)
+    expect(socket.jsonFrames().at(-1)).toEqual({
+      type: 'watch_start',
+      backgroundActionEnabled: false,
+      backgroundActionGoal: '',
+    })
+    // 超长条件按 200 字截断,与前端/服务端上限一致。
+    expect(client.startScreenWatch(undefined, { enabled: true, goal: '长'.repeat(230) })).toBe(true)
+    expect(socket.jsonFrames().at(-1)).toEqual({
+      type: 'watch_start',
+      backgroundActionEnabled: true,
+      backgroundActionGoal: '长'.repeat(200),
+    })
+    client.close()
+  })
+
   it('start 帧原样携带看屏续接令牌，让服务端记住断线时应暂存给哪个令牌', async () => {
     const { client, socket } = await connectedClient()
     client.start({ autoCommit: true, continuityId: 'wc-continuity-2' })
