@@ -18,7 +18,7 @@
  *   node scripts/ops/watch-public-edge-external.mjs               # 巡检一次（计划任务用的就是它）
  *   node scripts/ops/watch-public-edge-external.mjs --dry-run     # 只判定/写状态，告警调用加 --dry-run 不真发
  *   node scripts/ops/watch-public-edge-external.mjs --self-test   # 离线自检状态机（不联网）
- * 退出码：0 正常/可达或未判定；1 不可达（告警已按上面口径处理）；2 巡检自身异常。
+ * 退出码：0 巡检已完成判定或未判定（含不可达——本脚本自己负责告警，不让调度健康巡检再重复报一次）；2 脚本自身异常。
  */
 import process from 'node:process'
 import { spawnSync } from 'node:child_process'
@@ -47,7 +47,9 @@ const WATCH_LOCATIONS = [{ magic: 'China', limit: 2 }, { magic: 'World', limit: 
  */
 function nextWatchState(prev, verdict, nowMs, opts = {}) {
   const threshold = Number(opts.threshold || DEFAULT_THRESHOLD)
+  const cooldownMs = Number(opts.cooldownMs ?? 6 * 3600 * 1000)
   const p = { failStreak: 0, alertedForIncident: false, ...(prev || {}) }
+  const sinceLastAlert = nowMs - Number(p.lastAlertAtMs || 0)
   const nowIso = new Date(nowMs).toISOString()
 
   if (verdict === 'undetermined') {
@@ -71,8 +73,9 @@ function nextWatchState(prev, verdict, nowMs, opts = {}) {
     }
   }
   // verdict === 'unreachable' 或 'degraded'（任一栈真实不可达）
+  // 同一类故障在 6 小时冷静期内只发一封：单栈偶发抖动恢复后很快再失败时不重复轰炸邮箱。
   const streak = Number(p.failStreak || 0) + 1
-  const shouldAlert = streak >= threshold && p.alertedForIncident !== true
+  const shouldAlert = streak >= threshold && p.alertedForIncident !== true && sinceLastAlert >= cooldownMs
   const st = { ...p, lastCheckAt: nowIso, lastVerdict: verdict, lastFailKind: verdict, failStreak: streak }
   if (shouldAlert) st.alertedForIncident = true
   return { state: st, shouldAlert, recovered: false }
@@ -165,6 +168,7 @@ async function runOnce({ dryRun = false, nowMs = Date.now(), stateFile = STATE_F
     }
     // 真正发信失败（如 Alertmanager 422/不可达）不能把本次故障标成“已告警”，否则整次故障静默丢信；
     // 清回未告警状态，下轮巡检继续重试，直到投递成功后才不再重复发送。
+    if (state.notify.ok) state.lastAlertAtMs = nowMs
     if (!state.notify.ok) state.alertedForIncident = false
     logLine(`ALERT streak=${state.failStreak} verdict=${res.verdict} ${state.lastDetail} notifyOk=${state.notify.ok}${dryRun ? ' (dry-run)' : ''}`)
   } else if (res.verdict === 'unreachable' || res.verdict === 'degraded') {
@@ -213,7 +217,14 @@ function selfTest() {
   assert(d.shouldAlert === true && d.state.failStreak === 2 && d.state.lastVerdict === 'degraded', '单栈二连败告警')
   d = nextWatchState(d.state, 'ok', t0 + 1200000)
   assert(d.recovered === true && d.state.failStreak === 0 && d.state.alertedForIncident === false, '单栈恢复清零重新武装')
-  console.log('watch-public-edge-external self-test: 全绿 (10/10)')
+  // 9) 6 小时冷静期内再次抖动恢复又失败：不重复发信，冷静期过后才重新允许告警
+  const cd = { failStreak: 0, alertedForIncident: false, lastAlertAtMs: t0 }
+  let c = nextWatchState(cd, 'degraded', t0 + 600000)
+  c = nextWatchState(c.state, 'degraded', t0 + 1200000)
+  assert(c.shouldAlert === false, '冷静期内二连败不重复告警')
+  c = nextWatchState(c.state, 'degraded', t0 + 6 * 3600000 + 600000)
+  assert(c.shouldAlert === true, '冷静期过后允许告警')
+  console.log('watch-public-edge-external self-test: 全绿 (12/12)')
 }
 
 async function main() {
@@ -226,8 +237,8 @@ async function main() {
   console.log(
     `verdict=${res.verdict} ipv4=${res.v4Verdict || '-'} ipv6=${res.v6Verdict || '-'}${res.error ? ' error=' + res.error : ''} failStreak=${state.failStreak} alerted=${state.alertedForIncident}${shouldAlert ? (dryRun ? ' => 已触发告警(dry-run)' : ' => 已触发告警') : ''} detail=${state.lastDetail || ''}`,
   )
-  if (res.verdict === 'degraded' || res.verdict === 'unreachable') process.exit(1)
-  if (res.verdict === 'undetermined') process.exit(2)
+  // 巡检已完成：可达/降级/不可达由本脚本自己的状态机按口径告警，未判定=没判过不计故障；
+  // 一律 exit 0，避免调度健康巡检把「正常判出降级」再当成一次任务失败重复告警。
   process.exit(0)
 }
 
