@@ -36,6 +36,8 @@ MAX_ADDS = 5            # 每轮最多补充几个节点
 PENDING = os.path.join(WORK, 'pending.json')
 NO_WINDOW = 0x08000000
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+SLOW_BUDGET = 900       # 并发抓不到的源改为逐个慢速补抓的总时间预算（秒）：到点就放弃剩余源，绝不让补抓把 60 分钟任务上限撑爆
+SLOW_TIMEOUT = 12       # 慢速补抓单次请求超时（秒）
 
 
 def log(m):
@@ -349,10 +351,10 @@ def parse_text(text):
 
 # ---------------- 抓取 ----------------
 
-def fetch(url):
+def fetch(url, timeout=30):
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': '*/*'})
     ctx = ssl.create_default_context()
-    with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
+    with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
         data = r.read(30 * 1024 * 1024)
     return data.decode('utf-8', 'ignore')
 
@@ -495,13 +497,37 @@ def do_merge(cands):
 
 # ---------------- 主流程 ----------------
 
+def _pid_alive(pid):
+    """判断 pid 是否还活着（Windows 下不能用 os.kill(pid, 0)：它实际会 TerminateProcess 把进程杀掉）"""
+    if pid <= 0:
+        return False
+    try:
+        if os.name == 'nt':
+            r = subprocess.run(['tasklist', '/FI', 'PID eq %d' % pid, '/NH'], capture_output=True, text=True, creationflags=NO_WINDOW, timeout=15)
+            return str(pid) in (r.stdout or '')
+        os.kill(pid, 0)
+        return True
+    except Exception:
+        return True   # 查不清就当还在跑，宁可保守
+
+
 def main():
     os.makedirs(TMP, exist_ok=True)
     if os.path.exists(LOCK):
         try:
-            if time.time() - os.path.getmtime(LOCK) < 3600:
-                log('已有抓取在运行（锁文件未过期），退出')
+            age = time.time() - os.path.getmtime(LOCK)
+            pid = 0
+            try:
+                pid = int((open(LOCK).read() or '0').strip() or 0)
+            except Exception:
+                pid = 0
+            if age < 3600 and _pid_alive(pid):
+                log('已有抓取在运行（pid=%d，锁未过期），退出' % pid)
                 return
+            # 锁还在但写锁的进程已经不在了（多半是抓取被 60 分钟任务上限杀掉、没来得及删锁）→ 清掉残留锁继续；
+            # 否则下一小时整轮抓取会因「锁文件未过期」被直接跳过（2026-12-26 21:44 那轮超时后就是这个局面）
+            log('发现残留的 harvest.lock（pid=%s 已不在运行，锁龄 %d 分钟），清理后继续' % (pid or '?', int(age // 60)))
+            os.remove(LOCK)
         except Exception:
             pass
     with open(LOCK, 'w') as f:
@@ -555,20 +581,37 @@ def main():
             time.sleep(15)
             fetched = _fetch_all()
         # GitHub 原始链接并发抓时经常回 503 max_conn reached：没抓到的源改为逐个慢速补抓一轮
+        # 但必须限时：56 个源 × 30 秒超时 × 3 次串行最坏能拖 88 分钟，会把抓取的 60 分钟任务上限撑爆
+        # （2026-12-26 21:48 实况：补抓跑了 50 多分钟没收尾，被上限杀掉还会留下过期锁、连带各守护 45 分钟不敢动）→ 总预算 SLOW_BUDGET 秒
         missing = [it for it in srcs if it[0] not in fetched]
         if missing and fetched:
-            log('并发未抓到 %d 个源，改为逐个慢速补抓' % len(missing))
-            for it in missing:
+            log('并发未抓到 %d 个源，改为逐个慢速补抓（总预算 %d 秒，单次超时 %d 秒）' % (len(missing), SLOW_BUDGET, SLOW_TIMEOUT))
+            slow_t0 = time.time()
+            slow_done = 0
+            slow_left = 0
+            for idx, it in enumerate(missing):
+                if time.time() - slow_t0 > SLOW_BUDGET:
+                    slow_left = len(missing) - idx
+                    break
                 nm, txt = it[0], ''
-                for attempt in range(3):
+                for attempt in range(2):
                     try:
-                        txt = fetch(it[1])
+                        txt = fetch(it[1], timeout=SLOW_TIMEOUT)
                         break
                     except Exception:
-                        time.sleep(2.0 + attempt * 1.5)
+                        time.sleep(1.0 + attempt)
                 if txt:
                     fetched[nm] = txt
-                time.sleep(0.8)
+                    slow_done += 1
+                time.sleep(0.5)
+                try:
+                    os.utime(LOCK, None)   # 每补一个源就刷新锁时间：本轮确实还在跑，别让别的守护按「锁龄 ≥45 分钟」误判过期来抢带宽
+                except Exception:
+                    pass
+            if slow_left:
+                log('慢速补抓到 %d 秒预算上限：已补到 %d 个，放弃剩余 %d 个源' % (SLOW_BUDGET, slow_done, slow_left))
+            else:
+                log('慢速补抓结束：补到 %d / %d 个源' % (slow_done, len(missing)))
         stats['sources'] = len(srcs); stats['sources_ok'] = len(fetched)
         log('抓取完成: 源 %d 个，成功 %d 个' % (len(srcs), len(fetched)))
         failed_names = [n for n, _ in srcs if n not in fetched]
