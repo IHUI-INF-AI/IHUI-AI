@@ -29,6 +29,7 @@ const studyIconAddIcon = aizhsUrl('remote-images/study_icon_add.png')
 const wenjianIcon = aizhsUrl('remote-images/wenjian.png')
 import ThemeRoot from '@/components/ThemeRoot'
 import LineIcon from '@/components/LineIcon'
+import Button from '@/components/Button'
 
 function isImagePath(s: string): boolean {
   return /^(https?:)?\/\//.test(s) || s.startsWith('/') || s.startsWith('data:')
@@ -130,7 +131,9 @@ export default function StudyIndex() {
         {/* 学习记录入口(RN 无对应区,保留业务;卡片视觉统一为 RN card 语言:圆角 24rpx + 边框) */}
         <View className="mb-[24rpx] bg-card rounded-lg border border-line-container p-[16rpx] flex flex-col gap-[8rpx]">
           {entries.map((e) => (
-            <View
+            <Button
+              variant="ghost"
+              style={{ height: 'auto' }}
               key={e.url}
               className="flex items-center p-[24rpx]"
               hoverClass="opacity-60"
@@ -143,7 +146,7 @@ export default function StudyIndex() {
               )}
               <Text className="flex-1 ml-[24rpx] text-body text-foreground">{t(e.labelKey)}</Text>
               <LineIcon name="chevron-right" size={24} color="var(--color-muted-foreground)" />
-            </View>
+            </Button>
           ))}
         </View>
 
@@ -158,7 +161,9 @@ export default function StudyIndex() {
         ) : recent.length > 0 ? (
           <View className="flex flex-col gap-[16rpx]">
             {recent.map((r) => (
-              <View
+              <Button
+                variant="ghost"
+                style={{ height: 'auto' }}
                 key={r.id}
                 className="p-[24rpx] rounded-lg border border-line-container bg-card"
                 hoverClass="opacity-60"
@@ -176,7 +181,7 @@ export default function StudyIndex() {
                 <Text className="block mt-[16rpx] text-caption text-[var(--color-text-tertiary)]">
                   {`${t('study.recordPage.progress').replace(/\s*\{\{n\}\}\s*%?/, '')} ${r.progress}%`}
                 </Text>
-              </View>
+              </Button>
             ))}
           </View>
         ) : (
@@ -186,13 +191,15 @@ export default function StudyIndex() {
         )}
 
         {/* FAB 对齐 RN FloatingActionButton:48×48dp→96rpx / 圆角 12dp→24rpx / bg brand / 图标 24dp→48rpx */}
-        <View
+        <Button
+          variant="ghost"
+          style={{ padding: 0 }}
           className="fixed bottom-xl right-lg w-[96rpx] h-[96rpx] bg-cta text-cta-foreground rounded-xl flex items-center justify-center text-display shadow-elevation-md"
           hoverClass="opacity-60"
           onClick={() => navigate('/pages/study/publish/index')}
         >
           <Text>+</Text>
-        </View>
+        </Button>
       </View>
     </ThemeRoot>
   )
