@@ -5,6 +5,7 @@
 import { useTt, type TtFn, t } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
+import Button from '@/components/Button'
 import Taro, { usePullDownRefresh, useReachBottom, useDidShow } from '@tarojs/taro'
 import { useState, useCallback, useRef } from 'react'
 import { logger } from '@/utils/logger'
@@ -236,8 +237,10 @@ export default function SpecialModelsPage() {
             )}
           </Text>
         </View>
-        <View
+        <Button
+          variant="ghost"
           className="relative z-10 inline-flex items-center gap-[8rpx] mt-[24rpx] py-[12rpx] px-[28rpx] bg-muted rounded-lg"
+          style={{ height: 'auto' }}
           onClick={goHistory}
           hoverClass="opacity-60"
         >
@@ -250,7 +253,7 @@ export default function SpecialModelsPage() {
           <Text className="text-body-sm leading-[normal] text-foreground">
             {tt('ai.special.history', '我的使用记录')}
           </Text>
-        </View>
+        </Button>
       </View>
 
       {/* 精选推荐 */}
@@ -261,9 +264,11 @@ export default function SpecialModelsPage() {
           </Text>
           <ScrollView scrollX className="whitespace-nowrap w-full" enhanced showScrollbar={false}>
             {featured.map((m) => (
-              <View
+              <Button
                 key={`f-${m.key}`}
+                variant="ghost"
                 className="inline-flex flex-col items-center w-[200rpx] mr-[16rpx] py-[24rpx] px-[16rpx] bg-card rounded-lg align-top"
+                style={{ height: 'auto' }}
                 onClick={() => onEnter(m)}
                 hoverClass="opacity-60"
               >
@@ -276,7 +281,7 @@ export default function SpecialModelsPage() {
                 <Text className="block mt-[4rpx] text-caption text-[var(--color-text-tertiary)]">
                   {tt('ai.special.useCount', '{n} 次使用', { n: m.uses })}
                 </Text>
-              </View>
+              </Button>
             ))}
           </ScrollView>
         </View>
@@ -310,15 +315,17 @@ export default function SpecialModelsPage() {
                 <Text className="block mt-[8rpx] text-body text-muted-foreground leading-[36rpx]">
                   {m.desc}
                 </Text>
-                <View
+                <Button
+                  variant="ghost"
                   className="self-start mt-[16rpx] py-[8rpx] px-[20rpx] bg-cta text-cta-foreground rounded-md"
+                  style={{ height: 'auto' }}
                   onClick={() => onEnter(m)}
                   hoverClass="opacity-60"
                 >
                   <Text className="text-body-sm leading-[normal] text-[var(--color-surface-light)] font-semibold">
                     {tt('ai.special.useBtn', '立即使用')}
                   </Text>
-                </View>
+                </Button>
               </View>
             </View>
           ))}

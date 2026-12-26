@@ -14,6 +14,7 @@ import { formatRelativeTime } from '@ihui/shared'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import ThemeRoot from '@/components/ThemeRoot'
 import EmptyState from '@/components/EmptyState'
+import Button from '@/components/Button'
 type TabKey = 'inProgress' | 'completed' | 'favorited'
 
 const TABS = (tt: TtFn): Array<{ key: TabKey; labelKey: string; fallback: string }> => [
@@ -120,15 +121,17 @@ export default function MyStudy() {
             <Text className="text-body text-[var(--color-danger)]">
               {tt('study.myStudy.loadFailed', '加载失败')}
             </Text>
-            <View
+            <Button
+              variant="ghost"
               className="mt-[24rpx] px-[32rpx] py-[16rpx] bg-primary rounded-xl"
+              style={{ height: 'auto' }}
               hoverClass="opacity-60"
               onClick={loadData}
             >
               <Text className="text-body font-semibold text-primary-foreground">
                 {t('common.retry')}
               </Text>
-            </View>
+            </Button>
           </View>
         </View>
       </ThemeRoot>
@@ -146,18 +149,20 @@ export default function MyStudy() {
         {/* 状态筛选 tab 为业务保留,视觉对齐 RN tab 语言(RankingScreen tabs:radius 12dp→24rpx / 激活 bg brand */}
         <View className="flex gap-[12rpx] px-[20rpx] pb-[16rpx] flex-shrink-0">
           {TABS(tt).map((tab) => (
-            <View
+            <Button
               key={tab.key}
+              variant="ghost"
               className={`flex-1 flex items-center justify-center py-[12rpx] rounded-xl text-body ${
                 activeTab === tab.key
                   ? 'bg-cta text-cta-foreground font-semibold'
                   : 'bg-card text-muted-foreground'
               }`}
+              style={{ height: 'auto' }}
               hoverClass="opacity-60"
               onClick={() => onTabChange(tab.key)}
             >
               <Text>{tt(tab.labelKey, tab.fallback)}</Text>
-            </View>
+            </Button>
           ))}
         </View>
         <ScrollView scrollY className="flex-1 min-h-[0]">
@@ -189,15 +194,17 @@ export default function MyStudy() {
                         {tt('study.myStudy.lastTime', '上次学习')}: {formatRelativeTime(item.time)}
                       </Text>
                     ) : null}
-                    <View
+                    <Button
+                      variant="ghost"
                       className="self-start mt-[16rpx] px-[32rpx] py-[16rpx] bg-primary rounded-xl"
+                      style={{ height: 'auto' }}
                       hoverClass="opacity-60"
                       onClick={() => onContinue(item)}
                     >
                       <Text className="text-body font-semibold text-primary-foreground">
                         {t('study.continueLearning')}
                       </Text>
-                    </View>
+                    </Button>
                   </View>
                 </View>
               ))

@@ -19,6 +19,7 @@ import { get } from '@/utils/api-bridge'
 import { wechatPay } from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import EmptyState from '@/components/EmptyState'
+import SharedButton from '@/components/Button'
 import { requestWxPayment } from '@/utils/pay'
 import { requestPushSubscription } from '@/utils/push-init'
 import ThemeRoot from '@/components/ThemeRoot'
@@ -316,10 +317,12 @@ export default function Bill() {
                     </View>
                   ) : null}
                   {ledger && due > 0 ? (
-                    <View
+                    <SharedButton
+                      variant="ghost"
                       className={`mt-[20rpx] rounded-xl bg-primary py-[16rpx] text-center ${
                         payingId === item.id ? 'opacity-50' : ''
                       }`}
+                      style={{ height: 'auto' }}
                       hoverClass="opacity-60"
                       onClick={() => void onPay(item)}
                     >
@@ -330,7 +333,7 @@ export default function Bill() {
                               amount: due.toLocaleString(),
                             })}
                       </Text>
-                    </View>
+                    </SharedButton>
                   ) : null}
                 </View>
               )

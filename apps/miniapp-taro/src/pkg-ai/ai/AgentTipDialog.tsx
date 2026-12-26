@@ -5,6 +5,7 @@
 import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
+import Button from '@/components/Button'
 
 interface AgentTipDialogProps {
   visible: boolean
@@ -83,15 +84,17 @@ export default function AgentTipDialog({ visible, onClose }: AgentTipDialogProps
             </View>
           ))}
         </View>
-        <View
+        <Button
+          variant="ghost"
           className="h-[80rpx] bg-cta text-cta-foreground rounded-md flex items-center justify-center"
+          style={{ padding: 0 }}
           onClick={onClose}
           hoverClass="opacity-60"
         >
           <Text className="text-body text-[var(--color-primary-foreground)]">
             {tt('ai.chat.agentTipConfirm', '我知道了')}
           </Text>
-        </View>
+        </Button>
       </View>
     </View>
   )
