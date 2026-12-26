@@ -608,15 +608,38 @@ const RESIZE_MODE_TO_TARO: Record<string, NonNullable<TaroImageProps['mode']>> =
   repeat: 'widthFix',
 }
 
+const SITE_IMAGE_HOST_RE = /^https?:\/\/(?:www|api|fast)\.aizhs\.top(?::\d+)?\//i
+
+/**
+ * 站内图片统一追加缓存代际参数。
+ *
+ * 2026-12-26 真机排查：主站带 www 的静态图原始 URL 在部分边缘节点被缓存成 500（无参请求必现
+ * “Internal Server Error”，随手加查询参数即正常回源 200）；直接改 URL 查询串可绕过旧缓存键，
+ * 且后续同一代际请求仍可正常命中新缓存。只改自家图片域名，data:/本地路径/外链原样透传。
+ */
+export function withSiteImageCacheBust(uri: string): string {
+  if (!SITE_IMAGE_HOST_RE.test(uri) || /[?&]v=/.test(uri)) return uri
+  const hashIdx = uri.indexOf('#')
+  const base = hashIdx >= 0 ? uri.slice(0, hashIdx) : uri
+  const hash = hashIdx >= 0 ? uri.slice(hashIdx) : ''
+  return `${base}${base.includes('?') ? '&' : '?'}v=20261226a${hash}`
+}
+
 export function Image(props: RNBaseProps) {
   const source = props.source as string | number | { uri?: string } | undefined
-  const uri =
+  const rawUri =
     typeof source === 'string' ? source : typeof source === 'number' ? String(source) : source?.uri
+  const uri = rawUri ? withSiteImageCacheBust(rawUri) : rawUri
   const resizeMode = (props.resizeMode as string) ?? 'cover'
   return (
     <TaroImage
       src={uri ?? ''}
       mode={RESIZE_MODE_TO_TARO[resizeMode] ?? 'aspectFill'}
+      /**
+       * 微信 image 默认不解析 WebP(官方属性 webp 默认 false)，社区封面、轮播等网络图均为 WebP；
+       * 不显式打开会出现部分缓存图能显示、其余全部走加载失败占位。打开后仅对网络资源生效，JPG/PNG 不受影响。
+       */
+      webp={true}
       style={toTaroStyle(
         merged(
           props.style,

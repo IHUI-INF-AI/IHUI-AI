@@ -294,9 +294,28 @@ fn where_first(name: &str) -> Option<String> {
 /// 找 Node 运行时。**内置优先**:安装包 resource_dir/node/node.exe 与桌面端同包发布,
 /// 用户不必先装 Node。2026-11-26 实测:"用户机器没有 Node"和"没有 ihui 命令"一样常见,
 /// 两种都不该让「一键启用」退化成一句看不懂的报错。PATH / 常见安装位只作兜底。
+/// Windows: Tauri 的 `resource_dir()` 来自 `current_exe()`，会带 `\\?\D:\...` 的
+/// verbatim（扩展长度）前缀。Rust `Command` 能启动带此前缀的 exe，但把它作为脚本参数
+/// 传给 Node 时，Node 的 `fs.realpathSync` 会把它误判成盘符目录 `D:` 并报
+/// `EISDIR: lstat 'D:'`。传给子进程前统一剥成普通盘符路径，不改变路径身份。
+pub(crate) fn simplify_path(p: PathBuf) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let s = p.to_string_lossy();
+        if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{rest}"));
+        }
+        if let Some(rest) = s.strip_prefix(r"\\?\") {
+            return PathBuf::from(rest);
+        }
+    }
+    p
+}
+
 pub(crate) fn find_node(app: Option<&AppHandle>) -> Option<String> {
     if let Some(app) = app {
         if let Ok(dir) = app.path().resource_dir() {
+            let dir = simplify_path(dir);
             #[cfg(windows)]
             let cand = dir.join("node").join("node.exe");
             #[cfg(not(windows))]
@@ -325,6 +344,7 @@ fn find_ihui(app: Option<&AppHandle>) -> Option<IhuiCmd> {
     // 1) 安装包内置 CLI(与桌面端版本绑定,永不漂)
     if let Some(app) = app {
         if let Ok(dir) = app.path().resource_dir() {
+            let dir = simplify_path(dir);
             let js = dir.join("cli").join("dist").join("index.js");
             if js.is_file() {
                 if let Some(node) = find_node(Some(app)) {
@@ -795,6 +815,23 @@ mod tests {
     #[test]
     fn blank_name_is_unpaired() {
         assert_eq!(device_name_from_credential(&cred("   ")), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn simplify_path_strips_verbatim_prefix() {
+        assert_eq!(
+            simplify_path(PathBuf::from(r"\\?\D:\software\智汇AI\setup.cjs")),
+            PathBuf::from(r"D:\software\智汇AI\setup.cjs")
+        );
+        assert_eq!(
+            simplify_path(PathBuf::from(r"\\?\UNC\server\share\x")),
+            PathBuf::from(r"\\server\share\x")
+        );
+        assert_eq!(
+            simplify_path(PathBuf::from(r"D:\plain\path")),
+            PathBuf::from(r"D:\plain\path")
+        );
     }
 }
 
