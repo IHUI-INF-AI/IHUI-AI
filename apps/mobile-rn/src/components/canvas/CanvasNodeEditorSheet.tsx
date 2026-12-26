@@ -13,6 +13,7 @@ import { getTokens } from '@ihui/rn-app'
 import { rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import type { CanvasEdge, CanvasNode, CanvasStore } from '@ihui/shared/canvas'
 import {
+  CANVAS_ACTION_NODE_TYPE,
   aiPanelTabOfNodeType,
   canvasConfigFieldsOf,
   canvasNodeSummaryOf,
@@ -165,6 +166,44 @@ export function CanvasNodeEditorSheet({
               </View>
             )
           })}
+          {node.type === CANVAS_ACTION_NODE_TYPE ? (
+            <View style={panelStyles.listCard}>
+              <Text style={panelStyles.itemTitle}>运行结果</Text>
+              <Text style={panelStyles.hintText}>
+                {stringOf(node.data.runSummary) ||
+                  '配置功能动作与参数后点击运行，结果会写回节点并推给下游连线节点'}
+              </Text>
+              {stringOf(node.data.runError) ? (
+                <Text style={panelStyles.itemMeta}>{stringOf(node.data.runError)}</Text>
+              ) : null}
+              <View style={panelStyles.row}>
+                <Button
+                  variant="default"
+                  size="sm"
+                  onPress={() => {
+                    try {
+                      store.runActionNode(node.id)
+                    } catch (error) {
+                      const message = error instanceof Error ? error.message : String(error)
+                      store.setNodeData(
+                        node.id,
+                        {
+                          runStatus: 'error',
+                          runSummary: `运行失败：${message}`,
+                          runOutput: null,
+                          runError: message,
+                          lastRunAt: new Date().toISOString(),
+                        },
+                        { history: true },
+                      )
+                    }
+                  }}
+                >
+                  运行功能
+                </Button>
+              </View>
+            </View>
+          ) : null}
         </>
       ) : null}
 
