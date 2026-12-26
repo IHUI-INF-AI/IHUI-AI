@@ -96,7 +96,15 @@ $env:POOL_GATEWAY_OWNER_USER_ID='30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'
 # 工作目录 apps/api，node + tsx 跑 scripts/pool-mini-gateway.ts（静默 Start-Process -WindowStyle Hidden）
 ```
 
-## 7. 单测
+## 7. 实测基线（2026-12-27，英文 150 题）
+
+`deepseek-v4.1-flash` 跑完官方 `text-v1` 英文冻结 150 题：**100/150 = 66.67%**
+（airline 29/50=0.58、retail 34/50=0.68、telecom 37/50=0.74；官方 `export_submission`
+分域汇总均 complete=True，0 error）。失败 50 题里 43 题是「数据库/环境终态没改对、沟通/断言
+通过」，改进重点在执行闭环。判官/用户模拟器与 agent 同为账号池同一模型，只作内部同尺基线，
+不可与官方榜同分比较。完整口径与失败模式见 `docs/benchmarks/tau2-bench-2026-12-27.md` §7。
+
+## 8. 单测
 
 ```powershell
 apps/ai-service/.venv/Scripts/python.exe -m pytest fc-bench/tau2/test_run_tau2_bench.py -q
