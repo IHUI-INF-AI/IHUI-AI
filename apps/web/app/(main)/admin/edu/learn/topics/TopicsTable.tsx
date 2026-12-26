@@ -4,7 +4,9 @@
 
 'use client'
 
-import { Edit, ImageOff } from 'lucide-react'
+import { Edit } from 'lucide-react'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 import { Badge, Button } from '@ihui/ui-react'
@@ -18,7 +20,8 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 interface Props {
   rows: Topic[]
   isLoading: boolean
-  noEndpoint: boolean
+  error?: unknown
+  onRetry?: () => void
   onEdit: (t: Topic) => void
   onDelete: (id: string) => void
   deletePending: boolean
@@ -27,7 +30,8 @@ interface Props {
 export function TopicsTable({
   rows,
   isLoading,
-  noEndpoint,
+  error,
+  onRetry,
   onEdit,
   onDelete,
   deletePending,
@@ -104,7 +108,18 @@ export function TopicsTable({
           label: tp.status,
           cls: 'bg-muted text-muted-foreground',
         }
-        return (
+        if (error) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
+
+  return (
           <>
             <Badge
               variant="outline"
@@ -151,19 +166,6 @@ export function TopicsTable({
       data={rows}
       rowKey={(tp, index) => String(tp.id ?? index)}
       loading={isLoading}
-      emptyState={
-        noEndpoint ? (
-          <>
-            <ImageOff className="empty-state-icon" />
-            {t('noEndpoint')}
-          </>
-        ) : rows.length === 0 ? (
-          <>
-            <ImageOff className="empty-state-icon" />
-            {t('noData')}
-          </>
-        ) : null
-      }
       rowClassName="hover:bg-muted/30"
     />
   )

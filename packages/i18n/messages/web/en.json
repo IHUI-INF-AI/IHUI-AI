@@ -4245,7 +4245,6 @@
         "topics": {
           "backToLearn": "Back to Learning",
           "cancel": "Cancel",
-          "cidListPlaceholder": "e.g. uuid1, uuid2",
           "colActions": "Actions",
           "colImage": "Cover",
           "colPrice": "Price",
@@ -4260,10 +4259,8 @@
           "deleteSuccess": "Deleted successfully",
           "edit": "Edit",
           "editTitle": "Edit Topic",
-          "fieldCidList": "Course Categories (multi ID)",
           "fieldDescription": "Description",
           "fieldImage": "Cover Image",
-          "fieldLidList": "Learning Levels (multi ID)",
           "fieldOriginalPrice": "Original Price",
           "fieldPrice": "Price",
           "fieldShowIndex": "Show on Index",
@@ -4272,11 +4269,9 @@
           "fieldStatus": "Status",
           "fieldTitle": "Title",
           "imageUploadPlaceholder": "Upload cover image",
-          "lidListPlaceholder": "e.g. uuid1, uuid2",
           "loading": "Loading...",
           "next": "Next",
           "noData": "No topics",
-          "noEndpoint": "Topic endpoint not configured",
           "pageOf": "Page {page} / {totalPages}",
           "prev": "Previous",
           "save": "Save",
@@ -4288,7 +4283,13 @@
           "title": "Learning Topics",
           "titleRequired": "Title is required",
           "total": "{total} total",
-          "updateSuccess": "Updated successfully"
+          "updateSuccess": "Updated successfully",
+          "searchPlaceholder": "Search topics...",
+          "allStatus": "All statuses",
+          "priceInvalid": "Invalid price (up to 2 decimals)",
+          "originalPriceInvalid": "Invalid original price (up to 2 decimals)",
+          "sortInvalid": "Sort order must be a non-negative integer",
+          "loadFailed": "Failed to load topics"
         }
       },
       "organization": {

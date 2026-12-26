@@ -4245,7 +4245,6 @@
         "topics": {
           "backToLearn": "返回學習管理",
           "cancel": "取消",
-          "cidListPlaceholder": "如:uuid1, uuid2",
           "colActions": "操作",
           "colImage": "封面",
           "colPrice": "價格",
@@ -4260,10 +4259,8 @@
           "deleteSuccess": "刪除成功",
           "edit": "編輯",
           "editTitle": "編輯話題",
-          "fieldCidList": "課程分類(多選 ID)",
           "fieldDescription": "描述",
           "fieldImage": "封面圖",
-          "fieldLidList": "學習層級(多選 ID)",
           "fieldOriginalPrice": "原價",
           "fieldPrice": "價格",
           "fieldShowIndex": "首頁展示",
@@ -4272,11 +4269,9 @@
           "fieldStatus": "狀態",
           "fieldTitle": "標題",
           "imageUploadPlaceholder": "上傳封面圖",
-          "lidListPlaceholder": "如:uuid1, uuid2",
           "loading": "加載中...",
           "next": "下一頁",
           "noData": "暫無話題",
-          "noEndpoint": "話題端點未配置",
           "pageOf": "第 {page}/{totalPages} 頁",
           "prev": "上一頁",
           "save": "保存",
@@ -4288,7 +4283,13 @@
           "title": "學習話題",
           "titleRequired": "標題不能為空",
           "total": "共 {total} 條",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "searchPlaceholder": "搜尋話題...",
+          "allStatus": "全部狀態",
+          "priceInvalid": "價格格式不正確（最多兩位小數）",
+          "originalPriceInvalid": "原價格式不正確（最多兩位小數）",
+          "sortInvalid": "排序需為非負整數",
+          "loadFailed": "話題列表載入失敗"
         }
       },
       "organization": {
