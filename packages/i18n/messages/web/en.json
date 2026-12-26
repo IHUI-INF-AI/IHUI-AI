@@ -3414,7 +3414,9 @@
           "totalItems": "{count} items",
           "totalPapers": "Total Papers",
           "updateSuccess": "Updated successfully",
-          "yes": "Yes"
+          "yes": "Yes",
+          "loadFailed": "Failed to load exam papers",
+          "durationInvalid": "Duration must be a whole number between 1 and 600 minutes"
         },
         "papersManual": {
           "assemble": "Assemble ({count})",

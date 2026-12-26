@@ -3414,7 +3414,9 @@
           "totalItems": "共{count}条",
           "totalPapers": "试卷总数",
           "updateSuccess": "更新成功",
-          "yes": "是"
+          "yes": "是",
+          "loadFailed": "试卷列表加载失败",
+          "durationInvalid": "考试时长需为 1-600 的整数（分钟）"
         },
         "papersManual": {
           "assemble": "组卷 ({count})",
