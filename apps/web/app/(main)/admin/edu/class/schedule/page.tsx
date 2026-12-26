@@ -70,8 +70,8 @@ export default function EduClassSchedulePage() {
         classId: form.classId,
         title: form.title.trim(),
         teacherName: form.teacherName.trim() || null,
-        startTime: form.startTime,
-        endTime: form.endTime || undefined,
+        startTime: new Date(form.startTime).toISOString(),
+        endTime: form.endTime ? new Date(form.endTime).toISOString() : undefined,
         location: form.location.trim() || null,
         status: form.status,
       }
@@ -129,6 +129,7 @@ export default function EduClassSchedulePage() {
     if (!form.classId.trim()) return setErr(t('classIdRequired'))
     if (!form.startTime) return setErr(t('startTimeRequired'))
     const start = new Date(form.startTime)
+    if (Number.isNaN(start.getTime())) return setErr(t('startTimeRequired'))
     if (form.endTime) {
       const end = new Date(form.endTime)
       if (Number.isNaN(end.getTime()) || end <= start) return setErr(t('endTimeInvalid'))
