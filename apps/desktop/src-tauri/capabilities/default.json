@@ -63,6 +63,7 @@
     "allow-net-accel-status",
     "allow-net-accel-enable",
     "allow-net-accel-disable",
+    "allow-net-accel-watch-8k",
     "allow-query-notification-permission",
     "allow-set-sleep-prevention",
     "allow-update-v2-sync-autostart",

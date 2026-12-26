@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // @vitest-environment happy-dom
 /**
@@ -26,7 +27,16 @@ const accel = vi.hoisted(() => ({
   getNetAccelStatus: vi.fn(),
   enableNetAccel: vi.fn(),
   disableNetAccel: vi.fn(),
+  watchNetAccel8k: vi.fn(),
   isNetAccelBusyPhase: (p?: string) => p === 'preparing' || p === 'starting' || p === 'stopping',
+  isNetAccelWatchBusy: (p?: string) =>
+    p === 'enabling' ||
+    p === 'probing' ||
+    p === 'switching' ||
+    p === 'opening' ||
+    p === 'loading' ||
+    p === 'tuning' ||
+    p === 'rotating',
 }))
 vi.mock('@/lib/net-accel', () => accel)
 
@@ -83,11 +93,46 @@ function status(patch: Partial<Record<string, unknown>> = {}) {
   }
 }
 
+function watch(patch: Partial<Record<string, unknown>> = {}) {
+  return {
+    active: false,
+    phase: 'idle',
+    message: '',
+    node: '',
+    quality: '',
+    width: 0,
+    height: 0,
+    droppedFrames: 0,
+    totalFrames: 0,
+    bufferedSecs: 0,
+    playing: false,
+    tried: 0,
+    cleanNodes: 0,
+    tabId: null,
+    url: '',
+    updatedAtMs: 0,
+    ...patch,
+  }
+}
+
 beforeEach(() => {
   host.isTauriRuntime.mockReturnValue(true)
   accel.getNetAccelStatus.mockResolvedValue(status())
   accel.enableNetAccel.mockResolvedValue(status({ enabled: true, running: true, phase: 'running' }))
   accel.disableNetAccel.mockResolvedValue(status())
+  accel.watchNetAccel8k.mockResolvedValue(
+    status({
+      enabled: true,
+      running: true,
+      phase: 'running',
+      watch: watch({
+        active: true,
+        phase: 'probing',
+        message: '正在预检 40 个节点…',
+        cleanNodes: 12,
+      }),
+    }),
+  )
 })
 
 afterEach(() => {
@@ -133,5 +178,66 @@ describe('NetAccelCard', () => {
     render(<NetAccelCard />)
     await waitFor(() => expect(screen.getByText('netAccel.unsupported')).toBeTruthy())
     expect((screen.getByTestId('net-accel-toggle') as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByTestId('net-accel-watch-panel')).toBeNull()
+  })
+
+  it('一键看 8K：调用命令并显示节点预检进度', async () => {
+    render(<NetAccelCard />)
+    await waitFor(() => expect(screen.getByTestId('net-accel-watch-8k')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('net-accel-watch-8k'))
+    await waitFor(() => expect(accel.watchNetAccel8k).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(screen.getByTestId('net-accel-watch-status').textContent).toContain(
+        '正在预检 40 个节点',
+      ),
+    )
+    expect((screen.getByTestId('net-accel-watch-8k') as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByTestId('net-accel-watch-8k').textContent).toContain('netAccel.watchLoading')
+  })
+
+  it('一键看 8K 播放中：显示实时状态并允许重新选节点', async () => {
+    accel.getNetAccelStatus.mockResolvedValue(
+      status({
+        enabled: true,
+        running: true,
+        phase: 'running',
+        watch: watch({
+          active: true,
+          phase: 'playing',
+          playing: true,
+          node: 'N07',
+          quality: 'highres',
+          width: 7680,
+          height: 4320,
+          droppedFrames: 1,
+          totalFrames: 420,
+          message: '8K 播放中：节点 N07 · 4320p · 7680×4320 · 丢帧 1',
+        }),
+      }),
+    )
+    render(<NetAccelCard />)
+    await waitFor(() =>
+      expect(screen.getByTestId('net-accel-watch-status').textContent).toContain('7680×4320'),
+    )
+    expect((screen.getByTestId('net-accel-watch-8k') as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.getByTestId('net-accel-watch-8k').textContent).toContain('netAccel.watchAgain')
+  })
+
+  it('一键看 8K 失败：显示原因并允许重试', async () => {
+    accel.getNetAccelStatus.mockResolvedValue(
+      status({
+        enabled: true,
+        running: true,
+        phase: 'running',
+        watch: watch({ phase: 'error', message: '没有可用节点：40 个节点都被 YouTube 风控拦截' }),
+      }),
+    )
+    render(<NetAccelCard />)
+    await waitFor(() =>
+      expect(screen.getByTestId('net-accel-watch-error').textContent).toContain('没有可用节点'),
+    )
+    expect((screen.getByTestId('net-accel-watch-8k') as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.getByTestId('net-accel-watch-8k').textContent).toContain('netAccel.watch8k')
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

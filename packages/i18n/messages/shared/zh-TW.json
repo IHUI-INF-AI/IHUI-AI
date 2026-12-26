@@ -1833,7 +1833,11 @@
       "refresh": "重新整理狀態",
       "unsupported": "目前系統不支援（僅 Windows 桌面端提供）。",
       "portLabel": "本機代理埠 {port}",
-      "systemProxyOn": "系統代理已指向本機加速埠"
+      "systemProxyOn": "系統代理已指向本機加速埠",
+      "watch8k": "一鍵看 8K 線上影片",
+      "watchAgain": "重新選節點看 8K",
+      "watchLoading": "正在準備 8K…",
+      "watchHint": "自動開啟加速、挑乾淨節點並在內建瀏覽器播 8K"
     },
     "devices": {
       "revokeConfirmTitle": "確認撤銷",

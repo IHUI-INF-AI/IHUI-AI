@@ -1719,7 +1719,11 @@
       "refresh": "状態を更新",
       "unsupported": "このシステムには対応していません（Windows デスクトップ版のみ）。",
       "portLabel": "ローカルプロキシポート {port}",
-      "systemProxyOn": "システムプロキシはローカル加速ポートを向いています"
+      "systemProxyOn": "システムプロキシはローカル加速ポートを向いています",
+      "watch8k": "8K オンライン動画をワンクリック再生",
+      "watchAgain": "ノードを選び直して 8K を再生",
+      "watchLoading": "8K を準備中…",
+      "watchHint": "加速を自動で有効にし、クリーンなノードを選んで内蔵ブラウザで 8K を再生します"
     },
     "devices": {
       "revokeConfirmTitle": "解除の確認",
