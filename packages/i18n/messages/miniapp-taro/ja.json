@@ -652,7 +652,7 @@
       "placeholder": "生成したい画像を説明",
       "share": "共有",
       "title": "画像生成",
-      "tryThese": "これらを試す",
+      "tryThese": "これらのプロンプトを試す",
       "vertical": "縦 1024×1792",
       "examples": [
         "可愛い猫",
@@ -800,7 +800,7 @@
       "voiceMessage": "[音声メッセージ]",
       "welcome": "こんにちは、下のボタンを長押しして音声会話を開始"
     },
-    "welcomeDesc": "何かお手伝いしましょうか?",
+    "welcomeDesc": "ワンストップの AI 能力集約：チャット、画像生成、動画、音声、エージェントをすべてここで。",
     "welcomeTitle": "こんにちは、IHUI AIアシスタントです",
     "businessForms": {
       "ariaLabel": "業務フォームカード",
@@ -917,7 +917,7 @@
     "courseTitle": "おすすめコース: {title}",
     "liveTitle": "おすすめライブ: {title}",
     "index": {
-      "history": "履歴"
+      "history": "チャット履歴"
     },
     "creation": {
       "title": "AI作成共有",
@@ -2369,7 +2369,7 @@
       "aiVideo": "AI動画",
       "aiVideoDesc": "テキストから動画を生成",
       "aiLive": "AIライブ",
-      "aiLiveDesc": "インテリジェントライブ放送支援",
+      "aiLiveDesc": "インテリジェントライブ配信支援ツール",
       "aiAnalysis": "AIデータ分析",
       "aiAnalysisDesc": "各種データレポートをスマートに分析",
       "aiChat": "AIスマート対話",
@@ -2575,7 +2575,7 @@
     "loginFailed": "ログインに失敗しました。再試行"
   },
   "chat": {
-    "approvalExpiredNotice": "接続が切断されたため {toolName} の承認は失効しました。この操作は実行されていません。必要なら再度リクエストしてください。",
+    "approvalExpiredNotice": "接続が切断されたため、ツール {toolName} の承認は失効しました。この操作は実行されていません。必要なら再度リクエストしてください。",
     "modelSwitchStopped": "{model} に切り替えたため、この回答を終了しました",
     "partialDoneTitle": "回答が中断されました。以下の内容は不完全な可能性があります",
     "truncation": {
@@ -3105,7 +3105,7 @@
     "points": "マイポイント",
     "coupons": "クーポン",
     "orders": "注文履歴",
-    "expireAt": "有効期限 {date}",
+    "expireAt": "会員有効期限：{date}",
     "noExpire": "有効期限の情報がありません",
     "renew": "今すぐ更新",
     "recentOrders": "最近の注文",
@@ -3426,7 +3426,7 @@
     "empty": "MCPサーバーはありません"
   },
   "agentChat": {
-    "empty": "まだメッセージはありません。最初の投稿をしましょう",
+    "empty": "まだメッセージはありません。最初のメッセージを送ってチャットを始めましょう",
     "placeholder": "メッセージを入力...",
     "send": "送信",
     "stop": "停止"
@@ -5045,7 +5045,7 @@
     "backToMarket": "マーケットに戻る",
     "author": "作者",
     "updatedAt": "更新日時",
-    "description": "説明",
+    "description": "スキル説明",
     "tagsLabel": "タグ",
     "installs": "{count} 回インストール",
     "ratingCount": "{count} 件の評価",
@@ -5197,7 +5197,7 @@
   "chatWorkbenchPage": {
     "title": "会話",
     "newConversation": "新規会話",
-    "searchPlaceholder": "キーワードを入力...",
+    "searchPlaceholder": "キーワードを入力して検索...",
     "empty": "コンテンツはまだありません。おしみに",
     "searchNoResult": "結果なし",
     "retry": "再試行",
@@ -5903,7 +5903,7 @@
   },
   "purchase": {
     "title": "購入",
-    "amountRange": "金額は {min} 〜 {max} 元の範囲で入力してください",
+    "amountRange": "チャージ金額は {min} 〜 {max} 元の範囲で入力してください",
     "topupDescription": "クレジットチャージ",
     "mockPaid": "チャージを送信しました（現在、実際の決済チャネルは未設定です）",
     "channelUnavailable": "決済チャネルが未開通です。管理者にお問い合わせください",
@@ -6181,7 +6181,7 @@
     },
     "modelCenter": {
       "title": "モデルランキング",
-      "subtitle": "1つの入口で2つの視点を確認：サイト内総合ランキングは Arena スコア・料金・5軸能力、世界権威ランキングは9社の公式ランキングを集約し、各指標の尺度はそのまま保持します。",
+      "subtitle": "1つの入口でモデルの実力を確認：サイト内総合ランキングは Arena スコア・料金・5軸能力、世界権威ランキングは9社の公式ランキングを集約し、各指標の尺度はそのまま保持します。",
       "overall": "サイト内総合ランキング",
       "authoritative": "世界権威ランキング",
       "mainTier": "メインランキング",
@@ -7233,7 +7233,7 @@
     "loadFailed": "文書一覧の読み込みに失敗しました",
     "deleteConfirm": "このドキュメントを削除しますか?",
     "backToList": "一覧へ戻る",
-    "description": "ローカルリポジトリから構成・モジュール文書を自動生成",
+    "description": "ローカルコードリポジトリから構成・モジュールのナレッジベースを自動生成",
     "repoNamePlaceholder": "リポジトリ名を入力",
     "searchBtn": "検索",
     "emptyList": "文書がありません。先に Web で生成してください",
@@ -7481,8 +7481,8 @@
     "dispatchNotice": "このエージェントに渡しました。返信はチームチャットに表示されます。",
     "discussFailed": "チーム全体の討議を開始できませんでした：{reason}",
     "discussSkippedFallback": "今回はチーム全体の討議を開始しませんでした。",
-    "discussNoticeAll": "チーム全員に渡しました。返信は自動的にチームチャットに表示されます。",
-    "discussNoticeRounds": "チーム全員に渡し、自動で {rounds} 回の討議を行います。返信は自動的にチームチャットに表示されます。",
+    "discussNoticeAll": "チーム全員のエージェントに渡しました。返信は自動的にチームチャットに表示されます。",
+    "discussNoticeRounds": "チーム全員のエージェントに渡し、自動で {rounds} 回の討議を行います。返信は自動的にチームチャットに表示されます。",
     "discussNoticeAgents": "チームの {count} 体のエージェントに渡しました。返信は自動的にチームチャットに表示されます。",
     "discussNoticeAgentsRounds": "チームの {count} 体のエージェントに渡し、自動で {rounds} 回の討議を行います。返信は自動的にチームチャットに表示されます。",
     "markedRead": "{count} 件を既読にしました。",
