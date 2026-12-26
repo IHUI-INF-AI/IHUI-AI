@@ -498,12 +498,122 @@ def _spawn_master_auto_followup(
     task.add_done_callback(_AUTO_FOLLOWUP_TASKS.discard)
 
 
+_TOOL_RECEIPT_FALLBACK_MARKERS = (
+    "已按实际工具回执为你整理结果",
+    "本轮已实际执行工具操作",
+)
+
+
 def _usable_master_text(data: dict[str, Any]) -> str:
     """从会话结果里取可用正文；空回复或 `[LLM 调用失败]` 一律视为没有结果。"""
     text = str(data.get("final_response") or "").strip()
     if not text or text.startswith(_MASTER_FAILURE_PREFIXES):
         return ""
     return text
+
+
+def _is_tool_receipt_fallback(text: str) -> bool:
+    """模型没给出结论、只由会话层把工具回执拼成兜底文本时返回 True。"""
+    return any(marker in (text or "") for marker in _TOOL_RECEIPT_FALLBACK_MARKERS)
+
+
+def _tool_evidence_digest(data: dict[str, Any], *, limit: int = 12000) -> str:
+    """把已实际执行的工具参数与回执压成可交给无工具总结轮阅读的证据摘要。"""
+    calls = data.get("tool_calls")
+    if not isinstance(calls, list) or not calls:
+        return ""
+    lines: list[str] = []
+    used = 0
+    for index, call in enumerate(calls, 1):
+        if not isinstance(call, dict):
+            continue
+        name = str(call.get("tool") or "工具").strip() or "工具"
+        status = "成功" if call.get("ok") else "失败"
+        arguments = call.get("arguments")
+        if not isinstance(arguments, (dict, list)):
+            arguments = str(arguments or "")
+        try:
+            arguments_text = json.dumps(arguments, ensure_ascii=False)
+        except (TypeError, ValueError):
+            arguments_text = str(arguments)
+        result = call.get("result")
+        if result in (None, "", {}):
+            result = call.get("result_preview")
+        if isinstance(result, (dict, list)):
+            try:
+                result_text = json.dumps(result, ensure_ascii=False)
+            except (TypeError, ValueError):
+                result_text = str(result)
+        else:
+            result_text = str(result or "")
+        block = (
+            f"{index}. 工具 {name}（{status}）\n"
+            f"   参数：{arguments_text[:600]}\n"
+            f"   回执：{result_text[:1800]}"
+        )
+        if used + len(block) > limit:
+            remaining = limit - used
+            if remaining > 120:
+                lines.append(block[:remaining])
+            break
+        lines.append(block)
+        used += len(block)
+    return "\n".join(lines)
+
+
+async def _recover_master_conclusion(
+    *,
+    user_id: str,
+    prompt: str,
+    system_prompt: str,
+    data: dict[str, Any],
+    user_role: int,
+    log_tag: str,
+) -> str:
+    """工具已跑过但首轮总结失败/为空时，换无工具总结轮补出最终判断。
+
+    只把实际工具回执交给模型收口，不重新开放工具，避免再次执行产生重复副作用。
+    """
+    evidence = _tool_evidence_digest(data)
+    if not evidence:
+        return ""
+    summary_prompt = (
+        "你刚完成一轮带工具的生产告警/任务排查，但首轮模型没有返回总结，"
+        "系统只拿到了实际工具回执。请严格依据下面的原始任务和工具回执写最终结论。\n\n"
+        f"原始任务与要求：\n{(prompt or '').strip()[:7000]}\n\n"
+        f"实际工具回执摘要：\n{evidence}\n\n"
+        "现在不要调用任何工具，直接输出简洁中文最终汇报，必须包含：\n"
+        "1. 故障判断（真实故障 / 已自愈 / 误报 / 证据不足）；\n"
+        "2. 已经做了什么处置（没做就明确写未做）；\n"
+        "3. 验证结果；\n"
+        "4. 是否仍需用户确认或后续动作。\n"
+        "只陈述工具回执里有证据的事实，禁止编造；证据不足就明确写出缺口。"
+    )
+    try:
+        fallback_model = await _master_model_for(user_id, "auto")
+        logger.info(
+            "[%s] 首轮只拿到工具回执，补做无工具结论总结 model=%s",
+            log_tag,
+            fallback_model,
+        )
+        summary_data = await _call_master_once(
+            user_id=user_id,
+            session_prefix="master-summary",
+            model=fallback_model,
+            prompt=summary_prompt,
+            system_prompt=system_prompt,
+            allowed_tools=[],
+            max_iterations=1,
+            user_role=user_role,
+            strict_tool_use=False,
+        )
+    except Exception as error:  # noqa: BLE001 -- 补总结失败时保留工具回执兜底
+        logger.warning("[%s] 无工具结论总结失败: %s", log_tag, error)
+        return ""
+    summary = _usable_master_text(summary_data)
+    if summary and not _is_tool_receipt_fallback(summary):
+        return summary
+    return ""
 
 
 def _tool_activity_summary(data: dict[str, Any]) -> str:
@@ -540,6 +650,7 @@ async def _call_master_once(
     allowed_tools: list[str],
     max_iterations: int,
     user_role: int = 0,
+    strict_tool_use: bool = True,
 ) -> dict[str, Any]:
     """跑一次总管后台会话，并保证临时会话与档位上下文一定清理。"""
     session_id = f"{session_prefix}-{uuid.uuid4().hex[:12]}"
@@ -557,7 +668,7 @@ async def _call_master_once(
             user_role=int(user_role or 0),
             system_prompt=system_prompt,
             skip_intent=True,
-            strict_tool_use=True,
+            strict_tool_use=strict_tool_use,
         )
     finally:
         reset_current_tier(tier_token)
@@ -722,12 +833,14 @@ async def _run_master_bounded_tool_task(
     prompt: str,
     max_iterations: int,
     user_role: int = 0,
+    recover_conclusion: bool = False,
 ) -> str:
     """总管带工具的后台有界任务：单一模型调用/重试/工具回执收口实现。
 
     被「用户确认执行跟进建议」和「邮件告警自动接手」共用，避免两套提示词执行链漂移。
     主模型未返回有效文本时，仅在没有工具副作用的前提下换 auto 路由重试一次；
-    工具已经跑过则直接以工具回执收口，绝不重复执行产生第二遍副作用。
+    工具已经跑过则默认直接以工具回执收口，绝不重复执行产生第二遍副作用。
+    告警自动接手通过 `recover_conclusion=True` 允许在首轮无结论时补一次无工具总结。
     """
     display_name = normalize_master_display_name(None)
     system_prompt = await _master_system_prompt(display_name, user_id, title)
@@ -735,6 +848,7 @@ async def _run_master_bounded_tool_task(
     final_text = ""
     tool_summary = ""
     last_error = ""
+    first_data: dict[str, Any] = {}
     try:
         data = await _call_master_once(
             user_id=user_id,
@@ -746,13 +860,29 @@ async def _run_master_bounded_tool_task(
             max_iterations=max_iterations,
             user_role=user_role,
         )
-        final_text = _usable_master_text(data)
-        tool_summary = _tool_activity_summary(data)
+        first_data = data if isinstance(data, dict) else {}
+        final_text = _usable_master_text(first_data)
+        tool_summary = _tool_activity_summary(first_data)
         if not final_text:
-            last_error = str(data.get("final_response") or "空回复")[:300]
+            last_error = str(first_data.get("final_response") or "空回复")[:300]
     except Exception as error:  # noqa: BLE001 -- 第一通道失败后还有自动路由重试
         last_error = str(error)[:300]
-    if not final_text and tool_summary:
+    if (
+        recover_conclusion
+        and first_data.get("tool_calls")
+        and (not final_text or _is_tool_receipt_fallback(final_text))
+    ):
+        recovered = await _recover_master_conclusion(
+            user_id=user_id,
+            prompt=prompt,
+            system_prompt=system_prompt,
+            data=first_data,
+            user_role=user_role,
+            log_tag=log_tag,
+        )
+        if recovered:
+            final_text = recovered
+    if (not final_text or _is_tool_receipt_fallback(final_text)) and tool_summary:
         final_text = tool_summary
     if not final_text:
         fallback_model = await _master_model_for(user_id, "auto")
@@ -953,6 +1083,7 @@ async def _run_master_alert_triage(
             prompt=prompt,
             max_iterations=_ALERT_TRIAGE_MAX_ITERATIONS,
             user_role=user_role,
+            recover_conclusion=True,
         )
         if len(final_text) > 3500:
             final_text = f"{final_text[:3500]}…"
