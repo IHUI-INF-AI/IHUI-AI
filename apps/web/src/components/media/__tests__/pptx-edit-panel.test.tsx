@@ -7,8 +7,13 @@ import JSZip from 'jszip'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const downloadBlobMock = vi.fn()
+const fetchApiMock = vi.fn()
 vi.mock('@/lib/download', () => ({
   downloadBlob: (...args: unknown[]) => downloadBlobMock(...args),
+}))
+vi.mock('@/lib/api', () => ({
+  fetchApi: (...args: unknown[]) => fetchApiMock(...args),
+  fetchRaw: vi.fn(),
 }))
 vi.mock('@/components/common', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -229,6 +234,7 @@ async function makeImagePptx(): Promise<ArrayBuffer> {
 afterEach(() => {
   cleanup()
   downloadBlobMock.mockReset()
+  fetchApiMock.mockReset()
 })
 
 describe('PptxEditPanel 幻灯片结构编辑', () => {
@@ -294,6 +300,74 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     }
     const last = deck.slides[2]?.shapes[0]
     expect(last?.kind === 'text' && last.paragraphs[0]?.runs[0]?.text).toBe('第二页标题')
+  })
+
+  it('AI 生成大纲插入为可编辑幻灯片并可写回演示文稿', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    fetchApiMock.mockResolvedValueOnce({
+      success: true,
+      data: {
+        slides: [
+          { title: 'AI 第一页', points: ['要点甲', '要点乙'] },
+          { title: 'AI 第二页', points: ['行动项'] },
+        ],
+        slideCount: 2,
+      },
+    })
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="AI 生成验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slide-2')
+    fireEvent.click(screen.getByTestId('pptx-ai-outline-toggle'))
+    expect(screen.getByTestId('pptx-ai-outline-panel')).toBeTruthy()
+    fireEvent.change(screen.getByTestId('pptx-ai-outline-input'), {
+      target: { value: '季度复盘演示' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-ai-outline-run'))
+
+    await screen.findByTestId('pptx-ai-outline-result')
+    fireEvent.click(screen.getByTestId('pptx-ai-outline-insert'))
+
+    expect(screen.queryByTestId('pptx-ai-outline-panel')).toBeNull()
+    await waitFor(() => expect(screen.getAllByTestId(/^pptx-edit-slide-\d+$/)).toHaveLength(4))
+    expect(screen.getAllByText('AI 第一页').length).toBeGreaterThan(0)
+    expect(screen.getByTestId('pptx-edit-textarea-3-0')).toHaveProperty('value', 'AI 第一页')
+    expect(screen.getByTestId('pptx-edit-textarea-3-1')).toHaveProperty(
+      'value',
+      '• 要点甲\n• 要点乙',
+    )
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    expect(deck.slides).toHaveLength(4)
+    const generatedTitle = deck.slides[2]?.shapes[0]
+    expect(generatedTitle?.kind === 'text' && generatedTitle.paragraphs[0]?.runs[0]?.text).toBe(
+      'AI 第一页',
+    )
+    const generatedBody = deck.slides[2]?.shapes[1]
+    expect(generatedBody?.kind).toBe('text')
+    if (generatedBody?.kind === 'text') {
+      expect(generatedBody.paragraphs.map((paragraph) => paragraph.runs[0]?.text)).toEqual([
+        '• 要点甲',
+        '• 要点乙',
+      ])
+    }
+    const lastTitle = deck.slides[3]?.shapes[0]
+    expect(lastTitle?.kind === 'text' && lastTitle.paragraphs[0]?.runs[0]?.text).toBe('AI 第二页')
   })
 
   it('支持合并与拆分表格单元格并写回演示文稿', async () => {
