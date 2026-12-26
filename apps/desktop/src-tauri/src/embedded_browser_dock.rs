@@ -12184,6 +12184,29 @@ fn untrack_host(app: &AppHandle, id: u64) {
     s.hosts.retain(|h| *h != id);
 }
 
+/// 已切到低内存档位的标签集合（只在档位真的变化时才打一次 COM，避免拖分隔条每帧重设）。
+static LOW_MEMORY_TABS: OnceLock<Mutex<std::collections::HashSet<u64>>> = OnceLock::new();
+
+/// 隐藏的标签切低内存档位（WebView2 MemoryUsageTargetLevel=Low，Chromium 主动回收缓存/代码页），
+/// 重新显示切回 Normal。只降档不挂起：`TrySuspend` 会让切回时卡顿/假死，用户可见标签一律不用。
+fn set_tab_memory_low(app: &AppHandle, id: u64, low: bool) {
+    let set = LOW_MEMORY_TABS.get_or_init(|| Mutex::new(std::collections::HashSet::new()));
+    let changed = {
+        let mut guard = set.lock().unwrap_or_else(|e| e.into_inner());
+        if low {
+            guard.insert(id)
+        } else {
+            guard.remove(&id)
+        }
+    };
+    if !changed {
+        return;
+    }
+    if let Some(wv) = app.get_webview(&tab_label(id)) {
+        crate::embedded_browser::set_memory_low(&wv, low);
+    }
+}
+
 fn hide_host(app: &AppHandle, id: u64) {
     if let Some(host) = app.get_window(&host_label(id)) {
         let _ = host.hide();
@@ -12191,6 +12214,7 @@ fn hide_host(app: &AppHandle, id: u64) {
     if let Some(wv) = app.get_webview(&tab_label(id)) {
         let _ = wv.hide();
     }
+    set_tab_memory_low(app, id, true);
     // 直接隐藏过 => 落位去重记录作废，下一次 set_bounds_impl 才会把宿位重新摆出来。
     forget_applied_bounds(id);
 }
@@ -12479,6 +12503,7 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: 
         } else {
             let _ = wv.hide();
         }
+        set_tab_memory_low(app, id, !wv_show);
         // 远程前端已自带地址栏/标签行，不再给原生标签栏留高度。
         // 子 WebView 必须用物理像素：rect 是 CSS/逻辑像素，150% 缩放下直接当
         // PhysicalSize 会让页面只剩面板 2/3 宽。
@@ -12761,6 +12786,14 @@ const DOCK_MEASURE_JS: &str = r#"
     // 实测环里不再逐拍做 —— 那是每 400ms 的额外命中测试 + 强制布局。
     var report = function (payload, sig) {
       if (!window.__TAURI_INTERNALS__ || !window.__TAURI_INTERNALS__.invoke) return;
+      // 2026-12-26 隐藏态零重复 IPC：同一个「隐藏」结论只回传一次，直到下一次真实宿位测量
+      // 把闩锁解开（此前兜底环每 ~2s 重发一遍，原生侧每次都得重扫全部后台标签）。
+      if (sig === 'h') {
+        if (__ihuiDockHiddenSent) return;
+        __ihuiDockHiddenSent = true;
+      } else {
+        __ihuiDockHiddenSent = false;
+      }
       var now = Date.now();
       if (__ihuiDockSig === sig && now - (__ihuiDockSentAt || 0) < 1200) return;
       __ihuiDockSig = sig;
@@ -20054,6 +20087,15 @@ fn create_tab(
     }
     // 成功建窗后，顺手把历史遗留的孤儿宿位清掉。
     sweep_orphan_hosts(app, Some(id));
+    // 后台保活标签（店铺账号静默窗）建完就藏：可见状态下首屏 GIF/CSS 动画/轮播按满帧渲染，
+    // 20 个商店标签一起加载曾把 GPU 进程顶到 1GB+、吃满两个核（2026-12-26 实测）；藏起来后
+    // Chromium 立刻进入隐藏态（停 rAF/合成/动画），保活 eval 仍然能唤醒页面，档位同步调低。
+    if background {
+        if let Some(wv) = app.get_webview(&tab_label(id)) {
+            let _ = wv.hide();
+        }
+        set_tab_memory_low(app, id, true);
+    }
     // 5 秒兜底：若主界面 DOM 测量一直没回来（旧前端/注入失败），不能让页面
     // 永久隐藏；按当前矩形揭幕一次，后续 measured 到达仍会按权威值重落位。
     {
@@ -20247,6 +20289,7 @@ fn show_only(app: &AppHandle, id: u64) {
                 let _ = wv.hide();
             }
         }
+        set_tab_memory_low(app, tab_id, !wv_active);
     }
 }
 
@@ -22039,12 +22082,16 @@ pub fn embedded_browser_dock_bounds(
     // 前端量到的内容区不可见（工作区折叠/整个面板收起）：把原生页收起来，
     // 别让它停在旧位置盖住已经变大的 AI 面板。
     if width < 80.0 || height < 80.0 {
-        DOCK_HIDDEN.store(true, Ordering::SeqCst);
+        // 只有从「可见」转进「隐藏」那一次才扫一遍宿位；已经隐藏时重复上报直接吞掉，
+        // 不再把 20 个后台标签逐个 hide 一轮（隐藏态每 ~2s 重复一次是纯白工）。
+        let was_hidden = DOCK_HIDDEN.swap(true, Ordering::SeqCst);
         DOCK_GEOMETRY_TRUSTED.store(false, Ordering::SeqCst);
         if let Ok(mut m) = MEASURED_DOCK_RECT.lock() {
             *m = None;
         }
-        hide_all_hosts(&app);
+        if !was_hidden {
+            hide_all_hosts(&app);
+        }
         return Ok(());
     }
     DOCK_HIDDEN.store(false, Ordering::SeqCst);
@@ -22137,12 +22184,15 @@ pub fn embedded_browser_dock_measured(
     // 宿位不可见（工作区折叠/收起）：把原生页全部隐藏，并清掉记忆的矩形，
     // 这样工作区重新展开后第一份有效测量一定会重新落位并显示。
     if width < 80.0 || height < 80.0 {
-        DOCK_HIDDEN.store(true, Ordering::SeqCst);
+        // 只认「可见 → 隐藏」的跳变：前端兜底环重复上报隐藏结论时不再重扫全部宿位。
+        let was_hidden = DOCK_HIDDEN.swap(true, Ordering::SeqCst);
         DOCK_GEOMETRY_TRUSTED.store(false, Ordering::SeqCst);
         if let Ok(mut m) = MEASURED_DOCK_RECT.lock() {
             *m = None;
         }
-        hide_all_hosts(&app);
+        if !was_hidden {
+            hide_all_hosts(&app);
+        }
         return Ok(());
     }
     if let Ok(mut t) = LAST_MEASURED_AT.lock() {

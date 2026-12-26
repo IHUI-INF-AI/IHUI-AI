@@ -36,10 +36,15 @@ const ANCHOR_X: f64 = 20.0;
 const ANCHOR_Y: f64 = 18.0;
 /// 单次高亮展示时长(毫秒),略长于 CSS 动画 700ms,让用户看清 AI 鼠标与动作标签。
 const PULSE_MS: u64 = 900;
+/// 隐藏后到销毁整个浮层窗口的宽限期(毫秒)。宽限期内再来新动作直接复用窗口;
+/// 超时仍无动作就把窗口连同它的独立 WebView2 进程组整个关掉(常驻 6 进程 / ~320MB)。
+const IDLE_DESTROY_MS: u64 = 20_000;
 const OVERLAY_PROFILE_DIR: &str = "desktop-cursor-overlay-profile";
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 static SEQ: AtomicU64 = AtomicU64::new(0);
+/// 空闲回收代数:每次成功展示都换一代,宽限期到点若代数已被换掉(期间又亮过)就作废。
+static IDLE_GEN: AtomicU64 = AtomicU64::new(0);
 
 /// 记录 AppHandle；窗口改为首次 `pulse` 时按需创建，避免冷启动同时拉起一个隐藏 WebView2。
 pub fn init(app: AppHandle) {
@@ -164,6 +169,25 @@ pub fn pulse(kind: &'static str, x: f64, y: f64) {
             if let Some(win) = hide_app.get_webview_window(OVERLAY_WINDOW_LABEL) {
                 let _ = win.hide();
             }
+        });
+        // 空闲回收:隐藏后再等宽限期,期间没有新动作就把浮层窗口整个关掉。浮层用独立
+        // WebView2 profile,常驻就是 6 个进程 / 约 320MB;关窗后浏览器、GPU、渲染进程
+        // 一起退出,下次 pulse 由 ensure_overlay_window 现场重建(纯 CSS 动画,冷建只花百来毫秒)。
+        let gen = IDLE_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(IDLE_DESTROY_MS));
+            if SEQ.load(Ordering::SeqCst) != seq || IDLE_GEN.load(Ordering::SeqCst) != gen {
+                return;
+            }
+            let reap_app = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                if SEQ.load(Ordering::SeqCst) != seq || IDLE_GEN.load(Ordering::SeqCst) != gen {
+                    return;
+                }
+                if let Some(win) = reap_app.get_webview_window(OVERLAY_WINDOW_LABEL) {
+                    let _ = win.close();
+                }
+            });
         });
     });
 }

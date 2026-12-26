@@ -12,7 +12,7 @@
 use std::{
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
-        Mutex, OnceLock,
+        Condvar, Mutex, OnceLock,
     },
     time::{Duration, Instant},
 };
@@ -43,6 +43,14 @@ static HOVER_ID: AtomicU64 = AtomicU64::new(0);
 static OVERLAY_VISIBLE: AtomicBool = AtomicBool::new(false);
 /// 最近一次临时标注的过期时刻;用于判断删掉最后一条常驻后要不要立刻隐藏窗口。
 static TRANSIENT_DEADLINE: Mutex<Option<Instant>> = Mutex::new(None);
+/// 隐藏后到销毁整个浮层窗口的宽限期(毫秒)。标注层用独立 WebView2 profile,常驻就是
+/// 6 个进程 / 约 320MB;隐藏宽限期内有新标注直接复用,超时无动作就关窗让进程组退出。
+const IDLE_DESTROY_MS: u64 = 20_000;
+/// 空闲回收代数:每次显示/隐藏都换一代,旧的回收线程见代数变了(期间又标注过)就作废。
+static IDLE_DESTROY_GEN: AtomicU64 = AtomicU64::new(0);
+/// 悬停守望线程的休眠闸:标注层不可见时线程挂在条件变量上,不再每 35ms 空转一次。
+static HOVER_WAKE_LOCK: Mutex<()> = Mutex::new(());
+static HOVER_WAKE: Condvar = Condvar::new();
 
 #[derive(Debug, Clone)]
 struct PersistentAnnotation {
@@ -437,15 +445,66 @@ fn hover_hits() -> Vec<(u64, f64, f64, f64)> {
         .unwrap_or_default()
 }
 
+/// 标注层刚被点亮:叫醒挂在条件变量上的悬停守望线程。
+fn wake_hover_watch() {
+    HOVER_WAKE.notify_all();
+}
+
+/// 标注层不可见时的等待:挂在条件变量上(1 秒兜底超时,防止唤醒竞争丢通知),
+/// 不再 35ms 空转一次;可见后立即恢复原来的 35ms 悬停检测节奏。
+fn wait_hover_watch() {
+    if let Ok(guard) = HOVER_WAKE_LOCK.lock() {
+        if !OVERLAY_VISIBLE.load(Ordering::SeqCst) {
+            let _ = HOVER_WAKE.wait_timeout(guard, Duration::from_secs(1));
+        }
+    }
+}
+
+/// 标注层隐藏后安排一次宽限回收:宽限期到且期间没有新标注把层重新点亮、也没有
+/// 常驻标注,就关掉整个浮层窗口(下次 annotate 由 ensure_window 现场重建)。
+fn schedule_idle_destroy(app: &AppHandle) {
+    let gen = IDLE_DESTROY_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    let app_wait = app.clone();
+    let _ = std::thread::Builder::new()
+        .name("ihui-annotation-reap".to_string())
+        .spawn(move || {
+            std::thread::sleep(Duration::from_millis(IDLE_DESTROY_MS));
+            if IDLE_DESTROY_GEN.load(Ordering::SeqCst) != gen
+                || OVERLAY_VISIBLE.load(Ordering::SeqCst)
+            {
+                return;
+            }
+            let app_main = app_wait.clone();
+            let _ = app_wait.run_on_main_thread(move || {
+                if IDLE_DESTROY_GEN.load(Ordering::SeqCst) != gen
+                    || OVERLAY_VISIBLE.load(Ordering::SeqCst)
+                {
+                    return;
+                }
+                let has_persistent = PERSISTENT
+                    .lock()
+                    .map(|list| !list.is_empty())
+                    .unwrap_or(false);
+                if has_persistent {
+                    return;
+                }
+                if let Some(win) = app_main.get_webview_window(ANNOTATION_WINDOW_LABEL) {
+                    let _ = win.close();
+                }
+            });
+        });
+}
+
 fn spawn_hover_watch(app: AppHandle) {
     let _ = std::thread::Builder::new()
         .name("ihui-annotation-hover".to_string())
         .spawn(move || {
             let mut hovered = 0u64;
             loop {
-                std::thread::sleep(Duration::from_millis(35));
                 if !OVERLAY_VISIBLE.load(Ordering::SeqCst) {
                     if hovered == 0 {
+                        // 不可见且没有悬停残留:挂起等唤醒,不再每 35ms 醒一次白查。
+                        wait_hover_watch();
                         continue;
                     }
                     hovered = 0;
@@ -459,6 +518,10 @@ fn spawn_hover_watch(app: AppHandle) {
                             );
                         }
                     });
+                    continue;
+                }
+                std::thread::sleep(Duration::from_millis(35));
+                if !OVERLAY_VISIBLE.load(Ordering::SeqCst) {
                     continue;
                 }
                 let Some((cursor_x, cursor_y)) = crate::desktop_cursor_overlay::cursor_position()
@@ -534,6 +597,9 @@ pub fn annotate(params: &Value) -> Result<Value, String> {
             *deadline = Some(Instant::now() + Duration::from_millis(spec_for_main.duration_ms));
         }
         OVERLAY_VISIBLE.store(true, Ordering::SeqCst);
+        // 点亮即作废待执行的空闲回收并叫醒悬停守望线程。
+        IDLE_DESTROY_GEN.fetch_add(1, Ordering::SeqCst);
+        wake_hover_watch();
         let _ = win.set_position(PhysicalPosition::new(vx, vy));
         let _ = win.set_size(PhysicalSize::new(vw as u32, vh as u32));
         let _ = crate::browser_pip_window::apply_pip_window_styles(&win);
@@ -576,6 +642,7 @@ pub fn annotate(params: &Value) -> Result<Value, String> {
                         let _ = win.hide();
                     }
                     OVERLAY_VISIBLE.store(false, Ordering::SeqCst);
+                    schedule_idle_destroy(&app_for_hide_inner);
                 }
             });
         });
@@ -625,6 +692,7 @@ pub fn remove(id: u64) -> Result<Value, String> {
                     set_click_through(&win, true);
                     let _ = win.hide();
                     OVERLAY_VISIBLE.store(false, Ordering::SeqCst);
+                    schedule_idle_destroy(&app_inner);
                 }
             }
         });
@@ -663,6 +731,7 @@ pub fn clear() -> Result<Value, String> {
             );
             set_click_through(&win, true);
             let _ = win.hide();
+            schedule_idle_destroy(&app_for_main);
         }
     });
     Ok(json!({ "ok": true, "cleared": true, "persistent": cleared_persistent }))
