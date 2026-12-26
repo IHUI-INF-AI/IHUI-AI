@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { FilePreview, type ImagePreviewItem } from './FilePreview'
 import { OfficeConvertPreview } from './office-convert-preview'
 import { DelimitedFilePreview } from '@/components/file-preview/delimited-file-preview'
+import { BitablePreview } from './bitable-preview'
 import { PreviewErrorCard, fileNameOf } from '@/components/file-preview/preview-error-card'
 import {
   OFFICE_CONVERT_EXTS,
@@ -30,6 +31,7 @@ import { cn } from '@/lib/utils'
  *                    doc/ppt/odt/odp/ods/rtf 交 `OfficeConvertPreview` 走服务端
  *                    LibreOffice → PDF(不再退化成"不支持 + 下载")
  *  - csv / tsv     → 分隔符表格(与附件富预览同一实现)
+ *  - bitable       → 多维表格只读网格(.ibase 统一办公格式)
  *  - 3d            → `FilePreview` 的 ThreeDViewer
  *  - text          → `FilePreview` 的文本预览(含代码/JSON/网页源码,html 不执行)
  *  - download      → 能力边界卡(保留下载出口,zip 与未知档落此)
@@ -161,6 +163,8 @@ export function UniversalFilePreview({
           className={className}
         />
       )
+    case 'bitable':
+      return <BitablePreview src={src} className={className} />
     case 'three':
       return (
         <FilePreview

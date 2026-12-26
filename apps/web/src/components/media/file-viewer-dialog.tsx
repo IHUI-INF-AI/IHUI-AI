@@ -56,6 +56,10 @@ const XlsxEditPanel = dynamic(() => import('./xlsx-edit-panel').then((m) => m.Xl
 const PptxEditPanel = dynamic(() => import('./pptx-edit-panel').then((m) => m.PptxEditPanel), {
   ssr: false,
 })
+const BitableEditPanel = dynamic(
+  () => import('./bitable-edit-panel').then((m) => m.BitableEditPanel),
+  { ssr: false },
+)
 const MeetingMinutesPanel = dynamic(
   () => import('./meeting-minutes-panel').then((m) => m.MeetingMinutesPanel),
   { ssr: false },
@@ -293,17 +297,23 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
 
   const aiAvailable = !!target && canAnalyzeWithAi(target.name)
   const minutesAvailable = !!target && isMeetingMinutesSource(target.name)
-  /** 统一办公系统的正文编辑入口：Word(.docx) 走段落级写回，PPT(.pptx) 走幻灯片文本写回，表格(xlsx/xls/csv/tsv/ods)走表格编辑面板。 */
+  /** 统一办公系统的正文编辑入口：Word(.docx) 走段落级写回，PPT(.pptx) 走幻灯片文本写回，表格(xlsx/xls/csv/tsv/ods)走表格编辑面板，多维表格(.ibase)走网格编辑面板。 */
   const editableExt = target ? previewExtOf(target.name) : ''
   const canEditDocument =
-    editableExt === 'docx' || editableExt === 'pptx' || isSpreadsheetEditExt(editableExt)
+    editableExt === 'docx' ||
+    editableExt === 'pptx' ||
+    editableExt === 'ibase' ||
+    isSpreadsheetEditExt(editableExt)
   const isSpreadsheetEdit = isSpreadsheetEditExt(editableExt)
   const isPptxEdit = editableExt === 'pptx'
-  const editLabel = isSpreadsheetEdit
-    ? t('editSpreadsheet')
-    : isPptxEdit
-      ? t('editPresentation')
-      : t('editDocument')
+  const isBitableEdit = editableExt === 'ibase'
+  const editLabel = isBitableEdit
+    ? t('editBitable')
+    : isSpreadsheetEdit
+      ? t('editSpreadsheet')
+      : isPptxEdit
+        ? t('editPresentation')
+        : t('editDocument')
 
   const openPrint = async () => {
     if (!blob || !target) return
@@ -630,7 +640,15 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
               />
             </div>
           ) : panel === 'edit' && blob && target ? (
-            isSpreadsheetEditExt(editableExt) ? (
+            isBitableEdit ? (
+              <BitableEditPanel
+                file={blob}
+                name={target.name}
+                collabFileId={target.fileId}
+                onClose={() => setPanel(null)}
+                onSaved={handleEditedSaved}
+              />
+            ) : isSpreadsheetEditExt(editableExt) ? (
               <XlsxEditPanel
                 file={blob}
                 name={target.name}

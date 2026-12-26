@@ -35,6 +35,7 @@ export const UPLOAD_MIME_ALIASES_BY_EXT: Record<string, string[]> = {
   csv: ['text/csv', 'text/plain'],
   tsv: ['text/tab-separated-values', 'text/plain'],
   json: ['application/json', 'text/json', 'text/plain'],
+  ibase: ['application/json', 'text/json', 'text/plain'],
   zip: ['application/zip', 'application/x-zip-compressed'],
   md: ['text/markdown', 'text/plain'],
   markdown: ['text/markdown', 'text/x-markdown', 'text/plain'],
@@ -69,6 +70,7 @@ export const UPLOAD_DOCUMENT_MIME_BY_EXT: Readonly<Record<string, string>> = {
   csv: 'text/csv',
   tsv: 'text/tab-separated-values',
   json: 'application/json',
+  ibase: 'application/json',
   zip: 'application/zip',
   md: 'text/markdown',
   markdown: 'text/markdown',
@@ -137,7 +139,9 @@ export const MIME_BY_EXT: Readonly<Record<string, string>> = {
 
 /** canonical MIME → 首选扩展名(无点;固定首选,避免同名 MIME 的多个扩展名+jitter)。 */
 const EXT_BY_CANONICAL_MIME: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(Object.entries(MIME_BY_EXT).map(([ext, mime]) => [mime.toLowerCase(), ext])),
+  ...Object.fromEntries(
+    Object.entries(MIME_BY_EXT).map(([ext, mime]) => [mime.toLowerCase(), ext]),
+  ),
   'text/plain': 'txt',
   'text/markdown': 'md',
   'image/jpeg': 'jpg',
@@ -169,7 +173,10 @@ export function mimeOfExt(ext: string, fallback = 'application/octet-stream'): s
 }
 
 /** 文件名/路径/URL → canonical MIME;未登记返回 fallback。 */
-export function mimeOfFile(name: string | null | undefined, fallback = 'application/octet-stream'): string {
+export function mimeOfFile(
+  name: string | null | undefined,
+  fallback = 'application/octet-stream',
+): string {
   return mimeOfExt(fileExtOf(name ?? ''), fallback)
 }
 
@@ -180,10 +187,7 @@ export function extOfMime(mime: string | null | undefined): string {
 }
 
 /** 图片档 canonical MIME;非图片档(含未知)返回 fallback。 */
-export function imageMimeOfFile(
-  name: string | null | undefined,
-  fallback = 'image/jpeg',
-): string {
+export function imageMimeOfFile(name: string | null | undefined, fallback = 'image/jpeg'): string {
   const mime = mimeOfFile(name, fallback)
   return mime.startsWith('image/') ? mime : fallback
 }
@@ -191,7 +195,13 @@ export function imageMimeOfFile(
 /** 文本导出用 MIME(统一带 charset=utf-8);未知文本档回退 text/plain。 */
 export function textMimeOfExt(ext: string): string {
   const mime = mimeOfExt(ext, 'text/plain')
-  if (mime.startsWith('text/') || mime === 'application/json' || mime === 'application/x-ndjson' || mime === 'application/xml' || mime === 'application/yaml') {
+  if (
+    mime.startsWith('text/') ||
+    mime === 'application/json' ||
+    mime === 'application/x-ndjson' ||
+    mime === 'application/xml' ||
+    mime === 'application/yaml'
+  ) {
     return `${mime};charset=utf-8`
   }
   return 'text/plain;charset=utf-8'
