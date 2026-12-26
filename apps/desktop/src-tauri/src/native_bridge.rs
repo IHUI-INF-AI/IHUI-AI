@@ -65,6 +65,8 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "default_browser_status",
     "default_browser_register",
     "default_browser_open_settings",
+    // 2026-12-26:通过系统「打开方式」交来的本地文件读取(路径白名单校验在壳侧命令内)。
+    "read_opened_local_file",
 ];
 
 #[derive(Debug, Serialize)]
@@ -115,7 +117,9 @@ mod tests {
         // 2026-12-15:并到 31 项(补 default_browser_status/register/open_settings ——
         // 「设为默认浏览器」从托盘菜单迁到设置页,需要 web 侧能直接调这三条)。
         // 2026-12-24:并到 36 项(补 dock_repair / wallpaper_mode / 模型用量上报 / Skydive 设置读取 / 桌面操控动作)。
-        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "48aca2fe");
+        // 2026-12-26:并到 39 项(补 net_accel_status/enable/disable 三条网络加速开关)。
+        // 2026-12-26:并到 40 项(补 read_opened_local_file,与 web 注册表 DESKTOP_COMMAND_VALUES 逐名一致)。
+        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "f93b5aad");
     }
 
     #[test]

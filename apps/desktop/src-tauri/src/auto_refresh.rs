@@ -1997,18 +1997,21 @@ mod tests {
     }
 
     #[test]
-    fn backend_base_production_window_is_byte_identical_to_legacy_constants() {
-        // 生产薄壳:窗口在任意路径/查询串下都必须得到同一组生产常量(回归保护)
-        for raw in [
-            "https://aizhs.top/",
-            "https://aizhs.top/agents",
-            "https://aizhs.top/agents/abc?x=1#y",
+    fn backend_base_production_window_pins_origin_and_keeps_path() {
+        // 生产窗口:探活与恢复判据固定为线上 origin;前端回跳地址保留当前路径与查询串(不保留 hash)。
+        for (raw, expected_frontend) in [
+            ("https://aizhs.top/", "https://aizhs.top/"),
+            ("https://aizhs.top/agents", "https://aizhs.top/agents"),
+            ("https://aizhs.top/agents/abc?x=1#y", "https://aizhs.top/agents/abc?x=1"),
         ] {
             let url = tauri::Url::parse(raw).unwrap();
             assert_eq!(
                 resolve_backend_base(Some(&url)),
-                BackendBase::default(),
-                "生产窗口 {raw} 必须逐字节等价旧常量"
+                BackendBase {
+                    frontend_url: expected_frontend.to_string(),
+                    ..BackendBase::default()
+                },
+                "生产窗口 {raw} 必须固定线上 origin,并在回跳地址保留路径与查询串"
             );
         }
     }
@@ -2022,9 +2025,12 @@ mod tests {
         assert_eq!(base.frontend_url, "http://localhost:8801/");
         assert_eq!(base.health_url, "http://localhost:8801/api/health");
         assert_eq!(base.origin_prefix, "http://localhost:8801");
-        // 深路径不泄漏进基址
+        // 深路径保留在回跳地址,但不改探活与恢复判据的 origin
         let deep = tauri::Url::parse("http://localhost:8801/agents/abc?x=1").unwrap();
-        assert_eq!(resolve_backend_base(Some(&deep)), base);
+        let deep_base = resolve_backend_base(Some(&deep));
+        assert_eq!(deep_base.frontend_url, "http://localhost:8801/agents/abc?x=1");
+        assert_eq!(deep_base.health_url, base.health_url);
+        assert_eq!(deep_base.origin_prefix, base.origin_prefix);
     }
 
     // ── 代理 bypass 判据(2026-10-15):回环/内网探活永不走系统/env 代理 ──
@@ -2486,8 +2492,11 @@ mod tests {
         assert!(!html.contains("{{"), "占位符必须全部替换");
         assert!(html.contains(outcome.page_reason_label()), "未注入分级原因标签");
         assert!(html.contains(outcome.page_heading()), "未注入分级标题");
-        assert!(html.contains("data-theme=\"light\""), "未注入亮色主题");
-        assert!(html.contains("tone-info"), "未注入状态语义色");
+        assert!(html.contains("<html lang=\"zh-CN\" class=\"light\">"), "未注入亮色主题");
+        assert!(
+            html.contains("<body class=\"font-sans antialiased tone-info\">"),
+            "未注入状态语义色"
+        );
         let detail = outcome.page_detail();
         assert!(html.contains(detail.as_str()), "未注入分级自查说明");
     }
@@ -2497,8 +2506,11 @@ mod tests {
         set_last_probe_outcome(ProbeOutcome::Unreachable);
         let html = render_offline_page("dark");
         assert!(!html.contains("{{"), "暗色页也不能残留占位符");
-        assert!(html.contains("data-theme=\"dark\""), "未注入暗色主题");
-        assert!(html.contains("tone-warn"), "网络未就绪应走警告色");
+        assert!(html.contains("<html lang=\"zh-CN\" class=\"dark\">"), "未注入暗色主题");
+        assert!(
+            html.contains("<body class=\"font-sans antialiased tone-warn\">"),
+            "网络未就绪应走警告色"
+        );
     }
 
     #[test]

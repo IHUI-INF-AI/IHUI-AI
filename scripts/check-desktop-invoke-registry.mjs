@@ -40,7 +40,8 @@ const NATIVE_MANIFEST = 'apps/desktop/src-tauri/src/native_bridge.rs'
 // 预算 35→36;复用 HUD 既有动作入口,不新增高危面。
 // 2026-12-26:增 net_accel_status / net_accel_enable / net_accel_disable(「网络加速 · 8K」本机托管:
 // 查状态/一键开/一键关并还原系统代理),预算 36→39;同属一件事(开关+状态),只动 127.0.0.1 固定端口。
-const BRIDGE_BUDGET = 39
+// 2026-12-26:增 read_opened_local_file(桌面「打开方式」读取本地文件,壳侧白名单校验),预算 39→40。
+const BRIDGE_BUDGET = 40
 
 function gitGrepLines(pattern, paths) {
   try {
@@ -76,7 +77,7 @@ export function readRegistryValues() {
   const src = readWorktreeFile(ROOT, REGISTRY)
   const block = src.split('export const DESKTOP_COMMANDS')[1] ?? ''
   const values = []
-  for (const m of block.matchAll(/\n\s+[A-Za-z0-9_]+:\s*'([a-z0-9_]+)'/g)) {
+  for (const m of block.matchAll(/\n\s+[A-Za-z0-9_]+:\s*['"]([a-z0-9_]+)['"]/g)) {
     values.push(m[1])
   }
   return values
