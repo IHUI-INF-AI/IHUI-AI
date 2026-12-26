@@ -72,7 +72,7 @@ export default function EduLearnHomeworkPage() {
         status: form.status,
       }
       if (editing)
-        return eduApi(`/api/admin/learn/homework/${editing.id}`, {
+        return eduApi(`/api/admin/learn/homework/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -86,7 +86,7 @@ export default function EduLearnHomeworkPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/learn/homework/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`/api/admin/learn/homework/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'learn', 'homework'] })

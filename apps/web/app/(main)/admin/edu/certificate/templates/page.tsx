@@ -63,7 +63,7 @@ export default function EduCertificateTemplatesPage() {
         status: form.status ? 1 : 0,
       }
       if (editing)
-        return eduApi(`/api/admin/certificates/templates/${editing.id}`, {
+        return eduApi(`/api/admin/certificates/templates/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -81,7 +81,7 @@ export default function EduCertificateTemplatesPage() {
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) =>
-      eduApi(`/api/admin/certificates/templates/${id}`, { method: 'DELETE' }),
+      eduApi(`/api/admin/certificates/templates/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'cert', 'templates'] })

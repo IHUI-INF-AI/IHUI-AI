@@ -73,7 +73,7 @@ export default function EduClassPage() {
         businessLine: form.businessLine,
       }
       if (editing)
-        return eduApi(`/api/admin/edu/classes/${editing.id}`, {
+        return eduApi(`/api/admin/edu/classes/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -87,7 +87,7 @@ export default function EduClassPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/edu/classes/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`/api/admin/edu/classes/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'class'] })

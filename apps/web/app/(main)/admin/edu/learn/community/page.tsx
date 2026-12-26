@@ -71,7 +71,7 @@ export default function EduLearnCommunityPage() {
         isPinned: form.isPinned,
       }
       if (editing)
-        return eduApi(`/api/admin/learn/community/${editing.id}`, {
+        return eduApi(`/api/admin/learn/community/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -85,7 +85,7 @@ export default function EduLearnCommunityPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/learn/community/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`/api/admin/learn/community/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'learn', 'community'] })

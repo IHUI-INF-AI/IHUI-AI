@@ -50,7 +50,7 @@ export default function EduStudentLevelsPage() {
         sort: Number(form.sort),
       }
       if (editing)
-        return eduApi(`/api/admin/member-levels/${editing.id}`, {
+        return eduApi(`/api/admin/member-levels/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -64,7 +64,7 @@ export default function EduStudentLevelsPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/member-levels/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`/api/admin/member-levels/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'student', 'levels'] })
