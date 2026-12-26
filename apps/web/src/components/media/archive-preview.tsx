@@ -175,7 +175,9 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
   }
 
   const fileCount = listing.entries.filter((e) => !e.dir).length
-  const previewable = selected?.url && selected.kind !== 'archive' && selected.kind !== 'download'
+  const previewable = !!selected?.url && selected.kind !== 'download'
+  const nestedArchive =
+    !!selected && ['zip', 'tar', 'tgz', 'gz'].includes(selected.ext.toLowerCase())
   return (
     <div className={cn('flex flex-col gap-3 rounded-md bg-muted/20 p-3', className)}>
       <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
@@ -277,12 +279,10 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
                 <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
                   <AlertCircle className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                   <p className="text-body font-medium">
-                    {selected.kind === 'archive'
-                      ? '嵌套压缩包不在此处展开'
-                      : '该条目格式暂不支持在线预览'}
+                    {nestedArchive ? '嵌套压缩包不在此处展开' : '该条目格式暂不支持在线预览'}
                   </p>
                   <p className="text-label text-muted-foreground">
-                    {selected.kind === 'archive'
+                    {nestedArchive
                       ? '请先下载压缩包或该条目到本地，再用智汇AI 单独打开。'
                       : '可以点击右上角“下载此文件”保存到本地，或用桌面端程序尝试打开。'}
                   </p>
