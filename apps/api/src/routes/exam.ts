@@ -218,6 +218,8 @@ const adminRecordsQuerySchema = z.object({
   search: z.string().max(200).optional(),
   paperId: z.uuid().optional(),
   status: z.string().max(20).optional(),
+  // 成绩排名：仅取已交卷/已评分记录，按分数从高到低排序后再分页，避免前端只拿第一页重排导致排名失真
+  ranked: z.enum(['1', 'true']).optional(),
 })
 
 const gradeSubjectiveSchema = z.object({
@@ -2311,6 +2313,7 @@ export const examRoutes: FastifyPluginAsync = async (server) => {
         search: parsed.data.search,
         paperId: parsed.data.paperId,
         status: parsed.data.status,
+        ranked: parsed.data.ranked === '1' || parsed.data.ranked === 'true',
       })
       return reply.send(
         success({

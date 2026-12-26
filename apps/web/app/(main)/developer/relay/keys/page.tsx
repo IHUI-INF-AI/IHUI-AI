@@ -604,7 +604,16 @@ export default function RelayKeysPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => resetMut.mutate(k.id)}
+                        onClick={async () => {
+                          if (
+                            await confirm({
+                              title: t('regenerateConfirm', { name: k.name }),
+                              variant: 'destructive',
+                            })
+                          ) {
+                            resetMut.mutate(k.id)
+                          }
+                        }}
                         disabled={resetMut.isPending}
                       >
                         <RotateCcw className="h-3.5 w-3.5" />

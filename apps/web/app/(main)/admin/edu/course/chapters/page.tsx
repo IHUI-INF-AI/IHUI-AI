@@ -47,8 +47,18 @@ export default function EduCourseChaptersPage() {
 
   const { data: lessonsData } = useQuery({
     queryKey: ['edu', 'course', 'chapters', 'lessons'],
-    queryFn: () =>
-      eduApi<{ list: Lesson[] }>(`/api/admin/learn/lessons${buildQs({ page: 1, pageSize: 100 })}`),
+    queryFn: async () => {
+      const all: Lesson[] = []
+      for (let page = 1; page <= 50; page++) {
+        const d = await eduApi<{ list?: Lesson[]; total?: number }>(
+          `/api/admin/learn/lessons${buildQs({ page, pageSize: 100 })}`,
+        )
+        const rows = d.list ?? []
+        all.push(...rows)
+        if (rows.length < 100 || (d.total && all.length >= d.total)) break
+      }
+      return { list: all }
+    },
   })
   const lessons = lessonsData?.list ?? []
 

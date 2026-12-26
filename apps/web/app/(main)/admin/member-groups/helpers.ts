@@ -13,8 +13,16 @@ export const EMPTY_FORM: GroupForm = { name: '', description: '' }
 export { apiOrThrow as api }
 
 export async function fetchGroups(): Promise<MemberGroup[]> {
-  const data = await apiOrThrow<GroupsListData>('/api/admin/members/groups?pageSize=200')
-  return data.list
+  const all: MemberGroup[] = []
+  for (let page = 1; page <= 50; page++) {
+    const data = await apiOrThrow<GroupsListData>(
+      `/api/admin/members/groups?page=${page}&pageSize=100`,
+    )
+    const rows = data.list ?? []
+    all.push(...rows)
+    if (rows.length < 100 || (data.total && all.length >= data.total)) break
+  }
+  return all
 }
 
 export function groupToForm(item: MemberGroup): GroupForm {

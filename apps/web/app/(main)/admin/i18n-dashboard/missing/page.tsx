@@ -15,7 +15,7 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { CHART_BLUE, CHART_AMBER, CHART_VIOLET, CHART_PINK } from '@ihui/design-tokens'
-import { AdminPageContainer, AdminPageTitle, Empty } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle, Empty, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
 interface MissingKey {
@@ -27,7 +27,11 @@ interface MissingKey {
 interface MissingData {
   list: MissingKey[]
   total: number
+  page?: number
+  pageSize?: number
 }
+
+const PAGE_SIZE = 100
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
 const LOCALE_COLORS: Record<string, string> = {
@@ -39,6 +43,7 @@ const LOCALE_COLORS: Record<string, string> = {
 
 export default function I18nMissingPage() {
   const t = useTranslations('admin.i18nDashboard') as unknown as TFn
+  const tdt = useTranslations('dataTable')
   const LOCALES = [
     { value: 'all', label: t('allLanguages') },
     { value: 'en', label: 'English' },
@@ -47,12 +52,13 @@ export default function I18nMissingPage() {
     { value: 'zh-TW', label: '繁體中文' },
   ]
   const [locale, setLocale] = React.useState<string>('all')
+  const [page, setPage] = React.useState(1)
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
 
   const { data, isLoading, error, refetch } = useQuery<MissingData>({
-    queryKey: ['i18n', 'missing', locale],
+    queryKey: ['i18n', 'missing', locale, page],
     queryFn: async () => {
-      const qs = new URLSearchParams({ pageSize: '200' })
+      const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
       if (locale !== 'all') qs.set('locale', locale)
       return apiOrThrow<MissingData>(`/api/admin/i18n-dashboard/missing?${qs.toString()}`)
     },
@@ -60,6 +66,12 @@ export default function I18nMissingPage() {
   })
 
   const items = React.useMemo(() => data?.list ?? [], [data])
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  React.useEffect(() => {
+    if (data && page > totalPages) setPage(totalPages)
+  }, [data, page, totalPages])
 
   const groups = React.useMemo(() => {
     const m = new Map<string, MissingKey[]>()
@@ -99,7 +111,10 @@ export default function I18nMissingPage() {
             <TapTarget
               key={l.value}
               type="button"
-              onClick={() => setLocale(l.value)}
+              onClick={() => {
+                setLocale(l.value)
+                setPage(1)
+              }}
               className={cn(
                 'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
                 locale === l.value
@@ -176,6 +191,17 @@ export default function I18nMissingPage() {
             })}
           </div>
         )}
+        {!isLoading && !error && total > 0 ? (
+          <ListPager
+            summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+            page={page}
+            totalPages={totalPages}
+            onPrev={() => setPage((p) => Math.max(1, p - 1))}
+            onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+            prevLabel={tdt('prevPage')}
+            nextLabel={tdt('nextPage')}
+          />
+        ) : null}
       </div>
     </AdminPageContainer>
   )

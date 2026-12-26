@@ -702,15 +702,20 @@ export async function findAdminExamRecordsRich(opts: {
   search?: string
   paperId?: string
   status?: string
+  ranked?: boolean
 }): Promise<{ list: AdminExamRecordRow[]; total: number }> {
   const conds = []
   if (opts.paperId) conds.push(eq(examRecords.paperId, opts.paperId))
   if (opts.status) conds.push(eq(examRecords.status, opts.status))
+  if (opts.ranked) conds.push(inArray(examRecords.status, ['submitted', 'graded']))
   let where = conds.length ? and(...conds) : undefined
   if (opts.search) {
     const searchCond = sql`${examRecords.userId} IN (SELECT id FROM users WHERE nickname ILIKE ${asContainsTerm(opts.search)} OR phone ILIKE ${asContainsTerm(opts.search)})`
     where = where ? and(where, searchCond) : searchCond
   }
+  const orderBy = opts.ranked
+    ? [desc(examRecords.score), asc(examRecords.submittedAt), desc(examRecords.createdAt)]
+    : [desc(examRecords.createdAt)]
   const [rows, totalRows] = await Promise.all([
     db
       .select({
@@ -722,7 +727,7 @@ export async function findAdminExamRecordsRich(opts: {
       .innerJoin(examPapers, eq(examRecords.paperId, examPapers.id))
       .leftJoin(users, eq(examRecords.userId, users.id))
       .where(where)
-      .orderBy(desc(examRecords.createdAt))
+      .orderBy(...orderBy)
       .limit(opts.pageSize)
       .offset((opts.page - 1) * opts.pageSize),
     db

@@ -211,9 +211,10 @@ export const i18nDashboardRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.get<{
-    Querystring: { locale?: string; pageSize?: number }
+    Querystring: { locale?: string; page?: number; pageSize?: number }
   }>('/i18n-dashboard/missing', async (request, reply) => {
     const locale = request.query.locale ?? 'all'
+    const page = Math.max(Math.floor(request.query.page ?? 1), 1)
     const pageSize = Math.min(Math.max(request.query.pageSize ?? 200, 1), 1000)
     if (locale !== 'all' && !SUPPORTED_LOCALES.includes(locale)) {
       return reply.status(400).send(error(400, '不支持的语言代码'))
@@ -235,8 +236,8 @@ export const i18nDashboardRoutes: FastifyPluginAsync = async (server) => {
         }
       }
       list.sort((a, b) => a.namespace.localeCompare(b.namespace) || a.key.localeCompare(b.key))
-      const paged = list.slice(0, pageSize)
-      return reply.send(success({ list: paged, total: list.length }))
+      const paged = list.slice((page - 1) * pageSize, page * pageSize)
+      return reply.send(success({ list: paged, total: list.length, page, pageSize }))
     } catch (e) {
       const message = (e as Error).message || '加载缺失列表失败'
       return reply.status(500).send(error(500, message))

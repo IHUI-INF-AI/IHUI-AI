@@ -49,11 +49,19 @@ export function PaymentRecordDialog({ open, onClose }: Props) {
     queryKey: ['edu-ai-management', 'student-roster', 'payable'],
     enabled: open,
     queryFn: async () => {
-      const r = await eduStudentRoster<{ list: RosterEnrollment[]; total: number }>({
-        page: 1,
-        pageSize: 100,
-      })
-      return unwrapApiResult(r)
+      const all: RosterEnrollment[] = []
+      for (let page = 1; page <= 50; page++) {
+        const data = unwrapApiResult(
+          await eduStudentRoster<{ list?: RosterEnrollment[]; total?: number }>({
+            page,
+            pageSize: 100,
+          }),
+        )
+        const rows = data.list ?? []
+        all.push(...rows)
+        if (rows.length < 100 || (data.total && all.length >= data.total)) break
+      }
+      return { list: all }
     },
   })
   const roster = rosterQuery.data?.list ?? []

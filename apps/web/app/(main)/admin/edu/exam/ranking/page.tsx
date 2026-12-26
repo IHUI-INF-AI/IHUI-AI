@@ -10,9 +10,9 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, Trophy } from 'lucide-react'
-import { eduApi, buildQs, selectClass } from '@/lib/edu'
+import { eduApi, buildQs, fetchAllAdminExamPapers, selectClass } from '@/lib/edu'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, ListPager } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import {
   Button,
@@ -45,50 +45,56 @@ const RANK_BADGE = [
   'bg-orange-700/15 text-orange-700 dark:text-orange-400',
 ]
 
+const PAGE_SIZE = 20
+
 export default function EduExamRankingPage() {
   const t = useTranslations('admin.edu.exam.ranking')
+  const tdt = useTranslations('dataTable')
   const [paperId, setPaperId] = React.useState('')
+  const [page, setPage] = React.useState(1)
 
   const { data: papersData } = useQuery({
     queryKey: ['edu', 'exam', 'papers', 'all'],
-    queryFn: () => eduApi<{ list: Paper[] }>(`/api/admin/exam/papers?page=1&pageSize=100`),
+    queryFn: () => fetchAllAdminExamPapers<Paper>().then((list) => ({ list })),
   })
   const papers = papersData?.list ?? []
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['edu', 'exam', 'records', 'rank', paperId],
+    queryKey: ['edu', 'exam', 'records', 'rank', paperId, page],
     queryFn: () =>
-      eduApi<{ list: Record[] }>(
-        `/api/admin/exam/records${buildQs({ page: 1, pageSize: 100, paperId })}`,
-      ).then((d) => d.list ?? []),
+      eduApi<{ list: Record[]; total: number }>(
+        `/api/admin/exam/records${buildQs({ ranked: 1, page, pageSize: PAGE_SIZE, paperId })}`,
+      ).then((d) => ({ list: d.list ?? [], total: d.total ?? 0 })),
     enabled: !!paperId,
   })
 
-  const ranked = React.useMemo(() => {
-    const list = (data ?? []).filter((r) => r.status === 'submitted' || r.status === 'graded')
-    return list.sort((a, b) => Number(b.score) - Number(a.score))
-  }, [data])
+  const ranked = data?.list ?? []
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const columns: Column<(typeof ranked)[number]>[] = [
     {
       key: 'c1',
       title: t('colRank'),
-      render: (_r, idx) => (
-        <>
-          {idx < 3 ? (
-            <span
-              className={cn(
-                'inline-flex h-7 w-7 items-center justify-center rounded-md text-label font-bold',
-                RANK_BADGE[idx],
-              )}
-            >
-              {idx + 1}
-            </span>
-          ) : (
-            <span className="text-body text-muted-foreground">{idx + 1}</span>
-          )}
-        </>
-      ),
+      render: (_r, idx) => {
+        const rank = (page - 1) * PAGE_SIZE + idx + 1
+        return (
+          <>
+            {rank <= 3 ? (
+              <span
+                className={cn(
+                  'inline-flex h-7 w-7 items-center justify-center rounded-md text-label font-bold',
+                  RANK_BADGE[rank - 1],
+                )}
+              >
+                {rank}
+              </span>
+            ) : (
+              <span className="text-body text-muted-foreground">{rank}</span>
+            )}
+          </>
+        )
+      },
     },
     {
       key: 'c2',
@@ -123,7 +129,13 @@ export default function EduExamRankingPage() {
           </Link>
         </Button>
         <div className="w-full max-w-sm">
-          <Select value={paperId} onValueChange={setPaperId}>
+          <Select
+            value={paperId}
+            onValueChange={(value) => {
+              setPaperId(value)
+              setPage(1)
+            }}
+          >
             <SelectTrigger className={selectClass} aria-label={t('selectPaper')}>
               <SelectValue placeholder={t('paperPlaceholder')} />
             </SelectTrigger>
@@ -152,6 +164,17 @@ export default function EduExamRankingPage() {
         }
         rowClassName="hover:bg-muted/30"
       />
+      {paperId && total > 0 ? (
+        <ListPager
+          summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+          page={page}
+          totalPages={totalPages}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+          prevLabel={tdt('prevPage')}
+          nextLabel={tdt('nextPage')}
+        />
+      ) : null}
     </AdminPageContainer>
   )
 }

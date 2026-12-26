@@ -30,6 +30,20 @@ interface PoolUser {
   email: string | null
 }
 
+/** 后台用户池单页上限 100；循环翻页拉全，避免 pageSize=200 被后端拒绝后下拉为空。 */
+async function fetchApproverPool(): Promise<PoolUser[]> {
+  const all: PoolUser[] = []
+  for (let page = 1; page <= 50; page++) {
+    const data = await api<{ list?: PoolUser[]; total?: number }>(
+      `/api/admin/users?page=${page}&pageSize=100`,
+    )
+    const rows = data.list ?? []
+    all.push(...rows)
+    if (rows.length < 100 || (data.total && all.length >= data.total)) break
+  }
+  return all
+}
+
 export function ApproverChain({
   value,
   onChange,
@@ -44,7 +58,7 @@ export function ApproverChain({
 
   const pool = useQuery({
     queryKey: ['admin', 'users', 'approver-pool'],
-    queryFn: () => api<{ list: PoolUser[] }>('/api/admin/users?page=1&pageSize=200'),
+    queryFn: () => fetchApproverPool().then((list) => ({ list })),
     retry: false,
   })
   const users = pool.data?.list ?? []
@@ -134,7 +148,7 @@ export function ApproverSingle({
 }) {
   const pool = useQuery({
     queryKey: ['admin', 'users', 'approver-pool'],
-    queryFn: () => api<{ list: PoolUser[] }>('/api/admin/users?page=1&pageSize=200'),
+    queryFn: () => fetchApproverPool().then((list) => ({ list })),
     retry: false,
   })
   const users = pool.data?.list ?? []
