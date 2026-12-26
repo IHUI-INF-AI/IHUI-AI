@@ -11,6 +11,12 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { checkMarketingRange, isInScope } from '../check-marketing-visual-language.mjs';
+import {
+  INTENTIONAL_FILE_DELETION_FILE,
+  judgeResurrection,
+  normalizeNoticePath,
+  parseFileDeletionNotices,
+} from './intentional-file-deletion.mjs';
 
 const REQUIRE = createRequire(import.meta.url);
 const TS = REQUIRE('typescript');
@@ -648,6 +654,57 @@ async function checkMigrationJournal(snap, errors) {
   }
 }
 
+function checkDeletionResurrection({ changed, diffBase, newrev, cwd, env, errors, stats }) {
+  const readLedger = (rev) => {
+    try {
+      return git(['show', `${rev}:${INTENTIONAL_FILE_DELETION_FILE}`], { cwd, env });
+    } catch {
+      return null;
+    }
+  };
+  let ledgerText = readLedger(newrev);
+  if (ledgerText === null) {
+    // 台账此前存在、这次被删 ⇒ 不接受「删掉判据来绕过判据」。
+    if (diffBase && readLedger(diffBase) !== null) {
+      errors.push(`防复活台账 ${INTENTIONAL_FILE_DELETION_FILE} 被删除 ⇒ 拒绝推送(判据不得被删掉后绕行)`);
+    }
+    return;
+  }
+  const notices = parseFileDeletionNotices(ledgerText);
+  if (notices.broken) {
+    errors.push(`防复活台账坏档,无法判定回潮 ⇒ 拒绝推送:${notices.broken}`);
+    return;
+  }
+  const addedPaths = changed.filter(({ status }) => status === 'A').map(({ file }) => file);
+  const judged = judgeResurrection({ notices, addedPaths });
+  if (judged.verdict === 'resurrected') {
+    stats.resurrected = (stats.resurrected || 0) + judged.hits.length;
+    for (const hit of judged.hits) {
+      errors.push(
+        `回潮拦截:${hit.path} 已在防复活台账登记为有意删除(${hit.entry.reason}${hit.entry.until ? `,有效期至 ${hit.entry.until}` : ''});确需恢复请先执行 --revoke-deletion 撤回通知书`,
+      );
+    }
+  } else if (judged.verdict === 'undetermined') {
+    errors.push(`防复活台账判定未定 ⇒ 拒绝推送:${judged.why || '未知原因'}`);
+  }
+  // 删除必须记账:本次推送新增的删除(相对旧主线为 D)必须已在台账登记。
+  // 只判本次推送的删除面 —— 裸仓与开发仓的浅克隆历史长度不同,全历史扫描会把
+  // 浅仓历史外的旧删除算成缺账;逐次推送累加才能保证台账永不断档。
+  const ledgerPaths = new Set(notices.entries.map((e) => normalizeNoticePath(e.path)).filter(Boolean));
+  const deletedInPush = changed
+    .filter(({ status }) => status === 'D')
+    .map(({ file }) => normalizeNoticePath(file))
+    .filter(Boolean);
+  const missing = [...new Set(deletedInPush)].filter((p) => !ledgerPaths.has(p));
+  if (missing.length > 0) {
+    stats.ledgerMissing = missing.length;
+    const sample = missing.slice(0, 12).join('、');
+    errors.push(
+      `本次推送删除 ${missing.length} 个文件但未登记防复活台账(删除必须记账,否则下次整工作区快照会把它们带回来):${sample}${missing.length > 12 ? ' 等' : ''};请运行 node scripts/heal-worktree-tracked.mjs --declare-deletion <路径> --reason <原因≥10字> 补登记后重推`,
+    );
+  }
+}
+
 export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev, newrev, ref }) {
   const errors = [];
   const stats = { changed: 0, code: 0, removedExports: 0 };
@@ -698,6 +755,10 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
       }
     }
   }
+  // 2026-12-26 立(回潮根治):推送接收端的防复活硬门 —— 客户端 --no-verify 跳不过。
+  // ① 新增路径命中防复活台账 ⇒ 拒;② 历史删除且当前不在树的路径必须全部在台账里,
+  // 缺少登记(删除未记账)同样拒 —— 失效方向是多要一次定向说明,不是放回潮。
+  checkDeletionResurrection({ changed, diffBase, newrev, cwd, env, errors, stats });
   const snap = new Snapshot({ cwd, env, newrev, oldrev: diffBase || null });
   const removedEntries = [];
   try {
