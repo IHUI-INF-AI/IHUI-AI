@@ -8,6 +8,7 @@ export const CANVAS_SCHEMA_VERSION = 1 as const
 export const CANVAS_SURFACE_NODE_TYPE = 'surface:screen'
 export const CANVAS_STYLE_NODE_TYPE = 'style:theme'
 export const CANVAS_ACTION_NODE_TYPE = 'action:invoke'
+export const CANVAS_FILE_NODE_TYPE = 'file:asset'
 
 export const CANVAS_MIN_ZOOM = 0.15
 export const CANVAS_MAX_ZOOM = 2.5

@@ -6,6 +6,7 @@ import type { CanvasConfigFieldSpec, CanvasNodeCategory, CanvasPortSpec } from '
 import { CANVAS_FUNCTION_ACTIONS } from './actions'
 import {
   CANVAS_ACTION_NODE_TYPE,
+  CANVAS_FILE_NODE_TYPE,
   CANVAS_STYLE_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
 } from './constants'
@@ -203,6 +204,35 @@ const MEDIA_NODE_SPECS: readonly CanvasNodeSpec[] = [
     minHeight: 110,
     acceptsInput: true,
     producesOutput: true,
+  },
+  {
+    type: CANVAS_FILE_NODE_TYPE,
+    category: 'media',
+    label: '文件',
+    description:
+      '上传文件或绑定地址;复用统一文件查看器打开、预览、AI 解读、修订、编辑与下载(文档/PDF/Office/表格/压缩包/3D/字体/图片音视频等,其他格式可下载)',
+    group: '创作节点',
+    defaultWidth: 340,
+    defaultHeight: 260,
+    minWidth: 220,
+    minHeight: 160,
+    acceptsInput: true,
+    producesOutput: true,
+    configFields: [
+      {
+        key: 'url',
+        label: '文件地址',
+        kind: 'text',
+        placeholder: '/uploads/... 或 https://...',
+      },
+      { key: 'filename', label: '文件名', kind: 'text', placeholder: '例如 年度报告.pdf' },
+      {
+        key: 'mimeType',
+        label: '文件类型',
+        kind: 'text',
+        placeholder: '例如 application/pdf',
+      },
+    ],
   },
   {
     type: 'script',

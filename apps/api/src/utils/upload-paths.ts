@@ -21,7 +21,8 @@
  * 注意:这里不猜仓库根。`import.meta.url` 推导在 tsx/打包两种形态下不一致,
  * 猜错会把文件写到代码目录里;宁可要求部署侧显式给绝对路径(见 .env 与 .env.example)。
  */
-import { join, resolve, sep } from 'node:path'
+import { existsSync } from 'node:fs'
+import { basename, join, resolve, sep } from 'node:path'
 
 /** uploads 根目录(UPLOAD_DIR 的语义就是这个,不是 public 目录) */
 export function uploadsRoot(): string {
@@ -72,5 +73,21 @@ export function publicUploadPathForUrl(url: string): string | null {
   const full = resolve(root, rel)
   if (full === root || !full.startsWith(root + sep)) return null
   return full
+}
+
+/**
+ * 按上传 URL(`/uploads/<name>` 或任意域名同路径)定位真实落盘文件:
+ * 先查公开目录,再按 basename 查私有目录(上传表单/旧记录可能落私有目录)。
+ * 仅允许 `/uploads/` 前缀,绝不接受任意本机路径;未命中返回 null。
+ * 供文件路由与画布 read_file 动作共用,禁止各自再拼一份目录。
+ */
+export function resolveUploadedDiskPath(urlOrPath: string): string | null {
+  const publicPath = publicUploadPathForUrl(urlOrPath)
+  if (!publicPath) return null
+  const candidates = [publicPath, join(privateUploadsDir(), basename(publicPath))]
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate
+  }
+  return null
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -7,6 +7,9 @@
  *
  * API 路由 `/api/agent-canvas/ai/action` 的 action 枚举、画布「功能调用」节点的下拉项、
  * 能力目录里的「功能动作」都从这里取,新增动作只改这一张表。
+ *
+ * `read_file` 需要服务端读取上传文件并提取正文,只能在 API / AI 对话里调用,
+ * 不进入纯前端同步执行的「功能调用」节点下拉(见 CANVAS_FUNCTION_ACTIONS)。
  */
 
 export const CANVAS_AI_ACTION_IDS = [
@@ -21,7 +24,11 @@ export const CANVAS_AI_ACTION_IDS = [
   'apply',
   'undo',
   'duplicate',
+  'read_file',
 ] as const
+
+/** 仅服务端异步执行、不能放进画布「功能调用」节点的动作 */
+export const CANVAS_AI_ASYNC_ACTION_IDS = ['read_file'] as const
 
 export type CanvasAiActionId = (typeof CANVAS_AI_ACTION_IDS)[number]
 
