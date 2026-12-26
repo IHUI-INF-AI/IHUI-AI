@@ -1801,7 +1801,7 @@ function buildSlideRewriteMessages(
     '原要点：',
     ...pointLines,
     `补充要求：${input.instruction || '保留原意'}`,
-    '请直接给出改写后的标题和要点。',
+    '请直接给出改写后的标题和要点，不要添加原标题与原要点中没有的年份、数字、人名或结论。',
   ]
   return [
     {
@@ -1809,6 +1809,7 @@ function buildSlideRewriteMessages(
       content: [
         '你是幻灯片编辑助手，帮用户优化当前页的标题和要点，保留原意。',
         `风格：${SLIDE_REWRITE_TONE_GUIDE[input.tone]}。`,
+        '只能使用原标题与原要点中的事实，不要编造原文未提供的年份、数字、人名或结论。',
       ].join('\n'),
     },
     {
@@ -2110,6 +2111,7 @@ function matchMinutesSection(line: string): MinutesSection | null {
 function isMinutesPlaceholder(value: string): boolean {
   const text = plainInline(value).replace(/[。.!！？?\s]/g, '')
   if (!text) return true
+  if (/^[-—–_*·•=~]{2,}$/.test(text)) return true
   if (/^(?:无|暂无|没有|暂无其他|无其他|不适用|略)$/.test(text)) return true
   if (/^(?:本次|会议)?(?:暂无|无|没有)(?:相关|其他|明确)?(?:风险|待确认)/.test(text)) return true
   return (
@@ -2267,6 +2269,7 @@ function parseMinutesMarkdown(raw: string, fallbackTitle: string): MeetingMinute
     if (!line) continue
     if (/^```/.test(line)) continue
     if (/^>/.test(line)) continue
+    if (/^(?:[-*_—–]\s*){3,}$/.test(line)) continue
     if (isOfficeChatter(plainInline(line))) break
     const nextSection = matchMinutesSection(line)
     if (nextSection) {
@@ -2347,8 +2350,7 @@ function parseMinutesMarkdown(raw: string, fallbackTitle: string): MeetingMinute
         if (cells.length >= 2) {
           const task = cells[tableColumns ? tableColumns.task : 0] ?? ''
           const owner = cells[tableColumns ? tableColumns.owner : 1] ?? ''
-          const due =
-            tableColumns && tableColumns.due >= 0 ? (cells[tableColumns.due] ?? '') : ''
+          const due = tableColumns && tableColumns.due >= 0 ? (cells[tableColumns.due] ?? '') : ''
           if (task && !isMinutesPlaceholder(task)) {
             actionItems.push({
               task: task.slice(0, MINUTES_TASK_CHARS),
