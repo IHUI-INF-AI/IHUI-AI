@@ -36,7 +36,7 @@ use windows::Win32::Graphics::Gdi::ClientToScreen;
 #[cfg(target_os = "windows")]
 use windows::Win32::Graphics::Gdi::{
     CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, RedrawWindow, SetWindowRgn,
-    HGDIOBJ, RGN_OR, RDW_ALLCHILDREN, RDW_FRAME, RDW_INVALIDATE,
+    HGDIOBJ, RGN_DIFF, RGN_OR, RDW_ALLCHILDREN, RDW_FRAME, RDW_INVALIDATE,
     RDW_UPDATENOW,
 };
 #[cfg(target_os = "windows")]
@@ -12033,6 +12033,48 @@ static DOCK_HIDDEN: AtomicBool = AtomicBool::new(false);
 /// 与 DOCK_HIDDEN 分开：周期性容器实测会清掉 DOCK_HIDDEN，但弹层期间不能再把
 /// 子 WebView 顶回前台盖住弹层。
 static DOCK_PAGE_HIDDEN: AtomicBool = AtomicBool::new(false);
+/// 盖在停靠宿主之上的 HTML 浮层矩形（[x, y, width, height]，主 WebView2 视口 CSS px）。
+/// 原生 WebView2 是独立子窗，压不进 DOM 的 z-index 排序；落位时用窗口区域把这些矩形
+/// 从宿主里减掉，主界面的菜单/弹窗/AI 浮窗就能正常显示在原生页之上，而不是被盖住。
+static DOCK_OCCLUDERS: Mutex<Vec<[f64; 4]>> = Mutex::new(Vec::new());
+
+fn normalize_occluders(list: Vec<[f64; 4]>) -> Vec<[f64; 4]> {
+    let mut out: Vec<[f64; 4]> = list
+        .into_iter()
+        .filter(|o| o.iter().all(|v| v.is_finite()) && o[2] > 0.5 && o[3] > 0.5)
+        .map(|o| {
+            [
+                (o[0] * 10.0).round() / 10.0,
+                (o[1] * 10.0).round() / 10.0,
+                (o[2] * 10.0).round() / 10.0,
+                (o[3] * 10.0).round() / 10.0,
+            ]
+        })
+        .collect();
+    out.sort_by(|a, b| {
+        a[1]
+            .partial_cmp(&b[1])
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a[0].partial_cmp(&b[0]).unwrap_or(std::cmp::Ordering::Equal))
+    });
+    out.dedup();
+    out.truncate(16);
+    out
+}
+
+fn store_dock_occluders(list: Option<Vec<[f64; 4]>>) {
+    if let Ok(mut guard) = DOCK_OCCLUDERS.lock() {
+        *guard = normalize_occluders(list.unwrap_or_default());
+    }
+}
+
+fn dock_occluders_snapshot() -> Vec<[f64; 4]> {
+    DOCK_OCCLUDERS
+        .lock()
+        .map(|guard| guard.clone())
+        .unwrap_or_default()
+}
+
 /// 原生停靠页是否已经拿到过一份可信几何（主 WebView2 实测或前端有效上报）。
 /// 建窗瞬间先隐藏宿位，等第一份可信几何回来再揭幕：否则宿位会按默认矩形
 /// 先闪一下，再被真实容器矩形拉回去，用户看到的就是"刚打开就漂一下"。
@@ -12051,7 +12093,7 @@ static LAST_ZOOM_BY_LABEL: Mutex<Option<HashMap<String, u64>>> = Mutex::new(None
 /// 2026-12-17 对标 Chrome（运行时流畅度）：拖分隔条时前端 ResizeObserver、400ms 实测环、
 /// 1.5s 看门狗会把同一份矩形反复送进来。三者都没变就直接返回，不再重复
 /// SetWindowSubclass + SetWindowPos(FRAMECHANGED) + CreateRoundRectRgn + set_size + eval。
-static LAST_APPLIED_BOUNDS: Mutex<Option<HashMap<String, (DockRect, bool, isize)>>> =
+static LAST_APPLIED_BOUNDS: Mutex<Option<HashMap<String, (DockRect, bool, isize, Vec<[f64; 4]>, f64)>>> =
     Mutex::new(None);
 
 /// 直接改过宿位显隐（hide_host / show_only / page_visible）后清掉去重记录，
@@ -12552,18 +12594,16 @@ fn clamp_to_main_client(app: &AppHandle, rect: DockRect) -> DockRect {
     if main_w < 80.0 || main_h < 80.0 {
         return rect;
     }
-    let x = rect.x.max(0.0);
-    let y = rect.y.max(0.0);
-    // 右缘/下缘都收到客户区内侧同一条预留间距(DOCK_RIGHT_GAP 8px)，与工作区
-    // 卡片 `pr-2`/`bottom-2` 一致。只信上报矩形会在旧 chunk 或测量瞬时把页面
-    // 顶到窗口边框，这里做最后一道硬约束，任何窗口尺寸下都保留 8px。
-    let right_limit = main_w - DOCK_RIGHT_GAP;
-    let bottom_limit = main_h - DOCK_RIGHT_GAP;
+    // 只做「不越出主窗客户区」的安全钳制，不再额外扣 8px：
+    // 工作区卡片的 8px 留白已经由前端宿主矩形自己带（停靠/浮窗/全屏三档各有各的边距），
+    // 这里再扣一刀会把全屏档和浮窗档硬生生缩出一圈缝隙，位置也对不上 DOM 容器。
+    let x = rect.x.clamp(0.0, (main_w - 80.0).max(0.0));
+    let y = rect.y.clamp(0.0, (main_h - 80.0).max(0.0));
     DockRect {
         x,
         y,
-        width: rect.width.min((right_limit - x).max(80.0)),
-        height: rect.height.min((bottom_limit - y).max(80.0)),
+        width: rect.width.min((main_w - x).max(1.0)),
+        height: rect.height.min((main_h - y).max(1.0)),
     }
 }
 
@@ -12673,12 +12713,19 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: 
             .and_then(|h| h.hwnd().ok())
             .map(|h| h.0 as isize)
             .unwrap_or(0);
+        let occluders_key = dock_occluders_snapshot();
+        let radius_key = DOCK_CORNER_RADIUS
+            .lock()
+            .map(|r| *r)
+            .unwrap_or(12.0);
         let mut guard = LAST_APPLIED_BOUNDS.lock().unwrap_or_else(|e| e.into_inner());
         let map = guard.get_or_insert_with(HashMap::new);
         let label = tab_label(id);
-        if let Some((prev, prev_show, prev_hwnd)) = map.get(&label) {
+        if let Some((prev, prev_show, prev_hwnd, prev_occ, prev_radius)) = map.get(&label) {
             if *prev_show == show
                 && *prev_hwnd == hwnd_key
+                && (prev_radius - radius_key).abs() <= 0.01
+                && *prev_occ == occluders_key
                 && (prev.x - rect.x).abs() <= 0.5
                 && (prev.y - rect.y).abs() <= 0.5
                 && (prev.width - rect.width).abs() <= 0.5
@@ -12687,7 +12734,7 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: 
                 return;
             }
         }
-        map.insert(label, (rect, show, hwnd_key));
+        map.insert(label, (rect, show, hwnd_key, occluders_key, radius_key));
     }
     if let Some(host) = app.get_window(&host_label(id)) {
         place_host(app, &host, rect, show);
@@ -12823,10 +12870,12 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool)
     let _ = unsafe { GetWindowRect(host_hwnd, &mut wr) };
     let _ = unsafe { GetClientRect(host_hwnd, &mut cr) };
     let _ = unsafe { ClientToScreen(host_hwnd, &mut origin) };
-    let frame_left = origin.x - wr.left;
-    let frame_top = origin.y - wr.top;
-    let frame_w = (wr.right - wr.left) - cr.right;
-    let frame_h = (wr.bottom - wr.top) - cr.bottom;
+    // 防御性夹取：宿主窗已是 WS_CHILD + WM_NCCALCSIZE=0，正常 frame 应为 0；
+    // 偶发读到窗口样式切换瞬间的旧矩形也不能把补偿放大成几十像素让宿主越摆越偏。
+    let frame_left = (origin.x - wr.left).clamp(0, 32);
+    let frame_top = (origin.y - wr.top).clamp(0, 32);
+    let frame_w = ((wr.right - wr.left) - cr.right).clamp(0, 32);
+    let frame_h = ((wr.bottom - wr.top) - cr.bottom).clamp(0, 32);
     let x = (rect.x * scale).round() as i32 - frame_left;
     let y = (rect.y * scale).round() as i32 - frame_top;
     let w = (rect.width * scale).round().max(1.0) as i32 + frame_w;
@@ -12876,23 +12925,40 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool)
             flags,
         );
         // 圆角必须和工作区卡片（rounded-xl，12px）同心，不能各自算一套：
-        // 前端有实测值就用实测值，没有（旧前端）就按卡片默认 12px。
+        // 前端有实测值就用实测值；全屏档 rounded-none 传 0 时保持直角。
         let css_radius = DOCK_CORNER_RADIUS
             .lock()
-            .map(|r| if *r > 0.0 { *r } else { 12.0 })
+            .map(|r| r.clamp(0.0, 24.0))
             .unwrap_or(12.0);
-        let radius = (css_radius * scale).round().max(2.0) as i32;
+        let radius = (css_radius * scale).round().max(0.0) as i32;
         let mut client = Default::default();
         let _ = GetClientRect(host_hwnd, &mut client);
         let (cw, ch) = (client.right, client.bottom);
-        if cw > radius * 2 && ch > radius * 2 {
-            // 上沿（地址栏下）直角；底部两个角与卡片圆弧完全重合（左右对称），
-            // 页面四周不再外扩到窗口边，所以角上不会露出一块方形色块。
-            let full = CreateRoundRectRgn(0, 0, cw + 1, ch + 1, radius * 2, radius * 2);
-            let top = CreateRectRgn(0, 0, cw + 1, ch - radius);
-            let _ = CombineRgn(Some(full), Some(full), Some(top), RGN_OR);
-            let _ = DeleteObject(HGDIOBJ::from(top));
-            let _ = SetWindowRgn(host_hwnd, Some(full), true);
+        if cw > 2 && ch > 2 {
+            let region = if radius > 0 && cw > radius * 2 && ch > radius * 2 {
+                // 上沿（地址栏下）直角；底部两个角与卡片圆弧完全重合（左右对称）。
+                let full = CreateRoundRectRgn(0, 0, cw + 1, ch + 1, radius * 2, radius * 2);
+                let top = CreateRectRgn(0, 0, cw + 1, ch - radius);
+                let _ = CombineRgn(Some(full), Some(full), Some(top), RGN_OR);
+                let _ = DeleteObject(HGDIOBJ::from(top));
+                full
+            } else {
+                CreateRectRgn(0, 0, cw + 1, ch + 1)
+            };
+            // 原生子窗永远排在主 WebView2 之上；把被 HTML 弹层/浮窗盖住的矩形从
+            // 窗口区域里减掉，让主 WebView2 的 DOM 浮层显示出来，而不是被网页压住。
+            for occ in dock_occluders_snapshot() {
+                let l = (((occ[0] - rect.x) * scale).floor() as i32).clamp(0, cw);
+                let t = (((occ[1] - rect.y) * scale).floor() as i32).clamp(0, ch);
+                let r = (((occ[0] + occ[2] - rect.x) * scale).ceil() as i32).clamp(0, cw);
+                let b = (((occ[1] + occ[3] - rect.y) * scale).ceil() as i32).clamp(0, ch);
+                if r > l && b > t {
+                    let hole = CreateRectRgn(l, t, r + 1, b + 1);
+                    let _ = CombineRgn(Some(region), Some(region), Some(hole), RGN_DIFF);
+                    let _ = DeleteObject(HGDIOBJ::from(hole));
+                }
+            }
+            let _ = SetWindowRgn(host_hwnd, Some(region), true);
         } else {
             let _ = SetWindowRgn(host_hwnd, None, true);
         }
@@ -12962,12 +13028,16 @@ const DOCK_MEASURE_JS: &str = r#"
 (function () {
   __ihuiDockMeasure = function () {
   try {
+    // 新前端（2026-12-27 起）由 apps/web/src/lib/dock-browser-layout.ts 单源测量宿主矩形
+    // 并用 embedded_browser_dock_bounds 回传；这份页内实测环只在旧前端上线时兜底。
+    // 双源同时写几何必然打架（此前 5 套缝补逻辑互相覆盖，页面来回漂），所以无脑让位。
+    if (window.__ihuiDockLayoutOwnedByFrontend) return;
     var styleId = 'ihui-dock-zero-padding';
     var style = document.getElementById(styleId);
     if (!style) {
       style = document.createElement('style');
       style.id = styleId;
-      style.textContent = '.work-panel-content:has([data-ihui-dock-host]){position:relative!important;padding:0!important;border-radius:12px!important;overflow:hidden!important;}.ihui-dock-corner-mask{position:absolute!important;inset:0!important;pointer-events:none!important;z-index:20!important;background:radial-gradient(circle at 0 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top left/12px 12px no-repeat,radial-gradient(circle at 100% 0,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) top right/12px 12px no-repeat,radial-gradient(circle at 0 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom left/12px 12px no-repeat,radial-gradient(circle at 100% 100%,transparent 11px,var(--ihui-dock-mask,#17171a) 11.5px) bottom right/12px 12px no-repeat!important;}[data-ihui-dock-host]{width:100%!important;height:100%!important;}';
+      style.textContent = '.work-panel-content:has([data-ihui-dock-host]){position:relative!important;padding:0!important;border-radius:12px!important;overflow:hidden!important;}[data-ihui-dock-host]{width:100%!important;height:100%!important;}';
       (document.head || document.documentElement).appendChild(style);
     }
     var shellStyle = document.getElementById('ihui-shell-hide-scrollbar');
@@ -12977,14 +13047,8 @@ const DOCK_MEASURE_JS: &str = r#"
       shellStyle.textContent = '*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*{scrollbar-width:none!important;-ms-overflow-style:none!important;}html,body,#__next{overflow:hidden!important;}';
       (document.head || document.documentElement).appendChild(shellStyle);
     }
-    // 2026-12-17 对标 Chrome（空闲零唤醒）：隐藏态 / 几何没变时不再每 400ms 打一次 IPC。
-    // 同一结论 1.2s 内只上报一次（原生侧 MEASURED_FRESH=2.5s 的新鲜窗口仍然保得住）；
-    // 调试明细（两次 elementFromPoint + ai-panel 矩形 + 拼串）只在真需要时由 devtools 看，
-    // 实测环里不再逐拍做 —— 那是每 400ms 的额外命中测试 + 强制布局。
     var report = function (payload, sig) {
       if (!window.__TAURI_INTERNALS__ || !window.__TAURI_INTERNALS__.invoke) return;
-      // 2026-12-26 隐藏态零重复 IPC：同一个「隐藏」结论只回传一次，直到下一次真实宿位测量
-      // 把闩锁解开（此前兜底环每 ~2s 重发一遍，原生侧每次都得重扫全部后台标签）。
       if (sig === 'h') {
         if (__ihuiDockHiddenSent) return;
         __ihuiDockHiddenSent = true;
@@ -13000,18 +13064,10 @@ const DOCK_MEASURE_JS: &str = r#"
       } catch (e) {}
     };
     var reportHidden = function () {
-      report({ x: 0, y: 0, width: 0, height: 0, dock: false }, 'h');
+      report({ x: 0, y: 0, width: 0, height: 0, dock: false, radius: 12 }, 'h');
     };
-    // 2026-12-17 对标 Chrome（隐藏零唤醒）：窗口最小化/托盘（document.hidden）时不做任何
-    // DOM 读取与几何计算，只维持隐藏上报（同结论 1.2s 去重），回到前台立即恢复实测。
     if (document.hidden) { reportHidden(); return; }
-    // 没有宿位（面板收起 / 不是停靠浏览器）：一次 querySelector 判空就返回，
-    // 不再 slice 整份 NodeList、也不再逐个量矩形。
-    if (!document.querySelector('[data-ihui-dock-host]')) { reportHidden(); return; }
     var hosts = Array.prototype.slice.call(document.querySelectorAll('[data-ihui-dock-host]'));
-    // 2026-12-17 对标 Chrome（事件驱动取代纯轮询）：给每个宿位挂 ResizeObserver，
-    // 拖分隔条 / 拉窗口 / 面板展开收起时按帧合并（rAF）立刻实测回传，不再干等 400ms 定时环
-    // （此前拖分隔条时原生页最多滞后 400ms 才跟上，手感就是"卡"）。定时环降频为兜底。
     if (typeof ResizeObserver === 'function') {
       if (!__ihuiDockRo) {
         __ihuiDockRo = new ResizeObserver(function () {
@@ -13030,145 +13086,90 @@ const DOCK_MEASURE_JS: &str = r#"
         }
       }
     }
-    var best = null, bestArea = 0;
+    // 选中「可见面积最大」的宿主，与前端单源口径一致（不再全局拿 panel 手算）。
+    var best = null, bestArea = 0, bestRect = null;
     for (var i = 0; i < hosts.length; i++) {
-      var r = hosts[i].getBoundingClientRect();
-      if (r.width < 80 || r.height < 80) continue;
-      if (r.right <= 0 || r.bottom <= 0) continue;
-      var area = r.width * r.height;
-      if (area > bestArea) { bestArea = area; best = hosts[i]; }
+      var hostEl = hosts[i];
+      if (!hostEl.isConnected) continue;
+      var hr = hostEl.getBoundingClientRect();
+      if (hr.width < 80 || hr.height < 80) continue;
+      if (hr.right <= 0 || hr.bottom <= 0) continue;
+      var hcs = getComputedStyle(hostEl);
+      if (hcs.display === 'none' || hcs.visibility === 'hidden' || parseFloat(hcs.opacity || '1') === 0) continue;
+      var area = hr.width * hr.height;
+      if (area > bestArea) { bestArea = area; best = hostEl; bestRect = hr; }
     }
-    if (!best) {
-      // 工作区被折叠/宿位不可见：通知原生层把页面收起来，不能让原生页留在旧位置
-      // 盖住已经变大的 AI 面板（这就是“缩小/折叠工作区后页面不跟着变”的根因）。
-      reportHidden();
-      return;
-    }
-    var hostRect = best.getBoundingClientRect();
-    var panel = best.closest ? best.closest('[data-testid="web-work-panel"]') : null;
-    if (!panel) panel = document.querySelector('[data-testid="web-work-panel"]');
-    if (!panel) return;
-    // 停靠档面板和工作区卡片必须共用同一条右留白：卡片的右 8px 来自 MainShell 的
-    // pr-2，面板却是 absolute inset-x-0 直接铺到窗口右缘，于是"工作区右侧相对程序
-    // 最右侧的预留间距"整条消失。这里把停靠档（position:absolute）的面板右缘收回到
-    // 同一个 0.5rem，页面跟着容器一起收，卡片里不会出现黑边；full/float 两档不动。
-    try {
-      if (getComputedStyle(panel).position === 'absolute') {
-        panel.style.setProperty('right', '8px', 'important');
-      } else if (panel.style.getPropertyValue('right')) {
-        panel.style.removeProperty('right');
-      }
-    } catch (e) {}
-    var panelRect = panel.getBoundingClientRect();
-    // 面板自身可能被更外层的工作区容器裁剪（左侧边栏/右侧留白都算容器边界），
-    // 所以把面板与全部祖先的可见矩形求交；交出来的才是用户真正看到的工作区。
-    var bounds = {
-      left: panelRect.left,
-      right: panelRect.right,
-      bottom: panelRect.bottom
-    };
-    var clip = panel.parentElement;
+    if (!best) { reportHidden(); return; }
+    var rect = bestRect;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var left = Math.max(0, rect.left), top = Math.max(0, rect.top);
+    var right = Math.min(vw, rect.right), bottom = Math.min(vh, rect.bottom);
+    var clip = best.parentElement;
     while (clip && clip !== document.documentElement) {
-      var cr = clip.getBoundingClientRect();
-      if (cr.width > 0 && cr.height > 0) {
-        if (cr.left > bounds.left) bounds.left = cr.left;
-        if (cr.right < bounds.right) bounds.right = cr.right;
-        if (cr.bottom < bounds.bottom) bounds.bottom = cr.bottom;
+      var ccs = getComputedStyle(clip);
+      if (/(hidden|clip|scroll|auto)/.test(ccs.overflow + ' ' + ccs.overflowX + ' ' + ccs.overflowY)) {
+        var cr = clip.getBoundingClientRect();
+        left = Math.max(left, cr.left);
+        top = Math.max(top, cr.top);
+        right = Math.min(right, cr.right);
+        bottom = Math.min(bottom, cr.bottom);
       }
       clip = clip.parentElement;
     }
-    // 页面区域 = 宿位父容器（WorkPanel 内容区）的边框盒：地址栏/工具条下沿到面板底部
-    // 留白之上、与地址栏左右对齐的那整块内容区（含它自身的内边距，内边距也是这块
-    // 区域的一部分，扣掉会露出一条深色带）。
-    // - 上缘：父容器上沿即工具条下沿；父容器若把工具条也包进去（上沿远高于宿位），
-    //   则退回宿位上沿，绝不盖住地址栏
-    // - 不超出面板可见范围，也不超出主窗
-    // 页面与这块区域完全重合：不再“铺到窗口边”压掉面板底边，也不再只在宿位里
-    // 留出地址栏下的深色带。底部圆角 = 父容器自身的圆角，上角保持直角。
-    var content = best.parentElement || best;
-    var cs = getComputedStyle(content);
-    var cc = content.getBoundingClientRect();
-    var cbl = parseFloat(cs.borderLeftWidth) || 0;
-    var cbt = parseFloat(cs.borderTopWidth) || 0;
-    var cbr = parseFloat(cs.borderRightWidth) || 0;
-    var cbb = parseFloat(cs.borderBottomWidth) || 0;
-    var sx = cc.left + cbl;
-    // 页面 = 容器卡片内容区（边框盒）：上缘取容器自己的上沿（即工具条/地址栏下沿），
-    // 不用宿位占位块的上沿——新 UI 把标签条/地址栏换了排版后，占位块会被内容流往下
-    // 推，页面跟着下移就是"地址栏下面空一条"的根因。
-    var sy = cc.top + cbt;
-    if (sy < bounds.top) sy = bounds.top;
-    // 右/下沿取容器内容区自身的边，再收回面板可见范围：页面与容器严丝合缝，
-    // 卡片到窗口底那条留白是卡片外边距，不归页面。
-    var sright = cc.right - cbr;
-    var sbottom = cc.bottom - cbb;
-    if (sright > bounds.right) sright = bounds.right;
-    if (sbottom > bounds.bottom) sbottom = bounds.bottom;
-    if (sx < bounds.left) sx = bounds.left;
-    // 遮挡裁剪：AI 会话面板等浮层比内容区 z 更高，在 DOM 里盖在宿位上。
-    // 只按面板矩形铺，原生页会钻到浮层底下，只露出右半截（用户看到的就是
-    // “页面偏左钻到工作区外面”）。这里用 elementsFromPoint 逐点实测该坐标
-    // 最上层到底还是不是宿位，把被盖住的四边裁掉，页只填真正露出来的洞。
-    var _hit = function (px, py) {
-      var st = null;
-      try { st = document.elementsFromPoint(px, py); } catch (e) { return true; }
-      if (!st || !st.length) return true;
-      for (var k = 0; k < st.length; k++) {
-        var el = st[k];
-        if (el === best || (best.contains && best.contains(el))) return true;
-        // 停靠浏览器自己的 HTML 浮层（右键菜单/弹层/查找条等）也长在本面板里：
-        // 它们出现时前端会先垫快照再隐藏原生页，这是正常临时态，不能当成
-        // “宿位被别的面板盖住”去上报隐藏——否则 1s 测量环正好在抓帧途中把原生页
-        // 收掉，抓帧超时后屏幕兜底就只拍到主界面（黑底快照）。只有本面板之外的
-        // 浮层（如 AI 会话面板盖过来）才算真的被遮挡。
-        if (panel && el.closest && el.closest('[data-testid="web-work-panel"]') === panel) return true;
-        if (el === document.body || el === document.documentElement) return false;
-        if (el.contains && el.contains(best)) continue;
-        return false;
+    if (right - left < 80 || bottom - top < 80) { reportHidden(); return; }
+    var rcs = getComputedStyle(best);
+    var radius = parseFloat(rcs.borderBottomLeftRadius);
+    if (!isFinite(radius) || rcs.borderBottomLeftRadius.indexOf('%') >= 0) radius = 12;
+    radius = Math.max(0, Math.min(24, radius));
+    // 5×5 采样：把宿主之上非本面板的 HTML 浮层/弹窗/菜单矩形收集成遮挡区，
+    // 原生侧用窗口区域把这些洞从宿主里挖掉，DOM 浮层就能盖在原生页上面。
+    var occluders = [];
+    var overlaySel = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="tooltip"],[data-radix-popper-content-wrapper]';
+    var seen = [];
+    var addOccluder = function (el) {
+      if (!el || !el.getBoundingClientRect) return;
+      if (el === best || (best.contains && best.contains(el))) return;
+      var pr = el.getBoundingClientRect();
+      if (pr.width < 2 || pr.height < 2) return;
+      var ox1 = Math.max(left, pr.left), oy1 = Math.max(top, pr.top);
+      var ox2 = Math.min(right, pr.right), oy2 = Math.min(bottom, pr.bottom);
+      if (ox2 - ox1 < 2 || oy2 - oy1 < 2) return;
+      for (var s = 0; s < seen.length; s++) {
+        if (seen[s] === el) return;
       }
-      return false;
+      seen.push(el);
+      occluders.push([Math.round(ox1 - left), Math.round(oy1 - top), Math.round(ox2 - ox1), Math.round(oy2 - oy1)]);
     };
-    // 逐点实测只用来判"整块被别的浮层盖住"（折叠态、纯 AI 面板态），绝不再用它
-    // 往里收边：收边会让页面比容器小一圈，用户看到的就是"底下/右侧一条缝"。
-    if (!_hit(Math.round((sx + sright) / 2), Math.round((sy + sbottom) / 2))) {
-      reportHidden();
-      return;
+    for (var gy = 0; gy < 5; gy++) {
+      for (var gx = 0; gx < 5; gx++) {
+        var px = left + (right - left) * (gx + 0.5) / 5;
+        var py = top + (bottom - top) * (gy + 0.5) / 5;
+        var stack = [];
+        try { stack = document.elementsFromPoint(px, py) || []; } catch (e) {}
+        for (var k = 0; k < stack.length; k++) {
+          var el = stack[k];
+          if (el === best || (best.contains && best.contains(el))) break;
+          if (el === document.body || el === document.documentElement) break;
+          var inPanel = false;
+          try { inPanel = !!(el.closest && el.closest('[data-ihui-dock-host]')); } catch (e2) {}
+          if (inPanel) continue;
+          if (el.matches && el.matches(overlaySel)) { addOccluder(el); break; }
+        }
+      }
     }
-    var isDock = panelRect.width >= window.innerWidth * 0.45;
-    var target = {
-      x: sx,
-      y: sy,
-      width: sright - sx,
-      height: sbottom - sy
-    };
-    if (target.width < 80 || target.height < 80) return;
-    // 圆角取工作区卡片（面板）自身的圆角：内容区被注入样式设成 12px，但页面是
-    // 原生窗口画在上面，必须自己裁出同一套圆弧，底部两角才和卡片重合。
-    var pcs2 = getComputedStyle(panel);
-    var radius = parseFloat(pcs2.borderBottomLeftRadius);
-    if (!isFinite(radius) || pcs2.borderBottomLeftRadius.indexOf('%') >= 0) radius = 12;
-    if (radius < 0 || radius > 24) radius = 12;
-    var rx = Math.round(target.x), ry = Math.round(target.y);
-    var rw = Math.round(target.width), rh = Math.round(target.height);
-    report(
-      { x: rx, y: ry, width: rw, height: rh, radius: radius, dock: isDock },
-      rx + ',' + ry + ',' + rw + 'x' + rh + ',' + radius + ',' + (isDock ? 1 : 0)
-    );
+    var x = Math.round(left), y = Math.round(top), w = Math.round(right - left), h = Math.round(bottom - top);
+    if (w < 80 || h < 80) { reportHidden(); return; }
+    var sig = x + ',' + y + ',' + w + 'x' + h + ',' + radius + ',' + JSON.stringify(occluders);
+    report({ x: x, y: y, width: w, height: h, radius: radius, dock: true, occluders: occluders }, sig);
   } catch (e) {}
   };
   try { __ihuiDockMeasure(); } catch (e) {}
   if (__ihuiDockTimer) { try { clearInterval(__ihuiDockTimer); } catch (e) {} }
-  // 回到前台（取消最小化/从托盘恢复）立刻补测一次，不等兜底环。
   try {
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) { try { __ihuiDockMeasure(); } catch (e) {} }
     });
   } catch (e) {}
-  // 2026-12-17 对标 Chrome：真正触发测量的已改成 ResizeObserver（上面按帧派发），
-  // 这个定时环只做兜底（RO 覆盖不到的删除/重建等）；降频到 1000ms 少做 60% 的强制布局。
-  // 上报去重阈值 1200ms、原生侧新鲜窗口 2500ms：1000ms 环命中去重后每 2s 仍会实报一次，新鲜窗口保得住。
-  // 主窗最小化/收进托盘时 document.hidden 为真，兜底环空转没有意义；恢复可见时上面的
-  // visibilitychange 监听会立刻补测一次，不会漏掉布局变化（2026-12-26 细化）。
   __ihuiDockTimer = setInterval(function () {
     if (document.hidden) return;
     try { __ihuiDockMeasure(); } catch (e) {}
@@ -22209,7 +22210,7 @@ pub async fn embedded_browser_dock_open(
     let parsed: Url = trimmed
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
-    let rect = clamp_rect(dock_rect_from_frontend(x, y, width, height, radius.is_some()), &app);
+    let rect = clamp_to_main_client(&app, DockRect { x, y, width, height });
     let should_navigate = navigate.unwrap_or(true);
     {
         let mut s = state(&app);
@@ -22254,46 +22255,34 @@ fn schedule_dock_calibration(app: &AppHandle) {
 /// 新前端（2026-12-10 起）自己量内容区并连同底部圆角一起回传；旧前端只量宿位
 /// （宿位被容器 `p-2` 四边各内缩 8px）且不传 radius。旧契约按旧契约还原，
 /// 新前端上线后自动走精确值 —— 这不是无条件的固定补偿，只在旧契约下生效。
-fn dock_rect_from_frontend(x: f64, y: f64, width: f64, height: f64, has_radius: bool) -> DockRect {
-    // 新前端自己量内容区并带 radius 回传，已经是最终边界。
-    if has_radius {
-        return DockRect { x, y, width, height };
-    }
-    // 旧前端上报的是被容器内边距缩过一圈的宿位，偏差由 DOM 校准脚本实测；
-    // 校准前按原值落位 —— 不套固定常量，避免「猜出来的补偿」再次错位。
-    match DOCK_CALIB.lock().ok().and_then(|c| *c) {
-        Some((dx, dy, dw, dh)) => DockRect {
-            x: x + dx,
-            y: y + dy,
-            width: width + dw,
-            height: height + dh,
-        },
-        None => DockRect { x, y, width, height },
-    }
-}
-
-/// 应用停靠视图的布局边界（位置与大小）。
-#[tauri::command]
-pub fn embedded_browser_dock_bounds(
-    app: AppHandle,
+/// 停靠几何的唯一落位收口：前端权威上报与页内实测兜底都走这里。
+/// 不再保留第二套校准偏差 / 新鲜窗口 / 固定 8px 夹取 —— 前端宿主矩形已是最终边界。
+fn apply_dock_geometry(
+    app: &AppHandle,
     x: f64,
     y: f64,
     width: f64,
     height: f64,
     radius: Option<f64>,
+    occluders: Option<Vec<[f64; 4]>>,
+    source: &str,
 ) -> Result<(), String> {
-    // 前端量到的内容区不可见（工作区折叠/整个面板收起）：把原生页收起来，
-    // 别让它停在旧位置盖住已经变大的 AI 面板。
-    if width < 80.0 || height < 80.0 {
-        // 只有从「可见」转进「隐藏」那一次才扫一遍宿位；已经隐藏时重复上报直接吞掉，
-        // 不再把 20 个后台标签逐个 hide 一轮（隐藏态每 ~2s 重复一次是纯白工）。
+    store_dock_occluders(occluders);
+    // 量不到可见宿位（工作区折叠/面板收起）：隐藏原生页，别停在旧位置盖住别的容器。
+    if !x.is_finite()
+        || !y.is_finite()
+        || !width.is_finite()
+        || !height.is_finite()
+        || width < 80.0
+        || height < 80.0
+    {
         let was_hidden = DOCK_HIDDEN.swap(true, Ordering::SeqCst);
         DOCK_GEOMETRY_TRUSTED.store(false, Ordering::SeqCst);
-        if let Ok(mut m) = MEASURED_DOCK_RECT.lock() {
-            *m = None;
+        if let Ok(mut occ) = DOCK_OCCLUDERS.lock() {
+            occ.clear();
         }
         if !was_hidden {
-            hide_all_hosts(&app);
+            hide_all_hosts(app);
         }
         return Ok(());
     }
@@ -22304,77 +22293,63 @@ pub fn embedded_browser_dock_bounds(
             *rr = r;
         }
     }
-    if let Ok(mut rep) = LAST_REPORTED.lock() {
-        *rep = Some(DockRect { x, y, width, height });
-    }
-    // 单一权威源：页内实测环 2.5s 内有有效回传时，这份上报只用于校准，不参与落位。
-    if let Ok(g) = LAST_MEASURED_AT.lock() {
-        if let Some(t) = *g {
-            if t.elapsed() < MEASURED_FRESH {
-                return Ok(());
-            }
-        }
-    }
-    let rect = clamp_rect(dock_rect_from_frontend(x, y, width, height, radius.is_some()), &app);
-    // 记下内容区到主窗客户区右/下缘的间距（窗口尺寸变化时 reflow 沿用），
-    // 页面右/下边才不会贴到窗口边框上。
-    #[cfg(target_os = "windows")]
-    if let (Some(main), Some(scale)) = (
-        app.get_webview_window("main"),
-        in_window(&app).ok().and_then(|w| w.scale_factor().ok()),
-    ) {
-        let mut client = Default::default();
-        if scale > 0.0
-            && main.hwnd().is_ok()
-            && unsafe { GetClientRect(main.hwnd().unwrap_or_default(), &mut client) }.is_ok()
-        {
-            if let Ok(mut gap) = DOCK_EDGE_GAP.lock() {
-                *gap = (
-                    (client.right as f64 / scale - rect.x - rect.width).clamp(0.0, 24.0),
-                    (client.bottom as f64 / scale - rect.y - rect.height).clamp(0.0, 24.0),
-                );
-            }
-        }
-    }
+    let rect = clamp_to_main_client(app, DockRect { x, y, width, height });
     {
-        let mut m = MEASURED_DOCK_RECT.lock().map_err(|e| e.to_string())?;
-        if let Some(prev) = *m {
-            // 拖分隔条时 ResizeObserver 每帧都会打进来；没有真实位移就不必再
-            // SetWindowPos + 重设 webview 尺寸 + 重刷页面脚本（那是每帧几十次白工）。
-            if (prev.x - rect.x).abs() <= 1.0
-                && (prev.y - rect.y).abs() <= 1.0
-                && (prev.width - rect.width).abs() <= 1.0
-                && (prev.height - rect.height).abs() <= 1.0
-            {
-                return Ok(());
-            }
-        }
-        log::info!(
-            "[embedded-browser-dock] 落位 x={} y={} w={} h={} r={}",
-            rect.x,
-            rect.y,
-            rect.width,
-            rect.height,
-            radius.unwrap_or(-1.0)
-        );
-        *m = Some(rect);
-    }
-    {
-        let mut s = state(&app);
+        let mut s = state(app);
         s.rect = Some(rect);
     }
     #[cfg(target_os = "windows")]
     if let Ok(mut last) = LAST_DOCK_RECT.lock() {
         *last = Some(rect);
     }
-    apply_rect_to_all(&app, rect);
+    let changed = LAST_APPLIED_RECT_FOR_LOG
+        .lock()
+        .map(|mut prev| {
+            let changed = prev.map_or(true, |p: DockRect| {
+                (p.x - rect.x).abs() > 0.5
+                    || (p.y - rect.y).abs() > 0.5
+                    || (p.width - rect.width).abs() > 0.5
+                    || (p.height - rect.height).abs() > 0.5
+            });
+            if changed {
+                *prev = Some(rect);
+            }
+            changed
+        })
+        .unwrap_or(true);
+    if changed {
+        log::debug!(
+            "[embedded-browser-dock] 落位({source}) x={} y={} w={} h={} r={} occ={}",
+            rect.x,
+            rect.y,
+            rect.width,
+            rect.height,
+            radius.unwrap_or(-1.0),
+            dock_occluders_snapshot().len()
+        );
+    }
+    apply_rect_to_all(app, rect);
     Ok(())
 }
 
-/// 桌面端自己从主 WebView2 DOM 量出的权威宿位。只由 `measure_dock_from_frontend`
-/// 调用，不经过线上旧前端 chunk，避免错误 x 把页面拉到工作区外。
+static LAST_APPLIED_RECT_FOR_LOG: Mutex<Option<DockRect>> = Mutex::new(None);
+
+/// 应用停靠视图的布局边界（位置、大小、圆角与 HTML 遮挡区）。
 #[tauri::command]
-#[allow(unreachable_code)]
+pub fn embedded_browser_dock_bounds(
+    app: AppHandle,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    radius: Option<f64>,
+    occluders: Option<Vec<[f64; 4]>>,
+) -> Result<(), String> {
+    apply_dock_geometry(&app, x, y, width, height, radius, occluders, "bounds")
+}
+
+/// 桌面端自己从主 WebView2 DOM 量出的宿位兜底（新前端已由 bounds 单源接管，本命令保留兼容）。
+#[tauri::command]
 pub fn embedded_browser_dock_measured(
     app: AppHandle,
     x: f64,
@@ -22382,153 +22357,10 @@ pub fn embedded_browser_dock_measured(
     width: f64,
     height: f64,
     radius: Option<f64>,
-    dock: Option<bool>,
+    _dock: Option<bool>,
+    occluders: Option<Vec<[f64; 4]>>,
 ) -> Result<(), String> {
-    // 宿位不可见（工作区折叠/收起）：把原生页全部隐藏，并清掉记忆的矩形，
-    // 这样工作区重新展开后第一份有效测量一定会重新落位并显示。
-    if width < 80.0 || height < 80.0 {
-        // 只认「可见 → 隐藏」的跳变：前端兜底环重复上报隐藏结论时不再重扫全部宿位。
-        let was_hidden = DOCK_HIDDEN.swap(true, Ordering::SeqCst);
-        DOCK_GEOMETRY_TRUSTED.store(false, Ordering::SeqCst);
-        if let Ok(mut m) = MEASURED_DOCK_RECT.lock() {
-            *m = None;
-        }
-        if !was_hidden {
-            hide_all_hosts(&app);
-        }
-        return Ok(());
-    }
-    if let Ok(mut t) = LAST_MEASURED_AT.lock() {
-        *t = Some(std::time::Instant::now());
-    }
-    DOCK_GEOMETRY_TRUSTED.store(true, Ordering::SeqCst);
-    let was_hidden = DOCK_HIDDEN.swap(false, Ordering::SeqCst);
-    if let Some(r) = radius.filter(|r| r.is_finite() && *r >= 0.0 && *r <= 40.0) {
-        if let Ok(mut rr) = DOCK_CORNER_RADIUS.lock() {
-            *rr = r;
-        }
-    }
-    // 校准：这次实测的是真实内容区，和最近一次前端上报一比，就得到
-    // 「上报 → 真实边界」的四边偏差；之后 bounds 的每份上报都按它换算，
-    // 拖动、折叠、窗口缩放都落到同一套真值上。
-    if let Some(rep) = LAST_REPORTED.lock().ok().and_then(|r| *r) {
-        let (dx, dy, dw, dh) = (x - rep.x, y - rep.y, width - rep.width, height - rep.height);
-        if dx.abs() <= 200.0 && dy.abs() <= 200.0 && dw.abs() <= 400.0 && dh.abs() <= 400.0 {
-            if let Ok(mut c) = DOCK_CALIB.lock() {
-                *c = Some((dx, dy, dw, dh));
-            }
-            // 偏差恒为 0（或只有 1px 内的取整抖动）属正常态（每秒都在校准），走 debug 丢弃；
-            // 2026-12-17 对标 Chrome：拖分隔条时实测按帧到，1px 级取整差若也记 info，
-            // 日志插件会把每行同时写盘并转发到主 WebView 控制台。只有真偏差（>2px）才记 info。
-            let aligned = dx.abs() <= 2.0 && dy.abs() <= 2.0 && dw.abs() <= 2.0 && dh.abs() <= 2.0;
-            log::log!(
-                if aligned {
-                    log::Level::Debug
-                } else {
-                    log::Level::Info
-                },
-                "[embedded-browser-dock] 边界校准 上报={}x{}@{},{} 真值={}x{}@{},{} 偏差={},{},{},{}",
-                rep.width,
-                rep.height,
-                rep.x,
-                rep.y,
-                width,
-                height,
-                x,
-                y,
-                dx,
-                dy,
-                dw,
-                dh
-            );
-        }
-    }
-    // 折叠刚恢复：折叠期间 bounds 的上报只落位不显示，这里用最近一次上报
-    // 补一次落位并把页面重新显示出来。
-    if was_hidden {
-        if let Some(rep) = LAST_REPORTED.lock().ok().and_then(|r| *r) {
-            apply_rect_exact_to_all(&app, rep, false);
-        }
-    }
-    // 实测值就是权威宿位，直接落位（以前这里 return，只拿它做校准，真正落位全靠
-    // 前端上报；前端一旦没跟上窗口缩放，页面就停在旧尺寸——用户看到的"网页不跟着变"）。
-    let anchor = DockRect { x, y, width, height };
-    let rect = clamp_rect(anchor, &app);
-    // 记下实测间距，窗口尺寸变化时沿用（reflow_for_main_resize）。
-    #[cfg(target_os = "windows")]
-    if let (Some(main), Some(scale)) = (
-        app.get_webview_window("main"),
-        in_window(&app).ok().and_then(|w| w.scale_factor().ok()),
-    ) {
-        let mut client = Default::default();
-        if scale > 0.0
-            && main.hwnd().is_ok()
-            && unsafe { GetClientRect(main.hwnd().unwrap_or_default(), &mut client) }.is_ok()
-        {
-            if let Ok(mut gap) = DOCK_EDGE_GAP.lock() {
-                *gap = (
-                    (client.right as f64 / scale - anchor.x - anchor.width).clamp(0.0, 24.0),
-                    (client.bottom as f64 / scale - anchor.y - anchor.height).clamp(0.0, 24.0),
-                );
-            }
-        }
-    }
-    {
-        let mut measured = MEASURED_DOCK_RECT.lock().map_err(|e| e.to_string())?;
-        if let Some(m) = *measured {
-            // 1.5s 探针会因前端像素取整轻微抖动 3~4px，没必要跟着挪宿主；
-            // 只有真实改变窗口/拖分隔条（>3px）才重新落位。
-            if (m.x - anchor.x).abs() <= 3.0
-                && (m.y - anchor.y).abs() <= 3.0
-                && (m.width - anchor.width).abs() <= 3.0
-                && (m.height - anchor.height).abs() <= 3.0
-            {
-                return Ok(());
-            }
-        }
-        if measured.map_or(true, |m| {
-            (m.x - anchor.x).abs() > 2.0
-                || (m.y - anchor.y).abs() > 2.0
-                || (m.width - anchor.width).abs() > 2.0
-                || (m.height - anchor.height).abs() > 2.0
-        }) {
-            // 2026-12-17 对标 Chrome：拖分隔条时这条按帧命中，info 会同时写盘并转发进
-            // 主 WebView 控制台（日志插件双 target），把拖拽拖慢 —— 限速 1 条/秒。
-            let now = std::time::Instant::now();
-            let allow = match LAST_AUTHORITY_LOG_AT.lock() {
-                Ok(mut g) => {
-                    let due = g
-                        .as_ref()
-                        .map_or(true, |t| now.duration_since(*t) >= Duration::from_millis(1000));
-                    if due {
-                        *g = Some(now);
-                    }
-                    due
-                }
-                Err(_) => true,
-            };
-            if allow {
-                log::info!(
-                    "[embedded-browser-dock] 权威宿位 x={} y={} w={} h={}",
-                    anchor.x,
-                    anchor.y,
-                    anchor.width,
-                    anchor.height
-                );
-            }
-        }
-        *measured = Some(anchor);
-    }
-    {
-        let mut s = state(&app);
-        s.rect = Some(rect);
-    }
-    {
-        let mut last = LAST_DOCK_RECT.lock().map_err(|e| e.to_string())?;
-        *last = Some(rect);
-    }
-    apply_rect_exact_to_all(&app, rect, dock.unwrap_or(true));
-    Ok(())
+    apply_dock_geometry(&app, x, y, width, height, radius, occluders, "measured")
 }
 
 /// 关闭当前活动的浏览器标签页。
@@ -23864,17 +23696,31 @@ pub fn embedded_browser_dock_page_visible(app: AppHandle, visible: bool) -> Resu
     DOCK_PAGE_HIDDEN.store(!visible, Ordering::SeqCst);
     let active = { state(&app).active };
     if let Some(id) = active {
-        if let Some(host) = app.get_window(&host_label(id)) {
-            if visible {
-                if !DOCK_HIDDEN.load(Ordering::SeqCst)
-                    && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst)
-                {
-                    let _ = host.show();
+        if visible {
+            // 先忘掉上次已落位缓存，再按当前几何重新落位一次：重新 SetWindowPos
+            // 会把宿主抬回主 WebView2 之上并恢复被遮挡区挖掉的区域。
+            forget_applied_bounds(id);
+            let restored = if !DOCK_HIDDEN.load(Ordering::SeqCst)
+                && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst)
+            {
+                match state(&app).rect {
+                    Some(rect) => {
+                        let _ = set_bounds(&app, id, rect);
+                        true
+                    }
+                    None => false,
                 }
             } else {
-                let _ = host.hide();
+                false
+            };
+            if !restored {
+                if let Some(host) = app.get_window(&host_label(id)) {
+                    let _ = host.show();
+                }
             }
+        } else if let Some(host) = app.get_window(&host_label(id)) {
             forget_applied_bounds(id);
+            let _ = host.hide();
         }
     }
     Ok(())

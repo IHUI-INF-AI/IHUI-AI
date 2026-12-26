@@ -60,6 +60,12 @@ import {
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from '@/components/common/Toaster'
 import {
+  collectDockOccluders,
+  dockLayoutSignature,
+  measureDockHostGeometry,
+  type DockRect,
+} from '@/lib/dock-browser-layout'
+import {
   useWorkPanelStore,
   normalizeUrl,
   SEARCH_ENGINE_OPTIONS,
@@ -267,7 +273,7 @@ function DockMenuItem({
       tabIndex={-1}
       disabled={disabled}
       onClick={onClick}
-      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted focus-visible:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-40"
+      className="font-[weight:inherit] flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-foreground transition-colors hover:bg-muted focus-visible:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-40"
     >
       <span aria-hidden="true" className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
         {icon}
@@ -317,6 +323,16 @@ export function WebWorkPanel() {
     [],
   )
   const panelRef = React.useRef<HTMLDivElement>(null)
+  // 通知原生侧：停靠几何由本组件单源接管（宿主可视矩形 + 遮挡区），页内兜底实测环让位。
+  // 标记挂在 WebWorkPanel 生命周期上而不是同步 effect 上，切布局档/切 Tab 重跑 effect 时
+  // 不会短暂让位给兜底环造成两套矩形互相拉。
+  React.useEffect(() => {
+    const owner = window as Window & { __ihuiDockLayoutOwnedByFrontend?: boolean }
+    owner.__ihuiDockLayoutOwnedByFrontend = true
+    return () => {
+      owner.__ihuiDockLayoutOwnedByFrontend = false
+    }
+  }, [])
   const permissionLabel = React.useCallback((kind: string) => {
     switch (kind) {
       case 'camera':
@@ -2595,9 +2611,11 @@ export function WebWorkPanel() {
     if (panelLayout === 'full') return 'fixed inset-0 z-[1000] rounded-none bg-shell-panel'
     if (panelLayout === 'float')
       return 'fixed right-4 top-16 bottom-16 z-[1000] w-[min(920px,72vw)] rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg'
-    // 停靠档与全屏/悬浮统一用主题实底,不再套一层半透明灰承托容器
-    // (旧写法 bg-neutral-200/60 p-2 会让整个面板透出底层内容并蒙灰)。
-    return 'absolute inset-0 z-[1000] rounded-xl bg-shell-panel'
+    // 停靠档必须与 MainShell 工作区卡片共用同一套几何：外层 wrapper 是
+    // pb-2 pr-2 pl-2 min-[640px]:pl-[var(--topbar-content-left)]，卡片 rounded-xl。
+    // 旧写法 absolute inset-0 直接铺满 work-area-content，比工作区卡片多出左/下 8px，
+    // 原生停靠页再沿用宿主矩形就会压出工作区、看起来像没有绑在工作区上。
+    return 'absolute inset-0 z-[1000] mr-2 mb-2 ml-2 min-[640px]:ml-[var(--topbar-content-left)] rounded-xl bg-shell-panel'
   }, [panelLayout])
 
   // 2026-08-01 架构改动:删除 maxAvailableWidth / effectiveWidth / handleResize / 空间不足自动关闭逻辑
@@ -2629,103 +2647,15 @@ export function WebWorkPanel() {
   const dockedTab = activeTab?.state.mode === 'docked' ? activeTab : null
   const dockedTabId = dockedTab?.id
   const dockedTabUrl = dockedTab?.url
-  // rect 一并记在 ref 里:800ms 轮询只用来兜底布局变化,矩形没变就不再调原生命令
-  // (原生侧每摆一次 = 一次主线程 set_position/set_size,空转纯浪费)。
-  /** 原生页要覆盖的区域 = 工作区内容区的边框盒（含它自己的内边距），底部圆角跟随
-   *  内容区自身；上缘绝不越过工具条下沿去盖地址栏。口径与原生侧旧版注入 JS 一致，
-   *  但改由前端自己量：ResizeObserver 一触发就走 IPC，原生页才会真的跟着重排。 */
-  const measureDockContentRect = (
-    host: HTMLElement,
-  ): { x: number; y: number; width: number; height: number; radius: number } | null => {
-    const hostRect = host.getBoundingClientRect()
-    if (hostRect.width < 80 || hostRect.height < 80) return null
-    const content = host.parentElement
-    if (!content) return null
-    const panel = host.closest('[data-testid="web-work-panel"]') as HTMLElement | null
-    if (!panel) return null
-    const cs = getComputedStyle(content)
-    // 宿位就是内容区 p-2 内边距之内的最终可视框：直接以它四边为准，
-    // 网页与对话面板四周才会保持同一圈 8px 留白；此前量内容区边框盒，
-    // 会把右侧和底部各多铺 8px，真机上表现为页面贴死窗口右缘/下缘。
-    let left = hostRect.left
-    let top = hostRect.top
-    let right = hostRect.right
-    let bottom = hostRect.bottom
-    // 面板自身可能被外层容器裁剪（左侧边栏、右侧留白都算边界），与面板及全部
-    // 祖先的可见矩形求交，只保留用户真正看得见的那块。
-    const pr = panel.getBoundingClientRect()
-    let clipLeft = pr.left
-    let clipRight = pr.right
-    let clipTop = pr.top
-    let clipBottom = pr.bottom
-    let clip: HTMLElement | null = panel.parentElement
-    while (clip && clip !== document.documentElement) {
-      const cr = clip.getBoundingClientRect()
-      if (cr.width > 0 && cr.height > 0) {
-        if (cr.left > clipLeft) clipLeft = cr.left
-        if (cr.right < clipRight) clipRight = cr.right
-        if (cr.top > clipTop) clipTop = cr.top
-        if (cr.bottom < clipBottom) clipBottom = cr.bottom
-      }
-      clip = clip.parentElement
-    }
-    if (left < clipLeft) left = clipLeft
-    if (right > clipRight) right = clipRight
-    if (top < clipTop) top = clipTop
-    if (bottom > clipBottom) bottom = clipBottom
-    // 2026-12-11 真机漂移根治：工作区面板是覆盖层，DOM 左边可能伸到左侧对话区
-    // 下面（用户看到网页从对话区右缘开始，原生窗却从更左边铺起，左半被盖住）。
-    // 浮窗态对话面板是 fixed 覆盖层，不在 flex 流里，宿位会算到它下面；
-    // 面板在 DOM 里可能同时存在多份（隐藏占位/浮窗/停靠），必须取真正可见、
-    // 且与停靠列相交的最右一份，不能 querySelector 抓到第一份隐藏节点。
-    let visibleAiRight = 0
-    for (const el of Array.from(
-      document.querySelectorAll<HTMLElement>('[data-testid="ai-panel-root"]'),
-    )) {
-      const ar = el.getBoundingClientRect()
-      const acs = getComputedStyle(el)
-      if (
-        ar.width > 80 &&
-        acs.display !== 'none' &&
-        acs.visibility !== 'hidden' &&
-        ar.left < right &&
-        ar.right > visibleAiRight
-      ) {
-        visibleAiRight = ar.right
-      }
-    }
-    if (visibleAiRight > left && visibleAiRight < right) {
-      left = Math.min(visibleAiRight + 6, right - 80)
-    }
-    // 标签条是浏览器列自己的首行，用它的左右缘把原生页夹到真正可见的列内，
-    // 窗口左侧栏宽度怎么变都不会再漂。
-    const strip = document.querySelector<HTMLElement>('[data-ihui-dock-strip]')
-    if (strip) {
-      const sr = strip.getBoundingClientRect()
-      if (sr.width > 80) {
-        if (left < sr.left) left = sr.left
-        if (right > sr.right) right = sr.right
-      }
-    }
-    if (right - left < 80 || bottom - top < 80) return null
-    let radius = parseFloat(cs.borderBottomLeftRadius)
-    if (!Number.isFinite(radius) || cs.borderBottomLeftRadius.includes('%')) radius = 8
-    if (radius < 0 || radius > 24) radius = 8
-    return {
-      x: Math.round(left),
-      y: Math.round(top),
-      width: Math.round(right - left),
-      height: Math.round(bottom - top),
-      radius,
-    }
-  }
-
   const dockTabsRef = React.useRef<DockedBrowserTab[]>([])
   dockTabsRef.current = dockTabs
+  // 停靠浏览器唯一的几何来源是 `[data-ihui-dock-host]` 自身的可视矩形：
+  // ResizeObserver / MutationObserver 触发按帧合帧测量，矩形 + 遮挡区没变就不再发 IPC。
   const dockedRef = React.useRef<{
     open: boolean
     url: string
-    rect?: { x: number; y: number; width: number; height: number; radius: number }
+    rect?: DockRect
+    sig?: string
     /** 上次是被「切到别的页面标签」收起的:重开时只恢复,不把页面导回 Tab 记的 URL。 */
     paused?: boolean
   }>({ open: false, url: '' })
@@ -2734,58 +2664,90 @@ export function WebWorkPanel() {
     const targetUrl = dockedTabUrl || 'about:blank'
     let stopped = false
     let busy = false
+    let lastHidden = false
     const sync = async () => {
       if (stopped || busy) return
-      // 2026-12-17 对标 Chrome(后台零唤醒):窗口隐藏(最小化/托盘)时不量不落位;
-      // 回到前台后 ResizeObserver / 2s 兜底轮询会立刻补上。
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
-      const host = document.querySelector<HTMLElement>('[data-ihui-dock-host]')
-      if (!host) return
-      // 量的是「内容区边框盒」，不是宿位本身（宿位被 p-2 内缩，按它铺会小一圈，
-      // 地址栏下和页面底各露一条深色带）。这里直接量最终可视区域。
-      const rect = measureDockContentRect(host)
-      if (!rect) return
-      busy = true
-      try {
-        const st = dockedRef.current
-        if (st.open) {
-          if (st.url !== targetUrl) {
-            // 用户地址栏/原生侧已经完成导航时，标签事件会先把新 URL 同步回来；
-            // 此时原生页就在目标地址，不能再发一次 navigate（否则每次导航都会加载两遍，
-            // SSO 一次性回调更会被二次加载烧掉票）。
+      // 窗口隐藏(最小化/托盘)时不量不落位；回到前台后 visibilitychange / 兜底轮询立刻补上。
+      if (document.visibilityState === 'hidden') return
+      const panel = panelRef.current
+      const host = panel?.querySelector<HTMLElement>('[data-ihui-dock-host]') ?? null
+      const rect = host && panel ? measureDockHostGeometry(host, panel) : null
+      if (!rect) {
+        if (lastHidden || !dockedRef.current.open) return
+        lastHidden = true
+        busy = true
+        try {
+          const st = dockedRef.current
+          dockedRef.current = { ...st, rect: undefined, sig: undefined }
+          await setDockedBrowserBounds({
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            radius: 0,
+            occluders: [],
+          })
+        } catch (e) {
+          console.warn('[work-panel] docked hide failed:', e)
+        } finally {
+          busy = false
+        }
+        return
+      }
+      lastHidden = false
+      const occluders = collectDockOccluders(host, panel, rect)
+      const sig = dockLayoutSignature(rect, occluders)
+      const st = dockedRef.current
+      if (st.open) {
+        const urlChanged = st.url !== targetUrl
+        const geomChanged = st.sig !== sig || !st.rect
+        if (!urlChanged && !geomChanged) return
+        busy = true
+        try {
+          let nextUrl = st.url
+          if (urlChanged) {
             const nativeUrl = dockTabsRef.current.find((t) => t.active)?.url
-            dockedRef.current = { open: true, url: targetUrl, rect: st.rect }
+            nextUrl = targetUrl
             if (nativeUrl !== targetUrl) {
               await runDockAction(() => dockedBrowserNavigate(targetUrl))
             }
-          } else if (
-            !st.rect ||
-            Math.abs(st.rect.x - rect.x) > 1 ||
-            Math.abs(st.rect.y - rect.y) > 1 ||
-            Math.abs(st.rect.width - rect.width) > 1 ||
-            Math.abs(st.rect.height - rect.height) > 1 ||
-            st.rect.radius !== rect.radius
-          ) {
-            dockedRef.current = { ...st, rect }
-            await setDockedBrowserBounds(rect)
           }
+          if (geomChanged) {
+            await setDockedBrowserBounds({ ...rect, occluders })
+          }
+          dockedRef.current = {
+            ...st,
+            url: nextUrl,
+            rect: geomChanged ? rect : st.rect,
+            sig: geomChanged ? sig : st.sig,
+          }
+        } catch (e) {
+          console.warn('[work-panel] docked sync failed:', e)
+        } finally {
+          busy = false
+        }
+        return
+      }
+      // 从「切走再切回」恢复时不要导航:会话里那个页面就是用户离开时的样子
+      busy = true
+      try {
+        const err = await openDockedBrowser(targetUrl, { ...rect, occluders }, !st.paused)
+        if (err) {
+          console.warn('[work-panel] docked open failed:', err)
           return
         }
-        // 从「切走再切回」恢复时不要导航:会话里那个页面就是用户离开时的样子
-        const err = await openDockedBrowser(targetUrl, rect, !st.paused)
-        if (!err) dockedRef.current = { open: true, url: targetUrl, rect }
-        else console.warn('[work-panel] docked open failed:', err)
+        let appliedSig = dockLayoutSignature(rect, [])
+        if (occluders.length > 0) {
+          await setDockedBrowserBounds({ ...rect, occluders })
+          appliedSig = sig
+        }
+        dockedRef.current = { open: true, url: targetUrl, rect, sig: appliedSig }
       } catch (e) {
-        // void sync() / ResizeObserver / setInterval 都会丢弃该 promise:
-        // 任一 await 拒绝必须在此收口,否则成为 unhandled rejection。
         console.warn('[work-panel] docked sync failed:', e)
       } finally {
         busy = false
       }
     }
-    // 2026-12-17 对标 Chrome（测量合帧）：窗口拖边时 resize 与多个 ResizeObserver 会在
-    // 同一帧连发多次，原来每次回调都立刻跑一遍 getBoundingClientRect×N + 祖先链测量 + IPC。
-    // 改为 rAF 合帧，每帧最多量一次；卸载后取消挂起帧。
     let syncRaf: number | null = null
     const scheduleSync = () => {
       if (stopped || syncRaf !== null) return
@@ -2796,30 +2758,40 @@ export function WebWorkPanel() {
     }
     void sync()
     window.addEventListener('resize', scheduleSync)
-    const host = document.querySelector('[data-ihui-dock-host]')
-    const strip = document.querySelector('[data-ihui-dock-strip]')
-    const panel = document.querySelector('[data-testid="web-work-panel"]')
-    const ro = host ? new ResizeObserver(scheduleSync) : null
-    if (ro) {
-      if (host) ro.observe(host)
-      if (strip) ro.observe(strip)
-      if (panel) ro.observe(panel)
+    const panel = panelRef.current
+    const host = panel?.querySelector<HTMLElement>('[data-ihui-dock-host]') ?? null
+    const workArea = document.getElementById('work-area-portal-root')
+    const ro = new ResizeObserver(scheduleSync)
+    if (host) ro.observe(host)
+    if (panel) ro.observe(panel)
+    if (workArea) ro.observe(workArea)
+    const mo = new MutationObserver(scheduleSync)
+    if (document.body) {
+      mo.observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['class', 'style', 'hidden', 'open', 'data-state', 'aria-hidden'],
+      })
     }
-    // 兜底轮询:resize 与 ResizeObserver 已覆盖真实的布局变化,这里只是万一有
-    // 量不到的情况(如父级 transform 动画)不把原生层留在错位置。
-    // 2026-12-17 对标 Chrome：注脚实测脚本已改 ResizeObserver 按帧驱动（Rust 侧权威测量
-    // 即时跟手），这条前端兜底从 2s 放宽到 5s，少做一次白跑的测量 + IPC。
-    const timer = setInterval(() => void sync(), 5000)
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'hidden') scheduleSync()
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    // 兜底轮询：RO/MO 覆盖不到的情况（父级 transform 动画等）也把原生层拉回宿主矩形。
+    const timer = setInterval(() => void sync(), 1200)
     return () => {
       stopped = true
       if (syncRaf !== null) window.cancelAnimationFrame(syncRaf)
       window.removeEventListener('resize', scheduleSync)
-      ro?.disconnect()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      ro.disconnect()
+      mo.disconnect()
       clearInterval(timer)
       // 这里**不**收窗:依赖变化(切 Tab 再切回)不该销毁原生层,
       // 收窗只由下面唯一出口决定。
     }
-  }, [dockedTabId, dockedTabUrl, effectiveOpen, desktop, runDockAction])
+  }, [dockedTabId, dockedTabUrl, effectiveOpen, desktop, runDockAction, panelLayout])
 
   // 收窗唯一出口(2026-10-25 分两种):
   // - 切到工作区别的页面标签 ⇒ 只隐藏冻结,**保留多标签与页面状态**,切回来原样恢复;
@@ -4589,6 +4561,7 @@ export function WebWorkPanel() {
       <WorkPanel
         open={effectiveOpen}
         onClose={closePanel}
+        contentClassName={isDockedMode ? 'p-0' : undefined}
         addressSlot={
           <WorkPanelAddressField
             isReadOnlyPip={isReadOnlyPip}
