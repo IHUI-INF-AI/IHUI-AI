@@ -172,7 +172,7 @@ const OFFICIAL_LIST_PRICES: readonly OfficialListPriceEntry[] = [
   cnyEntry(['qwen3.8-flash'], 0.8, 2.7, QWEN_PRICING),
   cnyEntry(['qwen3.8-27b'], 3, 12, QWEN_PRICING),
   cnyEntry(
-    ['deepseek-v4-pro', 'deepseek-v4-pro-0813'],
+    ['deepseek-v4-pro', 'deepseek-v4-pro-0813', 'deepseek-v4-pro-official'],
     9,
     27,
     DEEPSEEK_PRICING,
@@ -182,6 +182,8 @@ const OFFICIAL_LIST_PRICES: readonly OfficialListPriceEntry[] = [
     [
       'deepseek-v4.1-flash',
       'deepseek-v4-1-flash',
+      'deepseek-v41-flash',
+      'deepseek-v41-flash-1017',
       'deepseek-flash',
       'deepseek-flash-latest',
       'deepseek-v4-flash',
@@ -193,7 +195,7 @@ const OFFICIAL_LIST_PRICES: readonly OfficialListPriceEntry[] = [
     2,
     8,
     DEEPSEEK_PRICING,
-    '按高峰时段官方牌价;空闲时段 1/4 元每百万;旧名 deepseek-v4-flash 已由 V4.1 Flash 承接',
+    '按高峰时段官方牌价;空闲时段 1/4 元每百万;V4.1 Flash 1017/1214 同价',
   ),
   cnyEntry(
     ['minimax-m3'],
@@ -223,7 +225,15 @@ const OFFICIAL_LIST_PRICES: readonly OfficialListPriceEntry[] = [
   cnyEntry(['step-5'], 7, 20, STEPFUN_PRICING),
   cnyEntry(['step-5-preview'], 7, 20, STEPFUN_PRICING),
   cnyEntry(['step-3.7-flash'], 1.35, 8.1, STEPFUN_PRICING),
-  cnyEntry(['hy4.1-flash', 'hy4.1-flash-paid'], 0.5, 2, HY_PRICING),
+  cnyEntry(
+    ['hy4.1-flash', 'hy4.1-flash-paid', 'hy4-flash', 'hy4flash'],
+    0.5,
+    2,
+    HY_PRICING,
+    'Hy4.1 flash 与 Hy4 flash 官方同价;腾讯云 API 参数均为 hy4-flash',
+  ),
+  cnyEntry(['hy4', 'hy4-preview'], 6, 18, HY_PRICING, 'Hy4 preview 海外价 $0.834/$2.501 折合人民币约 6/18'),
+  cnyEntry(['hy3'], 1, 4, HY_PRICING),
 ]
 
 /** 归一模型名:去渠道前缀、去常见计费后缀,只用于牌价目录匹配。 */
@@ -243,18 +253,46 @@ for (const entry of OFFICIAL_LIST_PRICES) {
   }
 }
 
-/** 查询模型对应的厂商官方牌价;未收录返回 null。 */
+const BATCH_DISCOUNT_RULES: ReadonlyArray<{ prefix: string; discount: number }> = [
+  // Anthropic Message Batches / OpenAI Batch / Gemini Batch:官方 5 折
+  { prefix: 'claude-', discount: 0.5 },
+  { prefix: 'gpt-', discount: 0.5 },
+  { prefix: 'gemini-', discount: 0.5 },
+  // xAI Grok Batch:官方 8 折
+  { prefix: 'grok-', discount: 0.8 },
+  // MiMo 批量推理:官方价目表列明 5 折
+  { prefix: 'mimo-v2.6-pro', discount: 0.5 },
+  { prefix: 'mimo-v2.6-flash', discount: 0.5 },
+]
+
+function batchDiscountFor(baseKey: string): number | null {
+  for (const rule of BATCH_DISCOUNT_RULES) {
+    if (baseKey.startsWith(rule.prefix)) return rule.discount
+  }
+  return null
+}
+
+/**
+ * 查询模型对应的厂商官方牌价;未收录返回 null。
+ * `:batch` 批处理价按已核对的厂商官方批量折扣换算,未核实的厂商仍返回 null。
+ */
 export function lookupOfficialListPrice(modelId: string): OfficialListPriceQuote | null {
   if (!modelId) return null
   const key = officialListLookupKey(modelId)
-  const entry = LIST_INDEX.get(key)
+  const isBatch = key.endsWith(':batch')
+  const baseKey = isBatch ? key.slice(0, -':batch'.length) : key
+  const entry = LIST_INDEX.get(baseKey)
   if (!entry) return null
+  const batchDiscount = isBatch ? batchDiscountFor(baseKey) : 1
+  if (batchDiscount === null) return null
+  const inputYuanPerMillion = dup(entry.inputYuanPerMillion * batchDiscount)
+  const outputYuanPerMillion = dup(entry.outputYuanPerMillion * batchDiscount)
   return {
     modelId,
-    inputPer1k: dup(entry.inputYuanPerMillion / 10),
-    outputPer1k: dup(entry.outputYuanPerMillion / 10),
-    inputYuanPerMillion: entry.inputYuanPerMillion,
-    outputYuanPerMillion: entry.outputYuanPerMillion,
+    inputPer1k: dup(inputYuanPerMillion / 10),
+    outputPer1k: dup(outputYuanPerMillion / 10),
+    inputYuanPerMillion,
+    outputYuanPerMillion,
     source: entry.source,
     verifiedAt: entry.verifiedAt,
   }
