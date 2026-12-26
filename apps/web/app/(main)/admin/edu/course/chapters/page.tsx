@@ -78,7 +78,7 @@ export default function EduCourseChaptersPage() {
     queryKey: ['edu', 'course', 'chapters', lessonId],
     queryFn: async () => {
       const res = await eduApi<{ list?: Chapter[] } | Chapter[]>(
-        `/api/admin/learn/lessons/${lessonId}/chapters`,
+        `/api/admin/learn/lessons/${encodeURIComponent(lessonId)}/chapters`,
       )
       return Array.isArray(res) ? res : (res.list ?? [])
     },
@@ -94,7 +94,7 @@ export default function EduCourseChaptersPage() {
   const saveChMut = useMutation({
     mutationFn: () => {
       const body = { title: chForm.title.trim(), sortOrder: Number(chForm.sortOrder) || 0 }
-      const base = `/api/admin/learn/lessons/${lessonId}/chapters`
+      const base = `/api/admin/learn/lessons/${encodeURIComponent(lessonId)}/chapters`
       return editingCh
         ? eduApi(`${base}/${encodeURIComponent(editingCh.id)}`, { method: 'PUT', body: JSON.stringify(body) })
         : eduApi(base, { method: 'POST', body: JSON.stringify(body) })

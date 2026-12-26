@@ -9,7 +9,6 @@ import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { eduApi } from '@/lib/edu'
-import { isNotFound } from '@/lib/api-error'
 import { Tooltip } from '@/components/feedback'
 import { ErrorState } from '@/components/common/ErrorState'
 import type { Chapter, Section } from './types'
@@ -55,10 +54,11 @@ function ChapterSections({
     queryKey: ['edu', 'course', 'chapters', lessonId, chapterId, 'sections'],
     queryFn: async () => {
       const res = await eduApi<{ list?: Section[] } | Section[]>(
-        `/api/admin/learn/lessons/${lessonId}/chapters/${chapterId}/sections`,
+        `/api/admin/learn/lessons/${encodeURIComponent(lessonId)}/chapters/${encodeURIComponent(chapterId)}/sections`,
       )
       return Array.isArray(res) ? res : (res.list ?? [])
     },
+    retry: false,
   })
   const sections = data ?? []
 
@@ -72,7 +72,7 @@ function ChapterSections({
         </Button>
       </div>
       {isLoading ? (
-        <p className="py-2 text-label text-muted-foreground">
+        <p role="status" className="py-2 text-label text-muted-foreground">
           <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
           {t('loading')}
         </p>
@@ -82,7 +82,7 @@ function ChapterSections({
           message={t('sectionsLoadFailed')}
           hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
-                  retryLabel={t('retry')}
+          retryLabel={t('retry')}
         />
       ) : sections.length === 0 ? (
         <p className="py-2 text-label text-muted-foreground">{t('noSections')}</p>
@@ -143,8 +143,6 @@ export function ChapterList({
   sectionDeletePending,
 }: Props) {
   const t = useTranslations('admin.edu.course.chapters')
-  const noEndpoint = isNotFound(error)
-
   if (!lessonId) {
     return (
       <div className="rounded-lg border border-line-container empty-state">
@@ -155,17 +153,9 @@ export function ChapterList({
   }
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-line-container empty-state">
+      <div role="status" className="rounded-lg border border-line-container empty-state">
         <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
         {t('loading')}
-      </div>
-    )
-  }
-  if (noEndpoint) {
-    return (
-      <div className="rounded-lg border border-line-container empty-state">
-        <ListOrdered className="empty-state-icon" />
-        {t('endpointNotConfigured')}
       </div>
     )
   }
@@ -176,7 +166,7 @@ export function ChapterList({
         message={t('loadFailed')}
         hint={toUserFriendlyMessage(error)}
         onRetry={onRetry}
-              retryLabel={t('retry')}
+        retryLabel={t('retry')}
       />
     )
   }

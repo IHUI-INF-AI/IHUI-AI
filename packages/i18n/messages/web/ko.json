@@ -3044,7 +3044,6 @@
           "deleteSuccess": "삭제되었습니다",
           "edit": "편집",
           "editChapter": "챕터 편집",
-          "endpointNotConfigured": "챕터 엔드포인트가 설정되지 않았습니다",
           "free": "무료",
           "loading": "로딩 중...",
           "minutes": "{count}분",
