@@ -30,6 +30,7 @@ import {
 import { COMPANY_USER_PAGE_TOTAL, companyDeptRouteCount } from '@/data/company/route-catalog'
 
 import { CompanyAiButton } from './company-ai-button'
+import { CompanyAiWorkflows } from './company-ai-workflows'
 import { useCompanyAccess } from './company-access'
 
 export function CompanyOverview() {
@@ -92,6 +93,8 @@ export function CompanyOverview() {
           </div>
         ))}
       </section>
+
+      <CompanyAiWorkflows />
 
       <section className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/40 px-4 py-3">
         <span className="text-label font-semibold text-foreground">{tp('chainTitle')}</span>

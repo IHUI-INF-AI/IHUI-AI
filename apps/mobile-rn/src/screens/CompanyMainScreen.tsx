@@ -19,6 +19,7 @@ import {
 import { PageShell, SectionHeader } from '@ihui/rn-app'
 import { Button, cardSurface, Tappable } from '@ihui/ui-native'
 import TabBar, { type TabBarKey } from '../components/TabBar'
+import { CompanyAiWorkflowsCard } from '../components/CompanyAiWorkflowsCard'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { navigateTabBar } from '../navigation/tab-utils'
 import { tokens as tk } from '../theme/active-tokens'
@@ -84,6 +85,8 @@ export function CompanyMainScreen(): React.JSX.Element {
           showsVerticalScrollIndicator={false}
           overScrollMode="never"
         >
+          <CompanyAiWorkflowsCard />
+
           <SectionHeader
             accent
             title="部门目录"
