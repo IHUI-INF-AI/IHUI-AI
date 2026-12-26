@@ -64,6 +64,14 @@ function isBitableFilterOperator(value: unknown): value is BitableFilterOperator
   )
 }
 
+export type BitableFilterLogic = 'and' | 'or'
+
+export interface BitableFilterCondition {
+  fieldId: string
+  operator: BitableFilterOperator
+  value?: string
+}
+
 export interface BitableView {
   id: string
   name: string
@@ -71,10 +79,14 @@ export interface BitableView {
   /** 看板按单选字段分组；网格视图忽略该配置。 */
   groupBy?: string
   sort?: BitableViewSort
+  /** 单条件筛选的旧格式字段，继续兼容旧版 .ibase 与单条筛选配置。 */
   filterFieldId?: string
   /** 缺省等价于「包含」，仅在非默认时落盘以保持旧文件兼容。 */
   filterOp?: BitableFilterOperator
   filterValue?: string
+  /** 多条件筛选；有值时优先于上面的单条件字段。 */
+  filters?: BitableFilterCondition[]
+  filterLogic?: BitableFilterLogic
 }
 
 export interface BitableViewFilter {
@@ -83,6 +95,8 @@ export interface BitableViewFilter {
   fieldId?: string
   operator?: BitableFilterOperator
   value?: string
+  conditions?: BitableFilterCondition[]
+  logic?: BitableFilterLogic
 }
 
 export interface BitableGroup {
@@ -282,6 +296,23 @@ function parseTable(raw: unknown, tableIndex: number): BitableTable {
   }
 }
 
+function parseFilterConditions(raw: unknown[], fieldIds: Set<string>): BitableFilterCondition[] {
+  const conditions: BitableFilterCondition[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const entry = item as Record<string, unknown>
+    if (typeof entry.fieldId !== 'string' || !fieldIds.has(entry.fieldId)) continue
+    const operator = isBitableFilterOperator(entry.operator)
+      ? entry.operator
+      : BITABLE_DEFAULT_FILTER_OPERATOR
+    const condition: BitableFilterCondition = { fieldId: entry.fieldId, operator }
+    if (typeof entry.value === 'string') condition.value = entry.value
+    conditions.push(condition)
+    if (conditions.length >= MAX_FIELDS) break
+  }
+  return conditions
+}
+
 function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableView[] {
   const fields = table.fields
   const fieldIds = new Set(fields.map((field) => field.id))
@@ -314,7 +345,18 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
     ) {
       next.sort = { fieldId: view.sort.fieldId, direction: view.sort.direction }
     }
-    if (typeof view.filterFieldId === 'string' && fieldIds.has(view.filterFieldId)) {
+    if (Array.isArray(view.filters)) {
+      const conditions = parseFilterConditions(view.filters, fieldIds)
+      if (conditions.length > 0) {
+        next.filters = conditions
+        if (view.filterLogic === 'or') next.filterLogic = 'or'
+      }
+    }
+    if (
+      !next.filters &&
+      typeof view.filterFieldId === 'string' &&
+      fieldIds.has(view.filterFieldId)
+    ) {
       next.filterFieldId = view.filterFieldId
       if (
         isBitableFilterOperator(view.filterOp) &&
@@ -355,6 +397,10 @@ function parseViews(raw: unknown, fields: BitableField[]): BitableView[] {
       ...(typeof view.filterFieldId === 'string' ? { filterFieldId: view.filterFieldId } : {}),
       ...(isBitableFilterOperator(view.filterOp) ? { filterOp: view.filterOp } : {}),
       ...(typeof view.filterValue === 'string' ? { filterValue: view.filterValue } : {}),
+      ...(Array.isArray(view.filters) ? { filters: view.filters as BitableFilterCondition[] } : {}),
+      ...(view.filterLogic === 'or' || view.filterLogic === 'and'
+        ? { filterLogic: view.filterLogic as BitableFilterLogic }
+        : {}),
     })
   }
   return normalizeViews({ fields, views: parsed })
@@ -626,6 +672,8 @@ export function updateBitableView(
     filterFieldId?: string | null
     filterOp?: BitableFilterOperator | null
     filterValue?: string | null
+    filters?: BitableFilterCondition[] | null
+    filterLogic?: BitableFilterLogic | null
   },
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
@@ -654,8 +702,30 @@ export function updateBitableView(
         if (patch.sort && fieldIds.has(patch.sort.fieldId)) next.sort = patch.sort
         else delete next.sort
       }
+      if (patch.filters !== undefined) {
+        const conditions = Array.isArray(patch.filters)
+          ? parseFilterConditions(patch.filters, fieldIds)
+          : []
+        if (conditions.length > 0) {
+          next.filters = conditions
+          delete next.filterFieldId
+          delete next.filterOp
+          delete next.filterValue
+        } else {
+          delete next.filters
+          delete next.filterLogic
+        }
+      }
+      if (patch.filterLogic !== undefined) {
+        if (next.filters && patch.filterLogic === 'or') next.filterLogic = 'or'
+        else delete next.filterLogic
+      }
       if (patch.filterFieldId !== undefined) {
-        if (patch.filterFieldId && fieldIds.has(patch.filterFieldId)) {
+        if (!patch.filters && patch.filterFieldId && fieldIds.has(patch.filterFieldId)) {
+          delete next.filters
+          delete next.filterLogic
+          next.filterFieldId = patch.filterFieldId
+        } else if (patch.filterFieldId && fieldIds.has(patch.filterFieldId)) {
           next.filterFieldId = patch.filterFieldId
         } else {
           delete next.filterFieldId
@@ -699,13 +769,40 @@ function bitableCellText(value: BitableCellValue | undefined): string {
 }
 
 /** 按全局关键词与字段筛选条件过滤记录；所有字段都参与关键词匹配。 */
+function matchesBitableCondition(
+  record: BitableRecord,
+  condition: BitableFilterCondition,
+): boolean {
+  const operator = condition.operator ?? BITABLE_DEFAULT_FILTER_OPERATOR
+  const cell = bitableCellText(record.cells[condition.fieldId]).trim().toLowerCase()
+  if (operator === 'is_empty') return !cell
+  if (operator === 'is_not_empty') return !!cell
+  const value = condition.value?.trim().toLowerCase() ?? ''
+  if (!value) return true
+  if (operator === 'not_contains') return !cell.includes(value)
+  if (operator === 'equals') return cell === value
+  if (operator === 'not_equals') return cell !== value
+  return cell.includes(value)
+}
+
+/** 按全局关键词与字段筛选条件过滤记录；支持单条件与多条件（且/或），所有字段都参与关键词匹配。 */
 export function filterBitableRecords(
   table: BitableTable,
   filter: BitableViewFilter = {},
 ): BitableRecord[] {
   const query = filter.query?.trim().toLowerCase() ?? ''
-  const fieldValue = filter.value?.trim().toLowerCase() ?? ''
-  const operator = filter.operator ?? BITABLE_DEFAULT_FILTER_OPERATOR
+  const conditions: BitableFilterCondition[] =
+    filter.conditions && filter.conditions.length > 0
+      ? filter.conditions
+      : filter.fieldId
+        ? [
+            {
+              fieldId: filter.fieldId,
+              operator: filter.operator ?? BITABLE_DEFAULT_FILTER_OPERATOR,
+              value: filter.value,
+            },
+          ]
+        : []
   return table.records.filter((record) => {
     if (query) {
       const hit = table.fields.some((field) =>
@@ -713,18 +810,10 @@ export function filterBitableRecords(
       )
       if (!hit) return false
     }
-    if (filter.fieldId) {
-      const cell = bitableCellText(record.cells[filter.fieldId]).trim().toLowerCase()
-      if (operator === 'is_empty') {
-        if (cell) return false
-      } else if (operator === 'is_not_empty') {
-        if (!cell) return false
-      } else if (fieldValue) {
-        if (operator === 'not_contains' && cell.includes(fieldValue)) return false
-        if (operator === 'equals' && cell !== fieldValue) return false
-        if (operator === 'not_equals' && cell === fieldValue) return false
-        if (operator === 'contains' && !cell.includes(fieldValue)) return false
-      }
+    if (conditions.length > 0) {
+      const matched = conditions.map((condition) => matchesBitableCondition(record, condition))
+      const ok = filter.logic === 'or' ? matched.some(Boolean) : matched.every(Boolean)
+      if (!ok) return false
     }
     return true
   })
@@ -763,9 +852,13 @@ export function queryBitableRecords(
 ): BitableRecord[] {
   const filtered = filterBitableRecords(table, {
     query,
-    fieldId: view?.filterFieldId,
-    operator: view?.filterOp,
-    value: view?.filterValue,
+    ...(view?.filters && view.filters.length > 0
+      ? { conditions: view.filters, logic: view.filterLogic }
+      : {
+          fieldId: view?.filterFieldId,
+          operator: view?.filterOp,
+          value: view?.filterValue,
+        }),
   })
   return sortBitableRecords(table, filtered, view?.sort)
 }
