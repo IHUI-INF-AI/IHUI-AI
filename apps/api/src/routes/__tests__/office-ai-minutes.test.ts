@@ -374,6 +374,45 @@ describe('POST /api/office/minutes 会议纪要', () => {
     }
   })
 
+  it('忽略行动项前后的 Markdown 分隔线与空白符号行', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-26T04:00:00Z'))
+    try {
+      aiServiceFetchMock.mockResolvedValueOnce(
+        llmResponse(
+          [
+            '# 三季度经营复盘会 · 会议纪要',
+            '## 四、行动项',
+            '| 序号 | 行动项 | 负责人 | 时限 |',
+            '| --- | --- | --- | --- |',
+            '| 1 | 完成发布检查 | 王五 | 下周五前 |',
+            '| 2 | 整理客户反馈 | 张三 | 未明确 |',
+            '---',
+            '- --',
+            '***',
+          ].join('\n'),
+        ),
+      )
+      const res = await generate({
+        transcript:
+          '今天召开三季度经营复盘会，决定下周五前由王五完成发布检查，张三负责整理客户反馈。',
+        title: '三季度经营复盘会',
+      })
+      expect(res.statusCode).toBe(200)
+      const minutes = res.json().data.minutes as {
+        title: string
+        actionItems: Array<{ task: string; owner: string; dueDate: string }>
+      }
+      expect(minutes.title).toBe('三季度经营复盘会')
+      expect(minutes.actionItems).toEqual([
+        { task: '完成发布检查', owner: '王五', dueDate: '2027-01-01' },
+        { task: '整理客户反馈', owner: '张三', dueDate: '未确定' },
+      ])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('支持上传会议文档，由服务端提取正文后生成纪要', async () => {
     aiServiceFetchMock.mockResolvedValueOnce(llmResponse(MINUTES_JSON))
     const res = await generateFromDocument('周会记录')

@@ -90,6 +90,15 @@ interface RealtimeVoiceApi {
   backgroundWatchWatching: boolean
   /** 切换后台看屏(默认关闭;再次点击关闭并立即断开后台看屏连接) */
   toggleBackgroundWatch: () => void
+  /** 后台主动动作是否已手动开启(默认关闭;只在画面摘要满足条件时执行安全动作) */
+  backgroundActionEnabled: boolean
+  /** 后台主动动作的触发条件与动作(最多 200 字) */
+  backgroundActionGoal: string
+  /** 服务端回执的后台主动动作状态提示(不持久化) */
+  backgroundActionNotice: string
+  /** 手动开启/关闭后台主动动作(条件为空不会开启;修改条件会自动取消授权) */
+  toggleBackgroundAction: () => void
+  setBackgroundActionGoal: (goal: string) => void
 }
 
 /** 全局唯一实时语音控制器上下文:根布局 Provider 持有唯一实例,语音胶囊开关/切页不打断后台看屏。 */
@@ -175,12 +184,18 @@ function createWatchContinuityId(): string {
 
 /** 显式后台看屏偏好本地存储键:只保存开关、续接令牌与所属账号标识,不保存画面或文字摘要 */
 export const REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY = 'ihui-realtime-voice-background-watch'
+/** 第八十批:后台主动动作条件最长 200 字(与服务端 BACKGROUND_ACTION_GOAL_MAX_CHARS 同值) */
+export const REALTIME_VOICE_BACKGROUND_ACTION_GOAL_MAX_CHARS = 200
 
 interface StoredBackgroundWatchPreference {
   v: 1
   enabled: boolean
   continuityId: string
   ownerId: string
+  /** 第八十批:显式手动开启的后台主动动作授权(默认关闭) */
+  actionEnabled?: boolean
+  /** 第八十批:后台主动动作触发条件;为空时授权强制关闭 */
+  actionGoal?: string
 }
 
 function currentAuthOwnerId(): string {
@@ -191,35 +206,55 @@ function currentAuthOwnerId(): string {
 function readStoredBackgroundWatchPreference(): {
   enabled: boolean
   continuityId: string | null
+  actionEnabled: boolean
+  actionGoal: string
 } {
-  if (typeof window === 'undefined') return { enabled: false, continuityId: null }
+  const off = { enabled: false, continuityId: null, actionEnabled: false, actionGoal: '' }
+  if (typeof window === 'undefined') return off
   try {
     const raw = window.localStorage.getItem(REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY)
-    if (!raw) return { enabled: false, continuityId: null }
+    if (!raw) return off
     const parsed = JSON.parse(raw) as Partial<StoredBackgroundWatchPreference> | null
     const continuityId = typeof parsed?.continuityId === 'string' ? parsed.continuityId.trim() : ''
     if (parsed?.v !== 1 || parsed.enabled !== true || continuityId.length < 8) {
-      return { enabled: false, continuityId: null }
+      return off
     }
     const ownerId = currentAuthOwnerId()
     // 偏好按账号隔离:换账号/未登录时不恢复上一位用户的看屏,避免误开。
-    if (!ownerId || parsed.ownerId !== ownerId) return { enabled: false, continuityId: null }
-    return { enabled: true, continuityId }
+    if (!ownerId || parsed.ownerId !== ownerId) return off
+    const actionGoal =
+      typeof parsed.actionGoal === 'string'
+        ? parsed.actionGoal.trim().slice(0, REALTIME_VOICE_BACKGROUND_ACTION_GOAL_MAX_CHARS)
+        : ''
+    // 主动动作必须同时有手动授权和非空条件;历史记录没有这两项时默认关闭。
+    const actionEnabled = parsed.actionEnabled === true && actionGoal.length > 0
+    return { enabled: true, continuityId, actionEnabled, actionGoal: actionEnabled ? actionGoal : '' }
   } catch {
-    return { enabled: false, continuityId: null }
+    return off
   }
 }
 
-function writeStoredBackgroundWatchPreference(continuityId: string): void {
+function writeStoredBackgroundWatchPreference(
+  continuityId: string,
+  actionEnabled = false,
+  actionGoal = '',
+): void {
   if (typeof window === 'undefined') return
   const ownerId = currentAuthOwnerId()
   if (!ownerId) return
   try {
+    const cleanGoal =
+      typeof actionGoal === 'string'
+        ? actionGoal.trim().slice(0, REALTIME_VOICE_BACKGROUND_ACTION_GOAL_MAX_CHARS)
+        : ''
+    const enabled = actionEnabled === true && cleanGoal.length > 0
     const payload: StoredBackgroundWatchPreference = {
       v: 1,
       enabled: true,
       continuityId,
       ownerId,
+      actionEnabled: enabled,
+      actionGoal: enabled ? cleanGoal : '',
     }
     window.localStorage.setItem(
       REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY,
@@ -265,20 +300,48 @@ function useRealtimeVoiceController(
   })
   // 只恢复当前登录账号显式记住的后台看屏偏好;默认仍关闭,没有存储记录时不会自动开启。
   const [initialBackgroundWatch] = React.useState(() =>
-    enabled ? readStoredBackgroundWatchPreference() : { enabled: false, continuityId: null },
+    enabled
+      ? readStoredBackgroundWatchPreference()
+      : { enabled: false, continuityId: null, actionEnabled: false, actionGoal: '' },
   )
   const [backgroundWatchEnabled, setBackgroundWatchEnabled] = React.useState(
     initialBackgroundWatch.enabled,
   )
   const backgroundWatchRef = React.useRef(initialBackgroundWatch.enabled)
   const screenWatchRef = React.useRef(false)
+  const [backgroundActionEnabled, setBackgroundActionEnabled] = React.useState(
+    initialBackgroundWatch.actionEnabled,
+  )
+  const [backgroundActionGoal, setBackgroundActionGoalState] = React.useState(
+    initialBackgroundWatch.actionGoal,
+  )
+  const [backgroundActionNotice, setBackgroundActionNotice] = React.useState('')
+  const backgroundActionEnabledRef = React.useRef(initialBackgroundWatch.actionEnabled)
+  const backgroundActionGoalRef = React.useRef(initialBackgroundWatch.actionGoal)
+  /** 把当前显式授权与条件折成 watch_start 载荷;未开后台看屏或条件为空时强制关闭。 */
+  const backgroundActionPayload = React.useCallback(() => {
+    const goal = backgroundActionGoalRef.current
+      .trim()
+      .slice(0, REALTIME_VOICE_BACKGROUND_ACTION_GOAL_MAX_CHARS)
+    return {
+      enabled:
+        backgroundWatchRef.current &&
+        backgroundActionEnabledRef.current === true &&
+        goal.length > 0,
+      goal,
+    }
+  }, [])
   /** 当前看屏会话的续接令牌:后台看屏重连/语音自动重连沿用同一令牌,显式停止或关闭后台看屏后清空 */
   const watchContinuityIdRef = React.useRef<string | null>(initialBackgroundWatch.continuityId)
   const ensureWatchContinuityId = React.useCallback(() => {
     if (!watchContinuityIdRef.current) {
       watchContinuityIdRef.current = createWatchContinuityId()
       if (backgroundWatchRef.current) {
-        writeStoredBackgroundWatchPreference(watchContinuityIdRef.current)
+        writeStoredBackgroundWatchPreference(
+          watchContinuityIdRef.current,
+          backgroundActionEnabledRef.current,
+          backgroundActionGoalRef.current,
+        )
       }
     }
     return watchContinuityIdRef.current
@@ -602,6 +665,9 @@ function useRealtimeVoiceController(
             focusWindow: typeof ev.focusWindow === 'string' ? ev.focusWindow : '',
           })
           break
+        case 'background_action':
+          setBackgroundActionNotice(typeof ev.message === 'string' ? ev.message : '')
+          break
         case 'error':
           setErrorText(toUserFriendlyMessage(ev.message))
           // 后台看屏只连接时不出语音错误态(待命/胶囊不因单帧提示变成错误态),由重试定时器自动恢复。
@@ -818,7 +884,7 @@ function useRealtimeVoiceController(
           }
           if ((isReconnect && wantScreenWatchRef.current) || backgroundWatchRef.current) {
             // 断线前已明确开启持续看屏、或用户已显式开启后台看屏:用幂等控制帧保持/恢复看屏。
-            client.startScreenWatch(watchContinuityId)
+            client.startScreenWatch(watchContinuityId, backgroundActionPayload())
           }
         } catch (e) {
           if (isReconnect) {
@@ -932,6 +998,7 @@ function useRealtimeVoiceController(
       ensureCaptureCtx,
       ensureClient,
       ensureWatchContinuityId,
+      backgroundActionPayload,
       scheduleReconnect,
     ],
   )
@@ -953,11 +1020,21 @@ function useRealtimeVoiceController(
     const next = !backgroundWatchRef.current
     if (next) {
       backgroundWatchRef.current = true
-      writeStoredBackgroundWatchPreference(ensureWatchContinuityId())
+      writeStoredBackgroundWatchPreference(
+        ensureWatchContinuityId(),
+        backgroundActionEnabledRef.current,
+        backgroundActionGoalRef.current,
+      )
       setErrorText('')
       stoppedRef.current = false
     } else {
+      // 关闭后台看屏同时收回主动动作授权与条件,避免下次重开沿用旧授权。
       backgroundWatchRef.current = false
+      backgroundActionEnabledRef.current = false
+      backgroundActionGoalRef.current = ''
+      setBackgroundActionEnabled(false)
+      setBackgroundActionGoalState('')
+      setBackgroundActionNotice('')
       clearStoredBackgroundWatchPreference()
     }
     setBackgroundWatchEnabled(next)
@@ -966,6 +1043,63 @@ function useRealtimeVoiceController(
       cleanupVoiceSession()
     }
   }, [cleanupVoiceSession, ensureWatchContinuityId])
+
+  /** 后台主动动作开关:默认关闭;必须已有后台看屏和非空条件才允许手动开启。 */
+  const toggleBackgroundAction = React.useCallback(() => {
+    const next = !backgroundActionEnabledRef.current
+    if (next) {
+      if (!backgroundWatchRef.current) return
+      const goal = backgroundActionGoalRef.current
+        .trim()
+        .slice(0, REALTIME_VOICE_BACKGROUND_ACTION_GOAL_MAX_CHARS)
+      if (!goal) return
+      backgroundActionGoalRef.current = goal
+      setBackgroundActionGoalState(goal)
+      backgroundActionEnabledRef.current = true
+      setBackgroundActionEnabled(true)
+    } else {
+      backgroundActionEnabledRef.current = false
+      setBackgroundActionEnabled(false)
+    }
+    setBackgroundActionNotice('')
+    if (backgroundWatchRef.current) {
+      writeStoredBackgroundWatchPreference(
+        ensureWatchContinuityId(),
+        backgroundActionEnabledRef.current,
+        backgroundActionGoalRef.current,
+      )
+    }
+    const client = clientRef.current
+    if (client && client.getStatus() === 'open') {
+      client.startScreenWatch(ensureWatchContinuityId(), backgroundActionPayload())
+    }
+  }, [backgroundActionPayload, ensureWatchContinuityId])
+
+  /** 修改后台条件会自动取消授权,必须重新手动点开,避免旧授权误按新条件执行。 */
+  const setBackgroundActionGoal = React.useCallback(
+    (raw: string) => {
+      const next = raw.slice(0, REALTIME_VOICE_BACKGROUND_ACTION_GOAL_MAX_CHARS)
+      const wasEnabled = backgroundActionEnabledRef.current
+      backgroundActionGoalRef.current = next
+      setBackgroundActionGoalState(next)
+      if (wasEnabled) {
+        backgroundActionEnabledRef.current = false
+        setBackgroundActionEnabled(false)
+      }
+      setBackgroundActionNotice('')
+      if (!backgroundWatchRef.current) return
+      writeStoredBackgroundWatchPreference(
+        ensureWatchContinuityId(),
+        backgroundActionEnabledRef.current,
+        backgroundActionGoalRef.current,
+      )
+      const client = clientRef.current
+      if (wasEnabled && client && client.getStatus() === 'open') {
+        client.startScreenWatch(ensureWatchContinuityId(), backgroundActionPayload())
+      }
+    },
+    [backgroundActionPayload, ensureWatchContinuityId],
+  )
 
   const toggleMute = React.useCallback(() => {
     applyMuted(!mutedRef.current)
@@ -1011,7 +1145,9 @@ function useRealtimeVoiceController(
       if (cancelled || !backgroundWatchRef.current || stateRef.current !== 'idle') return
       const existing = clientRef.current
       if (existing && existing.getStatus() === 'open') {
-        if (!screenWatchRef.current) existing.startScreenWatch(ensureWatchContinuityId())
+        if (!screenWatchRef.current) {
+          existing.startScreenWatch(ensureWatchContinuityId(), backgroundActionPayload())
+        }
         return
       }
       if (backgroundStartingRef.current) return
@@ -1028,7 +1164,7 @@ function useRealtimeVoiceController(
           }
           return
         }
-        client.startScreenWatch(ensureWatchContinuityId())
+        client.startScreenWatch(ensureWatchContinuityId(), backgroundActionPayload())
       } catch (e) {
         if (!cancelled) setErrorText(toFriendlyOr(e, '后台看屏连接失败'))
       } finally {
@@ -1043,7 +1179,15 @@ function useRealtimeVoiceController(
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [enabled, backgroundWatchEnabled, state, screenWatch.enabled, ensureClient, ensureWatchContinuityId])
+  }, [
+    enabled,
+    backgroundWatchEnabled,
+    state,
+    screenWatch.enabled,
+    ensureClient,
+    ensureWatchContinuityId,
+    backgroundActionPayload,
+  ])
 
   // 第七十七批:显式后台看屏由 Rust 原生持续帧流引擎负责(持久 WGC 会话逐帧签名采样);
   // 无论语音待命还是语音会话活跃都保持同一采集流,待命与语音活跃均从引擎取最新帧;
@@ -1065,7 +1209,7 @@ function useRealtimeVoiceController(
     return () => {
       cancelled = true
     }
-  }, [enabled, backgroundWatchEnabled, ensureWatchContinuityId])
+  }, [enabled, backgroundWatchEnabled, ensureWatchContinuityId, backgroundActionPayload])
 
   // 连续看屏帧流:服务端确认进入“开始看屏”后向桌面壳取当前所有屏幕的变化画面并走既有
   // VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时不传大图。
@@ -1279,6 +1423,11 @@ function useRealtimeVoiceController(
     backgroundWatchEnabled,
     backgroundWatchWatching: backgroundWatchEnabled && screenWatch.enabled,
     toggleBackgroundWatch,
+    backgroundActionEnabled,
+    backgroundActionGoal,
+    backgroundActionNotice,
+    toggleBackgroundAction,
+    setBackgroundActionGoal,
   }
 }
 

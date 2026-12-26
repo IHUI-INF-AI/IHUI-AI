@@ -90,7 +90,9 @@ describe('POST /api/office/slide-rewrite 演示文稿单页 AI 改写', () => {
     expect(body.metadata.source).toBe('office-slide-rewrite')
     expect(body.messages[0]?.content).toContain('正式专业')
     expect(body.messages[0]?.content).toContain('保留原意')
+    expect(body.messages[0]?.content).toContain('不要编造原文未提供的年份')
     expect(body.messages[1]?.content).toContain('第 3 页')
+    expect(body.messages[1]?.content).toContain('不要添加原标题与原要点中没有的年份')
     expect(body.messages[1]?.content).toContain('原标题：三季度经营回顾')
     expect(body.messages[1]?.content).toContain('- 销量同比增长 20%')
     expect(body.messages[1]?.content).toContain('补充要求：更正式一些，突出增长')
@@ -208,7 +210,9 @@ describe('POST /api/office/slide-rewrite 演示文稿单页 AI 改写', () => {
   it('首选模型拒答或异常时自动切换备用模型', async () => {
     aiServiceFetchMock
       .mockResolvedValueOnce(
-        llmResponse('该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal/community_guidelines)，请反馈。'),
+        llmResponse(
+          '该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal/community_guidelines)，请反馈。',
+        ),
       )
       .mockResolvedValueOnce(llmResponse('标题：备用模型改写结果\n- 要点一'))
     const res = await rewrite({ slideNumber: 1, title: '原标题', points: ['要点'] })
@@ -216,7 +220,9 @@ describe('POST /api/office/slide-rewrite 演示文稿单页 AI 改写', () => {
     expect(res.json().data).toMatchObject({ title: '备用模型改写结果', points: ['要点一'] })
     expect(aiServiceFetchMock).toHaveBeenCalledTimes(2)
     const first = JSON.parse(String(aiServiceFetchMock.mock.calls[0]![2].body)) as { model: string }
-    const second = JSON.parse(String(aiServiceFetchMock.mock.calls[1]![2].body)) as { model: string }
+    const second = JSON.parse(String(aiServiceFetchMock.mock.calls[1]![2].body)) as {
+      model: string
+    }
     expect(first.model).toBe('workbuddy/deepseek-v4-flash')
     expect(second.model).toBe('minimax-m4')
   })

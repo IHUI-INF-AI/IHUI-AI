@@ -431,6 +431,54 @@ export function RealtimeVoiceDialog({
           </Button>
         </div>
 
+        {voice.backgroundWatchEnabled ? (
+          <div
+            className="mt-1.5 flex w-full flex-col gap-1 rounded-xl border border-background/15 bg-background/5 px-2 py-1.5"
+            data-testid="realtime-voice-background-action"
+          >
+            <div className="flex w-full items-center gap-1.5">
+              <Button
+                size="xs"
+                variant="bare"
+                type="button"
+                aria-pressed={voice.backgroundActionEnabled === true}
+                data-testid="realtime-voice-background-action-toggle"
+                title={t('realtimeVoiceBackgroundActionHint')}
+                disabled={!voice.backgroundActionGoal?.trim()}
+                className={cn(
+                  'shrink-0 gap-1 px-1 text-size-caption transition-colors hover:bg-background/10 disabled:opacity-40',
+                  voice.backgroundActionEnabled ? 'text-amber-300' : 'text-background/65',
+                )}
+                onClick={() => voice.toggleBackgroundAction?.()}
+              >
+                <span>
+                  {voice.backgroundActionEnabled
+                    ? t('realtimeVoiceBackgroundActionOn')
+                    : t('realtimeVoiceBackgroundActionOff')}
+                </span>
+              </Button>
+              <input
+                type="text"
+                value={voice.backgroundActionGoal ?? ''}
+                maxLength={200}
+                onChange={(e) => voice.setBackgroundActionGoal?.(e.target.value)}
+                placeholder={t('realtimeVoiceBackgroundActionPlaceholder')}
+                aria-label={t('realtimeVoiceBackgroundActionPlaceholder')}
+                data-testid="realtime-voice-background-action-goal"
+                className="h-7 min-w-0 flex-1 bg-transparent px-1 text-size-caption text-background outline-none placeholder:text-background/45"
+              />
+            </div>
+            {voice.backgroundActionNotice ? (
+              <span
+                className="truncate text-size-caption text-background/60"
+                data-testid="realtime-voice-background-action-notice"
+              >
+                {voice.backgroundActionNotice}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
         {active && typing ? (
           <div
             className="mt-1.5 flex w-full items-center gap-1.5"
