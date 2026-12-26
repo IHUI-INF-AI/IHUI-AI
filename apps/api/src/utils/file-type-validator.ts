@@ -152,6 +152,7 @@ export function checkMagicNumber(ext: string, buf: Buffer): boolean {
     case 'text':
     case 'tsv':
     case 'json':
+    case 'ibase':
       // 纯文本无固定 magic number,跳过文件头校验
       return true
     // ── 音频(2026-10-16 语音消息上线)──
