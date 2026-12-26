@@ -12272,7 +12272,6 @@
       "pageCompleted": "このページの完了数",
       "pageAvgProgress": "このページの平均進捗",
       "back": "戻る",
-      "endpointMissing": "レポート API が設定されていません",
       "loadFailed": "コース学習レポートの読み込みに失敗しました",
       "noData": "データなし",
       "retry": "再試行"
@@ -12536,7 +12535,6 @@
       "pageAvgProgress": "このページの平均進捗",
       "back": "戻る",
       "searchPlaceholder": "会員名を検索",
-      "noEndpoint": "レポート API 未設定",
       "loadFailed": "受講者学習レポートの読み込みに失敗しました",
       "noData": "データなし",
       "retry": "再試行"

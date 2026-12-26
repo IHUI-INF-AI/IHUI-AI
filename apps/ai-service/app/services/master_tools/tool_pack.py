@@ -299,6 +299,17 @@ _ALL_EXCLUDED = {
 
 _TOOL_TO_PACK = {tool: pack for pack, tools in PACKS.items() for tool in tools}
 
+# 外部接口桥稳定入口：长尾端点说明普遍含「本服务自身接口/业务接口」，
+# 按「AI服务接口」「后端接口」检索会同时命中数百个长尾，必须让稳定入口
+# （先搜后调的 *endpoints_search / *endpoint_call）排在长尾之前，总管才找得到。
+# 数值刻意低于完全同名匹配(1000)与包内常用工具(100)，高于长尾描述命中(20)。
+_ENTRY_BRIDGE_PRIORITY = {
+    "api_endpoints_search": 320,
+    "api_endpoint_call": 310,
+    "ais_endpoints_search": 320,
+    "ais_endpoint_call": 310,
+}
+
 # 模型常见的简写/漏前缀叫法：只在显式 call 时归一，避免“screenshot”这种
 # 裸名字直接撞 TOOL_PACK_TOOL_NOT_ALLOWED，把已经成功的浏览器动作带成失败。
 def _normalize_tool_alias(tool: str) -> str:
@@ -463,6 +474,8 @@ class MasterToolPackTool:
                     score += 150
                 if name in _TOOL_TO_PACK:
                     score += 100
+                if name in _ENTRY_BRIDGE_PRIORITY:
+                    score += _ENTRY_BRIDGE_PRIORITY[name]
                 if any(_term_matches(term, lowered_desc) for term in terms):
                     score += 20
                 matches.append(
