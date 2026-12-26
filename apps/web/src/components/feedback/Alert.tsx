@@ -2,79 +2,20 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+
 'use client'
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { CheckCircle, XCircle, AlertTriangle, Info } from 'lucide-react'
-import { CloseButton } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
+import { Alert as UiAlert, type AlertProps as UiAlertProps } from '@ihui/ui-react'
 
-type AlertVariant = 'info' | 'success' | 'warning' | 'danger'
+/**
+ * Web 端 Alert 薄壳：布局、图标、语义色与关闭按钮全部来自 @ihui/ui-react 的共享 Alert，
+ * 这里只负责把 next-intl 的关闭文案注入共享组件；既有调用方无需改动。
+ */
+export type AlertProps = Omit<UiAlertProps, 'closeLabel'>
 
-interface AlertProps {
-  variant?: AlertVariant
-  title?: string
-  description?: React.ReactNode
-  closable?: boolean
-  onClose?: () => void
-  action?: React.ReactNode
-  className?: string
-}
-
-const variantMap: Record<
-  AlertVariant,
-  { icon: React.ComponentType<{ className?: string }>; class: string }
-> = {
-  info: { icon: Info, class: 'border-line-selected bg-primary/5 text-primary' },
-  success: {
-    icon: CheckCircle,
-    class: 'bg-emerald-500/5 text-emerald-600 dark:text-emerald-500',
-  },
-  warning: {
-    icon: AlertTriangle,
-    class: 'bg-amber-500/5 text-amber-600 dark:text-amber-500',
-  },
-  danger: {
-    icon: XCircle,
-    class: 'bg-red-500/5 text-red-600 dark:text-red-500',
-  },
-}
-
-export function Alert({
-  variant = 'info',
-  title,
-  description,
-  closable = false,
-  onClose,
-  action,
-  className,
-}: AlertProps) {
+export function Alert(props: AlertProps) {
   const t = useTranslations('a11y')
-  const { icon: Icon, class: variantClass } = variantMap[variant]
-  const [visible, setVisible] = React.useState(true)
-
-  if (!visible) return null
-
-  const handleClose = () => {
-    setVisible(false)
-    onClose?.()
-  }
-
-  return (
-    <div className={cn('flex items-start gap-3 rounded-lg p-3', variantClass, className)}>
-      <Icon className="mt-0.5 h-5 w-5 shrink-0" />
-      <div className="flex-1 min-w-0">
-        {title && <p className="font-medium">{title}</p>}
-        {description && (
-          <p className={cn('text-body', title && 'mt-0.5 opacity-90')}>{description}</p>
-        )}
-        {action && <div className="mt-2">{action}</div>}
-      </div>
-      {closable && (
-        <CloseButton aria-label={t('closeAlert')} onClick={handleClose} className="shrink-0" />
-      )}
-    </div>
-  )
+  return <UiAlert closeLabel={t('closeAlert')} {...props} />
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
