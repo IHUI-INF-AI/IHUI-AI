@@ -34,6 +34,14 @@
       "ignoreFailure": true,
       "note": "2026-12-03:开机触发型审计快照,启动顺序未稳时会把依赖未就绪判红(本次 exit 1;同日 01:12 全量审计 100/100、判红 0)。调度哨兵据此寄『调度失效』属语义假警报;只留 warn 不寄信,权威结论由每日 IHUI-Security-Audit(03:30)承担"
     },
+    "IHUI-Attack-Attribution": {
+      "ignoreFailureUntil": "2026-12-27T08:00:00+08:00",
+      "note": "2026-12-26 18:47 复核:火绒库缺失按空源处理且路由器日志已落盘,手动运行 exit 0;旧 Last Result=2 是修复前残留,待下一次计划任务或部署补跑刷新。临时观察窗到 2026-12-27 08:00,到期仍有失败码照常告警"
+    },
+    "IHUI-Security-Repair": {
+      "ignoreFailureUntil": "2026-12-27T08:00:00+08:00",
+      "note": "2026-12-26 18:47 复核:入口暴露检查新增 --warnings-nonfatal 后手动运行 exit 0;旧 Last Result=1 是修复前残留,待下一次 6 小时轮次或部署补跑刷新。临时观察窗到 2026-12-27 08:00,到期仍有失败码照常告警"
+    },
     "IHUI-PG-KEEP": {
       "disabledIntent": true,
       "note": "2026-10-12 起停用,Last Result=1;PG 保留策略已由其他腿覆盖,保留任务定义仅作历史对照"

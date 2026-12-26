@@ -84,6 +84,15 @@ test('非关键维护腿失败降 warn,不判 breach(2026-11-30 收口)', () => 
   assert.match(r.reason, /ignoreFailure/)
 })
 
+test('临时观察窗内旧失败码只留痕,到期后仍失败照常 breach(2026-12-26 立)', () => {
+  const entry = t({ lastResult: 1, ignoreFailureUntil: new Date(NOW + HOUR).toISOString() })
+  const before = classifyTask(entry, { now: NOW })
+  assert.equal(before.verdict, 'warn')
+  assert.match(before.reason, /ignoreFailureUntil/)
+  const after = classifyTask(entry, { now: NOW + 2 * HOUR })
+  assert.equal(after.verdict, 'breach')
+})
+
 test('负数退出码 0xC000013A ⇒ breach', () => {
   const r = classifyTask(t({ lastResult: -1073741510 }), { now: NOW })
   assert.equal(r.verdict, 'breach')

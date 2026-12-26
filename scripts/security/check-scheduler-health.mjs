@@ -429,6 +429,7 @@ function buildEntries(base, roster, bootAt, now) {
       expectedWeeklyAt: cad?.weeklyAt ?? '',
       oneTime: e.oneTime === true,
       ignoreFailure: cfg.ignoreFailure === true,
+      ignoreFailureUntil: typeof cfg.ignoreFailureUntil === 'string' ? cfg.ignoreFailureUntil : '',
       interactiveByDesign: cfg.interactiveByDesign === true,
     }
   })
