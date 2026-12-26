@@ -4033,7 +4033,7 @@
           "createSuccess": "생성 성공",
           "createTitle": "자료 새로 만들기",
           "delete": "삭제",
-          "deleteConfirm": "삭제하시겠습니까?",
+          "deleteConfirm": "자료 \"{title}\"을(를) 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.",
           "deleteSuccess": "삭제 성공",
           "edit": "편집",
           "editTitle": "자료 편집",
@@ -4058,7 +4058,13 @@
           "typeAudio": "오디오",
           "typeDoc": "문서",
           "typeImage": "이미지",
-          "typeOther": "기타"
+          "typeOther": "기타",
+          "searchPlaceholder": "제목 검색...",
+          "reset": "초기화",
+          "viewFile": "파일 보기",
+          "fieldFileSize": "파일 크기(KB)",
+          "fileSizeInvalid": "파일 크기는 0 이상의 숫자여야 합니다.",
+          "loadFailed": "불러오지 못했습니다. 다시 시도해 주세요."
         },
         "progress": {
           "backToLearn": "학습 관리로 돌아가기",

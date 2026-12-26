@@ -5506,7 +5506,7 @@ pub async fn embedded_browser_agent(
                 let error = value.get("error").and_then(Value::as_str);
                 agent_tools::record_action(&log_action, &log_params, ok, duration_ms, code, error);
                 // 工作流录制: 只收成功的页面操作, 失败/只读/控制类动作不进草稿。
-                workflows::capture_if_recording(&log_action, &log_params, ok);
+                workflows::capture_if_recording(&log_action, &log_params, ok, false);
             }
             Err(err) => {
                 agent_tools::record_action(

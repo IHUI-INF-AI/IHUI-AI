@@ -4,10 +4,12 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, FolderTree, Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { TYPE_MAP } from './helpers'
@@ -17,26 +19,54 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 interface Props {
   rows: Material[]
   isLoading: boolean
+  error: Error | null
+  onRetry?: () => void
   noEndpoint: boolean
   onEdit: (m: Material) => void
-  onDelete: (id: string) => void
+  onDelete: (m: Material) => void
   deletePending: boolean
 }
 
 export function MaterialsTable({
   rows,
   isLoading,
+  error,
+  onRetry,
   noEndpoint,
   onEdit,
   onDelete,
   deletePending,
 }: Props) {
   const t = useTranslations('admin.edu.learn.materials')
+  if (error && !noEndpoint) {
+    return (
+      <ErrorState
+        dense
+        message={t('loadFailed')}
+        hint={toUserFriendlyMessage(error)}
+        onRetry={onRetry}
+      />
+    )
+  }
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
       title: t('colTitle'),
-      render: (m) => <>{m.title}</>,
+      render: (m) => (
+        <>
+          <div className="font-medium">{m.title}</div>
+          {m.fileUrl && (
+            <a
+              href={m.fileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-label text-primary hover:underline"
+            >
+              {t('viewFile')}
+            </a>
+          )}
+        </>
+      ),
     },
     {
       key: 'c2',
@@ -82,13 +112,22 @@ export function MaterialsTable({
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" onClick={() => onEdit(m)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onEdit(m)}
+                aria-label={`${t('edit')}：${m.title}`}
+              >
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <RowDeleteButton onClick={() => onDelete(m.id)} disabled={deletePending} />
+                <RowDeleteButton
+                  onClick={() => onDelete(m)}
+                  disabled={deletePending}
+                  aria-label={`${t('delete')}：${m.title}`}
+                />
               </span>
             </Tooltip>
           </div>
@@ -120,4 +159,3 @@ export function MaterialsTable({
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
