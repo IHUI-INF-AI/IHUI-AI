@@ -56,11 +56,12 @@ import https from 'node:https'
 import http from 'node:http'
 import crypto from 'node:crypto'
 import { analyze, isIPv4, normIp } from './check-egress-ip-drift.mjs'
+import { legacyPath } from './lib/legacy-paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 export const LEDGER_REL = join('scripts', 'data', 'eo-origin-expectation.json')
-const DEFAULT_ENV_FILE = 'D:\\DevEnv\\ihui-prod\\apps\\api\\.env'
+const DEFAULT_ENV_FILE = legacyPath('D:\\DevEnv\\ihui-prod\\apps\\api\\.env')
 const DEFAULT_ZONE_NAME = 'aizhs.top'
 const DEFAULT_DOMAIN = 'www.aizhs.top'
 const DEFAULT_VERIFY_PATH = '/api/health'
@@ -111,7 +112,11 @@ export function resolveCredentials(env = process.env, envFile = env.IHUI_EO_ENV_
     if (env[idKey] && env[keyKey]) return { id: String(env[idKey]).trim(), key: String(env[keyKey]).trim(), source }
   }
   const file = readEnvFile(envFile)
-  for (const [idKey, keyKey] of [['TENCENT_SMS_SECRET_ID', 'TENCENT_SMS_SECRET_KEY'], ['TENCENT_SES_SECRET_ID', 'TENCENT_SES_SECRET_KEY']]) {
+  for (const [idKey, keyKey] of [
+    ['TENCENT_SMS_SECRET_ID', 'TENCENT_SMS_SECRET_KEY'],
+    ['TENCENT_SES_SECRET_ID', 'TENCENT_SES_SECRET_KEY'],
+    ['TENCENT_SECRET_ID', 'TENCENT_SECRET_KEY'],
+  ]) {
     if (file[idKey] && file[keyKey]) return { id: file[idKey], key: file[keyKey], source: `${envFile}#${idKey}` }
   }
   return null

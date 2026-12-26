@@ -17,7 +17,8 @@
 import { execFileSync } from 'node:child_process'
 import { createHmac, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -36,7 +37,7 @@ if (!Number.isFinite(ttlDays) || ttlDays <= 0) {
   console.error('--ttl-days 必须是正数')
   process.exit(2)
 }
-const settingsPath = resolve(argVal('--settings', String(process.env.IHUI_SETTINGS_PATH || 'C:/Users/Administrator/.ihui/settings.json')))
+const settingsPath = resolve(argVal('--settings', String(process.env.IHUI_SETTINGS_PATH || join(homedir(), '.ihui', 'settings.json'))))
 const apiUrl = String(argVal('--api', process.env.IHUI_API_URL || 'http://127.0.0.1:8802')).replace(/\/+$/, '')
 
 function readSecret() {
@@ -78,7 +79,7 @@ function main() {
   if (!existsSync(settingsPath)) throw new Error(`配置文件不存在:${settingsPath}(先 ihui login)`)
   const cfg = JSON.parse(readFileSync(settingsPath, 'utf8'))
   cfg.apiKey = token
-  if (!cfg.apiUrl) cfg.apiUrl = apiUrl
+  cfg.apiUrl = apiUrl
   const tmp = `${settingsPath}.tmp.${process.pid}`
   writeFileSync(tmp, JSON.stringify(cfg, null, 2) + '\n')
   renameSync(tmp, settingsPath)

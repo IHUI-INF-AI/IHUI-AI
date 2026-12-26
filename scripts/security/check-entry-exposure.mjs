@@ -152,6 +152,9 @@ function main() {
   const argv = process.argv.slice(2)
   const json = argv.includes('--json')
   const ensure = argv.includes('--ensure')
+  // 自动修复腿只该对真实失败(防火墙放行/端口暴露)负责;edge-guard/限流这类需人工
+  // 到控制台确认的提醒(warn)不应让 6 小时一次的修复任务长期判红。
+  const warningsNonFatal = argv.includes('--warnings-nonfatal')
   const statePath = process.env.IHUI_ATTACK_STATE || defaultStatePath(ROOT)
   const logPath = process.env.IHUI_ROUTER_LOG || legacyPath('D:\\DevEnv\\logs\\svc-web-router.log')
 
@@ -197,14 +200,19 @@ function main() {
   }
 
   const bad = findings.filter((f) => f.level === 'fail' || f.level === 'warn')
+  const fails = findings.filter((f) => f.level === 'fail')
   if (json) console.log(JSON.stringify({ ok: bad.length === 0, findings }, null, 2))
   else {
     const icon = { ok: '✓', warn: '!', fail: '✗', unjudged: '?', note: '·' }
     for (const f of findings) console.log(`${icon[f.level] ?? '·'} [${f.id}] ${f.detail}${f.action ? ` → ${f.action}` : ''}`)
-    console.log(`结论: ${bad.length === 0 ? '全绿' : `${bad.length} 项待处理`}`)
+    const verdict = fails.length === 0 && bad.length > 0 && warningsNonFatal
+      ? `无失败(${bad.length} 项提醒待确认)`
+      : bad.length === 0 ? '全绿' : `${bad.length} 项待处理`
+    console.log(`结论: ${verdict}`)
   }
   if (findings.some((f) => f.level === 'unjudged')) return 2
-  return bad.length === 0 ? 0 : 1
+  if (fails.length > 0) return 1
+  return bad.length === 0 || warningsNonFatal ? 0 : 1
 }
 
 // 只有作为入口脚本被执行时才跑 main;被 node:test import 时不得触发审计与 exit。

@@ -735,9 +735,23 @@ fn url_origin(raw: &str) -> Option<String> {
 fn guard_shell_backend(app: &tauri::AppHandle, target: &str) -> Result<(), String> {
     if let Some(self_origin) = configured_backend_origin(app) {
         if url_origin(target).as_deref() == Some(self_origin.as_str()) {
-            log::info!(
-                "[auto-refresh] {target} 是壳配置的后端 origin({self_origin})⇒ 免出口门(与显式放行等价)"
-            );
+            // 2026-12-26:这句以前每 15 秒健康探活都打一条 INFO，一天刷掉几万行/频繁触发日志轮转；
+            // 同一「目标|后端 origin」只记一次首条，其余静默（放行行为不变）。
+            static EXEMPT_LOGGED: std::sync::OnceLock<
+                std::sync::Mutex<std::collections::HashSet<String>>,
+            > = std::sync::OnceLock::new();
+            let set = EXEMPT_LOGGED.get_or_init(|| {
+                std::sync::Mutex::new(std::collections::HashSet::new())
+            });
+            let first = match set.lock() {
+                Ok(mut g) => g.insert(format!("{target}|{self_origin}")),
+                Err(_) => true,
+            };
+            if first {
+                log::info!(
+                    "[auto-refresh] {target} 是壳配置的后端 origin({self_origin})⇒ 免出口门(与显式放行等价)"
+                );
+            }
             return Ok(());
         }
     }

@@ -249,3 +249,44 @@ export function companyFlowPriority(input: {
   }
   return { kind: 'none' }
 }
+
+/** 从公司首页直达财务流程的具体页签，并带上当前客户、账套与账期上下文。 */
+export function companyFinanceStepHref(finance: CompanyFinanceWorkflowView): string | null {
+  if (!finance.nextStepTargetTab) return null
+  const params = new URLSearchParams({ tab: finance.nextStepTargetTab })
+  if (finance.clientId) params.set('client', finance.clientId)
+  if (finance.selectedLedgerId) params.set('ledger', finance.selectedLedgerId)
+  if (finance.period) params.set('period', finance.period)
+  return `/finance-accounting?${params.toString()}`
+}
+
+export interface CompanyFlowNextAction {
+  label: string
+  href: string
+}
+
+/**
+ * 把「今天先办」翻成总管可直接转述的动作与站内落点。
+ * 顺序与 companyFlowPriority 同源，不新增第二套优先级。
+ */
+export function companyFlowNextAction(
+  priority: CompanyFlowPriority,
+  finance: CompanyFinanceWorkflowView | null,
+): CompanyFlowNextAction | null {
+  if (priority.kind === 'todo-blocker' || priority.kind === 'todo-open') {
+    return { label: '去处理流程待办', href: '/admin/hr-data#todo' }
+  }
+  if (priority.kind === 'finance-overdue' || priority.kind === 'finance-next') {
+    return {
+      label: finance?.nextStepActionLabel || '继续办理财务报税',
+      href: (finance && companyFinanceStepHref(finance)) || '/finance-accounting',
+    }
+  }
+  if (priority.kind === 'finance-setup') {
+    return { label: '去建立公司档案', href: '/finance-accounting' }
+  }
+  if (priority.kind === 'hr-alerts') {
+    return { label: '处理人事提醒', href: '/admin/hr-lifecycle' }
+  }
+  return null
+}

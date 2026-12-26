@@ -12314,6 +12314,13 @@ fn set_tab_memory_low(app: &AppHandle, id: u64, low: bool) {
     }
 }
 
+/// 标签关闭后清掉低内存档位记录：标签 id 单调递增不复用，清理只为长会话不攒脏 id。
+fn forget_tab_memory_low(id: u64) {
+    if let Some(set) = LOW_MEMORY_TABS.get() {
+        set.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
+    }
+}
+
 fn hide_host(app: &AppHandle, id: u64) {
     if let Some(host) = app.get_window(&host_label(id)) {
         let _ = host.hide();
@@ -13077,7 +13084,12 @@ const DOCK_MEASURE_JS: &str = r#"
   // 2026-12-17 对标 Chrome：真正触发测量的已改成 ResizeObserver（上面按帧派发），
   // 这个定时环只做兜底（RO 覆盖不到的删除/重建等）；降频到 1000ms 少做 60% 的强制布局。
   // 上报去重阈值 1200ms、原生侧新鲜窗口 2500ms：1000ms 环命中去重后每 2s 仍会实报一次，新鲜窗口保得住。
-  __ihuiDockTimer = setInterval(function () { try { __ihuiDockMeasure(); } catch (e) {} }, 1000);
+  // 主窗最小化/收进托盘时 document.hidden 为真，兜底环空转没有意义；恢复可见时上面的
+  // visibilitychange 监听会立刻补测一次，不会漏掉布局变化（2026-12-26 细化）。
+  __ihuiDockTimer = setInterval(function () {
+    if (document.hidden) return;
+    try { __ihuiDockMeasure(); } catch (e) {}
+  }, 1000);
 })();
 "#;
 
@@ -21795,6 +21807,7 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .remove(&id);
+    forget_tab_memory_low(id);
     // 关标签前先把店铺账号的会话票转持久并回写号池种子;webview 销毁后再读就晚了。
     crate::store_browser::flush_store_tab_before_close(app, id);
     close_host(app, id);
