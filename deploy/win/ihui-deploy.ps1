@@ -6630,9 +6630,22 @@ if ($webBg) {
     Remove-Item -LiteralPath $bgOutFile, $bgErrFile -Force -ErrorAction SilentlyContinue
     $bgOut | ForEach-Object { Log "  [bg] $_" }
     if ($bgRc -eq 9) {
-        # 闸判红:未切流、未停旧色、状态文件未改 ⇒ 线上无损,按失败收口并点名是"对照不成立"。
-        [void](Write-DeployDecision -Action 'swap-fail' -Sha $buildSha -GateVerdict 'not-run' -Reason "灰度对照判据判红(闸 rc=9)⇒ 未切流,保持当前在线版本")
-        Fail "切流前置闸判红(rc=9):本轮没有真实对照 ⇒ 未切流,旧实例仍在服务(线上无损)" -Detail ($bgOut -join '; ') -Reason "web-bluegreen contrast-gate rc=9"
+        # 闸判红:未切流、未停旧色、状态文件未改 ⇒ 线上无损,按失败收口并点名真因。
+        # 闸是 prebuild && prewarm-wait && canary --contrast 三段串联:rc=9 只说明"三段之一非 0",
+        # 不能一律写成"灰度对照没有真实对照"(2026-12-26/27 两次 swap-fail 真因是预热
+        # stopped-incomplete,却被写成灰度对照判红,把排查引到错的地方)。
+        $gateStdout = @()
+        foreach ($gl in $bgOut) {
+            if ($gl -match '\[gate\] stdout\|\s*(.+)$') { $gateStdout += $Matches[1].Trim() }
+        }
+        $gateHint = ''
+        $decisive = @($gateStdout | Where-Object { $_ -match 'CANARY-CONTRAST|block cutover|no live matching|stopped-incomplete|timeout after' })
+        if ($decisive.Count -gt 0) { $gateHint = $decisive[-1] }
+        elseif ($gateStdout.Count -gt 0) { $gateHint = $gateStdout[-1] }
+        if ($gateHint.Length -gt 240) { $gateHint = $gateHint.Substring(0, 240) }
+        $gateWhere = if ($gateHint) { "切流前置闸判红(闸 rc=9):$gateHint" } else { "切流前置闸判红(闸 rc=9):闸门未留下判红行(读不到 stdout)" }
+        [void](Write-DeployDecision -Action 'swap-fail' -Sha $buildSha -GateVerdict 'not-run' -Reason "$gateWhere ⇒ 未切流,保持当前在线版本")
+        Fail "$gateWhere ⇒ 未切流,旧实例仍在服务(线上无损)" -Detail ($bgOut -join '; ') -Reason "web-bluegreen pre-cutover-gate rc=9"
     }
     if ($bgRc -eq 10) {
         # 闸超时 = 未判定(§0.3 取不到不是通过),同样不切流。
