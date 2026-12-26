@@ -1229,7 +1229,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
 
       {activeView.type === 'gantt' && ganttData ? (
         <div
-          className="min-h-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-3"
+          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-3"
           data-testid="bitable-gantt"
         >
           {dateFields.length === 0 ? (
@@ -1307,7 +1307,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         </div>
       ) : activeView.type === 'pivot' && pivotData ? (
         <div
-          className="min-h-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-2"
+          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-2"
           data-testid="bitable-pivot"
         >
           {pivotData.rows.length === 0 ? (
