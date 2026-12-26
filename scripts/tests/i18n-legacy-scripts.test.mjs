@@ -77,6 +77,9 @@ test('活跃文档不再把开发者指向已删除的旧词包路径', () => {
     'docs/AI_LEADERBOARD.md',
     'docs/engineering/readme-04-architecture-and-modules.md',
     'docs/marketing/en-launch-post.md',
+    'docs/GATEKEEPERS.md',
+    '.husky/README.md',
+    'scripts/README.md',
     'README.md',
     'README.en.md',
     'README.ja.md',
@@ -84,6 +87,35 @@ test('活跃文档不再把开发者指向已删除的旧词包路径', () => {
   ]) {
     const src = fs.readFileSync(path.join(ROOT, rel), 'utf8')
     assert.doesNotMatch(src, OLD_MESSAGE_PATH_RE, `${rel} 仍引用已删除的旧词包路径`)
+  }
+})
+
+test('活跃文档不再把日语残留门禁描述为 warn-only', () => {
+  const targetLineRe =
+    /scan-i18n-zh-residue(?:\.mjs)?\s+ja\b|第 2d 项.*scan-i18n-zh-residue|ja\.json.*(?:中文残留|中国語残留|중국어 잔류)/
+  for (const rel of [
+    '.husky/README.md',
+    'docs/GATEKEEPERS.md',
+    'docs/engineering/readme-04-architecture-and-modules.md',
+    'scripts/README.md',
+    'README.ja.md',
+    'README.ko.md',
+  ]) {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8')
+    for (const line of src.split(/\r?\n/)) {
+      if (!targetLineRe.test(line)) continue
+      assert.doesNotMatch(line, /warn-only|只 warn 不阻塞|始终 exit 0/, `${rel} 仍把 ja 残留门禁写成 warn-only: ${line}`)
+    }
+    assert.doesNotMatch(src, /所有汉字只 warn 不阻塞|纯残留仅警告/, `${rel} 仍残留旧日语门禁说明`)
+  }
+  for (const rel of [
+    '.husky/README.md',
+    'docs/GATEKEEPERS.md',
+    'docs/engineering/readme-04-architecture-and-modules.md',
+    'scripts/README.md',
+  ]) {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8')
+    assert.match(src, /joyo|常用汉字表|常用漢字表/, `${rel} 未写明现行 ja joyo 判据`)
   }
 })
 

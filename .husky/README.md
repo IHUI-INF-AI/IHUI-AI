@@ -52,7 +52,7 @@
 2. `scripts/check-i18n-keys.mjs` — i18n 键完整性
    2b. `scripts/scan-i18n-zh-residue.mjs zh-TW` — 繁体中文简体字残留
    2c. `scripts/scan-i18n-zh-residue.mjs ko` — 韩语中文残留
-   2d. `scripts/scan-i18n-zh-residue.mjs ja` — 日语中文残留(warn-only)
+   2d. `scripts/scan-i18n-zh-residue.mjs ja` — 日语中文残留(joyo 常用汉字表判据；纯残留阻塞，专名/半翻译仅警告)
    2e. `scripts/check-i18n-broken-en.mjs` — 英文破碎机翻检测
 3. `scripts/check-db-schema-drift.mjs` — schema drift 检测
 4. `scripts/check-stale-dist.mjs` — 陈旧 dist 检测
