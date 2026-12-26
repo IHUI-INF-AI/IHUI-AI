@@ -19,7 +19,7 @@ import type { LucideIcon } from 'lucide-react'
 import { isComponentType } from '../../../lib/is-component-type'
 import { useNavigate } from 'react-router-dom'
 import { useI18n } from '../../../src/i18n'
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, UnreadCountBadge } from '@ihui/ui-react'
+import { Button, Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, UnreadCountBadge } from '@ihui/ui-react'
 
 export interface AppItem {
   /** 内部路由路径(优先) */
@@ -70,12 +70,12 @@ export function AppListPage({ titleKey, items }: AppListPageProps) {
         {items.map((item) => {
           const isExternal = !item.to && !!item.externalUrl
           return (
-            <button
+            <Button variant="bare"
               key={item.titleKey}
               type="button"
               onClick={() => handleClick(item)}
               disabled={item.comingSoon}
-              className={`group flex flex-col items-start gap-1 p-3 text-left rounded-md border border-line-container bg-card transition-colors ${
+              className={`h-auto gap-0 group flex flex-col items-start gap-1 p-3 text-left rounded-md border border-line-container bg-card transition-colors ${
                 item.comingSoon
                   ? 'opacity-50 cursor-not-allowed'
                   : 'cursor-pointer hover:border-line-container hover:bg-muted/50'
@@ -115,7 +115,7 @@ export function AppListPage({ titleKey, items }: AppListPageProps) {
               <span className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
                 {t(item.descKey)}
               </span>
-            </button>
+            </Button>
           )
         })}
       </div>

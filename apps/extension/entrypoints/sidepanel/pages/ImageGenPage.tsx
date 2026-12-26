@@ -17,7 +17,7 @@ import {
   extractMediaUrls,
   type AigcTask,
 } from '@ihui/api-client'
-import { Card, CardContent, Input } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { fmtDate } from '../../../lib/date-utils'
 
@@ -119,14 +119,14 @@ export default function ImageGenPage() {
           aria-label={t('apps.imageGen')}
           disabled={generating}
         />
-        <button
+        <Button variant="bare"
           type="button"
           onClick={() => void generate()}
           disabled={generating || !prompt.trim()}
-          className="px-3 py-2 text-xs rounded-md border border-line-container bg-cta text-cta-foreground cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-auto gap-0 px-3 py-2 text-xs rounded-md border border-line-container bg-cta text-cta-foreground cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {generating ? t('common.loading') : t('common.submit')}
-        </button>
+        </Button>
       </div>
       {error ? (
         <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs">

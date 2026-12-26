@@ -26,7 +26,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useMemo, useState } from 'react'
 import type { LoginResult as ApiClientLoginResult } from '@ihui/api-client'
-import { AuthShell, LoginForm, type LoginResult } from '@ihui/ui-react'
+import { Button, AuthShell, LoginForm, type LoginResult } from '@ihui/ui-react'
 
 import { createExtensionLoginApiClient } from '../../../lib/login-api-client'
 import { useI18n } from '../../../src/i18n'
@@ -124,11 +124,11 @@ export default function LoginPage({ onSuccess }: Props) {
         {/* 2026-08-01 立:SSO 一键授权登录入口。
             放在 LoginForm 上方,用户已在 web 端登录时无需再输账号密码,
             点击后 chrome.identity.launchWebAuthFlow 弹出 web SSO 授权页 */}
-        <button
+        <Button variant="bare"
           type="button"
           onClick={handleSsoLogin}
           disabled={ssoLoading}
-          className="login-form-scope w-full flex items-center justify-center gap-2 rounded-md border border-line-container bg-background hover:bg-accent hover:text-accent-foreground px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed mb-3"
+          className="h-auto gap-0 login-form-scope w-full flex items-center justify-center gap-2 rounded-md border border-line-container bg-background hover:bg-accent hover:text-accent-foreground px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed mb-3"
         >
           {ssoLoading ? (
             <>
@@ -154,7 +154,7 @@ export default function LoginPage({ onSuccess }: Props) {
               <span>{t('auth.ssoLogin')}</span>
             </>
           )}
-        </button>
+        </Button>
         {ssoError && (
           <p className="login-form-scope text-xs text-destructive mb-2 text-center" role="alert">
             {ssoError}

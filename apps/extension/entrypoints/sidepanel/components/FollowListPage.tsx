@@ -10,7 +10,7 @@
  */
 import { createElement, useEffect, useState } from 'react'
 import { User, type LucideIcon } from 'lucide-react'
-import { Avatar, Card, CardContent } from '@ihui/ui-react'
+import { Button, Avatar, Card, CardContent } from '@ihui/ui-react'
 import { isComponentType } from '../../../lib/is-component-type'
 import type { ApiResult } from '@ihui/types'
 import { type FollowUser, type PageData, type PageQuery } from '@ihui/api-client'
@@ -64,13 +64,13 @@ export function FollowListPage({ titleKey, emptyKey, icon, fetchList }: FollowLi
     return (
       <div className="m-2 bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs">
         <div className="mb-2">{error}</div>
-        <button
+        <Button variant="bare"
           type="button"
           onClick={load}
-          className="px-2 py-1 rounded-md border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
+          className="h-auto gap-0 px-2 py-1 rounded-md border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
         >
           {t('common.retry')}
-        </button>
+        </Button>
       </div>
     )
   }

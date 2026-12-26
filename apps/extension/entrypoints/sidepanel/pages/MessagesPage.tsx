@@ -15,7 +15,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { fetchApi, markAllMessagesRead, type MessageItem, type PageData } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { useI18n } from '../../../src/i18n'
 import { fmtDate } from '../../../lib/date-utils'
@@ -74,13 +74,13 @@ export default function MessagesPage() {
         <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs text-center">
           {error}
         </div>
-        <button
+        <Button variant="bare"
           type="button"
           onClick={() => void load()}
-          className="px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="h-auto gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           {t('common.retry')}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -90,13 +90,13 @@ export default function MessagesPage() {
       <div className="flex items-center justify-between pb-2">
         <h3 className="m-0 text-sm font-semibold">{t('apps.messages')}</h3>
         {unreadCount > 0 ? (
-          <button
+          <Button variant="bare"
             type="button"
             onClick={onMarkAll}
-            className="text-xs text-primary bg-transparent border-none cursor-pointer hover:underline py-1 px-1"
+            className="h-auto gap-0 text-xs text-primary bg-transparent border-none cursor-pointer hover:underline py-1 px-1"
           >
             {t('notification.markAllRead')}({formatUnreadBadgeText(unreadCount)})
-          </button>
+          </Button>
         ) : null}
       </div>
       {items.length === 0 ? (

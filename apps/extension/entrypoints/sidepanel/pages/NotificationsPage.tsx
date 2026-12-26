@@ -10,7 +10,7 @@ import {
   markNotificationRead,
   type NotificationItem,
 } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { useI18n } from '../../../src/i18n'
 import { fmtDate } from '../../../lib/date-utils'
@@ -93,13 +93,13 @@ export default function NotificationsPage() {
     return (
       <div className="m-2 bg-destructive/10 text-destructive px-2.5 py-2 ui-card rounded-lg border border-line-danger text-xs">
         <div className="mb-2">{error}</div>
-        <button
+        <Button variant="bare"
           type="button"
           onClick={load}
-          className="px-2 py-1 rounded-md border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
+          className="h-auto gap-0 px-2 py-1 rounded-md border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
         >
           {t('common.retry')}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -109,13 +109,13 @@ export default function NotificationsPage() {
       <div className="flex items-center justify-between pb-2">
         <h3 className="m-0 text-sm font-semibold">{t('apps.notifications')}</h3>
         {unread > 0 ? (
-          <button
+          <Button variant="bare"
             type="button"
             onClick={onMarkAll}
-            className="text-xs text-primary bg-transparent border-none cursor-pointer hover:underline py-1 px-1"
+            className="h-auto gap-0 text-xs text-primary bg-transparent border-none cursor-pointer hover:underline py-1 px-1"
           >
             {t('notification.markAllRead')}({formatUnreadBadgeText(unread)})
-          </button>
+          </Button>
         ) : null}
       </div>
       {items.length === 0 ? (

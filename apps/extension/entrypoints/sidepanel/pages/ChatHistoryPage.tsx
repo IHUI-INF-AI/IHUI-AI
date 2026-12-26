@@ -13,7 +13,7 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchApi, deleteConversation, type PageData } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { fmtDate } from '../../../lib/date-utils'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
@@ -75,13 +75,13 @@ export default function ChatHistoryPage() {
         <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs text-center">
           {error}
         </div>
-        <button
+        <Button variant="bare"
           type="button"
           onClick={() => void load()}
-          className="px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="h-auto gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           {t('common.retry')}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -92,13 +92,13 @@ export default function ChatHistoryPage() {
         <h3 className="m-0 text-sm font-semibold">{t('chat.history')}</h3>
         <div className="flex items-center gap-1.5">
           {/* D28 会话导入入口:与「历史对话」同页,导入完成后回到本页即为刷新后的列表 */}
-          <button
+          <Button variant="bare"
             type="button"
             onClick={() => navigate('/chat/import')}
-            className="px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+            className="h-auto gap-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
           >
             {t('conversationImport.entry')}
-          </button>
+          </Button>
           <span className="text-xs text-muted-foreground tabular-nums">{items.length}</span>
         </div>
       </div>
@@ -118,26 +118,26 @@ export default function ChatHistoryPage() {
               <div className="flex items-start justify-between gap-2">
                 <div className="font-medium text-sm flex-1 min-w-0 truncate">{c.title || '—'}</div>
                 <div className="shrink-0 flex items-center gap-1">
-                  <button
+                  <Button variant="bare"
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
                       openItemInWeb(`/chat?conversationId=${encodeURIComponent(c.id)}`)
                     }}
-                    className="shrink-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                    className="h-auto gap-0 shrink-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
                   >
                     {t('apps.openInWeb')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="bare"
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
                       void onDelete(c.id)
                     }}
-                    className="shrink-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                    className="h-auto gap-0 shrink-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
                   >
                     {t('common.delete')}
-                  </button>
+                  </Button>
                 </div>
               </div>
               {c.lastMessage ? (
