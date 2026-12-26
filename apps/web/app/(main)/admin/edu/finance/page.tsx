@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { Plus } from 'lucide-react'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { exportFromApi } from '@/lib/export-utils'
+import { exportAllFromApi } from '@/lib/export-utils'
 import { Button } from '@ihui/ui-react'
 
 import { EMPTY, PAGE_SIZE, API, EXPORT_COLS } from './helpers'
@@ -119,12 +119,9 @@ export default function EduFinancePage() {
     saveMut.mutate()
   }
   function handleExport() {
-    exportFromApi(
-      `${API}${buildQs({ ...q, pageSize: 10000 })}`,
-      `coursePayLog_${Date.now()}`,
-      EXPORT_COLS,
-      t,
-    ).then((ok) => toast[ok ? 'success' : 'error'](ok ? t('exportSuccess') : t('exportFailed')))
+    exportAllFromApi(API, `coursePayLog_${Date.now()}`, EXPORT_COLS, t, { params: q }).then((ok) =>
+      toast[ok ? 'success' : 'error'](ok ? t('exportSuccess') : t('exportFailed')),
+    )
   }
 
   const total = data?.total ?? 0

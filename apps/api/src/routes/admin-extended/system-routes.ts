@@ -7,7 +7,8 @@
  * 路径前缀:/admin/system
  */
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
-import { eq, desc, and, count } from 'drizzle-orm'
+import { z } from 'zod'
+import { eq, desc, and, count, ilike } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { sysJobs, sysJobLogs, sysPosts } from '@ihui/database'
 import { requireAdmin } from '../../plugins/require-permission.js'
@@ -16,13 +17,33 @@ import { idParamSchema, adminListSchema } from './_shared.js'
 
 export const systemRoutes: FastifyPluginAsync = async (server) => {
   server.get('/admin/system/posts', { preHandler: requireAdmin }, async (request, reply) => {
-    const q = adminListSchema.parse(request.query ?? {})
+    const q = adminListSchema
+      .extend({
+        postCode: z.string().optional(),
+        postName: z.string().optional(),
+        status: z.string().optional(),
+      })
+      .parse(request.query ?? {})
     const page = q.page ?? 1
     const pageSize = q.pageSize ?? 20
     const offset = (page - 1) * pageSize
+    const postCode = q.postCode?.trim()
+    const postName = q.postName?.trim()
+    const status = q.status?.trim()
+    const conds = []
+    if (postCode) conds.push(ilike(sysPosts.postCode, `%${postCode}%`))
+    if (postName) conds.push(ilike(sysPosts.postName, `%${postName}%`))
+    if (status) conds.push(eq(sysPosts.status, status))
+    const where = conds.length > 0 ? and(...conds) : undefined
     const [list, countResult] = await Promise.all([
-      db.select().from(sysPosts).orderBy(sysPosts.postSort).limit(pageSize).offset(offset),
-      db.select({ count: count() }).from(sysPosts),
+      db
+        .select()
+        .from(sysPosts)
+        .where(where)
+        .orderBy(sysPosts.postSort)
+        .limit(pageSize)
+        .offset(offset),
+      db.select({ count: count() }).from(sysPosts).where(where),
     ])
     return reply.send(success({ list, total: countResult[0]?.count ?? 0, page, pageSize }))
   })

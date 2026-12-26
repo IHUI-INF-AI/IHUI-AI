@@ -13,7 +13,7 @@ import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { exportFromApi } from '@/lib/export-utils'
+import { exportAllFromApi } from '@/lib/export-utils'
 
 import { CoursePayFilter } from './CoursePayFilter'
 import { CoursePayTable } from './CoursePayTable'
@@ -93,12 +93,9 @@ export default function EduCoursePayPage() {
     })
   }
   function handleExport() {
-    exportFromApi(
-      `/api/admin/zhs-legacy/pay${buildQs({ ...q, pageSize: 10000 })}`,
-      `coursePay_${Date.now()}`,
-      EXPORT_COLS,
-      t,
-    ).then((ok) => toast[ok ? 'success' : 'error'](ok ? t('exportSuccess') : t('exportFailed')))
+    exportAllFromApi('/api/admin/zhs-legacy/pay', `coursePay_${Date.now()}`, EXPORT_COLS, t, {
+      params: { ...q },
+    }).then((ok) => toast[ok ? 'success' : 'error'](ok ? t('exportSuccess') : t('exportFailed')))
   }
   function patchQ(patch: Partial<CoursePaySearch>) {
     setQ((s) => ({ ...s, ...patch }))

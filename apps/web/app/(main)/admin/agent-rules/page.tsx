@@ -12,7 +12,7 @@ import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { Plus, Download } from 'lucide-react'
 import { Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
-import { exportFromApi } from '@/lib/export-utils'
+import { exportAllFromApi } from '@/lib/export-utils'
 
 import { AgentRuleForm } from './AgentRuleForm'
 import { RulesTable } from './RulesTable'
@@ -144,16 +144,16 @@ export default function AgentRulesPage() {
     })
   }
   async function handleExportRules() {
-    const ok = await exportFromApi(
-      `/api/agent-ext/rules/list?page=1&pageSize=${PAGE_SIZE * 10}`,
+    const ok = await exportAllFromApi(
+      '/api/agent-ext/rules/list',
       'agent-rules',
       buildRulesExportCols((k) => t(k)),
     )
     if (!ok) toast.error(t('exportFailed'))
   }
   async function handleExportParams() {
-    const ok = await exportFromApi(
-      `/api/agent-ext/rule-params/list?page=1&pageSize=${PAGE_SIZE * 10}`,
+    const ok = await exportAllFromApi(
+      '/api/agent-ext/rule-params/list',
       'agent-rule-params',
       buildParamsExportCols((k) => t(k)),
     )

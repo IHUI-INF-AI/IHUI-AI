@@ -19,7 +19,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { exportFromApi } from '@/lib/export-utils'
+import { exportAllFromApi } from '@/lib/export-utils'
 import { useBatchMutation } from '@/hooks/use-batch-mutation'
 
 import { RecordedFilter } from './RecordedFilter'
@@ -54,22 +54,23 @@ export default function EduLearnRecordedPage() {
   })
   const saveMut = useMutation({
     mutationFn: () => {
+      const courseId = Number(form.courseId.trim())
+      const duration = Number(form.duration.trim())
+      const amount = Number(form.amount)
+      const videoPath = form.videoPath.trim()
       const body = {
-        courseId: form.courseId.trim() || null,
-        videoPath: form.videoPath.trim() || null,
+        ...(Number.isInteger(courseId) && courseId > 0 ? { courseId } : {}),
+        ...(videoPath ? { videoPath } : {}),
         title: form.title.trim(),
         subtitle: form.subtitle.trim() || null,
-        content: form.content,
-        remark: form.remark,
+        content: form.content || null,
+        remark: form.remark || null,
         lecturer: form.lecturer.trim() || null,
-        duration: form.duration.trim() || null,
+        duration: Number.isFinite(duration) && duration > 0 ? duration : null,
         adjunctUrl: form.adjunctUrl.trim() || null,
         isPay: Number(form.isPay),
-        amount: form.amount,
+        amount: Number.isFinite(amount) ? amount : 0,
         label: form.label.trim() || null,
-        agentIds: form.agentIds.trim() || null,
-        hot: Number(form.hot) || 0,
-        collect: Number(form.collect) || 0,
         sort: Number(form.sort) || 0,
         creator: form.creator.trim() || null,
         binding: form.binding || null,
@@ -140,8 +141,8 @@ export default function EduLearnRecordedPage() {
     setPage(1)
   }
   function handleExport() {
-    exportFromApi(
-      `${API}${buildQs({ ...q, courseId: urlCourseId, pageSize: 10000 })}`,
+    exportAllFromApi(
+      API,
       `courseVideo_${Date.now()}`,
       [
         { key: 'id', title: t('colId') },
@@ -169,6 +170,8 @@ export default function EduLearnRecordedPage() {
         },
         { key: 'creator', title: t('colCreator') },
       ],
+      t,
+      { params: { ...q, courseId: urlCourseId } },
     ).then((ok) => toast[ok ? 'success' : 'error'](ok ? t('exportSuccess') : t('exportFailed')))
   }
   function handleBatchDelete() {

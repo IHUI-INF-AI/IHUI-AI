@@ -24,6 +24,7 @@ import {
 import type { GenAppApiRecord, GenAppDetail } from './types'
 import { importRecords, listRecords, reviewRecord } from './client'
 import { usePrompt } from '@/hooks/use-confirm'
+import { useDebounce } from '@/hooks/use-debounce'
 import { cn } from '@/lib/utils'
 import { formatDateTimeWithSeconds } from '@/lib/format'
 import { fieldLabel, statusLabel, statusTone } from './spec'
@@ -76,34 +77,51 @@ export function AppDataManager({
   onBack: () => void
 }) {
   const collection = app.spec.collections.find((item) => item.key === collectionKey)
+  const PAGE_SIZE = 100
   const [records, setRecords] = React.useState<GenAppApiRecord[]>([])
+  const [total, setTotal] = React.useState(0)
+  const [page, setPage] = React.useState(1)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [status, setStatus] = React.useState('')
   const [query, setQuery] = React.useState('')
+  const debouncedQuery = useDebounce(query, 300)
   const [busy, setBusy] = React.useState<string | null>(null)
   const [notice, setNotice] = React.useState<string | null>(null)
   const [importing, setImporting] = React.useState(false)
   const { prompt, PromptDialogRenderer } = usePrompt()
+  const requestIdRef = React.useRef(0)
+
+  React.useEffect(() => {
+    setPage(1)
+  }, [debouncedQuery, status])
 
   const load = React.useCallback(async () => {
     if (!collection) return
+    const requestId = requestIdRef.current + 1
+    requestIdRef.current = requestId
     setLoading(true)
     setError(null)
     try {
       const result = await listRecords(app.id, {
         collection: collection.key,
         status: status || undefined,
-        q: query || undefined,
-        pageSize: 200,
+        q: debouncedQuery || undefined,
+        page,
+        pageSize: PAGE_SIZE,
       })
+      if (requestId !== requestIdRef.current) return
       setRecords(result.items)
+      setTotal(result.total)
     } catch (err) {
+      if (requestId !== requestIdRef.current) return
+      setRecords([])
+      setTotal(0)
       setError(toFriendlyOr(err, '加载失败'))
     } finally {
-      setLoading(false)
+      if (requestId === requestIdRef.current) setLoading(false)
     }
-  }, [app.id, collection, query, status])
+  }, [app.id, collection, debouncedQuery, page, status])
 
   React.useEffect(() => {
     void load()
@@ -184,6 +202,7 @@ export function AppDataManager({
   }
 
   const visibleFields = collection.fields.slice(0, 8)
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
     <div className="mx-auto max-w-[1500px] space-y-5 p-4 sm:p-6 lg:p-8">
@@ -204,7 +223,7 @@ export function AppDataManager({
           </div>
           <h1 className="mt-1 page-title text-slate-900">{collection.name}</h1>
           <p className="font-[weight:inherit] mt-1 text-body text-slate-500">
-            {records.length} 条记录 · 访客提交后进入审核流，通过后锁定，只能驳回重提。
+            共 {total} 条记录 · 访客提交后进入审核流，通过后锁定，只能驳回重提。
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -282,6 +301,19 @@ export function AppDataManager({
           <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-16 text-body text-slate-500">
             <Loader2 className="h-4 w-4 animate-spin" />
             加载中…
+          </div>
+        ) : error && records.length === 0 ? (
+          <div className="font-[weight:inherit] flex flex-col items-center gap-3 py-16 text-body text-slate-500">
+            <span>记录加载失败，请重试</span>
+            <Button
+              variant="bare"
+              type="button"
+              onClick={() => void load()}
+              className="h-auto inline-flex items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <RefreshCw className="h-4 w-4" />
+              重新加载
+            </Button>
           </div>
         ) : records.length === 0 ? (
           <div className="font-[weight:inherit] py-16 text-center text-body text-slate-500">
@@ -365,6 +397,34 @@ export function AppDataManager({
           </table>
         )}
       </div>
+
+      {total > PAGE_SIZE && (
+        <div className="font-[weight:inherit] flex items-center justify-between gap-3 text-body text-slate-500">
+          <span>
+            第 {page} / {totalPages} 页，共 {total} 条
+          </span>
+          <div className="flex gap-2">
+            <Button
+              variant="bare"
+              type="button"
+              disabled={loading || page <= 1}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              className="h-auto rounded-xl border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
+            >
+              上一页
+            </Button>
+            <Button
+              variant="bare"
+              type="button"
+              disabled={loading || page >= totalPages}
+              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+              className="h-auto rounded-xl border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
+            >
+              下一页
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

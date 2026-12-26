@@ -19,7 +19,7 @@ import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { exportFromApi } from '@/lib/export-utils'
+import { exportAllFromApi } from '@/lib/export-utils'
 import { useBatchMutation } from '@/hooks/use-batch-mutation'
 
 import { EMPTY, PAGE_SIZE, API, EXPORT_COLS } from './helpers'
@@ -56,7 +56,7 @@ export default function EduCoursePage() {
         remark: form.remark.trim() || null,
         remarkFile: form.remarkFile.trim() || null,
         binding: form.binding || null,
-        stage: Number(form.stage),
+        stage: form.stage.trim() || null,
         label: form.label.trim() || null,
         creator: form.creator.trim() || null,
       }
@@ -118,12 +118,9 @@ export default function EduCoursePage() {
     onSubmit: () => saveMut.mutate(),
   })
   function handleExport() {
-    exportFromApi(
-      `${API}${buildQs({ ...q, pageSize: 10000 })}`,
-      `course_${Date.now()}`,
-      EXPORT_COLS,
-      t,
-    ).then((ok) => toast[ok ? 'success' : 'error'](ok ? t('exportSuccess') : t('exportFailed')))
+    exportAllFromApi(API, `course_${Date.now()}`, EXPORT_COLS, t, { params: q }).then((ok) =>
+      toast[ok ? 'success' : 'error'](ok ? t('exportSuccess') : t('exportFailed')),
+    )
   }
 
   const total = data?.total ?? 0
