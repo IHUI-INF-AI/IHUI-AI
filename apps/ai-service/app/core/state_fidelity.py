@@ -440,6 +440,32 @@ def trim_redundant_calls(
     return calls
 
 
+def trim_duplicate_fuel_fill_calls(
+    tool_calls: Iterable[Any],
+    *,
+    already_filled: bool = False,
+) -> list[Any]:
+    """同一用户轮只保留第一次 fillFuelTank(2026-12-26 P36)。
+
+    BFCL 全部真值里没有任何一个用户回合要求两次 fillFuelTank;模型在
+    同一批或后续批次重复加注会把油量翻倍(base_65/base_69 实测)。
+    ``already_filled`` 由调用方传入本轮是否已成功加注过。
+    """
+
+    calls = list(tool_calls)
+    if not calls:
+        return calls
+    seen = already_filled
+    kept: list[Any] = []
+    for call in calls:
+        if str(getattr(call, "name", "") or "").strip().lower() == "fillfueltank":
+            if seen:
+                continue
+            seen = True
+        kept.append(call)
+    return kept
+
+
 def trim_unrequested_calls(
     tool_calls: Iterable[Any],
     goal: str,

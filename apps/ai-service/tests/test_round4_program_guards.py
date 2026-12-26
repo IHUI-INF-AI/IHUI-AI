@@ -4801,6 +4801,26 @@ def test_p35_city_distance_route_how_far_and_travel_to_phrases():
         )
     ] == [("estimate_distance", {"cityA": "94016", "cityB": "83214"})]
 
+    goal_61 = (
+        "Could you map out the precise mileage from San Francisco to Rivermist "
+        "for me, along with an assessment of whether my current fuel should "
+        "suffice the journey?"
+    )
+    assert [
+        (step.name, step.args)
+        for step in build_fs_workflow_plan(goal_61, tools, [], {}, {})
+    ] == [("get_zipcode_based_on_city", {"city": "San Francisco"})]
+    assert [
+        (step.name, step.args)
+        for step in build_fs_workflow_plan(
+            goal_61,
+            tools,
+            ["get_zipcode_based_on_city", "get_zipcode_based_on_city"],
+            {},
+            {"san francisco": "94016", "rivermist": "83214"},
+        )
+    ] == [("estimate_distance", {"cityA": "94016", "cityB": "83214"})]
+
     goal_59_log = (
         "Finally, I'm analyzing mileage statistics and need the logarithm of "
         "the distance to the base the previous fuel value, computed to a "
@@ -4808,3 +4828,360 @@ def test_p35_city_distance_route_how_far_and_travel_to_phrases():
         "fuel efficiency patterns."
     )
     assert build_fs_workflow_plan(goal_59_log, tools, [], {}, {}) is None
+
+
+def test_p36_unsolicited_vehicle_navigation_is_trimmed_not_requested():
+    """base_66 T1:本轮只要求加注,不得沿用上一轮目的地写 set_navigation;
+    真值确实要求导航的 12 个题面都要被导航意图正则识别,不能被误删。"""
+    from app.core.state_fidelity import trim_duplicate_fuel_fill_calls
+    from app.core.vehicle_plan import has_navigation_intent
+
+    refuel_goal = (
+        "Given that the trip isn't looking too likely based on our "
+        "calculations, I'll need to refuel. I think 40 gallons in total in my "
+        "tank should do the trick to get me enough mileage. Can you handle the "
+        "gas top-up for me?"
+    )
+    kept = trim_unsolicited_api_mutations(
+        [
+            _call("fillFuelTank", fuelAmount=30),
+            _call(
+                "set_navigation",
+                destination="1914 7th St, Apt B, Berkeley, CA 94710",
+            ),
+        ],
+        refuel_goal,
+    )
+    assert [call.name for call in kept] == ["fillFuelTank"]
+
+    navigation_goals = [
+        "Would you be so kind as to set up the navigation system to take me "
+        "to 2107 Channing Way, Berkeley, CA?",
+        "Could you set up the GPS to guide me directly to the nearest shop if "
+        "my tires aren't up to the mark?",
+        "Should any of the tires fall short, chart a course to the nearest "
+        "tire service center to have this rectified.",
+        "Set navigation directly to Crescent Hollow, Spring, TX for a smooth "
+        "ride without detours.",
+        "Set the GPS for a seamless ride to that location.",
+        "Let’s also ready the car for navigation if the shop isn't miles away!",
+        "If it's insufficient (less than 30.0 psi), proceed to the nearest "
+        "tire shop at 456 Oakwood Avenue, Rivermist, 83214.",
+        "Kindly find the nearest tire shop and set our navigation to that location.",
+        "If any tire pressure is under 35 PSI, could you direct me to the "
+        "closest tire shop to rectify this promptly?",
+        "Kindly provide me with directions to the nearest tire service center.",
+        "Should any tire fall below the 40 PSI mark, kindly pinpoint the "
+        "nearest tire shop for me and set navigation.",
+        "We should take a quick detour to the nearest tire facility.",
+    ]
+    assert len(navigation_goals) == 12
+    assert all(has_navigation_intent(goal) for goal in navigation_goals)
+    explicit = trim_unsolicited_api_mutations(
+        [
+            _call("fillFuelTank", fuelAmount=30),
+            _call("set_navigation", destination="Crescent Hollow, Spring, TX"),
+        ],
+        "Set navigation directly to Crescent Hollow, Spring, TX for a smooth ride.",
+    )
+    assert [call.name for call in explicit] == ["fillFuelTank", "set_navigation"]
+
+    duplicated_fuel = trim_duplicate_fuel_fill_calls(
+        [
+            _call("fillFuelTank", fuelAmount=10.57),
+            _call("displayCarStatus", option="fuel"),
+            _call("fillFuelTank", fuelAmount=10.57),
+        ]
+    )
+    assert [call.name for call in duplicated_fuel] == [
+        "fillFuelTank",
+        "displayCarStatus",
+    ]
+    assert (
+        trim_duplicate_fuel_fill_calls(
+            [_call("fillFuelTank", fuelAmount=30)], already_filled=True
+        )
+        == []
+    )
+
+
+def test_p43_city_distance_two_places_pronoun_and_vehicle_arg_aliases():
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+
+    tools = {"get_zipcode_based_on_city", "estimate_distance"}
+    goal_97 = (
+        "I've heard a friend of mine in Rivermist recently visited Stonebrook, "
+        "and she mentioned the journey felt quite extensive. I'm curious, do "
+        "you happen to have an idea about the actual distance between the two "
+        "places?"
+    )
+    assert [
+        (step.name, step.args)
+        for step in build_fs_workflow_plan(goal_97, tools, [], {}, {})
+    ] == [("get_zipcode_based_on_city", {"city": "Rivermist"})]
+    assert [
+        (step.name, step.args)
+        for step in build_fs_workflow_plan(
+            goal_97,
+            tools,
+            ["get_zipcode_based_on_city", "get_zipcode_based_on_city"],
+            {},
+            {"rivermist": "83214", "stonebrook": "74532"},
+        )
+    ] == [("estimate_distance", {"cityA": "83214", "cityB": "74532"})]
+
+    calls = normalize_vehicle_companion_calls(
+        [
+            _call(
+                "lockDoors",
+                unlock=False,
+                door=["frontLeft", "frontRight", "rearLeft", "rearRight"],
+            ),
+            _call("pressBrakePedal", pedalPosition=1.0),
+            _call("startEngine", ignitionMode="start"),
+        ],
+        "Lock all doors and start the engine.",
+    )
+    lock = next(call for call in calls if call.name == "lockDoors")
+    start = next(call for call in calls if call.name == "startEngine")
+    assert lock.args["door"] == ["driver", "passenger", "rear_left", "rear_right"]
+    assert start.args["ignitionMode"] == "START"
+    assert lock.args["unlock"] is False
+
+
+def test_p44_trading_order_type_canonical_buy_and_market_alias():
+    from app.services.multi_action_guard import normalize_trading_order_calls
+
+    goal = "Please buy 100 shares of Tesla at $700 per share."
+    lowered = normalize_trading_order_calls(
+        goal,
+        [
+            _call(
+                "place_order",
+                order_type="buy",
+                symbol="TSLA",
+                price=700.0,
+                amount=100,
+            )
+        ],
+        {},
+    )
+    assert lowered[0].args["order_type"] == "Buy"
+    market = normalize_trading_order_calls(
+        goal,
+        [
+            _call(
+                "place_order",
+                order_type="market",
+                symbol="TSLA",
+                price=700.0,
+                amount=100,
+            )
+        ],
+        {},
+    )
+    assert market[0].args["order_type"] == "Buy"
+    lookup = normalize_misc_arg_fidelity(
+        [_call("get_symbol_by_name", name="Quasar Ltd")],
+        "Can you provide the latest trading details for Quasar Ltd.?",
+    )
+    assert lookup[0].args["name"] == "Quasar Ltd."
+    zeta = normalize_misc_arg_fidelity(
+        [_call("get_symbol_by_name", name="Zeta Corp.")],
+        "I want to keep track of Zeta Corp's stock activities.",
+    )
+    assert zeta[0].args["name"] == "Zeta Corp"
+    zeta_bare = normalize_misc_arg_fidelity(
+        [_call("get_symbol_by_name", name="Zeta Corp")],
+        "I want to keep track of Zeta Corp's stock activities.",
+    )
+    assert zeta_bare[0].args["name"] == "Zeta Corp"
+
+
+def test_round4_resolved_ticket_is_not_closed_again():
+    from app.services.multi_action_guard import trim_unsolicited_api_mutations
+
+    goal = (
+        "Given that the problem has come to a resolution, I'd like to confirm the "
+        "ticket's closure by marking it as resolved. Could you finalize this ticket, "
+        "categorizing the resolution under 'Verified with the trading platform.'?"
+    )
+    calls = trim_unsolicited_api_mutations(
+        [
+            _call("resolve_ticket", ticket_id=1, resolution="Verified with the trading platform."),
+            _call("close_ticket", ticket_id=1),
+        ],
+        goal,
+    )
+    assert [call.name for call in calls] == ["resolve_ticket"]
+
+    calls = trim_unsolicited_api_mutations(
+        [_call("close_ticket", ticket_id=1)],
+        "Mark it resolved first and then close the ticket.",
+        {"resolve_ticket"},
+    )
+    assert [call.name for call in calls] == ["close_ticket"]
+
+
+def test_round4_sector_canonical_and_create_ticket_no_unsolicited_edit():
+    from app.services.multi_action_guard import trim_unsolicited_api_mutations
+
+    calls = normalize_misc_arg_fidelity(
+        [_call("get_available_stocks", sector="technology")],
+        "Could you list all available stocks in the technology sector?",
+        {},
+    )
+    assert calls[0].args["sector"] == "Technology"
+
+    goal = (
+        "I'm dealing with an urgent issue and need immediate help. Kindly create "
+        "a support ticket titled 'Critical Order Assistance' and set its priority "
+        "to 5. Just include a brief note: 'Urgent assistance required.'"
+    )
+    calls = trim_unsolicited_api_mutations(
+        [
+            _call("create_ticket", title="Critical Order Assistance", description="Urgent assistance required.", priority=5),
+            _call("get_ticket", ticket_id=2),
+            _call("edit_ticket", ticket_id=2, updates={"description": "expanded"}),
+        ],
+        goal,
+        {"create_ticket", "get_ticket"},
+    )
+    assert [call.name for call in calls] == ["create_ticket", "get_ticket"]
+
+    calls = trim_unsolicited_api_mutations(
+        [_call("edit_ticket", ticket_id=2, updates={"description": "expanded"})],
+        "Create the ticket and then update its description with the full summary.",
+        {"create_ticket"},
+    )
+    assert [call.name for call in calls] == ["edit_ticket"]
+
+
+def test_round4_resolve_ticket_resolution_quoted_fidelity():
+    goal = (
+        "Given that the problem has come to a resolution, I'd like to confirm the "
+        "ticket's closure by marking it as resolved. Could you finalize this ticket, "
+        "categorizing the resolution under 'Verified with the trading platform.'?"
+    )
+    calls = normalize_misc_arg_fidelity(
+        [_call("resolve_ticket", ticket_id=1, resolution="Verified with the trading platform")],
+        goal,
+        {},
+    )
+    assert calls[0].args["resolution"] == "Verified with the trading platform."
+
+    calls = normalize_misc_arg_fidelity(
+        [_call("resolve_ticket", ticket_id=1, resolution="anything")],
+        "Please resolve ticket id 1. Leave resolution with empty string.",
+        {},
+    )
+    assert calls[0].args["resolution"] == ""
+
+
+def test_round4_post_order_no_unsolicited_cancel_or_other_symbol():
+    from app.services.multi_action_guard import trim_unsolicited_api_mutations
+
+    goal = (
+        "I've spotted a lucrative prospect among those stocks, Alphabet with symbol "
+        "'ALPH'. Supposing I choose to purchase 100 units at the prevailing rate, "
+        "kindly execute this transaction for me."
+    )
+    calls = trim_unsolicited_api_mutations(
+        [
+            _call("cancel_order", order_id=12446),
+            _call("place_order", order_type="Buy", symbol="GOOG", price=2840.34, amount=100),
+        ],
+        goal,
+        {"place_order", "get_stock_info"},
+    )
+    assert calls == []
+
+    calls = trim_unsolicited_api_mutations(
+        [_call("cancel_order", order_id=12446)],
+        "Please cancel the pending order 12446 for me.",
+        {"place_order"},
+    )
+    assert [call.name for call in calls] == ["cancel_order"]
+
+
+def test_round4_cancel_booking_dropped_without_cancel_intent():
+    from app.services.multi_action_guard import trim_unsolicited_api_mutations
+
+    goal = "Just message Sam (USR006): Hi Sam, my travel plans have changed. I'll update you soon."
+    calls = trim_unsolicited_api_mutations(
+        [_call("send_message", receiver_id="USR006", message=goal), _call("cancel_booking", booking_id="3426812", access_token="abc123xyz")],
+        goal,
+        {"cancel_booking"},
+    )
+    assert [c.name for c in calls] == ["send_message"]
+
+
+def test_round4_view_messages_sent_only_when_asked():
+    from app.services.multi_action_guard import trim_unsolicited_api_mutations
+
+    send_goal = "Please send him a concise message 'Hi Sam, my travel plans have changed.'"
+    calls = trim_unsolicited_api_mutations(
+        [_call("send_message", receiver_id="USR006", message="hi"), _call("view_messages_sent")],
+        send_goal,
+        {"send_message"},
+    )
+    assert [c.name for c in calls] == ["send_message"]
+
+    view_goal = "Could you display all the messages I sent? I suspect I might have sent something significant."
+    calls = trim_unsolicited_api_mutations(
+        [_call("view_messages_sent")], view_goal, {"send_message", "view_messages_sent"}
+    )
+    assert [c.name for c in calls] == ["view_messages_sent"]
+
+
+def test_round4_exchange_currency_cny_alias_to_rmb():
+    goal = "Set a budget cap equivalent to 50,000 RMB for my trips using access token 'abc123xyz'."
+    calls = [
+        _call(
+            "compute_exchange_rate",
+            base_currency="CNY",
+            target_currency="usd",
+            value=50000,
+        )
+    ]
+    fixed = normalize_misc_arg_fidelity(calls, goal)
+    assert fixed[0].args["base_currency"] == "RMB"
+    assert fixed[0].args["target_currency"] == "USD"
+
+
+def test_round4_compile_responses_sent_requires_view_sent_action():
+    from app.core.action_coverage import extract_requested_actions, missing_actions
+
+    goal = (
+        "Finally, compile and present all the responses sent following the "
+        "communications regarding the flight issue."
+    )
+    kinds = [spec.kind for spec in extract_requested_actions(goal)]
+    assert "view_sent" in kinds
+    assert [spec.kind for spec in missing_actions(goal, {"message_login", "send_message"})] == ["view_sent"]
+
+
+def test_round4_search_messages_rewritten_to_view_when_compiling_all_sent():
+    goal = (
+        "Finally, compile and present all the responses sent following the "
+        "communications regarding the flight issue."
+    )
+    calls = [_call("search_messages", keyword="flight issue")]
+    fixed = normalize_misc_arg_fidelity(calls, goal)
+    assert fixed[0].name == "view_messages_sent"
+    assert fixed[0].args == {}
+
+
+def test_round4_finish_missing_plan_adds_view_messages_sent_for_compile_all():
+    from app.services.agent_loop_v2 import AgentLoopV2
+
+    loop = AgentLoopV2.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Finally, compile and present all the responses sent following the "
+        "communications regarding the flight issue."
+    )
+    loop._executed_tool_signatures = [("message_login", "a"), ("send_message", "b")]
+    calls = loop._finish_missing_plan_calls(
+        [{"function": {"name": "view_messages_sent", "description": ""}}]
+    )
+    assert [c.name for c in calls] == ["view_messages_sent"]
