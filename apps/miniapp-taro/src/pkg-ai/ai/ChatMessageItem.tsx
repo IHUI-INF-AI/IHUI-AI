@@ -218,16 +218,7 @@ export default function ChatMessageItem({
       }}
       renderIcon={({ name, size, color, className, style, onClick }) =>
         isIconName(name) ? (
-          <LineIcon
-            ariaRole="button"
-            ariaLabel={t('common.actions')}
-            name={name}
-            size={size}
-            color={color}
-            className={className}
-            style={style}
-            onClick={onClick}
-          />
+          <Button variant="bare" ariaLabel={t('common.actions')} ariaRole="button" hoverClass="opacity-60" onClick={onClick}><LineIcon name={name} size={size} color={color} className={className} style={style} /></Button>
         ) : null
       }
       rpx={rpx}
