@@ -5,15 +5,19 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { eduApi } from '@/lib/edu'
-import { isNotFound } from '@/lib/api-error'
+import { Loader2, RotateCcw } from 'lucide-react'
+import { eduApi, buildQs } from '@/lib/edu'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { ErrorState } from '@/components/common/ErrorState'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
-  BarChart3,
   Building2,
   Button,
   Card,
@@ -21,11 +25,11 @@ import {
   CheckCircle,
   ChevronLeft,
   Clock,
+  Input,
   TrendingUp,
   Users,
 } from '@ihui/ui-react'
 
-type TFn = (key: string, values?: Record<string, string | number>) => string
 interface CompanyStudySummary {
   totalLessons: number
   totalSignups: number
@@ -36,21 +40,64 @@ interface CompanyStudySummary {
   activeMembers: number
 }
 
+interface TrendRow {
+  date: string
+  signups: number
+  completed: number
+}
+
 interface CompanyStudyResponse {
   summary: CompanyStudySummary
-  trend: { date: string; signups: number; completed: number }[]
+  trend: TrendRow[]
 }
 
 export default function EduReportsCompanyStudyPage() {
-  const t = useTranslations('admin.companyStudyReportPage') as unknown as TFn
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['edu', 'reports', 'companystudy'],
-    queryFn: () => eduApi<CompanyStudyResponse>('/api/admin/learn/reports/company-study'),
+  const t = useTranslations('admin.companyStudyReportPage')
+  const [search, setSearch] = React.useState('')
+  const debounced = useDebouncedSearch(search)
+  const [startInput, setStartInput] = React.useState('')
+  const [endInput, setEndInput] = React.useState('')
+  const [range, setRange] = React.useState({ startDate: '', endDate: '' })
+  const [rangeError, setRangeError] = React.useState<string | null>(null)
+
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['edu', 'reports', 'companystudy', range.startDate, range.endDate, debounced],
+    queryFn: () =>
+      eduApi<CompanyStudyResponse>(
+        `/api/admin/learn/reports/company-study${buildQs({
+          startDate: range.startDate || undefined,
+          endDate: range.endDate || undefined,
+          search: debounced || undefined,
+        })}`,
+      ),
     retry: false,
   })
 
+  function applyFilter(e: React.FormEvent) {
+    e.preventDefault()
+    if (Boolean(startInput) !== Boolean(endInput)) {
+      setRangeError(t('rangeBothRequired'))
+      return
+    }
+    if (startInput && endInput && startInput > endInput) {
+      setRangeError(t('invalidRange'))
+      return
+    }
+    setRangeError(null)
+    setRange({ startDate: startInput, endDate: endInput })
+  }
+
+  function resetFilter() {
+    setSearch('')
+    setStartInput('')
+    setEndInput('')
+    setRangeError(null)
+    setRange({ startDate: '', endDate: '' })
+  }
+
   const summary = data?.summary
-  const noEndpoint = isNotFound(error)
+  const trend = data?.trend ?? []
+  const hasRange = Boolean(range.startDate && range.endDate)
 
   const cards = [
     {
@@ -86,9 +133,15 @@ export default function EduReportsCompanyStudyPage() {
     {
       label: t('refundedCount'),
       value: summary?.refundedCount ?? 0,
-      icon: BarChart3,
+      icon: RotateCcw,
       color: 'bg-rose-500/10 text-rose-600',
     },
+  ]
+
+  const trendColumns: Column<TrendRow>[] = [
+    { key: 'date', title: t('colDate'), render: (r) => r.date },
+    { key: 'signups', title: t('colSignups'), render: (r) => r.signups },
+    { key: 'completed', title: t('colCompleted'), render: (r) => r.completed },
   ]
 
   return (
@@ -102,39 +155,100 @@ export default function EduReportsCompanyStudyPage() {
             {t('back')}
           </Link>
         </Button>
+        <SearchInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          wrapperClassName="w-full max-w-xs"
+        />
       </div>
 
+      <form onSubmit={applyFilter} className="flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1 text-label text-muted-foreground">
+          {t('startDate')}
+          <Input
+            type="date"
+            value={startInput}
+            onChange={(e) => setStartInput(e.target.value)}
+            className="h-9 w-auto"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-label text-muted-foreground">
+          {t('endDate')}
+          <Input
+            type="date"
+            value={endInput}
+            onChange={(e) => setEndInput(e.target.value)}
+            className="h-9 w-auto"
+          />
+        </label>
+        <Button type="submit" size="sm">
+          {t('apply')}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={resetFilter}
+          disabled={!search && !startInput && !endInput && !range.startDate && !range.endDate}
+        >
+          {t('reset')}
+        </Button>
+        {rangeError && (
+          <p role="alert" className="w-full text-label text-destructive">
+            {rangeError}
+          </p>
+        )}
+      </form>
+
       {isLoading ? (
-        <div className="flex items-center justify-center rounded-lg py-10 text-muted-foreground">
+        <div
+          role="status"
+          className="flex items-center justify-center gap-2 rounded-lg py-10 text-muted-foreground"
+        >
+          <Loader2 className="h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
-      ) : noEndpoint ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10 text-muted-foreground">
-          <BarChart3 className="h-8 w-8 opacity-40" />
-          {t('noEndpoint')}
-        </div>
       ) : error ? (
-        <div className="rounded-lg bg-destructive/5 p-4 text-destructive">
-          {toUserFriendlyMessage(error)}
-        </div>
+        <ErrorState
+          dense
+          message={t('loadFailed')}
+          hint={toUserFriendlyMessage(error)}
+          onRetry={() => void refetch()}
+          retryLabel={t('retry')}
+        />
       ) : (
-        <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
-          {cards.map((c) => (
-            <Card key={c.label}>
-              <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
-                <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${c.color}`}>
-                  <c.icon className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="text-body text-muted-foreground">{c.label}</div>
-                  <div className="mt-0.5 text-heading font-semibold">{c.value}</div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+            {cards.map((c) => (
+              <Card key={c.label}>
+                <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
+                  <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${c.color}`}>
+                    <c.icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="text-body text-muted-foreground">{c.label}</div>
+                    <div className="mt-0.5 text-heading font-semibold">{c.value}</div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          {hasRange && (
+            <div>
+              <h2 className="mb-3 section-title">{t('trendTitle')}</h2>
+              <DataTable<TrendRow>
+                columns={trendColumns}
+                data={trend}
+                rowKey={(r) => r.date}
+                emptyState={
+                  <span className="text-body text-muted-foreground">{t('noTrend')}</span>
+                }
+              />
+            </div>
+          )}
+        </>
       )}
     </AdminPageContainer>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
