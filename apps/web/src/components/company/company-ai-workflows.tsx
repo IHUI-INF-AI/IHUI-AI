@@ -111,15 +111,13 @@ export function CompanyAiWorkflows() {
           </p>
           {hasFinanceProgress && (
             <div className="mt-2">
-              <div className="flex items-center justify-between gap-2 text-label text-muted-foreground">
-                <span>{flow.financeProgressText}</span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label text-muted-foreground">
+                <span className="whitespace-nowrap">{flow.financeProgressText}</span>
                 {flow.financeStatusText && (
                   <span
-                    className={
-                      (finance?.overdueTaskCount ?? 0) > 0
-                        ? 'font-medium text-foreground'
-                        : undefined
-                    }
+                    className={`whitespace-nowrap ${
+                      (finance?.overdueTaskCount ?? 0) > 0 ? 'font-medium text-foreground' : ''
+                    }`}
                   >
                     {flow.financeStatusText}
                   </span>
