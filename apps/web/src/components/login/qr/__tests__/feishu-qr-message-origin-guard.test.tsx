@@ -3,17 +3,16 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 飞书扫码面板 postMessage 来源校验(2026-10-31 立)。
+ * 飞书扫码面板 postMessage 回调协议与来源校验。
  *
- * 现读缺陷:监听器对任意来源的消息一律照做 —— 只要 data 里有个含 code= 的 url 就
- * `window.location.href = url`。而 frame-src 含 `https:` 通配(csp.ts),页面上任何第三方
- * iframe 都能 `parent.postMessage({url:'https://attacker/?code=x'})`,把用户带着假 code
- * 导航到外站;把 url 换成同源也可控参数,就成了一条开放重定向。
+ * 官方 LarkSSOSDKWebQRCode-1.0.3 的扫码成功消息是
+ * `{ source: 'qrcode', tmp_code: '...' }`，并返回 matchOrigin / matchData 两个校验方法；
+ * 正确做法是用它们验完来源和数据后，把 tmp_code 拼回固定的 goto 地址，由飞书 302 到
+ * redirect_uri 并携带 code/state。旧监听器只认 data.url / data.redirect_uri，
+ * 与真实 SDK 消息形状不符，会导致飞书扫码确认后永远不跳转。
  *
- * 三档成对钉:
- *   ① 来自 passport iframe + passport 源 + 同源落点 ⇒ 放行(摘掉校验即翻红的正向对照);
- *   ② 来源(origin 或 source)不对 ⇒ 不动(把 origin 判定删掉 ⇒ 本条翻红);
- *   ③ 来源对但落点是外站 ⇒ 不动(把 u.origin 判定删掉 ⇒ 本条翻红)。
+ * 同时必须保持来源隔离：frame-src 含 `https:` 通配，页面上任何第三方 iframe 都可能
+ * 伪造消息；只接受这张扫码 iframe 自己发出的官方形状消息，且跳转目标永远是固定 goto 域。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
@@ -32,6 +31,7 @@ vi.mock('@/lib/third-party-config', () => ({
     enabled: true,
     clientId: 'cli_feishu_test',
     appId: '',
+    redirectUri: 'https://bsm.aizhs.top/callback?platform=feishu',
     scope: 'contact:user.base:readonly',
   }),
 }))
@@ -48,16 +48,31 @@ vi.mock('@/lib/oauth-utils', () => ({
   saveOAuthState: vi.fn(),
 }))
 
+const FEISHU_ORIGIN_RE = /^https:\/\/([\w-]+\.)?(feishu(-boe|-pre)?\.cn|larksuite(-boe|-pre)?\.com)/
+
 class FakeQRLogin {
   constructor(opts: { id: string }) {
     const host = document.getElementById(opts.id)
     if (host) {
       const frame = document.createElement('iframe')
-      frame.src = 'https://passport.feishu.cn/qr/connect'
+      frame.src = 'https://passport.feishu.cn/suite/passport/sso/qr?goto=x'
       host.appendChild(frame)
       h.madeFrame = frame
     }
   }
+  matchOrigin(origin: string) {
+    return FEISHU_ORIGIN_RE.test(origin)
+  }
+  matchData(data: unknown) {
+    return (
+      !!data &&
+      typeof data === 'object' &&
+      (data as { source?: unknown }).source === 'qrcode' &&
+      typeof (data as { tmp_code?: unknown }).tmp_code === 'string' &&
+      (data as { tmp_code: string }).tmp_code.length > 0
+    )
+  }
+  destroy() {}
 }
 
 import { FeishuQrPanel } from '../FeishuQrPanel'
@@ -83,16 +98,16 @@ function stubLocation(origin: string) {
   return fake
 }
 
-function postMessageFrom(opts: { origin: string; source: unknown; url: string }): void {
+function postMessageFrom(opts: { origin: string; source: unknown; data: unknown }): void {
   const ev = new MessageEvent('message', {
-    data: { url: opts.url },
+    data: opts.data,
     origin: opts.origin,
     source: opts.source as Window,
   })
   window.dispatchEvent(ev)
 }
 
-describe('FeishuQrPanel 扫码回跳消息的来源与落点校验', () => {
+describe('FeishuQrPanel 扫码回调：官方 tmp_code 协议与来源校验', () => {
   beforeEach(async () => {
     h.navigated = []
     h.madeFrame = null
@@ -108,62 +123,65 @@ describe('FeishuQrPanel 扫码回跳消息的来源与落点校验', () => {
     vi.unstubAllGlobals()
   })
 
-  it('① passport iframe + passport 源 + 同源落点 ⇒ 放行', () => {
+  it('① 官方 { source:qrcode, tmp_code } 消息 ⇒ 拼回固定 goto 地址并跳转', () => {
     postMessageFrom({
       origin: 'https://passport.feishu.cn',
       source: h.madeFrame!.contentWindow,
-      url: 'https://aizhs.top/sso/callback?code=real_code',
+      data: { source: 'qrcode', tmp_code: 'tmp_real_code' },
     })
 
-    expect(h.navigated).toEqual(['https://aizhs.top/sso/callback?code=real_code'])
+    expect(h.navigated).toHaveLength(1)
+    const to = new URL(h.navigated[0]!)
+    expect(to.origin).toBe('https://passport.feishu.cn')
+    expect(to.pathname).toBe('/suite/passport/oauth/authorize')
+    expect(to.searchParams.get('client_id')).toBe('cli_feishu_test')
+    expect(to.searchParams.get('redirect_uri')).toBe('https://bsm.aizhs.top/callback?platform=feishu')
+    expect(to.searchParams.get('state')).toBe('state-test')
+    expect(to.searchParams.get('tmp_code')).toBe('tmp_real_code')
   })
 
-  it('② 别的 origin 发来的同形消息 ⇒ 一律丢弃(页内第三方 iframe 不能替用户决定跳去哪)', () => {
+  it('② 别的 origin / 不是这张扫码 iframe 发出的消息 ⇒ 一律丢弃', () => {
     postMessageFrom({
       origin: 'https://evil.example',
       source: h.madeFrame!.contentWindow,
-      url: 'https://aizhs.top/sso/callback?code=forged',
+      data: { source: 'qrcode', tmp_code: 'forged' },
     })
-    // 同 origin 但 source 不是那张扫码 iframe(例如主窗口自己 top-level 发的)
     postMessageFrom({
       origin: 'https://passport.feishu.cn',
       source: window,
-      url: 'https://aizhs.top/sso/callback?code=forged',
+      data: { source: 'qrcode', tmp_code: 'forged' },
     })
 
     expect(h.navigated).toEqual([])
   })
 
-  it('③ 来源合法但落点是外站 ⇒ 不导航(否则成开放重定向,code 直接送给攻击者域)', () => {
+  it('③ 旧式伪造 url/redirect_uri 消息不再触发跳转(不能把用户带去外站)', () => {
     postMessageFrom({
       origin: 'https://passport.feishu.cn',
       source: h.madeFrame!.contentWindow,
-      url: 'https://evil.example/collect?code=stolen',
+      data: { url: 'https://evil.example/collect?code=stolen' },
+    })
+    postMessageFrom({
+      origin: 'https://passport.feishu.cn',
+      source: h.madeFrame!.contentWindow,
+      data: { source: 'qrcode', tmp_code: '' },
     })
 
     expect(h.navigated).toEqual([])
   })
 
-  it('④ 没有 code 的消息不动(校验放宽不得把无关 postMessage 变成导航)', () => {
+  it('④ tmp_code 中的特殊字符被编码，不能注入额外回调参数', () => {
     postMessageFrom({
       origin: 'https://passport.feishu.cn',
       source: h.madeFrame!.contentWindow,
-      url: 'https://aizhs.top/sso/callback?state=only_state',
+      data: { source: 'qrcode', tmp_code: 'abc&redirect_uri=https://evil.example' },
     })
 
-    expect(h.navigated).toEqual([])
-  })
-
-  it('⑤ 生产回调落在认证子域 bsm.aizhs.top ⇒ 放行', () => {
-    postMessageFrom({
-      origin: 'https://passport.feishu.cn',
-      source: h.madeFrame!.contentWindow,
-      url: 'https://bsm.aizhs.top/callback?platform=feishu&code=real_code',
-    })
-
-    expect(h.navigated).toEqual([
-      'https://bsm.aizhs.top/callback?platform=feishu&code=real_code',
-    ])
+    expect(h.navigated).toHaveLength(1)
+    const to = new URL(h.navigated[0]!)
+    expect(to.origin).toBe('https://passport.feishu.cn')
+    expect(to.searchParams.get('tmp_code')).toBe('abc&redirect_uri=https://evil.example')
+    expect(to.searchParams.get('redirect_uri')).toBe('https://bsm.aizhs.top/callback?platform=feishu')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

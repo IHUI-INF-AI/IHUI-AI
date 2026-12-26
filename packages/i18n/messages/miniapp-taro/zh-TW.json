@@ -652,7 +652,7 @@
       "placeholder": "描述你想生成的圖片",
       "share": "分享",
       "title": "圖片生成",
-      "tryThese": "試試這些",
+      "tryThese": "試試這些提示詞",
       "vertical": "直圖 1024×1792",
       "examples": [
         "一隻可愛的貓咪",
@@ -800,7 +800,7 @@
       "voiceMessage": "[語音訊息]",
       "welcome": "你好,長按下方按鈕開始語音對話"
     },
-    "welcomeDesc": "有什麼可以幫你的嗎?",
+    "welcomeDesc": "一站式 AI 能力聚合，對話、繪圖、影片、語音、智能體，一切盡在掌握",
     "welcomeTitle": "你好,我是智匯 AI 助手",
     "businessForms": {
       "ariaLabel": "業務表單卡",
