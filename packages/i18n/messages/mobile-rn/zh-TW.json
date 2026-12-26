@@ -8548,7 +8548,7 @@
     "market": "市集外掛"
   },
   "pluginMarketSearch": {
-    "placeholder": "搜尋名稱、描述或分類"
+    "placeholder": "搜尋外掛名稱、描述或分類"
   },
   "pluginMarket": {
     "install": "啟用",

@@ -170,14 +170,14 @@
       "looking": "AI is viewing: {page}",
       "analyze": "Analyze this page"
     },
-    "history": "History",
+    "history": "Chat history",
     "title": "AI Chat",
     "exit": "Exit",
     "selectModel": "Select model",
     "selectWorkspace": "Choose a workspace folder",
     "workspaceNotWritable": "No write permission for this folder, so the AI cannot edit files",
     "approveForSession": "Allow for this session",
-    "emptyHint": "Type a message to start",
+    "emptyHint": "Type a message to start chatting",
     "inputPlaceholder": "Say something...",
     "compactionNotice": "Context auto-compacted: {before} → {after} (removed {removed} messages)",
     "partialDoneTitle": "Response interrupted, the content below may be incomplete",
@@ -690,6 +690,6 @@
     "totalMessages": "{{count}} messages in total",
     "truncatedWarning": "The file is too large and parsing was truncated. Some conversations are not included in this import.",
     "upload": "2. Choose a file",
-    "uploadHint": "Pick the exported file from this machine. It is read locally, then uploaded for parsing."
+    "uploadHint": "Pick the session file exported by this tool from this machine. It is read locally, then uploaded for parsing."
   }
 }

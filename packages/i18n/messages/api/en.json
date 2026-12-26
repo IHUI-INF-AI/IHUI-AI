@@ -48,7 +48,7 @@
           "appId": { "help": "Feishu app App ID" },
           "appSecret": { "help": "Feishu app App Secret" },
           "webhookSecret": { "help": "Event subscription verification field" },
-          "useLarkCli": { "label": "Use Lark CLI long connection", "help": "Use the lark-cli SDK instead of webhook when enabled" }
+          "useLarkCli": { "label": "Use Lark CLI long connection", "help": "When enabled, use the lark-cli command-line tool instead of webhook callbacks." }
         }
       },
       "wecom": {

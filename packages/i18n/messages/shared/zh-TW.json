@@ -747,7 +747,7 @@
     "loading": "載入中...",
     "privacyPolicy": "隱私政策",
     "staticContent1": "本頁為協議備援文字:協議服務暫時無法使用,未能載入已備查的正式條款。為免誤導,以下如實說明本平臺目前的資料處理口徑(以正式條款為準)。",
-    "staticContent2": "為提供 AI 問答與程式碼輔助服務,您傳送的訊息、輸入的程式碼片段與相關脈絡,會傳送至我們設定的第三方模型服務商(含大型語言模型推論與文字向量服務)處理。模型呼叫紀錄(含提問與回答原文)預設在本機資料庫留存 30 天後自動清除;程式碼語意索引按條目儲存並帶 90 天有效期,到期由排程任務回收。您可隨時於「設定 - 隱私設定」中關閉程式碼索引、關閉自動記憶寫入,或刪除帳號以清除您的資料。",
+    "staticContent2": "為提供 AI 問答與程式碼輔助服務,您傳送的訊息、輸入的程式碼片段與相關上下文,會傳送至我們設定的第三方模型服務商(含大型語言模型推論與文字向量服務)處理。模型呼叫紀錄(含提問與回答原文)預設在本機資料庫留存 30 天後自動清除;程式碼語意索引按條目儲存並帶 90 天有效期,到期由排程任務回收。您可隨時於「設定 - 隱私設定」中關閉程式碼索引、關閉自動記憶寫入,或刪除帳號以清除您的資料。",
     "staticContent3": "如對本協議或資料處理有疑問,或需行使查閱、更正、刪除等權利,請透過客服與我們聯絡。",
     "subtitle": "請仔細閱讀以下協議",
     "title": "協議與政策",
@@ -1078,7 +1078,7 @@
       "rowLabel": "列標籤"
     },
     "capTools": "工具",
-    "capContext": "內容",
+    "capContext": "上下文",
     "modelDetailShow": "查看模型詳情",
     "modelDetailHide": "收起模型詳情",
     "modelDetailTitle": "模型詳情",
@@ -2711,7 +2711,7 @@
     }
   },
   "modelEdit": {
-    "headerTitle": "設定智慧代理人",
+    "headerTitle": "設定智能體",
     "labelCategory": "內容種類(多選)",
     "labelDept": "部門",
     "labelSaleType": "售賣方式",
@@ -5133,19 +5133,19 @@
     "materialLoadFailed": "素材載入失敗",
     "agentLoadFailed": "智能體載入失敗",
     "agent": {
-      "count": "{n} 個",
+      "count": "共 {n} 個智能體",
       "empty": "暫無智能體",
       "inputPlaceholder": "輸入你的問題…",
       "searchPlaceholder": "搜尋智能體"
     },
     "agentDetail": {
-      "runtimeTitle": "執行狀態",
+      "runtimeTitle": "智能體運行",
       "runtimeClear": "清空",
       "runtimePlan": "執行計畫",
       "runtimePermission": "權限",
-      "runtimePermissionTool": "工具",
-      "runtimePermissionLevel": "危險等級",
-      "runtimePermissionMode": "模式",
+      "runtimePermissionTool": "權限工具",
+      "runtimePermissionLevel": "權限級別",
+      "runtimePermissionMode": "權限模式",
       "runtimeOutput": "輸出",
       "runtimeError": "錯誤",
       "runtimeEmpty": "暫無執行記錄",
@@ -5160,7 +5160,7 @@
       "permissionLoading": "權限載入中…",
       "prologue": "開場白",
       "promptLabel": "提示詞",
-      "relatedAgents": "相關推薦",
+      "relatedAgents": "相關智能體",
       "startChat": "開始對話",
       "tabRuntime": "執行狀態",
       "unfavorite": "取消收藏",
@@ -5297,7 +5297,7 @@
       "placeholder": "描述你想生成的圖片",
       "share": "分享",
       "title": "圖片生成",
-      "tryThese": "試試這些",
+      "tryThese": "試試這些提示詞",
       "vertical": "直圖 1024×1792",
       "examples": [
         "一隻可愛的貓咪",
@@ -5447,7 +5447,7 @@
       "voiceMessage": "[語音訊息]",
       "welcome": "你好,長按下方按鈕開始語音對話"
     },
-    "welcomeDesc": "有什麼可以幫你的嗎?",
+    "welcomeDesc": "一站式 AI 能力聚合，對話、繪圖、影片、語音、智能體，一切盡在掌握",
     "welcomeTitle": "你好,我是智匯 AI 助手",
     "businessForms": {
       "ariaLabel": "業務表單卡",
@@ -5638,7 +5638,7 @@
     "label4": "成立日期",
     "label5": "營業期限",
     "label6": "登記機關",
-    "scopeValue": "以營業執照中文登記原文為準，完整範圍見執照掃描件。"
+    "scopeValue": "以營業執照中文登記原文為準，完整範圍見執照掃描件（職業技能培訓等許可項目依相關規定辦理）。"
   },
   "appPermission": {
     "intro": "智匯 AI 需要以下權限以提供完整功能",

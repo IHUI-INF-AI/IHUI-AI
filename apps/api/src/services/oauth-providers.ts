@@ -696,7 +696,10 @@ export async function getAlipayUserInfo(accessToken: string): Promise<AlipayUser
 // 密钥留空时降级为 mock 模式（DEV）。
 // ============================================================================
 
-const FEISHU_OAUTH_URL = 'https://open.feishu.cn/open-apis/authen/v1/oidc/access_token'
+// 飞书 OAuth 获取 user_access_token 最新版 v3 端点（2026-12 官方推荐；v1 oidc 端点要求
+// Authorization: Bearer app_access_token 且响应 access_token 在 data 内，旧实现按 v2/v3 的
+// 顶层 access_token 解析会必然失败）。v3 与 v2 请求/响应结构一致：客户端凭据直接放 JSON body。
+const FEISHU_OAUTH_URL = 'https://accounts.feishu.cn/oauth/v3/token'
 const FEISHU_USER_INFO_URL = 'https://open.feishu.cn/open-apis/authen/v1/user_info'
 
 interface FeishuUserInfo {
@@ -711,6 +714,8 @@ interface FeishuUserInfo {
 interface FeishuCredentials {
   appId: string
   appSecret: string
+  /** 授权阶段使用的回调地址；v3 令牌接口要求与授权时一致时传入 */
+  redirectUri?: string
 }
 
 export function isFeishuConfigured(): boolean {
@@ -726,7 +731,7 @@ export async function getFeishuAccessToken(
   refreshToken?: string
   expiresIn?: number
 }> {
-  const resp = await oauthFetch(FEISHU_OAUTH_URL, {
+  const tokenResp = await oauthFetch(FEISHU_OAUTH_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
     body: JSON.stringify({
@@ -734,18 +739,22 @@ export async function getFeishuAccessToken(
       client_id: creds?.appId ?? env.FEISHU_APP_ID ?? '',
       client_secret: creds?.appSecret ?? env.FEISHU_APP_SECRET ?? '',
       code,
+      ...(creds?.redirectUri || env.FEISHU_REDIRECT_URI
+        ? { redirect_uri: creds?.redirectUri ?? env.FEISHU_REDIRECT_URI ?? '' }
+        : {}),
     }),
   })
-  if (!resp.ok) throw new Error(`Feishu token exchange failed: ${resp.status}`)
-  const body = (await resp.json()) as {
+  if (!tokenResp.ok) throw new Error(`Feishu token exchange failed: ${tokenResp.status}`)
+  const body = (await tokenResp.json()) as {
     code?: number
     msg?: string
+    error_description?: string
     access_token?: string
     refresh_token?: string
     expires_in?: number
   }
   if (body.code !== 0 || !body.access_token) {
-    throw new Error(`Feishu OAuth error: ${body.msg ?? body.code ?? 'no access_token'}`)
+    throw new Error(`Feishu OAuth error: ${body.error_description ?? body.msg ?? body.code ?? 'no access_token'}`)
   }
   return {
     accessToken: body.access_token,
