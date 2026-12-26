@@ -19,6 +19,7 @@ import {
   Italic,
   Loader2,
   Plus,
+  Palette,
   RotateCcw,
   Save,
   Sparkles,
@@ -44,6 +45,16 @@ import {
   PptxSlideRewritePanel,
   type PptxSlideRewriteResult,
 } from './pptx-slide-rewrite-panel'
+import { PptxBeautifyPanel } from './pptx-beautify-panel'
+import {
+  beautifyTextStyle,
+  beautifyThemeOf,
+  buildSlideBeautifyPlan,
+  slideTemplateOf,
+  type PptxBeautifyScope,
+  type PptxBeautifyThemeId,
+  type PptxSlideTemplateId,
+} from './pptx-beautify'
 import { collectSpeakerNotesPayload, type PptxSpeakerNotesPayload } from './pptx-speaker-notes'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
 import {
@@ -851,6 +862,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
   const [aiPanelOpen, setAiPanelOpen] = React.useState(false)
   const [rewriteOpen, setRewriteOpen] = React.useState(false)
   const [speakerNotesOpen, setSpeakerNotesOpen] = React.useState(false)
+  const [beautifyOpen, setBeautifyOpen] = React.useState(false)
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
   const [saving, setSaving] = React.useState(false)
@@ -876,6 +888,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     setAiPanelOpen(false)
     setRewriteOpen(false)
     setSpeakerNotesOpen(false)
+    setBeautifyOpen(false)
     setDrafts({})
     setTableOpsDrafts({})
     setTableSelections({})
@@ -1522,6 +1535,147 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     }
     setRewriteOpen(false)
     toast.success(t('aiRewriteApplied'))
+  }
+
+  const applyBeautifyToSlides = (
+    targets: readonly UiSlide[],
+    themeId: PptxBeautifyThemeId,
+  ) => {
+    const theme = beautifyThemeOf(themeId)
+    const blockStyles: Record<string, PptxTextStyleState> = {}
+    const cellStyles: Record<string, PptxTableCellStyle> = {}
+    const backgrounds: Record<string, string | null> = {}
+    const shapeUpdates: Record<string, ShapeDraftState> = {}
+    const addedShapesBySlide = new Map<string, UiShape[]>()
+    const accentName = t('beautifyAccentName')
+    for (const target of targets) {
+      const plan = buildSlideBeautifyPlan(target, theme)
+      Object.assign(blockStyles, plan.blocks)
+      Object.assign(cellStyles, plan.cells)
+      backgrounds[target.key] = plan.background
+      const accent = target.shapes.find((shape) => shape.name === accentName)
+      if (accent) {
+        const base = shapeDrafts[accent.id] ?? shapeDraftBase(accent)
+        shapeUpdates[accent.id] = {
+          ...base,
+          fill: plan.accentFill,
+          fillGradient: null,
+          line: '',
+          lineWidth: 0,
+          lineDash: 'solid',
+          shadow: false,
+        }
+      } else {
+        const sourceIndex = nextShapeSource.current++
+        const slideIndex = slides.findIndex((item) => item.key === target.key) + 1
+        addedShapesBySlide.set(target.key, [
+          {
+            id: `${target.key}:shape:${sourceIndex}`,
+            slideIndex: slideIndex > 0 ? slideIndex : 1,
+            sourceIndex,
+            name: accentName,
+            preset: 'rect',
+            fill: plan.accentFill,
+            fillGradient: null,
+            line: '',
+            lineWidth: 0,
+            lineDash: 'solid',
+            shadow: false,
+            rotation: 0,
+            opacity: 100,
+            box: { x: 0.06, y: 0.065, w: 0.09, h: 0.018 },
+            added: true,
+          },
+        ])
+      }
+    }
+    if (Object.keys(blockStyles).length > 0) {
+      setStyleDrafts((prev) => ({ ...prev, ...blockStyles }))
+    }
+    if (Object.keys(cellStyles).length > 0) {
+      setCellStyleDrafts((prev) => ({ ...prev, ...cellStyles }))
+    }
+    setBackgroundDrafts((prev) => ({ ...prev, ...backgrounds }))
+    if (Object.keys(shapeUpdates).length > 0) {
+      setShapeDrafts((prev) => ({ ...prev, ...shapeUpdates }))
+    }
+    if (addedShapesBySlide.size > 0) {
+      setSlides((prev) =>
+        prev.map((slide) => {
+          const additions = addedShapesBySlide.get(slide.key)
+          return additions ? { ...slide, shapes: [...slide.shapes, ...additions] } : slide
+        }),
+      )
+    }
+  }
+
+  const applyBeautify = (themeId: PptxBeautifyThemeId, scope: PptxBeautifyScope) => {
+    if (!active) return
+    const targets = scope === 'all' ? slides : [active]
+    applyBeautifyToSlides(targets, themeId)
+    toast.success(t('beautifyApplied', { count: targets.length }))
+  }
+
+  const insertTemplateSlide = (templateId: PptxSlideTemplateId, themeId: PptxBeautifyThemeId) => {
+    if (!active) return
+    const template = slideTemplateOf(templateId)
+    const theme = beautifyThemeOf(themeId)
+    const key = `tpl-${slideKeySession.current}-${nextSlideKey.current++}`
+    const slideIndex = activeNumber || 1
+    const bodyLines = template.body ? template.body.split('\n').length : 1
+    const titleStyle = beautifyTextStyle(BLANK_TITLE_STYLE, 'title', theme)
+    const bodyStyle = beautifyTextStyle(BLANK_BODY_STYLE, 'body', theme)
+    const nextSlide: UiSlide = {
+      key,
+      blank: true,
+      title: template.title,
+      notes: null,
+      background: null,
+      effectiveBackground: theme.background,
+      transition: null,
+      hidden: false,
+      otherShapeCount: 0,
+      blocks: [
+        {
+          id: `${key}:0`,
+          slideIndex,
+          sourceIndex: 0,
+          name: t('titlePlaceholderName'),
+          text: template.title,
+          paragraphCount: 1,
+          style: titleStyle,
+          box: { x: 0.07, y: 0.08, w: 0.86, h: 0.18 },
+          patchText: '',
+          patchStyle: BLANK_TITLE_STYLE,
+        },
+        {
+          id: `${key}:1`,
+          slideIndex,
+          sourceIndex: 1,
+          name: t('bodyPlaceholderName'),
+          text: template.body,
+          paragraphCount: bodyLines,
+          style: bodyStyle,
+          box: { x: 0.07, y: 0.32, w: 0.86, h: 0.55 },
+          patchText: '',
+          patchStyle: BLANK_BODY_STYLE,
+        },
+      ],
+      tables: [],
+      images: [],
+      charts: [],
+      shapes: [],
+    }
+    const activeKey = active.key
+    setSlides((prev) => {
+      const index = prev.findIndex((item) => item.key === activeKey)
+      const next = [...prev]
+      next.splice(index >= 0 ? index + 1 : prev.length, 0, nextSlide)
+      return next
+    })
+    setActiveSlideKey(key)
+    applyBeautifyToSlides([nextSlide], themeId)
+    toast.success(t('templateInserted', { name: t(template.labelKey) }))
   }
 
   const setDraft = (id: string, text: string) => {
@@ -2474,6 +2628,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     setAiPanelOpen(false)
     setRewriteOpen(false)
     setSpeakerNotesOpen(false)
+    setBeautifyOpen(false)
     toast.success(t('aiSlidesInsertedToast', { count: newSlides.length }))
   }
 
@@ -3504,6 +3659,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                     if (next) {
                       setRewriteOpen(false)
                       setSpeakerNotesOpen(false)
+                      setBeautifyOpen(false)
                     }
                     return next
                   })
@@ -3575,6 +3731,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       onClose={() => setRewriteOpen(false)}
                     />
                   ) : null}
+                  {beautifyOpen ? (
+                    <PptxBeautifyPanel
+                      slideCount={slides.length}
+                      activeNumber={activeNumber}
+                      onBeautify={applyBeautify}
+                      onInsertTemplate={insertTemplateSlide}
+                      onClose={() => setBeautifyOpen(false)}
+                    />
+                  ) : null}
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="text-body font-medium text-foreground">
                       {t('slideNumber', { number: activeNumber })}
@@ -3617,6 +3782,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                             if (next) {
                               setAiPanelOpen(false)
                               setSpeakerNotesOpen(false)
+                              setBeautifyOpen(false)
                             }
                             return next
                           })
@@ -3629,6 +3795,29 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       >
                         <Wand2 className="h-3.5 w-3.5" />
                         {t('aiRewriteToggle')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => {
+                          setBeautifyOpen((prev) => {
+                            const next = !prev
+                            if (next) {
+                              setAiPanelOpen(false)
+                              setRewriteOpen(false)
+                              setSpeakerNotesOpen(false)
+                            }
+                            return next
+                          })
+                        }}
+                        disabled={loading || !!loadError}
+                        aria-expanded={beautifyOpen}
+                        aria-label={t('beautifyToggle')}
+                        data-testid="pptx-beautify-toggle"
+                        className="gap-1"
+                      >
+                        <Palette className="h-3.5 w-3.5" />
+                        {t('beautifyToggle')}
                       </Button>
                       <Button
                         variant="outline"
@@ -4068,6 +4257,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               if (next) {
                                 setAiPanelOpen(false)
                                 setRewriteOpen(false)
+                                setBeautifyOpen(false)
                               }
                               return next
                             })
