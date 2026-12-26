@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import * as React from 'react'
+import { TrendingDown, TrendingUp } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { Card, CardContent } from './card'
 
@@ -39,9 +40,17 @@ export interface StatCardProps extends React.HTMLAttributes<HTMLDivElement> {
    * 外观:default 为标准数字卡;media 为左侧彩色图标块 + 右侧数字卡
    * (原 apps/web/src/components/common/stat-card.tsx 的视觉,统一收敛至此)。
    */
-  appearance?: 'default' | 'media'
+  appearance?: 'default' | 'media' | 'metric'
   /** appearance=media 时图标容器附加类(尺寸之外的圆角/底色/渐变由调用方给) */
   iconClassName?: string
+  /** appearance=metric 时的涨跌百分比（数值；>=0 走涨侧） */
+  trend?: number
+  /** appearance=metric 时涨跌说明文字 */
+  trendLabel?: string
+  /** appearance=metric 时显示加载占位 */
+  loading?: boolean
+  /** appearance=metric 时自定义标题节点（保留调用方截断/提示组件） */
+  titleSlot?: React.ReactNode
 }
 
 const VALUE_VARIANT: Record<NonNullable<StatCardProps['variant']>, string> = {
@@ -59,9 +68,61 @@ export function StatCard({
   icon,
   appearance = 'default',
   iconClassName,
+  trend,
+  trendLabel,
+  loading = false,
+  titleSlot,
   className,
   ...rest
 }: StatCardProps) {
+  if (appearance === 'metric') {
+    const rising = (trend ?? 0) >= 0
+    return (
+      <div
+        className={cn(
+          'rounded-lg bg-card p-3 text-card-foreground shadow-elevation-md',
+          className,
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          {titleSlot ?? (
+            <div className="min-w-0 flex-1 whitespace-nowrap text-body text-muted-foreground">
+              {label}
+            </div>
+          )}
+          {icon && (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              {icon}
+            </div>
+          )}
+        </div>
+        <div data-stat-value="" className="mt-2 text-display font-bold tabular-nums tracking-tight">
+          {loading ? (
+            <span className="inline-block h-7 w-20 animate-pulse rounded bg-muted" />
+          ) : (
+            value
+          )}
+        </div>
+        {trend !== undefined && !loading && (
+          <div className="mt-1 flex flex-nowrap items-center gap-1 text-label">
+            <span
+              data-stat-trend={rising ? 'rise' : 'fall'}
+              className={cn(
+                'inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap font-medium',
+                rising ? 'text-danger-text' : 'text-success-text',
+              )}
+            >
+              {rising ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+              {Math.abs(trend).toFixed(1)}%
+            </span>
+            {trendLabel && (
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">{trendLabel}</span>
+            )}
+          </div>
+        )}
+      </div>
+    )
+  }
   if (appearance === 'media') {
     return (
       <Card className={className} {...rest}>
