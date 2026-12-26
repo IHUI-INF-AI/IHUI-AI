@@ -27,6 +27,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import {
+  CANVAS_SURFACE_NODE_TYPE,
   canvasInputPortsOf,
   canvasOutputPortsOf,
   canvasToneOfNode,
@@ -40,6 +41,7 @@ import { CANVAS_TONE_ICON_CLASS } from './canvas-appearance'
 import { CanvasMediaNodeBody } from './canvas-media-node-body'
 import { CanvasAiPanelNodeBody } from './canvas-ai-panel-body'
 import { CanvasAiPanelTabIcon } from './canvas-ai-panel-icon'
+import { CanvasSurfaceNodeBody } from './canvas-surface-node-body'
 import { CanvasWorkNodeBody } from './canvas-work-node-body'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -122,6 +124,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
       : t('aiDoneNode')
   const spec = getCanvasNodeSpec(node.type)
   const isAiPanel = node.type.startsWith('ai-panel:')
+  const isSurface = node.type === CANVAS_SURFACE_NODE_TYPE
   const isMedia = MEDIA_TYPES.has(node.type)
   // AI 面板画布默认总览态只显示内容型摘要卡片;单独选中或放大到 175% 以上才挂载完整组件。
   const live = Boolean(selected) || liveZoom
@@ -164,6 +167,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
         data-accent={node.accent ?? 'neutral'}
         data-tone={tone}
         data-ai-active={aiActive ? 'true' : 'false'}
+        style={{ borderRadius: 'var(--canvas-node-radius, 0.5rem)' }}
         className={cn(
           'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border bg-card text-foreground transition-[border-color,box-shadow] duration-150',
           selected
@@ -220,9 +224,11 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
             className="h-3 w-3 shrink-0 text-muted-foreground/50 opacity-0 transition-opacity group-hover:opacity-100"
           />
         </div>
-        <div className={cn('min-h-0 flex-1', isAiPanel ? 'overflow-hidden' : 'p-2')}>
+        <div className={cn('min-h-0 flex-1', isAiPanel || isSurface ? 'overflow-hidden' : 'p-2')}>
           {isAiPanel ? (
             <CanvasAiPanelNodeBody node={node} live={live} />
+          ) : isSurface ? (
+            <CanvasSurfaceNodeBody node={node} live={live} />
           ) : isMedia ? (
             <CanvasMediaNodeBody node={node} />
           ) : (

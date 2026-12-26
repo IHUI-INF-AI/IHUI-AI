@@ -22,7 +22,9 @@ import { z } from 'zod'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { aiCanvases } from '@ihui/database'
 import {
+  CANVAS_AI_ACTION_IDS,
   CANVAS_NODE_SPECS,
+  canvasCapabilityCounts,
   canvasInputPortsOf,
   canvasOutputPortsOf,
   createAiPanelBoardDocument,
@@ -30,6 +32,8 @@ import {
   createStarterCanvasDocument,
   createWorkflowCanvasDocument,
   normalizeCanvasDocument,
+  searchCanvasCapabilities,
+  type CanvasCapabilityKind,
   type CanvasDocument,
 } from '@ihui/shared/canvas'
 import { db } from '../db/index.js'
@@ -88,18 +92,7 @@ const updateProjectSchema = z.object({
 })
 
 const aiActionSchema = z.looseObject({
-  action: z.enum([
-    'catalog',
-    'list',
-    'get',
-    'create',
-    'rename',
-    'delete',
-    'set_active',
-    'apply',
-    'undo',
-    'duplicate',
-  ]),
+  action: z.enum(CANVAS_AI_ACTION_IDS),
   projectId: z.string().optional(),
   projectTitle: z.string().max(200).optional(),
   title: z.string().max(200).optional(),
@@ -110,6 +103,9 @@ const aiActionSchema = z.looseObject({
   compact: z.boolean().optional(),
   nodeType: z.string().max(120).optional(),
   setActive: z.boolean().optional(),
+  /** action=capabilities 的检索词与类别过滤 */
+  query: z.string().max(200).optional(),
+  kind: z.enum(['all', 'screen', 'panel', 'style', 'action', 'node']).optional(),
 })
 
 const MAX_CANVAS_DOCUMENT_BYTES = 2_000_000
@@ -258,7 +254,16 @@ function compactNodeForAi(node: CanvasDocument['nodes'][number], includeData: bo
 }
 
 function catalogPayload() {
+  const capabilityCounts = canvasCapabilityCounts()
+  const capabilityTotal = Object.values(capabilityCounts).reduce((sum, count) => sum + count, 0)
   return {
+    capabilities: {
+      action: 'capabilities',
+      total: capabilityTotal,
+      byKind: capabilityCounts,
+      usage:
+        '用 { action: "capabilities", query?: "课表", kind?: "screen|panel|style|action|node", limit?: 40 } 检索;apply 的 add_node 可直接传 capability 字段一键落节点',
+    },
     types: CANVAS_NODE_SPECS.map((spec) => ({
       type: spec.type,
       label: spec.label,
@@ -611,6 +616,22 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
 
     if (body.action === 'catalog') {
       return reply.send(success(catalogPayload()))
+    }
+
+    if (body.action === 'capabilities') {
+      const kind =
+        body.kind && body.kind !== 'all' ? (body.kind as CanvasCapabilityKind) : undefined
+      const capabilities = searchCanvasCapabilities(body.query ?? '', {
+        ...(kind ? { kind } : {}),
+        ...(body.limit ? { limit: body.limit } : {}),
+      })
+      return reply.send(
+        success({
+          total: capabilities.length,
+          byKind: canvasCapabilityCounts(),
+          capabilities,
+        }),
+      )
     }
 
     if (body.action === 'list') {

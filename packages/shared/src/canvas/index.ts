@@ -4,6 +4,9 @@
 
 export * from './types'
 export * from './constants'
+export * from './style-presets'
+export * from './actions'
+export * from './capabilities'
 export * from './presentation'
 export * from './registry'
 export * from './geometry'

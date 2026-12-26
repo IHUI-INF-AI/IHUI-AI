@@ -22,13 +22,18 @@ logger = logging.getLogger(__name__)
 
 CANVAS_OPS_DESCRIPTION = (
     "全权限操作当前用户的 IHUI 无限画布(与网页画布一致的项目/节点/连线/排版/素材生成能力)。"
-    "action 可选: catalog(查看全部节点类型、端口、配置字段); list(列出画布); "
+    "action 可选: catalog(查看全部节点类型、端口、配置字段与能力目录概览); "
+    "capabilities(按 query 关键词与 kind=screen|panel|style|action|node 检索项目内全部可放进画布的"
+    "功能界面、AI 面板、画布样式与功能动作,返回 capability id); "
+    "list(列出画布); "
     "get(读取画布节点与连线,默认当前活跃画布); create(新建画布, template=empty/starter/workflow/ai_panel_board); "
     "rename(重命名); duplicate(复制画布); delete(删除画布,必须明确 projectId 或 projectTitle); "
     "set_active(切换当前画布); undo(撤销上一次 AI 修改); "
     "apply(原子执行 operations 数组,任一失败整批不落库,成功后会保存并让网页画布自动刷新); "
     "generate_media(用 Agnes 免费模型生成图片/视频并直接写入新建或已有 nodeId 节点)。"
-    "apply 支持 op: add_node(type,title?,x?,y?,width?,height?,data?,accent?,locked?)、"
+    "apply 支持 op: add_node(type,title?,x?,y?,width?,height?,data?,accent?,locked?,capability?;"
+    "capability 可直接传 action=capabilities 返回的能力 ID,如 screen:EduSchedule、style:compact、action:apply,"
+    "系统自动选节点类型并预填 route/preset/action)、"
     "update_node(nodeId,title?,x?,y?,width?,height?,data?,accent?,locked?,bringToFront?,sendToBack?)、"
     "delete_node(nodeId 或 nodeIds)、duplicate_node(nodeId 或 nodeIds,offset?)、"
     "connect(sourceId,targetId,sourcePort?,targetPort?)、disconnect(edgeId 或 sourceId+targetId)、"
@@ -37,6 +42,7 @@ CANVAS_OPS_DESCRIPTION = (
     "distribute(axis=horizontal|vertical,nodeIds?)、set_locked(nodeIds,locked)、import_ai_panels、"
     "set_title(title)、set_viewport(x?,y?,zoom?)、clear_canvas。"
     "默认操作当前网页打开的活跃画布;只有用户明确指定其他画布才传 projectId 或 projectTitle。"
+    "用户提到某个功能界面、页面、样式或功能想放进画布时,先用 action=capabilities 搜到能力 ID 再落节点;"
     "不确定节点类型或端口时先调用 action=catalog。修改完成后可用 action=get 或 undo 核对。"
 )
 
@@ -66,6 +72,7 @@ CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
             "type": "string",
             "enum": [
                 "catalog",
+                "capabilities",
                 "list",
                 "get",
                 "create",
@@ -81,6 +88,15 @@ CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
         },
         "projectId": {"type": "string", "description": "目标画布 id;省略时操作当前活跃画布"},
         "projectTitle": {"type": "string", "description": "按标题精确指定画布;与 projectId 二选一"},
+        "query": {
+            "type": "string",
+            "description": "capabilities 的检索关键词(中文/英文/路由名均可,如 课表、紧凑、排版)",
+        },
+        "kind": {
+            "type": "string",
+            "enum": ["all", "screen", "panel", "style", "action", "node"],
+            "description": "capabilities 的类别过滤:功能界面/AI 面板/画布样式/功能动作/节点物料",
+        },
         "title": {
             "type": "string",
             "description": "新建/重命名/复制时的标题;generate_media 新建节点时的标题",
@@ -106,6 +122,10 @@ CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
                     "type": {
                         "type": "string",
                         "description": "add_node 的节点类型,如 text/image/video/audio/script/agent:agent 或 ai-panel:xxx;完整清单见 action=catalog",
+                    },
+                    "capability": {
+                        "type": "string",
+                        "description": "add_node 可直接传 action=capabilities 返回的能力 ID(如 screen:EduSchedule、style:compact、action:apply),自动决定节点类型并预填数据;与 type 二选一",
                     },
                     "title": {"type": "string"},
                     "x": {"type": "number"},
@@ -732,6 +752,8 @@ async def handle_canvas_ops(arguments: dict[str, Any]) -> dict[str, Any]:
         "projectId",
         "projectTitle",
         "title",
+        "query",
+        "kind",
         "template",
         "operations",
         "limit",
