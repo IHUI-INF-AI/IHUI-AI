@@ -4703,7 +4703,6 @@
       "dialogEditTitle": "スケジュール",
       "edit": "編集",
       "empty": "スケジュールなし",
-      "endpointNotConfigured": "時間割 API が未設定です",
       "fieldClassId": "クラスID",
       "fieldEndTime": "終了時間",
       "fieldLocation": "場所",
@@ -4723,7 +4722,17 @@
       "classPlaceholder": "クラスを選択してください",
       "noClassesHint": "選択できるクラスがありません。先にクラス管理でクラスを追加してください。",
       "startTimeRequired": "開始時刻を選択してください",
-      "endTimeInvalid": "終了時刻は開始時刻より後にしてください"
+      "endTimeInvalid": "終了時刻は開始時刻より後にしてください",
+      "searchPlaceholder": "コース・講師・場所を検索...",
+      "allStatus": "すべての状態",
+      "fieldStatus": "状態",
+      "colStatus": "状態",
+      "statusScheduled": "予定",
+      "statusOngoing": "進行中",
+      "statusCompleted": "完了",
+      "statusCancelled": "キャンセル",
+      "loadFailed": "スケジュールの読み込みに失敗しました",
+      "durationInvalid": "開始から終了までの時間は24時間以内にしてください"
     },
     "eduSettings": {
       "addGroupPlaceholder": "グループでりみ",

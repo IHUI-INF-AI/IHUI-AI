@@ -19,8 +19,11 @@ import {
 } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { selectClass } from '@/lib/edu'
-import type { ClassOption, Schedule, SForm } from './types'
+import { STATUS_LABEL_KEY } from './helpers'
+import type { ClassOption, SForm, Schedule, ScheduleStatus } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
+
+const STATUSES: ScheduleStatus[] = ['scheduled', 'ongoing', 'completed', 'cancelled']
 
 interface Props {
   open: boolean
@@ -117,6 +120,24 @@ export function ScheduleDialog({
                 onChange={(e) => onFormChange({ location: e.target.value })}
               />
             </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="sc-status">{t('fieldStatus')}</Label>
+            <Select
+              value={form.status}
+              onValueChange={(v) => onFormChange({ status: v as ScheduleStatus })}
+            >
+              <SelectTrigger className={selectClass} id="sc-status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUSES.map((st) => (
+                  <SelectItem key={st} value={st}>
+                    {t(STATUS_LABEL_KEY[st])}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <FormDialogFooter
             pending={pending}
