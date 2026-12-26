@@ -73,3 +73,14 @@ describe('教育后台学习社区契约守护', () => {
     }
   })
 })
+
+describe('教育后台学习社区筛选后端契约', () => {
+  it('列表查询 schema 接受课程筛选并传给查询函数', () => {
+    const learn = read('apps/api/src/routes/learn.ts')
+    const schemaBody = learn.match(/const communityListQuerySchema = z\.object\(\{([\s\S]*?)\n  \}\)/)?.[1] ?? ''
+    expect(schemaBody).toContain('lessonId')
+    expect(learn).toContain('findAllCommunityPosts(parsed.data)')
+    const queries = read('apps/api/src/db/learn-extended-queries.ts')
+    expect(queries).toContain('eq(learnCommunityPost.lessonId, lessonId)')
+  })
+})

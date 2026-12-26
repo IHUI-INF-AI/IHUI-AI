@@ -4338,3 +4338,70 @@ def test_background_action_plan_failure_retries_same_revision_and_pauses_after_t
         await scheduler2.close()
 
     asyncio.run(run())
+
+
+def test_background_action_discards_stale_plan_when_screen_changes_during_planning() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "下载完成弹窗已出现"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        observations: list[str] = []
+        plans: list[dict[str, Any]] = [
+            {"action": "click_label", "label": "确定"},
+            {"action": "click_label", "label": "确定"},
+            {"done": True, "reason": "旧的完成结论"},
+        ]
+        acted: list[str] = []
+
+        async def changing_plan(goal: str, observation: str, history: list[dict[str, Any]]):
+            observations.append(observation)
+            decision = plans.pop(0)
+            if len(observations) == 1:
+                live.revision += 1
+                live.text = "新的下载完成弹窗"
+            elif len(observations) == 3:
+                live.revision += 1
+                live.text = "另一个新弹窗"
+            return decision
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append(action)
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=changing_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler.configure(True, "看到下载完成点确定")
+        first = await scheduler.run_once(honor_cooldown=False)
+        assert first == {"state": "stale"}
+        assert acted == []
+        assert scheduler.enabled is True
+
+        # 旧画面算出的动作作废后,下一拍必须按最新画面重新规划并执行。
+        second = await scheduler.run_once(honor_cooldown=False)
+        assert second["state"] == "acted"
+        assert acted == ["click_label"]
+
+        # 规划期间画面又变化时,旧画面的 done 结论同样作废,不能提前结束授权。
+        live.revision += 1
+        live.text = "新的下载完成弹窗二"
+        third = await scheduler.run_once(honor_cooldown=False)
+        assert third == {"state": "stale"}
+        assert scheduler.enabled is True
+        assert observations == ["下载完成弹窗已出现", "新的下载完成弹窗", "新的下载完成弹窗二"]
+        assert not any(event.get("state") == "done" for event in events)
+        await scheduler.close()
+
+    asyncio.run(run())
