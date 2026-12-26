@@ -1372,6 +1372,13 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离 Web 切片基于最新 HEAD，`vitest run src/hooks/__tests__/use-realtime-voice.test.ts` **39 passed**（新增 1 条回归：服务端下发 `background_action enabled:false state:"paused"` 后本地开关关闭、持久化记录变 `actionEnabled:false`，重新挂载只恢复后台看屏、`watch_start` 携带 `backgroundActionEnabled:false`）。
 - **边界**：仅同步 Web 桌面端本地状态；服务端仍为单进程单连接调度器，不改变 §3.1 剩余架构或硬件项。
 
+### 9.36 官方 Skydive 对齐第八十七批：后台主动动作终态清空目标，同条件重新授权从新预算开始
+
+- **问题**：`BackgroundActionScheduler` 在条件完成（`done`）、8 步上限、安全白名单拦截、连续两次判断失败、本机接管/隐私暂停或守候循环异常时只把 `_enabled` 置 `false`，未清空 `_goal` 与历史/修订号/冷却时间。用户用**同一条件**重新授权时 `configure` 命中 `self._goal == clean`，跳过历史与 `_last_revision` 重置；新守候任务把同一画面当 `unchanged`，画面再变化又因旧 `len(_history) >= 8` 立刻 `done`，一步动作都做不了。同时 `stop()` 的 `was_active` 把尚未退出的守候任务也算作活跃，终态事件之后 `close()`/`stop()` 会重复外显一次 `background_action off`，覆盖前一条 `done`/`paused` 提示。
+- **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 在全部终态分支（完成、8 步上限、连续判断失败、白名单拦截、本机接管/隐私/拒绝控制、守候循环异常）同步清空 `_goal`，使同条件重新 `configure` 走 `_goal != clean` 分支重置 `_history`/`_last_revision`/`_last_acted_at` 并重新 `armed`；`stop()` 的 `was_active` 改为只认 `_enabled` 或非空 `_goal`，终态后不再补发重复 `off`。不新增组件、协议字段或接口。
+- **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **107 passed**（新增 1 条回归：连续执行 8 步触发 `done` 后，用同一条件重新开启应从空历史规划并成功执行第 9 次动作；白名单拦截后 `close()` 不再追加重复 `off` 事件）。
+- **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
+
 ## 9. 验证
 
 ```powershell

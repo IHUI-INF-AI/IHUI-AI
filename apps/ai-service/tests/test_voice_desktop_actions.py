@@ -4202,3 +4202,74 @@ def test_ws_voice_stop_watch_command_revokes_background_action(monkeypatch) -> N
             ev = ws.receive_json()
             if ev["type"] == "closed":
                 break
+
+
+def test_background_action_terminal_states_clear_goal_for_fresh_reenable() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 0
+            self.text = "弹窗"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        plans: list[dict[str, Any]] = []
+        histories: list[list[str]] = []
+        acted: list[tuple[str, dict[str, Any]]] = []
+
+        async def fake_plan(goal: str, observation: str, history: list[dict[str, Any]]):
+            histories.append([str(entry.get("action") or "") for entry in history])
+            return plans.pop(0)
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append((action, args))
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=fake_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler.configure(True, "看到弹窗点确定")
+        for index in range(voice_desktop_actions.BACKGROUND_ACTION_MAX_STEPS):
+            live.revision = index + 1
+            live.text = f"弹窗 {index + 1}"
+            plans.append({"action": "click_label", "label": "确定"})
+            assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert len(acted) == voice_desktop_actions.BACKGROUND_ACTION_MAX_STEPS
+        live.revision += 1
+        live.text = "又出现一个弹窗"
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "done"
+        assert scheduler.enabled is False
+        assert events[-1]["state"] == "done" and events[-1]["enabled"] is False
+        assert scheduler._goal == ""  # noqa: SLF001 - 直接验证终态清空旧条件
+
+        # 用户用同一条件重新授权:必须从空历史、新画面重新开始,不能沿用旧 8 步历史立刻又判满。
+        await scheduler.configure(True, "看到弹窗点确定")
+        assert scheduler.enabled is True
+        live.revision += 1
+        live.text = "新弹窗"
+        plans.append({"action": "click_label", "label": "确定"})
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert histories[-1] == []
+        assert len(acted) == voice_desktop_actions.BACKGROUND_ACTION_MAX_STEPS + 1
+
+        # 白名单拦截也是终态:清空条件,后续 close/stop 不再因残留目标重复外显关闭事件。
+        live.revision += 1
+        live.text = "密码框"
+        plans.append({"action": "keyboard_type", "text": "密码", "steps": []})
+        blocked = await scheduler.run_once(honor_cooldown=False)
+        assert blocked["state"] == "failed" and "安全白名单" in blocked["message"]
+        assert scheduler.enabled is False
+        assert scheduler._goal == ""  # noqa: SLF001
+        event_count = len(events)
+        await scheduler.close()
+        assert len(events) == event_count
+
+    asyncio.run(run())
