@@ -321,6 +321,18 @@ export function classifyTask(entry, opts = {}) {
     return { name, verdict: 'ok', reason: '一次性任务(无 Repetition),不参与周期失效判定' }
   }
 
+  /* ⓪c2 修复后待补跑的临时观察窗(2026-12-26 立)。
+     脚本已修复、手动验证通过,但计划任务自身上一次运行的失败码还没被下一次触发刷新;
+     在到期前只留痕不拉红,到期后仍失败就照常 breach,避免旧结果一直冒充当前故障。 */
+  const ignoreUntilMs = toMs(entry.ignoreFailureUntil)
+  if (ignoreUntilMs != null && now < ignoreUntilMs && !BENIGN_CODES.has(lastResult)) {
+    return {
+      name,
+      verdict: 'warn',
+      reason: `Last Result=${lastResult},但该任务登记了临时观察窗(ignoreFailureUntil=${entry.ignoreFailureUntil}),待下一次运行刷新历史失败码`,
+    }
+  }
+
   /* ⓪c 非关键维护任务失败只降 warn,不冒充 ops breach(2026-11-30 立)。
      典型是开机进度刷新、僵尸进程清理这类"锦上添花"的腿:它们每 2~30 分钟跑一次,
      一次 PowerShell 启动失败(0xC0000142)会把整张调度表判红并寄信,而没有任何生产影响。
