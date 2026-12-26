@@ -82,7 +82,7 @@ export default function EduFinanceInvoicesPage() {
 
   const approveMut = useMutation({
     mutationFn: (id: string) =>
-      eduApi(`/api/admin/learn/invoices/${id}/invoiced`, {
+      eduApi(`/api/admin/learn/invoices/${encodeURIComponent(id)}/invoiced`, {
         method: 'PUT',
       }),
     onSuccess: () => {

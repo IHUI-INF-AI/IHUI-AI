@@ -61,7 +61,7 @@ export default function EduLearnMaterialsPage() {
         fileSize: Math.round(Number(form.fileSizeKb.trim() || 0) * 1024),
       }
       if (editing)
-        return eduApi(`/api/admin/learn/materials/${editing.id}`, {
+        return eduApi(`/api/admin/learn/materials/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -75,7 +75,7 @@ export default function EduLearnMaterialsPage() {
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
-    mutationFn: (id: string) => eduApi(`/api/admin/learn/materials/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => eduApi(`/api/admin/learn/materials/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'learn', 'materials'] })

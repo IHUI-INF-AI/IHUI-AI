@@ -65,7 +65,7 @@ export default function EduLearnTopicsPage() {
         ...(slug ? { slug } : editing ? { slug: null } : {}),
       }
       if (editing)
-        return eduApi(`/api/admin/learn/premium-topics/${editing.id}`, {
+        return eduApi(`/api/admin/learn/premium-topics/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -83,7 +83,7 @@ export default function EduLearnTopicsPage() {
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) =>
-      eduApi(`/api/admin/learn/premium-topics/${id}`, { method: 'DELETE' }),
+      eduApi(`/api/admin/learn/premium-topics/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       void qc.invalidateQueries({ queryKey: ['edu', 'learn', 'topics'] })

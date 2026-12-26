@@ -96,7 +96,7 @@ export default function EduCourseChaptersPage() {
       const body = { title: chForm.title.trim(), sortOrder: Number(chForm.sortOrder) || 0 }
       const base = `/api/admin/learn/lessons/${lessonId}/chapters`
       return editingCh
-        ? eduApi(`${base}/${editingCh.id}`, { method: 'PUT', body: JSON.stringify(body) })
+        ? eduApi(`${base}/${encodeURIComponent(editingCh.id)}`, { method: 'PUT', body: JSON.stringify(body) })
         : eduApi(base, { method: 'POST', body: JSON.stringify(body) })
     },
     onSuccess: () => {
@@ -108,7 +108,7 @@ export default function EduCourseChaptersPage() {
   })
   const deleteChMut = useMutation({
     mutationFn: (id: string) =>
-      eduApi(`/api/admin/learn/lessons/${lessonId}/chapters/${id}`, { method: 'DELETE' }),
+      eduApi(`/api/admin/learn/lessons/${encodeURIComponent(lessonId)}/chapters/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: chaptersKey })

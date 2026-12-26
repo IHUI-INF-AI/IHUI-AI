@@ -57,7 +57,7 @@ export default function EduTeacherPage() {
         status: form.status,
       }
       if (editing)
-        return eduApi(`/api/admin/edu/teachers/${editing.id}`, {
+        return eduApi(`/api/admin/edu/teachers/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -75,7 +75,7 @@ export default function EduTeacherPage() {
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) =>
-      eduApi(`/api/admin/edu/teachers/${id}`, { method: 'DELETE' }),
+      eduApi(`/api/admin/edu/teachers/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'teacher'] })

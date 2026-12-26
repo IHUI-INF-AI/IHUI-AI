@@ -53,7 +53,7 @@ export default function EduCourseTrashPage() {
   })
 
   const restoreMut = useMutation({
-    mutationFn: (id: number) => eduApi(`${API}/${id}/restore`, { method: 'POST' }),
+    mutationFn: (id: number) => eduApi(`${API}/${encodeURIComponent(String(id))}/restore`, { method: 'POST' }),
     onSuccess: () => {
       toast.success(t('restoreSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'course'] })
@@ -62,7 +62,7 @@ export default function EduCourseTrashPage() {
   })
 
   const destroyMut = useMutation({
-    mutationFn: (id: number) => eduApi(`${API}/${id}/purge`, { method: 'DELETE' }),
+    mutationFn: (id: number) => eduApi(`${API}/${encodeURIComponent(String(id))}/purge`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('destroySuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'course'] })

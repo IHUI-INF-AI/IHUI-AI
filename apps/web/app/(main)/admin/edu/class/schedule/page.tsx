@@ -76,7 +76,7 @@ export default function EduClassSchedulePage() {
         status: form.status,
       }
       if (editing)
-        return eduApi(`/api/admin/edu/classes/schedules/${editing.id}`, {
+        return eduApi(`/api/admin/edu/classes/schedules/${encodeURIComponent(editing.id)}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         })
@@ -94,7 +94,7 @@ export default function EduClassSchedulePage() {
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) =>
-      eduApi(`/api/admin/edu/classes/schedules/${id}`, { method: 'DELETE' }),
+      eduApi(`/api/admin/edu/classes/schedules/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('deleteSuccess'))
       void qc.invalidateQueries({ queryKey: ['edu', 'class', 'schedule'] })
