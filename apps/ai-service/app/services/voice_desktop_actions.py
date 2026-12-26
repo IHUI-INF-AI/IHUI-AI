@@ -1373,6 +1373,8 @@ class LiveScreenContinuityStore:
 
     键为 (user_id, continuity_id),其中 continuity_id 是客户端为同一场看屏会话生成的
     随机令牌;取出即消费(一次性交接给新连接),过期/容量挤出/显式关闭/隐私屏蔽立即释放。
+    每个令牌同一时刻只认一个当前连接(session_id)为所有者:新连接重新 claim 后,旧连接
+    迟到的暂存/恢复/清理全部无效,避免僵尸连接覆盖或清掉新连接的续接摘要。
     """
 
     def __init__(
@@ -1387,6 +1389,8 @@ class LiveScreenContinuityStore:
         self._entries: OrderedDict[
             tuple[str, str], tuple[float, dict[int, str], int]
         ] = OrderedDict()
+        self._max_owners = max(4, self._max_entries * 4)
+        self._owners: OrderedDict[tuple[str, str], str] = OrderedDict()
 
     def __len__(self) -> int:
         return len(self._entries)
@@ -1402,17 +1406,39 @@ class LiveScreenContinuityStore:
         while len(self._entries) > self._max_entries:
             self._entries.popitem(last=False)
 
+    def claim(self, user_id: str, continuity_id: str, owner_id: str) -> bool:
+        """把令牌的当前所有权交给指定连接;新连接覆盖旧连接,同连接重复认领不改变归属。"""
+        uid = str(user_id or "")
+        cid = normalize_screen_continuity_id(continuity_id)
+        owner = str(owner_id or "").strip()
+        if not uid or not cid or not owner:
+            return False
+        key = (uid, cid)
+        self._owners.pop(key, None)
+        self._owners[key] = owner
+        while len(self._owners) > self._max_owners:
+            self._owners.popitem(last=False)
+        return True
+
     def remember(
         self,
         user_id: str,
         continuity_id: str,
         summaries: dict[int, str] | None,
         display_limit: int,
+        owner_id: str = "",
     ) -> bool:
         uid = str(user_id or "")
         cid = normalize_screen_continuity_id(continuity_id)
         if not uid or not cid:
             return False
+        key = (uid, cid)
+        owner = str(owner_id or "").strip()
+        if owner:
+            if self._owners.get(key) != owner:
+                return False
+            # 暂存成功或空摘要都终结本连接的持有;旧连接随后再写/清都会被拒。
+            self._owners.pop(key, None)
         clean: dict[int, str] = {}
         for index, text in (summaries or {}).items():
             if (
@@ -1428,7 +1454,6 @@ class LiveScreenContinuityStore:
             )
             if clipped:
                 clean[index] = clipped
-        key = (uid, cid)
         if not clean:
             self._entries.pop(key, None)
             return False
@@ -1443,69 +1468,114 @@ class LiveScreenContinuityStore:
         return True
 
     def restore(
-        self, user_id: str, continuity_id: str
+        self, user_id: str, continuity_id: str, owner_id: str = ""
     ) -> tuple[dict[int, str], int] | None:
         uid = str(user_id or "")
         cid = normalize_screen_continuity_id(continuity_id)
         if not uid or not cid:
             return None
+        key = (uid, cid)
+        owner = str(owner_id or "").strip()
+        if owner and self._owners.get(key) != owner:
+            return None
         now = self._clock()
         self._prune(now)
-        entry = self._entries.pop((uid, cid), None)
+        entry = self._entries.pop(key, None)
         if entry is None:
             return None
         _remembered_at, summaries, limit = entry
         return dict(summaries), limit
 
-    def forget(self, user_id: str, continuity_id: str = "") -> None:
+    def forget(
+        self, user_id: str, continuity_id: str = "", owner_id: str = ""
+    ) -> None:
         uid = str(user_id or "")
         if not uid:
             return
         cid = normalize_screen_continuity_id(continuity_id)
+        owner = str(owner_id or "").strip()
         if cid:
-            self._entries.pop((uid, cid), None)
+            key = (uid, cid)
+            if owner:
+                if self._owners.get(key) != owner:
+                    return
+                self._owners.pop(key, None)
+                self._entries.pop(key, None)
+                return
+            self._entries.pop(key, None)
+            self._owners.pop(key, None)
+            return
+        if owner:
+            for key in [
+                item for item, holder in self._owners.items()
+                if item[0] == uid and holder == owner
+            ]:
+                self._owners.pop(key, None)
             return
         for key in [item for item in self._entries if item[0] == uid]:
             self._entries.pop(key, None)
+        for key in [item for item in self._owners if item[0] == uid]:
+            self._owners.pop(key, None)
 
     def clear(self) -> None:
         self._entries.clear()
+        self._owners.clear()
 
 
 _LIVE_SCREEN_CONTINUITY = LiveScreenContinuityStore()
 
 
+def claim_live_screen_continuity_owner(
+    user_id: str, continuity_id: str, owner_id: str
+) -> bool:
+    """绑定令牌当前连接所有者;新连接 claim 后旧连接不再能写/清该令牌。"""
+    cid = normalize_screen_continuity_id(continuity_id)
+    if not cid:
+        return False
+    return _LIVE_SCREEN_CONTINUITY.claim(user_id, cid, owner_id)
+
+
 def remember_live_screen_continuity(
-    user_id: str, continuity_id: str, live_screen: LiveScreenFrameContext
+    user_id: str,
+    continuity_id: str,
+    live_screen: LiveScreenFrameContext,
+    owner_id: str = "",
 ) -> bool:
     """异常断线前暂存文字摘要;没有合法续接令牌或没有摘要时不保存。"""
     cid = normalize_screen_continuity_id(continuity_id)
     if not cid:
         return False
     summaries, limit = live_screen.export_continuity()
-    return _LIVE_SCREEN_CONTINUITY.remember(user_id, cid, summaries, limit)
+    return _LIVE_SCREEN_CONTINUITY.remember(
+        user_id, cid, summaries, limit, owner_id=owner_id
+    )
 
 
 def restore_live_screen_continuity(
-    user_id: str, continuity_id: str, live_screen: LiveScreenFrameContext
+    user_id: str,
+    continuity_id: str,
+    live_screen: LiveScreenFrameContext,
+    owner_id: str = "",
 ) -> int:
     """新连接显式 watch_start 且令牌匹配时恢复文字摘要(一次性消费)。"""
     cid = normalize_screen_continuity_id(continuity_id)
     if not cid:
         return 0
-    entry = _LIVE_SCREEN_CONTINUITY.restore(user_id, cid)
+    entry = _LIVE_SCREEN_CONTINUITY.restore(user_id, cid, owner_id=owner_id)
     if entry is None:
         return 0
     summaries, limit = entry
     return live_screen.restore_continuity(summaries, limit)
 
 
-def forget_live_screen_continuity(user_id: str, continuity_id: str) -> None:
+def forget_live_screen_continuity(
+    user_id: str, continuity_id: str, owner_id: str = ""
+) -> None:
     """显式停止看屏/隐私屏蔽/正常关闭时清掉本令牌暂存;空令牌不误删其他会话。"""
     cid = normalize_screen_continuity_id(continuity_id)
     if not cid:
         return
-    _LIVE_SCREEN_CONTINUITY.forget(user_id, cid)
+    _LIVE_SCREEN_CONTINUITY.forget(user_id, cid, owner_id=owner_id)
 
 
 def _compose_screen_view_reply(

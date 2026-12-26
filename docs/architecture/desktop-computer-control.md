@@ -1269,6 +1269,14 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证**:① 共享客户端隔离切片 `vitest run --reporter=dot` → **14 passed**(新增默认 `close` 无附加字段、传 `keepScreenContinuity:true` 发送保留标记);② Web 隔离切片 `vitest run tests/use-realtime-voice.test.ts tests/desktop-hud-voice.test.ts` → **2 files / 37 passed**(hook 31 例含后台看屏开语音后 `stop()` 发送 `close{keepScreenContinuity:true}`、重建 watch-only 连接沿用同一 `continuityId`、普通停止不带保留标记;HUD 载荷 6 例);③ AI 合并运行 `pytest tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py -q` → **113 passed, 1 warning**(桌面动作 93 + 语音流 WS 20;新增真实 FastAPI WebSocket 三连接用例:普通 `close` 不暂存、带 `keepScreenContinuity:true` 关闭暂存摘要、同令牌 watch-only 新连接恢复摘要且不新增视觉调用);④ `py_compile app/routers/voice_stream.py` 退出码 0。
 - **未覆盖/边界(如实说明)**:本批改动只在共享客户端、Web 语音 hook、AI 服务端协议与测试/文档,无 Rust/桌面壳/HUD/界面改动,因此没有新增真实桌面 E2E 截图;交接链路由 FastAPI TestClient 真实 WebSocket 三连接协议测试与 Web 隔离 hook 测试覆盖,不是真实浏览器整页断网或真实麦克风 E2E。后台看屏仍依赖 Web 页面存活与客户端显式令牌,服务端暂存单进程内存且 20 秒过期,仍不是逐帧视频流、不是用户级长期常驻视觉流;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待对应硬件/条件验收。平台独占:Web 桌面语音 hook + AI 服务端协议,不涉及 RN/小程序界面改动。
 
+### 9.23 官方 Skydive 对齐第七十二批:看屏续接令牌增加连接所有权，防止旧连接乱写/乱清
+
+- **背景与边界**:第七十/七十一批的 `LiveScreenContinuityStore` 只按 `(user_id, continuityId)` 暂存文字摘要;当网络黑洞/心跳判死期间旧 WebSocket 尚未在服务端退出、客户端已用同一令牌建立新连接时,旧连接迟到的 `close`、停表回调或异常断开收尾仍可能把旧摘要写回暂存,或把新连接刚暂存的摘要清掉。第七十二批给令牌加上服务端连接所有权(所有者=本连接的 `session_id`),只解决同令牌跨连接写入隔离;不强行关闭旧连接、不阻止两端同时截屏,仍不是逐帧视频流或用户级长期常驻视觉流。
+- **存储与接口**:`voice_desktop_actions.py` 的 `LiveScreenContinuityStore` 新增 `_owners`(有界为 `max_entries * 4`,随 `clear()` 清空)与 `claim(user_id, continuity_id, owner_id)`;`remember`/`restore`/`forget` 增加可选 `owner_id`(缺省保持旧调用兼容),带所有者时只有当前所有者能暂存/消费恢复/停止清理,`remember` 一旦成功或空摘要即终结本连接持有,旧连接随后写入或清理均无效;新增 `claim_live_screen_continuity_owner` 辅助函数,原 `remember/restore/forget` 包装函数透传 `owner_id`。
+- **服务端接线**:`voice_stream.py` 新增 `_bind_watch_continuity`:连接在 `start`/`watch_start` 首次带合法令牌时登记 `session_id` 为所有者,同连接重复声明同令牌不重复抢占,切换令牌先按旧所有者清理旧令牌;`watch_start` 的恢复/启动失败清理、隐私屏蔽清理、停止看屏清理、显式 `close` 的暂存/丢弃与 `finally` 异常断开暂存全部传 `owner_id=session_id`。旧连接在新连接 claim 之后迟到的暂存、保留关闭、隐私/停表清理都因所有权不匹配而空操作,新连接自己的摘要不受影响。
+- **验证**:AI 合并运行 `pytest tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py -q` → **115 passed, 1 warning**(桌面动作 95 + 语音流 WS 20;新增存储层所有权单测:旧连接暂存/恢复/清理被拒、新连接暂存后可恢复;新增真实 FastAPI WebSocket 用例:新旧两条连接同时持同一令牌,旧连接迟到的带保留标记关闭不写入不污染,新连接异常断开后只暂存它自己的摘要,恢复连接拿到的上下文是“画面BBBB”而非旧连接“画面AAAA”且不新增视觉调用);`py_compile app/services/voice_desktop_actions.py app/routers/voice_stream.py` 退出码 0。
+- **未覆盖/边界(如实说明)**:本批只改 AI 服务端与测试/文档,无 Web/共享客户端/Rust/桌面壳/HUD/界面改动,因此没有新增真实桌面 E2E 截图;由存储单测与 FastAPI TestClient 真实双连接+恢复连接 WebSocket 协议用例覆盖,不是真实浏览器整页断网或真实麦克风 E2E。所有权只在单进程内存、随连接 session 生命周期存在,不共享到其他实例;不主动断开旧连接或阻止旧连接继续上传画面,旧连接仍可能产生重复视觉调用;仍是变化帧采样截图,不是逐帧视频流,也不是用户级长期常驻视觉流;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:AI 服务端看屏协议。
+
 ## 9. 验证
 
 ```powershell
