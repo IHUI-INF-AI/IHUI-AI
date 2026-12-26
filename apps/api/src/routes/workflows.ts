@@ -22,6 +22,7 @@ import {
   findLogs,
 } from '../db/workflow-queries.js'
 import { dispatchWorkflowInstance } from '../services/workflow-dispatch.js'
+import { enforceWorkflowInstanceTimeouts } from '../services/workflow-timeout.js'
 import type { Workflow, WorkflowInstance } from '@ihui/database'
 import { success, error } from '../utils/response.js'
 import { buildResponseSchema, paginationQuerySchema } from '../utils/api-schemas.js'
@@ -239,34 +240,9 @@ export const workflowRoutes: FastifyPluginAsync = async (server) => {
   // 这是**系统级清理**：要遍历全平台 running 实例(否则他人的实例永远不会被判超时)，
   // 所以用显式的 `scope: 'system'`，与请求者身份无关。回传只剩计数 —— 此前返回的
   // `timedOut` id 列表本身就是越权数据(用它可反推他人实例 id 并继续打 /instances/:id)。
-  server.get('/workflows/instances/timeout', async (request, reply) => {
-    const { list } = await findInstances({
-      page: 1,
-      pageSize: 100,
-      status: 'running',
-      userId: request.userId!,
-      scope: 'system',
-    })
-    const now = new Date()
-    let timedOutCount = 0
-    for (const inst of list) {
-      const ctx = (inst.context ?? {}) as Record<string, unknown>
-      const timeout = typeof ctx.timeout === 'number' ? ctx.timeout : null
-      if (timeout !== null && inst.startedAt) {
-        const elapsed = now.getTime() - new Date(inst.startedAt).getTime()
-        if (elapsed > timeout) {
-          await updateInstanceStatus(inst.id, 'timeout', { completedAt: now })
-          await createLog({
-            instanceId: inst.id,
-            level: 'warn',
-            message: `实例超时 (${elapsed}ms > ${timeout}ms)`,
-            data: { elapsed, timeout },
-          })
-          timedOutCount++
-        }
-      }
-    }
-    return reply.send(success({ count: timedOutCount }))
+  server.get('/workflows/instances/timeout', async (_request, reply) => {
+    const result = await enforceWorkflowInstanceTimeouts()
+    return reply.send(success({ count: result.count }))
   })
 
   // GET /workflows/instances/:id - 实例详情（含 tasks）

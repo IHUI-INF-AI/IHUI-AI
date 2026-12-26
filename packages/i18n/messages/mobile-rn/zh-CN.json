@@ -2732,8 +2732,7 @@
     "title": "活动时间线",
     "totalEvents": "事件总数",
     "totalTokens": "总 Token",
-    "totalCost": "总成本"
-,
+    "totalCost": "总成本",
     "recent": "最近查看"
   },
   "modelsEval": {
@@ -6929,7 +6928,11 @@
     "allLevels": "全部级别",
     "input": "输入",
     "output": "输出",
-    "error": "错误信息"
+    "error": "错误信息",
+    "scheduleInterval": "自动执行间隔（分钟）",
+    "scheduleIntervalPlaceholder": "例如 30",
+    "scheduleIntervalInvalid": "请输入 1 到 43200 之间的整数分钟",
+    "scheduleHint": "到点后由后台自动执行；编辑时留空将保留原有高级定时配置"
   },
   "aiWorldDetailPage": {
     "title": "条目详情",

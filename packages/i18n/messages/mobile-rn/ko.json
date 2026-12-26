@@ -6928,7 +6928,11 @@
     "allLevels": "모든 수준",
     "input": "입력",
     "output": "출력",
-    "error": "오류"
+    "error": "오류",
+    "scheduleInterval": "자동 실행 간격(분)",
+    "scheduleIntervalPlaceholder": "예: 30",
+    "scheduleIntervalInvalid": "1에서 43200 사이의 정수를 입력하세요",
+    "scheduleHint": "지정한 주기가 되면 백그라운드에서 자동 실행됩니다. 편집 시 비워 두면 기존 고급 일정 설정을 유지합니다"
   },
   "aiWorldDetailPage": {
     "title": "항목 상세",

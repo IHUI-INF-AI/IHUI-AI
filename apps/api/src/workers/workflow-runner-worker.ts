@@ -24,6 +24,7 @@ import {
 import { executeWorkflowTask } from '../services/workflow-task-executor.js'
 import { getUserAccessToken } from '../utils/system-access-token.js'
 import { triggerDueWorkflowSchedules } from './workflow-schedule-runner.js'
+import { enforceWorkflowInstanceTimeouts } from '../services/workflow-timeout.js'
 
 interface ClaimedTask {
   id: string
@@ -230,13 +231,15 @@ export async function processWorkflowTasksOnce(): Promise<{
   completed: number
   failed: number
   scheduledTriggered: number
+  timedOut: number
 }> {
-  if (running) return { processed: 0, completed: 0, failed: 0, scheduledTriggered: 0 }
+  if (running) return { processed: 0, completed: 0, failed: 0, scheduledTriggered: 0, timedOut: 0 }
   running = true
   let processed = 0
   let completed = 0
   let failed = 0
   let scheduledTriggered = 0
+  let timedOut = 0
   try {
     // 先触发到点的定时自动化，让它们新建的任务有机会在同一轮被认领执行。
     try {
@@ -244,6 +247,12 @@ export async function processWorkflowTasksOnce(): Promise<{
       scheduledTriggered = scheduled.triggered
     } catch (err) {
       console.error('[workflow-runner] 定时调度扫描异常:', err instanceof Error ? err.message : err)
+    }
+    try {
+      const timeoutResult = await enforceWorkflowInstanceTimeouts()
+      timedOut = timeoutResult.count
+    } catch (err) {
+      console.error('[workflow-runner] 实例超时扫描异常:', err instanceof Error ? err.message : err)
     }
     await recoverStaleTasks()
     for (let i = 0; i < MAX_TASKS_PER_TICK; i++) {
@@ -254,7 +263,7 @@ export async function processWorkflowTasksOnce(): Promise<{
       if (status === 'completed') completed++
       else if (status === 'failed') failed++
     }
-    return { processed, completed, failed, scheduledTriggered }
+    return { processed, completed, failed, scheduledTriggered, timedOut }
   } finally {
     running = false
   }
@@ -268,13 +277,14 @@ export function startWorkflowRunnerWorker(log: FastifyBaseLogger): boolean {
   const run = () => {
     void processWorkflowTasksOnce()
       .then((r) => {
-        if (r.processed > 0 || r.scheduledTriggered > 0) {
+        if (r.processed > 0 || r.scheduledTriggered > 0 || r.timedOut > 0) {
           log.info(
             {
               processed: r.processed,
               completed: r.completed,
               failed: r.failed,
               scheduledTriggered: r.scheduledTriggered,
+              timedOut: r.timedOut,
             },
             'workflow runner: 本轮任务执行完成',
           )

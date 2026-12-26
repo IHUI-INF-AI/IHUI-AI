@@ -123,6 +123,21 @@ export function WorkflowCreateDialog({
               </Select>
             </div>
           </div>
+          {form.triggerType === 'schedule' && (
+            <div className="space-y-2">
+              <Label htmlFor="wf-schedule-interval">{t('create.scheduleInterval')}</Label>
+              <Input
+                id="wf-schedule-interval"
+                type="number"
+                min={1}
+                max={43200}
+                value={form.scheduleInterval}
+                onChange={(e) => setForm({ ...form, scheduleInterval: e.target.value })}
+                placeholder={t('create.scheduleIntervalPlaceholder')}
+              />
+              <p className="text-label text-muted-foreground">{t('create.scheduleHint')}</p>
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="wf-desc">{t('create.description')}</Label>
             <Textarea

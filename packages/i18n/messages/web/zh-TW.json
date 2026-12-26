@@ -35378,7 +35378,11 @@
       "steps": "步驟定義",
       "submit": "創建",
       "title": "新建工作流",
-      "triggerType": "觸發類型"
+      "triggerType": "觸發類型",
+      "scheduleInterval": "自動執行間隔（分鐘）",
+      "scheduleIntervalPlaceholder": "例如 30",
+      "scheduleIntervalInvalid": "請輸入 1 到 43200 之間的整數分鐘",
+      "scheduleHint": "到點後由後台自動執行；編輯時留空將保留原有進階定時配置"
     },
     "detail": {
       "activate": "啟用",

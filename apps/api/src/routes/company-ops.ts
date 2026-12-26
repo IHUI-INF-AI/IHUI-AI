@@ -109,6 +109,7 @@ export const companyOpsRoutes: FastifyPluginAsync = async (server) => {
                   name: item.name,
                   description: item.description ?? '',
                   triggerType: item.triggerType,
+                  triggerConfig: item.triggerConfig ?? null,
                   isActive: item.isActive,
                   stepCount: Array.isArray(item.steps) ? item.steps.length : 0,
                   updatedAt: item.updatedAt,
@@ -228,6 +229,7 @@ export const companyOpsRoutes: FastifyPluginAsync = async (server) => {
           ...(automationAttempt && !automationAttempt.ok ? [automationAttempt.error] : []),
         ],
         totals: catalog.totals,
+        publicAssets: catalog.publicAssets,
         departments: departmentSummaries(catalog),
         finance,
         hr,
@@ -251,6 +253,7 @@ export const companyOpsRoutes: FastifyPluginAsync = async (server) => {
     reply.send(
       success({
         totals: catalog.totals,
+        publicAssets: catalog.publicAssets,
         departments: departmentSummaries(catalog),
         total: result.total,
         limit: result.limit,

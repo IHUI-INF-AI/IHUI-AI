@@ -35368,7 +35368,11 @@
       "steps": "단계 정의",
       "submit": "생성",
       "title": "새 워크플로",
-      "triggerType": "트리거 유형"
+      "triggerType": "트리거 유형",
+      "scheduleInterval": "자동 실행 간격(분)",
+      "scheduleIntervalPlaceholder": "예: 30",
+      "scheduleIntervalInvalid": "1에서 43200 사이의 정수를 입력하세요",
+      "scheduleHint": "지정한 주기가 되면 백그라운드에서 자동 실행됩니다. 편집 시 비워 두면 기존 고급 일정 설정을 유지합니다"
     },
     "detail": {
       "activate": "활성화",

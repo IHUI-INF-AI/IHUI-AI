@@ -5,6 +5,10 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import {
+  buildWorkflowIntervalTriggerConfig,
+  parseWorkflowScheduleInterval,
+} from '@ihui/shared/utils/workflow-schedule-input'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
@@ -49,10 +53,13 @@ export default function WorkflowsPageClient() {
   const [formErr, setFormErr] = React.useState<string | null>(null)
 
   const createMut = useMutation({
-    mutationFn: async (stepsToSubmit: string) => {
+    mutationFn: async (payload: {
+      stepsToSubmit: string
+      triggerConfig?: Record<string, unknown>
+    }) => {
       let steps: unknown[]
       try {
-        steps = JSON.parse(stepsToSubmit) as unknown[]
+        steps = JSON.parse(payload.stepsToSubmit) as unknown[]
       } catch {
         throw new Error(t('create.invalidSteps'))
       }
@@ -60,6 +67,7 @@ export default function WorkflowsPageClient() {
         name: form.name,
         description: form.description,
         triggerType: form.triggerType,
+        ...(payload.triggerConfig ? { triggerConfig: payload.triggerConfig } : {}),
         steps,
       })
       return unwrapApiResult(r)
@@ -83,7 +91,16 @@ export default function WorkflowsPageClient() {
       setFormErr(t('create.nameRequired'))
       return
     }
-    createMut.mutate(steps)
+    let triggerConfig: Record<string, unknown> | undefined
+    if (form.triggerType === 'schedule') {
+      const interval = parseWorkflowScheduleInterval(form.scheduleInterval)
+      if (!interval.ok) {
+        setFormErr(t('create.scheduleIntervalInvalid'))
+        return
+      }
+      triggerConfig = buildWorkflowIntervalTriggerConfig(null, interval.minutes)
+    }
+    createMut.mutate({ stepsToSubmit: steps, triggerConfig })
   }
 
   const handleOpenChange = (o: boolean) => {

@@ -118,7 +118,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         "triggerConfig": {
             "type": "object",
             "additionalProperties": True,
-            "description": "workflow_create/workflow_update：触发配置。定时(schedule)支持四种写法：固定间隔 {\"intervalMinutes\":15}（最小 1 分钟）、五段 cron {\"cron\":\"0 9 * * 1-5\"}、每日/每周定点 {\"hour\":9,\"minute\":0,\"dayOfWeek\":1}（周日 0/7，可省略 dayOfWeek）、单次 {\"at\":\"2026-12-31T09:00:00+08:00\"}；可附带 context 对象作为每次触发的固定上下文",
+            "description": "workflow_create/workflow_update：触发配置。定时(schedule)支持四种写法：固定间隔 {\"intervalMinutes\":15}（最小 1 分钟）、五段 cron {\"cron\":\"0 9 * * 1-5\"}、每日/每周定点 {\"hour\":9,\"minute\":0,\"dayOfWeek\":1}（周日 0/7，可省略 dayOfWeek）、单次 {\"at\":\"2026-12-31T09:00:00+08:00\"}；可附带 context 对象作为每次触发的固定上下文、timeout（毫秒）作为实例超时上限（超时由后台自动收口）",
         },
         "steps": {
             "type": "array",
@@ -157,7 +157,7 @@ DESCRIPTION = (
     "一人公司总管统一入口：统筹公司十大部门能力、当前真实运营进度与自定义自动化。"
     "优先用它回答「公司现在怎么样 / 今天先办什么 / 十个部门都有什么能力 / AI 能接管哪些工作 / "
     "流程待办有哪些 / 我有哪些自定义自动化、跑得怎么样」："
-    "overview 返回十个部门完整目录概览（含每部门可调工具包与常用工具）、客户/账套/账期/下一步/截止日与进度、"
+    "overview 返回十个部门完整目录概览（含每部门可调工具包与常用工具）、公共资源入口（智能体市场/广场/插件市场/全部功能/设置）、客户/账套/账期/下一步/截止日与进度、"
     "人事提醒、流程待办摘要、本人自定义自动化数量/启停/最近运行实例、今天先办优先级与下一步落点（只读，先调它掌握全貌）；"
     "catalog 按关键词或部门检索完整能力目录（部门、章节、能力、页面、路径与执行通道），用于定位该去哪办；"
     "todos_list 列出流程待办（可按状态/严重度/来源筛选）；"

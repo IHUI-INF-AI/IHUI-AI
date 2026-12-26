@@ -35,6 +35,10 @@ import {
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
+import {
+  buildWorkflowIntervalTriggerConfig,
+  parseWorkflowScheduleInterval,
+} from '@ihui/shared/utils/workflow-schedule-input'
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
 
@@ -44,6 +48,7 @@ export interface WorkflowListRow {
   name: string
   description?: string
   triggerType: WfTriggerType
+  triggerConfig?: Record<string, unknown> | null
   steps?: unknown[]
   isActive: boolean
   createdAt: string
@@ -54,6 +59,7 @@ export interface WorkflowCreateInput {
   name: string
   description: string
   triggerType: WfTriggerType
+  triggerConfig?: Record<string, unknown>
   steps: unknown[]
 }
 
@@ -96,6 +102,7 @@ export function WorkflowListScreen({
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
   const [trigger, setTrigger] = useState<WfTriggerType>('manual')
+  const [scheduleInterval, setScheduleInterval] = useState('')
   const [stepsJson, setStepsJson] = useState(DEFAULT_STEPS_JSON)
   const [formErr, setFormErr] = useState<string | null>(null)
   const [toastError, setToastError] = useState<string | null>(null)
@@ -105,6 +112,7 @@ export function WorkflowListScreen({
     setName('')
     setDesc('')
     setTrigger('manual')
+    setScheduleInterval('')
     setStepsJson(DEFAULT_STEPS_JSON)
     setFormErr(null)
     setToastError(null)
@@ -129,11 +137,21 @@ export function WorkflowListScreen({
       setFormErr(t('workflowsPage.stepsJsonInvalid'))
       return
     }
+    let triggerConfig: Record<string, unknown> | undefined
+    if (trigger === 'schedule') {
+      const interval = parseWorkflowScheduleInterval(scheduleInterval)
+      if (!interval.ok) {
+        setFormErr(t('workflowsPage.scheduleIntervalInvalid'))
+        return
+      }
+      triggerConfig = buildWorkflowIntervalTriggerConfig(null, interval.minutes)
+    }
     setSubmitting(true)
     const id = await onCreate({
       name: name.trim(),
       description: desc.trim(),
       triggerType: trigger,
+      ...(triggerConfig ? { triggerConfig } : {}),
       steps,
     })
     setSubmitting(false)
@@ -220,6 +238,22 @@ export function WorkflowListScreen({
                 />
               ))}
             </View>
+
+            {trigger === 'schedule' ? (
+              <>
+                <Text style={styles.fieldLabel}>{t('workflowsPage.scheduleInterval')}</Text>
+                <TextField
+                  colorScheme={colorScheme}
+                  style={styles.input}
+                  value={scheduleInterval}
+                  onChangeText={setScheduleInterval}
+                  keyboardType="number-pad"
+                  placeholder={t('workflowsPage.scheduleIntervalPlaceholder')}
+                  placeholderTextColor={tk.text.secondary}
+                />
+                <Text style={styles.metaText}>{t('workflowsPage.scheduleHint')}</Text>
+              </>
+            ) : null}
 
             <Text style={styles.fieldLabel}>{t('workflowsPage.fieldSteps')}</Text>
             <TextField
