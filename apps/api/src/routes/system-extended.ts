@@ -31,7 +31,7 @@ function assertTable(table: string): void {
 const ALLOWED_ORDERS: Record<string, string> = {
   id_desc: '"id" DESC',
   id_asc: '"id" ASC',
-  sort_asc_id_asc: '"sort_order" ASC, "id" ASC',
+  sort_asc_id_asc: '"sort" ASC, "id" ASC',
   created_desc: '"created_at" DESC',
   created_asc: '"created_at" ASC',
   updated_desc: '"updated_at" DESC',
@@ -129,17 +129,38 @@ async function rawDelete(table: string, id: string): Promise<number> {
   return (rows as Record<string, unknown>[]).length
 }
 
-const categoryDictCols = [
-  'dict_type',
-  'code',
-  'label',
-  'value',
-  'sort_order',
-  'is_show',
-  'description',
-  'parent_id',
-  'extra',
-]
+const categoryDictCols = ['name', 'code', 'parent_id', 'type', 'status', 'sort']
+
+/** 将后台分类页提交的旧字段映射到 zhs_category_dictionary 真实列 */
+function mapCategoryDictInput(body: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  if (body.name !== undefined) out.name = body.name
+  if (body.code !== undefined) out.code = body.code
+  const parentRaw = body.prentId !== undefined ? body.prentId : body.parentId
+  if (parentRaw !== undefined) {
+    const num = Number(parentRaw)
+    out.parent_id = parentRaw === null || parentRaw === '' || !Number.isFinite(num) ? 0 : num
+  }
+  const typeRaw = body.typeId !== undefined ? body.typeId : body.type
+  if (typeRaw !== undefined) {
+    out.type = typeRaw === null || typeRaw === '' ? null : String(typeRaw)
+  }
+  if (body.isInvalid !== undefined) out.status = Number(body.isInvalid) === 1 ? 0 : 1
+  else if (body.status !== undefined) out.status = Number(body.status) === 0 ? 0 : 1
+  if (body.sort !== undefined) out.sort = Number(body.sort) || 0
+  return out
+}
+
+/** 返回行补齐后台页面使用的旧字段名（prentId/typeId/isInvalid） */
+function mapCategoryDictRow(row: Record<string, unknown>): Record<string, unknown> {
+  return {
+    ...row,
+    prentId: row.parent_id ?? 0,
+    parentId: row.parent_id ?? 0,
+    typeId: row.type ?? null,
+    isInvalid: Number(row.status) === 0 ? 1 : 0,
+  }
+}
 
 /** 注册 category-dictionary 路由（可复用于用户端和 admin 端） */
 function registerCategoryDictionaryRoutes(server: FastifyInstance) {
@@ -147,13 +168,31 @@ function registerCategoryDictionaryRoutes(server: FastifyInstance) {
     const q = req.query as {
       page?: string
       pageSize?: string
-      dict_type?: string
+      code?: string
+      name?: string
+      prentId?: string
+      parentId?: string
+      typeId?: string
+      type?: string
+      status?: string
       showAll?: string
     }
     const { page, pageSize } = parsePaging(q)
     const conds: SQL[] = []
-    if (q.dict_type) conds.push(sql`"dict_type" = ${q.dict_type}`)
-    if (q.showAll !== '1' && q.showAll !== 'true') conds.push(sql`"is_show" = true`)
+    if (q.code?.trim()) conds.push(sql`"code" ILIKE ${`%${q.code.trim()}%`}`)
+    if (q.name?.trim()) conds.push(sql`"name" ILIKE ${`%${q.name.trim()}%`}`)
+    const parentRaw = q.prentId !== undefined ? q.prentId : q.parentId
+    if (parentRaw !== undefined && parentRaw !== '') {
+      const num = Number(parentRaw)
+      conds.push(sql`"parent_id" = ${Number.isFinite(num) ? num : 0}`)
+    }
+    const typeRaw = q.typeId !== undefined ? q.typeId : q.type
+    if (typeRaw?.trim()) conds.push(sql`"type" = ${typeRaw.trim()}`)
+    if (q.status !== undefined && q.status !== '') {
+      conds.push(sql`"status" = ${Number(q.status) === 0 ? 0 : 1}`)
+    } else if (q.showAll !== '1' && q.showAll !== 'true') {
+      conds.push(sql`"status" = 1`)
+    }
     try {
       const result = await rawList('zhs_category_dictionary', {
         page,
@@ -161,7 +200,9 @@ function registerCategoryDictionaryRoutes(server: FastifyInstance) {
         conds,
         orderBy: 'sort_asc_id_asc',
       })
-      return reply.send(success(result))
+      return reply.send(
+        success({ ...result, list: result.list.map(mapCategoryDictRow) }),
+      )
     } catch (e) {
       req.log.error(e)
       return reply.status(500).send(error(500, '查询分类字典失败'))
@@ -173,7 +214,7 @@ function registerCategoryDictionaryRoutes(server: FastifyInstance) {
     try {
       const row = await rawById('zhs_category_dictionary', parsed.data.id)
       if (!row) return reply.status(404).send(error(404, '字典项不存在'))
-      return reply.send(success(row))
+      return reply.send(success(mapCategoryDictRow(row)))
     } catch (e) {
       req.log.error(e)
       return reply.status(500).send(error(500, '查询分类字典失败'))
@@ -184,11 +225,11 @@ function registerCategoryDictionaryRoutes(server: FastifyInstance) {
       const row = await rawInsert(
         'zhs_category_dictionary',
         categoryDictCols,
-        req.body as Record<string, unknown>,
+        mapCategoryDictInput(req.body as Record<string, unknown>),
         reply,
       )
       if (!row) return
-      return reply.status(201).send(success(row))
+      return reply.status(201).send(success(mapCategoryDictRow(row)))
     } catch (e) {
       req.log.error(e)
       return reply.status(500).send(error(500, '创建字典项失败'))
@@ -202,11 +243,13 @@ function registerCategoryDictionaryRoutes(server: FastifyInstance) {
         'zhs_category_dictionary',
         categoryDictCols,
         parsed.data.id,
-        req.body as Record<string, unknown>,
+        mapCategoryDictInput(req.body as Record<string, unknown>),
       )
       // updated 由库侧 RETURNING 派生(守门 134):旧形态无条件回 true,零命中与真改一行同形。
       return reply.send(
-        success(row ? { ...row, updated: true } : { id: parsed.data.id, updated: false }),
+        success(
+          row ? { ...mapCategoryDictRow(row), updated: true } : { id: parsed.data.id, updated: false },
+        ),
       )
     } catch (e) {
       req.log.error(e)

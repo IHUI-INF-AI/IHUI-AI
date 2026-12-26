@@ -6,6 +6,7 @@ import type { FastifyInstance, FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { db } from '../db/index.js'
 import {
+  zhsCourse,
   zhsCourseVideo,
   zhsCategoryDictionary,
   zhsEducationPlatform,
@@ -17,7 +18,7 @@ import {
   zhsUserPlatform,
   zhsOperateTokenFlow,
 } from '@ihui/database'
-import { eq, sql, and, desc } from 'drizzle-orm'
+import { eq, sql, and, desc, ilike } from 'drizzle-orm'
 import { toYuanDecimal } from '../utils/money.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { error, success } from '../utils/response.js'
@@ -42,6 +43,116 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
   const codeParam = z.object({ code: z.string() })
   const platformIdParam = z.object({ platform_id: z.string() })
   const commentIdParam = z.object({ comment_id: z.string() })
+
+  // ========== 课程 CRUD（zhs_course，后台课程管理） ==========
+  fastify.get('/courses', async (request) => {
+    const { page, pageSize, title, stage, label, creator } = z
+      .object({
+        ...pageQuery,
+        title: z.string().optional(),
+        stage: z.string().optional(),
+        label: z.string().optional(),
+        creator: z.string().optional(),
+      })
+      .parse(request.query)
+    const conditions = [eq(zhsCourse.isDel, 0)]
+    if (title?.trim()) conditions.push(ilike(zhsCourse.title, `%${title.trim()}%`))
+    if (stage?.trim()) conditions.push(eq(zhsCourse.stage, stage.trim()))
+    if (label?.trim()) conditions.push(ilike(zhsCourse.label, `%${label.trim()}%`))
+    if (creator?.trim()) conditions.push(ilike(zhsCourse.creator, `%${creator.trim()}%`))
+    const where = and(...conditions)
+    const list = await db
+      .select()
+      .from(zhsCourse)
+      .where(where)
+      .orderBy(desc(zhsCourse.id))
+      .limit(Number(pageSize))
+      .offset((Number(page) - 1) * Number(pageSize))
+    const total = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(zhsCourse)
+      .where(where)
+    return { list, total: total[0]?.count ?? 0, page: Number(page), pageSize: Number(pageSize) }
+  })
+
+  fastify.post('/courses', async (request, reply) => {
+    const body = z
+      .object({
+        title: z.string().min(1).max(200),
+        subtitle: z.string().nullable().optional(),
+        content: z.string().nullable().optional(),
+        remark: z.string().nullable().optional(),
+        remarkFile: z.string().nullable().optional(),
+        binding: z.string().nullable().optional(),
+        stage: z.string().nullable().optional(),
+        label: z.string().nullable().optional(),
+        creator: z.string().nullable().optional(),
+      })
+      .parse(request.body)
+    const [created] = await db
+      .insert(zhsCourse)
+      .values({
+        title: body.title.trim(),
+        subtitle: body.subtitle ?? null,
+        content: body.content ?? null,
+        remark: body.remark ?? null,
+        remarkFile: body.remarkFile ?? null,
+        binding: body.binding ?? null,
+        stage: body.stage ?? null,
+        label: body.label ?? null,
+        creator: body.creator ?? null,
+      })
+      .returning()
+    return reply.code(201).send(created)
+  })
+
+  fastify.put('/courses/:id', async (request, reply) => {
+    const { id } = z.object({ id: z.coerce.number().int().min(1) }).parse(request.params)
+    const body = z
+      .object({
+        title: z.string().min(1).max(200).optional(),
+        subtitle: z.string().nullable().optional(),
+        content: z.string().nullable().optional(),
+        remark: z.string().nullable().optional(),
+        remarkFile: z.string().nullable().optional(),
+        binding: z.string().nullable().optional(),
+        stage: z.string().nullable().optional(),
+        label: z.string().nullable().optional(),
+        creator: z.string().nullable().optional(),
+      })
+      .parse(request.body)
+    const [updated] = await db
+      .update(zhsCourse)
+      .set({
+        ...(body.title !== undefined && { title: body.title.trim() }),
+        ...(body.subtitle !== undefined && { subtitle: body.subtitle }),
+        ...(body.content !== undefined && { content: body.content }),
+        ...(body.remark !== undefined && { remark: body.remark }),
+        ...(body.remarkFile !== undefined && { remarkFile: body.remarkFile }),
+        ...(body.binding !== undefined && { binding: body.binding }),
+        ...(body.stage !== undefined && { stage: body.stage }),
+        ...(body.label !== undefined && { label: body.label }),
+        ...(body.creator !== undefined && { creator: body.creator }),
+        updatedAt: new Date(),
+      })
+      .where(and(eq(zhsCourse.id, id), eq(zhsCourse.isDel, 0)))
+      .returning()
+    if (!updated) return reply.status(404).send(error(404, '课程不存在'))
+    return updated
+  })
+
+  fastify.delete('/courses/:id', async (request) => {
+    const { id } = z.object({ id: z.coerce.number().int().min(1) }).parse(request.params)
+    const removed = await db
+      .update(zhsCourse)
+      .set({
+        isDel: 1,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(zhsCourse.id, id), eq(zhsCourse.isDel, 0)))
+      .returning({ id: zhsCourse.id })
+    return { deleted: removed.length > 0 }
+  })
 
   // ========== 课程视频 CRUD (10端点) ==========
   // 视频列表
@@ -470,7 +581,10 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
     const { platform_id } = platformIdParam.parse(request.params)
     const removed = await db
       .update(zhsEducationPlatform)
-      .set({ isDel: 1, updatedAt: new Date() })
+      .set({
+        isDel: 1,
+        updatedAt: new Date(),
+      })
       .where(eq(zhsEducationPlatform.id, Number(platform_id)))
       .returning({ id: zhsEducationPlatform.id })
     return { deleted: removed.length > 0 }

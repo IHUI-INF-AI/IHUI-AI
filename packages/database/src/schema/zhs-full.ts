@@ -206,7 +206,25 @@ export const zhsProduct = pgTable(
   (t) => ({ statusIdx: index('zhs_product_status_idx').on(t.status) }),
 )
 
-/** 课程主表（新架构，UUID 主键） */
+/** 课程表（zhs_course，对应后台课程管理页面） */
+export const zhsCourse = pgTable('zhs_course', {
+  id: serial('id').primaryKey(),
+  title: varchar('title', { length: 200 }).notNull(),
+  subtitle: text('subtitle'),
+  content: text('content'),
+  remark: text('remark'),
+  remarkFile: varchar('remark_file', { length: 500 }),
+  binding: varchar('binding', { length: 500 }),
+  stage: varchar('stage', { length: 50 }),
+  isHidden: integer('is_hidden').default(0).notNull(),
+  isDel: integer('is_del').default(0).notNull(),
+  sort: integer('sort').default(0).notNull(),
+  creator: varchar('creator', { length: 100 }),
+  label: varchar('label', { length: 100 }),
+  auditStatus: integer('audit_status').default(0).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
 
 /** 课程视频表 */
 export const zhsCourseVideo = pgTable(
