@@ -3922,7 +3922,17 @@
             "records": "Records",
             "remind": "Reminder",
             "topics": "Topics"
-          }
+          },
+          "labelDifficulty": "Difficulty",
+          "difficultyNone": "Not set",
+          "difficultyBeginner": "Beginner",
+          "difficultyIntermediate": "Intermediate",
+          "difficultyAdvanced": "Advanced",
+          "labelOriginalPrice": "Original price",
+          "priceInvalid": "Invalid price (up to 2 decimals)",
+          "originalPriceInvalid": "Invalid original price (up to 2 decimals)",
+          "sortInvalid": "Sort order must be a non-negative integer",
+          "loadFailed": "Failed to load courses"
         },
         "live": {
           "backToLearn": "Back to Learning",

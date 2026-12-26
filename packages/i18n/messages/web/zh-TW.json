@@ -3922,7 +3922,17 @@
             "records": "紀錄",
             "remind": "提醒",
             "topics": "專題"
-          }
+          },
+          "labelDifficulty": "難度",
+          "difficultyNone": "未設定",
+          "difficultyBeginner": "入門",
+          "difficultyIntermediate": "進階",
+          "difficultyAdvanced": "高級",
+          "labelOriginalPrice": "原價",
+          "priceInvalid": "價格格式不正確（最多兩位小數）",
+          "originalPriceInvalid": "原價格式不正確（最多兩位小數）",
+          "sortInvalid": "排序需為非負整數",
+          "loadFailed": "課程列表載入失敗"
         },
         "live": {
           "backToLearn": "返回學習管理",
