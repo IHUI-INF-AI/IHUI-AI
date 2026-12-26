@@ -189,10 +189,16 @@ export function ClientsTab() {
 }
 
 /** 凭证与复核:复核需要的账套在列表里直接看复核队列 */
-export function VouchersTab({ ledgers }: { ledgers: FinLedger[] }) {
+export function VouchersTab({
+  ledgers,
+  initialLedgerId,
+}: {
+  ledgers: FinLedger[]
+  initialLedgerId?: string
+}) {
   const t = useTranslations('finAccounting')
   const qc = useQueryClient()
-  const [ledgerId, setLedgerId] = React.useState('')
+  const [ledgerId, setLedgerId] = React.useState(initialLedgerId ?? '')
 
   const vouchersQ = useQuery({
     queryKey: ['fin', 'vouchers', ledgerId],
@@ -624,10 +630,16 @@ export function ReportsTab({
 }
 
 /** 申报日历:按到期日排;状态推进按钮直达下一态 */
-export function TaxTab({ clients }: { clients: FinClient[] }) {
+export function TaxTab({
+  clients,
+  initialClientId,
+}: {
+  clients: FinClient[]
+  initialClientId?: string
+}) {
   const t = useTranslations('finAccounting')
   const qc = useQueryClient()
-  const [clientId, setClientId] = React.useState('')
+  const [clientId, setClientId] = React.useState(initialClientId ?? '')
   const [status, setStatus] = React.useState('')
 
   const tasksQ = useQuery({

@@ -54,8 +54,14 @@ const URGENCY_CLASS: Record<PrepItem['urgency'], string> = {
 }
 
 /** 申报准备看板:按截止日列出未完成申报任务 + 提前备料清单 */
-export function FilingPrepBoard({ clients }: { clients: FinClient[] }) {
-  const [clientId, setClientId] = React.useState('')
+export function FilingPrepBoard({
+  clients,
+  initialClientId,
+}: {
+  clients: FinClient[]
+  initialClientId?: string
+}) {
+  const [clientId, setClientId] = React.useState(initialClientId ?? '')
 
   const qs = new URLSearchParams({ horizonDays: '30' })
   if (clientId) qs.set('clientId', clientId)

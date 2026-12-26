@@ -65,13 +65,15 @@ const nextMonth = () => {
 export function TaxProfileTab({
   clients,
   ledgers,
+  initialClientId,
 }: {
   clients: FinClient[]
   ledgers: FinLedger[]
+  initialClientId?: string
 }) {
   const t = useTranslations('finAccounting')
   const qc = useQueryClient()
-  const [clientId, setClientId] = React.useState('')
+  const [clientId, setClientId] = React.useState(initialClientId ?? '')
   const [fromMonth, setFromMonth] = React.useState(thisMonth())
   const [toMonth, setToMonth] = React.useState(nextMonth())
   const [ledgerToBind, setLedgerToBind] = React.useState('')

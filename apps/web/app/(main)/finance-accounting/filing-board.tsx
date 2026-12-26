@@ -53,9 +53,15 @@ interface Deadlines {
 const fmtDate = (d: string) => d
 
 /** 申报看板:客户维度汇总 + 三段到期清单(逾期/今日/近 N 天) */
-export function FilingBoard({ clients }: { clients: FinClient[] }) {
+export function FilingBoard({
+  clients,
+  initialClientId,
+}: {
+  clients: FinClient[]
+  initialClientId?: string
+}) {
   const t = useTranslations('finAccounting')
-  const [clientId, setClientId] = React.useState('')
+  const [clientId, setClientId] = React.useState(initialClientId ?? '')
   const [upcomingDays, setUpcomingDays] = React.useState('7')
 
   const qs = clientId ? `&clientId=${clientId}` : ''

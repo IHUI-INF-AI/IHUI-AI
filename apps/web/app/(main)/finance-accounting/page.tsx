@@ -92,18 +92,21 @@ type TabKey =
 export default function FinAccountingPage() {
   const t = useTranslations('finAccounting')
   const [tab, setTab] = React.useState<TabKey>('ai')
-  const [reportFocus, setReportFocus] = React.useState<{
-    ledgerId: string
+  const [tabFocus, setTabFocus] = React.useState<{
+    clientId?: string | null
+    ledgerId?: string | null
     period?: string | null
   } | null>(null)
 
   const handleWorkflowNavigate = (
     next: TabKey,
-    context?: { ledgerId?: string | null; period?: string | null },
+    context?: { clientId?: string | null; ledgerId?: string | null; period?: string | null },
   ) => {
-    if (next === 'reports' && context?.ledgerId) {
-      setReportFocus({ ledgerId: context.ledgerId, period: context.period ?? null })
-    }
+    setTabFocus({
+      clientId: context?.clientId ?? null,
+      ledgerId: context?.ledgerId ?? null,
+      period: context?.period ?? null,
+    })
     setTab(next)
   }
 
@@ -163,7 +166,10 @@ export default function FinAccountingPage() {
               size="sm"
               selected={tab === key}
               className="px-2.5 py-1.5 text-label"
-              onClick={() => setTab(key)}
+              onClick={() => {
+                setTabFocus(null)
+                setTab(key)
+              }}
             >
               <Icon className="h-3.5 w-3.5" />
               {label}
@@ -182,42 +188,53 @@ export default function FinAccountingPage() {
         )}
         {tab === 'ledger' && (
           <div className="space-y-3">
-            <LedgerTab ledgers={ledgers} />
-            <LedgerOpsCard ledgers={ledgers} />
-            <PeriodStatusCard ledgers={ledgers} />
+            <LedgerTab ledgers={ledgers} initialLedgerId={tabFocus?.ledgerId ?? undefined} />
+            <LedgerOpsCard ledgers={ledgers} initialLedgerId={tabFocus?.ledgerId ?? undefined} />
+            <PeriodStatusCard ledgers={ledgers} initialLedgerId={tabFocus?.ledgerId ?? undefined} />
           </div>
         )}
         {tab === 'vouchers' && (
           <div className="space-y-3">
-            <VouchersTab ledgers={ledgers} />
-            <VoucherOpsTab ledgers={ledgers} />
+            <VouchersTab ledgers={ledgers} initialLedgerId={tabFocus?.ledgerId ?? undefined} />
+            <VoucherOpsTab ledgers={ledgers} initialLedgerId={tabFocus?.ledgerId ?? undefined} />
           </div>
         )}
         {tab === 'docs' && (
           <div className="space-y-3">
-            <DocsTab ledgers={ledgers} />
-            <StatementBulkCard ledgers={ledgers} />
+            <DocsTab ledgers={ledgers} initialLedgerId={tabFocus?.ledgerId ?? undefined} />
+            <StatementBulkCard
+              ledgers={ledgers}
+              initialLedgerId={tabFocus?.ledgerId ?? undefined}
+              initialPeriod={tabFocus?.period ?? undefined}
+            />
           </div>
         )}
         {tab === 'reports' && (
           <ReportsTab
             ledgers={ledgers}
-            initialLedgerId={reportFocus?.ledgerId}
-            initialPeriod={reportFocus?.period ?? undefined}
+            initialLedgerId={tabFocus?.ledgerId ?? undefined}
+            initialPeriod={tabFocus?.period ?? undefined}
           />
         )}
         {tab === 'taxprofile' && (
           <div className="space-y-3">
-            <TaxProfileTab clients={clients} ledgers={ledgers} />
-            <FilingPrepBoard clients={clients} />
-            <FilingBoard clients={clients} />
-            <FilingHistory clients={clients} />
+            <TaxProfileTab
+              clients={clients}
+              ledgers={ledgers}
+              initialClientId={tabFocus?.clientId ?? undefined}
+            />
+            <FilingPrepBoard clients={clients} initialClientId={tabFocus?.clientId ?? undefined} />
+            <FilingBoard clients={clients} initialClientId={tabFocus?.clientId ?? undefined} />
+            <FilingHistory clients={clients} initialClientId={tabFocus?.clientId ?? undefined} />
           </div>
         )}
         {tab === 'tax' && (
           <div className="space-y-3">
-            <TaxTab clients={clients} />
-            <FilingReturnReview clients={clients} />
+            <TaxTab clients={clients} initialClientId={tabFocus?.clientId ?? undefined} />
+            <FilingReturnReview
+              clients={clients}
+              initialClientId={tabFocus?.clientId ?? undefined}
+            />
           </div>
         )}
         {tab === 'gap' && <GapTab ledgers={ledgers} />}

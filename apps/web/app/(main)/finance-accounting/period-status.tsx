@@ -32,9 +32,15 @@ interface PeriodStatus {
 
 type PeriodRow = PeriodStatus['periods'][number]
 
-export function PeriodStatusCard({ ledgers }: { ledgers: FinLedger[] }) {
+export function PeriodStatusCard({
+  ledgers,
+  initialLedgerId,
+}: {
+  ledgers: FinLedger[]
+  initialLedgerId?: string
+}) {
   const t = useTranslations('finAccounting')
-  const [ledgerId, setLedgerId] = React.useState('')
+  const [ledgerId, setLedgerId] = React.useState(initialLedgerId ?? '')
 
   const q = useQuery({
     queryKey: ['fin', 'periods', ledgerId],

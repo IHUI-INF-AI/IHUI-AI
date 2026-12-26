@@ -47,8 +47,14 @@ const TAX_LABELS: Record<string, string> = {
 const taxLabel = (code: string) => TAX_LABELS[code] ?? code
 
 /** 申报历史:按客户/税种筛选的只读清单 */
-export function FilingHistory({ clients }: { clients: FinClient[] }) {
-  const [clientId, setClientId] = React.useState('')
+export function FilingHistory({
+  clients,
+  initialClientId,
+}: {
+  clients: FinClient[]
+  initialClientId?: string
+}) {
+  const [clientId, setClientId] = React.useState(initialClientId ?? '')
   const [taxType, setTaxType] = React.useState('')
 
   const qs = new URLSearchParams()
