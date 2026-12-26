@@ -10,7 +10,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { eduApi, buildQs } from '@/lib/edu'
+import { eduApi, buildQs, fetchAllAdminExamPapers } from '@/lib/edu'
 import { cn } from '@/lib/utils'
 import {
   Badge,
@@ -87,7 +87,7 @@ function RecordsContent() {
   })
   const { data: papersData } = useQuery({
     queryKey: ['edu', 'exam', 'papers', 'all'],
-    queryFn: () => eduApi<{ list: Paper[] }>(`/api/admin/exam/papers?page=1&pageSize=100`),
+    queryFn: () => fetchAllAdminExamPapers<Paper>().then((list) => ({ list })),
   })
   const paperMap = React.useMemo(() => {
     const m = new Map<string, string>()

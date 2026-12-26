@@ -13,7 +13,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
-import { eduApi } from '@/lib/edu'
+import { eduApi, fetchAllAdminExamPapers } from '@/lib/edu'
 
 import { EMPTY } from './helpers'
 import type { Paper, Question, QForm } from './types'
@@ -38,7 +38,7 @@ function QuestionsContent() {
 
   const { data: papersData } = useQuery({
     queryKey: ['edu', 'exam', 'papers', 'all'],
-    queryFn: () => eduApi<{ list: Paper[] }>(`/api/admin/exam/papers?page=1&pageSize=100`),
+    queryFn: () => fetchAllAdminExamPapers<Paper>().then((list) => ({ list })),
   })
   const papers = papersData?.list ?? []
 

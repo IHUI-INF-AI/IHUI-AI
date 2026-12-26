@@ -11,7 +11,7 @@ import { makeDeleteConfirmHandler } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { eduApi, buildQs, type PageData } from '@/lib/edu'
+import { eduApi, buildQs, fetchAllAdminExamPapers, type PageData } from '@/lib/edu'
 
 import { ArrangementsFilter } from './ArrangementsFilter'
 import { ArrangementsTable } from './ArrangementsTable'
@@ -32,7 +32,7 @@ export default function EduExamArrangementsPage() {
 
   const { data: papersData } = useQuery({
     queryKey: ['edu', 'exam', 'papers', 'all'],
-    queryFn: () => eduApi<{ list: Paper[] }>(`/api/admin/exam/papers?page=1&pageSize=100`),
+    queryFn: () => fetchAllAdminExamPapers<Paper>().then((list) => ({ list })),
   })
   const papers = papersData?.list ?? []
 

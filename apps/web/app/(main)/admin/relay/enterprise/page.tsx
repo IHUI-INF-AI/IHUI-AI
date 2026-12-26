@@ -17,8 +17,9 @@ import { Building2, Loader2, RefreshCw } from 'lucide-react'
 
 import { Button, Input } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer } from '@/components/common'
+import { AdminPageContainer, ListPager } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { useConfirm } from '@/hooks/use-confirm'
 import { cn } from '@/lib/utils'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatPrice } from '@ihui/shared/utils/format'
@@ -73,7 +74,11 @@ interface Voucher {
 interface ListResp<T> {
   list: T[]
   total: number
+  page?: number
+  pageSize?: number
 }
+
+const PAGE_SIZE = 20
 
 const yuan = (c: number) => `¥${formatPrice(c)}`
 
@@ -85,6 +90,13 @@ const TABS = [
 ] as const
 
 type TabKey = (typeof TABS)[number]['key']
+
+const TAB_PATHS: Record<TabKey, string> = {
+  profiles: '/api/admin/relay/enterprise/profiles',
+  invoices: '/api/admin/relay/enterprise/invoices',
+  contracts: '/api/admin/relay/enterprise/contracts',
+  corporate: '/api/admin/relay/enterprise/corporate-payments',
+}
 
 const BADGE: Record<string, string> = {
   pending: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
@@ -111,7 +123,10 @@ function Meta({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default function EnterprisePage() {
   const t = useTranslations('admin.relayEnterprise')
+  const tdt = useTranslations('dataTable')
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [tab, setTab] = React.useState<TabKey>('profiles')
+  const [page, setPage] = React.useState(1)
   const [reason, setReason] = React.useState('')
   const [invoiceNo, setInvoiceNo] = React.useState('')
   const [busy, setBusy] = React.useState(false)
@@ -120,21 +135,20 @@ export default function EnterprisePage() {
   const qc = useQueryClient()
 
   const q = useQuery({
-    queryKey: ['admin', 'relay', 'enterprise', tab],
+    queryKey: ['admin', 'relay', 'enterprise', tab, page],
     queryFn: async () => {
-      const path =
-        tab === 'profiles'
-          ? '/api/admin/relay/enterprise/profiles?pageSize=50'
-          : tab === 'invoices'
-            ? '/api/admin/relay/enterprise/invoices?pageSize=50'
-            : tab === 'contracts'
-              ? '/api/admin/relay/enterprise/contracts?pageSize=50'
-              : '/api/admin/relay/enterprise/corporate-payments?pageSize=50'
+      const path = `${TAB_PATHS[tab]}?page=${page}&pageSize=${PAGE_SIZE}`
       const r = await fetchApi<ListResp<unknown>>(path)
       if (!r.success) throw apiFailureToError(r)
       return r.data as ListResp<Profile | Invoice | Contract | Voucher>
     },
   })
+  const total = q.data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  React.useEffect(() => {
+    if (q.data && page > totalPages) setPage(totalPages)
+  }, [q.data, page, totalPages])
 
   const post = async (path: string, body?: unknown) => {
     setBusy(true)
@@ -181,7 +195,10 @@ export default function EnterprisePage() {
             key={tb.key}
             size="sm"
             variant={tab === tb.key ? 'default' : 'outline'}
-            onClick={() => setTab(tb.key)}
+            onClick={() => {
+              setTab(tb.key)
+              setPage(1)
+            }}
           >
             <span>{t(tb.labelKey)}</span>
           </Button>
@@ -246,6 +263,14 @@ export default function EnterprisePage() {
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
           {t('loading')}
+        </div>
+      ) : q.isError ? (
+        <div role="alert" className="flex flex-col items-center gap-3 py-12 text-center">
+          <p className="text-body text-muted-foreground">{toUserFriendlyMessage(q.error)}</p>
+          <Button size="sm" variant="outline" onClick={() => q.refetch()} disabled={q.isFetching}>
+            <RefreshCw className={cn('h-4 w-4', q.isFetching && 'animate-spin')} aria-hidden />
+            <span>{t('refresh')}</span>
+          </Button>
         </div>
       ) : rows.length === 0 ? (
         <p className="py-12 text-center text-body text-muted-foreground">{t('empty')}</p>
@@ -336,7 +361,17 @@ export default function EnterprisePage() {
                     size="xs"
                     variant="outline"
                     disabled={busy || (c.status !== 'active' && c.status !== 'pending_sign')}
-                    onClick={() => post(`/api/admin/relay/enterprise/contracts/${c.id}/terminate`)}
+                    onClick={async () => {
+                      if (
+                        await confirm({
+                          title: t('terminate'),
+                          description: c.title,
+                          variant: 'destructive',
+                        })
+                      ) {
+                        void post(`/api/admin/relay/enterprise/contracts/${c.id}/terminate`)
+                      }
+                    }}
                   >
                     <span>{t('terminate')}</span>
                   </Button>
@@ -379,6 +414,18 @@ export default function EnterprisePage() {
             ))}
         </div>
       )}
+      {!q.isLoading && !q.isError && total > 0 ? (
+        <ListPager
+          summary={tdt('paginationSummary', { total, page, pageCount: totalPages })}
+          page={page}
+          totalPages={totalPages}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+          prevLabel={tdt('prevPage')}
+          nextLabel={tdt('nextPage')}
+        />
+      ) : null}
+      <ConfirmDialogRenderer />
     </AdminPageContainer>
   )
 }

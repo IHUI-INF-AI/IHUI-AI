@@ -14,7 +14,8 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { Loader2, ChevronLeft, Clock, Send } from 'lucide-react'
-import { getExamById, getExamPaper, getExams, startExam, submitExamRecord } from '@ihui/api-client'
+import { getExamById, getExamPaper, startExam, submitExamRecord } from '@ihui/api-client'
+import { fetchAllExams } from '@/lib/edu'
 import { cn } from '@/lib/utils'
 import { useDeadlineCountdown } from '@/hooks/use-deadline-countdown'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -36,11 +37,7 @@ function AnswerOnlineContent() {
 
   const { data: papersData } = useQuery({
     queryKey: ['edu', 'answer', 'papers'],
-    queryFn: async () => {
-      const r = await getExams({ page: 1, pageSize: 100 })
-      if (!r.success) throw new Error(r.error)
-      return r.data as unknown as { list: Paper[] }
-    },
+    queryFn: () => fetchAllExams<Paper>().then((list) => ({ list })),
   })
   const papers = (papersData?.list ?? []).filter((p) => p.isPublished)
 
