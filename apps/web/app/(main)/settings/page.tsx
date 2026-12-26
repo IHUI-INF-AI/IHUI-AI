@@ -46,6 +46,7 @@ import { LanguageCard } from './LanguageCard'
 import { SidebarCard } from './SidebarCard'
 import { MiniappQrCard } from './MiniappQrCard'
 import { DesktopSettingsCard } from './DesktopSettingsCard'
+import { NetAccelCard } from '@/components/settings/net-accel-card'
 import { SUB_PAGES, SUB_PAGE_GROUP_KEYS } from './helpers'
 import { useSidebarCollapsed } from '@/hooks/use-sidebar-collapsed'
 
@@ -106,6 +107,8 @@ export default function SettingsPage() {
             <SidebarCard t={t} collapsed={collapsed} onToggle={setCollapsed} />
             <MiniappQrCard t={t} />
             <DesktopSettingsCard />
+            {/* 2026-12-26「网络加速 · 8K」：桌面端独占（浏览器里卡片自己不渲染） */}
+            <NetAccelCard />
             <ThemeBackupSync />
             {canManageTenantApps && (
               <Link
