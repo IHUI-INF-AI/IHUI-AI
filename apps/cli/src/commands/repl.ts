@@ -1244,6 +1244,8 @@ export async function startREPL(opts: ReplOptions): Promise<void> {
           ...(Object.keys(state.toolResultMetadata).length > 0 ? { toolState: { ...state.toolResultMetadata } } : {}),
           // WP3:会话树随 sessions 状态落盘，供 /sessions resume 还原各支线（旧读者忽略未知字段）。
           ...((state.tree ?? state.session?.tree) ? { tree: state.tree ?? state.session?.tree } : {}),
+          // 会话名随状态落盘，/sessions 列表可直接辨识（旧读者忽略未知字段）。
+          ...(state.session?.name?.trim() ? { name: state.session.name.trim() } : {}),
         } as Parameters<typeof saveSessionState>[0]);
         const msgCount = state.history.length;
         console.info(chalk.dim(`  · session ${stateId.slice(0, 8)} · ${msgCount} 条消息`));
@@ -1379,7 +1381,7 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
           console.info(chalk.yellow('用法: /sessions resume <id>'));
           break;
         }
-        const loaded = loadSessionState(id) as (ReturnType<typeof loadSessionState> & { tree?: unknown });
+        const loaded = loadSessionState(id) as (ReturnType<typeof loadSessionState> & { tree?: unknown; name?: unknown });
         if (!loaded || !loaded.messages || loaded.messages.length === 0) {
           console.info(chalk.yellow(`未找到 session: ${id}(/sessions 查看可用列表)`));
           break;
@@ -1406,6 +1408,11 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
           // 不再落到启动时随机生成的新 id 上，避免恢复后的改动与旧会话脱节。
           state.session.id = id;
           state.session.history = state.history;
+          if (typeof loaded.name === 'string' && loaded.name.trim().length > 0) {
+            state.session.name = loaded.name;
+          } else {
+            delete state.session.name;
+          }
           if (treeMatchesMessages && resumedTree) {
             state.tree = resumedTree;
             state.session.tree = resumedTree;
@@ -1429,10 +1436,11 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
           console.info(chalk.cyan('│'));
           for (const s of top) {
             const time = new Date(s.updatedAt).toLocaleString('zh-CN', { hour12: false });
-            const loaded = loadSessionState(s.id);
+            const loaded = loadSessionState(s.id) as (ReturnType<typeof loadSessionState> & { name?: unknown });
             const msgCount = loaded?.messages?.length ?? 0;
+            const sessionName = typeof loaded?.name === 'string' && loaded.name.trim().length > 0 ? `「${loaded.name}」 ` : '';
             const statusIcon = s.status === 'completed' ? chalk.green('●') : chalk.yellow('●');
-            console.info(`│  ${chalk.bold(s.id.slice(0, 8))}  ${statusIcon} ${chalk.dim(time)}  ${chalk.cyan(`${msgCount}条`)}`);
+            console.info(`│  ${chalk.bold(s.id.slice(0, 8))}  ${sessionName}${statusIcon} ${chalk.dim(time)}  ${chalk.cyan(`${msgCount}条`)}`);
           }
           console.info(chalk.cyan('╰─ /sessions resume <id> 恢复指定 session'));
           console.info('');
@@ -1456,6 +1464,28 @@ export async function handleSlashCommand(input: string, state: ReplState, rl: re
       copied.tree = JSON.parse(JSON.stringify(ensureReplTree(state))) as SessionTree;
       saveSession(copied);
       console.info(chalk.green(t('cli.clone.done', { id: copied.id, count: copied.history.length })));
+      break;
+    }
+
+    case 'name': {
+      // 对等 Pi `/name`：给当前会话一个可读名称，/sessions 列表与恢复后都能看到。
+      if (!state.session) {
+        console.info(chalk.yellow(t('cli.name.noSession')));
+        break;
+      }
+      const desired = args.join(' ').trim();
+      if (!desired) {
+        const current = state.session.name?.trim();
+        console.info(current ? chalk.cyan(t('cli.name.show', { name: current })) : chalk.dim(t('cli.name.unnamed')));
+        break;
+      }
+      if (desired.length > 80) {
+        console.info(chalk.yellow(t('cli.name.tooLong', { max: 80 })));
+        break;
+      }
+      state.session.name = desired;
+      saveSession(state.session);
+      console.info(chalk.green(t('cli.name.done', { name: desired })));
       break;
     }
 

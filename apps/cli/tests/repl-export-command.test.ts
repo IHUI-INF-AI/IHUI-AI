@@ -106,3 +106,27 @@ describe('/export 命令接线', () => {
     expect(fs.existsSync(path.join(dir, '.ihui-agent', 'shared'))).toBe(false);
   });
 });
+
+describe('/name 会话命名', () => {
+  it('未命名时提示设置，命名后落盘并可在 /name 回显', async () => {
+    const state = makeState();
+    const before = await run(state, '/name');
+    expect(before).toContain('尚未命名');
+
+    const setOut = await run(state, '/name 排查导出问题');
+    expect(setOut).toContain('排查导出问题');
+    expect(loadSession(state.session!.id)?.name).toBe('排查导出问题');
+
+    const showOut = await run(state, '/name');
+    expect(showOut).toContain('排查导出问题');
+  });
+
+  it('超长名称被拒绝且不覆盖已有名称', async () => {
+    const state = makeState();
+    await run(state, '/name 原名称');
+    const out = await run(state, `/name ${'长'.repeat(81)}`);
+    expect(out).toContain('最多 80');
+    expect(state.session!.name).toBe('原名称');
+    expect(loadSession(state.session!.id)?.name).toBe('原名称');
+  });
+});
