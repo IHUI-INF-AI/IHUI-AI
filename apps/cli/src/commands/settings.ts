@@ -13,6 +13,7 @@
  */
 
 import { errorCodeOrUnknown as settingsReadCode } from '@ihui/shared/utils/error-code'
+import type { ReasoningEffort } from '@ihui/types';
 import * as fs from 'node:fs';
 import { writePrivateFile } from '../lib/private-file.js';
 import * as path from 'node:path';
@@ -382,10 +383,10 @@ export interface SamplerSettings {
   stop?: string[];
   /**
    * P1-3 reasoning_effort(对齐 OpenAI o1/o3 + Claude Sonnet 4):
-   * - 'minimal' / 'low' / 'medium' / 'high'(部分模型支持)
-   * - 当前 streamChat 协议不直接透传,作为 metadata 字段保留,后续 API 支持后接入
+   * - minimal / low / medium / high / xhigh / max / ultra（共享 @ihui/types 定义）
+   * - streamChat 已透传该字段；REPL 可用 /thinking 临时切换
    */
-  reasoningEffort?: 'minimal' | 'low' | 'medium' | 'high';
+  reasoningEffort?: ReasoningEffort;
 }
 
 /**

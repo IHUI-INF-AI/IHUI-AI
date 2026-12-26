@@ -1323,6 +1323,7 @@ program
         autoApprovePlan: cfg.autoApprovePlan,
         permissions: resolvePermissions(opts),
         permissionMode: cfg.permissionMode,
+        reasoningEffort: cfg.sampler?.reasoningEffort,
       })
     }
   })
@@ -1376,6 +1377,7 @@ const chatCmd = program
       planFirst: cfg.planFirst,
       autoApprovePlan: cfg.autoApprovePlan,
       permissionMode: cfg.permissionMode,
+      reasoningEffort: cfg.sampler?.reasoningEffort,
     })
   })
 

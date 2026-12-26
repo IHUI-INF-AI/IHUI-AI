@@ -440,6 +440,8 @@ REPL 内 `/tree` 命令族（与既有 `/fork` 截断拷贝、`/branch` 服务�
 
 REPL 内 `/export [markdown|html|json]`（默认 `markdown`）会先同步当前会话与树落盘，再复用既有 `ShareManager` 导出离线快照并返回本地地址、防篡改 hash 与大小；非法格式直接拒绝且不创建文件。`/clone` 则把当前激活分支历史与完整会话树复制为新会话文件，当前会话保持不变。`/name <名称>` 为当前会话设置有辨识度的名称（最多 80 字符），`/name` 回显当前名称；名称随会话与退出状态落盘并在 `/sessions` 列表中显示，恢复会话后保留。`/new` 会先保存当前会话（含历史、会话树、名称与状态快照），再在 REPL 内切到一份全新的空会话，旧会话可随时通过 `/sessions resume` 恢复；当前有任务运行时拒绝切换。`/copy` 会复用既有跨平台剪贴板实现，把最后一条 assistant 回复写入系统剪贴板；无回复、写入失败或内容超出单次上限被截断时均明确提示。
 
+第六轮 Pi 对齐能力：`/thinking [minimal|low|medium|high|xhigh|max|ultra|default]` 查看或切换当前模型思考档位，并透传给 `streamChat` 的 `reasoningEffort`；`/compact [自定义要求]` 在启用 `compactionV2` 时把自定义要求追加到压缩摘要提示词并跳过预压缩缓存，未启用时明确拒绝；`!<命令>` 通过既有 `/bash` 执行并优先写入会话历史（超长输出截断提示），`!!<命令>` 仅执行不写入历史，任务运行中拒绝；`/reload` 使下一条消息自动重建 AGENTS.md、skills、memory 与 plugins（自定义命令本就实时读取）；`/session` 汇总当前会话名称、ID、工作区、模型、消息数、上下文用量与思考档位；`/resume [id]` 复用 `/sessions` 列出或恢复历史会话。
+
 自定义命令（`~/.ihui/commands/*.md` 与项目级 `<workspace>/.ihui/commands/*.md`，同名时项目级覆盖用户级）的正文占位符除 `$ARGUMENTS`、`$1..$n` 外，还支持 Pi 风格模板表达式：`${1:-默认值}`（缺参走默认值，不报缺参）、`${@}`、`${@:-默认值}`、`${@:N}`、`${@:N:L}`（按位置参数切片）。替换仍走单遍扫描，参数或默认值里写出的 `$1` 不会被二次展开。
 
 ### tui 终端 UI(`src/tui/`)

@@ -227,7 +227,27 @@
     "questionResolved": "該提問已結算",
     "questionNoSession": "無會話主鍵,無法提交答覆",
     "questionFailed": "答覆提交失敗,請重試",
-    "questionLegacy": "服務端不支援阻塞式提問,本次答覆未生效"
+    "questionLegacy": "服務端不支援阻塞式提問,本次答覆未生效",
+    "thinking": {
+      "menu": "切換模型思考深度（/thinking 查看或設定）",
+      "usage": "/thinking [minimal|low|medium|high|xhigh|max|ultra|default]"
+    },
+    "sessionInfo": {
+      "menu": "查看目前會話摘要（名稱/ID/訊息數/上下文用量）",
+      "usage": "/session"
+    },
+    "resume": {
+      "menu": "恢復歷史會話（不帶編號時列出可恢復會話）",
+      "usage": "/resume [id]"
+    },
+    "reload": {
+      "menu": "重新載入 AGENTS.md、skills、memory 與 plugins（下一則訊息生效）",
+      "usage": "/reload"
+    },
+    "compact": {
+      "menu": "立即手動壓縮目前對話上下文（無視 88% 自動門檻）",
+      "usage": "/compact [自訂壓縮要求]"
+    }
   },
   "waiting": {
     "agent": {

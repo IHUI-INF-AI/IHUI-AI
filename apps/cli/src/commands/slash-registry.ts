@@ -30,6 +30,7 @@ const SLASH_COMMANDS: readonly SlashCommandMeta[] = [
   { name: 'exit', aliases: ['quit'], description: '退出', usage: '/exit', category: 'basic' },
   { name: 'clear', description: '清除对话历史', usage: '/clear', category: 'basic' },
   { name: 'model', description: '切换模型(列表选择或指定 id)', usage: '/model [id]', category: 'basic' },
+  { name: 'thinking', description: t('cli.thinking.menu'), usage: t('cli.thinking.usage'), category: 'basic' },
   { name: 'models', description: '列出所有可用模型(按 provider 分组)', usage: '/models', category: 'basic' },
   { name: 'workspace', description: '显示当前工作区', usage: '/workspace', category: 'basic' },
   { name: 'tools', description: '列出可用工具', usage: '/tools', category: 'basic' },
@@ -39,6 +40,7 @@ const SLASH_COMMANDS: readonly SlashCommandMeta[] = [
   { name: 'config', description: 'REPL 内查看/修改 settings.json 配置', usage: '/config [list|get <key>|set <key> <value>|path|edit|help]', category: 'basic' },
   { name: 'tasks', description: '持久化任务列表(全局 ~/.ihui/tasks.json + 项目隔离)', usage: '/tasks [list|add <内容>|done <id>|undone <id>|remove <id>|clear|help]', category: 'basic' },
   { name: 'status', description: '综合状态面板(模型/权限/MCP/skills/memory/todo/context)', usage: '/status', category: 'basic' },
+  { name: 'reload', description: t('cli.reload.menu'), usage: t('cli.reload.usage'), category: 'basic' },
   { name: 'quickstart', description: '5 个典型场景示例(修复 bug/重构/测试/文档/性能)', usage: '/quickstart [1-5|help]', category: 'basic' },
   // 保存自定义命令的屏幕入口(与 `custom-commands.ts` 的 saveCustomCommand 一对一接线)。
   // 本行含 `description:` ⇒ 在守门 70 的豁免判据内(SKIP_TOKEN_RE),新增行不加命中数。
@@ -53,7 +55,9 @@ const SLASH_COMMANDS: readonly SlashCommandMeta[] = [
   // 描述/用法取词 —— 本文件在守门 70(硬编码中文棘轮)射程内,新增行不得加命中数。
   { name: 'lease', description: t('cliEntry.replLeaseDesc'), usage: t('cliEntry.replLeaseUsage'), category: 'session' },
   { name: 'context', description: '显示当前会话 token 用量', usage: '/context', category: 'session' },
-  { name: 'compact', description: '立即手动压缩当前对话上下文(无视 88% 自动阈值)', usage: '/compact', category: 'session' },
+  { name: 'session', description: t('cli.sessionInfo.menu'), usage: t('cli.sessionInfo.usage'), category: 'session' },
+  { name: 'resume', description: t('cli.resume.menu'), usage: t('cli.resume.usage'), category: 'session' },
+  { name: 'compact', description: t('cli.compact.menu'), usage: t('cli.compact.usage'), category: 'session' },
   { name: 'announcements', aliases: ['announce'], description: '查看公告', usage: '/announcements [list|unread|read <id>|read-all|refresh]', category: 'session' },
   { name: 'voice', description: '语音输入(录音+转写)', usage: '/voice [秒数]', category: 'session' },
   { name: 'queue', description: '提示词排队(agent 完成后自动执行)', usage: '/queue [list|clear|rm <id>|<prompt>]', category: 'session' },
