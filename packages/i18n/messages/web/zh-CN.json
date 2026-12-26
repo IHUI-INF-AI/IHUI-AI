@@ -49250,7 +49250,21 @@
     "showSheetAria": "取消隐藏工作表 {name}",
     "collabOnline": "{count} 人在线",
     "collabConnected": "多人实时协同中,单元格改动会即时同步",
-    "collabSelf": "我"
+    "collabSelf": "我",
+    "aiFormula": "AI 公式",
+    "aiFormulaTitle": "AI 生成公式",
+    "aiFormulaPlaceholder": "描述你想怎么计算，例如：按单价×数量计算金额",
+    "aiFormulaRun": "生成公式",
+    "aiFormulaHint": "AI 会参考当前表头、样例数据和选区生成公式，先预览确认再应用。",
+    "aiFormulaPreviewTitle": "公式预览",
+    "aiFormulaSummary": "将填充 {count} 个单元格",
+    "aiFormulaApply": "应用公式",
+    "aiFormulaDiscard": "放弃",
+    "aiFormulaEmpty": "请先选择要填写公式的单元格或区域。",
+    "aiFormulaInstructionRequired": "请先描述你想怎么计算。",
+    "aiFormulaFailed": "AI 生成公式失败，请稍后重试或换个说法。",
+    "aiFormulaRangeChanged": "选区已变化，请重新生成公式后再应用。",
+    "aiFormulaApplied": "已应用公式，保存编辑稿后生效。"
   },
   "socialInsuranceAssist": {
     "registerRef": "登记受理号",
