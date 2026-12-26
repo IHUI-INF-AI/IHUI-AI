@@ -1816,6 +1816,10 @@ class BackgroundActionScheduler:
                     }
                 )
             return {"state": "failed", "message": message}
+        # 规划是异步慢操作;期间授权可能被收回、看屏失效或连接被新连接接管(如 superseded),
+        # 规划结果必须作废,绝不能拿过期授权继续执行桌面动作。
+        if not self.enabled or not self._is_active():
+            return {"state": "paused"}
         self._error_count = 0
         if not isinstance(decision, dict) or decision.get("wait") is True:
             return {"state": "wait"}
@@ -1839,7 +1843,8 @@ class BackgroundActionScheduler:
             return {"state": "failed", "message": message}
         action = str(decision.get("action") or "").strip()
         args = {k: v for k, v in decision.items() if k not in {"action", "wait", "done"}}
-        self._last_acted_at = now
+        # 冷却从真正执行动作的时刻起算;规划模型耗时不能抵扣两次动作之间的冷却间隔。
+        self._last_acted_at = self._clock()
         try:
             result = await self._act(action, args)
         except asyncio.CancelledError:

@@ -3984,3 +3984,164 @@ def test_ws_watch_start_carries_background_action_config(monkeypatch) -> None:
             "focusWindow": "",
         }
         assert ws.receive_json()["type"] == "closed"
+
+
+def test_background_action_inflight_plan_is_dropped_when_watch_revoked() -> None:
+    class FakeLive:
+        def summary_snapshot(self) -> tuple[int, str]:
+            return 1, "弹窗仍在"
+
+    async def run() -> None:
+        started = asyncio.Event()
+        release = asyncio.Event()
+        active = [True]
+        acted: list[tuple[str, dict[str, Any]]] = []
+
+        async def slow_plan(*_args: Any):
+            started.set()
+            await release.wait()
+            return {"action": "click_label", "label": "确定"}
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append((action, args))
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            FakeLive(),  # type: ignore[arg-type]
+            is_active=lambda: active[0],
+            plan_step=slow_plan,
+            act=fake_act,
+            poll_s=10.0,
+        )
+        await scheduler.configure(True, "看到弹窗点确定")
+        task = asyncio.create_task(scheduler.run_once(honor_cooldown=False))
+        await asyncio.wait_for(started.wait(), timeout=1.0)
+        # 规划仍在等模型时,看屏所有权被接管/收回:迟到的规划结果必须作废,绝不执行动作。
+        active[0] = False
+        release.set()
+        result = await asyncio.wait_for(task, timeout=1.0)
+        assert result == {"state": "paused"}
+        assert acted == []
+        await scheduler.close()
+
+    asyncio.run(run())
+
+
+def test_background_action_cooldown_starts_at_execution_not_planning() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "弹窗"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        clock = [100.0]
+        plans: list[dict[str, Any]] = [
+            {"wait": True},
+            {"action": "click_label", "label": "确定"},
+            {"action": "click_label", "label": "确定"},
+        ]
+        acted_at: list[float] = []
+
+        async def slow_plan(*_args: Any):
+            decision = plans.pop(0)
+            clock[0] += 7.0  # 模拟模型规划耗时超过 6 秒冷却
+            return decision
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted_at.append(clock[0])
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            plan_step=slow_plan,
+            act=fake_act,
+            clock=lambda: clock[0],
+            cooldown_s=6.0,
+            poll_s=10.0,
+        )
+        await scheduler.configure(True, "看到弹窗点确定")
+        assert (await scheduler.run_once())["state"] == "wait"
+        live.revision = 2
+        live.text = "弹窗仍在"
+        assert (await scheduler.run_once())["state"] == "acted"
+        assert acted_at == [114.0]
+        live.revision = 3
+        live.text = "弹窗还在"
+        # 距真正执行动作才过去 0 秒(规划耗掉的 7 秒不能抵扣冷却),必须继续冷却。
+        assert (await scheduler.run_once())["state"] == "cooldown"
+        assert len(acted_at) == 1 and len(plans) == 1
+        await scheduler.close()
+
+    asyncio.run(run())
+
+
+def test_ws_superseded_connection_revokes_background_action(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    _capture_watchers(monkeypatch)
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws_old:
+        assert ws_old.receive_json()["type"] == "ready"
+        ws_old.send_json(
+            {
+                "type": "watch_start",
+                "continuityId": "wc_bg_revoke_ws",
+                "backgroundActionEnabled": True,
+                "backgroundActionGoal": "看到下载完成点确定",
+            }
+        )
+        watch = ws_old.receive_json()
+        assert watch["type"] == "screen_watch" and watch["enabled"] is True
+        armed = ws_old.receive_json()
+        assert armed["type"] == "background_action"
+        assert armed["state"] == "armed" and armed["enabled"] is True
+
+        with client.websocket_connect("/api/voice/stream?token=t") as ws_new:
+            assert ws_new.receive_json()["type"] == "ready"
+            ws_new.send_json({"type": "watch_start", "continuityId": "wc_bg_revoke_ws"})
+            event = ws_new.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            old_msgs: list[dict[str, Any]] = []
+            for _ in range(4):
+                old_msgs.append(ws_old.receive_json())
+                bg_off = any(
+                    m.get("type") == "background_action"
+                    and m.get("enabled") is False
+                    and m.get("state") == "off"
+                    for m in old_msgs
+                )
+                revoked = any(
+                    m.get("type") == "screen_watch"
+                    and m.get("enabled") is False
+                    and m.get("reason") == "superseded"
+                    for m in old_msgs
+                )
+                if bg_off and revoked:
+                    break
+            assert any(
+                m.get("type") == "background_action"
+                and m.get("enabled") is False
+                and m.get("state") == "off"
+                for m in old_msgs
+            )
+            assert any(
+                m.get("type") == "screen_watch"
+                and m.get("enabled") is False
+                and m.get("reason") == "superseded"
+                for m in old_msgs
+            )
+            ws_new.send_json({"type": "close"})
+            while True:
+                if ws_new.receive_json()["type"] == "closed":
+                    break
+        ws_old.send_json({"type": "close"})
+        assert ws_old.receive_json()["type"] == "closed"
