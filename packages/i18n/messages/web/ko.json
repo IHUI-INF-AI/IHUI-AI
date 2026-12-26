@@ -3999,7 +3999,7 @@
           "createSuccess": "생성 성공",
           "createTitle": "새 학습 맵",
           "delete": "삭제",
-          "deleteConfirm": "삭제하시겠습니까?",
+          "deleteConfirm": "학습 지도 \"{title}\"을(를) 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.",
           "deleteSuccess": "삭제 성공",
           "edit": "편집",
           "editTitle": "학습 맵 편집",
@@ -4022,7 +4022,11 @@
           "titleRequired": "제목은 필수입니다",
           "total": "총 {total}건",
           "updateSuccess": "업데이트 성공",
-          "loadFailed": "학습 지도 목록을 불러오지 못했습니다"
+          "loadFailed": "학습 지도 목록을 불러오지 못했습니다",
+          "searchPlaceholder": "지도 제목 검색",
+          "allStatus": "전체 상태",
+          "reset": "초기화",
+          "sortInvalid": "정렬은 0 이상의 정수여야 합니다."
         },
         "materials": {
           "allTypes": "전체 유형",
