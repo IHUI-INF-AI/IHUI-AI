@@ -67,8 +67,14 @@ const OPENAI_PRICING = 'https://openai.com/api/pricing/'
 const XAI_PRICING = 'https://docs.x.ai/docs/models'
 const KIMI_PRICING = 'https://platform.kimi.com/docs/pricing/chat'
 const GLM_PRICING = 'https://docs.bigmodel.cn/cn/guide/start/pricing'
-const QWEN_PRICING = 'https://help.aliyun.com/en/model-studio/model-pricing'
+const QWEN_PRICING = 'https://help.aliyun.com/zh/model-studio/model-pricing'
+const GEMINI_PRICING = 'https://ai.google.dev/gemini-api/docs/pricing'
 const DEEPSEEK_PRICING = 'https://api-docs.deepseek.com/zh-cn/quick_start/pricing/'
+const MINIMAX_PRICING = 'https://platform.minimaxi.com/docs/guides/pricing-paygo'
+const MINIMAX_M31_FLASH_PRICING = 'https://news.iresearch.cn/content/202610/570066.shtml'
+const DOUBAO_PRICING = 'https://ark.volcengine.com/docs/82379/1099320'
+const MIMO_PRICING = 'https://mimo.mi.com/docs/zh-CN/pricing'
+const STEPFUN_PRICING = 'https://platform.stepfun.com/docs/zh/guides/pricing/details'
 const HY_PRICING = 'https://cloud.tencent.com/document/product/1823/130055'
 
 const usdEntry = (
@@ -111,26 +117,112 @@ const OFFICIAL_LIST_PRICES: readonly OfficialListPriceEntry[] = [
   // Anthropic:标准模式价,不带 fast mode 加价
   usdEntry(['claude-opus-5'], 5, 25, CLAUDE_PRICING, 'Opus 5 标准价;Fast mode($10/$50)单列'),
   usdEntry(['claude-opus-5-fast'], 10, 50, CLAUDE_PRICING, 'Opus 5 Fast mode'),
+  usdEntry(['claude-opus-5-5', 'claude-opus-5.5', 'claude-opus-latest'], 4, 20, CLAUDE_PRICING),
+  usdEntry(['claude-opus-5-6', 'claude-opus-5.6'], 4, 20, CLAUDE_PRICING),
   usdEntry(['claude-sonnet-5'], 2, 10, CLAUDE_PRICING),
-  usdEntry(['claude-fable-5-2', 'claude-fable-5.2', 'claude-fable-5'], 8, 40, CLAUDE_PRICING),
-  // OpenAI
-  usdEntry(['gpt-6.2-astra'], 8, 40, OPENAI_PRICING),
+  usdEntry(['claude-sonnet-5-5', 'claude-sonnet-5.5', 'claude-sonnet-latest'], 2, 10, CLAUDE_PRICING),
+  usdEntry(['claude-sonnet-5-6', 'claude-sonnet-5.6'], 2, 10, CLAUDE_PRICING),
+  usdEntry(['claude-fable-5-2', 'claude-fable-5.2', 'claude-fable-latest'], 8, 40, CLAUDE_PRICING),
+  usdEntry(['claude-fable-5-1', 'claude-fable-5.1', 'claude-fable-5'], 10, 50, CLAUDE_PRICING),
+  usdEntry(
+    ['claude-haiku-5-5', 'claude-haiku-5.5', 'claude-haiku-latest'],
+    0.1,
+    0.5,
+    CLAUDE_PRICING,
+    '≤100K 提示词标准价;>100K 为 $0.50/$2.50',
+  ),
+  usdEntry(['claude-haiku-4-5', 'claude-haiku-4.5'], 1, 5, CLAUDE_PRICING),
+  // OpenAI:标准短上下文档,长上下文/快速/批处理档单列
+  usdEntry(['gpt-6.3-astra', 'gpt-astra-latest'], 8, 40, OPENAI_PRICING, '短上下文标准价;长上下文 $16/$60'),
+  usdEntry(['gpt-6.2-astra'], 8, 40, OPENAI_PRICING, '短上下文标准价;长上下文 $16/$60'),
+  usdEntry(['gpt-6.2-sol', 'gpt-sol-latest'], 2, 10, OPENAI_PRICING, '短上下文标准价;长上下文 $4/$15'),
   usdEntry(['gpt-6.1-sol'], 2, 10, OPENAI_PRICING),
+  usdEntry(['gpt-6.1-terra', 'gpt-terra-latest'], 1, 5, OPENAI_PRICING, '短上下文标准价;长上下文 $2/$7.50'),
+  usdEntry(['gpt-6-luna', 'gpt-luna-latest'], 0.1, 0.5, OPENAI_PRICING, '短上下文标准价;长上下文 $0.20/$0.75'),
+  // Google Gemini:标准付费档
+  usdEntry(['gemini-4-carbon'], 4, 20, GEMINI_PRICING, '2026-12-01 起标准价'),
+  usdEntry(['gemini-4-argon'], 4, 20, GEMINI_PRICING, '2026-12-01 起标准价;已弃用并路由至 Carbon'),
+  usdEntry(['gemini-4-neon'], 3, 15, GEMINI_PRICING),
+  usdEntry(['gemini-4-hydrogen'], 1.5, 7.5, GEMINI_PRICING),
+  usdEntry(
+    ['gemini-3.8-flash', 'gemini-flash-latest'],
+    1.5,
+    7.5,
+    GEMINI_PRICING,
+    '标准价;2026-12-31 前限时 $0.75/$3.75',
+  ),
   // xAI
-  usdEntry(['grok-4.7'], 2, 6, XAI_PRICING, '<200k 上下文价,长上下文翻倍'),
+  usdEntry(['grok-4.7', 'grok-latest'], 2, 6, XAI_PRICING, '<200k 上下文价,长上下文翻倍'),
+  usdEntry(['grok-4.6'], 2, 6, XAI_PRICING, '<200k 上下文价,长上下文翻倍'),
   // 国内厂商:人民币官方牌价
   cnyEntry(['kimi-k3'], 20, 100, KIMI_PRICING),
   cnyEntry(['kimi-k3.1-pro', 'kimi-k3-1-pro'], 13, 68, KIMI_PRICING),
+  cnyEntry(['kimi-k3.1-pro-highspeed', 'kimi-k3-1-pro-highspeed'], 26, 136, KIMI_PRICING),
+  cnyEntry(['kimi-k2.7-code'], 6.5, 27, KIMI_PRICING),
+  cnyEntry(['kimi-k2.7-code-highspeed'], 13, 54, KIMI_PRICING),
   cnyEntry(['glm-5.4'], 8, 28, GLM_PRICING),
+  cnyEntry(['glm-5.3', 'glm-5p3'], 8, 28, GLM_PRICING),
+  cnyEntry(['glm-5.3-flash', 'glm-5p3-flash'], 0.8, 2.8, GLM_PRICING),
+  cnyEntry(['glm-5.3-flashx', 'glm-5.3-flashx-legal'], 2, 7, GLM_PRICING),
+  cnyEntry(['glm-5.2'], 8, 28, GLM_PRICING),
+  cnyEntry(['glm-5.1'], 6, 24, GLM_PRICING, '<32K 输入价;≥32K 为 8/28'),
+  cnyEntry(['glm-5', 'glm-5.0'], 4, 18, GLM_PRICING, '<32K 输入价;≥32K 为 6/22'),
+  cnyEntry(['qwen4-max'], 10, 30, QWEN_PRICING),
+  cnyEntry(['qwen3.8-max', 'qwen3.8-max-0902', 'qwen3.8-2.4t-a95b'], 12, 36, QWEN_PRICING),
   cnyEntry(['qwen3.8-flash'], 0.8, 2.7, QWEN_PRICING),
-  cnyEntry(['qwen3.8-max'], 12, 36, QWEN_PRICING),
+  cnyEntry(['qwen3.8-27b'], 3, 12, QWEN_PRICING),
   cnyEntry(
-    ['deepseek-v4.1-flash'],
+    ['deepseek-v4-pro', 'deepseek-v4-pro-0813'],
+    9,
+    27,
+    DEEPSEEK_PRICING,
+    '按高峰时段官方牌价;空闲时段 4.5/13.5 元每百万',
+  ),
+  cnyEntry(
+    [
+      'deepseek-v4.1-flash',
+      'deepseek-v4-1-flash',
+      'deepseek-flash',
+      'deepseek-flash-latest',
+      'deepseek-v4-flash',
+      'deepseek-v4-flash-latest',
+      'deepseek-v4-flash-vision-exp',
+      'deepseek-v4.1-flash-1017',
+      'deepseek-v4.1-flash-1214',
+    ],
     2,
     8,
     DEEPSEEK_PRICING,
-    '按高峰时段官方牌价;空闲时段 1/4 元每百万',
+    '按高峰时段官方牌价;空闲时段 1/4 元每百万;旧名 deepseek-v4-flash 已由 V4.1 Flash 承接',
   ),
+  cnyEntry(
+    ['minimax-m3'],
+    4.2,
+    16.8,
+    MINIMAX_PRICING,
+    '≤512K 标准价;永久五折 2.1/8.4;>512K 为 8.4/33.6',
+  ),
+  usdEntry(
+    ['minimax-m3.1-flash'],
+    0.15,
+    0.6,
+    MINIMAX_M31_FLASH_PRICING,
+    '官方发布统一价 $0.15/$0.60',
+  ),
+  cnyEntry(['minimax-m2.7'], 2.1, 8.4, MINIMAX_PRICING),
+  cnyEntry(['minimax-m2.7-highspeed'], 4.2, 16.8, MINIMAX_PRICING),
+  cnyEntry(['doubao-seed-evolving'], 6, 30, DOUBAO_PRICING),
+  cnyEntry(['doubao-seed-2.1-pro'], 6, 30, DOUBAO_PRICING),
+  cnyEntry(['doubao-seed-2.1-turbo', 'seed-2-1-turbo'], 3, 15, DOUBAO_PRICING, '[0,256K] 输入价'),
+  cnyEntry(['doubao-seed-2.0-lite', 'seed-2.0-lite'], 0.6, 3.6, DOUBAO_PRICING, '[0,32K] 输入价'),
+  cnyEntry(['doubao-seed-2.0-mini', 'seed-2.0-mini'], 0.2, 2, DOUBAO_PRICING, '[0,32K] 输入价'),
+  cnyEntry(['mimo-v2.6-pro'], 3, 6, MIMO_PRICING),
+  cnyEntry(['mimo-v2.6-flash'], 1, 2, MIMO_PRICING),
+  cnyEntry(['mimo-v2.6-pro-ultraspeed'], 30, 60, MIMO_PRICING),
+  cnyEntry(['mimo-v2.5'], 1, 2, MIMO_PRICING),
+  cnyEntry(['step-5'], 7, 20, STEPFUN_PRICING),
+  cnyEntry(['step-5-preview'], 7, 20, STEPFUN_PRICING),
+  cnyEntry(['step-3.7-flash'], 1.35, 8.1, STEPFUN_PRICING),
   cnyEntry(['hy4.1-flash', 'hy4.1-flash-paid'], 0.5, 2, HY_PRICING),
 ]
 
