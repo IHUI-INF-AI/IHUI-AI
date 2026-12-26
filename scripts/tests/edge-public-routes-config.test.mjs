@@ -201,3 +201,27 @@ test('按构建版本落盘的历史快照必须自动裁剪，避免 deploy/run
     '启动恢复后必须清理历史构建快照',
   )
 })
+
+test('公开页首帧词库裁剪必须覆盖 /models，且未配置 routeExtras 时不得按全局壳硬裁', () => {
+  const builder = readText('deploy/win/build-i18n-trim.mjs')
+  const routesBlock = builder.match(/const ROUTES = \[([\s\S]*?)\]/)?.[1] || ''
+  const routes = new Set([...routesBlock.matchAll(/'([^']+)'/g)].map((m) => m[1]))
+  assert.ok(routes.has('/models'), 'build-i18n-trim.mjs 的 ROUTES 必须包含 /models，否则边缘会把 models 命名空间裁掉')
+
+  const keys = JSON.parse(readText('deploy/win/public-edge/i18n-trim/keys.json'))
+  assert.ok(
+    Array.isArray(keys.routeExtras?.['/models']) && keys.routeExtras['/models'].includes('models'),
+    'keys.json 的 /models routeExtras 必须包含 models 命名空间',
+  )
+
+  const edge = readText('deploy/win/ihui-local-edge.mjs')
+  const fnStart = edge.indexOf('function publicPagePickedMessages(')
+  const fnEnd = edge.indexOf('function escapePublicHtmlText(', fnStart)
+  assert.ok(fnStart > 0 && fnEnd > fnStart, '未定位到 publicPagePickedMessages')
+  const fn = edge.slice(fnStart, fnEnd)
+  const guardPos = fn.indexOf('if (routeExtras.length === 0) return null')
+  const publicShellPos = fn.indexOf('if (Array.isArray(config.publicShell))')
+  const globalShellPos = fn.indexOf('if (Array.isArray(config.globalShell))')
+  assert.match(fn, /const routeExtras = Array\.isArray\(config\.routeExtras\?\.\[routePath\]\) \? config\.routeExtras\[routePath\] : \[\]/)
+  assert.ok(guardPos > 0 && guardPos < publicShellPos && guardPos < globalShellPos, '未配置 routeExtras 的公开路由必须在所有白名单裁剪前原样放行')
+})
