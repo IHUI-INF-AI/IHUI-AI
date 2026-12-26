@@ -67,3 +67,13 @@ test('shared/ja 回滚确认说明不得混入简体「中间」', () => {
   assert.doesNotMatch(value, /中间/, 'shared/ja 仍混入简体「中间」')
   assert.match(value, /中間/, 'shared/ja 应使用日文「中間」')
 })
+
+test('每日 i18n 门禁工作流已挂载 shared 回归测试(防造好没装车)', () => {
+  const workflow = fs.readFileSync(
+    path.join(ROOT, '.github', 'workflows', 'i18n-dead-key-audit.yml'),
+    'utf8',
+  )
+  const testBlock = workflow.slice(workflow.indexOf('node --test \\'))
+  assert.ok(testBlock.length > 0, '工作流缺少 node --test 单测步骤')
+  assert.match(testBlock, /scripts\/tests\/i18n-shared-regression\.test\.mjs/)
+})
