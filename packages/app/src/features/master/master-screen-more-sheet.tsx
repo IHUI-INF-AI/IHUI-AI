@@ -8,6 +8,8 @@
  * 页头收敛后的低频入口集合：智能体 / 任务 / 待确认 / 历史，底部抽屉形态。
  * 2026-12-17：入口按「执行 / 审批与体检 / 观察与设置」分组，避免九项平铺难以扫读；
  * 待确认、体检红灯、今日定时只显示真实读数，0 或读不到不画数字。
+ * 2026-12-27（入口唯一性收敛 P1-2）：「键 + 分组」上收 `@ihui/shared/master` 的 MASTER_SHEET_GROUPS，
+ * 这里只按 key 挂各入口的回调 / 图标 / 角标与分组文案，不再自己写一份入口名单和分组。
  */
 import type { ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
@@ -41,6 +43,11 @@ import {
   useDialogMaxHeightStyle,
 } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
+import {
+  MASTER_SHEET_GROUPS,
+  type MasterEntryKey,
+  type MasterSheetGroupLabelKey,
+} from '@ihui/shared/master'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { useMasterT } from './master-i18n'
 export function MasterMoreSheet({
@@ -181,7 +188,7 @@ export function MasterMoreSheet({
   }
 
   type MoreRow = {
-    key: string
+    key: MasterEntryKey
     label: string
     icon: ReactNode
     onPress: () => void
@@ -193,7 +200,7 @@ export function MasterMoreSheet({
     action()
   }
   const row = (
-    key: string,
+    key: MasterEntryKey,
     label: string,
     icon: ReactNode,
     action: () => void,
@@ -208,39 +215,35 @@ export function MasterMoreSheet({
     badgeSuffix,
   })
 
-  const execRows: MoreRow[] = []
+  // 每个入口只在这里登记「有没有回调、用什么图标 / 文案 / 角标」；
+  // 分组与顺序、哪几枚入口属于哪一组，全在 shared 的 MASTER_SHEET_GROUPS。
+  const rowByKey: Partial<Record<MasterEntryKey, MoreRow>> = {}
   if (onOpenReports) {
     const reportUnread = Math.max(0, reportsUnreadCount)
     const reportPending = Math.max(0, reportsPendingCount)
-    execRows.push(
-      row(
-        'reports',
-        r.reportsLabel,
-        <Inbox size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenReports,
-        reportUnread > 0 ? reportUnread : reportPending,
-        reportUnread > 0 ? 'unread' : 'pending',
-      ),
+    rowByKey.reports = row(
+      'reports',
+      r.reportsLabel,
+      <Inbox size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenReports,
+      reportUnread > 0 ? reportUnread : reportPending,
+      reportUnread > 0 ? 'unread' : 'pending',
     )
   }
   if (onOpenAgents) {
-    execRows.push(
-      row(
-        'agents',
-        agentsLabel,
-        <Sparkles size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenAgents,
-      ),
+    rowByKey.agents = row(
+      'agents',
+      agentsLabel,
+      <Sparkles size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenAgents,
     )
   }
   if (onOpenTasks) {
-    execRows.push(
-      row(
-        'tasks',
-        tasksLabel,
-        <ListTodo size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenTasks,
-      ),
+    rowByKey.tasks = row(
+      'tasks',
+      tasksLabel,
+      <ListTodo size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenTasks,
     )
   }
   if (onOpenSchedule) {
@@ -248,186 +251,158 @@ export function MasterMoreSheet({
       scheduleTodayCount > 0
         ? `${r.scheduleLabel} · ${r.scheduleTodayLabel} ${scheduleTodayCount}`
         : r.scheduleLabel
-    execRows.push(
-      row(
-        'schedule',
-        scheduleText,
-        <Clock size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenSchedule,
-      ),
+    rowByKey.schedule = row(
+      'schedule',
+      scheduleText,
+      <Clock size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenSchedule,
     )
   }
-
-  const opsRows: MoreRow[] = []
   if (onOpenLedger) {
-    opsRows.push(
-      row(
-        'ledger',
-        r.ledgerLabel,
-        <BookOpen size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenLedger,
-      ),
+    rowByKey.ledger = row(
+      'ledger',
+      r.ledgerLabel,
+      <BookOpen size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenLedger,
     )
   }
   if (onOpenExpand) {
-    opsRows.push(
-      row(
-        'expand',
-        r.expandLabel,
-        <Users size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenExpand,
-      ),
+    rowByKey.expand = row(
+      'expand',
+      r.expandLabel,
+      <Users size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenExpand,
     )
   }
   if (onOpenMonetize) {
-    opsRows.push(
-      row(
-        'monetize',
-        r.monetizeLabel,
-        <Coins size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenMonetize,
-      ),
+    rowByKey.monetize = row(
+      'monetize',
+      r.monetizeLabel,
+      <Coins size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenMonetize,
     )
   }
   if (onOpenTeams) {
-    opsRows.push(
-      row(
-        'teams',
-        r.teamsLabel,
-        <Users size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenTeams,
-      ),
+    rowByKey.teams = row(
+      'teams',
+      r.teamsLabel,
+      <Users size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenTeams,
     )
   }
-
-  const reviewRows: MoreRow[] = []
   if (onOpenApprovals) {
     const approvalsText =
       approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel
-    reviewRows.push(
-      row(
-        'approvals',
-        approvalsText,
-        <ShieldAlert
-          size={ICON_SIZES.lg}
-          color={approvalsCount > 0 ? tk.warning.amberText : tk.text.secondary}
-        />,
-        onOpenApprovals,
-      ),
+    rowByKey.approvals = row(
+      'approvals',
+      approvalsText,
+      <ShieldAlert
+        size={ICON_SIZES.lg}
+        color={approvalsCount > 0 ? tk.warning.amberText : tk.text.secondary}
+      />,
+      onOpenApprovals,
     )
   }
   if (onOpenHealth) {
     const healthAttention = typeof healthCriticalCount === 'number' && healthCriticalCount > 0
     const healthText = healthAttention ? `${r.healthLabel} ${healthCriticalCount}` : r.healthLabel
-    reviewRows.push(
-      row(
-        'health',
-        healthText,
-        <Stethoscope
-          size={ICON_SIZES.lg}
-          color={healthAttention ? tk.danger.deepText : tk.text.secondary}
-        />,
-        onOpenHealth,
-      ),
+    rowByKey.health = row(
+      'health',
+      healthText,
+      <Stethoscope
+        size={ICON_SIZES.lg}
+        color={healthAttention ? tk.danger.deepText : tk.text.secondary}
+      />,
+      onOpenHealth,
     )
   }
-
-  const observeRows: MoreRow[] = []
   if (onOpenOrg) {
-    observeRows.push(
-      row('org', r.orgLabel, <Network size={ICON_SIZES.lg} color={tk.text.secondary} />, onOpenOrg),
+    rowByKey.org = row(
+      'org',
+      r.orgLabel,
+      <Network size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenOrg,
     )
   }
   if (onOpenMemory) {
-    observeRows.push(
-      row(
-        'memory',
-        r.memoryLabel,
-        <Brain size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenMemory,
-      ),
+    rowByKey.memory = row(
+      'memory',
+      r.memoryLabel,
+      <Brain size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenMemory,
     )
   }
   if (onOpenPersona) {
-    observeRows.push(
-      row(
-        'persona',
-        r.personaLabel,
-        <SlidersHorizontal size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenPersona,
-      ),
+    rowByKey.persona = row(
+      'persona',
+      r.personaLabel,
+      <SlidersHorizontal size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenPersona,
     )
   }
   if (onOpenHistory) {
-    observeRows.push(
-      row(
-        'history',
-        historyLabel,
-        <History size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenHistory,
-      ),
+    rowByKey.history = row(
+      'history',
+      historyLabel,
+      <History size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenHistory,
     )
   }
   if (onOpenOperationLog) {
-    observeRows.push(
-      row(
-        'operationLog',
-        r.operationLogLabel,
-        <ScrollText size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenOperationLog,
-      ),
+    rowByKey.operationLog = row(
+      'operationLog',
+      r.operationLogLabel,
+      <ScrollText size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenOperationLog,
     )
   }
-
-  const agentOpsRows: MoreRow[] = []
   if (onOpenSubagents) {
-    agentOpsRows.push(
-      row(
-        'subagents',
-        r.subagentsLabel,
-        <Workflow size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenSubagents,
-      ),
+    rowByKey.subagents = row(
+      'subagents',
+      r.subagentsLabel,
+      <Workflow size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenSubagents,
     )
   }
   if (onOpenOrchestration) {
-    agentOpsRows.push(
-      row(
-        'orchestration',
-        r.orchestrationLabel,
-        <Server size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenOrchestration,
-      ),
+    rowByKey.orchestration = row(
+      'orchestration',
+      r.orchestrationLabel,
+      <Server size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenOrchestration,
     )
   }
   if (onOpenAgentRuntime) {
-    agentOpsRows.push(
-      row(
-        'agentRuntime',
-        r.agentRuntimeLabel,
-        <Activity size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenAgentRuntime,
-      ),
+    rowByKey.agentRuntime = row(
+      'agentRuntime',
+      r.agentRuntimeLabel,
+      <Activity size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenAgentRuntime,
     )
   }
   if (onOpenAgentTimeline) {
-    agentOpsRows.push(
-      row(
-        'agentTimeline',
-        r.agentTimelineLabel,
-        <History size={ICON_SIZES.lg} color={tk.text.secondary} />,
-        onOpenAgentTimeline,
-      ),
+    rowByKey.agentTimeline = row(
+      'agentTimeline',
+      r.agentTimelineLabel,
+      <History size={ICON_SIZES.lg} color={tk.text.secondary} />,
+      onOpenAgentTimeline,
     )
   }
 
-  const sections = [
-    { key: 'exec', title: r.groupExecLabel, rows: execRows },
-    { key: 'ops', title: r.opsGroupLabel, rows: opsRows },
-    { key: 'review', title: r.groupReviewLabel, rows: reviewRows },
-    { key: 'agentOps', title: r.groupAgentOpsLabel, rows: agentOpsRows },
-    { key: 'observe', title: r.groupObserveLabel, rows: observeRows },
-  ].filter((section) => section.rows.length > 0)
+  const groupTitles: Record<MasterSheetGroupLabelKey, string> = {
+    groupExec: r.groupExecLabel,
+    groupOps: r.opsGroupLabel,
+    groupReview: r.groupReviewLabel,
+    groupAgentOps: r.groupAgentOpsLabel,
+    groupObserve: r.groupObserveLabel,
+  }
+  const sections = MASTER_SHEET_GROUPS.map((group) => ({
+    key: group.labelKey,
+    title: groupTitles[group.labelKey],
+    rows: group.keys
+      .map((key) => rowByKey[key])
+      .filter((item): item is MoreRow => item !== undefined),
+  })).filter((section) => section.rows.length > 0)
 
   return (
     <>
