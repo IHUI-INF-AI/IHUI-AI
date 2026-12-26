@@ -2695,6 +2695,7 @@ export function WebWorkPanel() {
         return
       }
       lastHidden = false
+      if (!host || !panel) return
       const occluders = collectDockOccluders(host, panel, rect)
       const sig = dockLayoutSignature(rect, occluders)
       const st = dockedRef.current
