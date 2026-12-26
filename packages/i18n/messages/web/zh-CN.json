@@ -3323,7 +3323,9 @@
           "statusLabel": "状态",
           "subtitle": "管理试卷分类",
           "title": "考试分类",
-          "updateSuccess": "更新成功"
+          "updateSuccess": "更新成功",
+          "loadFailed": "考试分类加载失败",
+          "sortInvalid": "排序必须为不小于 0 的整数"
         },
         "grades": {
           "backToExam": "返回考试管理",

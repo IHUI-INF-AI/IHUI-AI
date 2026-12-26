@@ -3323,7 +3323,9 @@
           "statusLabel": "Status",
           "subtitle": "Manage exam paper categories",
           "title": "Exam Categories",
-          "updateSuccess": "Updated successfully"
+          "updateSuccess": "Updated successfully",
+          "loadFailed": "Failed to load exam categories",
+          "sortInvalid": "Sort order must be a non-negative integer"
         },
         "grades": {
           "backToExam": "Back to Exam",
