@@ -83,8 +83,7 @@ export function financeWorkflowView(data: unknown): CompanyFinanceWorkflowView {
       typeof metrics.currentDueDate === 'string' && metrics.currentDueDate
         ? metrics.currentDueDate
         : null,
-    nextStepTitle:
-      typeof nextStep?.title === 'string' && nextStep.title ? nextStep.title : null,
+    nextStepTitle: typeof nextStep?.title === 'string' && nextStep.title ? nextStep.title : null,
     headline: headline || null,
   }
 }

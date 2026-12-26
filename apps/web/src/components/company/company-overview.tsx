@@ -85,8 +85,16 @@ export function CompanyOverview() {
 
       <section className="grid grid-cols-3 gap-3">
         {[
-          { label: tp('statDepartments'), value: COMPANY_DEPARTMENTS.length, suffix: tp('unitDept') },
-          { label: tp('statCapabilities'), value: COMPANY_TOTAL_CAPABILITIES, suffix: tp('unitCapability') },
+          {
+            label: tp('statDepartments'),
+            value: COMPANY_DEPARTMENTS.length,
+            suffix: tp('unitDept'),
+          },
+          {
+            label: tp('statCapabilities'),
+            value: COMPANY_TOTAL_CAPABILITIES,
+            suffix: tp('unitCapability'),
+          },
           { label: tp('statPages'), value: COMPANY_USER_PAGE_TOTAL, suffix: tp('unitPage') },
         ].map((item) => (
           <div key={item.label} className="rounded-xl bg-card p-4 shadow-elevation-sm">
@@ -115,9 +123,7 @@ export function CompanyOverview() {
         <span className="text-label text-muted-foreground">
           {tp('deptCount', { count: COMPANY_DEPARTMENTS.length })}
         </span>
-        <span className="text-label text-muted-foreground">
-          {tp('chainHint')}
-        </span>
+        <span className="text-label text-muted-foreground">{tp('chainHint')}</span>
       </section>
 
       <section id="departments" className="scroll-mt-6 space-y-4">
@@ -128,9 +134,7 @@ export function CompanyOverview() {
               <h2 className={SECTION_TITLE}>{tp('deptHall')}</h2>
               <span className={SECTION_COUNT}>{COMPANY_DEPARTMENTS.length}</span>
             </div>
-            <p className="mt-1 text-label text-muted-foreground">
-              {tp('deptHallDesc')}
-            </p>
+            <p className="mt-1 text-label text-muted-foreground">{tp('deptHallDesc')}</p>
           </div>
           <Link
             href="/company/capabilities"
