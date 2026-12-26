@@ -42,11 +42,11 @@ import {
 import { getActivePointsPromotions } from '../../services/points-promotion-resolver.js'
 import {
   applyPromotionToMultiplier,
+  applySplitTokenPromotion,
   selectActivePointsPromotion,
   toPublicPointsPromotion,
 } from '../../services/points-promotion.js'
 import { getLlmPointsRates } from '../../services/llm-points-pricing.js'
-import { applySplitTokenPromotion } from '../../services/ai-points-billing.js'
 import {
   loadMediaModelPricingMap,
   lookupMediaModelPricing,

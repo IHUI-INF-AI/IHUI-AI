@@ -45,6 +45,9 @@ import { getCurrentTierMultiplier } from './tiered-pricing-service.js'
 import { recordMagpieLocalUsage } from './relay-magpie-stats.js'
 // 分时(高峰/低谷)倍率(2026-09-16 立):命中规则时作为倍率链最后一环叠加,无规则 = 1
 import { resolvePeakMultiplier } from './peak-pricing-service.js'
+// 限时活动折扣:与后台展示、公开目录、消费端积分扣费共用同一折扣与成本保底口径
+import { getActivePointsPromotionForModel } from './points-promotion-resolver.js'
+import { applySplitTokenPromotion } from './points-promotion.js'
 // API 订阅窗口配额(2026-09-16 立):订阅用户除 Key 余额外,还受日/周/月窗口额度约束
 import {
   checkSubscriptionWindowQuota,
@@ -1118,6 +1121,7 @@ export async function calculateCost(
 
   let baseInputPricePer1k = 0
   let baseOutputPricePer1k = 0
+  let configBaseUsed = false
   // 计费熔断(F,2026-09-16):定价查询失败且无缓存时标记 unavailable,
   // preDeductQuota 据此抛 BillingUnavailableError,v1 网关返回 503 宁拒不放。
   let source: CalculateCostResult['source'] = pricingDegraded ? 'unavailable' : 'default'
@@ -1158,6 +1162,7 @@ export async function calculateCost(
       baseOutputPricePer1k = resolvedBase.outputBase
       const hasConfigPrice =
         Number(modelRow?.inputPricePer1k ?? 0) > 0 && Number(modelRow?.outputPricePer1k ?? 0) > 0
+      configBaseUsed = hasConfigPrice
       source = hasConfigPrice ? 'model_config' : 'ai_pricing'
     } else {
       baseInputPricePer1k = pricingRow.inputTokenPrice
@@ -1167,7 +1172,35 @@ export async function calculateCost(
   } else if (modelRow) {
     baseInputPricePer1k = Number(modelRow.inputPricePer1k ?? 0)
     baseOutputPricePer1k = Number(modelRow.outputPricePer1k ?? 0)
+    configBaseUsed = baseInputPricePer1k > 0 && baseOutputPricePer1k > 0
     source = 'model_config'
+  }
+
+  // 限时活动折扣(2026-12-26):与后台模型页、公开目录和消费端扣费同源。
+  // 只有真实活动命中的 token 模型打折，折后受成本×1.8 保底；无活动时原价不变。
+  if (billingMode === 'token' && (baseInputPricePer1k > 0 || baseOutputPricePer1k > 0)) {
+    const promo = await getActivePointsPromotionForModel(dbModelId)
+    if (promo && promo.discountMultiplier < 1) {
+      const costIn = nonNegativeNumber(modelRow?.costInputPricePer1k)
+      const costOut = nonNegativeNumber(modelRow?.costOutputPricePer1k)
+      const hasConfigCost =
+        configBaseUsed &&
+        costIn !== null &&
+        costOut !== null &&
+        (costIn > 0 || costOut > 0)
+      const promoted = applySplitTokenPromotion(
+        {
+          inputPointsPer1k: baseInputPricePer1k,
+          outputPointsPer1k: baseOutputPricePer1k,
+          inputCostPer1k: costIn ?? 0,
+          outputCostPer1k: costOut ?? 0,
+          costBasis: hasConfigCost ? 'config' : 'points_3x',
+        },
+        promo.discountMultiplier,
+      )
+      baseInputPricePer1k = promoted.inputPointsPer1k
+      baseOutputPricePer1k = promoted.outputPointsPer1k
+    }
   }
 
   // ── 动态成本计费(2026-11-14 立;2026-11-26 收口)──
