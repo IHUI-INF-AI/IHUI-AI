@@ -82,6 +82,15 @@
       "empty": "Current session is empty; nothing to copy",
       "done": "Copied to new session: {id} ({count} messages); current session unchanged"
     },
+    "name": {
+      "menu": "Name the current session (visible in /sessions list and after resume)",
+      "usage": "/name <name>",
+      "noSession": "No current session to name",
+      "tooLong": "Session name is too long (maximum {max} characters)",
+      "done": "Session named: {name}",
+      "show": "Current session name: {name}",
+      "unnamed": "Current session has no name yet (use /name <name>)"
+    },
     "export": {
       "menu": "Export the current session snapshot (Markdown / HTML / JSON, offline-readable locally)",
       "usage": "/export [markdown|html|json]",

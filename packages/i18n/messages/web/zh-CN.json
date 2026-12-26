@@ -33,6 +33,10 @@
     "prevPageAriaLabel": "上一页",
     "pageAriaLabel": "第 {page} 页",
     "nextPageAriaLabel": "下一页"
+,
+    "prevPage": "上一页"
+,
+    "nextPage": "下一页"
   },
   "onboarding": {
     "capabilityMarket": "能力市场",
@@ -24977,6 +24981,8 @@
       "memberLoadFailed": "成员加载失败",
       "loadingMembers": "加载成员中...",
       "retry": "重试"
+,
+      "confirmRemoveMember": "确定要将该成员移出群组吗？"
     },
     "letters": {
       "delete": "删除",
@@ -24997,6 +25003,8 @@
       "sendFailed": "私信发送失败",
       "deleteSuccess": "已删除私信",
       "deleteFailed": "删除私信失败，请稍后重试"
+,
+      "loadOlder": "加载更早的消息"
     },
     "live": {
       "allCategories": "全部分类",
@@ -32077,6 +32085,8 @@
       "rescheduled": "已改期到 {time}",
       "cancelPrompt": "确认取消这条任务的排期？取消后不会发布。",
       "cancelled": "已取消"
+,
+      "loadFailed": "加载发布历史失败，请稍后重试"
     },
     "new": {
       "clearAll": "清空",

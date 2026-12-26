@@ -33,6 +33,10 @@
     "prevPageAriaLabel": "Previous page",
     "pageAriaLabel": "Page {page}",
     "nextPageAriaLabel": "Next page"
+,
+    "prevPage": "Previous page"
+,
+    "nextPage": "Next page"
   },
   "onboarding": {
     "capabilityMarket": "Capability Market",
@@ -24962,6 +24966,8 @@
       "memberLoadFailed": "Failed to load members",
       "loadingMembers": "Loading members...",
       "retry": "Retry"
+,
+      "confirmRemoveMember": "Remove this member from the group?"
     },
     "letters": {
       "delete": "Delete",
@@ -24982,6 +24988,8 @@
       "sendFailed": "Failed to send the message",
       "deleteSuccess": "Message deleted",
       "deleteFailed": "Failed to delete the message. Please try again."
+,
+      "loadOlder": "Load older messages"
     },
     "live": {
       "allCategories": "All categories",
@@ -32062,6 +32070,8 @@
       "rescheduled": "Rescheduled to {time}",
       "cancelPrompt": "Cancel this scheduled task? It will not be published.",
       "cancelled": "Cancelled"
+,
+      "loadFailed": "Failed to load publish history. Please try again later."
     },
     "new": {
       "clearAll": "Clear All",
