@@ -42,6 +42,7 @@ export function PayLogFilter({
         </Link>
       </Button>
       <Input
+        aria-label={t('filterPayId')}
         placeholder={t('filterPayId')}
         value={q.payId}
         inputMode="numeric"
@@ -49,12 +50,14 @@ export function PayLogFilter({
         className={inputCls}
       />
       <Input
+        aria-label={t('filterAction')}
         placeholder={t('filterAction')}
         value={q.action}
         onChange={(e) => onQChange({ action: e.target.value })}
         className={inputCls}
       />
       <Input
+        aria-label={t('filterDetail')}
         placeholder={t('filterDetail')}
         value={q.detail}
         onChange={(e) => onQChange({ detail: e.target.value })}
