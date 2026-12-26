@@ -5,19 +5,19 @@
 'use client'
 
 import * as React from 'react'
-import { SIDEBAR_KEY } from '@/lib/sidebar-preference'
+import { readStoredSidebarCollapsed, writeSidebarCollapsed } from '@/lib/sidebar-preference'
 
-/** 读取/保存侧边栏折叠偏好，挂载时同步本地已存状态。 */
+/** 读取/保存侧边栏折叠偏好(读写唯一出口 = @/lib/sidebar-preference:localStorage + cookie 双写,SSR 可见),挂载时同步本地已存状态。 */
 export function useSidebarCollapsed() {
   const [collapsed, setCollapsedState] = React.useState(false)
 
   React.useEffect(() => {
-    setCollapsedState(localStorage.getItem(SIDEBAR_KEY) === 'true')
+    setCollapsedState(readStoredSidebarCollapsed() ?? false)
   }, [])
 
   const setCollapsed = React.useCallback((value: boolean) => {
     setCollapsedState(value)
-    localStorage.setItem(SIDEBAR_KEY, String(value))
+    writeSidebarCollapsed(value)
   }, [])
 
   return [collapsed, setCollapsed] as const

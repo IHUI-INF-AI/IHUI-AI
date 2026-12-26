@@ -12,6 +12,7 @@ import {
   isSupportedLocale,
   type LocaleCode,
 } from '@/lib/locale-cookie'
+import { SIDEBAR_KEY, parseSidebarCollapsed } from '@/lib/sidebar-preference'
 import { SITE_ORIGIN } from '@/lib/site-origin'
 import { SW_SKIP_HOST_PATTERN } from '@/lib/sw-register-gate'
 // 全端直连/代理自动决策启动脚本(单一真相源 = @/lib/direct-route；边缘注入副本须与它逐字等价，守卫见 direct-route.test.ts)。
@@ -287,6 +288,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const isStaticExport = process.env.EXPORT_STATIC === 'true' || process.env.GITHUB_PAGES === 'true'
   const cookieStore = isStaticExport ? null : await cookies()
   const cookieLocale = cookieStore?.get(LOCALE_COOKIE)?.value
+  // 2026-12-27 侧栏折叠根治(服务端首屏):折叠偏好除 localStorage 外同步写入同名 cookie,
+  // 这里在服务端读出后传给 GlobalShell → Sidebar 作为 useState 初值,SSR HTML 直接按折叠态输出
+  // (首字节即折叠,不再依赖水合前 CSS 模拟);无 cookie 的旧用户由内联脚本迁移 + 兜底样式兜住首访。
+  const initialSidebarCollapsed =
+    parseSidebarCollapsed(cookieStore?.get(SIDEBAR_KEY)?.value) ?? false
   // 2026-12-11:/en 独立英文路由组优先于 cookie —— 英文页 URL 不该因为残留中文 cookie
   // 就把 <html lang> 渲染成 zh-CN(SEO 与读屏都按 lang 判语种)。x-pathname 由 proxy.ts 注入。
   const pathHeaders = isStaticExport ? null : await headers()
@@ -371,11 +377,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
              GlobalShell useEffect 会运行时同步此变量(跟随用户拖拽/关闭面板)。
              2026-12-22 用户定档:默认宽度 = 最小宽度 = 400,兜底 400px(占用 406px);
              只恢复 version>=7 且落在 [400,720] 的值,旧版本残留(如旧默认 480)一律回 400 防回退。
-          2.1 侧栏折叠预水合兜底(2026-12-27 李总截图根治):存过 sidebar-collapsed=true 时,
-             除把 --sidebar-width 压成折叠宽外,还同步给 <html> 打 data-sidebar-prehydrate-collapsed='true',
-             globals.css 在 React 水合前按「折叠条」渲染 SSR 展开态侧栏(隐藏展开专属文字/按钮、
-             nav 只留首图标、触发器居中),杜绝展开态内容溢出 60px 盒压住 AI 面板;Sidebar 恢复
-             collapsed state 后立即 removeAttribute 撤除。
+          2.1 侧栏折叠双保险(2026-12-27 李总截图根治 → 底层服务端首屏根治):
+             · 根治层:折叠偏好双写同名 cookie,RootLayout 服务端读出后经 GlobalShell 传给 Sidebar
+               作为 useState 初值 —— 带 cookie 的请求 SSR HTML 本身就是折叠态(首字节即折叠)。
+             · 迁移/兜底层:老用户只有 localStorage 没有 cookie 时,本脚本读 localStorage 回写 cookie
+               (下一次请求即走根治层),并在存过 sidebar-collapsed=true 的把 --sidebar-width 压成
+               折叠宽 + 给 <html> 打 data-sidebar-prehydrate-collapsed='true',让 globals.css 在
+               React 水合前按折叠条渲染这份 SSR 展开态(不溢出压住 AI 面板);Sidebar 提交折叠态后
+               立即 removeAttribute 撤除。cookie 优先于 localStorage(与 SSR 所用口径一致)。
           3. 桌面深色兜底:Tauri 且无显式 theme 偏好时首屏加 dark,避免闪白。
              2026-11-24 修订:AI 面板宽度命中原本 `return` 提前退出 IIFE,会跳过第 3 项
              主题初始化(存过面板宽度的 Tauri 用户首屏闪白)。改用 panelWidthRestored 标志位,
@@ -391,7 +400,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: `(function(){var d=document.documentElement;var panelWidthRestored=false;d.style.setProperty('--z-base','1');d.style.setProperty('--z-sticky','990');d.style.setProperty('--z-modal','2000');d.style.setProperty('--z-popover','2001');d.style.setProperty('--z-notification','9999');d.style.setProperty('--z-max','10003');d.style.setProperty('--z-0','0');d.style.setProperty('--z-header','100');d.style.setProperty('--z-dropdown','1000');d.style.setProperty('--z-overlay','1000');d.style.setProperty('--z-loading','10000');try{var sw=localStorage.getItem('sidebar-width');if(sw){var sn=parseInt(sw,10);if(sn>=${rnGeometry.drawerWidth}&&sn<=${rnGeometry.sidebarMaxWidth}){d.style.setProperty('--sidebar-width',sn+'px');}else{d.style.setProperty('--sidebar-width','${rnGeometry.drawerWidth}px');}}else{d.style.setProperty('--sidebar-width','${rnGeometry.drawerWidth}px');}}catch(e){d.style.setProperty('--sidebar-width','${rnGeometry.drawerWidth}px');}try{if(localStorage.getItem('sidebar-collapsed')==='true'){d.style.setProperty('--sidebar-width','${rnGeometry.sidebarCollapsedWidth}px');d.setAttribute('data-sidebar-prehydrate-collapsed','true');}}catch(e){}try{var raw=localStorage.getItem('ihui-ai-panel');if(raw){var p=JSON.parse(raw);var w=p&&p.state&&p.state.width;if(p&&p.version>=7&&typeof w==='number'&&w>=400&&w<=720){d.style.setProperty('--ai-panel-width',w+'px');d.style.setProperty('--ai-panel-occupy',(w+6)+'px');panelWidthRestored=true;}}}catch(e){}if(!panelWidthRestored){d.style.setProperty('--ai-panel-width','400px');d.style.setProperty('--ai-panel-occupy','406px');}try{var stored=localStorage.getItem('theme');if(stored!=='light'&&stored!=='dark'){var isTauri=('__TAURI_INTERNALS__' in window)||('__TAURI__' in window);if(isTauri){d.classList.add('dark');d.style.colorScheme='dark';}}}catch(e){}try{var _lr=localStorage.getItem('ihui-language');var _lc=_lr?(JSON.parse(_lr).state||{}).locale:null;if(!_lc){var _cm=document.cookie.match(/(?:^|;\\s*)locale=([^;]+)/);if(_cm)_lc=decodeURIComponent(_cm[1]);}if(_lc&&String(_lc).indexOf('zh')!==0){d.setAttribute('data-i18n-pending','1');setTimeout(function(){d.removeAttribute('data-i18n-pending');},4000);}}catch(e){}try{var _n=0,_t=setInterval(function(){try{var b=window.$RB;if(b&&b.length>=2){if(typeof window.$RT!=='number'){window.$RT=performance.now();}if(typeof window.$RV==='function'){window.$RV(b);}}}catch(e){}if(++_n>400){clearInterval(_t);}},50);}catch(e){}})();`,
+            __html: `(function(){var d=document.documentElement;var panelWidthRestored=false;d.style.setProperty('--z-base','1');d.style.setProperty('--z-sticky','990');d.style.setProperty('--z-modal','2000');d.style.setProperty('--z-popover','2001');d.style.setProperty('--z-notification','9999');d.style.setProperty('--z-max','10003');d.style.setProperty('--z-0','0');d.style.setProperty('--z-header','100');d.style.setProperty('--z-dropdown','1000');d.style.setProperty('--z-overlay','1000');d.style.setProperty('--z-loading','10000');try{var sw=localStorage.getItem('sidebar-width');if(sw){var sn=parseInt(sw,10);if(sn>=${rnGeometry.drawerWidth}&&sn<=${rnGeometry.sidebarMaxWidth}){d.style.setProperty('--sidebar-width',sn+'px');}else{d.style.setProperty('--sidebar-width','${rnGeometry.drawerWidth}px');}}else{d.style.setProperty('--sidebar-width','${rnGeometry.drawerWidth}px');}}catch(e){d.style.setProperty('--sidebar-width','${rnGeometry.drawerWidth}px');}try{var _sl=null;try{_sl=localStorage.getItem('sidebar-collapsed');}catch(e2){}var _sc=null;var _sm=document.cookie.match(/(?:^|;\\s*)sidebar-collapsed=(true|false)/);if(_sm)_sc=_sm[1];if(_sc===null&&(_sl==='true'||_sl==='false')){try{document.cookie='sidebar-collapsed='+_sl+'; path=/; max-age=31536000; SameSite=Lax';}catch(e2){}}else if(_sc!==null&&_sc!==_sl){try{localStorage.setItem('sidebar-collapsed',_sc);}catch(e2){}}if(_sc==='true'||(_sc===null&&_sl==='true')){d.style.setProperty('--sidebar-width','${rnGeometry.sidebarCollapsedWidth}px');d.setAttribute('data-sidebar-prehydrate-collapsed','true');}}catch(e){}try{var raw=localStorage.getItem('ihui-ai-panel');if(raw){var p=JSON.parse(raw);var w=p&&p.state&&p.state.width;if(p&&p.version>=7&&typeof w==='number'&&w>=400&&w<=720){d.style.setProperty('--ai-panel-width',w+'px');d.style.setProperty('--ai-panel-occupy',(w+6)+'px');panelWidthRestored=true;}}}catch(e){}if(!panelWidthRestored){d.style.setProperty('--ai-panel-width','400px');d.style.setProperty('--ai-panel-occupy','406px');}try{var stored=localStorage.getItem('theme');if(stored!=='light'&&stored!=='dark'){var isTauri=('__TAURI_INTERNALS__' in window)||('__TAURI__' in window);if(isTauri){d.classList.add('dark');d.style.colorScheme='dark';}}}catch(e){}try{var _lr=localStorage.getItem('ihui-language');var _lc=_lr?(JSON.parse(_lr).state||{}).locale:null;if(!_lc){var _cm=document.cookie.match(/(?:^|;\\s*)locale=([^;]+)/);if(_cm)_lc=decodeURIComponent(_cm[1]);}if(_lc&&String(_lc).indexOf('zh')!==0){d.setAttribute('data-i18n-pending','1');setTimeout(function(){d.removeAttribute('data-i18n-pending');},4000);}}catch(e){}try{var _n=0,_t=setInterval(function(){try{var b=window.$RB;if(b&&b.length>=2){if(typeof window.$RT!=='number'){window.$RT=performance.now();}if(typeof window.$RV==='function'){window.$RV(b);}}}catch(e){}if(++_n>400){clearInterval(_t);}},50);}catch(e){}})();`,
           }}
         />
         {/*
@@ -736,7 +745,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                       initialEffective={effectiveDisplayCurrency}
                       initialRates={initialFxRates}
                     >
-                      <GlobalShell>
+                      <GlobalShell initialSidebarCollapsed={initialSidebarCollapsed}>
                         <MobileLoginGate>{children}</MobileLoginGate>
                       </GlobalShell>
                     </CurrencyRuntime>

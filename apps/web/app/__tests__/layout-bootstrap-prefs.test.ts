@@ -34,9 +34,12 @@ function runBoot(
     tauri?: boolean
     sidebarCollapsed?: boolean
     sidebarWidth?: number
+    /** 2026-12-27:模拟服务端可见的折叠 cookie(与 localStorage 同键同名)。 */
+    cookieCollapsed?: boolean
   } = {},
 ): void {
   window.localStorage.clear()
+  document.cookie = 'sidebar-collapsed=; path=/; max-age=0'
   delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
   delete (window as unknown as Record<string, unknown>).__TAURI__
   document.documentElement.className = ''
@@ -54,6 +57,9 @@ function runBoot(
   if (opts.theme !== undefined) window.localStorage.setItem('theme', opts.theme)
   if (opts.sidebarCollapsed !== undefined) {
     window.localStorage.setItem('sidebar-collapsed', String(opts.sidebarCollapsed))
+  }
+  if (opts.cookieCollapsed !== undefined) {
+    document.cookie = `sidebar-collapsed=${opts.cookieCollapsed}; path=/`
   }
   if (opts.sidebarWidth !== undefined) {
     window.localStorage.setItem('sidebar-width', String(opts.sidebarWidth))
@@ -132,5 +138,23 @@ describe('首屏 boot 偏好快照完整性', () => {
     runBoot()
     expect(document.documentElement.hasAttribute('data-sidebar-prehydrate-collapsed')).toBe(false)
     expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('160px')
+  })
+
+  it('只有 localStorage 的老用户:内联脚本把折叠偏好回写为 cookie(下一次请求 SSR 直接出折叠态)', () => {
+    runBoot({ sidebarCollapsed: true, sidebarWidth: 180 })
+    expect(document.cookie).toContain('sidebar-collapsed=true')
+  })
+
+  it('只有折叠 cookie、localStorage 为空(新设备/清过存储):按 cookie 压窄并回填 localStorage', () => {
+    runBoot({ cookieCollapsed: true })
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('60px')
+    expect(document.documentElement.getAttribute('data-sidebar-prehydrate-collapsed')).toBe('true')
+    expect(window.localStorage.getItem('sidebar-collapsed')).toBe('true')
+  })
+
+  it('cookie 与 localStorage 冲突时以 cookie 为准(与 SSR 渲染口径一致,首屏不闪回)', () => {
+    runBoot({ cookieCollapsed: true, sidebarCollapsed: false })
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('60px')
+    expect(window.localStorage.getItem('sidebar-collapsed')).toBe('true')
   })
 })

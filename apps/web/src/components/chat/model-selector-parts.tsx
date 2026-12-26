@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import dynamic from 'next/dynamic'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { ChevronDown, Lock, TriangleAlert } from 'lucide-react'
 import { Button, Badge } from '@ihui/ui-react'
@@ -14,7 +13,6 @@ import { cn } from '@/lib/utils'
 import { inferPointsMultiplierFromRules } from '@ihui/shared'
 import { Tooltip } from '@/components/feedback'
 import { type ProviderHealth } from '@/lib/models-api'
-import type { BrandIconProps } from '@/components/ai/brand-icon'
 import { publicModelLabel } from '@ihui/shared/model-vendor'
 import { groupModelPickerOptionsByPlatform } from '@ihui/shared/chat/model-picker'
 import { getExactModelContextCapacity, normalizeContextLength } from '@/lib/model-context-capacity'
@@ -51,39 +49,13 @@ export function unusableReasonOf(opt: ModelOption): 'quota' | 'auth' | 'offline'
 }
 
 /**
- * 厂商图标的懒加载边界(与 ai-side-panel.helpers.tsx 同口径):
- * 只用 next/dynamic({ ssr: false }) —— 服务端直接给同尺寸占位,不抛挂起 Promise。
- * 2026-12-20 首屏 0ms 显示根治:此前用 React.lazy,面板展开态 SSR 渲染 ModelSelector 时
- * 挂起会把整个 AISidePanel 所在 Suspense 边界推成 hidden 补流段,首屏只能先看到骨架,
- * 必须等客户端 JS 执行 $RC/$RV 才出现真实面板。
+ * 厂商图标的懒加载边界(全站唯一实现 = brand-icon-deferred.tsx,2026-12-27 收敛重复):
+ * 旧实现在 chat 侧还留着一份 bg-muted 空方块占位;现统一 re-export 那份直出真实品牌图、
+ * 同尺寸不跳动的实现,避免 AI 面板与模型选择器出现两套占位口径。
  */
-const BrandIconLoading = () => (
-  <span aria-hidden className="inline-block size-4 shrink-0 rounded bg-muted" />
-)
+import { BrandIconDeferred, BrandIconLazy } from '@/components/ai/brand-icon-deferred'
 
-export const BrandIconLazy = dynamic(
-  () => import('@/components/ai/brand-icon').then((m) => m.BrandIcon),
-  {
-    ssr: false,
-    loading: BrandIconLoading,
-  },
-)
-
-export function BrandIconDeferred({ size = 16, className, ...rest }: BrandIconProps) {
-  return (
-    <React.Suspense
-      fallback={
-        <span
-          aria-hidden
-          className={cn('inline-block shrink-0 rounded bg-muted', className)}
-          style={{ width: size, height: size }}
-        />
-      }
-    >
-      <BrandIconLazy size={size} className={className} {...rest} />
-    </React.Suspense>
-  )
-}
+export { BrandIconDeferred, BrandIconLazy }
 
 /** 自动模式(value='auto'):后端根据任务类型自动选择最优模型
  * 2026-07-30 用户反馈"智能路由"措辞太复杂,简化为"自动"

@@ -3080,7 +3080,8 @@
           "sortOrderInvalid": "Sort order must be a non-negative whole number",
           "videoUrlLabel": "Video URL (optional)",
           "videoUrlTooLong": "Video URL cannot exceed 512 characters",
-          "retry": "Retry"
+          "retry": "Retry",
+          "lessonsLoadFailed": "Failed to load courses"
         },
         "index": {
           "allStages": "All Stages",

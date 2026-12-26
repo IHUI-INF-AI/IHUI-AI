@@ -63,6 +63,7 @@ export function PaymentRecordDialog({ open, onClose }: Props) {
       }
       return { list: all }
     },
+    retry: false,
   })
   const roster = rosterQuery.data?.list ?? []
 
@@ -148,9 +149,24 @@ export function PaymentRecordDialog({ open, onClose }: Props) {
               </SelectContent>
             </Select>
             {rosterQuery.isLoading && (
-              <p className="text-body text-muted-foreground">{t('loading')}</p>
+              <p role="status" className="text-body text-muted-foreground">
+                {t('loading')}
+              </p>
             )}
-            {!rosterQuery.isLoading && roster.length === 0 && (
+            {rosterQuery.error && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="form-error">{t('loadFailed')}</span>
+                <Button
+                  type="button"
+                  variant="tertiary"
+                  size="sm"
+                  onClick={() => void rosterQuery.refetch()}
+                >
+                  {t('retry')}
+                </Button>
+              </div>
+            )}
+            {!rosterQuery.isLoading && !rosterQuery.error && roster.length === 0 && (
               <p className="text-body text-muted-foreground">{t('emptyRoster')}</p>
             )}
           </div>
