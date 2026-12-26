@@ -19,6 +19,8 @@ export const EMPTY: CForm = {
 export const PAGE_SIZE = 10
 export const PERM = 'course:categorydictionary:'
 export const API = '/api/admin/category-dictionary'
+/** 列表与导出走专用只读端点；POST/PUT/DELETE 仍在 API 根路径 */
+export const LIST_API = `${API}/list`
 
 export const EXPORT_COLS: ExportColumn[] = [
   { key: 'id', title: 'ID' },

@@ -14,10 +14,10 @@ import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
-import { exportFromApi } from '@/lib/export-utils'
+import { exportAllFromApi } from '@/lib/export-utils'
 import { useBatchMutation } from '@/hooks/use-batch-mutation'
 
-import { EMPTY, PAGE_SIZE, API, EXPORT_COLS } from './helpers'
+import { EMPTY, PAGE_SIZE, API, LIST_API, EXPORT_COLS } from './helpers'
 import type { Category, CForm } from './types'
 import { CategoryFilter } from './CategoryFilter'
 import { CategoryTable } from './CategoryTable'
@@ -37,10 +37,10 @@ export default function EduCourseCategoriesPage() {
   const [form, setForm] = React.useState<CForm>(EMPTY)
   const [err, setErr] = React.useState<string | null>(null)
 
-  const params = { page, pageSize: PAGE_SIZE, ...q }
+  const params = { page, pageSize: PAGE_SIZE, showAll: '1', ...q }
   const { data, isLoading, error } = useQuery({
     queryKey: ['edu', 'category-dictionary', params],
-    queryFn: () => eduApi<PageData<Category>>(`${API}${buildQs(params)}`),
+    queryFn: () => eduApi<PageData<Category>>(`${LIST_API}${buildQs(params)}`),
   })
   const saveMut = useMutation({
     mutationFn: () => {
@@ -112,12 +112,9 @@ export default function EduCourseCategoriesPage() {
     saveMut.mutate()
   }
   function handleExport() {
-    exportFromApi(
-      `${API}${buildQs({ ...q, pageSize: 10000 })}`,
-      `categoryDictionary_${Date.now()}`,
-      EXPORT_COLS,
-      t,
-    ).then((ok) => toast[ok ? 'success' : 'error'](ok ? t('exportSuccess') : t('exportFailed')))
+    exportAllFromApi(LIST_API, `categoryDictionary_${Date.now()}`, EXPORT_COLS, t, {
+      params: { showAll: '1', ...q },
+    }).then((ok) => toast[ok ? 'success' : 'error'](ok ? t('exportSuccess') : t('exportFailed')))
   }
 
   const total = data?.total ?? 0

@@ -46,18 +46,27 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
   // ========== 课程视频 CRUD (10端点) ==========
   // 视频列表
   fastify.get('/videos', async (request) => {
-    const { courseId, page, pageSize, status, keyword } = z
+    const { courseId, page, pageSize, status, keyword, title, stage, label, creator } = z
       .object({
         ...pageQuery,
         courseId: z.coerce.number().optional(),
         status: z.coerce.number().optional(),
         keyword: z.string().optional(),
+        title: z.string().optional(),
+        stage: z.string().optional(),
+        label: z.string().optional(),
+        creator: z.string().optional(),
       })
       .parse(request.query)
     const conditions = []
     if (courseId) conditions.push(eq(zhsCourseVideo.courseId, Number(courseId)))
     if (status !== undefined) conditions.push(eq(zhsCourseVideo.status, Number(status)))
-    if (keyword) conditions.push(sql`${zhsCourseVideo.title} ILIKE ${`%${keyword}%`}`)
+    const titleKeyword = title || keyword
+    if (titleKeyword)
+      conditions.push(sql`${zhsCourseVideo.title} ILIKE ${`%${titleKeyword}%`}`)
+    if (stage) conditions.push(eq(zhsCourseVideo.stage, stage))
+    if (label) conditions.push(sql`${zhsCourseVideo.label} ILIKE ${`%${label}%`}`)
+    if (creator) conditions.push(sql`${zhsCourseVideo.creator} ILIKE ${`%${creator}%`}`)
     const where = conditions.length ? and(...conditions) : sql`TRUE`
     const list = await db
       .select()
@@ -110,20 +119,24 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
   fastify.post('/videos/create', async (request, reply) => {
     const body = z
       .object({
-        courseId: z.number().int(),
-        videoPath: z.string().min(1),
+        courseId: z.number().int().default(0),
+        videoPath: z.string().default(''),
         title: z.string().max(200).optional(),
-        subtitle: z.string().optional(),
-        content: z.string().optional(),
-        binding: z.string().optional(),
-        duration: z.number().int().optional(),
-        adjunctUrl: z.string().optional(),
+        subtitle: z.string().nullable().optional(),
+        content: z.string().nullable().optional(),
+        remark: z.string().nullable().optional(),
+        binding: z.string().nullable().optional(),
+        duration: z.number().int().nullable().optional(),
+        adjunctUrl: z.string().nullable().optional(),
         isPay: z.number().int().default(0),
-        amount: z.number().optional(),
+        amount: z.number().nullable().optional(),
         sort: z.number().int().default(0),
-        creator: z.string().optional(),
-        lecturer: z.string().optional(),
-        label: z.string().optional(),
+        status: z.number().int().optional(),
+        auditStatus: z.number().int().optional(),
+        stage: z.union([z.string(), z.number()]).transform(String).nullable().optional(),
+        creator: z.string().nullable().optional(),
+        lecturer: z.string().nullable().optional(),
+        label: z.string().nullable().optional(),
       })
       .parse(request.body)
     const [created] = await db
@@ -134,12 +147,16 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
         title: body.title,
         subtitle: body.subtitle,
         content: body.content,
+        remark: body.remark,
         binding: body.binding,
         duration: body.duration,
         adjunctUrl: body.adjunctUrl,
         isPay: body.isPay,
-        amount: body.amount === undefined ? undefined : toYuanDecimal(body.amount),
+        amount: body.amount === undefined || body.amount === null ? body.amount : toYuanDecimal(body.amount),
         sort: body.sort,
+        status: body.status,
+        auditStatus: body.auditStatus,
+        stage: body.stage,
         creator: body.creator,
         lecturer: body.lecturer,
         label: body.label,
@@ -177,19 +194,22 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
     const body = z
       .object({
         title: z.string().max(200).optional(),
-        subtitle: z.string().optional(),
-        content: z.string().optional(),
-        remark: z.string().optional(),
+        subtitle: z.string().nullable().optional(),
+        content: z.string().nullable().optional(),
+        remark: z.string().nullable().optional(),
         videoPath: z.string().optional(),
-        binding: z.string().optional(),
-        duration: z.number().int().optional(),
-        adjunctUrl: z.string().optional(),
+        binding: z.string().nullable().optional(),
+        duration: z.number().int().nullable().optional(),
+        adjunctUrl: z.string().nullable().optional(),
         isPay: z.number().int().optional(),
-        amount: z.number().optional(),
+        amount: z.number().nullable().optional(),
         status: z.number().int().optional(),
         sort: z.number().int().optional(),
-        lecturer: z.string().optional(),
-        label: z.string().optional(),
+        lecturer: z.string().nullable().optional(),
+        label: z.string().nullable().optional(),
+        creator: z.string().nullable().optional(),
+        stage: z.union([z.string(), z.number()]).transform(String).nullable().optional(),
+        auditStatus: z.number().int().optional(),
       })
       .parse(request.body)
     const [updated] = await db
@@ -204,11 +224,16 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
         ...(body.duration !== undefined && { duration: body.duration }),
         ...(body.adjunctUrl !== undefined && { adjunctUrl: body.adjunctUrl }),
         ...(body.isPay !== undefined && { isPay: body.isPay }),
-        ...(body.amount !== undefined && { amount: toYuanDecimal(body.amount) }),
+        ...(body.amount !== undefined && {
+          amount: body.amount === null ? null : toYuanDecimal(body.amount),
+        }),
         ...(body.status !== undefined && { status: body.status }),
         ...(body.sort !== undefined && { sort: body.sort }),
         ...(body.lecturer !== undefined && { lecturer: body.lecturer }),
         ...(body.label !== undefined && { label: body.label }),
+        ...(body.creator !== undefined && { creator: body.creator }),
+        ...(body.stage !== undefined && { stage: body.stage }),
+        ...(body.auditStatus !== undefined && { auditStatus: body.auditStatus }),
         updatedAt: new Date(),
       })
       .where(eq(zhsCourseVideo.id, Number(video_id)))
@@ -256,20 +281,24 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
   fastify.post('/videos', async (request, reply) => {
     const body = z
       .object({
-        courseId: z.number().int(),
-        videoPath: z.string().min(1),
+        courseId: z.number().int().default(0),
+        videoPath: z.string().default(''),
         title: z.string().max(200).optional(),
-        subtitle: z.string().optional(),
-        content: z.string().optional(),
-        binding: z.string().optional(),
-        duration: z.number().int().optional(),
-        adjunctUrl: z.string().optional(),
+        subtitle: z.string().nullable().optional(),
+        content: z.string().nullable().optional(),
+        remark: z.string().nullable().optional(),
+        binding: z.string().nullable().optional(),
+        duration: z.number().int().nullable().optional(),
+        adjunctUrl: z.string().nullable().optional(),
         isPay: z.number().int().default(0),
-        amount: z.number().optional(),
+        amount: z.number().nullable().optional(),
         sort: z.number().int().default(0),
-        creator: z.string().optional(),
-        lecturer: z.string().optional(),
-        label: z.string().optional(),
+        status: z.number().int().optional(),
+        auditStatus: z.number().int().optional(),
+        stage: z.union([z.string(), z.number()]).transform(String).nullable().optional(),
+        creator: z.string().nullable().optional(),
+        lecturer: z.string().nullable().optional(),
+        label: z.string().nullable().optional(),
       })
       .parse(request.body)
     const [created] = await db
@@ -280,12 +309,16 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
         title: body.title,
         subtitle: body.subtitle,
         content: body.content,
+        remark: body.remark,
         binding: body.binding,
         duration: body.duration,
         adjunctUrl: body.adjunctUrl,
         isPay: body.isPay,
-        amount: body.amount === undefined ? undefined : toYuanDecimal(body.amount),
+        amount: body.amount === undefined || body.amount === null ? body.amount : toYuanDecimal(body.amount),
         sort: body.sort,
+        status: body.status,
+        auditStatus: body.auditStatus,
+        stage: body.stage,
         creator: body.creator,
         lecturer: body.lecturer,
         label: body.label,
@@ -548,7 +581,16 @@ export const zhsLegacyRoutes: FastifyPluginAsync = async (fastify: FastifyInstan
       .orderBy(desc(zhsCoursePayLog.createdAt))
       .limit(Number(pageSize))
       .offset((Number(page) - 1) * Number(pageSize))
-    return { list, page: Number(page), pageSize: Number(pageSize) }
+    const total = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(zhsCoursePayLog)
+      .where(where)
+    return {
+      list,
+      total: total[0]?.count ?? 0,
+      page: Number(page),
+      pageSize: Number(pageSize),
+    }
   })
 
   // 创建支付日志

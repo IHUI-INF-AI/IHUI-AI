@@ -59,4 +59,52 @@ export async function exportFromApi(
   exportToExcel(filename, columns, res.data.list ?? [], t)
   return true
 }
+
+export interface ExportAllOptions {
+  /** 查询参数名：多数接口用 page，少数遗留接口用 pageNum */
+  pageParam?: 'page' | 'pageNum'
+  /** 每页条数，不得超过后端上限 100（默认 100） */
+  pageSize?: number
+  /** 循环翻页兜底上限，避免后端 total 异常时无限请求（默认 50 页） */
+  maxPages?: number
+  /** 固定筛选条件，会与分页参数一起拼到查询串 */
+  params?: Record<string, string | number | undefined | null>
+}
+
+/**
+ * 循环分页拉全后导出，避免用超大 pageSize 被后端上限拒绝或静默截断。
+ * 仅用于返回 `{ list, total? }` 的列表接口；任一页失败返回 false，不导出半截数据。
+ */
+export async function exportAllFromApi(
+  baseUrl: string,
+  filename: string,
+  columns: ExportColumn[],
+  t?: (key: string) => string,
+  options: ExportAllOptions = {},
+): Promise<boolean> {
+  const pageParam = options.pageParam ?? 'page'
+  const pageSize = Math.min(Math.max(1, options.pageSize ?? 100), 100)
+  const maxPages = Math.max(1, options.maxPages ?? 50)
+  const rows: Record<string, unknown>[] = []
+  for (let page = 1; page <= maxPages; page += 1) {
+    const qs = new URLSearchParams()
+    for (const [key, value] of Object.entries(options.params ?? {})) {
+      if (value === undefined || value === null || value === '') continue
+      qs.set(key, String(value))
+    }
+    qs.set(pageParam, String(page))
+    qs.set('pageSize', String(pageSize))
+    const joiner = baseUrl.includes('?') ? '&' : '?'
+    const res = await fetchApi<{ list?: Record<string, unknown>[]; total?: number }>(
+      `${baseUrl}${joiner}${qs.toString()}`,
+    )
+    if (!res.success) return false
+    const list = res.data?.list ?? []
+    rows.push(...list)
+    const total = Number(res.data?.total ?? 0)
+    if (list.length < pageSize || (total > 0 && rows.length >= total)) break
+  }
+  exportToExcel(filename, columns, rows, t)
+  return true
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

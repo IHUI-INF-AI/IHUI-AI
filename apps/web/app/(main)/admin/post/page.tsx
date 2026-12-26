@@ -13,7 +13,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { Briefcase, Plus, Download } from 'lucide-react'
 
-import { exportFromApi } from '@/lib/export-utils'
+import { exportAllFromApi } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { useBatchMutation } from '@/hooks/use-batch-mutation'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -125,11 +125,13 @@ export default function PostPage() {
     saveMut.mutate()
   }
   const handleExport = () =>
-    exportFromApi(
-      `${RESOURCE}?pageSize=9999&${new URLSearchParams(applied as unknown as Record<string, string>)}`,
-      'posts',
-      buildPostExportColumns((k) => t(k)),
-    ).then((ok) => (ok ? toast.success(t('exportSuccess')) : toast.error(t('exportFail'))))
+    exportAllFromApi(RESOURCE, 'posts', buildPostExportColumns((k) => t(k)), undefined, {
+      params: {
+        postCode: applied.postCode,
+        postName: applied.postName,
+        status: applied.status,
+      },
+    }).then((ok) => (ok ? toast.success(t('exportSuccess')) : toast.error(t('exportFail'))))
 
   return (
     <AdminPageContainer>
