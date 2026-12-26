@@ -684,7 +684,7 @@ async function computePageUsageLiveSnapshot(): Promise<PageUsageLiveSnapshot> {
         })
         .from(visitLogs)
         .where(
-          sql`${visitLogs.visitDate} >= to_char(now() - make_interval(days => ${PLATFORM_HISTORY_DAYS}) at time zone 'Asia/Shanghai', 'YYYY-MM-DD') and ${externalOrAdmin}`,
+          sql`${visitLogs.visitDate} >= to_char((now() - make_interval(days => ${PLATFORM_HISTORY_DAYS})) at time zone 'Asia/Shanghai', 'YYYY-MM-DD') and ${externalOrAdmin}`,
         )
         .groupBy(sql`1`)
         .orderBy(sql`count(*) desc`),
