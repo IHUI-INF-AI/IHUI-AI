@@ -65,6 +65,34 @@ describe('飞书 OAuth 换码 v3 协议', () => {
     })
   })
 
+  it('租户配置的 redirectUri 为空串时回退环境回调地址，不向飞书提交空 redirect_uri', async () => {
+    const previous = process.env.FEISHU_REDIRECT_URI
+    process.env.FEISHU_REDIRECT_URI = 'https://bsm.aizhs.top/callback?platform=feishu'
+    try {
+      mocks.upstream.mockResolvedValue(
+        new Response(JSON.stringify({ code: 20003, msg: 'invalid code' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      await expect(
+        getFeishuAccessToken('one-time-code', {
+          appId: 'cli_test_app',
+          appSecret: 'test_secret',
+          redirectUri: '',
+        }),
+      ).rejects.toThrow()
+
+      const [, init] = mocks.upstream.mock.calls[0] as [string, RequestInit]
+      expect(JSON.parse(String(init.body)).redirect_uri).toBe(
+        'https://bsm.aizhs.top/callback?platform=feishu',
+      )
+    } finally {
+      if (previous === undefined) delete process.env.FEISHU_REDIRECT_URI
+      else process.env.FEISHU_REDIRECT_URI = previous
+    }
+  })
+
   it('飞书返回业务错误时抛出带官方错误说明的异常，不静默当成成功', async () => {
     mocks.upstream.mockResolvedValue(
       new Response(

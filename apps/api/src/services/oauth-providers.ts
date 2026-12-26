@@ -731,6 +731,9 @@ export async function getFeishuAccessToken(
   refreshToken?: string
   expiresIn?: number
 }> {
+  // 租户配置可能缺 redirect_uri 或存成空串；空串不是有效回调地址，必须回退环境值。
+  // 旧写法用 `??` 会把空串当成已配置，向飞书提交 `redirect_uri: ""`，真实授权码换 token 失败。
+  const redirectUri = (creds?.redirectUri || env.FEISHU_REDIRECT_URI || '').trim()
   const tokenResp = await oauthFetch(FEISHU_OAUTH_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
@@ -739,9 +742,7 @@ export async function getFeishuAccessToken(
       client_id: creds?.appId ?? env.FEISHU_APP_ID ?? '',
       client_secret: creds?.appSecret ?? env.FEISHU_APP_SECRET ?? '',
       code,
-      ...(creds?.redirectUri || env.FEISHU_REDIRECT_URI
-        ? { redirect_uri: creds?.redirectUri ?? env.FEISHU_REDIRECT_URI ?? '' }
-        : {}),
+      ...(redirectUri ? { redirect_uri: redirectUri } : {}),
     }),
   })
   if (!tokenResp.ok) throw new Error(`Feishu token exchange failed: ${tokenResp.status}`)
