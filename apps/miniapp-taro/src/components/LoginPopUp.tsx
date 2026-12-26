@@ -493,7 +493,7 @@ export default function LoginPopUp({
 
           {/* 网页授权登录(G-957):一行收起入口,点一下由宿主页打开 web 中转页。 */}
           {onWebAuthLogin ? (
-            <View
+            <SharedButton variant="bare" className="justify-start"
               style={{ marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX) }}
               onClick={onWebAuthLogin}
               hoverClass="opacity-60"
@@ -507,7 +507,7 @@ export default function LoginPopUp({
               >
                 {tt('login.webAuthLogin', '网页授权登录')}
               </Text>
-            </View>
+            </SharedButton>
           ) : null}
 
           {/* 账号密码兜底:默认收起成一行文字入口,点开才出字段。 */}

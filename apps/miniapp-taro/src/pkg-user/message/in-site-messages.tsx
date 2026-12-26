@@ -174,11 +174,11 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
       {rows.map((row) => {
         const unread = row.isRead === false
         return (
-          <View
+          <Button variant="bare"
             key={row.id}
             className={`rounded-lg border border-line-container px-[32rpx] py-[24rpx] ${
               unread ? 'bg-primary/5' : 'bg-card'
-            }`}
+            } flex-col items-stretch justify-start`}
             hoverClass="opacity-60"
             onClick={() => {
               // 先开全文(任何已读状态都有反馈),未读再走已读出口
@@ -218,7 +218,7 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
             <Text className="mt-[8rpx] text-label tabular-nums text-muted-foreground">
               {row.createdAt}
             </Text>
-          </View>
+          </Button>
         )
       })}
       {/* 加载更多(spec 同位:hasMore 为假时整块不渲染;loadingMore 期间禁重复触发) */}
