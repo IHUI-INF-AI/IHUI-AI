@@ -72,7 +72,10 @@ export interface FinanceWorkflowInput {
   invoiceCount: number
   inPeriodInvoiceCount: number
   bankStatementCount: number
+  inPeriodBankStatementCount?: number
   voucherCount: number
+  inPeriodVoucherCount?: number
+  draftVoucherCount?: number
   returnStatusCounts?: {
     draft: number
     submitted: number
@@ -122,7 +125,10 @@ export interface FinanceWorkflowView {
     invoiceCount: number
     inPeriodInvoiceCount: number
     bankStatementCount: number
+    inPeriodBankStatementCount: number
     voucherCount: number
+    inPeriodVoucherCount: number
+    draftVoucherCount: number
   }
   insights: string[]
   steps: FinanceWorkflowStep[]
@@ -202,13 +208,24 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
   const invoiceCount = nonNegativeInt(input.invoiceCount)
   const inPeriodInvoiceCount = nonNegativeInt(input.inPeriodInvoiceCount)
   const bankStatementCount = nonNegativeInt(input.bankStatementCount)
+  const inPeriodBankStatementCount =
+    input.inPeriodBankStatementCount === undefined
+      ? bankStatementCount
+      : nonNegativeInt(input.inPeriodBankStatementCount)
   const voucherCount = nonNegativeInt(input.voucherCount)
+  const inPeriodVoucherCount =
+    input.inPeriodVoucherCount === undefined
+      ? voucherCount
+      : nonNegativeInt(input.inPeriodVoucherCount)
+  const draftVoucherCount = nonNegativeInt(input.draftVoucherCount)
 
   const hasProfile = Boolean(input.client.taxNo) && activeProfiles.length > 0
   const hasLedger = Boolean(selectedLedger)
-  const hasBank = bankStatementCount > 0
-  const hasInvoice = invoiceCount > 0
-  const hasVoucher = voucherCount > 0
+  // 各步骤的“已完成”一律按本会计期间判断，历史期间的票据/流水/凭证不能冒充本期已办。
+  const hasBank = inPeriodBankStatementCount > 0
+  const hasInvoice = inPeriodInvoiceCount > 0
+  const hasVoucher = inPeriodVoucherCount > 0
+  const hasPendingDraftVoucher = hasVoucher && draftVoucherCount > 0
 
   let payDescription: string
   if (paymentReadyCount > 0) {
@@ -272,8 +289,14 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
       description: !hasLedger
         ? '建好账套后再导入银行流水'
         : hasBank
-          ? `已导入 ${bankStatementCount} 笔银行流水，可与票据逐笔核对`
-          : '还没有银行流水，先导出对公账户流水并导入，用来核对收入、社保和费用',
+          ? `本期已导入 ${inPeriodBankStatementCount} 笔银行流水${
+              bankStatementCount > inPeriodBankStatementCount
+                ? `（账套累计 ${bankStatementCount} 笔）`
+                : ''
+            }，可与票据逐笔核对`
+          : bankStatementCount > 0
+            ? `本期还没有银行流水（账套历史已导入 ${bankStatementCount} 笔）；请导入本期对公账户流水，用来核对收入、社保和费用`
+            : '还没有银行流水，先导出对公账户流水并导入，用来核对收入、社保和费用',
       status: !hasLedger ? 'todo' : hasBank ? 'done' : 'active',
       actionLabel: hasBank ? '查看流水' : '去导入流水',
       targetTab: 'docs',
@@ -284,8 +307,12 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
       description: !hasLedger
         ? '建好账套后再录入票据'
         : hasInvoice
-          ? `已有 ${invoiceCount} 张发票（本期 ${inPeriodInvoiceCount} 张），可继续拍照补录`
-          : '把本期成本票、费用票或销项票拍照录入；没有票据也可以先做后面步骤，后续有票随时补',
+          ? `本期已有 ${inPeriodInvoiceCount} 张发票${
+              invoiceCount > inPeriodInvoiceCount ? `（账套累计 ${invoiceCount} 张）` : ''
+            }，可继续拍照补录`
+          : invoiceCount > 0
+            ? `本期还没有票据（账套历史已有 ${invoiceCount} 张）；有本期成本票、费用票或销项票就拍照补录，确实没有可先做后面步骤`
+            : '把本期成本票、费用票或销项票拍照录入；没有票据也可以先做后面步骤，后续有票随时补',
       status: !hasLedger ? 'todo' : hasInvoice ? 'done' : 'active',
       actionLabel: hasInvoice ? '继续拍照录入' : '拍照/上传票据',
     },
@@ -294,13 +321,21 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
       title: '核对票据与流水，生成草稿凭证',
       description: !hasLedger
         ? '建好账套后再核对凭证'
-        : hasVoucher
-          ? `账套已有 ${voucherCount} 张凭证，重点核对本期收入、社保和费用是否入账`
+        : hasPendingDraftVoucher
+          ? `本期已有 ${inPeriodVoucherCount} 张凭证，其中 ${draftVoucherCount} 张草稿待核对过账；核对科目和金额后过账，报表与后续申报取数才完整`
+          : hasVoucher
+            ? `本期已有 ${inPeriodVoucherCount} 张凭证且已全部过账，可核对收入、社保和费用是否入账`
+            : hasInvoice || hasBank
+              ? '本期票据或流水已录入；可点「AI 生成草稿凭证」按流水自动分类制单，再到凭证页核对科目；草稿不会自动过账'
+              : '先录入本期票据或银行流水，再核对并生成草稿凭证',
+      status: !hasLedger
+        ? 'todo'
+        : hasVoucher && !hasPendingDraftVoucher
+          ? 'done'
           : hasInvoice || hasBank
-            ? '票据或流水已录入；可点「AI 生成草稿凭证」按流水自动分类制单，再到凭证页核对科目；草稿不会自动过账'
-            : '先录入票据或银行流水，再核对并生成草稿凭证',
-      status: !hasLedger ? 'todo' : hasVoucher ? 'done' : hasInvoice || hasBank ? 'active' : 'todo',
-      actionLabel: hasVoucher ? '查看凭证' : '去核对凭证',
+            ? 'active'
+            : 'todo',
+      actionLabel: hasPendingDraftVoucher ? '去核对并过账' : hasVoucher ? '查看凭证' : '去核对凭证',
       targetTab: 'vouchers',
     },
     {
@@ -413,6 +448,11 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
       '本期还没有录入发票；如果只是还没拍照，可以直接在下方拍照录入，已有票据不用再手工敲一遍。',
     )
   }
+  if (hasPendingDraftVoucher) {
+    insights.push(
+      `本期有 ${draftVoucherCount} 张草稿凭证待核对过账；草稿不会自动进入总账，请到「凭证与复核」核对科目和金额后过账。`,
+    )
+  }
   if (draftedTasks.length > 0) {
     insights.push(
       `有 ${draftedTasks.length} 项申报表草稿已生成，可先点「AI 复核草稿申报表」检查金额与表体一致，提交前请重点确认收入、成本费用和税额。`,
@@ -495,7 +535,10 @@ export function buildFinanceWorkflow(input: FinanceWorkflowInput): FinanceWorkfl
       invoiceCount,
       inPeriodInvoiceCount,
       bankStatementCount,
+      inPeriodBankStatementCount,
       voucherCount,
+      inPeriodVoucherCount,
+      draftVoucherCount,
     },
     insights,
     steps,
@@ -535,7 +578,15 @@ export async function getFinanceAiWorkflow(
     ledgers[0] ??
     null
 
-  const [invoiceCount, inPeriodInvoiceCount, bankStatementCount, voucherCount] = selectedLedger
+  const [
+    invoiceCount,
+    inPeriodInvoiceCount,
+    bankStatementCount,
+    inPeriodBankStatementCount,
+    voucherCount,
+    inPeriodVoucherCount,
+    draftVoucherCount,
+  ] = selectedLedger
     ? await Promise.all([
         scalarCount(
           db
@@ -569,11 +620,48 @@ export async function getFinanceAiWorkflow(
         scalarCount(
           db
             .select({ n: sql<number>`count(*)::int` })
+            .from(finBankStatement)
+            .where(
+              and(
+                eq(finBankStatement.ledgerId, selectedLedger.id),
+                eq(finBankStatement.period, selectedLedger.currentPeriod),
+                isNull(finBankStatement.deletedAt),
+              ),
+            ),
+        ),
+        scalarCount(
+          db
+            .select({ n: sql<number>`count(*)::int` })
             .from(finVoucher)
             .where(and(eq(finVoucher.ledgerId, selectedLedger.id), isNull(finVoucher.deletedAt))),
         ),
+        scalarCount(
+          db
+            .select({ n: sql<number>`count(*)::int` })
+            .from(finVoucher)
+            .where(
+              and(
+                eq(finVoucher.ledgerId, selectedLedger.id),
+                eq(finVoucher.period, selectedLedger.currentPeriod),
+                isNull(finVoucher.deletedAt),
+              ),
+            ),
+        ),
+        scalarCount(
+          db
+            .select({ n: sql<number>`count(*)::int` })
+            .from(finVoucher)
+            .where(
+              and(
+                eq(finVoucher.ledgerId, selectedLedger.id),
+                eq(finVoucher.period, selectedLedger.currentPeriod),
+                eq(finVoucher.status, 'draft'),
+                isNull(finVoucher.deletedAt),
+              ),
+            ),
+        ),
       ])
-    : [0, 0, 0, 0]
+    : [0, 0, 0, 0, 0, 0, 0]
 
   const returnCountRows = await db
     .select({ status: finFilingReturn.status, n: sql<number>`count(*)::int` })
@@ -627,7 +715,10 @@ export async function getFinanceAiWorkflow(
     invoiceCount,
     inPeriodInvoiceCount,
     bankStatementCount,
+    inPeriodBankStatementCount,
     voucherCount,
+    inPeriodVoucherCount,
+    draftVoucherCount,
     returnStatusCounts,
     pendingPrefillCount,
     closure: {
