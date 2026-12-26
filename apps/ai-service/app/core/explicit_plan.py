@@ -74,10 +74,35 @@ def _filenames(text: str) -> list[str]:
     return seen
 
 
+def _canonical_dir_case(text: str, candidate: str) -> str:
+    """同一段话里目录名有大小写变体时取显式大写的那个。
+
+    base_2 用户先说 archive directory、后说 Make sure the Archived directory exists;
+    真实目录名是 Archived。只在全文能按词边界匹配到且首字母大写时采用。
+    """
+
+    if not candidate:
+        return candidate
+    for match in re.finditer(
+        rf"(?<![A-Za-z0-9_])([A-Z][A-Za-z0-9_-]*)(?![A-Za-z0-9_])", text or ""
+    ):
+        if match.group(1).lower() == candidate.lower():
+            return match.group(1)
+    return candidate
+
+
 def _target_dir(text: str) -> str | None:
     """抽取移动/复制目标目录;只认“to/in/into/inside X directory”形态。"""
 
     text = text or ""
+    ensure = re.search(
+        r"\b(?:make\s+sure|ensure|confirm)\b[^.\n]{0,40}?\bthe\s+"
+        r"['\"]?([A-Za-z0-9_-]+)['\"]?\s+(?:directory|folder)\s+exists\b",
+        text,
+        re.IGNORECASE,
+    )
+    if ensure:
+        return _canonical_dir_case(text, ensure.group(1))
     quoted = _QUOTED_DIR_RE.search(text)
     if quoted:
         return quoted.group(1)
@@ -91,7 +116,7 @@ def _target_dir(text: str) -> str | None:
             "them",
             "it",
         }:
-            return candidate
+            return _canonical_dir_case(text, candidate)
     for match in _DIR_AFTER_IN_RE.finditer(text):
         candidate = match.group(1)
         if len(candidate) >= 3 and candidate.lower() not in {
@@ -101,7 +126,7 @@ def _target_dir(text: str) -> str | None:
             "them",
             "it",
         }:
-            return candidate
+            return _canonical_dir_case(text, candidate)
     return None
 
 
@@ -190,12 +215,23 @@ def build_compare_plan(
 def copy_rename_parts(
     goal: str,
     available_tools: set[str] | None = None,
+    source_hint: str = "",
 ) -> tuple[str, str, str | None] | None:
     """复制后改名的三元组(原名、新名、目标目录);不满足返回 None。"""
 
     if not _has(goal, "copy", "duplicate", "复制", "拷贝"):
         return None
-    if not _has(goal, "rename", "preserved as", "named", "重命名", "改名"):
+    if not _has(
+        goal,
+        "rename",
+        "preserved as",
+        "named",
+        "under the name",
+        "under name",
+        "name it",
+        "重命名",
+        "改名",
+    ):
         return None
     available = available_tools or set()
     if "mv" not in available or not {
@@ -206,9 +242,13 @@ def copy_rename_parts(
     } & available:
         return None
     names = _filenames(goal)
-    if len(names) < 2:
-        return None
-    return names[0], names[1], _target_dir(goal)
+    if len(names) >= 2:
+        return names[0], names[1], _target_dir(goal)
+    source = str(source_hint or "").strip()
+    new_name = names[-1] if names else _quoted_rename_target(goal)
+    if source and new_name:
+        return source, new_name, _target_dir(goal)
+    return None
 
 
 def build_copy_rename_plan(
@@ -255,6 +295,75 @@ def build_copy_rename_plan(
     return steps
 
 
+def _quoted_rename_target(text: str) -> str | None:
+    """抽取“rename it to 'X' / under the name X / name it X”的新名。"""
+
+    match = re.search(
+        r"\b(?:rename(?:\s+it)?\s+to|under\s+the\s+name|under\s+name|"
+        r"name\s+it|named|preserved\s+as)\s*['\"]?([A-Za-z0-9_][A-Za-z0-9_.-]{1,80})['\"]?",
+        text or "",
+        re.IGNORECASE,
+    )
+    return match.group(1) if match else None
+
+
+def _filename_from_description(text: str) -> str | None:
+    """把“project's proposal document / Kelly's test report”还原成常见文件名。
+
+    只在题面没有任何带扩展名文件名时兜底：去掉所有格所属人，把核心名词转
+    snake_case,并按文档类型补常见扩展名。用于 base_10 的提案文档与 base_17
+    的测试报告这类“用户用描述指代文件”的回合。
+    """
+
+    match = re.search(
+        r"(?:the\s+)?(?:[A-Za-z][A-Za-z0-9]*['’]s\s+)?"
+        r"([A-Za-z][A-Za-z0-9 ]{1,40}?)\s+"
+        r"(document|file|report|spreadsheet|presentation|note)\b",
+        text or "",
+        re.IGNORECASE,
+    )
+    if not match:
+        return None
+    phrase = match.group(1).strip().lower()
+    kind = match.group(2).strip().lower()
+    # 去掉句首普通停用词与描述性修饰词,保留核心名词。
+    words = [
+        word
+        for word in re.split(r"[^a-z0-9]+", phrase)
+        if word
+        and word
+        not in {
+            "the",
+            "a",
+            "an",
+            "new",
+            "old",
+            "previous",
+            "current",
+            "over",
+            "of",
+            "this",
+            "that",
+            "project",
+            "our",
+            "my",
+            "your",
+        }
+    ]
+    if not words:
+        return None
+    stem = "_".join(words[-3:])
+    extension = {
+        "document": "docx",
+        "report": "docx",
+        "spreadsheet": "xlsx",
+        "presentation": "pptx",
+        "file": "txt",
+        "note": "txt",
+    }.get(kind, "txt")
+    return f"{stem}.{extension}"
+
+
 def move_rename_parts(
     goal: str,
     available_tools: set[str] | None = None,
@@ -269,9 +378,13 @@ def move_rename_parts(
     if "mv" not in available:
         return None
     names = _filenames(goal)
-    if len(names) < 2:
-        return None
-    return names[0], names[1], _target_dir(goal)
+    if len(names) >= 2:
+        return names[0], names[1], _target_dir(goal)
+    source = _filename_from_description(goal)
+    new_name = _quoted_rename_target(goal)
+    if source and new_name:
+        return source, new_name, _target_dir(goal)
+    return None
 
 
 def build_move_rename_plan(

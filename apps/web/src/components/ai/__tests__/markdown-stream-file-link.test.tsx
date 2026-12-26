@@ -17,7 +17,10 @@ vi.mock('next-intl', () => ({
 }))
 
 vi.mock('@/components/feedback', () => ({
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  // 统一 Tooltip 在单测里只留一个可断言的数据壳:验证原生 title 已迁到 Tooltip content。
+  Tooltip: ({ content, children }: { content?: React.ReactNode; children: React.ReactNode }) => (
+    <span data-tooltip-content={typeof content === 'string' ? content : undefined}>{children}</span>
+  ),
   TooltipProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 
@@ -60,7 +63,10 @@ describe('Markdown 工作区文件链接', () => {
     const { openFile, setActiveTopTab } = setWorkspace()
     const view = render(<MarkdownStream content={'见 [报告](out/report.pdf) 一文'} />)
     const link = view.getByTestId('markdown-workspace-file-link')
-    expect(link.getAttribute('title')).toBe('/ws/out/report.pdf')
+    expect(link.getAttribute('title')).toBeNull()
+    expect(link.closest('[data-tooltip-content]')?.getAttribute('data-tooltip-content')).toBe(
+      '/ws/out/report.pdf',
+    )
     fireEvent.click(link)
     expect(openFile).toHaveBeenCalledTimes(1)
     expect(openFile.mock.calls[0]?.[0]).toMatchObject({ path: '/ws/out/report.pdf' })
@@ -72,7 +78,10 @@ describe('Markdown 工作区文件链接', () => {
     setWorkspace({ revealAt })
     const view = render(<MarkdownStream content={'见 [入口](src/a.ts:30)'} />)
     const link = view.getByTestId('markdown-workspace-file-link')
-    expect(link.getAttribute('title')).toBe('/ws/src/a.ts')
+    expect(link.getAttribute('title')).toBeNull()
+    expect(link.closest('[data-tooltip-content]')?.getAttribute('data-tooltip-content')).toBe(
+      '/ws/src/a.ts',
+    )
     fireEvent.click(link)
     expect(revealAt).toHaveBeenCalledWith('/ws/src/a.ts', 30, 1)
   })
@@ -100,7 +109,10 @@ describe('行内 code 文件引用', () => {
       />,
     )
     const mention = view.getByTestId('inline-file-mention')
-    expect(mention.getAttribute('title')).toBe('src/a.ts')
+    expect(mention.getAttribute('title')).toBeNull()
+    expect(mention.closest('[data-tooltip-content]')?.getAttribute('data-tooltip-content')).toBe(
+      'src/a.ts',
+    )
     fireEvent.click(mention)
     expect(open).toHaveBeenCalledWith('src/a.ts')
   })
