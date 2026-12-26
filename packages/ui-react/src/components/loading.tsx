@@ -13,6 +13,8 @@ export interface LoadingProps {
   size?: LoadingSize
   className?: string
   text?: string
+  /** 只输出旋转图标本体（无外层布局 div），用于按钮内/自定义栈式排版的加载态；字色由调用方 className 或父级决定 */
+  iconOnly?: boolean
 }
 
 const SIZE_CLASS: Record<LoadingSize, string> = {
@@ -25,7 +27,16 @@ const SIZE_CLASS: Record<LoadingSize, string> = {
  * 加载态唯一实现（Web / 浏览器扩展共用）：spinner / skeleton / dots 三型。
  * 业务侧只用 variant/size/text 组合，不再各自拼 Loader2 旋转或骨屏占位。
  */
-export function Loading({ variant = 'spinner', size = 'md', className, text }: LoadingProps) {
+export function Loading({ variant = 'spinner', size = 'md', className, text, iconOnly = false }: LoadingProps) {
+  if (iconOnly) {
+    return (
+      <Loader2
+        aria-hidden="true"
+        className={cn('animate-spin', SIZE_CLASS[size], className)}
+      />
+    )
+  }
+
   if (variant === 'skeleton') {
     return (
       <div className={cn('w-full space-y-2', className)}>
