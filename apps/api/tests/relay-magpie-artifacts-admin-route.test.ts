@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import Fastify from 'fastify'
 
 vi.mock('../src/plugins/require-permission.js', () => ({
-  requireAdmin: async () => undefined,
+  requireAdminWithoutTotp: async () => undefined,
 }))
 
 import relayArtifactsAdminRoutes from '../src/routes/admin/relay-artifacts.js'
@@ -378,5 +379,17 @@ describe('管理员 Magpie Artifacts 接口', () => {
       url: '/api/admin/relay/artifacts/share-access',
     })
     expect(missingId.statusCode).toBe(400)
+  })
+
+  it('管理接口挂 requireAdminWithoutTotp（只免 TOTP，仍保留人用 JWT + 系统管理员校验）', () => {
+    const src = readFileSync(
+      fileURLToPath(new URL('../src/routes/admin/relay-artifacts.ts', import.meta.url)),
+      'utf8',
+    )
+    expect(src).toContain(
+      "import { requireAdminWithoutTotp } from '../../plugins/require-permission.js'",
+    )
+    expect(src).toContain("server.addHook('preHandler', requireAdminWithoutTotp)")
+    expect(src).not.toMatch(/\brequireAdmin\b/)
   })
 })

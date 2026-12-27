@@ -7,10 +7,14 @@
  *
  * 与 `/api/magpie/artifacts` 共用 relay-magpie-artifacts-manage.ts 单一实现，
  * 但走管理员 JWT 鉴权，供 `magpie artifacts` CLI 与后续管理页面复用。
+ *
+ * 鉴权口径（2026-12-27 产物统一 P14 收口）：本机 Artifacts 管理属日常运维面，
+ * 沿用李总明确不愿启用管理员 TOTP 的定案，走 requireAdminWithoutTotp（只认人用 JWT +
+ * 系统管理员，internal service token 不能打开本面）；不扩大到其他管理后台。
  */
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { error, success } from '../../utils/response.js'
-import { requireAdmin } from '../../plugins/require-permission.js'
+import { requireAdminWithoutTotp } from '../../plugins/require-permission.js'
 import {
   ArtifactError,
   artifactPageUrl,
@@ -110,7 +114,7 @@ function shareAccessPatch(raw: Record<string, unknown>) {
 }
 
 const relayArtifactsAdminRoutes: FastifyPluginAsync = async (server) => {
-  server.addHook('preHandler', requireAdmin)
+  server.addHook('preHandler', requireAdminWithoutTotp)
   server.addHook('onRequest', async (_request, reply) => {
     setNoStore(reply)
   })

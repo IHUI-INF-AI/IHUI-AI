@@ -328,7 +328,9 @@ export const requireAdmin = async (request: FastifyRequest, reply: FastifyReply)
  *
  * 2026-12-22 机主决定:平台运维的模型与定价/活动管理属于日常运营面,不再强制
  * 管理员绑定两步验证;2026-12-24 机主再次明确不愿启用 TOTP,同属日常运维面的
- * 监控、告警列表与告警规则一并走本出口。其余管理后台仍走 requireAdmin 的 TOTP 闸,
+ * 监控、告警列表与告警规则一并走本出口;2026-12-27 产物统一 P14 收口时,本机
+ * Magpie Artifacts 管理接口(/api/admin/relay/artifacts/**)也按同一口径走本出口,
+ * 修复管理页面因管理员未绑定 TOTP 整页 403。其余管理后台仍走 requireAdmin 的 TOTP 闸,
  * 不得再扩大本出口到其他后台。
  */
 export const requireAdminWithoutTotp = async (
