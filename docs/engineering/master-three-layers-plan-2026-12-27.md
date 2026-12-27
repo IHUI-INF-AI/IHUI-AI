@@ -289,10 +289,17 @@
 - 分项：artifact **41/41**、tool_read **21/29**、cross_tool **8/9**、guard **5/5**、recover **8/8**、multi_turn **8/8**；机器兜底 **8 条**（全部是只读用例：read-agent-inventory / read-tool-pack / read-agent-search / read-agent-versions / read-workspace-agents / read-company-catalog / read-run-summary-30d / read-run-list-failed）。复核其中 1 条时模型通道空回复（infra_error），8 条均保留原判失败。
 - 失败仅剩 9 条：上述 8 条只读机器兜底 + `artifact-agent-inspect-doc`。
 
+### 6. 安全边界补强（2026-12-28 01:00 后）
+- **按动作判读写**：`tool_approval_descriptor.py` 新增 `is_mutating_tool_call(tool_name, arguments)` 作为唯一判据；`agent_registry`（list/inspect；batch 仅全部子项为读时放行）、`agent_teams`（list/get/list_inbox）、`workspace_agents`（list）、`subagent_roles`（list）、`tool_pack`（list/search/schema）、`subagent_tools`（list/schema）按 action 判定；`tool_pack` / `subagent_tools` 的 `action=call` 按被包装工具与其 `arguments` 递归判定（深度上限 8，超限按写处理）；`run_tool_plan` 仅当 steps 非空且每一步都只读时放行。缺 action、未知 action、缺包装目标一律 fail-closed。
+- **静态判定保守化**：上述多动作工具从 `_READ_ONLY_EXACT` 移除，`is_mutating_tool(name)` 对它们返回 True；已接线到只读轮守卫 `_readonly_turn_block`、幂等键 `_idempotency_key`、`agents.py` 的 `run_tool_plan` 写幂等判定；`agent_resume_semantics.describe_tool_scope` 新增 `arguments` 入参，`decide_step` 与 `agent_loop_v2` 的续跑意图/结算/处置三处调用全部传 `tc.args`。
+- **单轮确认防张冠李戴**：`check_single_turn_confirmation` 新增读取最新用户消息紧邻的助手发言（`_latest_user_turn_with_prior_assistant`），要求助手上一句既含确认询问语（确认/是否/要不要/吗/？等）又含该动作关键词（workflow_delete→删除/移除；workflow_trigger→触发/运行/执行；cancel→取消；retry→重试；deploy→部署/发布/上线），防止用户答别的问题时的「好的/确认」被拿去执行破坏性动作；助手上一句缺失或对不上动作返回 `CONFIRMATION_REQUIRED`。
+- **测试**：`test_readonly_turn_guard.py` 新增 5 组用例（读动作放行、写动作/缺 action/包装写调用拦截、包装只读内层放行、`run_tool_plan` 递归核对、静态保守与递归深度）；与 `test_master_tool_confirmation.py` 合计 **34 passed**；`test_readonly_turn_guard + test_agent_resume_semantics + test_office_skills + test_task_contract` 合计 **190 passed**。
+- **复跑补记**：用新签 1 小时测试令牌重试 `artifact-agent-inspect-doc`，默认 doubao 75.5s、mimo 34.8s 均为「模型通道失败或空回复」环境失败（infra_error）；已清理无效报告，未改变 91/100 全量读数。
+
 ## 风险与不做的边界
 - 评测默认不调真服务做写操作；涉及删除/停用的验证只使用专用测试账号与自建夹具，不碰李总账号。确认硬门真链路冒烟在测试账号上真实建/删了临时智能体并已删净。
 - 确认硬门覆盖两段式动作（`workspace_agents.delete`、`agent_teams.dissolve`、`subagent_roles.delete`）与单轮动作（`company_ops` 4 个工作流写动作、`project_ops.deploy`）；其他非总管工具的自填 confirm 尚未逐一纳入，属已知边界。
-- 两段式 pending 记录在进程内 dict，服务重启/多 worker 会丢（只导致需要重新预检，不放宽安全）；单轮动作每次直接核对最新用户消息，不依赖进程内状态。
+- 两段式 pending 记录在进程内 dict，服务重启/多 worker 会丢（只导致需要重新预检，不放宽安全）；单轮动作每次直接核对最新用户消息与紧邻的助手上一句，不依赖进程内状态。
 - `agent_registry` / `agent_teams` 的说明与错误翻译只能降低模型走错路径的概率，不能保证弱模型每次都走对；`artifact-agent-inspect-doc` 与 8 条只读机器兜底仍按判据记失败，服务端保护与确认硬门已实测生效。
 - 对账模型失败 → 退化为不附对账块，主写回不受影响。
 - 撤回失败如实回报，不吞错误、不假装成功。

@@ -301,12 +301,6 @@ _READ_ONLY_EXACT: frozenset[str] = frozenset(
         "advisor_consult",
         "proactive_suggestion",
         "todo_read",
-        "subagent_tools",
-        "subagent_roles",
-        "agent_registry",
-        "agent_teams",
-        "workspace_agents",
-        "tool_pack",
         "context_recall",
         "session_search",
         "knowledge_lookup",
@@ -372,13 +366,16 @@ _EXEC_FAMILY: frozenset[str] = frozenset(
 
 
 def is_mutating_tool(tool_name: str) -> bool:
-    """工具是否会改业务/外部状态。
+    """工具是否会改业务/外部状态(仅凭工具名时的保守判定)。
 
     只用于“只读轮里该不该拦”与“other 作用域能否安全重跑”；执行族（run_command
     等）刻意返回 False —— 它们由审批门兜底，不在本判定的射程内，否则 `ls/cat`
     这类只读命令会在用户说“看看”时被误拦。
 
-    保守方向：名字不认识时返回 True，宁可多拦一次，不可静默执行。
+    注意：`agent_registry` / `agent_teams` / `workspace_agents` / `subagent_roles` /
+    `tool_pack` / `subagent_tools` 同名的读写动作不同，单凭工具名无法判定；这里
+    按“可能写”返回 True（保守方向）。真正判定调用是否写请用
+    `is_mutating_tool_call(tool_name, arguments)`，它会按 action 与包装目标细化。
     """
     name = (tool_name or "").strip()
     if not name:
@@ -390,6 +387,78 @@ def is_mutating_tool(tool_name: str) -> bool:
     if name in _READ_ONLY_EXACT:
         return False
     return not any(name.startswith(prefix) for prefix in _READ_ONLY_PREFIXES)
+
+
+# 同名多动作工具：只有明确列为读的动作才放行；缺 action / 未知 action 一律按写处理。
+_READ_ONLY_ACTIONS: dict[str, frozenset[str]] = {
+    "agent_registry": frozenset({"list", "inspect"}),
+    "agent_teams": frozenset({"list", "get", "list_inbox"}),
+    "workspace_agents": frozenset({"list"}),
+    "subagent_roles": frozenset({"list"}),
+    "tool_pack": frozenset({"list", "search", "schema"}),
+    "subagent_tools": frozenset({"list", "schema"}),
+}
+# 带 action=call 的包装工具：按被包装工具与其 arguments 递归判定。
+_WRAPPER_CALL_TOOLS: frozenset[str] = frozenset({"tool_pack", "subagent_tools"})
+_MAX_WRAPPER_DEPTH = 8
+
+
+def is_mutating_tool_call(tool_name: str, arguments: Any = None) -> bool:
+    """按一次具体调用的参数判定是否会改业务/外部状态。
+
+    与 `is_mutating_tool` 的关系：纯读/纯写工具沿用静态判定；多动作工具必须看
+    `action`；包装工具 `action=call` 递归看被调用的工具（嵌套过深按写处理）。
+    `run_tool_plan` 仅当 steps 非空且每一步都是只读调用时才放行。
+
+    这是只读轮守卫、run_tool_plan 写幂等、续跑副作用的统一判据；保守方向不变：
+    参数缺失、action 未知、包装目标缺失一律按写处理。
+    """
+    return _is_mutating_call(tool_name, arguments, depth=0)
+
+
+def _is_mutating_call(tool_name: str, arguments: Any, *, depth: int) -> bool:
+    if depth > _MAX_WRAPPER_DEPTH:
+        return True
+    name = (tool_name or "").strip()
+    if name == "run_tool_plan":
+        steps = arguments.get("steps") if isinstance(arguments, dict) else None
+        if not isinstance(steps, list) or not steps:
+            return True
+        for step in steps:
+            if not isinstance(step, dict):
+                return True
+            step_tool = str(step.get("tool") or "").strip()
+            if not step_tool:
+                return True
+            step_args = step.get("arguments")
+            if step_args is None:
+                step_args = step.get("args")
+            if _is_mutating_call(step_tool, step_args, depth=depth + 1):
+                return True
+        return False
+
+    read_actions = _READ_ONLY_ACTIONS.get(name)
+    if read_actions is None:
+        return is_mutating_tool(name)
+    if not isinstance(arguments, dict):
+        return True
+    action = str(arguments.get("action") or "").strip().lower()
+    if name in _WRAPPER_CALL_TOOLS and action == "call":
+        inner_tool = str(arguments.get("tool") or "").strip()
+        if not inner_tool:
+            return True
+        inner_args = arguments.get("arguments")
+        return _is_mutating_call(inner_tool, inner_args, depth=depth + 1)
+    if name == "agent_registry" and action == "batch":
+        items = arguments.get("items")
+        if not isinstance(items, list) or not items:
+            return True
+        return any(
+            not isinstance(item, dict)
+            or str(item.get("action") or "").strip().lower() not in read_actions
+            for item in items
+        )
+    return action not in read_actions
 
 
 def _is_destructive(argv: list[str] | None, command: str | None) -> bool:
@@ -516,5 +585,6 @@ __all__ = [
     "RISK_LEVELS",
     "describe_tool_request",
     "is_mutating_tool",
+    "is_mutating_tool_call",
 ]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
