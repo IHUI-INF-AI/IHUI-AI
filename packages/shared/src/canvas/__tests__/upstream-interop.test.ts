@@ -4,12 +4,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   CANVAS_ACTION_NODE_TYPE,
+  CANVAS_FILE_NODE_TYPE,
   CANVAS_STYLE_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
   CanvasUpstreamTemplateError,
   addCanvasEdge,
   addCanvasNode,
   applyCanvasAiOperations,
+  canvasContentContextOf,
   canvasNodeSummaryOf,
   canvasSurfaceContextOf,
   canvasSurfaceParamsRecord,
@@ -21,6 +23,7 @@ import {
   isCanvasRunnableNode,
   resolveCanvasUpstreamTemplates,
   runCanvasActionNode,
+  runCanvasContentNode,
   runCanvasNodeChain,
   runCanvasStyleNode,
   runCanvasSurfaceNode,
@@ -503,13 +506,22 @@ describe('运行节点链路:一键按上游→下游跑通三类能力节点', 
       { title, data: { route: 'EduSchedule', label: title, ...data } },
     )
 
-  it('isCanvasRunnableNode 只认功能调用/功能界面/画布样式三类节点', () => {
+  it('isCanvasRunnableNode 认三类能力节点与有内容的内容节点,空内容节点不可运行', () => {
     expect(isCanvasRunnableNode(styleNode())).toBe(true)
     expect(isCanvasRunnableNode(surfaceNode('课表'))).toBe(true)
     expect(isCanvasRunnableNode(createCanvasNode(CANVAS_ACTION_NODE_TYPE, { x: 0, y: 0 }))).toBe(
       true,
     )
     expect(isCanvasRunnableNode(createCanvasNode('text', { x: 0, y: 0 }))).toBe(false)
+    expect(
+      isCanvasRunnableNode(createCanvasNode('text', { x: 0, y: 0 }, { data: { text: '课表' } })),
+    ).toBe(true)
+    expect(isCanvasRunnableNode(createCanvasNode('image', { x: 0, y: 0 }))).toBe(false)
+    expect(
+      isCanvasRunnableNode(
+        createCanvasNode('image', { x: 0, y: 0 }, { data: { url: '/uploads/a.png' } }),
+      ),
+    ).toBe(true)
     expect(isCanvasRunnableNode(null)).toBe(false)
   })
 
@@ -672,9 +684,9 @@ describe('运行节点链路:一键按上游→下游跑通三类能力节点', 
       failed: 0,
     })
     expect(
-      (
-        (applied.results[0] as Record<string, unknown>).results as Array<{ nodeId: string }>
-      ).map((item) => item.nodeId),
+      ((applied.results[0] as Record<string, unknown>).results as Array<{ nodeId: string }>).map(
+        (item) => item.nodeId,
+      ),
     ).toEqual([style.id, surface.id])
     expect(
       applied.document.nodes.find((node) => node.id === surface.id)!.data.upstreamOutput,
@@ -685,6 +697,270 @@ describe('运行节点链路:一键按上游→下游跑通三类能力节点', 
 
     expect(() => applyCanvasAiOperations(document, [{ op: 'run_nodes' }])).toThrow(
       /需要 nodeIds（可运行节点 ID 数组）或 all:true/,
+    )
+  })
+})
+
+describe('内容节点上下文互通:文本/脚本/图片/视频/音频/文件作为上游', () => {
+  it('文本节点输出文本上下文,写回 run* 并推给下游;空文本落失败状态', () => {
+    const text = createCanvasNode(
+      'text',
+      { x: 0, y: 0 },
+      { title: '文案', data: { text: '  课表  ' } },
+    )
+    const downstream = createCanvasNode(
+      CANVAS_ACTION_NODE_TYPE,
+      { x: 320, y: 0 },
+      { title: '下游', data: { action: 'capabilities', args: '{}' } },
+    )
+    let document = createEmptyCanvasDocument('文本互通')
+    document = addCanvasNode(document, text)
+    document = addCanvasNode(document, downstream)
+    document = addCanvasEdge(document, text.id, downstream.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const outcome = runCanvasContentNode(document, text.id)
+    expect(outcome.ok).toBe(true)
+    expect(outcome.context).toEqual({ kind: 'text', title: '文案', text: '  课表  ', chars: 6 })
+    expect(outcome.summary).toBe('文本上下文：课表')
+    const stored = outcome.document.nodes.find((node) => node.id === text.id)!
+    expect(stored.data.runStatus).toBe('success')
+    expect(stored.data.runOutput).toMatchObject({ kind: 'text', text: '  课表  ' })
+    const storedDownstream = outcome.document.nodes.find((node) => node.id === downstream.id)!
+    expect(storedDownstream.data.upstreamOutput).toMatchObject({
+      fromNodeId: text.id,
+      action: 'text',
+      ok: true,
+      output: { kind: 'text', text: '  课表  ' },
+    })
+
+    const empty = createCanvasNode('text', { x: 0, y: 0 })
+    const emptyDoc = addCanvasNode(createEmptyCanvasDocument(), empty)
+    const emptyOutcome = runCanvasContentNode(emptyDoc, empty.id)
+    expect(emptyOutcome.ok).toBe(false)
+    expect(emptyOutcome.summary).toContain('文本内容为空')
+    expect(emptyOutcome.document.nodes[0]!.data.runStatus).toBe('error')
+
+    const style = createCanvasNode(CANVAS_STYLE_NODE_TYPE, { x: 0, y: 0 })
+    const styleDoc = addCanvasNode(createEmptyCanvasDocument(), style)
+    expect(() => runCanvasContentNode(styleDoc, style.id)).toThrow(/不是内容节点/)
+  })
+
+  it('文本上游自动补全进链路,下游功能调用与功能界面模板都能引用 upstream.output.text', () => {
+    const keyword = createCanvasNode('text', { x: 0, y: 0 }, { data: { text: '课表' } })
+    const search = createCanvasNode(
+      CANVAS_ACTION_NODE_TYPE,
+      { x: 320, y: 0 },
+      {
+        title: '能力检索',
+        data: { action: 'capabilities', args: '{"query":"{{upstream.output.text}}"}' },
+      },
+    )
+    let doc = createEmptyCanvasDocument('文本驱动功能调用')
+    doc = addCanvasNode(doc, keyword)
+    doc = addCanvasNode(doc, search)
+    doc = addCanvasEdge(doc, keyword.id, search.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const chain = runCanvasNodeChain(doc, [search.id])
+    expect(chain.ok).toBe(true)
+    expect(chain.results.map((item) => item.nodeId)).toEqual([keyword.id, search.id])
+    expect(chain.results[0]).toMatchObject({
+      nodeType: 'text',
+      action: 'text',
+      ok: true,
+      summary: '文本上下文：课表',
+      context: { kind: 'text', text: '课表' },
+    })
+    expect(chain.results[1]).toMatchObject({
+      ok: true,
+      action: 'capabilities',
+      summary: '能力检索完成：找到 2 项（课表）',
+    })
+
+    const week = createCanvasNode('text', { x: 0, y: 0 }, { data: { text: '12' } })
+    const surface = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 320, y: 0 },
+      {
+        title: '课表（按周次）',
+        data: {
+          route: 'EduSchedule',
+          label: '课表（按周次）',
+          params: 'week={{upstream.output.text}}',
+        },
+      },
+    )
+    let surfaceDoc = createEmptyCanvasDocument('文本驱动功能界面')
+    surfaceDoc = addCanvasNode(surfaceDoc, week)
+    surfaceDoc = addCanvasNode(surfaceDoc, surface)
+    surfaceDoc = addCanvasEdge(surfaceDoc, week.id, surface.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+    const surfaceChain = runCanvasNodeChain(surfaceDoc, [surface.id])
+    expect(surfaceChain.ok).toBe(true)
+    expect(surfaceChain.results.map((item) => item.nodeId)).toEqual([week.id, surface.id])
+    const storedSurface = surfaceChain.document.nodes.find((node) => node.id === surface.id)!
+    expect(canvasSurfaceUrlOf(storedSurface)).toBe('/edu/schedule?week=12')
+  })
+
+  it('脚本/图片/视频/音频/文件节点输出各自上下文;空素材给出中文失败原因', () => {
+    const script = createCanvasNode(
+      'script',
+      { x: 0, y: 0 },
+      { title: '分镜', data: { text: '第一场 夜雨' } },
+    )
+    const scriptOutcome = runCanvasContentNode(
+      addCanvasNode(createEmptyCanvasDocument(), script),
+      script.id,
+    )
+    expect(scriptOutcome.context).toMatchObject({
+      kind: 'script',
+      title: '分镜',
+      text: '第一场 夜雨',
+      chars: 6,
+    })
+    expect(scriptOutcome.summary).toBe('脚本上下文：第一场 夜雨')
+
+    const image = createCanvasNode(
+      'image',
+      { x: 0, y: 0 },
+      { title: '参考图', data: { url: '/uploads/cat.png', prompt: '一只猫' } },
+    )
+    expect(canvasContentContextOf(image)).toEqual({
+      kind: 'image',
+      title: '参考图',
+      url: '/uploads/cat.png',
+      prompt: '一只猫',
+    })
+    const imageOutcome = runCanvasContentNode(
+      addCanvasNode(createEmptyCanvasDocument(), image),
+      image.id,
+    )
+    expect(imageOutcome.summary).toBe('图片上下文：一只猫')
+
+    for (const type of ['video', 'audio'] as const) {
+      const media = createCanvasNode(
+        type,
+        { x: 0, y: 0 },
+        { title: '素材', data: { url: `/uploads/demo.${type === 'video' ? 'mp4' : 'mp3'}` } },
+      )
+      const mediaOutcome = runCanvasContentNode(
+        addCanvasNode(createEmptyCanvasDocument(), media),
+        media.id,
+      )
+      expect(mediaOutcome.ok).toBe(true)
+      expect(mediaOutcome.context).toMatchObject({ kind: type, url: media.data.url })
+      expect(mediaOutcome.summary).toContain(`${type === 'video' ? '视频' : '音频'}上下文：`)
+    }
+
+    const file = createCanvasNode(
+      CANVAS_FILE_NODE_TYPE,
+      { x: 0, y: 0 },
+      {
+        title: '年度报告',
+        data: {
+          url: '/uploads/report.pdf',
+          filename: '年度报告.pdf',
+          mimeType: 'application/pdf',
+          size: 2048,
+        },
+      },
+    )
+    const fileOutcome = runCanvasContentNode(
+      addCanvasNode(createEmptyCanvasDocument(), file),
+      file.id,
+    )
+    expect(fileOutcome.context).toMatchObject({
+      kind: 'file',
+      title: '年度报告',
+      url: '/uploads/report.pdf',
+      filename: '年度报告.pdf',
+      mimeType: 'application/pdf',
+      size: 2048,
+    })
+    expect(fileOutcome.summary).toBe('文件上下文：年度报告.pdf')
+
+    const emptyFile = createCanvasNode(CANVAS_FILE_NODE_TYPE, { x: 0, y: 0 })
+    const emptyFileOutcome = runCanvasContentNode(
+      addCanvasNode(createEmptyCanvasDocument(), emptyFile),
+      emptyFile.id,
+    )
+    expect(emptyFileOutcome.ok).toBe(false)
+    expect(emptyFileOutcome.summary).toContain('文件还没有地址')
+
+    const emptyImage = createCanvasNode('image', { x: 0, y: 0 })
+    const emptyImageOutcome = runCanvasContentNode(
+      addCanvasNode(createEmptyCanvasDocument(), emptyImage),
+      emptyImage.id,
+    )
+    expect(emptyImageOutcome.ok).toBe(false)
+    expect(emptyImageOutcome.summary).toContain('图片还没有地址')
+  })
+
+  it('store.runContentNode 一次输出可整体撤销;AI run_node/run_nodes 支持内容节点且跳过空内容节点', () => {
+    const text = createCanvasNode('text', { x: 0, y: 0 }, { data: { text: '课表' } })
+    const search = createCanvasNode(
+      CANVAS_ACTION_NODE_TYPE,
+      { x: 320, y: 0 },
+      {
+        title: '能力检索',
+        data: { action: 'capabilities', args: '{"query":"{{upstream.output.text}}"}' },
+      },
+    )
+    const emptyImage = createCanvasNode('image', { x: 640, y: 0 })
+    let doc = createEmptyCanvasDocument('AI 文本链路')
+    doc = addCanvasNode(doc, text)
+    doc = addCanvasNode(doc, search)
+    doc = addCanvasNode(doc, emptyImage)
+    doc = addCanvasEdge(doc, text.id, search.id, { sourcePort: 'out', targetPort: 'in' }).document
+
+    const store = createCanvasStore(doc)
+    const contentOutcome = store.runContentNode(text.id)
+    expect(contentOutcome.ok).toBe(true)
+    expect(store.getState().doc.nodes.find((node) => node.id === text.id)!.data.runStatus).toBe(
+      'success',
+    )
+    expect(
+      store.getState().doc.nodes.find((node) => node.id === search.id)!.data.upstreamOutput,
+    ).toMatchObject({ action: 'text' })
+    store.undo()
+    expect(
+      store.getState().doc.nodes.find((node) => node.id === search.id)!.data.upstreamOutput,
+    ).toBeUndefined()
+
+    const applied = applyCanvasAiOperations(doc, [{ op: 'run_node', nodeId: text.id }])
+    expect(applied.results[0]).toMatchObject({
+      op: 'run_node',
+      nodeId: text.id,
+      action: 'text',
+      ok: true,
+      context: { kind: 'text', text: '课表' },
+    })
+
+    const chain = applyCanvasAiOperations(doc, [{ op: 'run_nodes', nodeIds: [search.id] }])
+    expect(chain.results[0]).toMatchObject({
+      op: 'run_nodes',
+      ok: true,
+      ran: 2,
+      succeeded: 2,
+      failed: 0,
+    })
+    const all = applyCanvasAiOperations(doc, [{ op: 'run_nodes', all: true }])
+    expect(all.results[0]).toMatchObject({
+      op: 'run_nodes',
+      ok: true,
+      ran: 2,
+      succeeded: 2,
+      failed: 0,
+    })
+    expect(all.document.nodes.find((node) => node.id === search.id)!.data.runSummary).toBe(
+      '能力检索完成：找到 2 项（课表）',
     )
   })
 })

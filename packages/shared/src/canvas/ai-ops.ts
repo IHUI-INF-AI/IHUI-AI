@@ -38,6 +38,13 @@ import {
 } from './constants'
 import { canvasStyleContextOf, type CanvasStyleContext } from './style-presets'
 import {
+  canvasContentContextOf,
+  canvasContentEmptyMessageOf,
+  canvasContentRunSummaryOf,
+  isCanvasContentNodeType,
+  type CanvasContentContext,
+} from './content-node'
+import {
   addCanvasEdge,
   addCanvasNode,
   appendMissingAiPanelNodes,
@@ -836,28 +843,100 @@ export function runCanvasStyleNode(
   }
 }
 
-/** 可运行的画布能力节点类型：功能调用 / 功能界面 / 画布样式 */
+/** 内容节点一次「输出内容上下文」的结果(Web / RN / AI 共用同一份口径) */
+export interface CanvasContentNodeRunOutcome {
+  ok: boolean
+  nodeId: string
+  status: 'success' | 'error'
+  summary: string
+  context?: CanvasContentContext
+  error?: string
+  document: CanvasDocument
+}
+
+/**
+ * 输出画布内容节点(文本/脚本/图片/视频/音频/文件)的内容上下文。
+ *
+ * 与功能界面/画布样式节点同一套运行口径:把节点里已有的文本/素材/文件信息整理成上下文,
+ * 写回节点 data(runStatus/runSummary/runOutput/runError/lastRunAt),并作为 upstreamOutput 推给下游节点,
+ * 下游用 {{upstream.output.text}} / {{upstream.output.url}} / {{upstream.output.filename}} 等继续串联。
+ * 内容为空时落成节点失败状态而不是抛错;节点不存在/不是内容节点才抛错。
+ */
+export function runCanvasContentNode(
+  input: CanvasDocument,
+  nodeId: string,
+): CanvasContentNodeRunOutcome {
+  const document = normalizeCanvasDocument(input)
+  const node = document.nodes.find((item) => item.id === nodeId)
+  if (!node) throw new CanvasAiOperationError(`节点不存在: ${nodeId}`)
+  if (!isCanvasContentNodeType(node.type)) {
+    throw new CanvasAiOperationError(
+      `节点 ${nodeId} 不是内容节点(文本/脚本/图片/视频/音频/文件)，当前类型: ${node.type}`,
+    )
+  }
+  const startedAt = new Date().toISOString()
+  const context = canvasContentContextOf(node)
+  const ok = Boolean(context)
+  const errorMessage = ok ? '' : canvasContentEmptyMessageOf(node.type)
+  const summary = context ? canvasContentRunSummaryOf(context) : `输出失败：${errorMessage}`
+  let nextDoc = updateCanvasNode(document, nodeId, {
+    data: {
+      runStatus: ok ? 'success' : 'error',
+      runSummary: summary,
+      runOutput: context ?? null,
+      runError: errorMessage,
+      lastRunAt: startedAt,
+    },
+  })
+  nextDoc = pushCanvasUpstreamOutput(nextDoc, nodeId, {
+    action: node.type,
+    ok,
+    summary,
+    output: safePropagationOutput(context),
+    at: startedAt,
+  })
+  return {
+    ok,
+    nodeId,
+    status: ok ? 'success' : 'error',
+    summary,
+    ...(context ? { context } : { error: errorMessage }),
+    document: nextDoc,
+  }
+}
+
+/** 可无条件运行的能力节点类型：功能调用 / 功能界面 / 画布样式 */
 const CANVAS_RUNNABLE_NODE_TYPES: readonly string[] = [
   CANVAS_ACTION_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
   CANVAS_STYLE_NODE_TYPE,
 ]
 
-/** 节点能否被运行（功能调用、功能界面、画布样式三类能力节点之一） */
-export function isCanvasRunnableNode(node: Pick<CanvasNode, 'type'> | null | undefined): boolean {
-  return Boolean(node && CANVAS_RUNNABLE_NODE_TYPES.includes(node.type))
+/**
+ * 节点能否被运行：功能调用/功能界面/画布样式三类能力节点，
+ * 或内容不为空的文本/脚本/图片/视频/音频/文件节点(空内容节点不参与链路，避免全选时误报失败)。
+ */
+export function isCanvasRunnableNode(
+  node:
+    | (Pick<CanvasNode, 'type'> & Partial<Pick<CanvasNode, 'data'>> & { title?: string })
+    | null
+    | undefined,
+): boolean {
+  if (!node) return false
+  if (CANVAS_RUNNABLE_NODE_TYPES.includes(node.type)) return true
+  return isCanvasContentNodeType(node.type) && Boolean(canvasContentContextOf(node))
 }
 
 /** 链路运行里单个节点的结果（Web / RN / AI 共用同一份口径） */
 export interface CanvasNodeChainStepResult {
   nodeId: string
   nodeType: string
-  /** 节点对应的动作标识：surface / style / 功能动作 ID */
+  /** 节点对应的动作标识：surface / style / 内容节点类型 / 功能动作 ID */
   action: string
   ok: boolean
   status: 'success' | 'error'
   summary: string
-  context?: CanvasSurfaceContext | CanvasStyleContext
+  context?: CanvasSurfaceContext | CanvasStyleContext | CanvasContentContext
   error?: string
 }
 
@@ -871,7 +950,7 @@ export interface CanvasNodeChainRunOutcome {
 /**
  * 一键运行画布节点链路（Web 多选整理条、RN 选中操作条与 AI run_nodes 共用同一份实现）。
  *
- * 目标节点 = 种子里的可运行节点（功能调用 / 功能界面 / 画布样式）及其沿连线向上的可运行上游；
+ * 目标节点 = 种子里的可运行节点（功能调用 / 功能界面 / 画布样式，或内容不为空的文本/脚本/图片/视频/音频/文件节点）及其沿连线向上的可运行上游；
  * 不传种子时取整张画布所有可运行节点。运行顺序按节点间连线拓扑排序（上游先跑、下游后跑），
  * 每跑完一个节点立刻用最新文档继续，保证下游拿到上游刚推送的 upstreamOutput；
  * 环形依赖兜底按文档里的节点顺序各跑一次，同一个节点一次链路里只跑一次。
@@ -912,7 +991,7 @@ export function runCanvasNodeChain(
   }
   if (targetIds.size === 0) {
     throw new CanvasAiOperationError(
-      '没有可运行的节点：请选择功能调用(action:invoke)、功能界面(surface:screen)或画布样式(style:theme)节点',
+      '没有可运行的节点：请选择有内容的文本/脚本/图片/视频/音频/文件节点，或功能调用(action:invoke)、功能界面(surface:screen)、画布样式(style:theme)节点',
     )
   }
   // 只统计目标集合内部的连线（去重、去自环），按入度做拓扑排序；环里的节点最后按文档顺序补齐
@@ -969,6 +1048,21 @@ export function runCanvasNodeChain(
       continue
     }
     try {
+      if (isCanvasContentNodeType(node.type)) {
+        const outcome = runCanvasContentNode(document, nodeId)
+        document = outcome.document
+        results.push({
+          nodeId: outcome.nodeId,
+          nodeType: node.type,
+          action: node.type,
+          ok: outcome.ok,
+          status: outcome.status,
+          summary: outcome.summary,
+          ...(outcome.context ? { context: outcome.context } : {}),
+          ...(outcome.error ? { error: outcome.error } : {}),
+        })
+        continue
+      }
       if (node.type === CANVAS_SURFACE_NODE_TYPE) {
         const outcome = runCanvasSurfaceNode(document, nodeId)
         document = outcome.document
@@ -1189,6 +1283,20 @@ export function applyCanvasAiOperations(
           const targetId = trimmed(op.nodeId) || trimmed(op.id)
           if (!targetId) throw new CanvasAiOperationError('run_node 缺少 nodeId')
           const targetNode = document.nodes.find((item) => item.id === targetId)
+          if (targetNode && isCanvasContentNodeType(targetNode.type)) {
+            const outcome = runCanvasContentNode(document, targetId)
+            document = outcome.document
+            result = {
+              nodeId: outcome.nodeId,
+              action: targetNode.type,
+              ok: outcome.ok,
+              status: outcome.status,
+              summary: outcome.summary,
+              ...(outcome.context ? { context: outcome.context } : {}),
+              ...(outcome.error ? { error: outcome.error } : {}),
+            }
+            break
+          }
           if (targetNode?.type === CANVAS_SURFACE_NODE_TYPE) {
             const outcome = runCanvasSurfaceNode(document, targetId)
             document = outcome.document
