@@ -486,8 +486,9 @@ async function pickDateFromDialog(session: CdpSession, rawValue: string): Promis
             return /prev|arrow-left|d-arrow-left|上一|前一/.test(meta);
           });
           if (!nav) break;
-          await clickEl(nav, 180);
+          await clickEl(nav, 160);
         }
+        await wait(450);
         const cur = readYearMonth();
         if (cur && cur.year === year && cur.month === month) {
           const allCells = Array.from(panel.querySelectorAll('td,[role=gridcell],.ant-picker-cell,.el-date-table td')).filter((el) => __ihuiVisible(el));
