@@ -9,34 +9,34 @@ export const OFFICIAL_PRICE_STATUS_I18N: Record<
   OfficialPriceStatus,
   { label: string; desc: string }
 > = {
-  verified: { label: 'officialStatusVerified', desc: 'officialStatusVerifiedDesc' },
+  verified: { label: 'relay.officialStatusVerified', desc: 'relay.officialStatusVerifiedDesc' },
   non_token_billing: {
-    label: 'officialStatusNonTokenBilling',
-    desc: 'officialStatusNonTokenBillingDesc',
+    label: 'relay.officialStatusNonTokenBilling',
+    desc: 'relay.officialStatusNonTokenBillingDesc',
   },
   dynamic_or_free: {
-    label: 'officialStatusDynamicOrFree',
-    desc: 'officialStatusDynamicOrFreeDesc',
+    label: 'relay.officialStatusDynamicOrFree',
+    desc: 'relay.officialStatusDynamicOrFreeDesc',
   },
   specialized_capability: {
-    label: 'officialStatusSpecializedCapability',
-    desc: 'officialStatusSpecializedCapabilityDesc',
+    label: 'relay.officialStatusSpecializedCapability',
+    desc: 'relay.officialStatusSpecializedCapabilityDesc',
   },
   batch_no_official_price: {
-    label: 'officialStatusBatchNoOfficialPrice',
-    desc: 'officialStatusBatchNoOfficialPriceDesc',
+    label: 'relay.officialStatusBatchNoOfficialPrice',
+    desc: 'relay.officialStatusBatchNoOfficialPriceDesc',
   },
   retired_or_unlisted: {
-    label: 'officialStatusRetiredOrUnlisted',
-    desc: 'officialStatusRetiredOrUnlistedDesc',
+    label: 'relay.officialStatusRetiredOrUnlisted',
+    desc: 'relay.officialStatusRetiredOrUnlistedDesc',
   },
-  open_weight: { label: 'officialStatusOpenWeight', desc: 'officialStatusOpenWeightDesc' },
+  open_weight: { label: 'relay.officialStatusOpenWeight', desc: 'relay.officialStatusOpenWeightDesc' },
   proprietary_unpublished: {
-    label: 'officialStatusProprietaryUnpublished',
-    desc: 'officialStatusProprietaryUnpublishedDesc',
+    label: 'relay.officialStatusProprietaryUnpublished',
+    desc: 'relay.officialStatusProprietaryUnpublishedDesc',
   },
   pending_verification: {
-    label: 'officialStatusPendingVerification',
-    desc: 'officialStatusPendingVerificationDesc',
+    label: 'relay.officialStatusPendingVerification',
+    desc: 'relay.officialStatusPendingVerificationDesc',
   },
 }
