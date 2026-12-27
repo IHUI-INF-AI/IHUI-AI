@@ -8,26 +8,21 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Eye, FolderOpen, Plus } from 'lucide-react'
+import { Eye, FolderOpen, Loader2, Plus } from 'lucide-react'
 import {
-  Loading,
   Button,
   Card,
   CardContent,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  NativeSelect,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatDateOnly } from '@/lib/date-utils'
 import type { FileViewerTarget } from '@/components/media/file-viewer-dialog'
-import { toast } from '@/components/common'
-import { createBitableDoc, serializeBitable } from '@/components/media/bitable-model'
 import { formatFileSize } from '@ihui/shared/utils/format'
+import {
+  CreateOfficeFileDialog,
+  type CreatedOfficeFile,
+} from '@/components/docs/create-office-file-dialog'
 
 /** 统一预览栈较重且只在点击「预览」后需要:按需异步加载,不随文档列表首屏下发。 */
 const FileViewerDialog = dynamic(
@@ -99,15 +94,11 @@ async function fetchProjectFiles(): Promise<ProjectFilesData> {
   }
 }
 
-function safeBitableName(title: string): string {
-  const clean = title.trim().replace(/[\\/:*?"<>|]/g, '_')
-  return clean || '未命名多维表格'
-}
-
 const formatSize = formatFileSize
 
 export function ProjectFilesSection() {
   const t = useTranslations('docs.projectFiles')
+  const tc = useTranslations('officeCreate')
   const { allow } = useAuthGate()
   const queryClient = useQueryClient()
   // AI 修订稿保存成功后由 ai-revision-panel 派发该事件:文档中心立即重拉列表,
@@ -127,54 +118,20 @@ export function ProjectFilesSection() {
   })
   const [target, setTarget] = React.useState<FileViewerTarget | null>(null)
   const [createOpen, setCreateOpen] = React.useState(false)
-  const [createName, setCreateName] = React.useState('')
-  const [createProjectId, setCreateProjectId] = React.useState('')
-  const [creating, setCreating] = React.useState(false)
 
   const files = data?.files ?? []
   const projects = data?.projects ?? []
 
-  const openCreateDialog = (): void => {
-    setCreateName('')
-    setCreateProjectId(projects[0]?.id ?? '')
-    setCreateOpen(true)
-  }
-
-  const createBitable = async (): Promise<void> => {
-    if (creating || !createProjectId) return
-    const title = createName.trim() || t('bitableUntitled')
-    const safeName = safeBitableName(title)
-    setCreating(true)
-    try {
-      const form = new FormData()
-      const doc = createBitableDoc(title)
-      form.append(
-        'file',
-        new File([serializeBitable(doc)], `${safeName}.ibase`, { type: 'application/json' }),
-      )
-      const res = await fetchApi<{ file: WorkspaceFile }>(
-        `/api/workspace/projects/${encodeURIComponent(createProjectId)}/files`,
-        { method: 'POST', body: form },
-      )
-      if (!res.success || !res.data?.file) throw new Error(res.error || 'CREATE_FAILED')
-      const created = res.data.file
-      const project = projects.find((item) => item.id === createProjectId)
-      toast.success(t('bitableCreateSuccess'))
-      setCreateOpen(false)
-      setCreateName('')
-      await queryClient.invalidateQueries({ queryKey: ['docs', 'project-files'] })
-      setTarget({
-        name: created.name,
-        src: `/api/workspace/files/${created.id}`,
-        subtitle: `${project?.name ?? ''} · ${formatSize(created.size)}`,
-        projectId: createProjectId,
-        fileId: created.id,
-      })
-    } catch {
-      toast.error(t('bitableCreateFailed'))
-    } finally {
-      setCreating(false)
-    }
+  const handleCreated = async (created: CreatedOfficeFile, projectId: string): Promise<void> => {
+    const project = projects.find((item) => item.id === projectId)
+    await queryClient.invalidateQueries({ queryKey: ['docs', 'project-files'] })
+    setTarget({
+      name: created.name,
+      src: `/api/workspace/files/${created.id}`,
+      subtitle: `${project?.name ?? ''} · ${formatSize(created.size)}`,
+      projectId,
+      fileId: created.id,
+    })
   }
 
   // 未登录时不占版面(文档中心主体仍可匿名阅读);登录后始终给出入口与列表。
@@ -183,7 +140,7 @@ export function ProjectFilesSection() {
     return (
       <Card>
         <CardContent className="flex items-center gap-2 p-4 text-body text-muted-foreground">
-          <Loading iconOnly size="md" className="h-4 w-4" />
+          <Loader2 className="h-4 w-4 animate-spin" />
           {t('loading')}
         </CardContent>
       </Card>
@@ -204,10 +161,10 @@ export function ProjectFilesSection() {
             size="sm"
             className="ml-auto"
             data-testid="new-bitable-button"
-            onClick={openCreateDialog}
+            onClick={() => setCreateOpen(true)}
           >
             <Plus className="mr-1 h-3.5 w-3.5" />
-            {t('bitableCreate')}
+            {tc('button')}
           </Button>
         </div>
         <p className="text-label text-muted-foreground">{t('description')}</p>
@@ -252,82 +209,12 @@ export function ProjectFilesSection() {
         )}
       </CardContent>
       {target ? <FileViewerDialog target={target} onClose={() => setTarget(null)} /> : null}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-md" data-testid="new-bitable-dialog">
-          <DialogHeader>
-            <DialogTitle>{t('bitableCreateTitle')}</DialogTitle>
-          </DialogHeader>
-          <form
-            className="grid gap-4"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void createBitable()
-            }}
-          >
-            <div className="grid gap-1.5">
-              <label htmlFor="bitable-create-name" className="text-label font-medium">
-                {t('bitableCreateName')}
-              </label>
-              <Input
-                id="bitable-create-name"
-                data-testid="new-bitable-name"
-                value={createName}
-                onChange={(event) => setCreateName(event.target.value)}
-                placeholder={t('bitableCreateNamePlaceholder')}
-                maxLength={80}
-                autoFocus
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <label htmlFor="bitable-create-project" className="text-label font-medium">
-                {t('bitableCreateProject')}
-              </label>
-              {projects.length > 0 ? (
-                <NativeSelect
-                  id="bitable-create-project"
-                  data-testid="new-bitable-project"
-                  value={createProjectId}
-                  onChange={(event) => setCreateProjectId(event.target.value)}
-                >
-                  {projects.map((project) => (
-                    <option key={project.id} value={project.id}>
-                      {project.name}
-                    </option>
-                  ))}
-                </NativeSelect>
-              ) : (
-                <p className="rounded-md border border-dashed border-line-container px-3 py-2 text-body text-muted-foreground">
-                  {t('bitableNoProjects')}
-                </p>
-              )}
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setCreateOpen(false)}
-                disabled={creating}
-              >
-                {t('bitableCancel')}
-              </Button>
-              <Button
-                type="submit"
-                data-testid="new-bitable-submit"
-                disabled={creating || !createProjectId}
-              >
-                {creating ? (
-                  <>
-                    <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
-                    {t('bitableCreating')}
-                  </>
-                ) : (
-                  t('bitableCreateSubmit')
-                )}
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <CreateOfficeFileDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        projects={projects}
+        onCreated={handleCreated}
+      />
     </Card>
   )
 }

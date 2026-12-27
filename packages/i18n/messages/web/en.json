@@ -50364,5 +50364,29 @@
     "savedToWorkspace": "Saved to workspace (version {version})",
     "savedToWorkspaceLog": "Saved from online editor",
     "saveToWorkspaceFailed": "Failed to save to workspace; local edited copy kept"
+  },
+  "officeCreate": {
+    "button": "New",
+    "title": "New office file",
+    "kindDoc": "Document",
+    "kindDocDesc": "Edit a Word document online",
+    "kindSheet": "Spreadsheet",
+    "kindSheetDesc": "Edit a spreadsheet online",
+    "kindPpt": "Presentation",
+    "kindPptDesc": "Edit slides online",
+    "kindBitable": "Bitable",
+    "kindBitableDesc": "Tables, kanban and Gantt views",
+    "nameLabel": "File name",
+    "namePlaceholderDoc": "Untitled document",
+    "namePlaceholderSheet": "Untitled spreadsheet",
+    "namePlaceholderPpt": "Untitled presentation",
+    "namePlaceholderBitable": "Untitled Bitable",
+    "projectLabel": "Save to project",
+    "noProjects": "No projects yet. Create a project first.",
+    "cancel": "Cancel",
+    "creating": "Creating…",
+    "submit": "Create",
+    "success": "Created \"{name}\"",
+    "failed": "Failed to create. Please try again."
   }
 }

@@ -50379,5 +50379,29 @@
     "savedToWorkspace": "已儲存到工作區（版本 {version}）",
     "savedToWorkspaceLog": "線上編輯儲存",
     "saveToWorkspaceFailed": "儲存到工作區失敗，已保留本機編輯稿"
+  },
+  "officeCreate": {
+    "button": "新增",
+    "title": "新增辦公檔案",
+    "kindDoc": "文件",
+    "kindDocDesc": "線上編輯 Word 文件",
+    "kindSheet": "表格",
+    "kindSheetDesc": "線上編輯試算表",
+    "kindPpt": "簡報",
+    "kindPptDesc": "線上編輯投影片",
+    "kindBitable": "多維表格",
+    "kindBitableDesc": "資料表、看板與甘特圖檢視",
+    "nameLabel": "檔案名稱",
+    "namePlaceholderDoc": "未命名文件",
+    "namePlaceholderSheet": "未命名表格",
+    "namePlaceholderPpt": "未命名簡報",
+    "namePlaceholderBitable": "未命名多維表格",
+    "projectLabel": "儲存到專案",
+    "noProjects": "還沒有專案，請先建立專案",
+    "cancel": "取消",
+    "creating": "正在建立…",
+    "submit": "建立",
+    "success": "已新增「{name}」",
+    "failed": "新增失敗，請稍後重試"
   }
 }

@@ -50369,5 +50369,29 @@
     "savedToWorkspace": "워크스페이스에 저장됨(버전 {version})",
     "savedToWorkspaceLog": "온라인 편집 저장",
     "saveToWorkspaceFailed": "워크스페이스에 저장하지 못했습니다. 로컬 편집본은 유지됩니다"
+  },
+  "officeCreate": {
+    "button": "새로 만들기",
+    "title": "새 오피스 파일",
+    "kindDoc": "문서",
+    "kindDocDesc": "Word 문서를 온라인으로 편집",
+    "kindSheet": "스프레드시트",
+    "kindSheetDesc": "스프레드시트를 온라인으로 편집",
+    "kindPpt": "프레젠테이션",
+    "kindPptDesc": "슬라이드를 온라인으로 편집",
+    "kindBitable": "비트테이블",
+    "kindBitableDesc": "테이블, 칸반, 간트 보기",
+    "nameLabel": "파일 이름",
+    "namePlaceholderDoc": "제목 없는 문서",
+    "namePlaceholderSheet": "제목 없는 스프레드시트",
+    "namePlaceholderPpt": "제목 없는 프레젠테이션",
+    "namePlaceholderBitable": "제목 없는 비트테이블",
+    "projectLabel": "저장할 프로젝트",
+    "noProjects": "프로젝트가 없습니다. 먼저 프로젝트를 만드세요.",
+    "cancel": "취소",
+    "creating": "만드는 중…",
+    "submit": "만들기",
+    "success": "\"{name}\"을(를) 만들었습니다",
+    "failed": "만들지 못했습니다. 잠시 후 다시 시도하세요."
   }
 }

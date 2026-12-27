@@ -22,6 +22,7 @@ import { db } from '../db/index.js'
 import { agentRuntimeSessions } from '@ihui/database'
 import { attributeError } from '@ihui/shared/utils/error-attribution'
 import { validateUploadFile } from '../utils/file-type-validator.js'
+import { BLANK_OFFICE_KINDS, buildBlankOfficeFile, normalizeBlankFileName } from '../utils/office-blank.js'
 import {
   WORKSPACE_ROOTS_ENV,
   getRegisteredWorkspaceRoots,
@@ -107,6 +108,11 @@ const updateProjectSchema = z.object({
 
 const batchFileIdsSchema = z.object({
   fileIds: z.array(z.uuid()).min(1, '至少选择一个文件').max(100, '单次最多操作 100 个文件'),
+})
+
+const createBlankFileSchema = z.object({
+  kind: z.enum(BLANK_OFFICE_KINDS),
+  name: z.string().max(120).optional(),
 })
 
 const idParamSchema = z.object({ id: z.uuid({ error: '无效的 ID' }) })
@@ -433,6 +439,80 @@ export const workspaceRoutes: FastifyPluginAsync = async (server) => {
         attribution.failureReason === 'concurrency-limit'
       ) {
         return reply.status(503).send(error(503, '文件上传并发数已达上限,请稍后重试'))
+      }
+      throw err
+    }
+  })
+
+  // POST /projects/:id/files/blank - 新建空白 Office 文件（docx/xlsx/pptx，JSON）
+  server.post('/projects/:id/files/blank', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+    const userId = request.userId
+
+    const { id } = idParam.parse(request.params)
+    const project = await findProjectById(id)
+    if (!project) {
+      return reply.status(404).send(error(404, '项目不存在'))
+    }
+    if (project.userId !== userId) {
+      return reply.status(403).send(error(403, '无权访问该项目'))
+    }
+
+    const parsed = createBlankFileSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+
+    const fileName = normalizeBlankFileName(parsed.data.name, parsed.data.kind)
+    try {
+      return await getBulkhead('file-upload', 3, 10).execute(async () => {
+        const generated = await buildBlankOfficeFile(parsed.data.kind)
+        const PROJECT_FILE_MAX_SIZE = 20 * 1024 * 1024
+        const valid = validateUploadFile(
+          generated.buffer,
+          fileName,
+          generated.mimeType,
+          PROJECT_FILE_MAX_SIZE,
+        )
+        if (!valid.ok) {
+          return reply.status(400).send(error(400, valid.reason))
+        }
+
+        ensureUploadDir()
+        const fileId = randomUUID()
+        const tmpPath = join(UPLOAD_DIR, `${fileId}.tmp`)
+        const finalPath = join(UPLOAD_DIR, fileId)
+        try {
+          await pipeline(Readable.from(generated.buffer), createWriteStream(tmpPath))
+          renameSync(tmpPath, finalPath)
+        } catch (err) {
+          try {
+            if (existsSync(tmpPath)) unlinkSync(tmpPath)
+          } catch {
+            // ignore
+          }
+          request.log.error({ err, kind: parsed.data.kind }, '新建空白办公文件失败')
+          return reply.status(500).send(error(500, '新建失败，请稍后重试'))
+        }
+
+        const file = await createFile({
+          projectId: id,
+          name: fileName,
+          path: finalPath,
+          size: generated.buffer.length,
+          mimeType: generated.mimeType,
+          uploadedBy: userId,
+        })
+        return reply.status(201).send(success({ file: serializeFile(file) }))
+      })
+    } catch (err) {
+      const attribution = attributeError(err)
+      if (
+        attribution.errorSource === 'capacity' &&
+        attribution.failureReason === 'concurrency-limit'
+      ) {
+        return reply.status(503).send(error(503, '文件操作并发数已达上限，请稍后重试'))
       }
       throw err
     }
