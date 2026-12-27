@@ -23,6 +23,7 @@ import argparse
 import asyncio
 import base64
 import ctypes
+import hashlib
 import io
 import json
 import os
@@ -2619,6 +2620,7 @@ async def run(
                         "part": part,
                         "bytes": 0,
                         "expected": size,
+                        "hasher": hashlib.sha256(),
                     }
                     print(f"[host] 接收文件 {os.path.basename(target)}", flush=True)
                 except Exception as exc:  # noqa: BLE001
@@ -2652,6 +2654,7 @@ async def run(
                         )
                         continue
                     item["fh"].write(data)
+                    item["hasher"].update(data)
                     item["bytes"] += len(data)
             elif kind == "file_end":
                 file_id = str(event.get("id") or "")
@@ -2669,6 +2672,22 @@ async def run(
                                     "type": "file_error",
                                     "id": file_id,
                                     "message": "文件接收不完整，请重试",
+                                }
+                            )
+                        )
+                        continue
+                    expected_sha = str(event.get("sha256") or "").strip().lower()
+                    if expected_sha and item["hasher"].hexdigest() != expected_sha:
+                        try:
+                            os.remove(item["part"])
+                        except OSError:
+                            pass
+                        await main_ws.send(
+                            json.dumps(
+                                {
+                                    "type": "file_error",
+                                    "id": file_id,
+                                    "message": "文件校验失败，请重试",
                                 }
                             )
                         )

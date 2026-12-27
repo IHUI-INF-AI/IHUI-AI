@@ -83,6 +83,10 @@ def build_cli_args(args: argparse.Namespace) -> list[str]:
         cmd += ["--domain", domain]
     if args.num_tasks > 0:
         cmd += ["--num-tasks", str(args.num_tasks)]
+    if args.task_ids:
+        ids = [x.strip() for x in args.task_ids.split(",") if x.strip()]
+        if ids:
+            cmd += ["--task-ids"] + ids
     if args.workers is not None:
         cmd += ["--workers", str(args.workers)]
     if args.dry_run:
@@ -110,6 +114,18 @@ def build_env(args: argparse.Namespace) -> dict[str, str]:
         env["IHUI_TAU2_AGENT_GUIDE"] = AGENT_GUARDRAILS
     else:
         env.pop("IHUI_TAU2_AGENT_GUIDE", None)
+    if getattr(args, "transfer_retry", False):
+        env["IHUI_TAU2_TRANSFER_RETRY"] = "1"
+    else:
+        env.pop("IHUI_TAU2_TRANSFER_RETRY", None)
+    if getattr(args, "response_recovery", False):
+        env["IHUI_TAU2_RESPONSE_RECOVERY"] = "1"
+    else:
+        env.pop("IHUI_TAU2_RESPONSE_RECOVERY", None)
+    if getattr(args, "confirm_retry", False):
+        env["IHUI_TAU2_CONFIRM_RETRY"] = "1"
+    else:
+        env.pop("IHUI_TAU2_CONFIRM_RETRY", None)
     return env
 
 
@@ -246,6 +262,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--domains", default="airline,retail,telecom")
     p.add_argument("--languages", default="en")
     p.add_argument("--num-tasks", type=int, default=0, help="每域取前 N 题；0=全部")
+    p.add_argument("--task-ids", default="", help="逗号分隔的指定任务 ID（小样本对照用）")
     p.add_argument("--max-concurrency", type=int, default=2)
     p.add_argument("--workers", type=int, default=None)
     p.add_argument("--dry-run", action="store_true")
@@ -260,6 +277,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--agent-guardrails",
         action="store_true",
         help="给被测 agent 的 system prompt 追加通用执行守护规则（同尺对照用，默认关闭）",
+    )
+    p.add_argument(
+        "--transfer-retry",
+        action="store_true",
+        help="助手准备转人工时先复核政策并尝试可做步骤（agent 侧编排，默认关闭）",
+    )
+    p.add_argument(
+        "--response-recovery",
+        action="store_true",
+        help="助手空回复或切到中文时重试一次（agent 侧可靠性兜底，默认关闭）",
+    )
+    p.add_argument(
+        "--confirm-retry",
+        action="store_true",
+        help="助手只请用户确认/回答 yes 且未调工具时，带执行复核提示重生成一次（默认关闭）",
     )
     return p.parse_args(argv)
 
