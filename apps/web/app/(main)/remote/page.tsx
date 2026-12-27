@@ -806,6 +806,7 @@ export default function RemotePage() {
     devicesKnown,
     setDevicesKnown,
     devicesError,
+    refreshDevices,
     offlineKnown,
     wakeDevice,
     wakeMsg,
@@ -992,6 +993,23 @@ export default function RemotePage() {
         fileInputRef={fileInputRef}
         onPickFile={(file) => void uploadFile(file)}
       />
+
+      {(phase === 'idle' || phase === 'error') && !devicesKnown && devicesError && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-body text-amber-800 dark:bg-amber-500/10 dark:text-amber-200"
+        >
+          <span>{tr('devicesListStale')}</span>
+          <button
+            type="button"
+            onClick={refreshDevices}
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 py-1 text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
+          >
+            {tr('refreshDevicesLabel')}
+          </button>
+        </div>
+      )}
 
       <RemoteDeviceSections
         showDevicePicker={showDevicePicker}

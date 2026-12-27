@@ -128,18 +128,28 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
   const [powerBusyId, setPowerBusyId] = React.useState('')
   const [cancellingId, setCancellingId] = React.useState('')
 
+  const refreshDevicesRef = React.useRef<() => void>(() => {})
+
   React.useEffect(() => {
     let alive = true
-    // 2026-12-14：失败即指数退避（3→6→12→24→30 秒封顶），成功一次回到 3 秒；
-    // 页面切到后台就不拉，回到前台立即补一次。
+    let inFlight = false
+    // 失败即指数退避（3→6→12 秒封顶），成功一次回到 3 秒；页面切回前台立即补拉一次，
+    // 避免首屏偶发失败后用户长时间看到空白，也避免手动刷新只能干等下一轮计时。
     let delay = 3000
     let timer = 0
+    const schedule = () => {
+      if (!alive || inFlight) return
+      timer = window.setTimeout(() => void pull(), delay)
+    }
     const pull = async () => {
+      if (inFlight) return
       if (document.hidden) {
         delay = 3000
         schedule()
         return
       }
+      inFlight = true
+      window.clearTimeout(timer)
       try {
         const list = await listRemoteDevices({ includeOffline: true })
         if (!alive) return
@@ -158,27 +168,35 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
         // 未登录、网络抖动或被限流：保留上一轮结果，不清空卡片，下次拉取往后推
         if (!alive) return
         setDevicesError(true)
-        delay = Math.min(delay * 2, 30000)
+        delay = Math.min(delay * 2, 12000)
+      } finally {
+        inFlight = false
+        if (alive) schedule()
       }
-      schedule()
     }
-    const schedule = () => {
-      if (!alive) return
-      timer = window.setTimeout(() => void pull(), delay)
+    const refresh = () => {
+      if (document.hidden) return
+      delay = 3000
+      void pull()
     }
+    refreshDevicesRef.current = refresh
     const onVisible = () => {
       if (document.hidden) return
-      window.clearTimeout(timer)
       delay = 3000
-      schedule()
+      void pull()
     }
     document.addEventListener('visibilitychange', onVisible)
     void pull()
     return () => {
       alive = false
+      refreshDevicesRef.current = () => {}
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
+  }, [])
+
+  const refreshDevices = React.useCallback(() => {
+    refreshDevicesRef.current()
   }, [])
 
   const offlineKnown = offlineDevices
@@ -282,6 +300,7 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
     devicesKnown,
     setDevicesKnown,
     devicesError,
+    refreshDevices,
     offlineKnown,
     wakeDevice,
     wakeMsg,
