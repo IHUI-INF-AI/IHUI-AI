@@ -35,6 +35,7 @@ interface MasterCreatedAgentsPanelProps {
 export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgentsPanelProps) {
   const t = useTranslations('createdAgents')
   const masterT = useTranslations('masterReport')
+  const allT = useTranslations('createdAgentsAll')
   const roleT = useTranslations('masterAgentForm')
   const locale = useLocale()
   const ctx = useCreatedAgents(className)
@@ -112,7 +113,10 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                   </h3>
                   <span className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
                     {keywordLc
-                      ? `${shownDefinitions.length}/${visibleDefinitions.length}`
+                      ? allT('hitCount', {
+                          shown: shownDefinitions.length,
+                          total: visibleDefinitions.length,
+                        })
                       : visibleDefinitions.length}
                   </span>
                   <span className="text-size-caption text-master-ink-faint">
