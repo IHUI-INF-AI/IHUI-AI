@@ -6,13 +6,13 @@ import { useTranslations } from 'next-intl'
 import {
   ArrowUpRight,
   BookOpen,
-  ExternalLink,
   Globe,
   KeyRound,
   SlidersHorizontal,
   Trophy,
   Zap,
 } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import type { VendorPlatform } from '../ai-news/components/vendor-platforms'
 import { NewsModelCopyButton } from './NewsModelCopyButton'

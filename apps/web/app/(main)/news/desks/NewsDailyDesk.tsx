@@ -7,8 +7,8 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { Check, ChevronDown, ClipboardCopy, Clock, FileText, Link2, Sparkles } from 'lucide-react'
-import { ArrowUpRight } from '@/components/icons/lucide-safe'
+import { Check, ClipboardCopy, Clock, FileText, Link2, Sparkles } from 'lucide-react'
+import { ArrowUpRight, ChevronDown } from '@/components/icons/lucide-safe'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import {
   groupNewsReportArchive,

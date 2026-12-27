@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Eye, EyeOff, KeyRound, Trash2 } from 'lucide-react'
+import { KeyRound, Trash2 } from 'lucide-react'
+import { Eye, EyeOff } from '@/components/icons/lucide-safe'
 import { Button } from '@ihui/ui-react'
 import {
   deleteDockedBrowserAutofill,

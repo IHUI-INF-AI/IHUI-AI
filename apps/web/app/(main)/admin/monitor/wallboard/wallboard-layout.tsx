@@ -6,7 +6,18 @@
 import * as React from 'react'
 import { thresholdTone } from './unknown-state'
 import { DeployProgressCard } from './deploy-progress-card'
-import { Activity, AlertTriangle, Bell, Clock3, Gauge, Maximize2, Minimize2, ShieldAlert, Sparkles, Users, Wallet } from 'lucide-react'
+import {
+  Activity,
+  AlertTriangle,
+  Bell,
+  Clock3,
+  Gauge,
+  ShieldAlert,
+  Sparkles,
+  Users,
+  Wallet,
+} from 'lucide-react'
+import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { WALLBOARD_CSS } from './wallboard-css'

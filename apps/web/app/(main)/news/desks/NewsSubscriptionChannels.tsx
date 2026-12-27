@@ -4,7 +4,8 @@
 
 'use client'
 
-import { ExternalLink, Layers } from 'lucide-react'
+import { Layers } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import {
   NEWS_FEED_FORMAT_OPTIONS,
   newsFeedFormatLabel,

@@ -6,7 +6,8 @@
 
 import { Fragment, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { BadgeCheck, ExternalLink, ScanLine } from 'lucide-react'
+import { BadgeCheck, ScanLine } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import {
   Dialog,
   DialogContent,

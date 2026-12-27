@@ -8,7 +8,6 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
   DollarSign,
   RefreshCw,
@@ -16,6 +15,7 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'

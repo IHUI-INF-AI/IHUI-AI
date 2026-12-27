@@ -18,13 +18,13 @@ import {
   BarChart3,
   BookOpenCheck,
   CheckCircle,
-  ChevronDown,
   FileText,
   Lightbulb,
   Trash2,
   TriangleAlert,
   XCircle,
 } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { Loading, Card, CardContent, StatCard as UiStatCard } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'

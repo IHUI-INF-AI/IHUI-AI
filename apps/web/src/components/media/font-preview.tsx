@@ -4,7 +4,8 @@
 'use client'
 
 import * as React from 'react'
-import { AlertCircle } from 'lucide-react'
+
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Loading } from '@ihui/ui-react'
 import { fetchPreviewBytes } from '@/lib/preview-source'
 import { cn } from '@/lib/utils'

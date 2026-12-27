@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Check, Clock3, Copy, ExternalLink, Layers, Sparkles } from 'lucide-react'
+import { Check, Clock3, Copy, Layers, Sparkles } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import {
   Dialog,
   DialogContent,

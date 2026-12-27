@@ -7,15 +7,11 @@
 import * as React from 'react'
 import {
   Check,
-  ChevronDown,
-  ChevronUp,
   Clock,
   Copy,
   Download,
   Highlighter,
   List,
-  Maximize2,
-  Minimize2,
   Pause,
   Play,
   Search,
@@ -24,6 +20,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { Button, ShareGlyph } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {

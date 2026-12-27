@@ -15,7 +15,6 @@ import {
   ChevronRight,
   ArrowUp,
   ArrowDown,
-  ArrowUpDown,
   GitCompare,
   Star,
   Settings2,
@@ -28,6 +27,7 @@ import {
   Sparkles,
   Check,
 } from 'lucide-react'
+import { ArrowUpDown } from '@/components/icons/lucide-safe'
 import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import type { LeaderboardEntry, LeaderboardCategory } from '@/lib/ai-news-api'

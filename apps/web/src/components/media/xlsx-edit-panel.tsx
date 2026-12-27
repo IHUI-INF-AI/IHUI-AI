@@ -15,7 +15,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
-  ExternalLink,
   Filter,
   Italic,
   Link2,
@@ -30,14 +29,13 @@ import {
   Sparkles,
   Strikethrough,
   Table2,
-  Eye,
-  EyeOff,
   Trash2,
   Underline,
   Undo2,
   WrapText,
   X,
 } from 'lucide-react'
+import { ExternalLink, Eye, EyeOff } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 import type { OfficeCollabScope } from '@ihui/types'
 import { Loading, Button, NativeSelect, Input } from '@ihui/ui-react'

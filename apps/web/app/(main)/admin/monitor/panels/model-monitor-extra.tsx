@@ -16,9 +16,7 @@ import { useTranslations } from 'next-intl'
 import {
   Activity,
   AlertTriangle,
-  ArrowUpRight,
   CheckCircle2,
-  ChevronDown,
   Coins,
   Cpu,
   Gauge,
@@ -29,6 +27,7 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react'
+import { ArrowUpRight, ChevronDown } from '@/components/icons/lucide-safe'
 
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminTable } from '@/components/common/AdminTable'

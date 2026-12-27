@@ -6,7 +6,8 @@
 
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { Clock, Flame, Hash, Search, TrendingUp, X } from 'lucide-react'
+import { Clock, Hash, Search, TrendingUp, X } from 'lucide-react'
+import { Flame } from '@/components/icons/lucide-safe'
 import { buildNewsTopicHref, type NewsSearchDiscovery as DiscoveryData } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { formatNewsSearchTime } from './news-search-ui'

@@ -33,7 +33,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowUpToLine, ChevronDown, GripVertical, ListTodo, Pencil, Undo2 } from 'lucide-react'
+import { ArrowUpToLine, GripVertical, ListTodo, Pencil, Undo2 } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { cn } from '@/lib/utils'
 import {

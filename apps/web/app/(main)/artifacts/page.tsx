@@ -22,24 +22,8 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import {
-  Archive,
-  ArrowUpToLine,
-  Copy,
-  Download,
-  Eye,
-  FolderInput,
-  Import,
-  MessageSquare,
-  PackageOpen,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Share2,
-  Sparkles,
-  Trash2,
-  X,
-} from 'lucide-react'
+import { Archive, ArrowUpToLine, Copy, Download, FolderInput, Import, MessageSquare, PackageOpen, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, X } from 'lucide-react'
+import { Eye } from '@/components/icons/lucide-safe'
 
 import {
   Loading,

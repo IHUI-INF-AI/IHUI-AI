@@ -11,10 +11,10 @@ import {
   CalendarRange,
   CheckCircle2,
   Copy,
-  ExternalLink,
   RefreshCw,
   TriangleAlert,
 } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import {
   Dialog,
   DialogContent,

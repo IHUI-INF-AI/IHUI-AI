@@ -22,7 +22,8 @@ import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { CheckCircle2, ChevronDown, ClipboardPaste, Star } from 'lucide-react'
+import { CheckCircle2, ClipboardPaste, Star } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import {
   Loading,

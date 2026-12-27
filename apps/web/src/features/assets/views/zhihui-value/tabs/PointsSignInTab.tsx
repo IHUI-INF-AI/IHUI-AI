@@ -7,7 +7,8 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Calendar, Check, Flame, Gift } from 'lucide-react'
+import { Calendar, Check, Gift } from 'lucide-react'
+import { Flame } from '@/components/icons/lucide-safe'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatDateTimeFields } from '@/lib/format'

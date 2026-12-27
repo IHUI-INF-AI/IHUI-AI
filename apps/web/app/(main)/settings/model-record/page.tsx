@@ -16,8 +16,8 @@ import {
   Clock,
   Copy,
   Check,
-  ExternalLink,
 } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 
 import {
   Card,

@@ -4,7 +4,8 @@
 
 'use client'
 
-import { ExternalLink } from 'lucide-react'
+
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { getCanvasNodeSpec, type CanvasNode } from '@ihui/shared/canvas'
 
 /** 可安全内嵌的站内路径:只接受以单个 / 开头的相对路径 */

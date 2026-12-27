@@ -9,7 +9,6 @@ import {
   Bookmark,
   History,
   X,
-  ExternalLink,
   DownloadCloud,
   Upload,
   Download,
@@ -17,6 +16,7 @@ import {
   Check,
   Puzzle,
 } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { Button, Input, InputShell, SearchInput } from '@ihui/ui-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { formatMonthDayTime } from '@/lib/format'

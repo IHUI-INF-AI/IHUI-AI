@@ -18,7 +18,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
-import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, Download, RefreshCw, ShieldCheck } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
