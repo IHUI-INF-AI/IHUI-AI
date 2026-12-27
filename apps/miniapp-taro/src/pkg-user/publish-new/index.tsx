@@ -4,7 +4,7 @@
 
 // 镜像 RN 新建发布任务屏 apps/mobile-rn/src/screens/PublishNewScreen.tsx
 import ThemeRoot from '@/components/ThemeRoot'
-import { PublishNewScreen as PublishNewScreenShell } from '@rn-shells/PublishNewScreen'
+import PublishNewScreenShell from '@rn-shells/PublishNewScreen'
 
 export default function PublishNewPage() {
   return (

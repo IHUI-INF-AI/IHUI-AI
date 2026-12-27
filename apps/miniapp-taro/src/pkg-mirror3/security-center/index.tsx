@@ -4,7 +4,7 @@
 
 // 镜像 RN 屏 apps/mobile-rn/src/screens/SecurityCenterScreen.tsx（二维码图形由 rn-compat/qrcode-svg 占位，密钥仍可复制）
 import ThemeRoot from '@/components/ThemeRoot'
-import { SecurityCenterScreen as ScreenShell } from '@rn-shells/SecurityCenterScreen'
+import ScreenShell from '@rn-shells/SecurityCenterScreen'
 
 export default function MirrorPage() {
   return (
