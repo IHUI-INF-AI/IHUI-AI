@@ -3596,7 +3596,7 @@ async fn do_wait_for_download(
     let interval_ms = p_u64(params, "intervalMs").unwrap_or(120).clamp(60, 2_000);
     let started = std::time::Instant::now();
     loop {
-        let snap = dock::embedded_browser_dock_downloads(app.clone());
+        let snap = dock::embedded_browser_dock_downloads(app.clone()).await;
         let list = snap
             .get("downloads")
             .and_then(Value::as_array)
@@ -7045,7 +7045,7 @@ async fn embedded_browser_agent_inner(
             let op = p_str(&params, "operation").unwrap_or_else(|| "list".to_string());
             match op.as_str() {
                 "list" => {
-                    let data = dock::embedded_browser_dock_downloads(app.clone());
+                    let data = dock::embedded_browser_dock_downloads(app.clone()).await;
                     Ok(json!({"ok": true, "action": "downloads", "operation": "list", "data": data}))
                 }
                 "clear" => {
@@ -7054,7 +7054,7 @@ async fn embedded_browser_agent_inner(
                 }
                 "pause" | "resume" | "cancel" => {
                     let id = p_str(&params, "id").ok_or_else(|| format!("downloads {op} 需要 id"))?;
-                    let data = dock::embedded_browser_dock_download_action(app.clone(), id, op.clone())?;
+                    let data = dock::embedded_browser_dock_download_action(app.clone(), id, op.clone()).await?;
                     Ok(json!({"ok": true, "action": "downloads", "operation": op, "data": data}))
                 }
                 "open" | "reveal" => {

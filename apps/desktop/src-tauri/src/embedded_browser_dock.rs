@@ -14673,6 +14673,19 @@ impl Clone for SendDownloadOp {
         Self(self.0.clone())
     }
 }
+/// 在主线程上执行下载控制（COM 对象归创建它的 UI 线程）；独立函数让 move 闭包
+/// 捕获 `SendDownloadOp` 包装体本身，而不是拆开捕获内部非 Send 的 COM 指针字段。
+#[cfg(target_os = "windows")]
+fn run_download_operation_action(op: &SendDownloadOp, action: &str) -> Result<(), String> {
+    unsafe {
+        match action {
+            "pause" => op.0.Pause().map_err(|e| format!("暂停下载失败: {e}")),
+            "resume" => op.0.Resume().map_err(|e| format!("继续下载失败: {e}")),
+            "cancel" => op.0.Cancel().map_err(|e| format!("取消下载失败: {e}")),
+            _ => Ok(()),
+        }
+    }
+}
 #[cfg(target_os = "windows")]
 static DOCK_DOWNLOAD_OPS: OnceLock<Mutex<HashMap<String, SendDownloadOp>>> = OnceLock::new();
 
@@ -15208,7 +15221,7 @@ pub async fn embedded_browser_dock_set_site_mode(
 /// 传输过程中不会持续派发事件；下载面板轮询时调用本函数刷新进度，暂停/继续后的
 /// 进度条与剩余大小才会真实走动。
 #[cfg(target_os = "windows")]
-fn refresh_download_progress(app: &AppHandle) {
+async fn refresh_download_progress(app: &AppHandle) {
     let ops: Vec<(String, SendDownloadOp)> = match DOCK_DOWNLOAD_OPS.get() {
         Some(map) => map
             .lock()
@@ -15221,16 +15234,35 @@ fn refresh_download_progress(app: &AppHandle) {
     if ops.is_empty() {
         return;
     }
-    let mut updates = Vec::with_capacity(ops.len());
-    for (id, op) in ops {
-        let mut received = 0i64;
-        let mut total = 0i64;
-        if unsafe { op.0.BytesReceived(&mut received) }.is_err() {
-            continue;
-        }
-        let _ = unsafe { op.0.TotalBytesToReceive(&mut total) };
-        updates.push((id, received, total));
+    // WebView2 的下载操作 COM 对象只能在创建它的 UI 线程读写；AI 动作跑在 async worker 上，
+    // 直接在 worker 调 BytesReceived 会拿到 0x802A000C 并静默跳过，进度条永远不刷新。
+    let (tx, rx) = std::sync::mpsc::channel();
+    if app
+        .run_on_main_thread(move || {
+            let mut updates = Vec::with_capacity(ops.len());
+            for (id, op) in ops {
+                let mut received = 0i64;
+                let mut total = 0i64;
+                if unsafe { op.0.BytesReceived(&mut received) }.is_err() {
+                    continue;
+                }
+                let _ = unsafe { op.0.TotalBytesToReceive(&mut total) };
+                updates.push((id, received, total));
+            }
+            let _ = tx.send(updates);
+        })
+        .is_err()
+    {
+        return;
     }
+    let updates = match tauri::async_runtime::spawn_blocking(move || {
+        rx.recv_timeout(std::time::Duration::from_millis(1500))
+    })
+    .await
+    {
+        Ok(Ok(updates)) => updates,
+        _ => return,
+    };
     let mut list = downloads_store(app)
         .lock()
         .unwrap_or_else(|e| e.into_inner());
@@ -16742,9 +16774,9 @@ fn install_dock_permissions(
 
 /// 读取右侧浏览器的下载列表（含上次运行保留下来的已完成/中断记录）。
 #[tauri::command]
-pub fn embedded_browser_dock_downloads(app: AppHandle) -> Value {
+pub async fn embedded_browser_dock_downloads(app: AppHandle) -> Value {
     #[cfg(target_os = "windows")]
-    refresh_download_progress(&app);
+    refresh_download_progress(&app).await;
     json!({ "downloads": downloads_snapshot(&app) })
 }
 
@@ -16763,7 +16795,7 @@ pub fn embedded_browser_dock_downloads_clear(app: AppHandle) -> Value {
 
 /// 控制下载任务：pause / resume / cancel。
 #[tauri::command]
-pub fn embedded_browser_dock_download_action(
+pub async fn embedded_browser_dock_download_action(
     app: AppHandle,
     id: String,
     action: String,
@@ -16805,12 +16837,20 @@ pub fn embedded_browser_dock_download_action(
                 }
             }
         }
-        match action.as_str() {
-            "pause" => unsafe { op.0.Pause().map_err(|e| format!("暂停下载失败: {e}"))? },
-            "resume" => unsafe { op.0.Resume().map_err(|e| format!("继续下载失败: {e}"))? },
-            "cancel" => unsafe { op.0.Cancel().map_err(|e| format!("取消下载失败: {e}"))? },
-            _ => {}
-        }
+        // 下载操作 COM 对象只能在创建它的 UI 线程调用；AI 动作在 async worker 上执行，
+        // 直接调会得到 0x802A000C「只能从创建对象的线程调用该方法」，必须投递主线程。
+        let action_for_main = action.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        app.run_on_main_thread(move || {
+            let _ = tx.send(run_download_operation_action(&op, &action_for_main));
+        })
+        .map_err(|e| format!("调度下载控制到主线程失败: {e}"))?;
+        let waited = tauri::async_runtime::spawn_blocking(move || {
+            rx.recv_timeout(std::time::Duration::from_secs(5))
+        })
+        .await
+        .map_err(|e| format!("等待下载控制任务失败: {e}"))?;
+        waited.map_err(|_| "下载控制等待主线程响应超时".to_string())??;
     }
     #[cfg(not(target_os = "windows"))]
     {

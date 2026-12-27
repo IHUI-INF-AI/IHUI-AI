@@ -147,6 +147,37 @@ fn spawn_test_server(page_html: String) -> Result<(u16, thread::JoinHandle<()>),
             let n = stream.read(&mut buf).unwrap_or(0);
             let req = String::from_utf8_lossy(&buf[..n]);
             let path = req.split_whitespace().nth(1).unwrap_or("/");
+            // P8: 慢速下载端点——每 50ms 只发 64KB，留足时间真机验证暂停/继续/取消。
+            if let Some(rest) = path.strip_prefix("/slow-download/") {
+                let raw_name = rest.split(['?', '#']).next().unwrap_or("selftest-slow.bin");
+                let safe: String = raw_name
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+                    .collect();
+                let name = if safe.is_empty() {
+                    "selftest-slow.bin".to_string()
+                } else {
+                    safe
+                };
+                let total = 8_000_000usize;
+                let header = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=\"{name}\"\r\nContent-Length: {total}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n"
+                );
+                let _ = stream.set_nodelay(true);
+                if stream.write_all(header.as_bytes()).is_ok() {
+                    let chunk = vec![b'x'; 64 * 1024];
+                    let mut sent = 0usize;
+                    while sent < total {
+                        let n = (total - sent).min(chunk.len());
+                        if stream.write_all(&chunk[..n]).is_err() {
+                            break;
+                        }
+                        sent += n;
+                        thread::sleep(Duration::from_millis(50));
+                    }
+                }
+                continue;
+            }
             let (content_type, extra_headers, body): (&str, String, String) = if path.starts_with("/api/ping") {
                 (
                     "application/json; charset=utf-8",
@@ -4141,6 +4172,1021 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         );
         if !page_alive {
             return Err("P7 关闭打印窗口后自检页无响应".to_string());
+        }
+
+        Ok::<(), String>(())
+    })
+    .await?;
+
+    // ===== P8(2026-12-27): tabs 全操作 / scroll 真实位移 / workflow 元配置 / downloads 控制 =====
+    Box::pin(async {
+        let p8_stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let tab_ids = |v: &Value| -> Vec<u64> {
+            v.get("window")
+                .and_then(|w| w.get("tabs"))
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|t| t.get("id").and_then(Value::as_u64))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let find_tab = |v: &Value, id: u64| -> Option<Value> {
+            v.get("window")
+                .and_then(|w| w.get("tabs"))
+                .and_then(Value::as_array)
+                .and_then(|arr| {
+                    arr.iter()
+                        .find(|t| t.get("id").and_then(Value::as_u64) == Some(id))
+                        .cloned()
+                })
+        };
+
+        // ---- A. scroll 真实滚动位移（不只调用无断言）----
+        let _ = eval_page(&app, "window.scrollTo(0, 0); 'top'").await?;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let t = Instant::now();
+        let scroll_down = call(&app, "scroll", json!({ "direction": "down", "amount": 600 })).await?;
+        tokio::time::sleep(Duration::from_millis(120)).await;
+        let y_down = eval_page(&app, "window.scrollY").await?.as_f64().unwrap_or(0.0);
+        let scroll_down_ok = scroll_down.get("ok").and_then(Value::as_bool) == Some(true) && y_down >= 120.0;
+        step(
+            &mut steps,
+            "p8: scroll down moves viewport",
+            t,
+            &json!({
+                "ok": scroll_down_ok,
+                "action": "scroll",
+                "direction": "down",
+                "scrollY": y_down,
+                "result": scroll_down
+            }),
+        );
+        let t = Instant::now();
+        let scroll_up = call(&app, "scroll", json!({ "direction": "up", "amount": 600 })).await?;
+        tokio::time::sleep(Duration::from_millis(120)).await;
+        let y_up = eval_page(&app, "window.scrollY").await?.as_f64().unwrap_or(0.0);
+        let scroll_up_ok = scroll_up.get("ok").and_then(Value::as_bool) == Some(true)
+            && y_up + 80.0 <= y_down;
+        step(
+            &mut steps,
+            "p8: scroll up returns viewport",
+            t,
+            &json!({
+                "ok": scroll_up_ok,
+                "action": "scroll",
+                "direction": "up",
+                "scrollY": y_up,
+                "previousScrollY": y_down,
+                "result": scroll_up
+            }),
+        );
+        if !scroll_down_ok || !scroll_up_ok {
+            return Err(format!(
+                "P8 scroll 位移断言失败: downOk={scroll_down_ok} yDown={y_down} upOk={scroll_up_ok} yUp={y_up}"
+            ));
+        }
+
+        // ---- B. tabs 全操作 ----
+        let t = Instant::now();
+        let tabs_list = call(&app, "tabs", json!({ "operation": "list" })).await?;
+        let list_ids = tab_ids(&tabs_list);
+        let list_matches = tabs_list
+            .get("matches")
+            .and_then(Value::as_array)
+            .map(|a| a.len())
+            .unwrap_or(0);
+        let tabs_list_ok = tabs_list.get("ok").and_then(Value::as_bool) == Some(true)
+            && !list_ids.is_empty()
+            && list_matches == list_ids.len();
+        step(
+            &mut steps,
+            "p8: tabs list",
+            t,
+            &json!({
+                "ok": tabs_list_ok,
+                "action": "tabs",
+                "operation": "list",
+                "tabCount": list_ids.len(),
+                "matchCount": list_matches,
+                "active": tabs_list.get("window").and_then(|w| w.get("active")).cloned().unwrap_or(Value::Null)
+            }),
+        );
+        if !tabs_list_ok {
+            return Err(format!("P8 tabs list 失败: {tabs_list}"));
+        }
+        let orig_tab = tabs_list
+            .get("window")
+            .and_then(|w| w.get("active"))
+            .and_then(Value::as_u64)
+            .ok_or_else(|| "P8 tabs list 未返回活动标签".to_string())?;
+        if !list_ids.contains(&orig_tab) {
+            return Err(format!("P8 tabs list 活动标签 {orig_tab} 不在列表: {list_ids:?}"));
+        }
+
+        let t = Instant::now();
+        let search_hit = call(&app, "tabs", json!({ "operation": "search", "query": "127.0.0.1" })).await?;
+        let hit_count = search_hit
+            .get("matches")
+            .and_then(Value::as_array)
+            .map(|a| a.len())
+            .unwrap_or(0);
+        let search_miss = call(
+            &app,
+            "tabs",
+            json!({ "operation": "search", "query": "p8-no-such-tab-xyz" }),
+        )
+        .await?;
+        let miss_count = search_miss
+            .get("matches")
+            .and_then(Value::as_array)
+            .map(|a| a.len())
+            .unwrap_or(0);
+        let search_ok = search_hit.get("ok").and_then(Value::as_bool) == Some(true)
+            && search_miss.get("ok").and_then(Value::as_bool) == Some(true)
+            && hit_count >= 1
+            && miss_count == 0;
+        step(
+            &mut steps,
+            "p8: tabs search hit and miss",
+            t,
+            &json!({
+                "ok": search_ok,
+                "action": "tabs",
+                "operation": "search",
+                "hitCount": hit_count,
+                "missCount": miss_count
+            }),
+        );
+        if !search_ok {
+            return Err(format!(
+                "P8 tabs search 断言失败: hit={hit_count} miss={miss_count} hitRaw={search_hit} missRaw={search_miss}"
+            ));
+        }
+
+        let t = Instant::now();
+        let tab_only = call(&app, "tabs", json!({ "operation": "close_others", "tabId": orig_tab })).await?;
+        let only_ids = tab_ids(&tab_only);
+        let close_others_ok = tab_only.get("ok").and_then(Value::as_bool) == Some(true)
+            && only_ids == vec![orig_tab];
+        step(
+            &mut steps,
+            "p8: tabs close_others keeps target",
+            t,
+            &json!({
+                "ok": close_others_ok,
+                "action": "tabs",
+                "operation": "close_others",
+                "tabIds": only_ids
+            }),
+        );
+        if !close_others_ok {
+            return Err(format!("P8 tabs close_others 失败: ids={only_ids:?} raw={tab_only}"));
+        }
+
+        let extra_url = format!("{p6_origin}/?p8=new");
+        let t = Instant::now();
+        let tab_new = call(&app, "tabs", json!({ "operation": "new", "url": extra_url })).await?;
+        let new_id = tab_new
+            .get("window")
+            .and_then(|w| w.get("active"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        let new_url = tab_new
+            .get("window")
+            .and_then(|w| w.get("url"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let new_ok = tab_new.get("ok").and_then(Value::as_bool) == Some(true)
+            && new_id != 0
+            && new_id != orig_tab
+            && tab_ids(&tab_new).len() == 2
+            && new_url.contains("p8=new");
+        step(
+            &mut steps,
+            "p8: tabs new creates active tab",
+            t,
+            &json!({
+                "ok": new_ok,
+                "action": "tabs",
+                "operation": "new",
+                "newTabId": new_id,
+                "url": new_url,
+                "tabIds": tab_ids(&tab_new)
+            }),
+        );
+        if !new_ok {
+            return Err(format!("P8 tabs new 失败: {tab_new}"));
+        }
+
+        let t = Instant::now();
+        let tab_dup = call(&app, "tabs", json!({ "operation": "duplicate", "tabId": new_id })).await?;
+        let dup_id = tab_dup
+            .get("window")
+            .and_then(|w| w.get("active"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        let dup_url = tab_dup
+            .get("window")
+            .and_then(|w| w.get("url"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let dup_ok = tab_dup.get("ok").and_then(Value::as_bool) == Some(true)
+            && dup_id != 0
+            && dup_id != new_id
+            && dup_id != orig_tab
+            && tab_ids(&tab_dup).len() == 3
+            && dup_url.contains("p8=new");
+        step(
+            &mut steps,
+            "p8: tabs duplicate copies active tab",
+            t,
+            &json!({
+                "ok": dup_ok,
+                "action": "tabs",
+                "operation": "duplicate",
+                "sourceTabId": new_id,
+                "dupTabId": dup_id,
+                "url": dup_url,
+                "tabIds": tab_ids(&tab_dup)
+            }),
+        );
+        if !dup_ok {
+            return Err(format!("P8 tabs duplicate 失败: {tab_dup}"));
+        }
+
+        let t = Instant::now();
+        let tab_switch = call(&app, "tabs", json!({ "operation": "switch", "tabId": orig_tab })).await?;
+        let switch_active = tab_switch
+            .get("window")
+            .and_then(|w| w.get("active"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        let switch_ok = tab_switch.get("ok").and_then(Value::as_bool) == Some(true)
+            && switch_active == orig_tab
+            && tab_ids(&tab_switch).len() == 3;
+        step(
+            &mut steps,
+            "p8: tabs switch activates target",
+            t,
+            &json!({
+                "ok": switch_ok,
+                "action": "tabs",
+                "operation": "switch",
+                "active": switch_active,
+                "tabIds": tab_ids(&tab_switch)
+            }),
+        );
+        if !switch_ok {
+            return Err(format!("P8 tabs switch 失败: {tab_switch}"));
+        }
+
+        for (op, expect_muted) in [
+            ("mute", true),
+            ("unmute", false),
+            ("toggle-mute", true),
+            ("toggle-mute", false),
+        ] {
+            let t = Instant::now();
+            let r = call(&app, "tabs", json!({ "operation": op, "tabId": orig_tab })).await?;
+            let muted = find_tab(&r, orig_tab)
+                .and_then(|tab| tab.get("muted").and_then(Value::as_bool))
+                .unwrap_or(!expect_muted);
+            let op_ok = r.get("ok").and_then(Value::as_bool) == Some(true) && muted == expect_muted;
+            step(
+                &mut steps,
+                &format!("p8: tabs {op} -> muted={expect_muted}"),
+                t,
+                &json!({
+                    "ok": op_ok,
+                    "action": "tabs",
+                    "operation": op,
+                    "tabId": orig_tab,
+                    "muted": muted
+                }),
+            );
+            if !op_ok {
+                return Err(format!("P8 tabs {op} 断言失败: muted={muted} expect={expect_muted} raw={r}"));
+            }
+        }
+
+        for (op, expect_pinned, tag) in [
+            ("pin", true, "pin"),
+            ("unpin", false, "unpin"),
+            ("toggle-pin", true, "toggle-pin"),
+            ("unpin", false, "unpin-restore"),
+        ] {
+            let t = Instant::now();
+            let r = call(&app, "tabs", json!({ "operation": op, "tabId": orig_tab })).await?;
+            let pinned = find_tab(&r, orig_tab)
+                .and_then(|tab| tab.get("pinned").and_then(Value::as_bool))
+                .unwrap_or(!expect_pinned);
+            let ids = tab_ids(&r);
+            let first_id = ids.first().copied().unwrap_or(0);
+            let op_ok = r.get("ok").and_then(Value::as_bool) == Some(true)
+                && pinned == expect_pinned
+                && (!expect_pinned || first_id == orig_tab);
+            step(
+                &mut steps,
+                &format!("p8: tabs {tag} -> pinned={expect_pinned}"),
+                t,
+                &json!({
+                    "ok": op_ok,
+                    "action": "tabs",
+                    "operation": op,
+                    "tabId": orig_tab,
+                    "pinned": pinned,
+                    "tabIds": ids
+                }),
+            );
+            if !op_ok {
+                return Err(format!(
+                    "P8 tabs {op} 断言失败: pinned={pinned} expect={expect_pinned} ids={ids:?} raw={r}"
+                ));
+            }
+        }
+
+        let t = Instant::now();
+        let order_now = call(&app, "tabs", json!({ "operation": "list" })).await?;
+        let order_before = tab_ids(&order_now);
+        let mut reversed = order_before.clone();
+        reversed.reverse();
+        let reorder_r1 = call(&app, "tabs", json!({ "operation": "reorder", "ids": reversed })).await?;
+        let mut order_flat = vec![orig_tab, new_id, dup_id];
+        order_flat.retain(|id| order_before.contains(id));
+        let reorder_r2 = call(&app, "tabs", json!({ "operation": "reorder", "ids": order_flat })).await?;
+        let reorder_ok = order_before.len() == 3
+            && reorder_r1.get("ok").and_then(Value::as_bool) == Some(true)
+            && tab_ids(&reorder_r1) == reversed
+            && reorder_r2.get("ok").and_then(Value::as_bool) == Some(true)
+            && tab_ids(&reorder_r2) == order_flat;
+        step(
+            &mut steps,
+            "p8: tabs reorder applies requested ids",
+            t,
+            &json!({
+                "ok": reorder_ok,
+                "action": "tabs",
+                "operation": "reorder",
+                "before": order_before,
+                "reversed": reversed,
+                "restored": order_flat
+            }),
+        );
+        if !reorder_ok {
+            return Err(format!(
+                "P8 tabs reorder 失败: before={order_before:?} r1={reorder_r1} r2={reorder_r2}"
+            ));
+        }
+
+        let t = Instant::now();
+        let tab_close = call(&app, "tabs", json!({ "operation": "close", "tabId": dup_id })).await?;
+        let ids_after_close = tab_ids(&tab_close);
+        let close_ok = tab_close.get("ok").and_then(Value::as_bool) == Some(true)
+            && ids_after_close.len() == 2
+            && !ids_after_close.contains(&dup_id);
+        step(
+            &mut steps,
+            "p8: tabs close removes target",
+            t,
+            &json!({
+                "ok": close_ok,
+                "action": "tabs",
+                "operation": "close",
+                "closedTabId": dup_id,
+                "tabIds": ids_after_close
+            }),
+        );
+        if !close_ok {
+            return Err(format!("P8 tabs close 失败: {tab_close}"));
+        }
+
+        let t = Instant::now();
+        let tab_reopen = call(&app, "tabs", json!({ "operation": "reopen" })).await?;
+        let reopened_id = tab_reopen
+            .get("window")
+            .and_then(|w| w.get("active"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        let reopened_url = tab_reopen
+            .get("window")
+            .and_then(|w| w.get("url"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let reopen_ok = tab_reopen.get("ok").and_then(Value::as_bool) == Some(true)
+            && reopened_id != 0
+            && reopened_id != dup_id
+            && tab_ids(&tab_reopen).len() == 3
+            && tab_ids(&tab_reopen).contains(&reopened_id)
+            && reopened_url.contains("p8=new");
+        step(
+            &mut steps,
+            "p8: tabs reopen restores closed tab",
+            t,
+            &json!({
+                "ok": reopen_ok,
+                "action": "tabs",
+                "operation": "reopen",
+                "reopenedTabId": reopened_id,
+                "url": reopened_url,
+                "tabIds": tab_ids(&tab_reopen)
+            }),
+        );
+        if !reopen_ok {
+            return Err(format!("P8 tabs reopen 失败: {tab_reopen}"));
+        }
+
+        let _ = call(
+            &app,
+            "tabs",
+            json!({ "operation": "reorder", "ids": [orig_tab, new_id, reopened_id] }),
+        )
+        .await?;
+        let t = Instant::now();
+        let tab_close_right = call(&app, "tabs", json!({ "operation": "close_right", "tabId": orig_tab })).await?;
+        let ids_after_right = tab_ids(&tab_close_right);
+        let close_right_ok = tab_close_right.get("ok").and_then(Value::as_bool) == Some(true)
+            && ids_after_right == vec![orig_tab];
+        step(
+            &mut steps,
+            "p8: tabs close_right keeps left side",
+            t,
+            &json!({
+                "ok": close_right_ok,
+                "action": "tabs",
+                "operation": "close_right",
+                "keptTabId": orig_tab,
+                "tabIds": ids_after_right
+            }),
+        );
+        if !close_right_ok {
+            return Err(format!("P8 tabs close_right 失败: ids={ids_after_right:?} raw={tab_close_right}"));
+        }
+        if let Err(err) = call(&app, "tabs", json!({ "operation": "switch", "tabId": orig_tab })).await {
+            return Err(format!("P8 tabs 收尾切回原标签失败: {err}"));
+        }
+        tokio::time::sleep(Duration::from_millis(160)).await;
+        if !wait_selftest_page_at(&app, "/", 25).await {
+            return Err("P8 tabs 操作后自检页未恢复可操作状态".to_string());
+        }
+
+        // ---- C. workflow 元操作：list/get/update(改名+重试+定时)/schedule 关闭/delete ----
+        let wf_name = format!("P8工作流-{p8_stamp}");
+        let wf_rename = format!("P8工作流改名-{p8_stamp}");
+        let t = Instant::now();
+        let wf_start = call(
+            &app,
+            "workflow",
+            json!({ "operation": "record_start", "name": wf_name }),
+        )
+        .await?;
+        let wf_start_ok = wf_start.get("ok").and_then(Value::as_bool) == Some(true)
+            && wf_start.get("recording").and_then(Value::as_bool) == Some(true);
+        step(
+            &mut steps,
+            "p8: workflow record_start for meta ops",
+            t,
+            &wf_start,
+        );
+        if !wf_start_ok {
+            return Err(format!("P8 workflow record_start 失败: {wf_start}"));
+        }
+        let _ = call(
+            &app,
+            "type",
+            json!({ "selector": "#kw", "text": "P8元配置", "clear": true }),
+        )
+        .await?;
+        let _ = call(&app, "click", json!({ "selector": "#go" })).await?;
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        let t = Instant::now();
+        let wf_stop = call(
+            &app,
+            "workflow",
+            json!({ "operation": "record_stop", "save": true }),
+        )
+        .await?;
+        let wf_id = wf_stop
+            .get("workflow")
+            .and_then(|w| w.get("id"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let wf_stop_ok = wf_stop.get("ok").and_then(Value::as_bool) == Some(true)
+            && wf_stop.get("saved").and_then(Value::as_bool) == Some(true)
+            && !wf_id.is_empty()
+            && wf_stop.get("steps").and_then(Value::as_u64).unwrap_or(0) >= 2;
+        step(&mut steps, "p8: workflow record_stop saved meta target", t, &wf_stop);
+        if !wf_stop_ok {
+            return Err(format!("P8 workflow record_stop 失败: {wf_stop}"));
+        }
+
+        let t = Instant::now();
+        let wf_list = call(&app, "workflow", json!({ "operation": "list" })).await?;
+        let list_has_wf = wf_list
+            .get("workflows")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .any(|w| w.get("id").and_then(Value::as_str) == Some(wf_id.as_str()))
+            })
+            .unwrap_or(false);
+        let wf_get = call(&app, "workflow", json!({ "operation": "get", "id": wf_id })).await?;
+        let get_steps = wf_get
+            .get("workflow")
+            .and_then(|w| w.get("steps"))
+            .and_then(Value::as_array)
+            .map(|a| a.len())
+            .unwrap_or(0);
+        let wf_list_get_ok = wf_list.get("ok").and_then(Value::as_bool) == Some(true)
+            && wf_get.get("ok").and_then(Value::as_bool) == Some(true)
+            && list_has_wf
+            && wf_get
+                .get("workflow")
+                .and_then(|w| w.get("id"))
+                .and_then(Value::as_str)
+                == Some(wf_id.as_str())
+            && get_steps >= 2;
+        step(
+            &mut steps,
+            "p8: workflow list and get",
+            t,
+            &json!({
+                "ok": wf_list_get_ok,
+                "action": "workflow",
+                "listHasTarget": list_has_wf,
+                "getSteps": get_steps,
+                "workflowId": wf_id
+            }),
+        );
+        if !wf_list_get_ok {
+            return Err(format!(
+                "P8 workflow list/get 失败: list={wf_list} get={wf_get}"
+            ));
+        }
+
+        let t = Instant::now();
+        let wf_update = call(
+            &app,
+            "workflow",
+            json!({
+                "operation": "update",
+                "id": wf_id,
+                "newName": wf_rename,
+                "description": "P8 元配置自检",
+                "retry": { "maxRetries": 1, "retryDelayMs": 50 },
+                "schedule": { "everySecs": 60, "enabled": true }
+            }),
+        )
+        .await?;
+        let updated_wf = wf_update.get("workflow").cloned().unwrap_or(Value::Null);
+        let upd_sched = updated_wf.get("schedule").cloned().unwrap_or(Value::Null);
+        let upd_next = upd_sched
+            .get("nextRunAt")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        let update_ok = wf_update.get("ok").and_then(Value::as_bool) == Some(true)
+            && updated_wf.get("name").and_then(Value::as_str) == Some(wf_rename.as_str())
+            && updated_wf.get("description").and_then(Value::as_str) == Some("P8 元配置自检")
+            && updated_wf
+                .get("retry")
+                .and_then(|r| r.get("maxRetries"))
+                .and_then(Value::as_u64)
+                == Some(1)
+            && upd_sched.get("everySecs").and_then(Value::as_u64) == Some(60)
+            && upd_sched.get("enabled").and_then(Value::as_bool) == Some(true)
+            && upd_next > 0;
+        step(
+            &mut steps,
+            "p8: workflow update rename retry schedule",
+            t,
+            &json!({
+                "ok": update_ok,
+                "action": "workflow",
+                "operation": "update",
+                "name": updated_wf.get("name"),
+                "retry": updated_wf.get("retry"),
+                "schedule": upd_sched
+            }),
+        );
+        if !update_ok {
+            return Err(format!("P8 workflow update 失败: {wf_update}"));
+        }
+        let wf_get_by_name = call(
+            &app,
+            "workflow",
+            json!({ "operation": "get", "name": wf_rename }),
+        )
+        .await?;
+        let get_by_name_ok = wf_get_by_name.get("ok").and_then(Value::as_bool) == Some(true)
+            && wf_get_by_name
+                .get("workflow")
+                .and_then(|w| w.get("id"))
+                .and_then(Value::as_str)
+                == Some(wf_id.as_str());
+        step(
+            &mut steps,
+            "p8: workflow get by renamed name",
+            Instant::now(),
+            &json!({ "ok": get_by_name_ok, "action": "workflow", "operation": "get", "workflowId": wf_id }),
+        );
+        if !get_by_name_ok {
+            return Err(format!("P8 workflow get by name 失败: {wf_get_by_name}"));
+        }
+
+        let t = Instant::now();
+        let wf_disable = call(
+            &app,
+            "workflow",
+            json!({
+                "operation": "schedule",
+                "id": wf_id,
+                "everySecs": 120,
+                "enabled": false
+            }),
+        )
+        .await?;
+        let disable_sched = wf_disable
+            .get("workflow")
+            .and_then(|w| w.get("schedule"))
+            .cloned()
+            .unwrap_or(Value::Null);
+        let disable_ok = wf_disable.get("ok").and_then(Value::as_bool) == Some(true)
+            && disable_sched.get("everySecs").and_then(Value::as_u64) == Some(120)
+            && disable_sched.get("enabled").and_then(Value::as_bool) == Some(false)
+            && disable_sched.get("nextRunAt").and_then(Value::as_u64) == Some(0);
+        step(
+            &mut steps,
+            "p8: workflow schedule disabled clears nextRunAt",
+            t,
+            &json!({
+                "ok": disable_ok,
+                "action": "workflow",
+                "operation": "schedule",
+                "schedule": disable_sched
+            }),
+        );
+        if !disable_ok {
+            return Err(format!("P8 workflow schedule disable 失败: {wf_disable}"));
+        }
+
+        let t = Instant::now();
+        let wf_clear_sched = call(
+            &app,
+            "workflow",
+            json!({ "operation": "schedule", "id": wf_id, "schedule": Value::Null }),
+        )
+        .await?;
+        let cleared_schedule_gone = wf_clear_sched
+            .get("workflow")
+            .map(|w| w.get("schedule").map(Value::is_null).unwrap_or(true))
+            .unwrap_or(false);
+        let clear_sched_ok = wf_clear_sched.get("ok").and_then(Value::as_bool) == Some(true)
+            && cleared_schedule_gone;
+        step(
+            &mut steps,
+            "p8: workflow schedule null removes schedule",
+            t,
+            &json!({
+                "ok": clear_sched_ok,
+                "action": "workflow",
+                "operation": "schedule",
+                "scheduleFieldPresent": !cleared_schedule_gone
+            }),
+        );
+        if !clear_sched_ok {
+            return Err(format!("P8 workflow schedule null 失败: {wf_clear_sched}"));
+        }
+
+        let t = Instant::now();
+        let wf_delete = call(
+            &app,
+            "workflow",
+            json!({ "operation": "delete", "id": wf_id }),
+        )
+        .await?;
+        let wf_list_after = call(&app, "workflow", json!({ "operation": "list" })).await?;
+        let still_listed = wf_list_after
+            .get("workflows")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .any(|w| w.get("id").and_then(Value::as_str) == Some(wf_id.as_str()))
+            })
+            .unwrap_or(true);
+        let delete_ok = wf_delete.get("ok").and_then(Value::as_bool) == Some(true) && !still_listed;
+        step(
+            &mut steps,
+            "p8: workflow delete removes workflow",
+            t,
+            &json!({
+                "ok": delete_ok,
+                "action": "workflow",
+                "operation": "delete",
+                "workflowId": wf_id,
+                "stillListed": still_listed
+            }),
+        );
+        if !delete_ok {
+            return Err(format!("P8 workflow delete 失败: delete={wf_delete} list={wf_list_after}"));
+        }
+
+        // ---- D. downloads 真机暂停/继续/取消（慢速下载端点提供真实传输窗口）----
+        let t = Instant::now();
+        let dl_list0 = call(&app, "downloads", json!({ "operation": "list" })).await?;
+        let dl_list0_ok = dl_list0.get("ok").and_then(Value::as_bool) == Some(true)
+            && dl_list0
+                .get("data")
+                .and_then(|d| d.get("downloads"))
+                .and_then(Value::as_array)
+                .is_some();
+        step(
+            &mut steps,
+            "p8: downloads list",
+            t,
+            &json!({ "ok": dl_list0_ok, "action": "downloads", "operation": "list" }),
+        );
+        if !dl_list0_ok {
+            return Err(format!("P8 downloads list 失败: {dl_list0}"));
+        }
+        let _ = eval_page(
+            &app,
+            "(function(){var a=document.createElement('a');a.href='/slow-download/p8-large.bin';a.download='p8-large.bin';document.body.appendChild(a);a.click();a.remove();return 'clicked';})()",
+        )
+        .await?;
+        let find_download = |v: &Value, needle: &str| -> Option<Value> {
+            v.get("data")
+                .and_then(|d| d.get("downloads"))
+                .and_then(Value::as_array)
+                .and_then(|arr| {
+                    arr.iter()
+                        .find(|d| {
+                            d.get("url")
+                                .and_then(Value::as_str)
+                                .map(|u| u.contains(needle))
+                                .unwrap_or(false)
+                        })
+                        .cloned()
+                })
+        };
+        let find_download_id = |v: &Value, id: &str| -> Option<Value> {
+            v.get("data")
+                .and_then(|d| d.get("downloads"))
+                .and_then(Value::as_array)
+                .and_then(|arr| {
+                    arr.iter()
+                        .find(|d| d.get("id").and_then(Value::as_str) == Some(id))
+                        .cloned()
+                })
+        };
+        let mut dl_started = Value::Null;
+        for _ in 0..50 {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            let listing = call(&app, "downloads", json!({ "operation": "list" })).await?;
+            if let Some(item) = find_download(&listing, "p8-large.bin") {
+                dl_started = item;
+                break;
+            }
+        }
+        let dl_id = dl_started
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let dl_path = dl_started
+            .get("path")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        // 等真实字节开始落盘再暂停，避免 0 字节瞬间只验证到状态位。
+        let mut dl_progress = dl_started.clone();
+        for _ in 0..40 {
+            if !dl_id.is_empty()
+                && dl_progress
+                    .get("received")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0)
+                    > 0
+            {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(120)).await;
+            let listing = call(&app, "downloads", json!({ "operation": "list" })).await?;
+            if let Some(item) = find_download_id(&listing, &dl_id) {
+                dl_progress = item;
+            }
+        }
+        let received_start = dl_progress
+            .get("received")
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
+        let dl_total = dl_progress
+            .get("total")
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
+        let dl_started_ok = !dl_id.is_empty()
+            && dl_progress.get("state").and_then(Value::as_str) == Some("progress")
+            && received_start > 0
+            && dl_total >= 8_000_000;
+        let t = Instant::now();
+        step(
+            &mut steps,
+            "p8: downloads slow task started",
+            t,
+            &json!({
+                "ok": dl_started_ok,
+                "action": "downloads",
+                "operation": "list",
+                "download": dl_progress
+            }),
+        );
+        if !dl_started_ok {
+            return Err(format!(
+                "P8 慢速下载任务未进入带进度状态: id={dl_id} received={received_start} total={dl_total} item={dl_progress}"
+            ));
+        }
+
+        let t = Instant::now();
+        let dl_pause = call(
+            &app,
+            "downloads",
+            json!({ "operation": "pause", "id": dl_id }),
+        )
+        .await?;
+        let paused_item = find_download_id(&dl_pause, &dl_id).unwrap_or(Value::Null);
+        let pause_ok = dl_pause.get("ok").and_then(Value::as_bool) == Some(true)
+            && paused_item.get("paused").and_then(Value::as_bool) == Some(true)
+            && paused_item.get("state").and_then(Value::as_str) == Some("progress");
+        step(
+            &mut steps,
+            "p8: downloads pause marks paused",
+            t,
+            &json!({
+                "ok": pause_ok,
+                "action": "downloads",
+                "operation": "pause",
+                "download": paused_item
+            }),
+        );
+        if !pause_ok {
+            return Err(format!("P8 downloads pause 失败: {dl_pause}"));
+        }
+        // 暂停后连续两次采进度：真暂停时 BytesReceived 应基本不再增长（最多容忍一个在途分块）。
+        let t = Instant::now();
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        let l1 = call(&app, "downloads", json!({ "operation": "list" })).await?;
+        let received_paused_1 = find_download_id(&l1, &dl_id)
+            .and_then(|i| i.get("received").and_then(Value::as_i64))
+            .unwrap_or(-1);
+        tokio::time::sleep(Duration::from_millis(350)).await;
+        let l2 = call(&app, "downloads", json!({ "operation": "list" })).await?;
+        let paused_after = find_download_id(&l2, &dl_id).unwrap_or(Value::Null);
+        let received_paused_2 = paused_after
+            .get("received")
+            .and_then(Value::as_i64)
+            .unwrap_or(-1);
+        let pause_halts_ok = received_paused_1 >= 0
+            && received_paused_2 >= received_paused_1
+            && received_paused_2 - received_paused_1 <= 65_536
+            && paused_after.get("paused").and_then(Value::as_bool) == Some(true);
+        step(
+            &mut steps,
+            "p8: downloads pause halts progress",
+            t,
+            &json!({
+                "ok": pause_halts_ok,
+                "action": "downloads",
+                "operation": "list",
+                "receivedBefore": received_start,
+                "settledA": received_paused_1,
+                "settledB": received_paused_2,
+                "download": paused_after
+            }),
+        );
+        if !pause_halts_ok {
+            return Err(format!(
+                "P8 downloads 暂停后进度仍在增长: receivedBefore={received_start} settledA={received_paused_1} settledB={received_paused_2} item={paused_after}"
+            ));
+        }
+
+        let t = Instant::now();
+        let dl_resume = call(
+            &app,
+            "downloads",
+            json!({ "operation": "resume", "id": dl_id }),
+        )
+        .await?;
+        let resumed_item = find_download_id(&dl_resume, &dl_id).unwrap_or(Value::Null);
+        let mut resumed_after = resumed_item.clone();
+        let mut received_resumed = resumed_after
+            .get("received")
+            .and_then(Value::as_i64)
+            .unwrap_or(-1);
+        for _ in 0..30 {
+            if resumed_after.get("state").and_then(Value::as_str) != Some("progress")
+                || received_resumed > received_paused_2
+            {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(160)).await;
+            let listing = call(&app, "downloads", json!({ "operation": "list" })).await?;
+            if let Some(item) = find_download_id(&listing, &dl_id) {
+                received_resumed = item
+                    .get("received")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(received_resumed);
+                resumed_after = item;
+            }
+        }
+        let resume_ok = dl_resume.get("ok").and_then(Value::as_bool) == Some(true)
+            && resumed_item.get("paused").and_then(Value::as_bool) == Some(false)
+            && resumed_item.get("state").and_then(Value::as_str) == Some("progress")
+            && received_resumed > received_paused_2;
+        step(
+            &mut steps,
+            "p8: downloads resume continues transfer",
+            t,
+            &json!({
+                "ok": resume_ok,
+                "action": "downloads",
+                "operation": "resume",
+                "receivedPaused": received_paused_2,
+                "receivedAfterResume": received_resumed,
+                "download": resumed_after
+            }),
+        );
+        if !resume_ok {
+            return Err(format!(
+                "P8 downloads resume 后进度未继续增长: paused={received_paused_2} after={received_resumed} resumeRaw={dl_resume} last={resumed_after}"
+            ));
+        }
+
+        let t = Instant::now();
+        let dl_cancel = call(
+            &app,
+            "downloads",
+            json!({ "operation": "cancel", "id": dl_id }),
+        )
+        .await?;
+        let canceled_item = find_download_id(&dl_cancel, &dl_id).unwrap_or(Value::Null);
+        let cancel_ok = dl_cancel.get("ok").and_then(Value::as_bool) == Some(true)
+            && canceled_item.get("state").and_then(Value::as_str) == Some("interrupted")
+            && canceled_item.get("paused").and_then(Value::as_bool) == Some(false);
+        step(
+            &mut steps,
+            "p8: downloads cancel marks interrupted",
+            t,
+            &json!({
+                "ok": cancel_ok,
+                "action": "downloads",
+                "operation": "cancel",
+                "download": canceled_item
+            }),
+        );
+        if !cancel_ok {
+            return Err(format!("P8 downloads cancel 失败: {dl_cancel}"));
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        let dl_file_removed = if !dl_path.is_empty() && std::path::Path::new(&dl_path).exists() {
+            std::fs::remove_file(&dl_path).is_ok() || !std::path::Path::new(&dl_path).exists()
+        } else {
+            true
+        };
+        let t = Instant::now();
+        let dl_clear = call(&app, "downloads", json!({ "operation": "clear" })).await?;
+        let remaining_downloads = dl_clear
+            .get("data")
+            .and_then(|d| d.get("downloads"))
+            .and_then(Value::as_array)
+            .map(|a| a.len())
+            .unwrap_or(usize::MAX);
+        let clear_ok = dl_clear.get("ok").and_then(Value::as_bool) == Some(true)
+            && remaining_downloads == 0
+            && dl_file_removed;
+        step(
+            &mut steps,
+            "p8: downloads clear removes canceled task",
+            t,
+            &json!({
+                "ok": clear_ok,
+                "action": "downloads",
+                "operation": "clear",
+                "remaining": remaining_downloads,
+                "partialFileRemoved": dl_file_removed,
+                "path": dl_path
+            }),
+        );
+        if !clear_ok {
+            return Err(format!(
+                "P8 downloads clear 清理失败: remaining={remaining_downloads} fileRemoved={dl_file_removed} raw={dl_clear}"
+            ));
         }
 
         Ok::<(), String>(())

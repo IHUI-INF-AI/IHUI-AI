@@ -354,6 +354,13 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
 - 多身份容器 `select` / `update`(locale/timezone/cpuCores 等)与 `check_proxy` 已纳入 P7
   真机自检:update 后重读列表确认持久化、select 在 c1/default 间切换并清理;`check_proxy`
   未配置代理返回 `PROXY_NOT_CONFIGURED`,指向本地 407 假代理返回 `PROXY_CHECK_FAILED`。
+- 下载接管进度与控制(2026-12-27 P8 真机修复):WebView2 下载 COM 对象有线程亲和,只能在创建它的
+  UI 线程调用;此前 AI worker 线程直接调用 pause/resume/cancel 报 `0x802A000C`,进度读取异常被
+  静默吞掉导致 `received` 恒为 0。现在 `embedded_browser_dock_downloads` 与
+  `embedded_browser_dock_download_action` 为异步命令,经 `app.run_on_main_thread` 投递主线程执行
+  COM 控制/进度刷新并等待结果。P8 真机自检已实测 pause 停增长 → resume 继续增长 → cancel →
+  clear 删除部分文件。`downloads open/reveal`(会拉起资源管理器)与 `permissions decide`
+  (需真实待处理权限请求)未纳入自动自检。
 - 工作流上限 50 条、每条 200 步;定时最小周期 30 秒,重试最多 5 次 / 间隔 5000ms。
 - `type` 对 React 受控组件先清 `_valueTracker` 记账(2026-12-04):只走原型 setter
   会让 DOM 值变了而 React 认为"没变",`onChange` 不触发 —— 表现为「填进去了,提交时
@@ -498,9 +505,32 @@ emulate get 状态回读 → emulate reset → 页面恢复原始宽度/时区/�
 每一步除断言工具返回外,还回读页面真实状态(文本/输入值/选区/标题/drop/change 事件)。
 自检开始/收尾都会销毁停靠实例,避免上一次失败运行残留标签污染标签计数。
 测试页由本地两个端口提供(主页面 + 跨域 iframe 页 = 不同源)、`/api/ping` 回 JSON、
-`/frame.html` 回同源 iframe 页、`/download/<name>` 以 `Content-Disposition: attachment` 回附件。
+`/frame.html` 回同源 iframe 页、`/download/<name>` 以 `Content-Disposition: attachment` 回附件；
+`/slow-download/<name>` 回 8,000,000 字节慢速附件(每 64KB 刷新一次并间隔 50ms),用于真机验证暂停/恢复/取消与真实进度增长。
 
-**本次实测(2026-12-27,P7,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
+**本次实测(2026-12-27,P8,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
+`ok=true`,198 步(189 步通过 + 9 步预期否定断言),全程 56,799ms,截图 117,340 字节(2064×1128)。
+P8 收尾在 P7 之后再加 **35 步**(`p8:` 前缀),补齐此前真机自检未覆盖的动作面:
+`scroll` down 600 → 页面 `scrollY=600`、up 600 → `scrollY=0`；
+`tabs` list / search(命中 2、无命中 query) / close_others / new(`?p8=new` 且成为活动标签) /
+duplicate / switch / mute / unmute / toggle-mute 两次 / pin / unpin / toggle-pin / reorder(反序后还原) /
+close / reopen(恢复刚关闭标签) / close_right(只留左侧原标签)；
+`workflow` record_start→type+click→record_stop 录制临时工作流 → list/get →
+update 改名 + description + retry `{maxRetries:1,retryDelayMs:50}` + schedule `{everySecs:60,enabled:true}` 后
+`nextRunAt>0` → 按改名后 name get → schedule 平铺 `everySecs:120,enabled:false` 后 `nextRunAt=0` →
+schedule:null 后 schedule 字段移除 → delete 后列表不再包含；
+`downloads` 真实点击慢速附件 → 等到 `received>0` 且 `total=8000000` → pause 后 `paused=true` 且 600ms 内进度不增长
+(`received=655360` 保持) → resume 后进度继续增长到 `2228224` → cancel 后 `state=interrupted`、`paused=false` → clear 后
+`remaining=0`、`partialFileRemoved=true`。
+期间修复真机缺陷:WebView2 下载 COM 对象只能在创建它的 UI 线程调用,此前 AI worker 线程直接调用 pause/resume/cancel
+报「只能从创建对象的线程调用该方法 (0x802A000C)」,且 `BytesReceived` 读取失败被静默吞掉导致进度恒 0；
+现在 `embedded_browser_dock_downloads` 与 `embedded_browser_dock_download_action` 改为异步命令,经
+`app.run_on_main_thread` 投递主线程执行 COM 控制/进度读取并等待结果返回,`embedded_browser_agent.rs`
+三处调用改为 `.await`。`downloads open/reveal` 会拉起资源管理器界面,未纳入自动自检；
+`permissions decide` 需构造真实待处理权限请求,也未纳入本轮自动自检(仍在已知边界)。
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p8.json` 与同名 `.png`。
+
+**历史实测(2026-12-27,P7,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
 `ok=true`,163 步(154 步通过 + 9 步预期否定断言),全程 49,411ms,截图 118,454 字节(2292×1084)。
 P7 收尾在 P6 之后再加 **26 步**(`p7:` 前缀,独立 selftest profile):containers create →
 update(locale=`ja-JP` / timezone=`Asia/Tokyo` / cpuCores=`4`)→ list 持久化 →
@@ -576,8 +606,9 @@ P4 实测留档:跨域 iframe 整页截图返回 `source="cdp-frame-tiles"`、`w
 `navigator.language/languages` 与 `Accept-Language` 仍停宿主语言;现在 locale 模拟同时按当前 UA
 下发 `acceptLanguage`,并记录覆盖前 UA/语言基线用于 reset 还原,页面语言检测与 Intl 一致。
 
-证据:P7 最新见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p7.json` 与同名 `.png`
-(163 步);P6 137 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p6.json` / `.png`;P5 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p5.json` / `.png`;P4 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p4.json` / `.png`,
+证据:P8 最新见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p8.json` 与同名 `.png`
+(198 步);P7 163 步版本见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p7.json` 与同名 `.png`；
+P6 137 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p6.json` / `.png`;P5 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p5.json` / `.png`;P4 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p4.json` / `.png`,
 P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `.png`,
 67 步版本见 `desktop-browser-ai-selftest-2026-12-27-p2.json` / `.png`,
 62 步版本见 `desktop-browser-ai-selftest-2026-12-27.json` / `.png`)。
