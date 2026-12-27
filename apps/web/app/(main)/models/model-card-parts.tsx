@@ -828,9 +828,9 @@ function RelayPriceCompare({ model }: { model: Model }) {
         model.relayOfficialPriceStatus !== 'verified' && (
           <div className="flex items-start justify-between gap-2 text-size-caption">
             <span className="shrink-0 text-muted-foreground">{t('relay.officialPriceStatus')}</span>
-            <Tooltip content={t(OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].desc)}>
+            <Tooltip content={t('relay.' + OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].desc)}>
               <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-right font-medium text-muted-foreground">
-                {t(OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].label)}
+                {t('relay.' + OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].label)}
               </span>
             </Tooltip>
           </div>
