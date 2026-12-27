@@ -362,7 +362,8 @@ export function QueueInteractionBar({
                       }}
                     />
                     <Tooltip content={blockedTitleOf('edit')}>
-                      <Button variant="bare"
+                      <span className="inline-flex">
+                        <Button variant="bare"
                         type="button"
                         className="h-auto px-0 py-0 gap-0 justify-start text-label text-primary"
                         aria-disabled={!actionAllowed('edit')}
@@ -372,7 +373,8 @@ export function QueueInteractionBar({
                         onClick={confirmEdit}
                       >
                         {t('editConfirm')}
-                      </Button>
+                        </Button>
+                      </span>
                     </Tooltip>
                     <Button variant="bare"
                       type="button"

@@ -176,13 +176,15 @@ const ALLOWLIST = Object.freeze([
   },
   {
     file: 'apps/desktop/src-tauri/resources/ihui-agent-tools.js',
-    line: 2196,
+    line: 2215,
+    valueIncludes: '0 0 0 2px rgba(255,255,255,0.92)',
     category: 'effect-light',
     reason: '屏幕标注高亮框白边+外发光效果光,强调当前标注框,不是层级投影',
   },
   {
     file: 'apps/desktop/src-tauri/resources/ihui-agent-tools.js',
-    line: 2202,
+    line: 2221,
+    valueIncludes: '0 2px 8px rgba(0,0,0,0.35)',
     category: 'effect-light',
     reason: '屏幕标注标签阴影效果光,贴合高亮框的浮标,不是层级投影',
   },
@@ -631,7 +633,11 @@ async function run({ staged = false, head = false, worktree = false, json = fals
   const realViolations = []
   for (const v of violations) {
     const entry = ALLOWLIST.find(
-      (a) => a.file === v.file && (a.line === v.line || a.line === 1 || a.line === 0),
+      (a) =>
+        a.file === v.file &&
+        (a.valueIncludes
+          ? String(v.value || '').includes(a.valueIncludes)
+          : a.line === v.line || a.line === 1 || a.line === 0),
     )
     if (entry) {
       allowed.add(entry)

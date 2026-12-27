@@ -678,7 +678,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                             </Button>
                             <Button
                               data-testid={`meeting-minutes-todo-cancel-${index}`}
-                              variant="outline"
+                              variant="tertiary"
                               type="button"
                               disabled={todoBusy === index}
                               className="rounded border border-line-divider px-2 py-1 text-size-caption hover:bg-muted"
