@@ -20,6 +20,12 @@ import { useTranslations } from 'next-intl'
 import { isTauri } from '@/lib/tauri-bridge'
 import { enqueueRemoteInput } from '@ihui/shared/constants/remote-connection'
 import {
+  createRemoteQualityState,
+  evaluateRemoteQuality,
+  lockRemoteQuality,
+  type RemoteQualityTier,
+} from '@ihui/shared/constants/remote-quality-controller'
+import {
   QUALITY_PRESETS,
   base64ToBytes,
   type MonitorInfo,
@@ -54,6 +60,8 @@ export default function RemotePage() {
   const [latency, setLatency] = React.useState<number | null>(null)
   // 画质 / 多屏 / 剪贴板 / 文件传输：入口在会话工具条与悬浮球面板
   const [quality, setQuality] = React.useState<QualityKey>('smooth')
+  // 自动画质默认从流畅档开始、上限高清档；用户手动选档后锁定为手动，不再自动覆盖。
+  const qualityAutoRef = React.useRef(createRemoteQualityState('smooth', 'hd'))
   const [monitor, setMonitor] = React.useState(0)
   const [monitors, setMonitors] = React.useState<MonitorInfo[]>([])
   // 被控端自报的能力表（ready.caps）。空数组 = 旧版被控端没报，按"全都试"处理，不藏按钮。
@@ -645,14 +653,17 @@ export default function RemotePage() {
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload))
   }, [])
 
-  const applyQuality = React.useCallback(
-    (key: QualityKey) => {
-      const preset = QUALITY_PRESETS[key as Exclude<QualityKey, 'custom'>]
+  const applyPreset = React.useCallback(
+    (key: Exclude<QualityKey, 'custom'>, markManual: boolean) => {
+      const preset = QUALITY_PRESETS[key]
       if (!preset) return
       qualityRef.current = {
         fps: preset.fps,
         bitrateMbps: preset.bitrateMbps,
         width: preset.width,
+      }
+      if (markManual) {
+        qualityAutoRef.current = lockRemoteQuality(qualityAutoRef.current, key as RemoteQualityTier)
       }
       setQuality(key)
       // 档位变了必须重建管线：force=true 跳过 1.5 秒去重
@@ -660,6 +671,30 @@ export default function RemotePage() {
     },
     [sendStart],
   )
+
+  const applyQuality = React.useCallback(
+    (key: QualityKey) => {
+      if (key === 'custom') return
+      applyPreset(key, true)
+    },
+    [applyPreset],
+  )
+
+  // 自适应画质：每秒用最新 fps / RTT 采样评估一次，连续低质量降档、连续健康升档，
+  // 切换后 8 秒冷却防抖；用户手动选择后 manual=true，自动评估全部跳过。
+  React.useEffect(() => {
+    if (phase !== 'streaming' || document.hidden) return
+    if (qualityAutoRef.current.manual) return
+    const now = Date.now()
+    const evaluated = evaluateRemoteQuality(
+      qualityAutoRef.current,
+      { fps: stats.fps, kbps: stats.kbps, rttMs: latency },
+      now,
+    )
+    qualityAutoRef.current = evaluated.state
+    if (evaluated.action === 'none') return
+    applyPreset(evaluated.key, false)
+  }, [applyPreset, latency, phase, stats])
 
   const applyMonitor = React.useCallback(
     (index: number) => {
