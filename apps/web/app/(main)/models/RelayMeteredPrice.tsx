@@ -160,13 +160,15 @@ export function RelayMeteredSummary({ model }: { model: Model }) {
         />
       </div>
       {officialSpecializedText && (
-        <div className="mt-1.5" title={t('relay.officialSpecializedRangeHint')}>
-          <PanelRow
-            label={t('relay.officialSpecializedPrice')}
-            value={officialSpecializedText}
-            muted
-          />
-        </div>
+        <Tooltip content={t('relay.officialSpecializedRangeHint')}>
+          <div className="mt-1.5">
+            <PanelRow
+              label={t('relay.officialSpecializedPrice')}
+              value={officialSpecializedText}
+              muted
+            />
+          </div>
+        </Tooltip>
       )}
       {officialSpecializedMultiplier && (
         <div className="mt-1.5">
@@ -289,7 +291,9 @@ export function RelayMeteredPanel({ model }: { model: Model }) {
         <PanelRow
           label={t('relay.officialSpecializedPrice')}
           value={
-            <span title={t('relay.officialSpecializedRangeHint')}>{officialSpecializedText}</span>
+            <Tooltip content={t('relay.officialSpecializedRangeHint')}>
+              <span>{officialSpecializedText}</span>
+            </Tooltip>
           }
           muted
         />
