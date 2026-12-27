@@ -866,6 +866,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       .trim()
       .regex(/^\d{4}-\d{2}-\d{2}$/, '停保日期格式必须是 YYYY-MM-DD')
       .optional(),
+    confirmed: z.boolean().optional(),
   })
 
   server.get(
@@ -904,6 +905,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
             stopReason: parsed.data.stopReason ?? null,
             stopNote: parsed.data.stopNote ?? null,
             stopDate: parsed.data.stopDate ?? null,
+            confirmed: parsed.data.confirmed === true,
           },
         )
         reply.status(201).send(success({ job }))
@@ -943,8 +945,11 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         reply.status(400).send(error(400, '代办任务编号不正确', 'INVALID_JOB_ID'))
         return
       }
+      const runBody = z.object({ confirmed: z.boolean().optional() }).safeParse(request.body ?? {})
       try {
-        const result = await runOfficialJob(parsed.data.id, userIdOf(request))
+        const result = await runOfficialJob(parsed.data.id, userIdOf(request), {
+          confirmed: runBody.success && runBody.data.confirmed === true,
+        })
         if (result.status === 'succeeded') {
           reply.send(success(result))
           return
@@ -963,7 +968,8 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
             code === 'JOB_RUNNING' ||
             code === 'PROFILE_ALREADY_STOPPED' ||
             code === 'PROFILE_NOT_ENROLLED' ||
-            code === 'PROFILE_INSURED_TYPE_MISMATCH')
+            code === 'PROFILE_INSURED_TYPE_MISMATCH' ||
+            code.startsWith('STOP_'))
         ) {
           reply.status(409).send(error(409, (err as Error).message, code))
           return
@@ -1073,6 +1079,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
             )
             .max(6)
             .optional(),
+          confirmed: z.boolean().optional(),
         })
         .safeParse(request.body ?? {})
       if (!parsed.success) {

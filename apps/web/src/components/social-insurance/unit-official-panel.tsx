@@ -21,16 +21,7 @@ import { toast } from '@/components/common/Toaster'
 import { AlertTriangle, Download, RefreshCw, ShieldCheck } from 'lucide-react'
 import { ExternalLink } from '@/components/icons/lucide-safe'
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  NativeSelect,
-} from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { apiOrThrow as api } from '@/lib/api'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
@@ -50,6 +41,7 @@ import {
 } from './official-materials'
 import { useOfficialScript } from './official-script'
 import { OfficialScriptSection } from './official-script-section'
+import { StopConfirmDialog } from './stop-confirm-dialog'
 
 export type { ScriptState } from './official-script'
 
@@ -253,7 +245,7 @@ export function UnitOfficialPanel({
   const [stopReason, setStopReason] = React.useState<string>('')
   const [stopNote, setStopNote] = React.useState('')
   const [pendingStop, setPendingStop] = React.useState<PendingStopConfirm | null>(null)
-  const [stopAcknowledged, setStopAcknowledged] = React.useState(false)
+  const [pendingRunJob, setPendingRunJob] = React.useState<JobRow | null>(null)
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -471,7 +463,6 @@ export function UnitOfficialPanel({
     // 提交前必须由用户核对并确认实际离职情形及将提交的官方停保原因，不能点一下按钮就直接办结
     if (!options.confirmed) {
       const employee = employees.find((entry) => entry.id === employeeId)
-      setStopAcknowledged(false)
       setPendingStop({
         jobType,
         jobLabel: item ? t(item.label) : t('stopDefault'),
@@ -500,6 +491,7 @@ export function UnitOfficialPanel({
           employeeId,
           stopReason,
           stopNote: stopNote.trim() || undefined,
+          confirmed: true,
         }),
       })
       // 建任务时系统会自动生成一份申请材料；用户自选的材料只要还没挂载过就照常上传
@@ -546,12 +538,19 @@ export function UnitOfficialPanel({
 
   const runExisting = async (
     job: JobRow,
-    options: { autoResumed?: boolean; materialsReady?: boolean } = {},
+    options: { autoResumed?: boolean; materialsReady?: boolean; confirmed?: boolean } = {},
   ) => {
     if (busyKey) return
+    // 执行历史待执行/失败任务同样必须先让用户核对确认，不能直接调用执行接口
+    if (!options.confirmed) {
+      setPendingRunJob(job)
+      return
+    }
     const channels = neededPortalChannels([job.channel])
     if (!options.autoResumed && channels.length > 0) {
-      const ready = await ensurePortalLogin(channels, () => runExisting(job, { autoResumed: true }))
+      const ready = await ensurePortalLogin(channels, () =>
+        runExisting(job, { autoResumed: true, confirmed: true }),
+      )
       if (!ready) return
     }
     setBusyKey(job.id)
@@ -571,7 +570,10 @@ export function UnitOfficialPanel({
         officialRef: string | null
         hasEvidence?: boolean
         resultSummary?: string | null
-      }>(`${OFFICIAL}/jobs/${job.id}/run`, { method: 'POST' })
+      }>(`${OFFICIAL}/jobs/${job.id}/run`, {
+        method: 'POST',
+        body: JSON.stringify({ confirmed: true }),
+      })
       toast.success(
         t('itemDone', { label: job.jobLabel, official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
       )
@@ -580,7 +582,11 @@ export function UnitOfficialPanel({
     } catch (err) {
       if (!options.autoResumed && channels.length > 0 && isPreCommitLoginFailure(err)) {
         const queued = await queueLoginResume(channels, () =>
-          runExisting(job, { autoResumed: true, materialsReady: options.materialsReady || uploadedHere }),
+          runExisting(job, {
+            autoResumed: true,
+            confirmed: true,
+            materialsReady: options.materialsReady || uploadedHere,
+          }),
         )
         if (queued) {
           await load()
@@ -886,87 +892,63 @@ export function UnitOfficialPanel({
         />
       </Card>
 
-      <Dialog
+      <StopConfirmDialog
         open={pendingStop !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPendingStop(null)
-            setStopAcknowledged(false)
-          }
+        rows={
+          pendingStop
+            ? [
+                { label: '职工', value: pendingStop.employeeName },
+                { label: '办理事项', value: pendingStop.jobLabel },
+                { label: '实际离职情形', value: pendingStop.stopReason },
+                { label: '将提交的官方原因', value: pendingStop.officialReason },
+                ...(pendingStop.stopNote
+                  ? [{ label: '情况说明（官方备注）', value: pendingStop.stopNote }]
+                  : []),
+              ]
+            : []
+        }
+        warning={
+          pendingStop?.jobType === 'personnel_stop'
+            ? '人社停保原因直接影响失业保险金“非因本人意愿中断就业”认定：单位辞退按“用人单位辞退”提交，个人主动辞职按“个人原因解除”提交。'
+            : '医保减员暂停原因按官方“在职人员解除/终止劳动合同”等口径提交；请确认实际离职情形与停保日期。'
+        }
+        onCancel={() => setPendingStop(null)}
+        onConfirm={() => {
+          const target = pendingStop
+          setPendingStop(null)
+          if (target) void createAndRunStop(target.jobType, { confirmed: true })
         }}
-      >
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>请确认停保信息</DialogTitle>
-            <DialogDescription>
-              请核对以下信息与实际离职情况一致后再提交。停保原因会正式提交到官方系统，提交后如需修改必须先撤销原办件重新申报。
-            </DialogDescription>
-          </DialogHeader>
-          {pendingStop ? (
-            <div className="space-y-2 text-body">
-              <div className="flex justify-between gap-4">
-                <span className="text-muted-foreground">职工</span>
-                <span className="font-medium">{pendingStop.employeeName}</span>
-              </div>
-              <div className="flex justify-between gap-4">
-                <span className="text-muted-foreground">办理事项</span>
-                <span className="font-medium">{pendingStop.jobLabel}</span>
-              </div>
-              <div className="flex justify-between gap-4">
-                <span className="text-muted-foreground">实际离职情形</span>
-                <span className="font-medium">{pendingStop.stopReason}</span>
-              </div>
-              <div className="flex justify-between gap-4">
-                <span className="text-muted-foreground">将提交的官方原因</span>
-                <span className="font-medium text-brand">{pendingStop.officialReason}</span>
-              </div>
-              {pendingStop.stopNote ? (
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">情况说明（官方备注）</span>
-                  <span className="font-medium">{pendingStop.stopNote}</span>
-                </div>
-              ) : null}
-              <div className="rounded-md border border-warning/40 bg-warning/10 p-2 text-label text-muted-foreground">
-                {pendingStop.jobType === 'personnel_stop'
-                  ? '人社停保原因直接影响失业保险金“非因本人意愿中断就业”认定：单位辞退按“用人单位辞退”提交，个人主动辞职按“个人原因解除”提交。'
-                  : '医保减员暂停原因按官方“在职人员解除/终止劳动合同”等口径提交；请确认实际离职情形与停保日期。'}
-              </div>
-              <label className="flex items-start gap-2 pt-1 text-label">
-                <input
-                  type="checkbox"
-                  className="mt-0.5"
-                  checked={stopAcknowledged}
-                  onChange={(e) => setStopAcknowledged(e.target.checked)}
-                />
-                <span>我已核对：以上实际离职情形属实，与实际情况一致；如填报不实影响失业金等后续待遇，由我自行承担。</span>
-              </label>
-            </div>
-          ) : null}
-          <DialogFooter>
-            <Button
-              variant="tertiary"
-              onClick={() => {
-                setPendingStop(null)
-                setStopAcknowledged(false)
-              }}
-            >
-              取消
-            </Button>
-            <Button
-              disabled={!stopAcknowledged || busyKey !== null}
-              onClick={() => {
-                const target = pendingStop
-                if (!target) return
-                setPendingStop(null)
-                setStopAcknowledged(false)
-                void createAndRunStop(target.jobType, { confirmed: true })
-              }}
-            >
-              确认并提交
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      />
+
+      <StopConfirmDialog
+        open={pendingRunJob !== null}
+        rows={
+          pendingRunJob
+            ? [
+                { label: '职工', value: pendingRunJob.subjectName ?? '—' },
+                { label: '办理事项', value: pendingRunJob.jobLabel },
+                { label: '实际离职情形', value: pendingRunJob.stopReason ?? '—' },
+                {
+                  label: '将提交的官方原因',
+                  value: officialStopReasonPreview(
+                    pendingRunJob.jobType,
+                    pendingRunJob.stopReason ?? '',
+                  ),
+                },
+                ...(pendingRunJob.stopNote
+                  ? [{ label: '情况说明（官方备注）', value: pendingRunJob.stopNote }]
+                  : []),
+              ]
+            : []
+        }
+        warning="该停保任务尚未执行，请再次核对实际停保原因与官方提交口径；确认后才会提交到官方系统。"
+        onCancel={() => setPendingRunJob(null)}
+        onConfirm={() => {
+          const target = pendingRunJob
+          setPendingRunJob(null)
+          if (target) void runExisting(target, { confirmed: true })
+        }}
+      />
     </div>
   )
 }
