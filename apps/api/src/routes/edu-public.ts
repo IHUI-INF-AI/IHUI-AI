@@ -30,7 +30,10 @@ import {
 import { findCertificates } from '../db/certificate-queries.js'
 import { findAllMyExamRecords } from '../db/exam-queries.js'
 import { findMyLessons } from '../db/learn-queries.js'
-import { getCoreStudyStats } from '../services/edu-study-stats.js'
+import {
+  eduReportDateRangeSchema,
+  getCoreStudyStats,
+} from '../services/edu-study-stats.js'
 import { db } from '../db/index.js'
 import { lessonRecords, eduNotes, eduOfflineRecords, eduUploadedCerts } from '@ihui/database'
 import { exportToExcel } from '../services/excel-export-service.js'
@@ -171,12 +174,7 @@ const createPaperSchema = z.object({
 
 const exportReportSchema = z.object({
   format: z.enum(['pdf', 'excel', 'json']).default('json'),
-  dateRange: z
-    .object({
-      start: z.string().min(1),
-      end: z.string().min(1),
-    })
-    .optional(),
+  dateRange: eduReportDateRangeSchema.optional(),
 })
 
 interface StudentReportData {
@@ -208,12 +206,20 @@ async function getStudentReportData(
     .from(lessonRecords)
     .where(eq(lessonRecords.userId, userId))
 
+  // 日期边界按北京时间自然日计算，避免 UTC 零点导致早 8 小时错位
+  const rangeStart = dateRange
+    ? new Date(`${dateRange.start}T00:00:00+08:00`).toISOString()
+    : ''
+  const rangeEnd = dateRange
+    ? new Date(`${dateRange.end}T23:59:59.999+08:00`).toISOString()
+    : ''
+
   // 笔记(dateRange 可选过滤)
   const notesConds = [eq(eduNotes.userId, userId)]
   if (dateRange) {
     notesConds.push(
-      gte(eduNotes.createdAt, new Date(dateRange.start)),
-      lte(eduNotes.createdAt, new Date(`${dateRange.end}T23:59:59.999Z`)),
+      gte(eduNotes.createdAt, new Date(rangeStart)),
+      lte(eduNotes.createdAt, new Date(rangeEnd)),
     )
   }
   const [notesAgg] = await db
@@ -221,12 +227,13 @@ async function getStudentReportData(
     .from(eduNotes)
     .where(and(...notesConds))
 
-  // 线下记录（与笔记一致，dateRange 可选过滤）
+  // 线下记录（与笔记一致，dateRange 可选过滤；优先按实际发生时间，缺省回落到创建时间）
   const offlineConds = [eq(eduOfflineRecords.userId, userId)]
   if (dateRange) {
+    const offlineTime = sql`coalesce(${eduOfflineRecords.occurredAt}, ${eduOfflineRecords.createdAt})`
     offlineConds.push(
-      gte(eduOfflineRecords.createdAt, new Date(dateRange.start)),
-      lte(eduOfflineRecords.createdAt, new Date(`${dateRange.end}T23:59:59.999Z`)),
+      sql`${offlineTime} >= ${rangeStart}::timestamptz`,
+      sql`${offlineTime} <= ${rangeEnd}::timestamptz`,
     )
   }
   const [offlineAgg] = await db
@@ -361,7 +368,15 @@ export async function sendStudentReport(
   // PDF
   const pdfResult = await generateReportPDF({
     title: '学习报告',
-    subtitle: `生成时间: ${new Date().toISOString()}`,
+    subtitle: `生成时间: ${new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date())}`,
     sections: flattenReportToSections(data),
     generatedAt: new Date(),
   })
