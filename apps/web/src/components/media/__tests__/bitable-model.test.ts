@@ -15,6 +15,9 @@ import {
   buildBitableGantt,
   buildBitablePivot,
   createBitableDashboardWidget,
+  defaultBitableFormConfig,
+  sanitizeBitableFormConfig,
+  submitBitableForm,
   BitableFormatError,
   bitableRecordTitle,
   bitableToPlainText,
@@ -812,6 +815,150 @@ describe('bitable-model 多维表格文件模型', () => {
     )!
     expect(copiedView.dashboardWidgets).toEqual(persisted.dashboardWidgets)
     expect(copiedView.dashboardWidgets).not.toBe(persisted.dashboardWidgets)
+  })
+
+  it('表单视图：默认配置、字段清洗、必填校验、提交记录与持久化', () => {
+    let doc = createBitableDoc('信息收集')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '工时', 'number')
+    doc = addBitableField(doc, tableId, '标签', 'multi_select')
+    doc = addBitableField(doc, tableId, '附件', 'attachment')
+    doc = addBitableField(doc, tableId, '双倍工时', 'formula', [], '{工时}*2')
+    const field = (name: string) => doc.tables[0]!.fields.find((item) => item.name === name)!
+    const table = doc.tables[0]!
+    expect(defaultBitableFormConfig(table.fields).fieldIds).toEqual(
+      table.fields.filter((item) => item.type !== 'formula').map((item) => item.id),
+    )
+
+    doc = addBitableView(doc, tableId, 'form')
+    const form = doc.tables[0]!.views.at(-1)!
+    expect(form.type).toBe('form')
+    expect(form.name).toBe('表单视图')
+    expect(form.formConfig?.fieldIds).not.toContain(field('双倍工时').id)
+    expect(form.formConfig?.fieldIds).toHaveLength(table.fields.length - 1)
+
+    const configured = updateBitableView(doc, tableId, form.id, {
+      formConfig: {
+        title: '  报名登记  ',
+        description: '  请填写完整信息  ',
+        fieldIds: [
+          field('任务名称').id,
+          field('状态').id,
+          field('工时').id,
+          field('标签').id,
+          field('已完成').id,
+          field('附件').id,
+          field('双倍工时').id,
+          field('任务名称').id,
+          'missing-field',
+        ],
+        requiredFieldIds: [
+          field('任务名称').id,
+          field('工时').id,
+          field('标签').id,
+          field('已完成').id,
+          field('双倍工时').id,
+          field('负责人').id,
+        ],
+        submitLabel: '  立即提交  ',
+        successMessage: '  提交成功  ',
+      },
+    })
+    const formView = configured.tables[0]!.views.find((view) => view.id === form.id)!
+    expect(formView.formConfig).toEqual({
+      title: '报名登记',
+      description: '请填写完整信息',
+      fieldIds: [
+        field('任务名称').id,
+        field('状态').id,
+        field('工时').id,
+        field('标签').id,
+        field('已完成').id,
+        field('附件').id,
+      ],
+      requiredFieldIds: [
+        field('任务名称').id,
+        field('工时').id,
+        field('标签').id,
+        field('已完成').id,
+      ],
+      submitLabel: '立即提交',
+      successMessage: '提交成功',
+    })
+    expect(sanitizeBitableFormConfig({ fieldIds: [] }, table.fields)).toEqual({ fieldIds: [] })
+
+    // 必填缺失时拒绝提交且不改动文档。
+    const emptySubmit = submitBitableForm(configured, tableId, form.id, {})
+    expect(emptySubmit.submitted).toBe(false)
+    expect(emptySubmit.doc).toBe(configured)
+    expect(emptySubmit.missingFieldIds).toEqual([
+      field('任务名称').id,
+      field('已完成').id,
+      field('工时').id,
+      field('标签').id,
+    ])
+    const invalidNumber = submitBitableForm(configured, tableId, form.id, {
+      [field('任务名称').id]: '张三',
+      [field('工时').id]: 'abc',
+      [field('标签').id]: ['前端'],
+      [field('已完成').id]: true,
+    })
+    expect(invalidNumber.submitted).toBe(false)
+    expect(invalidNumber.missingFieldIds).toEqual([field('工时').id])
+
+    // 填齐必填项后追加一条记录，未展示字段保持空值，公式字段按现有规则求值。
+    const submitted = submitBitableForm(configured, tableId, form.id, {
+      [field('任务名称').id]: ' 张三 ',
+      [field('状态').id]: '进行中',
+      [field('工时').id]: '12.5',
+      [field('标签').id]: ['前端', '后端'],
+      [field('已完成').id]: true,
+      [field('附件').id]: '简历|https://example.com/cv',
+      [field('负责人').id]: '不应写入',
+      [field('双倍工时').id]: '999',
+    })
+    expect(submitted.submitted).toBe(true)
+    expect(submitted.recordId).toBeTruthy()
+    const nextTable = submitted.doc.tables[0]!
+    expect(nextTable.records).toHaveLength(1)
+    const added = nextTable.records[0]!
+    expect(added.cells[field('任务名称').id]).toBe(' 张三 ')
+    expect(added.cells[field('工时').id]).toBe('12.5')
+    expect(added.cells[field('标签').id]).toEqual(['前端', '后端'])
+    expect(added.cells[field('已完成').id]).toBe(true)
+    expect(added.cells[field('附件').id]).toBe('简历|https://example.com/cv')
+    expect(added.cells[field('负责人').id]).toBe('')
+    expect(added.cells[field('双倍工时').id]).toBe('')
+    expect(bitableResolvedText(nextTable, field('双倍工时'), added)).toBe('25')
+
+    // 视图与新增记录完整往返序列化；复制视图深拷贝表单配置数组。
+    const roundTripped = parseBitable(serializeBitable(submitted.doc))
+    const persistedTable = roundTripped.tables[0]!
+    expect(persistedTable.records).toHaveLength(1)
+    expect(persistedTable.records[0]!.cells[field('标签').id]).toEqual(['前端', '后端'])
+    const persistedForm = persistedTable.views.find((view) => view.id === form.id)!
+    expect(persistedForm.formConfig).toEqual(formView.formConfig)
+    const copied = duplicateBitableView(submitted.doc, tableId, form.id)
+    const copiedForm = copied.tables[0]!.views.find(
+      (view) => view.id !== form.id && view.type === 'form',
+    )!
+    expect(copiedForm.formConfig).toEqual(formView.formConfig)
+    expect(copiedForm.formConfig?.fieldIds).not.toBe(formView.formConfig?.fieldIds)
+    expect(copiedForm.formConfig?.requiredFieldIds).not.toBe(formView.formConfig?.requiredFieldIds)
+
+    // 切换为其他视图清理表单配置，再切回表单自动生成默认配置；空字段列表可持久化。
+    const asGrid = updateBitableView(configured, tableId, form.id, { type: 'grid' })
+    expect(asGrid.tables[0]!.views.find((view) => view.id === form.id)!.formConfig).toBeUndefined()
+    const backToForm = updateBitableView(asGrid, tableId, form.id, { type: 'form' })
+    expect(backToForm.tables[0]!.views.find((view) => view.id === form.id)!.formConfig?.fieldIds)
+      .toHaveLength(table.fields.length - 1)
+    const emptyFields = updateBitableView(configured, tableId, form.id, {
+      formConfig: { fieldIds: [] },
+    })
+    const emptyPersisted = parseBitable(serializeBitable(emptyFields))
+    expect(
+      emptyPersisted.tables[0]!.views.find((view) => view.id === form.id)!.formConfig?.fieldIds,
+    ).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
