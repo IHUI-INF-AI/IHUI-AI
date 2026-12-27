@@ -415,14 +415,6 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
       ns: 'knowledgeRag',
       key: 'title',
     })
-    expect(resolvePathLabelSpec('/admin/edu/learn/signup-batch')).toEqual({
-      ns: 'admin',
-      key: 'eduSignupBatch.title',
-    })
-    expect(resolvePathLabelSpec('/admin/edu/learn/signup-batchlesson')).toEqual({
-      ns: 'admin',
-      key: 'eduSignupBatchLesson.title',
-    })
   })
 
   it('全站静态前台页与后台页都必须能解析到标签规格(防新增页面再次回退英文 slug)', () => {

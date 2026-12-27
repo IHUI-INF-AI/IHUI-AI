@@ -670,14 +670,6 @@ const FRONT_SUBPAGE_LABELS: PathLabelEntry[] = [
     dynamicLabel: '成绩趋势',
   },
   { href: '/recruitment/[id]', spec: { ns: 'nav', key: 'recruitment' }, dynamicLabel: '职位详情' },
-  {
-    href: '/admin/edu/learn/signup-batch',
-    spec: { ns: 'admin', key: 'eduSignupBatch.title' },
-  },
-  {
-    href: '/admin/edu/learn/signup-batchlesson',
-    spec: { ns: 'admin', key: 'eduSignupBatchLesson.title' },
-  },
 ]
 
 /** 合并所有路由 → 标签规格映射 */
