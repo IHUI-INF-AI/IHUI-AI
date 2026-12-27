@@ -453,7 +453,7 @@ export default function AdminRelayModelsPage() {
       render: (m) => (
         <div className="flex items-center justify-end gap-1">
           <Tooltip content={t('editCostTooltip')}>
-            <Button size="sm" variant="ghost" onClick={() => openCost(m)}>
+            <Button size="icon-sm" variant="ghost" onClick={() => openCost(m)}>
               <Coins className="h-4 w-4" />
             </Button>
           </Tooltip>
