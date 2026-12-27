@@ -2,15 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 /**
- * 压缩包只读目录/解包核心(ZIP / TAR / TAR.GZ / GZ)。
+ * 压缩包只读目录/解包核心(ZIP / KMZ / TAR / TAR.GZ / GZ / RAR4 / RAR5)。
  * 只做"列目录 + 按条目取字节",不写盘、不解压到磁盘;ZIP 走项目已有 jszip,
- * TAR 自解析 512 字节头(支持 ustar prefix / pax path / GNU 长文件名),GZIP 走浏览器原生 DecompressionStream。
+ * TAR 自解析 512 字节头(支持 ustar prefix / pax path / GNU 长文件名),GZIP 走浏览器原生 DecompressionStream,
+ * RAR4/RAR5 自解析目录头并支持未压缩(store)条目直读;压缩条目会给出明确提示。
  * 预览组件 `archive-preview.tsx` 只负责呈现,不再写第二套归档解析。
  */
 
 import JSZip from 'jszip'
 
-export type ArchiveKind = 'zip' | 'tar' | 'tgz' | 'gz'
+export type ArchiveKind = 'zip' | 'tar' | 'tgz' | 'gz' | 'rar'
 
 export interface ArchiveEntry {
   /** 归档内路径(展示与选择用,已去掉开头的 ./ 与 /) */
@@ -157,7 +158,11 @@ export async function gunzipBytes(bytes: Uint8Array): Promise<Uint8Array> {
 function buildTarListing(bytes: Uint8Array): ArchiveListing {
   const records = parseTar(bytes)
   const byPath = new Map(records.map((r) => [r.path, r]))
-  const entries: ArchiveEntry[] = records.map(({ path, size, dir }) => ({ path, size, dir }))
+  const entries: ArchiveEntry[] = records.map(({ path, size, dir }) => ({
+    path,
+    size,
+    dir,
+  }))
   return {
     entries,
     totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
@@ -202,7 +207,11 @@ function buildGzipListing(decompressed: Uint8Array, sourceName: string): Archive
   const inner = base.toLowerCase().endsWith('.gz')
     ? base.slice(0, -3) || `${base}.out`
     : `${base}.out`
-  const entry: ArchiveEntry = { path: inner, size: decompressed.byteLength, dir: false }
+  const entry: ArchiveEntry = {
+    path: inner,
+    size: decompressed.byteLength,
+    dir: false,
+  }
   return {
     entries: [entry],
     totalBytes: decompressed.byteLength,
@@ -212,9 +221,205 @@ function buildGzipListing(decompressed: Uint8Array, sourceName: string): Archive
   }
 }
 
+const RAR4_SIGNATURE = [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00]
+const RAR5_SIGNATURE = [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00]
+
+interface RarRecord extends ArchiveEntry {
+  readonly offset: number
+  readonly packSize: number
+  readonly stored: boolean
+  readonly encrypted: boolean
+}
+
+function startsWithBytes(bytes: Uint8Array, signature: readonly number[]): boolean {
+  if (bytes.length < signature.length) return false
+  for (let i = 0; i < signature.length; i++) {
+    if (bytes[i] !== signature[i]) return false
+  }
+  return true
+}
+
+function readVint(bytes: Uint8Array, start: number): readonly [number, number] {
+  let value = 0
+  let multiplier = 1
+  let cursor = start
+  for (let i = 0; i < 6; i++) {
+    if (cursor >= bytes.length) throw new Error('RAR 文件头损坏')
+    const byte = bytes[cursor] ?? 0
+    cursor += 1
+    value += (byte & 0x7f) * multiplier
+    if ((byte & 0x80) === 0) return [value, cursor]
+    multiplier *= 128
+  }
+  throw new Error('RAR 文件头损坏')
+}
+
+function rarUnsupportedMessage(record: RarRecord): string {
+  if (record.encrypted) return '该条目已加密，当前仅支持目录浏览，请下载原文件后解压'
+  return '该条目使用压缩算法，当前仅支持目录浏览与未压缩条目预览，请下载原文件后解压'
+}
+
+function parseRar4(bytes: Uint8Array): RarRecord[] {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const records: RarRecord[] = []
+  let pos = 7
+  while (pos + 7 <= bytes.length) {
+    const type = bytes[pos + 2] ?? 0
+    const flags = view.getUint16(pos + 3, true)
+    const headSize = view.getUint16(pos + 5, true)
+    if (headSize < 7 || pos + headSize > bytes.length) break
+    if (type === 0x7b) break
+    if (type === 0x74) {
+      if (headSize < 32) throw new Error('RAR 文件头损坏')
+      const packSize = view.getUint32(pos + 7, true)
+      const unpackSize = view.getUint32(pos + 11, true)
+      const method = bytes[pos + 25] ?? 0
+      const nameSize = view.getUint16(pos + 26, true)
+      const large = (flags & 0x0100) !== 0
+      const packHigh = large ? view.getUint32(pos + 32, true) : 0
+      const unpackHigh = large ? view.getUint32(pos + 36, true) : 0
+      const nameStart = pos + (large ? 40 : 32)
+      if (nameStart + nameSize > pos + headSize) throw new Error('RAR 文件头损坏')
+      const rawName = textDecoder.decode(bytes.subarray(nameStart, nameStart + nameSize))
+      const path = normalizePath(rawName)
+      const dataStart = pos + headSize
+      const totalPack = packHigh * 4294967296 + packSize
+      const totalUnpack = unpackHigh * 4294967296 + unpackSize
+      const isDir = (flags & 0xe0) === 0xe0 || path.endsWith('/')
+      if (path) {
+        records.push({
+          path,
+          size: isDir ? 0 : totalUnpack,
+          dir: isDir,
+          offset: dataStart,
+          packSize: totalPack,
+          stored: method === 0x30 && (flags & 0x0004) === 0,
+          encrypted: (flags & 0x0004) !== 0,
+        })
+      }
+      pos = dataStart + totalPack
+    } else {
+      pos += headSize
+    }
+  }
+  if (records.length === 0 && bytes.length > 7) {
+    // 空归档(只有主头与结束头)也是合法 RAR;只有连主头都没有才判损坏。
+    if ((bytes[7 + 2] ?? 0) !== 0x73) throw new Error('RAR 文件头损坏')
+  }
+  return records
+}
+
+function parseRar5(bytes: Uint8Array): RarRecord[] {
+  const records: RarRecord[] = []
+  let pos = 8
+  while (pos + 8 <= bytes.length) {
+    if (pos + 4 > bytes.length) break
+    const headerSize = readVint(bytes, pos + 4)
+    const headerStart = headerSize[1]
+    const headerEnd = headerStart + headerSize[0]
+    if (headerEnd > bytes.length) throw new Error('RAR 文件头损坏')
+    let cursor = headerStart
+    const typeField = readVint(bytes, cursor)
+    cursor = typeField[1]
+    const flagsField = readVint(bytes, cursor)
+    cursor = flagsField[1]
+    const flags = flagsField[0]
+    let extraSize = 0
+    let dataSize = 0
+    if ((flags & 0x0001) !== 0) {
+      const extraField = readVint(bytes, cursor)
+      extraSize = extraField[0]
+      cursor = extraField[1]
+    }
+    if ((flags & 0x0002) !== 0) {
+      const dataField = readVint(bytes, cursor)
+      dataSize = dataField[0]
+      cursor = dataField[1]
+    }
+    const type = typeField[0]
+    if (type === 4) throw new Error('RAR 已加密，当前仅支持未加密归档预览')
+    if (type === 2) {
+      const fileFlagsField = readVint(bytes, cursor)
+      cursor = fileFlagsField[1]
+      const fileFlags = fileFlagsField[0]
+      const unpackField = readVint(bytes, cursor)
+      cursor = unpackField[1]
+      const unpackedSize = unpackField[0]
+      const attrField = readVint(bytes, cursor)
+      cursor = attrField[1]
+      if ((fileFlags & 0x0002) !== 0) {
+        const mtimeField = readVint(bytes, cursor)
+        cursor = mtimeField[1]
+      }
+      if ((fileFlags & 0x0004) !== 0) {
+        if (cursor + 4 > headerEnd) throw new Error('RAR 文件头损坏')
+        cursor += 4
+      }
+      const compressionField = readVint(bytes, cursor)
+      cursor = compressionField[1]
+      const compression = compressionField[0]
+      const hostField = readVint(bytes, cursor)
+      cursor = hostField[1]
+      const nameLengthField = readVint(bytes, cursor)
+      cursor = nameLengthField[1]
+      const nameLength = nameLengthField[0]
+      if (cursor + nameLength > headerEnd) throw new Error('RAR 文件头损坏')
+      const rawName = textDecoder.decode(bytes.subarray(cursor, cursor + nameLength))
+      const path = normalizePath(rawName)
+      const isDir = (fileFlags & 0x0001) !== 0 || path.endsWith('/')
+      const method = (compression >> 7) & 0x07
+      const encrypted = (fileFlags & 0x0400) !== 0
+      if (path) {
+        records.push({
+          path,
+          size: isDir ? 0 : unpackedSize,
+          dir: isDir,
+          offset: headerEnd,
+          packSize: dataSize,
+          stored: method === 0 && !encrypted,
+          encrypted,
+        })
+      }
+      pos = headerEnd + dataSize
+    } else {
+      if (extraSize > headerEnd - cursor) throw new Error('RAR 文件头损坏')
+      if (type === 5) break
+      pos = headerEnd + dataSize
+    }
+  }
+  return records
+}
+
+function buildRarListing(bytes: Uint8Array): ArchiveListing {
+  const rar5 = startsWithBytes(bytes, RAR5_SIGNATURE)
+  const rar4 = startsWithBytes(bytes, RAR4_SIGNATURE)
+  if (!rar4 && !rar5) throw new Error('不是有效的 RAR 压缩包')
+  if (bytes.length < (rar5 ? 8 : 7)) throw new Error('RAR 文件头损坏')
+  const records = rar5 ? parseRar5(bytes) : parseRar4(bytes)
+  const byPath = new Map(records.map((r) => [r.path, r]))
+  const entries: ArchiveEntry[] = records.map(({ path, size, dir }) => ({
+    path,
+    size,
+    dir,
+  }))
+  return {
+    entries,
+    totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
+    async read(path: string) {
+      const hit = byPath.get(normalizePath(path))
+      if (!hit) throw new Error(`压缩包内不存在条目:${path}`)
+      if (hit.encrypted || !hit.stored) throw new Error(rarUnsupportedMessage(hit))
+      const available = Math.max(0, bytes.length - hit.offset)
+      const length = Math.min(hit.packSize, available)
+      if (length <= 0 && hit.size > 0) throw new Error('RAR 条目数据已截断')
+      return bytes.slice(hit.offset, hit.offset + length)
+    },
+  }
+}
+
 /**
  * 打开归档为只读目录。
- * @param kind 归档类型(zip / tar / tgz / gz)
+ * @param kind 归档类型(zip / tar / tgz / gz / rar)
  * @param bytes 原始文件字节
  * @param sourceName 源文件名(gz 用于还原内部文件名)
  */
@@ -226,6 +431,7 @@ export async function openArchive(
   if (kind === 'zip') return buildZipListing(bytes)
   if (kind === 'tar') return buildTarListing(bytes)
   if (kind === 'tgz') return buildTarListing(await gunzipBytes(bytes))
+  if (kind === 'rar') return buildRarListing(bytes)
   const decompressed = await gunzipBytes(bytes)
   return buildGzipListing(decompressed, sourceName)
 }

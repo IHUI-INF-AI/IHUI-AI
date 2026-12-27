@@ -2778,8 +2778,15 @@ fn mime_from_extension(path: &str) -> String {
         "heif" => "image/heif".to_string(),
         "tga" => "image/x-tga".to_string(),
         "dds" => "image/vnd-ms.dds".to_string(),
-        "dng" | "3fr" | "arw" | "cr2" | "cr3" | "erf" | "iiq" | "nef" | "nrw" | "orf" | "pef"
-        | "raf" | "raw" | "rw2" | "rwl" | "sr2" | "srf" | "srw" | "x3f" => "image/x-dcraw".to_string(),
+        "hdr" => "image/vnd.radiance".to_string(),
+        "pcx" => "image/x-pcx".to_string(),
+        "pbm" => "image/x-portable-bitmap".to_string(),
+        "pgm" => "image/x-portable-graymap".to_string(),
+        "pnm" | "pam" => "image/x-portable-anymap".to_string(),
+        "ppm" => "image/x-portable-pixmap".to_string(),
+        "qoi" => "image/qoi".to_string(),
+        "wbmp" => "image/vnd.wap.wbmp".to_string(),
+        "3fr" | "arw" | "cap" | "cr2" | "cr3" | "crw" | "dcr" | "dcs" | "dng" | "drf" | "eip" | "erf" | "fff" | "gpr" | "iiq" | "k25" | "kdc" | "mdc" | "mef" | "mfw" | "mos" | "mrw" | "nef" | "nrw" | "orf" | "pef" | "pxn" | "raf" | "raw" | "rdc" | "rwl" | "rw2" | "sr2" | "srf" | "srw" | "x3f" => "image/x-dcraw".to_string(),
         "pdf" | "ai" => "application/pdf".to_string(),
         "epub" => "application/epub+zip".to_string(),
         "eml" => "message/rfc822".to_string(),
@@ -2802,6 +2809,7 @@ fn mime_from_extension(path: &str) -> String {
         "avi" => "video/x-msvideo".to_string(),
         "mkv" => "video/x-matroska".to_string(),
         "zip" => "application/zip".to_string(),
+        "kmz" => "application/vnd.google-earth.kmz".to_string(),
         "tar" => "application/x-tar".to_string(),
         "gz" | "tgz" => "application/gzip".to_string(),
         "rar" => "application/vnd.rar".to_string(),
@@ -2836,7 +2844,7 @@ fn mime_from_extension(path: &str) -> String {
         | "v" | "vagrantfile" | "vb" | "vbe" | "vbs" | "vcxproj"
         | "vert" | "vhd" | "vhdl" | "vtt" | "vue" | "wgsl"
         | "wsf" | "xml" | "xsd" | "xsl" | "xslt" | "yaml"
-        | "yarnrc" | "yml" | "zig" | "zsh"
+        | "ps" | "eps" | "ics" | "vcf" | "m3u" | "m3u8" | "cue" | "kml" | "gpx" | "geojson" | "topojson" | "har" | "wkt" | "webmanifest" | "mts" | "cts" | "coffee" | "hbs" | "handlebars" | "ejs" | "pug" | "jade" | "slim" | "haml" | "styl" | "sass" | "jinja" | "jinja2" | "j2" | "twig" | "liquid" | "njk" | "mustache" | "jsonnet" | "libsonnet" | "rego" | "url" | "webloc" | "desktop" | "service" | "socket" | "timer" | "mount" | "rules" | "prisma" | "pem" | "crt" | "csr" | "xbm" | "xpm" | "sbv" | "smi" | "yarnrc" | "yml" | "zig" | "zsh"
         => "text/plain; charset=utf-8".to_string(),
         _ => "application/octet-stream".to_string(),
     }
@@ -6566,46 +6574,50 @@ fn ensure_file_associations_registered() {
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::RegKey;
 
-    // 与 apps/web/src/lib/file-preview-kind.ts(TEXT/OFFICE/3D/FONT/ARCHIVE/EPUB/EMAIL/表格/pdf/AI)同集,共 235 项:
+    // 与 apps/web/src/lib/file-preview-kind.ts(TEXT/OFFICE/3D/FONT/ARCHIVE/EPUB/EMAIL/表格/pdf/AI)同集,共 289 项:
     const DOCUMENT_EXTS: &[&str] = &[
-        ".3ds", ".3mf", ".adoc", ".ai", ".amf", ".asciidoc", ".asm", ".ass", ".astro",
-        ".authors", ".avsc", ".awk", ".babelrc", ".bash", ".bat", ".bib", ".browserslistrc",
-        ".c", ".cfg", ".changelog", ".cjs", ".clj", ".cljs", ".cls", ".cmake",
-        ".cmd", ".conf", ".cpp", ".cs", ".csh", ".csproj", ".css", ".csv",
-        ".cu", ".cuh", ".dae", ".dart", ".diff", ".doc", ".dockerfile", ".dockerignore",
-        ".docm", ".docx", ".dot", ".dotm", ".dotx", ".dtd", ".editorconfig", ".elm",
-        ".eml", ".env", ".envrc", ".epub", ".erl", ".eslintrc", ".ex", ".exs",
-        ".fbx", ".fish", ".frag", ".fs", ".fsproj", ".fsx", ".gemfile", ".gitattributes",
-        ".gitignore", ".gitmodules", ".glb", ".glsl", ".gltf", ".go", ".gql", ".gradle",
-        ".graphql", ".groovy", ".gz", ".h", ".hcl", ".hlsl", ".hpp", ".hrl",
-        ".hs", ".htm", ".html", ".http", ".ibase", ".inf", ".ini", ".ipynb",
-        ".java", ".jenkinsfile", ".jl", ".js", ".json", ".json5", ".jsonc", ".jsonl",
-        ".jsx", ".ksh", ".kt", ".kts", ".less", ".licence", ".license", ".lock",
-        ".log", ".lrc", ".lua", ".m", ".makefile", ".map", ".markdown", ".md",
-        ".mdown", ".mdx", ".mjs", ".mk", ".mkd", ".mm", ".msg", ".nfo", ".nim",
-        ".nix", ".notice", ".npmrc", ".nvmrc", ".obj", ".odp", ".ods", ".odt",
-        ".org", ".otf", ".pas", ".patch", ".pdf", ".php", ".pl", ".plist",
-        ".ply", ".pm", ".pot", ".potm", ".potx", ".pps", ".ppsm", ".ppsx",
-        ".ppt", ".pptm", ".pptx", ".prettierrc", ".procfile", ".properties", ".props", ".proto",
-        ".ps1", ".psd1", ".psm1", ".py", ".r", ".rakefile", ".rb", ".readme",
-        ".reg", ".rest", ".rmd", ".rs", ".rst", ".rtf", ".s", ".sbt",
-        ".scala", ".scss", ".sed", ".sh", ".sln", ".sol", ".sql", ".srt",
-        ".ssa", ".stl", ".sty", ".stylelintrc", ".sv", ".svelte", ".svh", ".swift",
-        ".tar", ".targets", ".tcl", ".tex", ".text", ".tf", ".tfvars", ".tgz",
-        ".thrift", ".toml", ".ts", ".tsbuildinfo", ".tsv", ".tsx", ".ttf", ".txt",
-        ".v", ".vagrantfile", ".vb", ".vbe", ".vbs", ".vcxproj", ".vert", ".vhd",
-        ".vhdl", ".vrml", ".vtt", ".vue", ".wgsl", ".woff", ".woff2", ".wrl",
-        ".wsf", ".xls", ".xlsm", ".xlsx", ".xlt", ".xltm", ".xltx", ".xml",
-        ".xsd", ".xsl", ".xslt", ".yaml", ".yarnrc", ".yml", ".zig", ".zip",
+        ".3ds", ".3mf", ".adoc", ".ai", ".amf", ".asciidoc", ".asm", ".ass", ".astro", ".authors",
+        ".avsc", ".awk", ".babelrc", ".bash", ".bat", ".bib", ".browserslistrc", ".c", ".cfg",
+        ".changelog", ".cjs", ".clj", ".cljs", ".cls", ".cmake", ".cmd", ".coffee", ".conf",
+        ".cpp", ".crt", ".cs", ".csh", ".csproj", ".csr", ".css", ".csv", ".cts", ".cu", ".cue",
+        ".cuh", ".dae", ".dart", ".desktop", ".diff", ".doc", ".dockerfile", ".dockerignore",
+        ".docm", ".docx", ".dot", ".dotm", ".dotx", ".dtd", ".editorconfig", ".ejs", ".elm",
+        ".eml", ".env", ".envrc", ".eps", ".epub", ".erl", ".eslintrc", ".ex", ".exs", ".fbx",
+        ".fish", ".frag", ".fs", ".fsproj", ".fsx", ".gemfile", ".geojson", ".gitattributes",
+        ".gitignore", ".gitmodules", ".glb", ".glsl", ".gltf", ".go", ".gpx", ".gql", ".gradle",
+        ".graphql", ".groovy", ".gz", ".h", ".haml", ".handlebars", ".har", ".hbs", ".hcl",
+        ".hlsl", ".hpp", ".hrl", ".hs", ".htm", ".html", ".http", ".ibase", ".ics", ".inf", ".ini",
+        ".ipynb", ".j2", ".jade", ".java", ".jenkinsfile", ".jinja", ".jinja2", ".jl", ".js",
+        ".json", ".json5", ".jsonc", ".jsonl", ".jsonnet", ".jsx", ".kml", ".kmz", ".ksh", ".kt",
+        ".kts", ".less", ".libsonnet", ".licence", ".license", ".liquid", ".lock", ".log", ".lrc",
+        ".lua", ".m", ".m3u", ".m3u8", ".makefile", ".map", ".markdown", ".md", ".mdown", ".mdx",
+        ".mjs", ".mk", ".mkd", ".mm", ".mount", ".msg", ".mts", ".mustache", ".nfo", ".nim",
+        ".nix", ".njk", ".notice", ".npmrc", ".nvmrc", ".obj", ".odp", ".ods", ".odt", ".org",
+        ".otf", ".pas", ".patch", ".pdf", ".pem", ".php", ".pl", ".plist", ".ply", ".pm", ".pot",
+        ".potm", ".potx", ".pps", ".ppsm", ".ppsx", ".ppt", ".pptm", ".pptx", ".prettierrc",
+        ".prisma", ".procfile", ".properties", ".props", ".proto", ".ps", ".ps1", ".psd1", ".psm1",
+        ".pug", ".py", ".r", ".rakefile", ".rar", ".rb", ".readme", ".reg", ".rego", ".rest",
+        ".rmd", ".rs", ".rst", ".rtf", ".rules", ".s", ".sass", ".sbt", ".sbv", ".scala", ".scss",
+        ".sed", ".service", ".sh", ".slim", ".sln", ".smi", ".socket", ".sol", ".sql", ".srt",
+        ".ssa", ".stl", ".sty", ".styl", ".stylelintrc", ".sv", ".svelte", ".svh", ".swift",
+        ".tar", ".targets", ".tcl", ".tex", ".text", ".tf", ".tfvars", ".tgz", ".thrift", ".timer",
+        ".toml", ".topojson", ".ts", ".tsbuildinfo", ".tsv", ".tsx", ".ttf", ".twig", ".txt",
+        ".url", ".v", ".vagrantfile", ".vb", ".vbe", ".vbs", ".vcf", ".vcxproj", ".vert", ".vhd",
+        ".vhdl", ".vrml", ".vtt", ".vue", ".webloc", ".webmanifest", ".wgsl", ".wkt", ".woff",
+        ".woff2", ".wrl", ".wsf", ".xbm", ".xls", ".xlsm", ".xlsx", ".xlt", ".xltm", ".xltx",
+        ".xml", ".xpm", ".xsd", ".xsl", ".xslt", ".yaml", ".yarnrc", ".yml", ".zig", ".zip",
         ".zsh",
     ];
-    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 56 项:
+    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 82 项:
     const MEDIA_EXTS: &[&str] = &[
-        ".3fr", ".aac", ".apng", ".arw", ".avif", ".bmp", ".cr2", ".cr3", ".cur", ".dds", ".dng", ".erf",
-        ".flac", ".gif", ".heic", ".heif", ".ico", ".iiq", ".jfif", ".jpeg", ".jpg", ".m4a", ".m4b",
-        ".m4v", ".mov", ".mp3", ".mp4", ".nef", ".nrw", ".oga", ".ogg", ".opus", ".orf", ".pef", ".pjpeg",
-        ".pjp", ".png", ".psb", ".psd", ".raf", ".raw", ".rw2", ".rwl", ".sr2", ".srf", ".srw", ".svg",
-        ".svgz", ".tga", ".tif", ".tiff", ".wav", ".weba", ".webm", ".webp", ".x3f",
+        ".3fr", ".aac", ".apng", ".arw", ".avif", ".bmp", ".cap", ".cr2", ".cr3", ".crw", ".cur",
+        ".dcr", ".dcs", ".dds", ".dng", ".drf", ".eip", ".erf", ".fff", ".flac", ".gif", ".gpr",
+        ".hdr", ".heic", ".heif", ".ico", ".iiq", ".jfif", ".jpeg", ".jpg", ".k25", ".kdc", ".m4a",
+        ".m4b", ".m4v", ".mdc", ".mef", ".mfw", ".mos", ".mov", ".mp3", ".mp4", ".mrw", ".nef",
+        ".nrw", ".oga", ".ogg", ".opus", ".orf", ".pam", ".pbm", ".pcx", ".pef", ".pgm", ".pjp",
+        ".pjpeg", ".png", ".pnm", ".ppm", ".psb", ".psd", ".pxn", ".qoi", ".raf", ".raw", ".rdc",
+        ".rw2", ".rwl", ".sr2", ".srf", ".srw", ".svg", ".svgz", ".tga", ".tif", ".tiff", ".wav",
+        ".wbmp", ".weba", ".webm", ".webp", ".x3f",
     ];
 
     let Some(root) = crate::update_v2::install_root() else {

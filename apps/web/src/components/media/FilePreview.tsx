@@ -46,6 +46,7 @@ import { isTextureExt, textureBlobToPngBlob } from '@/lib/texture-preview'
 import { isRawExt, rawBlobToJpegBlob } from '@/lib/raw-preview'
 import { isSvgzExt, svgzBlobToSvgBlob } from '@/lib/svgz-preview'
 import { isCurExt, curBlobToIcoBlob } from '@/lib/cur-preview'
+import { isLegacyRasterExt, legacyImageBlobToPngBlob } from '@/lib/legacy-image-preview'
 import { rasterFailureOf, type RasterPreviewFailure } from '@/lib/raster-preview'
 import { PreviewErrorCard } from '@/components/file-preview/preview-error-card'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
@@ -339,6 +340,7 @@ function ImagePreview({
   const currentIsRaw = !currentIsVideo && isRawExt(currentExt)
   const currentIsSvgz = !currentIsVideo && isSvgzExt(currentExt)
   const currentIsCur = !currentIsVideo && isCurExt(currentExt)
+  const currentIsLegacyRaster = !currentIsVideo && isLegacyRasterExt(currentExt)
   const currentNeedsRasterDecode =
     currentIsTiff ||
     currentIsPsd ||
@@ -346,7 +348,8 @@ function ImagePreview({
     currentIsTexture ||
     currentIsRaw ||
     currentIsSvgz ||
-    currentIsCur
+    currentIsCur ||
+    currentIsLegacyRaster
   const videoRef = React.useRef<HTMLVideoElement | null>(null)
   const [videoState, setVideoState] = React.useState<'loading' | 'ready' | 'unsupported'>('loading')
 
@@ -364,7 +367,7 @@ function ImagePreview({
     }
   }, [active, current.url])
 
-  // 浏览器 <img> 不能直接解码 TIFF / PSD / PSB / HEIC / TGA / DDS / 相机 RAW / SVGZ / CUR:取原始字节 → 解出可显示的 Blob 交给统一图片视口。
+  // 浏览器 <img> 不能直接解码 TIFF / PSD / PSB / HEIC / TGA / DDS / 相机 RAW / SVGZ / CUR / HDR/PCX/PNM/QOI/WBMP:取原始字节 → 解出可显示的 Blob 交给统一图片视口。
   const [rasterState, setRasterState] = React.useState<{
     sourceUrl: string
     status: 'loading' | 'ready' | 'error'
@@ -392,13 +395,19 @@ function ImagePreview({
                   ? await svgzBlobToSvgBlob(source)
                   : currentIsCur
                     ? await curBlobToIcoBlob(source)
-                    : await tiffBlobToPngBlob(source)
+                    : currentIsLegacyRaster
+                      ? await legacyImageBlobToPngBlob(source, currentExt)
+                      : await tiffBlobToPngBlob(source)
         objectUrl = URL.createObjectURL(decoded)
         if (cancelled) {
           URL.revokeObjectURL(objectUrl)
           return
         }
-        setRasterState({ sourceUrl: current.url, status: 'ready', url: objectUrl })
+        setRasterState({
+          sourceUrl: current.url,
+          status: 'ready',
+          url: objectUrl,
+        })
       } catch (error) {
         if (!cancelled) {
           setRasterState({
@@ -422,6 +431,7 @@ function ImagePreview({
     currentIsRaw,
     currentIsSvgz,
     currentIsCur,
+    currentIsLegacyRaster,
     currentExt,
   ])
 
@@ -442,7 +452,10 @@ function ImagePreview({
   // 判据(能不能平移 / 平移量的边界)一律走 `@ihui/shared/utils/image-preview-offset`,
   // 与 mobile-rn 端同一份算式;本文件只做 DOM 侧的取材与手势接线,不在此推第二套钳制。
   const viewportRef = React.useRef<HTMLDivElement | null>(null)
-  const [offset, setOffset] = React.useState<{ x: number; y: number }>({ x: 0, y: 0 })
+  const [offset, setOffset] = React.useState<{ x: number; y: number }>({
+    x: 0,
+    y: 0,
+  })
   /** 只跟一根指针:记录按下时的坐标与当时的平移量(多指不叠加,免得抖动) */
   const dragRef = React.useRef<{
     id: number

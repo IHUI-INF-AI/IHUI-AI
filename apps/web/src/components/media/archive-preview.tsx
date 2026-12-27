@@ -38,14 +38,14 @@ interface SelectedView {
 }
 
 function archiveKindOf(ext: string): ArchiveKind {
-  if (ext === 'tar' || ext === 'tgz' || ext === 'gz') return ext
+  if (ext === 'tar' || ext === 'tgz' || ext === 'gz' || ext === 'rar') return ext
   return 'zip'
 }
 
 /**
- * 压缩包目录浏览(zip / tar / tgz / gz):左侧列出条目,选中后按唯一判型表交给
+ * 压缩包目录浏览(zip / kmz / tar / tgz / gz / rar):左侧列出条目,选中后按唯一判型表交给
  * UniversalFilePreview 预览条目内容(文本/图片/PDF/Office/音视频/字体/EPUB/3D/EML 等);
- * 嵌套压缩包不无限递归,只给单文件下载出口。
+ * RAR 支持目录浏览与未压缩条目直读,压缩条目会提示下载后解压;嵌套压缩包不无限递归,只给单文件下载出口。
  */
 export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProps) {
   const [listing, setListing] = React.useState<ArchiveListing | null>(null)
