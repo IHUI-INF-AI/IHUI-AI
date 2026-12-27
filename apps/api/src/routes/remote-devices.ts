@@ -9,6 +9,7 @@
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { generateHostToken, HOST_TOKEN_TTL_SECONDS } from '@ihui/auth'
 import { authenticate } from '../plugins/auth.js'
+import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { listOnlineDevices } from '../plugins/ws-remote.js'
 import {
@@ -45,6 +46,28 @@ export const remoteDevicesRoutes: FastifyPluginAsync = async (server) => {
     const includeOffline = query.includeOffline === '1' || query.includeOffline === 'true' || query.includeOffline === true
     await remotePowerManager.hydrate(userId)
     return reply.send(success(listOnlineDevices(userId, { includeOffline })))
+  })
+
+  // 管理员只读审计查询（RP-65）：只返回业务码与设备/动作/状态，不返回任何凭据、IP 或堆栈。
+  server.get('/admin/remote-power/audit', { preHandler: requireAdmin }, async (request, reply) => {
+    if (!powerServerEnabled()) {
+      return reply.code(409).send(error(409, '远程电源能力未开启（默认关闭）', 'power_disabled'))
+    }
+    const query = (request.query ?? {}) as Record<string, unknown>
+    const pick = (key: string): string | undefined => {
+      const value = query[key]
+      return typeof value === 'string' && value.trim() ? value.trim() : undefined
+    }
+    const limitRaw = Number(query.limit)
+    const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : undefined
+    const items = await remotePowerManager.listAuditLogs({
+      userId: pick('userId'),
+      deviceId: pick('deviceId'),
+      action: pick('action'),
+      status: pick('status'),
+      limit,
+    })
+    return reply.send(success({ items, total: items.length }))
   })
 
   // 被控端（Python 独立被控端）专用长效连接票：type='host'，30 天有效，只允许 role=host。

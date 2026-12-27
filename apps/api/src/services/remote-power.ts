@@ -44,6 +44,8 @@ import type {
 } from '@ihui/shared/constants/remote-power'
 import {
   createDbPersistence,
+  type AuditQuery,
+  type AuditRecord,
   type AuditRow,
   type HostPowerSnapshot,
   type PersistenceAdapter,
@@ -184,6 +186,7 @@ export class RemotePowerManager {
   private readonly intents = new Map<string, IntentEntry>()
   private readonly intentResults = new Map<string, IntentResultEntry>()
   private readonly wakes = new Map<string, WakeState>()
+  private readonly auditLogs = new Map<string, AuditRecord>()
   private readonly hydratedUsers = new Set<string>()
   private readonly hydrating = new Map<string, Promise<void>>()
 
@@ -213,6 +216,7 @@ export class RemotePowerManager {
     this.hosts.clear()
     this.intents.clear()
     this.intentResults.clear()
+    this.auditLogs.clear()
     this.hydratedUsers.clear()
     this.hydrating.clear()
   }
@@ -321,13 +325,50 @@ export class RemotePowerManager {
   }
 
   private insertAudit(row: AuditRow): void {
+    this.auditLogs.set(row.requestId, { ...row, createdAt: this.now() })
+    if (this.auditLogs.size > 500) {
+      const oldest = this.auditLogs.keys().next().value
+      if (oldest) this.auditLogs.delete(oldest)
+    }
     if (!this.persistence.enabled) return
     void this.persistence.insertAudit(row)
   }
 
   private updateAudit(requestId: string, patch: { status: string; errorCode?: string | null; relayDeviceId?: string | null; finishedAt?: number | null }): void {
+    const existing = this.auditLogs.get(requestId)
+    if (existing) {
+      this.auditLogs.set(requestId, {
+        ...existing,
+        status: patch.status,
+        ...(patch.errorCode !== undefined ? { errorCode: patch.errorCode } : {}),
+        ...(patch.relayDeviceId !== undefined ? { relayDeviceId: patch.relayDeviceId } : {}),
+        ...(patch.finishedAt !== undefined ? { finishedAt: patch.finishedAt } : {}),
+      })
+    }
     if (!this.persistence.enabled) return
     void this.persistence.updateAudit(requestId, patch)
+  }
+
+  /** 管理员审计查询（RP-65）：数据库与内存合并，内存态覆盖同 requestId 的更新，默认最近 50 条、上限 200 条。 */
+  async listAuditLogs(query: AuditQuery = {}): Promise<AuditRecord[]> {
+    const limit = Math.max(1, Math.min(200, Math.round(query.limit ?? 50)))
+    const fromDb =
+      this.persistence.enabled && this.persistence.listAudit
+        ? await this.persistence.listAudit({ ...query, limit: 200 }).catch(() => [])
+        : []
+    const merged = new Map<string, AuditRecord>()
+    for (const row of fromDb) merged.set(row.requestId, row)
+    for (const row of this.auditLogs.values()) merged.set(row.requestId, row)
+    return [...merged.values()]
+      .filter((row) => {
+        if (query.userId && row.userId !== query.userId) return false
+        if (query.deviceId && row.deviceId !== query.deviceId) return false
+        if (query.action && row.action !== query.action) return false
+        if (query.status && row.status !== query.status) return false
+        return true
+      })
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, limit)
   }
 
   private publicCaps(record: HostRecord): RemotePowerCapabilities {

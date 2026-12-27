@@ -6,7 +6,7 @@
  * 只在配置了 DATABASE_URL 且非 Vitest 环境时懒加载数据库，纯逻辑单测不触发连接池；
  * 所有写失败均吞掉并降级为内存状态机，不影响实时远程控制。
  */
-import { and, eq, desc } from 'drizzle-orm'
+import { and, eq, desc, type SQL } from 'drizzle-orm'
 import { remoteHostPower, remotePowerAudit } from '@ihui/database'
 import type { RemotePowerMode, RemotePowerSessionState, RemotePowerState, RemotePowerAction, RemotePowerWolInfo } from '@ihui/shared/constants/remote-power'
 
@@ -38,12 +38,25 @@ export interface AuditRow {
   finishedAt: number | null
 }
 
+export interface AuditRecord extends AuditRow {
+  createdAt: number
+}
+
+export interface AuditQuery {
+  userId?: string
+  deviceId?: string
+  action?: string
+  status?: string
+  limit?: number
+}
+
 export interface PersistenceAdapter {
   enabled: boolean
   loadHosts(userId: string): Promise<Array<{ deviceId: string; powerState: string; lastSeenAt: number | null; lastPowerAction: string | null; lastWakeRequestId: string | null; snapshot: HostPowerSnapshot | null }>>
   upsertHost(row: { userId: string; deviceId: string; powerState: RemotePowerState; lastSeenAt: number | null; lastPowerAction: string | null; lastWakeRequestId: string | null; snapshot: HostPowerSnapshot | null }): Promise<void>
   insertAudit(row: AuditRow): Promise<void>
   updateAudit(requestId: string, patch: { status: string; errorCode?: string | null; relayDeviceId?: string | null; finishedAt?: number | null }): Promise<void>
+  listAudit?(query: AuditQuery): Promise<AuditRecord[]>
 }
 
 const noopPersistence: PersistenceAdapter = {
@@ -54,6 +67,9 @@ const noopPersistence: PersistenceAdapter = {
   async upsertHost() {},
   async insertAudit() {},
   async updateAudit() {},
+  async listAudit() {
+    return []
+  },
 }
 
 function dbAvailable(): boolean {
@@ -165,6 +181,37 @@ export function createDbPersistence(): PersistenceAdapter {
           .where(and(eq(remotePowerAudit.requestId, requestId)))
       } catch {
         // 审计失败不影响实时状态机
+      }
+    },
+    async listAudit(query) {
+      try {
+        const db = await getDb()
+        const conditions: SQL[] = []
+        if (query.userId) conditions.push(eq(remotePowerAudit.userId, query.userId))
+        if (query.deviceId) conditions.push(eq(remotePowerAudit.deviceId, query.deviceId))
+        if (query.action) conditions.push(eq(remotePowerAudit.action, query.action))
+        if (query.status) conditions.push(eq(remotePowerAudit.status, query.status))
+        const limit = Math.max(1, Math.min(200, Math.round(query.limit ?? 50)))
+        const rows = await db
+          .select()
+          .from(remotePowerAudit)
+          .where(conditions.length ? and(...conditions) : undefined)
+          .orderBy(desc(remotePowerAudit.createdAt))
+          .limit(limit)
+        return rows.map((row) => ({
+          requestId: row.requestId,
+          userId: row.userId,
+          deviceId: row.deviceId,
+          action: row.action,
+          status: row.status,
+          errorCode: row.errorCode,
+          delaySec: row.delaySec,
+          relayDeviceId: row.relayDeviceId,
+          finishedAt: row.finishedAt ? row.finishedAt.getTime() : null,
+          createdAt: row.createdAt.getTime(),
+        }))
+      } catch {
+        return []
       }
     },
   }

@@ -10,10 +10,14 @@
 
 import BlockLoading from '../components/common/Loading'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, ScrollView, Text, View } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { RemotePreview } from '../components/remote/RemotePreview'
+import {
+  RemotePowerConfirmDialog,
+  RemotePowerControls,
+} from '../components/remote/RemotePowerPanel'
 import {
   Button,
   CARD_PADDING,
@@ -35,7 +39,20 @@ import {
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
-import { fetchApi } from '@ihui/api-client'
+import {
+  cancelRemotePower,
+  createRemotePowerIntent,
+  executeRemotePower,
+  listRemoteDevices,
+  wakeRemoteDevice,
+} from '@ihui/api-client'
+import {
+  remotePowerErrorMessageZh,
+  REMOTE_POWER_ACTION_LABELS_ZH,
+  REMOTE_WAKE_UNAVAILABLE_ZH,
+  type RemotePowerAction,
+  type RemotePowerDeviceView,
+} from '@ihui/shared/constants/remote-power'
 import { WEB_BASE_URL } from '../lib/config'
 import { lockRemoteLandscape } from '../lib/remote-orientation'
 import {
@@ -51,15 +68,33 @@ import { HeaderIconButton, PageShell, InlineAiAsk } from '@ihui/rn-app'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
-/** 与 GET /api/remote/devices 返回字段一致：同账号下正在待命、可被接管的设备。 */
-type OnlineDevice = {
-  deviceId: string
-  name: string
-  platform: string
-  width: number | null
-  height: number | null
-  connectedAt: number
-  viewers: number
+/** 与 GET /api/remote/devices 返回字段一致（含远程电源能力，类型单一来源在共享常量）。 */
+type OnlineDevice = RemotePowerDeviceView
+
+function powerErrorText(error: unknown): string {
+  if (error && typeof error === 'object') {
+    const code = (error as { errorCode?: unknown }).errorCode
+    if (typeof code === 'string' && code.trim()) return remotePowerErrorMessageZh(code)
+    const status = (error as { status?: unknown }).status
+    if (status === 401 || status === 403) return remotePowerErrorMessageZh('unauthorized')
+  }
+  const msg = error instanceof Error ? error.message : ''
+  return msg && /[\u4e00-\u9fff]/.test(msg) ? msg : '操作失败，请稍后重试'
+}
+
+function wakeBlockedReason(device: OnlineDevice): string {
+  if (device.wakeUnavailableReason) return REMOTE_WAKE_UNAVAILABLE_ZH[device.wakeUnavailableReason]
+  if (device.powerCapabilities.powerMode === 'off' && !device.supportsWake) return '未开启远程电源/唤醒能力'
+  if (!device.mac) return REMOTE_WAKE_UNAVAILABLE_ZH.no_mac
+  if (!device.wakeRelayAvailable) return REMOTE_WAKE_UNAVAILABLE_ZH.no_relay
+  if (!device.supportsWake) return REMOTE_WAKE_UNAVAILABLE_ZH.wol_not_supported
+  return ''
+}
+
+function formatLastSeen(ts: number | null): string {
+  if (!ts) return '暂无最近在线记录'
+  const d = new Date(ts)
+  return `最近在线：${d.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}`
 }
 
 const PLATFORM_LABEL: Record<string, string> = {
@@ -85,11 +120,18 @@ export function RemoteScreen() {
   const isFocused = useIsFocused()
   const { resolvedTheme } = useTheme()
   const token = useAuthStore((s) => s.token)
-  const [devices, setDevices] = useState<OnlineDevice[]>([])
+  const [allDevices, setAllDevices] = useState<OnlineDevice[]>([])
   const [known, setKnown] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
+  const [powerMsg, setPowerMsg] = useState('')
+  const [powerBusyId, setPowerBusyId] = useState('')
+  const [cancellingId, setCancellingId] = useState('')
+  const [wakingId, setWakingId] = useState('')
+  const [confirm, setConfirm] = useState<{ device: OnlineDevice; action: RemotePowerAction } | null>(null)
   const aliveRef = useRef(true)
+  const devices = useMemo(() => allDevices.filter((d) => d.online), [allDevices])
+  const offlineDevices = useMemo(() => allDevices.filter((d) => !d.online).slice(0, 6), [allDevices])
 
   // 总览页预览小窗只在「页面在前台 + App 在前台 + 没点进控制页」时拉流；
   // 点卡片进全屏远控先把预览断掉，把被控端推流让给控制页，避免两路 start 抢管线。
@@ -107,25 +149,23 @@ export function RemoteScreen() {
   const pull = useCallback(async () => {
     if (!token) {
       setKnown(true)
-      setDevices([])
+      setAllDevices([])
       return
     }
     try {
-      // 走统一客户端而不是裸 fetch:401 时由 api-client 自动续期并重试。
-      // 裸 fetch 的旧写法在 access token 过期时只会得到 401,页面笼统报「读取失败」,
-      // 用户不知道是 token 过期还是网络坏(2026-12-06 模拟器实测)。
-      const r = await fetchApi<OnlineDevice[]>('/api/remote/devices')
+      // 走统一客户端共享端点（Web/RN/小程序同源）:401 自动续期并重试，列表同时带回离线设备与电源能力。
+      const list = await listRemoteDevices({ includeOffline: true })
       if (!aliveRef.current) return
-      if (r.success && Array.isArray(r.data)) {
-        setDevices(r.data)
-        setError('')
-      } else if (r.status === 401 || r.status === 403) {
+      setAllDevices(list)
+      setError('')
+    } catch (e) {
+      if (!aliveRef.current) return
+      const status = e && typeof e === 'object' ? (e as { status?: number }).status : undefined
+      if (status === 401 || status === 403) {
         setError('登录已过期：到「我的」重新登录一次就能看到电脑')
       } else {
         setError('设备列表读取失败，稍后自动重试')
       }
-    } catch {
-      if (aliveRef.current) setError('网络不通，检查手机与电脑是否在同一网络')
     } finally {
       if (aliveRef.current) setKnown(true)
     }
@@ -272,6 +312,100 @@ export function RemoteScreen() {
     })
   }, [navigation])
 
+  const openPowerConfirm = useCallback((device: OnlineDevice, action: RemotePowerAction) => {
+    setPowerMsg('')
+    setConfirm({ device, action })
+  }, [])
+
+  const closePowerConfirm = useCallback(() => {
+    if (!powerBusyId) setConfirm(null)
+  }, [powerBusyId])
+
+  const submitPower = useCallback(
+    async (delaySec: number) => {
+      if (!confirm || powerBusyId) return
+      const { device, action } = confirm
+      setPowerBusyId(device.deviceId)
+      setPowerMsg('')
+      try {
+        const intent = await createRemotePowerIntent(device.deviceId, action)
+        const exec = await executeRemotePower(device.deviceId, {
+          intentId: intent.intentId,
+          action,
+          delaySec: action === 'lock' ? 0 : delaySec,
+        })
+        setConfirm(null)
+        setAllDevices((prev) =>
+          prev.map((d) => {
+            if (d.deviceId !== device.deviceId) return d
+            if (action === 'lock') {
+              return { ...d, powerState: 'online', lastPowerAction: action, activePowerRequest: null }
+            }
+            return {
+              ...d,
+              powerState: exec.state,
+              lastPowerAction: action,
+              activePowerRequest: {
+                requestId: exec.requestId,
+                action,
+                state: exec.state,
+                delaySec: exec.delaySec,
+                expiresAt: exec.expiresAt,
+                issuedAt: Date.now(),
+                cancellable: true,
+              },
+            }
+          }),
+        )
+        setPowerMsg(`已下发${REMOTE_POWER_ACTION_LABELS_ZH[action]}指令`)
+      } catch (e) {
+        setPowerMsg(powerErrorText(e))
+      } finally {
+        setPowerBusyId('')
+      }
+    },
+    [confirm, powerBusyId],
+  )
+
+  const cancelPower = useCallback(async (deviceId: string, requestId: string) => {
+    setCancellingId(requestId)
+    setPowerMsg('')
+    try {
+      await cancelRemotePower(deviceId, requestId)
+      setAllDevices((prev) =>
+        prev.map((d) =>
+          d.deviceId === deviceId && d.activePowerRequest?.requestId === requestId
+            ? { ...d, activePowerRequest: null, powerState: 'online' }
+            : d,
+        ),
+      )
+      setPowerMsg('已发送取消指令，正在等待被控端确认')
+    } catch (e) {
+      setPowerMsg(powerErrorText(e))
+    } finally {
+      setCancellingId('')
+    }
+  }, [])
+
+  const wakeDevice = useCallback(async (device: OnlineDevice) => {
+    setWakingId(device.deviceId)
+    setPowerMsg('')
+    try {
+      const result = await wakeRemoteDevice(device.deviceId)
+      if (result.online) {
+        setPowerMsg(`「${device.name}」已经在线了，直接点它连接就行`)
+      } else {
+        setPowerMsg(
+          `已通知「${result.via || '同局域网设备'}」向「${device.name}」发送唤醒包，请稍候…`,
+        )
+      }
+    } catch (e) {
+      setPowerMsg(powerErrorText(e))
+    } finally {
+      setWakingId('')
+    }
+  }, [])
+
   // 文本色走令牌(亮/暗两档由 active-tokens 决定),不写 text-white/xx 这类手搓档
   const dim = { color: tokens.text.secondary }
   const faint = { color: tokens.text.tertiary }
@@ -397,10 +531,10 @@ export function RemoteScreen() {
           <View className="items-center gap-2 py-10">
             <Monitor size={ICON_SIZES['4xl']} color={tokens.text.tertiary} />
             <Text className="text-sm" style={dim}>
-              同账号下还没有待命的电脑
+              当前没有在线电脑
             </Text>
             <Text className="text-center text-xs" style={faint}>
-              桌面端开机并在后台自动待命后会自动出现在这里，每 3 秒刷新一次
+              桌面端开机并在后台自动待命后会自动出现在这里，每 3 秒刷新一次；离线设备可在下方尝试远程开机
             </Text>
             <InlineAiAsk
               prompt="我的账号下还没有待命的电脑,远程控制该怎么用、桌面端要怎么登录待命"
@@ -414,65 +548,136 @@ export function RemoteScreen() {
                 ? Math.min(2.2, Math.max(1.3, device.width / device.height))
                 : 16 / 9
             return (
-              <Tappable
+              <View
                 key={device.deviceId}
-                onPress={() => open(device)}
-                accessibilityLabel={`连接 ${device.name}`}
                 style={[cardSurface(tokens), { gap: rnSpacing.md, padding: CARD_PADDING }]}
               >
-                <View
-                  style={{
-                    width: '100%',
-                    aspectRatio: ratio,
-                    borderRadius: rnRadiusFor.card,
-                    overflow: 'hidden',
-                    backgroundColor: tokens.surface.dark,
-                  }}
-                >
-                  <RemotePreview deviceId={device.deviceId} active={previewActive} />
-                </View>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: rnSpacing.md,
-                  }}
+                <Tappable
+                  onPress={() => open(device)}
+                  accessibilityLabel={`连接 ${device.name}`}
+                  style={{ gap: rnSpacing.md }}
                 >
                   <View
-                    className="items-center justify-center"
                     style={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: rnRadius.lg,
-                      backgroundColor: tokens.surface.muted,
+                      width: '100%',
+                      aspectRatio: ratio,
+                      borderRadius: rnRadiusFor.card,
+                      overflow: 'hidden',
+                      backgroundColor: tokens.surface.dark,
                     }}
                   >
-                    {device.platform === 'android' || device.platform === 'ios' ? (
-                      <Smartphone size={ICON_SIZES.xl} color={tokens.text.secondary} />
-                    ) : (
-                      <Monitor size={ICON_SIZES.xl} color={tokens.text.secondary} />
-                    )}
+                    <RemotePreview deviceId={device.deviceId} active={previewActive} />
                   </View>
-                  <View className="flex-1">
-                    <Text
-                      className="text-sm font-medium"
-                      style={{ color: tokens.text.primary }}
-                      numberOfLines={1}
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: rnSpacing.md,
+                    }}
+                  >
+                    <View
+                      className="items-center justify-center"
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: rnRadius.lg,
+                        backgroundColor: tokens.surface.muted,
+                      }}
                     >
-                      {device.name}
-                    </Text>
-                    <Text className="text-xs" style={faint}>
-                      {PLATFORM_LABEL[device.platform] ?? device.platform}
-                      {device.width && device.height ? ` · ${device.width}×${device.height}` : ''}
-                      {device.viewers > 0 ? ` · ${device.viewers} 人在看` : ''}
-                    </Text>
+                      {device.platform === 'android' || device.platform === 'ios' ? (
+                        <Smartphone size={ICON_SIZES.xl} color={tokens.text.secondary} />
+                      ) : (
+                        <Monitor size={ICON_SIZES.xl} color={tokens.text.secondary} />
+                      )}
+                    </View>
+                    <View className="flex-1">
+                      <Text
+                        className="text-sm font-medium"
+                        style={{ color: tokens.text.primary }}
+                        numberOfLines={1}
+                      >
+                        {device.name}
+                      </Text>
+                      <Text className="text-xs" style={faint}>
+                        {PLATFORM_LABEL[device.platform] ?? device.platform}
+                        {device.width && device.height ? ` · ${device.width}×${device.height}` : ''}
+                        {device.viewers > 0 ? ` · ${device.viewers} 人在看` : ''}
+                      </Text>
+                    </View>
+                    <ChevronRight size={ICON_SIZES.lg} color={tokens.text.tertiary} />
                   </View>
-                  <ChevronRight size={ICON_SIZES.lg} color={tokens.text.tertiary} />
-                </View>
-              </Tappable>
+                </Tappable>
+                <RemotePowerControls
+                  device={device}
+                  busy={powerBusyId === device.deviceId}
+                  cancelling={
+                    Boolean(cancellingId) && device.activePowerRequest?.requestId === cancellingId
+                  }
+                  onAction={(action) => openPowerConfirm(device, action)}
+                  onCancel={(requestId) => void cancelPower(device.deviceId, requestId)}
+                />
+              </View>
             )
           })
         )}
+
+        {offlineDevices.length > 0 ? (
+          <View style={{ gap: rnSpacing.sm }}>
+            <Text className="text-xs font-medium" style={{ color: tokens.text.secondary }}>
+              离线设备
+            </Text>
+            {offlineDevices.map((device) => {
+              const blocked = wakeBlockedReason(device)
+              const waking = wakingId === device.deviceId
+              return (
+                <View
+                  key={device.deviceId}
+                  style={[cardSurface(tokens), { padding: CARD_PADDING, gap: rnSpacing.sm }]}
+                >
+                  <View className="flex-row items-center gap-3">
+                    <View
+                      className="items-center justify-center"
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: rnRadius.lg,
+                        backgroundColor: tokens.surface.muted,
+                      }}
+                    >
+                      <Monitor size={ICON_SIZES.xl} color={tokens.text.secondary} />
+                    </View>
+                    <View className="flex-1">
+                      <Text
+                        className="text-sm font-medium"
+                        style={{ color: tokens.text.primary }}
+                        numberOfLines={1}
+                      >
+                        {device.name}
+                      </Text>
+                      <Text className="text-xs" style={faint}>
+                        {formatLastSeen(device.lastSeenAt)}
+                      </Text>
+                      {blocked ? (
+                        <Text className="text-xs" style={faint}>
+                          {blocked}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={Boolean(blocked) || waking}
+                      accessibilityLabel={`唤醒 ${device.name}`}
+                      onPress={() => void wakeDevice(device)}
+                    >
+                      {waking ? '唤醒中…' : '唤醒'}
+                    </Button>
+                  </View>
+                </View>
+              )
+            })}
+          </View>
+        ) : null}
 
         <Tappable
           onPress={openPairCode}
@@ -508,6 +713,12 @@ export function RemoteScreen() {
           </View>
           <ChevronRight size={ICON_SIZES.lg} color={tokens.text.tertiary} />
         </Tappable>
+
+        {powerMsg ? (
+          <Text className="text-xs" style={dim}>
+            {powerMsg}
+          </Text>
+        ) : null}
 
         {error ? (
           <Text className="text-xs" style={{ color: tokens.warning.amberText }}>
@@ -546,6 +757,18 @@ export function RemoteScreen() {
           </View>
         </View>
       </AppModal>
+
+      <RemotePowerConfirmDialog
+        visible={Boolean(confirm)}
+        deviceName={confirm?.device.name ?? ''}
+        deviceId={confirm?.device.deviceId ?? ''}
+        action={confirm?.action ?? null}
+        colorScheme={resolvedTheme}
+        busy={Boolean(powerBusyId) && powerBusyId === confirm?.device.deviceId}
+        errorMsg={powerMsg}
+        onClose={closePowerConfirm}
+        onSubmit={(delaySec) => void submitPower(delaySec)}
+      />
     </PageShell>
   )
 }

@@ -49,6 +49,41 @@ export const REMOTE_WAKE_TTL_SEC = 90
 export const REMOTE_WAKE_MAX_ATTEMPTS = 3
 export const REMOTE_WAKE_ACK_TIMEOUT_SEC = 10
 
+/** 动作与状态的业务中文（RN/小程序等无 i18n 接线场景的单一来源，Web 走 i18n 同值）。 */
+export const REMOTE_POWER_ACTION_LABELS_ZH: Record<RemotePowerAction, string> = {
+  lock: '锁定',
+  sleep: '睡眠',
+  hibernate: '休眠',
+  shutdown: '关机',
+  reboot: '重启',
+}
+
+export const REMOTE_POWER_STATE_LABELS_ZH: Record<RemotePowerState, string> = {
+  online: '在线',
+  power_pending: '准备中',
+  power_countdown: '倒计时中',
+  shutting_down: '正在关机',
+  rebooting: '正在重启',
+  sleeping: '正在睡眠',
+  waking: '正在唤醒',
+  offline: '离线',
+  wake_failed: '唤醒失败',
+}
+
+export const REMOTE_POWER_DESC_ZH: Record<RemotePowerAction, string> = {
+  lock: '将立即锁定这台电脑的桌面，不会关闭运行中的程序。',
+  sleep: '电脑将进入睡眠，远程连接会中断；可通过远程开机重新唤醒。',
+  hibernate: '电脑将休眠并保存当前状态，远程连接会中断；需硬件支持并已启用休眠。',
+  shutdown: '电脑将关机并中断远程连接；正在运行的程序未保存内容可能丢失。',
+  reboot: '电脑将重启并中断远程连接；正在运行的程序未保存内容可能丢失。',
+}
+
+export const REMOTE_WAKE_UNAVAILABLE_ZH: Record<'no_mac' | 'no_relay' | 'wol_not_supported', string> = {
+  no_mac: '这台设备还没有上报可唤醒网卡信息，先让它上线一次',
+  no_relay: '远程开机需要一台同局域网（同一网段）的在线被控端作为中继',
+  wol_not_supported: '这台设备未开启网络唤醒（WOL），请在本地开启 BIOS 与网卡唤醒',
+}
+
 export const REMOTE_POWER_CONFIRM_PHRASES: Record<RemotePowerAction, string> = {
   lock: '确认锁定',
   sleep: '确认睡眠',

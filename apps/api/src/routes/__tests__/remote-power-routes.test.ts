@@ -11,6 +11,18 @@ vi.mock('../../plugins/auth.js', () => ({
   },
 }))
 
+vi.mock('../../plugins/require-permission.js', () => ({
+  requireAdmin: async (
+    request: { headers?: Record<string, unknown> },
+    reply: { code: (n: number) => { send: (body: unknown) => unknown } },
+  ) => {
+    if (request.headers?.['x-test-admin'] !== '1') {
+      return reply.code(403).send({ code: 403, errorCode: 'forbidden' })
+    }
+    return undefined
+  },
+}))
+
 import { remoteDevicesRoutes } from '../remote-devices.js'
 import { remotePowerManager, setRemotePowerTransport } from '../../services/remote-power.js'
 
@@ -209,5 +221,42 @@ describe('远程电源 HTTP 接口', () => {
     expect(d1?.supportsWake).toBe(true)
     expect(d1?.wakeUnavailableReason).toBe('no_relay')
     expect((d1?.powerCapabilities as { actions: string[] }).actions).toContain('shutdown')
+  })
+
+  it('管理员可查询远程电源审计；非管理员 403，开关关闭 409，筛选按设备/动作生效', async () => {
+    const intentRes = await app.inject({
+      method: 'POST',
+      url: '/remote/devices/d1/power-intents',
+      payload: { action: 'shutdown' },
+    })
+    const intent = intentRes.json().data as { intentId: string }
+    const execRes = await app.inject({
+      method: 'POST',
+      url: '/remote/devices/d1/power',
+      payload: { intentId: intent.intentId, action: 'shutdown', delaySec: 15 },
+    })
+    const exec = execRes.json().data as { requestId: string }
+
+    const denied = await app.inject({ method: 'GET', url: '/admin/remote-power/audit' })
+    expect(denied.statusCode).toBe(403)
+
+    const res = await app.inject({
+      method: 'GET',
+      url: '/admin/remote-power/audit?deviceId=d1&action=shutdown&limit=10',
+      headers: { 'x-test-admin': '1' },
+    })
+    expect(res.statusCode).toBe(200)
+    const items = res.json().data.items as Array<Record<string, unknown>>
+    expect(items.some((row) => row.requestId === exec.requestId && row.action === 'shutdown')).toBe(true)
+    expect(JSON.stringify(res.json())).not.toContain('iVBOR')
+
+    delete process.env.IHUI_REMOTE_POWER_SERVER
+    const disabled = await app.inject({
+      method: 'GET',
+      url: '/admin/remote-power/audit',
+      headers: { 'x-test-admin': '1' },
+    })
+    expect(disabled.statusCode).toBe(409)
+    expect(disabled.json().errorCode).toBe('power_disabled')
   })
 })
