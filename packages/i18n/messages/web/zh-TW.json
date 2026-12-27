@@ -44825,14 +44825,14 @@
     "groupTeam": "團隊與人手",
     "groupAgentOps": "智慧體營運",
     "groupOps": "營運與計畫",
+    "observeGroup": "觀察與設定",
+    "observeOrg": "組織架構",
     "more": "更多",
     "moreAria": "更多工作區入口",
     "audit": "操作紀錄",
     "backAria": "返回首頁",
     "mobileTitle": "AI 總管",
     "mobileSubtitle": "派活、查任務、收交付物",
-    "observeGroup": "觀察與設定",
-    "observeOrg": "組織架構",
     "defaultMasterName": "總管"
   },
   "masterTierPicker": {

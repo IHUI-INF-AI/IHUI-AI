@@ -44810,14 +44810,14 @@
     "groupTeam": "Team & staffing",
     "groupAgentOps": "Agent operations",
     "groupOps": "Operations & planning",
+    "observeGroup": "Insights & settings",
+    "observeOrg": "Organization",
     "more": "More",
     "moreAria": "More workspace entries",
     "audit": "Activity log",
     "backAria": "Back to home",
     "mobileTitle": "AI Supervisor",
     "mobileSubtitle": "Dispatch tasks, check runs, collect deliverables",
-    "observeGroup": "Observe & settings",
-    "observeOrg": "Org chart",
     "defaultMasterName": "Supervisor"
   },
   "masterTierPicker": {

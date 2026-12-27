@@ -44815,14 +44815,14 @@
     "groupTeam": "チームと人員",
     "groupAgentOps": "エージェント運用",
     "groupOps": "運用と計画",
+    "observeGroup": "観察と設定",
+    "observeOrg": "組織構成",
     "more": "その他",
     "moreAria": "その他のワークスペース入口",
     "audit": "操作履歴",
     "backAria": "ホームに戻る",
     "mobileTitle": "AI スーパーバイザー",
     "mobileSubtitle": "仕事を任せ、タスクを確認し、成果物を受け取る",
-    "observeGroup": "観察と設定",
-    "observeOrg": "組織図",
     "defaultMasterName": "スーパーバイザー"
   },
   "masterTierPicker": {
