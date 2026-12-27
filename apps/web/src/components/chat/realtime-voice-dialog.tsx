@@ -525,7 +525,8 @@ export function RealtimeVoiceDialog({
               aria-label={t('realtimeVoiceSendText')}
               data-testid="realtime-voice-send-text"
               disabled={!typedText.trim() || voice.state === 'connecting'}
-              className="shrink-0 text-background/80 hover:bg-background/10 hover:text-background disabled:opacity-40"
+              data-send-ready={typedText.trim() && voice.state !== 'connecting' ? 'true' : 'false'}
+              className="ihui-send-action shrink-0 text-background/80 hover:bg-background/10 hover:text-background disabled:opacity-40"
               onClick={sendTyped}
             >
               <Send className="h-4 w-4" aria-hidden />

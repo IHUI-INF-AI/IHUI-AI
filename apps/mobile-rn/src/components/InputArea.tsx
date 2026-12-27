@@ -111,7 +111,7 @@ import {
   INPUT_AREA_IN_SHELL_BTN_PX,
   INPUT_AREA_THUMB_PX,
 } from '@ihui/shared/ui/input-area-spec'
-import { Button, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { Button, AppImage, Loading, Tappable, useSendPlaneMotion } from '@ihui/ui-native'
 import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
 import { VoiceWaveform } from './VoiceWaveform'
 
@@ -384,6 +384,7 @@ export function InputArea({
   const streamingControllable = loading && onStop !== undefined
   const canSend =
     (value.trim().length > 0 || extraCanSend) && !disabled && (!loading || streamingControllable)
+  const sendPlaneMotion = useSendPlaneMotion(canSend)
   const isAiCard = variant === 'ai-home' || showVoiceMic
   // AI 大输入卡默认 3 行(对齐 web 3lh),其余变体仍按共享档 1 行(48)。
   const defaultInputHeight = isAiCard ? AI_INPUT_DEFAULT_HEIGHT : MIN_INPUT_HEIGHT
@@ -535,7 +536,9 @@ export function InputArea({
       size="sm"
       testID="send-button"
       style={styles.sendInShell}
-      onPress={handleSubmit}
+      onPressIn={sendPlaneMotion.pressIn}
+      onPressOut={sendPlaneMotion.pressOut}
+      onPress={() => { sendPlaneMotion.launch(); handleSubmit() }}
       disabled={!canSend}
       accessibilityRole="button"
       accessibilityLabel={sendLabel ?? 'send'}
@@ -543,7 +546,7 @@ export function InputArea({
       {loading ? (
         <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
       ) : (
-        <Send size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
+        <Animated.View style={sendPlaneMotion.style}><Send size={ICON_SIZES.md} color={tokens.brand.ctaForeground} /></Animated.View>
       )}
     </Button>
   )
@@ -1034,7 +1037,9 @@ export function InputArea({
             variant="default"
             size="touch"
             style={styles.sendButton}
-            onPress={handleSubmit}
+            onPressIn={sendPlaneMotion.pressIn}
+            onPressOut={sendPlaneMotion.pressOut}
+            onPress={() => { sendPlaneMotion.launch(); handleSubmit() }}
             disabled={!canSend}
             accessibilityRole="button"
             accessibilityLabel={sendLabel ?? 'send'}
@@ -1042,7 +1047,7 @@ export function InputArea({
             {loading ? (
               <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             ) : (
-              <Send size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
+              <Animated.View style={sendPlaneMotion.style}><Send size={ICON_SIZES.md} color={tokens.brand.ctaForeground} /></Animated.View>
             )}
           </Button>
         )

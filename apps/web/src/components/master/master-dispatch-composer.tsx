@@ -125,7 +125,7 @@ function DispatchComposerPopover({
           size="compact"
           disabled={!task.trim()}
           onClick={submit}
-          className="text-size-caption"
+          className="ihui-send-action text-size-caption"
         >
           <Send className="h-3 w-3" aria-hidden />
           {t('dispatch')}

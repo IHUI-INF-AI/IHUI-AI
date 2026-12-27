@@ -148,7 +148,7 @@ export function DemandAuditApprovalDialog({ open, row, onClose }: DemandAuditApp
                 }}
                 placeholder={t('chatInputPlaceholder')}
               />
-              <Button aria-label={tf('sendAria')} size="icon-3xs" type="button" onClick={sendChat} disabled={!isConnected}>
+              <Button aria-label={tf('sendAria')} size="icon-3xs" type="button" onClick={sendChat} disabled={!isConnected} className="ihui-send-action">
                 <Send />
               </Button>
             </div>

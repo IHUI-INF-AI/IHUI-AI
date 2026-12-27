@@ -50,5 +50,37 @@ describe('AI 发送键纸飞机图标跨端统一锁', () => {
     expect(source).toContain(icon)
     if (forbid) expect(source).not.toContain(forbid)
   })
+
+  it('Web 发送键接入纸飞机动效交互并尊重减弱动态效果', () => {
+    const css = fs.readFileSync(path.resolve(WEB_ROOT, 'app/globals.css'), 'utf8')
+    expect(css).toContain('.ihui-send-action')
+    expect(css).toContain('@keyframes ihui-send-plane-ready')
+    expect(css).toContain('@keyframes ihui-send-plane-launch')
+    expect(css).toContain('@keyframes ihui-send-ring')
+    expect(css).toContain('prefers-reduced-motion: reduce')
+    for (const rel of [
+      'src/components/chat/message-input.tsx',
+      'src/components/master/web-master-composer.tsx',
+      'src/components/master/MasterQuickAsk.tsx',
+      'src/components/master/master-dispatch-composer.tsx',
+    ]) {
+      expect(readWeb(rel)).toContain('ihui-send-action')
+    }
+  })
+
+  it('RN 发送键共用按压、发射与就绪动效并尊重减弱动态效果', () => {
+    const hook = readRepo('packages/ui-native/src/use-send-plane-motion.ts')
+    expect(hook).toContain('rnMotionSpring')
+    expect(hook).toContain('useReduceMotionEnabled')
+    for (const file of [
+      'apps/mobile-rn/src/components/InputArea.tsx',
+      'packages/app/src/components/MasterComposer.tsx',
+    ]) {
+      const source = readRepo(file)
+      expect(source).toContain('useSendPlaneMotion')
+      expect(source).toContain('sendPlaneMotion.launch')
+      expect(source).toContain('Animated.View')
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
