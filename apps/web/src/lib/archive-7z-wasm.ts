@@ -44,8 +44,8 @@ interface SevenZipFactoryOptions {
 
 type SevenZipFactory = (options: SevenZipFactoryOptions) => Promise<SevenZipModule>
 
-interface SevenZipVendorModule {
-  readonly default: SevenZipFactory
+interface WindowWithSevenZipFactory extends Window {
+  __IHUI_7Z_FACTORY__?: SevenZipFactory
 }
 
 interface SevenZipRuntime {
@@ -59,8 +59,11 @@ export type ArchiveWasmDecoder = (
 ) => Promise<ReadonlyMap<string, Uint8Array>>
 
 const VENDOR_DIR = '/vendor/7z'
+const FACTORY_EVENT = 'ihui-7z-factory-ready'
+const FACTORY_LOAD_TIMEOUT_MS = 30000
 
 let runtimePromise: Promise<SevenZipRuntime> | null = null
+let factoryPromise: Promise<SevenZipFactory> | null = null
 let queue: Promise<unknown> = Promise.resolve()
 let workSeq = 0
 
@@ -70,19 +73,73 @@ function vendorUrl(file: string): string {
   return `${origin}${VENDOR_DIR}/${file}`
 }
 
+/**
+ * 通过同源 `<script type="module">` 加载随站静态资源里的 7z 引擎包装脚本：
+ * 不走打包器动态 import（webpack/Turbopack 都不会把它当依赖解析），
+ * 仍受现有 CSP `script-src 'self'` 约束，不引入 eval 或 blob 脚本。
+ */
+function loadVendorFactory(): Promise<SevenZipFactory> {
+  if (factoryPromise) return factoryPromise
+  factoryPromise = new Promise<SevenZipFactory>((resolve, reject) => {
+    if (typeof document === 'undefined') {
+      reject(new Error('当前环境不支持加载解压引擎'))
+      return
+    }
+    const holder = window as WindowWithSevenZipFactory
+    const existing = holder.__IHUI_7Z_FACTORY__
+    if (typeof existing === 'function') {
+      resolve(existing)
+      return
+    }
+    const script = document.createElement('script')
+    script.type = 'module'
+    script.async = true
+    script.src = vendorUrl('7zz.loader.js')
+    let settled = false
+    const cleanup = () => {
+      window.removeEventListener(FACTORY_EVENT, onReady)
+      window.clearTimeout(timer)
+      script.remove()
+    }
+    const fail = (message: string) => {
+      if (settled) return
+      settled = true
+      cleanup()
+      reject(new Error(message))
+    }
+    const onReady = () => {
+      const factory = holder.__IHUI_7Z_FACTORY__
+      if (typeof factory !== 'function') {
+        fail('解压引擎脚本格式异常')
+        return
+      }
+      if (settled) return
+      settled = true
+      cleanup()
+      resolve(factory)
+    }
+    const timer = window.setTimeout(() => fail('解压引擎脚本加载超时'), FACTORY_LOAD_TIMEOUT_MS)
+    window.addEventListener(FACTORY_EVENT, onReady)
+    script.addEventListener('error', () => fail('解压引擎脚本加载失败'))
+    document.head.appendChild(script)
+  }).catch((error: unknown) => {
+    factoryPromise = null
+    throw error
+  })
+  return factoryPromise
+}
+
 async function loadRuntime(): Promise<SevenZipRuntime> {
   if (!runtimePromise) {
     runtimePromise = (async () => {
-      const [vendorModule, wasmResponse] = await Promise.all([
-        import(/* webpackIgnore: true */ vendorUrl('7zz.es6.js')) as Promise<unknown>,
+      const [factory, wasmResponse] = await Promise.all([
+        loadVendorFactory(),
         fetch(vendorUrl('7zz.wasm')),
       ])
       if (!wasmResponse.ok) {
         throw new Error(`解压引擎资源加载失败（HTTP ${wasmResponse.status}）`)
       }
       const wasmBinary = await wasmResponse.arrayBuffer()
-      const factory = (vendorModule as SevenZipVendorModule).default
-      if (typeof factory !== 'function') throw new Error('解压引擎脚本格式异常')
       const logs: string[] = []
       const module = await factory({
         wasmBinary,
