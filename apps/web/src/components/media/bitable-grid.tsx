@@ -17,12 +17,14 @@ import {
   Trash2,
   Upload,
   X,
+  Zap,
 } from 'lucide-react'
 import { Button, Input, NativeSelect, SearchInput, Textarea } from '@ihui/ui-react'
 import { CHART_PALETTE } from '@ihui/design-tokens'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import {
+  addBitableAutomation,
   addBitableField,
   addBitableRecord,
   addBitableTable,
@@ -30,6 +32,7 @@ import {
   BITABLE_FIELD_TYPES,
   BITABLE_FILTER_OPERATORS,
   BITABLE_PIVOT_AGGREGATIONS,
+  bitableLinkLabel,
   bitableRecordTitle,
   bitableResolvedText,
   bitableTableToCsv,
@@ -46,6 +49,7 @@ import {
   moveBitableView,
   parseBitableAttachments,
   queryBitableRecords,
+  removeBitableAutomation,
   removeBitableField,
   removeBitableRecord,
   removeBitableRecords,
@@ -55,9 +59,11 @@ import {
   sanitizeBitableFormConfig,
   submitBitableForm,
   summarizeBitableRecords,
+  updateBitableAutomation,
   updateBitableCell,
   updateBitableField,
   updateBitableView,
+  type BitableAutomationRule,
   type BitableCellValue,
   type BitableDashboardChart,
   type BitableDashboardWidget,
@@ -120,6 +126,8 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [newFieldType, setNewFieldType] = React.useState<BitableFieldType>('text')
   const [newFieldOptions, setNewFieldOptions] = React.useState('')
   const [newFieldFormula, setNewFieldFormula] = React.useState('')
+  const [newFieldLinkTableId, setNewFieldLinkTableId] = React.useState('')
+  const [automationOpen, setAutomationOpen] = React.useState(false)
   const [fieldError, setFieldError] = React.useState('')
   const [csvStatus, setCsvStatus] = React.useState<{ kind: 'ok' | 'error'; text: string } | null>(
     null,
@@ -268,6 +276,8 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         return t('bitableFieldTypeAttachment')
       case 'formula':
         return t('bitableFieldTypeFormula')
+      case 'link':
+        return t('bitableFieldTypeLink')
     }
   }
 
@@ -558,6 +568,11 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       setFieldError(t('bitableFieldRequired'))
       return
     }
+    const linkTableId = linkFieldTargetId
+    if (newFieldType === 'link' && !linkTableId) {
+      setFieldError(t('bitableFieldLinkRequired'))
+      return
+    }
     patch((current) =>
       addBitableField(
         current,
@@ -566,12 +581,14 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         newFieldType,
         splitOptions(newFieldOptions),
         newFieldFormula.trim(),
+        newFieldType === 'link' ? linkTableId : '',
       ),
     )
     setNewFieldName('')
     setNewFieldType('text')
     setNewFieldOptions('')
     setNewFieldFormula('')
+    setNewFieldLinkTableId('')
     setFieldError('')
     setFieldFormOpen(false)
   }
@@ -579,6 +596,104 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const addTable = (): void => {
     setActiveTableId('')
     patch((current) => addBitableTable(current))
+  }
+
+  const automationRules = table.automations ?? []
+  const automationWritableFields = table.fields.filter((field) => field.type !== 'formula')
+  const linkFieldTables = doc.tables.filter((item) => item.id !== table.id)
+  const linkFieldTargetId = newFieldLinkTableId || linkFieldTables[0]?.id || ''
+
+  const addRule = (): void => {
+    patch((current) => addBitableAutomation(current, table.id))
+  }
+
+  const updateRule = (
+    ruleId: string,
+    rulePatch: Partial<Omit<BitableAutomationRule, 'id'>>,
+  ): void => {
+    patch((current) => updateBitableAutomation(current, table.id, ruleId, rulePatch))
+  }
+
+  const removeRule = (ruleId: string): void => {
+    patch((current) => removeBitableAutomation(current, table.id, ruleId))
+  }
+
+  const ruleValueNeedsInput = (operator: BitableFilterOperator): boolean =>
+    operator !== 'is_empty' && operator !== 'is_not_empty'
+
+  const renderRuleValue = (
+    field: BitableField | undefined,
+    value: string,
+    onChange: (value: string) => void,
+    testId: string,
+  ): React.ReactNode => {
+    if (!field) return null
+    if (field.type === 'checkbox') {
+      return (
+        <NativeSelect
+          aria-label={t('bitableAutomationValue')}
+          data-testid={testId}
+          value={value || '是'}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-8 w-24 text-body"
+        >
+          <option value="是">{t('bitableAutomationYes')}</option>
+          <option value="否">{t('bitableAutomationNo')}</option>
+        </NativeSelect>
+      )
+    }
+    if (field.type === 'single_select' || field.type === 'multi_select') {
+      const options = field.options ?? []
+      return (
+        <NativeSelect
+          aria-label={t('bitableAutomationValue')}
+          data-testid={testId}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-8 w-28 text-body"
+        >
+          <option value="">{t('bitableAutomationValuePlaceholder')}</option>
+          {value && !options.includes(value) ? <option value={value}>{value}</option> : null}
+          {options.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </NativeSelect>
+      )
+    }
+    if (field.type === 'link') {
+      const target = doc.tables.find((item) => item.id === field.linkTableId)
+      return (
+        <NativeSelect
+          aria-label={t('bitableAutomationValue')}
+          data-testid={testId}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-8 w-32 text-body"
+        >
+          <option value="">{t('bitableLinkUnlinked')}</option>
+          {(target?.records ?? []).map((record) => (
+            <option key={record.id} value={record.id}>
+              {target
+                ? bitableRecordTitle(target, record) || t('bitableUntitledRecord')
+                : record.id}
+            </option>
+          ))}
+        </NativeSelect>
+      )
+    }
+    return (
+      <Input
+        aria-label={t('bitableAutomationValue')}
+        data-testid={testId}
+        type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={t('bitableAutomationValuePlaceholder')}
+        className="h-8 w-28 text-body"
+      />
+    )
   }
 
   const cellInput = (
@@ -750,6 +865,39 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             ),
           )}
         </div>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      )
+    }
+    if (field.type === 'link') {
+      const value = typeof raw === 'string' ? raw : ''
+      const target = doc.tables.find((item) => item.id === field.linkTableId)
+      const targetRecords = target?.records ?? []
+      if (isEditable) {
+        const known = targetRecords.some((item) => item.id === value)
+        return (
+          <NativeSelect
+            aria-label={label}
+            data-testid="bitable-link-select"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            className={cn('h-8 text-body', inForm ? 'w-full min-w-[7rem]' : 'min-w-[9rem]')}
+          >
+            <option value="">{t('bitableLinkUnlinked')}</option>
+            {value && !known ? <option value={value}>{value}</option> : null}
+            {targetRecords.map((item) => (
+              <option key={item.id} value={item.id}>
+                {target ? bitableRecordTitle(target, item) || t('bitableUntitledRecord') : item.id}
+              </option>
+            ))}
+          </NativeSelect>
+        )
+      }
+      const labelText = bitableLinkLabel(doc, field, value)
+      return labelText ? (
+        <span className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
+          {labelText}
+        </span>
       ) : (
         <span className="text-muted-foreground">—</span>
       )
@@ -995,6 +1143,17 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
             >
               <Plus className="mr-1 h-3.5 w-3.5" />
               {t('bitableViewForm')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="bitable-toggle-automations"
+              aria-expanded={automationOpen}
+              onClick={() => setAutomationOpen((open) => !open)}
+            >
+              <Zap className="mr-1 h-3.5 w-3.5" />
+              {t('bitableAutomations')}
+              {automationRules.length > 0 ? ` (${automationRules.length})` : ''}
             </Button>
             <Tooltip content={t('bitableDeleteView')}>
               <span className="inline-flex">
@@ -1521,7 +1680,14 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               id={`${formId}-type`}
               data-testid="bitable-new-field-type"
               value={newFieldType}
-              onChange={(event) => setNewFieldType(event.target.value as BitableFieldType)}
+              onChange={(event) => {
+                const nextType = event.target.value as BitableFieldType
+                setNewFieldType(nextType)
+                if (nextType === 'link' && !newFieldLinkTableId) {
+                  setNewFieldLinkTableId(linkFieldTables[0]?.id ?? '')
+                }
+                if (fieldError) setFieldError('')
+              }}
               className="h-8 w-28 text-body"
             >
               {BITABLE_FIELD_TYPES.map((type) => (
@@ -1561,6 +1727,29 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               />
             </div>
           ) : null}
+          {newFieldType === 'link' ? (
+            <div className="grid min-w-[10rem] gap-1">
+              <label htmlFor={`${formId}-link-table`} className="text-label text-muted-foreground">
+                {t('bitableFieldLinkTable')}
+              </label>
+              <NativeSelect
+                id={`${formId}-link-table`}
+                data-testid="bitable-new-field-link-table"
+                value={linkFieldTargetId}
+                onChange={(event) => setNewFieldLinkTableId(event.target.value)}
+                className="h-8 text-body"
+              >
+                {linkFieldTables.length === 0 ? (
+                  <option value="">{t('bitableFieldLinkNoTable')}</option>
+                ) : null}
+                {linkFieldTables.map((item, index) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name.trim() || `${t('bitableTableName')} ${index + 1}`}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          ) : null}
           <Button size="sm" data-testid="bitable-submit-field" onClick={submitNewField}>
             {t('bitableAddField')}
           </Button>
@@ -1577,6 +1766,155 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
           {fieldError ? (
             <span className="w-full text-label text-destructive">{fieldError}</span>
           ) : null}
+        </div>
+      ) : null}
+
+      {editable && automationOpen ? (
+        <div
+          className="flex flex-col gap-2 rounded-md border border-line-container bg-muted/30 p-2"
+          data-testid="bitable-automation-panel"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-label font-medium text-foreground">
+              {t('bitableAutomations')}
+            </span>
+            <span className="text-label text-muted-foreground">{t('bitableAutomationHint')}</span>
+            <Button
+              variant="outline"
+              size="xs"
+              data-testid="bitable-automation-add"
+              onClick={addRule}
+              disabled={automationWritableFields.length === 0}
+              className="ml-auto"
+            >
+              <Plus className="mr-1 h-3 w-3" />
+              {t('bitableAutomationAdd')}
+            </Button>
+          </div>
+          {automationRules.length === 0 ? (
+            <p className="text-label text-muted-foreground" data-testid="bitable-automation-empty">
+              {t('bitableAutomationEmpty')}
+            </p>
+          ) : (
+            <div className="grid gap-2">
+              {automationRules.map((rule, index) => {
+                const triggerField = table.fields.find((field) => field.id === rule.triggerFieldId)
+                const actionField = table.fields.find((field) => field.id === rule.actionFieldId)
+                return (
+                  <div
+                    key={rule.id}
+                    data-testid={`bitable-automation-rule-${index}`}
+                    className="flex flex-wrap items-end gap-2 rounded-md border border-line-container bg-background/70 p-2"
+                  >
+                    <label className="inline-flex h-8 items-center gap-1.5 text-label text-foreground">
+                      <input
+                        type="checkbox"
+                        checked={rule.enabled}
+                        aria-label={`${t('bitableAutomationEnabled')} ${index + 1}`}
+                        onChange={(event) => updateRule(rule.id, { enabled: event.target.checked })}
+                        className="h-4 w-4 cursor-pointer"
+                      />
+                      {t('bitableAutomationEnabled')}
+                    </label>
+                    <div className="grid gap-1">
+                      <span className="text-label text-muted-foreground">
+                        {t('bitableAutomationTrigger')}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <NativeSelect
+                          aria-label={`${t('bitableAutomationTriggerField')} ${index + 1}`}
+                          data-testid={`bitable-automation-trigger-field-${index}`}
+                          value={rule.triggerFieldId}
+                          onChange={(event) =>
+                            updateRule(rule.id, {
+                              triggerFieldId: event.target.value,
+                              triggerValue: '',
+                            })
+                          }
+                          className="h-8 w-28 text-body"
+                        >
+                          {table.fields.map((field) => (
+                            <option key={field.id} value={field.id}>
+                              {field.name}
+                            </option>
+                          ))}
+                        </NativeSelect>
+                        <NativeSelect
+                          aria-label={`${t('bitableAutomationTriggerOperator')} ${index + 1}`}
+                          data-testid={`bitable-automation-trigger-operator-${index}`}
+                          value={rule.triggerOperator}
+                          onChange={(event) =>
+                            updateRule(rule.id, {
+                              triggerOperator: event.target.value as BitableFilterOperator,
+                            })
+                          }
+                          className="h-8 w-24 text-body"
+                        >
+                          {BITABLE_FILTER_OPERATORS.map((operator) => (
+                            <option key={operator} value={operator}>
+                              {filterOperatorLabel(operator)}
+                            </option>
+                          ))}
+                        </NativeSelect>
+                        {ruleValueNeedsInput(rule.triggerOperator)
+                          ? renderRuleValue(
+                              triggerField,
+                              rule.triggerValue ?? '',
+                              (value) => updateRule(rule.id, { triggerValue: value }),
+                              `bitable-automation-trigger-value-${index}`,
+                            )
+                          : null}
+                      </div>
+                    </div>
+                    <div className="grid gap-1">
+                      <span className="text-label text-muted-foreground">
+                        {t('bitableAutomationAction')}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <NativeSelect
+                          aria-label={`${t('bitableAutomationActionField')} ${index + 1}`}
+                          data-testid={`bitable-automation-action-field-${index}`}
+                          value={rule.actionFieldId}
+                          onChange={(event) =>
+                            updateRule(rule.id, {
+                              actionFieldId: event.target.value,
+                              actionValue: '',
+                            })
+                          }
+                          className="h-8 w-28 text-body"
+                        >
+                          {automationWritableFields.map((field) => (
+                            <option key={field.id} value={field.id}>
+                              {field.name}
+                            </option>
+                          ))}
+                        </NativeSelect>
+                        {renderRuleValue(
+                          actionField,
+                          rule.actionValue,
+                          (value) => updateRule(rule.id, { actionValue: value }),
+                          `bitable-automation-action-value-${index}`,
+                        )}
+                      </div>
+                    </div>
+                    <Tooltip content={t('bitableAutomationDelete')}>
+                      <span className="ml-auto inline-flex">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`${t('bitableAutomationDelete')} ${index + 1}`}
+                          data-testid={`bitable-automation-delete-${index}`}
+                          onClick={() => removeRule(rule.id)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </span>
+                    </Tooltip>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </div>
       ) : null}
 
@@ -2503,6 +2841,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                 setNewFieldType('text')
                 setNewFieldOptions('')
                 setNewFieldFormula('')
+                setNewFieldLinkTableId('')
                 setFieldError('')
                 setFieldFormOpen(true)
               }}

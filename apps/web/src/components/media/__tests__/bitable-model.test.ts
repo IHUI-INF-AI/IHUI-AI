@@ -4,10 +4,12 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  addBitableAutomation,
   addBitableField,
   addBitableRecord,
   addBitableTable,
   addBitableView,
+  bitableLinkLabel,
   bitableTableToCsv,
   bitableViewSorts,
   bitableResolvedText,
@@ -16,6 +18,7 @@ import {
   buildBitablePivot,
   createBitableDashboardWidget,
   defaultBitableFormConfig,
+  removeBitableAutomation,
   sanitizeBitableFormConfig,
   submitBitableForm,
   BitableFormatError,
@@ -38,6 +41,7 @@ import {
   serializeBitable,
   sortBitableRecords,
   summarizeBitableRecords,
+  updateBitableAutomation,
   updateBitableCell,
   updateBitableField,
   updateBitableView,
@@ -959,6 +963,121 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(
       emptyPersisted.tables[0]!.views.find((view) => view.id === form.id)!.formConfig?.fieldIds,
     ).toEqual([])
+  })
+
+  it('关联记录字段：跨表选择记录、展示目标标题并完整持久化', () => {
+    let doc = createBitableDoc('项目任务')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableTable(doc, '需求池')
+    const targetTable = doc.tables[1]!
+    const targetTitle = targetTable.fields[0]!
+    doc = {
+      ...doc,
+      tables: doc.tables.map((table) =>
+        table.id === targetTable.id
+          ? {
+              ...table,
+              records: [
+                { id: 'rec_req_1', cells: { [targetTitle.id]: '需求一' } },
+                { id: 'rec_req_2', cells: { [targetTitle.id]: '需求二' } },
+              ],
+            }
+          : table,
+      ),
+    }
+    doc = addBitableField(doc, tableId, '关联需求', 'link', [], '', targetTable.id)
+    const linkField = doc.tables[0]!.fields.find((field) => field.name === '关联需求')!
+    expect(linkField.type).toBe('link')
+    expect(linkField.linkTableId).toBe(targetTable.id)
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, recordId, linkField.id, 'rec_req_2')
+
+    const parsed = parseBitable(serializeBitable(doc))
+    const parsedTable = parsed.tables[0]!
+    const parsedField = parsedTable.fields.find((field) => field.id === linkField.id)!
+    expect(parsedField.linkTableId).toBe(targetTable.id)
+    expect(parsedTable.records[0]!.cells[linkField.id]).toBe('rec_req_2')
+    expect(bitableLinkLabel(parsed, parsedField, 'rec_req_2')).toBe('需求二')
+    expect(bitableLinkLabel(parsed, parsedField, '')).toBe('')
+    expect(bitableLinkLabel(parsed, parsedField, 'missing')).toBe('missing')
+
+    // 删除目标表后，来源表的关联目标被清空，字段本身仍保留。
+    const withoutTarget = removeBitableTable(doc, targetTable.id)
+    const detached = withoutTarget.tables[0]!.fields.find((field) => field.id === linkField.id)!
+    expect(detached.type).toBe('link')
+    expect(detached.linkTableId ?? '').toBe('')
+  })
+
+  it('自动化规则：条件满足自动写入字段，支持停用、表单/导入触发与持久化', () => {
+    let doc = createBitableDoc('任务自动化')
+    const tableId = doc.tables[0]!.id
+    const field = (name: string) => doc.tables[0]!.fields.find((item) => item.name === name)!
+    const statusField = field('状态')
+    const doneField = field('已完成')
+
+    // 默认规则：状态非空时自动勾选“已完成”，同时验证可停用。
+    doc = addBitableAutomation(doc, tableId)
+    let rule = doc.tables[0]!.automations![0]!
+    expect(rule.triggerFieldId).toBe(statusField.id)
+    expect(rule.triggerOperator).toBe('is_not_empty')
+    expect(rule.actionFieldId).toBe(doneField.id)
+    expect(rule.actionValue).toBe('是')
+    doc = updateBitableAutomation(doc, tableId, rule.id, {
+      triggerFieldId: statusField.id,
+      triggerOperator: 'equals',
+      triggerValue: '已完成',
+      actionFieldId: doneField.id,
+      actionValue: '是',
+    })
+    rule = doc.tables[0]!.automations![0]!
+    expect(rule).toMatchObject({
+      triggerFieldId: statusField.id,
+      triggerOperator: 'equals',
+      triggerValue: '已完成',
+      actionFieldId: doneField.id,
+      actionValue: '是',
+    })
+
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, recordId, statusField.id, '进行中')
+    expect(doc.tables[0]!.records[0]!.cells[doneField.id]).toBe(false)
+    doc = updateBitableCell(doc, tableId, recordId, statusField.id, '已完成')
+    expect(doc.tables[0]!.records[0]!.cells[doneField.id]).toBe(true)
+
+    // 停用规则后不再自动写入。
+    doc = updateBitableAutomation(doc, tableId, rule.id, { enabled: false })
+    doc = updateBitableCell(doc, tableId, recordId, doneField.id, false)
+    doc = updateBitableCell(doc, tableId, recordId, statusField.id, '已完成')
+    expect(doc.tables[0]!.records[0]!.cells[doneField.id]).toBe(false)
+
+    // 启用后表单提交与 CSV 导入同样触发自动化。
+    doc = updateBitableAutomation(doc, tableId, rule.id, { enabled: true })
+    doc = addBitableView(doc, tableId, 'form')
+    const form = doc.tables[0]!.views.at(-1)!
+    const submitted = submitBitableForm(doc, tableId, form.id, {
+      [statusField.id]: '已完成',
+      [field('任务名称').id]: '表单任务',
+    })
+    expect(submitted.submitted).toBe(true)
+    expect(
+      submitted.doc.tables[0]!.records.find((record) => record.id === submitted.recordId)!.cells[
+        doneField.id
+      ],
+    ).toBe(true)
+    const imported = importBitableCsv(submitted.doc, tableId, '任务名称,状态\n导入任务,已完成')
+    const importedRecord = imported.doc.tables[0]!.records.at(-1)!
+    expect(importedRecord.cells[statusField.id]).toBe('已完成')
+    expect(importedRecord.cells[doneField.id]).toBe(true)
+
+    // 规则完整往返持久化；删除字段会同步删除引用它的规则。
+    const roundTripped = parseBitable(serializeBitable(imported.doc))
+    expect(roundTripped.tables[0]!.automations).toEqual(imported.doc.tables[0]!.automations)
+    const removed = removeBitableField(roundTripped, tableId, statusField.id)
+    expect(removed.tables[0]!.automations ?? []).toHaveLength(0)
+    const removedRule = removeBitableAutomation(imported.doc, tableId, rule.id)
+    expect(removedRule.tables[0]!.automations ?? []).toHaveLength(0)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
