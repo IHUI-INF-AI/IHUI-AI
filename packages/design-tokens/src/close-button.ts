@@ -24,7 +24,15 @@
  */
 
 // 尺寸档从 icon-button.ts 复用,避免再开一套尺寸
-import { ICON_BUTTON_SIZE, ICON_BUTTON_ICON_SIZE } from './icon-button.js'
+import {
+  ICON_BUTTON_SIZES,
+  ICON_BUTTON_SIZE,
+  ICON_BUTTON_ICON_SIZE,
+  type IconButtonTierName,
+} from './icon-button.js'
+
+/** 关闭按钮档位与图标按钮五档同源(24/28/32/36/40),默认 sm=32×32 */
+export type CloseButtonSize = IconButtonTierName
 
 /** 浮层(弹窗/抽屉)右上角定位。非浮层场景(标题栏行内)不加此类 */
 export const CLOSE_BUTTON_POSITION = 'absolute right-3 top-3'
@@ -35,9 +43,25 @@ export const CLOSE_BUTTON_SIZE = ICON_BUTTON_SIZE
 /** 图标尺寸(16×16,同源) */
 export const CLOSE_BUTTON_ICON = ICON_BUTTON_ICON_SIZE
 
+const CLOSE_BUTTON_BASE_TAIL =
+  'shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none'
+
+const CLOSE_BUTTON_ON_DARK_TAIL =
+  'shrink-0 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none'
+
+/** 亮底/深底关闭按钮完整类名(按档位取 icon-button 唯一尺寸表) */
+export function closeButtonBaseClass(size: CloseButtonSize = 'sm', onDark = false): string {
+  return `inline-flex ${ICON_BUTTON_SIZES[size].box} ${onDark ? CLOSE_BUTTON_ON_DARK_TAIL : CLOSE_BUTTON_BASE_TAIL}`
+}
+
+/** 关闭按钮内 X 图标类名(随档位取 icon-button 唯一图标尺寸表) */
+export function closeButtonIconClass(size: CloseButtonSize = 'sm'): string {
+  return ICON_BUTTON_SIZES[size].icon
+}
+
 /** 亮底(默认)关闭按钮完整类名——浮层场景自行追加 CLOSE_BUTTON_POSITION */
-export const CLOSE_BUTTON_BASE = `inline-flex ${CLOSE_BUTTON_SIZE} shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none`
+export const CLOSE_BUTTON_BASE = closeButtonBaseClass('sm')
 
 /** 深底(全屏图片查看器/深色遮罩)关闭按钮完整类名——浮层场景自行追加 CLOSE_BUTTON_POSITION */
-export const CLOSE_BUTTON_ON_DARK = `inline-flex ${CLOSE_BUTTON_SIZE} shrink-0 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none`
+export const CLOSE_BUTTON_ON_DARK = closeButtonBaseClass('sm', true)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

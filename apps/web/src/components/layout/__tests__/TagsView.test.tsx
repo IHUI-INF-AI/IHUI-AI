@@ -302,7 +302,7 @@ describe('TagsView 视觉守门', () => {
     expect(link!.className, '应有 gap-1(X 与文字紧贴)').toContain('gap-1')
   })
 
-  it('关闭按钮 X 图标加大到 h-3.5(与文字大小匹配)', () => {
+  it('关闭按钮 X 图标走 24px 档统一尺寸 h-3.5(与文字大小匹配)', () => {
     const outerDiv = renderWithTags()
     const closeBtn = outerDiv.querySelector('[aria-label="关闭"]')
     expect(closeBtn, '应有 X 关闭按钮').not.toBeNull()
@@ -311,9 +311,9 @@ describe('TagsView 视觉守门', () => {
     // lucide-react SVG 在 jsdom 下 className 属性可能为空,用 getAttribute('class') 兜底
     const iconClass =
       icon!.className.baseVal || icon!.getAttribute('class') || icon!.className || ''
-    // 2026-08-05 更新:X 图标 2026-08-01 从 h-3.5 加大到 h-4
-    expect(iconClass, 'X 图标应为 h-4(检查 class 属性)').toContain('h-4')
-    expect(iconClass, 'X 图标应为 w-4(检查 class 属性)').toContain('w-4')
+    // 2026-12-27 更新:24×24 按钮统一走 icon-3xs 令牌,图标 14px(h-3.5 w-3.5)
+    expect(iconClass, 'X 图标应为 h-3.5(检查 class 属性)').toContain('h-3.5')
+    expect(iconClass, 'X 图标应为 w-3.5(检查 class 属性)').toContain('w-3.5')
   })
 
   it('容器 className 包含 h-full(高度跟随父级,2026-08-05 更新)', () => {

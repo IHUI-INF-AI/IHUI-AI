@@ -31,6 +31,7 @@ import {
   clampImagePreviewOffset,
   imagePreviewPanApplies,
 } from '@ihui/shared/utils/image-preview-offset'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { fetchGatedBlob } from '@/lib/gated-blob-fetch'
@@ -38,11 +39,6 @@ import { copyBlobToClipboard } from '@/lib/clipboard'
 import { downloadBlob } from '@/lib/download'
 import { downloadFilenameFor } from '@/lib/file-preview-attachment'
 import { previewExtOf, previewKindOf } from '@/lib/file-preview-kind'
-import { isTiffExt, tiffBlobToPngBlob } from '@/lib/tiff-preview'
-import { isPsdExt, psdBlobToPngBlob } from '@/lib/psd-preview'
-import { isHeicExt, heicBlobToPngBlob } from '@/lib/heic-preview'
-import { rasterFailureOf, type RasterPreviewFailure } from '@/lib/raster-preview'
-import { PreviewErrorCard } from '@/components/file-preview/preview-error-card'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
 // 外部 http(s) 音视频经 /api/media/stream(CSP media-src 为 'self' blob:,无 https: 通配)
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
@@ -325,12 +321,8 @@ function ImagePreview({
   // ---- G-856:video 分支(单个持久 <video> 元素 + 切项复位/暂停) --------------------------
   // 对位上游 image-preview-dialog:切到别的 item 就 pause()(:222-228);loading/unsupported
   // 三态里解码失败只收口当前 item(:477-478),不能关闭预览或影响相邻媒体。
-  const currentExt = previewExtOf(current.name || '') || ext || previewExtOf(current.url)
-  const currentIsVideo = previewKindOf(currentExt) === 'video'
-  const currentIsTiff = !currentIsVideo && isTiffExt(currentExt)
-  const currentIsPsd = !currentIsVideo && isPsdExt(currentExt)
-  const currentIsHeic = !currentIsVideo && isHeicExt(currentExt)
-  const currentNeedsRasterDecode = currentIsTiff || currentIsPsd || currentIsHeic
+  const currentIsVideo =
+    previewKindOf(previewExtOf(current.name || '') || ext || previewExtOf(current.url)) === 'video'
   const videoRef = React.useRef<HTMLVideoElement | null>(null)
   const [videoState, setVideoState] = React.useState<'loading' | 'ready' | 'unsupported'>('loading')
 
@@ -347,56 +339,6 @@ function ImagePreview({
       el?.pause()
     }
   }, [active, current.url])
-
-  // 浏览器 <img> 不能解码 TIFF / PSD / HEIC:取原始字节 → 解首帧/合成图 → 转 PNG blob 交给统一图片视口。
-  const [rasterState, setRasterState] = React.useState<{
-    sourceUrl: string
-    status: 'loading' | 'ready' | 'error'
-    url?: string
-    failure?: RasterPreviewFailure
-  }>({ sourceUrl: '', status: 'loading' })
-
-  React.useEffect(() => {
-    if (!currentNeedsRasterDecode) return
-    let cancelled = false
-    let objectUrl: string | null = null
-    setRasterState({ sourceUrl: current.url, status: 'loading' })
-    void (async () => {
-      try {
-        const source = await fetchGatedBlob(current.url)
-        const png = currentIsPsd
-          ? await psdBlobToPngBlob(source)
-          : currentIsHeic
-            ? await heicBlobToPngBlob(source)
-            : await tiffBlobToPngBlob(source)
-        objectUrl = URL.createObjectURL(png)
-        if (cancelled) {
-          URL.revokeObjectURL(objectUrl)
-          return
-        }
-        setRasterState({ sourceUrl: current.url, status: 'ready', url: objectUrl })
-      } catch (error) {
-        if (!cancelled) {
-          setRasterState({
-            sourceUrl: current.url,
-            status: 'error',
-            failure: rasterFailureOf(error),
-          })
-        }
-      }
-    })()
-    return () => {
-      cancelled = true
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [current.url, currentNeedsRasterDecode, currentIsPsd, currentIsHeic])
-
-  const rasterStateForCurrent =
-    currentNeedsRasterDecode && rasterState.sourceUrl === current.url ? rasterState : null
-  const rasterReadyUrl = rasterStateForCurrent?.status === 'ready' ? (rasterStateForCurrent.url ?? null) : null
-  const rasterFailure =
-    rasterStateForCurrent?.status === 'error' ? (rasterStateForCurrent.failure ?? 'failed') : null
-  const rasterLoading = currentNeedsRasterDecode && rasterReadyUrl === null && rasterFailure === null
 
   const [zoom, setZoom] = React.useState<number>(1)
   const zoomBy = (direction: 'in' | 'out') => setZoom((prev) => zoomStep(prev, direction))
@@ -588,8 +530,7 @@ function ImagePreview({
       />
     )
 
-  const toolBtn =
-    'inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none'
+  const toolBtn = 'text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground'
 
   return (
     <div
@@ -654,20 +595,9 @@ function ImagePreview({
               </video>
             </>
           )
-        ) : rasterLoading ? (
-          <p role="status" className="text-body text-muted-foreground">
-            {t('loading')}
-          </p>
-        ) : rasterFailure ? (
-          <PreviewErrorCard
-            failure={rasterFailure}
-            ext={currentExt || (currentIsPsd ? 'psd' : currentIsHeic ? 'heic' : 'tiff')}
-            href={current.url}
-            className="mx-4 my-auto max-w-xl"
-          />
         ) : (
           <Image
-            src={currentNeedsRasterDecode ? (rasterReadyUrl ?? current.url) : toMediaImageUrl(current.url)}
+            src={toMediaImageUrl(current.url)}
             alt={current.name ?? 'preview'}
             width={800}
             height={600}
@@ -691,24 +621,28 @@ function ImagePreview({
       >
         {total > 1 ? (
           <>
-            <button
+            <Button
               type="button"
+              variant="bare"
+              size="icon-3xs"
               className={toolBtn}
               onClick={() => go(-1)}
               aria-label={te('imagePreview.prev')}
               data-image-nav="prev"
             >
-              <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
-            </button>
-            <button
+              <ChevronLeft aria-hidden />
+            </Button>
+            <Button
               type="button"
+              variant="bare"
+              size="icon-3xs"
               className={toolBtn}
               onClick={() => go(1)}
               aria-label={te('imagePreview.next')}
               data-image-nav="next"
             >
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-            </button>
+              <ChevronRight aria-hidden />
+            </Button>
           </>
         ) : null}
         {counter ? (
@@ -718,27 +652,31 @@ function ImagePreview({
         ) : null}
         {!currentIsVideo ? (
           <>
-            <button
+            <Button
               type="button"
+              variant="bare"
+              size="icon-3xs"
               className={toolBtn}
               onClick={() => zoomBy('out')}
               aria-label={te('imagePreview.zoomOut')}
               data-image-zoom-btn="out"
             >
-              <ZoomOut className="h-3.5 w-3.5" aria-hidden />
-            </button>
+              <ZoomOut aria-hidden />
+            </Button>
             <span className="tabular-nums" data-image-zoom-label="true">
               {zoomPercent}
             </span>
-            <button
+            <Button
               type="button"
+              variant="bare"
+              size="icon-3xs"
               className={toolBtn}
               onClick={() => zoomBy('in')}
               aria-label={te('imagePreview.zoomIn')}
               data-image-zoom-btn="in"
             >
-              <ZoomIn className="h-3.5 w-3.5" aria-hidden />
-            </button>
+              <ZoomIn aria-hidden />
+            </Button>
           </>
         ) : null}
         {!currentIsVideo ? (
@@ -755,37 +693,43 @@ function ImagePreview({
             >
               {transferLabel ?? ''}
             </span>
-            <button
+            <Button
               type="button"
+              variant="bare"
+              size="icon-3xs"
               className={toolBtn}
               onClick={() => void handleSave()}
               aria-label={te('imagePreview.save')}
               data-image-transfer-btn="save"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden />
-            </button>
+              <Download aria-hidden />
+            </Button>
             {/* G-816000:仅「保存失败」态给兜底出口(成功态不渲染,否则每次成功都多一个按钮)。
                 出口只交链接、不改 transfer,故不会把失败洗成 success。 */}
             {transfer?.kind === 'save' && transfer.result === 'failed' ? (
-              <button
+              <Button
                 type="button"
+                variant="bare"
+                size="icon-3xs"
                 className={toolBtn}
                 onClick={handleSaveFallback}
                 aria-label={t('download')}
                 data-image-transfer-btn="save-fallback"
               >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-              </button>
+                <ExternalLink aria-hidden />
+              </Button>
             ) : null}
-            <button
+            <Button
               type="button"
+              variant="bare"
+              size="icon-3xs"
               className={toolBtn}
               onClick={() => void handleCopy()}
               aria-label={te('imagePreview.copy')}
               data-image-transfer-btn="copy"
             >
-              <Copy className="h-3.5 w-3.5" aria-hidden />
-            </button>
+              <Copy aria-hidden />
+            </Button>
           </div>
         ) : null}
       </div>

@@ -80,11 +80,7 @@ export function PWAInstallPrompt({ className, promptEvent }: PWAInstallPromptPro
         >
           {t('action')}
         </Button>
-        <CloseButton
-          aria-label={t('close')}
-          onClick={() => setVisible(false)}
-          className="h-6 w-6"
-        />
+        <CloseButton size="3xs" aria-label={t('close')} onClick={() => setVisible(false)} />
       </div>
     </div>
   )

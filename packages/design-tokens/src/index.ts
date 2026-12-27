@@ -118,7 +118,10 @@ export {
   CLOSE_BUTTON_ICON,
   CLOSE_BUTTON_BASE,
   CLOSE_BUTTON_ON_DARK,
+  closeButtonBaseClass,
+  closeButtonIconClass,
 } from './close-button.js'
+export type { CloseButtonSize } from './close-button.js'
 
 // 图标按钮统一样式 token — 全项目图标按钮尺寸单一真相源,
 // 五档制(2026-12-13 归一):3xs 24 / 2xs 28 / sm 32 / lg 36 / xl 40,
