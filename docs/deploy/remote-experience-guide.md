@@ -42,8 +42,10 @@
   - Web `file_ack` 失败时不再误显示已保存。
 - 共享层测试：`packages/shared/src/constants/__tests__/remote-file-transfer.test.ts`（2 项）与 `packages/shared/src/utils/__tests__/sha256.test.ts`（2 项）。
 - Web 接线测试：`apps/web/src/app-tests/remote-file-upload-wiring.test.ts`（3 项）。
-- 增量 SHA-256 端到端校验已完成：Web 边读 64KB 分片边计算哈希，`file_end` 携带摘要；被控端边写 `.part` 边算 SHA-256，摘要不一致删除临时文件并返回「文件校验失败，请重试」；无摘要的旧客户端保持兼容。
-- 尚未完成：窗口 ACK 背压、下载流式写盘、暂停/取消/断点续传与旧协议回退策略。
+- 增量 SHA-256 端到端校验已完成：
+  - 上传：Web 边读 64KB 分片边计算哈希，`file_end` 携带摘要；被控端边写 `.part` 边算 SHA-256，摘要不一致删除临时文件并返回「文件校验失败，请重试」；无摘要的旧客户端保持兼容。
+  - 下载：被控端流式读文件时同步计算 SHA-256 并随 `file_end` 下发；Web 边收分片边算摘要，并校验累计字节数与最终摘要，不一致不触发浏览器保存并提示重试；无摘要旧被控端兼容。
+- 尚未完成：窗口 ACK 背压、下载流式落盘（当前浏览器仍需拼 Blob）、暂停/取消/断点续传与旧协议回退策略。
 
 ### P4 剪贴板同步边界
 - 共享边界：`packages/shared/src/constants/remote-clipboard.ts`（256K 字符上限、空值拒绝、变化去重判断）。

@@ -2494,16 +2494,18 @@ async def run(
             await main_ws.send(
                 json.dumps({"type": "file_begin", "id": file_id, "name": os.path.basename(full), "size": size})
             )
+            hasher = hashlib.sha256()
             with open(full, "rb") as fh:
                 while True:
                     chunk = fh.read(256 * 1024)
                     if not chunk:
                         break
+                    hasher.update(chunk)
                     await main_ws.send(
                         json.dumps({"type": "file_chunk", "id": file_id, "data": base64.b64encode(chunk).decode()})
                     )
                     await asyncio.sleep(0.005)
-            await main_ws.send(json.dumps({"type": "file_end", "id": file_id}))
+            await main_ws.send(json.dumps({"type": "file_end", "id": file_id, "sha256": hasher.hexdigest()}))
         except Exception as exc:  # noqa: BLE001 - 单文件失败不该断流
             try:
                 await main_ws.send(json.dumps({"type": "file_error", "id": file_id, "message": str(exc)}))

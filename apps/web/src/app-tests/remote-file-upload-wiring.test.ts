@@ -27,9 +27,18 @@ describe('Web 远程文件上传内存与防覆盖接线锁', () => {
     expect(host).toContain('文件校验失败')
   })
 
-  it('Web 文件回执失败时不误报已保存', () => {
+  it('Web 文件回执失败时不误报已保存，下载结束校验大小与 SHA-256', () => {
     const handler = read('apps/web/app/(main)/remote/use-remote-control-handler.ts')
-    expect(handler).toContain("if (!msg.ok)")
+    expect(handler).toContain('if (!msg.ok)')
     expect(handler).toContain("tr('fileTransferFailed')")
+    expect(handler).toContain('cur.hasher?.update(chunk)')
+    expect(handler).toContain("tr('fileVerifyFailed')")
+    expect(handler).toContain('cur.received !== cur.size')
+  })
+
+  it('被控端下载结束附带 SHA-256，旧客户端无摘要仍兼容', () => {
+    const host = read('apps/desktop/remote-host/host.py')
+    expect(host).toContain('hasher = hashlib.sha256()')
+    expect(host).toContain('"type": "file_end", "id": file_id, "sha256": hasher.hexdigest()')
   })
 })
