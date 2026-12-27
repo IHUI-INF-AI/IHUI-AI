@@ -1,44 +1,35 @@
 {
   "counts": {
-    "Carousel": 9,
     "CategoryBar": 4,
     "DrawerComponent": 16,
     "InputArea": 19,
     "IntelligentAssistant": 7,
-    "LoginPopUp": 1,
     "ModelConfigDialog": 6,
     "ModelList": 7,
     "NavBar": 3,
     "ScreenStates": 4,
-    "UserInfoCard": 6,
     "VideoPlayer": 5
   },
   "radiusCounts": {
-    "Carousel": 0,
     "CategoryBar": 1,
     "DrawerComponent": 2,
     "InputArea": 3,
     "IntelligentAssistant": 2,
-    "LoginPopUp": 1,
     "ModelConfigDialog": 3,
     "ModelList": 1,
     "NavBar": 1,
     "ScreenStates": 1,
-    "UserInfoCard": 2,
     "VideoPlayer": 0
   },
   "elementRadiusCounts": {
-    "Carousel": 0,
     "CategoryBar": 0,
     "DrawerComponent": 0,
     "InputArea": 0,
     "IntelligentAssistant": 0,
-    "LoginPopUp": 0,
     "ModelConfigDialog": 0,
     "ModelList": 0,
     "NavBar": 0,
     "ScreenStates": 0,
-    "UserInfoCard": 0,
     "VideoPlayer": 0
   },
   "webCounts": {
