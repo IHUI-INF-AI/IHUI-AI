@@ -16,6 +16,7 @@ import {
   bitableRecordTitle,
   bitableToPlainText,
   createBitableDoc,
+  duplicateBitableRecords,
   duplicateBitableView,
   filterBitableRecords,
   groupBitableRecords,
@@ -25,6 +26,7 @@ import {
   queryBitableRecords,
   removeBitableField,
   removeBitableRecord,
+  removeBitableRecords,
   removeBitableTable,
   removeBitableView,
   serializeBitable,
@@ -586,6 +588,41 @@ describe('bitable-model 多维表格文件模型', () => {
         table.views.find((v) => v.id === pivotView.id)!,
       ).grandTotal,
     ).toBe(4)
+  })
+
+  it('支持批量复制与批量删除记录，副本字段值独立且忽略未知编号', () => {
+    let doc = createBitableDoc('批量操作')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '标签', 'multi_select', ['前端', '后端'])
+    const field = (name: string) => doc.tables[0]!.fields.find((item) => item.name === name)!
+    doc = addBitableRecord(doc, tableId)
+    doc = addBitableRecord(doc, tableId)
+    doc = addBitableRecord(doc, tableId)
+    const ids = doc.tables[0]!.records.map((record) => record.id)
+    doc = updateBitableCell(doc, tableId, ids[0]!, field('任务名称').id, '甲')
+    doc = updateBitableCell(doc, tableId, ids[1]!, field('任务名称').id, '乙')
+    doc = updateBitableCell(doc, tableId, ids[2]!, field('任务名称').id, '丙')
+    doc = updateBitableCell(doc, tableId, ids[0]!, field('标签').id, ['前端'])
+
+    const duplicated = duplicateBitableRecords(doc, tableId, [ids[0]!, ids[1]!, 'missing'])
+    const copiedRecords = duplicated.tables[0]!.records
+    expect(copiedRecords).toHaveLength(5)
+    expect(copiedRecords.slice(3).map((record) => record.cells[field('任务名称').id])).toEqual([
+      '甲',
+      '乙',
+    ])
+    expect(new Set(copiedRecords.map((record) => record.id)).size).toBe(5)
+    expect(copiedRecords[3]!.cells[field('标签').id]).toEqual(['前端'])
+    expect(copiedRecords[3]!.cells[field('标签').id]).not.toBe(
+      doc.tables[0]!.records[0]!.cells[field('标签').id],
+    )
+    expect(doc.tables[0]!.records).toHaveLength(3)
+    expect(duplicateBitableRecords(doc, tableId, [])).toBe(doc)
+
+    const removed = removeBitableRecords(doc, tableId, [ids[0]!, ids[2]!, 'missing'])
+    expect(removed.tables[0]!.records.map((record) => record.id)).toEqual([ids[1]])
+    expect(removed.tables[0]!.records[0]!.cells[field('任务名称').id]).toBe('乙')
+    expect(removeBitableRecords(doc, tableId, [])).toBe(doc)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

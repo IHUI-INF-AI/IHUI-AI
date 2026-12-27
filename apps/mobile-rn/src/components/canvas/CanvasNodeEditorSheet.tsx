@@ -17,11 +17,13 @@ import type { CanvasEdge, CanvasNode, CanvasStore } from '@ihui/shared/canvas'
 import {
   CANVAS_ACTION_NODE_TYPE,
   CANVAS_FILE_NODE_TYPE,
+  CANVAS_SURFACE_NODE_TYPE,
   aiPanelTabOfNodeType,
   canvasConfigFieldsOf,
   canvasFileNameFromUrl,
   canvasFileNodeInfoOf,
   canvasNodeSummaryOf,
+  canvasSurfaceTargetOf,
   getCanvasNodeSpec,
   isAiPanelNodeType,
   normalizeCanvasFileUrl,
@@ -37,6 +39,7 @@ interface CanvasNodeEditorSheetProps {
   store: CanvasStore
   onClose: () => void
   onOpenNativeScreen?: (screen: AiPanelNativeScreen) => void
+  onOpenSurfaceRoute?: (target: { route: string; label: string }) => void
 }
 
 function stringOf(value: unknown): string {
@@ -50,6 +53,7 @@ export function CanvasNodeEditorSheet({
   store,
   onClose,
   onOpenNativeScreen,
+  onOpenSurfaceRoute,
 }: CanvasNodeEditorSheetProps) {
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
@@ -64,8 +68,10 @@ export function CanvasNodeEditorSheet({
   const urlValue = stringOf(node.data.url)
   const configFields = useMemo(() => canvasConfigFieldsOf(node.type), [node.type])
   const isFileNode = node.type === CANVAS_FILE_NODE_TYPE
+  const isSurfaceNode = node.type === CANVAS_SURFACE_NODE_TYPE
   const isMediaNode = ['text', 'script', 'image', 'video', 'audio'].includes(node.type)
-  const isGenericWorkNode = !isAiPanel && !isMediaNode && !isFileNode
+  const isGenericWorkNode = !isAiPanel && !isMediaNode && !isFileNode && !isSurfaceNode
+  const surfaceTarget = isSurfaceNode ? canvasSurfaceTargetOf(node) : null
   const fileInfo = isFileNode ? canvasFileNodeInfoOf(node) : null
   const [fileBusy, setFileBusy] = useState(false)
   const [fileError, setFileError] = useState('')
@@ -183,14 +189,11 @@ export function CanvasNodeEditorSheet({
     <CanvasSheet title={`节点 · ${spec.label}`} onClose={onClose}>
       <Text style={panelStyles.fieldLabel}>标题</Text>
       <Input
-        plain
         value={node.title}
         onChangeText={(value) => store.updateNode(node.id, { title: value }, { history: false })}
         onFocus={focusTransaction}
         onBlur={blurTransaction}
         placeholder="节点标题"
-        placeholderTextColor={tk.text.tertiary}
-        style={panelStyles.field}
       />
       <View style={panelStyles.row}>
         <Button
@@ -241,7 +244,6 @@ export function CanvasNodeEditorSheet({
               <View key={field.key}>
                 <Text style={panelStyles.fieldLabel}>{field.label}</Text>
                 <Input
-                  plain
                   multiline={field.kind === 'textarea'}
                   keyboardType={field.kind === 'number' ? 'numeric' : 'default'}
                   value={value}
@@ -263,11 +265,7 @@ export function CanvasNodeEditorSheet({
                   onFocus={focusTransaction}
                   onBlur={blurTransaction}
                   placeholder={field.placeholder}
-                  placeholderTextColor={tk.text.tertiary}
-                  style={[
-                    panelStyles.field,
-                    field.kind === 'textarea' ? panelStyles.fieldTall : null,
-                  ]}
+                  style={field.kind === 'textarea' ? panelStyles.fieldTall : undefined}
                 />
               </View>
             )
@@ -345,11 +343,9 @@ export function CanvasNodeEditorSheet({
           </View>
           <Text style={panelStyles.fieldLabel}>文件地址</Text>
           <Input
-            plain
             value={fileUrlDraft}
             onChangeText={(value) => setFileUrlDraft(value)}
             placeholder="/uploads/... 或 https://"
-            placeholderTextColor={tk.text.tertiary}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
@@ -370,6 +366,36 @@ export function CanvasNodeEditorSheet({
             Web 端同一文件的统一查看器中完成。
           </Text>
           {fileError ? <Text style={panelStyles.itemMeta}>{fileError}</Text> : null}
+        </View>
+      ) : null}
+
+      {isSurfaceNode ? (
+        <View style={panelStyles.listCard}>
+          <Text style={panelStyles.itemTitle}>{spec.label}</Text>
+          <Text style={panelStyles.hintText}>{spec.description}</Text>
+          {surfaceTarget ? (
+            <Text style={panelStyles.itemMeta}>
+              {[surfaceTarget.label, surfaceTarget.route, surfaceTarget.path]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+          ) : (
+            <Text style={panelStyles.hintText}>
+              该节点缺少有效的功能路由或 Web 路径,请从物料库重新添加对应功能界面。
+            </Text>
+          )}
+          {surfaceTarget && onOpenSurfaceRoute ? (
+            <Button
+              variant="default"
+              size="sm"
+              onPress={() => {
+                onClose()
+                onOpenSurfaceRoute(surfaceTarget)
+              }}
+            >
+              {`打开原生「${surfaceTarget.label}」`}
+            </Button>
+          ) : null}
         </View>
       ) : null}
 
@@ -400,7 +426,6 @@ export function CanvasNodeEditorSheet({
         <>
           <Text style={panelStyles.fieldLabel}>内容</Text>
           <Input
-            plain
             multiline
             value={textValue}
             onChangeText={(value) =>
@@ -409,8 +434,7 @@ export function CanvasNodeEditorSheet({
             onFocus={focusTransaction}
             onBlur={blurTransaction}
             placeholder="输入文本或脚本内容"
-            placeholderTextColor={tk.text.tertiary}
-            style={[panelStyles.field, panelStyles.fieldTall]}
+            style={panelStyles.fieldTall}
           />
         </>
       ) : null}
@@ -419,7 +443,6 @@ export function CanvasNodeEditorSheet({
         <>
           <Text style={panelStyles.fieldLabel}>提示词</Text>
           <Input
-            plain
             multiline
             value={promptValue}
             onChangeText={(value) =>
@@ -428,22 +451,18 @@ export function CanvasNodeEditorSheet({
             onFocus={focusTransaction}
             onBlur={blurTransaction}
             placeholder="描述想要的画面、镜头或配音"
-            placeholderTextColor={tk.text.tertiary}
-            style={[panelStyles.field, panelStyles.fieldTall]}
+            style={panelStyles.fieldTall}
           />
           <Text style={panelStyles.fieldLabel}>素材地址(URL)</Text>
           <Input
-            plain
             value={urlValue}
             onChangeText={(value) => store.setNodeData(node.id, { url: value }, { history: false })}
             onFocus={focusTransaction}
             onBlur={blurTransaction}
             placeholder="https://"
-            placeholderTextColor={tk.text.tertiary}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
-            style={panelStyles.field}
           />
           {node.type === 'image' && urlValue ? (
             <AppImage

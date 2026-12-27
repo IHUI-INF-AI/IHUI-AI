@@ -25,6 +25,7 @@ import {
   canvasOutputPortsOf,
   canvasStylePresetOfDocument,
   canvasStyleCssVars,
+  canvasSurfaceTargetOf,
   createCanvasNode,
   createEmptyCanvasDocument,
   getCanvasCapability,
@@ -165,6 +166,64 @@ describe('画布样式预设', () => {
       '--canvas-grid-gap': '36px',
       '--canvas-grid-size': '1.5px',
     })
+  })
+})
+
+describe('功能界面节点打开目标解析', () => {
+  it('优先按 route 解析,只有 path 的旧节点按 Web 路径反查同一路由', () => {
+    const byRoute = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { data: { route: 'EduSchedule', label: '课程表' } },
+    )
+    expect(canvasSurfaceTargetOf(byRoute)).toEqual({
+      route: 'EduSchedule',
+      label: '课程表',
+      path: '/edu/schedule',
+      mobileOnly: false,
+    })
+
+    const byPath = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { data: { path: '/edu/schedule' } },
+    )
+    expect(canvasSurfaceTargetOf(byPath)).toEqual({
+      route: 'EduSchedule',
+      label: '课表',
+      path: '/edu/schedule',
+      mobileOnly: false,
+    })
+  })
+
+  it('移动端专属界面标记 mobileOnly,未知路由/非功能界面节点返回 null', () => {
+    const mobileOnly = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { data: { route: 'Share' } },
+    )
+    expect(canvasSurfaceTargetOf(mobileOnly)).toMatchObject({
+      route: 'Share',
+      path: '',
+      mobileOnly: true,
+    })
+
+    expect(
+      canvasSurfaceTargetOf(
+        createCanvasNode(
+          CANVAS_SURFACE_NODE_TYPE,
+          { x: 0, y: 0 },
+          { data: { route: 'UnknownRoute' } },
+        ),
+      ),
+    ).toBeNull()
+    expect(
+      canvasSurfaceTargetOf(
+        createCanvasNode(CANVAS_SURFACE_NODE_TYPE, { x: 0, y: 0 }, { data: {} }),
+      ),
+    ).toBeNull()
+    expect(canvasSurfaceTargetOf(createCanvasNode('text', { x: 0, y: 0 }, { data: {} }))).toBeNull()
+    expect(canvasSurfaceTargetOf(null)).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

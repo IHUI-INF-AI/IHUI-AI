@@ -20,6 +20,7 @@ import {
   getCanvasNodeSpec,
 } from './registry'
 import { CANVAS_STYLE_PRESETS } from './style-presets'
+import type { CanvasNode } from './types'
 
 /**
  * 无限画布「全域能力目录」(单一真相源)。
@@ -73,8 +74,10 @@ function screenLabelOf(keywords: string, route: string): string {
   return token ?? route
 }
 
+const RN_ONLY_ROUTE_SET = new Set<string>(FUNCTION_CATALOG_RN_ONLY_ROUTES)
+
 function screenCapabilities(): CanvasCapability[] {
-  const rnOnly = new Set<string>(FUNCTION_CATALOG_RN_ONLY_ROUTES)
+  const rnOnly = RN_ONLY_ROUTE_SET
   return FUNCTION_CATALOG.map((item) => {
     const label = screenLabelOf(item.keywords, item.route)
     const webPath = FUNCTION_CATALOG_WEB_PATHS[item.route] ?? ''
@@ -260,6 +263,42 @@ export function getCanvasCapability(id: string): CanvasCapability | null {
   const normalized = id.trim().toLowerCase()
   if (!normalized) return null
   return CAPABILITY_BY_ID.get(normalized) ?? CAPABILITY_BY_ID.get(`node:${normalized}`) ?? null
+}
+
+/** 功能界面节点解析后的目标:路由名供 RN/小程序原生跳转,Web 路径供 Web 内嵌 */
+export interface CanvasSurfaceTarget {
+  readonly route: string
+  readonly label: string
+  readonly path: string
+  readonly mobileOnly: boolean
+}
+
+/**
+ * 从「功能界面」节点解析可打开目标(跨端单一真相源)。
+ * 优先读节点 data.route,其次按 data.path 反查同一功能目录;不在目录内的路由/路径返回 null,
+ * 避免手填未知路由把原生导航带进死页。旧节点只有 route 或只有 path 都能解析。
+ */
+export function canvasSurfaceTargetOf(
+  node: CanvasNode | null | undefined,
+): CanvasSurfaceTarget | null {
+  if (!node || node.type !== CANVAS_SURFACE_NODE_TYPE) return null
+  const data = node.data ?? {}
+  const rawRoute = typeof data.route === 'string' ? data.route.trim() : ''
+  const rawPath = typeof data.path === 'string' ? data.path.trim() : ''
+  const rawLabel = typeof data.label === 'string' ? data.label.trim() : ''
+  const item =
+    (rawRoute ? FUNCTION_CATALOG.find((entry) => entry.route === rawRoute) : undefined) ??
+    (rawPath
+      ? FUNCTION_CATALOG.find((entry) => FUNCTION_CATALOG_WEB_PATHS[entry.route] === rawPath)
+      : undefined)
+  if (!item) return null
+  const path = FUNCTION_CATALOG_WEB_PATHS[item.route] ?? ''
+  return {
+    route: item.route,
+    label: rawLabel || screenLabelOf(item.keywords, item.route),
+    path,
+    mobileOnly: !path && RN_ONLY_ROUTE_SET.has(item.route),
+  }
 }
 
 export interface CanvasCapabilityNodeSeed {

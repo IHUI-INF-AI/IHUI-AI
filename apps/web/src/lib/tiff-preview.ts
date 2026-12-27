@@ -7,6 +7,13 @@
  */
 
 import type { TiffIfd } from 'utif'
+import {
+  RasterPreviewError,
+  rasterFailureOf,
+  rgbaToPngBlob,
+  type DecodedRaster,
+  type RasterPreviewFailure,
+} from './raster-preview'
 
 type UtifApi = {
   decode: (buffer: ArrayBuffer) => TiffIfd[]
@@ -14,15 +21,12 @@ type UtifApi = {
   toRGBA8: (ifd: TiffIfd) => Uint8Array
 }
 
-export type TiffPreviewFailure = 'tooLarge' | 'corrupt' | 'failed'
+export type TiffPreviewFailure = RasterPreviewFailure
 
-export class TiffPreviewError extends Error {
-  readonly failure: TiffPreviewFailure
-
+export class TiffPreviewError extends RasterPreviewError {
   constructor(failure: TiffPreviewFailure) {
-    super(`tiff preview ${failure}`)
+    super(failure)
     this.name = 'TiffPreviewError'
-    this.failure = failure
   }
 }
 
@@ -36,14 +40,10 @@ export function isTiffExt(ext: string | undefined): boolean {
 }
 
 export function tiffFailureOf(error: unknown): TiffPreviewFailure {
-  return error instanceof TiffPreviewError ? error.failure : 'failed'
+  return rasterFailureOf(error)
 }
 
-export interface DecodedTiff {
-  readonly width: number
-  readonly height: number
-  readonly rgba: Uint8ClampedArray<ArrayBuffer>
-}
+export type DecodedTiff = DecodedRaster
 
 /** 解出 TIFF 首帧 RGBA。调用方负责在浏览器里转 PNG。 */
 export async function decodeTiffRgba(buffer: ArrayBuffer): Promise<DecodedTiff> {
@@ -106,22 +106,7 @@ export async function decodeTiffRgba(buffer: ArrayBuffer): Promise<DecodedTiff> 
 /** 把 TIFF 字节转成浏览器可直接显示的 PNG Blob。 */
 export async function tiffBufferToPngBlob(buffer: ArrayBuffer): Promise<Blob> {
   const decoded = await decodeTiffRgba(buffer)
-  if (typeof document === 'undefined') throw new TiffPreviewError('failed')
-
-  const canvas = document.createElement('canvas')
-  canvas.width = decoded.width
-  canvas.height = decoded.height
-  const context = canvas.getContext('2d')
-  if (!context) throw new TiffPreviewError('failed')
-  try {
-    context.putImageData(new ImageData(decoded.rgba, decoded.width, decoded.height), 0, 0)
-    const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-    if (!png) throw new TiffPreviewError('failed')
-    return png
-  } finally {
-    canvas.width = 0
-    canvas.height = 0
-  }
+  return rgbaToPngBlob(decoded.width, decoded.height, decoded.rgba)
 }
 
 export async function tiffBlobToPngBlob(blob: Blob): Promise<Blob> {

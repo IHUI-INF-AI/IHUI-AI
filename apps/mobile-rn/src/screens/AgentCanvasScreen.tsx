@@ -41,6 +41,7 @@ import {
   canvasEdgeArrowPath,
   canvasEdgeToneHexes,
   canvasStylePresetOfDocument,
+  canvasSurfaceTargetOf,
   centerOnWorldPoint,
   chooseAutoLayoutColumns,
   clampZoom,
@@ -247,6 +248,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
         : undefined,
     [selectedNode],
   )
+  const selectedSurfaceTarget = useMemo(() => canvasSurfaceTargetOf(selectedNode), [selectedNode])
 
   const selectedNodeSet = useMemo(() => new Set(selectedNodeIds), [selectedNodeIds])
   const nodeById = useMemo(() => new Map(doc.nodes.map((node) => [node.id, node])), [doc.nodes])
@@ -936,6 +938,17 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                     {`打开${selectedNativeScreen.label}`}
                   </Button>
                 ) : null}
+                {selectedSurfaceTarget ? (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onPress={() =>
+                      navigation.dispatch(CommonActions.navigate(selectedSurfaceTarget.route))
+                    }
+                  >
+                    {`打开${selectedSurfaceTarget.label}`}
+                  </Button>
+                ) : null}
                 <Button variant="outline" size="sm" onPress={() => setSheet('editor')}>
                   编辑
                 </Button>
@@ -1014,6 +1027,10 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
             onOpenNativeScreen={(target) =>
               navigation.dispatch(CommonActions.navigate(target.route))
             }
+            onOpenSurfaceRoute={(target) => {
+              setSheet('none')
+              navigation.dispatch(CommonActions.navigate(target.route))
+            }}
           />
         ) : null}
 
