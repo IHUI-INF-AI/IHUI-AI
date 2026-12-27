@@ -280,6 +280,20 @@ export function UnitOfficialPanel({
     totalPayments: number
   } | null>(null)
   const [benefitRecordsLoading, setBenefitRecordsLoading] = React.useState(false)
+  const [caseHistory, setCaseHistory] = React.useState<{
+    ok: boolean
+    code: string
+    message: string
+    total: number
+    cases: Array<{
+      serialNo: string
+      itemName: string
+      startedAt: string | null
+      status: 'completed' | 'processing'
+      statusLabel: string
+    }>
+  } | null>(null)
+  const [caseHistoryLoading, setCaseHistoryLoading] = React.useState(false)
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -633,6 +647,36 @@ export function UnitOfficialPanel({
       toast.error(message)
     } finally {
       setBenefitRecordsLoading(false)
+    }
+  }
+
+  const loadCaseHistory = async () => {
+    if (caseHistoryLoading) return
+    setCaseHistoryLoading(true)
+    try {
+      const res = await api<{
+        ok: boolean
+        code: string
+        message: string
+        total: number
+        cases: Array<{
+          serialNo: string
+          itemName: string
+          startedAt: string | null
+          status: 'completed' | 'processing'
+          statusLabel: string
+        }>
+      }>(`${OFFICIAL}/unemployment/progress`)
+      setCaseHistory(res)
+      if (res.ok && res.code === 'HAS_CASE') toast.success(res.message)
+      else if (res.ok) toast.info(res.message)
+      else toast.error(res.message)
+    } catch (err) {
+      const message = toFriendlyOr(err, '查询个人办件进度失败')
+      setCaseHistory({ ok: false, code: 'HISTORY_FAILED', message, total: 0, cases: [] })
+      toast.error(message)
+    } finally {
+      setCaseHistoryLoading(false)
     }
   }
 
@@ -1048,6 +1092,14 @@ export function UnitOfficialPanel({
           <Button
             size="sm"
             variant="outline"
+            disabled={caseHistoryLoading || busyKey !== null}
+            onClick={() => void loadCaseHistory()}
+          >
+            {caseHistoryLoading ? '查询中…' : '查询办件进度'}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
             disabled={busyKey !== null || !period}
             onClick={() => setBenefitConfirmOpen(true)}
           >
@@ -1099,6 +1151,28 @@ export function UnitOfficialPanel({
                   )
                   .join('；')}
                 {benefitRecords.totalPayments > 6 ? ' 等' : ''}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        {caseHistory ? (
+          <div className="mt-2 rounded-md border border-line-divider p-3 text-label">
+            <div className={caseHistory.code === 'HAS_CASE' ? 'text-foreground' : 'text-muted-foreground'}>
+              {caseHistory.ok ? caseHistory.message : `查询未完成：${caseHistory.message}`}
+            </div>
+            {caseHistory.cases.length > 0 ? (
+              <div className="mt-1 text-muted-foreground">
+                办件明细：
+                {caseHistory.cases
+                  .slice(0, 5)
+                  .map(
+                    (item) =>
+                      `${item.itemName}（流水号 ${item.serialNo}，${item.statusLabel}${
+                        item.startedAt ? `，开始 ${item.startedAt}` : ''
+                      }）`,
+                  )
+                  .join('；')}
+                {caseHistory.total > 5 ? ' 等' : ''}
               </div>
             ) : null}
           </div>

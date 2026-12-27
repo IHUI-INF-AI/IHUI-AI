@@ -70,6 +70,7 @@ import {
 import { openOfficialLoginPage } from '../services/official-channel/official-login-open.js'
 import { precheckHrssUnemploymentBenefit } from '../services/official-channel/hrss-unemployment-precheck.js'
 import { fetchHrssUnemploymentRecords } from '../services/official-channel/hrss-unemployment-records.js'
+import { fetchHrssPersonalCaseHistory } from '../services/official-channel/hrss-personal-case-history.js'
 import {
   addOfficialJobMaterial,
   EVIDENCE_NOT_FOUND_CODE,
@@ -902,6 +903,18 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
     },
     async (_request, reply) => {
       const result = await fetchHrssUnemploymentRecords()
+      reply.send(success(result))
+    },
+  )
+
+  server.get(
+    '/unit/official/unemployment/progress',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '本人人社个人办件进度查询（只读）' }),
+    },
+    async (_request, reply) => {
+      const result = await fetchHrssPersonalCaseHistory('失业')
       reply.send(success(result))
     },
   )
