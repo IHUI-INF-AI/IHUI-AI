@@ -303,18 +303,20 @@ export function ReplyAnnotationLayer({
                     <span className="min-w-0 flex-1 break-words text-foreground/80">
                       {ann.comment}
                     </span>
-                    <TapTarget
+                    <Button
+                      variant="bare"
+                      size="icon-3xs"
                       type="button"
                       onClick={() => {
                         setEditingId(ann.id)
                         setEditDraft(ann.comment)
                       }}
                       aria-label={t('edit')}
-                      className="shrink-0 rounded-md p-0.5 text-muted-foreground/50 transition-colors hover:bg-primary/10 hover:text-primary"
+                      className="shrink-0 text-muted-foreground/50 transition-colors hover:bg-primary/10 hover:text-primary"
                       data-testid={`annotation-edit-${ann.id}`}
                     >
                       <Pencil className="h-2.5 w-2.5" />
-                    </TapTarget>
+                    </Button>
                     <IconDeleteButton
                       as="tap"
                       type="button"

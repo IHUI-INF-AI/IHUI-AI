@@ -109,18 +109,18 @@ export function TopicsTable({
           cls: 'bg-muted text-muted-foreground',
         }
         if (error) {
-    return (
-      <ErrorState
-        dense
-        message={t('loadFailed')}
-        hint={toUserFriendlyMessage(error)}
-        onRetry={onRetry}
-        retryLabel={t('retry')}
-      />
-    )
-  }
+          return (
+            <ErrorState
+              dense
+              message={t('loadFailed')}
+              hint={toUserFriendlyMessage(error)}
+              onRetry={onRetry}
+              retryLabel={t('retry')}
+            />
+          )
+        }
 
-  return (
+        return (
           <>
             <Badge
               variant="outline"
@@ -146,13 +146,22 @@ export function TopicsTable({
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" aria-label={t('edit')} onClick={() => onEdit(tp)}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('edit')}
+                onClick={() => onEdit(tp)}
+              >
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <RowDeleteButton aria-label={t('delete')} onClick={() => onDelete(tp.id)} disabled={deletePending} />
+                <RowDeleteButton
+                  aria-label={t('delete')}
+                  onClick={() => onDelete(tp.id)}
+                  disabled={deletePending}
+                />
               </span>
             </Tooltip>
           </div>

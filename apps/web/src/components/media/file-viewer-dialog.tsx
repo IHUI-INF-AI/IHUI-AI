@@ -604,7 +604,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                   <span className="inline-flex">
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="icon-sm"
                       disabled={!url}
                       onClick={download}
                       aria-label={t('download')}
@@ -616,7 +616,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                 <Tooltip content={expanded ? t('exitFullscreen') : t('fullscreen')}>
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon-sm"
                     onClick={() => setExpanded((v) => !v)}
                     aria-label={expanded ? t('exitFullscreen') : t('fullscreen')}
                   >

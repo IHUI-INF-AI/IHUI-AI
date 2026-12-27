@@ -129,13 +129,15 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
       {field.helpText && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
+            <Button
+              variant="icon-muted"
+              size="icon-3xs"
               type="button"
               className="text-muted-foreground hover:text-foreground"
               aria-label={t('helpAria', { field: field.label })}
             >
               <Info className="h-3 w-3" />
-            </button>
+            </Button>
           </TooltipTrigger>
           <TooltipContent side="right" className="max-w-xs">
             {field.helpText}

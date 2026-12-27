@@ -4,7 +4,7 @@
 
 'use client'
 
-
+import { Button } from '@ihui/ui-react'
 import { ExternalLink } from '@/components/icons/lucide-safe'
 import { getCanvasNodeSpec, type CanvasNode } from '@ihui/shared/canvas'
 
@@ -70,15 +70,17 @@ export function CanvasSurfaceNodeBody({ node, live = true }: { node: CanvasNode;
         <span className="min-w-0 flex-1 truncate text-size-caption text-muted-foreground">
           {route || label}
         </span>
-        <a
-          href={path}
-          target="_blank"
-          rel="noreferrer"
+        <Button
+          asChild
+          variant="icon-muted"
+          size="icon-3xs"
           aria-label={`新窗口打开${label}`}
-          className="nodrag nopan inline-flex shrink-0 items-center text-muted-foreground hover:text-foreground"
+          className="nodrag nopan [&_svg]:size-3"
         >
-          <ExternalLink className="h-3 w-3" />
-        </a>
+          <a href={path} target="_blank" rel="noreferrer">
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        </Button>
       </div>
       <iframe
         data-testid={`canvas-surface-iframe-${node.id}`}

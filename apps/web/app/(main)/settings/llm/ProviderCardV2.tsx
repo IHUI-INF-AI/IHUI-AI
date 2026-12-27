@@ -389,8 +389,8 @@ export function ProviderCardV2({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
-                    className="h-4 w-4 p-0 text-muted-foreground"
+                    size="icon-3xs"
+                    className="text-muted-foreground [&_svg]:size-3"
                     onClick={() => void refetchBalance()}
                     disabled={balanceFetching}
                     aria-label={t('refreshBalance')}

@@ -3503,7 +3503,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             disabled={loading || saving || !!loadError}
             className="gap-1.5"
           >
-            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+            {saving ? (
+              <Loading iconOnly size="md" className="h-4 w-4" />
+            ) : (
+              <Save className="h-4 w-4" />
+            )}
             {saving ? t('generating') : saveLabel(ext, t)}
           </Button>
         </div>
@@ -3573,6 +3577,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 )}
                 {sheetsSupported ? (
                   <Button
+                    size="icon-3xs"
                     type="button"
                     variant="bare"
                     data-testid="xlsx-edit-sheet-hide"
@@ -3590,13 +3595,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                       event.stopPropagation()
                       toggleSheetHidden(sheet.id)
                     }}
-                    className="h-auto w-auto rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3"
+                    className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3"
                   >
                     {sheet.hidden ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                   </Button>
                 ) : null}
                 {sheetsSupported ? (
                   <Button
+                    size="icon-3xs"
                     type="button"
                     variant="bare"
                     data-testid="xlsx-edit-sheet-move-left"
@@ -3606,13 +3612,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                       event.stopPropagation()
                       moveSheet(sheet.id, -1)
                     }}
-                    className="h-auto w-auto rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 disabled:pointer-events-auto [&_svg]:size-3"
+                    className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 disabled:pointer-events-auto [&_svg]:size-3"
                   >
                     <ChevronLeft className="h-3 w-3" />
                   </Button>
                 ) : null}
                 {sheetsSupported ? (
                   <Button
+                    size="icon-3xs"
                     type="button"
                     variant="bare"
                     data-testid="xlsx-edit-sheet-move-right"
@@ -3622,13 +3629,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                       event.stopPropagation()
                       moveSheet(sheet.id, 1)
                     }}
-                    className="h-auto w-auto rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 disabled:pointer-events-auto [&_svg]:size-3"
+                    className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 disabled:pointer-events-auto [&_svg]:size-3"
                   >
                     <ChevronRight className="h-3 w-3" />
                   </Button>
                 ) : null}
                 {sheetsSupported ? (
                   <Button
+                    size="icon-3xs"
                     type="button"
                     variant="bare"
                     data-testid="xlsx-edit-sheet-duplicate"
@@ -3637,13 +3645,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                       event.stopPropagation()
                       duplicateSheet(sheet.id)
                     }}
-                    className="h-auto w-auto rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3"
+                    className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3"
                   >
                     <Copy className="h-3 w-3" />
                   </Button>
                 ) : null}
                 {sheetsSupported && workbookState.sheets.length > 1 ? (
                   <Button
+                    size="icon-3xs"
                     type="button"
                     variant="bare"
                     aria-label={t('deleteSheetAria', { name: sheet.name })}
@@ -3651,7 +3660,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                       event.stopPropagation()
                       deleteSheet(sheet.id)
                     }}
-                    className="h-auto w-auto rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-destructive [&_svg]:size-3"
+                    className="shrink-0 text-muted-foreground hover:bg-muted hover:text-destructive [&_svg]:size-3"
                   >
                     <X className="h-3 w-3" />
                   </Button>
@@ -5096,6 +5105,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                           <span>{xlsxColumnRef((activeSheet?.startCol ?? 0) + col)}</span>
                           {autoFilterActive ? (
                             <Button
+                              size="icon-3xs"
                               type="button"
                               variant="bare"
                               aria-label={t('filterColAria', { index: col + 1 })}
@@ -5107,7 +5117,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                                 openFilterPopover(col)
                               }}
                               className={cn(
-                                'inline-flex h-4 w-4 items-center justify-center rounded p-0 text-muted-foreground hover:bg-background hover:text-foreground [&_svg]:size-3',
+                                'shrink-0 text-muted-foreground hover:bg-background hover:text-foreground [&_svg]:size-3',
                                 filterColumns[col] && 'bg-primary/15 text-foreground',
                               )}
                             >

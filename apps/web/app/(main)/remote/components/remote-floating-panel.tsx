@@ -7,6 +7,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Activity, MonitorPlay, MousePointerClick, SlidersHorizontal, X } from 'lucide-react'
@@ -160,14 +161,16 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
                 {latency !== null ? ` · ${t('latencyValue', { latency })}` : ''}
               </div>
             </div>
-            <button
+            <Button
+              variant="bare"
+              size="icon-xl"
               type="button"
               aria-label={t('collapsePanelShort')}
               onClick={() => onPanelOpenChange(false)}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
+              className="flex shrink-0 text-white/60 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
 
           <div className="mx-3 grid shrink-0 grid-cols-4 gap-1 rounded-xl bg-white/[0.06] p-1">
@@ -205,3 +208,4 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

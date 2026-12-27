@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Folder, FolderOpen, ChevronRight } from 'lucide-react'
@@ -64,10 +65,12 @@ function FolderTreeItem({
         style={{ paddingLeft: `${depth * 16 + 4}px` }}
       >
         {hasChildren ? (
-          <button
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             onClick={handleToggle}
-            className="flex h-4 w-4 shrink-0 items-center justify-center"
+            className="flex shrink-0"
             aria-label={expanded ? tA11y('collapse') : tA11y('expand')}
           >
             <ChevronRight
@@ -76,7 +79,7 @@ function FolderTreeItem({
                 expanded && 'rotate-90',
               )}
             />
-          </button>
+          </Button>
         ) : (
           <span className="h-4 w-4 shrink-0" />
         )}

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
@@ -16,13 +17,11 @@ export default function SpecTemplatesPage() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
       <div className="flex items-center gap-3">
-        <Link
-          href="/spec"
-          aria-label="返回 Spec 列表"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Link>
+        <Button asChild variant="icon-muted" size="icon-sm" aria-label="返回 Spec 列表">
+          <Link href="/spec">
+            <ArrowLeft />
+          </Link>
+        </Button>
         <div>
           <h1 className="page-title">规格模板</h1>
           <p className="mt-0.5 text-body text-muted-foreground">选择模板快速生成对应规格文档</p>

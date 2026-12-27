@@ -216,7 +216,9 @@ export default function ConversationsPage() {
                 return (
                   <div key={c.id} className="rounded-lg bg-card p-3">
                     <div className="flex items-center gap-3">
-                      <button
+                      <Button
+                        variant="icon-muted"
+                        size="icon-3xs"
                         onClick={() => toggleExpand(c.conversationId)}
                         className="shrink-0 text-muted-foreground hover:text-foreground"
                         aria-label={isExpanded ? t('collapse') : t('expand')}
@@ -226,7 +228,7 @@ export default function ConversationsPage() {
                         ) : (
                           <ChevronDown className="h-4 w-4" />
                         )}
-                      </button>
+                      </Button>
                       <div className="min-w-0 flex-1">
                         {isEditing ? (
                           <div className="flex items-center gap-2">
@@ -258,13 +260,15 @@ export default function ConversationsPage() {
                             >
                               {c.title ?? t('unnamed')}
                             </button>
-                            <button
+                            <Button
+                              variant="icon-muted"
+                              size="icon-3xs"
                               onClick={() => startEdit(c)}
                               className="shrink-0 text-muted-foreground hover:text-foreground"
                               aria-label={t('editTitle')}
                             >
                               <Pencil className="h-3 w-3" />
-                            </button>
+                            </Button>
                           </div>
                         )}
                         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">

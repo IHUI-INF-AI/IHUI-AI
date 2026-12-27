@@ -36,7 +36,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 
 import type { Phase, RemoteStats } from '../remote-shared'
 import type { SessionMenu } from './remote-session-panel'
@@ -161,7 +161,9 @@ export function RemoteHeaderBar({
           className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
         >
           {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-          <span className="max-md:hidden">{fullscreen ? t('exitFullscreen') : t('fullscreen')}</span>
+          <span className="max-md:hidden">
+            {fullscreen ? t('exitFullscreen') : t('fullscreen')}
+          </span>
         </button>
       )}
       {/* 手机没有 Win 键，这两个是远程办公最常用的窗口动作，直接给按钮 */}
@@ -185,49 +187,59 @@ export function RemoteHeaderBar({
             <Layers className="h-4 w-4" />
             <span className="max-md:hidden">{t('window')}</span>
           </button>
-          <button
+          <Button
+            variant="bare"
+            size="icon-sm"
             type="button"
             onClick={() => onSendKey('AudioVolumeDown')}
             aria-label={t('volumeDown')}
-            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:text-white max-md:hover:bg-white/10"
           >
             <Volume1 className="h-4 w-4" />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
+            size="icon-sm"
             type="button"
             onClick={() => onSendKey('AudioVolumeMute')}
             aria-label={t('mute')}
-            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:text-white max-md:hover:bg-white/10"
           >
             <VolumeX className="h-4 w-4" />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
+            size="icon-sm"
             type="button"
             onClick={() => onSendKey('AudioVolumeUp')}
             aria-label={t('volumeUp')}
-            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:text-white max-md:hover:bg-white/10"
           >
             <Volume2 className="h-4 w-4" />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
+            size="icon-sm"
             type="button"
             onClick={onTogglePrivacy}
             aria-label={privacyOn ? t('closePrivacy') : t('openPrivacy')}
             aria-pressed={privacyOn}
-            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:text-white max-md:hover:bg-white/10"
           >
             {privacyOn ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
-          </button>
+          </Button>
           {/* 自动链路没转成（或想转回来）时的手动开关：整页旋转 90 度 */}
-          <button
+          <Button
+            variant="bare"
+            size="icon-sm"
             type="button"
             onClick={onToggleRotate}
             aria-label={cssRotate ? t('restorePortrait') : t('rotateLandscape')}
             aria-pressed={cssRotate}
-            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:text-white max-md:hover:bg-white/10"
           >
             <RotateCw className="h-4 w-4" />
-          </button>
+          </Button>
         </>
       )}
       {/* 电脑端会话工具条：对齐 UU 远程 PC 顶栏按钮组，画质/文件/剪贴板/更多随手点 */}
@@ -363,7 +375,12 @@ export function RemoteHeaderBar({
             (immersive ? 'max-md:hidden' : '')
           }
         >
-          {t('statsLine', { width: stats.width, height: stats.height, fps: stats.fps, kbps: stats.kbps })}
+          {t('statsLine', {
+            width: stats.width,
+            height: stats.height,
+            fps: stats.fps,
+            kbps: stats.kbps,
+          })}
           {latency !== null ? ` · ${t('latencyValue', { latency })}` : ''}
           {' · '}
           {link === 'p2p' ? t('p2p') : t('relay')}

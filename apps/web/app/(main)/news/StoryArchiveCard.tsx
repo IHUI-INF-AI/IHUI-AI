@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { FileText, Radio } from 'lucide-react'
@@ -115,13 +116,17 @@ export function StoryArchiveCard({ entry }: { entry: NewsStoryArchiveEntry }) {
           </div>
         </div>
 
-        <Link
-          href={storyHref}
+        <Button
+          asChild
+          variant="bare"
+          size="icon-sm"
           aria-label={t('newsStories.viewTimelineAria', { title: entry.title })}
-          className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="mt-1 shrink-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          <ArrowUpRight className="h-4 w-4" aria-hidden />
-        </Link>
+          <Link href={storyHref}>
+            <ArrowUpRight aria-hidden />
+          </Link>
+        </Button>
       </div>
     </li>
   )

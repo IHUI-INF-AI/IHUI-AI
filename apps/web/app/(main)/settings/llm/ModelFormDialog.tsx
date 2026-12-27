@@ -261,8 +261,8 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
-                    className="h-6 px-1.5 text-label"
+                    size="icon-3xs"
+                    className="text-label [&_svg]:size-3"
                     onClick={copyAsJson}
                   >
                     <Copy className="h-3 w-3" />
@@ -454,7 +454,9 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
               <span className="whitespace-nowrap">{t('cancel')}</span>
             </Button>
             <Button type="submit" disabled={isPending} className="shrink-0">
-              {isPending ? <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5 shrink-0" /> : null}
+              {isPending ? (
+                <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5 shrink-0" />
+              ) : null}
               <span className="whitespace-nowrap">{isEdit ? t('save') : t('create')}</span>
             </Button>
           </DialogFooter>

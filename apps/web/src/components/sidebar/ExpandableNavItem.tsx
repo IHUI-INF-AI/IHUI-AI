@@ -7,14 +7,9 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
-import {
-  NAV_ITEM_BASE_CLASS,
-  NAV_ITEM_COLLAPSED_CLASS,
-  NAV_ITEM_EXPANDED_CLASS,
-  NAV_CHILD_CLASS,
-} from '@/lib/nav-styles'
+import { NAV_ITEM_BASE_CLASS, NAV_ITEM_EXPANDED_CLASS, NAV_CHILD_CLASS } from '@/lib/nav-styles'
 import { Dropdown } from '@/components/feedback'
-import { UnreadCountBadge } from '@ihui/ui-react'
+import { Button, UnreadCountBadge } from '@ihui/ui-react'
 import { useNavigateWithProgress, useOptimisticNavStore } from '@/stores/navigation'
 import { useNotificationStore } from '@/stores/notification'
 import type { NavItem, RegisterRef } from './types'
@@ -122,6 +117,13 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
   // label 优先级:dynamicLabel(admin 动态加载的路由名)> t(labelKey)(i18n 翻译)
   const label = item.dynamicLabel ?? t(item.labelKey)
 
+  // 二态优先级:父项自身激活(子级路由命中)用反色；仅"展开"仍用浅绿主色区分展开态；
+  // 其余为未选中 muted + hover 回升前景色。
+  const toneClassName = parentActive
+    ? 'bg-cta text-cta-foreground font-semibold'
+    : open
+      ? 'bg-primary/10 text-primary font-semibold'
+      : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground'
   const parentClassName = cn(
     // group/exp:精简高级的二级菜单指示样式(GitHub/Linear/Notion 风格)
     //   - 闭合态:与普通 NavLink 一致,前景色 70% + hover 反馈
@@ -136,14 +138,8 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
     'group/exp relative',
     NAV_ITEM_BASE_CLASS,
     ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-    // 二态优先级:父项自身激活(子级路由命中)用反色；仅"展开"仍用浅绿主色区分展开态；
-    // 其余为未选中 muted + hover 回升前景色。
-    parentActive
-      ? 'bg-cta text-cta-foreground font-semibold'
-      : open
-        ? 'bg-primary/10 text-primary font-semibold'
-        : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground',
-    collapsed ? NAV_ITEM_COLLAPSED_CLASS : NAV_ITEM_EXPANDED_CLASS,
+    toneClassName,
+    NAV_ITEM_EXPANDED_CLASS,
   )
 
   const childClassName = (active: boolean) =>
@@ -178,9 +174,7 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
           >
             <ChildIcon className="h-4 w-4 shrink-0" />
             <span className="min-w-0 truncate text-left">{childLabel}</span>
-            {badgeCount > 0 && (
-              <UnreadCountBadge count={badgeCount} className="ml-auto shrink-0" />
-            )}
+            {badgeCount > 0 && <UnreadCountBadge count={badgeCount} className="ml-auto shrink-0" />}
           </Link>
         )
       })}
@@ -202,15 +196,16 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
           },
         }))}
         trigger={
-          <button
-            type="button"
+          <Button
+            variant="bare"
+            size="icon-lg"
             data-testid={`nav-${item.labelKey}`}
             aria-label={label}
             aria-controls={listId}
-            className={parentClassName}
+            className={cn('mx-auto', toneClassName)}
           >
-            <Icon className="h-5 w-5 shrink-0" />
-          </button>
+            <Icon className="shrink-0" />
+          </Button>
         }
       />
     )

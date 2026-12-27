@@ -63,8 +63,7 @@ interface MasterProjectBrief {
 const SHELL = 'fixed inset-0 z-modal flex items-center justify-center bg-black/25 p-4'
 const PANEL =
   'flex max-h-[86vh] w-full max-w-[560px] flex-col rounded-xl bg-master-canvas p-3 shadow-elevation-lg'
-const CLOSE =
-  'flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft'
+const CLOSE = 'text-master-ink-muted hover:bg-master-soft'
 const SOFT_BLOCK = 'rounded-lg bg-master-soft px-3 py-2.5 text-size-label leading-5'
 
 function readSavedPath(): string {
@@ -192,14 +191,16 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
       <div ref={panelRef} className={PANEL} onClick={(event) => event.stopPropagation()}>
         <div className="mb-2 flex items-center justify-between">
           <span className="text-sm font-medium text-master-ink">{t('projectTitle')}</span>
-          <button
+          <Button
+            variant="bare"
+            size="icon-2xs"
             type="button"
             onClick={onClose}
             aria-label={t('projectCloseAria')}
             className={CLOSE}
           >
             <X className="h-4 w-4" aria-hidden />
-          </button>
+          </Button>
         </div>
 
         {guest ? (

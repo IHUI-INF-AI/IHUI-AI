@@ -7,7 +7,7 @@ import { Tooltip } from '@/components/feedback'
 import type { TerminalDiagnoseResponse } from '@ihui/types'
 import { Stethoscope, RefreshCw, X } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 interface AiDiagnoseOverlayProps {
   loading: boolean
@@ -38,14 +38,16 @@ export function AiDiagnoseOverlay({
           </span>
         </div>
         <Tooltip content={t('terminalPanel.close')}>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
-            className="flex h-4 w-4 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={onClose}
             aria-label={t('terminalPanel.close')}
           >
             <X className="h-3 w-3" />
-          </TapTarget>
+          </Button>
         </Tooltip>
       </div>
       <div className="max-h-72 overflow-y-auto px-2.5 py-2 text-label">

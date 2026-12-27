@@ -375,14 +375,16 @@ export function GenAppWorkspaceHost() {
                     </span>
                   )}
                 </button>
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   type="button"
                   aria-label={t('closeTab')}
                   onClick={() => closeTabAndNavigate(tab.key)}
-                  className="rounded p-0.5 opacity-40 hover:bg-slate-200 hover:opacity-100"
+                  className="opacity-40 hover:bg-slate-200 hover:opacity-100"
                 >
                   <X className="h-3 w-3" />
-                </TapTarget>
+                </Button>
               </div>
             )
           })}

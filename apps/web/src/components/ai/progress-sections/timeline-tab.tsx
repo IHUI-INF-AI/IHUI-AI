@@ -15,7 +15,7 @@ import {
   TriangleAlert,
   Clock,
 } from 'lucide-react'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
@@ -425,12 +425,14 @@ export const TimelineTab = React.memo(function TimelineTab({
           />
           {/* Phase 20 P1-3: 导出 Markdown 按钮 */}
           <Tooltip content={exported ? t('copied') : t('timelineExport')}>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={onExportMarkdown}
               aria-label={exported ? t('copied') : t('timelineExport')}
               className={cn(
-                'absolute right-7 top-1/2 inline-flex h-3.5 w-3.5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-accent/40 hover:text-foreground',
+                'absolute right-7 top-1/2 -translate-y-1/2 text-muted-foreground/60 transition-colors hover:bg-accent/40 hover:text-foreground',
                 exported && 'text-emerald-500',
               )}
               data-testid="timeline-export-md"
@@ -441,7 +443,7 @@ export const TimelineTab = React.memo(function TimelineTab({
               ) : (
                 <Download className="h-2.5 w-2.5" aria-hidden />
               )}
-            </TapTarget>
+            </Button>
           </Tooltip>
         </div>
       )}

@@ -189,7 +189,7 @@ export default function AdminRelayDiscoveryPage() {
           <Tooltip content={t('approveTooltip')}>
             <span className="inline-flex">
               <Button
-                size="sm"
+                size="icon-sm"
                 variant="ghost"
                 disabled={
                   approveMutation.isPending || d.status === 'approved' || d.status === 'rejected'
@@ -203,7 +203,7 @@ export default function AdminRelayDiscoveryPage() {
           <Tooltip content={t('rejectTooltip')}>
             <span className="inline-flex">
               <Button
-                size="sm"
+                size="icon-sm"
                 variant="ghost"
                 disabled={
                   rejectMutation.isPending || d.status === 'approved' || d.status === 'rejected'
@@ -396,9 +396,7 @@ export default function AdminRelayDiscoveryPage() {
                 />
               </div>
             </div>
-            <p className="text-label text-muted-foreground">
-              {t('scanHint')}
-            </p>
+            <p className="text-label text-muted-foreground">{t('scanHint')}</p>
             <DialogFooter>
               <Button type="button" variant="tertiary" onClick={() => setScanOpen(false)}>
                 {t('cancel')}

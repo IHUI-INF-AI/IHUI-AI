@@ -1091,53 +1091,54 @@ function BusinessFunnel({
           className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           {collapsed ? t('expandModule') : t('collapseModule')}
-          <ChevronDown
-            className={cn('h-3 w-3 transition-transform', !collapsed && 'rotate-180')}
-          />
+          <ChevronDown className={cn('h-3 w-3 transition-transform', !collapsed && 'rotate-180')} />
         </Button>
       </div>
       {collapsed ? null : (
-      <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
-        {steps.map((step, idx) => (
-          <div
-            key={step.key}
-            className="relative min-w-0 overflow-hidden rounded-md bg-muted/15 px-2.5 py-1.5"
-          >
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-size-badge text-muted-foreground">
-                {idx + 1}. {step.label}
-              </span>
-              <span
-                className={cn('ml-auto text-label font-semibold tabular-nums', textTone[step.tone])}
-              >
-                {step.value}
-              </span>
-              <span className="text-size-badge text-muted-foreground">{t('unitCalls')}</span>
-            </div>
+        <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
+          {steps.map((step, idx) => (
             <div
-              className="mt-0.5 truncate text-size-badge text-muted-foreground"
-              data-tooltip={step.sub}
+              key={step.key}
+              className="relative min-w-0 overflow-hidden rounded-md bg-muted/15 px-2.5 py-1.5"
             >
-              {step.sub}
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-size-badge text-muted-foreground">
+                  {idx + 1}. {step.label}
+                </span>
+                <span
+                  className={cn(
+                    'ml-auto text-label font-semibold tabular-nums',
+                    textTone[step.tone],
+                  )}
+                >
+                  {step.value}
+                </span>
+                <span className="text-size-badge text-muted-foreground">{t('unitCalls')}</span>
+              </div>
+              <div
+                className="mt-0.5 truncate text-size-badge text-muted-foreground"
+                data-tooltip={step.sub}
+              >
+                {step.sub}
+              </div>
+              <span className="mt-1 block h-1 overflow-hidden rounded-xs bg-muted/60">
+                <span
+                  className={cn('quant-live-bar block h-full rounded-xs', barTone[step.tone])}
+                  style={{
+                    width: `${Math.min(100, step.width)}%`,
+                    animationDuration: `${2.4 + idx * 0.4}s`,
+                  }}
+                />
+              </span>
+              {idx < steps.length - 1 ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-[7px] top-1/2 z-10 hidden h-3 w-3 -translate-y-1/2 rotate-45 border-r border-t border-line-divider bg-shell-panel xl:block"
+                />
+              ) : null}
             </div>
-            <span className="mt-1 block h-1 overflow-hidden rounded-xs bg-muted/60">
-              <span
-                className={cn('quant-live-bar block h-full rounded-xs', barTone[step.tone])}
-                style={{
-                  width: `${Math.min(100, step.width)}%`,
-                  animationDuration: `${2.4 + idx * 0.4}s`,
-                }}
-              />
-            </span>
-            {idx < steps.length - 1 ? (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-[7px] top-1/2 z-10 hidden h-3 w-3 -translate-y-1/2 rotate-45 border-r border-t border-line-divider bg-shell-panel xl:block"
-              />
-            ) : null}
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
       )}
     </section>
   )
@@ -1225,7 +1226,8 @@ function TrafficScopeCompare({
                   {label}
                 </span>
                 <span className="text-size-badge tabular-nums text-muted-foreground">
-                  {t('compareCalls')} {split.calls.toLocaleString('zh-CN')} · {t('compareSuccessRate')}{' '}
+                  {t('compareCalls')} {split.calls.toLocaleString('zh-CN')} ·{' '}
+                  {t('compareSuccessRate')}{' '}
                   <span className="font-medium text-foreground">
                     {successRate === null ? '—' : fmtPct(successRate)}
                   </span>
@@ -1241,9 +1243,7 @@ function TrafficScopeCompare({
                     {fmtYuan(costCents)}
                   </span>
                 </span>
-                <span className="text-muted-foreground">
-                  {t('compareFailures')}:
-                </span>
+                <span className="text-muted-foreground">{t('compareFailures')}:</span>
                 {failures.length > 0 ? (
                   failures.map(({ key: k, label: kindLabel }) => (
                     <span
@@ -1612,20 +1612,14 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
   const internalCostCents = data?.internalCompute.costCents ?? 0
   const allCostCents = externalCostCents + internalCostCents
   const allCostedCalls =
-    (s?.costedCalls ?? 0) +
-    (s?.gatewayCostedCalls ?? 0) +
-    (data?.internalCompute.costedCalls ?? 0)
+    (s?.costedCalls ?? 0) + (s?.gatewayCostedCalls ?? 0) + (data?.internalCompute.costedCalls ?? 0)
   const allCostableCalls =
     (s?.calls ?? 0) + (s?.gatewayCalls ?? 0) + (data?.internalCompute.calls ?? 0)
   const zeroUsageCalls = data?.internalCompute.zeroUsageCalls ?? 0
 
   return (
     <div
-      style={
-        theater
-          ? { left: 'var(--work-area-left, var(--sidebar-width, 160px))' }
-          : undefined
-      }
+      style={theater ? { left: 'var(--work-area-left, var(--sidebar-width, 160px))' } : undefined}
       className={cn(
         'flex min-h-full shrink-0 flex-col',
         theater && 'fixed inset-0 z-[90] overflow-auto bg-background p-0',
@@ -1775,7 +1769,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             aria-pressed={theater}
             className="gap-1 px-1.5 text-size-caption text-muted-foreground"
           >
-            {theater ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            {theater ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" />
+            )}
             {theater ? t('theaterExit') : t('theaterEnter')}
           </Button>
           {headerExtra}
@@ -2371,6 +2369,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                   <td className="max-w-[320px] px-2 py-1.5 font-mono text-size-caption">
                                     <div className="flex min-w-0 items-center gap-1">
                                       <Button
+                                        size="icon-3xs"
                                         variant="bare"
                                         type="button"
                                         onClick={() => togglePin(rowKey)}
@@ -2384,7 +2383,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                           isPinned ? t('pinRemoveTitle') : t('pinAddTitle')
                                         }
                                         className={cn(
-                                          'shrink-0 rounded-md p-0.5 transition-colors hover:bg-muted',
+                                          'shrink-0 transition-colors hover:bg-muted',
                                           isPinned
                                             ? 'text-warning-text'
                                             : 'text-muted-foreground/50 hover:text-foreground',

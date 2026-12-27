@@ -45,9 +45,15 @@ export function TagInput({ tags, value, onChange, onAdd, onRemove }: Props) {
               className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary"
             >
               {tag}
-              <button type="button" aria-label={t('removeTagAria', { tag })} onClick={() => onRemove(tag)}>
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
+                type="button"
+                aria-label={t('removeTagAria', { tag })}
+                onClick={() => onRemove(tag)}
+              >
                 <X className="h-3 w-3" />
-              </button>
+              </Button>
             </span>
           ))}
         </div>

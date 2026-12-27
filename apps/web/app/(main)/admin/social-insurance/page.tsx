@@ -416,15 +416,29 @@ export default function SocialInsurancePage() {
 
   const paymentColumns: Column<Payment>[] = [
     { key: 'periodMonth', title: t('colMonth'), render: (p) => p.periodMonth },
-    { key: 'pensionAmount', title: t('colPension'), render: (p) => `¥ ${moneyText(p.pensionAmount)}` },
-    { key: 'medicalAmount', title: t('colMedical'), render: (p) => `¥ ${moneyText(p.medicalAmount)}` },
+    {
+      key: 'pensionAmount',
+      title: t('colPension'),
+      render: (p) => `¥ ${moneyText(p.pensionAmount)}`,
+    },
+    {
+      key: 'medicalAmount',
+      title: t('colMedical'),
+      render: (p) => `¥ ${moneyText(p.medicalAmount)}`,
+    },
     { key: 'totalAmount', title: t('colTotal'), render: (p) => `¥ ${moneyText(p.totalAmount)}` },
     {
       key: 'status',
       title: t('colStatus'),
       render: (p) => (
         <Badge
-          status={p.note?.startsWith('官方欠费：') ? t('arrearLabel') : (p.status in STATUS_KEY ? t(STATUS_KEY[p.status]) : p.status)}
+          status={
+            p.note?.startsWith('官方欠费：')
+              ? t('arrearLabel')
+              : p.status in STATUS_KEY
+                ? t(STATUS_KEY[p.status])
+                : p.status
+          }
         />
       ),
     },
@@ -451,10 +465,7 @@ export default function SocialInsurancePage() {
   ]
 
   return (
-    <FeaturePageShell
-      title={t('title')}
-      description={t('description')}
-    >
+    <FeaturePageShell title={t('title')} description={t('description')}>
       <HasPermi
         code={PERM}
         fallback={
@@ -510,7 +521,9 @@ export default function SocialInsurancePage() {
                     {t('missingMonthsCount', { count: summary?.missingMonths.length ?? 0 })}
                   </p>
                   <p className="truncate text-label text-muted-foreground">
-                    {summary?.missingMonths.length ? summary.missingMonths.join('、') : t('noMissing')}
+                    {summary?.missingMonths.length
+                      ? summary.missingMonths.join('、')
+                      : t('noMissing')}
                   </p>
                 </Card>
                 <Card
@@ -518,7 +531,7 @@ export default function SocialInsurancePage() {
                   actions={
                     <Button
                       aria-label={t('refreshUnitRate')}
-                      size="sm"
+                      size="icon-sm"
                       variant="ghost"
                       onClick={() => void load()}
                       disabled={loading}
@@ -607,8 +620,12 @@ export default function SocialInsurancePage() {
                         <span className="font-medium">
                           {item.periodMonth} {item.label}
                         </span>
-                        {item.amount ? t('arrearsItemAmount', { amount: moneyText(String(item.amount)) }) : ''}
-                        <span className="text-muted-foreground">{t('guidanceText', { guidance: item.guidance })}</span>
+                        {item.amount
+                          ? t('arrearsItemAmount', { amount: moneyText(String(item.amount)) })
+                          : ''}
+                        <span className="text-muted-foreground">
+                          {t('guidanceText', { guidance: item.guidance })}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -898,9 +915,7 @@ export default function SocialInsurancePage() {
                 </div>
               </Card>
 
-              <p className="text-label text-muted-foreground">
-                {t('footer')}
-              </p>
+              <p className="text-label text-muted-foreground">{t('footer')}</p>
             </>
           )}
         </div>

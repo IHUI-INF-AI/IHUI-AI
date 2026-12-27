@@ -4,6 +4,7 @@
 
 'use client'
 // 2026-09-10 0-6 组件拆分:断点列表从 debug-panel.tsx 抽出(自订阅 debug store)
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { useDebugStore } from '@/stores/debug'
 import { Circle, CircleDot } from 'lucide-react'
@@ -31,7 +32,9 @@ export function BreakpointSection() {
           key={b.id}
           className="group flex items-center gap-1.5 px-2 py-0.5 text-label hover:bg-muted/30"
         >
-          <button
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             onClick={() => toggleBreakpoint(b.id)}
             className="text-muted-foreground"
             aria-label={t('debug.toggle')}
@@ -41,7 +44,7 @@ export function BreakpointSection() {
             ) : (
               <Circle className="h-3 w-3" />
             )}
-          </button>
+          </Button>
           <span className={cn('truncate', !b.enabled && 'text-muted-foreground line-through')}>
             {b.file}:{b.line}
           </span>

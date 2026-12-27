@@ -32,7 +32,7 @@ import { useFloatingPanelTracking } from '@/hooks/use-floating-panel-tracking'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 
 // 子面板只在用户切到对应模式时加载，避免把技能库/录音整套低频 UI 塞进首屏主包。
 const SkillLibrary = dynamic(
@@ -241,7 +241,9 @@ export function AddMenuPopover(props: {
   return (
     <div className="flex min-w-0">
       <Tooltip content={t('addMenuLabel')}>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-sm"
           ref={triggerRef}
           type="button"
           aria-label={t('addMenuLabel')}
@@ -259,14 +261,14 @@ export function AddMenuPopover(props: {
           className={cn(
             // 第三轮(2026-11-04):底栏只保留 [+ / 模型 / 发送],+ 收敛为纯图标 32px,
             // 与同排图标按钮同规格;菜单语义由 aria-label / Tooltip 承载。
-            'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md px-0 leading-none',
+            'shrink-0 leading-none',
             'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
             'disabled:cursor-not-allowed disabled:opacity-50',
             'hover:-translate-y-px',
           )}
         >
           <Plus className="h-4 w-4 shrink-0" />
-        </TapTarget>
+        </Button>
       </Tooltip>
       {open &&
         createPortal(

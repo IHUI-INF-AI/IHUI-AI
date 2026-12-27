@@ -162,7 +162,7 @@ export default function SubagentsListPage() {
                     <Button
                       aria-label="查看派单详情"
                       variant="ghost"
-                      size="sm"
+                      size="icon-sm"
                       className="shrink-0"
                       onClick={() => router.push(`/subagents/detail?id=${d.id}`)}
                     >

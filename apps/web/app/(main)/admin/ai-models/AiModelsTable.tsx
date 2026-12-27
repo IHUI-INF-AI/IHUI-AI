@@ -243,7 +243,10 @@ export function AiModelsTable({
           </div>
           {governance?.byConfig[String(item.id)] && (
             <div className="mt-0.5 font-sans text-size-badge text-muted-foreground">
-              {t('table.providerModels', { models: governance.byConfig[String(item.id)]!.modelCount, publicModels: governance.byConfig[String(item.id)]!.publicModelCount })}
+              {t('table.providerModels', {
+                models: governance.byConfig[String(item.id)]!.modelCount,
+                publicModels: governance.byConfig[String(item.id)]!.publicModelCount,
+              })}
             </div>
           )}
         </>
@@ -316,8 +319,12 @@ export function AiModelsTable({
           <Tooltip
             content={[
               item.lastTestError ||
-                (item.lastTestStatus === 'success' ? t('table.connected') : t('table.connectFailed')),
-              item.lastTestedAt ? t('table.lastTestedAt', { time: formatDate(new Date(item.lastTestedAt)) }) : null,
+                (item.lastTestStatus === 'success'
+                  ? t('table.connected')
+                  : t('table.connectFailed')),
+              item.lastTestedAt
+                ? t('table.lastTestedAt', { time: formatDate(new Date(item.lastTestedAt)) })
+                : null,
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -347,7 +354,7 @@ export function AiModelsTable({
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon-sm"
                 onClick={() => onInspect(item.id)}
                 aria-label={t('table.telemetry')}
               >
@@ -359,7 +366,7 @@ export function AiModelsTable({
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon-sm"
                 onClick={() => onTest(item.id)}
                 disabled={testPending}
               >
@@ -368,7 +375,7 @@ export function AiModelsTable({
             </span>
           </Tooltip>
           <Tooltip content={t('table.edit')}>
-            <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
+            <Button variant="ghost" size="icon-sm" onClick={() => onEdit(item)}>
               <Pencil className="h-3.5 w-3.5" />
             </Button>
           </Tooltip>

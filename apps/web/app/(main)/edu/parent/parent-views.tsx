@@ -22,11 +22,7 @@ import {
   Wallet,
 } from 'lucide-react'
 
-import {
-  eduParentChildBills,
-  eduParentChildMeals,
-  eduParentChildSchedule,
-} from '@ihui/api-client'
+import { eduParentChildBills, eduParentChildMeals, eduParentChildSchedule } from '@ihui/api-client'
 import { CHART_BLUE } from '@ihui/design-tokens'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -70,10 +66,10 @@ const StudyPlansView = dynamic(
   () => import('./parent-learning-views').then((m) => m.StudyPlansView),
   { ssr: false, loading: () => <div className="min-h-32" aria-busy="true" /> },
 )
-const GradesView = dynamic(
-  () => import('./parent-learning-views').then((m) => m.GradesView),
-  { ssr: false, loading: () => <div className="min-h-32" aria-busy="true" /> },
-)
+const GradesView = dynamic(() => import('./parent-learning-views').then((m) => m.GradesView), {
+  ssr: false,
+  loading: () => <div className="min-h-32" aria-busy="true" />,
+})
 const AttendanceView = dynamic(
   () => import('./parent-learning-views').then((m) => m.AttendanceView),
   { ssr: false, loading: () => <div className="min-h-32" aria-busy="true" /> },

@@ -218,7 +218,7 @@ export function AiModelsTelemetry({
             )}
             <Button
               variant="ghost"
-              size="xs"
+              size="icon-2xs"
               onClick={onRefresh}
               disabled={isFetching}
               aria-label={t('telemetry.refresh')}

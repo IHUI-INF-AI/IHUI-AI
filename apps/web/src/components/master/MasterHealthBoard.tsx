@@ -92,23 +92,23 @@ export function MasterHealthBoard({
               {t('refresh')}
             </Button>
           )}
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-2xs"
             type="button"
             onClick={onClose}
             aria-label={t('closeAria')}
-            className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
+            className="flex text-master-ink-muted hover:bg-master-soft"
           >
             <X className="h-4 w-4" aria-hidden />
-          </TapTarget>
+          </Button>
         </div>
       </div>
 
       {guest ? (
         <div className="min-h-0 flex-1 px-3 pb-3">
           <div className="mt-2 rounded-lg bg-master-soft px-3 py-2.5">
-            <p className="text-size-label leading-5 text-master-ink-muted">
-              {t('guestHint')}
-            </p>
+            <p className="text-size-label leading-5 text-master-ink-muted">{t('guestHint')}</p>
             <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2 gap-1">
               <LogIn className="h-3 w-3" aria-hidden />
               {t('loginToView')}
@@ -217,9 +217,7 @@ export function MasterHealthBoard({
             <Button
               variant="ghost"
               size="xs"
-              onClick={() =>
-                askMaster(t('askMasterPrompt'))
-              }
+              onClick={() => askMaster(t('askMasterPrompt'))}
               className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
             >
               <span className="inline-flex items-center gap-1.5">

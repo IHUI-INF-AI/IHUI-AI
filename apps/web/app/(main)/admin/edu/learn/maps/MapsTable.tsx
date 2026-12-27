@@ -105,7 +105,7 @@ export function MapsTable({
             <Tooltip content={t('edit')}>
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon-sm"
                 onClick={() => onEdit(m)}
                 aria-label={`${t('edit')}：${m.title}`}
               >

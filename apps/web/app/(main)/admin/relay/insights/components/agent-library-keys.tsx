@@ -41,9 +41,7 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
         body: JSON.stringify({ on }),
       }),
     onSuccess: (_d, on) => {
-      toast.success(
-        on ? t('hubOn') : t('hubOff'),
-      )
+      toast.success(on ? t('hubOn') : t('hubOff'))
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
     onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('toggleFailed')),
@@ -102,7 +100,8 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
             </h3>
             <p className="text-label text-muted-foreground">
               {t('hubDescA')}
-              <code className="mx-1">server__tool</code>{t('hubDescB')}
+              <code className="mx-1">server__tool</code>
+              {t('hubDescB')}
             </p>
           </div>
           <Switch
@@ -114,8 +113,11 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
         </div>
         {status.mcpHub === true && (
           <p className="text-label text-muted-foreground">
-            {t('hubEntryA')}<code>{(status.hubBaseUrl || 'http://127.0.0.1:8802') + '/mcp/magpie/hub'}</code>
-            {t('hubEntryB')}<code>/mcp/magpie/hub/&lt;agent&gt;</code>{t('hubEntryC')}
+            {t('hubEntryA')}
+            <code>{(status.hubBaseUrl || 'http://127.0.0.1:8802') + '/mcp/magpie/hub'}</code>
+            {t('hubEntryB')}
+            <code>/mcp/magpie/hub/&lt;agent&gt;</code>
+            {t('hubEntryC')}
           </p>
         )}
       </div>
@@ -125,8 +127,8 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
           <div>
             <h3 className="text-body font-medium">{t('noTrackTitle')}</h3>
             <p className="text-label text-muted-foreground">
-              {t('noTrackA')}<code>DO_NOT_TRACK=1</code>{' '}
-              {t('noTrackB')}
+              {t('noTrackA')}
+              <code>DO_NOT_TRACK=1</code> {t('noTrackB')}
             </p>
           </div>
           <Switch
@@ -147,7 +149,8 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
             {t('keyTitle')}
           </h3>
           <p className="text-label text-muted-foreground">
-            {t('keyDescA')}<code>/v1/magpie/admin/library/*</code>
+            {t('keyDescA')}
+            <code>/v1/magpie/admin/library/*</code>
             {t('keyDescB')}
           </p>
         </div>
@@ -187,9 +190,7 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
             className="space-y-1 rounded-md bg-background p-2"
             data-testid="agent-library-new-key"
           >
-            <p className="text-label font-medium text-amber-600">
-              {t('newKeyWarn')}
-            </p>
+            <p className="text-label font-medium text-amber-600">{t('newKeyWarn')}</p>
             <code className="block break-all text-label">{createdKey}</code>
           </div>
         )}
@@ -207,12 +208,14 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
                 <div className="text-label">
                   <span className="font-medium">{k.label || t('noLabel')}</span>
                   <span className="ml-2 text-muted-foreground">
-                    {k.keyPrefix}•••• · {k.scope === 'any' ? t('scopeAnyShort') : t('scopeLocalShort')}{t('createdPrefix')}
+                    {k.keyPrefix}•••• ·{' '}
+                    {k.scope === 'any' ? t('scopeAnyShort') : t('scopeLocalShort')}
+                    {t('createdPrefix')}
                     {k.createdAt.slice(0, 19).replace('T', ' ')}
                   </span>
                 </div>
                 <Button
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
                   onClick={() => {
                     void confirmDialog({

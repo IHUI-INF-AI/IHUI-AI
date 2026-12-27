@@ -235,13 +235,15 @@ export function SourceControlPanel() {
         <span className="ml-auto flex shrink-0 items-center gap-1">
           <span className="text-green-600 dark:text-green-400">+{file.additions}</span>
           <span className="text-red-600 dark:text-red-400">-{file.deletions}</span>
-          <button
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             onClick={() => toggleStage(file, staged)}
             className="text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
             aria-label={staged ? t('sourceControl.unstage') : t('sourceControl.stage')}
           >
             {staged ? <Minus className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
-          </button>
+          </Button>
         </span>
       </div>
     )

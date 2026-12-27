@@ -44,11 +44,12 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
           {t('agentTerminal.failed')}: {error}
         </span>
         <Button
+          size="icon-3xs"
           variant="bare"
           type="button"
           onClick={refresh}
           aria-label={t('agentTerminal.refresh')}
-          className="h-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="shrink-0 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>

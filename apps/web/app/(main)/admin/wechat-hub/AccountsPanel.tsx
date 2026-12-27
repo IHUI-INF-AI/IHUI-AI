@@ -236,7 +236,7 @@ export default function AccountsPanel({
                     )}
                     {account.status === 'awaiting_scan' ? (
                       <Button
-                        size="sm"
+                        size="icon-sm"
                         variant="outline"
                         onClick={() => setQrAccountId(account.id)}
                         aria-label={t('qrAria', { label: account.label })}

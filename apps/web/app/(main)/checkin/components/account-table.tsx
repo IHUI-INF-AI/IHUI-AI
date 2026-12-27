@@ -72,7 +72,6 @@ interface AccountTableProps {
   onDelete: (account: CheckinAccount) => void
 }
 
-
 // 今日是否已签到:最近一次记录成功且发生在本地今天。今日失败不算已签,允许当天重试。
 const isCheckedInToday = (account: CheckinAccount) => {
   const last = account.last_record
@@ -431,7 +430,7 @@ export function AccountTable({
                     </Button>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="icon-sm"
                       aria-label={t('editJwt')}
                       onClick={() => onEditJwt(account)}
                     >
@@ -439,7 +438,7 @@ export function AccountTable({
                     </Button>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="icon-sm"
                       aria-label={t('editGroup')}
                       onClick={() => onEditGroup(account)}
                     >
@@ -447,7 +446,7 @@ export function AccountTable({
                     </Button>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="icon-sm"
                       aria-label={t('editDeviceMap')}
                       onClick={() => onEditDeviceMap(account)}
                     >

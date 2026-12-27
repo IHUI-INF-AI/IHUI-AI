@@ -17,6 +17,7 @@
  *   · 那里 = 传统录音转文字,把话写进输入框
  */
 
+import { Button } from '@ihui/ui-react'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { AudioLines } from 'lucide-react'
@@ -24,7 +25,6 @@ import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
-import { ICON_BUTTON_ACTION_BASE_CLASS } from '@ihui/design-tokens'
 
 // 2026-12-14 首屏瘦身：此前静态 import 传播到全局壳，把实时语音那套（对话框 +
 // 语音状态机 + WS 客户端）打成 311KB 的 chunk，首屏无条件下载——用户不点这个按钮
@@ -50,22 +50,19 @@ export function RealtimeVoiceButton({ disabled, className, paneId }: RealtimeVoi
   return (
     <>
       <Tooltip content={t('voiceRealtime')} side="top">
-        <button
+        <Button
           ref={entryRef}
+          variant="icon-muted"
+          size="icon-sm"
           type="button"
           onClick={() => setOpen(true)}
           disabled={disabled}
           aria-label={t('voiceRealtime')}
           data-testid="realtime-voice-entry"
-          className={cn(
-            ICON_BUTTON_ACTION_BASE_CLASS,
-            'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-            'disabled:cursor-not-allowed disabled:opacity-50',
-            className,
-          )}
+          className={cn('disabled:cursor-not-allowed disabled:opacity-50', className)}
         >
           <AudioLines className="h-4 w-4" />
-        </button>
+        </Button>
       </Tooltip>
       {open && (
         <RealtimeVoiceDialog

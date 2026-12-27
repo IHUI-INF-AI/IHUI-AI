@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { editIntentLineOf, type EditorEditIntentPrediction } from './use-edit-intent'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /**
  * 编辑器内的预测式编辑建议条(Trae CUE 对齐,2026-10-31)。
@@ -98,14 +98,16 @@ export function EditIntentBar({
         >
           {t('predictiveEditApplySelected')}
         </TapTarget>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           aria-label={t('cancel')}
           onClick={onDismiss}
-          className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="shrink-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <X className="size-3" aria-hidden="true" />
-        </TapTarget>
+        </Button>
       </div>
       <ul className="flex flex-col gap-0.5">
         {prediction.actions.map((action, index) => {

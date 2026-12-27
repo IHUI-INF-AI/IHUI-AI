@@ -29,7 +29,7 @@ import { useTranslations } from 'next-intl'
 import { ChevronRight, Coins, RefreshCw, Sparkles, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { MasterMonetizeArtifactStep } from './MasterMonetizeArtifactStep'
 import { MasterMonetizeDraftStep } from './MasterMonetizeDraftStep'
 import { MasterMonetizeLandingStep } from './MasterMonetizeLandingStep'
@@ -71,14 +71,16 @@ export function MasterMonetizeBoard({
             <RefreshCw className={cn('h-3 w-3', b.loading && 'animate-spin')} aria-hidden />
             {t('refresh')}
           </Button>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-2xs"
             type="button"
             onClick={onClose}
             aria-label={t('closeAria')}
-            className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
+            className="flex text-master-ink-muted hover:bg-master-soft"
           >
             <X className="h-4 w-4" aria-hidden />
-          </TapTarget>
+          </Button>
         </div>
       </div>
 
@@ -107,9 +109,7 @@ export function MasterMonetizeBoard({
           {t('boardDataNote', { note: b.artifactNote })}
         </span>
         {b.dataPartial ? (
-          <span className="text-size-badge leading-4 text-master-gold">
-            {t('boardPartial')}
-          </span>
+          <span className="text-size-badge leading-4 text-master-gold">{t('boardPartial')}</span>
         ) : null}
       </div>
 

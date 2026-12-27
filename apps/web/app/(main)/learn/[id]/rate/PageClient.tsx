@@ -154,13 +154,15 @@ export default function CourseRatePage() {
               <span className="text-body font-medium">{t('rating')}</span>
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <button
+                  <Button
+                    variant="bare"
+                    size="icon-3xs"
                     key={n}
                     type="button"
                     onClick={() => setRating(n)}
                     onMouseEnter={() => setHoverRating(n)}
                     onMouseLeave={() => setHoverRating(0)}
-                    className="p-1"
+                    className=""
                     aria-label={t('starAriaLabel', { n })}
                   >
                     <Star
@@ -170,7 +172,7 @@ export default function CourseRatePage() {
                           : 'fill-none text-muted-foreground'
                       }`}
                     />
-                  </button>
+                  </Button>
                 ))}
                 <span className="ml-2 text-body text-muted-foreground">
                   {t('ratingValue', { rating })}

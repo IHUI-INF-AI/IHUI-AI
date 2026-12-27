@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { formatNumber } from '@/lib/date-utils'
-import { Loading, TapTarget, Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import {
   PILLAR_ORDER,
   pillarStyle,
@@ -204,10 +204,12 @@ export function EventFeedTab() {
                     {relativeTime(e.ts, t)}
                   </span>
                   {e.payload !== null && e.payload !== undefined && (
-                    <TapTarget
+                    <Button
+                      variant="bare"
+                      size="icon-3xs"
                       type="button"
                       onClick={() => setExpanded((p) => ({ ...p, [id]: !p[id] }))}
-                      className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent"
+                      className="shrink-0 text-muted-foreground transition-colors hover:bg-accent"
                       aria-label={t('events.payload')}
                     >
                       {isOpen ? (
@@ -215,7 +217,7 @@ export function EventFeedTab() {
                       ) : (
                         <ChevronRight className="h-3.5 w-3.5" />
                       )}
-                    </TapTarget>
+                    </Button>
                   )}
                 </div>
                 {isOpen && e.payload !== null && e.payload !== undefined && (
@@ -600,13 +602,7 @@ export function BudgetTab() {
   )
 }
 
-function BreakdownColumn({
-  title,
-  entries,
-}: {
-  title: string
-  entries: Array<[string, number]>
-}) {
+function BreakdownColumn({ title, entries }: { title: string; entries: Array<[string, number]> }) {
   const max = Math.max(1, ...entries.map((e) => num(e[1])))
   return (
     <div className="flex flex-col gap-1.5">

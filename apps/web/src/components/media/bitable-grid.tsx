@@ -813,7 +813,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   disabled={doc.tables.length <= 1}
                   aria-label={t('bitableDeleteTable')}
                   onClick={() => patch((current) => removeBitableTable(current, table.id))}
@@ -863,7 +863,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   data-testid="bitable-duplicate-view"
                   aria-label={t('bitableDuplicateView')}
                   onClick={() => {
@@ -884,7 +884,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   data-testid="bitable-move-view-up"
                   aria-label={t('bitableMoveViewUp')}
                   disabled={activeViewIndex <= 0}
@@ -900,7 +900,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   data-testid="bitable-move-view-down"
                   aria-label={t('bitableMoveViewDown')}
                   disabled={activeViewIndex < 0 || activeViewIndex >= views.length - 1}
@@ -1000,7 +1000,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   data-testid="bitable-delete-view"
                   disabled={views.length <= 1}
                   aria-label={t('bitableDeleteView')}
@@ -1149,7 +1149,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                     <span className="inline-flex">
                       <Button
                         variant="ghost"
-                        size="sm"
+                        size="icon-sm"
                         data-testid={removeTestId}
                         aria-label={t('bitableFilterRemove')}
                         onClick={() => removeFilterRow(index)}
@@ -1231,7 +1231,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                       <span className="inline-flex">
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="icon-sm"
                           data-testid={removeTestId}
                           aria-label={t('bitableSortRemove')}
                           onClick={() =>
@@ -2031,11 +2031,10 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                       {editable ? (
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="icon-3xs"
                           data-testid="bitable-dashboard-remove"
                           aria-label={`${t('bitableDashboardDelete')} ${dashboardWidgetTitle(widget)}`}
                           onClick={() => removeDashboardWidget(widget.id)}
-                          className="h-6 px-1.5"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -2245,14 +2244,13 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                               <span className="inline-flex">
                                 <Button
                                   variant="ghost"
-                                  size="sm"
+                                  size="icon-3xs"
                                   aria-label={`${t('bitableDeleteRecord')} ${title || record.id}`}
                                   onClick={() =>
                                     patch((current) =>
                                       removeBitableRecord(current, table.id, record.id),
                                     )
                                   }
-                                  className="h-6 px-1.5"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </Button>
@@ -2332,7 +2330,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                             <span className="inline-flex shrink-0">
                               <Button
                                 variant="ghost"
-                                size="xs"
+                                size="icon-2xs"
                                 disabled={table.fields.length <= 1}
                                 aria-label={`${t('bitableDeleteField')} ${field.name}`}
                                 onClick={() =>
@@ -2340,7 +2338,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                                     removeBitableField(current, table.id, field.id),
                                   )
                                 }
-                                className="shrink-0 px-1.5"
+                                className="shrink-0"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
@@ -2439,12 +2437,11 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                         <Tooltip content={t('bitableDeleteRecord')}>
                           <Button
                             variant="ghost"
-                            size="xs"
+                            size="icon-2xs"
                             aria-label={`${t('bitableDeleteRecord')} ${recordIndex + 1}`}
                             onClick={() =>
                               patch((current) => removeBitableRecord(current, table.id, record.id))
                             }
-                            className="px-1.5"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>

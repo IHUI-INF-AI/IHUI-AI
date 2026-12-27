@@ -124,7 +124,7 @@ export function NewsAlertRuleCard({
             <Button
               type="button"
               variant="secondary"
-              size="sm"
+              size="icon-sm"
               onClick={() => setConfirming(true)}
               disabled={busy}
               aria-label={t('deleteAria', { name: rule.name })}

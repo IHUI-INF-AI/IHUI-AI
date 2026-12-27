@@ -163,14 +163,16 @@ const CustomNavSection = React.memo(function CustomNavSection({
     return (
       <div className="pt-2">
         <Tooltip content={t('customAddTitle')} side="right">
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-lg"
             onClick={openDialog}
             aria-label={t('customAddTitle')}
             data-testid="nav-custom-add"
-            className="mx-auto flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-item-hover-bg hover:text-foreground"
+            className="mx-auto flex text-muted-foreground transition-colors hover:bg-sidebar-item-hover-bg hover:text-foreground"
           >
             <Plus className="h-5 w-5 shrink-0" />
-          </TapTarget>
+          </Button>
         </Tooltip>
         <div className="flex flex-col gap-0.5">
           {customItems.map((item) => (

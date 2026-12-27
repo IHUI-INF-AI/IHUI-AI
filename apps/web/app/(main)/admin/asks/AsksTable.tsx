@@ -154,7 +154,7 @@ export function AsksTable({
             <Tooltip content={t('edit')}>
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon-sm"
                 className="shrink-0"
                 onClick={() => onEdit(row.original)}
               >
@@ -166,7 +166,7 @@ export function AsksTable({
                 <span className="inline-flex">
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon-sm"
                     className="shrink-0"
                     onClick={() => onAudit(row.original)}
                     disabled={auditPending}

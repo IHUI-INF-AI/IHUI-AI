@@ -117,11 +117,12 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
           </div>
         </div>
         <Button
+          size="icon-2xs"
           variant="bare"
           type="button"
           aria-label={t('guideCloseAria')}
           onClick={() => setHidden(true)}
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink ${MASTER_FOCUS_RING}`}
+          className={`shrink-0 text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink ${MASTER_FOCUS_RING}`}
         >
           <X className="h-4 w-4" aria-hidden />
         </Button>

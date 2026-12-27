@@ -86,14 +86,16 @@ export function TokenListField({
               {name}
               {/* 只读态不画叉:叉号即使置灰,也会让人以为"这里能改" —— 查看模式只做展示。 */}
               {!disabled && (
-                <button
+                <Button
+                  variant="icon-muted"
+                  size="icon-3xs"
                   type="button"
                   aria-label={t('removeItem', { name })}
                   onClick={() => onChange(value.filter((item) => item !== name))}
                   className="text-master-ink-faint transition hover:text-master-red"
                 >
                   <X className="h-3 w-3" />
-                </button>
+                </Button>
               )}
             </span>
           ))}
@@ -126,11 +128,12 @@ export function TokenListField({
             ))}
           </datalist>
           <Button
+            size="icon-lg"
             variant="outline"
             type="button"
             onClick={add}
             aria-label={t('tokenAddAria', { label })}
-            className="inline-flex shrink-0 items-center rounded-md border border-line-container px-2.5 text-master-ink-muted transition hover:bg-master-soft-2"
+            className="shrink-0 text-master-ink-muted transition hover:bg-master-soft-2"
           >
             <Plus className="h-3.5 w-3.5" />
           </Button>

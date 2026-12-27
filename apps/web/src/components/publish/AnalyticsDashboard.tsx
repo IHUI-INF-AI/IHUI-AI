@@ -278,15 +278,17 @@ export function AnalyticsDashboard({
                     </div>
                   </div>
                   {item.publishedUrl ? (
-                    <a
-                      href={item.publishedUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="shrink-0 text-muted-foreground hover:text-primary"
+                    <Button
+                      asChild
+                      variant="icon-muted"
+                      size="icon-3xs"
                       aria-label={t('analytics.openItem', { title: item.title })}
+                      className="shrink-0 hover:text-primary"
                     >
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                    </a>
+                      <a href={item.publishedUrl} target="_blank" rel="noreferrer">
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                      </a>
+                    </Button>
                   ) : null}
                 </div>
               ))}

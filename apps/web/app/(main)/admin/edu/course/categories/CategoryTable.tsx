@@ -122,7 +122,7 @@ export function CategoryTable({
               <Tooltip content={t('edit')}>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => onEdit(r)}
                   aria-label={`${t('edit')}：${r.name || r.code}`}
                 >

@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RefreshCw, AlertCircle, List, Network } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, Button, TapTarget } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { formatTimeOnly } from '@/lib/date-utils'
@@ -81,34 +81,38 @@ export function AgentSwarmMonitor({
         <div className="flex items-center gap-1">
           {/* 视图切换按钮组(列表 / 拓扑,2026-07-22 立) */}
           <div className="flex items-center rounded-md border border-line-container">
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-2xs"
               type="button"
               onClick={() => setViewMode('list')}
               aria-label={tAria('listViewAriaLabel')}
               aria-pressed={viewMode === 'list'}
               className={cn(
-                'flex h-7 items-center gap-1 px-2 text-label transition-colors',
+                'flex gap-1 text-label transition-colors',
                 viewMode === 'list'
                   ? 'bg-cta text-cta-foreground'
                   : 'bg-muted text-muted-foreground hover:bg-muted/80',
               )}
             >
               <List className="h-3 w-3" />
-            </TapTarget>
-            <TapTarget
+            </Button>
+            <Button
+              variant="bare"
+              size="icon-2xs"
               type="button"
               onClick={() => setViewMode('topology')}
               aria-label={tAria('topologyViewAriaLabel')}
               aria-pressed={viewMode === 'topology'}
               className={cn(
-                'flex h-7 items-center gap-1 px-2 text-label transition-colors',
+                'flex gap-1 text-label transition-colors',
                 viewMode === 'topology'
                   ? 'bg-cta text-cta-foreground'
                   : 'bg-muted text-muted-foreground hover:bg-muted/80',
               )}
             >
               <Network className="h-3 w-3" />
-            </TapTarget>
+            </Button>
           </div>
           {swarmId && (
             <Button variant="ghost" size="sm" onClick={onRefresh} disabled={loading}>

@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { SkipForward, ChevronRight, ChevronDown } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { Loading, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
+import { Button, Loading, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -33,8 +33,16 @@ const STATUS_META: Record<
   { icon: React.ComponentType<{ className?: string }>; color: string; labelKey: string }
 > = {
   // skipped 域专属保留 SkipForward;其余 1:1 通用语义走真相源。
-  pending: { icon: semanticIconComponent('loading'), color: 'text-blue-500', labelKey: 'statusPending' },
-  success: { icon: semanticIconComponent('success'), color: 'text-green-600', labelKey: 'statusSuccess' },
+  pending: {
+    icon: semanticIconComponent('loading'),
+    color: 'text-blue-500',
+    labelKey: 'statusPending',
+  },
+  success: {
+    icon: semanticIconComponent('success'),
+    color: 'text-green-600',
+    labelKey: 'statusSuccess',
+  },
   failed: { icon: semanticIconComponent('error'), color: 'text-red-600', labelKey: 'statusFailed' },
   skipped: { icon: SkipForward, color: 'text-muted-foreground', labelKey: 'statusSkipped' },
 }
@@ -63,13 +71,15 @@ function TreeRow({
       <div className="flex items-center gap-1 px-1 py-0.5 font-mono text-label hover:bg-muted/40 rounded-md">
         <span className="select-none whitespace-pre text-muted-foreground">{prefix + branch}</span>
         {hasChildren ? (
-          <button
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             onClick={() => setExpanded(!expanded)}
             className="shrink-0 text-muted-foreground hover:text-foreground"
             aria-label={expanded ? t('collapse') : t('expand')}
           >
             {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-          </button>
+          </Button>
         ) : (
           <span className="inline-block w-3 shrink-0" />
         )}

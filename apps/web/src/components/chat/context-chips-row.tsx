@@ -147,12 +147,14 @@ export function ContextChipsRow({
             </p>
           </div>
           {onClearWorkspaceContext ? (
-            <Button variant="bare"
+            <Button
+              size="icon-3xs"
+              variant="bare"
               type="button"
               onClick={onClearWorkspaceContext}
               data-testid="workspace-context-clear"
               aria-label={t('workspaceContextRemoveAria')}
-              className="h-auto gap-0 justify-start shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+              className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
             </Button>
@@ -172,12 +174,14 @@ export function ContextChipsRow({
             </p>
             <p className="truncate text-label text-muted-foreground">{quoted.content}</p>
           </div>
-          <Button variant="bare"
+          <Button
+            size="icon-3xs"
+            variant="bare"
             type="button"
             onClick={onClearQuoted}
             data-testid="quoted-reply-clear"
             aria-label={t('cancel')}
-            className="h-auto gap-0 justify-start shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+            className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
           >
             <X className="h-3.5 w-3.5" aria-hidden />
           </Button>

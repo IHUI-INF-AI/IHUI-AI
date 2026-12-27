@@ -336,6 +336,7 @@ export function WebMasterComposer({
 
         <div className="flex items-center gap-1 px-2 pb-2 pt-1">
           <Button
+            size="icon-sm"
             variant="bare"
             type="button"
             data-testid="master-composer-plus"
@@ -343,7 +344,7 @@ export function WebMasterComposer({
             aria-expanded={menuOpen}
             disabled={!hasMenu && !menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition hover:bg-muted disabled:opacity-40 ${menuOpen ? 'bg-muted text-foreground' : 'text-muted-foreground'}`}
+            className={`transition hover:bg-muted disabled:opacity-40 ${menuOpen ? 'bg-muted text-foreground' : 'text-muted-foreground'}`}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
           </Button>

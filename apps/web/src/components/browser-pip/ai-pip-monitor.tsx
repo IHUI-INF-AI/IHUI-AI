@@ -929,16 +929,18 @@ export function AiPipMonitor({
                 <span className="flex-none text-size-badge tabular-nums text-slate-500">
                   {labels.checkpointProgress(taskView.done, taskView.total)}
                 </span>
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   type="button"
                   onClick={() => setTaskExpanded(false)}
                   aria-expanded
                   aria-label={labels.collapseTask}
                   data-tooltip={labels.collapseTask}
-                  className="grid h-5 w-5 flex-none place-items-center rounded-md text-slate-400 hover:bg-white/10 hover:text-slate-200"
+                  className="flex-none text-slate-400 hover:bg-white/10 hover:text-slate-200"
                 >
                   <ChevronUp className="h-3 w-3" />
-                </TapTarget>
+                </Button>
               </div>
               {taskView.task.requirements.length > 0 && (
                 <Tooltip content={taskView.task.requirements.join(' · ')}>

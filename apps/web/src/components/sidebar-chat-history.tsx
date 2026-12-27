@@ -915,14 +915,16 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
         </TapTarget>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={(e) => e.stopPropagation()}
               disabled={busyId === item.id}
               aria-label={tc('actions.menu')}
               data-testid="conversation-more-menu"
               className={cn(
-                'absolute right-0.5 top-1.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-all',
+                'absolute right-0.5 top-1.5 flex shrink-0 transition-all',
                 'text-muted-foreground opacity-0 group-hover:opacity-100 touch-reveal',
                 'hover:bg-accent hover:text-accent-foreground',
                 'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
@@ -934,7 +936,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
               ) : (
                 <MoreVertical className="h-3 w-3" />
               )}
-            </TapTarget>
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
             <DropdownMenuItem
@@ -1207,49 +1209,55 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
               </span>
             )}
             {/* V3 #62:搜索开关(收起态放大镜,激活态 X + 高亮;展开的输入框渲染在标题行下方) */}
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               aria-label={t2('searchAriaLabel')}
               aria-expanded={searchOpen}
               data-testid="conversation-search-toggle"
               onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
               className={cn(
-                'flex h-5 w-5 items-center justify-center rounded-md transition-colors hover:bg-accent',
+                'flex transition-colors hover:bg-accent',
                 searchOpen && 'bg-muted text-primary',
               )}
             >
               {searchOpen ? <X className="h-3 w-3" /> : <Search className="h-3 w-3" />}
-            </TapTarget>
+            </Button>
             {/* V3 #62:多选态开关(与搜索开关同档 20x20)。aria-pressed 而非 aria-expanded ——
                 它开的是一条动作条而不是输入框,且再点一次是"退出并清空选中"。 */}
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               aria-label={t('selectModeAriaLabel')}
               aria-pressed={selection.selectionMode}
               data-testid="conversation-select-toggle"
               onClick={selection.toggleSelectionMode}
               className={cn(
-                'flex h-5 w-5 items-center justify-center rounded-md transition-colors hover:bg-accent',
+                'flex transition-colors hover:bg-accent',
                 selection.selectionMode && 'bg-muted text-primary',
               )}
             >
               <ListChecks className="h-3 w-3" />
-            </TapTarget>
+            </Button>
             {/* D20(G-11):文件夹筛选器(仅在已建文件夹时出现,undefined=不过滤) */}
             {orgFolders.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <TapTarget
+                  <Button
+                    variant="bare"
+                    size="icon-3xs"
                     type="button"
                     aria-label={tc('org.filterLabel')}
                     data-testid="conversation-folder-filter"
                     className={cn(
-                      'flex h-5 w-5 items-center justify-center rounded-md transition-colors hover:bg-accent',
+                      'flex transition-colors hover:bg-accent',
                       folderFilter !== undefined && 'bg-muted text-primary',
                     )}
                   >
                     <ListFilter className="h-3 w-3" />
-                  </TapTarget>
+                  </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem
@@ -1303,17 +1311,19 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
             {/* D189:排序方式切换器(置顶优先=既有默认;按时间=后端返回序) */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   type="button"
                   aria-label={t('sorting.label')}
                   data-testid="conversation-sort-toggle"
                   className={cn(
-                    'flex h-5 w-5 items-center justify-center rounded-md transition-colors hover:bg-accent',
+                    'flex transition-colors hover:bg-accent',
                     sortMode !== 'pinnedFirst' && 'bg-muted text-primary',
                   )}
                 >
                   <ArrowUpDown className="h-3 w-3" />
-                </TapTarget>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem

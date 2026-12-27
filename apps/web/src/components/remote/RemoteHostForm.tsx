@@ -65,14 +65,16 @@ export function RemoteHostForm({
           <Server className="h-4 w-4 text-muted-foreground" />
           {t('title')}
         </div>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-2xs"
           type="button"
-          className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
           onClick={onClose}
           aria-label={t('close')}
         >
           <X className="h-4 w-4" />
-        </TapTarget>
+        </Button>
       </div>
 
       <Field label={t('nameLabel')}>

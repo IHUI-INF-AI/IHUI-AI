@@ -11,7 +11,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, ChevronDown, Package } from 'lucide-react'
-import { Loading, Badge, Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Badge, Button } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer } from '@/components/common'
@@ -53,10 +53,12 @@ function TreeRow({ node, depth }: { node: ProductTreeNode; depth: number }) {
         style={{ paddingLeft: `${12 + depth * 20}px` }}
       >
         {hasChildren ? (
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="inline-flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
+            className="text-muted-foreground hover:bg-muted"
             aria-label={open ? 'collapse' : 'expand'}
           >
             {open ? (
@@ -64,7 +66,7 @@ function TreeRow({ node, depth }: { node: ProductTreeNode; depth: number }) {
             ) : (
               <ChevronRight className="h-3.5 w-3.5" />
             )}
-          </TapTarget>
+          </Button>
         ) : (
           <span className="inline-block h-5 w-5" />
         )}

@@ -24,7 +24,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Badge, Button, DataTable, type DataTableColumn, TapTarget } from '@ihui/ui-react'
+import { Badge, Button, DataTable, type DataTableColumn } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 import { cn } from '@/lib/utils'
 
@@ -101,18 +101,20 @@ function SortableUserRow({
       {...attributes}
     >
       <td className="w-8 px-1 py-2.5">
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           {...listeners}
           aria-label={t('dragToSort')}
           className={cn(
-            'flex h-6 w-4 cursor-grab items-center justify-center rounded-md text-muted-foreground/60 transition-colors',
+            'flex cursor-grab text-muted-foreground/60 transition-colors',
             'hover:bg-accent hover:text-foreground active:cursor-grabbing',
             isDragging && 'text-foreground',
           )}
         >
           <GripVertical className="h-4 w-3.5" strokeWidth={1.5} />
-        </TapTarget>
+        </Button>
       </td>
       <td className="px-4 py-2.5">
         <button className="flex items-center gap-2" onClick={() => onQuickView(user)}>
@@ -165,7 +167,7 @@ function SortableUserRow({
       <td className="px-4 py-2.5 text-right">
         <div className="flex flex-nowrap justify-end gap-0.5">
           <Button
-            size="sm"
+            size="icon-sm"
             variant="ghost"
             className="shrink-0"
             onClick={() => onDetail(user)}
@@ -174,7 +176,7 @@ function SortableUserRow({
             <Eye className="h-4 w-4 shrink-0" />
           </Button>
           <Button
-            size="sm"
+            size="icon-sm"
             variant="ghost"
             className="shrink-0"
             onClick={() => onRoleAssign(user)}
@@ -184,7 +186,7 @@ function SortableUserRow({
             <KeyRound className="h-4 w-4 shrink-0" />
           </Button>
           <Button
-            size="sm"
+            size="icon-sm"
             variant="ghost"
             className="shrink-0"
             onClick={() => onResetPassword(user)}
@@ -193,7 +195,7 @@ function SortableUserRow({
             <RotateCcw className="h-4 w-4 shrink-0" />
           </Button>
           <Button
-            size="sm"
+            size="icon-sm"
             variant="ghost"
             disabled={patchPending}
             onClick={() => onStatusToggle(user)}

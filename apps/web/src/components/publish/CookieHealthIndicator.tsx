@@ -31,7 +31,7 @@ import {
 import { Tooltip } from '@/components/feedback'
 import { TOOLTIP_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 import { useToast } from '@/hooks/use-toast'
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 
 /**
  * 展示形态:
@@ -179,12 +179,14 @@ export function CookieHealthIndicator({
       {showButton && (
         <Tooltip content={t('cookieHealth.refresh')}>
           <span className="inline-flex">
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={handleRefresh}
               disabled={refreshing}
               className={cn(
-                'inline-flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50',
+                'text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50',
                 showBadge && 'ml-1',
               )}
               aria-label={t('cookieHealth.refresh')}
@@ -194,7 +196,7 @@ export function CookieHealthIndicator({
               ) : (
                 <RefreshCw className="h-2.5 w-2.5" />
               )}
-            </TapTarget>
+            </Button>
           </span>
         </Tooltip>
       )}

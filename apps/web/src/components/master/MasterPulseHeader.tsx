@@ -179,19 +179,19 @@ export function MasterPulseHeader({
             aria-label 说全去向。 */}
         <Button
           variant="ghost"
-          size="xs"
+          size="icon-2xs"
           onClick={() => onOpenExpand?.()}
           aria-label={t('expandAria')}
-          className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <UserPlus className="h-3 w-3" aria-hidden />
         </Button>
         <Button
           variant="ghost"
-          size="xs"
+          size="icon-2xs"
           onClick={() => onOpenMonetize?.()}
           aria-label={t('monetizeAria')}
-          className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <Store className="h-3 w-3" aria-hidden />
         </Button>

@@ -30,7 +30,15 @@ const STATUS_KEY: Record<string, string> = {
   unpublished: 'status.unpublished',
 }
 
-export function ExamTable({ rows, isLoading, error, onEdit, onDelete, deletePending, onRetry }: Props) {
+export function ExamTable({
+  rows,
+  isLoading,
+  error,
+  onEdit,
+  onDelete,
+  deletePending,
+  onRetry,
+}: Props) {
   const t = useTranslations('admin.edu.exam.index')
   const columns: Column<(typeof rows)[number]>[] = [
     {
@@ -98,7 +106,7 @@ export function ExamTable({ rows, isLoading, error, onEdit, onDelete, deletePend
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('questionsTitle')}>
-              <Button asChild variant="ghost" size="sm">
+              <Button asChild variant="ghost" size="icon-sm">
                 <Link
                   href={`/admin/edu/exam/questions?paperId=${p.id}`}
                   aria-label={t('questionsTitle')}
@@ -108,13 +116,22 @@ export function ExamTable({ rows, isLoading, error, onEdit, onDelete, deletePend
               </Button>
             </Tooltip>
             <Tooltip content={t('editTitle')}>
-              <Button variant="ghost" size="sm" aria-label={t('editTitle')} onClick={() => onEdit(p)}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('editTitle')}
+                onClick={() => onEdit(p)}
+              >
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>
             <Tooltip content={t('deleteTitle')}>
               <span className="inline-flex">
-                <RowDeleteButton aria-label={t('deleteTitle')} onClick={() => onDelete(p)} disabled={deletePending} />
+                <RowDeleteButton
+                  aria-label={t('deleteTitle')}
+                  onClick={() => onDelete(p)}
+                  disabled={deletePending}
+                />
               </span>
             </Tooltip>
           </div>

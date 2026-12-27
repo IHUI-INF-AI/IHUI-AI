@@ -11,15 +11,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import {
-  ArrowLeft,
-  PlayCircle,
-  Send,
-  NotebookPen,
-  HelpCircle,
-  Check,
-  Clock,
-} from 'lucide-react'
+import { ArrowLeft, PlayCircle, Send, NotebookPen, HelpCircle, Check, Clock } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -122,7 +114,6 @@ export default function EduCourseLearnPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'course', id, 'qa'] })
     },
   })
-
 
   if (!allow)
     return (
@@ -240,7 +231,9 @@ export default function EduCourseLearnPage() {
                 {t('saveNote')}
               </Button>
               {noteMut.isError && (
-                <p className="text-label text-destructive">{toUserFriendlyMessage(noteMut.error)}</p>
+                <p className="text-label text-destructive">
+                  {toUserFriendlyMessage(noteMut.error)}
+                </p>
               )}
             </CardContent>
           </Card>
@@ -305,7 +298,7 @@ export default function EduCourseLearnPage() {
                 />
                 <Button
                   aria-label="发送提问"
-                  size="sm"
+                  size="icon-sm"
                   variant="outline"
                   disabled={!qaText.trim() || qaMut.isPending}
                   onClick={() => qaMut.mutate()}

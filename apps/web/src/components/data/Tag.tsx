@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
@@ -48,14 +49,16 @@ export function Tag({
     >
       {children}
       {closable && (
-        <button
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
           type="button"
           onClick={onClose}
           aria-label={t('closeTag')}
-          className="ml-0.5 inline-flex items-center rounded-md hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+          className="ml-0.5 hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         >
           <X className="h-3 w-3" />
-        </button>
+        </Button>
       )}
     </span>
   )

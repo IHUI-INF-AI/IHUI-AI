@@ -22,6 +22,7 @@ import {
   STREAM_FRAME_RENDER_CAP,
   useStreamInspector,
 } from '@ihui/shared/hooks'
+import { iconButtonClasses } from '@ihui/design-tokens'
 import { TapTarget, Button, NativeSelect } from '@ihui/ui-react'
 
 export function StreamInspector() {
@@ -149,7 +150,7 @@ export function StreamInspector() {
                     role="button"
                     tabIndex={0}
                     aria-label={t('copyOne')}
-                    className="ml-auto shrink-0 p-0.5 text-muted-foreground hover:text-foreground"
+                    className={`ml-auto ${iconButtonClasses('compact')}`}
                     onClick={(e) => {
                       e.stopPropagation()
                       void copyFrame(f)

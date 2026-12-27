@@ -124,7 +124,7 @@ export function CirclesTable({
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
+              <Button variant="ghost" size="icon-sm" onClick={() => onEdit(item)}>
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>
@@ -132,7 +132,7 @@ export function CirclesTable({
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => onToggle(item)}
                   disabled={togglePending}
                 >

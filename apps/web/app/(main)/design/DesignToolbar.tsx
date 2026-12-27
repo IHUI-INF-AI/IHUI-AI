@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { rnRadius } from '@ihui/design-tokens'
 
 import type { Dispatch, RefObject, SetStateAction } from 'react'
@@ -267,7 +268,9 @@ export function DesignToolbar({
             const title = device.width > 0 ? `${label} (${device.width}×${device.height})` : label
             return (
               <Tooltip key={device.id} content={title}>
-                <button
+                <Button
+                  variant="icon-muted"
+                  size="icon-3xs"
                   type="button"
                   onClick={() => onSelectDevice(device.id)}
                   aria-label={title}
@@ -287,7 +290,7 @@ export function DesignToolbar({
                   }}
                 >
                   <DeviceIcon icon={device.icon} rotate={isLandscape} />
-                </button>
+                </Button>
               </Tooltip>
             )
           })}

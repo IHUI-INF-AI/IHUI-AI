@@ -47,11 +47,11 @@ import {
   type ModalDimState,
 } from '@/lib/modal-overlay-watcher'
 import { makeWindowDragHandler } from '@/lib/window-drag'
-import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
+import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
 import { TagsView, TagsViewSearchButton, TagsViewChevronButton } from './TagsView'
 import { TopBarPinButton } from './topbar-pin-button'
 import { Tooltip } from '@/components/feedback/Tooltip'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 const TopBarPlusSearch = dynamic(() => import('./TopBarPlusSearch'), {
   ssr: false,
   loading: () => <div className="h-10 w-full" aria-hidden="true" />,
@@ -334,7 +334,9 @@ export function GlobalTopBar() {
       if (tagsRoot instanceof HTMLElement) {
         const scroller = tagsRoot.firstElementChild
         const scrollerRect =
-          scroller instanceof HTMLElement ? scroller.getBoundingClientRect() : tagsRoot.getBoundingClientRect()
+          scroller instanceof HTMLElement
+            ? scroller.getBoundingClientRect()
+            : tagsRoot.getBoundingClientRect()
         let tagRight = workAreaLeft
         tagsRoot.querySelectorAll('a').forEach((node) => {
           const r = node.getBoundingClientRect()
@@ -733,7 +735,9 @@ export function GlobalTopBar() {
             - 走 workPanel toggle / IDE setActiveTopTab / router.push 三类动作 */}
           <div ref={plusRef} className="relative h-full shrink-0">
             <Tooltip content={`${plusLabel} (${plusShortcut})`} side="bottom">
-              <button
+              <Button
+                variant="bare"
+                size="icon-lg"
                 type="button"
                 onClick={() => setPlusOpen((o) => !o)}
                 aria-label={plusLabel}
@@ -753,12 +757,11 @@ export function GlobalTopBar() {
                 //   - active 态(plusOpen)仍用 bg-accent 突出,不被 dark:bg-shell-panel 覆盖
                 className={cn(
                   TOPBAR_BTN_BASE,
-                  TOPBAR_BTN_W9,
                   plusOpen ? 'bg-accent text-foreground' : 'dark:bg-shell-panel',
                 )}
               >
                 <Plus className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             </Tooltip>
 
             {/* 2026-09-15 迁移 PortalPanel:原 plusRect 快照 + inline fixed 定位 +

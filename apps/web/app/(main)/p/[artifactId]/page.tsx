@@ -141,8 +141,7 @@ export default function ArtifactProjectPage() {
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="px-2"
+          size="icon-sm"
           onClick={() => setReloadKey((n) => n + 1)}
           aria-label="刷新页面"
         >

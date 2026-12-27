@@ -11,7 +11,16 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 import { Brain, Search, Plus, MessageSquareText } from 'lucide-react'
 
-import { Loading, Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import {
+  Loading,
+  Button,
+  Input,
+  Label,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@ihui/ui-react'
 import {
@@ -98,6 +107,7 @@ export function MemoryPanel() {
               wrapperClassName="min-w-0 flex-1"
             />
             <Button
+              size="icon-lg"
               aria-label={t('searchMemory')}
               type="submit"
               variant="outline"

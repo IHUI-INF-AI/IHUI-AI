@@ -383,14 +383,16 @@ export function DispatchForm({
                     placeholder={t('taskDescPlaceholder')}
                     className="h-6 flex-1 rounded-md border border-line-container bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
                   />
-                  <button
+                  <Button
+                    variant="bare"
+                    size="icon-3xs"
                     type="button"
                     onClick={() => removeDagNode(node.id)}
-                    className="rounded-md border border-line-container bg-background px-1 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
+                    className="border border-line-container bg-background text-size-badge text-red-500 hover:bg-red-500/10"
                     aria-label={t('dagRemoveNode')}
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -441,14 +443,16 @@ export function DispatchForm({
                     placeholder={t('conditionPlaceholder')}
                     className="h-6 flex-1 rounded-md border border-line-container bg-transparent px-1.5 font-mono text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
                   />
-                  <button
+                  <Button
+                    variant="bare"
+                    size="icon-3xs"
                     type="button"
                     onClick={() => removeDagEdge(idx)}
-                    className="rounded-md border border-line-container bg-background px-1 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
+                    className="border border-line-container bg-background text-size-badge text-red-500 hover:bg-red-500/10"
                     aria-label={t('dagRemoveEdge')}
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>

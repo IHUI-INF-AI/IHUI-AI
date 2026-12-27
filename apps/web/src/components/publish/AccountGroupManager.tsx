@@ -304,9 +304,9 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                     </Button>
                     <Button
                       aria-label={t('groupEditLabel')}
-                      size="xs"
+                      size="icon-2xs"
                       variant="ghost"
-                      className="px-2 text-label"
+                      className="text-label [&_svg]:size-3"
                       onClick={() => openEdit(g)}
                     >
                       <Pencil className="h-3 w-3" />

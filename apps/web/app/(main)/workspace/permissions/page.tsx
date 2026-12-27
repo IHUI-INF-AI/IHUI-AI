@@ -62,13 +62,11 @@ export default function WorkspacePermissionsPage() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-4xl space-y-4">
       <div className="flex items-center gap-3">
-        <Link
-          href="/workspace"
-          aria-label="返回工作区"
-          className="text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </Link>
+        <Button asChild variant="icon-muted" size="icon-sm" aria-label="返回工作区" className="">
+          <Link href="/workspace">
+            <ChevronLeft className="h-5 w-5" />
+          </Link>
+        </Button>
         <div className="flex-1 min-w-0">
           <h1 className="page-heading">{t('title')}</h1>
           <p className="page-subtitle">{t('subtitle')}</p>

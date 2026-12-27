@@ -95,14 +95,16 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
         <header className="flex shrink-0 items-center justify-between gap-3 px-5 py-4">
           <div className="flex min-w-0 items-center gap-2">
             {selected && (
-              <TapTarget
+              <Button
+                variant="bare"
+                size="icon-sm"
                 type="button"
                 onClick={() => setSelected(null)}
                 aria-label={t('backToListAria')}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
+                className="text-master-ink-muted transition hover:bg-master-soft-2"
               >
                 <ChevronLeft className="h-4 w-4" />
-              </TapTarget>
+              </Button>
             )}
             <div className="min-w-0">
               <h2 className="truncate text-size-subtitle font-semibold text-master-ink">

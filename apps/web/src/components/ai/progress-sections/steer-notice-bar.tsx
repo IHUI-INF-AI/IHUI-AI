@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import * as React from 'react'
 import { ChevronDown, ChevronUp, Zap } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -161,26 +162,30 @@ export const SteerNoticeBar = React.memo(function SteerNoticeBar({
               conversationId &&
               queuedAts.length > 1 && (
                 <span className="flex shrink-0 items-center">
-                  <button
+                  <Button
+                    variant="bare"
+                    size="icon-3xs"
                     type="button"
                     onClick={() => void handleMove(n.queuedAt as string, -1)}
                     disabled={queuedAts.indexOf(n.queuedAt) <= 0}
                     aria-label={tp('moveUp')}
-                    className="p-0.5 text-amber-600 hover:underline disabled:opacity-40"
+                    className="text-amber-600 hover:underline disabled:opacity-40"
                     data-testid={`steer-notice-moveup-${i}`}
                   >
                     <ChevronUp className="h-3 w-3" />
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="icon-3xs"
                     type="button"
                     onClick={() => void handleMove(n.queuedAt as string, 1)}
                     disabled={queuedAts.indexOf(n.queuedAt) >= queuedAts.length - 1}
                     aria-label={tp('moveDown')}
-                    className="p-0.5 text-amber-600 hover:underline disabled:opacity-40"
+                    className="text-amber-600 hover:underline disabled:opacity-40"
                     data-testid={`steer-notice-movedown-${i}`}
                   >
                     <ChevronDown className="h-3 w-3" />
-                  </button>
+                  </Button>
                 </span>
               )}
             {n.phase === 'queued' && n.queuedAt && messageId && conversationId && (

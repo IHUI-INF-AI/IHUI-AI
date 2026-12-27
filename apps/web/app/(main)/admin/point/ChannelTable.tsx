@@ -101,7 +101,7 @@ export function ChannelTable({ list, isLoading, error, deletePending, onEdit, on
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" onClick={() => onEdit(channel)}>
+              <Button variant="ghost" size="icon-sm" onClick={() => onEdit(channel)}>
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>

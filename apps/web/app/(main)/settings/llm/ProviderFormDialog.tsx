@@ -406,7 +406,7 @@ export function ProviderFormDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
+                  size="icon-sm"
                   onClick={async () => {
                     try {
                       const text = await navigator.clipboard.readText()
@@ -420,7 +420,7 @@ export function ProviderFormDialog({
                       toast.error(t('pasteFailed'))
                     }
                   }}
-                  className="shrink-0 px-2"
+                  className="shrink-0"
                 >
                   <ClipboardPaste className="h-3.5 w-3.5" />
                 </Button>
@@ -563,7 +563,9 @@ export function ProviderFormDialog({
               <span className="whitespace-nowrap">{t('cancel')}</span>
             </Button>
             <Button type="submit" disabled={isPending} className="shrink-0">
-              {isPending ? <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5 shrink-0" /> : null}
+              {isPending ? (
+                <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5 shrink-0" />
+              ) : null}
               <span className="whitespace-nowrap">
                 {isEdit ? t('save') : isPending ? t('creatingAuto') : t('createAuto')}
               </span>

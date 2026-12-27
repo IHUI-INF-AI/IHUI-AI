@@ -6,7 +6,7 @@
 import { useTranslations } from 'next-intl'
 import { History, MessageSquarePlus, Sparkles, X } from 'lucide-react'
 
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 import { AgentAvatar } from './agent-avatar'
 import { AgentChatManageMenu, type AgentChatManageItem } from './agent-chat-manage-menu'
 import { MasterButton } from './master-button'
@@ -58,36 +58,42 @@ export function AgentChatDrawerHeader({
         <Sparkles className="h-3.5 w-3.5 text-master-gold" aria-hidden />
         {t('handoff')}
       </MasterButton>
-      <TapTarget
+      <Button
+        variant="bare"
+        size="icon-sm"
         type="button"
         onClick={onToggleHistory}
         aria-label={t('historyTitle')}
         aria-expanded={historyOpen}
         aria-pressed={historyOpen}
-        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition ${
+        className={` shrink-0 transition ${
           historyOpen
             ? 'bg-master-soft-2 text-master-ink'
             : 'text-master-ink-muted hover:bg-master-soft-2'
         }`}
       >
         <History className="h-4 w-4" />
-      </TapTarget>
-      <TapTarget
+      </Button>
+      <Button
+        variant="bare"
+        size="icon-sm"
         type="button"
         onClick={onNewSession}
         aria-label={t('newChat')}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
+        className="shrink-0 text-master-ink-muted transition hover:bg-master-soft-2"
       >
         <MessageSquarePlus className="h-4 w-4" />
-      </TapTarget>
-      <TapTarget
+      </Button>
+      <Button
+        variant="bare"
+        size="icon-sm"
         type="button"
         onClick={onClose}
         aria-label={t('close')}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
+        className="shrink-0 text-master-ink-muted transition hover:bg-master-soft-2"
       >
         <X className="h-4 w-4" />
-      </TapTarget>
+      </Button>
     </header>
   )
 }

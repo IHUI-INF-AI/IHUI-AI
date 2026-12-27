@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { ACTION_BTN_CLASS } from './message-item-parts'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** 菜单图标:lucide 图标或共享 ShareGlyph 均可 */
 type MessageMoreMenuIcon = React.ComponentType<{
@@ -65,7 +65,9 @@ export function MessageMoreMenu({ label, items, testId, className }: MessageMore
   return (
     <div ref={anchorRef} className={cn('relative', className)}>
       <Tooltip content={label} side="top">
-        <button
+        <Button
+          variant="bare"
+          size="icon-2xs"
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-label={label}
@@ -74,7 +76,7 @@ export function MessageMoreMenu({ label, items, testId, className }: MessageMore
           className={cn(ACTION_BTN_CLASS, open && 'text-primary bg-muted/60')}
         >
           <MoreHorizontal className="h-4 w-4" aria-hidden />
-        </button>
+        </Button>
       </Tooltip>
       <PortalPanel
         open={open}

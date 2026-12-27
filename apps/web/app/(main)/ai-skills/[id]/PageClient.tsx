@@ -579,7 +579,9 @@ function FeedbackSection({
             <span className="text-label font-medium text-foreground">{t('feedbackRating')}</span>
             <div className="flex items-center gap-0.5">
               {[1, 2, 3, 4, 5].map((star) => (
-                <button
+                <Button
+                  variant="icon-muted"
+                  size="icon-3xs"
                   key={star}
                   type="button"
                   onClick={() => setRating(star)}
@@ -596,7 +598,7 @@ function FeedbackSection({
                         : 'text-muted-foreground/30',
                     )}
                   />
-                </button>
+                </Button>
               ))}
             </div>
           </div>

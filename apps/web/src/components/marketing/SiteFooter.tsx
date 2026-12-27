@@ -30,7 +30,7 @@ import { Tooltip } from '@/components/feedback'
 import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CHROME_CLASS } from '@ihui/ui-react/tooltip'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { toMediaImageUrl } from '@/lib/media-proxy'
-import { QrImage, TapTarget, Button } from '@ihui/ui-react'
+import { QrImage, Button } from '@ihui/ui-react'
 import {
   BUSINESS_LICENSE_PUBLIC,
   BusinessLicenseLink,
@@ -176,7 +176,8 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
   // - 微信号 QR 的"点击复制"行为提示放在 aria-label 中(屏幕阅读器可读,鼠标 hover 不再弹)
   const trigger =
     qr.action === 'copy' ? (
-      <Button variant="bare"
+      <Button
+        variant="bare"
         type="button"
         data-unified-tooltip="true"
         onClick={handleCopy}
@@ -419,25 +420,29 @@ export function SiteFooter({ className }: { className?: string }) {
                   )}
                   <code className="min-w-0 truncate font-mono">{repo.display}</code>
                   <Tooltip content={t('copyRepoUrl')}>
-                    <TapTarget
+                    <Button
+                      variant="bare"
+                      size="icon-3xs"
                       type="button"
                       onClick={() => handleCopyUrl(repo.url)}
-                      className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground"
+                      className="flex-shrink-0 transition-colors hover:bg-muted hover:text-foreground [&_svg]:size-3"
                       aria-label={t('copyRepoUrl')}
                     >
                       <Copy className="h-2.5 w-2.5" />
-                    </TapTarget>
+                    </Button>
                   </Tooltip>
                   <Tooltip content={t(repo.openKey)}>
-                    <a
-                      href={repo.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground"
+                    <Button
+                      asChild
+                      variant="bare"
+                      size="icon-3xs"
                       aria-label={t(repo.openKey)}
+                      className="flex-shrink-0 transition-colors hover:bg-muted hover:text-foreground [&_svg]:size-3"
                     >
-                      <ExternalLink className="h-2.5 w-2.5" />
-                    </a>
+                      <a href={repo.url} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    </Button>
                   </Tooltip>
                 </div>
               ))}

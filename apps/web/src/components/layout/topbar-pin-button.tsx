@@ -4,10 +4,11 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
+import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
 import { Tooltip } from '@/components/feedback'
 import { PinToggleIcon } from '@/components/common/pin-toggle-icon'
 import { useDesktop } from '@/hooks/use-desktop'
@@ -60,7 +61,9 @@ export function TopBarPinButton() {
 
   return (
     <Tooltip content={label} side="bottom">
-      <button
+      <Button
+        variant="bare"
+        size="icon-lg"
         type="button"
         data-testid="topbar-pin-button"
         onClick={() => {
@@ -73,7 +76,6 @@ export function TopBarPinButton() {
         data-state={pinned ? 'on' : 'off'}
         className={cn(
           TOPBAR_BTN_BASE,
-          TOPBAR_BTN_W9,
           // 底色必须盖掉 TOPBAR_BTN_BASE 的 bg-card（2026-11-30 用户实报"未置顶却显示激活态
           // 背景，正好反了"）。根因不是状态位，是**亮档配色**：亮档 bg-card = 纯白 #fff，
           // 压在本就是 #f5f5f5 的顶栏上就是一块比周围都亮的白片；而紧挨着的 Min/Max/Close
@@ -95,7 +97,7 @@ export function TopBarPinButton() {
             旧写法 `pinned ? PinOff : Pin` 画的是"点击动作"，而这枚按钮带高亮 + aria-pressed，
             又与 Min/Max/Close 同簇 ⇒ 用户把"划掉的图钉"读成"未置顶"，与高亮态正好相反。 */}
         <PinToggleIcon pressed={pinned} />
-      </button>
+      </Button>
     </Tooltip>
   )
 }

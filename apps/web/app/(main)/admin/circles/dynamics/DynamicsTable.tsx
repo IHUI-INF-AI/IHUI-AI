@@ -155,7 +155,7 @@ export function DynamicsTable({
                   <span className="inline-flex">
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="icon-sm"
                       onClick={() => onAudit(item, 'published')}
                       disabled={auditPending}
                       className="shrink-0 text-emerald-600 hover:text-emerald-700"
@@ -170,7 +170,7 @@ export function DynamicsTable({
                   <span className="inline-flex">
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="icon-sm"
                       onClick={() => onAudit(item, 'rejected')}
                       disabled={auditPending}
                       className="shrink-0 text-rose-600 hover:text-rose-700"
@@ -183,7 +183,7 @@ export function DynamicsTable({
               <Tooltip content={t('comments')}>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   className="shrink-0"
                   onClick={() => onComments(item)}
                 >

@@ -7,14 +7,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
-import {
-  ArrowLeft,
-  MoreHorizontal,
-  Play,
-  RefreshCw,
-  RotateCcw,
-  Square,
-} from 'lucide-react'
+import { ArrowLeft, MoreHorizontal, Play, RefreshCw, RotateCcw, Square } from 'lucide-react'
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
@@ -26,8 +19,8 @@ import { QuantBigScreen } from './big-screen'
 import { CyberSparkIcon } from './cyber-icons'
 import { SOURCE_LABELS, type PaperAccount, type PaperState } from './types'
 
-const ICON_BUTTON =
-  'flex h-7 w-7 items-center justify-center rounded-md bg-white/[0.06] text-slate-300 transition-colors hover:bg-white/[0.12] hover:text-slate-50 disabled:opacity-50'
+const ICON_BUTTON_TONE =
+  'bg-white/[0.06] text-slate-300 transition-colors hover:bg-white/[0.12] hover:text-slate-50 disabled:opacity-50'
 
 export default function PaperTradingView() {
   const toast = useToast()
@@ -219,13 +212,11 @@ export default function PaperTradingView() {
           leading={
             <>
               <Tooltip content="返回资产总览">
-                <Link
-                  href="/assets"
-                  className={`${ICON_BUTTON} shrink-0`}
-                  aria-label="返回资产总览"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </Link>
+                <Button asChild variant="bare" size="icon-2xs" className={ICON_BUTTON_TONE}>
+                  <Link href="/assets" aria-label="返回资产总览">
+                    <ArrowLeft className="h-4 w-4" />
+                  </Link>
+                </Button>
               </Tooltip>
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-cyan-400/10 text-cyan-300">
                 <CyberSparkIcon className="h-4 w-4" />
@@ -247,30 +238,33 @@ export default function PaperTradingView() {
           actions={
             <div className="flex items-center gap-1">
               <Tooltip content={expanded ? '退出全屏' : '全屏展示'}>
-                <button
-                  type="button"
-                  className={ICON_BUTTON}
+                <Button
+                  variant="bare"
+                  size="icon-2xs"
+                  className={ICON_BUTTON_TONE}
                   onClick={() => setExpanded((value) => !value)}
                   aria-label={expanded ? '退出全屏' : '全屏展示'}
                 >
                   {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-                </button>
+                </Button>
               </Tooltip>
               <Tooltip content="刷新">
-                <button
-                  type="button"
-                  className={ICON_BUTTON}
+                <Button
+                  variant="bare"
+                  size="icon-2xs"
+                  className={ICON_BUTTON_TONE}
                   onClick={() => void runAction('refresh', load)}
                   aria-label="刷新"
                 >
                   <RefreshCw className="h-4 w-4" />
-                </button>
+                </Button>
               </Tooltip>
               <Tooltip content="立即运行一轮">
                 <span className="inline-flex">
-                  <button
-                    type="button"
-                    className={ICON_BUTTON}
+                  <Button
+                    variant="bare"
+                    size="icon-2xs"
+                    className={ICON_BUTTON_TONE}
                     disabled={busy === 'run'}
                     onClick={() => void runOnce()}
                     aria-label="立即运行一轮"
@@ -280,7 +274,7 @@ export default function PaperTradingView() {
                     ) : (
                       <Play className="h-4 w-4" />
                     )}
-                  </button>
+                  </Button>
                 </span>
               </Tooltip>
               <Tooltip content={autoTitle}>
@@ -308,12 +302,14 @@ export default function PaperTradingView() {
               </Tooltip>
               <details className="relative">
                 <Tooltip content="更多操作">
-                  <summary
-                    className={`${ICON_BUTTON} list-none cursor-pointer [&::-webkit-details-marker]:hidden`}
-                    aria-label="更多操作"
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </summary>
+                  <Button asChild variant="bare" size="icon-2xs" className={ICON_BUTTON_TONE}>
+                    <summary
+                      className="list-none cursor-pointer [&::-webkit-details-marker]:hidden"
+                      aria-label="更多操作"
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </summary>
+                  </Button>
                 </Tooltip>
                 <div className="absolute right-0 z-50 mt-1 w-36 rounded-lg border border-line-inverse bg-[#0b1727] p-1 shadow-elevation-xl">
                   <Button

@@ -30,31 +30,39 @@ export function RegistryConsoleHeader({
   const t = useTranslations('registryConsole')
   return (
     <header className="flex h-[60px] shrink-0 items-center gap-1 bg-master-soft-4 px-3 text-size-body text-master-ink-muted">
-      <Link
-        href="/workspace"
+      <Button
+        asChild
+        variant="bare"
+        size="icon-sm"
         aria-label={t('backWorkspaceAria')}
-        className="mr-1 flex h-8 w-8 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft-4 hover:text-master-ink-muted"
+        className="mr-1 text-master-ink-subtle transition hover:bg-master-soft-4 hover:text-master-ink-muted"
       >
-        <PanelLeft className="h-4 w-4" />
-      </Link>
-      <TapTarget
+        <Link href="/workspace">
+          <PanelLeft />
+        </Link>
+      </Button>
+      <Button
+        variant="bare"
+        size="icon-sm"
         type="button"
         aria-label={t('menuAria')}
         aria-expanded={sidebarOpen}
         aria-controls="master-console-sidebar"
         onClick={onToggleSidebar}
-        className="flex h-8 w-8 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-4"
+        className="flex text-master-ink-muted transition hover:bg-master-soft-4"
       >
         <Menu className="h-4 w-4" />
-      </TapTarget>
-      <TapTarget
+      </Button>
+      <Button
+        variant="bare"
+        size="icon-sm"
         type="button"
         aria-label={t('searchAria')}
         onClick={onSearch ?? (() => ctx.setView('registry'))}
-        className="flex h-8 w-8 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-4"
+        className="flex text-master-ink-muted transition hover:bg-master-soft-4"
       >
         <Search className="h-4 w-4" />
-      </TapTarget>
+      </Button>
       {(['menuFile', 'menuEdit', 'menuView', 'menuHelp'] as const).map((key) => (
         <span
           key={key}

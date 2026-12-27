@@ -100,13 +100,11 @@ export default function SpecDetailPage() {
     <div className="px-4 py-4 mx-auto w-full max-w-7xl space-y-4">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Link
-            href="/spec"
-            aria-label="返回 Spec 列表"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
+          <Button asChild variant="icon-muted" size="icon-sm" aria-label="返回 Spec 列表">
+            <Link href="/spec">
+              <ArrowLeft />
+            </Link>
+          </Button>
           <div>
             <h1 className="text-heading font-bold tracking-tight">规格详情</h1>
             <p className="text-label text-muted-foreground">

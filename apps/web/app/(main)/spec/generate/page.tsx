@@ -8,7 +8,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { ArrowLeft, CheckCircle2, Clock, FileSearch, Hash } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import type { SpecGenerateResult } from '@ihui/shared/spec/index'
 import { SpecGenerateForm } from '@/components/spec/SpecGenerateForm'
 import { SpecMarkdown } from '@/components/spec/SpecMarkdown'
@@ -31,13 +31,11 @@ export default function SpecGeneratePage() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-4xl space-y-4">
       <div className="flex items-center gap-3">
-        <Link
-          href="/spec"
-          aria-label="返回 Spec 列表"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Link>
+        <Button asChild variant="icon-muted" size="icon-sm" aria-label="返回 Spec 列表">
+          <Link href="/spec">
+            <ArrowLeft />
+          </Link>
+        </Button>
         <div>
           <h1 className="page-title">生成规格</h1>
           <p className="mt-0.5 text-body text-muted-foreground">

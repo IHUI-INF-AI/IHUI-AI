@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Building2, ChevronDown, ChevronRight, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Button, Loading, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchDeptList } from './helpers'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -87,13 +87,15 @@ function TreeNode({
         style={{ paddingLeft: `${depth * 12 + 4}px` }}
       >
         {hasChildren ? (
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             onClick={(e) => {
               e.stopPropagation()
               setExpanded((v) => !v)
             }}
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent-foreground/10"
+            className="flex shrink-0 text-muted-foreground hover:bg-accent-foreground/10"
             aria-label={isOpen ? t('collapse') : t('expand')}
           >
             {isOpen ? (
@@ -101,7 +103,7 @@ function TreeNode({
             ) : (
               <ChevronRight className="h-3.5 w-3.5" />
             )}
-          </TapTarget>
+          </Button>
         ) : (
           <span className="w-5 shrink-0" />
         )}

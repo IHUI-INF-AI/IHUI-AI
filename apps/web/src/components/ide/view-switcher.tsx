@@ -19,7 +19,7 @@ import {
   Plug,
   Plus,
 } from 'lucide-react'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 // 2026-09-15 治理:浮层定位/portal/关闭逻辑统一收敛到 PortalPanel
@@ -93,14 +93,16 @@ export function ViewSwitcher() {
 
   return (
     <div ref={ref} className="relative">
-      <TapTarget
+      <Button
+        variant="bare"
+        size="icon-sm"
         aria-label={t('topBar.plus')}
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-0.5 rounded-md p-1.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+        className="gap-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground [&_svg]:size-3.5"
       >
         <Plus className="h-3.5 w-3.5" />
         <ChevronDown className="h-3 w-3" />
-      </TapTarget>
+      </Button>
       <PortalPanel
         open={open}
         anchorRef={ref}

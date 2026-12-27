@@ -339,7 +339,7 @@ export function BannerAdminPage({
           <div className="flex justify-end gap-1">
             <HasPermi code={`ai:${permissionPrefix}:edit`}>
               <Tooltip content={copy.edit}>
-                <Button variant="ghost" size="sm" onClick={() => openEdit(item)}>
+                <Button variant="ghost" size="icon-sm" onClick={() => openEdit(item)}>
                   <Edit className="h-4 w-4" />
                 </Button>
               </Tooltip>
@@ -480,7 +480,9 @@ export function BannerAdminPage({
               <Button
                 type="button"
                 variant="tertiary"
-                onClick={() => closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })}
+                onClick={() =>
+                  closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
+                }
                 disabled={saveMut.isPending}
               >
                 {copy.cancel}

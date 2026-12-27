@@ -29,7 +29,7 @@ import { Dropdown, type DropdownItem } from '@/components/feedback'
 // 2026-12-04 修(报告 P1-26):顶栏纯图标按钮补悬停文字,不再只能靠猜
 import { Tooltip } from '@/components/feedback'
 import { resolvePathLabelSpec, resolvePathDynamicLabel } from '@/lib/path-labels'
-import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
+import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
 
 /**
  * 兜底标题:取 URL 最后一段,处理 [id] 占位符 + kebab-case → Title Case。
@@ -92,7 +92,9 @@ export const TagsViewSearchButton = React.memo(function TagsViewSearchButton() {
   const tNav = useTranslations('nav')
   return (
     <Tooltip content={tNav('search')} side="bottom">
-      <button
+      <Button
+        variant="bare"
+        size="icon-lg"
         type="button"
         // 2026-08-01 立:GlobalTopBar 用此标识 querySelector 定位搜索按钮(勿改名)。
         // 2026-12-27 起它是全断点顶栏内**首个可见首控件**(顶栏汉堡已移回侧栏头部):
@@ -111,10 +113,10 @@ export const TagsViewSearchButton = React.memo(function TagsViewSearchButton() {
           }
         }}
         // 2026-07-30 用户规则:背景色设 hover 突出;暗色下与服务端工作区卡片同底色。
-        className={cn(TOPBAR_BTN_BASE, TOPBAR_BTN_W9, 'dark:bg-shell-panel')}
+        className={cn(TOPBAR_BTN_BASE, 'dark:bg-shell-panel')}
       >
         <Search className="h-4 w-4" />
-      </button>
+      </Button>
     </Tooltip>
   )
 })
@@ -198,13 +200,15 @@ export const TagsViewChevronButton = React.memo(function TagsViewChevronButton()
         //   - 默认 bg + hover 已提到 TOPBAR_BTN_BASE 统一,此处只保留 w-9 宽度
         // 2026-08-01 用户规则:"暗色模式下背景色应该跟工作内容展示区底背景色一致"
         //   - 暗色用 bg-shell-panel(与 MainShell 工作区卡片同色),亮色保留 bg-card
-        <button
+        <Button
+          variant="bare"
+          size="icon-lg"
           type="button"
-          className={cn(TOPBAR_BTN_BASE, TOPBAR_BTN_W9, 'dark:bg-shell-panel max-[639px]:hidden')}
+          className={cn(TOPBAR_BTN_BASE, 'dark:bg-shell-panel max-[639px]:hidden')}
           aria-label={tCommon('moreActions')}
         >
           <ChevronDown className="h-4 w-4" />
-        </button>
+        </Button>
       }
     />
   )

@@ -280,7 +280,7 @@ export function TwoFactorAuth() {
               <Button
                 aria-label={t('twofa.copySecretAria')}
                 variant="ghost"
-                size="sm"
+                size="icon-sm"
                 onClick={copySecret}
                 className="shrink-0"
               >

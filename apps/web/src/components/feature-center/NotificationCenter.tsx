@@ -101,7 +101,7 @@ export function NotificationCenter({
             </RowDeleteButton>
           )}
           {onClose && (
-            <Button aria-label={tn('closeAria')} variant="ghost" size="sm" onClick={onClose}>
+            <Button aria-label={tn('closeAria')} variant="ghost" size="icon-sm" onClick={onClose}>
               <X className="h-4 w-4" />
             </Button>
           )}

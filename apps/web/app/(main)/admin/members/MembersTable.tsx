@@ -166,7 +166,7 @@ export function MembersTable({
                 <span className="inline-flex">
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon-sm"
                     className="shrink-0"
                     onClick={() => actionMut.mutate({ action: 'approved', id: member.id })}
                     disabled={actionMut.isPending}
@@ -179,7 +179,7 @@ export function MembersTable({
                 <span className="inline-flex">
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon-sm"
                     className="shrink-0"
                     onClick={() => actionMut.mutate({ action: 'reject', id: member.id })}
                     disabled={actionMut.isPending}
@@ -195,7 +195,7 @@ export function MembersTable({
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   className="shrink-0"
                   onClick={() => actionMut.mutate({ action: 'seal', id: member.id })}
                   disabled={actionMut.isPending}
@@ -210,7 +210,7 @@ export function MembersTable({
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   className="shrink-0"
                   onClick={() => actionMut.mutate({ action: 'unseal', id: member.id })}
                   disabled={actionMut.isPending}
@@ -221,7 +221,12 @@ export function MembersTable({
             </Tooltip>
           ) : null}
           <Tooltip content={t('resetPwd')}>
-            <Button variant="ghost" size="sm" className="shrink-0" onClick={() => onReset(member)}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="shrink-0"
+              onClick={() => onReset(member)}
+            >
               <KeyRound className="h-4 w-4 shrink-0" />
             </Button>
           </Tooltip>

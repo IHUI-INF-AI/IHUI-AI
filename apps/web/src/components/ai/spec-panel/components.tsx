@@ -5,16 +5,7 @@
 // Spec 模式面板:展示型子组件(从 spec-panel.tsx 抽取的头部/导航/工具区)
 // 仅负责渲染,状态与事件来自 useSpecPanel 返回的 SpecPanelApi。
 
-import {
-  History,
-  Download,
-  GitCompare,
-  Eye,
-  EyeOff,
-  Play,
-  Sparkles,
-  X,
-} from 'lucide-react'
+import { History, Download, GitCompare, Eye, EyeOff, Play, Sparkles, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { SCOPE_OPTIONS, TAB_OPTIONS } from './constants'
@@ -257,19 +248,24 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
       {p.watchStatus?.watchers.length ? (
         <div className="flex flex-wrap items-center gap-1">
           {p.watchStatus.watchers.map((w) => (
-            <Tooltip key={w.watchId} content={t('watchTooltip', { path: w.watchPath, started: w.startedAt })}>
+            <Tooltip
+              key={w.watchId}
+              content={t('watchTooltip', { path: w.watchPath, started: w.startedAt })}
+            >
               <span className="flex items-center gap-1 rounded-md bg-muted/60 px-2 py-0.5 text-size-badge text-muted-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
                 <span>{w.watchId.slice(0, 8)}</span>
                 <Tooltip content={t('stopListening')}>
-                  <button
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
                     type="button"
                     onClick={() => void p.handleStopWatch(w.watchId)}
                     className="text-red-500 hover:text-red-600"
                     aria-label={t('stopListening')}
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
-                  </button>
+                  </Button>
                 </Tooltip>
               </span>
             </Tooltip>

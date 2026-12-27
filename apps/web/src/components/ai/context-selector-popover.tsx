@@ -15,7 +15,7 @@ import { viewOfSelection } from '@/components/chat/mention/dimension-views'
 import type { MentionSelection } from '@ihui/shared/chat/mention-engine'
 // 2026-09-15 治理:定位/portal 逻辑统一收敛到 PortalPanel(全项目浮层一套逻辑)
 import { PortalPanel } from '@/components/feedback/portal-panel'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 // ============================================================================
 // W20 九类 # 上下文选择器弹层 + 类型徽章 chips(遵循统一工程规范)
@@ -159,15 +159,17 @@ export function ContextSelectorChips({ rows, onRemove }: ContextSelectorChipsPro
             <Icon className={cn('h-3 w-3 shrink-0', view.colorClass)} />
             <span className="truncate font-mono text-size-caption">{selection.insertText}</span>
             {name && <span className="truncate">{name}</span>}
-            <button
+            <Button
+              variant="icon-muted"
+              size="icon-3xs"
               type="button"
               data-testid={`mention-chip-remove-${selection.id}`}
               onClick={() => onRemove(selection)}
               aria-label={t('removeChip')}
-              className="ml-0.5 inline-flex shrink-0 items-center rounded-md text-muted-foreground/70 transition-colors hover:text-foreground"
+              className="ml-0.5 shrink-0 text-muted-foreground/70 transition-colors hover:text-foreground"
             >
               <X className="h-3 w-3" />
-            </button>
+            </Button>
           </span>
         )
       })}

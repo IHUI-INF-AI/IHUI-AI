@@ -246,12 +246,13 @@ export function MasterAssistantQuickLinks({
         {onOpenAudit ? (
           <Tooltip content={t('audit')}>
             <Button
+              size="icon-3xs"
               variant="bare"
               type="button"
               data-testid="master-open-audit"
               onClick={onOpenAudit}
               aria-label={t('audit')}
-              className={`inline-flex shrink-0 items-center justify-center self-center rounded-md px-1.5 py-1 text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+              className={`shrink-0 self-center text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
             >
               <ScrollText className="h-3.5 w-3.5" aria-hidden />
             </Button>

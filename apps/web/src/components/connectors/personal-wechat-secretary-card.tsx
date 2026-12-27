@@ -7,14 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  Bot,
-  Check,
-  ClipboardCopy,
-  RefreshCw,
-  ShieldCheck,
-  Trash2,
-} from 'lucide-react'
+import { Bot, Check, ClipboardCopy, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import {
   createPersonalWechatBinding,
@@ -148,7 +141,10 @@ export function PersonalWechatSecretaryCard() {
   }
 
   return (
-    <section className="space-y-3 rounded-lg bg-card p-4" data-testid="personal-wechat-secretary-card">
+    <section
+      className="space-y-3 rounded-lg bg-card p-4"
+      data-testid="personal-wechat-secretary-card"
+    >
       <div className="flex items-start gap-2">
         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
           <PlatformIcon type="wechat" size={18} />
@@ -169,11 +165,14 @@ export function PersonalWechatSecretaryCard() {
               </>
             ) : null}
           </div>
-          <p className="text-label text-muted-foreground">
-            {t('desc')}
-          </p>
+          <p className="text-label text-muted-foreground">{t('desc')}</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label={t('refreshAria')}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => void refresh()}
+          aria-label={t('refreshAria')}
+        >
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -195,20 +194,34 @@ export function PersonalWechatSecretaryCard() {
           {status?.bound ? (
             <div className="space-y-2 rounded-md bg-muted/30 px-3 py-2 text-label">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{t('tokenPreview', { preview: status.tokenPreview ?? '' })}</span>
-                <span className="text-muted-foreground">{t('pushTime', { time: status.pushTime })}</span>
+                <span className="font-medium">
+                  {t('tokenPreview', { preview: status.tokenPreview ?? '' })}
+                </span>
+                <span className="text-muted-foreground">
+                  {t('pushTime', { time: status.pushTime })}
+                </span>
                 <span className="text-muted-foreground">
                   {t('lastUpload', { date: status.lastUploadDate ?? t('neverUploaded') })}
                 </span>
                 {status.reportDates.length > 0 ? (
-                  <span className="text-muted-foreground">{t('reportDays', { count: status.reportCount })}</span>
+                  <span className="text-muted-foreground">
+                    {t('reportDays', { count: status.reportCount })}
+                  </span>
                 ) : null}
               </div>
               {status.helperOnline !== undefined ? (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-size-caption text-muted-foreground">
-                  <span className={status.helperOnline ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}>
+                  <span
+                    className={
+                      status.helperOnline
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : 'text-amber-700 dark:text-amber-300'
+                    }
+                  >
                     {status.helperOnline ? t('helperOnline') : t('helperOfflineLong')}
-                    {status.helperSeenAt ? ` · ${t('lastHeartbeat', { time: formatHelperTime(status.helperSeenAt) })}` : ''}
+                    {status.helperSeenAt
+                      ? ` · ${t('lastHeartbeat', { time: formatHelperTime(status.helperSeenAt) })}`
+                      : ''}
                   </span>
                   {status.helperVersion ? (
                     <span>
@@ -223,8 +236,12 @@ export function PersonalWechatSecretaryCard() {
                   {status.helperHost ? <span>{t('host', { host: status.helperHost })}</span> : null}
                   {status.helperLastKeepaliveAt ? (
                     <span>
-                      {t('keepalive', { status: status.helperLastKeepaliveOk ? t('success') : t('failed') })}
-                      {status.helperLastKeepaliveError ? `（${status.helperLastKeepaliveError}）` : ''}
+                      {t('keepalive', {
+                        status: status.helperLastKeepaliveOk ? t('success') : t('failed'),
+                      })}
+                      {status.helperLastKeepaliveError
+                        ? `（${status.helperLastKeepaliveError}）`
+                        : ''}
                       {' · '}
                       {formatHelperTime(status.helperLastKeepaliveAt)}
                     </span>
@@ -234,7 +251,9 @@ export function PersonalWechatSecretaryCard() {
               {status.helperLastError ? (
                 <p className="text-size-caption text-destructive">
                   {t('lastError', {
-                    time: status.helperLastErrorAt ? `（${formatHelperTime(status.helperLastErrorAt)}）` : '',
+                    time: status.helperLastErrorAt
+                      ? `（${formatHelperTime(status.helperLastErrorAt)}）`
+                      : '',
                     error: status.helperLastError,
                   })}
                 </p>
@@ -248,7 +267,10 @@ export function PersonalWechatSecretaryCard() {
 
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-[200px] flex-1 space-y-1">
-              <Label htmlFor="personal-wechat-owner-name" className="text-label text-muted-foreground">
+              <Label
+                htmlFor="personal-wechat-owner-name"
+                className="text-label text-muted-foreground"
+              >
                 {t('ownerLabel')}
               </Label>
               <Input
@@ -287,18 +309,14 @@ export function PersonalWechatSecretaryCard() {
                 <span className="font-medium">{t('onlyOnce')}</span>
               </div>
               <div className="space-y-1">
-                <p className="text-label text-muted-foreground">
-                  {t('oneTimeHint')}
-                </p>
+                <p className="text-label text-muted-foreground">{t('oneTimeHint')}</p>
                 <code className="block break-all rounded-md bg-background/70 px-3 py-2 text-label">
                   {token}
                 </code>
               </div>
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-label text-muted-foreground">
-                    {t('runHint')}
-                  </p>
+                  <p className="text-label text-muted-foreground">{t('runHint')}</p>
                   <Button type="button" size="sm" onClick={() => void handleCopy()}>
                     {copied ? (
                       <Check className="mr-1.5 h-3.5 w-3.5" />

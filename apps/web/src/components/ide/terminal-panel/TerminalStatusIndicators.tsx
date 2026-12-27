@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import { cn } from '@/lib/utils'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 interface TerminalStatusIndicatorsProps {
   connected: boolean
@@ -77,14 +77,16 @@ export function TerminalStatusIndicators({
       {/* 忽略(清除)错误按钮 */}
       {wsError && onDismissError && (
         <Tooltip content={t('terminalPanel.dismissErrorTitle')}>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             onClick={onDismissError}
-            className="pointer-events-auto shrink-0 rounded-md px-1 text-label leading-none text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="pointer-events-auto shrink-0 text-label leading-none text-muted-foreground hover:bg-accent hover:text-foreground"
             aria-label={t('terminalPanel.dismissErrorTitle')}
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </TapTarget>
+          </Button>
         </Tooltip>
       )}
 

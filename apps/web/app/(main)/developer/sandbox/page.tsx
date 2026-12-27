@@ -11,7 +11,16 @@ import { useTranslations } from 'next-intl'
 import { FlaskConical, Send, Plus, X } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Loading, Card, CardContent, Button, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
+import {
+  Loading,
+  Card,
+  CardContent,
+  Button,
+  Input,
+  Label,
+  Textarea,
+  NativeSelect,
+} from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -155,7 +164,7 @@ export default function SandboxPage() {
                   />
                   <Button
                     aria-label="移除请求头"
-                    size="sm"
+                    size="icon-sm"
                     variant="ghost"
                     onClick={() => removeHeader(i)}
                     className="text-muted-foreground hover:text-rose-600"

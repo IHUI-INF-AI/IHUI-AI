@@ -203,14 +203,16 @@ export function ResourceForm({
                 <FileText className="h-4 w-4 text-primary" />
                 {fileName}
               </span>
-              <button
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
                 type="button"
                 onClick={onRemoveFile}
                 className="text-muted-foreground hover:text-destructive"
                 aria-label={t('fields.file.removeLabel')}
               >
                 <X className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           ) : (
             <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-line-container px-3 py-6 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-primary">

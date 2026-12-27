@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { ChevronRight } from 'lucide-react'
-import { Loading, Badge, cn } from '@ihui/ui-react'
+import { Button, Loading, Badge, cn } from '@ihui/ui-react'
 import { truncateText } from '@ihui/shared/utils/truncate'
 import type { AgentSession } from '@/hooks/use-agent-runtime'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -53,18 +53,22 @@ function TreeNode({ node, depth }: { node: AgentSession; depth: number }) {
       )}
       <div className="flex items-center gap-1.5 py-1">
         {hasChildren ? (
-          <button
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             type="button"
             onClick={() => setExpanded((v) => !v)}
             className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
             aria-label={expanded ? '折叠' : '展开'}
           >
             <ChevronRight className={cn('h-3 w-3 transition-transform', expanded && 'rotate-90')} />
-          </button>
+          </Button>
         ) : (
           <span className="w-3 shrink-0" />
         )}
-        <span className="min-w-0 flex-1 truncate font-mono text-label">{truncateText(node.id, 8, { ellipsis: '...' })}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-label">
+          {truncateText(node.id, 8, { ellipsis: '...' })}
+        </span>
         <Badge
           variant="outline"
           className={cn('ml-auto px-1.5 py-0 text-size-badge', style.className)}

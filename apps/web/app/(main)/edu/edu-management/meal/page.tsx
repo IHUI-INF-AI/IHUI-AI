@@ -424,14 +424,16 @@ export default function MealPage() {
             {Icon && <Icon className="h-3.5 w-3.5 text-muted-foreground" />}
             <span className="text-label font-medium">{mtLabelKey ? t(mtLabelKey) : mealType}</span>
           </div>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             aria-label={t('aria.addMealType', { type: mtLabelKey ? t(mtLabelKey) : mealType })}
-            className="rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent"
+            className="text-muted-foreground transition-colors hover:bg-accent"
             onClick={() => handleAddMeal(date, mealType)}
           >
             <Plus className="h-3.5 w-3.5" />
-          </TapTarget>
+          </Button>
         </div>
         {mealsForType.length === 0 ? (
           <p className="py-2 text-center text-size-badge text-muted-foreground">
@@ -574,7 +576,7 @@ export default function MealPage() {
                 <Button
                   aria-label={t('aria.prevDay')}
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => setDayOffset((o) => o - 1)}
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -590,7 +592,7 @@ export default function MealPage() {
                 <Button
                   aria-label={t('aria.nextDay')}
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => setDayOffset((o) => o + 1)}
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -624,7 +626,7 @@ export default function MealPage() {
                 <Button
                   aria-label={t('aria.prevWeek')}
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => setWeekOffset((o) => o - 1)}
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -640,7 +642,7 @@ export default function MealPage() {
                 <Button
                   aria-label={t('aria.nextWeek')}
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => setWeekOffset((o) => o + 1)}
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -702,14 +704,16 @@ export default function MealPage() {
                               )}
                             >
                               <div className="flex items-center justify-end">
-                                <TapTarget
+                                <Button
+                                  variant="bare"
+                                  size="icon-3xs"
                                   type="button"
                                   aria-label={t('aria.addMealDate', { date: dateStr })}
-                                  className="rounded-md p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100 group-focus-within:opacity-100 hover:opacity-100"
+                                  className="text-muted-foreground opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100 group-focus-within:opacity-100 hover:opacity-100"
                                   onClick={() => handleAddMeal(dateStr, mt.value)}
                                 >
                                   <Plus className="h-3 w-3" />
-                                </TapTarget>
+                                </Button>
                               </div>
                               {mealsForCell.length > 0 && (
                                 <div className="space-y-1">
@@ -740,7 +744,7 @@ export default function MealPage() {
                 <Button
                   aria-label={t('aria.prevMonth')}
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => setMonthOffset((o) => o - 1)}
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -756,7 +760,7 @@ export default function MealPage() {
                 <Button
                   aria-label={t('aria.nextMonth')}
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => setMonthOffset((o) => o + 1)}
                 >
                   <ChevronRight className="h-4 w-4" />

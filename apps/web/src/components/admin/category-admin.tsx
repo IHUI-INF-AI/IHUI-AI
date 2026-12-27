@@ -177,7 +177,7 @@ export function AdminCategoryTable<T extends AdminCategory>({
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={labels.edit}>
-              <Button variant="ghost" size="sm" onClick={() => onEdit(cat)}>
+              <Button variant="ghost" size="icon-sm" onClick={() => onEdit(cat)}>
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>

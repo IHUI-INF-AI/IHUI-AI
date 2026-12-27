@@ -159,15 +159,17 @@ export function ConversationOrgDialog({
                     className="inline-flex h-5 min-w-0 items-center gap-0.5 rounded-md bg-muted px-1.5 text-size-caption"
                   >
                     <span className="min-w-0 truncate">{tag}</span>
-                    <button
+                    <Button
+                      variant="icon-muted"
+                      size="icon-3xs"
                       type="button"
                       onClick={() => setTags((prev) => prev.filter((x) => x !== tag))}
                       aria-label={t('removeTagAria', { tag })}
                       data-testid={`org-tag-remove-${tag}`}
-                      className="inline-flex shrink-0 items-center rounded-md p-px hover:bg-accent"
+                      className="shrink-0 p-px hover:bg-accent"
                     >
                       <X className="h-3 w-3" />
-                    </button>
+                    </Button>
                   </span>
                 ))}
               </div>

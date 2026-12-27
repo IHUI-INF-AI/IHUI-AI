@@ -28,7 +28,15 @@ interface Props {
   onDelete: (item: CoursePay) => void
 }
 
-export function CoursePayTable({ list, isLoading, error, onRetry, deletePending, onEdit, onDelete }: Props) {
+export function CoursePayTable({
+  list,
+  isLoading,
+  error,
+  onRetry,
+  deletePending,
+  onEdit,
+  onDelete,
+}: Props) {
   const t = useTranslations('admin.edu.course.pay')
   const columns: Column<(typeof list)[number]>[] = [
     {
@@ -94,7 +102,12 @@ export function CoursePayTable({ list, isLoading, error, onRetry, deletePending,
           <div className="flex items-center justify-end gap-1">
             <HasPermi code={`${PERM}edit`}>
               <Tooltip content={t('edit')}>
-                <Button variant="ghost" size="sm" aria-label={t('edit')} onClick={() => onEdit(r)}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('edit')}
+                  onClick={() => onEdit(r)}
+                >
                   <Edit className="h-4 w-4" />
                 </Button>
               </Tooltip>
@@ -102,7 +115,11 @@ export function CoursePayTable({ list, isLoading, error, onRetry, deletePending,
             <HasPermi code={`${PERM}remove`}>
               <Tooltip content={t('delete')}>
                 <span className="inline-flex">
-                  <RowDeleteButton aria-label={t('delete')} onClick={() => onDelete(r)} disabled={deletePending} />
+                  <RowDeleteButton
+                    aria-label={t('delete')}
+                    onClick={() => onDelete(r)}
+                    disabled={deletePending}
+                  />
                 </span>
               </Tooltip>
             </HasPermi>

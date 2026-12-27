@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import Link from 'next/link'
 import { Radio, Users } from 'lucide-react'
 import { ArrowUpRight, Flame } from '@/components/icons/lucide-safe'
@@ -73,15 +74,17 @@ export function StoryTracePanel({ story }: { story: NewsStoryContext }) {
                 </div>
               </div>
               {item.sourceUrl && (
-                <a
-                  href={item.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Button
+                  asChild
+                  variant="icon-muted"
+                  size="icon-3xs"
                   aria-label="查看原文"
-                  className="mt-0.5 shrink-0 text-muted-foreground transition-colors hover:text-primary"
+                  className="mt-0.5 hover:text-primary"
                 >
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
+                  <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer">
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                </Button>
               )}
             </li>
           ))}

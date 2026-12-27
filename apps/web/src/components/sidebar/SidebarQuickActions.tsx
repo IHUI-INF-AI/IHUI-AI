@@ -19,7 +19,7 @@ import { Tooltip } from '@/components/feedback'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 
 /** 待确认角标：与悬浮窗状态条、托盘徽章同一口径（useMasterPendingCount）。 */
@@ -87,7 +87,9 @@ export function SidebarQuickActions({
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={`${tchat('masterTitle')} · Ctrl+U`} side="right">
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-lg"
               type="button"
               onClick={() => {
                 openMaster()
@@ -110,7 +112,7 @@ export function SidebarQuickActions({
                   className="absolute -right-0.5 -top-0.5"
                 />
               )}
-            </TapTarget>
+            </Button>
           </Tooltip>
         ) : (
           <button
@@ -155,7 +157,9 @@ export function SidebarQuickActions({
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={tchat('newConversation')} side="right">
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-lg"
               type="button"
               onClick={handleNewTask}
               disabled={isStreaming}
@@ -170,7 +174,7 @@ export function SidebarQuickActions({
               )}
             >
               <Plus className="h-5 w-5" />
-            </TapTarget>
+            </Button>
           </Tooltip>
         ) : (
           <button
@@ -197,21 +201,27 @@ export function SidebarQuickActions({
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={t('pluginMarket')} side="right">
-            <Link
-              href="/plugins"
-              prefetch={false}
-              onPointerEnter={prefetchFull('/plugins')}
-              onFocus={prefetchFull('/plugins')}
-              onClick={onCloseMobile}
+            <Button
+              asChild
+              variant="bare"
+              size="icon-lg"
               aria-label={t('pluginMarket')}
-              aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
               className={cn(
                 SIDEBAR_QUICK_ICON_CLASS,
                 pathname.startsWith('/plugins') && SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
               )}
             >
-              <Package className="h-5 w-5" />
-            </Link>
+              <Link
+                href="/plugins"
+                prefetch={false}
+                onPointerEnter={prefetchFull('/plugins')}
+                onFocus={prefetchFull('/plugins')}
+                onClick={onCloseMobile}
+                aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
+              >
+                <Package className="h-5 w-5" />
+              </Link>
+            </Button>
           </Tooltip>
         ) : (
           <Link
@@ -234,21 +244,27 @@ export function SidebarQuickActions({
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={t('automationsNav')} side="right">
-            <Link
-              href="/automations"
-              prefetch={false}
-              onPointerEnter={prefetchFull('/automations')}
-              onFocus={prefetchFull('/automations')}
-              onClick={onCloseMobile}
+            <Button
+              asChild
+              variant="bare"
+              size="icon-lg"
               aria-label={t('automationsNav')}
-              aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
               className={cn(
                 SIDEBAR_QUICK_ICON_CLASS,
                 pathname.startsWith('/automations') && SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
               )}
             >
-              <Clock className="h-5 w-5" />
-            </Link>
+              <Link
+                href="/automations"
+                prefetch={false}
+                onPointerEnter={prefetchFull('/automations')}
+                onFocus={prefetchFull('/automations')}
+                onClick={onCloseMobile}
+                aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
+              >
+                <Clock className="h-5 w-5" />
+              </Link>
+            </Button>
           </Tooltip>
         ) : (
           <Link
@@ -273,21 +289,27 @@ export function SidebarQuickActions({
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={tart('navEntry')} side="right">
-            <Link
-              href="/artifacts"
-              prefetch={false}
-              onPointerEnter={prefetchFull('/artifacts')}
-              onFocus={prefetchFull('/artifacts')}
-              onClick={onCloseMobile}
+            <Button
+              asChild
+              variant="bare"
+              size="icon-lg"
               aria-label={tart('navEntry')}
-              aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}
               className={cn(
                 SIDEBAR_QUICK_ICON_CLASS,
                 pathname.startsWith('/artifacts') && SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
               )}
             >
-              <PackageOpen className="h-5 w-5" />
-            </Link>
+              <Link
+                href="/artifacts"
+                prefetch={false}
+                onPointerEnter={prefetchFull('/artifacts')}
+                onFocus={prefetchFull('/artifacts')}
+                onClick={onCloseMobile}
+                aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}
+              >
+                <PackageOpen className="h-5 w-5" />
+              </Link>
+            </Button>
           </Tooltip>
         ) : (
           <Link

@@ -2986,18 +2986,20 @@ export function WebWorkPanel() {
                 {t.muted ? <VolumeX aria-hidden className="h-3 w-3 shrink-0 opacity-70" /> : null}
               </TapTarget>
             </Tooltip>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               aria-label={`${workPanelLabels.closeTab}: ${dockTabLabel(t)}`}
               tabIndex={t.active ? 0 : -1}
               onClick={() => handleDockTabClose(t.id)}
               className={cn(
-                'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded hover:bg-muted',
+                'shrink-0 hover:bg-muted',
                 !t.active && 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
               )}
             >
               <X aria-hidden className="h-3 w-3" />
-            </TapTarget>
+            </Button>
           </div>
         ))}
         <Tooltip content={workPanelLabels.newTab}>

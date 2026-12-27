@@ -12,6 +12,7 @@
 // 措辞纪律:chrome 文案(档位名/强度名/关掉)一律走五语言词表;帧上的 message 是
 // 生产端措辞,原样作正文渲染(端内不翻译、不拼接 —— 翻了反而冒充生产端说过它没说的话)。
 
+import { Button } from '@ihui/ui-react'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, X } from 'lucide-react'
@@ -76,15 +77,17 @@ export function StreamAlertBar() {
           <span className="shrink-0 rounded bg-black/5 px-1 py-0.5 text-size-badge font-semibold leading-none dark:bg-white/10">
             {t(`streamAlert.severity.${alert.severity}`)}
           </span>
-          <button
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             data-testid={`stream-alert-dismiss-${kind}`}
             aria-label={t('streamAlert.dismiss')}
             onClick={() => clearStreamAlert(kind)}
-            className="shrink-0 rounded p-0.5 opacity-70 transition-opacity hover:opacity-100"
+            className="shrink-0 opacity-70 transition-opacity hover:opacity-100"
           >
             <X className="h-3 w-3" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       ))}
     </div>

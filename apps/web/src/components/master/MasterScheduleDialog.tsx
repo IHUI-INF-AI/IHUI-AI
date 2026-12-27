@@ -119,14 +119,16 @@ function MasterScheduleDialogBody({
               <Plus className="h-3 w-3" aria-hidden />
               {t('newBtn')}
             </Button>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-2xs"
               type="button"
               onClick={onClose}
               aria-label={t('closeAria')}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
+              className="flex text-master-ink-muted hover:bg-master-soft"
             >
               <X className="h-4 w-4" aria-hidden />
-            </TapTarget>
+            </Button>
           </div>
         </header>
 

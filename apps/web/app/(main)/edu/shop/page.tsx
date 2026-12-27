@@ -14,7 +14,16 @@ import { useTranslations } from 'next-intl'
 import { ShoppingCart, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
 
 import { fetchApi, apiOrThrow } from '@/lib/api'
-import { Loading, Button, Card, CardContent, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import {
+  Loading,
+  Button,
+  Card,
+  CardContent,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from '@ihui/ui-react'
 
 import { ConfirmDialog } from '@/components/feedback'
 import { AuthGatePrompt, toast } from '@/components/common'
@@ -250,7 +259,7 @@ export default function EduShopPage() {
                   <div className="flex items-center gap-2">
                     <Button
                       variant="outline"
-                      size="sm"
+                      size="icon-sm"
                       aria-label={t('prev')}
                       disabled={coursesPage <= 1}
                       onClick={() => setCoursesPage((p) => p - 1)}
@@ -259,7 +268,7 @@ export default function EduShopPage() {
                     </Button>
                     <Button
                       variant="outline"
-                      size="sm"
+                      size="icon-sm"
                       aria-label={t('next')}
                       disabled={coursesPage >= coursesTotalPages}
                       onClick={() => setCoursesPage((p) => p + 1)}
@@ -361,7 +370,7 @@ export default function EduShopPage() {
                   <div className="flex items-center gap-2">
                     <Button
                       variant="outline"
-                      size="sm"
+                      size="icon-sm"
                       aria-label={t('prev')}
                       disabled={ordersPage <= 1}
                       onClick={() => setOrdersPage((p) => p - 1)}
@@ -370,7 +379,7 @@ export default function EduShopPage() {
                     </Button>
                     <Button
                       variant="outline"
-                      size="sm"
+                      size="icon-sm"
                       aria-label={t('next')}
                       disabled={ordersPage >= ordersTotalPages}
                       onClick={() => setOrdersPage((p) => p + 1)}

@@ -9,15 +9,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  AlertTriangle,
-  ArrowUp,
-  Folder,
-  FolderOpen,
-  HardDrive,
-  RefreshCw,
-  X,
-} from 'lucide-react'
+import { AlertTriangle, ArrowUp, Folder, FolderOpen, HardDrive, RefreshCw, X } from 'lucide-react'
 import {
   Loading,
   Button,
@@ -25,7 +17,6 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-  TapTarget,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
@@ -177,7 +168,8 @@ export function LocalFolderPicker({
     queryFn: async () => {
       if (isTauri() && localRoot) {
         const res = await workspaceFsList(toRel(currentPath))
-        if (res.state !== 'ok') throw new Error(res.reason || t('localChannelRejected', { kind: res.kind }))
+        if (res.state !== 'ok')
+          throw new Error(res.reason || t('localChannelRejected', { kind: res.kind }))
         const base = currentPath
         const entries: BrowseEntry[] = (res.entries ?? []).map((e) => ({
           name: e.name,
@@ -667,9 +659,7 @@ export function LocalFolderPicker({
             {showLocalHint && (
               <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span className="flex-1 min-w-0">
-                  {t('localExecHint')}
-                </span>
+                <span className="flex-1 min-w-0">{t('localExecHint')}</span>
               </div>
             )}
 
@@ -677,14 +667,16 @@ export function LocalFolderPicker({
               <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span className="flex-1 min-w-0">{nativeHint}</span>
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   type="button"
                   onClick={() => setNativeHint(null)}
-                  className="inline-flex h-5 shrink-0 items-center justify-center rounded-md text-amber-700/70 transition-colors hover:bg-amber-500/15 hover:text-amber-700 dark:text-amber-400"
+                  className="shrink-0 text-amber-700/70 transition-colors hover:bg-amber-500/15 hover:text-amber-700 dark:text-amber-400"
                   aria-label={t('cancel')}
                 >
                   <X className="h-3 w-3" />
-                </TapTarget>
+                </Button>
               </div>
             )}
           </div>

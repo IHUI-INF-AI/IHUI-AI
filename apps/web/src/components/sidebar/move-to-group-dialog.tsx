@@ -115,7 +115,9 @@ export function MoveToGroupDialog({
                   )}
                   <span className="min-w-0 truncate">{folder}</span>
                 </button>
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   type="button"
                   aria-label={pinned ? t('groupUnpin') : t('groupPin')}
                   aria-pressed={pinned}
@@ -123,13 +125,13 @@ export function MoveToGroupDialog({
                   data-testid={`move-dialog-pin-toggle-${folder}`}
                   onClick={() => onTogglePin(folder)}
                   className={cn(
-                    'flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground',
+                    'flex shrink-0 transition-colors hover:bg-accent hover:text-accent-foreground',
                     pinned ? 'text-primary' : 'text-muted-foreground',
                   )}
                 >
                   {/** 状态式图标:已置顶=实心图钉,未置顶=划掉图钉(2026-11-21) */}
                   <PinToggleIcon pressed={pinned} className="h-3 w-3" />
-                </TapTarget>
+                </Button>
               </div>
             )
           })}

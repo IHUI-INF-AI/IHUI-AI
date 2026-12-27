@@ -134,13 +134,18 @@ export function IpWhitelist() {
             onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
           />
           <Button
+            size="icon-lg"
             aria-label={t('ip.addAria')}
             type="button"
             disabled={adding}
             onClick={handleAdd}
             className="shrink-0"
           >
-            {adding ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+            {adding ? (
+              <Loading iconOnly size="md" className="h-4 w-4" />
+            ) : (
+              <Plus className="h-4 w-4" />
+            )}
           </Button>
         </div>
         {error && <p className="font-[weight:inherit] text-label text-destructive">{error}</p>}

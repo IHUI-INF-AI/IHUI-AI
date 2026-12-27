@@ -8,6 +8,7 @@
 //   font-[weight:inherit] 继承字重、画布浮层绝对定位，不适用 @ihui/ui-react 的 Button 档位体系。
 //   迁入会丢字重继承与浮层定位。复核期限 @2027-06-30。
 
+import { Button } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
@@ -526,25 +527,29 @@ export function RemoteConsole() {
                 </span>
               </div>
               <div className="flex items-center gap-0.5">
-                <button
+                <Button
+                  variant="bare"
+                  size="icon-2xs"
                   type="button"
                   onClick={() => void refresh()}
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
                   aria-label={t('refreshHostsAria')}
                 >
                   <RefreshCw className={cn('h-3.5 w-3.5', hostsLoading && 'animate-spin')} />
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="bare"
+                  size="icon-2xs"
                   type="button"
                   onClick={() => {
                     setLocalError(null)
                     setDraft(createDraft())
                   }}
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
                   aria-label={t('newRemoteAria')}
                 >
                   <Plus className="h-4 w-4" />
-                </button>
+                </Button>
               </div>
             </div>
 

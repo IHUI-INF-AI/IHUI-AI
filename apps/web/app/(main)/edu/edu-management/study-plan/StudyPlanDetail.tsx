@@ -22,7 +22,16 @@ import {
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Loading, Card, CardHeader, CardTitle, CardContent, Badge, Button, Checkbox } from '@ihui/ui-react'
+import {
+  Loading,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Badge,
+  Button,
+  Checkbox,
+} from '@ihui/ui-react'
 import {
   type StudyPlan,
   type PlanItem,
@@ -284,7 +293,7 @@ export function StudyPlanDetail({
                 <Button
                   aria-label={t('prevWeek')}
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => onWeekOffset((o) => o - 1)}
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -300,7 +309,7 @@ export function StudyPlanDetail({
                 <Button
                   aria-label={t('nextWeek')}
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => onWeekOffset((o) => o + 1)}
                 >
                   <ChevronRight className="h-4 w-4" />

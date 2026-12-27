@@ -4,13 +4,13 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { Check, ImageDown, Maximize2, RotateCcw, Scan, ZoomIn, ZoomOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ICON_BUTTON_BASE_CLASS, ICON_BUTTON_SIZES } from '@ihui/design-tokens' // 24px 图标按钮单一真相源
 // D198:渲染成功图表一键「复制为图片」(SVG→PNG→剪贴板),落盘实现见 lib/copy-as-image.ts
 import { svgElementToPngBlob } from '@/lib/copy-as-image'
 import { copyBlobToClipboard, canCopyBlobToClipboard } from '@/lib/clipboard'
@@ -267,9 +267,6 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
       .catch(() => {})
   }
 
-  // 原实现是本文件私有的一份图标按钮样式:漏 shrink-0 与 disabled 三件、hover 用 bg-muted、焦点环写裸 outline(一旦被 cn() 合并就会被 twMerge 吞掉,环直接画不出来)。改走共享层。
-  const zoomToolBtnClass = `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_SIZES['3xs'].box}`
-
   // 预算判退:不进 render,回落成源码 + 一条明示原因的提示(不得静默变空白)
   if (skipNoticeKey !== null) {
     return (
@@ -305,15 +302,17 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
         className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-md border border-line-divider bg-float-indicator-bg p-0.5"
         data-testid="mermaid-zoom-toolbar"
       >
-        <button
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
           type="button"
           onClick={handleZoomOut}
           data-testid="mermaid-zoom-out"
-          className={zoomToolBtnClass}
+
           aria-label={t('mermaidZoomOut')}
         >
           <ZoomOut className="h-3.5 w-3.5" />
-        </button>
+        </Button>
         <span
           data-testid="mermaid-zoom-level"
           aria-label={t('mermaidZoomLevel')}
@@ -321,38 +320,46 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
         >
           {Math.round(zoom * 100)}%
         </span>
-        <button
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
           type="button"
           onClick={handleZoomIn}
           data-testid="mermaid-zoom-in"
-          className={zoomToolBtnClass}
+
           aria-label={t('mermaidZoomIn')}
         >
           <ZoomIn className="h-3.5 w-3.5" />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
           type="button"
           onClick={handleZoomToFit}
           data-testid="mermaid-zoom-fit"
-          className={zoomToolBtnClass}
+
           aria-label={t('mermaidZoomToFit')}
         >
           <Scan className="h-3.5 w-3.5" />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
           type="button"
           onClick={handleZoomReset}
           data-testid="mermaid-zoom-reset"
-          className={zoomToolBtnClass}
+
           aria-label={t('mermaidZoomReset')}
         >
           <RotateCcw className="h-3.5 w-3.5" />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
           type="button"
           onClick={handleCopyImage}
           data-testid="mermaid-copy-image"
-          className={zoomToolBtnClass}
+
           aria-label={imageCopied ? t('mermaidImageCopied') : t('mermaidCopyImage')}
         >
           {imageCopied ? (
@@ -360,18 +367,20 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
           ) : (
             <ImageDown className="h-3.5 w-3.5" />
           )}
-        </button>
+        </Button>
         {/* G-854:展开为独立预览 Modal(焦点陷阱 + Esc 关闭由承载层给) */}
-        <button
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
           type="button"
           onClick={() => setPreviewOpen(true)}
           data-testid="mermaid-expand-preview"
-          className={zoomToolBtnClass}
+
           aria-label={t('mermaidExpandPreview')}
           aria-haspopup="dialog"
         >
           <Maximize2 className="h-3.5 w-3.5" />
-        </button>
+        </Button>
       </div>
       {/* transform 缩放:scrollable overflow 含被变换内容的包围盒,缩放后横/纵滚动可达;
           zoom=1 时不挂 style,渲染路径与引入缩放前逐字节一致 */}

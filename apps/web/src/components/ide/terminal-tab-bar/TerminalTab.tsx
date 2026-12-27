@@ -11,7 +11,7 @@ import { Tooltip } from '@/components/feedback'
 import type { TerminalSession } from '@ihui/types'
 import { useTranslations } from 'next-intl'
 import { getTerminalSessionSubtitle, getTerminalTabLabel } from './model'
-import { TapTarget, Input } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 
 interface TerminalTabProps {
   session: TerminalSession
@@ -135,10 +135,12 @@ export function TerminalTab({
           {t('terminalTabBar.exited')}
         </span>
       )}
-      <TapTarget
+      <Button
+        variant="bare"
+        size="icon-3xs"
         type="button"
         className={cn(
-          'ml-0.5 flex h-4 w-4 items-center justify-center rounded-md opacity-0 transition-opacity',
+          'ml-0.5 flex opacity-0 transition-opacity',
           'hover:bg-destructive/15 hover:text-destructive',
           'group-hover:opacity-60',
           'group-focus-within:opacity-60',
@@ -150,7 +152,7 @@ export function TerminalTab({
         aria-label={t('terminalTabBar.closeTerminalAria')}
       >
         <X className="h-3 w-3" />
-      </TapTarget>
+      </Button>
     </div>
   )
 }

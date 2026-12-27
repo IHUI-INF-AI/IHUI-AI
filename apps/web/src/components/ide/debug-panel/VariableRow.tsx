@@ -7,7 +7,7 @@
 import { useDebugStore, type VariableNode } from '@/stores/debug'
 import { cn } from '@/lib/utils'
 import { ChevronRight, ChevronDown } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 
 /** 变量树行:子树经 variablesByRef 懒加载(首次展开时按 variablesReference 拉取) */
 export function VariableRow({ v, depth = 0 }: { v: VariableNode; depth?: number }) {
@@ -25,7 +25,9 @@ export function VariableRow({ v, depth = 0 }: { v: VariableNode; depth?: number 
         style={{ paddingLeft: `${8 + depth * 12}px` }}
       >
         {hasChildren ? (
-          <button
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             onClick={() => sessionId && toggleVariable(sessionId, ref)}
             className="text-muted-foreground"
             aria-label={`expand ${v.name}`}
@@ -37,7 +39,7 @@ export function VariableRow({ v, depth = 0 }: { v: VariableNode; depth?: number 
             ) : (
               <ChevronRight className="h-3 w-3" />
             )}
-          </button>
+          </Button>
         ) : (
           <span className="w-3" />
         )}

@@ -19,7 +19,17 @@ import {
 } from '@ihui/api-client'
 import type { WechatAccountView, WechatQrCodeView, WechatAccountStatusView } from '@ihui/types'
 import { Badge } from '@/components/data'
-import { Loading, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, QrImage } from '@ihui/ui-react'
+import {
+  Loading,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  QrImage,
+} from '@ihui/ui-react'
 import { PlatformIcon } from './platform-icon'
 
 function masterMeta(metadata: Record<string, unknown>): { enabled: boolean; notifyChatId: string } {
@@ -68,7 +78,8 @@ function WechatQrConnectDialog({
           await onOnline()
         }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? toUserFriendlyMessage(e) : t('qrStatusFetchFailed'))
+        if (!cancelled)
+          setError(e instanceof Error ? toUserFriendlyMessage(e) : t('qrStatusFetchFailed'))
       }
     }
     void tick()
@@ -92,15 +103,15 @@ function WechatQrConnectDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('dialogTitle')}</DialogTitle>
-          <DialogDescription>
-            {t('dialogDesc')}
-          </DialogDescription>
+          <DialogDescription>{t('dialogDesc')}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col items-center gap-3 py-2">
           {qr?.imageUrl ? (
             <QrImage src={qr.imageUrl} alt={t('qrAlt')} size="2xl" />
           ) : qr?.qrcode ? (
-            <code className="max-w-full break-all rounded-md bg-muted px-3 py-2 text-label">{qr.qrcode}</code>
+            <code className="max-w-full break-all rounded-md bg-muted px-3 py-2 text-label">
+              {qr.qrcode}
+            </code>
           ) : error ? (
             <p className="text-label text-destructive">{error}</p>
           ) : (
@@ -155,7 +166,9 @@ export function WechatMasterConnectSection() {
   }, [refresh])
 
   const ilinkAccount = accounts.find((a) => a.backend === 'ilink') ?? null
-  const master = ilinkAccount ? masterMeta(ilinkAccount.metadata) : { enabled: false, notifyChatId: '' }
+  const master = ilinkAccount
+    ? masterMeta(ilinkAccount.metadata)
+    : { enabled: false, notifyChatId: '' }
   const online = ilinkAccount?.status === 'online'
 
   const enableMaster = useCallback(
@@ -230,11 +243,14 @@ export function WechatMasterConnectSection() {
               <Badge variant="default">{t('badgeNone')}</Badge>
             )}
           </div>
-          <p className="text-label text-muted-foreground">
-            {t('sectionDesc')}
-          </p>
+          <p className="text-label text-muted-foreground">{t('sectionDesc')}</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label={t('refreshAria')}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => void refresh()}
+          aria-label={t('refreshAria')}
+        >
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -262,9 +278,7 @@ export function WechatMasterConnectSection() {
             ) : (
               <div className="space-y-2 rounded-md bg-amber-500/10 px-3 py-2 text-label text-amber-800 dark:text-amber-200">
                 <p className="font-medium">{t('finalStepTitle')}</p>
-                <p>
-                  {t('finalStepDesc')}
-                </p>
+                <p>{t('finalStepDesc')}</p>
               </div>
             )
           ) : online && !master.enabled ? (
@@ -296,12 +310,12 @@ export function WechatMasterConnectSection() {
                 ) : (
                   <QrCode className="mr-1.5 h-3.5 w-3.5" />
                 )}
-                {ilinkAccount && ilinkAccount.status === 'online' ? t('enableMaster') : t('scanConnect')}
+                {ilinkAccount && ilinkAccount.status === 'online'
+                  ? t('enableMaster')
+                  : t('scanConnect')}
               </Button>
             ) : null}
-            <span className="text-size-caption text-muted-foreground">
-              {t('scanNote')}
-            </span>
+            <span className="text-size-caption text-muted-foreground">{t('scanNote')}</span>
           </div>
         </div>
       )}

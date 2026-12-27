@@ -243,17 +243,17 @@ export function McpPane() {
         <div className="flex items-center gap-1.5 px-2 py-1.5">
           <Tooltip content={t('mcpPane.refresh')}>
             <span className="inline-flex">
-            <Button
-              variant="bare"
-              size="icon-3xs"
-              type="button"
-              className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              onClick={() => void load(activeTab)}
-              disabled={loading}
-              aria-label={t('mcpPane.refresh')}
-            >
-              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-            </Button>
+              <Button
+                variant="bare"
+                size="icon-3xs"
+                type="button"
+                className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                onClick={() => void load(activeTab)}
+                disabled={loading}
+                aria-label={t('mcpPane.refresh')}
+              >
+                <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+              </Button>
             </span>
           </Tooltip>
           <SearchInput
@@ -344,14 +344,16 @@ export function McpPane() {
                     {t('mcpPane.result')}
                   </span>
                   <Tooltip content={t('mcpPane.copy')}>
-                    <TapTarget
+                    <Button
+                      variant="bare"
+                      size="icon-3xs"
                       type="button"
-                      className="flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                       onClick={() => handleCopy(result)}
                       aria-label={t('mcpPane.copy')}
                     >
                       <Copy className="h-3 w-3" />
-                    </TapTarget>
+                    </Button>
                   </Tooltip>
                 </div>
                 <pre className="min-h-0 flex-1 overflow-auto px-2 pb-2 text-size-caption leading-relaxed">
@@ -577,7 +579,11 @@ function DetailPanel({
         onClick={handleInvoke}
         disabled={calling}
       >
-        {calling ? <Loading iconOnly size="md" className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+        {calling ? (
+          <Loading iconOnly size="md" className="h-3 w-3" />
+        ) : (
+          <Play className="h-3 w-3" />
+        )}
         <span>{callLabel}</span>
       </Button>
     </div>

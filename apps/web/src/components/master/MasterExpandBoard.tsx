@@ -29,7 +29,7 @@ import { LogIn, RefreshCw, UserPlus, X } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
@@ -108,14 +108,16 @@ export function MasterExpandBoard({
               {t('refresh')}
             </Button>
           )}
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-2xs"
             type="button"
             onClick={onClose}
             aria-label={t('closeAria')}
-            className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
+            className="flex text-master-ink-muted hover:bg-master-soft"
           >
             <X className="h-4 w-4" aria-hidden />
-          </TapTarget>
+          </Button>
         </div>
       </div>
 

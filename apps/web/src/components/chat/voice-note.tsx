@@ -479,7 +479,9 @@ export function VoiceNote({
           >
             <div className="mb-2 flex items-center justify-between">
               <span className="text-label font-medium">{t('title')}</span>
-              <button
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
                 type="button"
                 aria-label={t('action.dismiss')}
                 className="text-muted-foreground hover:text-foreground"
@@ -490,7 +492,7 @@ export function VoiceNote({
                 }}
               >
                 <X className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             </div>
 
             {/* phase 徽章(12 相文案逐字对齐原文) */}

@@ -8,6 +8,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -101,7 +102,9 @@ export default function OnboardingPage() {
                   isDone ? 'bg-muted/40' : 'hover:bg-muted/20',
                 )}
               >
-                <button
+                <Button
+                  variant="icon-muted"
+                  size="icon-3xs"
                   onClick={() => toggle(key)}
                   className="mt-0.5 shrink-0"
                   aria-label={t('markDone')}
@@ -111,7 +114,7 @@ export default function OnboardingPage() {
                   ) : (
                     <Circle className="h-5 w-5 text-muted-foreground/50" />
                   )}
-                </button>
+                </Button>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Icon className="h-4 w-4 text-primary" />

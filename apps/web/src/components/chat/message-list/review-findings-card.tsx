@@ -195,15 +195,16 @@ export function ReviewFindingsCard({
                     )}
                     {onDispatchFix && (
                       <Button
+                        size="icon-3xs"
                         variant="bare"
                         type="button"
                         data-testid={`review-dispatch-${finding.findingId}`}
                         aria-label={`dispatch-fix:${location}`}
                         onClick={() => onDispatchFix(finding)}
                         className={cn(
-                          'h-auto',
-                          'mt-0.5 inline-flex items-center gap-1 rounded-md px-1 py-0.5',
-                          'text-size-badge text-muted-foreground/80 transition-colors',
+                          'mt-0.5',
+                          'text-muted-foreground/80 transition-colors',
+                          '[&_svg]:size-3',
                           'hover:bg-accent/40 hover:text-foreground focus-visible:bg-accent/40 focus-visible:outline-none',
                         )}
                       >

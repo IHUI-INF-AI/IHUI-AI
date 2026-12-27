@@ -43,7 +43,7 @@ import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { LayoutGrid, Menu } from 'lucide-react'
-import { Sheet, SheetContent, SheetTrigger } from '@ihui/ui-react'
+import { Button, Sheet, SheetContent, SheetTrigger } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useMounted } from '@/hooks/use-mounted'
 import {
@@ -139,8 +139,7 @@ export const SHELL_TOKENS = {
   title: PAGE_TITLE,
   description: PAGE_DESCRIPTION,
   /** 移动端抽屉触发器(<640px 显示) */
-  trigger:
-    'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground min-[640px]:hidden',
+  trigger: 'min-[640px]:hidden',
   triggerGlyph: ICON_GLYPH,
   /** 移动端当前项指示(<640px 显示) */
   mobileActiveLabel:
@@ -298,9 +297,15 @@ export function CategoryShell({
     mounted && hasNav ? (
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
         <SheetTrigger asChild>
-          <button type="button" className={SHELL_TOKENS.trigger} aria-label={t('openNavMenu')}>
+          <Button
+            variant="icon-muted"
+            size="icon-sm"
+            type="button"
+            className={SHELL_TOKENS.trigger}
+            aria-label={t('openNavMenu')}
+          >
             <Menu className={SHELL_TOKENS.triggerGlyph} />
-          </button>
+          </Button>
         </SheetTrigger>
         <SheetContent side="left" className={SHELL_TOKENS.sheetContent}>
           <div className={SHELL_TOKENS.sheetHead}>

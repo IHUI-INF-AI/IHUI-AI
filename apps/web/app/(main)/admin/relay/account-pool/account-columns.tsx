@@ -247,7 +247,9 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             HEALTH_CLASS[k.healthStatus] ?? HEALTH_CLASS.unknown
           }`}
         >
-          {HEALTH_LABEL_KEY[k.healthStatus] ? tf(HEALTH_LABEL_KEY[k.healthStatus]!) : k.healthStatus}
+          {HEALTH_LABEL_KEY[k.healthStatus]
+            ? tf(HEALTH_LABEL_KEY[k.healthStatus]!)
+            : k.healthStatus}
         </span>
       ),
     },
@@ -260,7 +262,9 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             content={
               VERDICT_HINT_KEY[k.verdict]
                 ? tf('verdictTooltip', {
-                    verdict: VERDICT_LABEL_KEY[k.verdict] ? tf(VERDICT_LABEL_KEY[k.verdict]!) : k.verdict,
+                    verdict: VERDICT_LABEL_KEY[k.verdict]
+                      ? tf(VERDICT_LABEL_KEY[k.verdict]!)
+                      : k.verdict,
                     hint: tf(VERDICT_HINT_KEY[k.verdict]!),
                   })
                 : tf('remainingDays', { days: k.tokenRemainingDays ?? '?' })
@@ -311,7 +315,10 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
           return (
             <Tooltip
               content={tf('checkinPendingTooltip', {
-                kind: k.checkinSync.pendingKind === 'state' ? tf('pendingKindState') : tf('pendingKindCredential'),
+                kind:
+                  k.checkinSync.pendingKind === 'state'
+                    ? tf('pendingKindState')
+                    : tf('pendingKindCredential'),
                 attempts: k.checkinSync.attempts ?? 0,
                 error: k.checkinSync.lastError ? `:${k.checkinSync.lastError}` : '',
               })}
@@ -440,7 +447,9 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
       title: tf('colProxy'),
       render: (k) =>
         k.hasProxy ? (
-          <Tooltip content={tf('proxyTooltip', { url: k.proxyUrlMasked ?? tf('proxyMaskedConfigured') })}>
+          <Tooltip
+            content={tf('proxyTooltip', { url: k.proxyUrlMasked ?? tf('proxyMaskedConfigured') })}
+          >
             <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400">
               <ShieldCheck className="h-3 w-3" />
               {tf('proxyPrivate')}
@@ -474,7 +483,9 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
           >
             <span className="inline-flex">
               <span className="max-w-[10rem] truncate rounded-md bg-blue-500/10 px-2 py-0.5 text-label text-blue-600 dark:text-blue-400">
-                {tf('claimedBadge', { by: k.claimedBy ? tf('claimedBySuffix', { by: k.claimedBy }) : '' })}
+                {tf('claimedBadge', {
+                  by: k.claimedBy ? tf('claimedBySuffix', { by: k.claimedBy }) : '',
+                })}
               </span>
             </span>
           </Tooltip>
@@ -530,7 +541,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             <Tooltip content={tf('healthCheck')}>
               <span className="inline-flex">
                 <Button
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
                   disabled={healthMut.isPending}
                   onClick={() => healthMut.mutate(k.id)}
@@ -546,7 +557,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             <Tooltip content={tf('resyncCheckin')}>
               <span className="inline-flex">
                 <Button
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
                   aria-label={tf('resyncCheckin')}
                   disabled={resyncMut.isPending}
@@ -563,7 +574,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             <Tooltip content={tf('checkinNow')}>
               <span className="inline-flex">
                 <Button
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
                   aria-label={tf('checkinNow')}
                   disabled={checkinRunMut.isPending}
@@ -590,13 +601,15 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                       ? tf('loginLocalUnavailable', { reason: unsupported })
                       : tf('loginLocalTooltip', {
                           label,
-                          suffix: willRestart ? tf('loginLocalRestartSuffix') : tf('loginLocalCliSuffix'),
+                          suffix: willRestart
+                            ? tf('loginLocalRestartSuffix')
+                            : tf('loginLocalCliSuffix'),
                         })
                   }
                 >
                   <span className="inline-flex">
                     <Button
-                      size="sm"
+                      size="icon-sm"
                       variant="ghost"
                       aria-label={tf('loginLocalAria')}
                       disabled={loginLocalMut.isPending || Boolean(unsupported)}
@@ -633,7 +646,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             >
               <span className="inline-flex">
                 <Button
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
                   aria-label={tf('reloginAria')}
                   disabled={relogin !== null || !desktop}
@@ -650,7 +663,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             <Tooltip content={tf('queryQuota')}>
               <span className="inline-flex">
                 <Button
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
                   disabled={quotaMut.isPending}
                   onClick={() => quotaMut.mutate(k.id)}
@@ -666,7 +679,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             <Tooltip content={tf('availableModels')}>
               <span className="inline-flex">
                 <Button
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
                   disabled={modelsMut.isPending}
                   onClick={() => modelsMut.mutate(k.id)}
@@ -681,7 +694,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             </Tooltip>
             <Tooltip content={tf('callLogs')}>
               <span className="inline-flex">
-                <Button size="sm" variant="ghost" onClick={() => setUsageAccountId(k.id)}>
+                <Button size="icon-sm" variant="ghost" onClick={() => setUsageAccountId(k.id)}>
                   <FileText className="h-4 w-4" />
                 </Button>
               </span>
@@ -689,7 +702,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             <Tooltip content={tf('toggleEnabled')}>
               <span className="inline-flex">
                 <Button
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
                   disabled={toggleMut.isPending}
                   onClick={() => toggleMut.mutate(k.id)}
@@ -708,7 +721,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             </Button>
             <Tooltip content={tf('editAction')}>
               <span className="inline-flex">
-                <Button size="sm" variant="ghost" onClick={() => openEdit(k)}>
+                <Button size="icon-sm" variant="ghost" onClick={() => openEdit(k)}>
                   <Pencil className="h-4 w-4" />
                 </Button>
               </span>

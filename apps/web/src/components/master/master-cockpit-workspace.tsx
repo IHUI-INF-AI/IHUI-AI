@@ -19,7 +19,7 @@ import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 
 import type { WebMasterTaskStatusGroup as MasterTaskStatusGroup } from './WebMasterTasksPanel'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 import { MasterRegistryConsole, type ConsoleView } from './MasterRegistryConsole'
 import { useMasterLayerEscape } from './use-master-layer-escape'
@@ -62,14 +62,16 @@ export function MasterCockpitWorkspace({
           >
             {t('backToWorkspace')}
           </Link>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-2xs"
             type="button"
             onClick={onClose}
             aria-label={t('collapseWorkspaceAria')}
-            className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
+            className="flex text-master-ink-muted hover:bg-master-soft"
           >
             <X className="h-4 w-4" aria-hidden />
-          </TapTarget>
+          </Button>
         </div>
       </div>
       <div className="min-h-0 flex-1">

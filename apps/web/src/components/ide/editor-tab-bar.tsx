@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import type { EditorTab } from '@ihui/types'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 /** 层栈 id(见 @/lib/overlay-stack):编辑器 tab 右键菜单的 Esc 只在栈顶时被消费 */
@@ -199,16 +199,18 @@ export function EditorTabBar() {
             {tab.isDirty ? (
               <Circle className="h-2 w-2 shrink-0 fill-current opacity-60" />
             ) : (
-              <button
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
                 onClick={(e) => {
                   e.stopPropagation()
                   closeTab(tab.id)
                 }}
-                className="rounded-md opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100 group-focus-within:opacity-100"
+                className="opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100 group-focus-within:opacity-100"
                 aria-label={t('editorTabBar.closeTab')}
               >
                 <X className="h-3 w-3" />
-              </button>
+              </Button>
             )}
             {/* active 指示线(2026-07-31 对齐 VSCode):h-0.5=2px,符合 IDE 标签页指示线规范 */}
             {isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />}

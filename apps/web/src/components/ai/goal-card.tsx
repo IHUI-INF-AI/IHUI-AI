@@ -27,7 +27,7 @@ import { MyQuestsBoard } from '@/components/quests/my-quests-board'
 import { resumeSessionGoal, controlGoalState } from '@ihui/api-client'
 import { useChatStore } from '@/stores/chat'
 import { useGoalStore, type GoalStatus } from '@/stores/goal'
-import { Button, TapTarget, Input } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { formatGoalDuration } from '@ihui/shared/utils/format'
 
 /**
@@ -279,29 +279,33 @@ export function GoalCard() {
           </>
         ) : (
           <>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               data-testid="goal-edit"
               aria-label={t('editAriaLabel')}
               onClick={startEditing}
-              className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="shrink-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <Pencil className="h-3.5 w-3.5" />
-            </TapTarget>
-            <TapTarget
+            </Button>
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               data-testid="goal-collapse-toggle"
               aria-label={expanded ? t('collapse') : t('expand')}
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}
-              className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="shrink-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               {expanded ? (
                 <ChevronUp className="h-3.5 w-3.5" />
               ) : (
                 <ChevronDown className="h-3.5 w-3.5" />
               )}
-            </TapTarget>
+            </Button>
           </>
         )}
       </div>
@@ -381,15 +385,17 @@ export function GoalCard() {
                 className="flex items-center gap-1.5 rounded-md bg-destructive/5 px-2 py-1 text-label"
               >
                 <span className="min-w-0 flex-1 break-words text-destructive">{b}</span>
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   type="button"
                   data-testid={`goal-blocker-remove-${i}`}
                   aria-label={t('blockerRemove')}
                   onClick={() => removeBlocker(i)}
-                  className="shrink-0 rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className="shrink-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   <X className="h-3 w-3" />
-                </TapTarget>
+                </Button>
               </div>
             ))}
             <div className="flex gap-1.5">

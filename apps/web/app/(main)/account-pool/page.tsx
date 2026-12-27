@@ -20,7 +20,16 @@ import {
   listAccountPool,
   updateAccountPool,
 } from '@ihui/api-client'
-import { Loading, Button, Card, CardContent, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
+import {
+  Loading,
+  Button,
+  Card,
+  CardContent,
+  Input,
+  Label,
+  NativeSelect,
+  Textarea,
+} from '@ihui/ui-react'
 import { ACCOUNT_POOL_PROVIDERS } from '@ihui/types'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -86,7 +95,8 @@ export default function AccountPoolPage() {
       setAdding(false)
       invalidate()
     },
-    onError: (e: Error) => toast.error(t('actionFailed'), { description: toUserFriendlyMessage(e) }),
+    onError: (e: Error) =>
+      toast.error(t('actionFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const toggleMut = useMutation({
@@ -96,7 +106,8 @@ export default function AccountPoolPage() {
       return r.data
     },
     onSuccess: invalidate,
-    onError: (e: Error) => toast.error(t('actionFailed'), { description: toUserFriendlyMessage(e) }),
+    onError: (e: Error) =>
+      toast.error(t('actionFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const checkinMut = useMutation({
@@ -109,7 +120,8 @@ export default function AccountPoolPage() {
       toast.success(t('checkinSuccess'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(t('actionFailed'), { description: toUserFriendlyMessage(e) }),
+    onError: (e: Error) =>
+      toast.error(t('actionFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const deleteMut = useMutation({
@@ -122,7 +134,8 @@ export default function AccountPoolPage() {
       setConfirmId(null)
       invalidate()
     },
-    onError: (e: Error) => toast.error(t('actionFailed'), { description: toUserFriendlyMessage(e) }),
+    onError: (e: Error) =>
+      toast.error(t('actionFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const busyId =
@@ -148,7 +161,7 @@ export default function AccountPoolPage() {
           </Button>
           <Button
             variant="outline"
-            size="sm"
+            size="icon-sm"
             onClick={() => void listQ.refetch()}
             disabled={!allow || listQ.isFetching}
             aria-label={t('loading')}

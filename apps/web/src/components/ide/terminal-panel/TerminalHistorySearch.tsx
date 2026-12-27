@@ -8,7 +8,7 @@ import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import type { TerminalHistoryEntry } from '@ihui/types'
 import { X } from 'lucide-react'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
@@ -81,14 +81,16 @@ export function TerminalHistorySearch({
           {entries.length > 0 ? `${index + 1}/${entries.length}` : '0/0'}
         </span>
         <Tooltip content={t('terminalPanel.closeSearchTitle')}>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="flex shrink-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={onClose}
             aria-label={t('terminalPanel.close')}
           >
             <X className="h-3 w-3" />
-          </TapTarget>
+          </Button>
         </Tooltip>
       </div>
       <div className="max-h-60 overflow-y-auto">

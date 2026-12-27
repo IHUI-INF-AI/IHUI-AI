@@ -39,7 +39,7 @@ import {
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { cn } from '@/lib/utils'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** done 帧携带的回落通知(与 @ihui/api-client 的 ReasoningEffortNotice 同形;
  *  这里只声明本组件实际读的三格,避免 web 反向依赖传输层)。 */
@@ -85,12 +85,6 @@ const LABEL_KEY = {
   max: 'reasoningEffortMax',
   ultra: 'reasoningEffortUltra',
 } as const satisfies Record<ReasoningEffort, string>
-
-/** 头行小动作的共用基座(与工具栏图标按钮同档 24×24,不做第三套尺寸)。 */
-const HEAD_ACTION_CLASS =
-  'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground ' +
-  'transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none ' +
-  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-40'
 
 /** 滑块直径(px)。坐标层左右各让出半径 ⇒ 首末档手柄边缘与轨道两端齐平,真能拉到头。 */
 const KNOB_SIZE = 28
@@ -174,18 +168,19 @@ export function ReasoningEffortAxis({
           {value ? t(LABEL_KEY[value]) : t('reasoningEffortDefault')}
         </span>
         {hasRail ? (
-          <button
+          <Button
+            variant="icon-muted"
+            size="icon-2xs"
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
             aria-label={t('reasoningEffortLabel')}
             data-testid="reasoning-effort-toggle"
-            className={HEAD_ACTION_CLASS}
           >
             <ChevronDown
               className={cn('h-4 w-4 transition-transform duration-200', expanded && 'rotate-180')}
             />
-          </button>
+          </Button>
         ) : null}
         {/* 本件是独立可挂的展示件(单测裸渲染、弹层内也自成一体):自带 Provider,
             不依赖宿主的 Tooltip 上下文 —— 缺了它 Radix 会当场抛"must be used within
@@ -193,16 +188,17 @@ export function ReasoningEffortAxis({
         {onRefreshModels ? (
           <TooltipProvider>
             <Tooltip content={refreshingModels ? t('modelRefreshRunning') : t('modelRefresh')}>
-              <button
+              <Button
+                variant="icon-muted"
+                size="icon-2xs"
                 type="button"
                 onClick={onRefreshModels}
                 disabled={disabled === true || refreshingModels === true}
                 aria-label={refreshingModels ? t('modelRefreshRunning') : t('modelRefresh')}
                 data-testid="reasoning-effort-refresh-models"
-                className={HEAD_ACTION_CLASS}
               >
                 <RefreshCw className={cn('h-4 w-4', refreshingModels && 'animate-spin')} />
-              </button>
+              </Button>
             </Tooltip>
           </TooltipProvider>
         ) : null}

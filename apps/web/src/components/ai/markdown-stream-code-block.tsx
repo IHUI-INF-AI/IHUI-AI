@@ -5,16 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import {
-  Check,
-  Copy,
-  ImageDown,
-  Play,
-  FilePlus2,
-  TextCursorInput,
-  TextWrap,
-  X,
-} from 'lucide-react'
+import { Check, Copy, ImageDown, Play, FilePlus2, TextCursorInput, TextWrap, X } from 'lucide-react'
 import { Maximize2 } from '@/components/icons/lucide-safe'
 import {
   STREAM_HEADER_ACTION_CLASS,
@@ -390,7 +381,9 @@ const CodeBlockImpl = function CodeBlock({
           {/* disabled 按钮收不到 Radix Trigger 的 pointer 事件 → hover 提示会静默消失;
               由外层 span 承接 trigger(守门 18 Tooltip+disabled 规则) */}
           <span className="inline-flex h-full items-center">
-            <button
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={handleRun}
               disabled={isRunning}
@@ -403,7 +396,7 @@ const CodeBlockImpl = function CodeBlock({
               ) : (
                 <Play className={actionIconClass} aria-hidden="true" />
               )}
-            </button>
+            </Button>
           </span>
         </Tooltip>
       )}
@@ -411,7 +404,9 @@ const CodeBlockImpl = function CodeBlock({
       {!isStreaming && (
         <Tooltip content={t('codeBlock.applyToFile')}>
           <span className="inline-flex h-full items-center">
-            <button
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={handleApplyToFile}
               disabled={applyState === 'applying'}
@@ -426,14 +421,16 @@ const CodeBlockImpl = function CodeBlock({
               ) : (
                 <FilePlus2 className={actionIconClass} aria-hidden="true" />
               )}
-            </button>
+            </Button>
           </span>
         </Tooltip>
       )}
       {/* 插入到编辑器光标处:仅非流式显示 */}
       {!isStreaming && (
         <Tooltip content={t('codeBlock.insertAtCursor')}>
-          <button
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             onClick={handleInsertAtCursor}
             data-testid="insert-at-cursor-button"
@@ -441,12 +438,14 @@ const CodeBlockImpl = function CodeBlock({
             aria-label={t('codeBlock.insertAtCursor')}
           >
             <TextCursorInput className={actionIconClass} aria-hidden="true" />
-          </button>
+          </Button>
         </Tooltip>
       )}
       {/* D197:自动换行开关(偏好持久化;aria-pressed 表达当前态,文案随态切换 开启/关闭) */}
       <Tooltip content={wrap ? t('codeBlock.wrapOff') : t('codeBlock.wrapOn')}>
-        <button
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={toggleWrap}
           data-testid="wrap-toggle-button"
@@ -455,11 +454,13 @@ const CodeBlockImpl = function CodeBlock({
           aria-pressed={wrap}
         >
           <TextWrap className={cn(actionIconClass, wrap && 'text-primary')} aria-hidden="true" />
-        </button>
+        </Button>
       </Tooltip>
       {/* D198:复制为图片(代码块文本 canvas 绘制为 PNG 写入剪贴板) */}
       <Tooltip content={t('codeBlock.copyImage')}>
-        <button
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={handleCopyImage}
           data-testid="copy-image-button"
@@ -471,9 +472,11 @@ const CodeBlockImpl = function CodeBlock({
           ) : (
             <ImageDown className={actionIconClass} aria-hidden="true" />
           )}
-        </button>
+        </Button>
       </Tooltip>
-      <button
+      <Button
+        variant="bare"
+        size="icon-3xs"
         type="button"
         onClick={() => copy(code)}
         data-testid="copy-button"
@@ -485,7 +488,7 @@ const CodeBlockImpl = function CodeBlock({
         ) : (
           <Copy className={actionIconClass} aria-hidden="true" />
         )}
-      </button>
+      </Button>
     </div>
   )
 

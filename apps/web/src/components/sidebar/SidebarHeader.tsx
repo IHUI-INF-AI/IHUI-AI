@@ -172,8 +172,8 @@ export function SidebarHeader({
             wrapper 提供确定高度后 h-full 正确解析为 36px。ml-auto/shrink-0 随之上移到 wrapper。 */}
         <div className={cn(ICON_BTN_36_WRAPPER, 'ml-auto')}>
           <Button
-            variant="ghost"
-            size="icon"
+            variant="bare"
+            size="icon-lg"
             onClick={onCloseMobile}
             className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle')}
             aria-label={tc('close')}
@@ -256,8 +256,8 @@ export function SidebarHeader({
           <div className={ICON_BTN_36_WRAPPER}>
             <Tooltip content={suppressToggleTooltip ? '' : t('expand')} side="right">
               <Button
-                variant="ghost"
-                size="icon"
+                variant="bare"
+                size="icon-lg"
                 onClick={onToggleCollapse}
                 className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle')}
                 aria-label={t('expand')}
@@ -343,8 +343,8 @@ export function SidebarHeader({
       <span data-sidebar-expanded-only className="contents">
         <Tooltip content={t('collapse')} side="right">
           <Button
-            variant="ghost"
-            size="icon"
+            variant="bare"
+            size="icon-lg"
             onClick={onToggleCollapse}
             // 2026-07-31 立:桌面端折叠按钮改用 TOPBAR_BTN_BASE + TOPBAR_BTN_W9 共享样式,
             // 跟移动端关闭按钮 / 顶栏 Plus 按钮同源(bg-card + hover:bg-accent + text-foreground/80)

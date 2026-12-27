@@ -46,7 +46,7 @@ import {
   RotateCcw,
   GitMerge,
 } from 'lucide-react'
-import { Loading, Button, SelectableChip, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 /**
@@ -576,56 +576,64 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
         )}
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <div className="flex items-center gap-1 px-2 py-1 text-label">
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               aria-label={t('diffReview.toggleFileList')}
               aria-expanded={showFileList}
               onClick={() => setShowFileList(!showFileList)}
-              className="flex items-center rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+              className="flex text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             >
               {showFileList ? (
                 <ChevronDown className="h-3 w-3" aria-hidden="true" />
               ) : (
                 <ChevronRight className="h-3 w-3" aria-hidden="true" />
               )}
-            </TapTarget>
+            </Button>
             <span className="truncate text-muted-foreground">
               {activeDiff?.filename ?? t('diffViewer.selectFile')}
             </span>
             {activeDiff && (
               <div className="flex items-center gap-0.5">
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   aria-label={t('diffReview.prevFile')}
                   onClick={goPrev}
                   disabled={activeIdx <= 0}
-                  className="rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground disabled:opacity-30"
+                  className="text-muted-foreground hover:bg-muted/50 hover:text-foreground disabled:opacity-30"
                 >
                   <ChevronUp className="h-3 w-3" />
-                </TapTarget>
-                <TapTarget
+                </Button>
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   aria-label={t('diffReview.nextFile')}
                   onClick={goNext}
                   disabled={activeIdx >= diffFiles.length - 1}
-                  className="rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground disabled:opacity-30"
+                  className="text-muted-foreground hover:bg-muted/50 hover:text-foreground disabled:opacity-30"
                 >
                   <ChevronDown className="h-3 w-3" />
-                </TapTarget>
+                </Button>
                 <span className="text-muted-foreground">
                   {activeIdx + 1}/{diffFiles.length}
                 </span>
               </div>
             )}
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               aria-label={t('diffReview.toggleFullscreen')}
               aria-pressed={isFullscreen}
               onClick={() => setIsFullscreen(!isFullscreen)}
-              className="ml-auto rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+              className="ml-auto text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             >
               {isFullscreen ? (
                 <Minimize2 className="h-3 w-3" aria-hidden="true" />
               ) : (
                 <Maximize2 className="h-3 w-3" aria-hidden="true" />
               )}
-            </TapTarget>
+            </Button>
           </div>
           {effectiveDiff && <ChangeSummary file={effectiveDiff} />}
           {/* D98③:内容加载失败可读横幅(首次失败给原因 + 重试;超限给终态)。

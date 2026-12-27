@@ -74,7 +74,10 @@ function shortWhen(iso: string | null | undefined, t: ApprovalsTranslator): stri
 function impactLine(findings: ApprovalSummary['impactFindings'], t: ApprovalsTranslator): string {
   return findings
     .map((item) => {
-      const count = typeof item.count === 'number' ? t('masterApprovals.impactCount', { count: item.count }) : ''
+      const count =
+        typeof item.count === 'number'
+          ? t('masterApprovals.impactCount', { count: item.count })
+          : ''
       return [item.domain, count].filter(Boolean).join(' ')
     })
     .filter(Boolean)
@@ -85,8 +88,7 @@ function impactLine(findings: ApprovalSummary['impactFindings'], t: ApprovalsTra
 export function SharedMasterApprovalsView() {
   const translate = useTranslations()
   const t = useCallback(
-    (key: string, values?: Record<string, unknown>) =>
-      translate(key as never, values as never),
+    (key: string, values?: Record<string, unknown>) => translate(key as never, values as never),
     [translate],
   )
   const [items, setItems] = useState<ApprovalSummary[]>([])
@@ -158,12 +160,15 @@ export function SharedMasterApprovalsView() {
           <h1 className="text-title font-semibold">{t('masterApprovals.title')}</h1>
           <Button
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             aria-label={t('masterApprovals.refresh')}
             onClick={() => void load()}
             disabled={loading}
           >
-            <RefreshCw className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden="true" />
+            <RefreshCw
+              className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'}
+              aria-hidden="true"
+            />
           </Button>
         </header>
 
@@ -191,15 +196,16 @@ export function SharedMasterApprovalsView() {
                 <Card key={item.id}>
                   <CardContent className="space-y-3 p-4 min-[640px]:p-5">
                     <div className="flex items-start gap-2">
-                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                      <ShieldAlert
+                        className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+                        aria-hidden="true"
+                      />
                       <h2 className="section-title-sm">
                         {t('masterApprovals.deleteTitle', { name: item.definitionName })}
                       </h2>
                     </div>
 
-                    {impact ? (
-                      <p className="text-label text-muted-foreground">{impact}</p>
-                    ) : null}
+                    {impact ? <p className="text-label text-muted-foreground">{impact}</p> : null}
                     {when ? <p className="text-label text-muted-foreground">{when}</p> : null}
                     {item.reason ? (
                       <p className="line-clamp-2 text-label text-muted-foreground">
@@ -209,7 +215,9 @@ export function SharedMasterApprovalsView() {
                     ) : null}
 
                     {failure?.id === item.id ? (
-                      <p className="text-label text-destructive">{toUserFriendlyMessage(failure)}</p>
+                      <p className="text-label text-destructive">
+                        {toUserFriendlyMessage(failure)}
+                      </p>
                     ) : null}
 
                     {open ? (

@@ -434,7 +434,9 @@ export default function RelayKeysPage() {
                         <code className="text-label text-muted-foreground">
                           {visible[k.id] ? k.key : maskKey(k.key)}
                         </code>
-                        <button
+                        <Button
+                          variant="icon-muted"
+                          size="icon-3xs"
                           onClick={() => setVisible((v) => ({ ...v, [k.id]: !v[k.id] }))}
                           className="text-muted-foreground hover:text-foreground"
                           aria-label={t('toggleVisibility')}
@@ -444,14 +446,16 @@ export default function RelayKeysPage() {
                           ) : (
                             <Eye className="h-3 w-3" />
                           )}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="icon-muted"
+                          size="icon-3xs"
                           onClick={() => copyKey(k.key)}
                           className="text-muted-foreground hover:text-foreground"
                           aria-label={td('bootstrap.copy')}
                         >
                           <Copy className="h-3 w-3" />
-                        </button>
+                        </Button>
                       </div>
                       <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-label text-muted-foreground">
                         <span>
@@ -792,7 +796,7 @@ export default function RelayKeysPage() {
                 </code>
                 <Button
                   aria-label={t('copyKeyAria')}
-                  size="sm"
+                  size="icon-sm"
                   variant="outline"
                   onClick={() => created && copyKey(created.apiKey.key)}
                 >
@@ -806,7 +810,9 @@ export default function RelayKeysPage() {
                 <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-2 py-1.5 text-label">
                   {created ? (secretVisible ? created.secret : maskKey(created.secret)) : ''}
                 </code>
-                <button
+                <Button
+                  variant="icon-muted"
+                  size="icon-3xs"
                   onClick={() => setSecretVisible((v) => !v)}
                   className="text-muted-foreground hover:text-foreground"
                   aria-label={t('toggleVisibility')}
@@ -816,10 +822,10 @@ export default function RelayKeysPage() {
                   ) : (
                     <Eye className="h-3.5 w-3.5" />
                   )}
-                </button>
+                </Button>
                 <Button
                   aria-label={t('copySecretAria')}
-                  size="sm"
+                  size="icon-sm"
                   variant="outline"
                   onClick={() => created && copyKey(created.secret)}
                 >
@@ -837,7 +843,7 @@ export default function RelayKeysPage() {
                 </code>
                 <Button
                   aria-label={t('copyCredentialAria')}
-                  size="sm"
+                  size="icon-sm"
                   variant="outline"
                   onClick={() => created && copyKey(`${created.apiKey.key}.${created.secret}`)}
                 >

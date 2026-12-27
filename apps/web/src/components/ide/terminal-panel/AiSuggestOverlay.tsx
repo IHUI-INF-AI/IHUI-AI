@@ -7,7 +7,7 @@ import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import type { TerminalSuggestion } from '@ihui/types'
 import { Sparkles, RefreshCw, X } from 'lucide-react'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 interface AiSuggestOverlayProps {
   loading: boolean
@@ -39,25 +39,29 @@ export function AiSuggestOverlay({
         </div>
         <div className="flex items-center gap-0.5">
           <Tooltip content={t('terminalPanel.refreshSuggest')}>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
-              className="flex h-4 w-4 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+              className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
               onClick={onRefresh}
               disabled={loading}
               aria-label={t('terminalPanel.refreshSuggest')}
             >
               <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} />
-            </TapTarget>
+            </Button>
           </Tooltip>
           <Tooltip content={t('terminalPanel.close')}>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
-              className="flex h-4 w-4 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               onClick={onClose}
               aria-label={t('terminalPanel.close')}
             >
               <X className="h-3 w-3" />
-            </TapTarget>
+            </Button>
           </Tooltip>
         </div>
       </div>

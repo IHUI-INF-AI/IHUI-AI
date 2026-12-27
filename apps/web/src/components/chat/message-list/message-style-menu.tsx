@@ -24,7 +24,7 @@ import {
   useAppearanceScopeStore,
   type MessageStyleOverride,
 } from '@/stores/appearance-scope'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, buttonVariants, NativeSelect } from '@ihui/ui-react'
 
 const SELECT_CLASS =
   'h-7 rounded-md border border-line-container bg-transparent px-1.5 text-size-caption text-foreground outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
@@ -62,7 +62,7 @@ export function MessageStyleMenu({ messageId }: { messageId: string }) {
         // 2026-11-28:去掉原生 title(§4 禁原生提示窗)。此处不能用 Tooltip 包裹——
         // Tooltip 的 wrapper 会插入 details 与 summary 之间,破坏「details 首子元素必须是 summary」
         // 的 HTML 结构约定导致点击展开失效;可访问名称由 aria-label 承担。
-        className="inline-flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground [&::-webkit-details-marker]:hidden"
+        className={`${buttonVariants({ variant: 'icon-muted', size: 'icon-sm' })} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
       >
         <Palette className="h-4 w-4" aria-hidden="true" />
       </summary>

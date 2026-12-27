@@ -269,6 +269,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
         <InputShellProvider>
           <div className="flex h-7 w-full items-center gap-1.5 rounded-md bg-background px-2.5 transition-colors focus-within:ring-1 focus-within:ring-line-focus">
             <Button
+              size="icon-3xs"
               variant="bare"
               type="button"
               data-dock-site-info-trigger=""
@@ -282,7 +283,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
                 setSuggestDismissed(true)
                 setActiveIndex(-1)
               }}
-              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus disabled:cursor-default"
+              className="shrink-0 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus disabled:cursor-default"
             >
               {isSecure === false ? (
                 <AlertTriangle aria-hidden className="h-3 w-3 shrink-0 text-amber-500" />
@@ -312,9 +313,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
               className="font-[weight:inherit] h-5 min-w-0 flex-1 px-0 text-label"
             />
             {isLoading && (
-              <Loading iconOnly size="md"
-                className="h-3 w-3 shrink-0 text-muted-foreground"
-              />
+              <Loading iconOnly size="md" className="h-3 w-3 shrink-0 text-muted-foreground" />
             )}
           </div>
         </InputShellProvider>

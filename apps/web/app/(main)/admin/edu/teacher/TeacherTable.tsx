@@ -104,7 +104,7 @@ export function TeacherTable({
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('viewDetail')}>
               <span className="inline-flex">
-                <Button asChild variant="ghost" size="sm">
+                <Button asChild variant="ghost" size="icon-sm">
                   <Link
                     href={`/admin/edu/teacher/detail?id=${encodeURIComponent(tc.id)}`}
                     aria-label={t('viewDetail')}
@@ -115,13 +115,22 @@ export function TeacherTable({
               </span>
             </Tooltip>
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" aria-label={t('edit')} onClick={() => onEdit(tc)}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('edit')}
+                onClick={() => onEdit(tc)}
+              >
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <RowDeleteButton aria-label={t('delete')} onClick={() => onDelete(tc)} disabled={deletePending} />
+                <RowDeleteButton
+                  aria-label={t('delete')}
+                  onClick={() => onDelete(tc)}
+                  disabled={deletePending}
+                />
               </span>
             </Tooltip>
           </div>

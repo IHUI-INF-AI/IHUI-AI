@@ -419,7 +419,7 @@ export function SharedAiWorldPage() {
             ) : null}
             <Button
               variant="ghost"
-              size="sm"
+              size="icon-sm"
               className="ml-auto"
               aria-label={t('common.refresh')}
               onClick={() => {

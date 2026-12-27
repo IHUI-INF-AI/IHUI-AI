@@ -107,14 +107,16 @@ export default function AnomaliesPage() {
         const key = anomalyKey(ev)
         const isOpen = expanded.has(key)
         return (
-          <button
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             type="button"
             className="text-muted-foreground hover:text-foreground"
             onClick={() => setExpanded((prev) => toggleSetValue(prev, key))}
             aria-label={isOpen ? t('collapse') : t('expand')}
           >
             {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-          </button>
+          </Button>
         )
       },
     },

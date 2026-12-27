@@ -27,8 +27,7 @@ const SHELL = 'fixed inset-0 z-modal flex items-center justify-center bg-black/2
 const PANEL = 'w-full rounded-xl bg-master-canvas p-3 shadow-elevation-lg'
 const HEAD = 'mb-1 flex items-center justify-between'
 const TITLE = 'text-sm font-medium text-master-ink'
-const CLOSE =
-  'flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft'
+const CLOSE = 'text-master-ink-muted hover:bg-master-soft'
 
 interface MasterMemoryDialogProps {
   open: boolean
@@ -51,14 +50,16 @@ function MasterMemoryDialogBody({ onClose }: { onClose: () => void }) {
       <div ref={panelRef} className={`${PANEL} max-w-[460px]`}>
         <div className={HEAD}>
           <span className={TITLE}>{t('memoryTitle')}</span>
-          <button
+          <Button
+            variant="bare"
+            size="icon-2xs"
             type="button"
             onClick={onClose}
             aria-label={t('closeMemoryAria')}
             className={CLOSE}
           >
             <X className="h-4 w-4" aria-hidden />
-          </button>
+          </Button>
         </div>
         <MasterMemoryPanel />
       </div>
@@ -113,14 +114,16 @@ function MasterPersonaDialogBody({
       >
         <div className={HEAD}>
           <span className={TITLE}>{t('personaTitle')}</span>
-          <button
+          <Button
+            variant="bare"
+            size="icon-2xs"
             type="button"
             onClick={onClose}
             aria-label={t('closePersonaAria')}
             className={CLOSE}
           >
             <X className="h-4 w-4" aria-hidden />
-          </button>
+          </Button>
         </div>
         <p className="mb-2 px-1 text-size-caption text-master-ink-subtle">{t('personaDesc')}</p>
         {guest ? (

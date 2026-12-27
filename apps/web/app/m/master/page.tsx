@@ -161,13 +161,17 @@ export default function MobileMasterPage() {
     <div className="flex h-[100dvh] flex-col bg-master-soft-2">
       <header className="relative z-20 shrink-0 bg-master-canvas pt-[max(0.5rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2 px-3 py-2">
-          <Link
-            href="/"
+          <Button
+            asChild
+            variant="bare"
+            size="icon-lg"
             aria-label={t('backAria')}
-            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+            className={`shrink-0 text-master-ink-muted hover:bg-master-soft focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
           >
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
+            <Link href="/">
+              <ArrowLeft />
+            </Link>
+          </Button>
           <div className="min-w-0 flex-1">
             <p className="truncate section-title-sm text-master-ink">{t('mobileTitle')}</p>
             <p className="truncate text-size-caption text-master-ink-subtle">

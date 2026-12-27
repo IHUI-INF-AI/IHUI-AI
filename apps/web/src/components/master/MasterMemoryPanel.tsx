@@ -51,10 +51,12 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
           ) : null}
         </div>
         {m.guest ? null : (
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-2xs"
             type="button"
             onClick={() => void m.load()}
-            className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
+            className="flex text-master-ink-muted hover:bg-master-soft"
             aria-label={t('refreshAria')}
           >
             {m.loading ? (
@@ -62,7 +64,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
             ) : (
               <RefreshCw className="h-4 w-4" aria-hidden />
             )}
-          </TapTarget>
+          </Button>
         )}
       </header>
 

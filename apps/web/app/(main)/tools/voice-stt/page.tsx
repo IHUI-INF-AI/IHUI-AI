@@ -157,7 +157,7 @@ export default function VoiceSttPage() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={handleClearFile}
                   disabled={loading}
                   aria-label={tc('cancel')}

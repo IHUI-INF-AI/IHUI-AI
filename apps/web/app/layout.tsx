@@ -262,7 +262,6 @@ export const dynamic = 'force-dynamic'
 // 2026-12-11 立：非中文 locale 的服务端词库加载。
 // 2026-12-14 挪到 @/i18n/locale-messages.server（与切页补词接口同源）。
 
-
 // 规范地址默认值（2026-12-11）：canonical 一律指向"当前页面自己的 URL"。
 // 反复踩过的坑：2026-12-06 曾把全局 canonical 写死成 '/'，导致 41 个页面全被指到首页副本；
 // 这次改成按请求路径动态推导，只补默认、不覆盖页面自身声明（页面级 alternates 会整体覆盖）。
@@ -270,8 +269,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const h = await headers()
   const raw = h.get('x-pathname') ?? '/'
   const pathOnly = (raw.split('?')[0] ?? '').split('#')[0] || '/'
-  const canonical =
-    pathOnly.length > 1 ? pathOnly.replace(/\/+$/, '') || '/' : pathOnly
+  const canonical = pathOnly.length > 1 ? pathOnly.replace(/\/+$/, '') || '/' : pathOnly
   return {
     ...baseMetadata,
     alternates: { ...baseMetadata.alternates, canonical },
@@ -312,14 +310,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const localeMessages = isStaticExport ? null : await loadLocaleMessages(locale)
   const fullMessages = localeMessages?.full ?? null
   const sharedMessages = localeMessages?.shared ?? null
-  const isHomeRoute =
-    !requestPathname || requestPathname === '/' || requestPathname === '/en'
-  const sliced = fullMessages && !isHomeRoute ? sliceRouteMessages(requestPathname || '/', fullMessages) : null
+  const isHomeRoute = !requestPathname || requestPathname === '/' || requestPathname === '/en'
+  const sliced =
+    fullMessages && !isHomeRoute ? sliceRouteMessages(requestPathname || '/', fullMessages) : null
   const initialMessages = sliced
     ? sliced.messages
     : fullMessages && isHomeRoute && sharedMessages
       ? pickHomeMessages(fullMessages, sharedMessages)
-      : fullMessages ?? undefined
+      : (fullMessages ?? undefined)
   const messagesComplete = sliced ? sliced.complete : !isHomeRoute
   // 逐请求 CSP nonce 的**消费端**(2026-10-30 立机制,2026-10-31 补消费):proxy.ts 把同一份
   // nonce 同时写进请求头 x-nonce 与响应头 CSP;Next 只给**它自己**生成的脚本打标,本文件里
@@ -733,13 +731,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               ——它要 useTheme() 才能读到并改写 next-themes 的当前值。 */}
           <ThemeCloudSync />
           <AppearanceProvider>
-            <I18nProvider initialLocale={locale} initialMessages={initialMessages} messagesComplete={messagesComplete}>
+            <I18nProvider
+              initialLocale={locale}
+              initialMessages={initialMessages}
+              messagesComplete={messagesComplete}
+            >
               <QueryProvider>
                 <GlobalTooltipProvider>
                   {/* 实时语音唯一控制器宿主：语音胶囊开关/切页不销毁连接与后台看屏；默认关闭、由用户显式开启。 */}
                   <RealtimeVoiceProvider>
-                  <GlobalHooksProvider>
-                    {/*
+                    <GlobalHooksProvider>
+                      {/*
                     GlobalShell 提供真全局骨架:左侧 Sidebar + 内容槽 + 右侧 AISidePanel + PWA 提示。
                     所有路由组((main)/(marketing)/(auth)/sso/h5/forbidden)共享同一套全局组件,
                     符合"本项目所有内容都应包含在工作区"的全局设定(2026-07-19)。
@@ -750,25 +752,25 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     以 key 重挂载内容树让全站金额就地重算 —— 不整页刷新,避免 CDN 对 HTML 的
                     300s 共享缓存把旧币种页面又发回来(实测切换后 reload 仍看到 CNY)。
                   */}
-                    <CurrencyRuntime
-                      initialCurrency={selectedDisplayCurrency}
-                      initialEffective={effectiveDisplayCurrency}
-                      initialRates={initialFxRates}
-                    >
-                      <GlobalShell initialSidebarCollapsed={initialSidebarCollapsed}>
-                        <MobileLoginGate>{children}</MobileLoginGate>
-                      </GlobalShell>
-                    </CurrencyRuntime>
-                    {/* output: 'export' 模式:useSearchParams() 必须包裹 Suspense */}
-                    <Suspense fallback={null}>
-                      <LoginRedirectListener />
-                      <ChatLaunchListener />
-                    </Suspense>
-                    <LoginDialogHost />
-                    <PaidConsentDialogHost />
-                    <ConfirmServiceHost />
-                    <AutoTooltipLayerMount />
-                  </GlobalHooksProvider>
+                      <CurrencyRuntime
+                        initialCurrency={selectedDisplayCurrency}
+                        initialEffective={effectiveDisplayCurrency}
+                        initialRates={initialFxRates}
+                      >
+                        <GlobalShell initialSidebarCollapsed={initialSidebarCollapsed}>
+                          <MobileLoginGate>{children}</MobileLoginGate>
+                        </GlobalShell>
+                      </CurrencyRuntime>
+                      {/* output: 'export' 模式:useSearchParams() 必须包裹 Suspense */}
+                      <Suspense fallback={null}>
+                        <LoginRedirectListener />
+                        <ChatLaunchListener />
+                      </Suspense>
+                      <LoginDialogHost />
+                      <PaidConsentDialogHost />
+                      <ConfirmServiceHost />
+                      <AutoTooltipLayerMount />
+                    </GlobalHooksProvider>
                   </RealtimeVoiceProvider>
                 </GlobalTooltipProvider>
               </QueryProvider>

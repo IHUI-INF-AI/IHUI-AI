@@ -21,6 +21,7 @@
  *   本件监听并同步选中态 —— 同一 messageId 在一次打开内只有一个真相。
  * - 样式基类复用内核件 message-item-parts 的 ACTION_BTN_CLASS(操作行同一把尺)。
  */
+import { Button } from '@ihui/ui-react'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
@@ -106,17 +107,19 @@ export function MessageFeedbackActions({
   }, [messageId])
 
   const btn = (r: Rating, Icon: typeof ThumbsUp, testId: string) => (
-    <button
+    <Button
+      variant="bare"
+      size="icon-2xs"
       type="button"
       onClick={() => void submit(r)}
       disabled={disabled || busy}
       aria-label={t(r === 'like' ? 'feedbackLike' : 'feedbackDislike')}
       aria-pressed={rating === r}
       data-testid={testId}
-      className={cn(ACTION_BTN_CLASS, 'h-7 w-7', rating === r && 'text-primary bg-primary/10')}
+      className={cn(ACTION_BTN_CLASS, '', rating === r && 'text-primary bg-primary/10')}
     >
       <Icon className="h-3.5 w-3.5" aria-hidden />
-    </button>
+    </Button>
   )
 
   return (

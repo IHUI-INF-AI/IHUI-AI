@@ -22,7 +22,7 @@ import {
 import { cn } from '@/lib/utils'
 import { formatDateTimeFields } from '@/lib/format'
 import type { IDETabType } from '@ihui/types'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 const TAB_LABELS: Record<IDETabType, { icon: typeof Code2; labelKey?: string; label?: string }> = {
   editor: { icon: Code2, labelKey: 'topBar.editor' },
@@ -87,13 +87,15 @@ export function IDETopBar() {
         <div className="group flex items-center gap-1.5 rounded-md bg-background px-3 py-1 text-label font-medium text-foreground [&>span]:translate-y-[var(--text-vcenter-offset-xs)]">
           <Icon className="h-3.5 w-3.5" />
           <span>{configLabel}</span>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             onClick={() => setActiveTopTab('editor')}
             aria-label={t('topBar.close')}
-            className="ml-1 flex h-4 w-4 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="ml-1 flex text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="h-3 w-3" />
-          </TapTarget>
+          </Button>
         </div>
       )}
       <Clock />

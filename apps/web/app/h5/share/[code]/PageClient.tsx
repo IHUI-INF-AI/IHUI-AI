@@ -228,11 +228,13 @@ export default function H5SharePage(): React.JSX.Element {
                   {images.length > 0 ? (
                     <div className="grid grid-cols-3 gap-2">
                       {images.map((url, index) => (
-                        <button
+                        <Button
+                          variant="bare"
+                          size="icon-3xs"
                           key={`${url}-${index}`}
                           type="button"
                           onClick={() => window.open(url, '_blank', 'noopener')}
-                          className="aspect-square overflow-hidden rounded-md bg-muted"
+                          className="aspect-square overflow-hidden bg-muted"
                           aria-label={`${th('imageAlt', { n: index + 1 })}`}
                         >
                           <Image
@@ -243,7 +245,7 @@ export default function H5SharePage(): React.JSX.Element {
                             unoptimized
                             className="h-full w-full object-cover"
                           />
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   ) : null}

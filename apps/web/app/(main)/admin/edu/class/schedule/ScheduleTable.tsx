@@ -25,7 +25,15 @@ interface Props {
   deletePending: boolean
 }
 
-export function ScheduleTable({ rows, isLoading, error, onRetry, onEdit, onDelete, deletePending }: Props) {
+export function ScheduleTable({
+  rows,
+  isLoading,
+  error,
+  onRetry,
+  onEdit,
+  onDelete,
+  deletePending,
+}: Props) {
   const t = useTranslations('admin.eduClassSchedule')
   if (error) {
     return (
@@ -86,13 +94,17 @@ export function ScheduleTable({ rows, isLoading, error, onRetry, onEdit, onDelet
       render: (s) => (
         <div className="flex items-center justify-end gap-1">
           <Tooltip content={t('edit')}>
-            <Button variant="ghost" size="sm" aria-label={t('edit')} onClick={() => onEdit(s)}>
+            <Button variant="ghost" size="icon-sm" aria-label={t('edit')} onClick={() => onEdit(s)}>
               <Edit className="h-4 w-4" />
             </Button>
           </Tooltip>
           <Tooltip content={t('delete')}>
             <span className="inline-flex">
-              <RowDeleteButton aria-label={t('delete')} onClick={() => onDelete(s)} disabled={deletePending} />
+              <RowDeleteButton
+                aria-label={t('delete')}
+                onClick={() => onDelete(s)}
+                disabled={deletePending}
+              />
             </span>
           </Tooltip>
         </div>

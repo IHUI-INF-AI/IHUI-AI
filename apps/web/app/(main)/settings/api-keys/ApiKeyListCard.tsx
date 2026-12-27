@@ -176,7 +176,7 @@ export function ApiKeyListCard({
                     <Tooltip content={t('apiKeysPage.rotateSecret')}>
                       <span className="inline-flex">
                         <Button
-                          size="sm"
+                          size="icon-sm"
                           variant="ghost"
                           disabled={pendingRotate}
                           onClick={() =>

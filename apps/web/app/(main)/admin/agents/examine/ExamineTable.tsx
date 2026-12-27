@@ -82,7 +82,7 @@ export function ExamineTable({ list, isLoading, onEdit, onDelete, onChat }: Exam
             {item.status === 1 && (
               <HasPermi code="ai:examine:edit">
                 <Tooltip content={t('chatApprove')}>
-                  <Button variant="ghost" size="sm" onClick={() => onChat(item)}>
+                  <Button variant="ghost" size="icon-sm" onClick={() => onChat(item)}>
                     <MessageCircle className="h-4 w-4" />
                   </Button>
                 </Tooltip>
@@ -90,7 +90,7 @@ export function ExamineTable({ list, isLoading, onEdit, onDelete, onChat }: Exam
             )}
             <HasPermi code="ai:examine:edit">
               <Tooltip content={tc('edit')}>
-                <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
+                <Button variant="ghost" size="icon-sm" onClick={() => onEdit(item)}>
                   <Edit className="h-4 w-4" />
                 </Button>
               </Tooltip>

@@ -457,14 +457,14 @@ export default function AdminRelayModelsPage() {
             </Button>
           </Tooltip>
           <Tooltip content={t('editTooltip')}>
-            <Button size="sm" variant="ghost" onClick={() => openEdit(m)}>
+            <Button size="icon-sm" variant="ghost" onClick={() => openEdit(m)}>
               <Pencil className="h-4 w-4" />
             </Button>
           </Tooltip>
           <Tooltip content={m.isRelayPublic ? t('unpublish') : t('publish')}>
             <span className="inline-flex">
               <Button
-                size="sm"
+                size="icon-sm"
                 variant="ghost"
                 disabled={toggleMutation.isPending}
                 onClick={() => toggleMutation.mutate(m.id)}

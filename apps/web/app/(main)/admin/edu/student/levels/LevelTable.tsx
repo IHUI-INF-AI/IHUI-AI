@@ -72,13 +72,22 @@ export function LevelTable({
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="sm" aria-label={t('edit')} onClick={() => onEdit(l)}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('edit')}
+                onClick={() => onEdit(l)}
+              >
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>
             <Tooltip content={t('delete')}>
               <span className="inline-flex">
-                <RowDeleteButton aria-label={t('delete')} onClick={() => onDelete(l)} disabled={deletePending} />
+                <RowDeleteButton
+                  aria-label={t('delete')}
+                  onClick={() => onDelete(l)}
+                  disabled={deletePending}
+                />
               </span>
             </Tooltip>
           </div>

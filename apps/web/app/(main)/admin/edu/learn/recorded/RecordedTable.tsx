@@ -49,7 +49,9 @@ export function RecordedTable({
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
-      title: <Checkbox checked={allChecked} onCheckedChange={onToggleAll} aria-label={t('selectAll')} />,
+      title: (
+        <Checkbox checked={allChecked} onCheckedChange={onToggleAll} aria-label={t('selectAll')} />
+      ),
       render: (r) => (
         <>
           <Checkbox
@@ -163,7 +165,7 @@ export function RecordedTable({
               <Tooltip content={t('edit')}>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => onEdit(r)}
                   aria-label={`${t('edit')}：${r.title ?? r.id}`}
                 >

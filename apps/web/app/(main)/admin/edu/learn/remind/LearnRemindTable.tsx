@@ -109,7 +109,7 @@ export function LearnRemindTable({
           <Tooltip content={t('edit')}>
             <Button
               variant="ghost"
-              size="sm"
+              size="icon-sm"
               onClick={() => onEdit(r)}
               aria-label={`${t('edit')}：${r.title}`}
             >

@@ -116,14 +116,16 @@ export function FallbackBanner({
       <div className="flex items-center justify-between gap-2 rounded-md bg-amber-50 px-3 py-2 text-body text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
         <span>{noticeText}</span>
         {onClearFallbackNotice && (
-          <button
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             type="button"
             onClick={onClearFallbackNotice}
             className="shrink-0 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200"
             aria-label={t('fallbackClose')}
           >
             <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Button>
         )}
       </div>
       {showResume && (

@@ -149,7 +149,7 @@ export function AgentLibrarySkills({
                   aria-label={t('enableAria', { name: s.name })}
                 />
                 <Button
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
                   onClick={() => {
                     void confirmDialog({

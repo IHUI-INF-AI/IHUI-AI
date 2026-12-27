@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import type * as React from 'react'
 import { Copy, Check, Eye, EyeOff, RefreshCw, Pencil } from 'lucide-react'
@@ -93,10 +94,10 @@ export function MessageActionsBar({
       <MessageStyleMenu messageId={messageId} />
       {/* AI 消息:Eye/EyeOff(内容可见性切换)— 原项目 toggleAssistantContentVisibility */}
       {!isUser && (
-        <Tooltip
-          content={contentVisible ? t('message.hideContent') : t('message.showContent')}
-        >
-          <button
+        <Tooltip content={contentVisible ? t('message.hideContent') : t('message.showContent')}>
+          <Button
+            variant="bare"
+            size="icon-2xs"
             type="button"
             onClick={onToggleVisibility}
             data-testid={`message-visibility-${messageId}`}
@@ -108,20 +109,26 @@ export function MessageActionsBar({
             ) : (
               <EyeOff className="h-4 w-4" aria-hidden />
             )}
-          </button>
+          </Button>
         </Tooltip>
       )}
       {/* Copy(复制)— AI + 用户,原项目 copyMessage */}
       <Tooltip content={copyLabel} side="top">
-        <button
+        <Button
+          variant="bare"
+          size="icon-2xs"
           type="button"
           onClick={onCopy}
           data-testid={`message-copy-${messageId}`}
           aria-label={copyLabel}
           className={ACTION_BTN_CLASS}
         >
-          {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
-        </button>
+          {copied ? (
+            <Check className="h-4 w-4" aria-hidden />
+          ) : (
+            <Copy className="h-4 w-4" aria-hidden />
+          )}
+        </Button>
       </Tooltip>
       {/* 2026-11-16 降密度:钉选/收藏、朗读、下载、分享、分享回合、元数据、回退、发布、
           编辑(用户新版本/AI)、回复、评论、删除 —— 全部收进下方「更多」下拉。
@@ -132,7 +139,9 @@ export function MessageActionsBar({
       {/* AI 消息:Regenerate(重新生成)— 原项目 regenerateMessage,streaming 时禁用 */}
       {!isUser && (
         <Tooltip content={t('message.regenerate')} side="top">
-          <button
+          <Button
+            variant="bare"
+            size="icon-2xs"
             type="button"
             onClick={onRegenerate}
             disabled={streamingThis}
@@ -141,13 +150,15 @@ export function MessageActionsBar({
             className={cn(ACTION_BTN_CLASS, 'disabled:opacity-40 disabled:cursor-not-allowed')}
           >
             <RefreshCw className="h-4 w-4" aria-hidden />
-          </button>
+          </Button>
         </Tooltip>
       )}
       {/* 用户消息:Edit(编辑)— 2026-09-12 立,四竞品对齐 P0-1,保存后从该条重跑。高频,留在外面。 */}
       {isUser && (
         <Tooltip content={t('message.edit')} side="top">
-          <button
+          <Button
+            variant="bare"
+            size="icon-2xs"
             type="button"
             onClick={onEdit}
             disabled={isStreaming}
@@ -156,7 +167,7 @@ export function MessageActionsBar({
             className={cn(ACTION_BTN_CLASS, 'disabled:opacity-40 disabled:cursor-not-allowed')}
           >
             <Pencil className="h-4 w-4" aria-hidden />
-          </button>
+          </Button>
         </Tooltip>
       )}
       {/* 2026-11-16「更多」下拉:收纳其余低频操作。仅当确实存在可显示项时才渲染(≥1 条)。 */}

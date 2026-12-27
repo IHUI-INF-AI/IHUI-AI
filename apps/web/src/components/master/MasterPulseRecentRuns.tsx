@@ -66,14 +66,16 @@ export function MasterPulseRecentRuns({
         <div className="flex items-center gap-0.5">
           {/* 正常态也要能手动拉一次：不想等 30 秒轮询，就点这枚。游客不轮询，不摆一个点了没用的刷新键。 */}
           {guest ? null : (
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={refreshMasterRunPulse}
               aria-label={t('refreshAria')}
-              className="inline-flex h-5 w-5 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+              className="text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
             >
               <RefreshCw className="h-3 w-3" aria-hidden />
-            </TapTarget>
+            </Button>
           )}
           <Button
             variant="ghost"

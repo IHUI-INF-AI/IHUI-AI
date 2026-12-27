@@ -40,7 +40,11 @@ const BADGE: Record<OssConfigStatus, string> = {
   shared: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
   recycled: 'bg-muted text-muted-foreground',
 }
-const LABEL_KEY: Record<OssConfigStatus, 'statusActive' | 'statusShared' | 'statusRecycled'> = { active: 'statusActive', shared: 'statusShared', recycled: 'statusRecycled' }
+const LABEL_KEY: Record<OssConfigStatus, 'statusActive' | 'statusShared' | 'statusRecycled'> = {
+  active: 'statusActive',
+  shared: 'statusShared',
+  recycled: 'statusRecycled',
+}
 const RES = '/api/admin/oss/config'
 
 export default function AdminOssConfigPage() {
@@ -120,7 +124,7 @@ export default function AdminOssConfigPage() {
         <div className="flex justify-end gap-1">
           <Button
             aria-label={t('editAria')}
-            size="sm"
+            size="icon-sm"
             variant="ghost"
             onClick={() => {
               setEditing(c)
@@ -228,7 +232,9 @@ export default function AdminOssConfigPage() {
       {open && (
         <Card>
           <CardContent className="space-y-3 py-4">
-            <h3 className="text-base font-semibold">{editing ? t('editTitle') : t('createTitle')}</h3>
+            <h3 className="text-base font-semibold">
+              {editing ? t('editTitle') : t('createTitle')}
+            </h3>
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
               <div className="space-y-1">
                 <label htmlFor="oss-config-name" className="text-label text-muted-foreground">

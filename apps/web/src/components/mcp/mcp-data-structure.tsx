@@ -65,19 +65,21 @@ function TreeNode({ name, value, depth }: TreeNodeProps) {
     <div className="text-body">
       <div className="flex items-center gap-1 py-0.5">
         {isContainer ? (
-          <button
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             aria-label={expanded ? t('collapseNode') : t('expandNode')}
             aria-expanded={expanded}
             type="button"
             onClick={() => setExpanded((p) => !p)}
-            className="flex items-center text-muted-foreground hover:text-foreground"
+            className="flex text-muted-foreground hover:text-foreground"
           >
             {expanded ? (
               <ChevronDown className="h-3.5 w-3.5" />
             ) : (
               <ChevronRight className="h-3.5 w-3.5" />
             )}
-          </button>
+          </Button>
         ) : (
           <span className="inline-block w-[14px]" />
         )}

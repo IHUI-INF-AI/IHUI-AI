@@ -118,7 +118,7 @@ export function CommunityTable({
             <Tooltip content={t('edit')}>
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon-sm"
                 onClick={() => onEdit(topic)}
                 aria-label={`${t('edit')}：${topic.title}`}
               >

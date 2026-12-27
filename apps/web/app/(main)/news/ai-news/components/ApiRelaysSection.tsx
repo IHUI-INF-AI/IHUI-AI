@@ -152,15 +152,7 @@ export function ApiRelaysSection() {
       return (na - nb) * dir
     })
     return list
-  }, [
-    query,
-    activeVendor,
-    activeBilling,
-    sortField,
-    sortDir,
-    speedMap,
-    localizedRelays,
-  ])
+  }, [query, activeVendor, activeBilling, sortField, sortDir, speedMap, localizedRelays])
 
   /** 切换排序:同字段切方向,不同字段切字段并默认升序 */
   function toggleRelaySort(field: RelaySortField) {
@@ -391,15 +383,17 @@ export function ApiRelaysSection() {
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-1.5">
                       <span className="text-body font-medium">{highlight(name, query)}</span>
-                      <a
-                        href={relay.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <Button
+                        asChild
+                        variant="icon-muted"
+                        size="icon-3xs"
                         aria-label={t('openSiteAria', { name })}
-                        className="text-muted-foreground transition-colors hover:text-primary"
+                        className="hover:text-primary [&_svg]:size-3"
                       >
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
+                        <a href={relay.url} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </Button>
                     </div>
                     <p className="text-size-badge leading-relaxed text-muted-foreground">
                       {highlight(features, query)}

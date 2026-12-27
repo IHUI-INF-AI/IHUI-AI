@@ -505,7 +505,7 @@ export default function SchedulePage() {
             </Select>
             <Button
               variant="outline"
-              size="sm"
+              size="icon-sm"
               aria-label={t('createTerm')}
               onClick={() => setTermDialogOpen(true)}
             >
@@ -543,7 +543,7 @@ export default function SchedulePage() {
             </Select>
             <Button
               variant="outline"
-              size="sm"
+              size="icon-sm"
               aria-label={t('createClass')}
               onClick={() => setClassDialogOpen(true)}
             >
@@ -647,7 +647,7 @@ export default function SchedulePage() {
               <div className="flex items-center gap-1">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   aria-label={t('prevWeek')}
                   onClick={() => setWeekOffset((o) => o - 1)}
                 >
@@ -663,7 +663,7 @@ export default function SchedulePage() {
                 </Button>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   aria-label={t('nextWeek')}
                   onClick={() => setWeekOffset((o) => o + 1)}
                 >
@@ -759,7 +759,7 @@ export default function SchedulePage() {
               <div className="flex items-center gap-1">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   aria-label={t('prevMonth')}
                   onClick={() => setMonthOffset((o) => o - 1)}
                 >
@@ -775,7 +775,7 @@ export default function SchedulePage() {
                 </Button>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   aria-label={t('nextMonth')}
                   onClick={() => setMonthOffset((o) => o + 1)}
                 >

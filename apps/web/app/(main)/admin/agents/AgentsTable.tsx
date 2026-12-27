@@ -114,7 +114,7 @@ export function AgentsTable({
         <>
           <div className="flex flex-nowrap justify-end gap-1">
             <Tooltip content={tc('edit')}>
-              <Button size="sm" variant="ghost" className="shrink-0" onClick={() => onEdit(a)}>
+              <Button size="icon-sm" variant="ghost" className="shrink-0" onClick={() => onEdit(a)}>
                 <Pencil className="h-4 w-4 shrink-0" />
               </Button>
             </Tooltip>

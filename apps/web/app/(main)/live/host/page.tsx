@@ -117,7 +117,7 @@ export default function LiveHostPage() {
                 <Button
                   aria-label="复制推流地址"
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => void copyText(created.pushUrl!)}
                 >
                   <Copy className="h-4 w-4" />
@@ -131,7 +131,7 @@ export default function LiveHostPage() {
               <Button
                 aria-label="复制推流密钥"
                 variant="ghost"
-                size="sm"
+                size="icon-sm"
                 onClick={() => void copyText(created.streamKey)}
               >
                 <Copy className="h-4 w-4" />

@@ -94,7 +94,7 @@ export function HomeworkTable({
             <Tooltip content={t('edit')}>
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon-sm"
                 onClick={() => onEdit(h)}
                 aria-label={`${t('edit')}：${h.title}`}
               >

@@ -290,9 +290,7 @@ export default function AdminTopupConfigPage() {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <CardTitle className="text-base">{translate('tiersTitle')}</CardTitle>
-              <CardDescription className="line-clamp-2">
-                {translate('tiersDesc')}
-              </CardDescription>
+              <CardDescription className="line-clamp-2">{translate('tiersDesc')}</CardDescription>
             </div>
             <Button
               size="sm"
@@ -332,13 +330,15 @@ export default function AdminTopupConfigPage() {
               options.map((n) => (
                 <Badge key={n} variant="secondary" className="gap-1">
                   <span className="tabular-nums">¥{n}</span>
-                  <button
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
                     onClick={() => removeOption(n)}
                     className="text-muted-foreground hover:text-destructive"
                     aria-label={translate('removeOption', { amount: n })}
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
-                  </button>
+                  </Button>
                 </Badge>
               ))
             )}

@@ -7,7 +7,7 @@
 import { MessageSquareText, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useChatStore } from '@/stores/chat'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /**
  * DiffCommentsBar — 待发送代码改动意见提示条(P3 #30,2026-09-16 立)。
@@ -32,15 +32,17 @@ export function DiffCommentsBar() {
         <span className="min-w-0 flex-1 truncate">
           {t('diffComment.pendingBanner', { count: comments.length })}
         </span>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={clearDiffComments}
           aria-label={t('diffComment.remove')}
-          className="shrink-0 rounded-md p-0.5 transition-colors hover:bg-amber-500/15"
+          className="shrink-0 transition-colors hover:bg-amber-500/15"
           data-testid="diff-comments-bar-clear"
         >
           <X className="h-3 w-3" />
-        </TapTarget>
+        </Button>
       </div>
     </div>
   )

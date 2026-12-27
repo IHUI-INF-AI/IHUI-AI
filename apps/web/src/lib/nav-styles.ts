@@ -48,9 +48,6 @@
 export const NAV_ITEM_BASE_CLASS =
   'flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]'
 
-/** 折叠态宽度类:w-9 = 36px 与 h-9 严格相等形成 36×36 正方形 */
-export const NAV_ITEM_COLLAPSED_CLASS = 'w-9 mx-auto justify-center'
-
 /** 展开态宽度类:占满父容器宽度 */
 export const NAV_ITEM_EXPANDED_CLASS = 'w-full'
 
@@ -96,7 +93,7 @@ export const SIDEBAR_QUICK_ITEM_ACTIVE_CLASS =
 
 /** 折叠态 36×36 图标按钮:颜色口径与展开态逐字一致(同默认灰 / 同 hover 提亮) */
 export const SIDEBAR_QUICK_ICON_CLASS =
-  'flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-item-hover-bg hover:text-foreground'
+  'text-muted-foreground transition-colors hover:bg-sidebar-item-hover-bg hover:text-foreground'
 
 /** 折叠态 active:反色锁定,hover 不回落(同展开态) */
 export const SIDEBAR_QUICK_ICON_ACTIVE_CLASS =
@@ -136,12 +133,7 @@ export const SIDEBAR_QUICK_ICON_ACTIVE_CLASS =
  *  不得改本常量影响其他按钮(Plus/窗口控制/搜索/标签/Dropdown trigger 等)。
  */
 export const TOPBAR_BTN_BASE =
-  'inline-flex h-full shrink-0 items-center justify-center rounded-md bg-card text-foreground/80 transition-colors hover:bg-accent focus:outline-none focus-visible:bg-accent [&>svg]:!h-3.5 [&>svg]:!w-3.5'
-
-/** 顶栏按钮/标签宽度(2026-07-30 第十轮"做减法 v6"用户反馈"搜索/chevron-down/Plus 按钮应一致 + 正方形"后升级 w-7 → w-9)
- *  - Plus 按钮 / 窗口控制按钮 / Dropdown trigger / 搜索按钮 4 类全部统一 36×36 正方形
- *  - 之前 w-7 (28×36) 矩形,3 类按钮"看似不同实则都是 28×36 雷同"但跟搜索按钮 36×36 视觉参差 */
-export const TOPBAR_BTN_W9 = 'w-9'
+  'inline-flex shrink-0 items-center justify-center rounded-md bg-card text-foreground/80 transition-colors hover:bg-accent focus:outline-none focus-visible:bg-accent'
 
 /**
  * 36×36 定尺寸 wrapper(2026-10-18 立,侧边栏三分支共用)。
@@ -171,8 +163,8 @@ export const ICON_BTN_36_WRAPPER = 'flex h-9 w-9 shrink-0 items-center justify-c
  *        · group/toggle —— 供内部箭头的 hover 微位移(见 SIDEBAR_ARROW_NUDGE_* )
  */
 export const SIDEBAR_TOGGLE_BTN_CLASS =
-  `${TOPBAR_BTN_BASE} ${TOPBAR_BTN_W9}` +
-  ' h-9 p-0 flex bg-transparent text-foreground/70 transition-colors hover:text-foreground' +
+  `${TOPBAR_BTN_BASE}` +
+  ' bg-transparent text-foreground/70 transition-colors hover:text-foreground' +
   ' active:bg-accent/80 [&>svg]:!h-5 [&>svg]:!w-5'
 
 /** 折叠/展开箭头 hover 微位移:展开态箭头朝左 ⇒ 向左轻推;折叠态箭头朝右 ⇒ 向右轻推。

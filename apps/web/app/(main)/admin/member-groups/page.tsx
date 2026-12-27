@@ -160,7 +160,7 @@ export default function AdminMemberGroupsPage() {
       render: (item) => (
         <div className="flex items-center justify-end gap-1">
           <Tooltip content={t('edit')}>
-            <Button variant="ghost" size="sm" onClick={() => openEdit(item)}>
+            <Button variant="ghost" size="icon-sm" onClick={() => openEdit(item)}>
               <Pencil className="h-4 w-4" />
             </Button>
           </Tooltip>

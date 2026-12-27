@@ -34,14 +34,16 @@ export function ModelCompareBar({ entries, onRemove, onClear, onCompare }: Props
             className="inline-flex items-center gap-1 ui-chip rounded-md bg-card px-2 py-0.5 text-label shadow-elevation-sm"
           >
             <span className="min-w-0 max-w-[120px] truncate">{e.modelName}</span>
-            <button
+            <Button
+              variant="icon-muted"
+              size="icon-3xs"
               type="button"
               aria-label={`移除对比 ${e.modelName}`}
               onClick={() => onRemove(e.id)}
               className="text-muted-foreground transition-colors hover:text-foreground"
             >
               <X className="h-3 w-3" />
-            </button>
+            </Button>
           </span>
         ))}
       </div>

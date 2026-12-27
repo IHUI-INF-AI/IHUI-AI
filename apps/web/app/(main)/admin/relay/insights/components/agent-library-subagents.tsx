@@ -11,11 +11,7 @@ import { Bot, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Button } from '@ihui/ui-react'
 import { AgentLibrarySubagentForm } from './agent-library-subagent-form'
-import {
-  libraryRequest,
-  type LibraryStatus,
-  type LibrarySubagent,
-} from './agent-library-types'
+import { libraryRequest, type LibraryStatus, type LibrarySubagent } from './agent-library-types'
 import { makeLibraryRefreshHandler } from './agent-library-refresh'
 import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-types'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
@@ -75,9 +71,7 @@ export function AgentLibrarySubagents({
           <Bot className="h-4 w-4" aria-hidden />
           {t('title')}
         </h3>
-        <p className="text-label text-muted-foreground">
-          {t('desc')}
-        </p>
+        <p className="text-label text-muted-foreground">{t('desc')}</p>
         <ScanLegend off={status.skillCheckOff === true} hasWarnings={hasWarnings} />
       </div>
       {subagents.length === 0 ? (
@@ -119,7 +113,7 @@ export function AgentLibrarySubagents({
                   {t('edit')}
                 </Button>
                 <Button
-                  size="sm"
+                  size="icon-sm"
                   variant="ghost"
                   onClick={() => {
                     void confirmDialog({

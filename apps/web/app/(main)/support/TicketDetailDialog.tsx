@@ -222,7 +222,9 @@ export function TicketDetailDialog({
               </div>
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <button
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
                     key={n}
                     type="button"
                     aria-label={`${t('serviceRating')} ${n}`}
@@ -236,7 +238,7 @@ export function TicketDetailDialog({
                           : 'text-muted-foreground/40 hover:text-amber-400',
                       )}
                     />
-                  </button>
+                  </Button>
                 ))}
               </div>
               <Textarea

@@ -149,7 +149,7 @@ export const STREAM_HEADER_ROW_CLASS = cn(
 export const STREAM_RUNNING_TEXT_CLASS = 'text-sweep'
 
 export const STREAM_HEADER_ACTION_CLASS =
-  'inline-flex h-full w-6 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-50'
+  'shrink-0 text-foreground transition-colors hover:bg-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-50'
 
 /**
  * 组内正文左让位唯一档(2026-11-16 立):StreamGroup 的引导线占 `left-[7px]`,
@@ -178,7 +178,9 @@ export function StreamStatusIcon({
   switch (status) {
     case 'running':
       return (
-        <Loading iconOnly size="md"
+        <Loading
+          iconOnly
+          size="md"
           className={cn(ICON_CLASS, 'animate-spin text-foreground', className)}
         />
       )
@@ -373,13 +375,7 @@ export function StreamRow({
 }
 
 /** 结果度量:单位文案走 i18n,数值缺失(unknown)时整段不渲染 */
-function StreamMetric({
-  kind,
-  value,
-}: {
-  kind: ToolMetricKind
-  value: number | null | undefined
-}) {
+function StreamMetric({ kind, value }: { kind: ToolMetricKind; value: number | null | undefined }) {
   const t = useTranslations('taskStatus')
   if (kind === 'none' || value === null || value === undefined || value < 0) return null
   const key =

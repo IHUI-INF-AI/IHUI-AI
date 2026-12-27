@@ -7,16 +7,7 @@
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
-import {
-  FileText,
-  Eye,
-  FileType2,
-  Clock,
-  List,
-  X,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react'
+import { FileText, Eye, FileType2, Clock, List, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
@@ -583,7 +574,7 @@ export default function DocumentsPage() {
                 {tocItems.length > 0 && (
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon-sm"
                     onClick={() => setShowTocDrawer(true)}
                     className="min-[768px]:hidden"
                     aria-label="打开目录"

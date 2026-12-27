@@ -624,30 +624,34 @@ export function AiRevisionPanel({
             ) : null}
             {totalHunks > 0 ? (
               <span className="ml-auto flex items-center gap-0.5 text-muted-foreground">
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   type="button"
                   aria-label={t('revisePrevHunk')}
                   disabled={activeHunkIndex <= 0}
                   onClick={() => setActiveHunkIndex((prev) => Math.max(0, prev - 1))}
-                  className="rounded p-0.5 hover:bg-muted disabled:opacity-30"
+                  className="hover:bg-muted disabled:opacity-30"
                 >
                   <ChevronUp className="h-3 w-3" />
-                </TapTarget>
+                </Button>
                 <span data-testid="revision-hunk-position" className="tabular-nums">
                   {t('reviseHunkPosition', {
                     current: Math.min(activeHunkIndex, totalHunks - 1) + 1,
                     total: totalHunks,
                   })}
                 </span>
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   type="button"
                   aria-label={t('reviseNextHunk')}
                   disabled={activeHunkIndex >= totalHunks - 1}
                   onClick={() => setActiveHunkIndex((prev) => Math.min(totalHunks - 1, prev + 1))}
-                  className="rounded p-0.5 hover:bg-muted disabled:opacity-30"
+                  className="hover:bg-muted disabled:opacity-30"
                 >
                   <ChevronDown className="h-3 w-3" />
-                </TapTarget>
+                </Button>
               </span>
             ) : null}
             <div className="flex items-center gap-1 rounded-md p-0.5">

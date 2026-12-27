@@ -381,7 +381,7 @@ function SkillCard({
             <span className="inline-flex">
               <Button
                 variant="outline"
-                size="sm"
+                size="icon-sm"
                 disabled={subscribeMut.isPending}
                 onClick={() => subscribeMut.mutate(!isSubscribed)}
                 className={cn(isSubscribed && 'bg-muted text-foreground')}
@@ -443,13 +443,15 @@ function RatingDialog({ skill, onClose }: { skill: SkillMarketEntry | null; onCl
         <div className="space-y-3">
           <div className="flex items-center gap-1">
             {Array.from({ length: 5 }).map((_, i) => (
-              <button
+              <Button
+                variant="bare"
+                size="icon-3xs"
                 key={i}
                 type="button"
                 aria-label={`评分 ${i + 1} 星`}
                 aria-pressed={score === i + 1}
                 onClick={() => setScore(i + 1)}
-                className="p-0.5"
+                className=""
               >
                 <Star
                   className={cn(
@@ -457,7 +459,7 @@ function RatingDialog({ skill, onClose }: { skill: SkillMarketEntry | null; onCl
                     i < score ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/40',
                   )}
                 />
-              </button>
+              </Button>
             ))}
           </div>
           <Textarea

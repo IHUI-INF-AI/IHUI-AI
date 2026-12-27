@@ -96,7 +96,12 @@ export function WecomRobotSection() {
           </div>
           <p className="text-label text-muted-foreground">{t('wecomRobotHint')}</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void refresh()} aria-label={t('refresh')}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => void refresh()}
+          aria-label={t('refresh')}
+        >
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>
       </div>

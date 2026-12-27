@@ -8,11 +8,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
-import {
-  NAV_ITEM_BASE_CLASS,
-  NAV_ITEM_COLLAPSED_CLASS,
-  NAV_ITEM_EXPANDED_CLASS,
-} from '@/lib/nav-styles'
+import { NAV_ITEM_BASE_CLASS, NAV_ITEM_EXPANDED_CLASS } from '@/lib/nav-styles'
+import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useOptimisticNavStore } from '@/stores/navigation'
 import type { NavItem, RegisterRef } from './types'
@@ -45,14 +42,15 @@ const NavLink = React.memo(function NavLink({
   // 其余 95 个 NavLink 选择器输出不变 → zustand 不通知 → 零重渲染。
   // 绝不可写成 `useOptimisticNavStore((s) => s.href)`:那会让全部订阅者每次都变化。
   const isActive = useOptimisticNavStore((s) => (s.href === null ? active : s.href === item.href))
+  // 2026-11-11 用户最终定稿:选中态改反色 —— 亮色黑底白字 / 暗色白底黑字(bg-cta + text-cta-foreground,
+  // 该 token 对本身就是反色对:亮色 0%/100%,暗色 100%/0%)。弱底方案(86%→91% L)不再用于选中态。
+  const toneClassName = isActive
+    ? 'bg-cta text-cta-foreground font-semibold'
+    : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground'
   const className = cn(
     NAV_ITEM_BASE_CLASS,
-    // 2026-11-11 用户最终定稿:选中态改反色 —— 亮色黑底白字 / 暗色白底黑字(bg-cta + text-cta-foreground,
-    // 该 token 对本身就是反色对:亮色 0%/100%,暗色 100%/0%)。弱底方案(86%→91% L)不再用于选中态。
-    isActive
-      ? 'bg-cta text-cta-foreground font-semibold'
-      : 'text-muted-foreground hover:bg-sidebar-item-hover-bg hover:text-foreground',
-    collapsed ? NAV_ITEM_COLLAPSED_CLASS : NAV_ITEM_EXPANDED_CLASS,
+    toneClassName,
+    collapsed ? undefined : NAV_ITEM_EXPANDED_CLASS,
   )
   const refCb = (el: HTMLElement | null) => registerRef(item.href, el)
   const router = useRouter()
@@ -80,20 +78,21 @@ const NavLink = React.memo(function NavLink({
   if (collapsed) {
     return (
       <Tooltip key={item.href} content={label} side="right">
-        <Link
-          href={item.href}
-          ref={refCb}
-          prefetch={false}
-          onClick={handleClick}
-          onPointerEnter={prefetchTarget}
-          onFocus={prefetchTarget}
-          aria-label={label}
-          aria-current={isActive ? 'page' : undefined}
-          data-testid={`nav-${item.labelKey}`}
-          className={className}
-        >
-          <Icon className="h-5 w-5 shrink-0" />
-        </Link>
+        <Button asChild variant="bare" size="icon-lg" className={cn('mx-auto', toneClassName)}>
+          <Link
+            href={item.href}
+            ref={refCb}
+            prefetch={false}
+            onClick={handleClick}
+            onPointerEnter={prefetchTarget}
+            onFocus={prefetchTarget}
+            aria-label={label}
+            aria-current={isActive ? 'page' : undefined}
+            data-testid={`nav-${item.labelKey}`}
+          >
+            <Icon className="shrink-0" />
+          </Link>
+        </Button>
       </Tooltip>
     )
   }

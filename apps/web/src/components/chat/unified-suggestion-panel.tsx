@@ -415,14 +415,16 @@ export function UnifiedPasteReferencePreview({
           >
             {tc('referencePreview.available')}
           </span>
-          <button
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             onClick={onDismiss}
             aria-label={t('pastePreviewDismiss')}
-            className="ml-auto rounded-md p-0.5 text-muted-foreground hover:text-foreground"
+            className="ml-auto text-muted-foreground hover:text-foreground"
           >
             <X className="h-3 w-3" />
-          </button>
+          </Button>
         </div>
         {/* 引用标签预览:与被动预览条同一形态(有效/未识别两态 chips) */}
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -533,14 +535,16 @@ export function UnifiedPasteReferencePreview({
           <span className="font-sans">{p.recognized ? t('pasteValid') : t('pasteUnknown')}</span>
         </span>
       ))}
-      <button
+      <Button
+        variant="bare"
+        size="icon-3xs"
         type="button"
         onClick={onDismiss}
         aria-label={t('pastePreviewDismiss')}
-        className="ml-auto rounded-md p-0.5 text-muted-foreground hover:text-foreground"
+        className="ml-auto text-muted-foreground hover:text-foreground"
       >
         <X className="h-3 w-3" />
-      </button>
+      </Button>
     </div>
   )
 }

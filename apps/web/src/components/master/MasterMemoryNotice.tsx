@@ -16,7 +16,7 @@ import { useState } from 'react'
 import { Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { deleteLongTermMemory } from '@ihui/api-client'
 import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
@@ -47,8 +47,7 @@ export function MasterMemoryNotice({
   const merged = notice.merged ?? 0
   const addedIds = notice.added_ids ?? []
   const canUndo = added > 0 && addedIds.length > 0
-  const text =
-    added > 0 ? t('justRemembered', { count: added }) : t('updated', { count: merged })
+  const text = added > 0 ? t('justRemembered', { count: added }) : t('updated', { count: merged })
 
   async function undo() {
     if (busy || addedIds.length === 0) return
@@ -83,14 +82,16 @@ export function MasterMemoryNotice({
             {busy ? t('undoing') : t('undo')}
           </Button>
         ) : null}
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={onDismiss}
           aria-label={t('collapseAria')}
-          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+          className="shrink-0 text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
         >
           <X className="h-3 w-3" aria-hidden />
-        </TapTarget>
+        </Button>
       </div>
     </div>
   )

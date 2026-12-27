@@ -801,10 +801,12 @@ export function Leaderboard({ entries }: Props) {
                     </td>
                     {/* 收藏 */}
                     <td className="px-2 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                      <TapTarget
+                      <Button
+                        variant="bare"
+                        size="icon-3xs"
                         type="button"
                         onClick={() => toggleFav(entry)}
-                        className="inline-flex h-5 w-5 items-center justify-center rounded-md transition-colors hover:bg-accent"
+                        className="transition-colors hover:bg-accent"
                         aria-label={t('leaderboard.favToggle')}
                       >
                         <Star
@@ -814,7 +816,7 @@ export function Leaderboard({ entries }: Props) {
                               : 'text-muted-foreground/40 hover:text-amber-400'
                           }`}
                         />
-                      </TapTarget>
+                      </Button>
                     </td>
                     {/* 排名 */}
                     <td className="px-3 py-2.5">

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { rnRadius } from '@ihui/design-tokens'
 import { X } from 'lucide-react'
 
@@ -60,7 +61,9 @@ export function TemplateDialog({ open, onClose, onApplyTemplate }: TemplateDialo
           >
             {t('design.templates.title')}
           </h3>
-          <button
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             type="button"
             onClick={onClose}
             style={{
@@ -74,7 +77,7 @@ export function TemplateDialog({ open, onClose, onApplyTemplate }: TemplateDialo
             aria-label={t('common.close')}
           >
             <X size={18} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
         <div
           style={{

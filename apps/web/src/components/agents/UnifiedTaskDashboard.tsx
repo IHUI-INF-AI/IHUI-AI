@@ -692,13 +692,15 @@ export function UnifiedTaskDashboard() {
                   className="inline-flex items-center gap-0.5 rounded bg-sky-500/15 px-1.5 py-0.5 text-size-badge text-sky-600"
                 >
                   @{m.name ?? m.taskId.slice(0, 8)}
-                  <button
+                  <Button
+                    variant="icon-muted"
+                    size="icon-3xs"
                     type="button"
                     onClick={() => setMentions((cur) => cur.filter((x) => x.taskId !== m.taskId))}
                     aria-label={tA11y('close')}
                   >
                     <X className="h-2.5 w-2.5" />
-                  </button>
+                  </Button>
                 </span>
               ))}
             </div>

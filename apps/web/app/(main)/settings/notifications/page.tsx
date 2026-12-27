@@ -10,7 +10,16 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { Mail, MessageSquare, Bell, Volume2, Check, Play } from 'lucide-react'
 
-import { Loading, Card, CardHeader, CardTitle, CardContent, Switch, TapTarget } from '@ihui/ui-react'
+import { iconButtonClasses } from '@ihui/design-tokens'
+import {
+  Loading,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Switch,
+  TapTarget,
+} from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { useNotification } from '@/hooks/use-notification'
@@ -389,7 +398,9 @@ export default function NotificationsPage() {
                         aria-checked={checked}
                         onClick={() => void handleSelectRingtone(ring.id)}
                         className={`flex w-full items-center gap-3 rounded-md border border-line-container px-3 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus ${
-                          checked ? 'border-line-container-strong bg-muted/40' : 'border-line-container'
+                          checked
+                            ? 'border-line-container-strong bg-muted/40'
+                            : 'border-line-container'
                         }`}
                       >
                         <span className="min-w-0 flex-1 text-body">
@@ -410,7 +421,7 @@ export default function NotificationsPage() {
                                 preview(ring.id)
                               }
                             }}
-                            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted"
+                            className={iconButtonClasses('default')}
                           >
                             <Play className="h-4 w-4" />
                           </span>

@@ -152,14 +152,16 @@ export function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProp
         <span className="text-size-caption font-medium text-foreground">
           {skill ? t('editTitle') : t('createTitle')}
         </span>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={onCancel}
           aria-label={t('cancel')}
-          className="flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="flex text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <X className="h-3 w-3" />
-        </TapTarget>
+        </Button>
       </div>
       <Input
         type="text"

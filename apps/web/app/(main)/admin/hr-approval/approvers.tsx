@@ -85,12 +85,14 @@ export function ApproverChain({
               className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-label"
             >
               {i + 1}. {nameOf(id)}
-              <button
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
                 aria-label={t('removeApprover')}
                 onClick={() => onChange(value.filter((_, j) => j !== i))}
               >
                 <X className="h-3 w-3" />
-              </button>
+              </Button>
             </span>
           ))}
         </div>

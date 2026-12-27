@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -16,7 +17,7 @@ import {
 import { cn } from '@/lib/utils'
 import { canUseBrowserBack } from '@/lib/browser-back'
 import { useTopBarBackStore } from '@/stores/topbar-back'
-import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
+import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
 import { Tooltip } from '@/components/feedback'
 
 // ================== 子组件 ==================
@@ -117,18 +118,20 @@ export function TopBarBackButton() {
         )}
       >
         <Tooltip content={tCommon('back')} side="bottom">
-          <button
+          <Button
+            variant="bare"
+            size="icon-lg"
             type="button"
             aria-label={tCommon('back')}
             tabIndex={expanded ? 0 : -1}
             onClick={handleBack}
             // 2026-09-02 治理:自写 popover trigger 加 data-state 抑制关闭后焦点环常驻(同 Plus/搜索按钮)
             data-state={expanded ? 'open' : 'closed'}
-            className={cn(TOPBAR_BTN_BASE, TOPBAR_BTN_W9, 'dark:bg-shell-panel')}
+            className={cn(TOPBAR_BTN_BASE, 'dark:bg-shell-panel')}
           >
             {/* 2026-09-09 用户规则:箭头只需要一个向左的角,不要横线(ArrowLeft← → ChevronLeft<) */}
             <ChevronLeft />
-          </button>
+          </Button>
         </Tooltip>
       </div>
     </div>
@@ -136,7 +139,7 @@ export function TopBarBackButton() {
 }
 
 /** 窗口控制按钮(Min/Max/Close) — 2026-07-30 第十轮"做减法 v6"
- *  - 改用共享 TOPBAR_BTN_BASE + TOPBAR_BTN_W9(36px 方块,跟搜索/Plus/chevron-down 4 类按钮全部正方形)
+ *  - 容器尺寸走 Button size="icon-lg"(36px 方块),外观复用 TOPBAR_BTN_BASE(色/悬停/焦点)
  *  - variant === 'close' 保留红色 hover 样式(差异项,关闭按钮需特别视觉警示)
  *  - 2026-09-02 晚(19:31 用户反馈"背景红色不够红,图标也不够纯白或纯黑"):
  *    推翻上午"16/64 律克制"决定,直接上实心红底 + 纯白图标 —— 与 Windows 11 原生关闭按钮
@@ -155,13 +158,14 @@ export function WindowControlButton({
   variant?: 'close'
 }) {
   return (
-    <button
+    <Button
+      variant="bare"
+      size="icon-lg"
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
       className={cn(
         TOPBAR_BTN_BASE,
-        TOPBAR_BTN_W9,
         // 窗口失焦的非活动态弱化不写在这里:见 globals.css 的
         // [data-window-controls][data-window-inactive='true'] > button 规则(原因已在那处说明)
         // 2026-07-30 用户规则:"应该有背景色设定啊 全局统一 hover时突出"
@@ -173,7 +177,7 @@ export function WindowControlButton({
       )}
     >
       {icon}
-    </button>
+    </Button>
   )
 }
 

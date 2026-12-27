@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { useChatStore } from '@/stores/chat'
 import { cn } from '@/lib/utils'
@@ -279,7 +279,9 @@ function ArchiveViewerDialog({
     <Modal open={open} onClose={onClose} title={tc('archiveTitle')} size="lg">
       {selectedId ? (
         <div className="space-y-2">
-          <button
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             type="button"
             onClick={() => {
               setSelectedId(null)
@@ -289,7 +291,7 @@ function ArchiveViewerDialog({
             className="text-label text-muted-foreground transition-colors hover:text-foreground"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
-          </button>
+          </Button>
           {detailLoading ? (
             <p className="py-6 text-center text-body text-muted-foreground">
               {tc('archiveLoading')}

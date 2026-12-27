@@ -51,11 +51,11 @@ export function PayLogTable({
       render: (r) => (
         <>
           <Checkbox
-              checked={ids.includes(String(r.id))}
-              onCheckedChange={() => onToggleOne(String(r.id))}
-            />
-          </>
-        ),
+            checked={ids.includes(String(r.id))}
+            onCheckedChange={() => onToggleOne(String(r.id))}
+          />
+        </>
+      ),
     },
     {
       key: 'c2',
@@ -95,7 +95,12 @@ export function PayLogTable({
           <div className="flex items-center justify-end gap-1">
             <HasPermi code={`${PERM}edit`}>
               <Tooltip content={t('edit')}>
-                <Button variant="ghost" size="sm" aria-label={t('edit')} onClick={() => onEdit(r)}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('edit')}
+                  onClick={() => onEdit(r)}
+                >
                   <Edit className="h-4 w-4" />
                 </Button>
               </Tooltip>
@@ -103,7 +108,11 @@ export function PayLogTable({
             <HasPermi code={`${PERM}remove`}>
               <Tooltip content={t('delete')}>
                 <span className="inline-flex">
-                  <RowDeleteButton aria-label={t('delete')} onClick={() => onDelete(r)} disabled={deletePending} />
+                  <RowDeleteButton
+                    aria-label={t('delete')}
+                    onClick={() => onDelete(r)}
+                    disabled={deletePending}
+                  />
                 </span>
               </Tooltip>
             </HasPermi>
