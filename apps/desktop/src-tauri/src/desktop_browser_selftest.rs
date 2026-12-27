@@ -213,6 +213,59 @@ async fn eval_page(app: &AppHandle, script: &str) -> Result<Value, String> {
     crate::embedded_browser_agent::eval_json_on(&wv, script, Duration::from_millis(8000)).await
 }
 
+/// P6: 等当前活动页真正切到 expected_path 且自检主页面 #kw 已就绪(导航/重载异步完成)。
+async fn wait_selftest_page_at(app: &AppHandle, expected_path: &str, tries: usize) -> bool {
+    let want = format!("{expected_path}|1|complete");
+    for _ in 0..tries.max(1) {
+        tokio::time::sleep(Duration::from_millis(120)).await;
+        if let Ok(v) = eval_page(
+            app,
+            "(function(){return location.pathname+'|'+(document.getElementById('kw')?1:0)+'|'+document.readyState;})()",
+        )
+        .await
+        {
+            if v.as_str() == Some(want.as_str()) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// P6: 从 state/window 结果里取活动标签 id 与 URL。
+fn dock_active_tab_id(state: &Value) -> u64 {
+    state.pointer("/window/active").and_then(Value::as_u64).unwrap_or(0)
+}
+
+fn dock_active_tab_url(state: &Value) -> String {
+    let active = dock_active_tab_id(state);
+    state
+        .pointer("/window/tabs")
+        .and_then(Value::as_array)
+        .and_then(|tabs| {
+            tabs.iter()
+                .find(|t| t.get("id").and_then(Value::as_u64) == Some(active))
+                .and_then(|t| t.get("url"))
+                .and_then(Value::as_str)
+        })
+        .unwrap_or("")
+        .to_string()
+}
+
+async fn poll_page_string(app: &AppHandle, expr: &str, wants: impl Fn(&str) -> bool) -> String {
+    let mut last = String::new();
+    for _ in 0..30 {
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        if let Ok(v) = eval_page(app, expr).await {
+            last = v.as_str().map(str::to_string).unwrap_or_default();
+            if wants(&last) {
+                return last;
+            }
+        }
+    }
+    last
+}
+
 /// 点页面上的按钮:点击会触发 `agent-control` / `agent-confirm` 哨兵导航,
 /// 当前文档被导航中断,ExecuteScript 的完成回调可能永远不回来。
 /// 超时在这里是**预期**,不能判失败 —— 点击是否生效由随后的 control/UI 断言证明。
@@ -2020,6 +2073,1136 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     if !dl_ok {
         return Err(format!("wait_for_download 未等到落盘完成: {waited_dl}"));
     }
+
+    // ===================== P6: 剩余动作真机覆盖 =====================
+    // 说明: 2026-12-27 收口。P5 之后仍有一批已实现动作从未进入真机自检;这里逐项
+    // 在真实 WebView2 + 独立 selftest profile 中执行并回读页面/磁盘结果,发现回归即红。
+    // 整段用 Box::pin 把状态机放到堆上:展开后的 async 状态机很大,直接嵌在 run 的栈上
+    // 会让 tokio worker 栈溢出(2026-12-27 首次运行实测)。
+    let p6_stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let p6_dir = std::env::temp_dir().join(format!("ihui-selftest-p6-{p6_stamp}"));
+    std::fs::create_dir_all(&p6_dir).map_err(|e| format!("创建 P6 临时目录失败: {e}"))?;
+    let p6_origin = url.trim_end_matches('/').to_string();
+    let p6_path = |name: &str| p6_dir.join(name).to_string_lossy().to_string();
+
+    // 控制/导航/书签历史等只读与轻量管理动作。
+    Box::pin(async {
+
+    // 22) control / history:控制态只读探测与动作时间线。
+    let t = Instant::now();
+    let ctl = call(&app, "control", json!({})).await?;
+    step(&mut steps, "p6: control", t, &ctl);
+    if ctl.get("ok").and_then(Value::as_bool) != Some(true)
+        || ctl.get("control").map(Value::is_object) != Some(true)
+    {
+        return Err(format!("control 未返回控制态对象: {ctl}"));
+    }
+
+    let t = Instant::now();
+    let hist = call(&app, "history", json!({ "limit": 30 })).await?;
+    step(&mut steps, "p6: history", t, &hist);
+    let hist_len = hist
+        .get("actions")
+        .and_then(Value::as_array)
+        .map(|a| a.len())
+        .unwrap_or(0);
+    let hist_has_click = hist
+        .get("actions")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .any(|a| a.get("action").and_then(Value::as_str) == Some("click"))
+        })
+        .unwrap_or(false);
+    if hist.get("ok").and_then(Value::as_bool) != Some(true) || hist_len == 0 || !hist_has_click {
+        return Err(format!(
+            "history 未包含近期动作时间线(长度 {hist_len},含 click={hist_has_click}): {hist}"
+        ));
+    }
+
+    // 23) containers:列表 + 新建/改名/删除隔离容器(不切默认容器,不动主浏览器 profile)。
+    let t = Instant::now();
+    let c_list = call(&app, "containers", json!({ "operation": "list" })).await?;
+    step(&mut steps, "p6: containers list", t, &c_list);
+    let c_list_ok = c_list.get("ok").and_then(Value::as_bool) == Some(true)
+        && c_list
+            .pointer("/data/containers")
+            .and_then(Value::as_array)
+            .map(|a| !a.is_empty())
+            .unwrap_or(false)
+        && c_list
+            .pointer("/data/active")
+            .and_then(Value::as_str)
+            .map(|s| !s.is_empty())
+            .unwrap_or(false);
+    if !c_list_ok {
+        return Err(format!("containers list 返回异常: {c_list}"));
+    }
+    let c_name = format!("P6自检容器-{p6_stamp}");
+    let c_new_name = format!("P6自检容器改-{p6_stamp}");
+    let t = Instant::now();
+    let c_created = call(
+        &app,
+        "containers",
+        json!({ "operation": "create", "name": c_name }),
+    )
+    .await?;
+    step(&mut steps, "p6: containers create", t, &c_created);
+    let c_id = c_created
+        .pointer("/data/containers")
+        .and_then(Value::as_array)
+        .and_then(|arr| {
+            arr.iter()
+                .find(|c| c.get("name").and_then(Value::as_str) == Some(c_name.as_str()))
+                .and_then(|c| c.get("id"))
+                .and_then(Value::as_str)
+        })
+        .unwrap_or("")
+        .to_string();
+    if c_id.is_empty() {
+        return Err(format!("containers create 未生成容器 {c_name}: {c_created}"));
+    }
+    let t = Instant::now();
+    let c_renamed = call(
+        &app,
+        "containers",
+        json!({ "operation": "rename", "id": c_id, "name": c_new_name }),
+    )
+    .await?;
+    step(&mut steps, "p6: containers rename", t, &c_renamed);
+    let rename_ok = c_renamed
+        .pointer("/data/containers")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter().any(|c| {
+                c.get("id").and_then(Value::as_str) == Some(c_id.as_str())
+                    && c.get("name").and_then(Value::as_str) == Some(c_new_name.as_str())
+            })
+        })
+        .unwrap_or(false);
+    if !rename_ok {
+        return Err(format!("containers rename 未生效: {c_renamed}"));
+    }
+    let t = Instant::now();
+    let c_deleted = call(
+        &app,
+        "containers",
+        json!({ "operation": "delete", "id": c_id }),
+    )
+    .await?;
+    step(&mut steps, "p6: containers delete", t, &c_deleted);
+    let deleted_still_there = c_deleted
+        .pointer("/data/containers")
+        .and_then(Value::as_array)
+        .map(|arr| arr.iter().any(|c| c.get("id").and_then(Value::as_str) == Some(c_id.as_str())))
+        .unwrap_or(true);
+    if c_deleted.get("ok").and_then(Value::as_bool) != Some(true) || deleted_still_there {
+        return Err(format!("containers delete 未移除容器: {c_deleted}"));
+    }
+
+    // 24) back / forward:真实 history 后退前进,以页面路径 + 就绪态回读。
+    let second_path = "/__p6_second";
+    let nav2_script = format!(
+        "(function(){{location.href='{p6_origin}{second_path}';return {{ok:true,navigating:true}};}})()"
+    );
+    let t = Instant::now();
+    let nav2 = eval_page(&app, &nav2_script).await?;
+    step(&mut steps, "p6: history entry navigate", t, &nav2);
+    let at_second = wait_selftest_page_at(&app, second_path, 40).await;
+    if !at_second {
+        return Err(format!(
+            "P6 第二历史页未加载就绪: {}",
+            eval_page(&app, "location.href").await.unwrap_or(Value::Null)
+        ));
+    }
+    let t = Instant::now();
+    let back_res = call(&app, "back", json!({})).await?;
+    step(&mut steps, "p6: back", t, &back_res);
+    let back_ok = wait_selftest_page_at(&app, "/", 40).await;
+    if back_res.get("ok").and_then(Value::as_bool) != Some(true) || !back_ok {
+        return Err(format!("back 未回到首页路径: {back_res}"));
+    }
+    let t = Instant::now();
+    let fwd_res = call(&app, "forward", json!({})).await?;
+    step(&mut steps, "p6: forward", t, &fwd_res);
+    let fwd_ok = wait_selftest_page_at(&app, second_path, 40).await;
+    if fwd_res.get("ok").and_then(Value::as_bool) != Some(true) || !fwd_ok {
+        return Err(format!("forward 未前进到第二历史页: {fwd_res}"));
+    }
+    let t = Instant::now();
+    let back_again = call(&app, "back", json!({})).await?;
+    step(&mut steps, "p6: back again", t, &back_again);
+    let back_again_ok = wait_selftest_page_at(&app, "/", 40).await;
+    if back_again.get("ok").and_then(Value::as_bool) != Some(true) || !back_again_ok {
+        return Err(format!("第二次 back 未回到首页路径: {back_again}"));
+    }
+
+    Ok::<(), String>(())
+    })
+    .await?;
+
+    Box::pin(async {
+    // 25) library:书签增改查导出/移除/导入与历史列表。
+    let bm_title = format!("P6自检书签-{p6_stamp}");
+    let bm_title2 = format!("P6自检书签改-{p6_stamp}");
+    let bm_url = format!("{p6_origin}/?p6bookmark={p6_stamp}");
+    let t = Instant::now();
+    let bm_added = call(
+        &app,
+        "library",
+        json!({
+            "collection": "bookmarks",
+            "operation": "add",
+            "url": bm_url,
+            "title": bm_title,
+        }),
+    )
+    .await?;
+    step(&mut steps, "p6: library bookmark add", t, &bm_added);
+    let bm_id = bm_added
+        .pointer("/bookmark/id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    if bm_id.is_empty() {
+        return Err(format!("library bookmark add 未返回 id: {bm_added}"));
+    }
+    let t = Instant::now();
+    let bm_updated = call(
+        &app,
+        "library",
+        json!({
+            "collection": "bookmarks",
+            "operation": "update",
+            "id": bm_id,
+            "title": bm_title2,
+            "url": bm_url,
+        }),
+    )
+    .await?;
+    step(&mut steps, "p6: library bookmark update", t, &bm_updated);
+    let t = Instant::now();
+    let bm_list = call(
+        &app,
+        "library",
+        json!({
+            "collection": "bookmarks",
+            "operation": "list",
+            "query": bm_title2,
+            "limit": 20,
+        }),
+    )
+    .await?;
+    step(&mut steps, "p6: library bookmark list", t, &bm_list);
+    let bm_list_ok = bm_list
+        .get("items")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter().any(|b| {
+                b.get("id").and_then(Value::as_str) == Some(bm_id.as_str())
+                    && b.get("title").and_then(Value::as_str) == Some(bm_title2.as_str())
+            })
+        })
+        .unwrap_or(false);
+    if bm_updated.get("ok").and_then(Value::as_bool) != Some(true) || !bm_list_ok {
+        return Err(format!("library bookmark update/list 未体现改名: {bm_updated} / {bm_list}"));
+    }
+    let bm_export_path = p6_path("bookmarks.html");
+    let t = Instant::now();
+    let bm_exported = call(
+        &app,
+        "library",
+        json!({
+            "collection": "bookmarks",
+            "operation": "export",
+            "path": bm_export_path,
+        }),
+    )
+    .await?;
+    step(&mut steps, "p6: library bookmark export", t, &bm_exported);
+    let bm_export_text = std::fs::read_to_string(&bm_export_path).unwrap_or_default();
+    if bm_exported.get("ok").and_then(Value::as_bool) != Some(true)
+        || !bm_export_text.contains(&bm_title2)
+    {
+        return Err(format!("library bookmark export 文件缺少测试书签: {bm_exported}"));
+    }
+    let t = Instant::now();
+    let bm_removed = call(
+        &app,
+        "library",
+        json!({ "collection": "bookmarks", "operation": "remove", "id": bm_id }),
+    )
+    .await?;
+    step(&mut steps, "p6: library bookmark remove", t, &bm_removed);
+    let t = Instant::now();
+    let bm_imported = call(
+        &app,
+        "library",
+        json!({
+            "collection": "bookmarks",
+            "operation": "import",
+            "path": bm_export_path,
+        }),
+    )
+    .await?;
+    step(&mut steps, "p6: library bookmark import", t, &bm_imported);
+    let t = Instant::now();
+    let bm_after_import = call(
+        &app,
+        "library",
+        json!({
+            "collection": "bookmarks",
+            "operation": "list",
+            "query": bm_title2,
+            "limit": 20,
+        }),
+    )
+    .await?;
+    step(&mut steps, "p6: library bookmark after import", t, &bm_after_import);
+    let imported_id = bm_after_import
+        .get("items")
+        .and_then(Value::as_array)
+        .and_then(|arr| {
+            arr.iter()
+                .find(|b| b.get("title").and_then(Value::as_str) == Some(bm_title2.as_str()))
+                .and_then(|b| b.get("id"))
+                .and_then(Value::as_str)
+        })
+        .unwrap_or("")
+        .to_string();
+    if bm_removed.get("ok").and_then(Value::as_bool) != Some(true)
+        || bm_imported.get("ok").and_then(Value::as_bool) != Some(true)
+        || imported_id.is_empty()
+    {
+        return Err(format!(
+            "library bookmark remove/import 回读失败: removed={bm_removed} imported={bm_imported} list={bm_after_import}"
+        ));
+    }
+    let _ = call(
+        &app,
+        "library",
+        json!({ "collection": "bookmarks", "operation": "remove", "id": imported_id }),
+    )
+    .await;
+    let t = Instant::now();
+    let hist_list = call(
+        &app,
+        "library",
+        json!({ "collection": "history", "operation": "list", "limit": 20 }),
+    )
+    .await?;
+    step(&mut steps, "p6: library history list", t, &hist_list);
+    if hist_list.get("ok").and_then(Value::as_bool) != Some(true)
+        || hist_list.get("items").and_then(Value::as_array).is_none()
+    {
+        return Err(format!("library history list 返回异常: {hist_list}"));
+    }
+
+    // 26) request_rules:新增 mock 规则 → 页面 fetch 命中伪造响应 → 移除规则并核对计数复原。
+    let rr_initial = call(&app, "request_rules", json!({ "operation": "list" })).await?;
+    let rr_initial_count = rr_initial.get("count").and_then(Value::as_u64).unwrap_or(0);
+    let rr_pattern = format!("*p6-mock-{p6_stamp}*");
+    let rr_body = format!("P6MOCK:{p6_stamp}");
+    let t = Instant::now();
+    let rr_added = call(
+        &app,
+        "request_rules",
+        json!({
+            "operation": "add",
+            "pattern": rr_pattern,
+            "ruleAction": "mock",
+            "status": 200,
+            "contentType": "text/plain; charset=utf-8",
+            "body": rr_body,
+        }),
+    )
+    .await?;
+    step(&mut steps, "p6: request_rules add mock", t, &rr_added);
+    let rr_id = rr_added
+        .pointer("/rule/id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    if rr_id.is_empty() {
+        return Err(format!("request_rules add 未返回规则 id: {rr_added}"));
+    }
+    let mock_fetch_script = format!(
+        "(function(){{window.__p6rule='pending';fetch('/api/p6-mock-{p6_stamp}?t='+Date.now(),{{cache:'no-store'}}).then(function(r){{return r.text().then(function(t){{window.__p6rule='ok:'+r.status+':'+t;}});}}).catch(function(e){{window.__p6rule='err:'+String(e);}});return 'started';}})()"
+    );
+    let _ = eval_page(&app, &mock_fetch_script).await?;
+    let mock_got = poll_page_string(&app, "String(window.__p6rule||'')", |s| {
+        s != "pending" && !s.is_empty()
+    })
+    .await;
+    let t = Instant::now();
+    let mock_probe = json!({ "ok": mock_got == format!("ok:200:{rr_body}"), "meta": mock_got });
+    steps.push(json!({
+        "step": "p6: request_rules mock effect",
+        "ms": t.elapsed().as_millis() as u64,
+        "ok": mock_probe["ok"],
+        "result": mock_probe,
+    }));
+    if mock_got != format!("ok:200:{rr_body}") {
+        return Err(format!(
+            "request_rules mock 未拦截页面请求: 期望 P6MOCK,实际 {mock_got}"
+        ));
+    }
+    let t = Instant::now();
+    let rr_removed = call(
+        &app,
+        "request_rules",
+        json!({ "operation": "remove", "id": rr_id }),
+    )
+    .await?;
+    step(&mut steps, "p6: request_rules remove", t, &rr_removed);
+    let rr_final_count = rr_removed.get("count").and_then(Value::as_u64).unwrap_or(u64::MAX);
+    if rr_removed.get("ok").and_then(Value::as_bool) != Some(true)
+        || rr_final_count != rr_initial_count
+    {
+        return Err(format!(
+            "request_rules remove 后计数未复原: 前 {rr_initial_count} 后 {rr_final_count}: {rr_removed}"
+        ));
+    }
+
+    // 27) session:导出当前站 Cookie + localStorage/sessionStorage,清掉后导入还原。
+    let sess_set = eval_page(
+        &app,
+        "(function(){localStorage.setItem('p6_session','local-ok');sessionStorage.setItem('p6_session','session-ok');document.cookie='p6cookie=1; path=/';return 'set';})()",
+    )
+    .await?;
+    if sess_set.as_str() != Some("set") {
+        return Err(format!("session 预置页面存储失败: {sess_set}"));
+    }
+    let sess_path = p6_path("session.json");
+    let t = Instant::now();
+    let sess_export = call(
+        &app,
+        "session",
+        json!({ "operation": "export", "scope": "site", "path": sess_path }),
+    )
+    .await?;
+    step(&mut steps, "p6: session export", t, &sess_export);
+    let sess_file_text = std::fs::read_to_string(&sess_path).unwrap_or_default();
+    let sess_export_ok = sess_export.get("ok").and_then(Value::as_bool) == Some(true)
+        && sess_export.get("cookieCount").and_then(Value::as_u64).unwrap_or(0) >= 1
+        && sess_export.get("localStorageCount").and_then(Value::as_u64).unwrap_or(0) >= 1
+        && sess_file_text.contains("\"ihui-session\"");
+    if !sess_export_ok {
+        return Err(format!("session export 结果异常: {sess_export}"));
+    }
+    let _ = eval_page(
+        &app,
+        "(function(){localStorage.removeItem('p6_session');sessionStorage.removeItem('p6_session');document.cookie='p6cookie=; path=/; Max-Age=0';return 'cleared';})()",
+    )
+    .await?;
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    let cleared_cookie = eval_page(&app, "document.cookie").await?;
+    if cleared_cookie
+        .as_str()
+        .map(|s| s.contains("p6cookie=1"))
+        .unwrap_or(false)
+    {
+        return Err(format!("session 预清除未生效: {cleared_cookie}"));
+    }
+    let t = Instant::now();
+    let sess_import = call(
+        &app,
+        "session",
+        json!({ "operation": "import", "scope": "site", "path": sess_path }),
+    )
+    .await?;
+    step(&mut steps, "p6: session import", t, &sess_import);
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    let restored = eval_page(
+        &app,
+        "(function(){return {l:localStorage.getItem('p6_session'),s:sessionStorage.getItem('p6_session'),c:document.cookie};})()",
+    )
+    .await?;
+    let restored_ok = sess_import.get("ok").and_then(Value::as_bool) == Some(true)
+        && restored.pointer("/l").and_then(Value::as_str) == Some("local-ok")
+        && restored.pointer("/s").and_then(Value::as_str) == Some("session-ok")
+        && restored
+            .pointer("/c")
+            .and_then(Value::as_str)
+            .map(|c| c.contains("p6cookie=1"))
+            .unwrap_or(false);
+    if !restored_ok {
+        return Err(format!("session import 未还原页面存储: import={sess_import} restored={restored}"));
+    }
+
+    Ok::<(), String>(())
+    })
+    .await?;
+
+    Box::pin(async {
+    // 28) page_source / save_page / print_pdf:真实可读文件与 PDF 魔数。
+    let ps_path = p6_path("page-source.html");
+    let t = Instant::now();
+    let page_source = call(
+        &app,
+        "page_source",
+        json!({ "saveTo": ps_path, "maxChars": 8000 }),
+    )
+    .await?;
+    step(&mut steps, "p6: page_source", t, &page_source);
+    let ps_content = page_source.get("content").and_then(Value::as_str).unwrap_or("");
+    let ps_file = std::fs::read_to_string(&ps_path).unwrap_or_default();
+    if page_source.get("ok").and_then(Value::as_bool) != Some(true)
+        || !ps_content.contains("IHUI Desktop Browser Selftest")
+        || !ps_file.contains("IHUI Desktop Browser Selftest")
+    {
+        return Err(format!("page_source 内容或落盘文件异常: {page_source}"));
+    }
+    let save_html_path = p6_path("saved.html");
+    let t = Instant::now();
+    let save_html = call(&app, "save_page", json!({ "path": save_html_path })).await?;
+    step(&mut steps, "p6: save_page html", t, &save_html);
+    let saved_html = std::fs::read_to_string(&save_html_path).unwrap_or_default();
+    if save_html.get("ok").and_then(Value::as_bool) != Some(true)
+        || !saved_html.contains("IHUI Desktop Browser Selftest")
+    {
+        return Err(format!("save_page html 未写入页面内容: {save_html}"));
+    }
+    let save_mhtml_path = p6_path("saved.mhtml");
+    let t = Instant::now();
+    let save_mhtml = call(&app, "save_page", json!({ "path": save_mhtml_path })).await?;
+    step(&mut steps, "p6: save_page mhtml", t, &save_mhtml);
+    let saved_mhtml = std::fs::read_to_string(&save_mhtml_path).unwrap_or_default();
+    let mhtml_ok = save_mhtml.get("ok").and_then(Value::as_bool) == Some(true)
+        && saved_mhtml.contains("IHUI Desktop Browser Selftest")
+        && (saved_mhtml.contains("MIME-Version") || saved_mhtml.contains("Content-Type"));
+    if !mhtml_ok {
+        return Err(format!(
+            "save_page mhtml 归档异常(bytes={}): {save_mhtml}",
+            saved_mhtml.len()
+        ));
+    }
+    let pdf_path = p6_path("selftest.pdf");
+    let t = Instant::now();
+    let pdf_res = call(
+        &app,
+        "print_pdf",
+        json!({
+            "path": pdf_path,
+            "landscape": false,
+            "printBackground": true,
+            "scale": 1.0,
+            "overwrite": true,
+        }),
+    )
+    .await?;
+    step(&mut steps, "p6: print_pdf", t, &pdf_res);
+    let pdf_bytes = std::fs::read(&pdf_path).unwrap_or_default();
+    if pdf_res.get("ok").and_then(Value::as_bool) != Some(true)
+        || pdf_bytes.len() < 500
+        || !pdf_bytes.starts_with(b"%PDF-")
+    {
+        return Err(format!(
+            "print_pdf 未生成有效 PDF(字节 {}): {pdf_res}",
+            pdf_bytes.len()
+        ));
+    }
+
+    // 29) downloads:列表现存刚才的下载记录,清空后归零。
+    let t = Instant::now();
+    let d_list = call(&app, "downloads", json!({ "operation": "list" })).await?;
+    step(&mut steps, "p6: downloads list", t, &d_list);
+    let d_has = d_list
+        .pointer("/data/downloads")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .any(|d| d.get("fileName").and_then(Value::as_str) == Some(dl_name.as_str()))
+        })
+        .unwrap_or(false);
+    if d_list.get("ok").and_then(Value::as_bool) != Some(true) || !d_has {
+        return Err(format!("downloads list 未包含刚下载的 {dl_name}: {d_list}"));
+    }
+    let t = Instant::now();
+    let d_clear = call(&app, "downloads", json!({ "operation": "clear" })).await?;
+    step(&mut steps, "p6: downloads clear", t, &d_clear);
+    let d_left = d_clear
+        .pointer("/data/downloads")
+        .and_then(Value::as_array)
+        .map(|a| a.len())
+        .unwrap_or(1);
+    if d_clear.get("ok").and_then(Value::as_bool) != Some(true) || d_left != 0 {
+        return Err(format!("downloads clear 未清空记录: {d_clear}"));
+    }
+
+    // 30) permissions:列出当前站点 → 允许 geolocation → 回读为 true → 清除后恢复 false。
+    let t = Instant::now();
+    let perm_list0 = call(&app, "permissions", json!({ "operation": "list" })).await?;
+    step(&mut steps, "p6: permissions list", t, &perm_list0);
+    let perm_origin = perm_list0
+        .pointer("/data/origin")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    if perm_origin.is_empty() {
+        return Err(format!("permissions list 未返回当前 origin: {perm_list0}"));
+    }
+    let t = Instant::now();
+    let perm_set = call(
+        &app,
+        "permissions",
+        json!({
+            "operation": "set",
+            "origin": perm_origin,
+            "kind": "geolocation",
+            "allowed": true,
+        }),
+    )
+    .await?;
+    step(&mut steps, "p6: permissions set", t, &perm_set);
+    let t = Instant::now();
+    let perm_list1 = call(&app, "permissions", json!({ "operation": "list" })).await?;
+    step(&mut steps, "p6: permissions list after set", t, &perm_list1);
+    let allowed_now = perm_list1
+        .pointer("/data/permissions/geolocation")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    if perm_set.get("ok").and_then(Value::as_bool) != Some(true) || !allowed_now {
+        return Err(format!("permissions set 未反映到列表: {perm_set} / {perm_list1}"));
+    }
+    let t = Instant::now();
+    let perm_clear = call(
+        &app,
+        "permissions",
+        json!({ "operation": "clear", "origin": perm_origin }),
+    )
+    .await?;
+    step(&mut steps, "p6: permissions clear", t, &perm_clear);
+    let t = Instant::now();
+    let perm_list2 = call(&app, "permissions", json!({ "operation": "list" })).await?;
+    step(&mut steps, "p6: permissions list after clear", t, &perm_list2);
+    let allowed_after = perm_list2
+        .pointer("/data/permissions/geolocation")
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    if perm_clear.get("ok").and_then(Value::as_bool) != Some(true) || allowed_after {
+        return Err(format!("permissions clear 未恢复默认拒绝: {perm_clear} / {perm_list2}"));
+    }
+
+    Ok::<(), String>(())
+    })
+    .await?;
+
+    Box::pin(async {
+    // 31) zoom:设 125% 后页面视口宽度真实变化,reset 回到 100% 与原始宽度。
+    let t = Instant::now();
+    let zoom_get0 = call(&app, "zoom", json!({ "action": "get" })).await?;
+    step(&mut steps, "p6: zoom get", t, &zoom_get0);
+    let zoom0 = zoom_get0.get("percent").and_then(Value::as_f64).unwrap_or(-1.0);
+    if zoom_get0.get("ok").and_then(Value::as_bool) != Some(true) || (zoom0 - 100.0).abs() > 0.1 {
+        return Err(format!("zoom 初始值不是 100%: {zoom_get0}"));
+    }
+    let t = Instant::now();
+    let zoom_set = call(&app, "zoom", json!({ "action": "set", "percent": 125 })).await?;
+    step(&mut steps, "p6: zoom set 125", t, &zoom_set);
+    tokio::time::sleep(Duration::from_millis(350)).await;
+    let zoom_width = eval_page(&app, "innerWidth").await?.as_f64().unwrap_or(0.0);
+    let zoom_get1 = call(&app, "zoom", json!({ "action": "get" })).await?;
+    let zoom1 = zoom_get1.get("percent").and_then(Value::as_f64).unwrap_or(-1.0);
+    if zoom_set.get("ok").and_then(Value::as_bool) != Some(true)
+        || (zoom1 - 125.0).abs() > 0.1
+        || !(zoom_width > 0.0 && zoom_width < base_width - 1.0)
+    {
+        return Err(format!(
+            "zoom 125% 未真实生效: set={zoom_set} get={zoom_get1} innerWidth={zoom_width} base={base_width}"
+        ));
+    }
+    let t = Instant::now();
+    let zoom_reset = call(&app, "zoom", json!({ "action": "reset" })).await?;
+    step(&mut steps, "p6: zoom reset", t, &zoom_reset);
+    tokio::time::sleep(Duration::from_millis(350)).await;
+    let zoom_width2 = eval_page(&app, "innerWidth").await?.as_f64().unwrap_or(0.0);
+    let zoom_get2 = call(&app, "zoom", json!({ "action": "get" })).await?;
+    let zoom2 = zoom_get2.get("percent").and_then(Value::as_f64).unwrap_or(-1.0);
+    if zoom_reset.get("ok").and_then(Value::as_bool) != Some(true)
+        || (zoom2 - 100.0).abs() > 0.1
+        || (zoom_width2 - base_width).abs() > 2.0
+    {
+        return Err(format!(
+            "zoom reset 未恢复原视口: reset={zoom_reset} get={zoom_get2} innerWidth={zoom_width2} base={base_width}"
+        ));
+    }
+
+    // 32) find:命中计数 + 清空高亮归零。
+    let t = Instant::now();
+    let find_hit = call(
+        &app,
+        "find",
+        json!({ "text": "自检文本内容", "forward": true, "matchCase": false }),
+    )
+    .await?;
+    step(&mut steps, "p6: find", t, &find_hit);
+    let find_count = find_hit.get("count").and_then(Value::as_i64).unwrap_or(0);
+    let find_index = find_hit.get("index").and_then(Value::as_i64).unwrap_or(-1);
+    if find_hit.get("ok").and_then(Value::as_bool) != Some(true) || find_count < 1 || find_index < 1 {
+        return Err(format!("find 未命中文档内文本: {find_hit}"));
+    }
+    let t = Instant::now();
+    let find_clear = call(&app, "find", json!({ "clear": true })).await?;
+    step(&mut steps, "p6: find clear", t, &find_clear);
+    if find_clear.get("ok").and_then(Value::as_bool) != Some(true)
+        || find_clear.get("count").and_then(Value::as_i64) != Some(0)
+        || find_clear.get("index").and_then(Value::as_i64) != Some(-1)
+    {
+        return Err(format!("find clear 未归零: {find_clear}"));
+    }
+
+    // 33) reader:进入阅读模式真实生成阅读根节点,退出后还原页面。
+    let t = Instant::now();
+    let reader_on = call(&app, "reader", json!({ "enabled": true })).await?;
+    step(&mut steps, "p6: reader on", t, &reader_on);
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    let reader_probe_on = eval_page(
+        &app,
+        "(function(){return {on: !!window.__IHUI_READER_ON || !!document.getElementById('__ihui_reader_root'),kw: !!document.getElementById('kw')};})()",
+    )
+    .await?;
+    if reader_on.get("ok").and_then(Value::as_bool) != Some(true)
+        || reader_on.get("enabled").and_then(Value::as_bool) != Some(true)
+        || reader_probe_on.get("on").and_then(Value::as_bool) != Some(true)
+    {
+        return Err(format!("reader on 未进入阅读模式: {reader_on} / {reader_probe_on}"));
+    }
+    let t = Instant::now();
+    let reader_off = call(&app, "reader", json!({ "enabled": false })).await?;
+    step(&mut steps, "p6: reader off", t, &reader_off);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let reader_probe_off = eval_page(
+        &app,
+        "(function(){return {on: !!window.__IHUI_READER_ON || !!document.getElementById('__ihui_reader_root'),kw: !!document.getElementById('kw')};})()",
+    )
+    .await?;
+    if reader_off.get("ok").and_then(Value::as_bool) != Some(true)
+        || reader_off.get("enabled").and_then(Value::as_bool) != Some(false)
+        || reader_probe_off.get("on").and_then(Value::as_bool) != Some(false)
+        || reader_probe_off.get("kw").and_then(Value::as_bool) != Some(true)
+    {
+        return Err(format!("reader off 未还原页面: {reader_off} / {reader_probe_off}"));
+    }
+
+    // 34) site_mode:切移动版 UA 真实生效(重载后回读),切回桌面版恢复原 UA。
+    let base_ua = eval_page(&app, "navigator.userAgent")
+        .await?
+        .as_str()
+        .unwrap_or("")
+        .to_string();
+    let t = Instant::now();
+    let sm_get0 = call(&app, "site_mode", json!({ "operation": "get" })).await?;
+    step(&mut steps, "p6: site_mode get", t, &sm_get0);
+    let sm_host = sm_get0
+        .pointer("/data/host")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    if sm_get0.get("ok").and_then(Value::as_bool) != Some(true) || sm_host.is_empty() {
+        return Err(format!("site_mode get 未识别当前站点: {sm_get0}"));
+    }
+    let t = Instant::now();
+    let sm_mobile = call(&app, "site_mode", json!({ "operation": "set", "mobile": true })).await?;
+    step(&mut steps, "p6: site_mode set mobile", t, &sm_mobile);
+    let ua_mobile = poll_page_string(&app, "navigator.userAgent", |s| s.contains("Mobile")).await;
+    let sm_get1 = call(&app, "site_mode", json!({ "operation": "get" })).await?;
+    if sm_mobile.get("ok").and_then(Value::as_bool) != Some(true)
+        || !ua_mobile.contains("Mobile")
+        || sm_get1.pointer("/data/mobile").and_then(Value::as_bool) != Some(true)
+    {
+        return Err(format!(
+            "site_mode 移动版未生效: set={sm_mobile} ua={ua_mobile} get={sm_get1}"
+        ));
+    }
+    let t = Instant::now();
+    let sm_desktop = call(&app, "site_mode", json!({ "operation": "set", "mobile": false })).await?;
+    step(&mut steps, "p6: site_mode set desktop", t, &sm_desktop);
+    let ua_desktop = poll_page_string(&app, "navigator.userAgent", |s| {
+        !s.is_empty() && s == base_ua
+    })
+    .await;
+    let sm_get2 = call(&app, "site_mode", json!({ "operation": "get" })).await?;
+    if sm_desktop.get("ok").and_then(Value::as_bool) != Some(true)
+        || ua_desktop != base_ua
+        || sm_get2.pointer("/data/mobile").and_then(Value::as_bool) != Some(false)
+    {
+        return Err(format!(
+            "site_mode 切回桌面版未恢复 UA: set={sm_desktop} ua={ua_desktop} base={base_ua} get={sm_get2}"
+        ));
+    }
+    let _ = wait_selftest_page_at(&app, "/", 30).await;
+
+    // 35) network:离线条件真实让同源 fetch 失败,reset 后恢复成功。
+    let net_script = r#"(function(){window.__p6net='pending';fetch('/api/ping?p6='+Date.now(),{cache:'no-store'}).then(function(r){return r.text().then(function(t){window.__p6net='ok:'+r.status+':'+t;});}).catch(function(e){window.__p6net='err:'+String(e);});return 'started';})()"#;
+    let t = Instant::now();
+    let net_off = call(&app, "network", json!({ "offline": true })).await?;
+    step(&mut steps, "p6: network offline", t, &net_off);
+    let _ = eval_page(&app, net_script).await?;
+    let net_off_result = poll_page_string(&app, "String(window.__p6net||'')", |s| {
+        s != "pending" && !s.is_empty()
+    })
+    .await;
+    if net_off.get("ok").and_then(Value::as_bool) != Some(true)
+        || !net_off_result.starts_with("err:")
+    {
+        return Err(format!(
+            "network offline 后 fetch 仍成功或未完成: off={net_off} got={net_off_result}"
+        ));
+    }
+    let t = Instant::now();
+    let net_reset = call(&app, "network", json!({ "reset": true })).await?;
+    step(&mut steps, "p6: network reset", t, &net_reset);
+    let net_reset_script = r#"(function(){window.__p6net='pending';fetch('/api/ping?p6reset='+Date.now(),{cache:'no-store'}).then(function(r){return r.text().then(function(t){window.__p6net='ok:'+r.status+':'+t;});}).catch(function(e){window.__p6net='err:'+String(e);});return 'started';})()"#;
+    let _ = eval_page(&app, net_reset_script).await?;
+    let net_on_result = poll_page_string(&app, "String(window.__p6net||'')", |s| {
+        s != "pending" && !s.is_empty()
+    })
+    .await;
+    if net_reset.get("ok").and_then(Value::as_bool) != Some(true)
+        || !net_on_result.starts_with("ok:200:")
+        || !net_on_result.contains("selftest-ping")
+    {
+        return Err(format!(
+            "network reset 后 fetch 未恢复: reset={net_reset} got={net_on_result}"
+        ));
+    }
+
+    // 36) clipboard:默认关闭 computer_control 时 read 必须被拦,空文本 write 参数校验拒绝;
+    // 不写系统剪贴板,避免污染李总正在使用的内容。
+    let t = Instant::now();
+    let clip_read = call(&app, "clipboard", json!({ "operation": "read" })).await?;
+    step(&mut steps, "p6: clipboard read permission gate", t, &clip_read);
+    let clip_read_ok = clip_read.get("ok").and_then(Value::as_bool) == Some(false)
+        && clip_read.get("code").and_then(Value::as_str) == Some("COMPUTER_CONTROL_REQUIRED");
+    if !clip_read_ok {
+        return Err(format!("clipboard read 未按默认权限门槛拦截: {clip_read}"));
+    }
+    let t = Instant::now();
+    let clip_empty = call(&app, "clipboard", json!({ "operation": "write", "text": "" })).await?;
+    step(&mut steps, "p6: clipboard empty write rejected", t, &clip_empty);
+    if clip_empty.get("ok").and_then(Value::as_bool) != Some(false)
+        || clip_empty.get("code").and_then(Value::as_str) != Some("PARAM_INVALID")
+    {
+        return Err(format!("clipboard 空文本写入未按参数校验拒绝: {clip_empty}"));
+    }
+
+    // 37) workflow:录制 type+click → 保存 → 清空页面 → 回放 → 核对真实结果 → 删除。
+    let _ = eval_page(
+        &app,
+        "(function(){var k=document.getElementById('kw');if(k)k.value='';var o=document.getElementById('out');if(o)o.textContent='未点击';document.title='内置浏览器自检';return 'clean';})()",
+    )
+    .await?;
+    let t = Instant::now();
+    let wf_start = call(
+        &app,
+        "workflow",
+        json!({ "operation": "record_start", "name": format!("P6工作流-{p6_stamp}") }),
+    )
+    .await?;
+    step(&mut steps, "p6: workflow record_start", t, &wf_start);
+    if wf_start.get("ok").and_then(Value::as_bool) != Some(true)
+        || wf_start.get("recording").and_then(Value::as_bool) != Some(true)
+    {
+        return Err(format!("workflow record_start 失败: {wf_start}"));
+    }
+    let _ = call(
+        &app,
+        "type",
+        json!({ "selector": "#kw", "text": "工作流自检", "clear": true }),
+    )
+    .await?;
+    let _ = call(&app, "click", json!({ "selector": "#go" })).await?;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let t = Instant::now();
+    let wf_stop = call(
+        &app,
+        "workflow",
+        json!({ "operation": "record_stop", "save": true }),
+    )
+    .await?;
+    step(&mut steps, "p6: workflow record_stop", t, &wf_stop);
+    let wf_id = wf_stop
+        .pointer("/workflow/id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let wf_steps = wf_stop.get("steps").and_then(Value::as_u64).unwrap_or(0);
+    if wf_stop.get("ok").and_then(Value::as_bool) != Some(true)
+        || wf_stop.get("saved").and_then(Value::as_bool) != Some(true)
+        || wf_id.is_empty()
+        || wf_steps < 2
+    {
+        return Err(format!("workflow record_stop 保存异常: {wf_stop}"));
+    }
+    let _ = eval_page(
+        &app,
+        "(function(){var k=document.getElementById('kw');if(k)k.value='';var o=document.getElementById('out');if(o)o.textContent='未点击';document.title='内置浏览器自检';return 'clean2';})()",
+    )
+    .await?;
+    let t = Instant::now();
+    let wf_run = call(
+        &app,
+        "workflow",
+        json!({ "operation": "run", "id": wf_id, "stepDelayMs": 10 }),
+    )
+    .await?;
+    step(&mut steps, "p6: workflow run", t, &wf_run);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let wf_out = eval_page(&app, "document.getElementById('out')?document.getElementById('out').textContent:''")
+        .await?
+        .as_str()
+        .unwrap_or("")
+        .to_string();
+    let wf_kw = eval_page(&app, "document.getElementById('kw')?document.getElementById('kw').value:''")
+        .await?
+        .as_str()
+        .unwrap_or("")
+        .to_string();
+    let wf_run_ok = wf_run.get("ok").and_then(Value::as_bool) == Some(true)
+        && wf_run.get("failed").and_then(Value::as_u64) == Some(0)
+        && wf_run.get("executed").and_then(Value::as_u64).unwrap_or(0) >= 2
+        && wf_kw.contains("工作流自检")
+        && wf_out.contains("结果:工作流自检");
+    if !wf_run_ok {
+        return Err(format!(
+            "workflow run 未还原录制效果: run={wf_run} kw={wf_kw} out={wf_out}"
+        ));
+    }
+    let t = Instant::now();
+    let wf_delete = call(&app, "workflow", json!({ "operation": "delete", "id": wf_id })).await?;
+    step(&mut steps, "p6: workflow delete", t, &wf_delete);
+    if wf_delete.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("workflow delete 失败: {wf_delete}"));
+    }
+
+    Ok::<(), String>(())
+    })
+    .await?;
+
+    Box::pin(async {
+    // 38) translate:把页面置为纯中文后按 zh-CN 翻译,必须走真实动作链路并返回 noop(不依赖外网配额)。
+    let _ = eval_page(
+        &app,
+        "(function(){document.body.textContent='纯中文内容测试';return 'zh-only';})()",
+    )
+    .await?;
+    let t = Instant::now();
+    let tr_noop = call(&app, "translate", json!({ "targetLang": "zh-CN" })).await?;
+    step(&mut steps, "p6: translate zh-CN noop", t, &tr_noop);
+    let tr_ok = tr_noop.get("ok").and_then(Value::as_bool) == Some(true)
+        && tr_noop.get("state").and_then(Value::as_str) == Some("noop")
+        && tr_noop.get("count").and_then(Value::as_u64) == Some(0);
+    if !tr_ok {
+        return Err(format!("translate 纯中文页面未返回 noop: {tr_noop}"));
+    }
+    let _ = call(&app, "reload", json!({})).await?;
+    if !wait_selftest_page_at(&app, "/", 40).await {
+        return Err("translate 测试后重载自检页未恢复".to_string());
+    }
+
+    // 39) clear_data:origin 只清当前站点存储;autofill 清自动填充;site 清全量 profile 存储并重载。
+    let _ = eval_page(
+        &app,
+        "(function(){localStorage.setItem('p6_clear_origin','1');return 'set';})()",
+    )
+    .await?;
+    let t = Instant::now();
+    let clr_origin = call(
+        &app,
+        "clear_data",
+        json!({ "target": "origin", "origin": p6_origin }),
+    )
+    .await?;
+    step(&mut steps, "p6: clear_data origin", t, &clr_origin);
+    if !wait_selftest_page_at(&app, "/", 40).await {
+        return Err("clear_data origin 后页面重载未恢复".to_string());
+    }
+    let lv_origin = eval_page(&app, "localStorage.getItem('p6_clear_origin')").await?;
+    if clr_origin.get("ok").and_then(Value::as_bool) != Some(true) || !lv_origin.is_null() {
+        return Err(format!("clear_data origin 未清掉当前站点存储: {clr_origin} / {lv_origin}"));
+    }
+    let t = Instant::now();
+    let clr_auto = call(&app, "clear_data", json!({ "target": "autofill" })).await?;
+    step(&mut steps, "p6: clear_data autofill", t, &clr_auto);
+    if clr_auto.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("clear_data autofill 失败: {clr_auto}"));
+    }
+    let _ = eval_page(
+        &app,
+        "(function(){localStorage.setItem('p6_clear_site','1');document.cookie='p6site=1; path=/';return 'set';})()",
+    )
+    .await?;
+    let t = Instant::now();
+    let clr_site = call(&app, "clear_data", json!({ "target": "site" })).await?;
+    step(&mut steps, "p6: clear_data site", t, &clr_site);
+    if !wait_selftest_page_at(&app, "/", 50).await {
+        return Err("clear_data site 后页面重载未恢复".to_string());
+    }
+    let site_probe = eval_page(
+        &app,
+        "(function(){return {ls:localStorage.getItem('p6_clear_site'),cookie:document.cookie};})()",
+    )
+    .await?;
+    let site_cleared = site_probe.get("ls").map(Value::is_null).unwrap_or(false)
+        && site_probe
+            .get("cookie")
+            .and_then(Value::as_str)
+            .map(|c| !c.contains("p6site=1"))
+            .unwrap_or(false);
+    if clr_site.get("ok").and_then(Value::as_bool) != Some(true) || !site_cleared {
+        return Err(format!("clear_data site 未清空 profile 站点数据: {clr_site} / {site_probe}"));
+    }
+
+    // 40) extensions:临时本地扩展 → 列表识别 → 禁用回读 → 打开选项页(新标签) → 切回关标签 → 移除。
+    let ext_dir = p6_dir.join("extension");
+    std::fs::create_dir_all(&ext_dir).map_err(|e| format!("创建扩展测试目录失败: {e}"))?;
+    std::fs::write(
+        ext_dir.join("manifest.json"),
+        r#"{"manifest_version":3,"name":"IHUI Selftest P6","version":"1.0.0","action":{"default_popup":"popup.html"},"options_ui":{"page":"options.html","open_in_tab":true}}"#,
+    )
+    .map_err(|e| format!("写扩展 manifest 失败: {e}"))?;
+    std::fs::write(
+        ext_dir.join("popup.html"),
+        "<!doctype html><html><body><div id=\"p6-ext\">P6 popup</div></body></html>",
+    )
+    .map_err(|e| format!("写扩展 popup 失败: {e}"))?;
+    std::fs::write(
+        ext_dir.join("options.html"),
+        "<!doctype html><html><body><div id=\"p6-ext-options\">P6 options</div></body></html>",
+    )
+    .map_err(|e| format!("写扩展 options 失败: {e}"))?;
+    let state_before_ext = call(&app, "state", json!({})).await?;
+    let orig_tab_id = dock_active_tab_id(&state_before_ext);
+    let t = Instant::now();
+    let ext_list0 = call(&app, "extensions", json!({ "operation": "list" })).await?;
+    step(&mut steps, "p6: extensions list", t, &ext_list0);
+    if ext_list0.get("ok").and_then(Value::as_bool) != Some(true)
+        || ext_list0.get("extensions").and_then(Value::as_array).is_none()
+    {
+        return Err(format!("extensions list 返回异常: {ext_list0}"));
+    }
+    let t = Instant::now();
+    let ext_add = call(
+        &app,
+        "extensions",
+        json!({ "operation": "add", "path": ext_dir.to_string_lossy().to_string() }),
+    )
+    .await?;
+    step(&mut steps, "p6: extensions add", t, &ext_add);
+    let ext_id = ext_add
+        .pointer("/extension/id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    if ext_add.get("ok").and_then(Value::as_bool) != Some(true) || ext_id.is_empty() {
+        return Err(format!("extensions add 未返回扩展 id: {ext_add}"));
+    }
+    let ext_list1 = call(&app, "extensions", json!({ "operation": "list" })).await?;
+    let ext_enabled1 = ext_list1
+        .get("extensions")
+        .and_then(Value::as_array)
+        .and_then(|arr| {
+            arr.iter()
+                .find(|e| e.get("id").and_then(Value::as_str) == Some(ext_id.as_str()))
+                .and_then(|e| e.get("enabled"))
+                .and_then(Value::as_bool)
+        })
+        .unwrap_or(false);
+    if !ext_enabled1 {
+        return Err(format!("extensions list 未识别刚安装的启用扩展: {ext_list1}"));
+    }
+    let t = Instant::now();
+    let ext_disable = call(
+        &app,
+        "extensions",
+        json!({ "operation": "disable", "id": ext_id }),
+    )
+    .await?;
+    step(&mut steps, "p6: extensions disable", t, &ext_disable);
+    let ext_list2 = call(&app, "extensions", json!({ "operation": "list" })).await?;
+    let ext_enabled2 = ext_list2
+        .get("extensions")
+        .and_then(Value::as_array)
+        .and_then(|arr| {
+            arr.iter()
+                .find(|e| e.get("id").and_then(Value::as_str) == Some(ext_id.as_str()))
+                .and_then(|e| e.get("enabled"))
+                .and_then(Value::as_bool)
+        })
+        .unwrap_or(true);
+    if ext_disable.get("ok").and_then(Value::as_bool) != Some(true) || ext_enabled2 {
+        return Err(format!("extensions disable 未生效: {ext_disable} / {ext_list2}"));
+    }
+    let t = Instant::now();
+    let ext_open = call(
+        &app,
+        "extensions",
+        json!({ "operation": "open", "id": ext_id, "kind": "options" }),
+    )
+    .await?;
+    step(&mut steps, "p6: extensions open options", t, &ext_open);
+    let ext_tab_id = ext_open
+        .pointer("/data/tabId")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let ext_url = ext_open
+        .pointer("/data/url")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    if ext_open.get("ok").and_then(Value::as_bool) != Some(true)
+        || ext_tab_id == 0
+        || !ext_url.starts_with(&format!("chrome-extension://{ext_id}/"))
+        || !ext_url.ends_with("options.html")
+    {
+        return Err(format!("extensions open options 异常: {ext_open}"));
+    }
+    let t = Instant::now();
+    let ext_sw_back = call(&app, "switch_tab", json!({ "tabId": orig_tab_id })).await?;
+    step(&mut steps, "p6: switch back after extension tab", t, &ext_sw_back);
+    let t = Instant::now();
+    let ext_tab_closed = call(&app, "close_tab", json!({ "tabId": ext_tab_id })).await?;
+    step(&mut steps, "p6: close extension tab", t, &ext_tab_closed);
+    let t = Instant::now();
+    let ext_remove = call(&app, "extensions", json!({ "operation": "remove", "id": ext_id })).await?;
+    step(&mut steps, "p6: extensions remove", t, &ext_remove);
+    let ext_list3 = call(&app, "extensions", json!({ "operation": "list" })).await?;
+    let ext_still = ext_list3
+        .get("extensions")
+        .and_then(Value::as_array)
+        .map(|arr| arr.iter().any(|e| e.get("id").and_then(Value::as_str) == Some(ext_id.as_str())))
+        .unwrap_or(true);
+    if ext_sw_back.get("ok").and_then(Value::as_bool) != Some(true)
+        || ext_tab_closed.get("ok").and_then(Value::as_bool) != Some(true)
+        || ext_remove.get("ok").and_then(Value::as_bool) != Some(true)
+        || ext_still
+    {
+        return Err(format!(
+            "extensions 收尾失败: sw={ext_sw_back} close={ext_tab_closed} remove={ext_remove} list={ext_list3}"
+        ));
+    }
+    let _ = wait_selftest_page_at(&app, "/", 40).await;
+
+    // 41) home:导航到主页(结果里的活动标签 URL 同步变成主页地址),作为真实收尾动作。
+    let t = Instant::now();
+    let home_res = call(&app, "home", json!({})).await?;
+    step(&mut steps, "p6: home", t, &home_res);
+    let home_url = dock_active_tab_url(&home_res);
+    if home_res.get("ok").and_then(Value::as_bool) != Some(true)
+        || !home_url.contains("aizhs.top")
+    {
+        return Err(format!("home 未把活动标签导航到主页: {home_res}"));
+    }
+
+    let _ = std::fs::remove_dir_all(&p6_dir);
+
+    Ok::<(), String>(())
+    })
+    .await?;
 
     crate::embedded_browser_dock::destroy(&app);
     tokio::time::sleep(Duration::from_millis(400)).await;
