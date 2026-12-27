@@ -19,6 +19,7 @@ import { Button, Input } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { MasterInlineNotice } from './master-inline-notice'
+import { MasterRunRecoveryActions } from './master-run-recovery-actions'
 import type { RunFollowupKind } from '@/stores/master-followup'
 import type { MasterRunLogItem, MasterRunView } from './master-types'
 import { isPausableRunMode, masterStatusStyle } from './master-utils'
@@ -179,32 +180,8 @@ export function MasterSessionTaskRow({
           </span>
         )}
         {run.status === 'failed' && (
-          <>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => onFollowup('retry', run)}
-              className="inline-flex items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
-            >
-              {t('retry')}
-            </Button>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => onFollowup('reassign', run)}
-              className="inline-flex items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
-            >
-              {t('reassign')}
-            </Button>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => onFollowup('takeover', run)}
-              className="inline-flex items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
-            >
-              {t('takeover')}
-            </Button>
-          </>
+          // 三选一按钮组 2026-12-27 抽成公共件：驾驶舱动态栏「最近运行」失败行共用同一组。
+          <MasterRunRecoveryActions onFollowup={(kind) => onFollowup(kind, run)} />
         )}
         {run.status === 'blocked' && (
           <span className="text-size-badge leading-none text-master-red">{t('blockedHint')}</span>

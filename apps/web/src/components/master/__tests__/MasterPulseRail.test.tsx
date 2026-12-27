@@ -492,4 +492,64 @@ describe('MasterPulseRail 运营入口（2026-12-18）', () => {
     expect(rail.querySelector('.\\@\\[400px\\]\\:inline')).toBeTruthy()
   })
 })
+
+describe('MasterPulseRail 失败行三选一（2026-12-27）', () => {
+  const failedRun = {
+    id: 'run-fail-9',
+    definitionName: '测试执行',
+    definitionDisplayName: '测试执行',
+    status: 'failed',
+    createdAt: '2026-12-09T02:00:00.000Z',
+    startedAt: '2026-12-09T02:00:00.000Z',
+    goal: '把接口接上',
+    errorMessage: '超时',
+  }
+  const okRun = {
+    id: 'run-ok-9',
+    definitionName: '会议纪要助手',
+    definitionDisplayName: '会议纪要助手',
+    status: 'succeeded',
+    createdAt: '2026-12-09T03:00:00.000Z',
+    startedAt: '2026-12-09T03:00:00.000Z',
+  }
+
+  beforeEach(() => {
+    useMasterFollowupStore.setState({ pending: null })
+    useAiPanelStore.setState({ masterMode: false })
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: 0,
+      failed: 1,
+      items: [failedRun, okRun],
+      unavailable: false,
+    })
+  })
+
+  it('失败行摆出原样重试 / 换人重跑 / 我接手，成功行不摆', () => {
+    render(<MasterPulseRail />)
+
+    expect(screen.getByRole('button', { name: '原样重试' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '换人重跑' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '我接手' })).toBeTruthy()
+    expect(screen.getAllByTestId('master-recent-run-recovery')).toHaveLength(1)
+  })
+
+  it('点哪一枚都把同一句人话放进总管队列并打开总管面板', () => {
+    render(<MasterPulseRail />)
+
+    fireEvent.click(screen.getByRole('button', { name: '原样重试' }))
+    let pending = useMasterFollowupStore.getState().pending ?? ''
+    expect(pending).toContain('原样重试同一目标')
+    expect(pending).toContain('把接口接上')
+    expect(pending).toContain('超时')
+    expect(useAiPanelStore.getState().masterMode).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: '换人重跑' }))
+    pending = useMasterFollowupStore.getState().pending ?? ''
+    expect(pending).toContain('reassignTo')
+
+    fireEvent.click(screen.getByRole('button', { name: '我接手' }))
+    pending = useMasterFollowupStore.getState().pending ?? ''
+    expect(pending).toContain('我自己接手')
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

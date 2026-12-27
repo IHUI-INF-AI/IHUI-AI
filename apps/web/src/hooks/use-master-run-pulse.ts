@@ -33,6 +33,9 @@ interface MasterPulseRun {
   /** 失败原因（2026-12-15 补）：动态栏里失败的那一条要能当场说清为什么，
    *  不必让用户先点进详情。后端 /runs 本来就返回这个字段，此前只是没带过来。 */
   errorMessage?: string | null
+  /** 原目标（2026-12-27 补）：动态栏失败行的「原样重试 / 换人重跑 / 我接手」要把原目标与人话
+   *  交给总管去重跑；后端 /runs 本来就返回这个字段，此前只是没带过来。 */
+  goal?: string | null
 }
 
 interface MasterRunPulse {
@@ -73,6 +76,7 @@ const runPulseStore = createPollingSnapshotStore<MasterRunPulse>({
         createdAt?: string
         startedAt?: string | null
         errorMessage?: string | null
+        goal?: string | null
       }>
       // 2026-12-13 实测补：limit=100 时这条聚合查询要 8 秒以上，正好撞上 6 秒超时，
       // 页面永远显示「未同步」。右栏最多只展示 20 条，请求多少就取多少，不拉整本账。
@@ -94,6 +98,7 @@ const runPulseStore = createPollingSnapshotStore<MasterRunPulse>({
       createdAt: String(item.createdAt ?? ''),
       startedAt: item.startedAt ? String(item.startedAt) : null,
       errorMessage: item.errorMessage ? String(item.errorMessage) : null,
+      goal: item.goal ? String(item.goal) : null,
     }))
     const now = Date.now()
     return {
