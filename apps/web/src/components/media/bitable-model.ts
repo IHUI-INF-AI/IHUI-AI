@@ -24,6 +24,7 @@ export type BitableFieldType =
   | 'checkbox'
   | 'attachment'
   | 'formula'
+  | 'link'
 
 export const BITABLE_FIELD_TYPES: readonly BitableFieldType[] = [
   'text',
@@ -34,6 +35,7 @@ export const BITABLE_FIELD_TYPES: readonly BitableFieldType[] = [
   'checkbox',
   'attachment',
   'formula',
+  'link',
 ]
 
 export interface BitableField {
@@ -43,6 +45,8 @@ export interface BitableField {
   options?: string[]
   /** 仅公式字段使用：支持 {字段名} 引用、四则运算与常用函数。 */
   formula?: string
+  /** 仅关联记录字段使用：目标数据表 ID。 */
+  linkTableId?: string
 }
 
 export type BitableCellValue = string | boolean | string[]
@@ -238,12 +242,25 @@ export interface BitableRecord {
   cells: Record<string, BitableCellValue>
 }
 
+/** 自动化规则：当记录满足触发条件时，自动把指定字段写为固定值。 */
+export interface BitableAutomationRule {
+  id: string
+  name?: string
+  enabled: boolean
+  triggerFieldId: string
+  triggerOperator: BitableFilterOperator
+  triggerValue?: string
+  actionFieldId: string
+  actionValue: string
+}
+
 export interface BitableTable {
   id: string
   name: string
   fields: BitableField[]
   records: BitableRecord[]
   views: BitableView[]
+  automations?: BitableAutomationRule[]
 }
 
 export interface BitableDoc {
@@ -264,6 +281,8 @@ const MAX_FIELDS = 80
 const MAX_RECORDS = 5000
 const MAX_VIEWS = 20
 const MAX_DASHBOARD_WIDGETS = 12
+const MAX_AUTOMATIONS = 50
+const MAX_AUTOMATION_NAME = 80
 const MAX_FORM_TITLE = 80
 const MAX_FORM_DESCRIPTION = 500
 const MAX_FORM_BUTTON = 30
@@ -374,16 +393,21 @@ export function createBitableField(
   type: BitableFieldType = 'text',
   options: string[] = [],
   formula = '',
+  linkTableId = '',
 ): BitableField {
   const cleanOptions = options.map((item) => item.trim()).filter(Boolean)
+  const cleanLinkTableId = linkTableId.trim()
   return {
     id: makeId('fld'),
     name: name.trim() || '未命名字段',
     type,
     ...(type === 'single_select' || type === 'multi_select'
-      ? { options: cleanOptions.length > 0 ? cleanOptions : ['选项一', '选项二'] }
+      ? {
+          options: cleanOptions.length > 0 ? cleanOptions : ['选项一', '选项二'],
+        }
       : {}),
     ...(type === 'formula' ? { formula: formula.trim() } : {}),
+    ...(type === 'link' && cleanLinkTableId ? { linkTableId: cleanLinkTableId } : {}),
   }
 }
 
@@ -598,10 +622,17 @@ export function submitBitableForm(
     if (value === undefined) continue
     cells[field.id] = normalizeCellForField(field, value)
   }
-  const record: BitableRecord = { id: makeId('rec'), cells }
-  const nextTable: BitableTable = { ...table, records: [...table.records, record] }
+  const baseRecord: BitableRecord = { id: makeId('rec'), cells }
+  const record = applyBitableAutomations(table, baseRecord)
+  const nextTable: BitableTable = {
+    ...table,
+    records: [...table.records, record],
+  }
   return {
-    doc: { ...doc, tables: doc.tables.map((item) => (item.id === tableId ? nextTable : item)) },
+    doc: {
+      ...doc,
+      tables: doc.tables.map((item) => (item.id === tableId ? nextTable : item)),
+    },
     submitted: true,
     missingFieldIds: [],
     recordId: record.id,
@@ -633,10 +664,9 @@ export function serializeBitable(doc: BitableDoc): string {
   const clean: BitableDoc = {
     version: 1,
     name: doc.name.trim() || '未命名多维表格',
-    tables: doc.tables.map((table, index) => ({
-      ...table,
-      name: table.name.trim() || `数据表 ${index + 1}`,
-      fields: table.fields.map((field) => {
+    tables: doc.tables.map((table, index) => {
+      const automations = sanitizeBitableAutomations(table.automations, table.fields)
+      const fields = table.fields.map((field) => {
         const next: BitableField = {
           ...field,
           name: field.name.trim() || '未命名字段',
@@ -652,10 +682,24 @@ export function serializeBitable(doc: BitableDoc): string {
         } else {
           delete next.formula
         }
+        if (field.type === 'link') {
+          const linkTableId = typeof field.linkTableId === 'string' ? field.linkTableId.trim() : ''
+          if (linkTableId) next.linkTableId = linkTableId
+          else delete next.linkTableId
+        } else {
+          delete next.linkTableId
+        }
         return next
-      }),
-      views: normalizeViews(table),
-    })),
+      })
+      return {
+        id: table.id,
+        name: table.name.trim() || `数据表 ${index + 1}`,
+        fields,
+        records: table.records,
+        views: normalizeViews(table),
+        ...(automations.length > 0 ? { automations } : {}),
+      }
+    }),
   }
   return JSON.stringify(clean, null, 2)
 }
@@ -705,6 +749,7 @@ function parseTable(raw: unknown, tableIndex: number): BitableTable {
   }
   const records = recordsRaw.map((item, recordIndex) => parseRecord(item, fields, recordIndex))
   const views = parseViews(table.views, fields)
+  const automations = sanitizeBitableAutomations(table.automations, fields)
   return {
     id: typeof table.id === 'string' && table.id ? table.id : makeId('tbl'),
     name:
@@ -714,6 +759,7 @@ function parseTable(raw: unknown, tableIndex: number): BitableTable {
     fields,
     records,
     views,
+    ...(automations.length > 0 ? { automations } : {}),
   }
 }
 
@@ -751,6 +797,92 @@ function sanitizeBitableSortList(raw: unknown, fieldIds: Set<string>): BitableVi
     if (result.length >= MAX_FIELDS) break
   }
   return result
+}
+
+/** 清洗自动化规则：忽略无效字段与残缺配置，禁止写入公式字段，规则 ID 去重。 */
+function sanitizeBitableAutomations(
+  raw: unknown,
+  fields: readonly BitableField[],
+): BitableAutomationRule[] {
+  if (!Array.isArray(raw)) return []
+  const fieldIds = new Set(fields.map((field) => field.id))
+  const writableIds = new Set(
+    fields.filter((field) => field.type !== 'formula').map((field) => field.id),
+  )
+  const rules: BitableAutomationRule[] = []
+  const seenIds = new Set<string>()
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const entry = item as Record<string, unknown>
+    const triggerFieldId =
+      typeof entry.triggerFieldId === 'string' && fieldIds.has(entry.triggerFieldId)
+        ? entry.triggerFieldId
+        : ''
+    const actionFieldId =
+      typeof entry.actionFieldId === 'string' && writableIds.has(entry.actionFieldId)
+        ? entry.actionFieldId
+        : ''
+    if (!triggerFieldId || !actionFieldId) continue
+    const triggerOperator = isBitableFilterOperator(entry.triggerOperator)
+      ? entry.triggerOperator
+      : 'equals'
+    const triggerValue = typeof entry.triggerValue === 'string' ? entry.triggerValue.trim() : ''
+    const needsValue = triggerOperator !== 'is_empty' && triggerOperator !== 'is_not_empty'
+    const actionValue = typeof entry.actionValue === 'string' ? entry.actionValue.trim() : ''
+    const rawId =
+      typeof entry.id === 'string' && entry.id.trim() && !seenIds.has(entry.id.trim())
+        ? entry.id.trim()
+        : makeId('aut')
+    seenIds.add(rawId)
+    const rule: BitableAutomationRule = {
+      id: rawId,
+      enabled: entry.enabled !== false,
+      triggerFieldId,
+      triggerOperator,
+      actionFieldId,
+      actionValue: actionValue.slice(0, 500),
+    }
+    if (typeof entry.name === 'string' && entry.name.trim()) {
+      rule.name = entry.name.trim().slice(0, MAX_AUTOMATION_NAME)
+    }
+    if (needsValue) rule.triggerValue = triggerValue.slice(0, 500)
+    rules.push(rule)
+    if (rules.length >= MAX_AUTOMATIONS) break
+  }
+  return rules
+}
+
+/** 执行自动化规则：记录满足条件时写入动作字段；只跑一轮，公式字段不可写。 */
+function applyBitableAutomations(table: BitableTable, record: BitableRecord): BitableRecord {
+  const rules = table.automations ?? []
+  if (rules.length === 0) return record
+  let cells = record.cells
+  let changed = false
+  for (const rule of rules) {
+    if (!rule.enabled) continue
+    const operator = rule.triggerOperator
+    if (operator !== 'is_empty' && operator !== 'is_not_empty' && !rule.triggerValue?.trim()) {
+      continue
+    }
+    if (!rule.actionValue.trim()) continue
+    const triggerCondition: BitableFilterCondition = {
+      fieldId: rule.triggerFieldId,
+      operator: rule.triggerOperator,
+      value: rule.triggerValue,
+    }
+    if (!matchesBitableCondition(table, { ...record, cells }, triggerCondition)) continue
+    const actionField = table.fields.find((field) => field.id === rule.actionFieldId)
+    if (!actionField || actionField.type === 'formula') continue
+    const nextValue = normalizeCellForField(actionField, rule.actionValue)
+    const currentValue = cells[actionField.id]
+    const same = Array.isArray(nextValue)
+      ? Array.isArray(currentValue) && nextValue.join('\u0000') === currentValue.join('\u0000')
+      : currentValue === nextValue
+    if (same) continue
+    cells = { ...cells, [actionField.id]: nextValue }
+    changed = true
+  }
+  return changed ? { ...record, cells } : record
 }
 
 /** 读取视图的排序列表：多字段排序优先，旧文件只有单排序时回退为单元素列表。 */
@@ -925,6 +1057,11 @@ function parseField(raw: unknown, tableIndex: number, fieldIndex: number): Bitab
   if (field.type === 'formula') {
     base.formula = typeof field.formula === 'string' ? field.formula : ''
   }
+  if (field.type === 'link') {
+    if (typeof field.linkTableId === 'string' && field.linkTableId.trim()) {
+      base.linkTableId = field.linkTableId.trim()
+    }
+  }
   return base
 }
 
@@ -982,7 +1119,131 @@ export function renameBitableTable(doc: BitableDoc, tableId: string, name: strin
 
 export function removeBitableTable(doc: BitableDoc, tableId: string): BitableDoc {
   if (doc.tables.length <= 1) return doc
-  return { ...doc, tables: doc.tables.filter((table) => table.id !== tableId) }
+  const tables = doc.tables
+    .filter((table) => table.id !== tableId)
+    .map((table) => {
+      if (!table.fields.some((field) => field.type === 'link' && field.linkTableId === tableId)) {
+        return table
+      }
+      return {
+        ...table,
+        fields: table.fields.map((field) => {
+          if (field.type !== 'link' || field.linkTableId !== tableId) return field
+          return {
+            ...field,
+            linkTableId: '',
+          }
+        }),
+      }
+    })
+  return { ...doc, tables }
+}
+
+/** 关联记录字段展示文本：按记录 ID 找到目标表记录标题，找不到时回退原始值。 */
+export function bitableLinkLabel(
+  doc: BitableDoc,
+  field: BitableField,
+  value: BitableCellValue | undefined,
+): string {
+  const raw = typeof value === 'string' ? value.trim() : ''
+  if (!raw) return ''
+  if (field.type !== 'link' || !field.linkTableId) return raw
+  const target = doc.tables.find((table) => table.id === field.linkTableId)
+  const record = target?.records.find((item) => item.id === raw)
+  if (!target || !record) return raw
+  return bitableRecordTitle(target, record) || raw
+}
+
+function defaultAutomationActionValue(field: BitableField): string {
+  if (field.type === 'checkbox') return '是'
+  if (field.type === 'number') return '0'
+  if (field.type === 'date') return new Date().toISOString().slice(0, 10)
+  if (field.type === 'single_select' || field.type === 'multi_select') {
+    return field.options?.[0] ?? '选项一'
+  }
+  return '已处理'
+}
+
+/** 新增自动化规则：默认「字段不为空时写入动作字段」，缺省值立即可用，后续可在面板中修改。 */
+export function addBitableAutomation(
+  doc: BitableDoc,
+  tableId: string,
+  draft: Partial<Omit<BitableAutomationRule, 'id'>> = {},
+): BitableDoc {
+  return mapTable(doc, tableId, (table) => {
+    const existing = table.automations ?? []
+    if (existing.length >= MAX_AUTOMATIONS) return table
+    const writable = table.fields.filter((field) => field.type !== 'formula')
+    if (writable.length === 0) return table
+    const triggerField =
+      writable.find((field) => field.id === draft.triggerFieldId) ??
+      writable.find((field) => field.type === 'single_select') ??
+      writable[0]!
+    const actionField =
+      writable.find((field) => field.id === draft.actionFieldId) ??
+      writable.find((field) => field.id !== triggerField.id && field.type === 'checkbox') ??
+      writable.find((field) => field.id !== triggerField.id) ??
+      triggerField
+    const candidate: BitableAutomationRule = {
+      id: makeId('aut'),
+      enabled: draft.enabled !== false,
+      triggerFieldId: triggerField.id,
+      triggerOperator: isBitableFilterOperator(draft.triggerOperator)
+        ? draft.triggerOperator
+        : 'is_not_empty',
+      actionFieldId: actionField.id,
+      actionValue:
+        draft.actionValue !== undefined
+          ? draft.actionValue
+          : defaultAutomationActionValue(actionField),
+      ...(draft.name !== undefined ? { name: draft.name } : {}),
+      ...(draft.triggerValue !== undefined ? { triggerValue: draft.triggerValue } : {}),
+    }
+    const sanitized = sanitizeBitableAutomations([candidate], table.fields)[0]
+    if (!sanitized) return table
+    return { ...table, automations: [...existing, sanitized] }
+  })
+}
+
+export function updateBitableAutomation(
+  doc: BitableDoc,
+  tableId: string,
+  ruleId: string,
+  patch: Partial<Omit<BitableAutomationRule, 'id'>>,
+): BitableDoc {
+  return mapTable(doc, tableId, (table) => {
+    const rules = table.automations ?? []
+    const index = rules.findIndex((rule) => rule.id === ruleId)
+    if (index < 0) return table
+    const current = rules[index]!
+    const merged: BitableAutomationRule = {
+      ...current,
+      ...patch,
+      id: current.id,
+    }
+    if (patch.triggerValue === undefined && patch.triggerOperator !== undefined) {
+      const needsValue =
+        merged.triggerOperator !== 'is_empty' && merged.triggerOperator !== 'is_not_empty'
+      if (!needsValue) delete (merged as Partial<BitableAutomationRule>).triggerValue
+    }
+    const sanitized = sanitizeBitableAutomations([merged], table.fields)[0]
+    if (!sanitized) return table
+    const next = rules.map((rule, position) => (position === index ? sanitized : rule))
+    return { ...table, automations: next }
+  })
+}
+
+export function removeBitableAutomation(
+  doc: BitableDoc,
+  tableId: string,
+  ruleId: string,
+): BitableDoc {
+  return mapTable(doc, tableId, (table) => {
+    const rules = table.automations ?? []
+    const next = rules.filter((rule) => rule.id !== ruleId)
+    if (next.length === rules.length) return table
+    return { ...table, automations: next }
+  })
 }
 
 function normalizeCellForField(
@@ -1006,10 +1267,11 @@ export function addBitableField(
   type: BitableFieldType,
   options: string[] = [],
   formula = '',
+  linkTableId = '',
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
     if (table.fields.length >= MAX_FIELDS) return table
-    const field = createBitableField(name, type, options, formula)
+    const field = createBitableField(name, type, options, formula, linkTableId)
     const records = table.records.map((record) => ({
       ...record,
       cells: { ...record.cells, [field.id]: emptyCellValue(field.type) },
@@ -1022,7 +1284,7 @@ export function updateBitableField(
   doc: BitableDoc,
   tableId: string,
   fieldId: string,
-  patch: Partial<Pick<BitableField, 'name' | 'type' | 'options' | 'formula'>>,
+  patch: Partial<Pick<BitableField, 'name' | 'type' | 'options' | 'formula' | 'linkTableId'>>,
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
     const fields = table.fields.map((field) => {
@@ -1051,6 +1313,14 @@ export function updateBitableField(
       } else {
         delete next.formula
       }
+      if (nextType === 'link') {
+        const linkTableId =
+          patch.linkTableId !== undefined ? patch.linkTableId.trim() : (field.linkTableId ?? '')
+        if (linkTableId) next.linkTableId = linkTableId
+        else delete next.linkTableId
+      } else {
+        delete next.linkTableId
+      }
       return next
     })
     const records = table.records.map((record) => {
@@ -1076,7 +1346,10 @@ export function removeBitableField(doc: BitableDoc, tableId: string, fieldId: st
       delete cells[fieldId]
       return { ...record, cells }
     })
-    return { ...table, fields, records }
+    const automations = (table.automations ?? []).filter(
+      (rule) => rule.triggerFieldId !== fieldId && rule.actionFieldId !== fieldId,
+    )
+    return { ...table, fields, records, automations }
   })
 }
 
@@ -1085,7 +1358,8 @@ export function addBitableRecord(doc: BitableDoc, tableId: string): BitableDoc {
     if (table.records.length >= MAX_RECORDS) return table
     const cells: Record<string, BitableCellValue> = {}
     for (const field of table.fields) cells[field.id] = emptyCellValue(field.type)
-    return { ...table, records: [...table.records, { id: makeId('rec'), cells }] }
+    const record = applyBitableAutomations(table, { id: makeId('rec'), cells })
+    return { ...table, records: [...table.records, record] }
   })
 }
 
@@ -1101,11 +1375,13 @@ export function updateBitableCell(
     const normalized = targetField ? normalizeCellForField(targetField, value) : value
     return {
       ...table,
-      records: table.records.map((record) =>
-        record.id === recordId
-          ? { ...record, cells: { ...record.cells, [fieldId]: normalized } }
-          : record,
-      ),
+      records: table.records.map((record) => {
+        if (record.id !== recordId) return record
+        return applyBitableAutomations(table, {
+          ...record,
+          cells: { ...record.cells, [fieldId]: normalized },
+        })
+      }),
     }
   })
 }
@@ -2055,13 +2331,19 @@ export function importBitableCsv(
     return { id: makeId('rec'), cells }
   })
 
+  const baseTable: BitableTable = { ...table, fields: nextFields }
   const nextTable: BitableTable = {
-    ...table,
-    fields: nextFields,
-    records: [...table.records, ...addedRecords],
+    ...baseTable,
+    records: [
+      ...table.records,
+      ...addedRecords.map((record) => applyBitableAutomations(baseTable, record)),
+    ],
   }
   return {
-    doc: { ...doc, tables: doc.tables.map((item) => (item.id === tableId ? nextTable : item)) },
+    doc: {
+      ...doc,
+      tables: doc.tables.map((item) => (item.id === tableId ? nextTable : item)),
+    },
     addedRecords: addedRecords.length,
     addedFields,
   }

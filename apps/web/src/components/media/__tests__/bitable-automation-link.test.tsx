@@ -1,0 +1,226 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const MESSAGES: Record<string, string> = {
+  bitableTables: '数据表',
+  bitableTableName: '数据表名称',
+  bitableNewTable: '新建数据表',
+  bitableDeleteTable: '删除数据表',
+  bitableAddField: '添加字段',
+  bitableFieldName: '字段名称',
+  bitableFieldType: '字段类型',
+  bitableFieldTypeText: '文本',
+  bitableFieldTypeNumber: '数字',
+  bitableFieldTypeSingleSelect: '单选',
+  bitableFieldTypeMultiSelect: '多选',
+  bitableFieldTypeDate: '日期',
+  bitableFieldTypeCheckbox: '复选框',
+  bitableFieldTypeAttachment: '附件',
+  bitableFieldTypeFormula: '公式',
+  bitableFieldOptions: '选项',
+  bitableFieldFormula: '公式',
+  bitableFieldFormulaPlaceholder: '输入公式',
+  bitableFieldRequired: '请填写字段名称',
+  bitableDeleteField: '删除字段',
+  bitableAddRecord: '添加记录',
+  bitableDeleteRecord: '删除记录',
+  bitableEmptyRecords: '暂无记录',
+  bitableNoOptions: '未选择',
+  bitableAttachmentPlaceholder: '每行一个附件',
+  bitableUntitledRecord: '未命名记录',
+  bitableSave: '保存多维表格',
+  bitableCancel: '取消',
+  bitableUnsaved: '有未保存的修改',
+  bitableViews: '视图',
+  bitableViewName: '视图名称',
+  bitableViewGrid: '表格视图',
+  bitableViewKanban: '看板视图',
+  bitableViewGantt: '甘特视图',
+  bitableViewPivot: '透视视图',
+  bitableViewDashboard: '仪表盘视图',
+  bitableViewForm: '表单视图',
+  bitableViewType: '视图类型',
+  bitableDeleteView: '删除视图',
+  bitableDuplicateView: '复制视图',
+  bitableMoveViewUp: '上移视图',
+  bitableMoveViewDown: '下移视图',
+  bitableVisibleCount: '显示 {visible} / {total} 条',
+  bitableSearchPlaceholder: '搜索记录',
+  bitableFilterField: '筛选字段',
+  bitableFilterNone: '不筛选',
+  bitableFilterAdd: '添加筛选条件',
+  bitableFilterValue: '筛选值',
+  bitableFilterOp: '筛选条件',
+  bitableFilterOpContains: '包含',
+  bitableFilterRemove: '删除筛选条件',
+  bitableSortField: '排序字段',
+  bitableSortAdd: '添加排序条件',
+  bitableSortNone: '不排序',
+  bitableSortDirection: '排序方向',
+  bitableSortAsc: '升序',
+  bitableSortDesc: '降序',
+  bitableSortRemove: '删除排序条件',
+  bitableGroupBy: '看板分组',
+  bitableUngrouped: '未分组',
+  bitableNoMatchingRecords: '没有符合筛选条件的记录',
+  bitableCheckbox: '复选框',
+  bitableCheckedCount: '已勾选 {count} 项',
+  bitableNumberSummary: '{name} 合计 {sum}',
+  bitableExportCsv: '导出 CSV',
+  bitableImportCsv: '导入 CSV',
+  bitableDashboardWidgets: '仪表盘组件',
+  bitableDashboardChart: '图表类型',
+  bitableDashboardChartKpi: '指标卡',
+  bitableDashboardChartBar: '条形图',
+  bitableDashboardChartPie: '饼图',
+  bitableDashboardAdd: '添加组件',
+  bitableDashboardNoGroupField: '暂无可分组字段',
+  bitableFormDefaultTitle: '信息收集',
+  bitableFormSubmit: '提交',
+  bitableFormSuccess: '提交成功，感谢填写',
+  bitableFormLimitReached: '记录数量已达上限，无法继续提交',
+  bitableFormRequiredError: '请填写必填项',
+  bitableFormEmptyFields: '表单尚未选择字段',
+  bitableFormRequired: '必填',
+  bitableFormFieldRequired: '请填写{name}',
+  bitableFormReadonlyHint: '只读预览：进入编辑后可提交记录',
+  bitableFormDesign: '表单设计',
+  bitableFormTitleLabel: '表单标题',
+  bitableFormDescriptionLabel: '表单说明',
+  bitableFormDescriptionPlaceholder: '填写说明（可选）',
+  bitableFormSubmitLabel: '提交按钮文案',
+  bitableFormSuccessLabel: '提交成功提示',
+  bitableFormFields: '展示字段',
+  bitableSelectAllRecords: '全选当前记录',
+  bitableSelectRecord: '选择第 {index} 条记录',
+  bitableSelectedCount: '已选 {count} 条记录',
+  bitableDuplicateRecords: '复制所选记录',
+  bitableDeleteRecords: '删除所选记录',
+  bitableClearSelection: '取消选择',
+  bitableUndo: '撤销',
+  bitableRedo: '重做',
+  bitableFilterAnd: '全部满足',
+  bitableFilterOr: '任一满足',
+  bitableFieldTypeLink: '关联记录',
+  bitableFieldLinkTable: '关联数据表',
+  bitableFieldLinkNoTable: '暂无可关联的数据表',
+  bitableFieldLinkRequired: '请选择要关联的数据表',
+  bitableLinkUnlinked: '未关联',
+  bitableAutomations: '自动化规则',
+  bitableAutomationAdd: '新增规则',
+  bitableAutomationEmpty: '暂无自动化规则',
+  bitableAutomationHint: '当记录满足条件时自动写入指定字段',
+  bitableAutomationEnabled: '启用规则',
+  bitableAutomationTrigger: '当',
+  bitableAutomationTriggerField: '触发字段',
+  bitableAutomationTriggerOperator: '触发条件',
+  bitableAutomationAction: '则设置',
+  bitableAutomationActionField: '写入字段',
+  bitableAutomationDelete: '删除规则',
+  bitableAutomationValue: '条件值',
+  bitableAutomationYes: '是',
+  bitableAutomationNo: '否',
+  bitableAutomationValuePlaceholder: '请输入值',
+}
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string, values?: Record<string, unknown>) => {
+    const template = MESSAGES[key] ?? key
+    return values
+      ? template.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? `{${name}}`))
+      : template
+  },
+}))
+
+import { BitableEditPanel } from '../bitable-edit-panel'
+import {
+  addBitableField,
+  addBitableRecord,
+  addBitableTable,
+  createBitableDoc,
+  parseBitable,
+  serializeBitable,
+  updateBitableCell,
+} from '../bitable-model'
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+describe('BitableGrid 自动化与关联字段', () => {
+  it('支持创建关联记录字段、选择目标记录，并新增自动化规则随文件保存', async () => {
+    let doc = createBitableDoc('关联与自动化')
+    const tableId = doc.tables[0]!.id
+    const nameField = doc.tables[0]!.fields[0]!
+    const statusField = doc.tables[0]!.fields[1]!
+    doc = addBitableTable(doc, '需求池')
+    const targetTable = doc.tables[1]!
+    const targetTitle = targetTable.fields[0]!
+    doc = addBitableRecord(doc, targetTable.id)
+    const targetRecordId = doc.tables[1]!.records[0]!.id
+    doc = updateBitableCell(doc, targetTable.id, targetRecordId, targetTitle.id, '需求一')
+    doc = addBitableField(doc, tableId, '已有字段', 'text')
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel
+        file={blob}
+        name="关联与自动化.ibase"
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+
+    // 创建关联记录字段并指向第二个数据表。
+    fireEvent.click(screen.getByTestId('bitable-open-field-form'))
+    fireEvent.change(screen.getByTestId('bitable-new-field-name'), {
+      target: { value: '关联需求' },
+    })
+    fireEvent.change(screen.getByTestId('bitable-new-field-type'), { target: { value: 'link' } })
+    expect(screen.getByTestId('bitable-new-field-link-table')).toBeTruthy()
+    expect((screen.getByTestId('bitable-new-field-link-table') as HTMLSelectElement).value).toBe(
+      targetTable.id,
+    )
+    fireEvent.click(screen.getByTestId('bitable-submit-field'))
+
+    // 新增一条记录并选择目标表记录。
+    fireEvent.click(screen.getByTestId('bitable-add-record'))
+    const linkSelect = (await screen.findByTestId('bitable-link-select')) as HTMLSelectElement
+    expect(linkSelect).toBeTruthy()
+    expect(screen.getByRole('option', { name: '需求一' })).toBeTruthy()
+    fireEvent.change(linkSelect, { target: { value: targetRecordId } })
+    expect(linkSelect.value).toBe(targetRecordId)
+
+    // 新增自动化规则并修改为“状态等于已完成时勾选已完成”。
+    fireEvent.click(screen.getByTestId('bitable-toggle-automations'))
+    fireEvent.click(screen.getByTestId('bitable-automation-add'))
+    const rule = screen.getByTestId('bitable-automation-rule-0')
+    expect(rule.textContent).toContain('启用规则')
+    fireEvent.change(screen.getByTestId('bitable-automation-trigger-operator-0'), {
+      target: { value: 'equals' },
+    })
+    fireEvent.change(screen.getByTestId('bitable-automation-trigger-value-0'), {
+      target: { value: '已完成' },
+    })
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const savedTable = saved.tables[0]!
+    const linkField = savedTable.fields.find((field) => field.name === '关联需求')!
+    expect(linkField.type).toBe('link')
+    expect(linkField.linkTableId).toBe(targetTable.id)
+    expect(savedTable.records).toHaveLength(1)
+    expect(savedTable.records[0]!.cells[nameField.id]).toBe('')
+    expect(savedTable.records[0]!.cells[statusField.id]).toBe('')
+    expect(savedTable.records[0]!.cells[linkField.id]).toBe(targetRecordId)
+    expect(savedTable.automations).toHaveLength(1)
+    expect(savedTable.automations![0]).toMatchObject({
+      triggerFieldId: statusField.id,
+      triggerOperator: 'equals',
+      triggerValue: '已完成',
+    })
+  })
+})
