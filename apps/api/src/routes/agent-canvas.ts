@@ -286,7 +286,7 @@ function catalogPayload() {
       total: capabilityTotal,
       byKind: capabilityCounts,
       usage:
-        '用 { action: "capabilities", query?: "课表", kind?: "screen|panel|style|action|node", limit?: 40 } 检索(功能动作只列画布内可执行项);apply 的 add_node 可直接传 capability 字段一键落节点;apply 的 run_node 可运行 action:invoke 功能调用节点,执行其 action 与 args 并写回 runStatus/runSummary/runOutput;把上游 out 连线到下游 in 后,下游功能调用节点 args 或功能界面节点 data.params 可用 {{upstream.output.xxx}} 引用上游输出(如 capability:"{{upstream.output.capabilities.0.id}}"),功能界面节点的 data.params 支持 JSON 对象或 id=123&tab=2 查询串并拼入打开地址',
+        '用 { action: "capabilities", query?: "课表", kind?: "screen|panel|style|action|node", limit?: 40 } 检索(功能动作只列画布内可执行项);screen 含功能目录界面 screen:<route> 与全站页面 screen:web:<站内路径>(管理后台/设置/开发者/资讯等全站路由,只带 path+label、放进画布后 Web 端内嵌打开,路径里 :param 动态段须在 data.path 补成真实值、data.params 传查询参数);apply 的 add_node 可直接传 capability 字段一键落节点;apply 的 run_node 可运行 action:invoke 功能调用节点,执行其 action 与 args 并写回 runStatus/runSummary/runOutput;把上游 out 连线到下游 in 后,下游功能调用节点 args 或功能界面节点 data.params 可用 {{upstream.output.xxx}} 引用上游输出(如 capability:"{{upstream.output.capabilities.0.id}}"),功能界面节点的 data.params 支持 JSON 对象或 id=123&tab=2 查询串并拼入打开地址',
     },
     types: CANVAS_NODE_SPECS.map((spec) => ({
       type: spec.type,
