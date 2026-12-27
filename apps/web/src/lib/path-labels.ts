@@ -83,6 +83,7 @@ const NAV_ENTRIES: PathLabelEntry[] = FLAT_NAV_ITEMS.filter((item) => !item.admi
   (item) => ({
     href: item.href,
     spec: { ns: 'nav', key: item.labelKey },
+    dynamicLabel: item.dynamicLabel,
   }),
 )
 
@@ -392,7 +393,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/exam/[id]', spec: { ns: 'exam', key: 'title' } },
   { href: '/exam/[id]/result', spec: { ns: 'exam', key: 'title' }, dynamicLabel: '考试结果' },
   { href: '/faq', spec: { ns: 'nav', key: 'faq' } },
-  { href: '/feature-center', spec: { ns: 'featureCenter', key: 'title' } },
+  { href: '/feature-center', spec: { ns: 'nav', key: 'featureCenter' } },
   { href: '/feature-center/apis', spec: { ns: 'featureCenter.apis', key: 'title' } },
   { href: '/feature-center/sdks', spec: { ns: 'featureCenter.sdks', key: 'title' } },
   { href: '/feedback/[id]', spec: { ns: 'comments', key: 'title' } },
@@ -403,7 +404,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/hooks', spec: { ns: 'hooks', key: 'title' } },
   { href: '/knowledge-base/[id]', spec: { ns: 'knowledgeRag', key: 'detail.title' } },
   { href: '/knowledge-base/edit/[id]', spec: { ns: 'knowledgeRag', key: 'edit' } },
-  { href: '/knowledge-rag/[id]', spec: { ns: 'knowledgeRag.detail', key: 'title' } },
+  { href: '/knowledge-rag/[id]', spec: { ns: 'nav', key: 'knowledgeRag' } },
   { href: '/learn/[id]', spec: { ns: 'learn', key: 'title' }, dynamicLabel: '课程详情' },
   { href: '/learn/[id]/homework', spec: { ns: 'learnHomeworkPage', key: 'title' } },
   { href: '/learn/[id]/rate', spec: { ns: 'learnRatePage', key: 'title' } },
@@ -572,7 +573,7 @@ const UNLABELLED_PAGE_LABELS: PathLabelEntry[] = [
  */
 const FRONT_SUBPAGE_LABELS: PathLabelEntry[] = [
   { href: '/assets/bank-cards', spec: { ns: 'bankCard', key: 'title' } },
-  { href: '/chat/workbench', spec: { ns: 'chat', key: 'workbenchHeroTitle' } },
+  { href: '/chat/workbench', spec: { ns: 'aiChat', key: 'headerActions.openWorkbench' } },
   { href: '/developer/enterprise', spec: { ns: 'developerEnterprisePage', key: 'title' } },
   { href: '/developer/ide', spec: { ns: 'developer', key: 'navIde' }, dynamicLabel: '云端 IDE' },
   { href: '/image-gen/gallery', spec: { ns: 'imageGenGallery', key: 'title' } },
@@ -669,6 +670,14 @@ const FRONT_SUBPAGE_LABELS: PathLabelEntry[] = [
     dynamicLabel: '成绩趋势',
   },
   { href: '/recruitment/[id]', spec: { ns: 'nav', key: 'recruitment' }, dynamicLabel: '职位详情' },
+  {
+    href: '/admin/edu/learn/signup-batch',
+    spec: { ns: 'admin', key: 'eduSignupBatch.title' },
+  },
+  {
+    href: '/admin/edu/learn/signup-batchlesson',
+    spec: { ns: 'admin', key: 'eduSignupBatchLesson.title' },
+  },
 ]
 
 /** 合并所有路由 → 标签规格映射 */

@@ -316,8 +316,8 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
     expect(resolvePathLabelSpec('/vip/refund')).toEqual({ ns: 'refund', key: 'title' })
     expect(resolvePathLabelSpec('/assets/bank-cards')).toEqual({ ns: 'bankCard', key: 'title' })
     expect(resolvePathLabelSpec('/chat/workbench')).toEqual({
-      ns: 'chat',
-      key: 'workbenchHeroTitle',
+      ns: 'aiChat',
+      key: 'headerActions.openWorkbench',
     })
     expect(resolvePathLabelSpec('/developer/enterprise')).toEqual({
       ns: 'developerEnterprisePage',
@@ -399,6 +399,30 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
     expect(resolvePathLabelSpec('/hr')).toEqual({ ns: 'nav', key: 'hrGroup' })
     expect(resolvePathLabelSpec('/member')).toEqual({ ns: 'nav', key: 'member' })
     expect(resolvePathLabelSpec('/en/member')).toEqual({ ns: 'nav', key: 'member' })
+  })
+
+  it('同名标签按页面真实功能区分,并复用侧栏/页面既有词条', () => {
+    expect(resolvePathLabelSpec('/feature-center')).toEqual({ ns: 'nav', key: 'featureCenter' })
+    expect(resolvePathLabelSpec('/chat/workbench')).toEqual({
+      ns: 'aiChat',
+      key: 'headerActions.openWorkbench',
+    })
+    expect(resolvePathLabelSpec('/knowledge-base/demo')).toEqual({
+      ns: 'knowledgeRag',
+      key: 'detail.title',
+    })
+    expect(resolvePathLabelSpec('/knowledge-rag/demo')).toEqual({
+      ns: 'nav',
+      key: 'knowledgeRag',
+    })
+    expect(resolvePathLabelSpec('/admin/edu/learn/signup-batch')).toEqual({
+      ns: 'admin',
+      key: 'eduSignupBatch.title',
+    })
+    expect(resolvePathLabelSpec('/admin/edu/learn/signup-batchlesson')).toEqual({
+      ns: 'admin',
+      key: 'eduSignupBatchLesson.title',
+    })
   })
 
   it('全站静态前台页与后台页都必须能解析到标签规格(防新增页面再次回退英文 slug)', () => {
