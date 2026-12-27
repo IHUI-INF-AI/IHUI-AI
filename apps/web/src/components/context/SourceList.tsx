@@ -5,13 +5,17 @@
 'use client'
 
 import * as React from 'react'
-import { Database, File, Folder, Globe, Code2 } from 'lucide-react'
+import { AtSign, Code2, Database, File, Folder, Globe, History } from 'lucide-react'
 import { Switch } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { ContextSource, ContextType } from '@ihui/shared/context/index'
 
-const TYPE_ICON: Record<ContextType, React.ComponentType<{ className?: string }>> = {
+/** 后端 /api/context/sources 实际返回 history/codebase/mention/web/database；保留旧 @ 提及类型兼容。 */
+const TYPE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
+  history: History as React.ComponentType<{ className?: string }>,
+  codebase: Code2 as React.ComponentType<{ className?: string }>,
+  mention: AtSign as React.ComponentType<{ className?: string }>,
   file: File as React.ComponentType<{ className?: string }>,
   folder: Folder as React.ComponentType<{ className?: string }>,
   symbol: Code2 as React.ComponentType<{ className?: string }>,
@@ -19,7 +23,10 @@ const TYPE_ICON: Record<ContextType, React.ComponentType<{ className?: string }>
   web: Globe as React.ComponentType<{ className?: string }>,
 }
 
-const TYPE_COLOR: Record<ContextType, string> = {
+const TYPE_COLOR: Record<string, string> = {
+  history: 'text-slate-600 dark:text-slate-300',
+  codebase: 'text-indigo-600 dark:text-indigo-400',
+  mention: 'text-sky-600 dark:text-sky-400',
   file: 'text-slate-600 dark:text-slate-300',
   folder: 'text-slate-600 dark:text-slate-300',
   symbol: 'text-indigo-600 dark:text-indigo-400',
@@ -41,13 +48,14 @@ export function SourceList({ sources, onToggle, onBudgetChange, className }: Sou
   return (
     <div className={cn('space-y-2', className)}>
       {sources.map((s) => {
-        const Icon = TYPE_ICON[s.type]
+        const Icon = TYPE_ICON[s.type] ?? (File as React.ComponentType<{ className?: string }>)
+        const color = TYPE_COLOR[s.type] ?? 'text-muted-foreground'
         return (
           <div
             key={s.type}
             className="flex items-center gap-3 rounded-lg bg-card p-3 transition-colors hover:bg-accent/40"
           >
-            <Icon className={cn('h-4 w-4 shrink-0', TYPE_COLOR[s.type])} />
+            <Icon className={cn('h-4 w-4 shrink-0', color)} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <p className="truncate text-body font-medium">{s.label}</p>
