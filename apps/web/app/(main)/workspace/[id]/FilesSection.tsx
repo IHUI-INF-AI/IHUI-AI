@@ -5,11 +5,13 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { FolderOpen } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { FolderOpen, Plus } from 'lucide-react'
+import { Button, Loading } from '@ihui/ui-react'
+import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ErrorBoundary } from '@/components/common'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
+import { CreateOfficeFileDialog, type CreatedOfficeFile } from '@/components/docs/create-office-file-dialog'
 import { UploadZone } from '@/components/workspace/upload-zone'
 import { FileList, type FileItem } from '@/components/workspace/file-list'
 
@@ -61,12 +63,31 @@ export function FilesSection({
   convertErrorMessage,
 }: Props) {
   const t = useTranslations('workspace')
+  const tc = useTranslations('officeCreate')
+  const [createOpen, setCreateOpen] = React.useState(false)
+
+  const handleCreated = async (file: CreatedOfficeFile): Promise<void> => {
+    if (onRefreshFiles) await onRefreshFiles()
+    onPreview(file)
+  }
+
   return (
     <section className="space-y-3">
       <div className="flex items-center gap-2">
         <FolderOpen className="h-4 w-4 text-muted-foreground" />
         <h2 className="text-base font-semibold">{t('files')}</h2>
         {files && <span className="text-body text-muted-foreground">({files.length})</span>}
+        <Button
+          variant="outline"
+          size="sm"
+          className="ml-auto"
+          data-testid="workspace-new-file-button"
+          onClick={() => setCreateOpen(true)}
+          disabled={!projectId}
+        >
+          <Plus className="mr-1 h-3.5 w-3.5" />
+          {tc('button')}
+        </Button>
       </div>
 
       <UploadZone uploading={uploading} onFiles={onFiles} />
@@ -144,6 +165,14 @@ export function FilesSection({
           />
         </ErrorBoundary>
       )}
+
+      <CreateOfficeFileDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        projects={[]}
+        fixedProjectId={projectId}
+        onCreated={handleCreated}
+      />
     </section>
   )
 }

@@ -50370,5 +50370,29 @@
     "savedToWorkspace": "已保存到工作区（版本 {version}）",
     "savedToWorkspaceLog": "在线编辑保存",
     "saveToWorkspaceFailed": "保存到工作区失败，已保留本地编辑稿"
+  },
+  "officeCreate": {
+    "button": "新建",
+    "title": "新建办公文件",
+    "kindDoc": "文档",
+    "kindDocDesc": "在线编辑 Word 文档",
+    "kindSheet": "表格",
+    "kindSheetDesc": "在线编辑电子表格",
+    "kindPpt": "演示文稿",
+    "kindPptDesc": "在线编辑幻灯片",
+    "kindBitable": "多维表格",
+    "kindBitableDesc": "数据表、看板与甘特视图",
+    "nameLabel": "文件名称",
+    "namePlaceholderDoc": "未命名文档",
+    "namePlaceholderSheet": "未命名表格",
+    "namePlaceholderPpt": "未命名演示",
+    "namePlaceholderBitable": "未命名多维表格",
+    "projectLabel": "保存到项目",
+    "noProjects": "还没有项目，请先创建项目",
+    "cancel": "取消",
+    "creating": "正在创建…",
+    "submit": "创建",
+    "success": "已新建「{name}」",
+    "failed": "新建失败，请稍后重试"
   }
 }

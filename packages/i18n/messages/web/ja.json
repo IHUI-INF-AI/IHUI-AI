@@ -50360,5 +50360,29 @@
     "savedToWorkspace": "ワークスペースに保存しました（バージョン {version}）",
     "savedToWorkspaceLog": "オンライン編集を保存",
     "saveToWorkspaceFailed": "ワークスペースへの保存に失敗しました。ローカルの編集内容は保持されています"
+  },
+  "officeCreate": {
+    "button": "新規",
+    "title": "新しいオフィスファイル",
+    "kindDoc": "ドキュメント",
+    "kindDocDesc": "Word 文書をオンラインで編集",
+    "kindSheet": "表計算",
+    "kindSheetDesc": "スプレッドシートをオンラインで編集",
+    "kindPpt": "プレゼンテーション",
+    "kindPptDesc": "スライドをオンラインで編集",
+    "kindBitable": "ビットテーブル",
+    "kindBitableDesc": "テーブル、カンバン、ガント表示",
+    "nameLabel": "ファイル名",
+    "namePlaceholderDoc": "無題のドキュメント",
+    "namePlaceholderSheet": "無題のスプレッドシート",
+    "namePlaceholderPpt": "無題のプレゼンテーション",
+    "namePlaceholderBitable": "無題のビットテーブル",
+    "projectLabel": "保存先プロジェクト",
+    "noProjects": "プロジェクトがまだありません。先にプロジェクトを作成してください。",
+    "cancel": "キャンセル",
+    "creating": "作成中…",
+    "submit": "作成",
+    "success": "「{name}」を作成しました",
+    "failed": "作成に失敗しました。しばらくしてから再試行してください。"
   }
 }

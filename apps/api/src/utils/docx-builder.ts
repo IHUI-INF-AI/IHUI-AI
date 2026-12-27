@@ -193,6 +193,14 @@ function contentParagraphs(content: string, color: string): string {
     .join('')
 }
 
+function sectionPropertiesXml(): string {
+  return (
+    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>' +
+    '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>' +
+    '<w:cols w:space="708"/></w:sectPr>'
+  )
+}
+
 function documentXml(options: BuildDocxOptions): string {
   const accent = normalizeColor(options.accentColor, '1F7A5C')
   const text = normalizeColor(options.textColor, '333333')
@@ -219,16 +227,23 @@ function documentXml(options: BuildDocxOptions): string {
     parts.push(paragraph(run(options.footer, { size: 18, color: muted }), { align: 'center', before: 480, borderTop: muted }))
   }
 
-  parts.push(
-    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>' +
-      '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>' +
-      '<w:cols w:space="708"/></w:sectPr>',
-  )
+  parts.push(sectionPropertiesXml())
 
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
     parts.join('') +
+    '</w:body></w:document>'
+  )
+}
+
+/** 空白 Word 文档正文:仅一个可立即输入的空段落与标准 A4 页面。 */
+function blankDocumentXml(): string {
+  return (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+    '<w:p><w:pPr><w:spacing w:after="120" w:line="360" w:lineRule="auto"/></w:pPr></w:p>' +
+    sectionPropertiesXml() +
     '</w:body></w:document>'
   )
 }
@@ -247,14 +262,14 @@ function stylesXml(): string {
   )
 }
 
-function coreXml(options: BuildDocxOptions, generatedAt: Date): string {
+function coreXml(title: string, generatedAt: Date): string {
   const timestamp = generatedAt.toISOString()
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"' +
     ' xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/"' +
     ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
-    `<dc:title>${escapeXmlText(options.title)}</dc:title>` +
+    `<dc:title>${escapeXmlText(title)}</dc:title>` +
     '<dc:creator>IHUI AI</dc:creator><cp:lastModifiedBy>IHUI AI</cp:lastModifiedBy>' +
     `<dcterms:created xsi:type="dcterms:W3CDTF">${timestamp}</dcterms:created>` +
     `<dcterms:modified xsi:type="dcterms:W3CDTF">${timestamp}</dcterms:modified>` +
@@ -305,18 +320,27 @@ function documentRelsXml(): string {
   )
 }
 
-/** 生成真正的 .docx(Buffer)。 */
-export function buildDocx(options: BuildDocxOptions): Buffer {
-  const generatedAt = options.generatedAt ?? new Date()
+function packDocx(document: string, title: string, generatedAt: Date): Buffer {
   const entries: ZipEntry[] = [
     { name: '[Content_Types].xml', data: Buffer.from(contentTypesXml(), 'utf8') },
     { name: '_rels/.rels', data: Buffer.from(packageRelsXml(), 'utf8') },
     { name: 'docProps/app.xml', data: Buffer.from(appXml(), 'utf8') },
-    { name: 'docProps/core.xml', data: Buffer.from(coreXml(options, generatedAt), 'utf8') },
-    { name: 'word/document.xml', data: Buffer.from(documentXml(options), 'utf8') },
+    { name: 'docProps/core.xml', data: Buffer.from(coreXml(title, generatedAt), 'utf8') },
+    { name: 'word/document.xml', data: Buffer.from(document, 'utf8') },
     { name: 'word/styles.xml', data: Buffer.from(stylesXml(), 'utf8') },
     { name: 'word/_rels/document.xml.rels', data: Buffer.from(documentRelsXml(), 'utf8') },
   ]
   return zipStore(entries, generatedAt)
+}
+
+/** 生成真正的 .docx(Buffer)。 */
+export function buildDocx(options: BuildDocxOptions): Buffer {
+  const generatedAt = options.generatedAt ?? new Date()
+  return packDocx(documentXml(options), options.title, generatedAt)
+}
+
+/** 生成空白 .docx(Buffer):复用同一 OOXML 包装与样式,正文仅留一个空段落。 */
+export function buildEmptyDocx(title = '未命名文档', generatedAt = new Date()): Buffer {
+  return packDocx(blankDocumentXml(), title, generatedAt)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
