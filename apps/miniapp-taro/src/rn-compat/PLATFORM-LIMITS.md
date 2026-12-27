@@ -74,8 +74,12 @@
 - **`testID`（64 处）**：weapp 无 E2E 定位需求，不落到节点上（`id` 位已被 `onLayout` 的探针占用）。
 - **`delayLongPress`（9 处）**：weapp 长按阈值由基础库决定（约 350ms），不能逐点调；
   需要精确时长就自行用 touch 计时，别指望这个 prop。
-- **responder 族**（`onStartShouldSetResponder` / `onResponder*`，3 处）：不派发，
-  代码注释已点名（`RNCompatProps` 那一格即为此写）。需要拖拽请用共享层的 PanResponder 降级方案。
+- **responder 族**（`onStartShouldSetResponder` / `onResponder*`）：原始 prop 仍不派发；
+  **`PanResponder.create(...).panHandlers` 已改为桥接 Taro 真实触摸事件**（2026-12-27，
+  `rn-compat/pan-responder.ts`）：产出 `onTouchStart/Move/End/Cancel`，补出 RN 形状的
+  `nativeEvent.touches` 与 `gestureState(dx/dy/moveX/moveY)`，子节点接管时 `stopPropagation`
+  避免外层画布同时收到触摸。无限画布平移、双指捏合缩放与节点拖拽据此可用。
+  仍不做 RN 多 responder 抢占仲裁，也不支持 `onPanResponderTerminationRequest` 协商。
 - **`textAlignVertical`（31 处，其中 30 处是 TextInput 的 prop）**：Android-only 的纵向文字对齐，
   CSS 无对应属性。`'top'` 恰好是多行输入框的默认态，所以现在不产生可见差异；
   但 `'center'` 这类值在 weapp 上会被无视 —— 需要垂直居中请用外层容器 `alignItems`。
