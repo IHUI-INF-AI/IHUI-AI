@@ -1372,6 +1372,44 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离 Web 切片基于最新 HEAD，`vitest run src/hooks/__tests__/use-realtime-voice.test.ts` **39 passed**（新增 1 条回归：服务端下发 `background_action enabled:false state:"paused"` 后本地开关关闭、持久化记录变 `actionEnabled:false`，重新挂载只恢复后台看屏、`watch_start` 携带 `backgroundActionEnabled:false`）。
 - **边界**：仅同步 Web 桌面端本地状态；服务端仍为单进程单连接调度器，不改变 §3.1 剩余架构或硬件项。
 
+### 9.36 官方 Skydive 对齐第八十七批：后台主动动作终态清空目标，同条件重新授权从新预算开始
+
+- **问题**：`BackgroundActionScheduler` 在条件完成（`done`）、8 步上限、安全白名单拦截、连续两次判断失败、本机接管/隐私暂停或守候循环异常时只把 `_enabled` 置 `false`，未清空 `_goal` 与历史/修订号/冷却时间。用户用**同一条件**重新授权时 `configure` 命中 `self._goal == clean`，跳过历史与 `_last_revision` 重置；新守候任务把同一画面当 `unchanged`，画面再变化又因旧 `len(_history) >= 8` 立刻 `done`，一步动作都做不了。同时 `stop()` 的 `was_active` 把尚未退出的守候任务也算作活跃，终态事件之后 `close()`/`stop()` 会重复外显一次 `background_action off`，覆盖前一条 `done`/`paused` 提示。
+- **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 在全部终态分支（完成、8 步上限、连续判断失败、白名单拦截、本机接管/隐私/拒绝控制、守候循环异常）同步清空 `_goal`，使同条件重新 `configure` 走 `_goal != clean` 分支重置 `_history`/`_last_revision`/`_last_acted_at` 并重新 `armed`；`stop()` 的 `was_active` 改为只认 `_enabled` 或非空 `_goal`，终态后不再补发重复 `off`。不新增组件、协议字段或接口。
+- **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **107 passed**（新增 1 条回归：连续执行 8 步触发 `done` 后，用同一条件重新开启应从空历史规划并成功执行第 9 次动作；白名单拦截后 `close()` 不再追加重复 `off` 事件）。
+- **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
+
+### 9.37 官方 Skydive 对齐第八十八批：后台主动动作规划失败自动重试同一画面
+
+- **问题**：`BackgroundActionScheduler.run_once` 在调用 `_plan_step` 之前就写入 `_last_revision = revision`。模型调用偶发超时/异常时，这次失败已经把当前画面当成“已消费”，下一拍同修订号直接返回 `unchanged`，既不会对静止画面重试，连续失败计数也永远到不了 2，导致后台主动动作静默失效直到画面变化。
+- **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 仅在 `_plan_step` 成功返回后才提交 `_last_revision = revision`；模型异常时保留旧修订号，下一拍对同一静止画面自动重试，连续两次失败按既有逻辑暂停并清空目标。成功返回 `wait`/`done`/动作决策仍消费修订号，不改变原有去重语义。
+- **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **108 passed**（新增 1 条回归：同一修订号下首次模型异常后下一拍重试成功执行动作；持续异常在静止画面连续两拍后自动暂停并外显 `enabled:false`）。
+- **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
+
+### 9.38 官方 Skydive 对齐第八十九批：规划期间画面变化时作废旧计划
+
+- **问题**：`BackgroundActionScheduler.run_once` 在异步 `_plan_step` 返回后直接消费规划时读到的修订号并执行决策；如果模型规划耗时期间屏幕已变化，按旧画面算出的点击坐标、等待判断或“已完成”结论会落到新画面上，甚至提前结束授权。
+- **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 在规划成功返回后重新读取 `LiveScreenFrameContext.summary_snapshot()`；若修订号已不同于规划前修订号，返回 `state:"stale"`，不消费 `_last_revision`、不触发任何动作、也不下发 `done/paused` 终态事件，下一拍按最新画面重新规划。授权收回与看屏失效检查仍保持在其后，`wait/done` 与动作决策仅在画面未变时生效。
+- **复用与单一真相源**：沿用既有 `BackgroundActionScheduler`、`summary_snapshot()` 修订号与 `background_action` 状态协议，不新增调度器、组件、接口或协议字段。
+- **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **109 passed**（新增 1 条回归：规划期间画面变化时动作决策与 `done` 决策均作废返回 `stale`，下一拍按最新画面重新规划并成功执行动作）。
+- **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
+
+### 9.39 官方 Skydive 对齐第九十批：过期成功决策也清零连续失败计数
+
+- **问题**：第八十九批在画面变化返回 `stale` 前没有清零 `_error_count`。若模型第一次超时、第二次成功但画面变化使决策作废、随后再超时，会被误算为“连续两次失败”而提前暂停，实际两次失败之间已有一次成功规划返回。
+- **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 在 `_plan_step` 成功返回后立即清零 `_error_count`，再做画面修订号一致性校验；`stale` 仍不消费修订号、不执行动作、不发终态事件。
+- **复用与单一真相源**：沿用既有 `BackgroundActionScheduler` 错误计数与修订号校验，不新增组件、接口或协议字段。
+- **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **110 passed**（新增 1 条回归：失败 → 成功但画面变化作废 → 再失败时不暂停，下一拍仍可规划并成功执行动作）。
+- **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
+
+### 9.40 官方 Skydive 对齐第九十一批：条件改写或重新授权期间作废在途规划与执行结果
+
+- **问题**：`configure()` 收到不同条件时只清空历史与修订号，不会取消正在 `await _plan_step`/`_act` 的旧 `run_once`；旧条件返回后因 `self.enabled` 仍为真，会把旧条件算出的动作执行到新条件上，或在配置重置 `_last_revision=-1` 后又把它写回旧修订号，导致新条件跳过当前画面；旧动作完成后还会把结果记进新条件的历史并外显成新条件的 `acted/failed` 事件。
+- **修复**：`BackgroundActionScheduler` 新增配置代次 `_config_seq`，每次实际重配/重臂或 `stop()` 递增；`run_once` 开始时捕获代次，在模型异常分支、规划返回后消费修订号前、以及动作执行返回后都核对代次，变化即返回 `paused`，不执行旧动作、不写 `_last_revision`、不记历史、不外显旧条件的 `acted/failed`。同时把 `_last_revision = revision` 移到授权/看屏有效性检查之后，避免失效规划污染下一次规划。
+- **复用与单一真相源**：沿用既有 `BackgroundActionScheduler`、`configure/stop/run_once` 与 `background_action` 协议，不新增组件、接口或字段。
+- **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **112 passed**（新增 2 条回归：规划期间改写条件时旧动作不执行且新条件从当前画面重新规划；动作执行期间改写条件时旧结果不记入新条件历史、不外显 acted/failed，新条件可继续执行）。
+- **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
+
 ## 9. 验证
 
 ```powershell
