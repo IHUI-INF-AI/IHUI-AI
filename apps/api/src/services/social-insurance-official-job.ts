@@ -92,6 +92,7 @@ import {
   stopSubjectKind,
   UNEMPLOYMENT_SERVICE_JOB_TYPES,
 } from './official-channel/social-insurance-scripts.js'
+import { precheckHrssUnemploymentBenefit } from './official-channel/hrss-unemployment-precheck.js'
 import {
   decodeDataUrl,
   runSteps,
@@ -1133,6 +1134,21 @@ export async function runOfficialJob(
       '该事项本账期已经办成，无需重复执行；如已重新参保，请先更新参保档案后再办理',
       'JOB_ALREADY_SUCCEEDED',
     )
+  }
+
+  // 失业保险金申领：执行浏览器自动化前先做官方资格只读预检；官方明确不符合条件时直接给出原文原因，不空跑页面、不提交
+  if (job.jobType === 'unemployment_benefit') {
+    const precheck = await precheckHrssUnemploymentBenefit().catch((err) => ({
+      ok: false,
+      eligible: null,
+      code: 'PRECHECK_ERROR',
+      message: err instanceof Error ? err.message : '官方资格预检异常',
+    }))
+    if (precheck.ok && precheck.eligible === false) {
+      const message = `官方资格预检未通过：${precheck.message}`
+      await writeJobLog(jobId, { status: 'failed', message, finishedAt: new Date() })
+      return { status: 'failed' as const, message, officialRef: null, hasEvidence: false }
+    }
   }
 
   // 必须在标记 running 前挂载材料：材料上传服务会把 running 视为任务正在执行而拒绝写入。

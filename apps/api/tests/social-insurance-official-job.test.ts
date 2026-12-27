@@ -708,6 +708,9 @@ describe('全部官方事项的脚本初稿', () => {
     expect(text).toContain('失业保险金申领')
     expect(text).toContain('失业保险金申领告知')
     expect(text).toContain('我已人身阅读并理解以上内容，同意并接受以上条款')
+    expect(script.steps.some((step) => step.type === 'clickAnyText' && step.texts?.includes('下一步'))).toBe(
+      true,
+    )
     const save = script.steps.find((step) => step.type === 'clickAnyText' && step.texts?.includes('保存'))
     expect(save?.commit).toBe(true)
     expect(text).toContain('业务已提交')

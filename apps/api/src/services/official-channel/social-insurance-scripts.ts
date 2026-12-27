@@ -799,7 +799,11 @@ function unemploymentBenefitDraft(): OfficialStep[] {
     { type: 'clickText', text: '我已人身阅读并理解以上内容，同意并接受以上条款' },
     { type: 'sleep', ms: 300 },
     { type: 'clickAnyText', texts: ['确认'] },
-    { type: 'waitForAnyText', texts: ['基本信息', '停保年月', '发放方式', '银行名称'], timeoutMs: 30000 },
+    // 告知弹窗关闭后仍在“经办须知”步骤，必须点“下一步”才会进入申报表单并触发官方资格校验
+    { type: 'waitForAnyText', texts: ['下一步', '基本信息', '停保年月'], timeoutMs: 15000 },
+    { type: 'clickAnyText', texts: ['下一步'] },
+    // 官方校验不通过时会弹出「提示信息：该人员失业保险不是停保状态…」；执行前已由服务端官方资格预检先行拦截
+    { type: 'waitForAnyText', texts: ['基本信息', '停保年月', '发放方式', '提示信息'], timeoutMs: 30000 },
     {
       type: 'waitFor',
       expression:
