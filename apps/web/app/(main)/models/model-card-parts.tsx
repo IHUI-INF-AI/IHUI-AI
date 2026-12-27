@@ -37,6 +37,11 @@ import { formatDateOnly } from '@ihui/shared/utils/date-utils'
 import { MODEL_CATEGORY_META, normalizeCategory, type ModelUsageCategory } from '@ihui/shared'
 import { OFFICIAL_PRICE_STATUS_I18N } from '@/lib/official-price-status'
 import {
+  OFFICIAL_SPECIALIZED_UNIT_KEYS,
+  formatOfficialSpecializedMultiplier,
+  formatOfficialSpecializedPriceText,
+} from '@/lib/official-specialized-price'
+import {
   RelayMeteredInline,
   RelayMeteredPanel,
   RelayMeteredSummary,
@@ -761,6 +766,17 @@ function RelayPriceCompare({ model }: { model: Model }) {
   const hasOfficialRate = officialMultiplierIn !== null && officialMultiplierOut !== null
   const sameOfficialRate =
     hasOfficialRate && Math.abs((officialMultiplierIn ?? 0) - (officialMultiplierOut ?? 0)) < 0.005
+  const specializedQuote = model.relayOfficialSpecializedPrice
+  const specializedPriceText = specializedQuote
+    ? formatOfficialSpecializedPriceText(
+        specializedQuote,
+        t(OFFICIAL_SPECIALIZED_UNIT_KEYS[specializedQuote.unit]),
+      )
+    : null
+  const specializedMultiplier = specializedQuote
+    ? formatOfficialSpecializedMultiplier(specializedQuote)
+    : null
+  const hasSpecializedRate = !hasOfficialRate && specializedMultiplier !== null
 
   return (
     <div className="space-y-1 rounded-md bg-sky-500/5 px-2 py-1.5 text-label">
@@ -774,6 +790,19 @@ function RelayPriceCompare({ model }: { model: Model }) {
           <span className="tabular-nums text-muted-foreground" suppressHydrationWarning>
             {formatCny(toYuanPerMillion(officialIn))}
             <span className="ml-0.5">{t('perMillion')}</span>
+          </span>
+        </div>
+      )}
+      {specializedPriceText && (
+        <div
+          className="flex items-start justify-between gap-2 text-size-caption"
+          title={t('relay.officialSpecializedRangeHint')}
+        >
+          <span className="shrink-0 text-muted-foreground">
+            {t('relay.officialSpecializedPrice')}
+          </span>
+          <span className="text-right tabular-nums text-muted-foreground" suppressHydrationWarning>
+            {specializedPriceText}
           </span>
         </div>
       )}
@@ -799,7 +828,11 @@ function RelayPriceCompare({ model }: { model: Model }) {
       </div>
       <div className="flex items-center justify-between">
         <span className="text-muted-foreground">
-          {hasOfficialRate ? t('relay.officialMultiplier') : t('relay.multiplier')}
+          {hasOfficialRate
+            ? t('relay.officialMultiplier')
+            : hasSpecializedRate
+              ? t('relay.officialSpecializedMultiplier')
+              : t('relay.multiplier')}
         </span>
         <span className="inline-flex items-center gap-1.5 tabular-nums">
           {hasOfficialRate ? (
@@ -808,6 +841,8 @@ function RelayPriceCompare({ model }: { model: Model }) {
                 ? formatOfficialRate(officialMultiplierIn ?? 0)
                 : `${t('market.inputPrice')} ${formatOfficialRate(officialMultiplierIn ?? 0)} / ${t('market.outputPrice')} ${formatOfficialRate(officialMultiplierOut ?? 0)}`}
             </span>
+          ) : hasSpecializedRate ? (
+            <span suppressHydrationWarning>{specializedMultiplier}</span>
           ) : (
             <span>×{(model.relayPriceMultiplier ?? 1).toFixed(2)}</span>
           )}

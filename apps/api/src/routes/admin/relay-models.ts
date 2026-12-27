@@ -52,7 +52,11 @@ import {
   lookupMediaModelPricing,
 } from '../../services/media-model-pricing.js'
 import { assertPricedForPublish } from '../../services/model-pricing-admin.js'
-import { computeOfficialRate, lookupOfficialListPrice } from '../../services/pricing/official-list-price.js'
+import {
+  computeOfficialRate,
+  lookupOfficialListPrice,
+} from '../../services/pricing/official-list-price.js'
+import { resolveOfficialSpecializedPrice } from '../../services/pricing/official-specialized-price.js'
 import {
   OFFICIAL_PRICE_STATUSES,
   resolveOfficialPriceStatus,
@@ -68,7 +72,9 @@ const listQuerySchema = paginationSchema.extend({
   /** configId 筛选(关联到指定 ai_model_config) */
   configId: z.transform(emptyToUndefined).pipe(z.coerce.number().int().optional()),
   /** 官方价状态筛选(已核实 / 专用能力 / 开源权重 / 私有未公开等) */
-  officialPriceStatus: z.transform(emptyToUndefined).pipe(z.enum(OFFICIAL_PRICE_STATUSES).optional()),
+  officialPriceStatus: z
+    .transform(emptyToUndefined)
+    .pipe(z.enum(OFFICIAL_PRICE_STATUSES).optional()),
 })
 
 const createBodySchema = z.object({
@@ -216,7 +222,8 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
               resolveOfficialPriceStatus({
                 modelId: row.modelId,
                 providerCode: row.providerCode,
-                billingMode: lookupMediaModelPricing(mediaPricing, row.modelId)?.billingMode ?? null,
+                billingMode:
+                  lookupMediaModelPricing(mediaPricing, row.modelId)?.billingMode ?? null,
                 verified: lookupOfficialListPrice(row.modelId) !== null,
               }) === officialPriceStatus,
           )
@@ -279,6 +286,7 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
           let base: number
           let effective: number
           let officialFields: Record<string, number> = {}
+          let specializedInputPer1k: number | null = null
           if (splitRates) {
             base = Math.max(splitRates.inputPointsPer1k, splitRates.outputPointsPer1k)
             const promoted = applySplitTokenPromotion(splitRates, promo?.discountMultiplier)
@@ -288,6 +296,7 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
             const gatewayMultiplier = resolveRelayPriceMultiplier(row.relayPriceMultiplier)
             const peakMultiplier = (await resolvePeakMultiplier(row.modelId)).multiplier
             const priceFactor = gatewayMultiplier * peakMultiplier
+            specializedInputPer1k = promoted.inputPointsPer1k * priceFactor
             const baseOfficial = computeOfficialRate(row.modelId, {
               inputPer1k: splitRates.inputPointsPer1k * priceFactor,
               outputPer1k: splitRates.outputPointsPer1k * priceFactor,
@@ -323,6 +332,19 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
               lookupTokenCostPer1k(tokenCostPer1k, row.modelId, row.displayName, row.providerCode),
             )
           }
+          const officialSpecializedPrice = resolveOfficialSpecializedPrice(
+            row.modelId,
+            splitRates && specializedInputPer1k !== null
+              ? { billingMode: 'token', inputPer1k: specializedInputPer1k }
+              : mediaHit
+                ? {
+                    billingMode: mediaHit.billingMode,
+                    perUnitPriceCents:
+                      mediaHit.perUnitPrice * resolveRelayPriceMultiplier(row.relayPriceMultiplier),
+                    videoUnit: mediaHit.videoUnit,
+                  }
+                : undefined,
+          )
           return {
             ...publicRow,
             pointsMultiplier: effective.toFixed(4),
@@ -333,6 +355,7 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
               billingMode: mediaHit?.billingMode ?? null,
               verified: lookupOfficialListPrice(row.modelId) !== null,
             }),
+            ...(officialSpecializedPrice ? { officialSpecializedPrice } : {}),
             ...officialFields,
             ...(promo && effective !== base ? { promotion: toPublicPointsPromotion(promo) } : {}),
           }

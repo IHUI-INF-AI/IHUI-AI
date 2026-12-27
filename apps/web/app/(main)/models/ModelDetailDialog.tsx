@@ -33,6 +33,11 @@ import {
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { formatCny, formatUsd } from '@/lib/display-currency'
 import { OFFICIAL_PRICE_STATUS_I18N } from '@/lib/official-price-status'
+import {
+  OFFICIAL_SPECIALIZED_UNIT_KEYS,
+  formatOfficialSpecializedMultiplier,
+  formatOfficialSpecializedPriceText,
+} from '@/lib/official-specialized-price'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 
@@ -121,12 +126,22 @@ export function ModelDetailDialog({
   const officialRateIn = model.relayOfficialInputMultiplier ?? null
   const officialRateOut = model.relayOfficialOutputMultiplier ?? null
   const formatRate = (v: number) => `${v.toFixed(v >= 0.1 ? 2 : 3)}x`
+  const specializedQuote = model.relayOfficialSpecializedPrice
+  const specializedPriceText = specializedQuote
+    ? formatOfficialSpecializedPriceText(
+        specializedQuote,
+        t(OFFICIAL_SPECIALIZED_UNIT_KEYS[specializedQuote.unit]),
+      )
+    : null
+  const specializedMultiplier = specializedQuote
+    ? formatOfficialSpecializedMultiplier(specializedQuote)
+    : null
   const rateBadge =
     officialRateIn !== null && officialRateOut !== null
       ? Math.abs(officialRateIn - officialRateOut) < 0.005
         ? formatRate(officialRateIn)
         : `${t('market.inputPrice')} ${formatRate(officialRateIn)} / ${t('market.outputPrice')} ${formatRate(officialRateOut)}`
-      : `×${relayMultiplier.toFixed(2)}`
+      : (specializedMultiplier ?? `×${relayMultiplier.toFixed(2)}`)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -285,6 +300,19 @@ export function ModelDetailDialog({
                     </div>
                   </div>
                 </div>
+                {specializedPriceText && (
+                  <div
+                    className="mt-2 flex items-start justify-between gap-2 text-size-caption"
+                    title={t('relay.officialSpecializedRangeHint')}
+                  >
+                    <span className="text-muted-foreground">
+                      {t('relay.officialSpecializedPrice')}
+                    </span>
+                    <span className="text-right tabular-nums text-muted-foreground">
+                      {specializedPriceText}
+                    </span>
+                  </div>
+                )}
                 {!model.relayOfficialPriceVerified &&
                   model.relayOfficialPriceStatus &&
                   model.relayOfficialPriceStatus !== 'verified' && (

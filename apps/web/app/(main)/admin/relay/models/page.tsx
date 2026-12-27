@@ -11,6 +11,12 @@ import {
   OFFICIAL_PRICE_STATUSES,
   type OfficialPriceStatus,
 } from '@ihui/shared/constants/official-price-status'
+import type { OfficialSpecializedPrice } from '@ihui/shared/constants/official-specialized-price'
+import {
+  OFFICIAL_SPECIALIZED_UNIT_KEYS,
+  formatOfficialSpecializedMultiplier,
+  formatOfficialSpecializedPriceText,
+} from '@/lib/official-specialized-price'
 
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -88,6 +94,8 @@ interface RelayModel {
   promotion?: RelayModelPromotion
   /** 官方牌价状态分型(未核实官方价时给出准确原因) */
   officialPriceStatus?: OfficialPriceStatus
+  /** 专用计费模型的官方价口径 */
+  officialSpecializedPrice?: OfficialSpecializedPrice
   relayPriceMultiplier: string | null
   relaySortOrder: number | null
   relayDisplayName: string | null
@@ -113,6 +121,7 @@ export default function AdminRelayModelsPage() {
   const locale = useLocale()
   const tChat = useTranslations('chat')
   const t = useTranslations('admin.relayModels')
+  const tModels = useTranslations('models')
   const qc = useQueryClient()
   const { copy } = useClipboard()
   const [page, setPage] = React.useState(1)
@@ -152,6 +161,16 @@ export default function AdminRelayModelsPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
+  const editSpecialQuote = editTarget?.officialSpecializedPrice
+  const editSpecialText = editSpecialQuote
+    ? formatOfficialSpecializedPriceText(
+        editSpecialQuote,
+        tModels(OFFICIAL_SPECIALIZED_UNIT_KEYS[editSpecialQuote.unit]),
+      )
+    : ''
+  const editSpecialMultiplier = editSpecialQuote
+    ? formatOfficialSpecializedMultiplier(editSpecialQuote)
+    : null
 
   const columns: Column<RelayModel>[] = [
     {
@@ -215,10 +234,34 @@ export default function AdminRelayModelsPage() {
           const status = m.officialPriceStatus
           if (status && status !== 'verified') {
             const i18n = OFFICIAL_PRICE_STATUS_ADMIN_I18N[status]
+            const specialQuote = m.officialSpecializedPrice
+            const specialText = specialQuote
+              ? formatOfficialSpecializedPriceText(
+                  specialQuote,
+                  tModels(OFFICIAL_SPECIALIZED_UNIT_KEYS[specialQuote.unit]),
+                )
+              : ''
+            const specialMultiplier = specialQuote
+              ? formatOfficialSpecializedMultiplier(specialQuote)
+              : null
+            const specialTip = specialText
+              ? `${tModels('relay.officialSpecializedPrice')} ${specialText}${
+                  specialMultiplier
+                    ? `；${tModels('relay.officialSpecializedMultiplier')} ${specialMultiplier}`
+                    : ''
+                }`
+              : ''
             return (
-              <Tooltip content={[t(i18n.desc), disabledTip].filter(Boolean).join('；')}>
-                <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
-                  {t(i18n.label)}
+              <Tooltip content={[t(i18n.desc), specialTip, disabledTip].filter(Boolean).join('；')}>
+                <span className="inline-flex flex-col items-end gap-0.5">
+                  <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                    {t(i18n.label)}
+                  </span>
+                  {specialText && (
+                    <span className="text-size-badge tabular-nums text-muted-foreground">
+                      {specialText}
+                    </span>
+                  )}
                 </span>
               </Tooltip>
             )
@@ -559,6 +602,18 @@ export default function AdminRelayModelsPage() {
                 {t('officialPriceStatus')}：
                 {t(OFFICIAL_PRICE_STATUS_ADMIN_I18N[editTarget.officialPriceStatus].label)}。
                 {t(OFFICIAL_PRICE_STATUS_ADMIN_I18N[editTarget.officialPriceStatus].desc)}
+              </p>
+            ) : null}
+            {editSpecialText ? (
+              <p
+                className="text-label text-muted-foreground"
+                data-testid="relay-official-specialized-hint"
+                title={tModels('relay.officialSpecializedRangeHint')}
+              >
+                {tModels('relay.officialSpecializedPrice')}：{editSpecialText}
+                {editSpecialMultiplier
+                  ? `；${tModels('relay.officialSpecializedMultiplier')} ${editSpecialMultiplier}`
+                  : ''}
               </p>
             ) : null}
             <div className="space-y-1.5">

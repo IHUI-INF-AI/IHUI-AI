@@ -9,6 +9,12 @@ import { useTranslations } from 'next-intl'
 import { Zap } from 'lucide-react'
 
 import { formatCny, formatCnyCents } from '@/lib/display-currency'
+import { OFFICIAL_PRICE_STATUS_I18N } from '@/lib/official-price-status'
+import {
+  OFFICIAL_SPECIALIZED_UNIT_KEYS,
+  formatOfficialSpecializedMultiplier,
+  formatOfficialSpecializedPriceText,
+} from '@/lib/official-specialized-price'
 import type { Model } from './types'
 import { Tooltip } from '@/components/feedback'
 
@@ -134,6 +140,16 @@ export function RelayMeteredSummary({ model }: { model: Model }) {
   const mode = meteredMode(model)
   if (!mode) return null
   const reference = model.relayInputPricePer1k ?? 0
+  const officialSpecialized = model.relayOfficialSpecializedPrice
+  const officialSpecializedText = officialSpecialized
+    ? formatOfficialSpecializedPriceText(
+        officialSpecialized,
+        t(OFFICIAL_SPECIALIZED_UNIT_KEYS[officialSpecialized.unit]),
+      )
+    : null
+  const officialSpecializedMultiplier = officialSpecialized
+    ? formatOfficialSpecializedMultiplier(officialSpecialized)
+    : null
   return (
     <div className="rounded-md bg-muted/50 px-2 py-1.5 text-label">
       <PanelRow label={t('relay.billingMode')} value={modeLabel(mode, model.relayVideoUnit, t)} />
@@ -143,6 +159,24 @@ export function RelayMeteredSummary({ model }: { model: Model }) {
           value={unitPriceText(model, mode, t)}
         />
       </div>
+      {officialSpecializedText && (
+        <div className="mt-1.5" title={t('relay.officialSpecializedRangeHint')}>
+          <PanelRow
+            label={t('relay.officialSpecializedPrice')}
+            value={officialSpecializedText}
+            muted
+          />
+        </div>
+      )}
+      {officialSpecializedMultiplier && (
+        <div className="mt-1.5">
+          <PanelRow
+            label={t('relay.officialSpecializedMultiplier')}
+            value={officialSpecializedMultiplier}
+            muted
+          />
+        </div>
+      )}
       <div className="mt-1.5">
         <PanelRow label={t('relay.multiplier')} value={multiplierText(model)} muted />
       </div>
@@ -155,6 +189,18 @@ export function RelayMeteredSummary({ model }: { model: Model }) {
           />
         </div>
       )}
+      {!model.relayOfficialPriceVerified &&
+        model.relayOfficialPriceStatus &&
+        model.relayOfficialPriceStatus !== 'verified' && (
+          <div className="mt-1.5 flex items-start justify-between gap-2 text-size-caption">
+            <span className="shrink-0 text-muted-foreground">{t('relay.officialPriceStatus')}</span>
+            <Tooltip content={t(OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].desc)}>
+              <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-right font-medium text-muted-foreground">
+                {t(OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].label)}
+              </span>
+            </Tooltip>
+          </div>
+        )}
     </div>
   )
 }
@@ -164,9 +210,24 @@ export function RelayMeteredInline({ model }: { model: Model }) {
   const t = useTranslations('models')
   const mode = meteredMode(model)
   if (!mode) return null
+  const officialSpecialized = model.relayOfficialSpecializedPrice
+  const officialSpecializedText = officialSpecialized
+    ? formatOfficialSpecializedPriceText(
+        officialSpecialized,
+        t(OFFICIAL_SPECIALIZED_UNIT_KEYS[officialSpecialized.unit]),
+      )
+    : null
+  const tooltip = [
+    modeLabel(mode, model.relayVideoUnit, t),
+    officialSpecializedText
+      ? `${t('relay.officialSpecializedPrice')} ${officialSpecializedText}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
   if (mode === 'dynamic_cost') {
     return (
-      <Tooltip content={modeLabel(mode, model.relayVideoUnit, t)}>
+      <Tooltip content={tooltip}>
         <span className="inline-flex items-center gap-0.5">
           <Zap className="h-3 w-3" />
           {t('relay.minChargePerCall')}
@@ -175,7 +236,7 @@ export function RelayMeteredInline({ model }: { model: Model }) {
     )
   }
   return (
-    <Tooltip content={modeLabel(mode, model.relayVideoUnit, t)}>
+    <Tooltip content={tooltip}>
       <span className="inline-flex items-center gap-0.5">
         <Zap className="h-3 w-3" />
         {unitPriceText(model, mode, t)}
@@ -192,6 +253,16 @@ export function RelayMeteredPanel({ model }: { model: Model }) {
   const reference = model.relayInputPricePer1k ?? 0
   const prices = tierPrices(model)
   const plans = model.relaySubscriptionPlans ?? []
+  const officialSpecialized = model.relayOfficialSpecializedPrice
+  const officialSpecializedText = officialSpecialized
+    ? formatOfficialSpecializedPriceText(
+        officialSpecialized,
+        t(OFFICIAL_SPECIALIZED_UNIT_KEYS[officialSpecialized.unit]),
+      )
+    : null
+  const officialSpecializedMultiplier = officialSpecialized
+    ? formatOfficialSpecializedMultiplier(officialSpecialized)
+    : null
 
   return (
     <div className="space-y-1 rounded-xl bg-sky-500/5 px-2 py-1.5 text-label">
@@ -214,7 +285,35 @@ export function RelayMeteredPanel({ model }: { model: Model }) {
           muted
         />
       )}
+      {officialSpecializedText && (
+        <PanelRow
+          label={t('relay.officialSpecializedPrice')}
+          value={
+            <span title={t('relay.officialSpecializedRangeHint')}>{officialSpecializedText}</span>
+          }
+          muted
+        />
+      )}
+      {officialSpecializedMultiplier && (
+        <PanelRow
+          label={t('relay.officialSpecializedMultiplier')}
+          value={officialSpecializedMultiplier}
+          muted
+        />
+      )}
       <PanelRow label={t('relay.multiplier')} value={multiplierText(model)} muted />
+      {!model.relayOfficialPriceVerified &&
+        model.relayOfficialPriceStatus &&
+        model.relayOfficialPriceStatus !== 'verified' && (
+          <div className="flex items-start justify-between gap-2 text-size-caption">
+            <span className="shrink-0 text-muted-foreground">{t('relay.officialPriceStatus')}</span>
+            <Tooltip content={t(OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].desc)}>
+              <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-right font-medium text-muted-foreground">
+                {t(OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].label)}
+              </span>
+            </Tooltip>
+          </div>
+        )}
       {plans.length > 0 && (
         <div className="flex items-center justify-between gap-2 text-size-caption">
           <span className="text-muted-foreground">{t('relay.subscriptionOnly')}</span>

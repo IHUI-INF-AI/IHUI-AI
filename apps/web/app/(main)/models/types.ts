@@ -4,6 +4,7 @@
 
 import type { ModelTier, ModelUsageCategory } from '@ihui/shared'
 import type { OfficialPriceStatus } from '@ihui/shared/constants/official-price-status'
+import type { OfficialSpecializedPrice } from '@ihui/shared/constants/official-specialized-price'
 
 export type Provider =
   // 国际原厂
@@ -160,6 +161,8 @@ export interface Model {
   /** 实付价 ÷ 官方牌价(官方价 = 1x);未收录官方价时为 null */
   relayOfficialInputMultiplier?: number | null
   relayOfficialOutputMultiplier?: number | null
+  /** 专用计费模型的官方价口径(嵌入/图像/视频等;单位一致才带倍率) */
+  relayOfficialSpecializedPrice?: OfficialSpecializedPrice
   /** 网关实付输入价(分/千 token,= 官价 × 倍率) */
   relayInputPricePer1k?: number
   /** 网关实付输出价(分/千 token) */

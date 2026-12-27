@@ -41,6 +41,12 @@ import {
   computeOfficialRate,
   lookupOfficialListPrice,
 } from '../services/pricing/official-list-price.js'
+import { resolveOfficialSpecializedPrice } from '../services/pricing/official-specialized-price.js'
+import {
+  loadMediaModelPricingMap,
+  lookupMediaModelPricing,
+} from '../services/media-model-pricing.js'
+import type { OfficialSpecializedPrice } from '@ihui/shared/constants/official-specialized-price'
 import {
   resolveOfficialPriceStatus,
   type OfficialPriceStatus,
@@ -83,6 +89,8 @@ interface PublicRelayModelItem {
   officialInputMultiplier: number | null
   /** 官方价基准倍率(输出) */
   officialOutputMultiplier: number | null
+  /** 专用计费模型的官方价口径(嵌入/图像/视频等;无官方价时不返回) */
+  officialSpecializedPrice?: OfficialSpecializedPrice
   /** 网关定价倍率(1.0=原价,1.2=加价 20%) */
   relayPriceMultiplier: number
   /** 网关输入价(分/千 token,= 基础价 × 倍率) */
@@ -191,6 +199,7 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
       // 官方名归一兜底(2026-09-13 立):去重键走共享 normalizeModelId,
       // 与 /v1/models(v1-public.ts)同一口径,防 DB 存量大小写/前缀差异导致目录双条目。
       // 多模态计费(2026-09-13):一次性读 ai_pricing 生效行,取 billingMode/单位价/三档价。
+      const mediaPricing = await loadMediaModelPricingMap().catch(() => new Map())
       const pricingRows = await dbRead
         .select({
           modelId: aiPricing.modelId,
@@ -270,6 +279,10 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
         if (!r) continue
         const multiplier = resolveRelayPriceMultiplier(r.relayPriceMultiplier)
         const p = pricingMap.get(key)
+        const mediaHit = lookupMediaModelPricing(mediaPricing, r.modelId)
+        // 2026-12-27:billing 表按裸模型名/末段命中媒体行时,公开接口也必须同源采用,
+        // 避免后台判为按张/按秒、公开页却错落回 token 计费。
+        const mediaFallback = !p && mediaHit ? mediaHit : null
         // OpenRouter 动态路由模型用 -100000 作为「按实际成本」哨兵价,
         // 直接透出会让客户端看到负价格;公开目录按 0 展示,billingMode 仍标 dynamic_cost。
         const { inputBase, outputBase } = resolvePublicDisplayBasePrices({
@@ -277,7 +290,9 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
           configOutput: r.outputPricePer1k,
           pricingRow: p ?? null,
         })
-        const billingMode = (p?.billingMode as PublicRelayModelItem['billingMode']) ?? 'token'
+        const billingMode = (mediaFallback?.billingMode ??
+          p?.billingMode ??
+          'token') as PublicRelayModelItem['billingMode']
         const promo =
           billingMode === 'token'
             ? selectActivePointsPromotion(activePromotions, r.modelId, r.displayName)
@@ -315,14 +330,11 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
           )
           effectiveBaseInput = promoted.inputPointsPer1k
           effectiveBaseOutput = promoted.outputPointsPer1k
-          if (
-            effectiveBaseInput !== inputBase ||
-            effectiveBaseOutput !== outputBase
-          ) {
+          if (effectiveBaseInput !== inputBase || effectiveBaseOutput !== outputBase) {
             appliedPromotion = toPublicPointsPromotion(promo)
           }
         }
-        const perUnit = toNumber(p?.perUnitPrice, 0)
+        const perUnit = mediaFallback ? mediaFallback.perUnitPrice : toNumber(p?.perUnitPrice, 0)
         const tiered = p?.tieredCallPrices as {
           le256k?: unknown
           mid?: unknown
@@ -330,18 +342,36 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
         } | null
         const tierPrice = (v: unknown): number =>
           billingMode === 'per_call' && typeof v === 'number' && v > 0 ? v * multiplier : 0
+        const videoUnit: 'call' | 'second' | null =
+          billingMode === 'per_video'
+            ? (mediaFallback?.videoUnit ?? p?.videoUnit) === 'second'
+              ? 'second'
+              : 'call'
+            : null
+        const finalPerUnitCents =
+          (billingMode === 'per_image' || billingMode === 'per_video') && perUnit > 0
+            ? perUnit * multiplier
+            : 0
 
         // 分时倍率(2026-09-16):逐模型解析当前生效值;无规则 = 1,不影响原有展示与计费。
         const peak = await resolvePeakMultiplier(r.modelId)
         const peakMultiplier = peak.multiplier
+        const effectiveInputPricePer1k = effectiveBaseInput * multiplier * peakMultiplier
+        const effectiveOutputPricePer1k = effectiveBaseOutput * multiplier * peakMultiplier
         const officialQuote = lookupOfficialListPrice(r.modelId)
         const officialRate =
           officialQuote !== null
             ? computeOfficialRate(r.modelId, {
-                inputPer1k: effectiveBaseInput * multiplier * peakMultiplier,
-                outputPer1k: effectiveBaseOutput * multiplier * peakMultiplier,
+                inputPer1k: effectiveInputPricePer1k,
+                outputPer1k: effectiveOutputPricePer1k,
               })
             : null
+        const officialSpecializedPrice = resolveOfficialSpecializedPrice(r.modelId, {
+          billingMode,
+          inputPer1k: effectiveInputPricePer1k,
+          perUnitPriceCents: finalPerUnitCents,
+          videoUnit,
+        })
 
         items.push({
           modelId: r.modelId,
@@ -361,6 +391,7 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
           }),
           officialInputMultiplier: officialRate?.inputMultiplier ?? null,
           officialOutputMultiplier: officialRate?.outputMultiplier ?? null,
+          ...(officialSpecializedPrice ? { officialSpecializedPrice } : {}),
           relayPriceMultiplier: multiplier,
           // 2026-09-13: 价格列已 numeric,小数分价是常态;Math.round 会把 0.0126 抹成 0
           relayInputPricePer1k: inputBase * multiplier,
@@ -368,8 +399,8 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
           relayCacheReadPricePer1k: effectiveBaseInput * CACHE_READ_FACTOR * multiplier,
           relayCacheWritePricePer1k: effectiveBaseInput * CACHE_WRITE_FACTOR * multiplier,
           peakMultiplier,
-          effectiveInputPricePer1k: effectiveBaseInput * multiplier * peakMultiplier,
-          effectiveOutputPricePer1k: effectiveBaseOutput * multiplier * peakMultiplier,
+          effectiveInputPricePer1k,
+          effectiveOutputPricePer1k,
           promotion: appliedPromotion,
           subscriptionPlans: subscriptionPlanMap.get(key) ?? [],
           relaySortOrder: toNumber(r.relaySortOrder, 0),
@@ -387,12 +418,8 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
               ? Number(p.reasoningOutputMultiplier)
               : null,
           billingMode,
-          relayPerUnitPriceCents:
-            (billingMode === 'per_image' || billingMode === 'per_video') && perUnit > 0
-              ? perUnit * multiplier
-              : 0,
-          videoUnit:
-            billingMode === 'per_video' ? (p?.videoUnit === 'second' ? 'second' : 'call') : null,
+          relayPerUnitPriceCents: finalPerUnitCents,
+          videoUnit,
           relayTieredCallPricesCents:
             billingMode === 'per_call' && tiered
               ? {
