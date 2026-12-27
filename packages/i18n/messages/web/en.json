@@ -9566,7 +9566,11 @@
       "costSave": "Save",
       "costEvidenceRequired": "Purchase evidence is required for verified cost sources",
       "costInvalidMediaInput": "Enter a valid unit cost",
-      "costInvalidInput": "Enter valid input/output costs"
+      "costInvalidInput": "Enter valid input/output costs",
+      "syncProviderCost": "Sync costs from provider APIs",
+      "syncingProviderCost": "Syncing…",
+      "costSyncDone": "Verified {verified} models from provider APIs, {skipped} skipped/pending",
+      "costSyncFailed": "Failed to sync costs from provider APIs"
     },
     "relayKeyPool": {
       "colName": "Name",

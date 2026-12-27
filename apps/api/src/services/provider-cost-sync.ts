@@ -1,0 +1,347 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​‌‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍‌​‌‌‌‌‌‌‍‍​‌‌‌​​​‍⁠
+
+/**
+ * 从上游渠道接口核验采购成本来源（2026-12-27）。
+ *
+ * 原则：只核验「上游接口确实返回的采购价/分组倍率/积分消耗率」，
+ * 不用官方指导价或售价倒推值冒充真实成本；获取不到就保持未核验。
+ *
+ * 已接入：
+ * - SwiftAPI（new.x5m5x.com/api/pricing）：公开返回 group_ratio 分组倍率；
+ *   仅核验 swiftapi（国模自营分组）与 swiftapi_foreign（国外系列分组），
+ *   且必须与模型 metadata.upstreamDiscountRatio 完全一致。
+ * - WorkBuddy：模型目录接口返回 upstreamCreditRate（credits/千 token），
+ *   按套餐 5 元 / 2000 积分 = 0.25 分/积分 折算，且与当前成本列一致。
+ * - Trae：模型目录接口返回 upstreamCreditRates（积分/千 token），
+ *   按套餐 25 元 / 1000 积分 = 2.5 分/积分 折算，且与当前成本列一致。
+ */
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
+import { db } from '../db/index.js'
+import { logger } from '../utils/logger.js'
+import { safeFetch } from '../utils/ssrf-guard.js'
+import {
+  isVerifiedModelCostSource,
+  type ModelCostSource,
+} from '@ihui/shared/constants/model-cost-source'
+
+export const SWIFT_API_PRICING_URL = 'https://new.x5m5x.com/api/pricing'
+const SWIFT_PRICING_TIMEOUT_MS = 15_000
+
+const WORKBUDDY_CREDIT_CENTS = 0.25
+const TRAE_CREDIT_CENTS = 2.5
+
+const SYNC_PROVIDERS = ['swiftapi', 'swiftapi_foreign', 'workbuddy', 'trae'] as const
+
+type SyncProvider = (typeof SYNC_PROVIDERS)[number]
+
+export interface ProviderCostSyncResult {
+  ok: boolean
+  fetchedAt: string
+  verified: number
+  alreadyVerified: number
+  skipped: number
+  errors: string[]
+  providers: Record<string, { verified: number; alreadyVerified: number; skipped: number }>
+}
+
+export interface CostSyncRow {
+  id: number
+  configId: number
+  providerCode: string
+  modelId: string
+  costInputPricePer1k: number | null
+  costOutputPricePer1k: number | null
+  costSource: string
+  costVerifiedAt: Date | null
+  metadata: unknown
+}
+
+export interface CostVerificationDecision {
+  source: 'verified_purchase' | 'account_pool_package'
+  evidenceRef: string
+  note: string
+}
+
+function round6(value: number): number {
+  return Math.round(value * 1e6) / 1e6
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+}
+
+function toFiniteNumber(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (typeof value === 'string' && value.trim() !== '') {
+    const n = Number(value)
+    return Number.isFinite(n) ? n : null
+  }
+  return null
+}
+
+function approxEqual(a: number, b: number, tolerance = 1e-6): boolean {
+  return Math.abs(a - b) <= tolerance
+}
+
+/** 读取 SwiftAPI 公开定价接口的 group_ratio；异常响应返回 null。 */
+export function parseSwiftApiGroupRatios(payload: unknown): Record<string, number> | null {
+  const root = asRecord(payload)
+  const raw = asRecord(root?.group_ratio)
+  if (!raw) return null
+  const out: Record<string, number> = {}
+  for (const [group, value] of Object.entries(raw)) {
+    const n = toFiniteNumber(value)
+    if (n !== null && n > 0) out[group] = n
+  }
+  return Object.keys(out).length > 0 ? out : null
+}
+
+/**
+ * 按已启用的分组范围匹配 SwiftAPI 分组倍率；只有公开接口确实返回该分组倍率，
+ * 且与模型声明的上游折扣一致时才返回核验结论。
+ */
+export function matchSwiftApiGroupRatio(
+  providerCode: string,
+  declaredRatio: number | null,
+  groupRatios: Record<string, number>,
+): { evidenceRef: string; matchedGroup: string; ratio: number } | null {
+  if (declaredRatio === null || !Number.isFinite(declaredRatio) || declaredRatio <= 0) return null
+  if (providerCode === 'swiftapi') {
+    const matched = Object.entries(groupRatios).filter(
+      ([group, ratio]) => group.startsWith('国模自营') && approxEqual(ratio, declaredRatio),
+    )
+    if (matched.length === 0) return null
+    const matchedGroup = matched
+      .map(([group]) => group)
+      .sort()
+      .join('、')
+    return {
+      evidenceRef: `${SWIFT_API_PRICING_URL}#group_ratio=${declaredRatio}`,
+      matchedGroup,
+      ratio: declaredRatio,
+    }
+  }
+  if (providerCode === 'swiftapi_foreign') {
+    const ratio = groupRatios['国外系列（生图+模型）']
+    if (ratio === undefined || !approxEqual(ratio, declaredRatio)) return null
+    return {
+      evidenceRef: `${SWIFT_API_PRICING_URL}#group_ratio=国外系列（生图+模型）=${ratio}`,
+      matchedGroup: '国外系列（生图+模型）',
+      ratio,
+    }
+  }
+  // swiftapi_claude / swiftapi_gpt / swiftapi_image 等隐藏分组未在公开定价接口披露，
+  // 不能借公开接口里的同值分组误判为已验证。
+  return null
+}
+
+/** 根据模型目录接口写入的积分消耗率与套餐积分单价，核验号池渠道成本列。 */
+export function resolvePackageCostVerification(row: {
+  providerCode: string
+  costInputPricePer1k: number | null
+  costOutputPricePer1k: number | null
+  metadata: unknown
+}): CostVerificationDecision | null {
+  const costIn = toFiniteNumber(row.costInputPricePer1k)
+  const costOut = toFiniteNumber(row.costOutputPricePer1k)
+  if (costIn === null || costOut === null || (costIn <= 0 && costOut <= 0)) return null
+  const meta = asRecord(row.metadata)
+  if (!meta) return null
+
+  if (row.providerCode === 'workbuddy') {
+    const rate = toFiniteNumber(meta.upstreamCreditRate)
+    if (rate === null || rate <= 0) return null
+    const expected = round6(rate * WORKBUDDY_CREDIT_CENTS)
+    if (!approxEqual(costIn, expected, 1e-4) || !approxEqual(costOut, expected, 1e-4)) return null
+    return {
+      source: 'account_pool_package',
+      evidenceRef: `WorkBuddy 上游模型接口 credits/千token=${rate} × 套餐单价 ${WORKBUDDY_CREDIT_CENTS} 分/积分（5元/2000积分）`,
+      note: '上游模型目录返回积分消耗率 × 已购套餐积分单价核算，与当前成本列一致',
+    }
+  }
+
+  if (row.providerCode === 'trae') {
+    const pair = asRecord(meta.upstreamCreditRates)
+    const inputPer1k = toFiniteNumber(pair?.inputPer1k ?? meta.upstreamCreditRate)
+    const outputPer1k = toFiniteNumber(pair?.outputPer1k ?? meta.upstreamCreditRate)
+    if (inputPer1k === null || outputPer1k === null || inputPer1k < 0 || outputPer1k < 0) {
+      return null
+    }
+    const expectedIn = round6(inputPer1k * TRAE_CREDIT_CENTS)
+    const expectedOut = round6(outputPer1k * TRAE_CREDIT_CENTS)
+    if (!approxEqual(costIn, expectedIn, 1e-4) || !approxEqual(costOut, expectedOut, 1e-4)) {
+      return null
+    }
+    return {
+      source: 'account_pool_package',
+      evidenceRef: `Trae 上游模型接口 积分/千token=输入${inputPer1k}/输出${outputPer1k} × 套餐单价 ${TRAE_CREDIT_CENTS} 分/积分（25元/1000积分）`,
+      note: '上游模型目录返回积分消耗率 × 已购套餐积分单价核算，与当前成本列一致',
+    }
+  }
+
+  return null
+}
+
+async function fetchSwiftApiGroupRatios(): Promise<Record<string, number>> {
+  const res = await safeFetch(SWIFT_API_PRICING_URL, {
+    method: 'GET',
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(SWIFT_PRICING_TIMEOUT_MS),
+  })
+  if (!res.ok) throw new Error(`SwiftAPI 定价接口 HTTP ${res.status}`)
+  const payload: unknown = await res.json()
+  const ratios = parseSwiftApiGroupRatios(payload)
+  if (!ratios) throw new Error('SwiftAPI 定价接口未返回有效的 group_ratio')
+  return ratios
+}
+
+function emptyProviderStats(): Record<
+  SyncProvider,
+  { verified: number; alreadyVerified: number; skipped: number }
+> {
+  return {
+    swiftapi: { verified: 0, alreadyVerified: 0, skipped: 0 },
+    swiftapi_foreign: { verified: 0, alreadyVerified: 0, skipped: 0 },
+    workbuddy: { verified: 0, alreadyVerified: 0, skipped: 0 },
+    trae: { verified: 0, alreadyVerified: 0, skipped: 0 },
+  }
+}
+
+/**
+ * 拉取渠道接口并核验现有成本来源。幂等：已验证的行不重复改写；
+ * 上游失败时只记录 errors，不把任何行降级/改成未核验。
+ */
+export async function syncProviderCosts(options?: {
+  operatorId?: string | null
+  fetchSwiftApiGroupRatios?: () => Promise<Record<string, number>>
+}): Promise<ProviderCostSyncResult> {
+  const now = new Date()
+  const fetchedAt = now.toISOString()
+  const providerStats = emptyProviderStats()
+  const errors: string[] = []
+  const rows = await db
+    .select({
+      id: aiModelConfigModels.id,
+      configId: aiModelConfigModels.configId,
+      providerCode: aiModelConfig.providerCode,
+      modelId: aiModelConfigModels.modelId,
+      costInputPricePer1k: aiModelConfigModels.costInputPricePer1k,
+      costOutputPricePer1k: aiModelConfigModels.costOutputPricePer1k,
+      costSource: aiModelConfigModels.costSource,
+      costVerifiedAt: aiModelConfigModels.costVerifiedAt,
+      metadata: aiModelConfigModels.metadata,
+    })
+    .from(aiModelConfigModels)
+    .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+    .where(
+      and(
+        isNull(aiModelConfig.ownerUuid),
+        inArray(aiModelConfig.providerCode, [...SYNC_PROVIDERS]),
+      ),
+    )
+
+  let swiftRatios: Record<string, number> | null = null
+  const hasSwiftRows = rows.some(
+    (row) => row.providerCode === 'swiftapi' || row.providerCode === 'swiftapi_foreign',
+  )
+  if (hasSwiftRows) {
+    try {
+      swiftRatios = await (options?.fetchSwiftApiGroupRatios ?? fetchSwiftApiGroupRatios)()
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  for (const row of rows) {
+    const provider = row.providerCode as SyncProvider
+    if (!(provider in providerStats)) continue
+    const stats = providerStats[provider]
+    const verifiedSource = isVerifiedModelCostSource(row.costSource as ModelCostSource)
+    if (verifiedSource && row.costVerifiedAt) {
+      stats.alreadyVerified++
+      continue
+    }
+
+    let decision: CostVerificationDecision | null = null
+    if (provider === 'swiftapi' || provider === 'swiftapi_foreign') {
+      if (!swiftRatios) {
+        stats.skipped++
+        continue
+      }
+      const meta = asRecord(row.metadata)
+      const declaredRatio = toFiniteNumber(meta?.upstreamDiscountRatio)
+      const match = matchSwiftApiGroupRatio(provider, declaredRatio, swiftRatios)
+      const costIn = toFiniteNumber(row.costInputPricePer1k)
+      const costOut = toFiniteNumber(row.costOutputPricePer1k)
+      if (!match || costIn === null || costOut === null || (costIn <= 0 && costOut <= 0)) {
+        stats.skipped++
+        continue
+      }
+      decision = {
+        source: 'verified_purchase',
+        evidenceRef: match.evidenceRef,
+        note: `上游定价接口 group_ratio 已核验：${match.matchedGroup} = ${match.ratio}；成本列由官方牌价×分组倍率得出`,
+      }
+    } else {
+      decision = resolvePackageCostVerification({
+        providerCode: provider,
+        costInputPricePer1k: toFiniteNumber(row.costInputPricePer1k),
+        costOutputPricePer1k: toFiniteNumber(row.costOutputPricePer1k),
+        metadata: row.metadata,
+      })
+    }
+
+    if (!decision) {
+      stats.skipped++
+      continue
+    }
+
+    const evidence = decision.evidenceRef.slice(0, 500)
+    const note = decision.note.slice(0, 1000)
+    await db
+      .update(aiModelConfigModels)
+      .set({
+        costSource: decision.source,
+        costEvidenceRef: evidence,
+        costVerifiedAt: now,
+        costNote: note,
+        updatedAt: now,
+      })
+      .where(eq(aiModelConfigModels.id, row.id))
+    await db
+      .execute(
+        sql`
+        insert into ai_model_price_audit
+          (model_id, config_id, old_input_per_1k, old_output_per_1k, new_input_per_1k,
+           new_output_per_1k, change_source, change_tier, ref_model, operator_id, note)
+        values
+          (${row.modelId}, ${row.configId}, ${row.costInputPricePer1k}, ${row.costOutputPricePer1k},
+           ${row.costInputPricePer1k}, ${row.costOutputPricePer1k},
+           ${'cost_source'}, ${null}, ${null}, ${options?.operatorId ?? null},
+           ${`成本来源自动核验为 ${decision.source}；${evidence}；${note}`})
+      `,
+      )
+      .catch((err: unknown) => {
+        logger.warn({ err }, '[provider-cost-sync] 成本来源审计写入失败')
+      })
+    stats.verified++
+  }
+
+  const totalVerified = Object.values(providerStats).reduce((sum, s) => sum + s.verified, 0)
+  const totalAlready = Object.values(providerStats).reduce((sum, s) => sum + s.alreadyVerified, 0)
+  const totalSkipped = Object.values(providerStats).reduce((sum, s) => sum + s.skipped, 0)
+  return {
+    ok: errors.length === 0,
+    fetchedAt,
+    verified: totalVerified,
+    alreadyVerified: totalAlready,
+    skipped: totalSkipped,
+    errors,
+    providers: providerStats,
+  }
+}

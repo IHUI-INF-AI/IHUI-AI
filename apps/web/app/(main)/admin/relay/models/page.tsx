@@ -31,7 +31,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Coins, Copy, Loader2, Package, Pencil, Power } from 'lucide-react'
+import { Coins, Copy, Loader2, Package, Pencil, Power, RefreshCw } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
   Button,
@@ -381,7 +381,11 @@ export default function AdminRelayModelsPage() {
             : t('costUnset')
         return (
           <Tooltip
-            content={[description, m.costSourceHint, m.costEvidenceRef ? `凭证：${m.costEvidenceRef}` : null]
+            content={[
+              description,
+              m.costSourceHint,
+              m.costEvidenceRef ? `凭证：${m.costEvidenceRef}` : null,
+            ]
               .filter(Boolean)
               .join('；')}
           >
@@ -530,6 +534,23 @@ export default function AdminRelayModelsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'ai-pricing', 'live'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('costSaveFailed')),
+  })
+
+  const syncCostMutation = useMutation({
+    mutationFn: async () => {
+      const r = await fetchApi<{ verified: number; skipped: number; errors: string[] }>(
+        '/api/admin/relay/models/sync-provider-cost',
+        { method: 'POST' },
+      )
+      return unwrapApiResult(r)
+    },
+    onSuccess: (d) => {
+      toast.success(t('costSyncDone', { verified: d.verified, skipped: d.skipped }))
+      qc.invalidateQueries({ queryKey: ['admin', 'relay', 'models'] })
+      qc.invalidateQueries({ queryKey: ['admin', 'relay', 'stats'] })
+      qc.invalidateQueries({ queryKey: ['admin', 'ai-pricing', 'live'] })
+    },
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('costSyncFailed')),
   })
 
   /**
@@ -718,6 +739,20 @@ export default function AdminRelayModelsPage() {
           placeholder={t('providerPlaceholder')}
           className="h-8 w-36 text-label"
         />
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={syncCostMutation.isPending}
+          onClick={() => syncCostMutation.mutate()}
+        >
+          {syncCostMutation.isPending ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <RefreshCw className="h-3.5 w-3.5" />
+          )}
+          {syncCostMutation.isPending ? t('syncingProviderCost') : t('syncProviderCost')}
+        </Button>
       </div>
 
       <DataTable
@@ -852,7 +887,13 @@ export default function AdminRelayModelsPage() {
             <form onSubmit={submitCost} className="space-y-3">
               <div className="rounded-md bg-muted/30 px-2.5 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
                 {t('costCurrentLabel')}：
-                <span className={costTarget.realCost ? 'font-medium text-success-text' : 'font-medium text-warning-text'}>
+                <span
+                  className={
+                    costTarget.realCost
+                      ? 'font-medium text-success-text'
+                      : 'font-medium text-warning-text'
+                  }
+                >
                   {costTarget.costSourceLabel}
                 </span>
                 {' · '}
@@ -863,7 +904,8 @@ export default function AdminRelayModelsPage() {
                 <div className="space-y-1.5">
                   <Label htmlFor="cost-unit">
                     {t('costUnitLabel', {
-                      unit: MEDIA_COST_UNIT_LABEL[costTarget.costBillingMode] ?? t('costUnitDefault'),
+                      unit:
+                        MEDIA_COST_UNIT_LABEL[costTarget.costBillingMode] ?? t('costUnitDefault'),
                     })}
                   </Label>
                   <Input
@@ -872,9 +914,7 @@ export default function AdminRelayModelsPage() {
                     step="0.000001"
                     min={0}
                     value={costForm.costUnitPrice}
-                    onChange={(e) =>
-                      setCostForm((f) => ({ ...f, costUnitPrice: e.target.value }))
-                    }
+                    onChange={(e) => setCostForm((f) => ({ ...f, costUnitPrice: e.target.value }))}
                   />
                 </div>
               ) : (

@@ -9566,7 +9566,11 @@
       "costSave": "저장",
       "costEvidenceRequired": "실제 원가 출처에는 매입 증빙이 필요합니다",
       "costInvalidMediaInput": "유효한 단위 원가를 입력하세요",
-      "costInvalidInput": "유효한 입력/출력 원가를 입력하세요"
+      "costInvalidInput": "유효한 입력/출력 원가를 입력하세요",
+      "syncProviderCost": "채널 API에서 원가 동기화",
+      "syncingProviderCost": "동기화 중…",
+      "costSyncDone": "채널 API에서 모델 {verified}개 검증, 건너뜀/대기 {skipped}개",
+      "costSyncFailed": "채널 API 원가 동기화 실패"
     },
     "relayKeyPool": {
       "colName": "이름",
