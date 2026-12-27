@@ -25,13 +25,16 @@ describe('主题切换零帧过渡守卫', () => {
     expect(THEME_SWITCH_GUARD_SCRIPT).toContain("attributeFilter:['class']")
     expect(THEME_SWITCH_GUARD_SCRIPT).toContain("setAttribute('data-theme-switching','1')")
     expect(THEME_SWITCH_GUARD_SCRIPT).toContain("removeAttribute('data-theme-switching')")
+    expect(THEME_SWITCH_GUARD_SCRIPT).toContain('root.getBoundingClientRect()')
     expect(THEME_SWITCH_GUARD_SCRIPT).toContain('requestAnimationFrame')
   })
 
-  it('守卫样式在首帧强制关闭全部元素及伪元素的过渡', () => {
+  it('守卫样式在首帧强制关闭全部元素及伪元素的过渡,并取消滚动条颜色过渡', () => {
+    expect(css).toContain('html[data-theme-switching],')
     expect(css).toContain('html[data-theme-switching] *')
     expect(css).toContain('html[data-theme-switching] *::before')
     expect(css).toContain('html[data-theme-switching] *::after')
     expect(css).toMatch(/transition:\s*none\s*!important/)
+    expect(css).toMatch(/\.thin-scroll\s*\{[^}]*transition:\s*none\s*!important/)
   })
 })
