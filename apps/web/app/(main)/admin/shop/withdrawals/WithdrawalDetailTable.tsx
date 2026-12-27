@@ -70,6 +70,7 @@ export function WithdrawalDetailTable(props: Props) {
   } = props
 
   const t = useTranslations('admin.shop')
+  const tc = useTranslations('common')
 
   const columns: Column<Props['dList'][number]>[] = [
     {
@@ -208,7 +209,7 @@ export function WithdrawalDetailTable(props: Props) {
             </>
           )}
           <HasPermi code="ai:withdrawaldetail:edit">
-            <Button size="icon-sm" variant="ghost" onClick={() => openEditDetail(w)}>
+            <Button size="icon-sm" variant="ghost" aria-label={tc('edit')} onClick={() => openEditDetail(w)}>
               <Edit className="h-4 w-4" />
             </Button>
           </HasPermi>

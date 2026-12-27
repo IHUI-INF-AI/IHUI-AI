@@ -57,6 +57,7 @@ export function WithdrawalFlowTable(props: Props) {
   } = props
 
   const t = useTranslations('admin.shop')
+  const tc = useTranslations('common')
 
   const columns: Column<Props['fList'][number]>[] = [
     { key: 'id', title: 'ID', render: (w) => w.id },
@@ -115,7 +116,7 @@ export function WithdrawalFlowTable(props: Props) {
       render: (w) => (
         <div className="flex justify-end gap-1">
           <HasPermi code="ai:withdrawal_flow:edit">
-            <Button size="icon-sm" variant="ghost" onClick={() => openEditFlow(w)}>
+            <Button size="icon-sm" variant="ghost" aria-label={tc('edit')} onClick={() => openEditFlow(w)}>
               <Edit className="h-4 w-4" />
             </Button>
           </HasPermi>
