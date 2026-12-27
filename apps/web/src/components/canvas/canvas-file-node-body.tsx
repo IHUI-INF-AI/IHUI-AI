@@ -31,6 +31,7 @@ import { toast } from '@/components/common/Toaster'
 import { previewExtOf, previewKindOf } from '@/lib/file-preview-kind'
 import type { FileViewerTarget } from '@/components/media/file-viewer-dialog'
 import { useCanvasWorkbench } from './canvas-context'
+import { CanvasContentRunRow } from './canvas-content-run-row'
 
 const FileViewerDialog = dynamic(
   () => import('@/components/media/file-viewer-dialog').then((m) => m.FileViewerDialog),
@@ -374,6 +375,7 @@ export function CanvasFileNodeBody({ node }: { node: CanvasNode }) {
               {info.url}
             </p>
           </Tooltip>
+          <CanvasContentRunRow node={node} />
         </div>
       )}
 

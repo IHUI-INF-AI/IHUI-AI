@@ -43,6 +43,7 @@ import type { CanvasStore } from '@ihui/shared/canvas'
 import {
   getCanvasNodeSpec,
   isAiPanelNodeType,
+  isCanvasContentNodeType,
   worldToScreen,
   canvasNodeSummaryOf,
   canvasToneHexOfNode,
@@ -181,6 +182,7 @@ function CanvasNodeCardInner({
   const textValue = textOf(node.data.text)
   const promptValue = textOf(node.data.prompt)
   const urlValue = textOf(node.data.url)
+  const runSummary = textOf(node.data.runSummary)
 
   const positionerStyle: ViewStyle = {
     position: 'absolute',
@@ -282,6 +284,11 @@ function CanvasNodeCardInner({
                   {urlValue ? ` · ${urlValue}` : ''}
                 </Text>
               </View>
+            ) : null}
+            {isCanvasContentNodeType(node.type) && runSummary ? (
+              <Text style={[styles.nodeMeta, { color: tk.text.secondary }]} numberOfLines={2}>
+                {runSummary}
+              </Text>
             ) : null}
           </View>
         </View>

@@ -21,6 +21,7 @@ import {
 import type { CanvasNode } from '@ihui/shared/canvas'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
 import { useCanvasWorkbench } from './canvas-context'
+import { CanvasContentRunRow } from './canvas-content-run-row'
 import { CanvasUpstreamCard } from './canvas-upstream-card'
 
 const MAX_MEDIA_UPLOAD_BYTES = 100 * 1024 * 1024
@@ -200,6 +201,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
   if (node.type === 'text' || node.type === 'script') {
     return (
       <div className="nodrag nopan nowheel flex h-full min-h-0 flex-col gap-1.5">
+        <CanvasContentRunRow node={node} />
         <CanvasUpstreamCard
           node={node}
           onFillText={(value) => store.setNodeData(node.id, { text: value }, { history: true })}
@@ -559,6 +561,8 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
         placeholder={t('urlPlaceholder')}
         className="h-7 text-size-caption"
       />
+
+      <CanvasContentRunRow node={node} />
     </div>
   )
 }

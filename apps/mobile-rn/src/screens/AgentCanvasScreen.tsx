@@ -40,6 +40,7 @@ import {
   autoLayoutGridTargets,
   bezierEdgePath,
   canvasCapabilityNodeSeed,
+  canvasContentKindLabelOf,
   canvasEdgeArrowPath,
   canvasEdgeToneHexes,
   canvasStylePresetOfDocument,
@@ -54,6 +55,7 @@ import {
   getCanvasCapability,
   getCanvasNodeSpec,
   isAiPanelNodeType,
+  isCanvasContentNodeType,
   isCanvasRunnableNode,
   nodeInputPoint,
   nodeOutputPoint,
@@ -950,6 +952,15 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
                     }
                   >
                     {`打开${selectedSurfaceTarget.label}`}
+                  </Button>
+                ) : null}
+                {isCanvasContentNodeType(selectedNode.type) ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onPress={() => store.runContentNode(selectedNode.id)}
+                  >
+                    {`输出${canvasContentKindLabelOf(selectedNode.type)}上下文`}
                   </Button>
                 ) : null}
                 {selectedNode.type === CANVAS_SURFACE_NODE_TYPE ? (
