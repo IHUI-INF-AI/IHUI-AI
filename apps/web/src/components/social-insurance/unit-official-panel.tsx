@@ -18,7 +18,8 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
-import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, Download, RefreshCw, ShieldCheck } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 
 import {
   Button,
@@ -943,7 +944,7 @@ export function UnitOfficialPanel({
           ) : null}
           <DialogFooter>
             <Button
-              variant="outline"
+              variant="tertiary"
               onClick={() => {
                 setPendingStop(null)
                 setStopAcknowledged(false)
