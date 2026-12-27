@@ -42,6 +42,7 @@ import { isRelayProviderCode, type RelayProviderCode } from '../services/relay-a
 import { fetchUpstreamModelsDetailedForProvider } from '../services/relay-account-pool-service.js'
 import type { UpstreamModelDetail } from '../services/relay-account-pool-service.js'
 import { inferPointsMultiplier } from '../services/points-multiplier.js'
+import { auditOfficialPriceMatches } from '../services/pricing/official-price-match-audit.js'
 
 // 逐条写入的结局:新增 / 已存在(含元数据未变) / 已存在且本轮更新了元数据
 type RelayModelWriteOutcome = 'inserted' | 'exists' | 'updated'
@@ -474,6 +475,7 @@ async function persistModels(
   configId: number,
   models: UpstreamModelDetail[],
   write: RelayModelWriter,
+  providerCode: string,
 ): Promise<{
   inserted: number
   updated: number
@@ -482,18 +484,35 @@ async function persistModels(
   errors: string[]
 }> {
   const stats = { inserted: 0, updated: 0, exists: 0, failed: 0, errors: [] as string[] }
+  const insertedModelIds: string[] = []
   for (const model of models) {
     const modelId = model.id
     try {
       const outcome = await write(configId, modelId, model)
-      if (outcome === 'inserted') stats.inserted++
-      else if (outcome === 'updated') stats.updated++
+      if (outcome === 'inserted') {
+        stats.inserted++
+        insertedModelIds.push(modelId)
+      } else if (outcome === 'updated') stats.updated++
       else if (outcome === 'exists') stats.exists++
     } catch (err) {
       stats.failed++
       const reason = errorMessage(err)
       stats.errors.push(`${modelId.slice(0, 60)}: ${reason.slice(0, 160)}`)
       logger.warn(`[relay-models-sync] write failed: ${modelId}: ${reason}`)
+    }
+  }
+  if (insertedModelIds.length > 0) {
+    const audit = auditOfficialPriceMatches(
+      insertedModelIds.map((modelId) => ({ modelId, providerCode })),
+    )
+    if (audit.pendingCount > 0) {
+      const preview = audit.pending
+        .slice(0, 8)
+        .map((item) => item.modelId)
+        .join(', ')
+      logger.warn(
+        `[relay-models-sync] ${providerCode} 新上架 ${insertedModelIds.length} 个，官方价待核实 ${audit.pendingCount} 个：${preview}${audit.pendingCount > 8 ? '…' : ''}`,
+      )
     }
   }
   return stats
@@ -568,8 +587,7 @@ export async function syncRelayProviderModels(options: {
   // WorkBuddy 新行可按可核实积分价自动落成本/售价，但仍不自动开售；
   // 显式注入 options.write 的调用方(测试/admin)仍完全掌控写入语义。
   const write: RelayModelWriter =
-    options.write ??
-    ((cid, mid, detail) => upsertRelayModel(cid, mid, detail, providerCode))
+    options.write ?? ((cid, mid, detail) => upsertRelayModel(cid, mid, detail, providerCode))
 
   // 1. 现拉上游清单。默认走富清单(倍率/上下文/能力一并拿),老调用方传 fetchUpstream
   //    时继续按纯 id 运行(测试/运维兼容),新逻辑优先 fetchDetailedUpstream。
@@ -612,7 +630,7 @@ export async function syncRelayProviderModels(options: {
   const { configId, created } = await ensureProviderConfigRow(providerCode)
 
   // 3. 串行 upsert(新增兜底定价但不开售 / 已有行元数据更新;绝不改已有行 enabled/定价)
-  const stats = await persistModels(configId, upstreamModels, write)
+  const stats = await persistModels(configId, upstreamModels, write, providerCode)
   const upstreamIds = upstreamModels.map((m) => m.id)
 
   // 4. 自动下架:上游本轮清单里消失的启用中模型软下架。

@@ -277,6 +277,11 @@ function findEntry(modelId: string): CatalogEntry | null {
   return null
 }
 
+/** 导出专用计费官方价目录收录的全部型号别名（仅用于匹配巡检候选提示）。 */
+export function listOfficialSpecializedPriceModelIds(): string[] {
+  return [...new Set(OFFICIAL_SPECIALIZED_PRICES.flatMap((entry) => entry.modelIds))]
+}
+
 /** 查询专用计费模型的官方牌价快照;未收录返回 null(不编造未公开价)。 */
 export function lookupOfficialSpecializedPrice(
   modelId: string | null | undefined,
