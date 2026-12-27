@@ -135,4 +135,8 @@
   - 只改一处状态初值：`apps/web/src/components/master/created-agents-source-feed.ts` 中 `useState(false)` → `useState(true)`，首帧即呈现「正在读取你创建的智能体…」，实际 `load` 完成后照旧在 `finally` 关掉（失败时也照旧关闭并交给既有错误提示），不新增接口、文案键、字段或第二套状态源；`created-agents-data` / `actions` / `delete-actions` 等调用方零改动。
   - 测试：`MasterCreatedAgentsPanel.test.tsx` 新增 1 条首帧静态渲染断言（含「正在读取你创建的智能体」、不含「还没有你自己的智能体」）；该文件 53 条中 51 passed / 2 failed，与 P8 基线相比只多了本轮新增通过项，2 条既有失败未变；Prettier 通过；隔离临时 tsconfig 检查本轮源文件 0 条错误（仅 3 条既有 `heic-preview.ts` / `tiff-preview.ts` 第三方模块声明缺失）。
   - 真实页面验收（`localhost:8801/master`，1280×960，系统管理员）：新开标签首屏确实显示「正在读取你创建的智能体…」且刷新按钮转圈、不再出现误报空态，等待数据返回后正常显示总账 168 与自建清单卡片；原总管标签也确认已加载完成。截图存工作区 `p9/screenshot-loading-state.png` 与 `p9/screenshot-loaded-state.png`。
-- **下一步（未动）**：本文清单内 P1（入口目录单一真相源 + Web/RN/小程序同批）、P2-3（四件巨组件全部拆到 ≤250 行）、P2-4（动态栏三选一 / 进度时间线）、P3（三端入口对账）、P4（Web 手机网页观察与设置入口）及 P9（首屏加载态防误报空态）均已落地；后续体验深化按新一轮现读审计继续。
+- **P10 已落地（2026-12-27，「我的智能体」加载态升级为共享 Skeleton 骨架卡片）**：
+  - `apps/web/src/components/master/MasterCreatedAgentsPanel.tsx`（223 行，仍 ≤250 行）加载分支由一行居中文字升级为 4 张双列卡片骨架（`@md:grid-cols-2`），复用 `@ihui/ui-react` 的共享 `Skeleton` 组件与既有 `bg-master-canvas` / `border-line-container` 卡片容器，不新增第二套骨架实现或样式令牌；外层 `role="status"`、`aria-busy="true"`、`sr-only` 保留「正在读取你创建的智能体…」读屏文案，骨架网格标 `aria-hidden="true"`。
+  - 测试：`MasterCreatedAgentsPanel.test.tsx` 首帧回归断言补充 `role="status"`、`aria-busy="true"`、`animate-pulse` 校验；完整 53 条仍 51 passed / 2 failed（两条既有基线未变）；隔离临时 tsconfig 检查本轮 2 个源文件 0 条错误（仅 3 条既有 `heic-preview.ts` / `tiff-preview.ts` 第三方声明缺失）；Prettier 通过。
+  - 真实页面验收（`localhost:8801/master`，系统管理员）：重载首屏断言 `loading=true`、`empty=false`、页面存在 79 个骨架脉冲节点（4 张卡片骨架），等待后正常显示总账 168 与自建清单卡片，无回归；改动后正常态截图存工作区 `p10/screenshot-loaded-state.png`。
+- **下一步（未动）**：本文清单内 P1（入口目录单一真相源 + Web/RN/小程序同批）、P2-3（四件巨组件全部拆到 ≤250 行）、P2-4（动态栏三选一 / 进度时间线）、P3（三端入口对账）、P4（Web 手机网页观察与设置入口）、P9（首屏加载态防误报空态）及 P10（加载骨架卡片）均已落地；后续体验深化按新一轮现读审计继续。

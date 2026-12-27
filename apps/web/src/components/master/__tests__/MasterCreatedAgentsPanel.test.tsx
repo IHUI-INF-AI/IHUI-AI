@@ -1584,7 +1584,10 @@ describe('MasterCreatedAgentsPanel', () => {
 
   it('首帧先说明正在读取，不把还没取数误报成“一个智能体都没有”', () => {
     const html = renderToStaticMarkup(<MasterCreatedAgentsPanel />)
+    expect(html).toContain('role="status"')
+    expect(html).toContain('aria-busy="true"')
     expect(html).toContain('正在读取你创建的智能体')
+    expect(html).toContain('animate-pulse')
     expect(html).not.toContain('还没有你自己的智能体')
   })
 })
