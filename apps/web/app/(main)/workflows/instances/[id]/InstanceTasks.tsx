@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { ListChecks, ChevronRight, ChevronDown } from 'lucide-react'
+import { ListChecks, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { STATUS_BADGE } from './helpers'

@@ -4,10 +4,11 @@
 
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Braces, Code2, Rss, Server } from 'lucide-react'
+import { Braces, Code2, Rss, Server } from 'lucide-react'
 import {
   buildNewsAgentMcpCli,
   buildNewsAgentMcpConfig,

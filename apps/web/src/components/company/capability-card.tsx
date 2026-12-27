@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, ChevronDown } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'

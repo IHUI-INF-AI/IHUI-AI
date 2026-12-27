@@ -4,12 +4,13 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { unwrapApiResult } from '@/lib/api-result'
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Upload, FileText, AlertCircle } from 'lucide-react'
+import { Upload, FileText } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import {

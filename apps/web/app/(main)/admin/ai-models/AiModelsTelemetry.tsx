@@ -13,9 +13,10 @@
  * - 每个数字都来自 llm_call_logs 实测:0 就是 0,没有样本的延迟写「—」而不是 0ms,
  *   未归属到配置的流水在调用卡副标题里单独点名,不摊进任何一行。
  */
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowUpRight, CircleHelp, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CircleHelp, RefreshCw, TriangleAlert } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'

@@ -4,18 +4,12 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  Award,
-  BookOpen,
-  Building2,
-  Clock,
-  ExternalLink,
-  GraduationCap,
-} from 'lucide-react'
+import { Award, BookOpen, Building2, Clock, GraduationCap } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'

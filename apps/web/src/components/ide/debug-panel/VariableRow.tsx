@@ -4,9 +4,10 @@
 
 'use client'
 // 2026-09-10 0-6 组件拆分:变量树行从 debug-panel.tsx 抽出(自订阅 debug store)
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { useDebugStore, type VariableNode } from '@/stores/debug'
 import { cn } from '@/lib/utils'
-import { ChevronRight, ChevronDown } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Button, Loading } from '@ihui/ui-react'
 
 /** 变量树行:子树经 variablesByRef 懒加载(首次展开时按 variablesReference 拉取) */

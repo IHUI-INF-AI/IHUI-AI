@@ -13,20 +13,13 @@
 
 'use client'
 
+import { Eye, ExternalLink } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  BookOpen,
-  CheckCircle2,
-  Eye,
-  ExternalLink,
-  RefreshCw,
-  Table2,
-  Upload,
-} from 'lucide-react'
+import { BookOpen, CheckCircle2, RefreshCw, Table2, Upload } from 'lucide-react'
 import { Loading, Button, TapTarget, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'

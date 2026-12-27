@@ -4,12 +4,13 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, ChevronDown, ChevronUp, Hash, FileText } from 'lucide-react'
+import { ArrowLeft, Hash, FileText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Loading, Card, CardContent } from '@ihui/ui-react'

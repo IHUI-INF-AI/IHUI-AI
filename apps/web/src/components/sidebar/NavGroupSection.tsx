@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import { ChevronDown } from 'lucide-react'
+
 import { NavLink } from './NavLink'
 import { ExpandableNavItem } from './ExpandableNavItem'
 import type { NavItem, RegisterRef } from './types'

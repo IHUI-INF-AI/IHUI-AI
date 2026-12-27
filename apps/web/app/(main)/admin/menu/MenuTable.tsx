@@ -4,8 +4,9 @@
 
 'use client'
 
+import { Eye, EyeOff } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
-import { Edit, Plus, Eye, EyeOff } from 'lucide-react'
+import { Edit, Plus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data'
 import { TruncatedText } from '@/components/common'

@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowUpRight, Copy, Check, Trash2 } from 'lucide-react'
+import { Copy, Check, Trash2 } from 'lucide-react'
 
 import type { NoticeDetailData } from '@ihui/types'
 import { noticeDetailCopyText } from '@ihui/shared/notifications'

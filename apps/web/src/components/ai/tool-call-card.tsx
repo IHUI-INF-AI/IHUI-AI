@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ExternalLink } from 'lucide-react'
+
 import { fetchApi } from '@/lib/api'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import {

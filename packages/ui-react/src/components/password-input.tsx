@@ -23,8 +23,9 @@
  *   6. 标签必填:showLabel/hideLabel 由调用方注入 i18n 文案,组件内不写死中文/英文。
  */
 
+import { Eye, EyeOff } from './icons/lucide-safe'
 import * as React from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+
 
 import { Button } from './button'
 import { Input } from './input'

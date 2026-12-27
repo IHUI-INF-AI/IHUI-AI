@@ -12,30 +12,10 @@
 
 'use client'
 
+import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  AppWindow,
-  Clipboard,
-  FolderUp,
-  Gamepad2,
-  Layers,
-  Maximize2,
-  Minimize2,
-  MonitorPlay,
-  MoreHorizontal,
-  PictureInPicture2,
-  Power,
-  Radio,
-  RotateCw,
-  Shield,
-  ShieldOff,
-  SlidersHorizontal,
-  SquareTerminal,
-  Volume1,
-  Volume2,
-  VolumeX,
-} from 'lucide-react'
+import { AppWindow, Clipboard, FolderUp, Gamepad2, Layers, MonitorPlay, MoreHorizontal, PictureInPicture2, Power, Radio, RotateCw, Shield, ShieldOff, SlidersHorizontal, SquareTerminal, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { Button, Loading } from '@ihui/ui-react'
 
 import type { Phase, RemoteStats } from '../remote-shared'

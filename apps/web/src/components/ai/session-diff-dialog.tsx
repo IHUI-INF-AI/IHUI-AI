@@ -9,9 +9,10 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, ChevronRight, FilePlus2 } from 'lucide-react'
+import { ChevronRight, FilePlus2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, TapTarget } from '@ihui/ui-react'
 import { useSessionDiffStore } from '@/stores/session-diff'
 import { Tooltip } from '@/components/feedback'

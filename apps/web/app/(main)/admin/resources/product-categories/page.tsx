@@ -4,13 +4,14 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, ChevronDown, Package } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Package } from 'lucide-react'
 import { Loading, Badge, Button } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'

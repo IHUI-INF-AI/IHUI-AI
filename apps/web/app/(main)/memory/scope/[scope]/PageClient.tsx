@@ -4,13 +4,14 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useConfirm } from '@/hooks/use-confirm'
 import Link from 'next/link'
-import { Plus, Brain, AlertCircle, ArrowLeft } from 'lucide-react'
+import { Plus, Brain, ArrowLeft } from 'lucide-react'
 import { Loading, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchMemory, deleteMemory, getMemoryScopeOption } from '@/lib/memory-api'

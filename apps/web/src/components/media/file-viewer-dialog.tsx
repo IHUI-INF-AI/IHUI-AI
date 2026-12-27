@@ -4,19 +4,10 @@
 
 'use client'
 
+import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
-import {
-  Download,
-  FileText,
-  History,
-  Maximize2,
-  MessageSquare,
-  Minimize2,
-  Pencil,
-  Printer,
-  Sparkles,
-} from 'lucide-react'
+import { Download, FileText, History, MessageSquare, Pencil, Printer, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
 import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'

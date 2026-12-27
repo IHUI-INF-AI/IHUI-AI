@@ -4,8 +4,9 @@
 
 'use client'
 
+import { Maximize2 } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { Maximize2 } from 'lucide-react'
+
 import { Button } from '@ihui/ui-react'
 
 interface RemoteMiniWindowProps {

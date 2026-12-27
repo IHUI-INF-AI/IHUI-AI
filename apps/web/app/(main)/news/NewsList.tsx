@@ -8,15 +8,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import {
-  ArrowUpRight,
-  Bookmark,
-  Eye,
-  FileText,
-  Pin,
-  Sparkles,
-} from 'lucide-react'
-import { ChevronDown, Flame } from '@/components/icons/lucide-safe'
+import { Bookmark, FileText, Pin, Sparkles } from 'lucide-react'
+import { ChevronDown, Flame, ArrowUpRight, Eye } from '@/components/icons/lucide-safe'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { NewsFavoriteButton } from '@/components/news/NewsFavoriteButton'
 import type { NewsListArticle } from '@ihui/shared/news'

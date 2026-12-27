@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { SkipForward, ChevronRight, ChevronDown } from 'lucide-react'
+import { SkipForward, ChevronRight } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { Button, Loading, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'

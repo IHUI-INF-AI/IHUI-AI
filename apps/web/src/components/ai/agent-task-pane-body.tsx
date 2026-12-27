@@ -4,16 +4,10 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  ChevronDown,
-  Package,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  TerminalSquare,
-} from 'lucide-react'
+import { Package, ShieldAlert, ShieldCheck, Sparkles, TerminalSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
 import { Tooltip } from '@/components/feedback'

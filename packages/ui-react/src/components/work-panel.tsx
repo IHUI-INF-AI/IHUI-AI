@@ -4,26 +4,9 @@
 
 'use client'
 
+import { ChevronDown } from './icons/lucide-safe'
 import * as React from 'react'
-import {
-  ArrowLeft,
-  ArrowRight,
-  RotateCw,
-  X,
-  Plus,
-  Lock,
-  Star,
-  ChevronDown,
-  Trash2,
-  Clock,
-  Wrench,
-  Globe,
-  Home,
-  Search,
-  MousePointer2,
-  Code2,
-  Settings2,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, RotateCw, X, Plus, Lock, Star, Trash2, Clock, Wrench, Globe, Home, Search, MousePointer2, Code2, Settings2 } from 'lucide-react'
 import { Loading } from './loading'
 import { cn } from '../lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'

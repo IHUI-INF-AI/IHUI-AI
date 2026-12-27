@@ -4,8 +4,9 @@
 
 'use client'
 // 2026-09-10 0-6 组件拆分:scope 分组从 debug-panel.tsx 抽出(自订阅 debug store)
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { useDebugStore } from '@/stores/debug'
-import { ChevronRight, ChevronDown } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import type { DebugScope } from '@/lib/api/debug'
 import { VariableRow } from './VariableRow'
 import { TapTarget } from '@ihui/ui-react'

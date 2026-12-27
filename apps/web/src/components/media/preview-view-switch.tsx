@@ -4,9 +4,10 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Code, Eye } from 'lucide-react'
+import { Code } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import {

@@ -66,7 +66,9 @@ const DANGEROUS_ICONS = Object.freeze([
   'Minimize2',
 ])
 
-const IMPORT_RE = /import\s+(?:type\s+)?\{([\s\S]*?)\}\s*from\s*['"]lucide-react['"]/g
+// 只匹配单条具名导入：[^}]* 防止从文件第一条无关 import 一路跨到 lucide-react，
+// 曾因此漏报每条 lucide 导入里的第一个危险图标（如 AdminDataMonitor 的 Eye）。
+const IMPORT_RE = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]lucide-react['"]/g
 
 function git(args) {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true })
@@ -86,9 +88,16 @@ function git(args) {
  */
 const SCOPE_PREFIXES = ['apps/web/', 'packages/ui-react/']
 const SOURCE_RE = /\.(ts|tsx)$/
+// 安全图标源文件与 Web 兼容出口的 JSDoc 里有 `import { EyeOff } from 'lucide-react'` 示例文字，
+// 不是真实导入；二者是唯一安全实现本身，不纳入危险导入扫描。
+const SAFE_SOURCE_FILES = new Set([
+  'apps/web/src/components/icons/lucide-safe.tsx',
+  'packages/ui-react/src/components/icons/lucide-safe.tsx',
+])
 
 function inScope(file) {
   if (file.startsWith('rescue/')) return false
+  if (SAFE_SOURCE_FILES.has(file)) return false
   if (!SOURCE_RE.test(file)) return false
   return SCOPE_PREFIXES.some((p) => file.startsWith(p))
 }

@@ -4,10 +4,11 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, RefreshCw, Workflow } from 'lucide-react'
+import { RefreshCw, Workflow } from 'lucide-react'
 
 import { fetchWechatAccounts, fetchWechatCapabilities } from '@ihui/api-client'
 import type { WechatAccountView, WechatBackendCapability } from '@ihui/types'

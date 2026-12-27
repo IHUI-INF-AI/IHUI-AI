@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { Button, Card } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { PERSONA_SCENES } from '@/components/marketing/home-capability-atlas'

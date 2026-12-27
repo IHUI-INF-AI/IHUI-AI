@@ -4,27 +4,14 @@
 
 'use client'
 
+import { Eye, AlertCircle } from '@/components/icons/lucide-safe'
 import { bizDaysAgoKey } from '@/lib/biz-day'
 import type { ComponentType } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
-import {
-  Eye,
-  Users,
-  BarChart3,
-  Activity,
-  MousePointerClick,
-  TrendingUp,
-  ArrowRight,
-  AlertCircle,
-  ShoppingBag,
-  KeyRound,
-  Coins,
-  MessageSquare,
-  ShieldCheck,
-} from 'lucide-react'
+import { Users, BarChart3, Activity, MousePointerClick, TrendingUp, ArrowRight, ShoppingBag, KeyRound, Coins, MessageSquare, ShieldCheck } from 'lucide-react'
 import { ADMIN_DASHBOARD_MODULE_SHORTCUTS } from '@/components/layout/admin-workspace-tabs-data'
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'

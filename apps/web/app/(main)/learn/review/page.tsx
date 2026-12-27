@@ -4,10 +4,11 @@
 
 'use client'
 
+import { Flame } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { CheckCircle2, Brain, Calendar, Flame, Gauge } from 'lucide-react'
+import { CheckCircle2, Brain, Calendar, Gauge } from 'lucide-react'
 import { Loading, Card, CardContent, Button, StatCard as UiStatCard } from '@ihui/ui-react'
 import { FeaturePageShell } from '@/components/layout'
 import { ErrorState } from '@/components/common/ErrorState'

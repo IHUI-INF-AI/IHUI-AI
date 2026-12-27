@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp } from './icons/lucide-safe'
 import * as React from 'react'
 import * as SelectPrimitive from '@radix-ui/react-select'
-import { Check, ChevronDown, ChevronUp } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { guardEscKeyDown, mergeEscStackRef, useEscStackId } from '../lib/use-esc-stack'
 import { cn } from '../lib/utils'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)

@@ -4,10 +4,11 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Building2, ChevronDown, ChevronRight, Users } from 'lucide-react'
+import { Building2, ChevronRight, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button, Loading, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'

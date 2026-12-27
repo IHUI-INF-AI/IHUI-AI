@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { SquareTerminal, Plus, ChevronDown, Monitor } from 'lucide-react'
+import { SquareTerminal, Plus, Monitor } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'

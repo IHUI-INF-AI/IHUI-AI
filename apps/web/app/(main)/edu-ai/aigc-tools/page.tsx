@@ -4,11 +4,12 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Wrench, ChevronRight, Sparkles, Users, ExternalLink } from 'lucide-react'
+import { Wrench, ChevronRight, Sparkles, Users } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Loading, Button, Card, CardContent, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'

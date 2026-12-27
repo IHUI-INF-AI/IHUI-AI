@@ -1,9 +1,10 @@
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowUpRight, BarChart3, Radar } from 'lucide-react'
+import { BarChart3, Radar } from 'lucide-react'
 import type { AiWorldLeaderboardSourceId } from '@ihui/types'
 import {
   hasModelAuthority,

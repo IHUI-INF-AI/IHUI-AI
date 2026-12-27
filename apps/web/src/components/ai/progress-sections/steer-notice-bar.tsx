@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import { Button } from '@ihui/ui-react'
 import * as React from 'react'
-import { ChevronDown, ChevronUp, Zap } from 'lucide-react'
+import { Zap } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { reorderSteerQueue, withdrawSteer } from '@ihui/api-client'
 import { INPUT_NOTICES_NAMESPACE } from '@ihui/shared/chat/input-notices'

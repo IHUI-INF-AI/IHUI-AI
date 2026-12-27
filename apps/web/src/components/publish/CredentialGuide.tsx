@@ -12,8 +12,9 @@
  * 接收 platformId + 受控表单值,纯展示组件(无副作用)
  */
 
+import { ExternalLink, ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { ExternalLink, ChevronDown, HelpCircle, KeyRound, ShieldCheck, Cookie } from 'lucide-react'
+import { HelpCircle, KeyRound, ShieldCheck, Cookie } from 'lucide-react'
 import { Badge, Collapsible, CollapsibleTrigger, CollapsibleContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import {

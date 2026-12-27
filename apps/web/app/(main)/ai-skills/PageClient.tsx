@@ -4,6 +4,7 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -11,15 +12,7 @@ import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { toast } from '@/components/common/Toaster'
-import {
-  Sparkles,
-  ExternalLink,
-  Code,
-  FileText,
-  ChevronRight,
-  Upload,
-  BarChart3,
-} from 'lucide-react'
+import { Sparkles, Code, FileText, ChevronRight, Upload, BarChart3 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { semanticIconName } from '@ihui/shared/icons'
 

@@ -4,10 +4,11 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Home, ArrowLeft, ExternalLink } from 'lucide-react'
+import { Home, ArrowLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { NotFound } from '@/components/common'

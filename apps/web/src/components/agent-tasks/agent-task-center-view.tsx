@@ -9,32 +9,11 @@
  * 容器状态/请求编排留在 agent-task-center.tsx，避免单文件超过项目 800 行守门。
  */
 
+import { ChevronDown, ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import {
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  Clock,
-  ExternalLink,
-  FileText,
-  Folder,
-  Info,
-  ListChecks,
-  MessageSquare,
-  PencilLine,
-  Plus,
-  RefreshCw,
-  Search,
-  Send,
-  ShieldCheck,
-  Sparkles,
-  Square,
-  Terminal,
-  Wrench,
-  XCircle,
-} from 'lucide-react'
+import { Check, CheckCircle2, Clock, FileText, Folder, Info, ListChecks, MessageSquare, PencilLine, Plus, RefreshCw, Search, Send, ShieldCheck, Sparkles, Square, Terminal, Wrench, XCircle } from 'lucide-react'
 
 import { Loading, Badge, Button, TapTarget, Input } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'

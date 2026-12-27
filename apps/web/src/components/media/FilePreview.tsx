@@ -4,19 +4,12 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
-import {
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Download,
-  ExternalLink,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, Download, ZoomIn, ZoomOut } from 'lucide-react'
 import {
   imageCounterView,
   imageTransferView,

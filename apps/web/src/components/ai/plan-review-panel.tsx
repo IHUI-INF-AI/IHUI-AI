@@ -4,19 +4,10 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  ClipboardList,
-  Check,
-  Pencil,
-  Play,
-  Flag,
-  Undo2,
-  RotateCcw,
-  FileEdit,
-  ExternalLink,
-} from 'lucide-react'
+import { ClipboardList, Check, Pencil, Play, Flag, Undo2, RotateCcw, FileEdit } from 'lucide-react'
 
 import { Button, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'

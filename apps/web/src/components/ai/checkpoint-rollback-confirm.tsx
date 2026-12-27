@@ -8,8 +8,9 @@
 // 打开时拉取 GET /api/checkpoints/{id}/impact,列出影响文件(路径 + 增/删徽章),
 // 支持展开单文件 diff(复用 DiffPreview);确认后才由父级执行恢复。
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { Check, ChevronDown, AlertTriangle } from 'lucide-react'
+import { Check, AlertTriangle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   Loading,

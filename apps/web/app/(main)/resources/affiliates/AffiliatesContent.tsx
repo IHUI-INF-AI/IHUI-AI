@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { ExternalLink, Wrench } from 'lucide-react'
+import { Wrench } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, Card } from '@ihui/ui-react'
 import { MARKETING_AFFILIATES } from '@ihui/shared/data/marketing'

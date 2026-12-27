@@ -9,6 +9,7 @@
  */
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { SaasBackBar } from '../BackBar'
 import * as React from 'react'
@@ -16,7 +17,7 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { Activity, Database, ExternalLink, Pause, Play, Server } from 'lucide-react'
+import { Activity, Database, Pause, Play, Server } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { CenteredText, Skeleton, AdminPageTitle } from '@/components/common'
 

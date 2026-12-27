@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { Clock, ExternalLink, FileQuestion, FileWarning, History, RefreshCw, X } from 'lucide-react'
+import { Clock, FileQuestion, FileWarning, History, RefreshCw, X } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { cn } from '@/lib/utils'

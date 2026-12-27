@@ -23,15 +23,9 @@
  * 用户登录后粘贴 Cookie,后端 import-cookies 解析校验入库。
  */
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import {
-  QrCode,
-  CheckCircle2,
-  XCircle,
-  ExternalLink,
-  RefreshCw,
-  Import as ImportIcon,
-} from 'lucide-react'
+import { QrCode, CheckCircle2, XCircle, RefreshCw, Import as ImportIcon } from 'lucide-react'
 
 import { useTranslations } from 'next-intl'
 

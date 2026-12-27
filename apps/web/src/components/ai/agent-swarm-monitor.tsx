@@ -4,9 +4,10 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { RefreshCw, AlertCircle, List, Network } from 'lucide-react'
+import { RefreshCw, List, Network } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'

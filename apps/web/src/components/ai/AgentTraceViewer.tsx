@@ -4,9 +4,10 @@
 
 'use client'
 
+import { AlertCircle, ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, CheckCircle2, ChevronDown, Clock, XCircle } from 'lucide-react'
+import { CheckCircle2, Clock, XCircle } from 'lucide-react'
 
 import { toolDisplayKey } from '@ihui/shared/chat'
 import { formatMs } from '@/lib/format'

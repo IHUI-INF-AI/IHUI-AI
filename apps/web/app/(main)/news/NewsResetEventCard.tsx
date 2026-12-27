@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { useLocale, useTranslations } from 'next-intl'
-import { ExternalLink, Quote } from 'lucide-react'
+import { Quote } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { NewsResetEvent, NewsResetPost } from '@ihui/shared/news'
 import { formatNewsDateTime } from './helpers'

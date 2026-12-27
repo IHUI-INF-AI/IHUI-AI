@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, FilePlus2, FileDiff, FileX2, FileText } from 'lucide-react'
+import { FilePlus2, FileDiff, FileX2, FileText } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { type StreamStatus } from '@/components/chat/stream/stream-ui'
 import { type ImagePreviewItem } from '@/components/media'

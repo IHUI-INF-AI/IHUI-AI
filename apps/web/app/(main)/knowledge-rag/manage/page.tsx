@@ -4,6 +4,7 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { createDateFormatter, makeDateFormatter } from '@/lib/date-format'
 
@@ -11,7 +12,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, Settings, AlertCircle } from 'lucide-react'
+import { ArrowLeft, Settings } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {

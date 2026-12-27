@@ -4,12 +4,13 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { formatDate } from '@/lib/date-utils'
 import * as React from 'react'
 import { bizDaysAgoKey as daysAgo } from '@/lib/biz-day'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { AlertCircle, BarChart3, MousePointerClick, RefreshCw, Users2 } from 'lucide-react'
+import { BarChart3, MousePointerClick, RefreshCw, Users2 } from 'lucide-react'
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
 import { AdminPageContainer } from '@/components/common'

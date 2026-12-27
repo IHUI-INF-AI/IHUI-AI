@@ -18,16 +18,10 @@
  * AGENTS.md §4:rounded-lg / 无分割线 / subtle 配色 / 禁渐变遮罩
  */
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
-import {
-  Upload,
-  Download,
-  FileText,
-  CheckCircle2,
-  AlertCircle,
-  FileDown,
-} from 'lucide-react'
+import { Upload, Download, FileText, CheckCircle2, FileDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   Loading,

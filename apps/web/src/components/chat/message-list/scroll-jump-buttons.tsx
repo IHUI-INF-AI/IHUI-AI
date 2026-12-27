@@ -4,7 +4,8 @@
 
 'use client'
 
-import { ChevronDown, ChevronUp } from 'lucide-react'
+
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { LaserHaloRing } from '@/components/chat/laser-halo-ring'

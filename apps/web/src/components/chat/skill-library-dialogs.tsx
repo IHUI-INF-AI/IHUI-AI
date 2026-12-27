@@ -4,10 +4,11 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { CATEGORY_ICON, SkillIcon } from './skill-library-meta'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, Pencil, Plus, X } from 'lucide-react'
+import { Pencil, Plus, X } from 'lucide-react'
 import { Button, CloseButton, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import {

@@ -14,13 +14,14 @@
  * 实时面订阅 `collab:invitation`(名单变)与 `collab:lock`(麦变)帧,invalidate 重取(拉取制)。
  * 缺省折叠:评论面板头部保持安静,管理面点开才挂查询与订阅。
  */
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loading, Button, TapTarget, NativeSelect } from '@ihui/ui-react'
-import { ChevronDown, ChevronRight, Mic, Users } from 'lucide-react'
+import { ChevronRight, Mic, Users } from 'lucide-react'
 import {
   subscribeUserBroadcast,
   listConversationCollaborators,

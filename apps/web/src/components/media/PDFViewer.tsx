@@ -4,20 +4,12 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  ChevronLeft,
-  ChevronRight,
-  ZoomIn,
-  ZoomOut,
-  AlertCircle,
-  Type,
-  MessageSquare,
-  Sparkles,
-} from 'lucide-react'
+import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Type, MessageSquare, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { loadPdfjs } from '@/lib/pdfjs'
 import { Tooltip } from '@/components/feedback'

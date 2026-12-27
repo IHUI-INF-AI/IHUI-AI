@@ -4,12 +4,13 @@
 
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { TYPE_STEPS } from '@ihui/design-tokens'
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { BarChart3, CheckCircle2, Clock, Zap, AlertTriangle, ArrowUpRight } from 'lucide-react'
+import { BarChart3, CheckCircle2, Clock, Zap, AlertTriangle } from 'lucide-react'
 import Link from 'next/link'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts'
 import { ChartTip } from '@/components/charts/ChartTip'

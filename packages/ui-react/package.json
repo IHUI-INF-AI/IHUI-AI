@@ -21,6 +21,11 @@
       "import": "./src/components/search-input.tsx",
       "default": "./src/components/search-input.tsx"
     },
+    "./icons/lucide-safe": {
+      "types": "./src/components/icons/lucide-safe.tsx",
+      "import": "./src/components/icons/lucide-safe.tsx",
+      "default": "./src/components/icons/lucide-safe.tsx"
+    },
     "./tooltip": {
       "types": "./src/components/tooltip.tsx",
       "import": "./src/components/tooltip.tsx",

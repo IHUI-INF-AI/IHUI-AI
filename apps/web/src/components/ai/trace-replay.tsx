@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { ChevronDown, ChevronRight, Pause, Play, RotateCcw, Route, SkipForward } from 'lucide-react'
+import { ChevronRight, Pause, Play, RotateCcw, Route, SkipForward } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { describeToolCall } from '@ihui/shared/chat'

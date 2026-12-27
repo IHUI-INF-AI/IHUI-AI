@@ -8,11 +8,12 @@
  * 单条抖音作品卡 — 封面/标题/互动数 + 展开官方文本。
  * 官方文本按需拉取(video.text 一次一条),不在列表阶段批量打接口。
  */
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { FileText, Copy, ExternalLink, BookMarked } from 'lucide-react'
+import { FileText, Copy, BookMarked } from 'lucide-react'
 import { Loading } from '@ihui/ui-react'
 
 import { apiOrThrow } from '@/lib/api'

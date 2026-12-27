@@ -4,11 +4,12 @@
 
 'use client'
 // 2026-09-10 0-6 组件拆分:Debug Console 从 debug-panel.tsx 抽出(自订阅 consoleLogs,自持折叠态)
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useDebugStore, type ConsoleLog } from '@/stores/debug'
 import { cn } from '@/lib/utils'
-import { ChevronRight, ChevronDown, Terminal } from 'lucide-react'
+import { ChevronRight, Terminal } from 'lucide-react'
 import { TapTarget } from '@ihui/ui-react'
 
 /** Debug Console:可折叠,按 level 着色渲染日志行 */

@@ -4,12 +4,13 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { rnRadius } from '@ihui/design-tokens'
 import { NativeSelect } from '@ihui/ui-react'
 
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { ChevronRight, ChevronDown } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import type { CssGroup, CssProperty, TranslationFn } from './design-types'
 import { normalizeColorHex, extractNumber } from './design-utils'
 

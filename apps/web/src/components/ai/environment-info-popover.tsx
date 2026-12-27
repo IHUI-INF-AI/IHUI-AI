@@ -4,22 +4,9 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronDown,
-  ChevronUp,
-  CircleArrowOutUpRight,
-  FileDiff,
-  GitBranch,
-  GitCommit,
-  Monitor,
-  Plus,
-  RefreshCw,
-  Server,
-  Settings2,
-} from 'lucide-react'
+import { ArrowDown, ArrowUp, CircleArrowOutUpRight, FileDiff, GitBranch, GitCommit, Monitor, Plus, RefreshCw, Server, Settings2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { truncateText } from '@ihui/shared/utils/truncate'
 import { cn } from '@/lib/utils'

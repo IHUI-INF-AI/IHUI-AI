@@ -4,9 +4,10 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Eye, KeyRound, Shield, Ban, RotateCcw, ShieldCheck, GripVertical } from 'lucide-react'
+import { KeyRound, Shield, Ban, RotateCcw, ShieldCheck, GripVertical } from 'lucide-react'
 import {
   DndContext,
   closestCenter,

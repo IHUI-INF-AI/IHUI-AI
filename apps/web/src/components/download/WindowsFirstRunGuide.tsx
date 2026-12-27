@@ -4,16 +4,8 @@
 
 'use client'
 
-import {
-  BadgeCheck,
-  Check,
-  ChevronDown,
-  Clock3,
-  Info,
-  LockKeyhole,
-  MousePointerClick,
-  ShieldAlert,
-} from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
+import { BadgeCheck, Check, Clock3, Info, LockKeyhole, MousePointerClick, ShieldAlert } from 'lucide-react'
 
 /**
  * Windows 首次运行引导(2026-11-25)。

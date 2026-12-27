@@ -4,9 +4,10 @@
 
 'use client'
 
+import { Flame } from '@/components/icons/lucide-safe'
 import { useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Flame, Sparkles, TrendingUp } from 'lucide-react'
+import { Sparkles, TrendingUp } from 'lucide-react'
 import type { NewsHotMeta, NewsHotTopic } from '@ihui/shared/news'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'

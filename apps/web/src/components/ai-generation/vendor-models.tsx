@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
-import { ChevronDown } from 'lucide-react'
+
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 

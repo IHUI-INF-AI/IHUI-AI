@@ -9,11 +9,12 @@
  * 一次维护指令 / MCP 服务器 / 技能，应用时按 Claude Code、Codex、Gemini CLI、OpenCode、
  * Qwen Code 各自的原生格式写入；撤销只删除 Library 自己写入的受管块与登记条目。
  */
+import { Eye } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Eye, Library, Play, RefreshCw, Undo2 } from 'lucide-react'
+import { Library, Play, RefreshCw, Undo2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'

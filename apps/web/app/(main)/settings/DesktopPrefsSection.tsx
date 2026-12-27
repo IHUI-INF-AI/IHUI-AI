@@ -4,10 +4,11 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { Eye, MousePointerClick, BadgeCheck, Rocket, SquareX, MonitorPlay } from 'lucide-react'
+import { MousePointerClick, BadgeCheck, Rocket, SquareX, MonitorPlay } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import type { LucideIcon } from 'lucide-react'
 import { Button, Switch } from '@ihui/ui-react'

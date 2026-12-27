@@ -4,22 +4,12 @@
 
 'use client'
 
+import { Link as LinkIcon, ChevronDown } from '@/components/icons/lucide-safe'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import {
-  FileText,
-  Link as LinkIcon,
-  Type,
-  ImageIcon,
-  Film,
-  ChevronDown,
-  X,
-  TriangleAlert,
-  RotateCw,
-  Pencil,
-} from 'lucide-react'
+import { FileText, Type, ImageIcon, Film, X, TriangleAlert, RotateCw, Pencil } from 'lucide-react'
 
 import { Loading, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'

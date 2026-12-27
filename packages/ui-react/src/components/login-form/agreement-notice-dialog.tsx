@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ArrowUpRight } from '../icons/lucide-safe'
 import * as React from 'react'
-import { Shield, FileText, Lock, ArrowUpRight, CornerDownLeft } from 'lucide-react'
+import { Shield, FileText, Lock, CornerDownLeft } from 'lucide-react'
 
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../dialog'
 import { Button } from '../button'

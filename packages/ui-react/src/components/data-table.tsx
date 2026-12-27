@@ -4,6 +4,7 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp } from './icons/lucide-safe'
 import * as React from 'react'
 import {
   flexRender,
@@ -19,14 +20,7 @@ import {
   type Row,
   type SortingState,
 } from '@tanstack/react-table'
-import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsUpDown,
-  ChevronUp,
-  Inbox,
-} from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronsUpDown, Inbox } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { Button } from './button'
 import { SearchInput } from './search-input'

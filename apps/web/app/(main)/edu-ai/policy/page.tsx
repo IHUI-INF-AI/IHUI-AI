@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { useLocale, useTranslations } from 'next-intl'
-import { Building2, CalendarDays, ExternalLink, Landmark, ScrollText, Users } from 'lucide-react'
+import { Building2, CalendarDays, Landmark, ScrollText, Users } from 'lucide-react'
 
 import { formatWithDateFormatterOrRaw, createDateFormatter } from '@/lib/date-format'
 import { Badge, Card, CardContent } from '@ihui/ui-react'

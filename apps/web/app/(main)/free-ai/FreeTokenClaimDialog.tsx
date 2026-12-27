@@ -18,17 +18,10 @@
  * 3. 关掉面板不等于取消任务：窗口还在跑，文案要说清楚，别让人以为点了 X 就停了。
  */
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ExternalLink,
-  Info,
-  LogIn,
-  ShieldQuestion,
-  X,
-} from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Info, LogIn, ShieldQuestion, X } from 'lucide-react'
 
 import {
   getFreeTokenAgentClaimRun,

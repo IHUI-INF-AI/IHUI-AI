@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { CSV_PREVIEW_MAX_ROWS } from '@/lib/csv-preview'

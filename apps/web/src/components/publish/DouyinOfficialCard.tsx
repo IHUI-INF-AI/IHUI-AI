@@ -12,9 +12,10 @@
  * 未授权不画 0，直接给去作品库扫码的入口。
  */
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowUpRight, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 
 import { Loading, Card, CardContent } from '@ihui/ui-react'
 

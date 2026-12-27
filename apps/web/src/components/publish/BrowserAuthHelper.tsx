@@ -11,9 +11,10 @@
  * AGENTS.md §4:无 rounded-full / 无渐变遮罩 / 无分割线 / 中文字体垂直对齐
  */
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Globe, Keyboard, Cookie, ClipboardPaste, AlertTriangle, ExternalLink } from 'lucide-react'
+import { Globe, Keyboard, Cookie, ClipboardPaste, AlertTriangle } from 'lucide-react'
 
 interface CookieFieldHint {
   readonly name: string

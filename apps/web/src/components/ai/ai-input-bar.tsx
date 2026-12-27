@@ -17,6 +17,7 @@
  * 与 chat 契约层「平台能力走注入」的口径一致。
  */
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import {
   DropdownMenu,
@@ -25,7 +26,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
-import { Camera, Check, ChevronDown, ImagePlus, Send, Sparkles, X } from 'lucide-react'
+import { Camera, Check, ImagePlus, Send, Sparkles, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Loading, Button, InputShell, Textarea } from '@ihui/ui-react'

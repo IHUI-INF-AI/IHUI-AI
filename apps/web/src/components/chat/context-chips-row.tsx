@@ -18,9 +18,10 @@
 // mention-chip-* / unified-paste-reference-preview / input-queue / input-queue-item-N /
 // input-queue-remove-N,引用卡与工具卡内部自带的 testid 亦原样不动。
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, ChevronUp, ListTodo, MessageCircle, Monitor, Undo2, X } from 'lucide-react'
+import { ListTodo, MessageCircle, Monitor, Undo2, X } from 'lucide-react'
 
 import type { ReferenceItem } from '@/hooks/use-message-references'
 import type { MentionSelection } from '@ihui/shared/chat/mention-engine'

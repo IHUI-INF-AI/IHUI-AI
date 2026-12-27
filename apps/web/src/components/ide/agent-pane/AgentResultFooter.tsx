@@ -4,12 +4,13 @@
 
 'use client'
 // 2026-09-09 0-6 组件拆分:底部结果 + 控制区从 agent-pane.tsx 抽出
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { AlertCircle, Square, HelpCircle, Pause, Play } from 'lucide-react'
+import { Square, HelpCircle, Pause, Play } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { cn } from '@/lib/utils'

@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import Link from 'next/link'
-import { ExternalLink } from 'lucide-react'
+
 import { useTranslations } from 'next-intl'
 
 import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'

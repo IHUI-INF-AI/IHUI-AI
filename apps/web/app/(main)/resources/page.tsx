@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { selectClassNarrow } from '@/lib/form-styles'
 
@@ -14,7 +15,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { BookOpen, FileText, Eye, Download, Plus, Wrench } from 'lucide-react'
+import { BookOpen, FileText, Download, Plus, Wrench } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { FeaturePageShell } from '@/components/layout'

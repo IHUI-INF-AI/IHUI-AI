@@ -21,6 +21,7 @@
  * - 右键菜单:Back/Forward/Reload/Copy URL/Open External(对齐 Chrome 右键菜单)
  */
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loading, Button, Textarea } from '@ihui/ui-react'
@@ -28,15 +29,7 @@ import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { clientToBrowserDeviceCoords } from '@/lib/browser-canvas-coords'
-import {
-  ArrowLeft,
-  ArrowRight,
-  RotateCw,
-  Copy,
-  ExternalLink,
-  MousePointerClick,
-  PictureInPicture2,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, RotateCw, Copy, MousePointerClick, PictureInPicture2 } from 'lucide-react'
 
 import { AnnotationStylePanel, type PickedVisualElement } from './annotation-style-panel'
 

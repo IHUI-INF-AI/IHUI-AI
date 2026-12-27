@@ -4,9 +4,10 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { Eye, Heart, MessageSquare } from 'lucide-react'
+import { Heart, MessageSquare } from 'lucide-react'
 import { Loading, Card, CardContent } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Empty } from '@/components/common'

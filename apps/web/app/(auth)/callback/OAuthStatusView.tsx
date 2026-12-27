@@ -4,16 +4,10 @@
 
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import Link from 'next/link'
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  ShieldCheck,
-  Sparkles,
-  XCircle,
-} from 'lucide-react'
+import { ArrowRight, Check, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Loading, Button } from '@ihui/ui-react'
 

@@ -14,20 +14,12 @@
  */
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { SaasBackBar } from '../BackBar'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import {
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Lock,
-  RefreshCw,
-  ShieldCheck,
-  XCircle,
-} from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, Lock, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatCard as UiStatCard } from '@ihui/ui-react'
 import { CenteredText, Skeleton } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'

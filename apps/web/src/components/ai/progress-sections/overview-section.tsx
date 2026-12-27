@@ -4,8 +4,9 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { Activity, AlertCircle, Circle, Clipboard, Check } from 'lucide-react'
+import { Activity, Circle, Clipboard, Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'

@@ -4,22 +4,13 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { EDU_VIDEO_COMPOSE_STEPS, type EduVideoComposeStep } from '@ihui/types'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { extractUrlsFromResult as extractUrls } from '@ihui/shared/utils/extract-urls'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  ChevronDown,
-  ChevronRight,
-  Clapperboard,
-  Clock,
-  FileText,
-  Film,
-  Images,
-  RefreshCw,
-  Subtitles,
-} from 'lucide-react'
+import { ChevronRight, Clapperboard, Clock, FileText, Film, Images, RefreshCw, Subtitles } from 'lucide-react'
 
 import { apiOrThrow, type ApiFailure } from '@/lib/api'
 import { cn } from '@/lib/utils'

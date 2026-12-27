@@ -4,9 +4,10 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Bug, Code2, DraftingCompass, Eye, LayoutGrid, List, Search, Users } from 'lucide-react'
+import { Bug, Code2, DraftingCompass, LayoutGrid, List, Search, Users } from 'lucide-react'
 import { humanizeToolText } from '@ihui/shared/chat'
 import {
   isSubagentTerminalStatus,

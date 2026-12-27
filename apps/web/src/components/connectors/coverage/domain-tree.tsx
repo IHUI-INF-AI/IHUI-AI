@@ -6,8 +6,9 @@
  * 按业务域折叠的目录分组:域名 + 条数 + 状态聚合徽章,展开后逐条列出 API。
  * 分域探测 / 按域接入入口挂在分组头部。
  */
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { ChevronDown, ChevronRight, Plug, Radar } from 'lucide-react'
+import { ChevronRight, Plug, Radar } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Badge } from '@/components/data'

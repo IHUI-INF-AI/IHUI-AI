@@ -4,17 +4,10 @@
 
 'use client'
 
+import { Minimize2 } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  ChevronsDownUp,
-  ChevronsUpDown,
-  HelpCircle,
-  Minimize2,
-  Pin,
-  PinOff,
-  Timer,
-} from 'lucide-react'
+import { ChevronsDownUp, ChevronsUpDown, HelpCircle, Pin, PinOff, Timer } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { PlanStep } from '@/hooks/use-agent-progress'

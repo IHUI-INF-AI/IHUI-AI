@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { resolveAiWorldCover } from '@ihui/shared/constants'
 import Image from 'next/image'
@@ -11,7 +12,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Eye, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'

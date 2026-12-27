@@ -4,12 +4,13 @@
 
 'use client'
 
+import { ArrowUpDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Users, Plus, ArrowUpDown } from 'lucide-react'
+import { Users, Plus } from 'lucide-react'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { CenteredText, PageShell } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Image from 'next/image'
@@ -11,7 +12,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { Radio, PlayCircle, Calendar, ExternalLink } from 'lucide-react'
+import { Radio, PlayCircle, Calendar } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {

@@ -1,5 +1,6 @@
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { Empty, toast } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
@@ -10,7 +11,7 @@ import { useTranslations } from 'next-intl'
 
 import * as React from 'react'
 import dynamic from 'next/dynamic'
-import { Plus, RefreshCw, Sparkles, AlertCircle, GitBranch, Activity } from 'lucide-react'
+import { Plus, RefreshCw, Sparkles, GitBranch, Activity } from 'lucide-react'
 import {
   Loading,
   Button,

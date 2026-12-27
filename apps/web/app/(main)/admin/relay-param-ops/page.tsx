@@ -4,6 +4,7 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -12,7 +13,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
-import { Plus, Save, AlertCircle, RefreshCw, Play, Pencil } from 'lucide-react'
+import { Plus, Save, RefreshCw, Play, Pencil } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
   Loading,

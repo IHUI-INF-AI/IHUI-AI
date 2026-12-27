@@ -4,13 +4,14 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, AlertCircle, GitCompare, FileText, Activity } from 'lucide-react'
+import { ArrowLeft, GitCompare, FileText, Activity } from 'lucide-react'
 import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
 import { formatZhDateTimeOrRaw as formatDate } from '@/lib/format'

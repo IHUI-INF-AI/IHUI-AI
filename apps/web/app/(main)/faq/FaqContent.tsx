@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import Link from 'next/link'
-import { HelpCircle, ChevronDown, MessageCircle, Sparkles, BookOpen } from 'lucide-react'
+import { HelpCircle, MessageCircle, Sparkles, BookOpen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'

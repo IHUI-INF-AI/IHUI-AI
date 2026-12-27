@@ -4,6 +4,7 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -27,7 +28,7 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 
-import { ChevronDown } from 'lucide-react'
+
 
 import type { CompactionDemoResult, CompactionStrategy } from './types'
 import { AiAlert } from '@/components/ai/ai-assist'

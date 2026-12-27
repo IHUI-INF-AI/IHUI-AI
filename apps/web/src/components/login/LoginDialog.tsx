@@ -4,12 +4,13 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 
 import { Button, Dialog, DialogContent, DialogTitle, DialogDescription } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
-import { ExternalLink } from 'lucide-react'
+
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/components/common/Toaster'

@@ -4,10 +4,11 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertCircle } from 'lucide-react'
+
 import { Loading } from '@ihui/ui-react'
 import { PDFViewer } from './PDFViewer'
 import { fetchRaw } from '@/lib/api'

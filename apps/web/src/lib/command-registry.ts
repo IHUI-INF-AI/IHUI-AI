@@ -4,41 +4,9 @@
 
 'use client'
 
+import { Minimize2 } from '@/components/icons/lucide-safe'
 import type { LucideIcon } from 'lucide-react'
-import {
-  Search,
-  MessageSquare,
-  Sparkles,
-  Globe,
-  User,
-  Settings,
-  FileText,
-  Terminal,
-  Code2,
-  GitCompare,
-  Bot,
-  BookOpen,
-  Plug,
-  Store,
-  Library,
-  Boxes,
-  ListPlus,
-  Navigation,
-  Cpu,
-  FileDiff,
-  Info,
-  Minimize2,
-  Clock,
-  Image as ImageIcon,
-  ListChecks,
-  ShieldCheck,
-  UserPlus,
-  Coins,
-  HeartPulse,
-  FolderOpen,
-  FolderGit2,
-  Users,
-} from 'lucide-react'
+import { Search, MessageSquare, Sparkles, Globe, User, Settings, FileText, Terminal, Code2, GitCompare, Bot, BookOpen, Plug, Store, Library, Boxes, ListPlus, Navigation, Cpu, FileDiff, Info, Clock, Image as ImageIcon, ListChecks, ShieldCheck, UserPlus, Coins, HeartPulse, FolderOpen, FolderGit2, Users } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import type { IDETabType } from '@ihui/types'
 

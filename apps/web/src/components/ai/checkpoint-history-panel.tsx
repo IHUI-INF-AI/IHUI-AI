@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { History, ChevronDown, RotateCcw } from 'lucide-react'
+import { History, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Button, TapTarget } from '@ihui/ui-react'

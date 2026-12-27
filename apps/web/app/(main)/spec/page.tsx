@@ -4,12 +4,13 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { Plus, FileText, AlertCircle, Layers } from 'lucide-react'
+import { Plus, FileText, Layers } from 'lucide-react'
 import { formatZhDateTimeOrRaw as formatDate } from '@/lib/format'
 import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import {

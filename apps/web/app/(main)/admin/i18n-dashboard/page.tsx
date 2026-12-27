@@ -4,12 +4,13 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Globe, AlertCircle, Clock, ArrowRight } from 'lucide-react'
+import { Globe, Clock, ArrowRight } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'

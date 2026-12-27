@@ -12,9 +12,10 @@
  * AGENTS.md §4:rounded-md(禁 rounded-full)/ 无分割线 / 无渐变遮罩
  */
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+
 import { Badge, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatScheduledDistance } from './schedule-helpers'

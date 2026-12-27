@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState, type CSSProperties } from 'react'
 import dynamic from 'next/dynamic'
@@ -11,14 +12,7 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  ArrowLeft,
-  ChevronRight,
-  Eye,
-  Heart,
-  MessageSquare,
-  Newspaper,
-} from 'lucide-react'
+import { ArrowLeft, ChevronRight, Heart, MessageSquare, Newspaper } from 'lucide-react'
 
 import { getNewsById } from '@ihui/api-client'
 import { useNewsFavorites } from '@ihui/shared/hooks/use-news-favorites'

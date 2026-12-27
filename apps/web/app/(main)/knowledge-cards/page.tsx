@@ -13,11 +13,12 @@
  *   另有关键词检索(命中含 content,按 useCount 降序)
  */
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { Bookmark, Check, Eye, Pencil, Plus, RefreshCw, Search } from 'lucide-react'
+import { Bookmark, Check, Pencil, Plus, RefreshCw, Search } from 'lucide-react'
 import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'

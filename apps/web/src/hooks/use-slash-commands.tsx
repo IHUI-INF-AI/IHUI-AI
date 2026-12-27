@@ -4,25 +4,10 @@
 
 'use client'
 
+import { Minimize2 } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  Cpu,
-  FileDiff,
-  GitBranch,
-  Info,
-  MessageCircle,
-  Minimize2,
-  Plug,
-  Repeat,
-  Search,
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  Target,
-  Trophy,
-} from 'lucide-react'
+import { Cpu, FileDiff, GitBranch, Info, MessageCircle, Plug, Repeat, Search, Shield, ShieldAlert, ShieldCheck, Sparkles, Target, Trophy } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import type { AiSkillMeta } from '@ihui/api-client/endpoints/ai-skills'

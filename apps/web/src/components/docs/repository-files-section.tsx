@@ -4,11 +4,12 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Eye, FileText } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { formatDateOnly } from '@/lib/date-utils'

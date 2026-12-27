@@ -24,9 +24,10 @@
 // D120 只补一侧造成的那次漂移(iteration_extension 在聚合条出中文、单条条回落)即此型。
 // 未知 kind 仍回落后端 collapsed 兜底。
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, Layers } from 'lucide-react'
+import { Layers } from 'lucide-react'
 
 import { injectionKindKey } from '@ihui/shared'
 

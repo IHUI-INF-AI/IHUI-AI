@@ -15,19 +15,12 @@
  * 视图零件拆到 agent-task-center-view.tsx；本文件只保留状态、请求编排与布局。
  */
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import {
-  AlertCircle,
-  ArrowRight,
-  Plus,
-  RefreshCw,
-  ShieldCheck,
-  Sparkles,
-  Wrench,
-} from 'lucide-react'
+import { ArrowRight, Plus, RefreshCw, ShieldCheck, Sparkles, Wrench } from 'lucide-react'
 
 import {
   Loading,

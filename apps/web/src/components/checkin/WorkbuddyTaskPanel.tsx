@@ -4,10 +4,11 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import dynamic from 'next/dynamic'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, ListChecks } from 'lucide-react'
+import { ListChecks } from 'lucide-react'
 
 import type { TaskPanelAccount } from './WorkbuddyTaskExpanded'
 

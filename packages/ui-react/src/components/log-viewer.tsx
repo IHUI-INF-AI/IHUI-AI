@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ChevronDown } from './icons/lucide-safe'
 import * as React from 'react'
-import { ChevronDown } from 'lucide-react'
+
 import { semanticIconComponent } from '../lib/generated/semantic-icons'
 import { cn } from '../lib/utils'
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from './collapsible'

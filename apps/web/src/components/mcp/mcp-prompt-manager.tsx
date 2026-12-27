@@ -4,12 +4,13 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Eye, Play } from 'lucide-react'
+import { Play } from 'lucide-react'
 import { toast } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 

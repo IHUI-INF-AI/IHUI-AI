@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { ChevronDown, Hammer, ListTodo } from 'lucide-react'
+import { Hammer, ListTodo } from 'lucide-react'
 import {
   COMPOSER_MENU_ROW_CHEVRON_CLASS,
   COMPOSER_MENU_ROW_CLASS,

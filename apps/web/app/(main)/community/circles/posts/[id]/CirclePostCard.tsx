@@ -4,8 +4,9 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { useLocale, useTranslations } from 'next-intl'
-import { Eye, Heart, MessageSquare, ThumbsUp } from 'lucide-react'
+import { Heart, MessageSquare, ThumbsUp } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { formatCommunityDate } from '../../../_shared/format'
 import { CommunityCover } from '../../../_shared/ui'

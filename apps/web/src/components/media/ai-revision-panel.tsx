@@ -4,21 +4,11 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
-import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Columns2,
-  Copy,
-  Download,
-  RotateCcw,
-  Rows2,
-  Save,
-  X,
-} from 'lucide-react'
+import { Check, Columns2, Copy, Download, RotateCcw, Rows2, Save, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'

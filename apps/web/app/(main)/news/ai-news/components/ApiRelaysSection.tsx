@@ -4,20 +4,11 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import {
-  ExternalLink,
-  Zap,
-  Building2,
-  User,
-  AlertTriangle,
-  Lightbulb,
-  ArrowUp,
-  ArrowDown,
-  Gauge,
-} from 'lucide-react'
+import { Zap, Building2, User, AlertTriangle, Lightbulb, ArrowUp, ArrowDown, Gauge } from 'lucide-react'
 import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { COMPANY_RELAYS, PERSONAL_RELAY_NOTE } from './api-relays'

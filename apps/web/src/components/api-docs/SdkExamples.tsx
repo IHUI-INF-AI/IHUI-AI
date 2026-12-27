@@ -4,10 +4,11 @@
 
 'use client'
 
+import { Eye, EyeOff } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Code2, Copy, Check, Eye, EyeOff } from 'lucide-react'
+import { Code2, Copy, Check } from 'lucide-react'
 import { toast } from '@/components/common'
 
 import { fetchApi } from '@/lib/api'

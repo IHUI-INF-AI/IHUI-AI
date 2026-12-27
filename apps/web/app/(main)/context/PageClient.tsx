@@ -4,6 +4,7 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
@@ -11,7 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { AlertCircle, ArrowRight, RotateCw } from 'lucide-react'
+import { ArrowRight, RotateCw } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchSources, fetchVisualization, updateSources } from '@/lib/context-api'

@@ -16,25 +16,10 @@
  * 3. 活动结束的条目保留在列表里打「已结束」，不偷偷消失（用户会以为自己记错）。
  */
 
+import { ChevronDown, ExternalLink } from '@/components/icons/lucide-safe'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  BadgeCheck,
-  Bot,
-  CalendarClock,
-  ChevronDown,
-  Download,
-  ExternalLink,
-  Gauge,
-  Gift,
-  LogIn,
-  RefreshCw,
-  RotateCcw,
-  Send,
-  ShieldAlert,
-  Sparkles,
-  Undo2,
-} from 'lucide-react'
+import { BadgeCheck, Bot, CalendarClock, Download, Gauge, Gift, LogIn, RefreshCw, RotateCcw, Send, ShieldAlert, Sparkles, Undo2 } from 'lucide-react'
 
 import {
   claimFreeTokenOffer,

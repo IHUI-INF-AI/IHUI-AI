@@ -13,8 +13,8 @@
  * 模型与流式态取自 useChat()(同 Provider 寻址),本件只负责把它们递给环。
  */
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Minimize2 } from 'lucide-react'
-import { Maximize2 } from '@/components/icons/lucide-safe'
+import { ArrowLeft } from 'lucide-react'
+import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 
 import { ContextUsageRing } from '@/components/ai/context-usage-ring'
 import { useChat } from '@/hooks/use-chat'

@@ -4,19 +4,9 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Clipboard,
-  Copy,
-  FileText,
-  MessageSquareWarning,
-  RefreshCw,
-  Search,
-  Trash2,
-} from 'lucide-react'
+import { Check, Clipboard, Copy, FileText, MessageSquareWarning, RefreshCw, Search, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, CloseButton, ShareGlyph, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'

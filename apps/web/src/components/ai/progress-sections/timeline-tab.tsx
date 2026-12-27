@@ -4,17 +4,9 @@
 
 'use client'
 
+import { ListTree } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import {
-  MessageSquare,
-  ListTree,
-  Download,
-  Check,
-  Inbox,
-  FilterX,
-  TriangleAlert,
-  Clock,
-} from 'lucide-react'
+import { MessageSquare, Download, Check, Inbox, FilterX, TriangleAlert, Clock } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { useTranslations } from 'next-intl'

@@ -4,10 +4,11 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { UserPlus, UserMinus, AlertCircle, MessageCircle } from 'lucide-react'
+import { UserPlus, UserMinus, MessageCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'

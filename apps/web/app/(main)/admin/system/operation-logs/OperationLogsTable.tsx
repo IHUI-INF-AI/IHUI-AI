@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Eye } from 'lucide-react'
+
+import { Eye } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'

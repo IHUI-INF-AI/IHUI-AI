@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, ArrowUpRight } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 import { listBrowserCheckpointAttention, type BrowserCheckpointAttention } from '@ihui/api-client'
 
 import { isTauri } from '@/lib/tauri-bridge'

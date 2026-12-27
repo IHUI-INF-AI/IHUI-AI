@@ -4,11 +4,12 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Eye, Users } from 'lucide-react'
+import { Users } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'

@@ -4,11 +4,12 @@
 
 'use client'
 
+import { AlertCircle, Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { bizDaysAgoKey as daysAgo } from '@/lib/biz-day'
 import { useQuery } from '@tanstack/react-query'
-import { AlertCircle, Eye, MapPin, RefreshCw, Search, Users } from 'lucide-react'
+import { MapPin, RefreshCw, Search, Users } from 'lucide-react'
 import { eduApi, buildQs } from '@/lib/edu'
 import { CHART_ORANGE } from '@ihui/design-tokens'
 import { StatCard } from '@/components/data'

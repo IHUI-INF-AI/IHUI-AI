@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowUpRight, Info } from 'lucide-react'
-import { ExternalLink } from '@/components/icons/lucide-safe'
+import { Info } from 'lucide-react'
+import { ExternalLink, ArrowUpRight } from '@/components/icons/lucide-safe'
 import {
   Button,
   Dialog,

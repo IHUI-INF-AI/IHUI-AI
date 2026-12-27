@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Copy, Download, FileText, FileCode, Eye, Loader2, Pencil } from 'lucide-react'
+import { Eye } from '@/components/icons/lucide-safe'
+import { Copy, Download, FileText, FileCode, Loader2, Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { formatDate } from '@/lib/date-utils'

@@ -11,52 +11,8 @@ import { WorkPanel, WebViewFrame, TapTarget, Button, Input, InputShell } from '@
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useLocale, useTranslations } from 'next-intl'
-import {
-  PictureInPicture2,
-  Plus,
-  X,
-  ChevronUp,
-  ChevronDown,
-  Download,
-  Printer,
-  ShieldCheck,
-  FolderOpen,
-  FileText,
-  Pause,
-  Play,
-  Activity,
-  Settings,
-  BookOpen,
-  Camera,
-  FileImage,
-  ImagePlus,
-  MessageSquareText,
-  Save,
-  KeyRound,
-  Upload,
-  Volume2,
-  VolumeX,
-  Pin,
-  PinOff,
-  Copy,
-  RotateCcw,
-  RotateCw,
-  Code2,
-  Globe,
-  Languages,
-  Smartphone,
-  Monitor,
-  Search,
-  QrCode,
-  RefreshCw,
-  Link2,
-  ImageIcon,
-  TextSelect,
-  Layers,
-  History,
-  Puzzle,
-} from 'lucide-react'
-import { Maximize2, Minimize2, ExternalLink } from '@/components/icons/lucide-safe'
+import { PictureInPicture2, Plus, X, Download, Printer, ShieldCheck, FolderOpen, FileText, Pause, Play, Activity, Settings, BookOpen, Camera, FileImage, ImagePlus, MessageSquareText, Save, KeyRound, Upload, Volume2, VolumeX, Pin, PinOff, Copy, RotateCcw, RotateCw, Code2, Globe, Languages, Smartphone, Monitor, Search, QrCode, RefreshCw, Link2, ImageIcon, TextSelect, Layers, History, Puzzle } from 'lucide-react'
+import { Maximize2, Minimize2, ExternalLink, ChevronUp, ChevronDown } from '@/components/icons/lucide-safe'
 import { toast } from '@/components/common/Toaster'
 import {
   collectDockOccluders,

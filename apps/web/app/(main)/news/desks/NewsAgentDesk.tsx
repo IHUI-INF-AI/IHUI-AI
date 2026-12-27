@@ -3,9 +3,10 @@
 
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Bot, Braces, Rss, Server, ShieldCheck } from 'lucide-react'
+import { Bot, Braces, Rss, Server, ShieldCheck } from 'lucide-react'
 import { useNewsFeeds } from '@ihui/shared/hooks/use-news-feeds'
 import {
   NEWS_AGENT_API_VERSION,

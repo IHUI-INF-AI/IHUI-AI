@@ -4,6 +4,7 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import {
   eduTermListQueryOptions,
   eduClassListQueryOptions,
@@ -12,21 +13,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  Plus,
-  School,
-  Users,
-  ArrowUp,
-  ArrowDown,
-  Minus,
-  TrendingUp,
-  Download,
-  Camera,
-  AlertCircle,
-  BarChart3,
-  BookOpen,
-  Trophy,
-} from 'lucide-react'
+import { Plus, School, Users, ArrowUp, ArrowDown, Minus, TrendingUp, Download, Camera, BarChart3, BookOpen, Trophy } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts'
 import { ChartTip } from '@/components/charts/ChartTip'
 import Link from 'next/link'

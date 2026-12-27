@@ -4,8 +4,9 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { useEffect } from 'react'
-import { AlertCircle, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { rnRadius } from '@ihui/design-tokens'
 
 /**

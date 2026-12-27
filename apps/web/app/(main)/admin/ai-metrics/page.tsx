@@ -4,11 +4,12 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations, useLocale } from 'next-intl'
-import { Activity, Database, Crown, AlertCircle, RefreshCw, Code2 } from 'lucide-react'
+import { Activity, Database, Crown, RefreshCw, Code2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { getFimMetricsSummary } from '@ihui/api-client'

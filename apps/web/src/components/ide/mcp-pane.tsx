@@ -11,6 +11,7 @@
  * 布局:左侧 5 个垂直分类 tab + 右侧(列表 + 详情/调用 + 结果区)。
  * 数据懒加载:切换 tab 时加载对应列表,刷新按钮强制重载当前 tab。
  */
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { unwrapApiResult } from '@/lib/api-result'
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
@@ -19,16 +20,7 @@ import { cn } from '@/lib/utils'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { Tooltip } from '@/components/feedback'
-import {
-  Wrench,
-  Database,
-  MessageSquare,
-  Terminal as TerminalIcon,
-  RefreshCw,
-  Copy,
-  Play,
-  AlertCircle,
-} from 'lucide-react'
+import { Wrench, Database, MessageSquare, Terminal as TerminalIcon, RefreshCw, Copy, Play } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { Loading, TapTarget, Button, Input } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'

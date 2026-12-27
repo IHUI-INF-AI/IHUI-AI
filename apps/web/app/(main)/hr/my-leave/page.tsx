@@ -9,11 +9,12 @@
  * 客户端传别人的 id 也无效。列表只返回本人请假单,审批仍在 admin/hr-attendance。
  */
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { CalendarDays, ChevronDown, Send } from 'lucide-react'
+import { CalendarDays, Send } from 'lucide-react'
 
 import { Loading, Card, CardContent, Button, Textarea, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'

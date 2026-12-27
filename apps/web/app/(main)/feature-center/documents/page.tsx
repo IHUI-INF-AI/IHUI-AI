@@ -4,10 +4,11 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
-import { FileText, Eye, FileType2, Clock, List, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { FileText, FileType2, Clock, List, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'

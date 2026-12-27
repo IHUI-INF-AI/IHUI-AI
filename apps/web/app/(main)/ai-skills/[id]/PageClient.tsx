@@ -4,26 +4,14 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { Loading, Button, Textarea, Input } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  ArrowLeft,
-  Bot,
-  Code,
-  Download,
-  ExternalLink,
-  FileText,
-  Sparkles,
-  CheckCircle2,
-  Send,
-  XCircle,
-  MessageSquare,
-  Star,
-} from 'lucide-react'
+import { ArrowLeft, Bot, Code, Download, FileText, Sparkles, CheckCircle2, Send, XCircle, MessageSquare, Star } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { toast } from '@/components/common/Toaster'
 

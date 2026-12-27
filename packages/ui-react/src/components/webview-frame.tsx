@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ExternalLink } from './icons/lucide-safe'
 import * as React from 'react'
-import { ExternalLink, AlertTriangle, ImageIcon } from 'lucide-react'
+import { AlertTriangle, ImageIcon } from 'lucide-react'
 import { Loading } from './loading'
 import { cn } from '../lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from './tooltip'

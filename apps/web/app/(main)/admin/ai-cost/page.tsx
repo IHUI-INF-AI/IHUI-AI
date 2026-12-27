@@ -4,21 +4,12 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import {
-  Coins,
-  TrendingUp,
-  Database,
-  BarChart3,
-  Zap,
-  Layers,
-  Boxes,
-  AlertCircle,
-  Wallet,
-} from 'lucide-react'
+import { Coins, TrendingUp, Database, BarChart3, Zap, Layers, Boxes, Wallet } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Loading, Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'

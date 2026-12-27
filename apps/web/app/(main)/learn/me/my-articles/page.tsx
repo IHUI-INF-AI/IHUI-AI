@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -12,7 +13,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Newspaper, Eye, Edit } from 'lucide-react'
+import { Newspaper, Edit } from 'lucide-react'
 
 import { deleteArticle, listMyArticles } from '@ihui/api-client'
 import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'

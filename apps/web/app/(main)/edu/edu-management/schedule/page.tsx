@@ -4,6 +4,7 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -11,18 +12,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  Calendar,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  School,
-  Users,
-  AlertCircle,
-  Copy,
-  Download,
-} from 'lucide-react'
+import { Calendar, CalendarDays, ChevronLeft, ChevronRight, Plus, School, Users, Copy, Download } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import {

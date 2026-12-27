@@ -4,21 +4,9 @@
 
 'use client'
 
+import { Maximize2 } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
-import {
-  Monitor,
-  Power,
-  Pin,
-  Info,
-  Keyboard,
-  Cloud,
-  Coffee,
-  RotateCcw,
-  Bell,
-  Minimize,
-  Maximize2,
-  X,
-} from 'lucide-react'
+import { Monitor, Power, Pin, Info, Keyboard, Cloud, Coffee, RotateCcw, Bell, Minimize, X } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
 import { useDesktop } from '@/hooks/use-desktop'
 import { DesktopPrefsSection, SwitchRow } from './DesktopPrefsSection'

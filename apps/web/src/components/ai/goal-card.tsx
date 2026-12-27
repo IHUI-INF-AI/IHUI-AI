@@ -4,22 +4,12 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import {
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Pause,
-  Pencil,
-  Play,
-  Plus,
-  Target,
-  X,
-  Zap,
-} from 'lucide-react'
+import { CheckCircle2, Pause, Pencil, Play, Plus, Target, X, Zap } from 'lucide-react'
 
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'

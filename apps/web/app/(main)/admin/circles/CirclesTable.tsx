@@ -4,9 +4,10 @@
 
 'use client'
 
+import { EyeOff } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
-import { Edit, Users, EyeOff } from 'lucide-react'
+import { Edit, Users } from 'lucide-react'
 import { Badge, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'

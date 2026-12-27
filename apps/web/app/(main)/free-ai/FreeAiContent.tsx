@@ -12,9 +12,10 @@
  * A 档(平台内置试用额度)属商务决策,未含在本页(见 PROJECT_PLAN 3-4)。
  */
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Cloud, Cpu, ExternalLink, KeyRound, Rocket, ShieldCheck } from 'lucide-react'
+import { Cloud, Cpu, KeyRound, Rocket, ShieldCheck } from 'lucide-react'
 import { FREE_AI_PATHS, type FreeAiIconName } from '@ihui/shared/data/free-ai'
 import { useAiPanelStore } from '@/stores/ai-panel'
 

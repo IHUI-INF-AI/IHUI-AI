@@ -4,12 +4,13 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Plus, AlertCircle, RefreshCw, Wifi, WifiOff } from 'lucide-react'
+import { Plus, RefreshCw, Wifi, WifiOff } from 'lucide-react'
 import {
   Loading,
   Button,

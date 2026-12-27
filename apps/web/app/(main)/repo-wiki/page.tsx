@@ -12,11 +12,12 @@
  * 下半区:该仓库文档列表(标题/类型/生成时间)→ 点击查看用 MarkdownStream 渲染。
  */
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { Eye, FolderOpen, RefreshCw } from 'lucide-react'
+import { FolderOpen, RefreshCw } from 'lucide-react'
 import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'

@@ -4,16 +4,9 @@
 
 'use client'
 
+import { ExternalLink } from '../icons/lucide-safe'
 import * as React from 'react'
-import {
-  QrCode,
-  ExternalLink,
-  MessageCircle,
-  Building2,
-  MapPin,
-  Plane,
-  RefreshCw,
-} from 'lucide-react'
+import { QrCode, MessageCircle, Building2, MapPin, Plane, RefreshCw } from 'lucide-react'
 import { Loading } from '../loading'
 
 import { Button } from '../button'

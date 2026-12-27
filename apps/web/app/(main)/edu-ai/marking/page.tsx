@@ -4,24 +4,13 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  BarChart3,
-  BookOpenCheck,
-  CheckCircle,
-  ChevronDown,
-  ClipboardCheck,
-  FileText,
-  Lightbulb,
-  PenLine,
-  Sparkles,
-  TriangleAlert,
-  XCircle,
-} from 'lucide-react'
+import { BarChart3, BookOpenCheck, CheckCircle, ClipboardCheck, FileText, Lightbulb, PenLine, Sparkles, TriangleAlert, XCircle } from 'lucide-react'
 
 import { Loading, Card, CardContent, Label, NativeSelect, Input } from '@ihui/ui-react'
 import { uploadFileMultipart, resolveFileUrl } from '@ihui/api-client'

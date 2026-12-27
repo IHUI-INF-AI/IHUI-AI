@@ -15,20 +15,12 @@
  * 真实申报/缴款仍走电子税务局,本页不代缴、不伪造凭证。
  */
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ExternalLink,
-  Monitor,
-  Plus,
-  RefreshCw,
-  Save,
-  ShieldCheck,
-} from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Monitor, Plus, RefreshCw, Save, ShieldCheck } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
 import { FeaturePageShell } from '@/components/layout'

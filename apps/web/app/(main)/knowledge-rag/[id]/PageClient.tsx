@@ -4,6 +4,7 @@
 
 'use client'
 
+import { ListTree } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { createDateFormatter, makeDateFormatter } from '@/lib/date-format'
 
@@ -11,15 +12,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import {
-  ArrowLeft,
-  ListTree,
-  Search,
-  Calendar,
-  FileText,
-  ChevronRight,
-  Hash,
-} from 'lucide-react'
+import { ArrowLeft, Search, Calendar, FileText, ChevronRight, Hash } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Loading, Button } from '@ihui/ui-react'

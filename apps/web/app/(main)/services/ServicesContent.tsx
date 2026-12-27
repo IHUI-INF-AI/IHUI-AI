@@ -4,10 +4,11 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Check, ArrowRight, ChevronDown, Sparkles } from 'lucide-react'
+import { Check, ArrowRight, Sparkles } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import {
   MARKETING_SERVICE_CARDS,

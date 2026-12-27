@@ -11,25 +11,14 @@
  */
 'use client'
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { toast } from '@/components/common/Toaster'
-import {
-  MessageSquareMore,
-  RefreshCw,
-  Smartphone,
-  Copy,
-  Ban,
-  Send,
-  History,
-  ScrollText,
-  Search,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react'
+import { MessageSquareMore, RefreshCw, Smartphone, Copy, Ban, Send, History, ScrollText, Search } from 'lucide-react'
 import { Loading, Button } from '@ihui/ui-react'
 import { Input } from '@ihui/ui-react'
 import { Label } from '@ihui/ui-react'

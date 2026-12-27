@@ -4,20 +4,12 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import {
-  TrendingUp,
-  Users,
-  UserPlus,
-  MapPin,
-  Eye,
-  Globe,
-  FileText,
-  ArrowDownUp,
-} from 'lucide-react'
+import { TrendingUp, Users, UserPlus, MapPin, Globe, FileText, ArrowDownUp } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { StatCard } from '@/components/data'

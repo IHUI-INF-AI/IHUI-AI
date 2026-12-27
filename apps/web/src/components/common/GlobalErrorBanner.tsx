@@ -4,9 +4,10 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
-import { X, AlertCircle } from 'lucide-react'
+import { X } from 'lucide-react'
 
 import { useErrorBannerStore } from '@/stores/error-banner'
 import { droppedNotice } from '@/lib/bounded-append'

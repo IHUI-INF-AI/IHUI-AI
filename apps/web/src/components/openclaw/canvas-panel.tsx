@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
-import { PenTool, ExternalLink } from 'lucide-react'
+import { PenTool } from 'lucide-react'
 
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 

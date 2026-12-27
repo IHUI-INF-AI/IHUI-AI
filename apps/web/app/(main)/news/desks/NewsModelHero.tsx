@@ -1,9 +1,10 @@
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Minus, Sparkles, TrendingDown, TrendingUp, Zap } from 'lucide-react'
+import { Minus, Sparkles, TrendingDown, TrendingUp, Zap } from 'lucide-react'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import { CapabilityRadar } from '../ai-news/components/CapabilityRadar'
 import { NewsModelCopyButton } from './NewsModelCopyButton'

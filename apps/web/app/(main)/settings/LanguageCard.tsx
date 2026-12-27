@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Languages, ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
+import { Languages } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, NativeSelect } from '@ihui/ui-react'
 
 interface Props {

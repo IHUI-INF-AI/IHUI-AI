@@ -3,8 +3,9 @@
 
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Bot, Terminal } from 'lucide-react'
+import { Bot, Terminal } from 'lucide-react'
 import { NEWS_AGENT_SKILL_DEFAULT_ORIGIN, NEWS_AGENT_SKILL_VERSION } from '@ihui/shared/news'
 import { NewsAgentCopyBlock } from './NewsAgentCopyBlock'
 import { Button } from '@ihui/ui-react'

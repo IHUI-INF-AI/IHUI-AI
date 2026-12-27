@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ChevronDown, Maximize2 } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Ban, Check, ChevronDown, ChevronRight, Maximize2 } from 'lucide-react'
+import { Ban, Check, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { stepDecisionLabel, stepDecisionState } from '@ihui/shared/chat'
 import { Loading, Button } from '@ihui/ui-react'

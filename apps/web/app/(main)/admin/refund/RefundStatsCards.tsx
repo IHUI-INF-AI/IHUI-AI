@@ -4,9 +4,10 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { AlertCircle } from 'lucide-react'
+
 import { Loading } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'

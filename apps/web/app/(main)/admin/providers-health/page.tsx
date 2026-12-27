@@ -4,19 +4,11 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Activity,
-  Wallet,
-  RefreshCw,
-  ExternalLink,
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  Server,
-} from 'lucide-react'
+import { Activity, Wallet, RefreshCw, CheckCircle2, XCircle, AlertTriangle, Server } from 'lucide-react'
 
 import { fetchProvidersAvailability } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle, Button, Loading } from '@ihui/ui-react'

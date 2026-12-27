@@ -4,10 +4,11 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
-import { AlertCircle, AlertTriangle } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 import { Loading as SharedLoading, ProgressBar as SharedProgressBar } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { getRelativeTimeParts } from '@/lib/format'

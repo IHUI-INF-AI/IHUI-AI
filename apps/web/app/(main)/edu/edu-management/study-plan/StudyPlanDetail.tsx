@@ -4,22 +4,10 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  AlertCircle,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  GripVertical,
-  Plus,
-  Shield,
-  User,
-  BarChart3,
-  Timeline,
-  Clock,
-} from 'lucide-react'
+import { CheckCircle2, ChevronLeft, ChevronRight, FileText, GripVertical, Plus, Shield, User, BarChart3, Timeline, Clock } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import {

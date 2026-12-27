@@ -11,8 +11,9 @@
  * AGENTS.md §4:rounded-md / 无分割线 / 无渐变遮罩 / SVG 用 currentColor
  */
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { useLocale, useTranslations } from 'next-intl'
-import { ExternalLink } from 'lucide-react'
+
 import { Card, CardContent, Button, Badge, StatCard as UiStatCard } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDateTimeFields, formatDurationMinute } from '@/lib/format'

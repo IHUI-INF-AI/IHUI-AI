@@ -4,12 +4,13 @@
 
 'use client'
 
+import { EyeOff } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { confirmDeleteAction } from '@/components/feedback'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
-import { Edit, FileText, Upload, EyeOff } from 'lucide-react'
+import { Edit, FileText, Upload } from 'lucide-react'
 import { Badge, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'

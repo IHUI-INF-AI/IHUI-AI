@@ -4,8 +4,9 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, ChevronRight, FileText } from 'lucide-react'
+import { ChevronRight, FileText } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Loading, Card, CardHeader, CardTitle, CardContent, Badge, Button, TapTarget } from '@ihui/ui-react'

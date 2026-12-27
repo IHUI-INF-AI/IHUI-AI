@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, ChevronDown, FileText, Search } from 'lucide-react'
+import { ArrowRight, FileText, Search } from 'lucide-react'
 import { useState } from 'react'
 
 import { COMPANY_DEPARTMENTS } from '@/data/company/departments'

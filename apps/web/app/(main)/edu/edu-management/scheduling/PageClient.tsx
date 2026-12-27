@@ -4,6 +4,7 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -11,17 +12,7 @@ import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  Plus,
-  AlertCircle,
-  CheckCircle2,
-  XCircle,
-  Calendar,
-  School,
-  Users,
-  BookOpen,
-  Siren,
-} from 'lucide-react'
+import { Plus, CheckCircle2, XCircle, Calendar, School, Users, BookOpen, Siren } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import {

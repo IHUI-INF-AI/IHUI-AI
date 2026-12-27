@@ -7,16 +7,9 @@
 // 签到页工具栏:标题/调度状态 + 刷新、全部签到、选中签到、添加账号、积分刷新、
 // 四平台捕获入口与本机维护。动作仍由页面持有,这里只收拢展示与入口。
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
-import {
-  CalendarCheck,
-  CheckCheck,
-  ChevronDown,
-  Globe,
-  Plus,
-  RefreshCw,
-  Wrench,
-} from 'lucide-react'
+import { CalendarCheck, CheckCheck, Globe, Plus, RefreshCw, Wrench } from 'lucide-react'
 import { Loading, Button } from '@ihui/ui-react'
 import {
   DropdownMenu,

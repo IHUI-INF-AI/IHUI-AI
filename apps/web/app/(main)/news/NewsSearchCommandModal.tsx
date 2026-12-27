@@ -4,12 +4,13 @@
 
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight } from 'lucide-react'
+
 import { getNewsSearch } from '@ihui/api-client'
 import {
   NEWS_SEARCH_QUERY_MAX,

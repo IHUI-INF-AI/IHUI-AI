@@ -4,18 +4,9 @@
 
 'use client'
 
+import { Eye, EyeOff } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import {
-  Check,
-  X,
-  FileText,
-  MessageSquarePlus,
-  Eye,
-  EyeOff,
-  Copy,
-  Columns2,
-  Rows2,
-} from 'lucide-react'
+import { Check, X, FileText, MessageSquarePlus, Copy, Columns2, Rows2 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import {
   Loading,

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { ArrowUpDown } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeCloseFormHandler, makeOpenFormHandler } from '@/lib/form-dialog'
 import * as React from 'react'
@@ -14,7 +15,7 @@ import { confirmDialog, confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { ArrowUpDown } from 'lucide-react'
+
 import { AsksFilter } from './AsksFilter'
 import { AsksTable } from './AsksTable'
 import { AskDialog } from './AskDialog'

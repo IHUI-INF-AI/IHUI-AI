@@ -4,13 +4,14 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
-import { AlertCircle, ArrowLeft, RotateCw } from 'lucide-react'
+import { ArrowLeft, RotateCw } from 'lucide-react'
 import { Loading, Card, CardContent, CardHeader, CardTitle, Button, StatCard as UiStatCard } from '@ihui/ui-react'
 import { fetchCompressionStats } from '@/lib/context-api'
 import { CompressionStatsTable } from '@/components/context/CompressionStatsTable'

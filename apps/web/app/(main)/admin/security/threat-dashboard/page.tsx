@@ -4,10 +4,11 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ShieldCheck, ShieldAlert, Ban, Eye, Activity, RefreshCw } from 'lucide-react'
+import { ShieldCheck, ShieldAlert, Ban, Activity, RefreshCw } from 'lucide-react'
 import {
   Loading,
   Card,

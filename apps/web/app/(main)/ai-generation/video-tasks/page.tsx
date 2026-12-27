@@ -4,6 +4,7 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDateTimeYmdHm } from '@/lib/format'
 import * as React from 'react'
@@ -12,7 +13,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { Video, RefreshCw, ChevronRight, ChevronDown } from 'lucide-react'
+import { Video, RefreshCw, ChevronRight } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {

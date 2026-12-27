@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
-import { ExternalLink } from 'lucide-react'
+
 import {
   newsFeedFormatLabel,
   type NewsFeedFormat,

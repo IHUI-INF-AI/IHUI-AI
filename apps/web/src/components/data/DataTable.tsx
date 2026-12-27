@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ChevronUp, ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
+import { ChevronsUpDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Checkbox } from '@/components/form'

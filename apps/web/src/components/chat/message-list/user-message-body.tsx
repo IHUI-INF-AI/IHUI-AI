@@ -23,8 +23,9 @@
 // 不做"看不见的可点击"。
 'use client'
 
+import { Eye, EyeOff } from '@/components/icons/lucide-safe'
 import { useMemo, useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+
 
 import { MarkdownStream } from '@/components/ai/markdown-stream'
 import { splitUserMessageParts } from '@ihui/shared/chat'

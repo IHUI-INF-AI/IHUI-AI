@@ -5,11 +5,12 @@
 
 'use client'
 
+import { Flame } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Compass, Flame, Sparkles, TrendingUp } from 'lucide-react'
+import { Compass, Sparkles, TrendingUp } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { getSquare, reportSquareApp, toggleFavorite } from '@/gen-app/client'

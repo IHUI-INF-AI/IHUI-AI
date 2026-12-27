@@ -4,11 +4,12 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
-import { TrendingUp, ShoppingCart, Users, Activity, Eye } from 'lucide-react'
+import { TrendingUp, ShoppingCart, Users, Activity } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import {
   CHART_BLUE,

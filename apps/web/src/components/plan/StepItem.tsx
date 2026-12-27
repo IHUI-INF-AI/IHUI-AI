@@ -4,10 +4,11 @@
 
 'use client'
 
+import { ChevronUp, ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { ChevronUp, ChevronDown, GripVertical } from 'lucide-react'
+import { GripVertical } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import type { PlanStep, PlanStepStatus, PlanPriority } from '@ihui/shared/plan/index'

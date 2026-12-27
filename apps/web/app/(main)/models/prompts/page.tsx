@@ -4,10 +4,11 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { FileText, Plus, History, RotateCcw, Eye, Edit3 } from 'lucide-react'
+import { FileText, Plus, History, RotateCcw, Edit3 } from 'lucide-react'
 
 import {
   Loading,

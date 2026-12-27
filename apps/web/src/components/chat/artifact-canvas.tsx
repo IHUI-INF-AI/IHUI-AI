@@ -4,9 +4,10 @@
 
 'use client'
 
+import { Eye, Maximize2 } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Code2, Copy, Eye, Maximize2 } from 'lucide-react'
+import { Code2, Copy } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'

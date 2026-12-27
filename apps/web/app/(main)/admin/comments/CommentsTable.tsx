@@ -4,11 +4,12 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { MessageSquare, Eye, X } from 'lucide-react'
+import { MessageSquare, X } from 'lucide-react'
 import {
   Loading,
   Badge,

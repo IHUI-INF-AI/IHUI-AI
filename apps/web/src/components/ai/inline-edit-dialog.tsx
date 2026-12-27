@@ -4,9 +4,10 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, X, Sparkles, AlertCircle } from 'lucide-react'
+import { Check, X, Sparkles } from 'lucide-react'
 import { Loading, Button, CloseButton } from '@ihui/ui-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { useInlineEditStore } from '@/stores/inline-edit'

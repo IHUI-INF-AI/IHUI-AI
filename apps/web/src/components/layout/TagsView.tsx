@@ -4,12 +4,13 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { X, ChevronDown, XCircle, Search, Pin, PinOff, RotateCcw } from 'lucide-react'
+import { X, XCircle, Search, Pin, PinOff, RotateCcw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { ICON_BUTTON_SIZES } from '@ihui/design-tokens'
 import { cn } from '@/lib/utils'

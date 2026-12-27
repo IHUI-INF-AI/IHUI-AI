@@ -4,6 +4,7 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
@@ -11,15 +12,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  FileText,
-  BarChart3,
-  Users,
-  BookOpen,
-} from 'lucide-react'
+import { CheckCircle2, Clock, FileText, BarChart3, Users, BookOpen } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'

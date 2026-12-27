@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowUpRight, Check, ClipboardCopy, FileText, Sparkles } from 'lucide-react'
+import { Check, ClipboardCopy, FileText, Sparkles } from 'lucide-react'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import {
   newsReportToMarkdown,

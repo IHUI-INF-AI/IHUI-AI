@@ -19,13 +19,14 @@
  *  - advancedJson 非空 → 高级 JSON 优先(允许完全覆盖)
  *  - 高级 JSON 为空 → 使用结构化字段生成 jsonb
  */
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { ChevronDown, Code2, Copy, Settings2, Sparkles } from 'lucide-react'
+import { Code2, Copy, Settings2, Sparkles } from 'lucide-react'
 
 import {
   Loading,

@@ -4,11 +4,12 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { UserCircle, FileJson, ChevronDown } from 'lucide-react'
+import { UserCircle, FileJson } from 'lucide-react'
 import { Loading, Button, Card, CardContent, CardHeader } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { useAuthGate } from '@/hooks/use-auth-gate'

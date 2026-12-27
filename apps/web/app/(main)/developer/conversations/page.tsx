@@ -4,12 +4,13 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { MessageSquare, ChevronDown, ChevronUp, Pencil } from 'lucide-react'
+import { MessageSquare, Pencil } from 'lucide-react'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { apiOrThrow } from '@/lib/api'

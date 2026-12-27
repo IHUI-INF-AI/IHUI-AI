@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
-import { Bell, X, CheckCheck, ListTodo, ArrowUpRight } from 'lucide-react'
+import { Bell, X, CheckCheck, ListTodo } from 'lucide-react'
 
 import { Button, UnreadCountBadge } from '@ihui/ui-react'
 import { formatDate } from '@/lib/date-utils'

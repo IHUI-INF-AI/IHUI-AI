@@ -16,12 +16,13 @@
  * 极简实现,避免引入 react-flow 等重依赖。后续可替换为 D3 / React Flow。
  */
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Network, Sparkles, AlertCircle } from 'lucide-react'
+import { ArrowLeft, Network, Sparkles } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Loading, Button, Card, CardHeader, CardTitle, CardContent, CardFooter } from '@ihui/ui-react'

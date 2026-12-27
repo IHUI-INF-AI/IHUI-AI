@@ -13,6 +13,7 @@
  * 绑定只落会话业务元数据(chat_conversations.metadata.issueBinding),不碰身份元数据。
  */
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -24,7 +25,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, Link2, Search, Unlink } from 'lucide-react'
+import { Link2, Search, Unlink } from 'lucide-react'
 
 import {
   Loading,

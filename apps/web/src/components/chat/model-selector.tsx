@@ -4,6 +4,7 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import {
   DropdownMenuLabel,
@@ -16,15 +17,7 @@ import {
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import {
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  History,
-  Settings,
-  Sparkles,
-} from 'lucide-react'
+import { Check, CheckCircle2, History, Settings, Sparkles } from 'lucide-react'
 import { Loading, TapTarget, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { useTranslations } from 'next-intl'

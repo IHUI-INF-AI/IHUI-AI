@@ -4,20 +4,13 @@
 
 'use client'
 
+import { ChevronDown, AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDurationCompactMs } from '@ihui/shared/utils/format-duration'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import {
-  History,
-  Activity,
-  Clock,
-  ChevronDown,
-  ChevronRight,
-  AlertCircle,
-  RefreshCw,
-} from 'lucide-react'
+import { History, Activity, Clock, ChevronRight, RefreshCw } from 'lucide-react'
 
 import {
   Button,

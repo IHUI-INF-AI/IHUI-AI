@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ChevronDown } from './icons/lucide-safe'
 import * as React from 'react'
-import { Check, ChevronDown, ChevronRight } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
 import { cn } from '../lib/utils'
 import { SearchInput } from './search-input'

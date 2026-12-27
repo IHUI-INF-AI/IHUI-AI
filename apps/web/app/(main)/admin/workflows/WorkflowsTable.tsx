@@ -4,8 +4,9 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Workflow, Zap, Edit, Eye } from 'lucide-react'
+import { Workflow, Zap, Edit } from 'lucide-react'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 

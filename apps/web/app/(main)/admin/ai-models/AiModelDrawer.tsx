@@ -4,10 +4,11 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { X, Cpu, KeyRound, RefreshCw, ExternalLink } from 'lucide-react'
+import { X, Cpu, KeyRound, RefreshCw } from 'lucide-react'
 import { Button, Sheet, SheetContent, SheetHeader, SheetTitle } from '@ihui/ui-react'
 import { DataTable } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -11,7 +12,7 @@ import Image from 'next/image'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, BookOpen, Download, Eye, FileText, Pencil } from 'lucide-react'
+import { ArrowLeft, BookOpen, Download, FileText, Pencil } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'

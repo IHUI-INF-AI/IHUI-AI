@@ -4,10 +4,11 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { rnRadius } from '@ihui/design-tokens'
 
 import { useState } from 'react'
-import { ChevronRight, ChevronDown } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import type { TreeNode } from './design-types'
 
 /** 递归渲染树节点(可折叠/展开,点击节点 postMessage 高亮 iframe 元素)。 */

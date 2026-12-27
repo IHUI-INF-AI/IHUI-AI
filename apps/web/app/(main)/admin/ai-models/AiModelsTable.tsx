@@ -4,9 +4,10 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { useLocale, useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Eye, Pencil, Zap } from 'lucide-react'
+import { Pencil, Zap } from 'lucide-react'
 import { Button, Switch, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { formatNumber, formatDate } from '@/lib/date-utils'

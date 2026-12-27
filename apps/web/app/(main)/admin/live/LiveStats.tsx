@@ -4,8 +4,9 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { useQuery } from '@tanstack/react-query'
-import { Radio, CheckCircle2, Eye } from 'lucide-react'
+import { Radio, CheckCircle2 } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
 import { StatCard } from '@/components/common/stat-card'
 import { type LiveStatistics, api } from './types'

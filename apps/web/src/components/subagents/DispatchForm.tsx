@@ -4,12 +4,13 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { selectClassLg } from '@/lib/form-styles'
 
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Plus, ChevronDown } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { Loading, Button, Input, Card, CardContent, Textarea, NativeSelect } from '@ihui/ui-react'
 import type {
   SubagentDispatchInput,

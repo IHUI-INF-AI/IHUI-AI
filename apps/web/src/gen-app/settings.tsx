@@ -15,26 +15,10 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import {
-  BarChart3,
-  Bell,
-  Check,
-  CircleAlert,
-  Code2,
-  Database,
-  ExternalLink,
-  FileClock,
-  Globe2,
-  Plus,
-  RefreshCw,
-  Rocket,
-  Settings2,
-  ShieldCheck,
-  Sparkles,
-  Users,
-} from 'lucide-react'
+import { BarChart3, Bell, Check, CircleAlert, Code2, Database, FileClock, Globe2, Plus, RefreshCw, Rocket, Settings2, ShieldCheck, Sparkles, Users } from 'lucide-react'
 
 import type { GenAppAnalytics, GenAppDetail } from './types'
 import type {

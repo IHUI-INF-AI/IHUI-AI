@@ -13,19 +13,12 @@
  *
  * AGENTS.md §4:rounded-md(禁 rounded-full)/ 无分割线 / 无渐变遮罩 / 状态徽章成功绿失败红进行中黄
  */
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import type { LucideIcon } from 'lucide-react'
-import {
-  ExternalLink,
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  Search,
-  RotateCcw,
-  BarChart3,
-} from 'lucide-react'
+import { CheckCircle2, XCircle, AlertTriangle, Search, RotateCcw, BarChart3 } from 'lucide-react'
 import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { CenteredText } from '@/components/common/CenteredText'

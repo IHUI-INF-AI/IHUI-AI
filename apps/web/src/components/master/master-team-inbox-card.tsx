@@ -4,8 +4,9 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { isOwnUnread } from '@ihui/shared/agent-teams'
-import { AlertCircle, CheckCheck, Inbox, RefreshCw, Send, Users } from 'lucide-react'
+import { CheckCheck, Inbox, RefreshCw, Send, Users } from 'lucide-react'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { memberName, teamInboxAccess } from './master-teams-model'
 import { MasterTeamInboxList } from './master-team-inbox-list'

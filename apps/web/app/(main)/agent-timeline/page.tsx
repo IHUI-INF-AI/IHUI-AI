@@ -9,23 +9,10 @@
 
 'use client'
 
+import { ChevronDown, Minimize2 } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { Loading, Button, TapTarget, Input } from '@ihui/ui-react'
-import {
-  Activity,
-  Bookmark,
-  ChevronDown,
-  ChevronRight,
-  CircleX,
-  Coins,
-  History,
-  Minimize2,
-  Search,
-  ShieldAlert,
-  Undo2,
-  Wrench,
-  XCircle,
-} from 'lucide-react'
+import { Activity, Bookmark, ChevronRight, CircleX, Coins, History, Search, ShieldAlert, Undo2, Wrench, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'

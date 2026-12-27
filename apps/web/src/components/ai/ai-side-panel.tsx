@@ -9,6 +9,7 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions -- 同上:该 separator 是
    window splitter(WAI-ARIA),支持指针拖拽 + ←/→ 调宽,不是装饰性非交互元素。 */
 
+import { Maximize2, Minimize2, ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname, useRouter } from 'next/navigation'
@@ -32,26 +33,7 @@ import {
   getFloatAnchor,
   getDefaultFabPosition,
 } from './ai-side-panel.helpers'
-import {
-  Maximize2,
-  Minimize2,
-  Minus,
-  PictureInPicture2,
-  MonitorPlay,
-  LayoutGrid,
-  MessageSquare,
-  ChevronDown,
-  ChevronUp,
-  RotateCcw,
-  SquareTerminal,
-  Columns2,
-  GitPullRequest,
-  MoreHorizontal,
-  Check,
-  X,
-  Settings2,
-  Bot,
-} from 'lucide-react'
+import { Minus, PictureInPicture2, MonitorPlay, LayoutGrid, MessageSquare, RotateCcw, SquareTerminal, Columns2, GitPullRequest, MoreHorizontal, Check, X, Settings2, Bot } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuTrigger,

@@ -5,11 +5,12 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, Sparkles, Circle } from 'lucide-react'
+import { Sparkles, Circle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   reviewDocumentBlocks,

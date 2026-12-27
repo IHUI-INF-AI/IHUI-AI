@@ -4,9 +4,10 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { useEffect } from 'react'
 import Link from 'next/link'
-import { AlertCircle, Home, RefreshCw } from 'lucide-react'
+import { Home, RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { useNavigationStore } from '@/stores/navigation'

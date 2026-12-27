@@ -4,19 +4,9 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import {
-  Bot,
-  ChevronRight,
-  AlertCircle,
-  Clock,
-  Wrench,
-  Hash,
-  AtSign,
-  User,
-  FileText,
-  Check as CheckIcon,
-} from 'lucide-react'
+import { Bot, ChevronRight, Clock, Wrench, Hash, AtSign, User, FileText, Check as CheckIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'

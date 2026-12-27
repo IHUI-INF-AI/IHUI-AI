@@ -39,18 +39,9 @@
  * 同时两档轮询都不再静默吞错:服务端失败应答当场点名,网络层异常连续 3 次才判失败。
  */
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import {
-  QrCode,
-  CheckCircle2,
-  XCircle,
-  SkipForward,
-  Clock,
-  MinusCircle,
-  ListChecks,
-  Monitor,
-  ExternalLink,
-} from 'lucide-react'
+import { QrCode, CheckCircle2, XCircle, SkipForward, Clock, MinusCircle, ListChecks, Monitor } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   cancelScanLogin,

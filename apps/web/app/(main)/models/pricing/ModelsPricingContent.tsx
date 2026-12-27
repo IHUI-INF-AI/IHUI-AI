@@ -4,10 +4,11 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Boxes, ChevronDown, RefreshCw } from 'lucide-react'
+import { Boxes, RefreshCw } from 'lucide-react'
 import {
   Loading,
   Button,

@@ -9,12 +9,13 @@
 
 ;
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react';
 
 import { useRouter } from 'next/navigation';
 
-import { ArrowRight, CalendarDays, CheckCircle2, CircleAlert, Clock3, ExternalLink, FileText, Image as ImageIcon, Mail, Phone, RefreshCw, Send, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CalendarDays, CheckCircle2, CircleAlert, Clock3, FileText, Image as ImageIcon, Mail, Phone, RefreshCw, Send, ShieldCheck } from 'lucide-react';
 
 import type { GenAppBlock, GenAppField } from '@ihui/shared/gen-app';
 

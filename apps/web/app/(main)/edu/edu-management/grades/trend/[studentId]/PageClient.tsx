@@ -4,11 +4,12 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, TrendingUp, BookOpen, AlertTriangle } from 'lucide-react'
+import { TrendingUp, BookOpen, AlertTriangle } from 'lucide-react'
 import {
   LineChart,
   Line,

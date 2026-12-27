@@ -12,26 +12,13 @@
 
 'use client'
 
+import { ChevronDown, ExternalLink, Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import {
-  ArrowLeft,
-  ChevronDown,
-  Database,
-  ExternalLink,
-  LayoutGrid,
-  Lock,
-  Maximize2,
-  Minimize2,
-  Plus,
-  RefreshCw,
-  Rocket,
-  Settings2,
-  X,
-} from 'lucide-react'
+import { ArrowLeft, Database, LayoutGrid, Lock, Plus, RefreshCw, Rocket, Settings2, X } from 'lucide-react'
 
 import type { GenAppSpec } from '@ihui/shared/gen-app'
 import { cn } from '@/lib/utils'

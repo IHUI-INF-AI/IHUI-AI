@@ -16,8 +16,9 @@
 // - 文字工具不用原生 prompt(AGENTS §4 禁用),文本在工具条输入框里先写、再点图落位;
 // - 工具条/配色/线宽全部 lucide 图标 + 项目 Tooltip/Button/Dialog,无原生 dialog/title。
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { ArrowUpRight, Pencil, Redo2, Square, Type, Undo2 } from 'lucide-react'
+import { Pencil, Redo2, Square, Type, Undo2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {

@@ -4,12 +4,13 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { ShieldAlert, Search, ChevronDown, ChevronUp } from 'lucide-react'
+import { ShieldAlert, Search } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, Button, Input, Badge, cn } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import {

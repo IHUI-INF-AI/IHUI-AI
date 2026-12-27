@@ -4,8 +4,9 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { Sparkles, Image as ImageIcon, Video, Box, Eye, Music, Music4 } from 'lucide-react'
+import { Sparkles, Image as ImageIcon, Video, Box, Music, Music4 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'

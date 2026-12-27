@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { selectClassCompactAuto } from '@/lib/form-styles'
 
@@ -11,7 +12,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { Clock, Coins, Download, Eye, FileText } from 'lucide-react'
+import { Clock, Coins, Download, FileText } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
   Button,

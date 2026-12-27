@@ -4,10 +4,11 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
 import * as React from 'react'
-import { ChevronRight, AlertCircle, FileText, RotateCcw } from 'lucide-react'
+import { ChevronRight, FileText, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { cn } from '@/lib/utils'

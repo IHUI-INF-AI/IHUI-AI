@@ -4,16 +4,10 @@
 
 'use client'
 
+import { ChevronDown, Minimize2, AlertCircle } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
-import {
-  ChevronDown,
-  ChevronRight,
-  Gauge,
-  Minimize2,
-  CheckCircle2,
-  AlertCircle,
-} from 'lucide-react'
+import { ChevronRight, Gauge, CheckCircle2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'

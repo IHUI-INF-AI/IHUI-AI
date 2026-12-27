@@ -4,10 +4,11 @@
 
 'use client'
 
+import { Flame, Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Flame, Eye } from 'lucide-react'
+
 
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'

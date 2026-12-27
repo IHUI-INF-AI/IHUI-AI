@@ -4,19 +4,10 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
-import {
-  Bot,
-  Play,
-  Square,
-  AlertCircle,
-  CheckCircle2,
-  FileText,
-  Shield,
-  Ban,
-  Pause,
-} from 'lucide-react'
+import { Bot, Play, Square, CheckCircle2, FileText, Shield, Ban, Pause } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 // 暂停/继续一律走按会话的两个出口。**不得**拿 pause 响应里的 checkpoint_id 去调

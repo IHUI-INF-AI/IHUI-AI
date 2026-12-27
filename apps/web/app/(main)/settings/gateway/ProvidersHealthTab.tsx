@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 
 import * as React from 'react'
@@ -33,7 +34,7 @@ import {
   type ProviderHealthStatus,
 } from '@/lib/models-api'
 import { ProviderStatusBadge } from '../../models/ProviderStatusBadge'
-import { RefreshCw, ChevronRight, Eye, Clock } from 'lucide-react'
+import { RefreshCw, ChevronRight, Clock } from 'lucide-react'
 
 import type { ModelSyncResult } from './types'
 import { AiAlert } from '@/components/ai/ai-assist'

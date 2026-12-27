@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -11,7 +12,7 @@ import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { HelpCircle, Eye, MessageSquare, Plus } from 'lucide-react'
+import { HelpCircle, MessageSquare, Plus } from 'lucide-react'
 
 import { deleteAsk, getMyAsks } from '@ihui/api-client'
 import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'

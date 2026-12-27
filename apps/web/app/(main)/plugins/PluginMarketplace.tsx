@@ -7,19 +7,8 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import {
-  ArrowRight,
-  Check,
-  ExternalLink,
-  Gift,
-  Pin,
-  Plus,
-  Power,
-  Search,
-  Shield,
-  Zap,
-} from 'lucide-react'
-import { ChevronDown } from '@/components/icons/lucide-safe'
+import { ArrowRight, Check, Gift, Pin, Plus, Power, Search, Shield, Zap } from 'lucide-react'
+import { ChevronDown, ExternalLink } from '@/components/icons/lucide-safe'
 
 import { Tooltip } from '@/components/feedback'
 import { Card, TapTarget, Button, NativeSelect } from '@ihui/ui-react'

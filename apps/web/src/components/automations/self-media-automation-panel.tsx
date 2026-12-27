@@ -4,24 +4,10 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
-import {
-  Clock,
-  Play,
-  CheckCircle2,
-  XCircle,
-  History,
-  Settings2,
-  Power,
-  Video,
-  Bell,
-  BarChart3,
-  Eye,
-  Mail,
-  Sparkles,
-  type LucideIcon,
-} from 'lucide-react'
+import { Clock, Play, CheckCircle2, XCircle, History, Settings2, Power, Video, Bell, BarChart3, Mail, Sparkles, LucideIcon } from 'lucide-react'
 
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
 import { fetchApi } from '@/lib/api'

@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { Plus, Terminal as TerminalIcon, Check, ChevronDown, Server, FileText } from 'lucide-react'
+import { Plus, Terminal as TerminalIcon, Check, Server, FileText } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { TerminalCreateInput } from '@ihui/types'
 import { useTranslations } from 'next-intl'

@@ -4,8 +4,9 @@
 
 'use client'
 
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
-import { ExternalLink, ShieldCheck, ShieldAlert } from 'lucide-react'
+import { ShieldCheck, ShieldAlert } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import type { ResearchSourceRef } from '@ihui/api-client'

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { ChevronDown, ExternalLink } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 
 import * as React from 'react'
@@ -11,20 +12,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 import { NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
-import {
-  Check,
-  ChevronDown,
-  Compass,
-  ExternalLink,
-  Hand,
-  Info,
-  Pin,
-  ShieldAlert,
-  ShieldCheck,
-  ShieldX,
-  TriangleAlert,
-  type LucideIcon,
-} from 'lucide-react'
+import { Check, Compass, Hand, Info, Pin, ShieldAlert, ShieldCheck, ShieldX, TriangleAlert, LucideIcon } from 'lucide-react'
 import {
   setWorkspacePermission,
   type WorkspacePermissionMode,

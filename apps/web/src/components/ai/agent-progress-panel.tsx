@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Circle, ChevronDown } from 'lucide-react'
+import { Circle } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import { formatMs } from '@/lib/format'

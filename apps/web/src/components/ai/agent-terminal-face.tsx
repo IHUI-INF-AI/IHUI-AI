@@ -4,8 +4,9 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, RefreshCw, SquareTerminal, Link2 } from 'lucide-react'
+import { RefreshCw, SquareTerminal, Link2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'

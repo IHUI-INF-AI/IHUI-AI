@@ -4,25 +4,13 @@
 
 'use client'
 
+import { AlertCircle, ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import {
-  Plus,
-  Pencil,
-  CheckCircle2,
-  AlertCircle,
-  QrCode,
-  Upload,
-  ShieldCheck,
-  Wrench,
-  ChevronDown,
-  FolderKanban,
-  KeyRound,
-  CloudUpload,
-} from 'lucide-react'
+import { Plus, Pencil, CheckCircle2, QrCode, Upload, ShieldCheck, Wrench, FolderKanban, KeyRound, CloudUpload } from 'lucide-react'
 import {
   Loading,
   Button,

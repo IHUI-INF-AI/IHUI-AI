@@ -13,6 +13,7 @@
  *   · 升级:到点未决的实例一键扫描升级(有升级目标则追加一级,无则记轨迹顺延)。
  */
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import * as React from 'react'
@@ -20,7 +21,7 @@ import { Button, Input } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { ArrowUpRight } from 'lucide-react'
+
 
 import { apiOrThrow as api } from '@/lib/api'
 import { ApproverSingle, appField } from './approvers'

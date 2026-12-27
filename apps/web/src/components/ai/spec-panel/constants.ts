@@ -5,21 +5,10 @@
 // Spec 模式面板:共享常量与工具函数
 // 从 spec-panel.tsx 抽取,供 handlers / 子组件复用。
 
+import { ListTree } from '@/components/icons/lucide-safe'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import type { ComponentType } from 'react'
-import {
-  FileText,
-  FolderTree,
-  Box,
-  GitCompare,
-  Code2,
-  CheckCircle,
-  ListTree,
-  Brain,
-  Workflow,
-  AlertTriangle,
-  GitBranch,
-} from 'lucide-react'
+import { FileText, FolderTree, Box, GitCompare, Code2, CheckCircle, Brain, Workflow, AlertTriangle, GitBranch } from 'lucide-react'
 import type { ScopeOption, TabMode } from './types'
 const MagicIcon = semanticIconComponent('aiMagic')
 

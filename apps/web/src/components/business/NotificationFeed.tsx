@@ -10,19 +10,8 @@ import * as React from 'react'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import {
-  AlertCircle,
-  Archive,
-  ArchiveRestore,
-  AtSign,
-  Bell,
-  FolderGit,
-  MessageSquare,
-  RefreshCw,
-  ShoppingCart,
-  User,
-} from 'lucide-react'
-import { ChevronDown } from '@/components/icons/lucide-safe'
+import { Archive, ArchiveRestore, AtSign, Bell, FolderGit, MessageSquare, RefreshCw, ShoppingCart, User } from 'lucide-react'
+import { ChevronDown, AlertCircle } from '@/components/icons/lucide-safe'
 import {
   archiveNotification,
   deleteNotification,

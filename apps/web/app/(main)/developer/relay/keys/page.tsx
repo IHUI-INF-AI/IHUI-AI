@@ -4,24 +4,14 @@
 
 'use client'
 
+import { Eye, EyeOff } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import {
-  Key,
-  Plus,
-  RotateCcw,
-  Copy,
-  Eye,
-  EyeOff,
-  Power,
-  Wallet,
-  Terminal,
-  Wifi,
-} from 'lucide-react'
+import { Key, Plus, RotateCcw, Copy, Power, Wallet, Terminal, Wifi } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { availableZhihuiCents } from '@ihui/api-client'
 import { copyTextToClipboard } from '@/lib/clipboard'

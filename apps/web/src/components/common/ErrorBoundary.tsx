@@ -4,11 +4,12 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 
-import { AlertCircle } from 'lucide-react'
+
 
 import { redactCrashText } from '@ihui/shared/utils/redact'
 import { resolveErrorAttribution } from '@/lib/error-attribution'

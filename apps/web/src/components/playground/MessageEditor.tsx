@@ -8,10 +8,11 @@
  * 消息构造器:多轮消息列表编辑(role + content + 增删 + 上下移动)。
  */
 
+import { ChevronUp, ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Plus, ChevronUp, ChevronDown } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import {
   Button,
   Card,

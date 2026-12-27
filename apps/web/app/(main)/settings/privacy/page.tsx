@@ -4,21 +4,13 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import {
-  Eye,
-  Target,
-  Sparkles,
-  ShieldOff,
-  Code2,
-  Brain,
-  ChartNoAxesColumn,
-  Activity,
-} from 'lucide-react'
+import { Target, Sparkles, ShieldOff, Code2, Brain, ChartNoAxesColumn, Activity } from 'lucide-react'
 
 import { Loading, Card, CardHeader, CardTitle, CardContent, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'

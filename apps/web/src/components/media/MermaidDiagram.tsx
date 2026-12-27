@@ -4,12 +4,13 @@
 
 'use client'
 
+import { Maximize2 } from '@/components/icons/lucide-safe'
 import { Button } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
-import { Check, ImageDown, Maximize2, RotateCcw, Scan, ZoomIn, ZoomOut } from 'lucide-react'
+import { Check, ImageDown, RotateCcw, Scan, ZoomIn, ZoomOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
 // D198:渲染成功图表一键「复制为图片」(SVG→PNG→剪贴板),落盘实现见 lib/copy-as-image.ts
 import { svgElementToPngBlob } from '@/lib/copy-as-image'

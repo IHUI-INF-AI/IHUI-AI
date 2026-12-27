@@ -4,11 +4,12 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toggleOptionSelection } from '@ihui/shared/chat/question-response'
 import { Loading, Button, Input } from '@ihui/ui-react'
-import { ChevronDown, ChevronUp, Lightbulb } from 'lucide-react'
+import { Lightbulb } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { PendingQuestion, PendingSubQuestion } from '@/stores/chat'
 import type {

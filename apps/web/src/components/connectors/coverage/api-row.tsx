@@ -6,7 +6,8 @@
  * 目录单条 API 行:方法 / 路径 / 名称 / 读写事件标记 / 权限点 / 文档外链 / 状态徽章。
  * 失败态悬停展示原始平台错误码、缺失权限与原因,不得把错误显示成可用。
  */
-import { ExternalLink } from 'lucide-react'
+
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 
 import { Badge } from '@/components/data'

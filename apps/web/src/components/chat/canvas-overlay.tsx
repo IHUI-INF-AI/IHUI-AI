@@ -4,9 +4,10 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
-import { Check, Code2, Eye, History } from 'lucide-react'
+import { Check, Code2, History } from 'lucide-react'
 import { Button, CloseButton, SelectableChip, TapTarget, Textarea } from '@ihui/ui-react'
 
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'

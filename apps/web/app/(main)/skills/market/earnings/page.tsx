@@ -4,19 +4,13 @@
 
 'use client'
 
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { Loading, Button, Input } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  CalendarDays,
-  Receipt,
-  Undo2,
-  Wallet,
-} from 'lucide-react'
+import { ArrowLeft, CalendarDays, Receipt, Undo2, Wallet } from 'lucide-react'
 
 import type { SkillEarningsResponse } from '@ihui/shared/skills/market'
 import { Badge } from '@/components/data'

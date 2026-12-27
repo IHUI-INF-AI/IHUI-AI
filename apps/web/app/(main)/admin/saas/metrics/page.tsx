@@ -14,20 +14,13 @@
  */
 'use client'
 
+import { ChevronUp, ExternalLink } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { SaasBackBar } from '../BackBar'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import {
-  Activity,
-  ChevronUp,
-  Cpu,
-  Database as DatabaseIcon,
-  ExternalLink,
-  Layers,
-  RefreshCw,
-} from 'lucide-react'
+import { Activity, Cpu, Database as DatabaseIcon, Layers, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { formatBytes } from '@/lib/format'

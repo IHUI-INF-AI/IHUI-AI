@@ -14,20 +14,11 @@
 
 'use client'
 
+import { AlertCircle, ExternalLink } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
-import {
-  AlertCircle,
-  CheckCircle2,
-  ClipboardCopy,
-  Database,
-  ExternalLink,
-  ChevronLeft,
-  Rocket,
-  Sparkles,
-  Square,
-} from 'lucide-react'
+import { CheckCircle2, ClipboardCopy, Database, ChevronLeft, Rocket, Sparkles, Square } from 'lucide-react'
 import { Loading, Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'

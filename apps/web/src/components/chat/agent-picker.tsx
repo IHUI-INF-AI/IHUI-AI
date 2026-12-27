@@ -4,9 +4,10 @@
 
 'use client'
 
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { useQuery } from '@tanstack/react-query'
 import { Loading, Button } from '@ihui/ui-react'
-import { Check, ChevronDown, Users } from 'lucide-react'
+import { Check, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   DropdownMenu,

@@ -4,24 +4,10 @@
 
 'use client'
 
+import { ChevronDown, ChevronUp, Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ChevronDown,
-  ChevronUp,
-  ListChecks,
-  LoaderCircle,
-  Lock,
-  Maximize2,
-  Minimize2,
-  Minus,
-  Pin,
-  PinOff,
-  Play,
-  RefreshCw,
-  WifiOff,
-  X,
-} from 'lucide-react'
+import { ListChecks, LoaderCircle, Lock, Minus, Pin, PinOff, Play, RefreshCw, WifiOff, X } from 'lucide-react'
 import {
   buildBrowserWsUrl,
   getBrowserSessionMjpeg,

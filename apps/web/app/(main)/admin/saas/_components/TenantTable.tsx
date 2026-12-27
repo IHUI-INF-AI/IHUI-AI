@@ -7,10 +7,11 @@
 /**
  * P1-2.2: 租户表格
  */
+import { Eye } from '@/components/icons/lucide-safe'
 import { useTranslations, useLocale } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
-import { Database, Eye, Pause, Play } from 'lucide-react'
+import { Database, Pause, Play } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 

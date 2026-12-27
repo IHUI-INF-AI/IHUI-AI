@@ -5,7 +5,8 @@
 // Spec 模式面板:展示型子组件(从 spec-panel.tsx 抽取的头部/导航/工具区)
 // 仅负责渲染,状态与事件来自 useSpecPanel 返回的 SpecPanelApi。
 
-import { History, Download, GitCompare, Eye, EyeOff, Play, Sparkles, X } from 'lucide-react'
+import { Eye, EyeOff } from '@/components/icons/lucide-safe'
+import { History, Download, GitCompare, Play, Sparkles, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { SCOPE_OPTIONS, TAB_OPTIONS } from './constants'

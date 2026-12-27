@@ -4,8 +4,9 @@
 
 'use client'
 
+import { Maximize2 } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { Check, Copy, Download, Maximize2 } from 'lucide-react'
+import { Check, Copy, Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { ICON_BUTTON_BASE_CLASS, ICON_BUTTON_SIZES } from '@ihui/design-tokens' // 24px 图标按钮单一真相源

@@ -4,10 +4,11 @@
 
 'use client'
 
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, CreditCard, Plus, X } from 'lucide-react'
+import { CreditCard, Plus, X } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { AuthGatePrompt, Empty, PageShell, Skeleton } from '@/components/common'

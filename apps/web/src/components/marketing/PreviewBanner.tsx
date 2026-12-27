@@ -4,8 +4,9 @@
 
 'use client'
 
+import { Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { Eye } from 'lucide-react'
+
 import { FloatingBanner } from '@/components/layout/FloatingBanner'
 import { useIsPreviewDraft } from '@/hooks/use-home-schema'
 import { useTranslations } from 'next-intl'
