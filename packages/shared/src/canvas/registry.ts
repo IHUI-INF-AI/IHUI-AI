@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { CanvasConfigFieldSpec, CanvasNodeCategory, CanvasPortSpec } from './types'
-import { CANVAS_FUNCTION_ACTIONS } from './actions'
+import { CANVAS_NODE_ACTIONS } from './actions'
 import {
   CANVAS_ACTION_NODE_TYPE,
   CANVAS_FILE_NODE_TYPE,
@@ -1116,7 +1116,13 @@ export const CAPABILITY_NODE_SPECS: readonly CanvasNodeSpec[] = [
         placeholder: '例如 EduEnrollment、ChatWorkbench',
       },
       { key: 'path', label: '页面路径', kind: 'text', placeholder: 'Web 页面路径,例如 /chat' },
-      { key: 'params', label: '界面参数', kind: 'textarea', placeholder: '传给界面的参数或说明' },
+      {
+        key: 'params',
+        label: '界面参数',
+        kind: 'textarea',
+        placeholder:
+          '拼到页面地址的查询参数,例如 {"id":"123"} 或 id=123&tab=2;可用 {{upstream.output.xxx}} 引用上游输出',
+      },
     ],
   }),
   workNode({
@@ -1164,7 +1170,7 @@ export const CAPABILITY_NODE_SPECS: readonly CanvasNodeSpec[] = [
         key: 'action',
         label: '功能动作',
         kind: 'select',
-        options: CANVAS_FUNCTION_ACTIONS.map((action) => ({
+        options: CANVAS_NODE_ACTIONS.map((action) => ({
           value: action.id,
           label: action.label,
         })),
@@ -1174,7 +1180,7 @@ export const CAPABILITY_NODE_SPECS: readonly CanvasNodeSpec[] = [
         key: 'args',
         label: '调用参数',
         kind: 'textarea',
-        placeholder: 'JSON 参数,例如 {"query":"课表"}',
+        placeholder: 'JSON 参数,例如 {"query":"课表"};可用 {{upstream.output.xxx}} 引用上游输出',
       },
     ],
   }),

@@ -10,7 +10,17 @@
  * 不另写第二套画布逻辑。
  */
 
-import { CANVAS_FUNCTION_ACTIONS, type CanvasAiActionId } from './actions'
+import {
+  CANVAS_FUNCTION_ACTIONS,
+  isCanvasNodeActionId,
+  type CanvasAiActionId,
+  type CanvasNodeActionId,
+} from './actions'
+import {
+  CanvasUpstreamTemplateError,
+  canvasUpstreamOutputOf,
+  resolveCanvasUpstreamTemplates,
+} from './upstream'
 import {
   canvasCapabilityCounts,
   canvasCapabilityNodeSeed,
@@ -442,7 +452,7 @@ interface CanvasActionNodeExecution {
 
 function executeCanvasActionNodeBody(
   document: CanvasDocument,
-  action: CanvasAiActionId,
+  action: CanvasNodeActionId,
   args: Record<string, unknown>,
   options: CanvasAiApplyOptions,
 ): CanvasActionNodeExecution {
@@ -542,10 +552,7 @@ function executeCanvasActionNodeBody(
       summary: `画布已重命名为「${nextTitle}」`,
     }
   }
-  const actionMeta = CANVAS_FUNCTION_ACTIONS.find((item) => item.id === action)
-  throw new CanvasAiOperationError(
-    `动作「${actionMeta?.label ?? action}」会操作画布列表或历史，不能在单张画布内的功能调用节点里执行；请在 AI 对话或 API 中调用 action=${action}`,
-  )
+  throw new CanvasAiOperationError(`未知功能动作: ${String(action)}`)
 }
 
 /**
@@ -593,7 +600,22 @@ export function runCanvasActionNode(
       )
     }
     const action = actionRaw as CanvasAiActionId
-    const args = parseCanvasActionNodeArgs(node)
+    if (!isCanvasNodeActionId(action)) {
+      const meta = CANVAS_FUNCTION_ACTIONS.find((item) => item.id === action)
+      throw new CanvasAiOperationError(
+        `动作「${meta?.label ?? action}」会操作画布列表或历史，不能在单张画布内的功能调用节点里执行；请在 AI 对话或 API 中调用 action=${action}`,
+      )
+    }
+    const parsedArgs = parseCanvasActionNodeArgs(node)
+    let args: Record<string, unknown>
+    try {
+      args = resolveCanvasUpstreamTemplates(parsedArgs, canvasUpstreamOutputOf(node))
+    } catch (error) {
+      if (error instanceof CanvasUpstreamTemplateError) {
+        throw new CanvasAiOperationError(error.message)
+      }
+      throw error
+    }
     const executed = executeCanvasActionNodeBody(nextDoc, action, args, {
       ...options,
       runDepth: depth,

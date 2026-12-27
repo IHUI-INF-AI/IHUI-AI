@@ -14,6 +14,7 @@ import {
   type CanvasNode,
 } from '@ihui/shared/canvas'
 import { useCanvasWorkbench } from './canvas-context'
+import { CanvasUpstreamCard } from './canvas-upstream-card'
 
 function fieldValue(field: CanvasConfigFieldSpec, node: CanvasNode): string {
   const raw = node.data[field.key]
@@ -54,6 +55,7 @@ export function CanvasWorkNodeBody({
     return (
       <div className="flex h-full flex-col justify-center gap-1 p-3 text-size-caption text-muted-foreground">
         <span>{spec.description}</span>
+        <CanvasUpstreamCard node={node} />
       </div>
     )
   }
@@ -64,6 +66,7 @@ export function CanvasWorkNodeBody({
       className="nodrag nopan nowheel flex h-full min-h-0 flex-col gap-2 overflow-y-auto p-2"
     >
       <p className="shrink-0 text-size-caption text-muted-foreground">{spec.description}</p>
+      <CanvasUpstreamCard node={node} />
       {fields.map((field) => {
         const value = fieldValue(field, node)
         const commonLabelClass = 'block text-size-caption text-muted-foreground'

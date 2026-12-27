@@ -7,7 +7,8 @@ import {
   FUNCTION_CATALOG_RN_ONLY_ROUTES,
   FUNCTION_CATALOG_WEB_PATHS,
 } from '../data/function-catalog/web-paths.generated'
-import { CANVAS_FUNCTION_ACTIONS } from './actions'
+import { CANVAS_NODE_ACTIONS } from './actions'
+import { canvasUpstreamOutputOf, resolveCanvasUpstreamTemplates } from './upstream'
 import {
   CANVAS_ACTION_NODE_TYPE,
   CANVAS_STYLE_NODE_TYPE,
@@ -27,7 +28,7 @@ import type { CanvasNode } from './types'
  *
  * 把本项目全部可放进画布的东西聚合到一个可检索目录,让 AI 与用户都能:
  *  - 搜到任意功能界面(FUNCTION_CATALOG)、AI 面板组件(AI_PANEL_TOOL_TABS)、
- *    画布样式(CANVAS_STYLE_PRESETS)、功能动作(CANVAS_FUNCTION_ACTIONS)与节点物料(CANVAS_NODE_SPECS);
+ *    画布样式(CANVAS_STYLE_PRESETS)、功能动作(CANVAS_NODE_ACTIONS,只含画布内可执行项)与节点物料(CANVAS_NODE_SPECS);
  *  - 一键变成画布上的节点(功能界面节点 / 画布样式节点 / 功能调用节点 / 对应物料节点)。
  * 这里不另造第二套清单,所有条目都从现有单一真相源派生。
  */
@@ -150,7 +151,7 @@ function styleCapabilities(): CanvasCapability[] {
 }
 
 function actionCapabilities(): CanvasCapability[] {
-  return CANVAS_FUNCTION_ACTIONS.map((action) => ({
+  return CANVAS_NODE_ACTIONS.map((action) => ({
     id: `action:${action.id}`,
     kind: 'action',
     label: action.label,
@@ -299,6 +300,115 @@ export function canvasSurfaceTargetOf(
     path,
     mobileOnly: !path && RN_ONLY_ROUTE_SET.has(item.route),
   }
+}
+
+function surfaceQueryPairsOf(search: string): Array<[string, string]> {
+  const pairs: Array<[string, string]> = []
+  for (const part of search.split('&')) {
+    if (!part) continue
+    const separator = part.indexOf('=')
+    const rawKey = separator >= 0 ? part.slice(0, separator) : part
+    const rawValue = separator >= 0 ? part.slice(separator + 1) : ''
+    let key = rawKey
+    let value = rawValue
+    try {
+      key = decodeURIComponent(rawKey.replace(/\+/g, ' '))
+      value = decodeURIComponent(rawValue.replace(/\+/g, ' '))
+    } catch {
+      // 非法转义就按原文使用
+    }
+    if (key) pairs.push([key, value])
+  }
+  return pairs
+}
+
+function surfaceParamStringOf(value: unknown): string | null {
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  if (typeof value === 'boolean') return value ? 'true' : 'false'
+  return null
+}
+
+/**
+ * 解析「功能界面」节点的 params(界面参数),统一成 query 键值对。
+ * 支持 JSON 对象文本({"id":"123"})、对象本体、以及查询串(id=123&tab=2);
+ * 普通说明文字(既不是 JSON 对象也没有等号)不当参数处理,返回 null。
+ */
+export function canvasSurfaceParamsRecord(raw: unknown): Record<string, string> | null {
+  if (raw === null || raw === undefined) return null
+  if (typeof raw === 'object' && !Array.isArray(raw)) {
+    const record: Record<string, string> = {}
+    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+      const text = surfaceParamStringOf(value)
+      if (text !== null && key.trim()) record[key.trim()] = text
+    }
+    return Object.keys(record).length > 0 ? record : null
+  }
+  if (typeof raw !== 'string') return null
+  const text = raw.trim()
+  if (!text) return null
+  if (text.startsWith('{')) {
+    try {
+      const parsed: unknown = JSON.parse(text)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return canvasSurfaceParamsRecord(parsed)
+      }
+    } catch {
+      // 不是合法 JSON,继续按查询串尝试
+    }
+  }
+  if (text.includes('=')) {
+    const pairs = surfaceQueryPairsOf(text.startsWith('?') ? text.slice(1) : text)
+    if (pairs.length === 0) return null
+    const record: Record<string, string> = {}
+    for (const [key, value] of pairs) record[key] = value
+    return record
+  }
+  return null
+}
+
+/**
+ * 功能界面节点最终要打开的站内地址:路径 + 界面参数(query)。
+ * params 里的上游模板({{upstream.xxx}})会按节点 data.upstreamOutput 解析,缺失时占位符原样保留;
+ * 路径不是安全的站内相对路径(以 / 开头且非 //)时返回 null,Web 内嵌与外部打开共用这一份判断。
+ */
+export function canvasSurfaceUrlOf(node: CanvasNode | null | undefined): string | null {
+  if (!node || node.type !== CANVAS_SURFACE_NODE_TYPE) return null
+  // 显式填写的站内路径优先(保持旧节点与自定义深链页面的行为),没有时再回落到功能目录里的标准路径
+  const explicitPath = typeof node.data?.path === 'string' ? node.data.path.trim() : ''
+  let path: string
+  if (explicitPath) {
+    if (!explicitPath.startsWith('/') || explicitPath.startsWith('//')) return null
+    path = explicitPath
+  } else {
+    const target = canvasSurfaceTargetOf(node)
+    if (!target || !target.path) return null
+    if (!target.path.startsWith('/') || target.path.startsWith('//')) return null
+    path = target.path
+  }
+  let rawParams: unknown = node.data?.params
+  if (typeof rawParams === 'string' && rawParams.includes('{{')) {
+    rawParams = resolveCanvasUpstreamTemplates(rawParams, canvasUpstreamOutputOf(node), {
+      missing: 'keep',
+    })
+  }
+  const params = canvasSurfaceParamsRecord(rawParams)
+  if (!params) return path
+  const hashIndex = path.indexOf('#')
+  const beforeHash = hashIndex >= 0 ? path.slice(0, hashIndex) : path
+  const hash = hashIndex >= 0 ? path.slice(hashIndex) : ''
+  const queryIndex = beforeHash.indexOf('?')
+  const pathname = queryIndex >= 0 ? beforeHash.slice(0, queryIndex) : beforeHash
+  const search = queryIndex >= 0 ? beforeHash.slice(queryIndex + 1) : ''
+  let pairs = surfaceQueryPairsOf(search)
+  for (const [key, value] of Object.entries(params)) {
+    pairs = pairs.filter(([existingKey]) => existingKey !== key)
+    pairs.push([key, value])
+  }
+  const qs = pairs
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    .join('&')
+  return `${pathname}${qs ? `?${qs}` : ''}${hash}`
 }
 
 export interface CanvasCapabilityNodeSeed {

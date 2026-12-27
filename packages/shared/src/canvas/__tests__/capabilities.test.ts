@@ -15,6 +15,7 @@ import {
   CANVAS_AI_ASYNC_ACTION_IDS,
   CANVAS_CAPABILITIES,
   CANVAS_FUNCTION_ACTIONS,
+  CANVAS_NODE_ACTION_IDS,
   CANVAS_NODE_SPECS,
   CANVAS_STYLE_PRESETS,
   CANVAS_STYLE_NODE_TYPE,
@@ -40,7 +41,7 @@ describe('全域能力目录:从现有单一真相源派生', () => {
     expect(counts.screen).toBe(FUNCTION_CATALOG.length)
     expect(counts.panel).toBe(AI_PANEL_TOOL_TABS.length + 1)
     expect(counts.style).toBe(CANVAS_STYLE_PRESETS.length)
-    expect(counts.action).toBe(CANVAS_FUNCTION_ACTIONS.length)
+    expect(counts.action).toBe(CANVAS_NODE_ACTION_IDS.length)
     expect(counts.node).toBeGreaterThanOrEqual(30)
     expect(counts.screen + counts.panel + counts.style + counts.action + counts.node).toBe(
       CANVAS_CAPABILITIES.length,
@@ -53,6 +54,14 @@ describe('全域能力目录:从现有单一真相源派生', () => {
       CANVAS_AI_ACTION_IDS.filter((id) => !asyncIds.has(id)).sort(),
     )
     expect(CANVAS_AI_ACTION_IDS).toContain('read_file')
+    // 能落成「功能调用」节点的动作只限画布内可同步执行的白名单;列表/历史类动作仅 AI 对话或 API 可调
+    expect(
+      CANVAS_CAPABILITIES.filter((item) => item.kind === 'action')
+        .map((item) => item.ref)
+        .sort(),
+    ).toEqual([...CANVAS_NODE_ACTION_IDS].sort())
+    expect(CANVAS_NODE_ACTION_IDS).not.toContain('list')
+    expect(CANVAS_NODE_ACTION_IDS).not.toContain('create')
     const screenIds = CANVAS_CAPABILITIES.filter((item) => item.kind === 'screen').map(
       (item) => item.ref,
     )

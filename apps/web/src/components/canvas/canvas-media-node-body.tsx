@@ -21,6 +21,7 @@ import {
 import type { CanvasNode } from '@ihui/shared/canvas'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
 import { useCanvasWorkbench } from './canvas-context'
+import { CanvasUpstreamCard } from './canvas-upstream-card'
 
 const MAX_MEDIA_UPLOAD_BYTES = 100 * 1024 * 1024
 
@@ -198,7 +199,11 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
 
   if (node.type === 'text' || node.type === 'script') {
     return (
-      <div className="nodrag nopan nowheel flex h-full min-h-0 flex-col">
+      <div className="nodrag nopan nowheel flex h-full min-h-0 flex-col gap-1.5">
+        <CanvasUpstreamCard
+          node={node}
+          onFillText={(value) => store.setNodeData(node.id, { text: value }, { history: true })}
+        />
         <Textarea
           value={text.value}
           onChange={(e) => text.onChange(e.target.value)}
@@ -305,9 +310,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
         (status, elapsedMs) => {
           if (!controller.signal.aborted) {
             const phase = status === 'pending' ? t('phaseQueued') : t('phaseGenerating')
-            setGenerateNote(
-              t('videoProgress', { phase, elapsed: formatElapsed(elapsedMs, t) }),
-            )
+            setGenerateNote(t('videoProgress', { phase, elapsed: formatElapsed(elapsedMs, t) }))
           }
         },
         t,
@@ -384,10 +387,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
               className="h-full w-full bg-muted/40 object-contain"
             />
           ) : (
-            <MediaPlaceholder
-              icon={<ImageIcon className="h-5 w-5" />}
-              text={t('imageEmptyHint')}
-            />
+            <MediaPlaceholder icon={<ImageIcon className="h-5 w-5" />} text={t('imageEmptyHint')} />
           ))}
         {isVideo &&
           (displayUrl ? (
@@ -409,10 +409,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
               }}
             />
           ) : (
-            <MediaPlaceholder
-              icon={<Video className="h-5 w-5" />}
-              text={t('videoEmptyHint')}
-            />
+            <MediaPlaceholder icon={<Video className="h-5 w-5" />} text={t('videoEmptyHint')} />
           ))}
         {mediaType === 'audio' && (
           <div className="flex w-full items-center gap-2 p-2">
@@ -421,9 +418,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
               // eslint-disable-next-line jsx-a11y/media-has-caption
               <audio src={streamUrl} controls className="w-full" />
             ) : (
-              <span className="text-size-caption text-muted-foreground">
-                {t('audioEmptyHint')}
-              </span>
+              <span className="text-size-caption text-muted-foreground">{t('audioEmptyHint')}</span>
             )}
           </div>
         )}

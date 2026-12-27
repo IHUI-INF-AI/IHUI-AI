@@ -24,7 +24,8 @@ CANVAS_OPS_DESCRIPTION = (
     "全权限操作当前用户的 IHUI 无限画布(与网页画布一致的项目/节点/连线/排版/素材生成能力)。"
     "action 可选: catalog(查看全部节点类型、端口、配置字段与能力目录概览); "
     "capabilities(按 query 关键词与 kind=screen|panel|style|action|node 检索项目内全部可放进画布的"
-    "功能界面、AI 面板、画布样式与功能动作,返回 capability id); "
+    "功能界面、AI 面板、画布样式与功能动作,返回 capability id;action 类只列画布内可执行的动作,"
+    "画布列表/历史类操作直接用本工具的 list/create/rename/duplicate/delete/set_active/undo); "
     "list(列出画布); "
     "get(读取画布节点与连线,默认当前活跃画布); create(新建画布, template=empty/starter/workflow/ai_panel_board); "
     "rename(重命名); duplicate(复制画布); delete(删除画布,必须明确 projectId 或 projectTitle); "
@@ -45,10 +46,14 @@ CANVAS_OPS_DESCRIPTION = (
     "distribute(axis=horizontal|vertical,nodeIds?)、set_locked(nodeIds,locked)、import_ai_panels、"
     "set_title(title)、set_viewport(x?,y?,zoom?)、clear_canvas、"
     "run_node(nodeId:运行画布里的功能调用节点 action:invoke,执行其配置的 action 与 args,"
-    "结果写回节点 runStatus/runSummary/runOutput 并推给下游节点)。"
+    "结果写回节点 runStatus/runSummary/runOutput 并推给下游节点;先用 connect 把上游 out 连到下游 in,"
+    "下游功能调用节点的 args 或功能界面节点的 data.params 可用 {{upstream.output.xxx}} 引用上游输出,"
+    "如 capability='{{upstream.output.capabilities.0.id}}';功能界面节点 data.params 支持 JSON 对象"
+    "或 id=123&tab=2 查询串,会拼进打开地址)。"
     "默认操作当前网页打开的活跃画布;只有用户明确指定其他画布才传 projectId 或 projectTitle。"
     "用户提到某个功能界面、页面、样式或功能想放进画布时,先用 action=capabilities 搜到能力 ID 再落节点;"
     "不确定节点类型或端口时先调用 action=catalog。修改完成后可用 action=get 或 undo 核对。"
+    "所有节点都能连线成链路:上游功能调用节点运行后输出自动推到下游,下游用 {{upstream.output.xxx}} 消费。"
 )
 
 _APPLY_OPS = [

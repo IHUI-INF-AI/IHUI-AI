@@ -8,8 +8,9 @@
  * API 路由 `/api/agent-canvas/ai/action` 的 action 枚举、画布「功能调用」节点的下拉项、
  * 能力目录里的「功能动作」都从这里取,新增动作只改这一张表。
  *
- * `read_file` 需要服务端读取上传文件并提取正文,只能在 API / AI 对话里调用,
- * 不进入纯前端同步执行的「功能调用」节点下拉(见 CANVAS_FUNCTION_ACTIONS)。
+ * `read_file` 需要服务端读取上传文件并提取正文,只能在 API / AI 对话里调用;
+ * list/create/duplicate/set_active/undo/delete 会操作画布列表或历史,也只能由 AI 对话或 API 调用。
+ * 画布「功能调用」节点只允许画布内可同步执行的 CANVAS_NODE_ACTION_IDS(见 CANVAS_NODE_ACTIONS)。
  */
 
 export const CANVAS_AI_ACTION_IDS = [
@@ -29,6 +30,19 @@ export const CANVAS_AI_ACTION_IDS = [
 
 /** 仅服务端异步执行、不能放进画布「功能调用」节点的动作 */
 export const CANVAS_AI_ASYNC_ACTION_IDS = ['read_file'] as const
+
+/**
+ * 能在单张画布内的「功能调用」节点里同步执行的动作。
+ * 功能调用节点的下拉项与能力目录的「功能动作」只认这一份白名单 ——
+ * list/create/duplicate/set_active/undo/delete 会操作画布列表或历史,只能由 AI 对话或 API 调用。
+ */
+export const CANVAS_NODE_ACTION_IDS = ['capabilities', 'catalog', 'apply', 'get', 'rename'] as const
+
+export type CanvasNodeActionId = (typeof CANVAS_NODE_ACTION_IDS)[number]
+
+export function isCanvasNodeActionId(value: string): value is CanvasNodeActionId {
+  return (CANVAS_NODE_ACTION_IDS as readonly string[]).includes(value)
+}
 
 export type CanvasAiActionId = (typeof CANVAS_AI_ACTION_IDS)[number]
 
@@ -107,4 +121,9 @@ export const CANVAS_FUNCTION_ACTIONS: readonly CanvasFunctionAction[] = [
     keywords: '删除 delete 移除',
   },
 ]
+
+/** 功能调用节点下拉项 / 能力目录「功能动作」:只保留画布内可同步执行的动作 */
+export const CANVAS_NODE_ACTIONS: readonly CanvasFunctionAction[] = CANVAS_FUNCTION_ACTIONS.filter(
+  (action) => isCanvasNodeActionId(action.id),
+)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

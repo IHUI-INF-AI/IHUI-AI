@@ -12,7 +12,9 @@ import {
   canvasCapabilityNodeSeed,
   createCanvasNode,
   getCanvasCapability,
+  type CanvasStore,
 } from '@ihui/shared/canvas'
+import { CanvasWorkbenchContext } from '@/components/canvas/canvas-context'
 import { CanvasSurfaceNodeBody } from '@/components/canvas/canvas-surface-node-body'
 import { CanvasSidebar } from '@/components/canvas/canvas-sidebar'
 
@@ -86,6 +88,43 @@ describe('CanvasSurfaceNodeBody · 功能界面节点', () => {
     render(<CanvasSurfaceNodeBody node={node} live />)
     expect(screen.queryByTestId(`canvas-surface-iframe-${node.id}`)).toBeNull()
     expect(screen.getByText(/填写页面路径/)).toBeTruthy()
+  })
+
+  it('界面参数(params)真正拼进内嵌地址与外部链接,普通说明文字不拼', () => {
+    const node = surfaceNode({ path: '/timetable', params: '{"tab":"week","week":12}' })
+    render(<CanvasSurfaceNodeBody node={node} live />)
+    const iframe = screen.getByTestId(`canvas-surface-iframe-${node.id}`) as HTMLIFrameElement
+    expect(iframe.getAttribute('src')).toBe('/timetable?tab=week&week=12')
+    expect(screen.getByLabelText('新窗口打开课表').getAttribute('href')).toBe(
+      '/timetable?tab=week&week=12',
+    )
+    cleanup()
+    const noteOnly = surfaceNode({ path: '/timetable', params: '给用户看的说明文字' })
+    render(<CanvasSurfaceNodeBody node={noteOnly} live />)
+    expect(
+      (
+        screen.getByTestId(`canvas-surface-iframe-${noteOnly.id}`) as HTMLIFrameElement
+      ).getAttribute('src'),
+    ).toBe('/timetable')
+  })
+
+  it('顶栏「界面配置」按钮展开通用配置字段(界面参数可编辑),不破坏内嵌地址', () => {
+    const node = surfaceNode({ path: '/timetable', params: 'tab=day' })
+    const store = { setNodeData: vi.fn(), updateNode: vi.fn() } as unknown as CanvasStore
+    render(
+      <CanvasWorkbenchContext.Provider value={{ store, beginEdit: vi.fn(), endEdit: vi.fn() }}>
+        <CanvasSurfaceNodeBody node={node} live />
+      </CanvasWorkbenchContext.Provider>,
+    )
+    expect(screen.queryByTestId(`canvas-surface-config-${node.id}`)).toBeNull()
+    fireEvent.click(screen.getByTestId(`canvas-surface-config-toggle-${node.id}`))
+    expect(screen.getByTestId(`canvas-surface-config-${node.id}`)).toBeTruthy()
+    expect(screen.getByText('界面参数')).toBeTruthy()
+    expect(
+      (screen.getByTestId(`canvas-surface-iframe-${node.id}`) as HTMLIFrameElement).getAttribute(
+        'src',
+      ),
+    ).toBe('/timetable?tab=day')
   })
 })
 

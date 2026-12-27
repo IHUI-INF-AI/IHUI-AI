@@ -1,28 +1,27 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​​​​‌‍‍​​‌‌​‌‌‌‍‍​‌​​‌​​‌‍‍‌​​‌​‌‌‍‍‌​‌​‌​​‍‍‌​‌‌‌​​‍‍‌​‌​‌​​‍‍​​‌‌​​‌​‍‍​‌​‌‌‌‌‌‍‍‌​‌​​‌​​‍‍​‌‌‌‌​​‌‍‍‌‌​‌‌‌‌‍‍​‌​​‌‌​‌‍‍‌​​‌‌​‌‌‍‍‌​‌​‌​​‍‍​​‌‌​‌‌​‍‍‌​‌​‌​‌‍‌‌​​​‌​‌‍‍​‌​‌​‌‌​‍‍​‌​‌‌‌​​‍‍‌​​​‌‌‌‍‍​‌​‌​‌‌‌‍‍​​‌‌‌‌​‌‍‍​‌​​‌​​​‍‍‌​​​​‌‌‍‍​‌​‌‌​‌​‍‍​‌​​​‌​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​‌‍​‌​‌​​‌​‌‍‍​‌‌​‌​​‌‍‍‌​​​‌‌​‌‍‍​‌‌​​‌‌​​‍⁠
 
 'use client'
 
+import * as React from 'react'
+import { SlidersHorizontal } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { ExternalLink } from '@/components/icons/lucide-safe'
-import { getCanvasNodeSpec, type CanvasNode } from '@ihui/shared/canvas'
-
-/** 可安全内嵌的站内路径:只接受以单个 / 开头的相对路径 */
-function embeddablePathOf(raw: string): string | null {
-  const path = raw.trim()
-  if (!path.startsWith('/') || path.startsWith('//')) return null
-  return path
-}
+import { canvasSurfaceUrlOf, getCanvasNodeSpec, type CanvasNode } from '@ihui/shared/canvas'
+import { CanvasWorkNodeBody } from './canvas-work-node-body'
 
 /**
  * 功能界面节点正文(surface:screen):
  * 缩小/未选中时显示功能卡片摘要,选中或放大后用同源 iframe 在画布里直接打开对应界面。
+ * 打开地址统一走共享 canvasSurfaceUrlOf:页面路径 + 界面参数(params,支持上游模板)。
+ * 顶栏「界面配置」按钮复用通用配置字段编辑(功能路由/页面路径/界面参数 + 上游输入卡片)。
  */
 export function CanvasSurfaceNodeBody({ node, live = true }: { node: CanvasNode; live?: boolean }) {
+  const [configOpen, setConfigOpen] = React.useState(false)
   const spec = getCanvasNodeSpec(node.type)
   const route = String(node.data.route ?? '').trim()
-  const path = embeddablePathOf(String(node.data.path ?? ''))
+  const path = canvasSurfaceUrlOf(node)
   const label = String(node.data.label ?? '').trim() || node.title || spec.label
   const params = String(node.data.params ?? '').trim()
 
@@ -70,26 +69,45 @@ export function CanvasSurfaceNodeBody({ node, live = true }: { node: CanvasNode;
         <span className="min-w-0 flex-1 truncate text-size-caption text-muted-foreground">
           {route || label}
         </span>
-        <Button
-          asChild
-          variant="icon-muted"
-          size="icon-3xs"
-          aria-label={`新窗口打开${label}`}
-          className="nodrag nopan [&_svg]:size-3"
-        >
-          <a href={path} target="_blank" rel="noreferrer">
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="icon-muted"
+            data-testid={`canvas-surface-config-toggle-${node.id}`}
+            aria-label={configOpen ? '收起界面配置' : '配置界面参数'}
+            aria-expanded={configOpen}
+            onClick={() => setConfigOpen((open) => !open)}
+            className="nodrag nopan h-5 w-5"
+          >
+            <SlidersHorizontal className="h-3 w-3" />
+          </Button>
+          <a
+            href={path}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`新窗口打开${label}`}
+            className="nodrag nopan inline-flex shrink-0 items-center text-muted-foreground hover:text-foreground"
+          >
             <ExternalLink className="h-3 w-3" />
           </a>
-        </Button>
+        </div>
       </div>
+      {configOpen && (
+        <div
+          data-testid={`canvas-surface-config-${node.id}`}
+          className="h-[55%] max-h-[320px] min-h-0 shrink-0 overflow-y-auto border-b border-line-container bg-card"
+        >
+          <CanvasWorkNodeBody node={node} live />
+        </div>
+      )}
       <iframe
         data-testid={`canvas-surface-iframe-${node.id}`}
         title={label}
         src={path}
-        loading="lazy"
         className="min-h-0 w-full flex-1 border-0"
       />
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​​​​‌‍‍​​‌‌​‌‌‌‍‍​‌​​‌​​‌‍‍‌​​‌​‌‌‍‍‌​‌​‌​​‍‍‌​‌‌‌​​‍‍‌​‌​‌​​‍‍​​‌‌​​‌​‍‍​‌​‌‌‌‌‌‍‍‌​‌​​‌​​‍‍​‌‌‌‌​​‌‍‍‌‌​‌‌‌‌‍‍​‌​​‌‌​‌‍‍‌​​‌‌​‌‌‍‍‌​‌​‌​​‍‍​​‌‌​‌‌​‍‍‌​‌​‌​‌‍‌‌​​​‌​‌‍‍​‌​‌​‌‌​‍‍​‌‌‌‌​​‍‍‌​​‌‌‌‌‍‍​‌​‌​‌‌‌‍‍​​‌‌‌‌‌​‍‍​‌​​‌​​​‍‍‌​​​​‌‌‍‍​‌​‌‌​‌​‍‍​‌​‌‌​‌​‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​‌‍​‌​‌​​‌​‌‍‍​‌‌​‌​​‌‍‍‌​​​‌‌​‌‍‍​‌‌​​‌‌​​‍⁠

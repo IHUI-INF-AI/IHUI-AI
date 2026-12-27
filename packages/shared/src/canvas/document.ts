@@ -29,6 +29,7 @@ import {
 } from './constants'
 import { clampZoom } from './geometry'
 import { canvasFileNodeSummaryOf } from './file-node'
+import { canvasUpstreamOutputLine, canvasUpstreamOutputOf } from './upstream'
 import { chooseAutoLayoutColumns } from './grid'
 import type {
   CanvasDocument,
@@ -97,13 +98,18 @@ export function defaultNodeData(type: string): Record<string, unknown> {
 /** 节点配置摘要(两端通用的卡片摘要,最多取两个已填字段) */
 export function canvasNodeSummaryOf(node: CanvasNode): string {
   if (node.type === CANVAS_FILE_NODE_TYPE) return canvasFileNodeSummaryOf(node)
+  const upstream = canvasUpstreamOutputOf(node)
+  const upstreamHint = upstream ? canvasUpstreamOutputLine(upstream).slice(0, 36) : ''
   if (node.type === CANVAS_ACTION_NODE_TYPE) {
-    const action = CANVAS_FUNCTION_ACTIONS.find((item) => item.id === String(node.data.action ?? ''))
+    const action = CANVAS_FUNCTION_ACTIONS.find(
+      (item) => item.id === String(node.data.action ?? ''),
+    )
     const base = action ? `功能调用：${action.label}` : '功能调用'
-    const runSummary =
-      typeof node.data.runSummary === 'string' ? node.data.runSummary.trim() : ''
+    const runSummary = typeof node.data.runSummary === 'string' ? node.data.runSummary.trim() : ''
     const runStatus = typeof node.data.runStatus === 'string' ? node.data.runStatus : ''
-    if (!runSummary) return `${base} · 点按运行`
+    if (!runSummary) {
+      return upstream ? `${base} · 收到上游：${upstreamHint}` : `${base} · 点按运行`
+    }
     const mark = runStatus === 'error' ? '失败' : '已运行'
     return `${base} · ${mark} · ${runSummary.slice(0, 44)}`
   }
@@ -121,7 +127,8 @@ export function canvasNodeSummaryOf(node: CanvasNode): string {
     parts.push(`${field.label}: ${clean.slice(0, 36)}`)
     if (parts.length >= 2) break
   }
-  return parts.join(' · ') || getCanvasNodeSpec(node.type).description
+  const summary = parts.join(' · ') || getCanvasNodeSpec(node.type).description
+  return upstream ? `${summary} · 上游：${upstreamHint}` : summary
 }
 
 export function createCanvasNode(

@@ -7,8 +7,17 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createCanvasStore, createStarterCanvasDocument } from '@ihui/shared/canvas'
+import {
+  CANVAS_ACTION_NODE_TYPE,
+  CanvasStore,
+  addCanvasNode,
+  createCanvasNode,
+  createCanvasStore,
+  createEmptyCanvasDocument,
+  createStarterCanvasDocument,
+} from '@ihui/shared/canvas'
 import { CanvasWorkbenchContext } from '@/components/canvas/canvas-context'
+import { CanvasMediaNodeBody } from '@/components/canvas/canvas-media-node-body'
 import { CanvasWorkNodeBody } from '@/components/canvas/canvas-work-node-body'
 import { CanvasInspector } from '@/components/canvas/canvas-inspector'
 import { CanvasSidebar } from '@/components/canvas/canvas-sidebar'
@@ -126,6 +135,67 @@ describe('CanvasSidebar · 物料搜索与工作流模板', () => {
     fireEvent.click(screen.getByRole('button', { name: '取消' }))
     fireEvent.click(screen.getByRole('button', { name: /工作流画布/ }))
     expect(onCreateWorkflow).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('画布节点互通 · 上游输入卡片', () => {
+  const upstreamOutput = {
+    fromNodeId: 'src-node',
+    fromTitle: '能力检索',
+    action: 'capabilities',
+    ok: true,
+    summary: '能力检索完成：找到 1 项（课表）',
+    output: { action: 'capabilities', capabilities: [{ id: 'screen:EduSchedule', label: '课表' }] },
+    at: '2026-12-27T10:00:00.000Z',
+  }
+
+  it('功能调用节点展示上游来源与结果摘要', () => {
+    const node = createCanvasNode(
+      CANVAS_ACTION_NODE_TYPE,
+      { x: 0, y: 0 },
+      {
+        title: '落界面节点',
+        data: { action: 'apply', upstreamOutput },
+      },
+    )
+    const document = addCanvasNode(createEmptyCanvasDocument('互通'), node)
+    const store = new CanvasStore(document)
+    render(
+      <CanvasWorkbenchContext.Provider value={{ store, beginEdit: () => {}, endEdit: () => {} }}>
+        <CanvasWorkNodeBody node={node} live />
+      </CanvasWorkbenchContext.Provider>,
+    )
+    const card = screen.getByTestId(`canvas-upstream-card-${node.id}`)
+    expect(card.textContent).toContain('上游输入')
+    expect(card.textContent).toContain('能力检索')
+    expect(card.textContent).toContain('能力检索完成')
+  })
+
+  it('文本节点收到上游输出后可一键填入文本', () => {
+    const textNode = createCanvasNode(
+      'text',
+      { x: 0, y: 0 },
+      {
+        title: '下游文本',
+        data: { text: '', upstreamOutput },
+      },
+    )
+    const document = addCanvasNode(createEmptyCanvasDocument('互通'), textNode)
+    const store = new CanvasStore(document)
+    const messages = { canvasUi: { textPlaceholder: '写下文字', scriptPlaceholder: '写下剧本' } }
+    render(
+      <NextIntlClientProvider locale="zh-CN" messages={messages}>
+        <CanvasWorkbenchContext.Provider value={{ store, beginEdit: () => {}, endEdit: () => {} }}>
+          <CanvasMediaNodeBody node={textNode} />
+        </CanvasWorkbenchContext.Provider>
+      </NextIntlClientProvider>,
+    )
+    expect(screen.getByTestId(`canvas-upstream-card-${textNode.id}`).textContent).toContain(
+      '上游输入',
+    )
+    fireEvent.click(screen.getByTestId(`canvas-upstream-fill-${textNode.id}`))
+    const stored = store.getState().doc.nodes.find((item) => item.id === textNode.id)!
+    expect(String(stored.data.text)).toContain('screen:EduSchedule')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
