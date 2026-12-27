@@ -60,6 +60,11 @@ export function isVerifiedModelCostSource(source: string | null | undefined): bo
   return source === 'verified_purchase' || source === 'account_pool_package'
 }
 
+/** 调用级真实成本口径：固定采购/号池套餐之外，上游动态实传也属于实际发生成本。 */
+export function isRealCostAccountingSource(source: string | null | undefined): boolean {
+  return isVerifiedModelCostSource(source) || source === 'dynamic_upstream'
+}
+
 export function normalizeModelCostSource(value: unknown): ModelCostSource {
   const raw = typeof value === 'string' ? value.trim() : ''
   return (MODEL_COST_SOURCE_VALUES as readonly string[]).includes(raw)

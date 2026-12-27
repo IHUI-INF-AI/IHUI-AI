@@ -678,8 +678,6 @@ export async function repricePlaceholderModels(
         `update ai_model_config_models
             set input_price_per_1k = '${inP}',
                 output_price_per_1k = '${outP}',
-                cost_input_price_per_1k = '${costIn}',
-                cost_output_price_per_1k = '${costOut}',
                 metadata = coalesce(metadata, '{}'::jsonb) || '${meta}'::jsonb,
                 updated_at = now()
           where lower(model_id) = '${modelId.replace(/'/g, "''")}'
@@ -788,9 +786,9 @@ async function applyOfficialEntry(
     isToken || isFree || isDynamic
       ? `input_price_per_1k = '${inP}', output_price_per_1k = '${outP}',`
       : ''
-  const costCols = isToken
-    ? `cost_input_price_per_1k = '${costIn}', cost_output_price_per_1k = '${costOut}',`
-    : ''
+  // 2026-12-27 成本来源分账：厂商官方指导价只用于计算对外售价，禁止再写入采购成本列；
+  // 采购成本必须由后台成本来源登记带凭证核验，未核验保持原值/为空。
+  const costCols = ''
   await db.execute(
     sql.raw(
       `update ai_model_config_models

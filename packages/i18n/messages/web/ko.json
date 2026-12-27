@@ -9505,6 +9505,29 @@
       "sortLabel": "정렬 값(작을수록 먼저)",
       "cancel": "취소",
       "save": "저장"
+    ,
+      "costUnset": "미등록",
+      "costSourceCol": "원가 출처",
+      "editCostTooltip": "실제 매입 원가 등록",
+      "costSaved": "원가 출처가 저장되었습니다",
+      "costSaveFailed": "원가 출처 저장 실패",
+      "costSourceFilterAria": "원가 출처로 필터",
+      "costSourceAll": "모든 원가 출처",
+      "costDialogTitle": "원가 출처 등록",
+      "costCurrentLabel": "현재 원가(입력 / 출력 또는 단위)",
+      "costUnitLabel": "단위 원가(분 / {unit})",
+      "costUnitDefault": "단위 원가",
+      "costInputLabel": "입력 원가(위안 / 백만 tokens)",
+      "costOutputLabel": "출력 원가(위안 / 백만 tokens)",
+      "costSourceFieldLabel": "원가 출처",
+      "costVerifiedHint": "실제 매입 청구서/계정 풀 패키지는 증빙 번호나 링크가 필요하며 저장 후 실제 원가에 반영됩니다. 기타 출처는 참고용입니다.",
+      "costEvidenceLabel": "매입 증빙(청구 번호/계약/링크)",
+      "costEvidencePlaceholder": "예: 2026-12 청구서 INV-1234 또는 내부 계약 링크",
+      "costNoteLabel": "비고",
+      "costSave": "저장",
+      "costEvidenceRequired": "실제 원가 출처에는 매입 증빙이 필요합니다",
+      "costInvalidMediaInput": "유효한 단위 원가를 입력하세요",
+      "costInvalidInput": "유효한 입력/출력 원가를 입력하세요"
     },
     "relayKeyPool": {
       "colName": "이름",
@@ -13875,6 +13898,14 @@
       "lastError": "최근 오류",
       "httpStatusSuffix": "(HTTP {status})",
       "noConnectivityMatch": "현재 기간 연결성 상세에서 이 모델을 찾지 못했습니다. 호출이 게이트웨이 또는 업스트림 모델 별칭으로 합쳐졌을 수 있습니다. 호출 로그를 확인하세요."
+    ,
+      "statusUnverifiedCost": "원가 미검증",
+      "referenceLabel": "참고",
+      "referenceCostNotice": "현재 원가 기준은 \"{source}\"이며 참고용으로 실제 매출총이익에 포함되지 않습니다",
+      "referenceCost": "참고 원가",
+      "referenceProfit": "참고 이익",
+      "referenceMargin": "참고 마진율",
+      "costSourceNotice": "원가 출처: {source}"
     },
     "proxyPoolPanel": {
       "loadError": "프록시 풀 불러오기 실패: {msg}",
@@ -14431,6 +14462,22 @@
       "docP1": "비용·이익: 게이트웨이 과금은 모델의 게이트웨이 성공 호출을 집계하며 실수입은 고객 청구액, 비용은 업스트림 구매 비용입니다. 플랫폼 게이트웨이는 업스트림 비용을 비용 센터로 별도 집계하고 총이익에서 제외합니다. 미디어 생성은 이미지·동영상 생성 기록을 집계하며 실수입은 실제 차감된 지혜값, 비용은 장부 구매 비용입니다. 소비자 AI는 사용자의 AI 소비 지혜값과 해당 비용을 별도로 표시하고 중복 비용을 자동 제거하며 외부 총이익에 포함하지 않습니다. 또한 소비자 AI 비용 기록은 같은 게이트웨이 호출에서 나오며 내부 컴퓨팅은 업스트림 비용으로 한 번만 계산해 중복 가산하지 않습니다. 관리자·개발·테스트 계정의 내부 컴퓨팅 비용은 별도 집계(LLM·플랫폼 게이트웨이·미디어 항목)이며 외부 수입·비용·총이익·경영 전환 퍼널에 포함하지 않습니다. 비용 미상 호출은 수입만 계산하고 총이익은 계산하지 않으며, “전체 비용 기록률”(비용 기록 있는 성공 호출 ÷ 전체 성공 호출)과 “수입 발생 비용 커버리지”를 함께 표시합니다. 수입 없는 내부 호출은 후자를 낮추지 않습니다. 환불된 비동기 작업(refunded)은 실수입·기록 비용·총이익에서 제외하고 경영 전환 퍼널에 원금액을 별도 표시합니다. 기간은 최근 1시간·오늘·최근 24시간·최근 7일·최근 30일을 지원하며 최근 1시간은 분 단위, 24시간은 시간 단위, 7/30일은 일 단위로 집계합니다.",
       "docP2": "모델 배수: 캠페인 전 유효 배수는 “설정 배수 × 시간대 배수”로 계산합니다. 기간 한정 캠페인 할인가는 유효 배수와 게시 매출총이익률에 반영됩니다(할인가는 비용×1.8이 하한이며 게이트웨이 미디어 및 건당 과금은 제외). 게시 매출총이익률은 “1 − 비용 단가 합계 ÷ (할인 후 게시 단가 합계 × 캠페인 전 유효 배수)”로 추정합니다.",
       "docP3": "연결성: 「전체 호출(내부 자체 사용 포함)」과 「외부 업무만」을 전환할 수 있습니다. 전체 호출에는 관리자, 개발 테스트, 내부 자체 사용 호출이 포함되어 전체 호출/Token/지연/오류 관측을 보완하지만 외부 경영 장부에는 혼입되지 않습니다. 오류율 20% 초과 및 표본 3건 이상인 모델은 이상으로 표시합니다. 실시간 처리량은 최근 1분을 주 지표, 최근 5분을 참고로 합니다. 생성 속도는 성공 호출의 출력 Token ÷ (총 시간 − 첫 토큰 시간)으로 추정합니다. 프로브 상태는 모델 설정의 최근 연결성 테스트에서 가져오며 24시간 초과 시 만료로 표시합니다. 오류 분류, 지연 백분위, 품질 등급은 모델 텔레메트리와 동일한 정의를 사용합니다. 상단의 \"기간 등급\"은 최근 1시간 실시간 표본, 최근 호출, 현재 침묵과 함께 판단하세요. 연결성 세부 내역은 잘라내지 않고 기간 내 모든 활성 모델을 표시합니다."
+    ,
+      "kpiReferenceCost": "기록된 참고 원가",
+      "kpiReferenceCostHint": "미검증/공식 참고/판매가 역산 포함: 수익 발생 {costed}/{total}건 기록{cmp}",
+      "kpiReferenceProfit": "기록된 참고 이익",
+      "kpiReferenceProfitHint": "참고 마진율 {margin} · 과금 샘플 {samples}건{cmp} · 실제 기준 적자 모델 {negative}개",
+      "secRealCost": "실제 원가(검증됨)",
+      "secRealCostHint": "{calls}건 호출 반영 · 호출 커버리지 {coverage}",
+      "secRealProfit": "실제 이익",
+      "secRealProfitHint": "실제 원가 대응 수익 {revenue} · 마진율 {margin}",
+      "secRealRevenueCoverage": "실제 원가 수익 커버리지",
+      "secRealRevenueCoverageHint": "커버 수익 {revenue} / 총 수익 {total}",
+      "secReferenceCost": "참고 원가(미검증)",
+      "secReferenceCostHint": "{calls}건 호출 · 참고 이익 {profit}",
+      "colCostSource": "원가 출처",
+      "csvCostSource": "원가 출처",
+      "referenceLabel": "참고"
     },
     "modelMonitorExtra": {
       "filterTotal": "총 {total}건",
@@ -14664,6 +14711,12 @@
       "statsCountCalls": "{calls}건",
       "windowNoCalls": "기간 내 호출 없음",
       "last5mVal": "{calls}건 · {tokens} Token"
+    ,
+      "statRealCostCoverage": "실제 원가 커버리지",
+      "issueUnverifiedCost": "원가 미검증",
+      "msUnverifiedCost": "원가 미검증",
+      "referenceListed": "참고 마진율",
+      "referenceActual": "참고 실적"
     },
     "wechatMomentFormat": {
       "titlePageLimit": "페이지 상한에 도달했습니다. 더 많은 데이터가 있을 수 있습니다",
@@ -21047,7 +21100,7 @@
     },
     "addContextHint": "컨텍스트 파일 또는 참조 추가",
     "addContextReference": "컨텍스트 참조로 추가",
-    "addMenuDesc": "추가 메뉴(참조/Skill/첨부/플러그인/압축)",
+    "addMenuDesc": "추가 메뉴(템플릿/참조/Skill/첨부/플러그인/압축)",
     "addMenuLabel": "추가",
     "artifactCode": "코드",
     "artifactPreview": "미리보기",
@@ -29559,6 +29612,8 @@
       "unitImage": "이미지",
       "unitSecond": "초",
       "unitCall": "회"
+    ,
+      "officialPriceDisclaimer": "공식 권장가는 시세 비교용이며 플랫폼 매입 원가를 의미하지 않습니다. 실제 판매가는 여기 표시된 실결제가를 기준으로 합니다."
     },
     "aiNews": {
       "fallbackHint": "최신 뉴스 없음 — 2026-07 신모델을 표시 중",
