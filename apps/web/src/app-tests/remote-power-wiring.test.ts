@@ -27,6 +27,19 @@ describe('Web 远程电源组件接线锁', () => {
     expect(src).not.toContain('WOL_CACHE_KEY')
   })
 
+  it('管理员审计页走鉴权审计接口，展示中文业务动作/状态并支持筛选', () => {
+    const src = fs.readFileSync(
+      path.resolve(__dirname, '../../app/(main)/admin/remote-power-audit/page.tsx'),
+      'utf8',
+    )
+    expect(src).toContain('/api/admin/remote-power/audit')
+    expect(src).toContain('REMOTE_POWER_AUDIT_ACTION_LABELS_ZH')
+    expect(src).toContain('REMOTE_POWER_AUDIT_STATUSES')
+    expect(src).toContain('REMOTE_POWER_ERROR_KEYS')
+    expect(src).toContain('actionFilter')
+    expect(src).toContain('statusFilter')
+  })
+
   it('远程页向分区传入电源消息、忙碌态与执行/取消回调', () => {
     const src = read('page.tsx')
     for (const prop of ['powerMsg', 'powerBusyId', 'cancellingId', 'submitPower', 'cancelPower']) {

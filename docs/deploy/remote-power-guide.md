@@ -103,6 +103,7 @@ node scripts\remote-host-refresh-token.mjs --if-needed
 
 - 威胁防护已在服务端/被控端实现：账号归属校验、一次性 intent（60s TTL、单次使用、动作绑定）、设备互斥、30 秒冷却、每分钟 6 次限流、确认短语与延时、取消窗口、只读管理员审计。
 - 管理员审计查询（只读）：`GET /api/admin/remote-power/audit`，需系统管理员权限；支持 `userId/deviceId/action/status/limit` 查询参数，`limit` 上限 200、默认 50；服务端开关关闭时返回 409 `power_disabled`。只返回审计业务字段，不返回凭据、完整 IP 或堆栈。
+- 审计查看入口（**平台独占:Web 管理端**）：Web 后台「运营管理 → 远程电源审计」页面，可按动作/状态筛选、刷新与查看最近 200 条记录；中文业务动作、状态与错误说明均来自共享常量与五语文案。RN/小程序不提供后台审计入口。
 - 安全软件边界：当前实测仅 Windows Defender 启用且实时保护开启，无火绒/360/腾讯电脑管家；多引擎零误报扫描属于后续验收窗口事项（按已接受 D7，本轮不安装第三方安全软件、不关闭/加白）。**不得把“仅 Defender 通过”写成“多引擎零误报已通过”。**
 
 ### 错误码与业务中文（摘要，完整映射见共享常量）
@@ -129,7 +130,7 @@ node scripts\remote-host-refresh-token.mjs --if-needed
 cd apps\api
 npx vitest run src/services/__tests__/remote-power.test.ts src/plugins/__tests__/ws-remote-power.test.ts src/routes/__tests__/remote-power-routes.test.ts src/plugins/__tests__/ws-remote.test.ts src/routes/__tests__/remote-host-ticket-sanitizer.test.ts
 
-# 共享层契约 + 五语键完整性（6 项通过）
+# 共享层契约 + 五语键完整性（7 项通过）
 cd packages\shared
 pnpm exec vitest run src/constants/__tests__/remote-power.test.ts
 
@@ -137,7 +138,7 @@ pnpm exec vitest run src/constants/__tests__/remote-power.test.ts
 cd ..\..\apps\mobile-rn
 pnpm exec vitest run src/components/remote/__tests__/remote-power-panel.test.tsx
 
-# Web 远程电源组件接线锁（3 项通过）
+# Web 远程电源组件接线锁（4 项通过）
 cd ..\web
 pnpm exec vitest run src/app-tests/remote-power-wiring.test.ts
 
@@ -150,6 +151,6 @@ python -m py_compile apps\desktop\remote-host\power.py apps\desktop\remote-host\
 node --check scripts\remote-host-refresh-token.mjs
 ```
 
-- 已通过：上述 API 测试（27 项）、共享层测试（6 项）、RN 组件测试（4 项）、Web 接线测试（3 项）、Python 单测（19 项）、语法检查、本机 DPAPI 临时文件迁移演练（不泄漏 token）。
+- 已通过：上述 API 测试（27 项）、共享层测试（7 项）、RN 组件测试（4 项）、Web 接线测试（4 项）、管理员导航相关测试（19 项）、Python 单测（19 项）、语法检查、本机 DPAPI 临时文件迁移演练（不泄漏 token）。
 - 已通过但非完整验收：Web 页面类型检查中远程相关文件无新增错误（全仓存在并发基线错误）；RN 类型检查中本次远程文件无新增错误（全仓存在基线错误）；未完成真实浏览器/真机截图验收。
 - 待后续验收窗口：生产部署/迁移与灰度、真实 Web/RN/小程序截图与真机点击、真实关机/重启/睡眠/锁屏、真实 WOL（需第二台同 LAN 中继与 BIOS/网卡人工开启）、BitLocker 判定、多引擎零误报扫描、24 小时观察。
