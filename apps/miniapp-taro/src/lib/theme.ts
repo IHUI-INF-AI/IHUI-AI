@@ -22,7 +22,7 @@
  */
 
 import Taro from '@tarojs/taro'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { useDidShow } from '@tarojs/taro'
 import { getPreferences, updatePreferences } from '@ihui/api-client'
 
@@ -274,8 +274,8 @@ export function initTheme(): void {
 
 /* ─── 非 chrome 组件消费主题 hook(叶子组件用,无副作用)─── */
 
-/** 订阅主题事件并返回当前解析后的主题，供所有叶子组件与根容器共用一份订阅逻辑。 */
-export function useResolvedTheme(): ResolvedTheme {
+/** 订阅主题事件并返回当前解析后的主题 + 状态设置器（根容器需要设置器同步本地偏好切换）。 */
+function useResolvedThemeState(): [ResolvedTheme, Dispatch<SetStateAction<ResolvedTheme>>] {
   const [resolved, setResolved] = useState<ResolvedTheme>(() => resolveTheme(getThemePreference()))
 
   useEffect(() => {
@@ -292,7 +292,12 @@ export function useResolvedTheme(): ResolvedTheme {
     }
   }, [])
 
-  return resolved
+  return [resolved, setResolved]
+}
+
+/** 订阅主题事件并返回当前解析后的主题，供所有叶子组件与根容器共用一份订阅逻辑。 */
+export function useResolvedTheme(): ResolvedTheme {
+  return useResolvedThemeState()[0]
 }
 
 export function useAppTheme(): { resolved: ResolvedTheme } {
@@ -306,7 +311,7 @@ export function useThemeRoot(): {
   themeClass: string
   applyPreference: (preference: ThemePreference) => void
 } {
-  const resolved = useResolvedTheme()
+  const [resolved, setResolved] = useResolvedThemeState()
 
   // 页面每次显示时重放 chrome(iOS setNavigationBarColor 需触摸后;幂等)
   useDidShow(() => {

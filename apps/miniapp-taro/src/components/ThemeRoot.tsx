@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { View } from '@tarojs/components'
+import { AppColorSchemeProvider } from '@ihui/ui-native/color-scheme'
 import { createContext, useContext, type CSSProperties, type PropsWithChildren } from 'react'
 import NetworkBanner from '@/components/NetworkBanner'
 import { themeWindowBg, useThemeRoot } from '@/lib/theme'
@@ -56,19 +57,21 @@ export default function ThemeRoot({
   const nested = useContext(ThemeRootNestedContext)
   const cls = ['theme-root', themeClass, skinClass, className].filter(Boolean).join(' ')
   return (
-    <ThemeRootNestedContext.Provider value>
-      <View
-        className={cls}
-        style={{
-          // 皮肤档的窗口底色跟宣纸/夜山走,不能继续用默认灰(状态栏垫高区会露色差)
-          backgroundColor: skinClass ? skinWindowBg('ink', resolved) : themeWindowBg(resolved),
-          ...style,
-        }}
-      >
-        {children}
-        {/* 连通性浮层(2026-12-06):整棵树只挂最外层一枚;嵌套层由 context 自动跳过 */}
-        {banner && !nested ? <NetworkBanner /> : null}
-      </View>
-    </ThemeRootNestedContext.Provider>
+    <AppColorSchemeProvider scheme={resolved}>
+      <ThemeRootNestedContext.Provider value>
+        <View
+          className={cls}
+          style={{
+            // 皮肤档的窗口底色跟宣纸/夜山走,不能继续用默认灰(状态栏垫高区会露色差)
+            backgroundColor: skinClass ? skinWindowBg('ink', resolved) : themeWindowBg(resolved),
+            ...style,
+          }}
+        >
+          {children}
+          {/* 连通性浮层(2026-12-06):整棵树只挂最外层一枚;嵌套层由 context 自动跳过 */}
+          {banner && !nested ? <NetworkBanner /> : null}
+        </View>
+      </ThemeRootNestedContext.Provider>
+    </AppColorSchemeProvider>
   )
 }

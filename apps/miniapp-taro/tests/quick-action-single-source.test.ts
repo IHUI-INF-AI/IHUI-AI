@@ -44,6 +44,23 @@ describe('小程序快捷按钮单一实现与旧提示词清理回归锁(2026-1
     expect(css).toContain('.quick-action-row')
   })
 
+  it('小程序根容器把主题档注入共享 AppColorSchemeProvider，快捷按钮等共享组件跟随明暗切换', () => {
+    const root = read('apps/miniapp-taro/src/components/ThemeRoot.tsx')
+    expect(root).toContain("import { AppColorSchemeProvider } from '@ihui/ui-native/color-scheme'")
+    expect(root).toMatch(
+      /<AppColorSchemeProvider\s+scheme=\{resolved\}[\s\S]*<ThemeRootNestedContext\.Provider/,
+    )
+  })
+
+  it('小程序主题根 hook 有本地状态设置器，偏好切换即时同步且不引用未定义变量', () => {
+    const theme = read('apps/miniapp-taro/src/lib/theme.ts')
+    expect(theme).toContain('function useResolvedThemeState()')
+    expect(theme).toContain('const [resolved, setResolved] = useResolvedThemeState()')
+    expect(theme).not.toContain(
+      'const resolved = useResolvedTheme()\n\n  // 页面每次显示时重放 chrome',
+    )
+  })
+
   it('五语言包删除旧五连提示词并补齐小程序批改快捷文案(与 RN 单一源逐字一致)', () => {
     for (const locale of LOCALES) {
       const shared = JSON.parse(read(`packages/i18n/messages/shared/${locale}.json`)) as {
