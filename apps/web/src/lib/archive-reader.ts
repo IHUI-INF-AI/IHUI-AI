@@ -718,7 +718,7 @@ function buildCabListing(bytes: Uint8Array): ArchiveListing {
 }
 
 function buildCpioListing(bytes: Uint8Array): ArchiveListing {
-  const records: Omit<IsoRecord, 'path'> & { path: string }[] = []
+  const records: (Omit<IsoRecord, 'path'> & { path: string })[] = []
   let pos = 0
   let sawHeader = false
   while (pos + 110 <= bytes.length) {
