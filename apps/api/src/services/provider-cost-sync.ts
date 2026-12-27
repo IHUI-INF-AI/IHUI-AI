@@ -17,7 +17,9 @@
  * - Trae：模型目录接口返回 upstreamCreditRates（积分/千 token），
  *   按套餐 25 元 / 1000 积分 = 2.5 分/积分 折算，且与当前成本列一致。
  * - OpenRouter（openrouter.ai/api/v1/models）：使用模型级接口定价（USD/token），
- *   按实时汇率换算为分/千 token 并同步成本列；免费零价模型不认定。
+ *   按实时汇率换算为分/千 token 并同步成本列；接口返回零价免费档按免费额度入账。
+ * - 免费层渠道：渠道配置名称/说明明确标注免费层、免费额度、免费镜像、免费 plan、
+ *   免费体验或无 key 免费时，按零成本入账（历史参考成本清零）。
  */
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
@@ -37,7 +39,25 @@ const SWIFT_PRICING_TIMEOUT_MS = 15_000
 const WORKBUDDY_CREDIT_CENTS = 0.25
 const TRAE_CREDIT_CENTS = 2.5
 
-const SYNC_PROVIDERS = ['swiftapi', 'swiftapi_foreign', 'workbuddy', 'trae', 'openrouter'] as const
+const SYNC_PROVIDERS = [
+  'swiftapi',
+  'swiftapi_foreign',
+  'workbuddy',
+  'trae',
+  'openrouter',
+  'qwen',
+  'huggingface',
+  'llm7',
+  'cloudflare_workers_ai',
+  'siliconflow',
+  'nvidia_nim',
+  'opencode_zen',
+  'groq',
+  'sambanova',
+  'agnes',
+  'github_models',
+  'doubao',
+] as const
 
 type SyncProvider = (typeof SYNC_PROVIDERS)[number]
 
@@ -64,7 +84,7 @@ export interface CostSyncRow {
 }
 
 export interface CostVerificationDecision {
-  source: 'verified_purchase' | 'account_pool_package'
+  source: 'verified_purchase' | 'account_pool_package' | 'free_quota'
   evidenceRef: string
   note: string
 }
@@ -217,8 +237,17 @@ export function resolveOpenRouterCostDecision(args: {
   if (!Number.isFinite(usdToCny) || usdToCny <= 0) return null
   const input = round6(price.promptUsdPerToken * 100_000 * usdToCny)
   const output = round6(price.completionUsdPerToken * 100_000 * usdToCny)
-  if (!Number.isFinite(input) || !Number.isFinite(output) || (input <= 0 && output <= 0)) {
+  if (!Number.isFinite(input) || !Number.isFinite(output) || input < 0 || output < 0) {
     return null
+  }
+  if (input === 0 && output === 0) {
+    return {
+      source: 'free_quota',
+      costInputPricePer1k: 0,
+      costOutputPricePer1k: 0,
+      evidenceRef: `${OPENROUTER_MODELS_URL}#${price.id}`,
+      note: 'OpenRouter 上游模型接口定价为 0（免费档），未发生采购支出，按零成本入账',
+    }
   }
   return {
     source: 'verified_purchase',
@@ -226,6 +255,27 @@ export function resolveOpenRouterCostDecision(args: {
     costOutputPricePer1k: output,
     evidenceRef: `${OPENROUTER_MODELS_URL}#${price.id}`,
     note: `OpenRouter 上游模型接口定价 输入 $${price.promptUsdPerToken}/token、输出 $${price.completionUsdPerToken}/token，按 ${usdToCny} 汇率折算为分/千token`,
+  }
+}
+
+/** 渠道配置名称/说明明确标注免费层、免费额度、免费镜像或免费 plan。 */
+export function isFreeQuotaChannel(channel: {
+  name: string
+  description?: string | null
+}): boolean {
+  const text = `${channel.name} ${channel.description ?? ''}`
+  return /免费层|免费额度|免费镜像|免费\s*plan|免费体验|无\s*key\s*免费/i.test(text)
+}
+
+export function resolveFreeQuotaVerification(args: {
+  enabled: boolean
+  channel: { name: string; description?: string | null }
+}): CostVerificationDecision | null {
+  if (!args.enabled || !isFreeQuotaChannel(args.channel)) return null
+  return {
+    source: 'free_quota',
+    evidenceRef: `渠道配置：${args.channel.name}`,
+    note: '渠道配置明确为免费额度/免费层/免费镜像，未发生采购支出，按零成本入账',
   }
 }
 
@@ -303,16 +353,14 @@ async function fetchOpenRouterPriceIndex(): Promise<OpenRouterPriceIndex> {
 }
 
 function emptyProviderStats(): Record<
-  SyncProvider,
+  string,
   { verified: number; alreadyVerified: number; skipped: number }
 > {
-  return {
-    swiftapi: { verified: 0, alreadyVerified: 0, skipped: 0 },
-    swiftapi_foreign: { verified: 0, alreadyVerified: 0, skipped: 0 },
-    workbuddy: { verified: 0, alreadyVerified: 0, skipped: 0 },
-    trae: { verified: 0, alreadyVerified: 0, skipped: 0 },
-    openrouter: { verified: 0, alreadyVerified: 0, skipped: 0 },
+  const stats: Record<string, { verified: number; alreadyVerified: number; skipped: number }> = {}
+  for (const provider of SYNC_PROVIDERS) {
+    stats[provider] = { verified: 0, alreadyVerified: 0, skipped: 0 }
   }
+  return stats
 }
 
 /**
@@ -335,6 +383,9 @@ export async function syncProviderCosts(options?: {
       configId: aiModelConfigModels.configId,
       providerCode: aiModelConfig.providerCode,
       modelId: aiModelConfigModels.modelId,
+      enabled: aiModelConfigModels.enabled,
+      configName: aiModelConfig.name,
+      configDescription: aiModelConfig.description,
       costInputPricePer1k: aiModelConfigModels.costInputPricePer1k,
       costOutputPricePer1k: aiModelConfigModels.costOutputPricePer1k,
       costSource: aiModelConfigModels.costSource,
@@ -385,7 +436,19 @@ export async function syncProviderCosts(options?: {
 
     let decision: CostVerificationDecision | null = null
     let costUpdate: { input: number; output: number } | null = null
-    if (provider === 'swiftapi' || provider === 'swiftapi_foreign') {
+    if (provider !== 'openrouter') {
+      const freeQuota = resolveFreeQuotaVerification({
+        enabled: row.enabled !== false,
+        channel: { name: row.configName, description: row.configDescription },
+      })
+      if (freeQuota) {
+        decision = freeQuota
+        costUpdate = { input: 0, output: 0 }
+      }
+    }
+    if (decision) {
+      // 免费额度/订阅覆盖已确定，跳过后续接口核验分支
+    } else if (provider === 'swiftapi' || provider === 'swiftapi_foreign') {
       if (!swiftRatios) {
         stats.skipped++
         continue
