@@ -152,7 +152,7 @@ test('TGA/DDS 纹理与 OPUS/OGA/WEBA 音频进出打开方式候选且三处清
   for (const ext of ['.tga', '.dds', '.opus', '.oga', '.weba']) {
     assert.ok(installMedia.includes(ext), `install 缺 ${ext}`)
   }
-  assert.equal(installMedia.length, 85)
+  assert.equal(installMedia.length, 92)
   assert.deepEqual(installMedia, uninstallMedia, '安装与卸载媒体清单必须同集')
   assert.deepEqual(installMedia, rustMedia, '运行时与安装器媒体清单必须同集')
 
@@ -291,10 +291,10 @@ test('HDR/PCX/PNM/QOI/WBMP、RAR/KMZ 与文本/日历/联系人格子进出打�
     assert.ok(uninstallDocs.includes(ext), `文档卸载清单缺 ${ext}`)
     assert.ok(rustDocs.includes(ext), `运行时文档清单缺 ${ext}`)
   }
-  assert.equal(installMedia.length, 85)
-  assert.equal(rustMedia.length, 85)
-  assert.equal(installDocs.length, 608)
-  assert.equal(rustDocs.length, 608)
+  assert.equal(installMedia.length, 92)
+  assert.equal(rustMedia.length, 92)
+  assert.equal(installDocs.length, 642)
+  assert.equal(rustDocs.length, 642)
   assert.deepEqual(installMedia, uninstallMedia, '安装与卸载媒体清单必须同集')
   assert.deepEqual(installMedia, rustMedia, '运行时与安装器媒体清单必须同集')
   assert.deepEqual(installDocs, uninstallDocs, '安装与卸载文档清单必须同集')
@@ -358,10 +358,10 @@ test('FB2/MOBI/AZW、AIFF、ZIP 壳归档、VRM 与新增文本代码格三处�
     assert.ok(uninstallDocs.includes(ext), `文档卸载清单缺 ${ext}`)
     assert.ok(rustDocs.includes(ext), `运行时文档清单缺 ${ext}`)
   }
-  assert.equal(installMedia.length, 85)
-  assert.equal(rustMedia.length, 85)
-  assert.equal(installDocs.length, 608)
-  assert.equal(rustDocs.length, 608)
+  assert.equal(installMedia.length, 92)
+  assert.equal(rustMedia.length, 92)
+  assert.equal(installDocs.length, 642)
+  assert.equal(rustDocs.length, 642)
   assert.deepEqual(installMedia, rustMedia)
   assert.deepEqual(installDocs, uninstallDocs)
   assert.deepEqual(installDocs, rustDocs)
@@ -378,4 +378,85 @@ test('FB2/MOBI/AZW、AIFF、ZIP 壳归档、VRM 与新增文本代码格三处�
   assert.match(lib, /"usdz" => "model\/vnd\.usdz\+zip"/)
   assert.match(lib, /"ahk"/)
   assert.match(lib, /"puml"/)
+})
+
+test('DIB/SGI/SunRaster/FITS、ZIP 壳文档、MHT 与点文件进出打开方式候选且三处清单同集(2026-12-27 第八轮)', () => {
+  const hooks = readFileSync(HOOKS, 'utf8')
+  const postInstall = macroBody(hooks, 'NSIS_HOOK_POSTINSTALL')
+  const postUninstall = macroBody(hooks, 'NSIS_HOOK_POSTUNINSTALL')
+  const lib = readFileSync(LIB_RS, 'utf8')
+  const matchAll = (text, pattern) => [...text.matchAll(pattern)].map((m) => m[1])
+  const rustMediaBlock = lib.match(/const MEDIA_EXTS: &\[&str\] = &\[([\s\S]*?)\];/)?.[1] ?? ''
+  const rustMedia = [...new Set(matchAll(rustMediaBlock, /"(\.[\w-]+)"/g))].sort()
+  const rustDocumentBlock =
+    lib.match(/const DOCUMENT_EXTS: &\[&str\] = &\[([\s\S]*?)\];/)?.[1] ?? ''
+  const rustDocs = [...new Set(matchAll(rustDocumentBlock, /"(\.[\w-]+)"/g))].sort()
+  const installMedia = [
+    ...new Set(matchAll(postInstall, /IHUI_ASSOC_EXT\s+"(\.[\w-]+)"\s+"IHUI\.Media"/g)),
+  ].sort()
+  const uninstallMedia = [
+    ...new Set(matchAll(postUninstall, /IHUI_ASSOC_EXT_DEL\s+"(\.[\w-]+)"\s+"IHUI\.Media"/g)),
+  ]
+    .filter((ext) => ext !== '.avi' && ext !== '.mkv')
+    .sort()
+  const installDocs = [
+    ...new Set(matchAll(postInstall, /IHUI_ASSOC_EXT\s+"(\.[\w-]+)"\s+"IHUI\.Document"/g)),
+  ].sort()
+  const uninstallDocs = [
+    ...new Set(matchAll(postUninstall, /IHUI_ASSOC_EXT_DEL\s+"(\.[\w-]+)"\s+"IHUI\.Document"/g)),
+  ].sort()
+
+  for (const ext of ['.dib', '.sgi', '.rgb', '.ras', '.fits', '.fit', '.fts']) {
+    assert.ok(installMedia.includes(ext), `媒体安装清单缺 ${ext}`)
+    assert.ok(uninstallMedia.includes(ext), `媒体卸载清单缺 ${ext}`)
+    assert.ok(rustMedia.includes(ext), `运行时媒体清单缺 ${ext}`)
+  }
+  for (const ext of [
+    '.xps',
+    '.oxps',
+    '.pages',
+    '.numbers',
+    '.key',
+    '.ora',
+    '.kra',
+    '.sketch',
+    '.odg',
+    '.odf',
+    '.sxw',
+    '.sxc',
+    '.sxi',
+    '.hwpx',
+    '.mht',
+    '.mhtml',
+    '.emlx',
+    '.vcs',
+    '.warc',
+    '.bdf',
+    '.afm',
+    '.pfa',
+    '.htaccess',
+    '.gitconfig',
+    '.bashrc',
+    '.vimrc',
+  ]) {
+    assert.ok(installDocs.includes(ext), `文档安装清单缺 ${ext}`)
+    assert.ok(uninstallDocs.includes(ext), `文档卸载清单缺 ${ext}`)
+    assert.ok(rustDocs.includes(ext), `运行时文档清单缺 ${ext}`)
+  }
+  assert.equal(installMedia.length, 92)
+  assert.equal(rustMedia.length, 92)
+  assert.equal(installDocs.length, 642)
+  assert.equal(rustDocs.length, 642)
+  assert.deepEqual(installMedia, uninstallMedia)
+  assert.deepEqual(installMedia, rustMedia)
+  assert.deepEqual(installDocs, uninstallDocs)
+  assert.deepEqual(installDocs, rustDocs)
+
+  assert.match(lib, /"dib" => "image\/bmp"/)
+  assert.match(lib, /"sgi" \| "rgb" => "image\/x-rgb"/)
+  assert.match(lib, /"ras" => "image\/x-cmu-raster"/)
+  assert.match(lib, /"fits" \| "fit" \| "fts" => "image\/fits"/)
+  assert.match(lib, /"xps" => "application\/vnd\.ms-xpsdocument"/)
+  assert.match(lib, /"mht" \| "mhtml" => "multipart\/related"/)
+  assert.match(lib, /"htaccess"/)
 })

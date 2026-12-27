@@ -43,11 +43,21 @@ describe('file-mime(全仓 MIME 唯一源)', () => {
     expect(mimeOfExt('heif')).toBe('image/heif')
     expect([...UPLOAD_MIME_EXTS]).not.toContain('heic')
     expect([...UPLOAD_MIME_EXTS]).not.toContain('heif')
+    expect(mimeOfExt('dib')).toBe('image/bmp')
+    expect(mimeOfExt('sgi')).toBe('image/x-sgi')
+    expect(mimeOfExt('ras')).toBe('image/x-cmu-raster')
+    expect(mimeOfExt('fits')).toBe('image/fits')
+    expect(mimeOfExt('xps')).toBe('application/vnd.ms-xpsdocument')
+    expect(mimeOfExt('pages')).toBe('application/vnd.apple.pages')
+    expect(mimeOfExt('mht')).toBe('multipart/related')
+    for (const ext of ['dib', 'sgi', 'ras', 'fits', 'xps', 'pages', 'mht']) {
+      expect([...UPLOAD_MIME_EXTS]).not.toContain(ext)
+    }
     expect(extOfMime('image/jpeg')).toBe('jpg')
     expect(extOfMime('text/plain; charset=utf-8')).toBe('txt')
-    expect(extOfMime('application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe(
-      'docx',
-    )
+    expect(
+      extOfMime('application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+    ).toBe('docx')
     expect(extOfMime('image/jpg')).toBe('jpg')
     expect(extOfMime('text/x-markdown')).toBe('md')
     expect(extOfMime('application/x-unknown')).toBe('')
