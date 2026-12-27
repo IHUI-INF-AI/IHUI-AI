@@ -49054,6 +49054,8 @@
     "commentAnchorPreview": "Current paragraph: {text}"
   },
   "pptxEdit": {
+    "undoAction": "Undo",
+    "redoAction": "Redo",
     "aiSlidesToggle": "AI slides",
     "aiSlidesTitle": "Generate slide outline with AI",
     "aiSlidesHint": "Describe the topic, audience, and key points. AI will draft editable slide titles and bullets.",

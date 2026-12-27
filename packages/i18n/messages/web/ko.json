@@ -49059,6 +49059,8 @@
     "commentAnchorPreview": "현재 단락: {text}"
   },
   "pptxEdit": {
+    "undoAction": "실행 취소",
+    "redoAction": "다시 실행",
     "aiSlidesToggle": "AI 슬라이드",
     "aiSlidesTitle": "AI로 슬라이드 개요 생성",
     "aiSlidesHint": "주제, 대상, 핵심 포인트를 입력하면 편집 가능한 슬라이드 제목과 요점을 생성합니다.",
