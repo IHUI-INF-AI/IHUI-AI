@@ -7,6 +7,7 @@ import type { TerminalSplitDirection } from '@/stores/terminal'
 import { Copy, ClipboardPaste, Search as SearchIcon, Columns2, Rows2, Eraser } from 'lucide-react'
 import type { ContextMenuState } from './types'
 import { TapTarget } from '@ihui/ui-react'
+import { clampWorkspaceFixedPos } from '@/lib/workspace-fixed-layer'
 
 interface TerminalContextMenuProps {
   state: ContextMenuState
@@ -32,9 +33,8 @@ export function TerminalContextMenu({
     <div
       className="fixed z-popover min-w-36 overflow-hidden rounded-md border border-line-container-strong bg-popover py-0.5 shadow-elevation-md"
       style={{
-        // 视口 clamp:6 项约 200px 高,防止贴近屏幕边缘时溢出
-        left: Math.min(state.x, window.innerWidth - 160),
-        top: Math.min(state.y, window.innerHeight - 208),
+        // 封闭画框:卡内 fixed 以卡片为包含块,把鼠标视口坐标换成卡内坐标并 clamp(6 项约 200px 高)
+        ...clampWorkspaceFixedPos(state.x, state.y, 160, 208),
       }}
       onClick={(e) => e.stopPropagation()}
     >
