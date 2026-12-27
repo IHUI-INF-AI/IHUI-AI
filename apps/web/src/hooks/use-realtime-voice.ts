@@ -29,7 +29,7 @@ import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import { VoiceStreamClient, type VoiceStreamEvent, type VoiceTurnMetrics } from '@ihui/api-client'
 import { AUDIO_ANALYSER_SMOOTHING } from '@ihui/shared'
-import { getStreamBaseUrl } from '@/lib/api'
+import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
 import {
   captureDesktopWatchFrame,
   closeDesktopHudVoice,
@@ -298,6 +298,7 @@ function useRealtimeVoiceController(
     enabled: false,
     focusWindow: '',
   })
+  const authOwnerId = useAuthStore((s) => (typeof s.user?.id === 'string' ? s.user.id : ''))
   // 只恢复当前登录账号显式记住的后台看屏偏好;默认仍关闭,没有存储记录时不会自动开启。
   const [initialBackgroundWatch] = React.useState(() =>
     enabled
@@ -346,6 +347,26 @@ function useRealtimeVoiceController(
     }
     return watchContinuityIdRef.current
   }, [])
+  /**
+   * 页面/桌面端重启时,鉴权用户可能晚于首帧水合:首个 useState 初始化读不到 ownerId,
+   * 会把已记住的后台看屏偏好误判为关闭。等真实账号标识就绪后补读一次;期间用户已手动
+   * 开关或恢复过则不覆盖。
+   */
+  const backgroundPreferenceRestoredRef = React.useRef(initialBackgroundWatch.enabled)
+  React.useEffect(() => {
+    if (!enabled || !authOwnerId || backgroundPreferenceRestoredRef.current) return
+    backgroundPreferenceRestoredRef.current = true
+    if (backgroundWatchRef.current) return
+    const stored = readStoredBackgroundWatchPreference()
+    if (!stored.enabled) return
+    backgroundWatchRef.current = true
+    watchContinuityIdRef.current = stored.continuityId
+    backgroundActionEnabledRef.current = stored.actionEnabled
+    backgroundActionGoalRef.current = stored.actionGoal
+    setBackgroundWatchEnabled(true)
+    setBackgroundActionEnabled(stored.actionEnabled)
+    setBackgroundActionGoalState(stored.actionGoal)
+  }, [enabled, authOwnerId])
   const stateRef = React.useRef<RealtimeVoiceState>('idle')
   const backgroundStartingRef = React.useRef(false)
   const connectPromiseRef = React.useRef<Promise<void> | null>(null)
@@ -749,7 +770,7 @@ function useRealtimeVoiceController(
     voiceTextUnlistenRef.current?.()
     voiceTextUnlistenRef.current = null
     const client = new VoiceStreamClient({
-      baseUrl: getStreamBaseUrl(),
+      baseUrl: resolveWsApiBaseUrl(),
       tokenProvider: () => useAuthStore.getState().token,
     })
     clientRef.current = client

@@ -112,7 +112,13 @@ export const VOICE_HEARTBEAT_INTERVAL_MS = 10_000
 export const VOICE_HEARTBEAT_TIMEOUT_MS = 10_000
 
 function buildVoiceWsUrl(baseUrl: string, token: string): string {
-  const url = new URL(baseUrl)
+  // 生产 Web/远端桌面的流基址约定是空串(同源),而 WebSocket 地址必须是绝对 URL:
+  // 空串直接 new URL('') 会抛 Invalid URL,在真正建 WebSocket 之前就被上层误报为
+  // 「提交的信息有误」。空串时按当前页面 origin 补全,非浏览器宿主仍缺地址则显式报错。
+  const locationOrigin = (globalThis as { location?: { origin?: string } }).location?.origin
+  const absoluteBase = baseUrl.trim() || (typeof locationOrigin === 'string' ? locationOrigin : '')
+  if (!absoluteBase) throw new Error('语音连接缺少服务地址')
+  const url = new URL(absoluteBase)
   const proto = url.protocol === 'https:' ? 'wss:' : 'ws:'
   return `${proto}//${url.host}/ws/voice/stream?token=${encodeURIComponent(token)}`
 }

@@ -47,6 +47,7 @@ const originalWebSocket = globalThis.WebSocket
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllGlobals()
   globalThis.WebSocket = originalWebSocket
 })
 
@@ -380,5 +381,38 @@ describe('VoiceStreamClient heartbeat', () => {
     client.close()
     vi.advanceTimersByTime(1000)
     expect(socket.jsonFrames().filter((f) => f.type === 'ping')).toHaveLength(1)
+  })
+})
+
+describe('VoiceStreamClient 建连地址', () => {
+  it('生产同源空 baseUrl 按当前页面 origin 补全为 wss，而不是抛 Invalid URL', async () => {
+    vi.stubGlobal('location', { origin: 'https://www.aizhs.top', href: 'https://www.aizhs.top/chat' })
+    const socket = new FakeSocket()
+    let seenUrl = ''
+    const client = new VoiceStreamClient({
+      baseUrl: '',
+      tokenProvider: () => 'tok',
+      webSocketFactory: (url) => {
+        seenUrl = url
+        return socket as never
+      },
+    })
+    const pending = client.connect()
+    socket.open()
+    await pending
+    expect(seenUrl).toBe('wss://www.aizhs.top/ws/voice/stream?token=tok')
+    client.close()
+  })
+
+  it('非浏览器宿主缺少绝对基址时给出明确错误，不静默落到错误主机', () => {
+    vi.stubGlobal('location', undefined)
+    const client = new VoiceStreamClient({
+      baseUrl: '   ',
+      tokenProvider: () => 'tok',
+      webSocketFactory: () => {
+        throw new Error('不应真的创建 WebSocket')
+      },
+    })
+    expect(() => client.connect()).toThrow('语音连接缺少服务地址')
   })
 })

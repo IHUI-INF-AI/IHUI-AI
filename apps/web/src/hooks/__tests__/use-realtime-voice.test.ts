@@ -98,14 +98,18 @@ vi.mock('@/lib/desktop-hud-voice', () => ({
   }),
 }))
 
-vi.mock('@/lib/api', () => ({
-  getStreamBaseUrl: () => 'http://localhost:8802',
+vi.mock('@/lib/api-base-url', () => ({
+  resolveWsApiBaseUrl: () => 'https://www.aizhs.top',
 }))
 
 vi.mock('@/stores/auth', () => ({
-  useAuthStore: {
-    getState: () => ({ token: 'test-token', user: authUserRef.current }),
-  },
+  useAuthStore: Object.assign(
+    (selector: (state: { user: { id?: string } | null }) => unknown) =>
+      selector({ user: authUserRef.current }),
+    {
+      getState: () => ({ token: 'test-token', user: authUserRef.current }),
+    },
+  ),
 }))
 
 class FakeSocket {
@@ -337,7 +341,7 @@ describe('useRealtimeVoice', () => {
     })
     await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
     const sock = FakeSocket.instances[0]!
-    expect(sock.url).toContain('/ws/voice/stream?token=test-token')
+    expect(sock.url).toBe('wss://www.aizhs.top/ws/voice/stream?token=test-token')
     const first = JSON.parse(String(sock.sent[0])) as Record<string, unknown>
     expect(first.type).toBe('start')
     expect(first.autoCommit).toBe(true)
@@ -1407,6 +1411,38 @@ describe('useRealtimeVoice', () => {
       await new Promise((resolve) => setTimeout(resolve, 20))
     })
     expect(FakeSocket.instances.length).toBe(0)
+  })
+
+  it('鉴权用户晚于首帧水合时补读已记住的后台看屏偏好并恢复同一看屏令牌', async () => {
+    authUserRef.current = null
+    window.localStorage.setItem(
+      REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY,
+      JSON.stringify({
+        v: 1,
+        enabled: true,
+        continuityId: 'wc_hydrate_after_auth',
+        ownerId: 'u-test',
+      }),
+    )
+    const { result, rerender } = renderHook(() => useRealtimeVoice())
+    expect(result.current.backgroundWatchEnabled).toBe(false)
+    expect(FakeSocket.instances.length).toBe(0)
+
+    authUserRef.current = { id: 'u-test' }
+    rerender()
+    await waitFor(() => expect(result.current.backgroundWatchEnabled).toBe(true))
+    await waitFor(() => expect(FakeSocket.instances.length).toBe(1))
+    const sock = FakeSocket.instances[0]!
+    await waitFor(() => {
+      const watchStarts = sock.sent
+        .filter((s): s is string => typeof s === 'string')
+        .map((s) => JSON.parse(s) as Record<string, unknown>)
+        .filter((f) => f.type === 'watch_start')
+      expect(watchStarts.at(-1)).toMatchObject({
+        type: 'watch_start',
+        continuityId: 'wc_hydrate_after_auth',
+      })
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
