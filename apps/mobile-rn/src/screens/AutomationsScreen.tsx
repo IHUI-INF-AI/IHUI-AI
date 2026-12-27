@@ -124,7 +124,7 @@ export function AutomationsScreen() {
         onOpen={handleOpen}
         renderLoading={(text) => <Loading text={text} />}
         renderEmpty={({ text, actionText, onAction }) => (
-          <EmptyState icon={PackageOpen} title={text} actionLabel={actionText} onAction={onAction} />
+          <EmptyState icon={PackageOpen} title={text} actionLabel={actionText} onAction={onAction} colorScheme={resolvedTheme} />
         )}
       />
     </PageShell>

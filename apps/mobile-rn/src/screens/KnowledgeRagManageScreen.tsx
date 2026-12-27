@@ -328,6 +328,7 @@ export default function KnowledgeRagManageScreen() {
             ) : empty ? (
               <EmptyState
                 bare
+                colorScheme={resolvedTheme}
                 bareSize="bodySm"
                 bareTone="secondary"
                 barePadding="4xl"

@@ -4,7 +4,8 @@
 
 'use client'
 
-import { AlertCircle, ArrowLeft } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Button } from '@ihui/ui-react'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { MasterTeamInboxCard } from './master-team-inbox-card'

@@ -94,10 +94,10 @@ export function createNewsTopicsStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     momentumUp: {
-      color: tk.success.DEFAULT,
+      color: tk.success.deepText,
     },
     momentumDown: {
-      color: tk.danger.DEFAULT,
+      color: tk.danger.deepText,
     },
     latestBox: {
       borderRadius: rnRadiusFor.control,

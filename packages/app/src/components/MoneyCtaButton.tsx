@@ -502,7 +502,7 @@ export function MoneyCtaButton({
             </Svg>
             <Icon
               size={compact ? ICON_SIZES.sm : ICON_SIZES.md}
-              color={gold ? GOLD : rnTokens.gray.black}
+              color={gold ? GOLD : INK}
               strokeWidth={2.2}
             />
           </View>

@@ -269,6 +269,7 @@ export function KnowledgePlanet({
         ListEmptyComponent={
           <EmptyState
             bare
+            colorScheme={currentRnTheme()}
             bareSize="body"
             bareTone="medium"
             barePadding="5xl"

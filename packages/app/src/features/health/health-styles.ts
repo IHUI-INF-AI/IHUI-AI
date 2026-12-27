@@ -117,7 +117,7 @@ export function createStyles(tk: AppThemeTokens) {
     link: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.DEFAULT,
+      color: tk.danger.deepText,
     },
     reportSection: { gap: rnSpacing.xs },
     reportHeading: {

@@ -83,7 +83,7 @@ export function createNewsStoriesStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     statusActiveText: {
-      color: tk.danger.DEFAULT,
+      color: tk.danger.deepText,
     },
     statusWatchingText: {
       color: tk.warning.amberText,

@@ -4,7 +4,8 @@
 
 'use client'
 
-import { AlertCircle, ChevronRight, Plus, RefreshCw, Sparkles, Users } from 'lucide-react'
+import { ChevronRight, Plus, RefreshCw, Sparkles, Users } from 'lucide-react'
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Button } from '@ihui/ui-react'
 import { buildTeamOverview, formatTeamTime } from './master-teams-model'
 import type { MasterTeamsController } from './use-master-teams'

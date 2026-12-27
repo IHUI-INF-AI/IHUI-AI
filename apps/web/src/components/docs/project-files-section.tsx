@@ -8,7 +8,8 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Copy, Eye, FolderOpen, Loader2, Pencil, Plus } from 'lucide-react'
+import { Copy, FolderOpen, Loader2, Pencil, Plus } from 'lucide-react'
+import { Eye } from '@/components/icons/lucide-safe'
 import {
   Button,
   Card,

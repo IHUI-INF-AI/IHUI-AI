@@ -275,6 +275,7 @@ export function DashboardScreen() {
             title={error || t('common.empty')}
             actionLabel={t('common.retry')}
             onAction={handlePullRefresh}
+            colorScheme={resolvedTheme}
           />
         )}
       />

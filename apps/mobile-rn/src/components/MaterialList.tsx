@@ -304,6 +304,7 @@ export default function MaterialList({
           !loading ? (
             <EmptyState
               bare
+              colorScheme={resolvedTheme}
               bareSize="body"
               bareTone="medium"
               barePadding="3xl"
