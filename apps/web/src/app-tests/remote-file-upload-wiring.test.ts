@@ -6,11 +6,12 @@ const repo = path.resolve(__dirname, '../../../..')
 const read = (rel: string) => fs.readFileSync(path.join(repo, rel), 'utf8')
 
 describe('Web 远程文件上传内存与防覆盖接线锁', () => {
-  it('上传按 64KB 分片读取，不再一次性 arrayBuffer 读入整文件', () => {
+  it('上传按共享 64KB 分片读取，不再一次性 arrayBuffer 读入整文件', () => {
     const src = read('apps/web/app/(main)/remote/use-remote-actions.ts')
     expect(src).toContain('file.slice(off, off + chunk).arrayBuffer()')
     expect(src).not.toContain('await file.arrayBuffer()')
-    expect(src).toContain('const chunk = 64 * 1024')
+    expect(src).toContain('REMOTE_FILE_CHUNK_BYTES')
+    expect(src).toContain('sanitizeRemoteFileName')
   })
 
   it('被控端上传落盘使用唯一安全路径，.part 临时文件校验完整后原子改名且不覆盖已有文件', () => {
