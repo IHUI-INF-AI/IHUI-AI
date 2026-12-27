@@ -375,7 +375,7 @@ function createStyles(tk: RnThemeTokens) {
         marginBottom: rnSpacing.sm,
       },
       rowLabel: {
-        width: rnSpacing['2xs'] * 40,
+        width: 80,
         fontSize: rnType.label.size,
         lineHeight: rnType.label.lineHeight,
         color: tk.text.secondary,

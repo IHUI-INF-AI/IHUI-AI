@@ -299,14 +299,14 @@ function createStyles(tk: AppThemeTokens) {
     statCell: { flex: 1, gap: rnSpacing['2xs'] },
     barRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     barLabel: {
-      width: rnSpacing['2xs'] * 19,
+      width: 38,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     barTrack: { flex: 1 },
     barValue: {
-      width: rnSpacing['2xs'] * 58,
+      width: 116,
       textAlign: 'right',
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

@@ -726,7 +726,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.popover, // control 档 sm(4)
     padding: rnSpacing.sm,
     marginBottom: rnSpacing.sm,
-    maxHeight: rnSpacing['2xs'] * 64,
+    maxHeight: 128,
   },
   transcriptText: {
     fontSize: rnType.label.size,
@@ -775,7 +775,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
   },
-  archiveList: { maxHeight: rnSpacing['2xs'] * 110},
+  archiveList: { maxHeight: 220 },
   archiveItem: {
     flexDirection: 'row',
     alignItems: 'center',

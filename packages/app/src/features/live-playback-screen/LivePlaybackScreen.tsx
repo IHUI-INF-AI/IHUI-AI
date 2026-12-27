@@ -239,7 +239,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalContent: {
       width: '100%',
-      maxWidth: rnSpacing['2xs'] * 200,
+      maxWidth: 400,
       backgroundColor: tk.surface.card,
       borderRadius: rnRadius['2xl'],
       padding: rnSpacing.lg,

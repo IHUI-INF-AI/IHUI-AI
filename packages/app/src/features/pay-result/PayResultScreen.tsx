@@ -154,7 +154,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 顶部导航行(对齐 NavBar:透明底、无下描边 ⇒ 透出 container 页面底色;状态栏区留白) */
     sidePlaceholder: {
-      width: rnSpacing['3xl'],
+      width: 32,
     },
     body: {
       alignItems: 'center',
@@ -162,8 +162,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom, // rpx(120)
     },
     statusIcon: {
-      width: rnSpacing['2xs'] * 40, // rpx(160)
-      height: rnSpacing['2xs'] * 40, // rpx(160)
+      width: 80, // rpx(160)
+      height: 80, // rpx(160)
       borderRadius: rnRadiusFor.panel, // rpx(24)
       alignItems: 'center',
       justifyContent: 'center',

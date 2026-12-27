@@ -837,7 +837,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: { paddingBottom: rnSpacingFor.pageBottom },
     /* 顶栏 */
-    headerSpacer: { width: rnSpacing['3xl']},
+    headerSpacer: { width: 32 },
     subtitle: {
       fontSize: rnType.label.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -866,7 +866,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     selectRow: {
-      minHeight: rnSpacing['2xs'] * 21,
+      minHeight: 42,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -1094,10 +1094,10 @@ function createStyles(tk: AppThemeTokens) {
     modalRoot: { flex: 1, justifyContent: 'flex-end' },
     modalScrim: {
       position: 'absolute',
-      top: rnSpacing.none,
-      left: rnSpacing.none,
-      right: rnSpacing.none,
-      bottom: rnSpacing.none,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
       backgroundColor: tk.overlay.modal,
     },
     modalTitle: {
@@ -1135,7 +1135,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    inputMultiline: { minHeight: rnSpacing['2xs'] * 34, maxHeight: rnSpacing['2xs'] * 70},
+    inputMultiline: { minHeight: 68, maxHeight: 140 },
     rowTwo: { flexDirection: 'row', gap: rnSpacing.sm },
     rowCell: { flex: 1 },
     formActions: { marginTop: rnSpacing.lg, flexDirection: 'row', gap: rnSpacing.sm },

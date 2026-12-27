@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   rowKey: { fontSize: rnType.label.size },
   rowValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, flexShrink: 1 },
   code: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight },
-  image: { width: '100%', height: rnSpacing['2xs'] * 85, borderRadius: rnRadiusFor.card },
+  image: { width: '100%', height: 170, borderRadius: rnRadiusFor.card },
   stack: { gap: rnSpacing.sm },
   divider: { height: rnSpacing.md },
   hint: {

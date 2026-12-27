@@ -168,8 +168,8 @@ const styles = StyleSheet.create({
     lineHeight: rnType.label.lineHeight,
   },
   image: {
-    width: rnSpacing['2xs'] * 110,
-    height: rnSpacing['2xs'] * 70,
+    width: 220,
+    height: 140,
     borderRadius: rnRadiusFor.card,
   },
 })

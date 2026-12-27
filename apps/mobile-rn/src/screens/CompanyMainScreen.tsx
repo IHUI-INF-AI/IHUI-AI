@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacing.md,
     marginBottom: rnSpacing['sm-loose'],
     // 行内两张卡由自身内容定高,摘要长短不一时会一行齐一行不齐;定一个下限让同排等形。
-    minHeight: rnSpacing['2xs'] * 58,
+    minHeight: 116,
   },
   // 小数像素档 2026-12-14 收编到 token 整数档(全端仅此屏 5 处):10.5→badge(10) / 14.5→strong(15) / 11.5→label(12)。
   cardIndex: {

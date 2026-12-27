@@ -155,8 +155,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     qrBox: {
-      width: rnSpacing['2xs'] * 100,
-      height: rnSpacing['2xs'] * 100,
+      width: 200,
+      height: 200,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.inputBg,
       alignItems: 'center',
@@ -182,7 +182,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
     },
-    codeMeta: { flex: 1, minWidth: rnSpacing.none},
+    codeMeta: { flex: 1, minWidth: 0 },
     codeLabel: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

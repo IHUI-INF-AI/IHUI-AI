@@ -342,7 +342,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
     id: 'skeletal',
     labelKey: 'health.layer.skeletal',
     color: ANATOMY_SCHEMATIC_COLOR.skeletal,
-    width: rnSpacing['2xs'] * 1.5,
+    width: 3,
     paths: [
       [
         [0, 1.5, -0.04],
@@ -406,7 +406,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
     id: 'muscular',
     labelKey: 'health.layer.muscular',
     color: ANATOMY_SCHEMATIC_COLOR.muscular,
-    width: rnSpacing['xs-loose'],
+    width: 6,
     paths: [
       [
         [0.2, 1.36, 0.01],
@@ -465,7 +465,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
     id: 'cardiovascular',
     labelKey: 'health.layer.vascular',
     color: ANATOMY_SCHEMATIC_COLOR.arterial,
-    width: rnSpacing['2xs'] * 1.5,
+    width: 3,
     paths: [
       [
         [0.025, 1.25, 0.03],
@@ -511,7 +511,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
     id: 'nervous',
     labelKey: 'health.layer.nervous',
     color: ANATOMY_SCHEMATIC_COLOR.nervous,
-    width: rnSpacing['2xs'],
+    width: 2,
     paths: [
       [
         [0, 1.52, -0.03],
@@ -553,7 +553,7 @@ const SCHEMATIC_LAYERS: SchematicLayer[] = [
     id: 'lymphatic',
     labelKey: 'health.layer.lymphatic',
     color: ANATOMY_SCHEMATIC_COLOR.lymphatic,
-    width: rnSpacing['2xs'],
+    width: 2,
     paths: [
       [
         [0, 1.42, -0.01],
@@ -604,7 +604,7 @@ const FASCIA_ITEMS = [
 
 const local = StyleSheet.create({
   board: {
-    height: rnSpacing['2xs'] * 224,
+    height: 448,
     borderRadius: rnRadius.lg,
     backgroundColor: ANATOMY_BOARD_BG,
     overflow: 'hidden',

@@ -400,9 +400,9 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   dock: {
     position: 'absolute',
-    left: rnSpacing.none,
-    right: rnSpacing.none,
-    bottom: rnSpacing.none,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   quickPickRow: {
     flexDirection: 'row',

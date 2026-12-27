@@ -159,7 +159,7 @@ function createStyles(tk: AppThemeTokens) {
     headerBar: {
       flexDirection: 'row',
       alignItems: 'center',
-      height: rnSpacing['2xs'] * 22,
+      height: 44,
       paddingHorizontal: rnSpacing['sm-loose'],
     },
     headerBackBtn: {

@@ -350,7 +350,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
-    scroll: { maxHeight: rnSpacing['2xs'] * 230},
+    scroll: { maxHeight: 460 },
     scrollBody: { gap: rnSpacing.sm, paddingBottom: rnSpacing.sm },
     sectionTitle: {
       fontSize: rnType.bodySm.size,

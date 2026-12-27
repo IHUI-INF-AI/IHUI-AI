@@ -81,7 +81,7 @@ export function NotificationCard({
   const body = onPress ? (
     <Tappable
       onPress={() => onPress(item)}
-      hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
       style={styles.rowMain}
       accessibilityRole="button"
       accessibilityLabel={item.title}
@@ -100,7 +100,7 @@ export function NotificationCard({
           style={styles.action}
           onPress={onAction}
           disabled={actionPending === true}
-          hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           accessibilityLabel={actionLabel}
           accessibilityState={{ disabled: actionPending === true }}
         >
@@ -117,7 +117,7 @@ export function createCardStyles(tk: AppThemeTokens) {
       // 内容区不再自带卡片外观(底色/描边/圆角/内边距),统一由外层 rowWrap 承担 ——
       // 这样行尾操作按钮在视觉上落在卡片内部,而事件上仍是卡片的兄弟节点(不嵌套可点区)。
       flex: 1,
-      minWidth: rnSpacing.none,
+      minWidth: 0,
     },
     unread: {
       // 2026-12-15:未读此前铺 success(成功绿)浅底 + 绿描边,整屏四张全绿,
@@ -146,8 +146,8 @@ export function createCardStyles(tk: AppThemeTokens) {
       backgroundColor: tk.success.light,
     },
     dot: {
-      width: rnSpacing['xs-loose'],
-      height: rnSpacing['xs-loose'],
+      width: 6,
+      height: 6,
       borderRadius: rnRadiusFor.tiny,
       backgroundColor: tk.danger.DEFAULT,
     },
@@ -180,7 +180,7 @@ export function createCardStyles(tk: AppThemeTokens) {
     },
     rowMain: {
       flex: 1,
-      minWidth: rnSpacing.none,
+      minWidth: 0,
     },
     status: {
       marginTop: rnSpacing.xs,

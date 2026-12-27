@@ -680,7 +680,7 @@ const styles = StyleSheet.create({
     borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.line.container,
     gap: rnSpacing.md,
-    maxWidth: rnSpacing['2xs'] * 210,
+    maxWidth: 420,
     padding: rnSpacing.xl,
     width: '100%',
   },

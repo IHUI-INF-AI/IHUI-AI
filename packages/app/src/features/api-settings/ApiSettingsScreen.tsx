@@ -121,7 +121,7 @@ export function ApiSettingsScreen({
             style={{ flex: 1 }}
             onPress={onSave}
             disabled={saving}
-            hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
             {saving ? t('common.loading') : t('apiSettings.save')}
           </Button>
@@ -130,7 +130,7 @@ export function ApiSettingsScreen({
             size="lg"
             style={styles.btn}
             onPress={onReset}
-            hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
             <Text style={styles.btnTextGhost}>{t('apiSettings.reset')}</Text>
           </Button>
@@ -144,7 +144,7 @@ export function ApiSettingsScreen({
               variant="default"
               onPress={onTest}
               disabled={testing === 'testing'}
-              hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
               <Text style={styles.testBtnText}>
                 {testing === 'testing' ? t('common.loading') : t('apiSettings.test')}

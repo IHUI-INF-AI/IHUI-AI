@@ -296,7 +296,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     formInput: {
       marginTop: rnSpacing.sm,
-      minHeight: rnSpacing['2xs'] * 40,
+      minHeight: 80,
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },

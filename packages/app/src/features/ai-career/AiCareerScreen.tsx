@@ -251,7 +251,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     scoreChip: {
       flex: 1,
-      minWidth: rnSpacing['2xs'] * 22,
+      minWidth: 44,
       justifyContent: 'center',
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
@@ -268,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     textareaInput: {
-      minHeight: rnSpacing['2xs'] * 60,
+      minHeight: 120,
       fontSize: rnType.strong.size,
       color: tk.text.primary,
       lineHeight: rnType.strong.lineHeight,

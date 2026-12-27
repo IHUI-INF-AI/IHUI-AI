@@ -1120,8 +1120,8 @@ const styles = StyleSheet.create({
   qrCodeBox: {
     ...cardSurface(tokens),
     marginTop: rnSpacingFor.cardGap,
-    width: rnSpacing['2xs'] * 110,
-    height: rnSpacing['2xs'] * 110,
+    width: 220,
+    height: 220,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',

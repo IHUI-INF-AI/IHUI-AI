@@ -68,7 +68,7 @@ export function containedImageBox(natural: ImagePreviewBox, box: ImagePreviewBox
   const h = num(natural.height)
   const bw = num(box.width)
   const bh = num(box.height)
-  if (w <= 0 || h <= 0 || bw <= 0 || bh <= 0) return { width: rnSpacing.none, height: rnSpacing.none}
+  if (w <= 0 || h <= 0 || bw <= 0 || bh <= 0) return { width: 0, height: 0 }
   const fit = Math.min(bw / w, bh / h)
   return { width: w * fit, height: h * fit }
 }
@@ -145,8 +145,8 @@ export default function ImagePreviewModal({
   // onResponderTerminate(RN 的 cancel 等价形态:被别的组件抢走 responder)、以及
   // 关闭/换图/改缩放时的复位(= web 的卸载出口)。少一个同样会留下"还在拖"的幽灵状态。
   const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
-  const [wrapBox, setWrapBox] = useState<ImagePreviewBox>({ width: rnSpacing.none, height: rnSpacing.none})
-  const [natural, setNatural] = useState<ImagePreviewBox>({ width: rnSpacing.none, height: rnSpacing.none})
+  const [wrapBox, setWrapBox] = useState<ImagePreviewBox>({ width: 0, height: 0 })
+  const [natural, setNatural] = useState<ImagePreviewBox>({ width: 0, height: 0 })
   const dragRef = useRef<{ x0: number; y0: number; ox: number; oy: number } | null>(null)
 
   /** 绘制区(contain 之后)× 缩放 ⇒ 喂给共享判据的"缩放后实际占用尺寸" */
@@ -209,7 +209,7 @@ export default function ImagePreviewModal({
 
   // 换图后上一张的自然尺寸不再有效:清成 0 ⇒ 判据在量到新尺寸前判"不平移"
   useEffect(() => {
-    setNatural({ width: rnSpacing.none, height: rnSpacing.none})
+    setNatural({ width: 0, height: 0 })
   }, [index])
 
   // 成败提示 2.2s 自动消失(成败都要显式,但常驻会挡图)
@@ -414,14 +414,14 @@ const styles = StyleSheet.create({
   },
   shareBtn: {
     position: 'absolute',
-    top: rnSpacing['4xl'],
-    left: rnSpacing.xl,
+    top: 40,
+    left: 20,
     zIndex: 1,
   },
   closeBtn: {
     position: 'absolute',
-    top: rnSpacing['4xl'],
-    right: rnSpacing.xl,
+    top: 40,
+    right: 20,
     zIndex: 1,
   },
   imageWrap: {
@@ -435,9 +435,9 @@ const styles = StyleSheet.create({
   },
   bottomBar: {
     position: 'absolute',
-    left: rnSpacing.none,
-    right: rnSpacing.none,
-    bottom: rnSpacing['2xl'],
+    left: 0,
+    right: 0,
+    bottom: 24,
     alignItems: 'center',
     gap: rnSpacing['xs-loose'],
   },

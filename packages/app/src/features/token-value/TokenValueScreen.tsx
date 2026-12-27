@@ -243,7 +243,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       // 2026-12-15 真机:130 宽时第三张卡只露出约 60dp、把「挑」字切在中间,读起来像排版坏了。
       // 收到 118 后仍能露出 84dp,足够表达"还能往左滑",又不会切断正文。
-      width: rnSpacing['2xs'] * 59,
+      width: 118,
       padding: rnSpacing['md-loose'],
       alignItems: 'center',
       // 各档内容行数不同(有的带"奖励"行),价格必须贴底对齐,否则两卡价格基线差一行。
@@ -326,8 +326,8 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     recordIcon: {
-      width: rnSpacing['3xl'],
-      height: rnSpacing['3xl'],
+      width: 32,
+      height: 32,
       borderRadius: rnRadiusFor.panel,
       alignItems: 'center',
       justifyContent: 'center',

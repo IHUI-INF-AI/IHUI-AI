@@ -429,7 +429,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-fieldInputMulti: { minHeight: rnSpacing['2xs'] * 44, textAlignVertical: 'top' },
+fieldInputMulti: { minHeight: 88, textAlignVertical: 'top' },
     feedbackTip: {
       marginTop: rnSpacing.md,
       fontSize: rnType.label.size,

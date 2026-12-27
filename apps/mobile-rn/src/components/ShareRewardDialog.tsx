@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   card: {
     width: '86%',
-    maxWidth: rnSpacing['2xs'] * 180,
+    maxWidth: 360,
     borderWidth: STROKE_WIDTH.hairline,
     borderColor: 'transparent',
     overflow: 'hidden',
@@ -313,15 +313,15 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   glow: {
     position: 'absolute',
-    top: rnSpacing.none,
-    left: rnSpacing.none,
+    top: 0,
+    left: 0,
   } as ViewStyle,
   close: {
     position: 'absolute',
-    top: rnSpacing['sm-loose'],
-    right: rnSpacing['sm-loose'],
-    width: rnSpacing['2xs'] * 14,
-    height: rnSpacing['2xs'] * 14,
+    top: 10,
+    right: 10,
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
@@ -335,10 +335,10 @@ const styles = StyleSheet.create({
   /** 图标盖在 Svg 币面上:inset 0 + 双向居中,保证与币面严格同心 */
   coinIcon: {
     position: 'absolute',
-    top: rnSpacing.none,
-    left: rnSpacing.none,
-    right: rnSpacing.none,
-    bottom: rnSpacing.none,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
@@ -405,8 +405,8 @@ const styles = StyleSheet.create({
   /** 徽章右上角星芒(金,呼应奖励语义) */
   sparkTopRight: {
     position: 'absolute',
-    top: rnSpacing['2xs'],
-    right: rnSpacing['xs-loose'],
+    top: 2,
+    right: 6,
   } as ViewStyle,
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -410,13 +410,13 @@ function createStyles(tk: AppThemeTokens) {
     tlRow: { flexDirection: 'row', paddingHorizontal: rnSpacing['sm-loose'] },
     // 时间轴竖轨:结构性线条(不是分隔线),取中性描边档。
     tlRail: {
-      width: rnSpacing.xl,
+      width: 20,
       alignItems: 'flex-start',
       paddingTop: rnSpacing.md,
     },
     tlDot: {
-      width: rnSpacing['2xs'] * 4.5,
-      height: rnSpacing['2xs'] * 4.5,
+      width: 9,
+      height: 9,
       borderRadius: rnRadius.md,
       marginLeft: -rnSpacing['xs-loose'],
       backgroundColor: tk.text.medium,
@@ -424,7 +424,7 @@ function createStyles(tk: AppThemeTokens) {
     tlDotUnread: { backgroundColor: tk.danger.DEFAULT },
     tlBody: {
       flex: 1,
-      minWidth: rnSpacing.none,
+      minWidth: 0,
       paddingLeft: rnSpacing.sm,
       paddingBottom: rnSpacing.lg,
     },

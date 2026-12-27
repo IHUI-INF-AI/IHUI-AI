@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.medium,
   },
   textarea: {
-    minHeight: rnSpacing['2xs'] * 48,
+    minHeight: 96,
     textAlignVertical: 'top',
   },
 })

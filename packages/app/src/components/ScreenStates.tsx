@@ -599,7 +599,7 @@ function createStyles(tk: AppThemeTokens) {
     // 紧凑档:只降密度,不改语义(列表格/面板内的空态与错误态)
     stateWrapDense: {
       flex: 0,
-      minHeight: rnSpacing.none,
+      minHeight: 0,
       padding: rnSpacing.xl,
       gap: rnSpacing.sm,
     },

@@ -252,7 +252,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 顶部导航行 */
     headerSpacer: {
-      width: rnSpacing['3xl'],
+      width: 32,
     },
     /* 列表 */
     listBody: {
@@ -277,8 +277,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* web 是 h-24 w-40(约 96×160dp),RN 收窄成 96×68 保住标题两行的高度 */
     cover: {
-      width: rnSpacing['2xs'] * 48,
-      height: rnSpacing['2xs'] * 34,
+      width: 96,
+      height: 68,
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
     },

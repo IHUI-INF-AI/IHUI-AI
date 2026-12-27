@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.strong.size,
     fontWeight: FONT_WEIGHTS.semibold,
   },
-  modalItem: { minWidth: rnSpacing.none},
+  modalItem: { minWidth: 0 },
   modalBody: { color: tokens.text.secondary, fontSize: rnType.bodySm.size, lineHeight: rnType.body.lineHeight },
   modalActions: {
     flexDirection: 'row',
@@ -124,6 +124,6 @@ const styles = StyleSheet.create({
   },
   // 弹窗主按钮仅保留最小宽，底色/圆角/文字由统一 Button 提供。
   actionBtn: {
-    minWidth: rnSpacing['2xs'] * 44,
+    minWidth: 88,
   },
 })

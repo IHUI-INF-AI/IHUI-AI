@@ -114,7 +114,7 @@ export function ConversationHistoryScreen({
               variant="icon-muted"
               size="icon-lg"
               onPress={() => onTogglePin(row)}
-              hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm}}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
               accessibilityLabel={row.pinned ? t('ai.historyPage.pinned') : t('ai.historyPage.pin')}
               testID={`history-pin-${row.id}`}
@@ -307,13 +307,13 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacingFor.cardGap,
     },
     rowIcon: {
-      width: rnSpacing['4xl'],
-      height: rnSpacing['4xl'],
+      width: 40,
+      height: 40,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
     iconFallback: { borderWidth: STROKE_WIDTH.base, borderColor: tk.line.container },
-    emptyIcon: { width: rnSpacing['2xs'] * 30, height: rnSpacing['2xs'] * 30},
+    emptyIcon: { width: 60, height: 60 },
     rowBody: { flex: 1, gap: rnSpacing['2xs'], paddingHorizontal: rnSpacing.sm },
     rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     rowTitle: {
@@ -324,12 +324,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     pinDot: {
-      width: rnSpacing['xs-loose'],
-      height: rnSpacing['xs-loose'],
+      width: 6,
+      height: 6,
       borderRadius: rnRadiusFor.full,
       backgroundColor: tk.text.secondary,
     },
-    pinDotButton: { width: rnSpacing['sm-loose'], height: rnSpacing['sm-loose'], borderRadius: rnRadiusFor.full },
+    pinDotButton: { width: 10, height: 10, borderRadius: rnRadiusFor.full },
     pinDotOn: { backgroundColor: tk.brandAccent.deep },
     rowMetaLine: { flexDirection: 'row', gap: rnSpacing.sm },
     rowMeta: {

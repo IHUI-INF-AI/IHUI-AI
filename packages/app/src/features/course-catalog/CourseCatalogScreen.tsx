@@ -91,7 +91,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     indexText: {
-      width: rnSpacing['2xl'],
+      width: 24,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,

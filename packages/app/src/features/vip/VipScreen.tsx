@@ -432,8 +432,8 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
     },
     featureIconWrap: {
-      width: rnSpacing['2xs'] * 18,
-      height: rnSpacing['2xs'] * 18,
+      width: 36,
+      height: 36,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.card,
@@ -503,20 +503,20 @@ function createStyles(tk: AppThemeTokens) {
     },
     overlay: {
       position: 'absolute',
-      top: rnSpacing.none,
-      right: rnSpacing.none,
-      bottom: rnSpacing.none,
-      left: rnSpacing.none,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
       justifyContent: 'center',
       padding: rnSpacing.lg,
       zIndex: 1000,
     },
     mask: {
       position: 'absolute',
-      top: rnSpacing.none,
-      right: rnSpacing.none,
-      bottom: rnSpacing.none,
-      left: rnSpacing.none,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
       backgroundColor: rnCssLight.black50,
     },
     overlayCard: {
@@ -607,8 +607,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     methodCardActive: { borderColor: tk.line.selected, backgroundColor: tk.surface.muted },
     methodBadge: {
-      minWidth: rnSpacing['2xs'] * 13,
-      minHeight: rnSpacing['2xs'] * 13,
+      minWidth: 26,
+      minHeight: 26,
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.full,
@@ -628,7 +628,7 @@ function createStyles(tk: AppThemeTokens) {
     // VIP 弹层主钮:金底走共享 Button vip 变体,这里只留上距与定高
     overlayPrimary: {
       marginTop: rnSpacing.md,
-      height: rnSpacing['2xs'] * 23,
+      height: 46,
     },
     body: { paddingBottom: rnSpacingFor.pageBottom },
     title: {

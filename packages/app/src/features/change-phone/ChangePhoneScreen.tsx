@@ -244,7 +244,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     oldPhoneBox: {
-      height: rnSpacing['2xs'] * 25,
+      height: 50,
       justifyContent: 'center',
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.line.container,

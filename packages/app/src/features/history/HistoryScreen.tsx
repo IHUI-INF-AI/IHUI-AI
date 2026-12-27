@@ -157,7 +157,7 @@ export function HistoryScreen({
                     disabled={deletingId === item.id}
                     onPress={() => onDeleteItem(item)}
 
-                    hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm}}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     testID={`history-delete-${item.id}`}
                   >
                     <Trash2
@@ -205,8 +205,8 @@ function createStyles(tk: AppThemeTokens) {
     cardRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     cardMain: { flex: 1 },
     cardThumb: {
-      width: rnSpacing['5xl'],
-      height: rnSpacing['5xl'],
+      width: 48,
+      height: 48,
       borderRadius: rnRadiusFor.popover,
       marginRight: rnSpacing.sm,
       backgroundColor: tk.surface.muted,

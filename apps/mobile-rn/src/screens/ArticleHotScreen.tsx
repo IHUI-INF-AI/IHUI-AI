@@ -190,8 +190,8 @@ const styles = StyleSheet.create({
     padding: rnSpacing.md,
   },
   rank: {
-    width: rnSpacing['3xl'],
-    height: rnSpacing['3xl'],
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: rnRadiusFor.chip,
@@ -220,8 +220,8 @@ const styles = StyleSheet.create({
   meta: { fontSize: rnType.caption.size, color: tokens.text.medium },
   viewMeta: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   cover: {
-    width: rnSpacing['2xs'] * 36,
-    height: rnSpacing['2xs'] * 26,
+    width: 72,
+    height: 52,
     borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.muted,
   },

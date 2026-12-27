@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnSpacing } from '@ihui/design-tokens'
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { EDGE_FADE_HEIGHT_PX } from '@ihui/shared/ui/bottom-fade-spec'
 import { EdgeFadeMask } from './EdgeFadeMask'
@@ -61,7 +60,7 @@ export function BarHaloMask({
   const side = Math.max(0, sideInset)
   const radius = Math.max(0, cornerRadius)
   const box = isTop
-    ? { top: rnSpacing.none, height: barPx + EDGE_FADE_HEIGHT_PX, left: side, right: side }
+    ? { top: 0, height: barPx + EDGE_FADE_HEIGHT_PX, left: side, right: side }
     : {
         bottom: offsetFromBottom - radius,
         height: EDGE_FADE_HEIGHT_PX + radius,
@@ -91,5 +90,5 @@ export function BarHaloMask({
 }
 
 const styles = StyleSheet.create({
-  mask: { position: 'absolute', left: rnSpacing.none, right: rnSpacing.none},
+  mask: { position: 'absolute', left: 0, right: 0 },
 })

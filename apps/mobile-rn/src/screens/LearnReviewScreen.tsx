@@ -362,8 +362,8 @@ const styles = StyleSheet.create({
     padding: rnSpacing['2xl'],
   },
   finishedIcon: {
-    width: rnSpacing['2xs'] * 27,
-    height: rnSpacing['2xs'] * 27,
+    width: 54,
+    height: 54,
     borderRadius: rnRadiusFor.card,
     alignItems: 'center',
     justifyContent: 'center',

@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacingFor.cardGap,
   },
-  textarea: { minHeight: rnSpacing['2xs'] * 50, textAlignVertical: 'top' },
+  textarea: { minHeight: 100, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', gap: rnSpacing['sm-loose'], alignItems: 'center' },
   message: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   section: {

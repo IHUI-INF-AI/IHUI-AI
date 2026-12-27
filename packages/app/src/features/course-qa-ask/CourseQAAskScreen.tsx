@@ -59,7 +59,7 @@ export function CourseQAAskScreen({
           onPress={onSubmit}
           disabled={submitting}
           loading={submitting}
-          hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
           <Text style={styles.btnText}>{t('courseQAAsk.submit')}</Text>
         </Button>
@@ -89,7 +89,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     textarea: {
       marginTop: rnSpacing['xs-loose'],
-      minHeight: rnSpacing['2xs'] * 60,
+      minHeight: 120,
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },

@@ -270,8 +270,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardHead: { flexDirection: 'row' },
     cardIcon: {
-      width: rnSpacing['2xs'] * 22,
-      height: rnSpacing['2xs'] * 22,
+      width: 44,
+      height: 44,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',

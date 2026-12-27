@@ -223,8 +223,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   input: {
     flex: 1,
-    minHeight: rnSpacing['2xs'] * 19,
-    maxHeight: rnSpacing['2xs'] * 40,
+    minHeight: 38,
+    maxHeight: 80,
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,

@@ -131,7 +131,7 @@ export function MasterPersonaSheet({
       onPress={onPress}
       label={label}
       style={{
-        minHeight: rnSpacing['3xl'],
+        minHeight: 32,
         paddingHorizontal: rnSpacing.md,
         justifyContent: 'center',
         marginRight: rnSpacing.sm,

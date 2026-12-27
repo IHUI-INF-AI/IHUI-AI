@@ -405,7 +405,7 @@ function NavShareImageButton({ onPress, a11yLabel }: { onPress: () => void; a11y
     <Button
       variant="ghost"
       onPress={onPress}
-      hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'], left: rnSpacing.sm, right: rnSpacing.sm}}
+      hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
       accessibilityLabel={a11yLabel}
       style={navShareStyles.btn}
     >
@@ -1908,9 +1908,9 @@ const shellStyles = {
   // 其余是空透明容器,滚动内容从其下方穿过);内容区由 ScrollView 预留 paddingBottom 让位。
   bottomDock: {
     position: 'absolute',
-    left: rnSpacing.none,
-    right: rnSpacing.none,
-    bottom: rnSpacing.none,
+    left: 0,
+    right: 0,
+    bottom: 0,
     // 2026-11-24 小程序/H5 对齐:DOM 里 ScrollView 内容会形成自己的绘制层,
     // 只靠源码顺序不再保证绝对定位的停靠区压在其上,会出现「学习进度」从
     // TabBar 胶囊底下透出来。显式给停靠区一层 zIndex,RN 原生同样正确。
@@ -1997,7 +1997,7 @@ const shellStyles = {
   detailDialogBody: {
     paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing.sm,
-    minHeight: rnSpacing['2xs'] * 60,
+    minHeight: 120,
   } as const,
   detailDialogScroll: {
     alignSelf: 'stretch',
@@ -2040,8 +2040,8 @@ const shellStyles = {
     position: 'relative',
   } as const,
   qrImage: {
-    width: rnSpacing['2xs'] * 120,
-    height: rnSpacing['2xs'] * 120,
+    width: 240,
+    height: 240,
     borderRadius: rnRadiusFor.card,
     backgroundColor: rnCssLight.surfaceLight,
   } as const,
@@ -2054,8 +2054,8 @@ const shellStyles = {
   } as const,
   qrClose: {
     position: 'absolute',
-    top: rnSpacing['sm-loose'],
-    right: rnSpacing['md-loose'],
+    top: 10,
+    right: 14,
     padding: rnSpacing.xs,
   } as const,
 }

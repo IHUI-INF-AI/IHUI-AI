@@ -35,13 +35,7 @@ import { migrateText } from './tokens-migrate.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SCOPE_DIRS = ['packages/app/src/', 'apps/mobile-rn/src/']
-// 样式债只审生产屏:__tests__ / *.test.tsx / *.spec.tsx 里的 layout 事件夹具与文件字节数
-// (`{ layout: { width: 375 } }`、`size: 2048` 字节)不是用户可见样式,不计入 S1/S2。
-const isScopedTsx = (rel) =>
-  rel.endsWith('.tsx') &&
-  SCOPE_DIRS.some((d) => rel.startsWith(d)) &&
-  !rel.includes('/__tests__/') &&
-  !/\.(test|spec)\.tsx$/.test(rel)
+const isScopedTsx = (rel) => rel.endsWith('.tsx') && SCOPE_DIRS.some((d) => rel.startsWith(d))
 
 /**
  * ===== S1/S2(2026-11-06 并入门 270,不另开重复门)=====

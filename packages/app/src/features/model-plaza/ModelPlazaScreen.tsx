@@ -368,8 +368,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
     },
     providerTabIcon: {
-      width: rnSpacing['2xs'] * 9,
-      height: rnSpacing['2xs'] * 9,
+      width: 18,
+      height: 18,
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
@@ -481,7 +481,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardProvider: {
       flex: 1,
-      minWidth: rnSpacing.none,
+      minWidth: 0,
       // 混排视图里的厂商署名:弱一级信息,不与模型名抢视觉
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

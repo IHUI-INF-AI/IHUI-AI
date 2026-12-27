@@ -397,7 +397,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
     },
-    headerSpacer: { width: rnSpacing['4xl']},
+    headerSpacer: { width: 40 },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     baseCard: { flexDirection: 'row', marginBottom: rnSpacing.sm },
     baseMain: { flex: 1 },

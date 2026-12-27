@@ -235,7 +235,7 @@ function createStyles(tk: AppThemeTokens) {
     // 内层按 100% 撑满那个固定尺寸盒 ⇒ 胶囊尺寸、居中与投影范围不变。数值逐字搬移未新增。
     detailsButtonBox: {
       alignSelf: 'center',
-      width: rnSpacing['2xs'] * 93.5,
+      width: 187,
       marginTop: rnSpacing['2xl'],
     } as ViewStyle,
     // button-exempt: 订阅详情钮用琥珀身份色(warning.amber)+ 同色柔光,共享 Button 变体无琥珀档
@@ -245,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
       // 豁免类别:身份色效果光(琥珀底 + 同色柔光,共享 Button 变体无此档;非层级投影)
       elevation: 3,
       shadowColor: tk.warning.amberLight,
-      shadowOffset: { width: rnSpacing.none, height: rnSpacing.none},
+      shadowOffset: { width: 0, height: 0 },
       shadowOpacity: 0.4,
       shadowRadius: 5,
     } as ViewStyle,
@@ -302,8 +302,8 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     courseCardPressed: { opacity: 0.6 } as ViewStyle,
     courseCover: {
-      width: rnSpacing['2xs'] * 55,
-      height: rnSpacing['2xs'] * 55,
+      width: 110,
+      height: 110,
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
     } as ImageStyle,

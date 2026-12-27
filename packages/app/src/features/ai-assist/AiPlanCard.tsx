@@ -208,7 +208,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     stepRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    stepMark: { width: rnSpacing.lg, alignItems: 'center' },
+    stepMark: { width: 16, alignItems: 'center' },
     stepLabel: {
       flex: 1,
       fontSize: rnType.bodySm.size,

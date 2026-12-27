@@ -316,7 +316,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
-      maxWidth: rnSpacing['2xs'] * 45,
+      maxWidth: 90,
     },
     helpText: {
       fontSize: rnType.title.size,

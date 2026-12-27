@@ -413,8 +413,8 @@ function TabBarIcon({ tab, accent, isActive, compact = false }: TabBarIconProps)
               pointerEvents="none"
               style={{
                 position: 'absolute',
-                top: rnSpacing.none,
-                left: rnSpacing.none,
+                top: 0,
+                left: 0,
                 transform: [{ translateY: depthOffset }],
               }}
             >
@@ -450,7 +450,7 @@ function TabBarIcon({ tab, accent, isActive, compact = false }: TabBarIconProps)
               </Defs>
             </GlyphIcon>
             {/* 内部浅色雕线:同色系极浅色细线(非纯白,避免发雾),只在实体面上勾出 lucide 原有细节 */}
-            <View pointerEvents="none" style={{ position: 'absolute', top: rnSpacing.none, left: rnSpacing.none}}>
+            <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}>
               <GlyphIcon
                 size={size}
                 color={accent.highlight}

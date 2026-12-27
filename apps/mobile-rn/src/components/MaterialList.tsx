@@ -387,8 +387,8 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   thumb: {
-    width: rnSpacing['2xs'] * 25,
-    height: rnSpacing['2xs'] * 25,
+    width: 50,
+    height: 50,
     borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.muted,
   },

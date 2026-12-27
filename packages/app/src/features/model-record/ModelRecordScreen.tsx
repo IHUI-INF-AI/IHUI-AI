@@ -523,7 +523,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       flexBasis: '47%',
       flexGrow: 1,
-      minWidth: rnSpacing['2xs'] * 70,
+      minWidth: 140,
       padding: rnSpacing.md,
       gap: rnSpacing['xs-loose'],
     },
@@ -614,7 +614,7 @@ function createStyles(tk: AppThemeTokens) {
     recordRows: { gap: rnSpacing['xs-loose'] },
     metaRow: { flexDirection: 'row', gap: rnSpacing.sm },
     metaLabel: {
-      width: rnSpacing['2xs'] * 36,
+      width: 72,
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
@@ -700,7 +700,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     // 下拉弹层:容器交给共享 Dialog,本层只留列表内容样式
-    sheetList: { maxHeight: rnSpacing['2xs'] * 160},
+    sheetList: { maxHeight: 320 },
     sheetItem: {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,

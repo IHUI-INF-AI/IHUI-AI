@@ -149,7 +149,7 @@ export function CanvasNodeEditorSheet({
         url: normalized,
         filename: fileName,
         mimeType: '',
-        size: rnSpacing.none,
+        size: 0,
         source: 'url',
         workspaceFileId: '',
         uploadId: '',
@@ -562,7 +562,7 @@ export function CanvasNodeEditorSheet({
 const localStyles = StyleSheet.create({
   previewImage: {
     width: '100%',
-    height: rnSpacing['2xs'] * 70,
+    height: 140,
     borderRadius: rnRadiusFor.control,
   },
   edgeRow: {

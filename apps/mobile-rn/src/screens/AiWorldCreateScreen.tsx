@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   field: { gap: rnSpacing['xs-loose'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   input: { color: tokens.text.primary, fontSize: rnType.body.size },
-  textarea: { minHeight: rnSpacing['2xs'] * 60, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
+  textarea: { minHeight: 120, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
   categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
   primaryBtn: {
     gap: rnSpacing['xs-loose'],

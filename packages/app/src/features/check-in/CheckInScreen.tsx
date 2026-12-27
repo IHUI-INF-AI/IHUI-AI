@@ -171,7 +171,7 @@ function createStyles(tk: AppThemeTokens) {
     secondaryCard: {
       ...cardSurface(tk),
       flex: 1,
-      minWidth: rnSpacing.none,
+      minWidth: 0,
       padding: rnSpacing.md,
       gap: rnSpacing['2xs'],
     },

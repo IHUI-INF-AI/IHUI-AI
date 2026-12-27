@@ -33,7 +33,7 @@ import {
   type CommunityHomeLabels,
 } from '@ihui/rn-app'
 import { apiFailureToText } from '@ihui/shared/utils'
-import { rnSpacingFor, rnSpacing } from '@ihui/design-tokens'
+import { rnSpacingFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { WEB_BASE_URL } from '../lib/config'
@@ -329,7 +329,7 @@ export function CommunityScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   navBar: {
-    height: rnSpacing['4xl'],
+    height: 40,
     paddingHorizontal: rnSpacingFor.pagePadX,
     justifyContent: 'center',
     alignItems: 'flex-start',

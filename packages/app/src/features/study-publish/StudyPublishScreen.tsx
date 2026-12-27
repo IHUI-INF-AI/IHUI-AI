@@ -584,7 +584,7 @@ function createFieldStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     textarea: {
-      minHeight: rnSpacing['2xs'] * 40,
+      minHeight: 80,
     },
   })
 }
@@ -594,7 +594,7 @@ function createCoverStyles(tk: AppThemeTokens) {
     // 上传占位盒下移到子 View 后用这一档取回原来由父级 stretch 给出的整行宽;不是新的尺寸档。
     boxFace: { width: '100%' },
     box: {
-      height: rnSpacing['2xs'] * 60,
+      height: 120,
       borderRadius: rnRadiusFor.panel,
       borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
@@ -613,17 +613,17 @@ function createCoverStyles(tk: AppThemeTokens) {
     },
     preview: {
       width: '100%',
-      height: rnSpacing['2xs'] * 60,
+      height: 120,
       borderRadius: rnRadiusFor.panel,
     },
     // 关闭钮:绝对定位定尺寸盒 + 共享 Button overlay 变体(半透明黑底/白描边/白图标),
     // 只留定位与 24×24 尺寸,形状由唯一基座给。
     clearHit: {
       position: 'absolute',
-      top: rnSpacing.xs,
-      right: rnSpacing.xs,
-      width: rnSpacing['2xl'],
-      height: rnSpacing['2xl'],
+      top: 4,
+      right: 4,
+      width: 24,
+      height: 24,
       paddingHorizontal: 0,
     },
     // 蒙层恒为深色半透明,其上的关闭符两主题都用白色(base=不随主题翻转的浅色档,同 SearchInput 先例)

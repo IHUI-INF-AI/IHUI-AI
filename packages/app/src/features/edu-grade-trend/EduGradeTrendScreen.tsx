@@ -421,14 +421,14 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     barLabel: {
-      width: rnSpacing['2xs'] * 28,
+      width: 56,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     barTrack: { flex: 1 },
     barValue: {
-      width: rnSpacing['2xs'] * 28,
+      width: 56,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       textAlign: 'right',

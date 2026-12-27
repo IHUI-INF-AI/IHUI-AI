@@ -453,14 +453,14 @@ function SwipeableConversationItem({
             paddingLeft: rnSpacing['sm-loose'],
             paddingRight: rnSpacing['3xl'],
             paddingVertical: rnSpacing['xs-loose'],
-            minHeight: rnSpacing['2xs'] * 25,
+            minHeight: 50,
           }}
           onPress={handleSelect}
           onLongPress={onLongPress ? () => onLongPress(item) : undefined}
           android_ripple={{ color: tokens.surface.muted }}
         >
           {selected ? <Checkbox checked style={{ marginRight: rnSpacing.sm }} /> : null}
-          <View style={{ flex: 1, minWidth: rnSpacing.none}}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: rnSpacing.xs }}>
               <Text
                 numberOfLines={1}
@@ -1241,7 +1241,7 @@ export function Drawer(props: DrawerProps) {
             {/* 1. Header:横版品牌字标(点击回首页)+ PanelLeftRounded 收拢钮(web SidebarHeader mobile 同构) */}
             <View
               style={{
-                height: rnSpacing['2xs'] * 22,
+                height: 44,
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -1255,7 +1255,7 @@ export function Drawer(props: DrawerProps) {
                   与生产截图不符,已按 web 恢复。 */}
               <Tappable
                 onPress={handleLogoPress}
-                style={{ flex: 1, minWidth: rnSpacing.none}}
+                style={{ flex: 1, minWidth: 0 }}
                 className="h-9 flex-row items-center active:opacity-60"
                 android_ripple={{ color: tokens.surface.muted }}
                 accessibilityRole="button"
@@ -1389,7 +1389,7 @@ export function Drawer(props: DrawerProps) {
                         style={{
                           color: tokens.text.secondary,
                           flexShrink: 1,
-                          minWidth: rnSpacing.none,
+                          minWidth: 0,
                           fontSize: rnType.label.size,
                           opacity: 0.7,
                           includeFontPadding: false,
@@ -1408,7 +1408,7 @@ export function Drawer(props: DrawerProps) {
                                 paddingHorizontal: rnSpacing.sm,
                                 paddingVertical: rnSpacing.xs,
                                 justifyContent: 'center',
-                                minHeight: rnSpacing['2xs'] * 9,
+                                minHeight: 18,
                               }}
                             >
                               <Text
@@ -1719,7 +1719,7 @@ export function Drawer(props: DrawerProps) {
                       <View
                         className="flex-row items-center"
                         style={{
-                          height: rnSpacing['2xs'] * 18,
+                          height: 36,
                           paddingHorizontal: rnSpacing['sm-loose'],
                           columnGap: rnSpacing['xs-loose'],
                         }}
@@ -1771,7 +1771,7 @@ export function Drawer(props: DrawerProps) {
                           accessibilityLabel={t('drawer.customEmptyHint')}
                           style={{
                             alignSelf: 'stretch',
-                            height: rnSpacing['2xs'] * 18,
+                            height: 36,
                             paddingHorizontal: rnSpacing['sm-loose'],
                             columnGap: rnSpacing['sm-loose'],
                             justifyContent: 'flex-start',
@@ -2023,7 +2023,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   historyList: {
-    maxHeight: rnSpacing['2xs'] * 88,
+    maxHeight: 176,
     flexGrow: 0,
   },
   // web 历史卡标题行右侧三枚 20×20 图标钮(h-5 w-5,12px 图标)
@@ -2120,9 +2120,9 @@ const styles = StyleSheet.create({
   renameField: { color: tokens.text.primary, fontSize: rnType.body.size },
   drawer: {
     position: 'absolute',
-    top: rnSpacing.none,
-    bottom: rnSpacing.none,
-    left: rnSpacing.none,
+    top: 0,
+    bottom: 0,
+    left: 0,
     backgroundColor: tokens.surface.bg,
     borderRightWidth: STROKE_WIDTH.base,
     borderRightColor: tokens.line.container,
@@ -2133,8 +2133,8 @@ const styles = StyleSheet.create({
   userMenu: {
     ...cardSurfaceRaised(tokens),
     position: 'absolute',
-    left: rnSpacing.sm,
-    right: rnSpacing.sm,
+    left: 8,
+    right: 8,
     // 下拉菜单容器:角色档 card(§3.1"下拉"定在 card,2026-09-27 用户定档卡片一律此档)
     paddingVertical: rnSpacing.xs,
   },

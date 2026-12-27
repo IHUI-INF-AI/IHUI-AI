@@ -232,8 +232,8 @@ const styles = StyleSheet.create({
     padding: rnSpacing['md-loose'],
   },
   summaryIcon: {
-    width: rnSpacing['2xs'] * 21,
-    height: rnSpacing['2xs'] * 21,
+    width: 42,
+    height: 42,
     borderRadius: rnRadiusFor.popover,
     alignItems: 'center',
     justifyContent: 'center',
@@ -257,8 +257,8 @@ const styles = StyleSheet.create({
     padding: rnSpacing['md-loose'],
   },
   stepBadge: {
-    width: rnSpacing['2xs'] * 13,
-    height: rnSpacing['2xs'] * 13,
+    width: 26,
+    height: 26,
     borderRadius: rnRadiusFor.chip,
     alignItems: 'center',
     justifyContent: 'center',
@@ -305,8 +305,8 @@ const styles = StyleSheet.create({
   },
   nodeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
   nodeIndex: {
-    width: rnSpacing.xl,
-    height: rnSpacing.xl,
+    width: 20,
+    height: 20,
     borderRadius: rnRadiusFor.tiny,
     alignItems: 'center',
     justifyContent: 'center',

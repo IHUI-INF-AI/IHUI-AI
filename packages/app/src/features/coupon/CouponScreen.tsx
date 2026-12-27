@@ -154,7 +154,7 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     cardLeft: {
-      width: rnSpacing['2xs'] * 48,
+      width: 96,
       padding: rnSpacing.lg,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
@@ -200,10 +200,10 @@ function createStyles(tk: AppThemeTokens) {
     /* 底部「领券中心」通栏 CTA(仅宿主传 onOpenCouponCenter 时出现) */
     couponCenterBtn: {
       position: 'absolute',
-      bottom: rnSpacing.lg,
+      bottom: 16,
       alignSelf: 'center',
-      left: rnSpacing.lg,
-      right: rnSpacing.lg,
+      left: 16,
+      right: 16,
     },
     couponCenterText: {
       fontSize: rnType.body.size,

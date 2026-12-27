@@ -273,7 +273,7 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     coverWrap: {
-      height: rnSpacing['2xs'] * 66,
+      height: 132,
       backgroundColor: tk.surface.muted,
     },
     cover: {

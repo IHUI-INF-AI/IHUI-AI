@@ -83,15 +83,15 @@ function createStyles(tk: AppThemeTokens) {
     container: { gap: rnSpacing.md } as ViewStyle,
     row: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.md },
     iconBox: {
-      width: rnSpacing['5xl'],
-      height: rnSpacing['5xl'],
+      width: 48,
+      height: 48,
       borderRadius: rnRadiusFor.card,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
     },
     iconText: { fontSize: ICON_SIZES.xl },
-    body: { flex: 1, minWidth: rnSpacing.none, gap: rnSpacing.sm },
+    body: { flex: 1, minWidth: 0, gap: rnSpacing.sm },
     name: {
       fontSize: rnType.heading.size,
       lineHeight: rnType.heading.lineHeight,

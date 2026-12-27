@@ -193,8 +193,8 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.md,
   },
   iconGroupItem: {
-    width: rnSpacing['2xs'] * 36,
-    height: rnSpacing['2xs'] * 36,
+    width: 72,
+    height: 72,
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     paddingHorizontal: rnSpacing['xs-loose'],
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   },
   // 主入口行(heroItem):全宽单行,与网格项同底同圆角,靠 36 图标方砖 + 副标题 + 箭头建立层级
   heroItem: {
-    height: rnSpacing['2xs'] * 28,
+    height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.md,

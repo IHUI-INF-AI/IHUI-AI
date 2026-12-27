@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   navButton: { alignSelf: 'stretch' },
   heroImage: {
     width: '100%',
-    height: rnSpacing['2xs'] * 75,
+    height: 150,
     borderRadius: rnRadiusFor.card,
     marginBottom: rnSpacing['xs-loose'],
   },
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   },
   subtitle: { fontSize: rnType.bodySm.size },
   body: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
-  image: { width: '100%', height: rnSpacing['2xs'] * 90, borderRadius: rnRadiusFor.card },
+  image: { width: '100%', height: 180, borderRadius: rnRadiusFor.card },
   divider: { height: rnSpacing.md },
   grid: { gap: rnSpacingFor.cardGap },
   stat: {

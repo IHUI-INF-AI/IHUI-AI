@@ -112,7 +112,7 @@ export interface NavBarProps {
 /// 行高/侧占位/按钮盒/字号不在本文件取数 —— 唯一源是 @ihui/shared/ui/navbar-spec(与小程序端同档);
 /// RN 单位是 dp,与逻辑 px 1:1,故换算取恒等。hitSlop 是 RN 独有命中扩张通道(waiver,数值对齐)。
 /// 返回键本体走共享 `<BackChevron>`(与小程序端 NavBar 同一个核心),本文件不再自绘箭头与方块。
-const ACTION_HIT_SLOP = { top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.xs, right: rnSpacing.xs} as const
+const ACTION_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 4 } as const
 
 /**
  * 标题/侧钮文字在大字号下的可用宽度。
@@ -167,7 +167,7 @@ const NAVBAR_PLATFORM = { Box: CoreBox, Text: CoreText }
  * 但 RN 0.71+ 运行时原生层支持 position:'sticky'(主要在 ScrollView 上下文生效)。
  * 用 as unknown as ViewStyle 绕过类型检查;运行时 RN 原生层处理 'sticky'。
  */
-const STICKY_STYLE = { position: 'sticky', top: rnSpacing.none, zIndex: 1001 } as unknown as ViewStyle
+const STICKY_STYLE = { position: 'sticky', top: 0, zIndex: 1001 } as unknown as ViewStyle
 
 export function NavBar({
   title,
@@ -429,8 +429,8 @@ const styles = StyleSheet.create({
   leftSection: {
     position: 'absolute',
     left: NAVBAR_SIDE_PADDING_PX,
-    top: rnSpacing.none,
-    bottom: rnSpacing.none,
+    top: 0,
+    bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
@@ -439,10 +439,10 @@ const styles = StyleSheet.create({
     // 标题层独立居中:不参与左右槽的流式分配,两端槽宽不等也保持屏幕几何中心。
     // 早先是 flex:1 夹在两侧之间,偏移量 = (左槽宽 - 右槽宽)/2 —— 首页实测左偏 42dp。
     position: 'absolute',
-    left: rnSpacing.none,
-    right: rnSpacing.none,
-    top: rnSpacing.none,
-    bottom: rnSpacing.none,
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
     // 标题区下限唯一源 navbar-spec(2026-09-23 P1 定格 80);小程序端标题容器取同一档的 rpx 投影
@@ -477,8 +477,8 @@ const styles = StyleSheet.create({
   rightSection: {
     position: 'absolute',
     right: NAVBAR_SIDE_PADDING_PX,
-    top: rnSpacing.none,
-    bottom: rnSpacing.none,
+    top: 0,
+    bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',

@@ -58,8 +58,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     head: { flexDirection: 'row', alignItems: 'flex-start' },
     iconWrap: {
-      width: rnSpacing['2xs'] * 18,
-      height: rnSpacing['2xs'] * 18,
+      width: 36,
+      height: 36,
       borderRadius: rnRadiusFor.popover,
       alignItems: 'center',
       justifyContent: 'center',

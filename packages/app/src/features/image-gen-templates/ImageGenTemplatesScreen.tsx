@@ -356,7 +356,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
-      maxHeight: rnSpacing['2xs'] * 130,
+      maxHeight: 260,
     },
     sheetContent: {
       fontSize: rnType.bodySm.size,

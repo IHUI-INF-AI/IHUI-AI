@@ -106,7 +106,7 @@ export function LetterChatScreen({
                   accessibilityLabel={t('lettersPage.delete')}
                   onPress={() => onRequestDelete(item)}
                   disabled={isDeleting}
-                  hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'], left: rnSpacing['xs-loose'], right: rnSpacing['xs-loose']}}
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 >
                   <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
                 </Button>

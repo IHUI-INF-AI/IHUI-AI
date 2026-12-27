@@ -236,11 +236,11 @@ function makeStyles() {
     },
     input: { color: tokens.text.primary, fontSize: rnType.strong.size },
     contentInput: {
-      minHeight: rnSpacing['2xs'] * 110,
+      minHeight: 220,
       textAlignVertical: 'top',
     },
     summaryInput: {
-      minHeight: rnSpacing['2xs'] * 39,
+      minHeight: 78,
       textAlignVertical: 'top',
     },
     switchRow: {

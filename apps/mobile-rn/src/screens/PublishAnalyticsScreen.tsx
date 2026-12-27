@@ -293,7 +293,7 @@ function makeStyles() {
     statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     statCard: {
       ...cardSurface(tokens),
-      minWidth: rnSpacing['2xs'] * 48,
+      minWidth: 96,
       width: '48%',
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
@@ -315,10 +315,10 @@ function makeStyles() {
       color: tokens.text.primary,
     },
     barRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    barLabel: { width: rnSpacing['6xl'], fontSize: rnType.caption.size, color: tokens.text.secondary },
+    barLabel: { width: 64, fontSize: rnType.caption.size, color: tokens.text.secondary },
     track: { flex: 1 },
     barValue: {
-      width: rnSpacing['3xl'],
+      width: 32,
       textAlign: 'right',
       fontSize: rnType.caption.size,
       color: tokens.text.secondary,

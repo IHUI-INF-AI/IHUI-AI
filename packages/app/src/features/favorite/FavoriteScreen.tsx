@@ -217,7 +217,7 @@ export function FavoriteScreen({
                 size="sm"
                 onPress={() => onDelete(item)}
                 style={styles.deleteBtn}
-                hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                 testID={`favorite-delete-${item.id}`}
               >
                 <Text style={styles.deleteBtnText}>{t('favorite.cancel')}</Text>
@@ -262,14 +262,14 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     coverImg: {
-      width: rnSpacing['6xl'],
-      height: rnSpacing['6xl'],
+      width: 64,
+      height: 64,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
     },
     coverPlaceholder: {
-      width: rnSpacing['6xl'],
-      height: rnSpacing['6xl'],
+      width: 64,
+      height: 64,
       borderRadius: rnRadiusFor.panel,
       alignItems: 'center',
       justifyContent: 'center',

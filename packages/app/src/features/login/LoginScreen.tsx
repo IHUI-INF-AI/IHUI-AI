@@ -85,8 +85,8 @@ export type { LoginScreenProps }
  *  注:含 tk token 的 fallback 样式已移至组件内联样式(模块顶层无法访问 tk) */
 const imageStyles = StyleSheet.create({
   thirdPartyIcon: {
-    width: rnSpacing['2xs'] * 14,
-    height: rnSpacing['2xs'] * 14,
+    width: 28,
+    height: 28,
     borderRadius: rnRadius.md,
     // 各平台墨迹在自身 viewBox 内垂直居中,槽位居中后墨迹中心才在同一水平线
     // (否则大尺寸图标如企微 35 / 飞书 32 相对 28 的图标整体下沉 2026-09-04)
@@ -95,26 +95,26 @@ const imageStyles = StyleSheet.create({
   },
   // 图标网格用大号(2026-09-04:28 → 36,微信按钮内仍用 28 的 thirdPartyIcon)
   thirdPartyIconLg: {
-    width: rnSpacing['2xs'] * 18,
-    height: rnSpacing['2xs'] * 18,
+    width: 36,
+    height: 36,
     borderRadius: rnRadiusFor.card,
     // 同 thirdPartyIcon:槽位垂直居中,保证不同渲染尺寸的图标顶部/中心线一致
     alignItems: 'center',
     justifyContent: 'center',
   },
   qrImage: {
-    width: rnSpacing['2xs'] * 100,
-    height: rnSpacing['2xs'] * 100,
+    width: 200,
+    height: 200,
     backgroundColor: QR_SURFACE_COLOR,
   },
   qrPlatformIcon: {
-    width: rnSpacing.xl,
-    height: rnSpacing.xl,
+    width: 20,
+    height: 20,
     borderRadius: rnRadius.md,
   },
   logoImage: {
-    width: rnSpacing['2xs'] * 26.5,
-    height: rnSpacing['2xs'] * 26.5,
+    width: 53,
+    height: 53,
   },
 })
 
@@ -408,8 +408,8 @@ function ThirdPartyLoginArea({
       <View
         style={[
           {
-            width: rnSpacing['2xs'] * 18,
-            height: rnSpacing['2xs'] * 18,
+            width: 36,
+            height: 36,
             borderRadius: rnRadiusFor.card,
             alignItems: 'center',
             justifyContent: 'center',
@@ -568,7 +568,7 @@ function HistoryDropdown({
                 onRemove(acc)
                 if (items.length <= 1) onClose()
               }}
-              hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm}}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
 
               accessibilityLabel={t('auth.removeAccount')}
             >
@@ -1104,8 +1104,8 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
                     <View
                       style={[
                         {
-                          width: rnSpacing.xl,
-                          height: rnSpacing.xl,
+                          width: 20,
+                          height: 20,
                           borderRadius: rnRadius.md,
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -1605,16 +1605,16 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     // logoBox fallback:53×53(2026-09-04 sqlogo 原图等比 72→50,再整体放大 50→53,与 logoImage 同步)
     logoBox: {
-      width: rnSpacing['2xs'] * 26.5,
-      height: rnSpacing['2xs'] * 26.5,
+      width: 53,
+      height: 53,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',
     },
     logoImage: {
-      width: rnSpacing['2xs'] * 26.5,
-      height: rnSpacing['2xs'] * 26.5,
+      width: 53,
+      height: 53,
       borderRadius: rnRadiusFor.panel,
     },
     logoText: {
@@ -1700,7 +1700,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     phoneRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      height: rnSpacing['4xl'],
+      height: 40,
       borderWidth: STROKE_WIDTH.base,
       borderColor: inputBorder,
       borderRadius: rnRadius.md,
@@ -1809,8 +1809,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     historyDropdown: {
       position: 'absolute',
       top: '100%',
-      left: rnSpacing.none,
-      right: rnSpacing.none,
+      left: 0,
+      right: 0,
       zIndex: 20,
       marginTop: rnSpacing.xs,
       borderRadius: rnRadiusFor.card,
@@ -1951,8 +1951,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       gap: rnSpacing.md,
     },
     qrBox: {
-      width: rnSpacing['2xs'] * 140,
-      height: rnSpacing['2xs'] * 140,
+      width: 280,
+      height: 280,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadius.md,
@@ -2003,8 +2003,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 设置 minWidth: 0 后 flex 子元素严格等分剩余空间,不受内容(图标+文字)影响
     qrPlatformTab: {
       flex: 1,
-      flexBasis: rnSpacing.none,
-      minWidth: rnSpacing.none,
+      flexBasis: 0,
+      minWidth: 0,
       alignSelf: 'stretch',
       justifyContent: 'center',
       overflow: 'hidden',
@@ -2022,8 +2022,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     // QR 二维码占位图标(无真实二维码时显示)
     qrPlaceholderIcon: {
-      width: rnSpacing['2xs'] * 40,
-      height: rnSpacing['2xs'] * 40,
+      width: 80,
+      height: 80,
       alignItems: 'center',
       justifyContent: 'center',
     },

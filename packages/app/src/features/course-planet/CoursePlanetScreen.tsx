@@ -412,7 +412,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     courseCard: {
       ...cardSurface(tk),
-      width: rnSpacing['2xs'] * 70,
+      width: 140,
       overflow: 'hidden',
     },
     courseCover: {
@@ -458,7 +458,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     featuredCard: {
       ...cardSurface(tk),
-      width: rnSpacing['2xs'] * 110,
+      width: 220,
       overflow: 'hidden',
     },
     featuredCover: {
@@ -492,8 +492,8 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     flatRowCover: {
-      width: rnSpacing['2xs'] * 50,
-      height: rnSpacing['2xs'] * 40,
+      width: 100,
+      height: 80,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',

@@ -443,7 +443,7 @@ function makeStyles() {
     },
     input: { color: tokens.text.primary, fontSize: rnType.body.size },
     textArea: {
-      minHeight: rnSpacing['2xs'] * 70,
+      minHeight: 140,
       color: tokens.text.primary,
       fontSize: rnType.body.size,
       textAlignVertical: 'top',

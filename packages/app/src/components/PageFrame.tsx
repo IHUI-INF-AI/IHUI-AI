@@ -20,7 +20,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { rnSpacingFor, rnSpacing } from '@ihui/design-tokens'
+import { rnSpacingFor } from '@ihui/design-tokens'
 import { useAppColorScheme } from '../theme/color-scheme'
 import { getTokens } from '../theme/tokens'
 import { BarHaloMask } from './BarHaloMask'
@@ -331,9 +331,9 @@ const styles = StyleSheet.create({
   content: { flex: 1 },
   headerLayer: {
     position: 'absolute',
-    top: rnSpacing.none,
-    left: rnSpacing.none,
-    right: rnSpacing.none,
+    top: 0,
+    left: 0,
+    right: 0,
     zIndex: 10,
   },
   /** 页头四周透明柔光遮罩:压在正文之上、页头图层(10)之下。 */

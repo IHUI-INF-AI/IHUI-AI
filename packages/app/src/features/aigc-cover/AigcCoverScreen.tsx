@@ -157,8 +157,8 @@ function createStyles(tk: AppThemeTokens) {
     previewBadge: {
       ...badgeBox,
       position: 'absolute',
-      bottom: rnSpacing.sm,
-      left: rnSpacing.sm,
+      bottom: 8,
+      left: 8,
       backgroundColor: rnCssLight.black60,
     },
     previewBadgeText: {
@@ -186,10 +186,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     selectedDot: {
       position: 'absolute',
-      top: rnSpacing['xs-loose'],
-      right: rnSpacing['xs-loose'],
-      width: rnSpacing['2xl'],
-      height: rnSpacing['2xl'],
+      top: 6,
+      right: 6,
+      width: 24,
+      height: 24,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: primary,
       alignItems: 'center',

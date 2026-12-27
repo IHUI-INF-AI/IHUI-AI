@@ -654,7 +654,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       fontSize: rnType.strong.size,
     },
-    textarea: { minHeight: rnSpacing['2xs'] * 48},
+    textarea: { minHeight: 96 },
     primaryBtn: {
       gap: rnSpacing.xs,
     },

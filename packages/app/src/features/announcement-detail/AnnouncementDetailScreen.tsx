@@ -96,7 +96,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.xs,
       flex: 1,
-      minWidth: rnSpacing.none,
+      minWidth: 0,
     },
     actionsRight: {
       flexDirection: 'row',

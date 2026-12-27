@@ -297,13 +297,13 @@ function createStyles(tk: AppThemeTokens) {
     },
     carouselCard: {
       ...cardSurface(tk),
-      width: rnSpacing['2xs'] * 120,
-      height: rnSpacing['2xs'] * 72,
+      width: 240,
+      height: 144,
       overflow: 'hidden',
     },
     carouselCover: {
       width: '100%',
-      height: rnSpacing['2xs'] * 48,
+      height: 96,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
@@ -338,8 +338,8 @@ function createStyles(tk: AppThemeTokens) {
     videoBadge: {
       ...badgeBox,
       position: 'absolute',
-      top: rnSpacing.sm,
-      left: rnSpacing.sm,
+      top: 8,
+      left: 8,
       backgroundColor: rnCssLight.black60,
     },
     videoBadgeText: {
@@ -392,8 +392,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     audioCover: {
-      width: rnSpacing['6xl'],
-      height: rnSpacing['6xl'],
+      width: 64,
+      height: 64,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
     },
@@ -410,10 +410,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     fab: {
       position: 'absolute',
-      bottom: rnSpacing['2xl'],
+      bottom: 24,
       left: '50%',
       transform: [{ translateX: -80 }],
-      width: rnSpacing['2xs'] * 80,
+      width: 160,
       ...ELEVATION_STEPS.lg,
     },
     fabText: {

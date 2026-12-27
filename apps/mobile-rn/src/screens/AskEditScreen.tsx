@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   hint: { fontSize: rnType.caption.size, color: tokens.text.medium },
   input: { color: tokens.text.primary, fontSize: rnType.body.size },
-  textarea: { minHeight: rnSpacing['2xs'] * 90, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
+  textarea: { minHeight: 180, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
   primaryBtn: {
     gap: rnSpacing['xs-loose'],
   },

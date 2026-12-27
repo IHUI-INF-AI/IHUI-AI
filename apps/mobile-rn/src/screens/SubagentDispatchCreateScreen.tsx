@@ -260,8 +260,8 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.body.size,
   },
-  textarea: { minHeight: rnSpacing['2xs'] * 48, textAlignVertical: 'top' },
-  textareaSmall: { minHeight: rnSpacing['6xl'], textAlignVertical: 'top' },
+  textarea: { minHeight: 96, textAlignVertical: 'top' },
+  textareaSmall: { minHeight: 64, textAlignVertical: 'top' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   primary: {
     borderRadius: rnRadiusFor.card,

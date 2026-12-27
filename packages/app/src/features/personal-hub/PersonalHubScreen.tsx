@@ -245,7 +245,7 @@ export function PersonalHubScreen({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    hitSlop: { top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs},
+    hitSlop: { top: 4, bottom: 4, left: 4, right: 4 },
     container: { flex: 1, backgroundColor: tk.surface.bg },
     back: {
       fontSize: rnType.body.size,

@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacingFor.cardGap },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing.sm },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-  index: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, width: rnSpacing['2xs'] * 9},
+  index: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, width: 18 },
   stepTitle: {
     fontSize: rnType.title.size,
     lineHeight: rnType.title.lineHeight,

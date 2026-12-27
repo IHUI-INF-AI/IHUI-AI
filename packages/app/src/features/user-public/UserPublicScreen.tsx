@@ -185,7 +185,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       gap: rnSpacing.lg,
     },
-    profileMeta: { flex: 1, minWidth: rnSpacing.none, gap: rnSpacing.xs },
+    profileMeta: { flex: 1, minWidth: 0, gap: rnSpacing.xs },
     nickname: { ...rnType.heading, color: tk.text.primary },
     bio: { ...rnType.body, color: tk.text.secondary },
     joined: {

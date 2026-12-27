@@ -233,7 +233,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    searchInput: { flex: 1, minWidth: rnSpacing.none},
+    searchInput: { flex: 1, minWidth: 0 },
     chipScroll: { flexGrow: 0 },
     chipRow: {
       flexDirection: 'row',
@@ -255,7 +255,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     editorInput: {
-      minHeight: rnSpacing['2xs'] * 17,
+      minHeight: 34,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
@@ -282,7 +282,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['sm-loose'],
     },
-    rowMain: { flex: 1, minWidth: rnSpacing.none, gap: rnSpacing.xs },
+    rowMain: { flex: 1, minWidth: 0, gap: rnSpacing.xs },
     rowName: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,

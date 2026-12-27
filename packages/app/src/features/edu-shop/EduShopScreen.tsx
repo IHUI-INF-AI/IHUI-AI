@@ -315,7 +315,7 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
       gap: rnSpacing.sm,
     },
-    cover: { width: '100%', height: rnSpacing['2xs'] * 70, backgroundColor: tk.surface.muted },
+    cover: { width: '100%', height: 140, backgroundColor: tk.surface.muted },
     cardBody: { padding: rnSpacing.lg, gap: rnSpacing.xs },
     cardHeadRow: {
       flexDirection: 'row',

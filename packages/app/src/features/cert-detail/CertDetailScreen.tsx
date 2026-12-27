@@ -90,7 +90,7 @@ export function CertDetailScreen({
             size="md"
             style={styles.verifyBtn}
             onPress={() => onVerify?.(item.certNo)}
-            hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm}}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             {t('certDetail.verify')}
           </Button>

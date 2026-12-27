@@ -374,7 +374,7 @@ export function ApiKeysScreen({
                     size="icon-3xs"
                     accessibilityLabel={visible[key.id] ? t('common.hide') : t('common.show')}
                     onPress={() => setVisible((v) => ({ ...v, [key.id]: !v[key.id] }))}
-                    hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'], left: rnSpacing['xs-loose'], right: rnSpacing['xs-loose']}}
+                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     {visible[key.id] ? (
                       <EyeOff size={ICON_SIZES.sm} color={tk.text.secondary} />
@@ -388,7 +388,7 @@ export function ApiKeysScreen({
 
                     accessibilityLabel={t('apiKeys.copySecret')}
                     onPress={() => onCopy?.(key.key, 'key')}
-                    hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'], left: rnSpacing['xs-loose'], right: rnSpacing['xs-loose']}}
+                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     <Copy size={ICON_SIZES.sm} color={tk.text.secondary} />
                   </Button>

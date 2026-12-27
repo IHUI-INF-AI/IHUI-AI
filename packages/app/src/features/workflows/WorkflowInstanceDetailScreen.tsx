@@ -406,7 +406,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
-      width: rnSpacing['2xs'] * 14,
+      width: 28,
     },
     taskName: {
       flex: 1,
@@ -456,7 +456,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
-      width: rnSpacing['2xs'] * 22,
+      width: 44,
     },
     logMsg: {
       flex: 1,

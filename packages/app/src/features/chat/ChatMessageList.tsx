@@ -521,7 +521,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.text.primary,
     },
-    image: { width: rnSpacing['2xs'] * 80, height: rnSpacing['2xs'] * 60, borderRadius: rnRadiusFor.popover },
+    image: { width: 160, height: 120, borderRadius: rnRadiusFor.popover },
     fullscreen: {
       flex: 1,
       // 全屏看图取 surface.dark(随主题的不透明深色画布),不写死 rgba 第二份真相

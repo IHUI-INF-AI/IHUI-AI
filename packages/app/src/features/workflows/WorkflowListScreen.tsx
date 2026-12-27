@@ -381,8 +381,8 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     iconBox: {
-      width: rnSpacing['3xl'],
-      height: rnSpacing['3xl'],
+      width: 32,
+      height: 32,
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
@@ -437,9 +437,9 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.primary,
     },
-    inputMultiline: { minHeight: rnSpacing['2xs'] * 28, textAlignVertical: 'top' },
+    inputMultiline: { minHeight: 56, textAlignVertical: 'top' },
     stepsInput: {
-      minHeight: rnSpacing['2xs'] * 48,
+      minHeight: 96,
       textAlignVertical: 'top',
       fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.label.size,

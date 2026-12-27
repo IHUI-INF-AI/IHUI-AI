@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   importInput: {
-    minHeight: rnSpacing['2xs'] * 70,
+    minHeight: 140,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,

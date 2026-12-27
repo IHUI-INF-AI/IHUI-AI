@@ -147,7 +147,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 顶部导航行 */
     headerSpacer: {
-      width: rnSpacing['4xl'],
+      width: 40,
     },
     /* 内容区 */
     scroll: {

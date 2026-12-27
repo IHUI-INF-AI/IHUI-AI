@@ -591,13 +591,13 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     /** 行首字形 + 文案容器(仅传 icon 时进布局;RN 不传 ⇒ 该格不进树) */
     rowLead: {
       flex: 1,
-      minWidth: rnSpacing.none,
+      minWidth: 0,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
     },
     /** 副行容器(仅 description 存在时渲染;RN 不传 ⇒ 这两格不进布局) */
-    rowMeta: { flex: 1, minWidth: rnSpacing.none, gap: rnSpacing['2xs'] },
+    rowMeta: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
     rowSubLabel: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

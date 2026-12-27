@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   capRow: { gap: rnSpacing.sm },
-  capCard: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, width: rnSpacing['2xs'] * 95, gap: rnSpacing.xs },
+  capCard: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, width: 190, gap: rnSpacing.xs },
   capTitle: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,

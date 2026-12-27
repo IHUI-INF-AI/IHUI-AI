@@ -216,7 +216,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.success.light,
     },
     statsRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
-    statItem: { alignItems: 'center', flex: 1, minWidth: rnSpacing['2xs'] * 40},
+    statItem: { alignItems: 'center', flex: 1, minWidth: 80 },
     statValue: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,

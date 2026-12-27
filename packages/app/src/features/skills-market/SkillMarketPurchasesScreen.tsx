@@ -312,7 +312,7 @@ export function SkillMarketPurchasesScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    headerSpacer: { width: rnSpacing['3xl']},
+    headerSpacer: { width: 32 },
     notice: {
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
@@ -423,7 +423,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     form: { marginTop: rnSpacing.sm, gap: rnSpacing.xs },
     reasonInput: {
-      minHeight: rnSpacing['2xs'] * 42,
+      minHeight: 84,
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,

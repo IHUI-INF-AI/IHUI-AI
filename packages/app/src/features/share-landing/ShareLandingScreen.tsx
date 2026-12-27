@@ -370,7 +370,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     modelRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    modelIcon: { width: rnSpacing['3xl'], height: rnSpacing['3xl'], borderRadius: rnRadiusFor.popover },
+    modelIcon: { width: 32, height: 32, borderRadius: rnRadiusFor.popover },
     modelIconFallback: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -453,7 +453,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     listItem: { marginTop: rnSpacing.xs },
-    listImage: { width: '100%', height: rnSpacing['2xs'] * 80, borderRadius: rnRadiusFor.popover },
+    listImage: { width: '100%', height: 160, borderRadius: rnRadiusFor.popover },
     actions: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing.sm },
     actionSlot: { flex: 1 },
     actionButton: {
@@ -478,12 +478,12 @@ function createStyles(tk: AppThemeTokens) {
 
 const fallbackMediaStyles = StyleSheet.create({
   video: {
-    height: rnSpacing['2xs'] * 90,
+    height: 180,
     borderRadius: rnRadiusFor.popover,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  cover: { position: 'absolute', top: rnSpacing.none, left: rnSpacing.none, right: rnSpacing.none, bottom: rnSpacing.none},
+  cover: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

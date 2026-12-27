@@ -264,6 +264,22 @@ export function UnitOfficialPanel({
   const [benefitJobType, setBenefitJobType] = React.useState('unemployment_benefit')
   const [benefitPrecheck, setBenefitPrecheck] = React.useState<{ eligible: boolean | null; message: string; code: string } | null>(null)
   const [benefitPrechecking, setBenefitPrechecking] = React.useState(false)
+  const [benefitRecords, setBenefitRecords] = React.useState<{
+    ok: boolean
+    code: string
+    message: string
+    benefitPeriod: { startMonth: string; endMonth: string } | null
+    treatments: Array<{ startMonth: string; endMonth: string; amount: number | null }>
+    payments: Array<{
+      month: string
+      amount: number | null
+      paidAt: string | null
+      bankAccountMasked: string | null
+      accountName: string | null
+    }>
+    totalPayments: number
+  } | null>(null)
+  const [benefitRecordsLoading, setBenefitRecordsLoading] = React.useState(false)
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -577,6 +593,46 @@ export function UnitOfficialPanel({
       toast.error(message)
     } finally {
       setBenefitPrechecking(false)
+    }
+  }
+
+  const loadBenefitRecords = async () => {
+    if (benefitRecordsLoading) return
+    setBenefitRecordsLoading(true)
+    try {
+      const res = await api<{
+        ok: boolean
+        code: string
+        message: string
+        benefitPeriod: { startMonth: string; endMonth: string } | null
+        treatments: Array<{ startMonth: string; endMonth: string; amount: number | null }>
+        payments: Array<{
+          month: string
+          amount: number | null
+          paidAt: string | null
+          bankAccountMasked: string | null
+          accountName: string | null
+        }>
+        totalPayments: number
+      }>(`${OFFICIAL}/unemployment/records`)
+      setBenefitRecords(res)
+      if (res.ok && res.code === 'HAS_RECORD') toast.success(res.message)
+      else if (res.ok) toast.info(res.message)
+      else toast.error(res.message)
+    } catch (err) {
+      const message = toFriendlyOr(err, '查询官方失业待遇记录失败')
+      setBenefitRecords({
+        ok: false,
+        code: 'RECORDS_FAILED',
+        message,
+        benefitPeriod: null,
+        treatments: [],
+        payments: [],
+        totalPayments: 0,
+      })
+      toast.error(message)
+    } finally {
+      setBenefitRecordsLoading(false)
     }
   }
 
@@ -984,6 +1040,14 @@ export function UnitOfficialPanel({
           <Button
             size="sm"
             variant="outline"
+            disabled={benefitRecordsLoading || busyKey !== null}
+            onClick={() => void loadBenefitRecords()}
+          >
+            {benefitRecordsLoading ? '查询中…' : '查询失业待遇记录'}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
             disabled={busyKey !== null || !period}
             onClick={() => setBenefitConfirmOpen(true)}
           >
@@ -1006,6 +1070,38 @@ export function UnitOfficialPanel({
           >
             官方预检：{benefitPrecheck.message}
           </p>
+        ) : null}
+        {benefitRecords ? (
+          <div className="mt-2 rounded-md border border-line-divider p-3 text-label">
+            <div className={benefitRecords.code === 'HAS_RECORD' ? 'text-foreground' : 'text-muted-foreground'}>
+              {benefitRecords.ok ? benefitRecords.message : `查询未完成：${benefitRecords.message}`}
+            </div>
+            {benefitRecords.benefitPeriod ? (
+              <div className="mt-1 text-muted-foreground">
+                待遇享受期：{benefitRecords.benefitPeriod.startMonth} 至 {benefitRecords.benefitPeriod.endMonth}
+                {benefitRecords.treatments.length > 0
+                  ? `；核定发放标准：${benefitRecords.treatments
+                      .map((item) => (item.amount !== null ? `${item.amount.toFixed(2)} 元/月` : '待核定'))
+                      .join('、')}`
+                  : ''}
+              </div>
+            ) : null}
+            {benefitRecords.payments.length > 0 ? (
+              <div className="mt-1 text-muted-foreground">
+                发放明细（共 {benefitRecords.totalPayments} 笔）：
+                {benefitRecords.payments
+                  .slice(0, 6)
+                  .map(
+                    (item) =>
+                      `${item.month} ${item.amount !== null ? `${item.amount.toFixed(2)} 元` : ''}${
+                        item.paidAt ? `（${item.paidAt}）` : ''
+                      }`,
+                  )
+                  .join('；')}
+                {benefitRecords.totalPayments > 6 ? ' 等' : ''}
+              </div>
+            ) : null}
+          </div>
         ) : null}
       </div>
 

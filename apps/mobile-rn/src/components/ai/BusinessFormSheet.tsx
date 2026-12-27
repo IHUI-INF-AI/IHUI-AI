@@ -399,7 +399,7 @@ function createStyles() {
       paddingBottom: rnSpacing.md,
     },
     chrome: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexShrink: 0 },
-    body: { flexGrow: 1, flexShrink: 1, flexBasis: rnSpacing.none},
+    body: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
     bodyInner: { gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     field: { gap: rnSpacing.xs },
     label: {

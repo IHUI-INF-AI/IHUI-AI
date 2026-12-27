@@ -358,18 +358,18 @@ export function UpdatePrompt(): React.JSX.Element | null {
 const styles = StyleSheet.create({
   layer: {
     position: 'absolute',
-    top: rnSpacing.none,
-    left: rnSpacing.none,
-    right: rnSpacing.none,
-    bottom: rnSpacing.none,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   // 辉光与卡片共用的滑动容器：同一 translateY，避免光圈先露出再等卡片。
   slide: {
     position: 'absolute',
-    top: rnSpacing.none,
-    left: rnSpacing.none,
-    right: rnSpacing.none,
-    bottom: rnSpacing.none,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   // 辉光层已抽到 UpdateCardGlow，卡片只保留自身定位。
   card: {
@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
   mandatoryCard: {
     ...cardSurfaceRaised(tokens, 'subtle'),
     width: '100%',
-    maxWidth: rnSpacing['2xs'] * 180,
+    maxWidth: 360,
     gap: rnSpacing.lg,
     alignItems: 'center',
     padding: rnSpacing.xl,

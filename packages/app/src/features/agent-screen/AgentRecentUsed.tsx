@@ -128,7 +128,7 @@ function createStyles(colorScheme: AppThemeMode) {
       alignItems: 'center',
       // 2026-12-15:固定 112 会三张 352dp 超出可用 328dp(第三张被裁),宽度改由组件按屏宽
       // 三等分内联注入(见 recentCardWidth 头注);此处只留最小宽兜底,防止极端窄屏压成 0。
-      minWidth: rnSpacing['2xs'] * 48,
+      minWidth: 96,
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xs,
     },
@@ -136,12 +136,12 @@ function createStyles(colorScheme: AppThemeMode) {
     itemHorizontal: {
       flexDirection: 'row',
       alignItems: 'center',
-      minWidth: rnSpacing['2xs'] * 75,
+      minWidth: 150,
       paddingVertical: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['sm-loose'],
     },
     itemLarge: {
-      width: rnSpacing['2xs'] * 88,
+      width: 176,
     },
     name: {
       marginTop: rnSpacing['xs-loose'],
@@ -156,11 +156,11 @@ function createStyles(colorScheme: AppThemeMode) {
     nameHorizontal: {
       marginTop: 0,
       marginLeft: rnSpacing.sm,
-      maxWidth: rnSpacing['2xs'] * 60,
+      maxWidth: 120,
       textAlign: 'left',
     },
     nameLarge: {
-      width: rnSpacing['2xs'] * 80,
+      width: 160,
     },
   })
 }

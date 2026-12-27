@@ -253,7 +253,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       overflow: 'hidden',
     } as ViewStyle,
-    cover: { width: '100%', height: rnSpacing['2xs'] * 80, backgroundColor: tk.surface.muted } as ImageStyle,
+    cover: { width: '100%', height: 160, backgroundColor: tk.surface.muted } as ImageStyle,
     coverFallback: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -321,8 +321,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     } as ViewStyle,
     planetCover: {
-      width: rnSpacing['2xs'] * 36,
-      height: rnSpacing['5xl'],
+      width: 72,
+      height: 48,
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
     } as ImageStyle,

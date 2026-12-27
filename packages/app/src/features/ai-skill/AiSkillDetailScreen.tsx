@@ -407,7 +407,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 顶部导航行 */
     headerSidePlaceholder: {
-      width: rnSpacing['4xl'], // w-10
+      width: 40, // w-10
     },
     /* 滚动区 */
     scroll: {
@@ -498,7 +498,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     inputMultiline: {
-      minHeight: rnSpacing['2xs'] * 48,
+      minHeight: 96,
       textAlignVertical: 'top',
     },
     /* 结果 / 提示 */

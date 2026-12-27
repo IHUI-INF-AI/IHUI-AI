@@ -241,7 +241,7 @@ function createStyles(tk: AppThemeTokens) {
     statsCell: {
       flexGrow: 1,
       flexBasis: '22%',
-      minWidth: rnSpacing['2xs'] * 36,
+      minWidth: 72,
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.xs,
       borderRadius: rnRadius.md,
@@ -327,10 +327,10 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.md,
     },
-    actionGrow: { flexGrow: 1, minWidth: rnSpacing['2xs'] * 48},
+    actionGrow: { flexGrow: 1, minWidth: 96 },
     actionButton: {
       flexGrow: 1,
-      minWidth: rnSpacing['2xs'] * 48,
+      minWidth: 96,
     },
     actionPrimaryText: {
       fontSize: rnType.body.size,

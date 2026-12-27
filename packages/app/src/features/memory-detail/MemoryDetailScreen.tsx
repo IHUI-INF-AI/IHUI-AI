@@ -312,7 +312,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     input: { fontSize: rnType.body.size, color: tk.text.primary },
-    textArea: { minHeight: rnSpacing['2xs'] * 60, textAlignVertical: 'top' },
+    textArea: { minHeight: 120, textAlignVertical: 'top' },
     timeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     timeText: {
       fontSize: rnType.caption.size,

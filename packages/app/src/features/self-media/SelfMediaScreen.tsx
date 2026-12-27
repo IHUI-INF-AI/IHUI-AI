@@ -415,7 +415,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm, // mt-2
     },
     promptInput: {
-      minHeight: rnSpacing['6xl'], // p-2.5
+      minHeight: 64, // p-2.5
       fontSize: rnType.label.size, // text-xs
       color: tk.text.primary,
       textAlignVertical: 'top',

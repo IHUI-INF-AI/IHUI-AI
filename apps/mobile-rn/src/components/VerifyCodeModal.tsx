@@ -242,8 +242,8 @@ const styles = StyleSheet.create({
   },
   hiddenInput: {
     position: 'absolute',
-    top: rnSpacing.none,
-    left: rnSpacing.none,
+    top: 0,
+    left: 0,
     width: VERIFY_CODE_HIDDEN_INPUT_PX,
     height: VERIFY_CODE_HIDDEN_INPUT_PX,
     opacity: 0,

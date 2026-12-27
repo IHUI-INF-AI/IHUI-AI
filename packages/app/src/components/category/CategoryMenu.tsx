@@ -155,7 +155,7 @@ export function computePanelStyle({
 }): ViewStyle {
   const edge = 16
   if (!anchor) {
-    return { top: rnSpacing['2xs'] * 48, left: edge, width: screenWidth - edge * 2, maxHeight: panelMaxHeight }
+    return { top: 96, left: edge, width: screenWidth - edge * 2, maxHeight: panelMaxHeight }
   }
   const anchorRight = anchor.x + anchor.width
   const alignRight = anchor.x + anchor.width / 2 > screenWidth / 2
@@ -478,7 +478,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     // button-exempt: 分类菜单触发器：字段描边 + maxWidth 自适应
     trigger: {
-      height: rnSpacing['3xl'],
+      height: 32,
       alignSelf: 'flex-start',
       maxWidth: '100%',
       paddingHorizontal: rnSpacing.md,
@@ -501,8 +501,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     triggerTextPlaceholder: { color: tk.text.medium, fontWeight: FONT_WEIGHTS.regular },
     countWrap: {
-      height: rnSpacing.lg,
-      minWidth: rnSpacing.lg,
+      height: 16,
+      minWidth: 16,
       paddingHorizontal: rnSpacing.xs,
       borderRadius: rnRadiusFor.chip,
       alignItems: 'center',
@@ -543,7 +543,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     // 分类面板无条目时的等高撑块(高度 48),不承载任何空态文案,故不叫 empty*
-    collapsedPlaceholder: { height: rnSpacing['5xl'], width: '100%' },
+    collapsedPlaceholder: { height: 48, width: '100%' },
     chipLayout: {
       minHeight: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
@@ -555,10 +555,10 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     chipTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
-    chipImage: { width: rnSpacing['md-loose'], height: rnSpacing['md-loose']},
+    chipImage: { width: 14, height: 14 },
     chipCount: {
-      height: rnSpacing.lg,
-      minWidth: rnSpacing.lg,
+      height: 16,
+      minWidth: 16,
       paddingHorizontal: rnSpacing.xs,
       borderRadius: rnRadiusFor.chip,
       alignItems: 'center',

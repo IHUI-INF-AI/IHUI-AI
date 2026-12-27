@@ -197,7 +197,7 @@ function makeStyles() {
     },
     input: { color: tokens.text.primary, fontSize: rnType.strong.size },
     descInput: {
-      minHeight: rnSpacing['2xs'] * 88,
+      minHeight: 176,
       textAlignVertical: 'top',
     },
     row: { flexDirection: 'row', gap: rnSpacing.md },

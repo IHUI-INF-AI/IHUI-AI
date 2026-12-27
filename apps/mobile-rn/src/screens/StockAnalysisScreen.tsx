@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   meta: { fontSize: rnType.caption.size },
   desc: { fontSize: rnType.bodySm.size },
   input: { marginTop: rnSpacing.xs },
-  questionInput: { minHeight: rnSpacing['2xs'] * 48, textAlignVertical: 'top' },
+  questionInput: { minHeight: 96, textAlignVertical: 'top' },
   submit: { marginTop: rnSpacing.xs },
   resultBlock: { gap: rnSpacing.xs, marginTop: rnSpacing.xs },
 })

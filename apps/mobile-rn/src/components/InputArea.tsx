@@ -1112,9 +1112,9 @@ const styles = StyleSheet.create({
   },
   docMarquee: {
     position: 'absolute',
-    left: rnSpacing.none,
-    right: rnSpacing.none,
-    bottom: rnSpacing.none,
+    left: 0,
+    right: 0,
+    bottom: 0,
     height: INPUT_AREA_DOC_NAME_STRIP_PX,
     overflow: 'hidden',
     backgroundColor: tokens.surface.muted,
@@ -1130,15 +1130,15 @@ const styles = StyleSheet.create({
   },
   thumbClose: {
     position: 'absolute',
-    top: -rnSpacing['xs-loose'],
-    right: -rnSpacing['xs-loose'],
+    top: -6,
+    right: -6,
   },
   videoBadge: {
     position: 'absolute',
-    top: rnSpacing.none,
-    left: rnSpacing.none,
-    right: rnSpacing.none,
-    bottom: rnSpacing.none,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
     // 角标必须自带底:缩略图内容不可预知,原先无底时白色播放图标落在浅色封面上等于消失。
@@ -1196,10 +1196,10 @@ const styles = StyleSheet.create({
   /** 录音/转写态：整条工具栏移出文档流、透明挂载；只留麦克风按钮接住松手事件，不再预留底排高度 */
   toolbarRowVoiceHidden: {
     position: 'absolute',
-    left: rnSpacing.none,
-    right: rnSpacing.none,
-    top: rnSpacing.none,
-    bottom: rnSpacing.none,
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
     marginTop: 0,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1285,7 +1285,7 @@ const styles = StyleSheet.create({
   // 录音/转写态外壳:中性灰底 + 中性描边(亮 #EBEBEB / 暗 #262626,主题自适应)。
   // 2026-10-16 用户定档「简约黑白大气」:原 danger.light 红晕全部移除。
   fieldShellRecording: {
-    minHeight: rnSpacing.none,
+    minHeight: 0,
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
     borderColor: tokens.line.containerStrong,
@@ -1307,7 +1307,7 @@ const styles = StyleSheet.create({
     // 工具条只有一行,模型组必须可压缩:固定件(加号/语音/发送)先占位,
     // 余量交给模型名;否则 360dp 真机发送键会被顶出屏幕(2026-12-06 真机实拍)。
     flexShrink: 1,
-    minWidth: rnSpacing.none,
+    minWidth: 0,
   },
   catChip: {
     flexDirection: 'row',
@@ -1315,8 +1315,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     // 160 = Web 模型触发钮 max-w-40(160px)同值;语音笔记已移入 + 面板后
     // 工具条只余 加号/语音/模型/发送,360dp 宽仍放得下,常见模型名不必过早省略。
-    maxWidth: rnSpacing['2xs'] * 80,
-    minWidth: rnSpacing['2xs'] * 42,
+    maxWidth: 160,
+    minWidth: 84,
     // 余量不足时允许模型钮先缩,内部 Text 省略;固定操作键不参与压缩。
     flexShrink: 1,
     height: INPUT_AREA_IN_SHELL_BTN_PX,
@@ -1333,9 +1333,9 @@ const styles = StyleSheet.create({
   // 命中盒高度取 MASTER_COMPOSER_SPEC.handle.hitHeight;点按仍进全屏编辑。
   expandHandleHit: {
     position: 'absolute',
-    top: rnSpacing.none,
-    left: rnSpacing.none,
-    right: rnSpacing.none,
+    top: 0,
+    left: 0,
+    right: 0,
     height: MASTER_COMPOSER_SPEC.handle.hitHeight,
     alignItems: 'center',
     justifyContent: 'flex-start',
@@ -1413,7 +1413,7 @@ const styles = StyleSheet.create({
   },
   // 发送按钮(默认变体,框外)
   sendButton: {
-    width: rnSpacing['2xs'] * 22,
+    width: 44,
     // 角色档 control(按钮)→ sm(4)。44dp 边长的半数是 22,所以本档不是正圆;
     // 小程序端同位发送钮本就是 rounded-lg/rounded-md 一族,从未取过 12。
     // 同 sendInShell:主 CTA 实底走 brand.cta,不得取端内自造的 gray[900]

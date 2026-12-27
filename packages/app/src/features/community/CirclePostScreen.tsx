@@ -152,7 +152,7 @@ export function CirclePostScreen({
                   style={styles.thumbRemove}
                   accessibilityLabel={t('circlePostPage.removeImage')}
                   onPress={() => onRemoveImage(img.key)}
-                  hitSlop={{ top: rnSpacing.md, bottom: rnSpacing.md, left: rnSpacing.md, right: rnSpacing.md}}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
                   <X size={ICON_SIZES.sm} color={tk.surface.light} />
                 </Button>
@@ -227,15 +227,15 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     textarea: {
-      minHeight: rnSpacing['2xs'] * 70,
+      minHeight: 140,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
     imageRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     thumbBox: {
-      width: rnSpacing['2xs'] * 42,
-      height: rnSpacing['2xs'] * 42,
+      width: 84,
+      height: 84,
       borderRadius: rnRadiusFor.popover,
       overflow: 'hidden',
       backgroundColor: tk.surface.muted,
@@ -243,12 +243,12 @@ function createStyles(tk: AppThemeTokens) {
     thumb: { width: '100%', height: '100%' },
     thumbRemove: {
       position: 'absolute',
-      top: rnSpacing['2xs'],
-      right: rnSpacing['2xs'],
+      top: 2,
+      right: 2,
     },
     thumbAdd: {
-      width: rnSpacing['2xs'] * 42,
-      height: rnSpacing['2xs'] * 42,
+      width: 84,
+      height: 84,
       alignItems: 'center',
       justifyContent: 'center',
     },

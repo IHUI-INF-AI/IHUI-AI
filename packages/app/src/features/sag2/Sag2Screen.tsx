@@ -447,7 +447,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       fontSize: rnType.body.size,
       color: tk.text.primary,
-      minHeight: rnSpacing['6xl'],
+      minHeight: 64,
       textAlignVertical: 'top',
     } as TextStyle,
     primaryBtnText: {

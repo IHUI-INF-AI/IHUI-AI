@@ -15,7 +15,7 @@
 import * as React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { RotateCw } from 'lucide-react-native'
-import { FONT_WEIGHTS, ICON_SIZES, UPDATE_PROMPT, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, UPDATE_PROMPT } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 import { useUpdateMini } from '@ihui/shared/stores'
 import { currentRnTheme } from '../theme/active-tokens'
@@ -41,7 +41,7 @@ function MiniButton({
       variant="ghost"
       size="mini"
       onPress={onRestart}
-      hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
       style={[
         styles.button,
         { backgroundColor: bg },

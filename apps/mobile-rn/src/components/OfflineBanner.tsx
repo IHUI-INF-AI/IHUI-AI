@@ -16,7 +16,7 @@ import {
   FLOAT_BOX_TOAST_ROW_GAP_PX,
 } from '@ihui/shared/ui/float-box-spec'
 import type { ConnectivityBannerKind, ConnectivityReason } from '@ihui/shared/utils/connectivity'
-import { rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnRadiusFor } from '@ihui/design-tokens'
 import { scaleText } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { tokens as tk } from '../theme/active-tokens'
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     // 104dp:顶栏壳高 56 + 状态栏下留白 ≈ 88，再加 16 不会压住页头。
     // 这里直接写字面值而不是只信共享常量：真机实测旧 bundle 仍按 80dp 起跳，
     // 提示条整条压在顶栏下沿(y=160~242，顶栏 68~180)，必须落到页头之下。
-    top: rnSpacing['2xs'] * 52,
+    top: 104,
     alignSelf: 'center',
     zIndex: FLOAT_BOX_Z_INDEX,
     flexDirection: 'row',

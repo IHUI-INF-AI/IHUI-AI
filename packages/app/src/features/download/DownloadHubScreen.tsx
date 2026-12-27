@@ -273,7 +273,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      minHeight: rnSpacing['2xs'] * 18,
+      minHeight: 36,
       paddingVertical: rnSpacing['2xs'],
     },
     assetText: {

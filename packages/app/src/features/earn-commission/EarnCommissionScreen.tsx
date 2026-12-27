@@ -314,8 +314,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     ruleItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     ruleNum: {
-      width: rnSpacing['2xs'] * 11,
-      height: rnSpacing['2xs'] * 11,
+      width: 22,
+      height: 22,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
@@ -351,7 +351,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
-      minWidth: rnSpacing['2xs'] * 22,
+      minWidth: 44,
     },
     rateDesc: {
       flex: 2,

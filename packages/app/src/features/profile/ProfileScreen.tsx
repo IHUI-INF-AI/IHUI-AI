@@ -356,7 +356,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     /** 头像 + 昵称/身份/联系方式一行(可带右侧动作);userExtra 另起一行,避免动作行被挤压在头像右侧半栏 */
     userHeader: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    userMeta: { flex: 1, minWidth: rnSpacing.none, gap: rnSpacing.xs },
+    userMeta: { flex: 1, minWidth: 0, gap: rnSpacing.xs },
     /** 用户信息头部右侧动作(如编辑资料):贴右且不参与压缩,与整列资料垂直居中 */
     userHeaderAction: { flexShrink: 0 },
     /** 用户卡内附加区(宿主注入账户动作);宽度撑满,动作行由宿主自行排版 */
@@ -424,7 +424,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       flexBasis: '33.333%',
       flexGrow: 0,
       flexShrink: 0,
-      minWidth: rnSpacing.none,
+      minWidth: 0,
       alignItems: 'center',
       paddingHorizontal: rnSpacing['2xs'],
       paddingVertical: rnSpacing.xs,

@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   statCard: {
     borderRadius: rnRadiusFor.card,
     gap: rnSpacing['2xs'],
-    minWidth: rnSpacing['2xs'] * 52,
+    minWidth: 104,
     padding: rnSpacing.md,
   },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
   },
-  objectiveInput: { minHeight: rnSpacing['2xs'] * 36, textAlignVertical: 'top' },
+  objectiveInput: { minHeight: 72, textAlignVertical: 'top' },
   detailHead: {
     alignItems: 'center',
     flexDirection: 'row',

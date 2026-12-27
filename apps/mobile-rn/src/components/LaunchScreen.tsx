@@ -249,10 +249,10 @@ const styles = StyleSheet.create({
   },
   center: {
     position: 'absolute',
-    top: rnSpacing.none,
-    left: rnSpacing.none,
-    right: rnSpacing.none,
-    bottom: rnSpacing.none,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -302,18 +302,18 @@ const styles = StyleSheet.create({
   },
   ruleWrap: {
     position: 'absolute',
-    left: rnSpacing.none,
-    right: rnSpacing.none,
+    left: 0,
+    right: 0,
     alignItems: 'center',
   },
   rule: {
-    width: rnSpacing['2xs'] * 48,
+    width: 96,
     height: StyleSheet.hairlineWidth,
   },
   footer: {
     position: 'absolute',
-    left: rnSpacing.none,
-    right: rnSpacing.none,
+    left: 0,
+    right: 0,
     alignItems: 'center',
   },
   footerBrand: {

@@ -227,7 +227,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.light,
     },
     previewArea: {
-      height: rnSpacing['2xs'] * 88,
+      height: 176,
       marginTop: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.gray[900],

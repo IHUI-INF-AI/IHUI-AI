@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   },
   balanceCopy: {
     flex: 1,
-    minWidth: rnSpacing.none,
+    minWidth: 0,
   },
   balanceLabelRow: {
     flexDirection: 'row',

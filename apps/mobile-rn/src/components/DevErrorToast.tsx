@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   },
   textCol: {
     flex: 1,
-    minWidth: rnSpacing.none,
+    minWidth: 0,
   },
   title: {
     fontSize: FONT_SIZE,

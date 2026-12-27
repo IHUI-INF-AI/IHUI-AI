@@ -200,7 +200,7 @@ export function IncomeScreen({
           <Button
             variant="default"
             onPress={onWithdraw}
-            hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
             <Text style={styles.withdrawBtnText}>{t('income.withdraw')}</Text>
           </Button>
@@ -253,7 +253,7 @@ export function IncomeScreen({
                       size="mini"
                       style={styles.copyBtn}
                       onPress={() => handleCopy(item)}
-                      hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+                      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                       accessibilityRole="button"
                       accessibilityLabel={t('income.copy')}
                     >

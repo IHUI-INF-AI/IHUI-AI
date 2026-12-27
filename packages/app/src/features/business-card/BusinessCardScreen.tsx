@@ -198,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     contactRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: rnSpacing.xs },
     contactLabel: {
-      width: rnSpacing['4xl'],
+      width: 40,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
@@ -211,8 +211,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     qrWrap: { marginTop: rnSpacing.lg, alignItems: 'center' },
     qrBox: {
-      width: rnSpacing['2xs'] * 70,
-      height: rnSpacing['2xs'] * 70,
+      width: 140,
+      height: 140,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.panel,

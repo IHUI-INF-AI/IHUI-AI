@@ -791,7 +791,7 @@ const styles = StyleSheet.create({
   rowBetween: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   receipt: {
-    height: rnSpacing['2xs'] * 90,
+    height: 180,
     width: '100%',
   },
   itemRow: {

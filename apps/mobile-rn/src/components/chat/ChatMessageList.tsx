@@ -198,11 +198,11 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     overflow: 'hidden',
     alignSelf: 'flex-start',
-    maxWidth: rnSpacing['2xs'] * 110,
+    maxWidth: 220,
   },
   msgImage: {
-    width: rnSpacing['2xs'] * 90,
-    height: rnSpacing['2xs'] * 70,
+    width: 180,
+    height: 140,
     backgroundColor: tokens.surface.muted,
   },
   // 视频段容器:限宽(播放器 w-full + 16:9 ⇒ 高约 135),长列表里单条高度有界
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     overflow: 'hidden',
     alignSelf: 'flex-start',
-    width: rnSpacing['2xs'] * 120,
+    width: 240,
   },
   // ── 消息富内容:代码块(展开/收起 + 复制,对齐 ai_index2 code-block) ──
   codeBlock: {

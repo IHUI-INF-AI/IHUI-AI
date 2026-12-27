@@ -290,15 +290,15 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cardCover: {
-      width: rnSpacing['2xs'] * 52,
-      height: rnSpacing['2xs'] * 39,
+      width: 104,
+      height: 78,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
       flexShrink: 0,
     } as ImageStyle,
     cardBody: {
       flex: 1,
-      minWidth: rnSpacing.none,
+      minWidth: 0,
       gap: rnSpacing.xs,
     },
     cardTitle: {

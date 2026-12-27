@@ -225,7 +225,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'flex-start',
       gap: rnSpacing['2xs'],
       paddingVertical: rnSpacing['2xs'],
-      minHeight: rnSpacing['3xl'],
+      minHeight: 32,
     },
     linkText: {
       fontSize: rnType.label.size,
@@ -244,7 +244,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    inlineLink: { minHeight: rnSpacing['3xl'], justifyContent: 'center' },
+    inlineLink: { minHeight: 32, justifyContent: 'center' },
     inlineLinkText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.medium,
@@ -279,7 +279,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing['2xs'],
-      minHeight: rnSpacing['2xs'] * 18,
+      minHeight: 36,
     },
     radarLinkText: {
       fontSize: rnType.caption.size,
