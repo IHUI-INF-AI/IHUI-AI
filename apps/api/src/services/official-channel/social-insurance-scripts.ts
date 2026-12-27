@@ -513,6 +513,7 @@ function personnelStopDraft(): OfficialStep[] {
       timeoutMs: 15000,
     },
     { type: 'selectByLabel', label: '停保原因', value: '${officialStopReason}' },
+    { type: 'selectByLabel', label: '停保日期', value: '${stopDate}' },
     { type: 'clickText', text: '添加' },
     {
       type: 'waitFor',
@@ -747,7 +748,7 @@ export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note
   if (jobType === 'personnel_stop') {
     return {
       steps: personnelStopDraft(),
-      note: '人社渠道：吉林省社会保险公共服务平台 → 法人服务（第 3 页）→ 单位职工停保登记 → 在线办理。按身份证检索自动带出人员 → 选择停保原因 → 添加 → 材料上传（其他政策文件或情况说明）→ 保存提交。',
+      note: '人社渠道：吉林省社会保险公共服务平台 → 法人服务（第 3 页）→ 单位职工停保登记 → 在线办理。按身份证检索自动带出人员 → 选择停保原因和停保日期 → 添加 → 材料上传（其他政策文件或情况说明）→ 保存提交。',
     }
   }
   if (jobType === 'medical_stop') {

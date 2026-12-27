@@ -401,11 +401,12 @@ async function pickDateFromDialog(session: CdpSession, rawValue: string): Promis
       };
 
       // 优先认带完整日期属性的日期格子(Ant 的 title=2026-12-19 等),不依赖当前面板月份
-      const exactAttr = visibleAll('[title],[data-date],[aria-label]').find((el) => {
+      const exactAttr = visibleAll('td[title],td[data-date],td[aria-label],[role=gridcell][title],[role=gridcell][data-date],.ant-calendar-cell[title],.ant-picker-cell[title],.el-date-table td[aria-label]').find((el) => {
         const attrs = ['title', 'data-date', 'aria-label']
           .map((name) => __ihuiClean(el.getAttribute(name) || ''))
           .filter(Boolean);
-        return attrs.some((text) => text === ${JSON.stringify(value)} || text.includes(${JSON.stringify(value)}));
+        const cnDate = year + '年' + month + '月' + day + '日';
+        return attrs.some((text) => text === ${JSON.stringify(value)} || text.includes(${JSON.stringify(value)}) || text === cnDate || text.includes(cnDate));
       });
       if (exactAttr) {
         const target = exactAttr.closest('td,button,[role=gridcell],[class*=cell],li') || exactAttr;
@@ -476,7 +477,7 @@ async function pickDateFromDialog(session: CdpSession, rawValue: string): Promis
           if (!cur) break;
           const diff = (year - cur.year) * 12 + (month - cur.month);
           if (diff === 0) break;
-          const navButtons = Array.from(panel.querySelectorAll('button,[role=button],.el-picker-panel__icon-btn,.ant-picker-header-next-btn,.ant-picker-header-prev-btn,.el-date-picker__next-btn,.el-date-picker__prev-btn'))
+          const navButtons = Array.from(panel.querySelectorAll('button,[role=button],.el-picker-panel__icon-btn,.ant-picker-header-next-btn,.ant-picker-header-prev-btn,.ant-calendar-next-month-btn,.ant-calendar-prev-month-btn,.ant-calendar-next-year-btn,.ant-calendar-prev-year-btn,.el-date-picker__next-btn,.el-date-picker__prev-btn'))
             .filter((el) => __ihuiVisible(el));
           const wantNext = diff > 0;
           const nav = navButtons.find((el) => {
@@ -492,15 +493,16 @@ async function pickDateFromDialog(session: CdpSession, rawValue: string): Promis
           const allCells = Array.from(panel.querySelectorAll('td,[role=gridcell],.ant-picker-cell,.el-date-table td')).filter((el) => __ihuiVisible(el));
           const inView = allCells.filter((el) => {
             const cls = String(el.className || '');
-            if (/disabled|prev-month|next-month|old|new/i.test(cls)) return false;
+            if (/disabled|prev-month|next-month|last-month|lastmonth|old|new/i.test(cls)) return false;
             if (panel.querySelector('.ant-picker-cell-in-view') && !/ant-picker-cell-in-view/.test(cls)) return false;
             return true;
           });
+          const cnTarget = year + '年' + month + '月' + day + '日';
           const cell = inView.find((el) => {
             const title = el.getAttribute('title') || '';
-            if (title && title.includes(${JSON.stringify(value)})) return true;
+            if (title && (title.includes(${JSON.stringify(value)}) || title.includes(cnTarget))) return true;
             const t = __ihuiClean(el.innerText || el.textContent || '');
-            return t === String(day) || t === pad2(day);
+            return t === String(day);
           });
           if (cell) {
             await clickEl(cell, 260);
@@ -570,9 +572,13 @@ async function runSelectByLabel(
         const meta = __ihuiClean([field.getAttribute('placeholder'), field.getAttribute('name'), field.getAttribute('aria-label'), ${labelJs}].join(' '));
         const isDate = type === 'date' || type === 'month' || /日期|时间|出生|date/i.test(meta);
         if (isDate) {
-          __ihuiSetValue(field, value);
-          field.dispatchEvent(new Event('blur', { bubbles: true }));
-          return 'OK';
+          if (!field.readOnly && !field.disabled) {
+            __ihuiSetValue(field, value);
+            field.dispatchEvent(new Event('blur', { bubbles: true }));
+            return 'OK';
+          }
+          try { field.scrollIntoView({ block: 'center' }); field.focus(); field.click(); } catch (e) {}
+          return 'NEED_PICK';
         }
         if (!field.readOnly && !field.disabled) {
           __ihuiSetValue(field, value);
