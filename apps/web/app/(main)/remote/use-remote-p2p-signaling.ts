@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { createSecureClientId } from '@ihui/shared/utils/client-id'
+import { REMOTE_P2P_DISCONNECT_GRACE_MS } from '@ihui/shared/constants/remote-connection'
 import type { RemoteP2PState } from './use-remote-control-handler'
 
 export interface RemoteQualityPreset {
@@ -66,7 +67,15 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     }
     const input = pc.createDataChannel('input', { ordered: true })
     p2pRef.current = { pc, video, input, nonce, segs: new Map() }
+    let disconnectTimer = 0
+    const clearDisconnectTimer = () => {
+      if (disconnectTimer) {
+        window.clearTimeout(disconnectTimer)
+        disconnectTimer = 0
+      }
+    }
     const fallback = () => {
+      clearDisconnectTimer()
       if (p2pRef.current?.pc !== pc) return
       p2pRef.current = null
       setLinkState('relay')
@@ -79,10 +88,21 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     pc.onconnectionstatechange = () => {
       const st = pc.connectionState
       if (st === 'connected') {
+        clearDisconnectTimer()
         // 从连上这一刻重新计时：第一帧还在等关键帧，别让看门狗一上来就判死
         lastDcAtRef.current = Date.now()
         setLinkState('p2p')
-      } else if (st === 'failed' || st === 'closed') fallback()
+      } else if (st === 'failed' || st === 'closed') {
+        fallback()
+      } else if (st === 'disconnected') {
+        // 弱网抖动给 2 秒自愈宽限；期间恢复 connected 不回落中继，超时仍断开再回退
+        if (!disconnectTimer) {
+          disconnectTimer = window.setTimeout(() => {
+            disconnectTimer = 0
+            if (p2pRef.current?.pc === pc && pc.connectionState !== 'connected') fallback()
+          }, REMOTE_P2P_DISCONNECT_GRACE_MS)
+        }
+      }
     }
     pc.onicecandidate = (ev) => {
       if (!ev.candidate || ws.readyState !== WebSocket.OPEN) return

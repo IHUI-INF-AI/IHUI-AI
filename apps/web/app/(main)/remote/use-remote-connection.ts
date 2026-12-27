@@ -5,12 +5,18 @@
 'use client'
 
 import * as React from 'react'
+import {
+  REMOTE_PING_TIMEOUT_MS,
+  drainRemoteInput,
+  remoteReconnectDelay,
+} from '@ihui/shared/constants/remote-connection'
 import { fetchApi } from '@/lib/api'
 import { friendlyError, wsBaseUrl, type Phase } from './remote-shared'
 import type { SetStateLike } from './use-remote-control-handler'
 
 interface RemoteConnectionContext {
   connectModeRef: { current: 'ticket' | 'pair' }
+  inputQueueRef: { current: unknown[] }
   connectRef: { current: (targetDeviceId?: string) => Promise<void> }
   lastFrameAtRef: { current: number }
   linkRef: { current: 'relay' | 'trying' | 'p2p' }
@@ -36,6 +42,7 @@ interface RemoteConnectionContext {
 export function useRemoteConnection(ctx: RemoteConnectionContext) {
   const {
     connectModeRef,
+    inputQueueRef,
     connectRef,
     lastFrameAtRef,
     linkRef,
@@ -58,11 +65,15 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
     setPhase,
   } = ctx
 
+  const lastPongAtRef = React.useRef(0)
+
   const onMessage = React.useCallback(
     (ev: MessageEvent) => {
       if (typeof ev.data === 'string') {
         try {
-          handleControl(JSON.parse(ev.data) as Record<string, unknown>)
+          const parsed = JSON.parse(ev.data) as Record<string, unknown>
+          if (parsed.type === 'pong') lastPongAtRef.current = Date.now()
+          handleControl(parsed)
         } catch {
           // 非 JSON 控制消息直接忽略
         }
@@ -95,7 +106,17 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
         startSentAt.current = 0
         // 等待画面从这里重新计时：断线巡检别把「刚连上还没出帧」当成等太久
         lastFrameAtRef.current = Date.now()
+        lastPongAtRef.current = Date.now()
         sendStart()
+        // 连接恢复后把断线期间按序暂存的输入一次冲刷掉（队列本身有界，最多 200 条）
+        const pendingInputs = drainRemoteInput(inputQueueRef.current)
+        for (const event of pendingInputs) {
+          try {
+            ws.send(JSON.stringify({ type: 'input', event }))
+          } catch {
+            break
+          }
+        }
         // 连上就问显示器列表，并每 2 秒 ping 一次算往返延迟
         ws.send(JSON.stringify({ type: 'monitors_get' }))
         if (pingTimerRef.current) window.clearInterval(pingTimerRef.current)
@@ -121,12 +142,15 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
         // 502/断流，让用户对着「连接异常」手动点重连本身就不合理。
         if (manualCloseRef.current) return
         if (connectModeRef.current === 'ticket' && !reconnectTimerRef.current) {
+          const attempt = retryCountRef.current
+          retryCountRef.current = attempt + 1
+          const delay = remoteReconnectDelay(attempt)
           setPhase('waiting')
           setMessage(tr('reconnectInProgress'))
           reconnectTimerRef.current = window.setTimeout(() => {
             reconnectTimerRef.current = 0
             void connectRef.current()
-          }, 1500)
+          }, delay)
           return
         }
         setPhase('error')
@@ -213,11 +237,32 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
     }
     targetDeviceIdRef.current = ''
     retryCountRef.current = 0
+    inputQueueRef.current.length = 0
     teardown()
     setPhase('idle')
     setMessage('')
     setCssRotate(false)
   }, [teardown])
+
+  // 心跳超时：票据模式通道 OPEN 但超过阈值没有任何 pong，判定为假死连接并主动关闭，
+  // 让 onclose 统一走退避重连；P2P 已接管时仅信令卡住不影响直连画面，不误杀。
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (manualCloseRef.current || connectModeRef.current !== 'ticket') return
+      if (linkRef.current === 'p2p') return
+      if (phaseRef.current === 'idle' || phaseRef.current === 'connecting') return
+      const ws = wsRef.current
+      if (!ws || ws.readyState !== WebSocket.OPEN) return
+      const last = lastPongAtRef.current || lastFrameAtRef.current
+      if (!last || Date.now() - last <= REMOTE_PING_TIMEOUT_MS) return
+      try {
+        ws.close()
+      } catch {
+        // 已关闭则由巡检兜底
+      }
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   return { connect, connectWithCode, disconnect }
 }

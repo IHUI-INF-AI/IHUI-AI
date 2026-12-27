@@ -18,6 +18,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { isTauri } from '@/lib/tauri-bridge'
+import { enqueueRemoteInput } from '@ihui/shared/constants/remote-connection'
 import {
   QUALITY_PRESETS,
   base64ToBytes,
@@ -258,6 +259,8 @@ export default function RemotePage() {
   // 同一条连接 1.5 秒内只发一次 start：paired 与 host_online 会相邻到达，
   // 重复发会让被控端重建一次会话，画面上看就是闪一下。
   const startSentAt = React.useRef(0)
+  // 断线期间暂存的输入事件（最多 REMOTE_INPUT_QUEUE_MAX 条），连接恢复后由连接 hook 按序冲刷。
+  const inputQueueRef = React.useRef<unknown[]>([])
 
   // ── 断流/冻屏自愈（2026-12-10 李总实报「连上后画面不刷新、帧率 0」）──
   // 症状：UI 挂着「画面传输中」，但一帧都不再进来；Cloudflare 会偶发「连接活着却不传数据」
@@ -594,6 +597,7 @@ export default function RemotePage() {
 
   const { connect, connectWithCode, disconnect } = useRemoteConnection({
     connectModeRef,
+    inputQueueRef,
     connectRef,
     lastFrameAtRef,
     linkRef,
@@ -630,7 +634,10 @@ export default function RemotePage() {
     const ws = wsRef.current
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'input', event }))
+      return
     }
+    // 断线重连期间暂存输入（有界队列丢最旧），连上后由连接 hook 一次按序冲刷。
+    if (!manualCloseRef.current) enqueueRemoteInput(inputQueueRef.current, event)
   }, [])
 
   const sendJson = React.useCallback((payload: unknown) => {
