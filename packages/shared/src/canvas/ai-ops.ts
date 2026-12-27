@@ -30,7 +30,13 @@ import {
   type CanvasCapabilityKind,
   type CanvasSurfaceContext,
 } from './capabilities'
-import { CANVAS_ACTION_NODE_TYPE, CANVAS_MAX_NODES, CANVAS_SURFACE_NODE_TYPE } from './constants'
+import {
+  CANVAS_ACTION_NODE_TYPE,
+  CANVAS_MAX_NODES,
+  CANVAS_STYLE_NODE_TYPE,
+  CANVAS_SURFACE_NODE_TYPE,
+} from './constants'
+import { canvasStyleContextOf, type CanvasStyleContext } from './style-presets'
 import {
   addCanvasEdge,
   addCanvasNode,
@@ -765,6 +771,71 @@ export function runCanvasSurfaceNode(
   }
 }
 
+/** 画布样式节点一次「输出样式上下文」的结果(Web / RN / AI 共用同一份口径) */
+export interface CanvasStyleNodeRunOutcome {
+  ok: boolean
+  nodeId: string
+  status: 'success' | 'error'
+  summary: string
+  context?: CanvasStyleContext
+  error?: string
+  document: CanvasDocument
+}
+
+/**
+ * 输出画布「画布样式」节点(style:theme)的样式上下文。
+ *
+ * 与 runCanvasSurfaceNode 同一套运行口径:把当前样式预设(标签/圆角/点阵/是否隐藏小地图)
+ * 写回节点 data(runStatus/runSummary/runOutput/runError/lastRunAt),并作为 upstreamOutput 推给下游节点,
+ * 下游用 {{upstream.output.preset}} / {{upstream.output.nodeRadius}} 等引用。
+ * 预设非法或缺失时与画布容器共用 getCanvasStylePreset 回落默认样式;节点不存在/不是画布样式节点才抛错。
+ */
+export function runCanvasStyleNode(
+  input: CanvasDocument,
+  nodeId: string,
+): CanvasStyleNodeRunOutcome {
+  const document = normalizeCanvasDocument(input)
+  const node = document.nodes.find((item) => item.id === nodeId)
+  if (!node) throw new CanvasAiOperationError(`节点不存在: ${nodeId}`)
+  if (node.type !== CANVAS_STYLE_NODE_TYPE) {
+    throw new CanvasAiOperationError(
+      `节点 ${nodeId} 不是画布样式节点(${CANVAS_STYLE_NODE_TYPE})，当前类型: ${node.type}`,
+    )
+  }
+  const startedAt = new Date().toISOString()
+  const context = canvasStyleContextOf(node)
+  const errorMessage = context ? '' : '样式上下文不可用'
+  const summary = context
+    ? `样式上下文：${context.label}（圆角 ${context.nodeRadius}px · 点阵 ${context.gridGap}px${
+        context.hideMiniMap ? ' · 隐藏小地图' : ''
+      }）`
+    : `输出失败：${errorMessage}`
+  let nextDoc = updateCanvasNode(document, nodeId, {
+    data: {
+      runStatus: context ? 'success' : 'error',
+      runSummary: summary,
+      runOutput: context ?? null,
+      runError: errorMessage,
+      lastRunAt: startedAt,
+    },
+  })
+  nextDoc = pushCanvasUpstreamOutput(nextDoc, nodeId, {
+    action: 'style',
+    ok: Boolean(context),
+    summary,
+    output: safePropagationOutput(context),
+    at: startedAt,
+  })
+  return {
+    ok: Boolean(context),
+    nodeId,
+    status: context ? 'success' : 'error',
+    summary,
+    ...(context ? { context } : { error: errorMessage }),
+    document: nextDoc,
+  }
+}
+
 export function applyCanvasAiOperations(
   input: CanvasDocument,
   rawOperations: readonly unknown[],
@@ -921,6 +992,20 @@ export function applyCanvasAiOperations(
             result = {
               nodeId: outcome.nodeId,
               action: 'surface',
+              ok: outcome.ok,
+              status: outcome.status,
+              summary: outcome.summary,
+              ...(outcome.context ? { context: outcome.context } : {}),
+              ...(outcome.error ? { error: outcome.error } : {}),
+            }
+            break
+          }
+          if (targetNode?.type === CANVAS_STYLE_NODE_TYPE) {
+            const outcome = runCanvasStyleNode(document, targetId)
+            document = outcome.document
+            result = {
+              nodeId: outcome.nodeId,
+              action: 'style',
               ok: outcome.ok,
               status: outcome.status,
               summary: outcome.summary,

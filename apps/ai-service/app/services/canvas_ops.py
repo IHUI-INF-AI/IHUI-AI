@@ -49,7 +49,8 @@ CANVAS_OPS_DESCRIPTION = (
     "distribute(axis=horizontal|vertical,nodeIds?)、set_locked(nodeIds,locked)、import_ai_panels、"
     "set_title(title)、set_viewport(x?,y?,zoom?)、clear_canvas、"
     "run_node(nodeId:可运行画布里的功能调用节点 action:invoke(执行其 action 与 args),"
-    "或功能界面节点 surface:screen(输出界面上下文 {kind,label,route,path,params,mobileOnly,webOnly}),"
+    "功能界面节点 surface:screen(输出界面上下文 {kind,label,route,path,params,mobileOnly,webOnly}),"
+    "或画布样式节点 style:theme(输出样式上下文 {kind,preset,label,nodeRadius,gridGap,hideMiniMap}),"
     "结果写回节点 runStatus/runSummary/runOutput 并推给下游节点;先用 connect 把上游 out 连到下游 in,"
     "下游功能调用节点的 args 或功能界面节点的 data.path/data.params 可用 {{upstream.output.xxx}} 引用上游输出,"
     "如 capability='{{upstream.output.capabilities.0.id}}'、path='{{upstream.output.path}}'、"
@@ -136,7 +137,7 @@ CANVAS_OPS_INPUT_SCHEMA: dict[str, Any] = {
                     "op": {"type": "string", "enum": _APPLY_OPS},
                     "nodeId": {
                         "type": "string",
-                        "description": "update_node / delete_node / run_node 等操作的节点 ID；run_node 用于运行 action:invoke 功能调用节点或 surface:screen 功能界面节点(输出界面上下文)",
+                        "description": "update_node / delete_node / run_node 等操作的节点 ID；run_node 用于运行 action:invoke 功能调用节点、surface:screen 功能界面节点(输出界面上下文)或 style:theme 画布样式节点(输出样式上下文)",
                     },
                     "nodeIds": {"type": "array", "items": {"type": "string"}},
                     "type": {

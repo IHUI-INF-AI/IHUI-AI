@@ -1136,9 +1136,9 @@ export const CAPABILITY_NODE_SPECS: readonly CanvasNodeSpec[] = [
     minWidth: 220,
     minHeight: 150,
     acceptsInput: false,
-    producesOutput: false,
+    producesOutput: true,
     inputs: [],
-    outputs: [],
+    outputs: [{ id: 'out', label: '样式上下文', dataType: 'any', required: true }],
     configFields: [
       {
         key: 'preset',
