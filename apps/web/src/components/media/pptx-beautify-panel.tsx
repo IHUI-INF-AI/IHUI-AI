@@ -155,12 +155,12 @@ export function PptxBeautifyPanel({
                   style={{ backgroundColor: theme.primary }}
                 />
                 <span
-                  className="truncate text-[10px] font-semibold leading-none"
+                  className="truncate text-badge font-semibold leading-none"
                   style={{ color: theme.primary }}
                 >
                   {template.title}
                 </span>
-                <span className="truncate text-[8px] leading-none" style={{ color: theme.text }}>
+                <span className="truncate text-caption leading-none" style={{ color: theme.text }}>
                   {template.body.split('\n')[0]}
                 </span>
               </span>

@@ -118,24 +118,24 @@ export function FontPreview({ src, name, ext, className }: FontPreviewProps) {
         className="flex max-h-[520px] flex-col gap-5 overflow-auto rounded-md border border-line-container bg-background p-5"
         style={{ fontFamily }}
       >
-        <p className="break-words text-[42px] leading-tight">智汇AI 字体预览</p>
+        <p className="break-words text-hero-sm leading-tight">智汇AI 字体预览</p>
         <div className="flex flex-col gap-1 border-t border-line-container pt-4">
           <span className="font-sans text-label text-muted-foreground">中文 24px</span>
-          <p className="break-words text-[24px] leading-relaxed">{SAMPLE_CN}</p>
+          <p className="break-words text-display leading-relaxed">{SAMPLE_CN}</p>
         </div>
         <div className="flex flex-col gap-1">
           <span className="font-sans text-label text-muted-foreground">English 20px</span>
-          <p className="break-words text-[20px] leading-relaxed">{SAMPLE_EN}</p>
+          <p className="break-words text-heading leading-relaxed">{SAMPLE_EN}</p>
         </div>
         <div className="flex flex-col gap-1">
           <span className="font-sans text-label text-muted-foreground">字母与数字 16px</span>
-          <p className="break-words text-[16px] leading-relaxed">{SAMPLE_DIGITS}</p>
+          <p className="break-words text-title leading-relaxed">{SAMPLE_DIGITS}</p>
         </div>
         <div className="flex flex-col gap-1">
           <span className="font-sans text-label text-muted-foreground">标点与符号 16px</span>
-          <p className="break-words text-[16px] leading-relaxed">{SAMPLE_PUNCT}</p>
+          <p className="break-words text-title leading-relaxed">{SAMPLE_PUNCT}</p>
         </div>
-        <p className="break-words text-[12px] leading-relaxed text-muted-foreground">
+        <p className="break-words text-label leading-relaxed text-muted-foreground">
           如果上面的文字与系统默认字体一致，说明该字体缺少对应字符集字形，浏览器会自动回退到默认字体显示。
         </p>
       </div>
