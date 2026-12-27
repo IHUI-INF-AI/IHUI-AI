@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 import { fetchApi } from '@ihui/api-client'
+import { remoteReconnectDelay } from '@ihui/shared/constants/remote-connection'
 import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Loading } from '@ihui/ui-native'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -42,11 +43,8 @@ type NativePreviewProps = {
   onPreviewStats?: (event: NativeSyntheticEvent<PreviewStats>) => void
 }
 
-const RETRY_DELAY_MS = 2500
 const NativePreview =
-  Platform.OS === 'android'
-    ? requireNativeComponent<NativePreviewProps>('IHUIRemotePreview')
-    : null
+  Platform.OS === 'android' ? requireNativeComponent<NativePreviewProps>('IHUIRemotePreview') : null
 
 function viewerWsBase(): string {
   return WS_BASE_URL.replace(/\/+$/, '').replace(/^http/, 'ws')
@@ -59,16 +57,19 @@ export function RemotePreview({ deviceId, active }: { deviceId: string; active: 
   const [retryNonce, setRetryNonce] = useState(0)
   const activeRef = useRef(active)
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const retryAttemptRef = useRef(0)
   const requestGenRef = useRef(0)
 
   activeRef.current = active
 
   const scheduleRetry = useCallback(() => {
     if (retryTimerRef.current) return
+    const delay = remoteReconnectDelay(retryAttemptRef.current)
+    retryAttemptRef.current += 1
     retryTimerRef.current = setTimeout(() => {
       retryTimerRef.current = null
       if (activeRef.current) setRetryNonce((n) => n + 1)
-    }, RETRY_DELAY_MS)
+    }, delay)
   }, [])
 
   useEffect(() => {
@@ -81,6 +82,7 @@ export function RemotePreview({ deviceId, active }: { deviceId: string; active: 
     if (!active || !deviceId || !NativePreview) {
       setPreviewUrl('')
       setFps(0)
+      if (!active) retryAttemptRef.current = 0
       return
     }
     let cancelled = false
@@ -137,6 +139,7 @@ export function RemotePreview({ deviceId, active }: { deviceId: string; active: 
         return
       }
       setState(next.state)
+      if (next.state === 'streaming') retryAttemptRef.current = 0
       setFps(next.state === 'streaming' ? next.fps : 0)
     },
     [scheduleRetry],
