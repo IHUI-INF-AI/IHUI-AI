@@ -4,14 +4,21 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  isCursorFreePlanBilling,
+  parseCursorPlanBilling,
+} from '../src/services/upstream-adapters/cursor-adapter.js'
+import {
   buildCodeArtsPriceIndex,
   buildOpenCodePriceIndex,
   buildOpenRouterPriceIndex,
+  buildSwiftPublishedImagePriceIndex,
+  buildSwiftPublishedPriceIndex,
   buildXaiPriceIndex,
   isFreeQuotaChannel,
   matchOpenCodeModelPrice,
   matchOpenRouterModelPrice,
   matchSwiftApiGroupRatio,
+  matchSwiftPublishedPrice,
   matchXaiModelPrice,
   parseSwiftApiGroupRatios,
   resolveCodeArtsCostDecision,
@@ -19,6 +26,7 @@ import {
   resolveOpenRouterCostDecision,
   resolveFreeQuotaVerification,
   resolvePackageCostVerification,
+  resolveSwiftPublishedCostDecision,
   resolveXaiCostDecision,
 } from '../src/services/provider-cost-sync.js'
 
@@ -291,6 +299,85 @@ describe('provider-cost-sync OpenCode model catalog pricing', () => {
     expect(free?.source).toBe('free_quota')
     expect(free?.costInputPricePer1k).toBe(0)
     expect(free?.costOutputPricePer1k).toBe(0)
+  })
+})
+
+describe('provider-cost-sync SwiftAPI published welfare pricing', () => {
+  const html = `
+<tr class="token-model" data-model="claude-sonnet-5" data-group="【福利】Claude 0.05分组 / 外模按量（0.3分组）" data-group-id="93 78">
+  <th scope="row" class="token-name" title="claude-sonnet-5">claude-sonnet-5</th>
+  <td class="price-block"><div class="pb"><div class="pb-ref"><span class="pb-ref-t">官网参考</span><div class="pb-ref-vals"><span class="pv" data-k="输入"><i>输入</i><b>$3</b></span><span class="pv" data-k="输出"><i>输出</i><b>$15</b></span></div></div><div class="pb-chips"><div class="pb-row pchip gp-t11" data-gid="93" title="【福利】Claude 0.05分组 倍率 ×0.05"><div class="pchip-name">福利 Claude 0.05分组<em>×0.05</em></div><div class="pchip-vals"><span class="pv" data-k="输入"><i>输入</i><b>¥0.15</b></span><span class="pv" data-k="输出"><i>输出</i><b>¥0.75</b></span></div></div></div></div></td>
+</tr>
+<tr class="token-model" data-model="gpt-6-astra" data-group="【福利】GPT 0.05分组 / 外模按量（0.3分组）" data-group-id="90 78">
+  <th scope="row" class="token-name" title="gpt-6-astra">gpt-6-astra</th>
+  <td class="price-block"><div class="pb"><div class="pb-ref"><span class="pb-ref-t">官网参考</span><div class="pb-ref-vals"><span class="pv" data-k="输入"><i>输入</i><b>$10</b></span><span class="pv" data-k="输出"><i>输出</i><b>$50</b></span></div></div><div class="pb-chips"><div class="pb-row pchip gp-t10" data-gid="90" title="【福利】GPT 0.05分组 倍率 ×0.05"><div class="pchip-name">福利 GPT 0.05分组<em>×0.05</em></div><div class="pchip-vals"><span class="pv" data-k="输入"><i>输入</i><b>¥0.5</b></span><span class="pv" data-k="输出"><i>输出</i><b>¥2.5</b></span></div><div class="pb-row pchip gp-t7" data-gid="78" title="外模按量（0.3分组） 倍率 ×0.3"><div class="pchip-name">外模按量 0.3分组<em>×0.3</em></div><div class="pchip-vals"><span class="pv" data-k="输入"><i>输入</i><b>¥3</b></span><span class="pv" data-k="输出"><i>输出</i><b>¥15</b></span></div></div></div></div></td>
+</tr>`
+
+  it('parses model pricing by welfare group with official currency', () => {
+    const index = buildSwiftPublishedPriceIndex(html)
+    const claude = matchSwiftPublishedPrice('Claude-Sonnet-5', 'claude_welfare', index)
+    expect(claude?.inputValue).toBe(0.15)
+    expect(claude?.outputValue).toBe(0.75)
+    expect(claude?.currency).toBe('USD')
+    expect(claude?.groupRatio).toBe(0.05)
+    const gpt = matchSwiftPublishedPrice('gpt-6-astra', 'gpt_welfare', index)
+    expect(gpt?.inputValue).toBe(0.5)
+    expect(gpt?.outputValue).toBe(2.5)
+    expect(matchSwiftPublishedPrice('gpt-6-astra', 'claude_welfare', index)).toBeNull()
+  })
+
+  it('parses published per-image prices into cents per image', () => {
+    const imageHtml = `<section id="sec-img"><div class="m-rows">
+      <div class="m-row" data-provider="OpenAI" data-group="生图分组（稳定版）" data-group-id="40"><span class="m-name" title="gpt-image-2">gpt-image-2</span><span class="m-price">¥0.0030<span class="m-unit">/张</span></span></div>
+      <div class="m-row" data-provider="OpenAI" data-group="生图分组（稳定版）" data-group-id="40"><span class="m-name" title="gpt-image-2.5-flare">gpt-image-2.5-flare</span><span class="m-price">¥0.0030<span class="m-unit">/张</span></span></div>
+    </div></section>`
+    const index = buildSwiftPublishedImagePriceIndex(imageHtml)
+    expect(index.get('gpt-image-2')?.costCentsPerImage).toBe(0.3)
+    expect(index.get('gpt-image-2.5-flare')?.priceYuanPerImage).toBe(0.003)
+    expect(index.get('gpt-image-2.5-flare')?.groupLabel).toBe('生图分组（稳定版）')
+  })
+
+  it('converts USD official-currency group prices into cents per 1k tokens', () => {
+    const index = buildSwiftPublishedPriceIndex(html)
+    const decision = resolveSwiftPublishedCostDecision({
+      price: matchSwiftPublishedPrice('claude-sonnet-5', 'claude_welfare', index)!,
+      usdToCny: 7.2,
+    })
+    expect(decision?.source).toBe('verified_purchase')
+    expect(decision?.costInputPricePer1k).toBe(0.108)
+    expect(decision?.costOutputPricePer1k).toBe(0.54)
+    expect(decision?.evidenceRef).toContain('api.x6m6x.com/pricing/')
+  })
+})
+
+describe('provider-cost-sync Cursor free plan verification', () => {
+  it('recognizes free-plan quota payload with zero prepaid and usage balance', () => {
+    const billing = parseCursorPlanBilling({
+      cursorPlanName: 'Free',
+      includedLimitZero: true,
+      prepaidAvailableCents: '0',
+      additionalUsageLimit: { state: 'STATE_NONE', spentCents: '0' },
+    })
+    expect(billing).not.toBeNull()
+    expect(isCursorFreePlanBilling(billing!)).toBe(true)
+  })
+
+  it('does not treat paid plans or prepaid balances as zero cost', () => {
+    const paid = parseCursorPlanBilling({
+      cursorPlanName: 'Pro',
+      includedLimitZero: false,
+      prepaidAvailableCents: '100',
+      additionalUsageLimit: { spentCents: '0' },
+    })
+    expect(isCursorFreePlanBilling(paid!)).toBe(false)
+    const freeWithPrepaid = parseCursorPlanBilling({
+      cursorPlanName: 'Free',
+      includedLimitZero: true,
+      prepaidAvailableCents: '50',
+      additionalUsageLimit: { spentCents: '0' },
+    })
+    expect(isCursorFreePlanBilling(freeWithPrepaid!)).toBe(false)
+    expect(parseCursorPlanBilling(null)).toBeNull()
   })
 })
 

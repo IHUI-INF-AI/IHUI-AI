@@ -27,9 +27,19 @@
  * - OpenCode：/zen/v1/models 返回 cost.text.input/output.price（美元/百万 token），
  *   零价模型按免费额度入账，付费模型按汇率换算并同步成本列。
  * - Qoder：个人号池自有订阅覆盖，沿用单一真相源按零成本入账。
+ * - Cursor：GetSandUsageStatus 返回 cursorPlanName=Free、includedLimitZero=true、
+ *   prepaidAvailableCents=0 时确认免费套餐，按零成本入账。
+ * - SwiftAPI 福利分组：公开报价页 /pricing/ 逐模型逐分组返回分组价，
+ *   用于核验 swiftapi_claude（Claude 福利）与 swiftapi_gpt（GPT 福利），
+ *   并核验 swiftapi_image 生图分组的按张采购成本。
  */
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
-import { aiModelConfig, aiModelConfigModels, aiRelayAccountPool } from '@ihui/database'
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import {
+  aiModelConfig,
+  aiModelConfigModels,
+  aiPricing,
+  aiRelayAccountPool,
+} from '@ihui/database'
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { safeFetch } from '../utils/ssrf-guard.js'
@@ -40,6 +50,7 @@ import {
 } from '@ihui/shared/constants/model-cost-source'
 
 export const SWIFT_API_PRICING_URL = 'https://new.x5m5x.com/api/pricing'
+export const SWIFT_PUBLISHED_PRICING_URL = 'https://api.x6m6x.com/pricing/'
 export const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models'
 const SWIFT_PRICING_TIMEOUT_MS = 15_000
 
@@ -49,6 +60,8 @@ const TRAE_CREDIT_CENTS = 2.5
 const SYNC_PROVIDERS = [
   'swiftapi',
   'swiftapi_foreign',
+  'swiftapi_claude',
+  'swiftapi_gpt',
   'workbuddy',
   'trae',
   'openrouter',
@@ -56,6 +69,7 @@ const SYNC_PROVIDERS = [
   'codearts',
   'opencode',
   'qoder',
+  'cursor',
   'qwen',
   'huggingface',
   'llm7',
@@ -488,6 +502,132 @@ export function resolveOpenCodeCostDecision(args: {
   }
 }
 
+export interface SwiftPublishedPrice {
+  modelId: string
+  groupLabel: string
+  groupRatio: number | null
+  inputValue: number
+  outputValue: number
+  currency: 'USD' | 'CNY'
+}
+
+export type SwiftPublishedPriceIndex = Map<string, SwiftPublishedPrice>
+
+function swiftWelfareGroupKind(label: string): 'claude_welfare' | 'gpt_welfare' | null {
+  if (/福利[】\]\s]*Claude/i.test(label)) return 'claude_welfare'
+  if (/福利[】\]\s]*GPT/i.test(label)) return 'gpt_welfare'
+  return null
+}
+
+/** 解析 SwiftAPI 公开报价页 /pricing/ 中按模型×分组渲染的实际报价。 */
+export function buildSwiftPublishedPriceIndex(html: string): SwiftPublishedPriceIndex {
+  const index: SwiftPublishedPriceIndex = new Map()
+  const rowRe = /<tr[^>]*class="[^"]*\btoken-model\b[^"]*"[^>]*>[\s\S]*?<\/tr>/g
+  let rowMatch: RegExpExecArray | null
+  while ((rowMatch = rowRe.exec(html))) {
+    const rowHtml = rowMatch[0]
+    const modelMatch = /data-model="([^"]+)"/.exec(rowHtml.slice(0, rowHtml.indexOf('>') + 1))
+    const modelId = modelMatch?.[1]?.trim()
+    if (!modelId) continue
+    const refHtml = rowHtml.split('<div class="pb-chips">')[0] ?? rowHtml
+    const currency: 'USD' | 'CNY' = refHtml.includes('$') ? 'USD' : 'CNY'
+    const chipParts = rowHtml.split('<div class="pb-row pchip')
+    for (let i = 1; i < chipParts.length; i += 1) {
+      const chunk = chipParts[i]!
+      const attrEnd = chunk.indexOf('>')
+      if (attrEnd < 0) continue
+      const attrs = chunk.slice(0, attrEnd)
+      const body = chunk.slice(attrEnd + 1)
+      const title = /title="([^"]*)"/.exec(attrs)?.[1] ?? ''
+      const groupLabel = title.replace(/\s*倍率\s*[×xX]?[\d.]+.*$/, '').trim()
+      const kind = swiftWelfareGroupKind(groupLabel)
+      if (!kind) continue
+      const inputMatch = /data-k="输入"[\s\S]*?<b>([^<]+)<\/b>/.exec(body)
+      const outputMatch = /data-k="输出"[\s\S]*?<b>([^<]+)<\/b>/.exec(body)
+      if (!inputMatch || !outputMatch) continue
+      const inputValue = Number(inputMatch[1]!.replace(/[¥$,]/g, '').trim())
+      const outputValue = Number(outputMatch[1]!.replace(/[¥$,]/g, '').trim())
+      if (!Number.isFinite(inputValue) || !Number.isFinite(outputValue)) continue
+      const ratioMatch = /×\s*([\d.]+)/.exec(title)
+      index.set(`${kind}:${modelId.toLowerCase()}`, {
+        modelId,
+        groupLabel,
+        groupRatio: ratioMatch ? Number(ratioMatch[1]) : null,
+        inputValue,
+        outputValue,
+        currency,
+      })
+    }
+  }
+  return index
+}
+
+export function matchSwiftPublishedPrice(
+  modelId: string,
+  kind: 'claude_welfare' | 'gpt_welfare',
+  index: SwiftPublishedPriceIndex,
+): SwiftPublishedPrice | null {
+  return index.get(`${kind}:${modelId.trim().toLowerCase()}`) ?? null
+}
+
+/** 报价页分组价的数值单位随官方参考币种：美元按汇率折人民币，人民币直接换算。 */
+export function resolveSwiftPublishedCostDecision(args: {
+  price: SwiftPublishedPrice
+  usdToCny: number
+}): CostConversionDecision | null {
+  const { price, usdToCny } = args
+  if (price.currency === 'USD' && (!Number.isFinite(usdToCny) || usdToCny <= 0)) return null
+  const rate = price.currency === 'USD' ? usdToCny : 1
+  const input = round6((price.inputValue * rate) / 10)
+  const output = round6((price.outputValue * rate) / 10)
+  if (!Number.isFinite(input) || !Number.isFinite(output) || (input <= 0 && output <= 0)) {
+    return null
+  }
+  return {
+    source: 'verified_purchase',
+    costInputPricePer1k: input,
+    costOutputPricePer1k: output,
+    evidenceRef: `${SWIFT_PUBLISHED_PRICING_URL}#${price.groupLabel}`,
+    note: `SwiftAPI 公开报价页 ${price.groupLabel}：输入 ${price.inputValue} ${price.currency}/百万、输出 ${price.outputValue} ${price.currency}/百万${price.currency === 'USD' ? `，按 ${usdToCny} 汇率` : ''}折算为分/千token`,
+  }
+}
+
+export interface SwiftPublishedImagePrice {
+  modelId: string
+  groupLabel: string
+  priceYuanPerImage: number
+  costCentsPerImage: number
+}
+
+export type SwiftPublishedImagePriceIndex = Map<string, SwiftPublishedImagePrice>
+
+/** 解析 SwiftAPI 公开报价页 /pricing/ 生图分组的按张报价（元/张 → 分/张）。 */
+export function buildSwiftPublishedImagePriceIndex(
+  html: string,
+): SwiftPublishedImagePriceIndex {
+  const index: SwiftPublishedImagePriceIndex = new Map()
+  const sec = html.split('id="sec-img"')[1]?.split('</section>')[0]
+  if (!sec) return index
+  const chunks = sec.split('<div class="m-row"')
+  for (let i = 1; i < chunks.length; i += 1) {
+    const chunk = chunks[i]!
+    const modelId = /<span class="m-name" title="([^"]+)"/.exec(chunk)?.[1]?.trim()
+    const groupLabel = /data-group="([^"]*)"/.exec(chunk)?.[1]?.trim()
+    const priceMatch =
+      /<span class="m-price">¥([\d.]+)<span class="m-unit">\/张<\/span>/.exec(chunk)
+    if (!modelId || !priceMatch) continue
+    const priceYuanPerImage = Number(priceMatch[1])
+    if (!Number.isFinite(priceYuanPerImage) || priceYuanPerImage <= 0) continue
+    index.set(modelId.toLowerCase(), {
+      modelId,
+      groupLabel: groupLabel || '生图分组',
+      priceYuanPerImage,
+      costCentsPerImage: round6(priceYuanPerImage * 100),
+    })
+  }
+  return index
+}
+
 /** 渠道配置名称/说明明确标注免费层、免费额度、免费镜像或免费 plan。 */
 export function isFreeQuotaChannel(channel: {
   name: string
@@ -567,6 +707,87 @@ async function fetchSwiftApiGroupRatios(): Promise<Record<string, number>> {
   const ratios = parseSwiftApiGroupRatios(payload)
   if (!ratios) throw new Error('SwiftAPI 定价接口未返回有效的 group_ratio')
   return ratios
+}
+
+async function fetchSwiftPublishedPriceHtml(): Promise<string> {
+  const res = await safeFetch(SWIFT_PUBLISHED_PRICING_URL, {
+    method: 'GET',
+    headers: { accept: 'text/html' },
+    signal: AbortSignal.timeout(SWIFT_PRICING_TIMEOUT_MS),
+  })
+  if (!res.ok) throw new Error(`SwiftAPI 公开报价页 HTTP ${res.status}`)
+  return res.text()
+}
+
+interface SwiftImageMediaRow {
+  id: string
+  modelId: string
+  costSource: string | null
+  costEvidenceRef: string | null
+  costVerifiedAt: Date | null
+}
+
+async function loadLatestSwiftImageMediaRows(
+  modelIds: readonly string[],
+): Promise<SwiftImageMediaRow[]> {
+  if (modelIds.length === 0) return []
+  const wanted = new Set(modelIds.map((id) => id.trim().toLowerCase()))
+  const rows = await db
+    .select({
+      id: aiPricing.id,
+      modelId: aiPricing.modelId,
+      costSource: aiPricing.costSource,
+      costEvidenceRef: aiPricing.costEvidenceRef,
+      costVerifiedAt: aiPricing.costVerifiedAt,
+    })
+    .from(aiPricing)
+    .where(
+      and(
+        eq(aiPricing.billingMode, 'per_image'),
+        sql`${aiPricing.perUnitPrice} > 0`,
+        sql`${aiPricing.effectiveAt} <= now()`,
+        sql`(${aiPricing.expiresAt} IS NULL OR ${aiPricing.expiresAt} > now())`,
+      ),
+    )
+    .orderBy(desc(aiPricing.effectiveAt))
+  const latest = new Map<string, SwiftImageMediaRow>()
+  for (const row of rows) {
+    const key = row.modelId.trim().toLowerCase()
+    if (!wanted.has(key) || latest.has(key)) continue
+    latest.set(key, row)
+  }
+  return [...latest.values()]
+}
+
+async function applySwiftPublishedImageCosts(args: {
+  mediaRows: readonly SwiftImageMediaRow[]
+  priceIndex: SwiftPublishedImagePriceIndex
+  now: Date
+}): Promise<number> {
+  let updated = 0
+  for (const row of args.mediaRows) {
+    if (
+      isVerifiedModelCostSource(row.costSource as ModelCostSource) &&
+      row.costVerifiedAt &&
+      typeof row.costEvidenceRef === 'string' &&
+      row.costEvidenceRef.trim()
+    ) {
+      continue
+    }
+    const price = args.priceIndex.get(row.modelId.trim().toLowerCase())
+    if (!price) continue
+    await db
+      .update(aiPricing)
+      .set({
+        costUnitPrice: price.costCentsPerImage,
+        costSource: 'verified_purchase',
+        costEvidenceRef: `${SWIFT_PUBLISHED_PRICING_URL}#${price.groupLabel}`,
+        costVerifiedAt: args.now,
+      })
+      .where(eq(aiPricing.id, row.id))
+    updated += 1
+  }
+  return updated
 }
 
 async function fetchOpenRouterPriceIndex(): Promise<OpenRouterPriceIndex> {
@@ -680,6 +901,53 @@ async function fetchOpenCodePriceIndex(): Promise<Map<string, OpenCodeModelPrice
     }
   }
   throw new Error(`OpenCode 模型目录接口未返回有效价格${lastError ? `：${lastError}` : ''}`)
+}
+
+async function fetchCursorFreePlanDecision(): Promise<CostVerificationDecision> {
+  const accounts = await db
+    .select()
+    .from(aiRelayAccountPool)
+    .where(
+      and(
+        eq(aiRelayAccountPool.providerCode, 'cursor'),
+        eq(aiRelayAccountPool.isEnabled, true),
+      ),
+    )
+    .limit(10)
+  if (accounts.length === 0) throw new Error('Cursor 账号池无可用账号')
+  const { decryptAccountCredentials } = await import('./relay-account-pool-service.js')
+  const { isCursorFreePlanBilling, probeCursorPlanBilling } = await import(
+    './upstream-adapters/cursor-adapter.js'
+  )
+  let checked = 0
+  for (const row of accounts) {
+    try {
+      const credentials = decryptAccountCredentials(row as never)
+      const result = await probeCursorPlanBilling(
+        { row, credentials },
+        { timeoutMs: SWIFT_PRICING_TIMEOUT_MS },
+      )
+      if (!result.ok || !result.billing) {
+        throw new Error(result.error ?? 'Cursor 套餐状态未判定')
+      }
+      if (!isCursorFreePlanBilling(result.billing)) {
+        throw new Error(
+          `Cursor 账号套餐非免费或存在预付余额（plan=${result.billing.planName ?? '未知'}, prepaid=${result.billing.prepaidAvailableCents ?? '未知'}）`,
+        )
+      }
+      checked++
+    } catch (err) {
+      throw new Error(
+        `Cursor 免费套餐核验失败：${err instanceof Error ? err.message : String(err)}`,
+      )
+    }
+  }
+  if (checked !== accounts.length) throw new Error('Cursor 免费套餐核验账号数不一致')
+  return {
+    source: 'free_quota',
+    evidenceRef: 'https://api2.cursor.sh/aiserver.v1.DashboardService/GetSandUsageStatus：cursorPlanName=Free、includedLimitZero=true、prepaidAvailableCents=0、additionalUsageLimit.spentCents=0',
+    note: `Cursor 启用号池 ${checked} 个账号均为免费套餐且无预付余额，未发生采购支出，按零成本入账`,
+  }
 }
 
 function emptyProviderStats(): Record<
@@ -820,11 +1088,42 @@ export async function syncProviderCosts(options?: {
         !(isVerifiedModelCostSource(row.costSource as ModelCostSource) && row.costVerifiedAt),
     )
 
+  const needSwiftWelfare = needsFetch(['swiftapi_claude', 'swiftapi_gpt'])
+  const swiftImageConfigRows = await db
+    .select({ modelId: aiModelConfigModels.modelId })
+    .from(aiModelConfigModels)
+    .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+    .where(
+      and(
+        isNull(aiModelConfig.ownerUuid),
+        eq(aiModelConfig.enabled, true),
+        eq(aiModelConfigModels.enabled, true),
+        eq(aiModelConfig.providerCode, 'swiftapi_image'),
+      ),
+    )
+  const swiftImageModelIds = [
+    ...new Set(swiftImageConfigRows.map((row) => row.modelId.trim()).filter(Boolean)),
+  ]
+  const swiftImageMediaRows = await loadLatestSwiftImageMediaRows(swiftImageModelIds)
+  const needsSwiftImageMedia = swiftImageMediaRows.some(
+    (row) =>
+      !(
+        isVerifiedModelCostSource(row.costSource as ModelCostSource) &&
+        row.costVerifiedAt &&
+        typeof row.costEvidenceRef === 'string' &&
+        row.costEvidenceRef.trim()
+      ),
+  )
+  const needsSwiftPublished = needSwiftWelfare || needsSwiftImageMedia
+
   let swiftRatios: Record<string, number> | null = null
   let openRouterIndex: OpenRouterPriceIndex | null = null
+  let swiftPublishedIndex: SwiftPublishedPriceIndex | null = null
+  let swiftImagePriceIndex: SwiftPublishedImagePriceIndex | null = null
   let xaiPriceIndex: Map<string, XaiModelPrice> | null = null
   let codeArtsPriceIndex: Map<string, CodeArtsModelPrice> | null = null
   let openCodePriceIndex: Map<string, OpenCodeModelPrice> | null = null
+  let cursorFreeDecision: CostVerificationDecision | null = null
   const fetchTasks: Promise<void>[] = []
   const addFetchTask = (providers: readonly string[], load: () => Promise<void>) => {
     if (!needsFetch(providers)) return
@@ -845,6 +1144,27 @@ export async function syncProviderCosts(options?: {
   addFetchTask(['openrouter'], async () => {
     openRouterIndex = await (options?.fetchOpenRouterPriceIndex ?? fetchOpenRouterPriceIndex)()
   })
+  if (needsSwiftPublished) {
+    fetchTasks.push(
+      (async () => {
+        try {
+          const html = await fetchSwiftPublishedPriceHtml()
+          if (needSwiftWelfare) {
+            const parsed = buildSwiftPublishedPriceIndex(html)
+            if (parsed.size === 0) throw new Error('SwiftAPI 公开报价页未解析到福利分组价格')
+            swiftPublishedIndex = parsed
+          }
+          if (needsSwiftImageMedia) {
+            const parsedImage = buildSwiftPublishedImagePriceIndex(html)
+            if (parsedImage.size === 0) throw new Error('SwiftAPI 公开报价页未解析到生图价格')
+            swiftImagePriceIndex = parsedImage
+          }
+        } catch (err) {
+          errors.push(err instanceof Error ? err.message : String(err))
+        }
+      })(),
+    )
+  }
   addFetchTask(['xai'], async () => {
     xaiPriceIndex = await fetchXaiPriceIndex()
   })
@@ -854,7 +1174,21 @@ export async function syncProviderCosts(options?: {
   addFetchTask(['opencode'], async () => {
     openCodePriceIndex = await fetchOpenCodePriceIndex()
   })
+  addFetchTask(['cursor'], async () => {
+    cursorFreeDecision = await fetchCursorFreePlanDecision()
+  })
   if (fetchTasks.length > 0) await Promise.all(fetchTasks)
+  if (needsSwiftImageMedia && swiftImagePriceIndex) {
+    try {
+      await applySwiftPublishedImageCosts({
+        mediaRows: swiftImageMediaRows,
+        priceIndex: swiftImagePriceIndex,
+        now,
+      })
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err))
+    }
+  }
 
   const usdToCny = options?.usdToCny ?? getUsdToCnyRate()
   const pending: PendingCostSyncWrite[] = []
@@ -901,6 +1235,24 @@ export async function syncProviderCosts(options?: {
         evidenceRef: match.evidenceRef,
         note: `上游定价接口 group_ratio 已核验：${match.matchedGroup} = ${match.ratio}；成本列由官方牌价×分组倍率得出`,
       }
+    } else if (provider === 'swiftapi_claude' || provider === 'swiftapi_gpt') {
+      if (!swiftPublishedIndex) {
+        stats.skipped++
+        continue
+      }
+      const kind = provider === 'swiftapi_claude' ? 'claude_welfare' : 'gpt_welfare'
+      const price = matchSwiftPublishedPrice(row.modelId, kind, swiftPublishedIndex)
+      if (!price) {
+        stats.skipped++
+        continue
+      }
+      const d = resolveSwiftPublishedCostDecision({ price, usdToCny })
+      if (!d) {
+        stats.skipped++
+        continue
+      }
+      decision = { source: d.source, evidenceRef: d.evidenceRef, note: d.note }
+      costUpdate = { input: d.costInputPricePer1k, output: d.costOutputPricePer1k }
     } else if (provider === 'openrouter') {
       if (!openRouterIndex) {
         stats.skipped++
@@ -981,6 +1333,13 @@ export async function syncProviderCosts(options?: {
         evidenceRef: 'personal-pool-cost.ts#qoder：Qoder 自有订阅覆盖，按 0 成本记账',
         note: 'Qoder 由个人号池自有订阅覆盖，不按 token 单独采购，沿用既有单一真相源按零成本入账',
       }
+      costUpdate = { input: 0, output: 0 }
+    } else if (provider === 'cursor') {
+      if (!cursorFreeDecision) {
+        stats.skipped++
+        continue
+      }
+      decision = cursorFreeDecision
       costUpdate = { input: 0, output: 0 }
     } else {
       decision = resolvePackageCostVerification({

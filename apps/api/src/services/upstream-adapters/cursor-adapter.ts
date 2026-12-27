@@ -783,6 +783,72 @@ async function checkHealth(
   }
 }
 
+export interface CursorPlanBilling {
+  planName: string | null
+  freePlan: boolean
+  includedLimitZero: boolean
+  prepaidAvailableCents: number | null
+  additionalSpentCents: number | null
+}
+
+function numericStringOf(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim() !== '') {
+    const n = Number(value)
+    return Number.isFinite(n) ? n : null
+  }
+  return null
+}
+
+/** 解析 Cursor GetSandUsageStatus 的套餐/预付/额度状态，用于确认免费套餐零采购成本。 */
+export function parseCursorPlanBilling(body: unknown): CursorPlanBilling | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null
+  const rec = body as Record<string, unknown>
+  const planName = typeof rec['cursorPlanName'] === 'string' ? rec['cursorPlanName'].trim() : null
+  const includedLimitZero = rec['includedLimitZero'] === true
+  const prepaidAvailableCents = numericStringOf(rec['prepaidAvailableCents'])
+  const additional = rec['additionalUsageLimit']
+  const additionalRec =
+    additional && typeof additional === 'object' && !Array.isArray(additional)
+      ? (additional as Record<string, unknown>)
+      : null
+  const additionalSpentCents = additionalRec ? numericStringOf(additionalRec['spentCents']) : null
+  const freePlan = Boolean(planName && /^free$/i.test(planName))
+  return {
+    planName,
+    freePlan,
+    includedLimitZero,
+    prepaidAvailableCents,
+    additionalSpentCents,
+  }
+}
+
+export function isCursorFreePlanBilling(billing: CursorPlanBilling): boolean {
+  return (
+    billing.freePlan &&
+    billing.includedLimitZero &&
+    (billing.prepaidAvailableCents === null || billing.prepaidAvailableCents <= 0) &&
+    (billing.additionalSpentCents === null || billing.additionalSpentCents <= 0)
+  )
+}
+
+export async function probeCursorPlanBilling(
+  ctx: AdapterAccountContext,
+  opts?: AdapterCallOptions,
+): Promise<{ ok: boolean; billing?: CursorPlanBilling; error?: string }> {
+  try {
+    const { status, body, text } = await fetchUsage(ctx, opts)
+    if (status !== 200) {
+      return { ok: false, error: `GetSandUsageStatus HTTP ${status}${text ? `: ${text.slice(0, 120)}` : ''}` }
+    }
+    const billing = parseCursorPlanBilling(body)
+    if (!billing) return { ok: false, error: 'GetSandUsageStatus 未返回可解析的套餐信息' }
+    return { ok: true, billing }
+  } catch (e) {
+    return { ok: false, error: `套餐点查失败: ${errorMessage(e)}` }
+  }
+}
+
 async function getQuota(
   ctx: AdapterAccountContext,
   opts?: QuotaCallOptions,
