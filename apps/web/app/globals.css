@@ -2109,16 +2109,28 @@ html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] {
   max-width: var(--sidebar-collapsed-width);
   overflow: hidden;
 }
-html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] [data-sidebar-expanded-only] {
+html[data-sidebar-prehydrate-collapsed='true']
+  aside[data-main-sidebar]
+  [data-sidebar-expanded-only] {
   display: none;
 }
 html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] nav a > :not(svg),
 html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] nav button > :not(svg),
-html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] nav a > svg:not(:first-child),
-html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] nav button > svg:not(:first-child) {
+html[data-sidebar-prehydrate-collapsed='true']
+  aside[data-main-sidebar]
+  nav
+  a
+  > svg:not(:first-child),
+html[data-sidebar-prehydrate-collapsed='true']
+  aside[data-main-sidebar]
+  nav
+  button
+  > svg:not(:first-child) {
   display: none;
 }
-html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] [data-sidebar-header-expanded] {
+html[data-sidebar-prehydrate-collapsed='true']
+  aside[data-main-sidebar]
+  [data-sidebar-header-expanded] {
   justify-content: center;
 }
 html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] nav a,
@@ -2128,7 +2140,9 @@ html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] nav butt
   margin-left: auto;
   margin-right: auto;
 }
-html[data-sidebar-prehydrate-collapsed='true'] aside[data-main-sidebar] [data-sidebar-rail-trigger] {
+html[data-sidebar-prehydrate-collapsed='true']
+  aside[data-main-sidebar]
+  [data-sidebar-rail-trigger] {
   width: 2.25rem; /* 36px = w-9 */
   margin-left: auto;
   margin-right: auto;
@@ -2459,39 +2473,86 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   }
 }
 
-
 /* AI 纸飞机发送键动效交互（2026-12-27 李总二次定稿：圆滑弹簧 + 点击后纸飞机飞向刚发出的用户气泡）。
  * 只做 transform / opacity / box-shadow / stroke，不改按钮几何档位；飞行层与气泡落点动效
  * 由 send-plane-flight.ts 驱动。减弱动态效果由文首全局 prefers-reduced-motion 规则与本区块兜底共同关闭。 */
+/* 2026-12-28 李总纠偏：纸飞机任何状态都绕自身中心缩放/旋转，绝不向按钮外偏移。
+ * 原版 translate(2px,-2px)/(6px,-6px) 会把 16px 图标在 24px 按钮里顶到右上角，显得偏心。 */
 @keyframes ihui-send-plane-ready {
-  0% { transform: translate(-3px, 3px) rotate(18deg) scale(0.62); opacity: 0.35; }
-  58% { transform: translate(1.5px, -2px) rotate(-14deg) scale(1.16); opacity: 1; }
-  80% { transform: translate(-0.5px, 0.5px) rotate(4deg) scale(0.97); opacity: 1; }
-  100% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+  0% {
+    transform: rotate(-8deg) scale(0.86);
+    opacity: 0.45;
+  }
+  58% {
+    transform: rotate(2deg) scale(1.12);
+    opacity: 1;
+  }
+  80% {
+    transform: rotate(-1deg) scale(0.97);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
 }
 @keyframes ihui-send-plane-launch {
-  0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
-  38% { transform: translate(6px, -6px) rotate(-20deg) scale(0.84); opacity: 0.92; }
-  100% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+  0% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  38% {
+    transform: rotate(-6deg) scale(0.82);
+    opacity: 0.9;
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
 }
 @keyframes ihui-send-ring {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-foreground) 32%, transparent); opacity: 0.9; }
-  100% { box-shadow: 0 0 0 12px transparent; opacity: 0; }
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-foreground) 32%, transparent);
+    opacity: 0.9;
+  }
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+    opacity: 0;
+  }
 }
 @keyframes ihui-send-bubble-arrive {
-  0% { transform: translateY(3px) scale(0.965); box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-cta) 42%, transparent); }
-  55% { transform: translateY(-1px) scale(1.012); box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-cta) 14%, transparent); }
-  100% { transform: translateY(0) scale(1); box-shadow: 0 0 0 0 transparent; }
+  0% {
+    transform: translateY(3px) scale(0.965);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-cta) 42%, transparent);
+  }
+  55% {
+    transform: translateY(-1px) scale(1.012);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-cta) 14%, transparent);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
 }
 @keyframes ihui-send-flight-impact {
-  0% { transform: scale(0.35); opacity: 0.9; }
-  70% { opacity: 0.35; }
-  100% { transform: scale(2.8); opacity: 0; }
+  0% {
+    transform: scale(0.35);
+    opacity: 0.9;
+  }
+  70% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
 }
 .ihui-send-action {
   position: relative;
   transform-origin: center;
-  transition: transform 280ms cubic-bezier(0.22, 1.25, 0.36, 1), box-shadow 280ms var(--ease-premium-out);
+  transition:
+    transform 280ms cubic-bezier(0.22, 1.25, 0.36, 1),
+    box-shadow 280ms var(--ease-premium-out);
 }
 .ihui-send-action::after {
   content: '';
@@ -2507,18 +2568,51 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   will-change: transform;
 }
 @media (hover: hover) {
-  .ihui-send-action:not(:disabled):hover { transform: translateY(-2px) scale(1.09); box-shadow: var(--shadow-elevation-sm); }
-  .ihui-send-action:not(:disabled):hover .lucide-send { transform: translate(2px, -2px) rotate(-12deg) scale(1.06); }
+  .ihui-send-action:not(:disabled):hover {
+    transform: scale(1.05);
+    box-shadow: var(--shadow-elevation-sm);
+  }
+  .ihui-send-action:not(:disabled):hover .lucide-send {
+    transform: rotate(-6deg) scale(1.04);
+  }
 }
-.ihui-send-action:not(:disabled):focus-visible .lucide-send { transform: translate(1.5px, -1.5px) rotate(-8deg); }
-.ihui-send-action:not(:disabled):active { transform: translateY(0) scale(0.86); transition-duration: 90ms; }
-.ihui-send-action:not(:disabled):active .lucide-send { animation: ihui-send-plane-launch 420ms cubic-bezier(0.22, 1.35, 0.36, 1); }
-.ihui-send-action:not(:disabled):active::after { animation: ihui-send-ring 520ms var(--ease-premium-out); }
-.ihui-send-action[data-send-ready='true'] .lucide-send { animation: ihui-send-plane-ready 520ms cubic-bezier(0.22, 1.35, 0.36, 1); }
+.ihui-send-action:not(:disabled):focus-visible .lucide-send {
+  transform: rotate(-4deg) scale(1.02);
+}
+.ihui-send-action:not(:disabled):active {
+  transform: scale(0.9);
+  transition-duration: 90ms;
+}
+.ihui-send-action:not(:disabled):active .lucide-send {
+  animation: ihui-send-plane-launch 420ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+.ihui-send-action:not(:disabled):active::after {
+  animation: ihui-send-ring 520ms var(--ease-premium-out);
+}
+.ihui-send-action[data-send-ready='true'] .lucide-send {
+  animation: ihui-send-plane-ready 520ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
 /* 纸飞机飞向刚发出的用户气泡：覆盖层 fixed + pointer-events:none，不影响任何点击 */
-.ihui-send-flight-layer { position: fixed; inset: 0; z-index: 2147482000; overflow: hidden; pointer-events: none; }
-.ihui-send-flight-trail { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.ihui-send-flight-trail path { fill: none; stroke: var(--color-cta); stroke-width: 1.75; stroke-linecap: round; }
+.ihui-send-flight-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ihui-send-flight-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ihui-send-flight-trail path {
+  fill: none;
+  stroke: var(--color-cta);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
 .ihui-send-flight-plane {
   position: fixed;
   left: 0;
@@ -2533,7 +2627,11 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   will-change: transform, opacity;
   filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.22));
 }
-.ihui-send-flight-plane svg { display: block; width: 100%; height: 100%; }
+.ihui-send-flight-plane svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .ihui-send-flight-impact {
   position: fixed;
   width: 14px;
@@ -2543,22 +2641,32 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-cta) 48%, transparent);
   animation: ihui-send-flight-impact 520ms var(--ease-premium-out) forwards;
 }
-.ihui-send-bubble-arrived { animation: ihui-send-bubble-arrive 560ms cubic-bezier(0.22, 1.25, 0.36, 1); }
+.ihui-send-bubble-arrived {
+  animation: ihui-send-bubble-arrive 560ms cubic-bezier(0.22, 1.25, 0.36, 1);
+}
 @media (prefers-reduced-motion: reduce) {
   .ihui-send-action,
-  .ihui-send-action .lucide-send { transform: none; transition: none; }
+  .ihui-send-action .lucide-send {
+    transform: none;
+    transition: none;
+  }
   .ihui-send-action:not(:disabled):hover,
   .ihui-send-action:not(:disabled):hover .lucide-send,
   .ihui-send-action:not(:disabled):focus-visible .lucide-send,
   .ihui-send-action:not(:disabled):active,
-  .ihui-send-action:not(:disabled):active .lucide-send { transform: none; }
+  .ihui-send-action:not(:disabled):active .lucide-send {
+    transform: none;
+  }
   .ihui-send-action:not(:disabled):active .lucide-send,
   .ihui-send-action[data-send-ready='true'] .lucide-send,
   .ihui-send-action:not(:disabled):active::after,
   .ihui-send-flight-plane,
   .ihui-send-flight-trail path,
   .ihui-send-flight-impact,
-  .ihui-send-bubble-arrived { animation: none !important; transition: none !important; }
+  .ihui-send-bubble-arrived {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* 平板/小笔记本档自动收起 AI 侧面板 (2026-10-15 立)
@@ -3747,7 +3855,7 @@ html[data-skin='ink'] nav a.bg-cta::before {
   bottom: 7px;
   width: 2px;
   background: var(--ink-vermilion);
-  border-radius: var(--radius-xs);
+  border-radius: 1px;
 }
 
 html.dark[data-skin='ink'] nav a.bg-cta {

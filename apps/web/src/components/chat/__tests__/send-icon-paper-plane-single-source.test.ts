@@ -68,6 +68,32 @@ describe('AI 发送键纸飞机图标跨端统一锁', () => {
     }
   })
 
+  it('发送键图标动效只绕中心缩放/旋转，不得向右上偏移出按钮中心(Web + RN 同口径)', () => {
+    const css = readWeb('app/globals.css')
+    const start = css.indexOf('@keyframes ihui-send-plane-ready')
+    const end = css.indexOf('@keyframes ihui-send-ring')
+    expect(start).toBeGreaterThan(-1)
+    expect(end).toBeGreaterThan(start)
+    const planeKeyframes = css.slice(start, end)
+    expect(planeKeyframes).not.toMatch(/translate(?:X|Y|3d)?\(/)
+    expect(planeKeyframes).toContain('@keyframes ihui-send-plane-ready')
+    expect(planeKeyframes).toContain('@keyframes ihui-send-plane-launch')
+
+    const actionStart = css.indexOf('.ihui-send-action {')
+    const actionEnd = css.indexOf('/* 纸飞机飞向刚发出的用户气泡')
+    expect(actionStart).toBeGreaterThan(-1)
+    expect(actionEnd).toBeGreaterThan(actionStart)
+    const actionCss = css.slice(actionStart, actionEnd)
+    expect(actionCss).not.toMatch(/translate(?:X|Y|3d)?\(/)
+    expect(actionCss).toContain('scale(1.05)')
+    expect(actionCss).toContain('rotate(-6deg)')
+
+    const hook = readRepo('packages/ui-native/src/use-send-plane-motion.ts')
+    expect(hook).not.toMatch(/translate[XY]/)
+    expect(hook).toContain('Animated.spring(scale')
+    expect(hook).toContain('Animated.spring(rotate')
+  })
+
   it('发送键点击后纸飞机飞向刚发出的用户气泡，并在落点给气泡回弹反馈', () => {
     const css = fs.readFileSync(path.resolve(WEB_ROOT, 'app/globals.css'), 'utf8')
     expect(css).toContain('.ihui-send-flight-layer')
@@ -91,7 +117,7 @@ describe('AI 发送键纸飞机图标跨端统一锁', () => {
 
     const messageItem = readWeb('src/components/chat/message-list/MessageItem.tsx')
     expect(messageItem).toContain('data-message-role={m.role}')
-    expect(messageItem).toContain('data-user-message-bubble={isUser ? \'true\' : undefined}')
+    expect(messageItem).toContain("data-user-message-bubble={isUser ? 'true' : undefined}")
 
     const masterComposer = readWeb('src/components/master/web-master-composer.tsx')
     expect(masterComposer).toContain("from '@/components/chat/send-plane-flight'")
