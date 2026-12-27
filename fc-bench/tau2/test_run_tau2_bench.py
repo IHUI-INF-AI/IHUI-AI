@@ -42,6 +42,13 @@ def test_build_cli_args_uses_official_text_benchmark() -> None:
     assert judge["model_args"] == {"temperature": 0}
 
 
+def test_build_cli_args_task_ids() -> None:
+    cmd = bench.build_cli_args(_args(["--domains", "airline", "--task-ids", "8, 18,35"]))
+    idx = cmd.index("--task-ids")
+    assert cmd[idx + 1 : idx + 4] == ["8", "18", "35"]
+    assert "--num-tasks" not in cmd
+
+
 def test_build_cli_args_supports_slice_and_dry_run() -> None:
     cmd = bench.build_cli_args(
         _args(
@@ -145,4 +152,81 @@ def test_sitecustomize_appends_agent_guardrails_once(monkeypatch) -> None:
         "BASE\n\n<execution_guardrails>\nRULE-X\n</execution_guardrails>"
     )
     monkeypatch.delenv("IHUI_TAU2_AGENT_GUIDE", raising=False)
+
+
+def test_build_env_transfer_retry_opt_in() -> None:
+    assert "IHUI_TAU2_TRANSFER_RETRY" not in bench.build_env(_args())
+    env = bench.build_env(_args(["--transfer-retry"]))
+    assert env["IHUI_TAU2_TRANSFER_RETRY"] == "1"
+
+
+def test_build_env_response_recovery_opt_in() -> None:
+    assert "IHUI_TAU2_RESPONSE_RECOVERY" not in bench.build_env(_args())
+    env = bench.build_env(_args(["--response-recovery"]))
+    assert env["IHUI_TAU2_RESPONSE_RECOVERY"] == "1"
+
+
+def test_build_env_confirm_retry_opt_in() -> None:
+    assert "IHUI_TAU2_CONFIRM_RETRY" not in bench.build_env(_args())
+    env = bench.build_env(_args(["--confirm-retry"]))
+    assert env["IHUI_TAU2_CONFIRM_RETRY"] == "1"
+
+
+def test_response_recovery_predicates(monkeypatch) -> None:
+    import types
+
+    monkeypatch.setenv("IHUI_TAU2_TRANSFER_RETRY", "1")
+    monkeypatch.setenv("IHUI_TAU2_RESPONSE_RECOVERY", "1")
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    M = types.SimpleNamespace
+    assert ns["_is_empty_reply"](M(content="", tool_calls=None)) is True
+    assert ns["_is_empty_reply"](M(content="  ", tool_calls=[])) is True
+    assert ns["_is_empty_reply"](M(content="hello", tool_calls=None)) is False
+    assert ns["_is_empty_reply"](M(content="", tool_calls=[1])) is False
+    state = M(messages=[M(role="user", content="Please show me the options.")])
+    assert ns["_looks_wrong_language"](M(content="特斯拉 Model Y 二手车估价"), state) is True
+    assert ns["_looks_wrong_language"](M(content="Here are the options."), state) is False
+    zh_state = M(messages=[M(role="user", content="请帮我查看选项")])
+    assert ns["_looks_wrong_language"](M(content="好的，这是选项。"), zh_state) is False
+
+
+def test_confirmation_ask_predicate(monkeypatch) -> None:
+    import types
+
+    monkeypatch.setenv("IHUI_TAU2_CONFIRM_RETRY", "1")
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    M = types.SimpleNamespace
+    ask = M(
+        content="Here is the complete booking summary for your confirmation: flight HAT271, two passengers, total $348. Shall I proceed?",
+        tool_calls=None,
+    )
+    assert ns["_is_confirmation_ask"](ask) is True
+    assert ns["_is_confirmation_ask"](
+        M(content="Per policy, business class reservations can be cancelled. Do you confirm to proceed cancelling reservation XEHM4B?", tool_calls=None)
+    ) is True
+    assert ns["_is_confirmation_ask"](
+        M(content="Please reply “yes” if you want to proceed with these cabin downgrades and the total refund estimate of $14190.", tool_calls=None)
+    ) is True
+    assert ns["_is_confirmation_ask"](M(content="Shall I proceed?", tool_calls=[1])) is False
+    assert ns["_is_confirmation_ask"](M(content="Your booking is confirmed. Have a nice day!", tool_calls=None)) is False
+
+
+def test_transfer_retry_predicate(monkeypatch) -> None:
+    import types
+
+    monkeypatch.setenv("IHUI_TAU2_TRANSFER_RETRY", "1")
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    M = types.SimpleNamespace
+    call = M(name="transfer_to_human_agents")
+    other = M(name="get_reservation_details")
+    assert ns["_is_transfer_call"](M(tool_calls=[call])) is True
+    assert ns["_is_transfer_call"](M(tool_calls=[{"name": "transfer_to_human_agents"}])) is True
+    assert ns["_is_transfer_call"](M(tool_calls=[other])) is False
+    assert ns["_is_transfer_call"](M(tool_calls=None)) is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

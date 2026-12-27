@@ -168,6 +168,24 @@ apps/ai-service/.venv/Scripts/python.exe fc-bench/tau2/run_tau2_bench.py `
   telecom 33/50；airline #33 空回复基础设施错误已过滤并补跑失败，最终 0 error）。v6 两轮
   108 与 86，均值 97/150=64.67%，低于基线 100 与 v2 两次均值 105.5；v6 不采用并已回退 v2，
   归档见报告 §17。当前最佳仍是 v2（102/109，均值 105.5/150=70.33%）。
+- 后置机制一 `--transfer-retry`（v2 + 转人工前复核）：同尺全量 **106/150=70.67%**
+  （airline 29/50、retail 33/50、telecom 44/50，0 error；airline #33 基础设施错误
+  过滤后同配置补跑失败）。较基线 +6 题，较 v2 两次均值 105.5 仅 +0.5 题、比 v2 最好
+  109 少 3 题，telecom 从 40 升到 44；单独采用不宣称超越，保留为底层可选机制。
+  归档见报告 §18。
+- 组合试验 v8（v2 + 三条业务规则 13–15 + `--transfer-retry --response-recovery`）：
+  运行中被外部结束并遇账号池冷却，停止时部分计分 113 题通过 81（airline 50 题中
+  6 条 `infrastructure_error`、retail 39 题中 2 条错误、telecom 32 题），不构成完整
+  结果；三条提示规则对目标失败（airline #8、retail #17）无效，已还原 v2 并丢弃，
+  保留 `--transfer-retry --response-recovery` 底层机制。归档见报告 §19。
+- 后置机制二 `--confirm-retry`（助手仅请确认/回复 yes 且无工具调用时强制重生成）：
+  airline 8/14/7/29 四题小样本 4/4 全失败，重试日志 11 条仅 1 条 changed=true；#14
+  连续三种措辞（含 `tool_choice="required"`）均未返回工具调用，确认重试失效，不采用、
+  默认关闭，未进入全量。归档见报告 §20。
+- 组合候选 v10（v2 + `--transfer-retry --response-recovery`，无 confirm-retry）：
+  原 4 个有效豆包号登录过期后经 `sync-doubao-client-session.mjs` 同步仅恢复 1 个本机号，
+  单号并发 3 跑至 01:06 仅完成 11 题（通过 6，retail/telecom 长时间卡在 LLM 调用），
+  网关反复报豆包 DNS/502/SSE 建连失败，已停止；片段不作全量对比，归档见报告 §21。
 - 用户模拟器、判官、官方题集均未改动；只改被测 agent 的 system prompt，且显式开关默认关闭，
   关闭时行为与 §7 基线一致。
 
