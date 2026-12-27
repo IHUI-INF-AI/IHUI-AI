@@ -289,6 +289,11 @@ pub fn handle_action(raw: &str) -> Option<Result<Value, String>> {
     if lower == "watch-engine:status" {
         return Some(Ok(status()));
     }
+    // 跨网络重连租约心跳:网页断网期间只续约、不取走最新帧,原生引擎持续采集且断线前
+    // 最后一帧留在帧槽里;页面卸载/崩溃不再续约时仍由 15 秒租约自动停采。
+    if lower == "watch-engine:touch" {
+        return Some(touch());
+    }
     if lower == "watch-engine:start" {
         return Some(start(None));
     }
@@ -335,6 +340,12 @@ fn stop() -> Result<Value, String> {
 
 fn status() -> Value {
     lock_engine().status_value()
+}
+
+fn touch() -> Result<Value, String> {
+    let mut state = lock_engine();
+    state.touch_consumer_at(now_ms());
+    Ok(state.status_value())
 }
 
 fn take_next(display_index: Option<usize>) -> Result<Value, String> {
@@ -636,6 +647,11 @@ mod tests {
         assert_eq!(status_value["active"], Value::Bool(true));
         assert_eq!(status_value["sessionPresent"], Value::Bool(true));
         assert_eq!(status_value["streamMode"], Value::Bool(true));
+        let touched = handle_action("watch-engine:touch").expect("touch action");
+        assert_eq!(
+            touched.expect("touch ok")["active"],
+            Value::Bool(true)
+        );
         assert!(handle_action("watch-engine:start:bad session")
             .expect("start")
             .is_err());
@@ -701,6 +717,32 @@ mod tests {
         let after = state.take_at(Some(0), 1, u64::MAX);
         assert_eq!(after["engineActive"], Value::Bool(false));
         assert_eq!(after["changed"], Value::Bool(false));
+    }
+
+    #[test]
+    fn lease_touch_renews_without_consuming_queued_frame_across_reconnect() {
+        let mut state = EngineState::default();
+        state.start("wc_touch");
+        let started = state.last_consumer_ms;
+        state.enqueue(0, changed_frame("latest-before-outage", 0));
+        let during_outage = started.saturating_add(12_000);
+        state.touch_consumer_at(during_outage);
+        assert_eq!(state.last_consumer_ms, during_outage);
+        assert!(!state.stop_expired_consumer(during_outage + STREAM_CONSUMER_LEASE_MS));
+        assert!(state.active);
+        assert_eq!(state.queued.len(), 1);
+        // 网页断网期间只续约不取帧,最新变化帧必须留到重连后的第一次取帧。
+        let after_outage = during_outage + STREAM_CONSUMER_LEASE_MS;
+        state.touch_consumer_at(after_outage);
+        assert!(!state.stop_expired_consumer(after_outage + STREAM_CONSUMER_LEASE_MS - 1));
+        let frame = state.take_at(None, 1, after_outage + 1_000);
+        assert_eq!(frame["screenshot"], json!("latest-before-outage"));
+        assert_eq!(frame["engineActive"], Value::Bool(true));
+        assert!(state.queued.is_empty());
+        // 页面卸载/崩溃后不再续约,租约仍按原时限自动停采。
+        let last_touch = after_outage + 1_000;
+        assert!(state.stop_expired_consumer(last_touch + STREAM_CONSUMER_LEASE_MS + 1));
+        assert!(!state.active);
     }
 
     #[test]

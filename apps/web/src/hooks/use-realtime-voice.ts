@@ -43,6 +43,7 @@ import {
   stopDesktopBackgroundWatch,
   syncDesktopHudVoice,
   takeDesktopBackgroundWatchFrame,
+  touchDesktopBackgroundWatch,
   type DesktopHudScreenWatch,
 } from '@/lib/desktop-hud-voice'
 import { useAuthStore } from '@/stores/auth'
@@ -118,6 +119,8 @@ export const VOICE_WATCH_IDLE_INTERVAL_MS = 2500
 export const VOICE_WATCH_STREAM_POLL_MS = 200
 /** 第七十八批:原生引擎无人取帧 15 秒自动停采,网页发现失活后按 3 秒节流重拉同一看屏会话。 */
 export const VOICE_WATCH_ENGINE_RESTART_MS = 3000
+/** 第九十八批:后台看屏租约心跳间隔;断网/重连期间只续约不取帧,跨重连保持原生采集。 */
+export const VOICE_WATCH_LEASE_HEARTBEAT_MS = 3000
 
 /**
  * 本地打断阈值(与服务端 `voice_barge_in.py` 的 VOICED_RMS_THRESHOLD 同值)。
@@ -1252,6 +1255,32 @@ function useRealtimeVoiceController(
       cancelled = true
     }
   }, [enabled, backgroundWatchEnabled, ensureWatchContinuityId, backgroundActionPayload])
+
+  // 跨网络重连租约心跳(第九十八批):显式后台看屏期间,即使 WS 正在重连/离线、页面不取帧,
+  // 也定期只续约不消费最新帧,原生引擎跨重连持续采集且保留断线前最后一帧;页面卸载/崩溃后
+  // 心跳停止,15 秒消费者租约仍自动停采。若引擎因休眠已失活则顺带按同一会话标识重启。
+  React.useEffect(() => {
+    if (!enabled || !backgroundWatchEnabled) return
+    let cancelled = false
+    const keepAlive = async () => {
+      if (cancelled) return
+      const status = await touchDesktopBackgroundWatch()
+      if (cancelled || status === null) return
+      if (status.active) return
+      const restarted = await startDesktopBackgroundWatch(ensureWatchContinuityId())
+      if (!cancelled && restarted) {
+        watchStreamModeRef.current = restarted.streamMode === true
+      }
+    }
+    void keepAlive()
+    const timer = window.setInterval(() => {
+      void keepAlive()
+    }, VOICE_WATCH_LEASE_HEARTBEAT_MS)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [enabled, backgroundWatchEnabled, ensureWatchContinuityId])
 
   // 连续看屏帧流:服务端确认进入“开始看屏”后向桌面壳取当前所有屏幕的变化画面并走既有
   // VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时不传大图。

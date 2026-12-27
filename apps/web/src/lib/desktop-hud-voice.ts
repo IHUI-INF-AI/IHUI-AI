@@ -320,6 +320,14 @@ export async function stopDesktopBackgroundWatch(): Promise<DesktopBackgroundWat
   return parseEngineStatus(await invokeWatchAction('watch-engine:stop'))
 }
 
+/**
+ * 续约原生后台看屏引擎租约(跨网络重连心跳):只续期、不取走最新帧,
+ * 断网期间原生引擎继续采集且把最后一帧留在帧槽;页面卸载后心跳停止,15 秒租约仍会自动停采。
+ */
+export async function touchDesktopBackgroundWatch(): Promise<DesktopBackgroundWatchEngineStatus | null> {
+  return parseEngineStatus(await invokeWatchAction('watch-engine:touch'))
+}
+
 /** 从原生后台看屏引擎取走某块屏(或自动最新一块屏)的最新变化帧;旧壳返回 null。 */
 export async function takeDesktopBackgroundWatchFrame(
   displayIndex?: number,

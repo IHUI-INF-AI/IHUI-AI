@@ -34,6 +34,7 @@ import {
   stopDesktopBackgroundWatch,
   syncDesktopHudVoice,
   takeDesktopBackgroundWatchFrame,
+  touchDesktopBackgroundWatch,
 } from '@/lib/desktop-hud-voice'
 
 const { quickHandlerRef, voiceTextHandlerRef, authUserRef } = vi.hoisted(() => ({
@@ -90,6 +91,18 @@ vi.mock('@/lib/desktop-hud-voice', () => ({
     activeCaptures: 0,
   })),
   takeDesktopBackgroundWatchFrame: vi.fn(async () => null),
+  touchDesktopBackgroundWatch: vi.fn(async () => ({
+    active: true,
+    privacyPaused: false,
+    queuedFrames: 0,
+    displayCount: 1,
+    captures: 0,
+    changedFrames: 0,
+    streamMode: true,
+    sampleFps: 10,
+    drainedFrames: 0,
+    activeCaptures: 1,
+  })),
   MAX_DESKTOP_WATCH_DISPLAYS: 4,
   nextDesktopWatchDisplayIndex: vi.fn((last?: number, count?: number) => {
     if (typeof count !== 'number' || count <= 1) return undefined
@@ -296,6 +309,7 @@ describe('useRealtimeVoice', () => {
     vi.mocked(startDesktopBackgroundWatch).mockClear()
     vi.mocked(stopDesktopBackgroundWatch).mockClear()
     vi.mocked(takeDesktopBackgroundWatchFrame).mockReset().mockResolvedValue(null)
+    vi.mocked(touchDesktopBackgroundWatch).mockClear()
     vi.stubGlobal('WebSocket', FakeSocket as unknown as typeof WebSocket)
     // 本机没有录音设备:让 getUserMedia 直接失败,走"仅自测"分支,不阻断协议腿
     Object.defineProperty(globalThis.navigator, 'mediaDevices', {
@@ -1072,6 +1086,30 @@ describe('useRealtimeVoice', () => {
     expect(frameOf(nextBgSock, 'watch_start')?.continuityId).toBe(watchContinuityId)
     expect(frameOf(nextBgSock, 'start')).toBeUndefined()
     expect(vi.mocked(navigator.mediaDevices.getUserMedia).mock.calls.length).toBe(micCallsAfterVoice)
+  })
+
+  it('后台看屏租约心跳在断网/重连期间续约保活，引擎失活时用同一会话自动重启', async () => {
+    vi.mocked(touchDesktopBackgroundWatch).mockResolvedValueOnce({
+      active: false,
+      privacyPaused: false,
+      queuedFrames: 0,
+      displayCount: 0,
+      captures: 0,
+      changedFrames: 0,
+      streamMode: true,
+      sampleFps: 0,
+      drainedFrames: 0,
+      activeCaptures: 0,
+    })
+    const { result } = renderHook(() => useRealtimeVoice())
+    act(() => result.current.toggleBackgroundWatch())
+    await waitFor(() => expect(vi.mocked(touchDesktopBackgroundWatch)).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(vi.mocked(startDesktopBackgroundWatch)).toHaveBeenCalledTimes(2),
+    )
+    expect(vi.mocked(startDesktopBackgroundWatch).mock.calls[0]![0]).toEqual(
+      vi.mocked(startDesktopBackgroundWatch).mock.calls[1]![0],
+    )
   })
 
   it('显式后台看屏全程交给原生持续帧流引擎：开启启动、进语音不停止且仍从引擎取帧、关闭停引擎', async () => {

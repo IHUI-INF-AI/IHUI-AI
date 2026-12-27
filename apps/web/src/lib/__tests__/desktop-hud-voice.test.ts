@@ -22,6 +22,7 @@ import {
   stopDesktopBackgroundWatch,
   syncDesktopHudVoice,
   takeDesktopBackgroundWatchFrame,
+  touchDesktopBackgroundWatch,
 } from '@/lib/desktop-hud-voice'
 
 describe('HUD 本地口令命中事件桥', () => {
@@ -208,6 +209,21 @@ describe('HUD 本地口令命中事件桥', () => {
     await expect(stopDesktopBackgroundWatch()).resolves.toMatchObject({ active: false })
     expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', {
       action: 'watch-engine:stop',
+    })
+
+    invokeMock.mockResolvedValueOnce({
+      active: true,
+      queuedFrames: 1,
+      displayCount: 1,
+      streamMode: true,
+    })
+    await expect(touchDesktopBackgroundWatch()).resolves.toMatchObject({
+      active: true,
+      queuedFrames: 1,
+      streamMode: true,
+    })
+    expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', {
+      action: 'watch-engine:touch',
     })
 
     invokeMock.mockResolvedValueOnce({ unexpected: true })
