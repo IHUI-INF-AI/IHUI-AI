@@ -129,11 +129,12 @@ export function SidebarHeader({
     return (
       <div
         className={cn(
-          // 与 desktopHeader 同尺寸结构,但无桌面端拖拽窗口逻辑
-          // 2026-09-05 修复:左侧 pl-12(48px) 避让 GlobalShell 悬浮的拉出/收回切换按钮
-          // (z-popover,常驻 x=6-42),避免 logo 被按钮盖住;logo 允许收缩(flex-1 min-w-0)
-          'flex h-[44px] shrink-0 items-center justify-between gap-1 pl-12 pr-2 pt-2 pb-0 mx-0',
-          // 品牌区与下方导航之间不再画发丝分隔线(AGENTS.md §4 禁分割线);分层由本行 pl-12/pr-2
+          // 2026-12-27 回归修复：旧实现给左侧留了 48px 缩进，本是为避让当年 GlobalShell 悬浮在
+          // 抽屉左上角的拉出/收回按钮；按钮已归位到左侧侧边栏头部且被抽屉盖住，这段缩进
+          // 成了纯空洞：160px 抽屉里 logo 被推到 x=48 且挤窄到 64px，左半截像没渲染。
+          // 与桌面展开态同用 px-2：logo 回到 x=8，恢复 80px 原宽，右侧关闭按钮照旧贴右。
+          'flex h-[44px] shrink-0 items-center justify-between gap-1 px-2 pt-2 pb-0 mx-0',
+          // 品牌区与下方导航之间不再画发丝分隔线(AGENTS.md §4 禁分割线);分层由本行 px-2
           // 与下方导航区自身的间距承担。
         )}
       >

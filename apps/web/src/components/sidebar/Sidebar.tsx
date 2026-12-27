@@ -129,6 +129,13 @@ const Sidebar = React.memo(function Sidebar({
     onToggleCollapse()
   }, [isNarrowViewport, onOpenMobile, onToggleCollapse])
 
+  // 2026-12-27 隐性状态修复：窄视口打开抽屉后把窗口拉宽到 ≥1024px，抽屉和遮罩都被
+  // min-[1024px]:hidden 隐藏，但父级 mobileOpen 仍是 true —— 侧栏头部的提示气泡会一直被抑制，
+  // Esc 层栈也仍占着一层。检测到宽视口立即收起抽屉，把状态与可见性对齐。
+  React.useEffect(() => {
+    if (mobileOpen && !isNarrowViewport) onCloseMobile?.()
+  }, [mobileOpen, isNarrowViewport, onCloseMobile])
+
   // 预水合折叠偏好恢复结果(2026-12-27):挂载那一拍读一次 localStorage 并留痕。
   // 不能在水合兜底 effect 里事后重读 —— 紧随其后的「持久化 effect」会在挂载同拍按初始
   // state 回写 localStorage+cookie,重读会把已存折叠偏好误判成未存而提前撤兜底。
@@ -625,6 +632,10 @@ const Sidebar = React.memo(function Sidebar({
         // 测试可用 aside#main-sidebar 精准锁定桌面侧边栏(避免 strict mode violation)。
         id={id}
         aria-label={t('mainNav')}
+        // 2026-12-27 抽屉打开时桌面侧栏被遮罩压住：整体 inert + 对辅助技术隐藏，
+        // 键盘 Tab 与读屏不再进到遮罩后面的重复导航里。
+        inert={mobileOpen}
+        aria-hidden={mobileOpen || undefined}
         // 大屏指挥台(2026-10-29):桌面侧栏的稳定锚点 —— 工作台沉浸模式由
         // html[data-workbench-immersive] 选中它整体隐藏,不靠层级/类名巧合。
         data-main-sidebar=""
@@ -716,9 +727,14 @@ const Sidebar = React.memo(function Sidebar({
           - 2026-09-02 P2 优化:mobileMounted 懒挂载(见上),SSR/首屏不含移动导航副本 */}
       {mobileMounted && (
         <aside
-          aria-modal="true"
+          // 2026-12-27 隐性可访问性修复：抽屉首次打开后关闭仍留在 DOM 里（-translate-x-full 移出屏幕），
+          // 旧写法永远挂着 role="dialog" aria-modal="true"，里面的链接/按钮也一直可被 Tab 聚焦。
+          // 关闭态整体 inert + aria-hidden，并摘掉对话框语义；打开态才恢复 dialog/aria-modal。
+          inert={!mobileOpen}
+          aria-hidden={!mobileOpen || undefined}
+          aria-modal={mobileOpen ? true : undefined}
           aria-label={t('mainNav')}
-          role="dialog"
+          role={mobileOpen ? 'dialog' : undefined}
           className={cn(
             // 2026-07-31 第十七次微调(用户反馈"底部语言/通知/登录按钮没显示在侧边栏底部"):
             // 改 overflow-y-auto → overflow-hidden,让 nav 自己处理 overflow-y-auto
