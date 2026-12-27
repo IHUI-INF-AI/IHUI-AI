@@ -56,14 +56,19 @@ interface BuildCspOptions {
  * nonce 分支保留给未来 Next 官方支持稳定的请求头 nonce 传递后再启用。
  */
 export function buildCsp({ nonce, dev }: BuildCspOptions): string {
+  // 2026-12-27 HEIC/HEIF 预览需要 WebAssembly(libheif-js),Chromium 在无
+  // 'wasm-unsafe-eval' / 'unsafe-eval' 的 script-src 下会拒绝 new WebAssembly.Module。
+  // 只加 'wasm-unsafe-eval'(仅放行 WebAssembly 编译,不放行 JS eval/eval 字符串执行),
+  // 生产档继续不含 'unsafe-eval'。四档同加,避免 nonce/dev 分叉时某档静默失效。
+  const wasm = "'wasm-unsafe-eval'"
   const scriptSrc = nonce
     ? dev
       ? // dev-only 放宽:只加 'unsafe-eval',绝不加 'unsafe-inline'(CSP3 下会被忽略的双写)
-        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-eval' ${SCRIPT_SRC_HOSTS}`
-      : `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${SCRIPT_SRC_HOSTS}`
+        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-eval' ${wasm} ${SCRIPT_SRC_HOSTS}`
+      : `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${wasm} ${SCRIPT_SRC_HOSTS}`
     : dev
-      ? `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${SCRIPT_SRC_HOSTS}`
-      : `script-src 'self' 'unsafe-inline' ${SCRIPT_SRC_HOSTS}`
+      ? `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${wasm} ${SCRIPT_SRC_HOSTS}`
+      : `script-src 'self' 'unsafe-inline' ${wasm} ${SCRIPT_SRC_HOSTS}`
 
   return [
     "default-src 'self'",

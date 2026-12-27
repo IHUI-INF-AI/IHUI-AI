@@ -68,5 +68,19 @@ describe('CSP nonce 分支的 dev-only 放宽(2026-10-31)', () => {
     expect(tokens).not.toContain("'unsafe-eval'")
     expect(tokens.some((t) => t.startsWith("'nonce-"))).toBe(false)
   })
+
+  it("四档 script-src 均含 'wasm-unsafe-eval'(HEIC/HEIF 的 WebAssembly 解码生存线)", () => {
+    for (const options of [
+      { nonce: NONCE, dev: true },
+      { nonce: NONCE, dev: false },
+      { dev: true },
+      { dev: false },
+    ]) {
+      const tokens = scriptSrcTokens(buildCsp(options))
+      expect(tokens).toContain("'wasm-unsafe-eval'")
+      // 只放 wasm 编译,不能顺手把 JS eval 带进生产/非 dev 档
+      if (!options.dev) expect(tokens).not.toContain("'unsafe-eval'")
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
