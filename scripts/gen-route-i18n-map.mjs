@@ -304,6 +304,71 @@ for (const alias of REWRITE_ROUTE_ALIASES) {
   map[alias] = [...map['/news/ai-news']]
 }
 
+// 标签标题命名空间补齐（2026-12-27 深度审计根治）:
+// TagsView 的 TagLabel 在规格 ns 不在首屏切片时走 t.has 检查并静默回退英文 slug,
+// 不会调用 t() 触发 next-intl MISSING_MESSAGE 自愈。route-ns-map 原先只扫 page/layout/import
+// 链里的 useTranslations 字面量,path-labels.ts 的 ns 是数据字面量扫描不到,导致约 100 条路由
+// (compare/use-cases/sso/ranking/ai-skills/resources/edit/subagents 等)首次打开标签退化成英文。
+// 根治:从 path-labels.ts 同一份数据源提取 href→ns,按路由（含 i18n 前缀与动态段）补进切片。
+function readPathLabelNamespaceEntries() {
+  const file = path.join(SRC_DIR, 'lib/path-labels.ts')
+  if (!fs.existsSync(file)) return []
+  const source = fs.readFileSync(file, 'utf8')
+  const re = /\{\s*href:\s*'([^']+)',\s*spec:\s*\{\s*ns:\s*'([^']+)'/g
+  const entries = []
+  for (const m of source.matchAll(re)) entries.push({ href: m[1], ns: m[2] })
+  const specificity = (entry) => {
+    const segments = entry.href.split('/').filter(Boolean)
+    let staticCount = 0
+    let catchAllRank = 0
+    for (const segment of segments) {
+      if (/^\[\[\.\.\.[^\]]+\]\]$/.test(segment)) catchAllRank = Math.max(catchAllRank, 2)
+      else if (/^\[\.\.\.[^\]]+\]$/.test(segment)) catchAllRank = Math.max(catchAllRank, 1)
+      else if (!segment.startsWith('[')) staticCount++
+    }
+    return [segments.length, staticCount, -catchAllRank, entry.href.length]
+  }
+  return entries.sort((a, b) => {
+    const [aSeg, aStatic, aCatch, aLen] = specificity(a)
+    const [bSeg, bStatic, bCatch, bLen] = specificity(b)
+    return bSeg - aSeg || bStatic - aStatic || bCatch - aCatch || bLen - aLen
+  })
+}
+
+function pathLabelHrefMatches(href, normalized) {
+  if (normalized === href) return true
+  if (!href.includes('[')) return normalized.startsWith(`${href}/`)
+  const segments = href.split('/').filter(Boolean)
+  let pattern = ''
+  for (const segment of segments) {
+    if (/^\[\[\.\.\.[^\]]+\]\]$/.test(segment)) pattern += '(?:/[^/]+)*'
+    else if (/^\[\.\.\.[^\]]+\]$/.test(segment)) pattern += '(?:/[^/]+)+'
+    else if (/^\[[^/]+\]$/.test(segment)) pattern += '/[^/]+'
+    else pattern += '/' + segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  }
+  return new RegExp(`^${pattern}(?:/|$)`).test(normalized)
+}
+
+const pathLabelNsEntries = readPathLabelNamespaceEntries()
+for (const [route, nsList] of Object.entries(map)) {
+  const normalized = route.replace(/^\/(?:en|ja|ko|zh-TW|zh-CN)(?=\/|$)/, '') || '/'
+  const sample = normalized
+    .split('/')
+    .filter(Boolean)
+    .map((segment) => (segment === '*' ? '__sample__' : segment))
+    .join('/')
+  const samplePath = sample ? `/${sample}` : '/'
+  const exactNs = pathLabelNsEntries.filter((entry) => entry.href === samplePath).map((e) => e.ns)
+  const matchedNs =
+    exactNs.length > 0
+      ? exactNs
+      : pathLabelNsEntries
+          .filter((entry) => pathLabelHrefMatches(entry.href, samplePath))
+          .slice(0, 1)
+          .map((e) => e.ns)
+  if (matchedNs.length > 0) map[route] = [...new Set([...nsList, ...matchedNs])].sort()
+}
+
 const sorted = Object.fromEntries(Object.entries(map).sort(([a], [b]) => a.localeCompare(b)))
 return { map: sorted, collisions, shellNs, shellDeferredNs }
 }

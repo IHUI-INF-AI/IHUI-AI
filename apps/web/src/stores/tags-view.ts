@@ -57,6 +57,17 @@ interface TagsViewState {
   isPinned: (path: string) => boolean
 }
 
+function sameQuery(
+  a: Record<string, string> | undefined,
+  b: Record<string, string> | undefined,
+): boolean {
+  if (a === b) return true
+  const ak = a ? Object.keys(a) : []
+  const bk = b ? Object.keys(b) : []
+  if (ak.length !== bk.length) return false
+  return ak.every((k) => a?.[k] === b?.[k])
+}
+
 export const useTagsViewStore = create<TagsViewState>((set, get) => ({
   tags: [],
   activePath: null,
@@ -65,8 +76,16 @@ export const useTagsViewStore = create<TagsViewState>((set, get) => ({
   recentClosed: [],
   addTag: (tag) =>
     set((s) => {
-      if (s.tags.some((t) => t.path === tag.path)) return { activePath: tag.path }
-      return { tags: [...s.tags, tag], activePath: tag.path }
+      const index = s.tags.findIndex((t) => t.path === tag.path)
+      if (index === -1) return { tags: [...s.tags, tag], activePath: tag.path }
+      const existing = s.tags[index]!
+      // 同路径只换查询参数(如 /assets?tab=...、/chat?conversationId=...)时,
+      // 旧实现直接 return 只改 activePath,标签 href 永远停在第一次的 query,
+      // 点回该标签会跳回旧状态。这里同步刷新 query,其余字段与顺序不动。
+      if (sameQuery(existing.query, tag.query)) return { activePath: tag.path }
+      const tags = s.tags.slice()
+      tags[index] = { ...existing, query: tag.query }
+      return { tags, activePath: tag.path }
     }),
   removeTag: (path) =>
     set((s) => {
@@ -134,11 +153,14 @@ export const useTagsViewStore = create<TagsViewState>((set, get) => ({
       if (fromIndex === toIndex) return s
       if (fromIndex < 0 || fromIndex >= s.tags.length) return s
       if (toIndex < 0 || toIndex >= s.tags.length) return s
-      const next = s.tags.slice()
-      const [moved] = next.splice(fromIndex, 1)
-      // 边界守卫:noUncheckedIndexedAccess 下 moved 为 TagItem | undefined
-      // 理论上 fromIndex 已校验过,这里只是消除 TS 错误并补防御
+      const moved = s.tags[fromIndex]
       if (!moved) return s
+      const movedPinned = s.pinnedPaths.has(moved.path)
+      const targetPinned = s.pinnedPaths.has(s.tags[toIndex]!.path)
+      // pinned 区必须始终是最左侧连续分区:固定标签只能落在固定区,普通标签不能插进固定区。
+      if (movedPinned !== targetPinned) return s
+      const next = s.tags.slice()
+      next.splice(fromIndex, 1)
       next.splice(toIndex, 0, moved)
       return { tags: next }
     }),
@@ -157,14 +179,17 @@ export const useTagsViewStore = create<TagsViewState>((set, get) => ({
     set((s) => {
       const nextPinned = new Set(s.pinnedPaths)
       const wasPinned = nextPinned.has(path)
+      const target = s.tags.find((t) => t.path === path)
       if (wasPinned) {
-        // unpin:仅移除 pinned 标记,tags 顺序保持不变(停在当前位置)
+        // unpin:把标签移到非固定区开头,保证 pinned 区仍是「最左连续分区」(Chrome 同款)。
         nextPinned.delete(path)
-        return { pinnedPaths: nextPinned }
+        if (!target) return { pinnedPaths: nextPinned }
+        const pinnedTags = s.tags.filter((t) => t.path !== path && nextPinned.has(t.path))
+        const nonPinnedTags = s.tags.filter((t) => t.path !== path && !nextPinned.has(t.path))
+        return { pinnedPaths: nextPinned, tags: [...pinnedTags, target, ...nonPinnedTags] }
       }
       // pin:加标记 + 把 tag 挪到 pinned 区末尾(所有已 pinned 之后、非 pinned 之前)
       nextPinned.add(path)
-      const target = s.tags.find((t) => t.path === path)
       if (!target) return { pinnedPaths: nextPinned }
       const pinnedTags = s.tags.filter((t) => t.path !== path && nextPinned.has(t.path))
       const nonPinnedTags = s.tags.filter((t) => t.path !== path && !nextPinned.has(t.path))
