@@ -7,6 +7,7 @@
 import * as React from 'react'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 import { Check, ChevronRight, Circle } from 'lucide-react'
+import { guardEscKeyDown, mergeEscStackRef, useEscStackId } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { MENU_ITEM_BASE_CLASS, MENU_ITEM_CLASS, MENU_ITEM_SECTION_CLASS } from '@/lib/menu-item'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
@@ -47,37 +48,64 @@ DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayNam
 const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
->(({ className, ...props }, ref) => (
-  <DropdownMenuPrimitive.SubContent
-    ref={ref}
-    className={cn(
-      'z-popover min-w-[8rem] overflow-hidden rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 duration-(--duration-unified) ease-unified',
-      className,
-    )}
-    {...props}
-  />
-))
-DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName
-
-const DropdownMenuContent = React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, align = DEFAULT_FLOATING_LAYER_ALIGN, ...props }, ref) => (
-  <DropdownMenuPrimitive.Portal>
-    <DropdownMenuPrimitive.Content
-      ref={ref}
-      sideOffset={sideOffset}
-      align={align}
-      // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
-      collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
+>(({ className, onEscapeKeyDown, ...props }, ref) => {
+  // 2026-12-27 浮层栈单一来源：下拉菜单与子菜单挂载即入栈，Esc 只关栈顶，
+  // 也供移动抽屉的焦点圈闭识别嵌套浮层（菜单打开时圈闭自动让位，不抢菜单焦点）。
+  const escStackId = useEscStackId()
+  const escStackRef = React.useCallback(
+    (node: React.ElementRef<typeof DropdownMenuPrimitive.SubContent> | null) => {
+      mergeEscStackRef<HTMLDivElement>(escStackId, ref)(node)
+    },
+    [escStackId, ref],
+  )
+  return (
+    <DropdownMenuPrimitive.SubContent
+      ref={escStackRef}
+      onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
       className={cn(
         'z-popover min-w-[8rem] overflow-hidden rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 duration-(--duration-unified) ease-unified',
         className,
       )}
       {...props}
     />
-  </DropdownMenuPrimitive.Portal>
-))
+  )
+})
+DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName
+
+const DropdownMenuContent = React.forwardRef<
+  React.ElementRef<typeof DropdownMenuPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
+>(
+  (
+    { className, sideOffset = 4, align = DEFAULT_FLOATING_LAYER_ALIGN, onEscapeKeyDown, ...props },
+    ref,
+  ) => {
+    const escStackId = useEscStackId()
+    const escStackRef = React.useCallback(
+      (node: React.ElementRef<typeof DropdownMenuPrimitive.Content> | null) => {
+        mergeEscStackRef<HTMLDivElement>(escStackId, ref)(node)
+      },
+      [escStackId, ref],
+    )
+    return (
+      <DropdownMenuPrimitive.Portal>
+        <DropdownMenuPrimitive.Content
+          ref={escStackRef}
+          onEscapeKeyDown={guardEscKeyDown(escStackId, onEscapeKeyDown)}
+          sideOffset={sideOffset}
+          align={align}
+          // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
+          collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
+          className={cn(
+            'z-popover min-w-[8rem] overflow-hidden rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 duration-(--duration-unified) ease-unified',
+            className,
+          )}
+          {...props}
+        />
+      </DropdownMenuPrimitive.Portal>
+    )
+  },
+)
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
 
 const DropdownMenuItem = React.forwardRef<
