@@ -31,19 +31,25 @@ import {
   LogIn,
   ListFilter,
   FolderOpen,
+  // D165:侧栏「移动到分组」入口图标(文件夹 + 入箭头)
   FolderInput,
   Tags,
   Pin,
   PinOff,
+  // D187:侧栏「标记为未读」菜单图标(信封=未读语义)
   Mail,
-  ArrowUpDown,
+  // V3 #62:侧栏会话搜索开关图标(放大镜=收起态,X=激活态,点击收起并清空)
   Search,
   X,
+  // V3 #62:侧栏批量选择开关(多选态)
   ListChecks,
+  // 按钮层级重构(2026-10-26):导出/压缩收进二级子菜单,压缩项与历史页 conversation-list 同型用 Shrink
   Shrink,
+  // 2026-11-24:会话来源端徽章(非本端录入才显示)
   Smartphone,
   AppWindow,
 } from 'lucide-react'
+import { ArrowUpDown } from '@/components/icons/lucide-safe'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { formatMonthDayTime } from '@/lib/format'

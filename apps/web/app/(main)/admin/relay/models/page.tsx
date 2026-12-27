@@ -17,9 +17,10 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Copy, Loader2, Package, Pencil, Power } from 'lucide-react'
+import { Copy, Package, Pencil, Power } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -581,7 +582,7 @@ export default function AdminRelayModelsPage() {
                 {t('cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={updateMutation.isPending}>
-                {updateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {updateMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('save')}
               </Button>
             </DialogFooter>
