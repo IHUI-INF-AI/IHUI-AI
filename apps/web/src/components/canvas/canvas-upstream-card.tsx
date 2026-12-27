@@ -34,7 +34,7 @@ export function CanvasUpstreamCard({
       data-testid={`canvas-upstream-card-${node.id}`}
       data-upstream-ok={upstream.ok ? 'true' : 'false'}
       className={cn(
-        'shrink-0 rounded-md border p-2 text-size-caption',
+        'shrink-0 rounded-lg border p-2 text-size-caption',
         upstream.ok
           ? 'border-line-container bg-muted/40'
           : 'border-destructive/40 bg-destructive/5',
