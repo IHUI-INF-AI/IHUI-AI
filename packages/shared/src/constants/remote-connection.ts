@@ -55,7 +55,9 @@ function clamp(value: number, min: number, max: number): number {
 export function remoteReconnectDelay(attempt: number, random: () => number = Math.random): number {
   const safeAttempt = Number.isFinite(attempt) ? Math.max(0, Math.floor(attempt)) : 0
   const index = Math.min(safeAttempt, REMOTE_CONNECTION_BACKOFF_MS.length - 1)
-  const base = REMOTE_CONNECTION_BACKOFF_MS[index]
+  // noUncheckedIndexedAccess:true 下用 number 下标取值类型为 number|undefined；index 已被
+  // Math.min 夹到合法范围，这里回退到首档只是为了收窄类型（运行时不会走到）。
+  const base = REMOTE_CONNECTION_BACKOFF_MS[index] ?? REMOTE_CONNECTION_BACKOFF_MS[0]
   const rawRandom = random()
   const r = clamp(Number.isFinite(rawRandom) ? rawRandom : 0.5, 0, 1)
   const jitter = base * REMOTE_CONNECTION_JITTER_RATIO * (r * 2 - 1)
@@ -73,7 +75,9 @@ export function reduceRemoteConnection(
   if (event.type === 'connect') {
     return { ...state, phase: 'connecting', manualClosed: false, link: 'relay' }
   }
-  if (state.manualClosed && event.type !== 'connect') return state
+  // connect 分支已在上面提前 return,这里剩下的都是非 connect 事件；
+  // 不再写 `event.type !== 'connect'`(TS2367:窄化后无交集,构建直接红)。
+  if (state.manualClosed) return state
   switch (event.type) {
     case 'socket_open':
       return { ...state, phase: 'handshaking' }
