@@ -9,6 +9,7 @@ import {
   addBitableTable,
   addBitableView,
   bitableTableToCsv,
+  bitableViewSorts,
   bitableResolvedText,
   buildBitableGantt,
   buildBitablePivot,
@@ -623,6 +624,74 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(removed.tables[0]!.records.map((record) => record.id)).toEqual([ids[1]])
     expect(removed.tables[0]!.records[0]!.cells[field('任务名称').id]).toBe('乙')
     expect(removeBitableRecords(doc, tableId, [])).toBe(doc)
+  })
+
+  it('支持多字段排序：主排序并列时按次排序，兼容单排序并完整往返序列化', () => {
+    let doc = createBitableDoc('多字段排序')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '组号', 'number')
+    doc = addBitableField(doc, tableId, '分数', 'number')
+    const field = (name: string) => doc.tables[0]!.fields.find((item) => item.name === name)!
+    const add = (title: string, group: string, score: string): void => {
+      doc = addBitableRecord(doc, tableId)
+      const recordId = doc.tables[0]!.records.at(-1)!.id
+      doc = updateBitableCell(doc, tableId, recordId, field('任务名称').id, title)
+      doc = updateBitableCell(doc, tableId, recordId, field('组号').id, group)
+      doc = updateBitableCell(doc, tableId, recordId, field('分数').id, score)
+    }
+    add('一组低分', '1', '10')
+    add('一组高分', '1', '30')
+    add('二组低分', '2', '5')
+    add('二组高分', '2', '20')
+
+    const viewId = doc.tables[0]!.views[0]!.id
+    doc = updateBitableView(doc, tableId, viewId, {
+      sorts: [
+        { fieldId: field('组号').id, direction: 'asc' },
+        { fieldId: field('分数').id, direction: 'desc' },
+      ],
+    })
+    let view = doc.tables[0]!.views[0]!
+    expect(bitableViewSorts(view)).toEqual([
+      { fieldId: field('组号').id, direction: 'asc' },
+      { fieldId: field('分数').id, direction: 'desc' },
+    ])
+    expect(view.sort).toEqual({ fieldId: field('组号').id, direction: 'asc' })
+    const ordered = queryBitableRecords(doc.tables[0]!, view)
+    expect(ordered.map((record) => record.cells[field('任务名称').id])).toEqual([
+      '一组高分',
+      '一组低分',
+      '二组高分',
+      '二组低分',
+    ])
+
+    // 重复字段与无效字段会被清洗，且序列化/解析后多排序保持不变。
+    doc = updateBitableView(doc, tableId, viewId, {
+      sorts: [
+        { fieldId: field('组号').id, direction: 'asc' },
+        { fieldId: field('组号').id, direction: 'desc' },
+        { fieldId: 'missing', direction: 'asc' },
+        { fieldId: field('分数').id, direction: 'desc' },
+      ],
+    })
+    const roundTripped = parseBitable(serializeBitable(doc)).tables[0]!
+    view = roundTripped.views[0]!
+    expect(view.sorts).toHaveLength(2)
+    expect(view.sort).toEqual({ fieldId: field('组号').id, direction: 'asc' })
+    expect(bitableViewSorts(view)[1]).toEqual({ fieldId: field('分数').id, direction: 'desc' })
+
+    // 切回单排序会清掉多排序，避免旧配置残留；清空排序后不再排序。
+    doc = updateBitableView(doc, tableId, viewId, {
+      sort: { fieldId: field('分数').id, direction: 'asc' },
+    })
+    view = doc.tables[0]!.views[0]!
+    expect(view.sort).toEqual({ fieldId: field('分数').id, direction: 'asc' })
+    expect(view.sorts).toBeUndefined()
+    doc = updateBitableView(doc, tableId, viewId, { sorts: null })
+    view = doc.tables[0]!.views[0]!
+    expect(view.sort).toBeUndefined()
+    expect(view.sorts).toBeUndefined()
+    expect(bitableViewSorts(view)).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

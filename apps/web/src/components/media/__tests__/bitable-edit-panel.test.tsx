@@ -44,6 +44,8 @@ const MESSAGES: Record<string, string> = {
   bitableFilterNone: '不筛选',
   bitableFilterValue: '筛选值',
   bitableSortField: '排序字段',
+  bitableSortAdd: '添加排序条件',
+  bitableSortRemove: '删除排序条件',
   bitableSortNone: '不排序',
   bitableSortDirection: '排序方向',
   bitableSortAsc: '升序',
@@ -99,6 +101,7 @@ import {
   parseBitable,
   serializeBitable,
   updateBitableCell,
+  updateBitableView,
 } from '../bitable-model'
 
 afterEach(() => {
@@ -606,6 +609,80 @@ describe('BitableEditPanel 多维表格编辑面板', () => {
     expect(screen.getByText('已选 3 条记录')).toBeTruthy()
     fireEvent.click(screen.getByTestId('bitable-clear-selection'))
     expect(screen.queryByTestId('bitable-batch-bar')).toBeNull()
+  })
+
+  it('支持添加多条排序条件、分别设置方向并保存为多字段排序', async () => {
+    const base = createBitableDoc('多字段排序')
+    const fields = base.tables[0]!.fields
+    const statusField = fields.find((field) => field.name === '状态')!
+    const ownerField = fields.find((field) => field.name === '负责人')!
+    const blob = new Blob([serializeBitable(base)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel file={blob} name="多字段排序.ibase" onClose={vi.fn()} onSaved={onSaved} />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('bitable-sort-add'))
+    fireEvent.change(screen.getByTestId('bitable-sort-field'), {
+      target: { value: statusField.id },
+    })
+    fireEvent.change(screen.getByTestId('bitable-sort-direction'), { target: { value: 'desc' } })
+    fireEvent.click(screen.getByTestId('bitable-sort-add'))
+    fireEvent.change(screen.getByTestId('bitable-sort-field-1'), {
+      target: { value: ownerField.id },
+    })
+    fireEvent.change(screen.getByTestId('bitable-sort-direction-1'), {
+      target: { value: 'desc' },
+    })
+    expect(screen.getByTestId('bitable-sort-remove-1')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const view = saved.tables[0]!.views[0]!
+    expect(view.sorts).toEqual([
+      { fieldId: statusField.id, direction: 'desc' },
+      { fieldId: ownerField.id, direction: 'desc' },
+    ])
+    expect(view.sort).toEqual({ fieldId: statusField.id, direction: 'desc' })
+  })
+
+  it('删除主排序条件后次排序自动提升为单排序', async () => {
+    let doc = createBitableDoc('删除排序条件')
+    const tableId = doc.tables[0]!.id
+    const viewId = doc.tables[0]!.views[0]!.id
+    const fields = doc.tables[0]!.fields
+    const statusField = fields.find((field) => field.name === '状态')!
+    const ownerField = fields.find((field) => field.name === '负责人')!
+    doc = updateBitableView(doc, tableId, viewId, {
+      sorts: [
+        { fieldId: statusField.id, direction: 'asc' },
+        { fieldId: ownerField.id, direction: 'desc' },
+      ],
+    })
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel
+        file={blob}
+        name="删除排序条件.ibase"
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bitable-sort-remove'))
+    expect(screen.queryByTestId('bitable-sort-field-1')).toBeNull()
+    expect((screen.getByTestId('bitable-sort-field') as HTMLSelectElement).value).toBe(
+      ownerField.id,
+    )
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const view = saved.tables[0]!.views[0]!
+    expect(view.sort).toEqual({ fieldId: ownerField.id, direction: 'desc' })
+    expect(view.sorts).toBeUndefined()
   })
 })
 

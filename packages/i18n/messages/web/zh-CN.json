@@ -24814,6 +24814,8 @@
       "bitableFilterNone": "不筛选",
       "bitableFilterValue": "筛选值",
       "bitableSortField": "排序字段",
+      "bitableSortAdd": "添加排序条件",
+      "bitableSortRemove": "删除排序条件",
       "bitableSortNone": "不排序",
       "bitableSortDirection": "排序方向",
       "bitableSortAsc": "升序",
