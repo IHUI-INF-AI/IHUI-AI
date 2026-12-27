@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -65,6 +65,18 @@ describe('RN / 小程序快捷按钮单一实现与旧模板清理回归锁(2026
     const mirror = read('apps/miniapp-taro/src/pkg-mirror2/home/index.tsx')
     expect(mirror).toContain('@rn-shells/HomeScreen')
     expect(mirror).not.toContain('QuickActionButton')
+  })
+
+  it('浏览器扩展 popup 动作行使用独立 PopupActionButton 名称，不占用唯一 QuickActionButton', () => {
+    expect(
+      existsSync(resolve(ROOT, 'apps/extension/entrypoints/components/QuickActionButton.tsx')),
+    ).toBe(false)
+    expect(
+      existsSync(resolve(ROOT, 'apps/extension/entrypoints/components/PopupActionButton.tsx')),
+    ).toBe(true)
+    const popup = read('apps/extension/entrypoints/popup/App.tsx')
+    expect(popup).toContain('PopupActionButton')
+    expect(popup).not.toContain('QuickActionButton')
   })
 
   it('其他端不再存在通用五连提示词模板组件 / 数据源', () => {
