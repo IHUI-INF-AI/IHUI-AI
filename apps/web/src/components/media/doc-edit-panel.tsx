@@ -3967,7 +3967,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             return `${prefix}@${peerName} `
                           })
                         }
-                        className="h-auto rounded border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
+                        className="h-auto rounded-md border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
                       >
                         @{peerName}
                       </Button>
@@ -4513,7 +4513,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             </div>
 
             {aiOpen ? (
-              <div className="mb-2 rounded-lg bg-muted/20 p-2.5" data-testid="doc-edit-ai-panel">
+              <div className="mb-2 rounded-xl bg-muted/20 p-2.5" data-testid="doc-edit-ai-panel">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {SELECTION_AI_ACTIONS.map((item) => (
                     <Button
