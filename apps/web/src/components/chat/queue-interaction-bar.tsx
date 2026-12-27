@@ -408,9 +408,10 @@ export function QueueInteractionBar({
                         <span className="inline-flex">
                           <Button
                             variant="bare"
+                            size="icon-3xs"
                             type="button"
                             className={cn(
-                              'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
+                              'shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground',
                               !actionAllowed('undo') && 'opacity-40',
                             )}
                             aria-label={t('sendNowAria')}
@@ -420,7 +421,7 @@ export function QueueInteractionBar({
                             data-item-id={item.id}
                             onClick={() => tryMoveToFront(index)}
                           >
-                            <ArrowUpToLine className="h-3.5 w-3.5" aria-hidden />
+                            <ArrowUpToLine aria-hidden />
                           </Button>
                         </span>
                       </Tooltip>
@@ -429,9 +430,10 @@ export function QueueInteractionBar({
                       <span className="inline-flex">
                         <Button
                           variant="bare"
+                          size="icon-3xs"
                           type="button"
                           className={cn(
-                            'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
+                            'shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground',
                             !actionAllowed('undo') && 'opacity-40',
                           )}
                           aria-label={t('undo')}
@@ -441,7 +443,7 @@ export function QueueInteractionBar({
                           data-item-id={item.id}
                           onClick={() => actionAllowed('undo') && onUndo?.(item.id)}
                         >
-                          <Undo2 className="h-3.5 w-3.5" aria-hidden />
+                          <Undo2 aria-hidden />
                         </Button>
                       </span>
                     </Tooltip>
@@ -449,9 +451,10 @@ export function QueueInteractionBar({
                       <span className="inline-flex">
                         <Button
                           variant="bare"
+                          size="icon-3xs"
                           type="button"
                           className={cn(
-                            'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
+                            'shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground',
                             !actionAllowed('edit') && 'opacity-40',
                           )}
                           aria-label={t('edit')}
@@ -461,7 +464,7 @@ export function QueueInteractionBar({
                           data-item-id={item.id}
                           onClick={() => startEdit(item.id, item.text)}
                         >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden />
+                          <Pencil aria-hidden />
                         </Button>
                       </span>
                     </Tooltip>

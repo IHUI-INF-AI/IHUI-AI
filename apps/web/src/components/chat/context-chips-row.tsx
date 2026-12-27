@@ -244,6 +244,7 @@ export function ContextChipsRow({
                     <>
                       <Button
                         variant="bare"
+                        size="icon-3xs"
                         type="button"
                         data-testid={`input-queue-moveup-${i}`}
                         aria-label={tp('moveUp')}
@@ -252,12 +253,13 @@ export function ContextChipsRow({
                           if (i <= 0) return
                           onQueueReorder(i, i - 1)
                         }}
-                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                        className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
                       >
-                        <ChevronUp className="h-3.5 w-3.5" aria-hidden />
+                        <ChevronUp aria-hidden />
                       </Button>
                       <Button
                         variant="bare"
+                        size="icon-3xs"
                         type="button"
                         data-testid={`input-queue-movedown-${i}`}
                         aria-label={tp('moveDown')}
@@ -266,22 +268,23 @@ export function ContextChipsRow({
                           if (i >= queueItems.length - 1) return
                           onQueueReorder(i, i + 1)
                         }}
-                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                        className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
                       >
-                        <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                        <ChevronDown aria-hidden />
                       </Button>
                     </>
                   ) : null}
                   <Tooltip content={tq('undo')}>
                     <Button
                       variant="bare"
+                      size="icon-3xs"
                       type="button"
                       data-testid={`input-queue-remove-${i}`}
                       aria-label={tq('undo')}
                       onClick={() => onQueueRemove(i)}
-                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                      className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
-                      <Undo2 className="h-3.5 w-3.5" aria-hidden />
+                      <Undo2 aria-hidden />
                     </Button>
                   </Tooltip>
                 </div>

@@ -182,8 +182,8 @@ export function ExamineChatDialog({ open, target, onClose }: ExamineChatDialogPr
                   if (e.key === 'Enter') sendChat()
                 }}
               />
-              <Button aria-label={t('sendMessage')} size="sm" onClick={sendChat} type="button">
-                <Send className="h-4 w-4" />
+              <Button aria-label={t('sendMessage')} size="icon-3xs" onClick={sendChat} type="button">
+                <Send />
               </Button>
             </div>
           </div>

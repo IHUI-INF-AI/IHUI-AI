@@ -129,15 +129,16 @@ export function MasterQuickAsk({
       {value ? (
         <Button
           variant="bare"
+          size="icon-3xs"
           type="button"
           aria-label={t('quickAskClearAria')}
           onClick={() => setValue('')}
           className={cn(
-            'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink',
+            'shrink-0 text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink',
             MASTER_FOCUS_RING,
           )}
         >
-          <X className="h-3.5 w-3.5" aria-hidden />
+          <X aria-hidden />
         </Button>
       ) : null}
       <MasterButton

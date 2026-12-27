@@ -1091,7 +1091,7 @@ function MessageInputImpl(props: MessageInputProps) {
                         data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
                         data-testid="stop-button"
                       >
-                        <Square className="h-3.5 w-3.5" fill="currentColor" />
+                        <Square fill="currentColor" />
                         <LaserHaloRing active />
                       </Button>
                     </Tooltip>
@@ -1115,7 +1115,7 @@ function MessageInputImpl(props: MessageInputProps) {
                           aria-label={sendLabel ?? t('send')}
                           data-testid="send-button"
                         >
-                          <ArrowUp className="h-3.5 w-3.5" />
+                          <ArrowUp />
                         </Button>
                       </span>
                     </Tooltip>

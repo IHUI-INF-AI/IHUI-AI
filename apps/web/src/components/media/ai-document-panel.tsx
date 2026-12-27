@@ -484,7 +484,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             size="icon-3xs"
             type="submit"
             disabled={!question.trim() || loading}
-            className="inline-flex items-center justify-center rounded-md transition-opacity disabled:opacity-40"
+            className="transition-opacity disabled:opacity-40"
             aria-label={t('aiSend')}
             variant="icon-muted"
           >

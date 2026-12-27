@@ -17,6 +17,15 @@ import { buttonVariants, cn } from '@ihui/ui-react'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SOURCE = fs.readFileSync(path.resolve(HERE, '..', 'message-input.tsx'), 'utf8')
 const GLOBALS_CSS = fs.readFileSync(path.resolve(HERE, '../../../../app/globals.css'), 'utf8')
+const WEB_ROOT = path.resolve(HERE, '../../../..')
+
+/** 桌面 Web 其余 AI 对话发送按钮:同一 24×24 档位,禁止退回手写尺寸或 32/40 大按钮 */
+const AI_SEND_SOURCES = [
+  'src/components/master/web-master-composer.tsx',
+  'src/components/media/ai-document-panel.tsx',
+  'app/(main)/admin/agents/examine/ExamineChatDialog.tsx',
+  'app/(main)/admin/demand-audit/DemandAuditApprovalDialog.tsx',
+] as const
 
 /** 与 Button 组件内部一致的真实合并链路:cn(buttonVariants({ variant, size, className })) */
 function merged(className: string): string[] {
@@ -65,8 +74,8 @@ function buttonTagByTestId(testId: string): string {
 
 const ACTION_TIERS = [
   { id: 'workspace-context-attach', size: 'icon-sm', icon: 'h-4 w-4' },
-  { id: 'stop-button', size: 'icon-3xs', icon: 'h-3.5 w-3.5' },
-  { id: 'send-button', size: 'icon-3xs', icon: 'h-3.5 w-3.5' },
+  { id: 'stop-button', size: 'icon-3xs', icon: null },
+  { id: 'send-button', size: 'icon-3xs', icon: null },
 ] as const
 
 describe('AI 对话框主操作按钮几何回归锁', () => {
@@ -106,7 +115,13 @@ describe('AI 对话框主操作按钮几何回归锁', () => {
       .join('\n')
     expect(tag).toContain('variant="bare"')
     expect(tag).toContain(`size="${size}"`)
-    expect(tag).toContain(icon)
+    if (icon) {
+      expect(tag).toContain(icon)
+    } else {
+      // icon-3xs 档位自带 [&_svg]:size-3.5,图标不再手写尺寸,避免与 token 漂移
+      expect(tag).not.toContain('h-3.5 w-3.5')
+      expect(merged('bg-cta text-cta-foreground')).toContain('[&_svg]:size-3.5')
+    }
     expect(tag).not.toContain('ICON_BUTTON_ACTION_BASE_CLASS')
     expect(tag).not.toContain('h-auto')
     expect(tag).not.toContain('justify-start')
@@ -117,6 +132,12 @@ describe('AI 对话框主操作按钮几何回归锁', () => {
   it('停止按钮保留 relative 供激光光带贴边', () => {
     const stop = buttonTagByTestId('stop-button')
     expect(stop).toContain("'relative bg-cta text-cta-foreground hover:bg-cta/90'")
+  })
+
+  it.each(AI_SEND_SOURCES)('%s 的 AI 发送按钮也走 size="icon-3xs" 统一档位', (relative) => {
+    const source = fs.readFileSync(path.resolve(WEB_ROOT, relative), 'utf8')
+    expect(source).toContain('size="icon-3xs"')
+    expect(source).not.toMatch(/size="(?:icon|sm)"[^>]*>\s*<Send\b/)
   })
 
   it('底栏 40px 最小点击区只作用于触屏设备,桌面窄面板发送/停止保持 24×24', () => {
