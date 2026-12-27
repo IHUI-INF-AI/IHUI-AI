@@ -254,6 +254,8 @@ interface OfficialJobSubjectInput {
   stopReason?: string | null
   stopDate?: string | null
   stopNote?: string | null
+  /** 停保类事项必须由用户核对确认实际停保情形后才允许建任务/执行 */
+  confirmed?: boolean
 }
 
 export async function ensureOfficialJob(
@@ -273,6 +275,10 @@ export async function ensureOfficialJob(
     }
   }
   const subjectKind = stopSubjectKind(jobType)
+  // 根治：停保类事项必须先由用户核对实际停保情形并显式确认，任何接口调用都不能跳过确认直接建任务
+  if (subjectKind && subject?.confirmed !== true) {
+    throw jobInputError('停保提交前必须由用户核对确认实际停保原因，确认后才能提交', 'STOP_CONFIRM_REQUIRED')
+  }
   const employeeId = subjectKind === 'employee' ? (subject?.employeeId ?? null) : null
   const profileId = subjectKind === 'profile' ? (subject?.profileId ?? null) : null
   let employee: typeof socialInsuranceEmployee.$inferSelect | null = null
@@ -1073,7 +1079,11 @@ async function applyStopResultToLedger(job: {
     .where(eq(socialInsuranceEmployee.id, job.employeeId))
 }
 
-export async function runOfficialJob(jobId: string, operatorId: string | null) {
+export async function runOfficialJob(
+  jobId: string,
+  operatorId: string | null,
+  options: { confirmed?: boolean } = {},
+) {
   const rows = await db
     .select()
     .from(socialInsuranceOfficialJob)
@@ -1081,6 +1091,11 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
     .limit(1)
   if (rows.length === 0) throw new Error('代办任务不存在')
   let job: OfficialJobRow = rows[0] as unknown as OfficialJobRow
+  // 根治：即便是历史遗留的待执行/失败停保任务，没有用户显式确认也不允许执行
+  const gateStopKind = stopSubjectKind(job.jobType)
+  if (gateStopKind && options.confirmed !== true) {
+    throw jobInputError('停保任务执行前必须由用户核对确认实际停保原因，确认后才能提交', 'STOP_CONFIRM_REQUIRED')
+  }
   let profileAtRun: typeof socialInsuranceProfile.$inferSelect | null = null
   if (job.profileId) {
     const [profileRow] = await db
@@ -1621,8 +1636,12 @@ export async function runOfficialStopBatch(
     employeeId?: string | null
     stopDate?: string | null
     items?: OfficialStopBatchItemInput[]
+    confirmed?: boolean
   },
 ) {
+  if (input.confirmed !== true) {
+    throw jobInputError('一键停保提交前必须由用户核对确认实际停保原因', 'STOP_CONFIRM_REQUIRED')
+  }
   const results: OfficialStopBatchResultItem[] = []
   let subjectName: string | null = null
   let targetTypes: string[] = []
@@ -1641,8 +1660,9 @@ export async function runOfficialStopBatch(
         ...subject,
         stopReason,
         stopNote,
+        confirmed: true,
       })
-      const res = await runOfficialJob(created.id, operatorId)
+      const res = await runOfficialJob(created.id, operatorId, { confirmed: true })
       results.push({
         jobId: created.id,
         jobType,

@@ -7,8 +7,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
-import { AlertTriangle, Download, RefreshCw, ShieldCheck } from 'lucide-react'
-import { ExternalLink } from '@/components/icons/lucide-safe'
+import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
@@ -38,6 +37,7 @@ import {
 import { useOfficialScript } from './official-script'
 import { OfficialScriptSection } from './official-script-section'
 import { MedicalAccountLogin } from './medical-account-login'
+import { StopConfirmDialog, type StopConfirmRow } from './stop-confirm-dialog'
 
 const OFFICIAL = '/api/social-insurance/unit/official'
 
@@ -189,6 +189,11 @@ export function PersonalOfficialPanel({
   const [stopDate, setStopDate] = React.useState(todayLocal)
   const [reasons, setReasons] = React.useState<Record<string, string>>({})
   const [notes, setNotes] = React.useState<Record<string, string>>({})
+  const [pendingConfirm, setPendingConfirm] = React.useState<{
+    rows: StopConfirmRow[]
+    warning: string
+    run: () => void
+  } | null>(null)
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -212,13 +217,6 @@ export function PersonalOfficialPanel({
       setJobs(jobRes.jobs)
       setSession(sessionRes)
       setMeta(metaRes.items)
-      setReasons((prev) => {
-        const next = { ...prev }
-        for (const item of metaRes.items) {
-          if (!next[item.jobType]) next[item.jobType] = item.defaultReason || item.options[0] || ''
-        }
-        return next
-      })
       setNotes((prev) => {
         const next = { ...prev }
         for (const item of metaRes.items) {
@@ -393,7 +391,7 @@ export function PersonalOfficialPanel({
     if (!profile) throw new Error(t('saveProfileFirst'))
     if (!period) throw new Error(t('choosePeriod'))
     const itemMeta = metaByType[jobType]
-    const reason = reasons[jobType] ?? itemMeta?.defaultReason ?? ''
+    const reason = reasons[jobType] ?? ''
     if (itemMeta?.reasonRequired && !reason.trim()) {
       throw new Error(t('chooseReason', { label: itemMeta.label }))
     }
@@ -406,6 +404,7 @@ export function PersonalOfficialPanel({
         stopReason: reason.trim() || undefined,
         stopNote: notes[jobType]?.trim() || undefined,
         stopDate,
+        confirmed: true,
       }),
     })
     // 建任务时系统会自动生成一份申请材料；用户自选的材料只要还没挂载过就照常上传
@@ -423,7 +422,10 @@ export function PersonalOfficialPanel({
     }
   }
 
-  const createAndRunStop = async (jobType: string, options: { autoResumed?: boolean } = {}) => {
+  const createAndRunStop = async (
+    jobType: string,
+    options: { autoResumed?: boolean; confirmed?: boolean } = {},
+  ) => {
     if (busyKey) return
     if (!profile) {
       toast.error(t('saveProfileFirst'))
@@ -442,10 +444,30 @@ export function PersonalOfficialPanel({
       toast.error(t('itemNotFound'))
       return
     }
+    const itemMeta = metaByType[jobType]
+    const reasonValue = (reasons[jobType] ?? '').trim()
+    if (itemMeta?.reasonRequired && !reasonValue) {
+      toast.error(t('chooseReason', { label: itemMeta.label }))
+      return
+    }
     const channel = item.channel
+    if (!options.confirmed) {
+      setPendingConfirm({
+        rows: [
+          { label: '参保人', value: profile.insuredName },
+          { label: '办理事项', value: item.label },
+          { label: '停保日期', value: stopDate },
+          { label: '停保原因', value: reasonValue || '按官方默认原因' },
+          { label: '备注', value: notes[jobType]?.trim() || '—' },
+        ],
+        warning: '停保原因会正式提交到官方系统并影响后续参保与待遇，请确认与真实情况一致后再提交。',
+        run: () => void createAndRunStop(jobType, { confirmed: true }),
+      })
+      return
+    }
     if (!options.autoResumed) {
       const ready = await ensurePortalLogin([channel], () =>
-        createAndRunStop(jobType, { autoResumed: true }),
+        createAndRunStop(jobType, { autoResumed: true, confirmed: true }),
       )
       if (!ready) return
     }
@@ -458,7 +480,10 @@ export function PersonalOfficialPanel({
         setFileInputKey((key) => key + 1)
       }
       await ensureCalibrated(jobType, item.label ?? t('stopDefault'), job.id)
-      const result = await api<RunResult>(`${OFFICIAL}/jobs/${job.id}/run`, { method: 'POST' })
+      const result = await api<RunResult>(`${OFFICIAL}/jobs/${job.id}/run`, {
+        method: 'POST',
+        body: JSON.stringify({ confirmed: true }),
+      })
       toast.success(
         t('itemDone', { label: item.label ?? t('stopDefault'), official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
       )
@@ -467,7 +492,7 @@ export function PersonalOfficialPanel({
     } catch (err) {
       if (!options.autoResumed && isPreCommitLoginFailure(err)) {
         const queued = await queueLoginResume([channel], () =>
-          createAndRunStop(jobType, { autoResumed: true }),
+          createAndRunStop(jobType, { autoResumed: true, confirmed: true }),
         )
         if (queued) {
           await load()
@@ -483,7 +508,7 @@ export function PersonalOfficialPanel({
     }
   }
 
-  const runAllStops = async (options: { autoResumed?: boolean } = {}) => {
+  const runAllStops = async (options: { autoResumed?: boolean; confirmed?: boolean } = {}) => {
     if (busyKey || !profile) return
     if (!profile.insuredIdCard?.trim()) {
       toast.error(t('missingIdCard'))
@@ -497,7 +522,6 @@ export function PersonalOfficialPanel({
       toast.error(t('noActive'))
       return
     }
-    const fileList = [...materials]
     for (const item of activeStopItems) {
       const itemMeta = metaByType[item.jobType]
       if (itemMeta?.reasonRequired && !(reasons[item.jobType] ?? '').trim()) {
@@ -505,16 +529,32 @@ export function PersonalOfficialPanel({
         return
       }
     }
+    if (!options.confirmed) {
+      setPendingConfirm({
+        rows: [
+          { label: '参保人', value: profile.insuredName },
+          { label: '停保日期', value: stopDate },
+          ...activeStopItems.map((item) => ({
+            label: item.label,
+            value: `${(reasons[item.jobType] ?? '').trim() || '按官方默认原因'}${notes[item.jobType]?.trim() ? `（备注：${notes[item.jobType]?.trim()}）` : ''}`,
+          })),
+        ],
+        warning: '一键停保会按以上原因依次向官方提交全部在缴险种；请逐项核对实际停保原因与停保日期后再确认。',
+        run: () => void runAllStops({ confirmed: true }),
+      })
+      return
+    }
+    const fileList = [...materials]
     const channels = neededPortalChannels(activeStopItems.map((item) => item.channel))
     if (!options.autoResumed && channels.length > 0) {
-      const ready = await ensurePortalLogin(channels, () => runAllStops({ autoResumed: true }))
+      const ready = await ensurePortalLogin(channels, () =>
+        runAllStops({ autoResumed: true, confirmed: true }),
+      )
       if (!ready) return
     }
     const items = activeStopItems.map((item) => ({
       jobType: item.jobType,
-      stopReason:
-        (reasons[item.jobType] ?? metaByType[item.jobType]?.defaultReason ?? '').trim() ||
-        undefined,
+      stopReason: (reasons[item.jobType] ?? '').trim() || undefined,
       stopNote: notes[item.jobType]?.trim() || undefined,
     }))
     setBusyKey(`all:${profile.id}`)
@@ -548,6 +588,7 @@ export function PersonalOfficialPanel({
           profileId: profile.id,
           stopDate,
           items,
+          confirmed: true,
         }),
       })
       const lines = res.results
@@ -565,7 +606,7 @@ export function PersonalOfficialPanel({
           (entry) => entry.status === 'session_missing' || isPreCommitLoginFailure(entry.message),
         )
       ) {
-        const queued = await queueLoginResume(channels, () => runAllStops({ autoResumed: true }))
+        const queued = await queueLoginResume(channels, () => runAllStops({ autoResumed: true, confirmed: true }))
         if (queued) {
           await load()
           await onChanged?.()
@@ -578,7 +619,7 @@ export function PersonalOfficialPanel({
       await onChanged?.()
     } catch (err) {
       if (!options.autoResumed && channels.length > 0 && isPreCommitLoginFailure(err)) {
-        const queued = await queueLoginResume(channels, () => runAllStops({ autoResumed: true }))
+        const queued = await queueLoginResume(channels, () => runAllStops({ autoResumed: true, confirmed: true }))
         if (queued) {
           await load()
           await onChanged?.()
@@ -595,12 +636,28 @@ export function PersonalOfficialPanel({
 
   const runExisting = async (
     job: JobRow,
-    options: { autoResumed?: boolean; materialsReady?: boolean } = {},
+    options: { autoResumed?: boolean; materialsReady?: boolean; confirmed?: boolean } = {},
   ) => {
     if (busyKey) return
+    if (!options.confirmed) {
+      setPendingConfirm({
+        rows: [
+          { label: '参保人', value: job.subjectName ?? profile?.insuredName ?? '—' },
+          { label: '办理事项', value: job.jobLabel },
+          { label: '停保原因', value: (job.stopReason ?? '').trim() || '按官方默认原因' },
+          { label: '停保日期', value: job.stopDate ?? stopDate },
+          { label: '备注', value: (job.stopNote ?? '').trim() || '—' },
+        ],
+        warning: '该停保任务尚未执行，请核对官方停保原因与停保日期，确认后才会提交到官方系统。',
+        run: () => void runExisting(job, { confirmed: true }),
+      })
+      return
+    }
     const channels = neededPortalChannels([job.channel])
     if (!options.autoResumed && channels.length > 0) {
-      const ready = await ensurePortalLogin(channels, () => runExisting(job, { autoResumed: true }))
+      const ready = await ensurePortalLogin(channels, () =>
+        runExisting(job, { autoResumed: true, confirmed: true }),
+      )
       if (!ready) return
     }
     setBusyKey(job.id)
@@ -615,7 +672,10 @@ export function PersonalOfficialPanel({
         setFileInputKey((key) => key + 1)
       }
       await ensureCalibrated(job.jobType, job.jobLabel, job.id)
-      const result = await api<RunResult>(`${OFFICIAL}/jobs/${job.id}/run`, { method: 'POST' })
+      const result = await api<RunResult>(`${OFFICIAL}/jobs/${job.id}/run`, {
+        method: 'POST',
+        body: JSON.stringify({ confirmed: true }),
+      })
       toast.success(
         t('jobDone', { label: job.jobLabel, official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
       )
@@ -626,6 +686,7 @@ export function PersonalOfficialPanel({
         const queued = await queueLoginResume(channels, () =>
           runExisting(job, {
             autoResumed: true,
+            confirmed: true,
             materialsReady: options.materialsReady || uploadedHere,
           }),
         )
@@ -885,7 +946,7 @@ export function PersonalOfficialPanel({
               const active = currentStatus === 'active'
               const itemMeta = metaByType[item.jobType]
               const reasonOptions = itemMeta?.options ?? []
-              const reasonValue = reasons[item.jobType] ?? itemMeta?.defaultReason ?? ''
+              const reasonValue = reasons[item.jobType] ?? ''
               const jobForItem = jobs.find((job) => job.jobType === item.jobType)
               const attached = jobForItem?.materials ?? []
               const busyThis =
@@ -941,6 +1002,7 @@ export function PersonalOfficialPanel({
                               })
                             }}
                           >
+                            <option value="">请选择停保原因</option>
                             {reasonOptions.map((reason) => (
                               <option key={reason} value={reason}>
                                 {reason}
@@ -1067,6 +1129,17 @@ export function PersonalOfficialPanel({
           </div>
         ) : null}
       </div>
+      <StopConfirmDialog
+        open={pendingConfirm !== null}
+        rows={pendingConfirm?.rows ?? []}
+        warning={pendingConfirm?.warning ?? ''}
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={() => {
+          const target = pendingConfirm
+          setPendingConfirm(null)
+          target?.run()
+        }}
+      />
     </Card>
   )
 }

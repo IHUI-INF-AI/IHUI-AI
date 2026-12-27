@@ -11,6 +11,7 @@ const read = (...parts: string[]) => readFileSync(join(ROOT, ...parts), 'utf8')
 const UNIT_PANEL = read('src/components/social-insurance/unit-official-panel.tsx')
 const PERSONAL_PANEL = read('src/components/social-insurance/personal-official-panel.tsx')
 const SCRIPT_HOOK = read('src/components/social-insurance/official-script.ts')
+const STOP_CONFIRM_DIALOG = read('src/components/social-insurance/stop-confirm-dialog.tsx')
 const LOCALES = ['zh-CN', 'en', 'zh-TW', 'ja', 'ko']
 const NEW_KEYS = [
   'unitPortalHrssLabel',
@@ -74,12 +75,19 @@ describe('单位官方代办补齐：打开网厅 / 登录轮询 / 登录后自�
     expect(UNIT_PANEL).toContain('单位辞退或单位提出解除劳动合同')
     expect(UNIT_PANEL).toContain('stopNote')
     expect(UNIT_PANEL).toContain('系统不会默认按“个人原因”提交')
-    // 提交前必须弹出核对确认框并勾选确认，不能点按钮直接提交
-    expect(UNIT_PANEL).toContain('请确认停保信息')
-    expect(UNIT_PANEL).toContain('将提交的官方原因')
-    expect(UNIT_PANEL).toContain('我已核对：以上实际离职情形属实')
-    expect(UNIT_PANEL).toContain('确认并提交')
+    // 提交前必须弹出核对确认框并勾选确认，不能点按钮直接提交；单位/个人/历史待执行任务共用同一确认弹窗
+    expect(STOP_CONFIRM_DIALOG).toContain('请确认停保信息')
+    expect(STOP_CONFIRM_DIALOG).toContain('我已核对：以上实际停保情形属实')
+    expect(STOP_CONFIRM_DIALOG).toContain('确认并提交')
+    expect(STOP_CONFIRM_DIALOG).toContain('disabled={!acknowledged}')
+    expect(UNIT_PANEL).toContain('StopConfirmDialog')
+    expect(PERSONAL_PANEL).toContain('StopConfirmDialog')
     expect(UNIT_PANEL).toContain('confirmed: true')
+    expect(PERSONAL_PANEL).toContain('confirmed: true')
+    expect(UNIT_PANEL).toContain('pendingRunJob')
+    expect(PERSONAL_PANEL).toContain('pendingConfirm')
+    expect(PERSONAL_PANEL).not.toContain('item.defaultReason || item.options[0]')
+    expect(PERSONAL_PANEL).toContain('请选择停保原因')
   })
 
   it('用户自选材料不再被自动生成的材料挡住：两个面板共用 pendingOfficialMaterials 判断', () => {
