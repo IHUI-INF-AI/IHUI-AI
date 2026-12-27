@@ -2726,20 +2726,22 @@ pub(crate) async fn set_file_input_files(
     Err("内置浏览器文件上传仅支持 Windows".to_string())
 }
 
+/// 截图尺寸上限（顶层整页与框架分块拼接共用同一套上限，避免两份阈值漂移）。
+pub(crate) const CAPTURE_MAX_W: f64 = 4000.0;
+pub(crate) const CAPTURE_MAX_H: f64 = 16000.0;
+
 /// CDP 整页/元素截图，返回 PNG 的 base64 与尺寸。
 pub(crate) async fn capture_cdp_region(
     wv: &tauri::webview::Webview,
     clip: Option<(f64, f64, f64, f64)>,
 ) -> Result<Value, String> {
-    const MAX_W: f64 = 4000.0;
-    const MAX_H: f64 = 16000.0;
     let (x, y, width, height, truncated) = if let Some((x, y, w, h)) = clip {
         if !(x.is_finite() && y.is_finite() && w.is_finite() && h.is_finite()) || w < 1.0 || h < 1.0 {
             return Err("截图区域尺寸无效".to_string());
         }
-        let cw = w.ceil().clamp(1.0, MAX_W);
-        let ch = h.ceil().clamp(1.0, MAX_H);
-        (x.max(0.0), y.max(0.0), cw, ch, w > MAX_W || h > MAX_H)
+        let cw = w.ceil().clamp(1.0, CAPTURE_MAX_W);
+        let ch = h.ceil().clamp(1.0, CAPTURE_MAX_H);
+        (x.max(0.0), y.max(0.0), cw, ch, w > CAPTURE_MAX_W || h > CAPTURE_MAX_H)
     } else {
         let metrics = call_cdp_on(wv, "Page.getLayoutMetrics", json!({}), Duration::from_millis(8000)).await?;
         let size = metrics
@@ -2751,9 +2753,9 @@ pub(crate) async fn capture_cdp_region(
         if !(rw.is_finite() && rh.is_finite()) || rw < 1.0 || rh < 1.0 {
             return Err("页面尺寸无效，无法整页截图".to_string());
         }
-        let cw = rw.ceil().clamp(1.0, MAX_W);
-        let ch = rh.ceil().clamp(1.0, MAX_H);
-        (0.0, 0.0, cw, ch, rw > MAX_W || rh > MAX_H)
+        let cw = rw.ceil().clamp(1.0, CAPTURE_MAX_W);
+        let ch = rh.ceil().clamp(1.0, CAPTURE_MAX_H);
+        (0.0, 0.0, cw, ch, rw > CAPTURE_MAX_W || rh > CAPTURE_MAX_H)
     };
     let shot = call_cdp_on(
         wv,
@@ -2781,6 +2783,231 @@ pub(crate) async fn capture_cdp_region(
         "truncated": truncated,
         "source": "cdp",
     }))
+}
+
+/// 跨域 iframe 整页截图：WebView2 顶层 `Page.captureScreenshot` 只能抓到 iframe 当前可见盒，
+/// 而 OOPIF 在 `Target.getTargets` 里并不作为独立目标暴露（2026-12-27 真机实测）。
+/// 因此按框架自身视口逐块滚动、顶层 CDP 抓 composited 画面再在 Rust 侧拼接。
+/// 捕获期间临时隐藏框架滚动条并固定 `scroll-behavior:auto`，结束后恢复原滚动位置。
+const FRAME_FULLPAGE_BEGIN_JS: &str = r#"(function(){try{
+  var de=document.documentElement, body=document.body;
+  var st=document.getElementById('__ihui_fp_style');
+  if(!st){ st=document.createElement('style'); st.id='__ihui_fp_style';
+    st.textContent='html::-webkit-scrollbar{display:none!important}html{scrollbar-width:none!important}html,body{scroll-behavior:auto!important}';
+    (document.head||de).appendChild(st);
+  }
+  if(window.__ihuiFpPrevScrollBehavior===undefined){ window.__ihuiFpPrevScrollBehavior=de.style.scrollBehavior||''; }
+  de.style.scrollBehavior='auto';
+  var sx=Number(window.scrollX)||0, sy=Number(window.scrollY)||0;
+  var vw=Number(window.innerWidth)||0, vh=Number(window.innerHeight)||0;
+  var sw=Math.max(vw, Number(de.scrollWidth)||0, body?Number(body.scrollWidth)||0:0);
+  var sh=Math.max(vh, Number(de.scrollHeight)||0, body?Number(body.scrollHeight)||0:0);
+  return {ok:true,vw:vw,vh:vh,sw:sw,sh:sh,sx:sx,sy:sy};
+}catch(e){return {ok:false,error:String((e&&e.message)||e)};}})()"#;
+
+fn frame_fullpage_restore_script(sx: f64, sy: f64) -> String {
+    format!(
+        "(function(){{try{{var de=document.documentElement;var st=document.getElementById('__ihui_fp_style');if(st&&st.parentNode)st.parentNode.removeChild(st);if(window.__ihuiFpPrevScrollBehavior!==undefined){{de.style.scrollBehavior=window.__ihuiFpPrevScrollBehavior;try{{delete window.__ihuiFpPrevScrollBehavior;}}catch(_){{}}}}window.scrollTo({sx},{sy});return {{ok:true}};}}catch(e){{return {{ok:false,error:String((e&&e.message)||e)}};}}}})()"
+    )
+}
+
+fn frame_fullpage_scroll_script(x: f64, y: f64) -> String {
+    format!(
+        "(function(){{try{{window.scrollTo({x},{y});return {{ok:true,sx:Number(window.scrollX)||0,sy:Number(window.scrollY)||0}};}}catch(e){{return {{ok:false,error:String((e&&e.message)||e)}};}}}})()"
+    )
+}
+
+pub(crate) async fn capture_frame_fullpage(
+    wv: &tauri::webview::Webview,
+    frame_id: &str,
+    frame_url: &str,
+    offset: (f64, f64),
+) -> Result<Value, String> {
+    use base64::Engine;
+    use image::{DynamicImage, GenericImageView, ImageOutputFormat, RgbaImage};
+
+    let begin = call_frame_exec_on(
+        wv,
+        frame_id,
+        FRAME_FULLPAGE_BEGIN_JS.to_string(),
+        Duration::from_millis(5000),
+    )
+    .await
+    .map_err(|e| format!("读取框架整页尺寸失败: {e}"))?;
+    if begin.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Err(format!(
+            "读取框架整页尺寸失败: {}",
+            begin.get("error").cloned().unwrap_or(json!("未知错误"))
+        ));
+    }
+    let orig_sx = begin.get("sx").and_then(Value::as_f64).unwrap_or(0.0);
+    let orig_sy = begin.get("sy").and_then(Value::as_f64).unwrap_or(0.0);
+    let vw = begin.get("vw").and_then(Value::as_f64).unwrap_or(0.0);
+    let vh = begin.get("vh").and_then(Value::as_f64).unwrap_or(0.0);
+    let sw = begin.get("sw").and_then(Value::as_f64).unwrap_or(0.0);
+    let sh = begin.get("sh").and_then(Value::as_f64).unwrap_or(0.0);
+    let restore = frame_fullpage_restore_script(orig_sx, orig_sy);
+    let outcome: Result<Value, String> = async {
+        if !(vw.is_finite() && vh.is_finite() && vw >= 1.0 && vh >= 1.0) {
+            return Err("目标框架视口尺寸无效，无法整页截图".to_string());
+        }
+        if !(sw.is_finite() && sh.is_finite() && sw >= 1.0 && sh >= 1.0) {
+            return Err("目标框架内容尺寸无效，无法整页截图".to_string());
+        }
+        let out_w = sw.ceil().clamp(1.0, CAPTURE_MAX_W);
+        let out_h = sh.ceil().clamp(1.0, CAPTURE_MAX_H);
+        let truncated = sw > CAPTURE_MAX_W || sh > CAPTURE_MAX_H;
+        let view_w = vw.ceil().max(1.0);
+        let view_h = vh.ceil().max(1.0);
+        let cols = ((out_w / vw).ceil() as usize).max(1);
+        let rows = ((out_h / vh).ceil() as usize).max(1);
+        if cols.saturating_mul(rows) > 256 {
+            return Err(format!(
+                "目标框架视口过小（{vw:.0}×{vh:.0}），整页需要 {} 个分块，超出 256 上限",
+                cols.saturating_mul(rows)
+            ));
+        }
+        let top_info =
+            call_tool_on(wv, "pageInfo", vec![], Duration::from_millis(5000))
+                .await
+                .unwrap_or(Value::Null);
+        let top_sx = top_info.get("scrollX").and_then(Value::as_f64).unwrap_or(0.0);
+        let top_sy = top_info.get("scrollY").and_then(Value::as_f64).unwrap_or(0.0);
+        let base_x = offset.0 + top_sx;
+        let base_y = offset.1 + top_sy;
+        let max_sx = (sw - vw).max(0.0);
+        let max_sy = (sh - vh).max(0.0);
+
+        let mut canvas: Option<RgbaImage> = None;
+        let mut scale_x = 1.0f64;
+        let mut scale_y = 1.0f64;
+        let mut tile_count = 0usize;
+        for row in 0..rows {
+            for col in 0..cols {
+                let x0 = col as f64 * vw;
+                let y0 = row as f64 * vh;
+                let actual_x = x0.min(max_sx);
+                let actual_y = y0.min(max_sy);
+                let scroll_script = frame_fullpage_scroll_script(actual_x, actual_y);
+                let scrolled = call_frame_exec_on(
+                    wv,
+                    frame_id,
+                    scroll_script,
+                    Duration::from_millis(4000),
+                )
+                .await?;
+                if scrolled.get("ok").and_then(Value::as_bool) != Some(true) {
+                    return Err(format!(
+                        "滚动框架到 ({actual_x:.0},{actual_y:.0}) 失败: {}",
+                        scrolled.get("error").cloned().unwrap_or(json!("未知错误"))
+                    ));
+                }
+                // 给 compositor 一帧时间把新滚动位置合成到顶层画面。
+                tokio::time::sleep(Duration::from_millis(110)).await;
+                let shot =
+                    capture_cdp_region(wv, Some((base_x, base_y, view_w, view_h))).await?;
+                let b64 = shot
+                    .get("screenshot")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.trim().is_empty())
+                    .ok_or_else(|| "框架分块截图返回为空".to_string())?;
+                let bytes = base64::engine::general_purpose::STANDARD
+                    .decode(b64)
+                    .map_err(|e| format!("框架分块截图解码失败: {e}"))?;
+                let tile_dyn = image::load_from_memory(&bytes)
+                    .map_err(|e| format!("框架分块 PNG 解析失败: {e}"))?;
+                let (img_w, img_h) = tile_dyn.dimensions();
+                if img_w == 0 || img_h == 0 {
+                    return Err("框架分块截图为空图".to_string());
+                }
+                if canvas.is_none() {
+                    scale_x = img_w as f64 / view_w;
+                    scale_y = img_h as f64 / view_h;
+                    let canvas_w = (out_w * scale_x).round().max(1.0) as u32;
+                    let canvas_h = (out_h * scale_y).round().max(1.0) as u32;
+                    canvas = Some(RgbaImage::new(canvas_w, canvas_h));
+                }
+                let Some(ref mut cv) = canvas else { continue };
+                let (canvas_w, canvas_h) = cv.dimensions();
+                // 目标像素边界统一按画布边界对齐，保证最后一行/列不漏透明像素；
+                // 源像素起点向下取整并向画布内裁切，差 1px 时最近邻补齐。
+                let dst_px = |v: f64, s: f64, max: u32| -> u32 {
+                    ((v * s).round().max(0.0) as i64).clamp(0, max as i64) as u32
+                };
+                let tile_w = (out_w - x0).min(vw);
+                let tile_h = (out_h - y0).min(vh);
+                let dst_x0 = dst_px(x0, scale_x, canvas_w).min(canvas_w - 1);
+                let dst_y0 = dst_px(y0, scale_y, canvas_h).min(canvas_h - 1);
+                let dst_x1 = if col + 1 == cols {
+                    canvas_w
+                } else {
+                    dst_px(x0 + tile_w, scale_x, canvas_w)
+                };
+                let dst_y1 = if row + 1 == rows {
+                    canvas_h
+                } else {
+                    dst_px(y0 + tile_h, scale_y, canvas_h)
+                };
+                let dst_w = dst_x1.saturating_sub(dst_x0).max(1);
+                let dst_h = dst_y1.saturating_sub(dst_y0).max(1);
+                let src_x = (((x0 - actual_x).max(0.0) * scale_x).floor() as i64)
+                    .clamp(0, img_w.saturating_sub(1) as i64) as u32;
+                let src_y = (((y0 - actual_y).max(0.0) * scale_y).floor() as i64)
+                    .clamp(0, img_h.saturating_sub(1) as i64) as u32;
+                let src_w = dst_w.min(img_w - src_x).max(1);
+                let src_h = dst_h.min(img_h - src_y).max(1);
+                let cropped = tile_dyn.crop_imm(src_x, src_y, src_w, src_h).to_rgba8();
+                let fitted = if src_w == dst_w && src_h == dst_h {
+                    cropped
+                } else {
+                    RgbaImage::from_fn(dst_w, dst_h, |px, py| {
+                        let sx = (px * src_w / dst_w).min(src_w - 1);
+                        let sy = (py * src_h / dst_h).min(src_h - 1);
+                        *cropped.get_pixel(sx, sy)
+                    })
+                };
+                image::imageops::replace(cv, &fitted, dst_x0 as i64, dst_y0 as i64);
+                tile_count += 1;
+            }
+        }
+        let Some(canvas) = canvas else {
+            return Err("未生成任何框架截图分块".to_string());
+        };
+        let (pixel_w, pixel_h) = canvas.dimensions();
+        let mut buf: Vec<u8> = Vec::new();
+        {
+            let mut cursor = std::io::Cursor::new(&mut buf);
+            DynamicImage::ImageRgba8(canvas)
+                .write_to(&mut cursor, ImageOutputFormat::Png)
+                .map_err(|e| format!("框架整页拼接 PNG 编码失败: {e}"))?;
+        }
+        let data = base64::engine::general_purpose::STANDARD.encode(&buf);
+        Ok(json!({
+            "ok": true,
+            "screenshot": data,
+            "format": "png",
+            "width": out_w.round() as u32,
+            "height": out_h.round() as u32,
+            "pixelWidth": pixel_w,
+            "pixelHeight": pixel_h,
+            "truncated": truncated,
+            "source": "cdp-frame-tiles",
+            "frameId": frame_id,
+            "frameUrl": sanitize_frame_url(frame_url),
+            "frameOffset": { "x": offset.0, "y": offset.1 },
+            "frameContent": {
+                "width": sw.round() as u32,
+                "height": sh.round() as u32,
+                "viewportWidth": vw.round() as u32,
+                "viewportHeight": vh.round() as u32
+            },
+            "tiles": { "columns": cols, "rows": rows, "count": tile_count }
+        }))
+    }
+    .await;
+    let _restore_result =
+        call_frame_exec_on(wv, frame_id, restore, Duration::from_millis(4000)).await;
+    outcome
 }
 
 pub(crate) fn parse_screenshot_clip(rect: &Value, scroll: Option<(f64, f64)>) -> Option<(f64, f64, f64, f64)> {
