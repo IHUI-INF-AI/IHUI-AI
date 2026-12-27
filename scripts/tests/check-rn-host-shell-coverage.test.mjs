@@ -155,4 +155,37 @@ test('登记缺 evidence:needsManual 有 owner/expires 但无 evidence ⇒ 判�
   assert.ok(hit.issues.includes('缺 evidence'))
   assert.equal(r.needsManual[0].evidence, null)
 })
+
+test('子路径值导入也算直接 import:RN 壳从 @ihui/rn-app/features/... 取共享屏 ⇒ 覆盖达标', () => {
+  const shared = [
+    {
+      name: 'AccountCancelScreen',
+      spec: 'packages/app/src/features/account-cancel/AccountCancelScreen.tsx',
+      domain: 'account-cancel',
+    },
+  ]
+  const rnShells = [
+    shell(
+      'apps/mobile-rn/src/screens/AccountCancelScreen.tsx',
+      'AccountCancelScreen',
+      "import { AccountCancelScreen as SharedAccountCancelScreen } from '@ihui/rn-app/features/account-cancel/AccountCancelScreen'\nexport const AccountCancelScreen = () => <SharedAccountCancelScreen />\n",
+    ),
+  ]
+  const r = judgeCoverage({
+    shared,
+    rnShells,
+    manualEntries: [],
+    classify: needsManual,
+    today: '2026-12-27',
+  })
+  assert.equal(r.total, 1)
+  assert.equal(r.covered, 1)
+  assert.deepEqual(r.failures, [])
+  assert.equal(r.needsManual.length, 0)
+  // 类型子路径导入仍然不算值导入
+  const typeOnly = rnAppValueImports(
+    "import type { AccountCancelScreen } from '@ihui/rn-app/features/account-cancel/AccountCancelScreen'",
+  )
+  assert.equal(directlyImports({ ...typeOnly, namespacesText: '' }, 'AccountCancelScreen'), false)
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

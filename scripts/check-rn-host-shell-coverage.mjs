@@ -68,8 +68,11 @@ function rnAppValueImports(text) {
   const names = new Set()
   const namespaces = []
   if (typeof text !== 'string') return { names, namespaces }
-  // 具名值导入:import { A, B as C } from '@ihui/rn-app'(允许跨行)
-  for (const m of text.matchAll(/import\s+(?!type\s)\{([^}]*)\}\s+from\s+['"]@ihui\/rn-app['"]/g)) {
+  // 具名值导入:import { A, B as C } from '@ihui/rn-app' 或再导出子路径
+  // '@ihui/rn-app/features/.../XxxScreen'(允许跨行);子路径同样是同一共享包的值导入。
+  for (const m of text.matchAll(
+    /import\s+(?!type\s)\{([^}]*)\}\s+from\s+['"]@ihui\/rn-app(?:\/[^'"]+)?['"]/g,
+  )) {
     for (const part of m[1].split(',')) {
       const s = part.trim().replace(/^type\s+/, '')
       if (!s) continue
@@ -77,8 +80,10 @@ function rnAppValueImports(text) {
       if (local) names.add(local)
     }
   }
-  // 命名空间导入:import * as Shared from '@ihui/rn-app' ⇒ 正文里 Shared.XxxScreen
-  for (const m of text.matchAll(/import\s+\*\s+as\s+(\w+)\s+from\s+['"]@ihui\/rn-app['"]/g)) {
+  // 命名空间导入:import * as Shared from '@ihui/rn-app' 或子路径 ⇒ 正文里 Shared.XxxScreen
+  for (const m of text.matchAll(
+    /import\s+\*\s+as\s+(\w+)\s+from\s+['"]@ihui\/rn-app(?:\/[^'"]+)?['"]/g,
+  )) {
     namespaces.push(m[1])
   }
   return { names, namespaces }
