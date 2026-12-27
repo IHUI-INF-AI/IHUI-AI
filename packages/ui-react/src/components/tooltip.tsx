@@ -277,7 +277,9 @@ function TooltipWithContent({
       >
         {React.cloneElement(children, {
           suppressHydrationWarning: true,
-          'data-unified-tooltip': 'true',
+          // 空内容时不占用统一提示标记，保留修复前行为：纯图标控件仍可由全局自动提示层兜底；
+          // 只切属性不换结构，按钮 DOM 节点在抑制/恢复期始终是同一颗。
+          ...(hasContent ? { 'data-unified-tooltip': 'true' } : {}),
         } as React.HTMLAttributes<HTMLElement>)}
       </TooltipPrimitive.Trigger>
       {hasContent ? (

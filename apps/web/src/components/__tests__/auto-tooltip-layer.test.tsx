@@ -119,6 +119,27 @@ describe('AutoTooltipLayer 全局自动提示', () => {
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
+  it('统一 Tooltip 内容为空时不占用提示标记，自动提示层仍可兜底', () => {
+    render(
+      <div>
+        <Tooltip content="">
+          <button type="button" aria-label="展开">
+            <svg aria-hidden="true" />
+          </button>
+        </Tooltip>
+        <AutoTooltipLayer />
+      </div>,
+    )
+    const button = screen.getByRole('button', { name: '展开' })
+    expect(button.getAttribute('data-unified-tooltip')).toBeNull()
+    mockRect(button)
+    fireEvent.pointerOver(button, { pointerType: 'mouse' })
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    expect(screen.getByRole('tooltip').textContent).toContain('展开')
+  })
+
   it('符号图标按钮(如 ⋯)带 aria-label 时仍弹提示', () => {
     render(
       <div>

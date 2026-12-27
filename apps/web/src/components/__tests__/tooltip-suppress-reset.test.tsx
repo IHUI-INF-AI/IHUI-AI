@@ -39,9 +39,11 @@ describe('统一 Tooltip 空内容抑制后的状态复位', () => {
 
     rerender(<Tooltip content="">{trigger}</Tooltip>)
     expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(button.getAttribute('data-unified-tooltip')).toBeNull()
 
     rerender(<Tooltip content="展开">{trigger}</Tooltip>)
     expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(button.getAttribute('data-unified-tooltip')).toBe('true')
   })
 
   it('content 在非空与空之间切换时触发按钮保持同一 DOM 节点（不重挂载，焦点不丢）', () => {
