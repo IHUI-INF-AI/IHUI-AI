@@ -539,6 +539,14 @@ export function UserCard() {
 - **易混点(都不是工作区)**:① 左侧「AI 面板」(黑色竖栏,`data-testid="ai-panel-root"`);② AI 面板顶部工作区绑定选择器显示的「空工作区」(`emptyWorkspace`/`addWorkspace`/`clearWorkspace`,指本机文件夹绑定,另一概念)。
 - **开发约定**:布局 / 预览 / 文件 / 漂移 / 层级类需求里说「工作区」一律指本容器;DOM 选择器统一用 `[data-workspace-card]`(已有消费方:`file-viewer-dialog.tsx`、`topbar-workarea-align.spec.ts` 等);新增页面内容必须挂在 `<main id="main">` 内,不得绕开卡片另起容器,或让浮层盖住 AI 面板/标签栏。
 - **防回退锁**:`apps/web/src/components/layout/__tests__/workspace-region-contract.test.ts` 钉死 `[data-workspace-card]` 唯一且带 `role="region"` + `aria-label="工作区"`,并钉住本节词条。
+- **桌面壳四区位置速查(看图认区,防再认错)**:
+
+  | 区域 | 位置 | 唯一锚点 |
+  | --- | --- | --- |
+  | 导航栏 | 最左窄条图标列 | `main-sidebar` |
+  | AI 面板(黑色竖栏) | 导航栏右侧,顶部标题显示「空工作区」的那块 | `[data-testid="ai-panel-root"]` |
+  | 顶部标签栏 | 工作区上方独立一行(搜索 / ＋ / 页签 / 窗口按钮) | `[data-global-topbar]` / TagsView |
+  | **工作区** | **标签栏下方、AI 面板右侧、独立背景色圆角容器** | **`[data-workspace-card]`(aria-label="工作区")** |
 
 ---
 
