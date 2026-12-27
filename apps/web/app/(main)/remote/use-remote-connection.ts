@@ -10,6 +10,10 @@ import {
   drainRemoteInput,
   remoteReconnectDelay,
 } from '@ihui/shared/constants/remote-connection'
+import {
+  isValidRemotePairCode,
+  normalizeRemotePairCode,
+} from '@ihui/shared/constants/remote-pairing'
 import { fetchApi } from '@/lib/api'
 import { friendlyError, wsBaseUrl, type Phase } from './remote-shared'
 import type { SetStateLike } from './use-remote-control-handler'
@@ -212,8 +216,8 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
     (raw: string) => {
       connectModeRef.current = 'pair'
       connectSeqRef.current += 1
-      const code = raw.trim().toUpperCase()
-      if (!/^[A-Z0-9]{6,10}$/.test(code)) {
+      const code = normalizeRemotePairCode(raw)
+      if (!isValidRemotePairCode(code)) {
         setPhase('error')
         setMessage(tr('pairFormatInvalid'))
         return

@@ -1616,8 +1616,10 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
   const zeroUsageCalls = data?.internalCompute.zeroUsageCalls ?? 0
 
   return (
+    // 剧场模式(fixed inset-0)的包含块 = 工作区卡片(封闭画框 isolate+translateZ)，
+    // 天然从工作区左边界铺到右/下边缘；不得再叠 left:var(--work-area-left) 手工偏移
+    // （2026-12-28：卡片成为 fixed 包含块后，再叠加视口偏移会让剧场整块右移并被卡片裁掉右侧）。
     <div
-      style={theater ? { left: 'var(--work-area-left, var(--sidebar-width, 160px))' } : undefined}
       className={cn(
         'flex min-h-full shrink-0 flex-col',
         theater && 'fixed inset-0 z-[90] overflow-auto bg-background p-0',
