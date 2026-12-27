@@ -46,13 +46,14 @@ export function NewsModelCopyButton({
   return (
     <Button
       variant="bare"
+      size={compact ? 'icon-3xs' : undefined}
       type="button"
       onClick={() => void handleCopy()}
       aria-label={copied ? copiedLabel : label}
       data-tooltip={copied ? copiedLabel : label}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md text-size-badge font-medium transition-colors',
-        compact ? 'h-6 w-6' : 'px-2.5 py-1.5',
+        'shrink-0 items-center justify-center gap-1.5 rounded-md text-size-badge font-medium transition-colors',
+        !compact && 'px-2.5 py-1.5',
         tone === 'dark'
           ? 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.12] hover:text-white'
           : 'bg-muted text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -61,11 +62,11 @@ export function NewsModelCopyButton({
     >
       {copied ? (
         <Check
-          className={cn('h-3.5 w-3.5', tone === 'dark' ? 'text-emerald-300' : 'text-emerald-600')}
+          className={cn(tone === 'dark' ? 'text-emerald-300' : 'text-emerald-600')}
           aria-hidden
         />
       ) : (
-        <Copy className="h-3.5 w-3.5" aria-hidden />
+        <Copy aria-hidden />
       )}
       {compact ? null : <span>{copied ? copiedLabel : label}</span>}
     </Button>

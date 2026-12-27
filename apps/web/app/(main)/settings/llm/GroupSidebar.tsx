@@ -122,11 +122,10 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
           <Button
             type="button"
             variant="ghost"
-            size="sm"
-            className="h-6 w-6 p-0"
+            size="icon-3xs"
             onClick={() => setShowAddInput((s) => !s)}
           >
-            <FolderPlus className="h-3.5 w-3.5" />
+            <FolderPlus />
           </Button>
         </Tooltip>
       </div>
@@ -242,12 +241,12 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
                 <RowDeleteButton
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  className="h-6 w-6 shrink-0 p-0"
+                  size="icon-3xs"
+                  className="shrink-0"
                   onClick={(e) => handleDeleteGroup(g, e)}
                   aria-label={t('deleteGroup')}
                   tone="default"
-                  iconClassName="h-3 w-3"
+                  iconClassName={null}
                 />
               </Tooltip>
             </div>

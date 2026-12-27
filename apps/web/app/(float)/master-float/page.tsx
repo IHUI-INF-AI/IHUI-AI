@@ -11,7 +11,7 @@ import { MasterStatusBar } from '@/components/master/MasterStatusBar'
 import { MasterVoiceButton } from '@/components/master/MasterVoiceButton'
 import { useMasterPageContext } from '@/hooks/use-master-page-context'
 import { useAiPanelStore } from '@/stores/ai-panel'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /**
  * AI 总管悬浮窗(2026-12-04 立)。
@@ -110,22 +110,26 @@ export default function MasterFloatPage() {
         </div>
         {isDesktop ? (
           <div className="flex items-center gap-0.5">
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={() => void minimizeWindow()}
               aria-label="最小化悬浮窗"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+              className="inline-flex items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
             >
               <Minus className="h-3.5 w-3.5" aria-hidden />
-            </TapTarget>
-            <TapTarget
+            </Button>
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={() => void hideWindow()}
               aria-label="关闭悬浮窗"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-red-soft hover:text-master-red"
+              className="inline-flex items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-red-soft hover:text-master-red"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
-            </TapTarget>
+            </Button>
           </div>
         ) : null}
       </div>

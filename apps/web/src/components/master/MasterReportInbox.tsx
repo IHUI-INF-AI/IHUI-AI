@@ -21,11 +21,11 @@
 
 import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { CheckCheck, Inbox, LogIn, RefreshCw } from 'lucide-react'
+import { CheckCheck, Inbox, Loader2, LogIn, RefreshCw } from 'lucide-react'
 
 import { nextReportLimit } from '@ihui/shared/master'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
-import { Loading, Button, TapTarget, UnreadCountBadge } from '@ihui/ui-react'
+import { Button, UnreadCountBadge } from '@ihui/ui-react'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { MasterReportGroups } from './MasterReportGroups'
 import { MasterReportNotices } from './MasterReportNotices'
@@ -138,7 +138,7 @@ export function MasterReportInbox({
                 className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {clip.copyingBriefing ? (
-                  <Loading iconOnly size="md" className="h-3 w-3" />
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
                 ) : null}
                 {t('copyBriefing')}
               </Button>
@@ -151,23 +151,25 @@ export function MasterReportInbox({
                 className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {v.marking ? (
-                  <Loading iconOnly size="md" className="h-3 w-3" />
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
                 ) : (
                   <CheckCheck className="h-3 w-3" aria-hidden />
                 )}
                 {t('markAllRead')}
               </Button>
-              <TapTarget
+              <Button
+                variant="bare"
+                size="icon-3xs"
                 type="button"
                 onClick={() => void v.reportsQuery.refetch()}
                 aria-label={t('refreshAria')}
-                className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+                className="flex items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
               >
                 <RefreshCw
                   className={`h-3 w-3 ${v.reportsQuery.isFetching ? 'animate-spin' : ''}`}
                   aria-hidden
                 />
-              </TapTarget>
+              </Button>
             </div>
           </div>
 
@@ -260,7 +262,7 @@ export function MasterReportInbox({
                       className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
                     >
                       {v.reportsQuery.isFetching ? (
-                        <Loading iconOnly size="md" className="h-3 w-3" />
+                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
                       ) : null}
                       {v.reportsQuery.isFetching
                         ? t('loadingMore')

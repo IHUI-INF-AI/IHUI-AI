@@ -903,15 +903,21 @@ export function Leaderboard({ entries }: Props) {
                     ) : null}
                     {/* 独立详情页外链（阻止冒泡，避免触发弹窗） */}
                     <td className="px-3 py-2.5">
-                      <Link
-                        href={`/news/models/${encodeURIComponent(entry.modelId || entry.id)}`}
-                        onClick={(e) => e.stopPropagation()}
-                        aria-label={t('modelPage.detailLink')}
-                        data-tooltip={t('modelPage.detailLink')}
-                        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-accent hover:text-foreground"
+                      <Button
+                        asChild
+                        variant="bare"
+                        size="icon-3xs"
+                        className="text-muted-foreground/60 transition-colors hover:bg-accent hover:text-foreground"
                       >
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </Link>
+                        <Link
+                          href={`/news/models/${encodeURIComponent(entry.modelId || entry.id)}`}
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={t('modelPage.detailLink')}
+                          data-tooltip={t('modelPage.detailLink')}
+                        >
+                          <ChevronRight />
+                        </Link>
+                      </Button>
                     </td>
                   </tr>
                 )

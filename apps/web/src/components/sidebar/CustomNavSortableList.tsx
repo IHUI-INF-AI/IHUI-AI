@@ -18,7 +18,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { NavLink } from './NavLink'
@@ -82,18 +82,22 @@ function SortableCustomItem({
         )}
       >
         <Tooltip content={dragLabel}>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             {...attributes}
             {...listeners}
             aria-label={dragLabel}
             data-testid={`nav-custom-drag-${item.href}`}
-            className="flex h-6 w-6 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-foreground/10 hover:text-foreground active:cursor-grabbing"
+            className="flex cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-foreground/10 hover:text-foreground active:cursor-grabbing"
           >
             <GripVertical className="h-3.5 w-3.5" />
-          </TapTarget>
+          </Button>
         </Tooltip>
         <Tooltip content={removeLabel}>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             onClick={(e) => {
               e.preventDefault()
               e.stopPropagation()
@@ -101,10 +105,10 @@ function SortableCustomItem({
             }}
             aria-label={removeLabel}
             data-testid={`nav-custom-remove-${item.href}`}
-            className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-foreground/10 hover:text-foreground"
+            className="flex items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-foreground/10 hover:text-foreground"
           >
             <X className="h-3.5 w-3.5" />
-          </TapTarget>
+          </Button>
         </Tooltip>
       </div>
     </div>

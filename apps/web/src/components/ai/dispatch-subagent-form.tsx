@@ -465,19 +465,21 @@ export function DispatchForm({
             </span>
             <div className="flex gap-0.5">
               {[1, 2, 3].map((n) => (
-                <button
+                <Button
                   key={n}
                   type="button"
+                  variant="bare"
+                  size="icon-3xs"
                   onClick={() => setMaxAttempts(n)}
                   className={
-                    'h-6 w-6 rounded-md border border-line-container text-size-caption font-medium transition-colors ' +
+                    'border border-line-container text-size-caption font-medium transition-colors ' +
                     (maxAttempts === n
                       ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                       : 'border-line-container bg-background text-muted-foreground hover:bg-muted')
                   }
                 >
                   {n}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

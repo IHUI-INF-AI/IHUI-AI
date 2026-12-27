@@ -13,7 +13,7 @@ import { StreamRow, type StreamStatus } from '@/components/chat/stream/stream-ui
 import { streamKindForTool } from './progress-sections/tool-category'
 import type { ToolCall } from '@ihui/types'
 import { advancePlayback, initialPlayback, traceStepDuration } from '@/lib/trace-replay'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /**
  * 回放步骤状态 → 活动行统一状态词汇。
@@ -160,35 +160,41 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
         <>
           {/* 控制行 */}
           <div className="mt-1 flex items-center justify-end gap-1.5">
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={handlePlay}
               disabled={total === 0}
               aria-label={pb.playing ? t('pause') : pb.finished ? t('replay') : t('play')}
               data-testid="trace-replay-play"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none disabled:opacity-50"
             >
               {pb.playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            </TapTarget>
-            <TapTarget
+            </Button>
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={handleStep}
               disabled={pb.finished}
               aria-label={t('stepForward')}
               data-testid="trace-replay-step"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none disabled:opacity-50"
             >
               <SkipForward className="h-3.5 w-3.5" />
-            </TapTarget>
-            <TapTarget
+            </Button>
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={handleReset}
               aria-label={t('reset')}
               data-testid="trace-replay-reset"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none"
+              className="inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-            </TapTarget>
+            </Button>
           </div>
 
           {/* 时间线 */}

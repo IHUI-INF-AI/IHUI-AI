@@ -19,12 +19,12 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Globe, ShieldQuestion, X } from 'lucide-react'
+import { Globe, Loader2, ShieldQuestion, X } from 'lucide-react'
 
 import { hostnameOfUrl } from '@ihui/shared/utils/url-hostname'
 import { cn } from '@/lib/utils'
 import type { LinkPreviewState } from '@/hooks/use-link-preview'
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 interface LinkPreviewCardProps {
@@ -96,7 +96,7 @@ export function LinkPreviewCard({
 
   const icon =
     preview.status === 'loading' ? (
-      <Loading iconOnly size="md" className="h-3.5 w-3.5" />
+      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
     ) : preview.status === 'unavailable' ? (
       <X className="h-3.5 w-3.5" aria-hidden />
     ) : preview.status === 'undetermined' ? (
@@ -189,14 +189,16 @@ export function LinkPreviewCard({
           )}
         </span>
         <div className="min-w-0 flex-1">{body}</div>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={onDismiss}
           aria-label={t('dismiss')}
-          className="-mr-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
+          className="-mr-0.5 grid shrink-0 place-items-center rounded-md text-muted-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
         >
           <X className="h-3.5 w-3.5" aria-hidden />
-        </TapTarget>
+        </Button>
       </div>
     </Tooltip>
   )

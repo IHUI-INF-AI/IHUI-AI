@@ -8,14 +8,14 @@
  * 总管待办弹窗 · 单条任务行（2026-12-18 从 MasterScheduleDialog.tsx 拆出）。
  */
 
-import { BellRing, Pause, Pencil, Play, RotateCcw, Zap } from 'lucide-react'
+import { BellRing, Loader2, Pause, Pencil, Play, RotateCcw, Zap } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { MasterRunErrorNotice } from './master-run-error'
 import { isAlwaysOnTask, timeText, triggerText, type ScheduleItem } from './master-schedule-model'
-import { IconDeleteButton } from '@/components/common/row-delete-button'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export function MasterScheduleItemRow({
   item,
@@ -73,7 +73,9 @@ export function MasterScheduleItemRow({
             {t('paused')}
           </span>
         ) : null}
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={() => onTogglePause(item)}
           disabled={toggleBusyId === item.taskId || busyId === item.taskId}
@@ -81,43 +83,49 @@ export function MasterScheduleItemRow({
             name: item.title || item.text || item.taskId,
           })}
           className={cn(
-            'flex h-6 w-6 items-center justify-center rounded-md transition disabled:opacity-40',
+            'flex items-center justify-center rounded-md transition disabled:opacity-40',
             item.enabled === false
               ? 'text-master-green hover:bg-master-soft'
               : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink',
           )}
         >
           {toggleBusyId === item.taskId ? (
-            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
           ) : item.enabled === false ? (
             <RotateCcw className="h-3.5 w-3.5" aria-hidden />
           ) : (
             <Pause className="h-3.5 w-3.5" aria-hidden />
           )}
-        </TapTarget>
-        <TapTarget
+        </Button>
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={() => onRunNow(item)}
           disabled={runBusyId === item.taskId}
           aria-label={t('runNowAria', { name: item.title || item.text || item.taskId })}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-green disabled:opacity-40"
+          className="flex items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-green disabled:opacity-40"
         >
           {runBusyId === item.taskId ? (
-            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
           ) : (
             <Play className="h-3.5 w-3.5" aria-hidden />
           )}
-        </TapTarget>
-        <TapTarget
+        </Button>
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={() => onEdit(item)}
           aria-label={t('editAria', { name: item.title || item.text || item.taskId })}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink disabled:opacity-40"
+          className="flex items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink disabled:opacity-40"
         >
           <Pencil className="h-3.5 w-3.5" aria-hidden />
-        </TapTarget>
-        <IconDeleteButton
-          as="tap"
+        </Button>
+        <RowDeleteButton
+          variant="bare"
+          size="icon-3xs"
+          tone="default"
           type="button"
           onClick={() => onCancelClick(item)}
           disabled={busyId === item.taskId}
@@ -128,13 +136,14 @@ export function MasterScheduleItemRow({
               : t('cancelAria', { name: item.title || item.text || item.taskId })
           }
           className={cn(
-            'flex h-6 w-6 items-center justify-center rounded-md transition disabled:opacity-40',
+            'transition disabled:opacity-40',
             confirmId === item.taskId
               ? 'bg-master-red-soft text-master-red'
               : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-red',
           )}
           loading={busyId === item.taskId}
-          iconClassName={'h-3.5 w-3.5'}
+          iconClassName={null}
+          loadingIconClassName="h-3.5 w-3.5"
           iconProps={{ 'aria-hidden': true }}
         />
       </div>

@@ -15,7 +15,7 @@ import { useTerminalSession } from '@/hooks/use-terminal-session'
 import { useTerminalDockStore } from '@/stores/terminal-dock'
 import { useChatStore } from '@/stores/chat'
 import { AgentTerminalFace } from '@/components/ai/agent-terminal-face'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /**
  * AI 面板底部 PowerShell 终端停靠面板(2026-08-17 立)。
@@ -88,11 +88,11 @@ export function AiTerminalDock() {
         </span>
         <div className="ml-auto flex items-center gap-0.5">
           <Tooltip
-            content={
-              showAgentFace ? t('terminalDock.backToIde') : t('terminalDock.showAgentFace')
-            }
+            content={showAgentFace ? t('terminalDock.backToIde') : t('terminalDock.showAgentFace')}
           >
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={() => setShowAgentFace((v) => !v)}
               aria-expanded={showAgentFace}
@@ -100,34 +100,38 @@ export function AiTerminalDock() {
                 showAgentFace ? t('terminalDock.backToIde') : t('terminalDock.showAgentFace')
               }
               className={cn(
-                'inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors',
+                'inline-flex items-center justify-center rounded-md transition-colors',
                 showAgentFace
                   ? 'bg-card text-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
               )}
             >
               <Monitor className="h-3.5 w-3.5" />
-            </TapTarget>
+            </Button>
           </Tooltip>
           <Tooltip content={t('terminalDock.newSession')}>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={handleNew}
               aria-label={t('terminalDock.newSession')}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <Plus className="h-3.5 w-3.5" />
-            </TapTarget>
+            </Button>
           </Tooltip>
           <Tooltip content={t('terminalDock.collapse')}>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('terminalDock.collapse')}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <ChevronDown className="h-3.5 w-3.5" />
-            </TapTarget>
+            </Button>
           </Tooltip>
         </div>
       </div>

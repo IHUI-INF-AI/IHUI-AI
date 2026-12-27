@@ -474,16 +474,11 @@ export function ProviderCardV2({
                         <Button
                           type="button"
                           variant="ghost"
-                          size="sm"
-                          className="h-6 w-6 p-0"
+                          size="icon-3xs"
                           onClick={() => testModelMut.mutate(m.id)}
                           disabled={testModelMut.isPending || !provider.hasApiKey}
                         >
-                          {testModelMut.isPending ? (
-                            <Loading iconOnly size="md" className="h-3 w-3" />
-                          ) : (
-                            <Zap className="h-3 w-3" />
-                          )}
+                          {testModelMut.isPending ? <Loading iconOnly size="md" className="h-3 w-3" /> : <Zap />}
                         </Button>
                       </span>
                     </Tooltip>
@@ -491,33 +486,30 @@ export function ProviderCardV2({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
-                        className="h-6 w-6 p-0"
+                        size="icon-3xs"
                         onClick={() => onCompareModel(provider, m)}
                       >
-                        <ArrowLeftRight className="h-3 w-3" />
+                        <ArrowLeftRight />
                       </Button>
                     </Tooltip>
                     <Tooltip content={t('copyToProvider')}>
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
-                        className="h-6 w-6 p-0"
+                        size="icon-3xs"
                         onClick={() => onCopyModelToProvider(provider, m)}
                       >
-                        <Copy className="h-3 w-3" />
+                        <Copy />
                       </Button>
                     </Tooltip>
                     <Tooltip content={t('edit')}>
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
-                        className="h-6 w-6 p-0"
+                        size="icon-3xs"
                         onClick={() => onEditModel(provider, m)}
                       >
-                        <Edit3 className="h-3 w-3" />
+                        <Edit3 />
                       </Button>
                     </Tooltip>
                     <Tooltip content={t('delete')}>
@@ -525,12 +517,12 @@ export function ProviderCardV2({
                         <RowDeleteButton
                           type="button"
                           variant="ghost"
-                          size="sm"
-                          className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                          size="icon-3xs"
+                          className="text-muted-foreground hover:text-destructive"
                           onClick={() => handleDeleteModel(m)}
                           disabled={delModelMut.isPending}
                           tone="default"
-                          iconClassName="h-3 w-3"
+                          iconClassName={null}
                         />
                       </span>
                     </Tooltip>

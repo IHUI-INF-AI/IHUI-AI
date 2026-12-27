@@ -21,6 +21,7 @@ import {
   isStopReasonRequired,
   JOB_TYPE_LABELS,
   officialJobChannel,
+  officialStopReasonFor,
   stopNoteDefaultsFor,
   stopReasonOptionsFor,
   stopSubjectKind,
@@ -223,6 +224,8 @@ describe('步骤脚本结构与执行', () => {
         { type: 'selectByLabel', label: '原因', value: '个体人员再就业' },
         { type: 'typeOptionalByLabel', label: '备注', value: '' },
         { type: 'checkRowByText', text: '李春川', optional: true },
+        { type: 'clickInGroup', groupText: '单位职工停保登记', text: '在线办理' },
+        { type: 'switchTab', urlPattern: 'sbytPortalPage', timeoutMs: 20000 },
         { type: 'uploadFile', index: 0, value: '${material1}', optional: true },
         { type: 'waitForAnyText', texts: ['成功', '受理'] },
         { type: 'assertAnyText', texts: ['已提交'] },
@@ -231,7 +234,10 @@ describe('步骤脚本结构与执行', () => {
     ).toBe(true)
     expect(validateSteps([{ type: 'clickAnyText', texts: [] }]).ok).toBe(false)
     expect(validateSteps([{ type: 'selectByLabel', label: '原因' }]).ok).toBe(false)
-    expect(validateSteps([{ type: 'uploadFile', value: '${material1}' }]).ok).toBe(false)
+    expect(validateSteps([{ type: 'clickInGroup', groupText: '单位职工停保登记' }]).ok).toBe(false)
+    expect(validateSteps([{ type: 'switchTab' }]).ok).toBe(false)
+    expect(validateSteps([{ type: 'uploadFile', value: '' }]).ok).toBe(false)
+    expect(validateSteps([{ type: 'uploadFile', value: '${material1}' }]).ok).toBe(true)
   })
 
   it('clickAnyText 可任选候选按钮，可选步骤找不到时跳过而不是阻断', async () => {
@@ -363,19 +369,37 @@ describe('全部官方事项的脚本初稿', () => {
     const hrss = defaultScriptFor('personnel_stop')
     expect(hrss.steps[0]).toMatchObject({ type: 'goto', url: 'https://ggfw.jlsi.jl.gov.cn/' })
     expect(
-      hrss.steps.some((step) => step.type === 'clickText' && step.text === '单位职工停保登记'),
+      hrss.steps.some(
+        (step) =>
+          step.type === 'clickInGroup' &&
+          step.groupText === '单位职工停保登记' &&
+          step.text === '在线办理',
+      ),
+    ).toBe(true)
+    expect(
+      hrss.steps.some((step) => step.type === 'switchTab' && step.urlPattern === 'sbytPortalPage'),
     ).toBe(true)
     const hrssText = JSON.stringify(hrss.steps)
     expect(hrssText).toContain('${subjectIdCard}')
     expect(hrssText).toContain('${subjectName}')
-    expect(hrssText).toContain('${stopReason}')
+    expect(hrssText).toContain('${officialStopReason}')
     expect(hrssText).toContain('${material1}')
+    expect(hrss.steps.filter((step) => step.type === 'uploadFile').length).toBe(1)
     expect(
-      hrss.steps.filter((step) => step.type === 'uploadFile' && step.optional).length,
-    ).toBe(3)
+      hrss.steps.some((step) => step.type === 'clickText' && step.text === '保存' && step.commit),
+    ).toBe(true)
+    expect(
+      hrss.steps.some(
+        (step) =>
+          step.type === 'waitForAnyText' && step.texts?.includes('业务已提交'),
+      ),
+    ).toBe(true)
     expect(hrss.steps.some((step) => step.type === 'extract' && step.name === 'officialRef')).toBe(
       true,
     )
+    expect(officialStopReasonFor('personnel_stop', '个人申请停保')).toBe('个人原因解除')
+    expect(officialStopReasonFor('personnel_stop', '终止劳动合同')).toBe('劳动合同到期')
+    expect(officialStopReasonFor('medical_stop', '个人申请停保')).toBe('个人申请停保')
 
     const medical = defaultScriptFor('medical_stop')
     expect(medical.steps[0]).toMatchObject({

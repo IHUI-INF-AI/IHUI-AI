@@ -164,7 +164,7 @@ export function NewsReaderAnnotations({
                     aria-label={READER_NOTE_COLOR_LABEL[item]}
                     aria-pressed={color === item}
                     className={cn(
-                      'h-6 w-6 shrink-0 p-0',
+                      'shrink-0',
                       color === item
                         ? 'border border-line-selected bg-accent'
                         : 'border border-transparent',
@@ -202,10 +202,10 @@ export function NewsReaderAnnotations({
                   size="icon-3xs"
                   variant="ghost"
                   aria-label="关闭选区工具栏"
-                  className="ml-auto h-6 w-6 shrink-0 p-0"
+                  className="ml-auto shrink-0"
                   onClick={dismissSelection}
                 >
-                  <X className="h-3.5 w-3.5" aria-hidden />
+                  <X aria-hidden />
                 </Button>
               </div>
             )}

@@ -6,7 +6,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import { ChevronUp, ChevronDown, X } from 'lucide-react'
-import { SelectableChip, TapTarget } from '@ihui/ui-react'
+import { Button, SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import type { SearchOptions } from './types'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -84,36 +84,42 @@ export function TerminalSearchBar({
           {matchTotal > 0 ? `${matchIndex}/${matchTotal}` : '0/0'}
         </span>
         <Tooltip content={t('terminalPanel.prevMatchTitle')}>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
-            className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+            className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
             onClick={() => doSearch(false)}
             disabled={!searchTerm}
             aria-label={t('terminalPanel.prevMatchAria')}
           >
             <ChevronUp className="h-3.5 w-3.5" />
-          </TapTarget>
+          </Button>
         </Tooltip>
         <Tooltip content={t('terminalPanel.nextMatchTitle')}>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
-            className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+            className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
             onClick={() => doSearch(true)}
             disabled={!searchTerm}
             aria-label={t('terminalPanel.nextMatchAria')}
           >
             <ChevronDown className="h-3.5 w-3.5" />
-          </TapTarget>
+          </Button>
         </Tooltip>
         <Tooltip content={t('terminalPanel.closeSearchTitle')}>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
-            className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={handleClose}
             aria-label={t('terminalPanel.closeSearchAria')}
           >
             <X className="h-3.5 w-3.5" />
-          </TapTarget>
+          </Button>
         </Tooltip>
       </div>
       {/* 搜索选项开关(正则 / 全字 / 大小写) */}

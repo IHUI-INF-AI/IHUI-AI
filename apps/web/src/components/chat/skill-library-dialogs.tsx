@@ -28,7 +28,7 @@ import {
   type AiSkillInvokeResponse,
   invokeAiSkill,
 } from '@ihui/api-client/endpoints/ai-skills'
-import { IconDeleteButton } from '@/components/common/row-delete-button'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 interface CustomSkillItemProps {
   skill: ChatSkill
@@ -81,29 +81,35 @@ export function CustomSkillItem({
         </div>
       </TapTarget>
       <div className="flex shrink-0 items-center gap-0.5">
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={() => onToggleEnabled(!skill.enabled)}
           aria-label={skill.enabled ? t('disable') : t('enable')}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           {skill.enabled ? <X className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
-        </TapTarget>
-        <TapTarget
+        </Button>
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={onEdit}
           aria-label={t('edit')}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <Pencil className="h-3 w-3" />
-        </TapTarget>
-        <IconDeleteButton
-          as="tap"
+        </Button>
+        <RowDeleteButton
+          variant="bare"
+          size="icon-3xs"
+          tone="default"
           type="button"
           onClick={onDelete}
           aria-label={t('delete')}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-          iconClassName={'h-3 w-3'}
+          className="text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+          iconClassName={null}
         />
       </div>
     </div>

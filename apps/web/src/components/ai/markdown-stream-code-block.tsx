@@ -10,6 +10,7 @@ import {
   Copy,
   ImageDown,
   Play,
+  Loader2,
   FilePlus2,
   TextCursorInput,
   TextWrap,
@@ -34,7 +35,7 @@ import { codeTextToPngBlob } from '@/lib/copy-as-image'
 import { copyBlobToClipboard, canCopyBlobToClipboard } from '@/lib/clipboard'
 import { PLAIN_TEXT_LANGS } from '@/lib/code-highlight-style'
 import { useCodeBlockRun, isRunnableLanguage, type RunResult } from '@/components/ai/code-block-run'
-import { Loading, TapTarget, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import {
   CodeBlockIcon,
   ONE_DARK,
@@ -181,15 +182,17 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
         <span className="truncate text-size-badge font-medium text-muted-foreground">
           {t('codeRun.title')}
         </span>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={onClose}
           data-testid="code-run-close"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+          className="inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           aria-label={t('codeRun.close')}
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
-        </TapTarget>
+        </Button>
       </div>
       <div className="max-h-[240px] overflow-auto p-2">
         <code className="block break-all font-mono text-size-caption text-muted-foreground">
@@ -198,7 +201,7 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
         <pre className="mt-1 whitespace-pre-wrap break-all font-mono text-size-label leading-relaxed text-zinc-800 dark:text-zinc-200">
           {isRunning ? (
             <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-              <Loading iconOnly size="md" className="h-3 w-3" />
+              <Loader2 className="h-3 w-3 animate-spin" />
               {t('codeRun.running')}
             </span>
           ) : (
@@ -397,7 +400,7 @@ const CodeBlockImpl = function CodeBlock({
               aria-label={isRunning ? t('codeRun.running') : t('codeRun.run')}
             >
               {isRunning ? (
-                <Loading iconOnly size="md" className={cn(actionIconClass, 'animate-spin')} />
+                <Loader2 className={cn(actionIconClass, 'animate-spin')} aria-hidden="true" />
               ) : (
                 <Play className={actionIconClass} aria-hidden="true" />
               )}
@@ -420,7 +423,7 @@ const CodeBlockImpl = function CodeBlock({
               {applyState === 'done' ? (
                 <Check className={cn(actionIconClass, 'text-green-600')} aria-hidden="true" />
               ) : applyState === 'applying' ? (
-                <Loading iconOnly size="md" className={cn(actionIconClass, 'animate-spin')} />
+                <Loader2 className={cn(actionIconClass, 'animate-spin')} aria-hidden="true" />
               ) : (
                 <FilePlus2 className={actionIconClass} aria-hidden="true" />
               )}
@@ -635,13 +638,7 @@ const CodeBlock = React.memo(CodeBlockImpl)
  * wrap 档无横向溢出 ⇒ 直接透传 children(不多一层 DOM,也不产生可命中的阴影节点)。
  * 初始(未测量)时 OverflowShadow 两态皆 false ⇒ 只渲染容器、不渲染阴影,不闪跳。
  */
-function CodeOverflowShell({
-  wrap,
-  children,
-}: {
-  wrap: boolean
-  children: React.ReactNode
-}) {
+function CodeOverflowShell({ wrap, children }: { wrap: boolean; children: React.ReactNode }) {
   if (wrap) return <>{children}</>
   return <OverflowShadow>{children}</OverflowShadow>
 }

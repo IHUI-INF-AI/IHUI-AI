@@ -16,7 +16,7 @@ import { existsSync } from 'node:fs';
 
 
 
-import type { CdpSession } from './cdp-client.js';
+import { listCdpTargets, type CdpSession, type CdpTarget } from './cdp-client.js';
 
 
 /**
@@ -31,6 +31,8 @@ export interface OfficialStep {
     | 'click'
     | 'clickText'
     | 'clickAnyText'
+    | 'clickInGroup'
+    | 'switchTab'
     | 'type'
     | 'typeByLabel'
     | 'typeOptionalByLabel'
@@ -49,6 +51,10 @@ export interface OfficialStep {
   selector?: string
   text?: string
   texts?: string[]
+  /** 定位于某一行/卡片/弹窗(锚文本)内再点目标按钮 */
+  groupText?: string
+  /** 切换到新打开的标签页(按地址片段匹配) */
+  urlPattern?: string
   label?: string
   value?: string
   name?: string
@@ -98,6 +104,8 @@ const ALLOWED_TYPES = new Set<OfficialStep['type']>([
   'click',
   'clickText',
   'clickAnyText',
+  'clickInGroup',
+  'switchTab',
   'type',
   'typeByLabel',
   'typeOptionalByLabel',
@@ -144,6 +152,12 @@ export function validateSteps(steps: unknown): { ok: true } | { ok: false; reaso
     if (step.type === 'clickAnyText' && (!Array.isArray(step.texts) || step.texts.length === 0)) {
       return { ok: false, reason: `第 ${index + 1} 步缺少候选按钮文字` }
     }
+    if (step.type === 'clickInGroup' && (!step.groupText || !step.text)) {
+      return { ok: false, reason: `第 ${index + 1} 步缺少分组或按钮文字` }
+    }
+    if (step.type === 'switchTab' && !step.urlPattern) {
+      return { ok: false, reason: `第 ${index + 1} 步缺少新页面地址特征` }
+    }
     if (
       (step.type === 'waitForAnyText' || step.type === 'assertAnyText') &&
       (!Array.isArray(step.texts) || step.texts.length === 0)
@@ -167,7 +181,7 @@ export function validateSteps(steps: unknown): { ok: true } | { ok: false; reaso
     if (
       step.type === 'uploadFile' &&
       !step.optional &&
-      (!step.value || !isPlaceFilled(step.value))
+      !String(step.value ?? '').trim()
     ) {
       return { ok: false, reason: `第 ${index + 1} 步缺少要上传的材料` }
     }
@@ -238,6 +252,15 @@ const FRAME_HELPER = [
   '  return out;',
   '})();',
   "const __ihuiText = () => __ihuiDocs.map((d) => { try { return d.body ? d.body.innerText : '' } catch (e) { return '' } }).join('\\n');",
+  'const __ihuiQueryAll = (selector) => {',
+  '  const out = [];',
+  '  for (const d of __ihuiDocs) { try { out.push(...Array.from(d.querySelectorAll(selector))); } catch (e) {} }',
+  '  return out;',
+  '};',
+  'const __ihuiQuery = (selector) => {',
+  '  for (const d of __ihuiDocs) { try { const el = d.querySelector(selector); if (el) return el; } catch (e) {} }',
+  '  return null;',
+  '};',
 ].join('\n')
 
 /** 在页面里复用的小工具:可见性、文本归一化、按字段名找输入控件、写值 */
@@ -306,6 +329,8 @@ const BROWSER_HELPERS = [
 /** 把常见的主文档取值改写成跨 frame 取值 */
 function crossFrameExpression(expression: string): string {
   return expression
+    .replace(/document\.querySelectorAll\(/g, '__ihuiQueryAll(')
+    .replace(/document\.querySelector\(/g, '__ihuiQuery(')
     .replace(/document\.body\.innerText/g, '__ihuiText()')
     .replace(/document\.body\.textContent/g, '__ihuiText()')
 }
@@ -508,8 +533,23 @@ async function runSelectByLabel(
   const initial = await session.evaluate<string>(
     `(() => {
       ${BROWSER_HELPERS}
-      const field = __ihuiFindField(${labelJs});
-      if (!field) return 'MISSING_FIELD';
+      let field = __ihuiFindField(${labelJs});
+      if (!field) {
+        const targetText = __ihuiClean(${labelJs});
+        const formItems = __ihuiQueryAll('.ant-form-item');
+        for (const item of formItems) {
+          const lab = item.querySelector('label');
+          const labText = __ihuiClean((lab && (lab.innerText || lab.textContent)) || '');
+          if (!labText || !(labText === targetText || labText.includes(targetText) || targetText.includes(labText))) continue;
+          const select = item.querySelector('.ant-select');
+          if (!select || !__ihuiVisible(select)) continue;
+          if (select.classList.contains('ant-select-disabled')) return 'DISABLED_FIELD';
+          const trigger = select.querySelector('.ant-select-selection') || select;
+          try { trigger.scrollIntoView({ block: 'center' }); trigger.click(); } catch (e) {}
+          return 'NEED_PICK';
+        }
+        return 'MISSING_FIELD';
+      }
       const value = ${valueJs};
       const tag = (field.tagName || '').toLowerCase();
       if (tag === 'select') {
@@ -545,6 +585,9 @@ async function runSelectByLabel(
   )
   if (initial === 'OK') return 'OK'
   if (initial === 'MISSING_FIELD') return 'MISSING_FIELD'
+  if (initial === 'DISABLED_FIELD') {
+    throw new StepError(`“${fieldLabel}”下拉框当前不可用`, index, stepType)
+  }
   if (initial.startsWith('MISSING_OPTION:')) {
     return { missingOption: initial.slice('MISSING_OPTION:'.length) }
   }
@@ -566,7 +609,7 @@ async function runSelectByLabel(
       const explicit = [];
       for (const d of __ihuiDocs) {
         try {
-          explicit.push(...Array.from(d.querySelectorAll('.el-select-dropdown__item,[role=option],.ant-select-item-option,.van-picker-column__item,.el-picker-panel__content td,li')));
+          explicit.push(...Array.from(d.querySelectorAll('.el-select-dropdown__item,[role=option],.ant-select-item-option,.ant-select-dropdown-menu-item,.van-picker-column__item,.el-picker-panel__content td,li')));
         } catch (e) {}
       }
       const visibleOpts = explicit.filter((el) => __ihuiVisible(el));
@@ -614,6 +657,11 @@ export async function runSteps(
   const files: Record<string, StepFile> = {}
   const log: string[] = []
   let commitStarted = false
+  const baselineTargetIds: Set<string> = new Set(
+    steps.some((step) => step.type === 'switchTab')
+      ? (await listCdpTargets().catch(() => [] as CdpTarget[])).map((target) => target.id)
+      : [],
+  )
 
   for (const [index, step] of steps.entries()) {
     if (options.stopBeforeCommit && isCommitStep(step)) {
@@ -675,6 +723,7 @@ export async function runSteps(
             `(() => {
               ${BROWSER_HELPERS}
               const needles = ${JSON.stringify(texts)};
+              const squeeze = (s) => String(s || '').replace(/\\s+/g, '');
               const nodes = [];
               for (const d of __ihuiDocs) {
                 try { nodes.push(...Array.from(d.querySelectorAll('a,button,[role=button],input[type=button],input[type=submit],li,span,div,label,td,p'))); } catch (e) {}
@@ -683,10 +732,11 @@ export async function runSteps(
               let best = null;
               let bestScore = 1e9;
               for (const needle of needles) {
-                const want = __ihuiClean(needle);
+                const want = squeeze(__ihuiClean(needle));
+                if (!want) continue;
                 for (const el of visible) {
                   const raw = String(el.innerText || el.value || el.textContent || '');
-                  const t = __ihuiClean(raw);
+                  const t = squeeze(__ihuiClean(raw));
                   if (!t || !t.includes(want)) continue;
                   if (t.length > want.length + 20) continue;
                   const tag = (el.tagName || '').toLowerCase();
@@ -716,6 +766,97 @@ export async function runSteps(
             throw new StepError(`页面上没有“${texts.join(' / ')}”按钮`, index, step.type)
           }
           log.push(`${label} 已点击“${texts[0]}”`)
+          await new Promise((resolve) => setTimeout(resolve, 500))
+          break
+        }
+        case 'clickInGroup': {
+          const group = substitutePlaceholders(step.groupText ?? '', vars)
+          const target = substitutePlaceholders(step.text ?? '', vars)
+          const result = await session.evaluate<string>(
+            `(() => {
+              ${BROWSER_HELPERS}
+              const squeeze = (s) => String(s || '').replace(/\\s+/g, '');
+              const anchorText = squeeze(${JSON.stringify(group)});
+              const targetText = squeeze(${JSON.stringify(target)});
+              if (!anchorText || !targetText) return 'NO_ANCHOR';
+              const all = __ihuiQueryAll('a,button,span,p,div,td,li,label,h1,h2,h3,h4');
+              const anchors = [];
+              for (let i = 0; i < all.length; i += 1) {
+                const el = all[i];
+                if (!__ihuiVisible(el)) continue;
+                const text = squeeze(el.innerText || el.textContent || '');
+                if (!text || !text.includes(anchorText) || text.length > anchorText.length + 24) continue;
+                anchors.push({ el, order: i, len: text.length });
+              }
+              anchors.sort((a, b) => a.len - b.len || b.order - a.order);
+              const matchesTarget = (el) => {
+                if (!__ihuiVisible(el)) return false;
+                const text = squeeze(el.innerText || el.textContent || '');
+                return Boolean(text) && (text === targetText || (text.includes(targetText) && text.length <= targetText.length + 8));
+              };
+              for (const anchor of anchors.slice(0, 30)) {
+                let scope = anchor.el;
+                for (let depth = 0; depth < 10 && scope; depth += 1) {
+                  let nodes = [];
+                  try { nodes = Array.from(scope.querySelectorAll('a,button,[role=button],span,p,li,div,label,td,h1,h2,h3,h4')); } catch (e) {}
+                  const hits = nodes.filter((el) => el !== anchor.el && !anchor.el.contains(el) && !el.contains(anchor.el) && matchesTarget(el));
+                  if (hits.length) {
+                    const leaves = hits.filter((el) => !hits.some((o) => o !== el && el.contains(o)));
+                    const preferred = leaves.find((el) => { const tag = (el.tagName || '').toLowerCase(); return tag === 'a' || tag === 'button' || el.getAttribute('role') === 'button'; }) || leaves[leaves.length - 1] || leaves[0];
+                    const clickable = preferred.closest('a,button,[role=button]') || preferred;
+                    try { clickable.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) {}
+                    try { clickable.click(); } catch (e) {}
+                    return 'OK';
+                  }
+                  scope = scope.parentElement;
+                }
+              }
+              return anchors.length ? 'NO_TARGET' : 'NO_ANCHOR';
+            })()`,
+          )
+          if (result !== 'OK') {
+            if (step.optional) {
+              log.push(`${label} 页面没有可点击的「${step.text}」，已跳过`)
+              break
+            }
+            throw new StepError(
+              result === 'NO_ANCHOR'
+                ? `页面上找不到「${step.groupText}」所在行`
+                : `在「${step.groupText}」所在行/卡片/弹窗内找不到「${step.text}」按钮`,
+              index,
+              step.type,
+            )
+          }
+          log.push(`${label} 已在「${step.groupText}」内点击「${step.text}」`)
+          await new Promise((resolve) => setTimeout(resolve, 500))
+          break
+        }
+        case 'switchTab': {
+          const pattern = substitutePlaceholders(step.urlPattern ?? '', vars)
+          const deadline = Date.now() + (step.timeoutMs ?? 15000)
+          let found: CdpTarget | null = null
+          while (Date.now() < deadline) {
+            const targets = await listCdpTargets().catch(() => [] as CdpTarget[])
+            found =
+              targets.find(
+                (target) =>
+                  target.type === 'page' &&
+                  !baselineTargetIds.has(target.id) &&
+                  target.url.includes(pattern),
+              ) ?? null
+            if (found) break
+            await new Promise((resolve) => setTimeout(resolve, 400))
+          }
+          if (!found) {
+            throw new StepError(
+              `没有等到新打开的官方页面（地址应包含“${pattern}”）`,
+              index,
+              step.type,
+            )
+          }
+          await session.reconnect(found)
+          baselineTargetIds.add(found.id)
+          log.push(`${label} 已切换到新标签页`)
           await new Promise((resolve) => setTimeout(resolve, 500))
           break
         }

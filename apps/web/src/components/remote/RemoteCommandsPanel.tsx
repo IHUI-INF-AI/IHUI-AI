@@ -14,10 +14,10 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { QuickCommand } from './remote-commands'
-import { Loading, TapTarget, Button, Textarea, Input } from '@ihui/ui-react'
+import { Button, Textarea, Input } from '@ihui/ui-react'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface Props {
@@ -58,14 +58,16 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
     <div className="fixed right-6 top-[180px] z-50 w-[440px] rounded-xl border border-line-container bg-card p-3 shadow-elevation-lg">
       <div className="mb-1.5 flex items-center justify-between">
         <span className="text-body font-medium text-foreground">{t('commonCommands')}</span>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={onClose}
-          className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="flex items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
           aria-label={t('closeCommandsAria')}
         >
           <X className="h-3.5 w-3.5" />
-        </TapTarget>
+        </Button>
       </div>
       <p className="mb-2 text-size-caption leading-4 text-muted-foreground">{t('commandsDesc')}</p>
 
@@ -131,7 +133,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           disabled={!canSave}
           className="h-auto flex w-full items-center justify-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
-          {saving ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : null}
+          {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           {t('saveCommand')}
         </Button>
       </div>

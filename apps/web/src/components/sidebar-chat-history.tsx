@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import {
+  Loader2,
   Trash2,
   MessageCirclePlus,
   MoreVertical,
@@ -127,7 +128,6 @@ import {
   DropdownMenuSubContent,
 } from '@/components/ui/dropdown-menu'
 import {
-  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -470,7 +470,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
           <span>{tc('history')}</span>
         </div>
         <div className="font-[weight:inherit] flex items-center gap-1.5 px-2 py-3 text-label text-muted-foreground">
-          <Loading iconOnly size="md" className="h-3.5 w-3.5 shrink-0" />
+          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
           <span className="min-w-0 flex-1 truncate">{t('loading')}</span>
         </div>
       </div>
@@ -673,7 +673,11 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
         if (done) success(successMsg)
       })
       .catch((err: unknown) => {
-        error(err instanceof Error && toUserFriendlyMessage(err) ? toUserFriendlyMessage(err) : tc('toast.exportFailed'))
+        error(
+          err instanceof Error && toUserFriendlyMessage(err)
+            ? toUserFriendlyMessage(err)
+            : tc('toast.exportFailed'),
+        )
       })
       .finally(() => setBusyId(null))
   }
@@ -927,7 +931,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
               )}
             >
               {busyId === item.id ? (
-                <Loading iconOnly size="md" className="h-3 w-3" />
+                <Loader2 className="h-3 w-3 animate-spin" />
               ) : (
                 <MoreVertical className="h-3 w-3" />
               )}
@@ -1274,7 +1278,9 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
                           )}
                           <span className="min-w-0 truncate">{f}</span>
                         </DropdownMenuItem>
-                        <TapTarget
+                        <Button
+                          variant="bare"
+                          size="icon-3xs"
                           type="button"
                           onClick={() => handleGroupPinToggle(f)}
                           aria-label={pinned ? t('groupUnpin') : t('groupPin')}
@@ -1282,13 +1288,13 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
                           data-state={pinned ? 'on' : 'off'}
                           data-testid={`conversation-group-pin-toggle-${f}`}
                           className={cn(
-                            'flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground',
+                            'flex shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground',
                             pinned ? 'text-primary' : 'text-muted-foreground',
                           )}
                         >
                           {/** 状态式图标:已置顶=实心图钉,未置顶=划掉图钉(2026-11-21) */}
                           <PinToggleIcon pressed={pinned} className="h-3.5 w-3.5" />
-                        </TapTarget>
+                        </Button>
                       </div>
                     )
                   })}
@@ -1365,7 +1371,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
 
         {isLoading ? (
           <div className="font-[weight:inherit] flex items-center gap-2 px-2 py-3 text-label text-muted-foreground">
-            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
             <span>{t('loading')}</span>
           </div>
         ) : queryError && rawItems.length === 0 ? (
@@ -1423,7 +1429,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
               {isFetchingNextPage ? (
                 // D190:翻页加载态补文案(此前仅 Loader 图标,对齐竞品 sidebarView.loadingMore)
                 <div className="flex items-center justify-center gap-1.5 py-1.5 text-size-badge text-muted-foreground">
-                  <Loading iconOnly size="md" className="h-3.5 w-3.5" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   <span>{t('loadingMore')}</span>
                 </div>
               ) : queryError && hasNextPage ? (

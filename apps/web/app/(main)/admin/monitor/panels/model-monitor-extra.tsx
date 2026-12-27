@@ -2621,6 +2621,7 @@ export function ConnectivityAnalysisPanel({
                             <td className="px-1 py-1 align-top">
                               <Button
                                 variant="bare"
+                                size="icon-3xs"
                                 type="button"
                                 onClick={() => setExpandedRow(expanded ? null : rowKey)}
                                 aria-expanded={expanded}
@@ -2628,11 +2629,11 @@ export function ConnectivityAnalysisPanel({
                                   action: expanded ? t('collapse') : t('expand'),
                                   model: r.model,
                                 })}
-                                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                               >
                                 <ChevronDown
                                   className={cn(
-                                    'h-3.5 w-3.5 transition-transform',
+                                    'transition-transform',
                                     expanded && 'rotate-180',
                                   )}
                                 />

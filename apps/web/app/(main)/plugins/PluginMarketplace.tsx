@@ -626,7 +626,9 @@ function PluginCardActions({
   return (
     <div className="flex items-center gap-1">
       <Tooltip content={isPinned ? unpinLabel : pinLabel}>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={(e) => {
             e.preventDefault()
@@ -636,7 +638,7 @@ function PluginCardActions({
           disabled={!isInstalled}
           aria-label={isPinned ? unpinLabel : pinLabel}
           className={cn(
-            'flex h-6 w-6 items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+            'flex items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
             isPinned
               ? 'text-amber-500 hover:bg-amber-500/10'
               : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -648,10 +650,12 @@ function PluginCardActions({
           ) : (
             <Pin className="h-3.5 w-3.5" />
           )}
-        </TapTarget>
+        </Button>
       </Tooltip>
       <Tooltip content={isInstalled ? uninstallLabel : installLabel}>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={(e) => {
             e.preventDefault()
@@ -660,14 +664,14 @@ function PluginCardActions({
           }}
           aria-label={isInstalled ? uninstallLabel : installLabel}
           className={cn(
-            'flex h-6 w-6 items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+            'flex items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
             isInstalled
               ? 'text-emerald-500 hover:bg-emerald-500/10'
               : 'text-muted-foreground hover:bg-accent hover:text-foreground',
           )}
         >
           <Power className="h-3.5 w-3.5" />
-        </TapTarget>
+        </Button>
       </Tooltip>
     </div>
   )

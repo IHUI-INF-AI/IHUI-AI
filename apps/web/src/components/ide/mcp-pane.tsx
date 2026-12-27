@@ -27,10 +27,11 @@ import {
   RefreshCw,
   Copy,
   Play,
+  Loader2,
   AlertCircle,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { Loading, TapTarget, Button, Input } from '@ihui/ui-react'
+import { TapTarget, Button, Input } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   listMCPTools,
@@ -242,15 +243,17 @@ export function McpPane() {
         {/* 顶部工具条:刷新 + 搜索 */}
         <div className="flex items-center gap-1.5 px-2 py-1.5">
           <Tooltip content={t('mcpPane.refresh')}>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
-              className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               onClick={() => void load(activeTab)}
               disabled={loading}
               aria-label={t('mcpPane.refresh')}
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-            </TapTarget>
+            </Button>
           </Tooltip>
           <SearchInput
             size="sm"
@@ -271,7 +274,7 @@ export function McpPane() {
           <div className="w-48 shrink-0 overflow-y-auto">
             {loading ? (
               <div className="flex h-full items-center justify-center text-muted-foreground">
-                <Loading iconOnly size="md" className="h-4 w-4" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               </div>
             ) : error ? (
               <div className="flex flex-col items-center gap-1 px-3 py-4 text-center text-label text-destructive">
@@ -535,7 +538,7 @@ function DetailPanel({
           </span>
           {skillLoading ? (
             <div className="flex items-center gap-1.5 text-muted-foreground">
-              <Loading iconOnly size="md" className="h-3 w-3" />
+              <Loader2 className="h-3 w-3 animate-spin" />
               <span>{t('mcpPane.loading')}</span>
             </div>
           ) : skillDetail?.prompt_template ? (
@@ -573,7 +576,7 @@ function DetailPanel({
         onClick={handleInvoke}
         disabled={calling}
       >
-        {calling ? <Loading iconOnly size="md" className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+        {calling ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
         <span>{callLabel}</span>
       </Button>
     </div>

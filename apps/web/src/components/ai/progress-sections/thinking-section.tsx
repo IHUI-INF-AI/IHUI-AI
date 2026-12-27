@@ -9,6 +9,7 @@ import { Check, Copy } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { thinkingTitleView } from '@ihui/shared/chat/element-pack'
 import { Tooltip } from '@/components/feedback'
+import { Button } from '@ihui/ui-react'
 import { StreamDetail, StreamRow } from '@/components/chat/stream/stream-ui'
 import { splitReasoningSections } from '@/lib/reasoning-sections'
 import type { ReasoningSection } from '@/lib/reasoning-sections'
@@ -342,20 +343,18 @@ export const ThinkingSection = React.memo(function ThinkingSection({
           )}
           {content && (
             <Tooltip content={copied ? t('copied') : t('copyThinking')}>
-              <button
+              <Button
+                variant="bare"
+                size="icon-3xs"
                 type="button"
                 onClick={onCopy}
-                className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/50 transition-colors hover:text-foreground/70 focus-visible:outline-none"
+                className="absolute right-1 top-1 text-muted-foreground/50 transition-colors hover:text-foreground/70"
                 aria-label={copied ? t('copied') : t('copyThinking')}
                 data-testid="thinking-copy-btn"
                 data-copied={copied ? 'true' : undefined}
               >
-                {copied ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" aria-hidden />
-                )}
-              </button>
+                {copied ? <Check className="text-emerald-500" aria-hidden /> : <Copy aria-hidden />}
+              </Button>
             </Tooltip>
           )}
         </StreamDetail>
