@@ -293,4 +293,13 @@
 - 前端新增 `areUnitPortalChannelsLoggedIn(session, channels)`：单位面板的登录轮询、自动打开网厅、登录后自动续办与卡片登录态统一改用它（只认 `unitLoggedIn === true`，号池个人会话不再误报）；未登录且渠道被号池接管时卡片副提示改为「尚未登录单位网厅，请点『打开网厅』用单位账号完成登录」（`socialInsuranceAssist.unitLoginPending`，五语齐全）。人社渠道暂以渠道登录态等同单位网厅登录态，待真实登录页复核后再区分。
 - 已知边界：医保单位网厅登录后的落页特征为启发式判断，未经真实登录页面校准，首次用单位经办人账号登录后需按真实页面核对；个人医保号池会话继续只服务个人事项，不参与单位停保。
 - 测试：`apps/api/tests/social-insurance-official-job.test.ts` 增医保单位网厅登录判断 1 例（共 28 例）；`apps/web/tests/social-insurance-login-resume.test.ts` 增单位网厅登录态 1 例（共 5 例）；`apps/web/tests/social-insurance-unit-official-parity.test.ts` 增 `unitLoggedIn` 与文案键断言（共 7 例）。
+
+## 扩展十三：医保单位网厅「职工暂停参保」脚本按真实页面校准（2026-12-27）
+
+- 真实办理取证：医保单位网厅必须用**单位经办人账号**登录并选择单位；进入单位业务首页（`#/Home`）会先弹「自主向税务部门申报缴费单位」等提示；展开左侧「单位业务」→「职工暂停参保」后按证件号码查询 → 行内「减员申报」→ 暂停原因、备注 → 两行必传材料（有效身份证件复印件、《职工医疗保险参保登记表》）→ 提交 →「确定」→ 页面提示「处理成功！」，并在「待审核数据查询」生成「参保人员减员申报 / 职工基本医疗保险 / 待审核」记录。
+- `social-insurance-scripts.ts` 校准 `medical_stop`：入口改为直接进入已登录的单位网厅首页（不再 goto 登录页）；按真实页面处理提示弹窗、展开「单位业务」、`暂停原因` 下拉选择、两行材料上传、`提交` 二次确认、`处理成功` 判断、待审核数据查询复核与 `summary` 提取。
+- `MEDICAL_UNIT_STOP_REASON_MAP`：把用户口径的停保原因映射为医保官方选项（个人申请停保/解除劳动合同/终止劳动合同 → 在职人员解除/终止劳动合同；达到法定退休年龄 → 人员达到享受待遇条件；其他 → 其他原因中断缴费），`officialStopReasonFor` 统一使用；`medical_stop` 个人申请停保默认备注「个人申请停保」；`buildOfficialJobVars` 新增 `medicalIdMaterial`/`medicalFormMaterial`，按材料名把「有效身份证件复印件」与「职工基本医疗保险参保登记表」对号入座，不依赖上传顺序。
+- `step-runner.ts`：`uploadFile` 新增 `uploadMode: 'chooser'`，点击官方「上传」按钮并通过 `Page.setInterceptFileChooserDialog` + `Page.fileChooserOpened` 的 `backendNodeId` 调用 `DOM.setFileInputFiles`，上传后等待页面显示「已上传」才继续；`selectByLabel` 在可见选项缺失时兼容 Element UI 隐藏态下拉项。`OfficialStep` 类型同步增加 `uploadMode?: 'direct' | 'chooser'`。
+- `official-session-keepalive.ts`：新增 `isMedicalUnitHallUrl`，个人网厅保活跳过 `/hallUnit/` 单位业务页；当浏览器只打开单位网厅时直接跳过本轮个人医保保活，不再把单位业务标签导航到个人登录页。
+- 测试：`social-insurance-official-job.test.ts` 更新医保脚本与原因映射断言；`official-session-keepalive.test.ts` 增单位网厅地址识别断言。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
