@@ -9,6 +9,7 @@
 import type { TiffIfd } from 'utif'
 import {
   RasterPreviewError,
+  isRasterTooLarge,
   rasterFailureOf,
   rgbaToPngBlob,
   type DecodedRaster,
@@ -30,9 +31,6 @@ export class TiffPreviewError extends RasterPreviewError {
   }
 }
 
-/** 单边与总像素上限：避免超大扫描件/恶意 TIFF 把 WebView 内存吃满。 */
-const MAX_TIFF_EDGE = 16384
-const MAX_TIFF_PIXELS = 64_000_000
 
 export function isTiffExt(ext: string | undefined): boolean {
   const normalized = ext?.replace(/^\./, '').toLowerCase() ?? ''
@@ -69,7 +67,7 @@ export async function decodeTiffRgba(buffer: ArrayBuffer): Promise<DecodedTiff> 
   if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
     throw new TiffPreviewError('corrupt')
   }
-  if (width > MAX_TIFF_EDGE || height > MAX_TIFF_EDGE || width * height > MAX_TIFF_PIXELS) {
+  if (isRasterTooLarge(width, height)) {
     throw new TiffPreviewError('tooLarge')
   }
 
@@ -90,9 +88,7 @@ export async function decodeTiffRgba(buffer: ArrayBuffer): Promise<DecodedTiff> 
   if (
     decodedWidth <= 0 ||
     decodedHeight <= 0 ||
-    decodedWidth > MAX_TIFF_EDGE ||
-    decodedHeight > MAX_TIFF_EDGE ||
-    decodedWidth * decodedHeight > MAX_TIFF_PIXELS ||
+    isRasterTooLarge(decodedWidth, decodedHeight) ||
     raw.length < expected
   ) {
     throw new TiffPreviewError('corrupt')

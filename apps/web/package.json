@@ -85,6 +85,7 @@
     "html2canvas": "^1.4.1",
     "jszip": "^3.10.1",
     "katex": "^0.18.7",
+    "libheif-js": "1.23.7",
     "lucide-react": "1.37.0",
     "mermaid": "^11.16.0",
     "monaco-editor": "^0.56.0",
