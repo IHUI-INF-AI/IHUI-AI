@@ -43,6 +43,10 @@ function archiveKindOf(ext: string): ArchiveKind {
   }
   if (ext === 'iso' || ext === 'cab' || ext === 'cpio') return ext
   if (ext === 'ar' || ext === 'deb') return 'ar'
+  if (ext === '7z' || ext === 'rpm') return ext
+  if (ext === 'xz' || ext === 'txz') return 'xz'
+  if (ext === 'bz2' || ext === 'tbz' || ext === 'tbz2') return 'bz2'
+  if (ext === 'zst' || ext === 'tzst') return 'zst'
   return 'zip'
 }
 
@@ -197,6 +201,11 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
         </span>
         <span className="ml-auto">{ext.toUpperCase()} 目录浏览</span>
       </div>
+      {listing.note ? (
+        <p className="rounded-md border border-line-container bg-background px-2.5 py-1.5 text-label text-muted-foreground">
+          {listing.note}
+        </p>
+      ) : null}
       <div className="grid gap-3 md:grid-cols-[minmax(220px,300px)_minmax(0,1fr)]">
         <div className="flex max-h-[540px] flex-col overflow-auto rounded-md border border-line-container bg-background p-1">
           {listing.entries.length === 0 ? (

@@ -8,6 +8,7 @@ import * as React from 'react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Loading } from '@ihui/ui-react'
 import { fetchPreviewBytes } from '@/lib/preview-source'
+import { prepareFontBytes } from '@/lib/font-collection'
 import { cn } from '@/lib/utils'
 
 interface FontPreviewProps {
@@ -43,8 +44,9 @@ export function FontPreview({ src, name, ext, className }: FontPreviewProps) {
     void (async () => {
       try {
         const bytes = await fetchPreviewBytes(src, controller.signal)
-        const copy = new Uint8Array(bytes.byteLength)
-        copy.set(bytes)
+        const prepared = prepareFontBytes(ext, bytes)
+        const copy = new Uint8Array(prepared.byteLength)
+        copy.set(prepared)
         const loaded = new FontFace(familyName, copy.buffer as ArrayBuffer)
         face = await loaded.load()
         if (disposed || controller.signal.aborted) return
@@ -63,7 +65,7 @@ export function FontPreview({ src, name, ext, className }: FontPreviewProps) {
       controller.abort()
       if (face) document.fonts.delete(face)
     }
-  }, [src])
+  }, [src, ext])
 
   if (loading) {
     return (
@@ -112,7 +114,13 @@ export function FontPreview({ src, name, ext, className }: FontPreviewProps) {
           {ext.toUpperCase()} 字体
         </span>
         <span className="truncate">{name}</span>
-        <span className="ml-auto">FontFace 原样渲染 · 仅预览，不安装到系统</span>
+        <span className="ml-auto">
+          {ext === 'ttc' || ext === 'otc'
+            ? '已提取字体集合中的首个字体 · FontFace 渲染'
+            : ext === 'eot'
+              ? '已提取 EOT 内嵌字体 · FontFace 渲染'
+              : 'FontFace 原样渲染 · 仅预览，不安装到系统'}
+        </span>
       </div>
       <div
         className="flex max-h-[520px] flex-col gap-5 overflow-auto rounded-md border border-line-container bg-background p-5"

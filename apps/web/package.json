@@ -82,8 +82,10 @@
     "dompurify": "^3.5.0",
     "echarts": "^6.1.0",
     "echarts-for-react": "^3.0.6",
+    "fzstd": "0.1.1",
     "hls.js": "^1.6.16",
     "html2canvas": "^1.4.1",
+    "hyparquet": "1.29.2",
     "jszip": "^3.10.1",
     "katex": "^0.18.7",
     "libheif-js": "1.23.7",
@@ -112,6 +114,7 @@
     "utif": "2.0.1",
     "xlsx": "npm:@e965/xlsx@^0.20.3",
     "xstate": "^5.32.5",
+    "xz-decompress": "0.2.3",
     "zod": "catalog:",
     "zustand": "catalog:"
   },

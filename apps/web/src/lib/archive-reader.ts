@@ -10,8 +10,24 @@
  */
 
 import JSZip from 'jszip'
+import { build7zListing } from './sevenzip-reader'
+import { decompressBzip2Bytes, decompressXzBytes, decompressZstdBytes } from './stream-decompress'
 
-export type ArchiveKind = 'zip' | 'tar' | 'tgz' | 'gz' | 'rar' | 'iso' | 'cab' | 'cpio' | 'ar'
+export type ArchiveKind =
+  | 'zip'
+  | 'tar'
+  | 'tgz'
+  | 'gz'
+  | 'rar'
+  | 'iso'
+  | 'cab'
+  | 'cpio'
+  | 'ar'
+  | '7z'
+  | 'xz'
+  | 'bz2'
+  | 'zst'
+  | 'rpm'
 
 export interface ArchiveEntry {
   /** 归档内路径(展示与选择用,已去掉开头的 ./ 与 /) */
@@ -24,6 +40,8 @@ export interface ArchiveEntry {
 export interface ArchiveListing {
   readonly entries: readonly ArchiveEntry[]
   readonly totalBytes: number
+  /** 可选的解析说明(7z 压缩方案/RPM 载荷等),展示在归档头部 */
+  readonly note?: string
   read(path: string): Promise<Uint8Array>
 }
 
@@ -202,11 +220,26 @@ async function buildZipListing(bytes: Uint8Array): Promise<ArchiveListing> {
   }
 }
 
-function buildGzipListing(decompressed: Uint8Array, sourceName: string): ArchiveListing {
+function looksLikeTar(bytes: Uint8Array): boolean {
+  return bytes.length >= 512 && asciiAt(bytes, 257, 5) === 'ustar'
+}
+
+function buildGzipListing(
+  decompressed: Uint8Array,
+  sourceName: string,
+  suffix = '.gz',
+): ArchiveListing {
+  if (looksLikeTar(decompressed)) return buildTarListing(decompressed)
   const base = normalizePath(sourceName).split('/').pop() || 'decompressed'
-  const inner = base.toLowerCase().endsWith('.gz')
-    ? base.slice(0, -3) || `${base}.out`
-    : `${base}.out`
+  const lower = base.toLowerCase()
+  let inner = `${base}.out`
+  for (const candidate of [suffix, '.tgz', '.tbz2', '.tbz', '.txz', '.tzst']) {
+    if (candidate && lower.endsWith(candidate) && base.length > candidate.length) {
+      inner = base.slice(0, -candidate.length)
+      break
+    }
+  }
+  if (inner === base) inner = `${base}.out`
   const entry: ArchiveEntry = {
     path: inner,
     size: decompressed.byteLength,
@@ -215,6 +248,7 @@ function buildGzipListing(decompressed: Uint8Array, sourceName: string): Archive
   return {
     entries: [entry],
     totalBytes: decompressed.byteLength,
+    note: '已还原压缩流内容',
     async read() {
       return decompressed
     },
@@ -834,11 +868,69 @@ function buildArListing(bytes: Uint8Array): ArchiveListing {
   }
 }
 
+function u32beAt(bytes: Uint8Array, start: number): number {
+  return (
+    (((bytes[start] ?? 0) << 24) |
+      ((bytes[start + 1] ?? 0) << 16) |
+      ((bytes[start + 2] ?? 0) << 8) |
+      (bytes[start + 3] ?? 0)) >>>
+    0
+  )
+}
+
+function isRpmHeaderAt(bytes: Uint8Array, offset: number): boolean {
+  return (
+    offset + 16 <= bytes.length &&
+    bytes[offset] === 0x8e &&
+    bytes[offset + 1] === 0xad &&
+    bytes[offset + 2] === 0xe8 &&
+    bytes[offset + 3] === 0x01
+  )
+}
+
+async function buildRpmListing(bytes: Uint8Array): Promise<ArchiveListing> {
+  if (
+    bytes.length < 112 ||
+    bytes[0] !== 0xed ||
+    bytes[1] !== 0xab ||
+    bytes[2] !== 0xee ||
+    bytes[3] !== 0xdb
+  ) {
+    throw new Error('不是有效的 RPM 软件包')
+  }
+  if (!isRpmHeaderAt(bytes, 96)) throw new Error('RPM 签名头损坏')
+  const sigIndex = u32beAt(bytes, 96 + 8)
+  const sigSize = u32beAt(bytes, 96 + 12)
+  const mainStart = Math.ceil((96 + 16 + sigIndex * 16 + sigSize) / 8) * 8
+  if (mainStart + 16 > bytes.length || !isRpmHeaderAt(bytes, mainStart)) {
+    throw new Error('RPM 主头部损坏')
+  }
+  const mainIndex = u32beAt(bytes, mainStart + 8)
+  const mainSize = u32beAt(bytes, mainStart + 12)
+  const payloadStart = Math.ceil((mainStart + 16 + mainIndex * 16 + mainSize) / 8) * 8
+  if (payloadStart >= bytes.length) throw new Error('RPM 缺少软件包载荷')
+  const payload = bytes.subarray(payloadStart)
+  let cpioBytes: Uint8Array
+  if (payload[0] === 0x1f && payload[1] === 0x8b) cpioBytes = await gunzipBytes(payload)
+  else if (payload[0] === 0xfd && asciiAt(payload, 1, 5) === '7zXZ\0')
+    cpioBytes = await decompressXzBytes(payload)
+  else if (payload[0] === 0x28 && payload[1] === 0xb5 && payload[2] === 0x2f && payload[3] === 0xfd)
+    cpioBytes = decompressZstdBytes(payload)
+  else if (payload[0] === 0x42 && payload[1] === 0x5a && payload[2] === 0x68)
+    cpioBytes = decompressBzip2Bytes(payload)
+  else cpioBytes = payload
+  const listing = buildCpioListing(cpioBytes)
+  return {
+    ...listing,
+    note: 'RPM 软件包 · 已解压载荷并列出 CPIO 载荷目录',
+  }
+}
+
 /**
  * 打开归档为只读目录。
- * @param kind 归档类型(zip / tar / tgz / gz / rar / iso / cab / cpio / ar)
+ * @param kind 归档类型(zip / tar / tgz / gz / rar / iso / cab / cpio / ar / 7z / xz / bz2 / zst / rpm)
  * @param bytes 原始文件字节
- * @param sourceName 源文件名(gz 用于还原内部文件名)
+ * @param sourceName 源文件名(gz/xz/bz2/zst 用于还原内部文件名)
  */
 export async function openArchive(
   kind: ArchiveKind,
@@ -853,6 +945,20 @@ export async function openArchive(
   if (kind === 'cab') return buildCabListing(bytes)
   if (kind === 'cpio') return buildCpioListing(bytes)
   if (kind === 'ar') return buildArListing(bytes)
+  if (kind === '7z') return build7zListing(bytes)
+  if (kind === 'rpm') return buildRpmListing(bytes)
+  if (kind === 'xz') {
+    const decompressed = await decompressXzBytes(bytes)
+    return buildGzipListing(decompressed, sourceName, '.xz')
+  }
+  if (kind === 'bz2') {
+    const decompressed = decompressBzip2Bytes(bytes)
+    return buildGzipListing(decompressed, sourceName, '.bz2')
+  }
+  if (kind === 'zst') {
+    const decompressed = decompressZstdBytes(bytes)
+    return buildGzipListing(decompressed, sourceName, '.zst')
+  }
   const decompressed = await gunzipBytes(bytes)
   return buildGzipListing(decompressed, sourceName)
 }
