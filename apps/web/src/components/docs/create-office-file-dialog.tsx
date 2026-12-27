@@ -176,13 +176,14 @@ export function CreateOfficeFileDialog({
               const Icon = option.icon
               const active = option.kind === kind
               return (
-                <button
+                <Button
                   key={option.kind}
                   type="button"
+                  variant="bare"
                   aria-pressed={active}
                   data-testid={`create-office-kind-${option.kind}`}
                   onClick={() => setKind(option.kind)}
-                  className={`flex items-start gap-2 rounded-lg border p-3 text-left transition-colors ${
+                  className={`h-auto justify-start gap-2 whitespace-normal rounded-md border p-3 text-left font-normal transition-colors ${
                     active
                       ? 'border-primary bg-primary/5'
                       : 'border-line-container hover:bg-muted/50'
@@ -195,7 +196,7 @@ export function CreateOfficeFileDialog({
                       {option.description}
                     </span>
                   </span>
-                </button>
+                </Button>
               )
             })}
           </div>

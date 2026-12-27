@@ -5717,13 +5717,12 @@ async fn do_screenshot(app: &AppHandle, dock_tabs: bool, params: &Value) -> Resu
     let (wv, target) = agent_tools::resolve_active_target(app, dock_tabs, params).await?;
     if wants_full {
         if let Some(t) = &target {
-            return Ok(json!({
-                "ok": false,
-                "action": "screenshot",
-                "code": "PARAM_INVALID",
-                "error": "跨域 iframe 内暂不支持 fullPage 整页截图；可改为指定 selector/ref 截取框架内元素，或去掉 frameId 截取顶层整页",
-                "frameId": t.frame_id,
-            }));
+            let mut out = agent_tools::capture_frame_fullpage(&wv, &t.frame_id, &t.url, t.offset)
+                .await
+                .map_err(|e| format!("框架整页截图失败: {e}"))?;
+            out["action"] = json!("screenshot");
+            out["fullPage"] = json!(true);
+            return Ok(out);
         }
         let mut out = agent_tools::capture_cdp_region(&wv, None)
             .await

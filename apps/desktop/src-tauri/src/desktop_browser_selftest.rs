@@ -105,12 +105,14 @@ const FRAME_HTML: &str = r#"<!doctype html>
 
 const CROSS_FRAME_HTML: &str = r#"<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>跨域框架</title>
-<style>#xdrop{width:150px;height:34px;background:#cfe;font-size:12px}#xout{font-size:12px}</style>
+<style>body{margin:8px}#xdrop{width:150px;height:34px;background:#cfe;font-size:12px}#xout{font-size:12px}</style>
 </head>
 <body><button id="crossBtn" type="button">跨域按钮</button>
 <button id="xnetBtn" type="button">跨域请求</button>
 <div id="xdrop">跨域落点</div>
 <div id="xout">未拖拽</div>
+<div style="height:420px"></div>
+<div id="xbottom" style="height:120px;background:#dfd">跨域底部</div>
 <script>
 document.getElementById('crossBtn').onclick = function () { document.title = '跨域已点击'; };
 document.getElementById('xnetBtn').onclick = function () {
@@ -1728,6 +1730,111 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         return Err(format!("跨框架拖拽未在跨域 iframe 内触发 drop: {cross_dragged}"));
     }
 
+    // 19b) 跨域 iframe 整页截图(2026-12-27 P4):分块滚动抓取并拼接,校验确实覆盖到 iframe 底部内容。
+    let t = Instant::now();
+    let frame_full = call(
+        &app,
+        "screenshot",
+        json!({ "frameId": cross_fid, "fullPage": true }),
+    )
+    .await?;
+    let mut frame_full_ok = frame_full.get("ok").and_then(Value::as_bool) == Some(true)
+        && frame_full.get("fullPage").and_then(Value::as_bool) == Some(true)
+        && frame_full.get("truncated").and_then(Value::as_bool) == Some(false)
+        && frame_full.get("frameId").and_then(Value::as_str) == Some(cross_fid.as_str())
+        && frame_full.get("source").and_then(Value::as_str) == Some("cdp-frame-tiles");
+    let ff_w = frame_full.get("width").and_then(Value::as_u64).unwrap_or(0);
+    let ff_h = frame_full.get("height").and_then(Value::as_u64).unwrap_or(0);
+    let ff_pw = frame_full.get("pixelWidth").and_then(Value::as_u64).unwrap_or(0);
+    let ff_ph = frame_full.get("pixelHeight").and_then(Value::as_u64).unwrap_or(0);
+    let ff_content_h = frame_full
+        .pointer("/frameContent/height")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let ff_viewport_h = frame_full
+        .pointer("/frameContent/viewportHeight")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let ff_tiles = frame_full
+        .pointer("/tiles/count")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let mut bottom_px = json!([]);
+    let mut last_px = json!([]);
+    let mut png_dims = json!([0, 0]);
+    if frame_full_ok {
+        use image::GenericImageView as _;
+        let b64 = frame_full
+            .get("screenshot")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(b64)
+            .map_err(|e| format!("跨域框架整页截图 base64 解码失败: {e}"))?;
+        let img = image::load_from_memory(&bytes)
+            .map_err(|e| format!("跨域框架整页截图 PNG 解析失败: {e}"))?;
+        let (pw, ph) = img.dimensions();
+        png_dims = json!([pw, ph]);
+        if pw > 0 && ph > 0 {
+            // 取靠近底部的横中位(#dfd 区块在 body 8px 边距以内,避开边距与边缘)。
+            let sample_x = (pw / 2).min(pw - 1);
+            let sample_y = ((ph as f64 * 0.9) as u32).min(ph - 1);
+            let px = img.get_pixel(sample_x, sample_y).0;
+            bottom_px = json!([px[0], px[1], px[2], px[3]]);
+            // 右下角必须不透明:拼接画布漏行/漏列会留下透明像素(alpha=0)。
+            let last = img.get_pixel(pw - 1, ph - 1).0;
+            last_px = json!([last[0], last[1], last[2], last[3]]);
+            // 底部区块 #dfd ≈ (221,255,221):绿色通道明显高于红/蓝,证明拼接图真的到了底部。
+            let bottom_green = px[1] >= 245
+                && (px[1] as i32) > (px[0] as i32) + 20
+                && (px[1] as i32) > (px[2] as i32) + 20;
+            frame_full_ok = frame_full_ok
+                && ff_h >= ff_viewport_h + 100
+                && ff_content_h == ff_h
+                && pw as u64 == ff_pw
+                && ph as u64 == ff_ph
+                && ff_tiles >= 2
+                && bottom_green
+                && last[3] > 0;
+        } else {
+            frame_full_ok = false;
+        }
+    }
+    steps.push(json!({
+        "step": "extended: cross-origin frame fullPage screenshot",
+        "ms": t.elapsed().as_millis() as u64,
+        "ok": frame_full_ok,
+        "result": {
+            "width": ff_w,
+            "height": ff_h,
+            "pixelWidth": ff_pw,
+            "pixelHeight": ff_ph,
+            "pngDims": png_dims,
+            "contentHeight": ff_content_h,
+            "viewportHeight": ff_viewport_h,
+            "tileCount": ff_tiles,
+            "columns": frame_full.pointer("/tiles/columns").cloned().unwrap_or(Value::Null),
+            "rows": frame_full.pointer("/tiles/rows").cloned().unwrap_or(Value::Null),
+            "bottomPixel": bottom_px,
+            "lastPixel": last_px,
+            "screenshotBase64Length": frame_full.get("screenshot").and_then(Value::as_str).map(|s| s.len()).unwrap_or(0),
+            "source": frame_full.get("source").cloned().unwrap_or(Value::Null),
+            "frameUrl": frame_full.get("frameUrl").cloned().unwrap_or(Value::Null),
+            "frameOffset": frame_full.get("frameOffset").cloned().unwrap_or(Value::Null),
+            "truncated": frame_full.get("truncated").cloned().unwrap_or(Value::Null),
+        },
+    }));
+    if !frame_full_ok {
+        let mut brief = frame_full.clone();
+        if let Some(obj) = brief.as_object_mut() {
+            obj.insert(
+                "screenshot".to_string(),
+                json!(format!("<{} chars>", obj.get("screenshot").and_then(Value::as_str).map(|s| s.len()).unwrap_or(0))),
+            );
+        }
+        return Err(format!("跨域 iframe fullPage 整页截图失败: {brief}"));
+    }
+
     // 20) 页面环境模拟(emulate):设备视口/深浅色/减弱动效/时区/语言 → 页面真实读到 → 恢复原样。
     let base_probe = eval_page(
         &app,
@@ -1775,7 +1882,11 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     let mut emu_ok = emu_set.get("ok").and_then(Value::as_bool) == Some(true)
         && emu_probe.get("w").and_then(Value::as_i64) == Some(390)
         && emu_probe.get("h").and_then(Value::as_i64) == Some(844)
-        && emu_probe.get("dpr").and_then(Value::as_f64) == Some(2.0)
+        && emu_probe
+            .get("dpr")
+            .and_then(Value::as_f64)
+            .map(|v| (v - 2.0).abs() < 0.01)
+            .unwrap_or(false)
         && emu_probe.get("dark").and_then(Value::as_bool) == Some(true)
         && emu_probe.get("reduced").and_then(Value::as_bool) == Some(true)
         && emu_probe.get("tz").and_then(Value::as_str) == Some("Asia/Tokyo")
