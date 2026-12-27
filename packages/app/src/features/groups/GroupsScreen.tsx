@@ -615,7 +615,7 @@ function createStyles(tk: AppThemeTokens) {
     memberRemoveText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
-      color: tk.danger.DEFAULT,
+      color: tk.danger.deepText,
     },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     cell: { width: '100%' },

@@ -346,7 +346,7 @@ function BusinessCardDetail({ userId }: { userId: string }) {
         <QRCode
           value={value}
           size={DISPLAY_GLYPH_SIZES.qrCanvas}
-          color={rnLightTokens.gray.black}
+          color={rnCssLight.black}
           backgroundColor={rnCssLight.surfaceLight}
         />
       )}

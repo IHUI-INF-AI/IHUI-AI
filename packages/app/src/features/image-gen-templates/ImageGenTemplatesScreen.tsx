@@ -202,6 +202,7 @@ export function ImageGenTemplatesScreen({
           {/* pressable-exempt: 弹层内容区(吞掉冒泡),不是按钮,不该有按压淡出 */}
           <Tappable
             feedback={false}
+            accessibilityRole="none"
             style={styles.sheet}
             onPress={(e) => e.stopPropagation()}
           >

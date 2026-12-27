@@ -281,7 +281,7 @@ export function DailyCheckInPrompt({
               ) : null}
 
               <View style={styles.streakRow}>
-                <Flame size={ICON_SIZES.sm} color={tokens.warning.DEFAULT} />
+                <Flame size={ICON_SIZES.sm} color={tokens.warning.amberText} />
                 <Text style={styles.mutedText}>
                   {streakDays > 0
                     ? t('dailyCheckin.streak', { days: streakDays })

@@ -302,7 +302,7 @@ export default function DevEnterScreen() {
         onEndReached={list.loadMore}
         ListEmptyComponent={
           list.loading ? null : (
-            <EmptyState icon={PackageOpen} title={keyword ? t('devEnter.emptyNoMatch') : t('devEnter.emptyAgents')} />
+            <EmptyState icon={PackageOpen} title={keyword ? t('devEnter.emptyNoMatch') : t('devEnter.emptyAgents')} colorScheme={resolvedTheme} />
           )
         }
         ListFooterComponent={

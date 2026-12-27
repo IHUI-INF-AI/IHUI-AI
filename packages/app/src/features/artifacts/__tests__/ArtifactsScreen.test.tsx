@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ArtifactsScreen, type ArtifactItem } from '../ArtifactsScreen'
 
+const TEST_COLOR_SCHEME = 'light' as const
+
 const t = (key: string, values?: Record<string, unknown>) => {
   if (!values) return key
   return Object.entries(values).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)), key)
@@ -43,6 +45,7 @@ describe('ArtifactsScreen 统一产物屏', () => {
     const onDownload = vi.fn()
     render(
       <ArtifactsScreen
+        colorScheme={TEST_COLOR_SCHEME}
         t={t}
         onBack={() => {}}
         items={[g3Item, magpieItem]}
@@ -61,6 +64,7 @@ describe('ArtifactsScreen 统一产物屏', () => {
     const onMagpieAction = vi.fn()
     render(
       <ArtifactsScreen
+        colorScheme={TEST_COLOR_SCHEME}
         t={t}
         onBack={() => {}}
         items={[magpieItem]}
@@ -81,6 +85,7 @@ describe('ArtifactsScreen 统一产物屏', () => {
     const onMagpieAction = vi.fn()
     render(
       <ArtifactsScreen
+        colorScheme={TEST_COLOR_SCHEME}
         t={t}
         onBack={() => {}}
         items={[]}

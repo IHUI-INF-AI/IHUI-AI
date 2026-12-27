@@ -195,7 +195,7 @@ export function GenAppViewScreen() {
             <Text style={[styles.pageTitle, { color: tk.text.primary }]}>{currentPage.title}</Text>
           ) : null}
           {blocks.length === 0 ? (
-            <EmptyState title="这个页面还没有配置区块" bare />
+            <EmptyState title="这个页面还没有配置区块" bare colorScheme={resolvedTheme} />
           ) : (
             <GenAppBlocks blocks={blocks} onOpenPage={(path) => setPagePath(normalizePath(path))} />
           )}

@@ -35,10 +35,10 @@ export function createNewsTrendPanelStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     changeUp: {
-      color: tk.success.DEFAULT,
+      color: tk.success.deepText,
     },
     changeDown: {
-      color: tk.danger.DEFAULT,
+      color: tk.danger.deepText,
     },
     muted: {
       fontSize: rnType.caption.size,

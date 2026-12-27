@@ -21,6 +21,7 @@ import BottomPops from './BottomPops'
 import { useState } from 'react'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { tokens } from '../theme/active-tokens'
+import { useTheme } from '../context/ThemeContext'
 import type { VipLevelItem2 } from '@ihui/rn-app'
 import { MoneyCtaButton } from '@ihui/rn-app'
 import { useI18n, t as tStatic } from '../i18n'
@@ -47,6 +48,7 @@ const ACTION_MARGIN_TOP = rnSpacing.md
 
 export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopupProps) {
   const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
   const [selectedId, setSelectedId] = useState<string>('')
 
   const handleConfirm = () => {
@@ -72,6 +74,7 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
         {levels.length === 0 ? (
           <EmptyState
             bare
+            colorScheme={resolvedTheme}
             bareSize="bodySm"
             bareTone="medium"
             barePadding="xl"

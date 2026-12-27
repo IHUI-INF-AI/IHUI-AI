@@ -12,6 +12,7 @@ import { ListDialog } from '../common/ListDialog'
 import { Mic } from 'lucide-react-native'
 import { listVoiceNotes, type VoiceNoteItem } from '@ihui/api-client'
 import { tokens } from '../../theme/active-tokens'
+import { useTheme } from '../../context/ThemeContext'
 import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { formatShortDateTime } from '../../utils/date-utils'
@@ -117,6 +118,7 @@ export function NotesPanel({
   onClose,
 }: NotesPanelProps) {
   const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
   const [notes, setNotes] = useState<VoiceNoteItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -178,7 +180,7 @@ export function NotesPanel({
           </Button>
         </>
       ) : notes.length === 0 ? (
-        <EmptyState bare title={tStatic('uiText.noVoiceNotes')} />
+        <EmptyState bare title={tStatic('uiText.noVoiceNotes')} colorScheme={resolvedTheme} />
       ) : (
         <ScrollView style={styles.notesScroll} showsVerticalScrollIndicator={false}>
           {notes.map((note) => (

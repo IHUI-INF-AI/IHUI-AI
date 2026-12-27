@@ -17,6 +17,7 @@
  * 平台特有:依赖 react-native Animated/ScrollView,不适合共享层。
  */
 import { useDialogHeightStyle } from '../lib/use-dialog-height'
+import { useTheme } from '../context/ThemeContext'
 import { useEffect, useRef } from 'react'
 import {
   Animated,
@@ -192,6 +193,7 @@ export default function AgentList({
   onContentSizeChange,
 }: AgentListProps): React.JSX.Element {
   const dialogHeightStyle = useDialogHeightStyle()
+  const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const emptyText = emptyTextProp ?? t('agentList.emptyText')
   const slide = useRef(new Animated.Value(60)).current
@@ -238,7 +240,7 @@ export default function AgentList({
           {!hasMore && items.length > 0 ? (
             <Text style={styles.noMoreText}>{t('order.noMore')}</Text>
           ) : null}
-          {items.length === 0 && !isLoading ? <EmptyState bare title={emptyText} /> : null}
+          {items.length === 0 && !isLoading ? <EmptyState bare title={emptyText} colorScheme={resolvedTheme} /> : null}
         </ScrollView>
       </View>
     </Animated.View>

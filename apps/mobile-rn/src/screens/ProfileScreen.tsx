@@ -1695,8 +1695,9 @@ interface TextTabProps {
 
 function TextTabContent({ list }: TextTabProps): React.JSX.Element {
   const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
   if (list.length === 0) {
-    return <EmptyState title={t('profile.emptyTextCat')} icon={FileText} />
+    return <EmptyState title={t('profile.emptyTextCat')} icon={FileText} colorScheme={resolvedTheme} />
   }
   return (
     <View>
@@ -1736,8 +1737,9 @@ interface ImageTabProps {
 
 function ImageTabContent({ list, onPreview }: ImageTabProps): React.JSX.Element {
   const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
   if (list.length === 0) {
-    return <EmptyState title={t('profile.emptyImageCat')} icon={ImageIcon} />
+    return <EmptyState title={t('profile.emptyImageCat')} icon={ImageIcon} colorScheme={resolvedTheme} />
   }
   return (
     <FlatList
@@ -1797,13 +1799,14 @@ function videoHeightFor(width: number): number {
 
 function VideoTabContent({ list, onPlay }: VideoTabProps): React.JSX.Element {
   const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
   const screenWidth = useAppFrameWidth()
   // 视频封面宽度 = screenWidth - 32(容器 padding),高度与播放器同源取 16:9
   const posterWidth = screenWidth - 32
   const posterHeight = videoHeightFor(posterWidth)
 
   if (list.length === 0) {
-    return <EmptyState title={t('profile.emptyVideoCat')} icon={Film} />
+    return <EmptyState title={t('profile.emptyVideoCat')} icon={Film} colorScheme={resolvedTheme} />
   }
   return (
     <FlatList
@@ -1864,8 +1867,9 @@ interface AudioTabProps {
 
 function AudioTabContent({ list }: AudioTabProps): React.JSX.Element {
   const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
   if (list.length === 0) {
-    return <EmptyState title={t('profile.emptyAudioCat')} icon={Music} />
+    return <EmptyState title={t('profile.emptyAudioCat')} icon={Music} colorScheme={resolvedTheme} />
   }
   return (
     <FlatList

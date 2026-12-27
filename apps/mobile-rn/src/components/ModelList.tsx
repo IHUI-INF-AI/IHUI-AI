@@ -1008,7 +1008,7 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   pickerPriceFree: {
-    color: tokens.success.DEFAULT,
+    color: tokens.success.deepText,
   },
   pickerPricePromo: {
     color: tokens.text.primary,

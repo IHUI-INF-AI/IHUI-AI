@@ -502,7 +502,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
               {node.title}
             </Text>
             {showStreaming ? (
-              <StreamingDot color={isUser ? tk.brand.ctaForeground : tk.success.DEFAULT} />
+              <StreamingDot color={isUser ? tk.brand.ctaForeground : tk.success.deepText} />
             ) : null}
             {node.time ? (
               <Text style={[cardStyles.time, { color: metaColor }]}>{node.time}</Text>
@@ -639,7 +639,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
                 >
                   <View style={cardStyles.copyLabel}>
                     {copied ? (
-                      <Check size={ICON_SIZES.sm} color={tk.success.DEFAULT} strokeWidth={2} />
+                      <Check size={ICON_SIZES.sm} color={tk.success.deepText} strokeWidth={2} />
                     ) : (
                       <Copy size={ICON_SIZES.sm} color={metaColor} strokeWidth={1.8} />
                     )}
@@ -1583,14 +1583,14 @@ export function ChatFlowCanvas({
                   >
                     <View style={stylesStatic.dirCopyLabel}>
                       {copiedAll ? (
-                        <Check size={ICON_SIZES.sm} color={tk.success.DEFAULT} strokeWidth={2} />
+                        <Check size={ICON_SIZES.sm} color={tk.success.deepText} strokeWidth={2} />
                       ) : (
                         <Copy size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={1.8} />
                       )}
                       <Text
                         style={[
                           stylesStatic.dirCopyText,
-                          { color: copiedAll ? tk.success.DEFAULT : tk.text.primary },
+                          { color: copiedAll ? tk.success.deepText : tk.text.primary },
                         ]}
                       >
                         {copiedAll
@@ -1841,7 +1841,7 @@ export function ChatFlowCanvas({
                                 {copied ? (
                                   <Check
                                     size={ICON_SIZES.sm}
-                                    color={tk.success.DEFAULT}
+                                    color={tk.success.deepText}
                                     strokeWidth={2}
                                   />
                                 ) : (
@@ -1854,7 +1854,7 @@ export function ChatFlowCanvas({
                                 <Text
                                   style={[
                                     stylesStatic.dirCopyText,
-                                    { color: copied ? tk.success.DEFAULT : tk.text.primary },
+                                    { color: copied ? tk.success.deepText : tk.text.primary },
                                   ]}
                                 >
                                   {copied ? t('chat.flowCanvas.copied') : t('chat.flowCanvas.copy')}
