@@ -89,6 +89,33 @@ class TestCreate:
         assert (await create_artifact(_args(status="published")))["errorCode"] == "INVALID_STATUS"
         assert (await create_artifact(_args(anchor_index=-1)))["errorCode"] == "INVALID_ANCHOR_INDEX"
 
+    async def test_call_tool_autofills_missing_anchor(self):
+        """模型漏填 message_id 时宿主补 auto- 锚点；显式传入的锚点原样保留。"""
+        from app.services import mcp_server as mcp_mod
+
+        res = await mcp_mod.mcp_server.call_tool(
+            "create_artifact",
+            {
+                "kind": "sheet",
+                "title": "自动锚点",
+                "content": json.dumps({"columns": ["列"], "rows": [["值"]]}, ensure_ascii=False),
+            },
+            user_role=0,
+            user_id="user-1",
+            session_id="sess-auto",
+        )
+        assert res["ok"] is True
+        assert res["artifact"]["turn_anchor"]["message_id"].startswith("auto-")
+        kept = await mcp_mod.mcp_server.call_tool(
+            "create_artifact",
+            {"kind": "doc", "title": "显式锚点", "content": "# hi", "message_id": "master-output"},
+            user_role=0,
+            user_id="user-1",
+            session_id="sess-auto",
+        )
+        assert kept["ok"] is True
+        assert kept["artifact"]["turn_anchor"]["message_id"] == "master-output"
+
 
 class TestPayloadValidation:
     async def test_slides_deck_valid_and_invalid(self):

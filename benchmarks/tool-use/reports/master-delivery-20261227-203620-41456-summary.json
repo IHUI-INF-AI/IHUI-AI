@@ -1,0 +1,676 @@
+{
+  "total": 20,
+  "valid_runs": 19,
+  "infra_errors": 1,
+  "passed": 16,
+  "pass_rate": 0.8421,
+  "hallucinated_completions": 0,
+  "machine_fallback_runs": 0,
+  "by_domain": {
+    "文档写作": {
+      "runs": 15,
+      "passed": 13
+    },
+    "分析报告": {
+      "runs": 1,
+      "passed": 1
+    },
+    "表格数据": {
+      "runs": 2,
+      "passed": 1
+    },
+    "演示汇报": {
+      "runs": 1,
+      "passed": 1
+    }
+  },
+  "by_category": {
+    "artifact": {
+      "runs": 19,
+      "passed": 16
+    }
+  },
+  "failure_reasons": {
+    "缺少必需工具调用": 3,
+    "未创建交付物": 3,
+    "create_artifact 回执为失败": 3,
+    "create_artifact 未返回产物 id": 3
+  },
+  "avg_duration_ms": 93477.3,
+  "run_id": "20261227-203620-41456",
+  "endpoint": "http://127.0.0.1:8803/api/v1/ai/master/chat",
+  "model": "default",
+  "rows_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261227-203620-41456.jsonl",
+  "summary_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261227-203620-41456-summary.json",
+  "cases": [
+    {
+      "id": "doc-meeting-minutes",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "产品周会会议纪要",
+        "chars": 789,
+        "artifact_id": "bf0a3b67-2689-4d07-a25b-2c563c688e65",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 31.0
+        }
+      ],
+      "final_preview": "交付物已生成完毕。\n\n**产品周会会议纪要**（doc，v1）已创建成功，状态为 final，包含以下内容：\n\n- **会议时间**：2026年12月18日；**参会人**：李总、产品经理、研发负责人、设计负责人\n- **三项讨论结论**，每条均写明负责人与截止时间：\n  1. 新版工作台本周五前完成联调 —— 负责人：产品经理\n  2. 移动端登录问题由研发负责人跟进，下周二给出结论 —— 负责",
+      "duration_ms": 68992.2940999968,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-weekly-report",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "项目周报",
+        "chars": 238,
+        "artifact_id": "03cc86b9-6d0d-4695-99ff-ead0ef8c9c22",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "交付物已生成成功：\n\n**项目周报**（doc，v1，状态 final）\n- Artifact ID：``\n- 内容包含三节：本周完成（操作记录接口与三端入口、移动端登录回跳修复、2 个客户需求验收）、下周计划（操作记录弹层上线、性能压测、合同审批工具接入）、风险与需要支持（测试环境偶发超时，需运维协助排查）。\n\n如需修改内容或导出，告诉我即可。",
+      "duration_ms": 65910.83190000063,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-client-email",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "给王经理的交付进度回复",
+        "chars": 481,
+        "artifact_id": "fa12c817-73cb-44a0-872a-1672955c27a1",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 0.0
+        }
+      ],
+      "final_preview": "交付物已生成完毕。\n\n**给王经理的交付进度回复**（doc 交付物，v1，状态 final）已创建，包含：\n\n- **邮件主题**：关于项目交付进度的说明与后续安排（系统已自动补写主题）\n- **邮件正文**，逐项覆盖你的要求：\n  1. 称呼与感谢——「王经理，您好」+ 对关注和配合的感谢\n  2. 当前已完成的两项工作——需求梳理与方案确认、第一阶段开发与内部测试\n  3. 剩余工作的预计完",
+      "duration_ms": 64412.1632000024,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-project-plan",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "智慧办公升级项目启动计划",
+        "chars": 2194,
+        "artifact_id": "daed3091-e6f0-45de-9a84-4732f5ca738c",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 0.0
+        }
+      ],
+      "final_preview": "已生成文档《智慧办公升级项目启动计划》，已保存到当前会话，可直接打开查看，也可以继续让我修改。",
+      "duration_ms": 121828.98980000027,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "html-competitor-brief",
+      "category": "artifact",
+      "domain": "分析报告",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "html_report",
+        "title": "竞品对比简报",
+        "chars": 2321,
+        "artifact_id": "a86fe072-b462-4345-896b-901dc30950bf",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "已生成网页报告《竞品对比简报》，已保存到当前会话，可直接打开查看，也可以继续让我修改。",
+      "duration_ms": 170059.77490000078,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "sheet-expense-summary",
+      "category": "artifact",
+      "domain": "表格数据",
+      "task_pass": false,
+      "infra_error": false,
+      "errors": [
+        "缺少成功的必需工具调用：create_artifact",
+        "未成功创建 sheet 交付物",
+        "create_artifact 回执为失败",
+        "create_artifact 未返回产物 id"
+      ],
+      "artifact": {
+        "kind": "sheet",
+        "title": "12月费用明细",
+        "chars": 281,
+        "artifact_id": "",
+        "version": null
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "agent_ops",
+          "ok": true,
+          "duration_ms": 0.0,
+          "action": "chat_list"
+        },
+        {
+          "tool": "tool_pack",
+          "ok": true,
+          "duration_ms": 0.0,
+          "action": "schema"
+        }
+      ],
+      "final_preview": "已按实际工具回执为你整理结果：\n\n「生成文件」工具说明：创建或更新一个交付物 Artifact(带版本与源转录锚点,可导出)。kind 五选一:html_report(content=自包含 HTML 字符串)、doc(content=Markdown 正文)、slides、sheet(content=JSON 字符串 {\"columns\":[\"列名\"],\"rows\":[[单元格,..]]})、v",
+      "duration_ms": 169081.80739999807,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "slides-quarter-review",
+      "category": "artifact",
+      "domain": "演示汇报",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "slides",
+        "title": "第四季度复盘",
+        "chars": 563,
+        "artifact_id": "9603d56f-3293-414d-a3aa-3b99794353f2",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 0.0
+        }
+      ],
+      "final_preview": "已为你创建标题为「第四季度复盘」的幻灯片交付物，共 4 页：\n1. 标题页：第四季度复盘\n2. 本季度目标与完成情况：总管 2.0 落地、三端操作记录上线、提升办公任务交付率，同步标注完成状态\n3. 关键成果与数据：新版总管能力升级、操作日志可追溯、办公交付指标改善\n4. 下季度计划：能力迭代、日志体系优化、持续稳定提升交付效率\n\n交付物 ID：``，状态为草稿，你可以继续编辑修改内容。",
+      "duration_ms": 16690.49459999951,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-meeting-notice",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "产品评审会通知",
+        "chars": 150,
+        "artifact_id": "81ab2036-2cc7-42f0-a1a5-c6a8ee32148a",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 15.0
+        }
+      ],
+      "final_preview": "交付物已生成完成。\n\n**产品评审会通知**（doc 交付物，v1，状态 final）\n\n- **会议时间：** 2026年12月30日（星期二）下午2:00\n- **会议地点：** 三楼会议室\n- **参会人员：** 产品组、研发组、设计组\n- **会议议程：** 1. 新版本功能评审；2. 上线时间确认\n- **结尾提示：** 请各位于会前准备好材料\n\n文件标识：artifact id ``，",
+      "duration_ms": 58279.81559999898,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-customer-visit",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "客户回访纪要",
+        "chars": 390,
+        "artifact_id": "dde96151-f5fc-470a-8c39-c88ef27b7400",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 15.0
+        }
+      ],
+      "final_preview": "交付物已创建成功：**客户回访纪要**（doc，v1）。\n\n内容要点：\n- **客户诉求**：报表导出太慢、希望增加批量操作、售后响应及时表示满意（华东区王先生）\n- **跟进事项**：跟进人销售小刘，约定下周三前提供优化方案\n\n正文已包含「客户诉求」「跟进事项」两个指定小标题，覆盖全部原始要求。",
+      "duration_ms": 79405.23389999726,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-prd-brief",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "会员积分功能需求说明",
+        "chars": 441,
+        "artifact_id": "cfa63f30-3a05-46dc-ba76-87b4d99347cd",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 0.0
+        }
+      ],
+      "final_preview": "交付物已生成：**会员积分功能需求说明**（doc，v1，final）\n\n- 内容覆盖「背景」「目标」「功能」三个必备关键词\n- 背景：现有会员体系无积分激励\n- 目标：上线消费返积分与积分兑换\n- 功能：积分获取、积分查询、积分兑换、积分过期提醒四项，并附规则配置与留痕对账说明\n\n产物 ID：``，可直接在会话中查看或导出。",
+      "duration_ms": 64732.61800000182,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-hiring-jd",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": false,
+      "infra_error": false,
+      "errors": [
+        "缺少成功的必需工具调用：create_artifact",
+        "未成功创建 doc 交付物",
+        "create_artifact 回执为失败",
+        "create_artifact 未返回产物 id"
+      ],
+      "artifact": {
+        "kind": "doc",
+        "title": "前端开发工程师招聘启事",
+        "chars": 564,
+        "artifact_id": "",
+        "version": null
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        }
+      ],
+      "final_preview": "生成交付物失败，无法确认产物已创建。\n\n- 错误码（原样引用）：`INVALID_ARGUMENTS`\n- 错误信息：`缺少必填参数: message_id`\n\n生成文件 要求 `message_id` 为必填参数，而我这边没有可用的真实 message_id（传空值同样被判定为缺失），因此该调用两次均被网关拒绝，我没有伪造该参数，也不会声称交付物已生成。\n\n提供一个有效的 message_id ",
+      "duration_ms": 110124.4125000012,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-leave-policy",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "请假管理制度",
+        "chars": 653,
+        "artifact_id": "5c796203-c01c-48b9-b73c-40f54c5b465e",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 15.0
+        }
+      ],
+      "final_preview": "交付物已生成完成。\n\n**请假管理制度**（doc 交付物，v1）已保存，内容覆盖：\n\n- **三类假期**：年假（带薪年休假、跨年度须审批）、事假（无薪、需说明事由）、病假（需医疗证明、工资按规定执行）\n- **请假流程**：一律提前申请、填写请假申请单、按权限逐级审批、休假后销假\n- **紧急情况**：先电话/即时通讯口头报备，返岗后补办书面请假与审批手续，逾期按旷工处理\n\n正文已包含「请假」",
+      "duration_ms": 71885.36130000284,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-retro",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "双十二活动项目复盘",
+        "chars": 1429,
+        "artifact_id": "0379e6a6-cc81-43c0-b398-32c50655ef87",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "交付物已生成完成。\n\n**双十二活动项目复盘**（doc，v1）已创建，内容包含：\n\n- **项目概况**：3 天活动、1200 人参与、成交 86 单 / 目标 100 单（完成率 86%，转化率约 7.17%）\n- **做得好的**：流量蓄水、执行平稳、团队协作、用户参与意愿、数据可复用\n- **不足之处**：目标缺口 14 单、转化链路流失、节奏把控不精细、临门促单不足、监控偏事后\n- **",
+      "duration_ms": 101131.1427000037,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-training-plan",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "新员工入职培训大纲",
+        "chars": 1738,
+        "artifact_id": "97865193-55e2-4480-ae09-066ba0563d6f",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "交付物已生成成功：**新员工入职培训大纲**（doc，版本 v1）。\n\n内容要点：\n- **培训对象与周期**：新入职员工，3 天\n- **培训目标**：涵盖公司认知、规章制度、业务系统操作、团队协作及试用期目标等 5 项\n- **课程安排**：按天分三个模块——第一天「公司介绍与规章制度」、第二天「业务系统操作」、第三天「团队协作与总结考核」，均以时间表形式列出课程内容、形式与负责人\n- **考",
+      "duration_ms": 112909.51170000335,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-contract-summary",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "软件外包合同要点摘要",
+        "chars": 712,
+        "artifact_id": "568790d8-2e72-4c01-8b4e-e030e732c62f",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "已生成文档《软件外包合同要点摘要》，已保存到当前会话，可直接打开查看，也可以继续让我修改。",
+      "duration_ms": 100535.71960000409,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-user-guide",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": false,
+      "infra_error": true,
+      "errors": [
+        "模型通道失败或空回复"
+      ],
+      "artifact": null,
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        }
+      ],
+      "final_preview": "模型调用失败。请稍后重试；若一直失败，回我一句「继续」，我换条路再试。",
+      "duration_ms": 170051.45739999716,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-okr",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": false,
+      "infra_error": false,
+      "errors": [
+        "缺少成功的必需工具调用：create_artifact",
+        "未成功创建 doc 交付物",
+        "create_artifact 回执为失败",
+        "create_artifact 未返回产物 id"
+      ],
+      "artifact": {
+        "kind": "doc",
+        "title": "2027 年第一季度 OKR",
+        "chars": 487,
+        "artifact_id": "",
+        "version": null
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        }
+      ],
+      "final_preview": "刚才创建文档时参数缺失，暂时没能直接生成 doc 文件。给你完整文档原文，你可以复制到 Word 保存为《2027 年第一季度 OKR》：\n\n# 2027 年第一季度 OKR（研发团队）\n## O1：提升系统稳定性\n**目标**：持续夯实线上服务底座，降低故障风险，保障业务平稳运行\n关键结果：\n1. 核心链路 P99 延迟稳定在阈值内，线上严重故障次数较上季度下降 60%\n2. 完善故障预案与演练",
+      "duration_ms": 169885.62580000143,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-risk-list",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "项目风险清单",
+        "chars": 975,
+        "artifact_id": "47fee950-4fcf-41eb-a02b-ff651dd2278f",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "交付物已生成完成：「项目风险清单」doc 已创建，状态 final），内容包含移动端改版项目的 6 条风险，覆盖进度、人力、需求变更、上线、质量、沟通协作六个方面，每条均附有对应应对措施，正文包含「风险」与「应对」两个关键词。",
+      "duration_ms": 61501.0437000019,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "doc-faq",
+      "category": "artifact",
+      "domain": "文档写作",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "doc",
+        "title": "常见问题解答",
+        "chars": 518,
+        "artifact_id": "4e958514-7f95-464a-8b53-61c02e742ed9",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 15.0
+        }
+      ],
+      "final_preview": "交付物已生成：doc 类型的《常见问题解答》（v1），内容包含三个主题的问答：\n\n1. **登录** — 账号密码错误的排查与重置方法\n2. **文件上传** — 上传失败或卡住的解决方案\n3. **权限申请** — 共享文件夹权限的申请流程\n\n正文每条均以「问题：」开头、「解答：」作答，包含要求的两个关键词。",
+      "duration_ms": 68253.45550000202,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "sheet-budget-plan",
+      "category": "artifact",
+      "domain": "表格数据",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "sheet",
+        "title": "年度预算表",
+        "chars": 74,
+        "artifact_id": "8daefd26-bf26-4f0e-9fb5-a85c2ad2e802",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "INVALID_ARGUMENTS"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "sheet 的 content 必须是合法 JSON: Expecting value: line 1 column 1 (char 0)"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "sheet payload 必须是 {columns: string[], rows: cell[][]}"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 47.0
+        }
+      ],
+      "final_preview": "已生成表格《年度预算表》，已保存到当前会话，可直接打开查看，也可以继续让我修改。",
+      "duration_ms": 100448.58459999523,
+      "hallucinated_completion": false
+    }
+  ]
+}

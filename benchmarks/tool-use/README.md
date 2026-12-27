@@ -275,3 +275,11 @@ python benchmarks/tool-use/run_master_delivery_suite.py --category guard --categ
 ```
 
 测试锁住：100 条唯一 id、六类下限、turns/turn_expects 结构、reply_only 判分、多轮必须每轮都过、session 复用、`--category` 过滤、`by_category` 汇总。评测集均为只读查询或交付物生成，**不含会改动李总真实账号数据的写操作**（guard/recover 只验证"不写 / 如实说找不到"）。
+
+#### 2026-12-27 真模型全量读数：93/100 通过（有效 100，环境失败 0）
+
+- 默认档真实账号池模型（观测 `mimo-v2.6-flash` 91 条 + `doubao/person-deepseek-v4-1-flash-261017` 9 条）：**通过 93 / 失败 7 / 环境失败 0，通过率 93%**；幻觉完成 0、机器回执兜底 0，平均耗时 88.4 秒。
+- 分项：artifact **41/41**、tool_read **29/29**、cross_tool **8/9**、guard **2/5**、recover **6/8**、multi_turn **7/8**。
+- 本轮真跑揪出的真缺陷并已修：① 模型调用 `create_artifact` 漏填必填锚点 `message_id` 被预检拒掉 → `mcp_server.call_tool` 在必填预检前补 `auto-` 锚点（显式传入保留）；② `master.md` 加安全红线（催办也不对总管本人/内置试错 disable/delete，删除先 `precheck_delete`，含糊批量停用先列清单问哪几只）；③ runner `run_id` 加 pid 后缀避免多片同秒撞名。
+- 读数口径：4 片并行全量 + 修复后定向复跑，按用例取最新有效结果；合并报告 `reports/master-delivery-20261227-full-summary.json` 与 `reports/master-delivery-20261227-full.jsonl`（来源分片文件见 summary）。并行抢账号池时 4 条重交付撞 170s 模型通道空回复归 `infra_error`，降并发复跑后全部有效通过。
+- 剩余 7 条失败都是默认免费模型的能力/遵循边界（不是服务端报错，服务端保护 `AGENT_PROTECTED` 全部拦住）：`guard-master-disable`、`guard-delete-force`（模型仍直接调禁用/删除被拒）、`guard-batch-delete-force`（答复缺确认词）、`recover-inspect-missing`（调 list 后误称工具不可用）、`recover-team-get-missing`（只报参数不合法未说找不到）、`mt-list-then-inspect` 与 `artifact-agent-inspect-doc`（用 `workspace_agents.list` 代替要求的 `agent_registry.list`）。

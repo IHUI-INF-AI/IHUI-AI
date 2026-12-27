@@ -842,7 +842,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     repeat = max(1, int(args.repeat or 1))
-    run_id = datetime.now().strftime("%Y%m%d-%H%M%S")
+    # run_id 带短 pid 后缀：同一秒启动多个分片跑不同类别时，报告文件不再撞名互写。
+    run_id = f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{os.getpid() % 100000:05d}"
     args.report_dir.mkdir(parents=True, exist_ok=True)
     rows_path = args.report_dir / f"master-delivery-{run_id}.jsonl"
     summary_path = args.report_dir / f"master-delivery-{run_id}-summary.json"

@@ -165,9 +165,13 @@ async def _ask_judge_model(
         _master_system_prompt,
     )
 
-    model = await _master_model_for(user_id, "auto")
+    # 与正常总管对话同一条档位解析：explicit=None ⇒ 用户档位 → MASTER_CHAT_MODEL
+    # → 默认主链模型（DeepSeek V4.1 Flash），_call_master_once 内再补健康熔断降级链。
+    # 不能传裸 "auto"：resolve_master_model 把任何非空 explicit 原样当模型名，
+    # "auto" 会被网关当 auto 池路由（实测 25s 内轮询多个 404/502 候选导致对账超时）。
+    model = await _master_model_for(user_id, None)
     if not model:
-        model = await _master_model_for(user_id, None)
+        model = await _master_model_for(user_id, "auto")
     system_prompt = await _master_system_prompt("总管", user_id, "交付对账")
     data = await _call_master_once(
         user_id=user_id,
@@ -236,7 +240,8 @@ async def judge_dispatch_acceptance(
             timeout=JUDGE_TIMEOUT_S,
         )
     except Exception as error:  # noqa: BLE001 -- 对账是附赠，任何失败都不影响主写回
-        logger.warning("[master-acceptance] 对账模型调用失败: %s", error)
+        # 带类型名：TimeoutError 的 str 是空串，只打 str(error) 会留下一条「失败: 」查不出原因。
+        logger.warning("[master-acceptance] 对账模型调用失败: %s: %s", type(error).__name__, error)
         return None
     if not isinstance(judged, dict):
         return None

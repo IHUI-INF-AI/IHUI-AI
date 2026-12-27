@@ -19,7 +19,10 @@ def test_tool_defined_and_handler_wired_both_ways():
     names = {t.name for t in m._TOOLS}
     assert "render_repo_tree" in names, "工具定义缺席 ⇒ 模型侧看不见这个能力"
     assert m._TOOL_HANDLERS.get("render_repo_tree") is m._tool_render_repo_tree
-    assert len(m._TOOLS) == len(m._TOOL_HANDLERS), "定义与处理函数必须双射(本仓既有判据)"
+    # 双射判据与 test_tool_surface_budget 同口径:只允许登记过的内部回调(如 master_scheduled_dispatch)多出处理器。
+    assert set(m._TOOL_HANDLERS) == names | set(m._INTERNAL_TOOL_HANDLER_NAMES), (
+        "定义与处理函数必须双射(仅允许 _INTERNAL_TOOL_HANDLER_NAMES 登记的内部回调多出处理器)"
+    )
 
 
 async def test_path_outside_workspace_is_refused_not_emptied(monkeypatch):

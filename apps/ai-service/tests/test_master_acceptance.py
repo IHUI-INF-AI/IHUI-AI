@@ -366,3 +366,34 @@ def test_master_prompt_has_acceptance_section() -> None:
         assert word in text
     # 必须排在「复盘与战报」之前
     assert text.index("## 交付对账（强制）") < text.index("## 复盘与战报")
+
+
+async def test_ask_judge_model_uses_tier_default_not_bare_auto(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """真机踩坑回归（2026-12-27）：explicit 传裸 "auto" 会走 auto 池，25s 内轮询多个
+    404/502 直接超时；首选必须走与正常总管对话同一条档位解析（explicit=None）。"""
+    from app.api.v1 import master_chat
+
+    seen_models: list[str] = []
+    seen_explicit: list[str | None] = []
+
+    async def _model_for(user_id: str, explicit: str | None) -> str:
+        seen_explicit.append(explicit)
+        return "doubao/person-deepseek-v4-1-flash-261017"
+
+    async def _sys_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "系统提示"
+
+    async def _call_once(**kwargs: Any) -> dict[str, Any]:
+        seen_models.append(str(kwargs.get("model") or ""))
+        return {"final_response": '{"verdict":"met","checklist":[],"summary":"做好了","next":""}'}
+
+    monkeypatch.setattr(master_chat, "_master_model_for", _model_for)
+    monkeypatch.setattr(master_chat, "_master_system_prompt", _sys_prompt)
+    monkeypatch.setattr(master_chat, "_call_master_once", _call_once)
+
+    out = await acc._ask_judge_model("u1", goal="写周报", label="周报", output="已写好")
+    assert out is not None and out["verdict"] == "met"
+    assert seen_models == ["doubao/person-deepseek-v4-1-flash-261017"]
+    assert seen_explicit[0] is None, "首选必须走档位默认（explicit=None），不能传裸 auto"

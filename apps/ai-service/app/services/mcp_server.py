@@ -23138,7 +23138,8 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "desktop_observe": _tool_desktop_observe,
     "desktop_act": _tool_desktop_act,
     "overlay_annotate": _make_desktop_session_handler("overlay_annotate"),
-    "overlay_clear": _make_desktop_session_handler("overlay_clear"),
+    # overlay_clear 只是 desktop_act 白名单里的动作（走 _tool_desktop_act → _tool_agent_control），
+    # 不新增工具名：这里不挂独立 handler，否则 _TOOLS↔_TOOL_HANDLERS 双射判据多出一条。
     "session_status": _make_desktop_session_handler("session_status"),
     "session_resume": _make_desktop_session_handler("session_resume"),
     "session_stop": _make_desktop_session_handler("session_stop"),
@@ -23965,6 +23966,16 @@ class MCPServer:
             ]
         else:
             _required_now = []
+        # 2026-12-27: create_artifact 的源转录锚点 message_id 在 schema 里必填，但聊天
+        # 模型拿不到真实消息 id（实测免费模型直接漏填，被必填预检以「缺少必填参数」
+        # 拒掉，整份交付物失败）。在预检之前由宿主补一个 auto- 前缀锚点；调用方显式
+        # 传了（如总管传 master-output）原样保留。工具本体仍按必填锚点契约校验。
+        if name == "create_artifact" and isinstance(arguments, dict):
+            _anchor_now = arguments.get("message_id")
+            if not isinstance(_anchor_now, str) or not _anchor_now.strip():
+                import uuid as _uuid_anchor
+
+                arguments = {**arguments, "message_id": f"auto-{_uuid_anchor.uuid4().hex[:12]}"}
         if _required_now:
             _args_now = arguments if isinstance(arguments, dict) else {}
             _alias: dict[str, tuple[str, ...]] = {
