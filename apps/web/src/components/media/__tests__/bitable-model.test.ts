@@ -10,6 +10,7 @@ import {
   addBitableRecord,
   addBitableTable,
   addBitableView,
+  bitableAutomationScheduleInterval,
   bitableLinkLabel,
   bitableTableToCsv,
   bitableViewSorts,
@@ -39,6 +40,8 @@ import {
   removeBitableRecords,
   removeBitableTable,
   removeBitableView,
+  runBitableScheduledAutomations,
+  runBitableScheduledRule,
   serializeBitable,
   sortBitableRecords,
   summarizeBitableRecords,
@@ -1308,6 +1311,153 @@ describe('bitable-model 多维表格文件模型', () => {
     }
     expect(many.tables[0]!.automationLogs).toHaveLength(BITABLE_AUTOMATION_MAX_LOGS)
     expect(BITABLE_AUTOMATION_MAX_LOGS).toBe(50)
+  })
+
+  it('指定字段变更触发：只监听所选字段真实变化，其他字段修改与同值修改不触发', () => {
+    let doc = createBitableDoc('字段变更触发')
+    const tableId = doc.tables[0]!.id
+    const field = (name: string) => doc.tables[0]!.fields.find((item) => item.name === name)!
+    const titleField = field('任务名称')
+    const statusField = field('状态')
+    const ownerField = field('负责人')
+    doc = addBitableAutomation(doc, tableId, {
+      name: '状态变更派单',
+      triggerEvent: 'field_changed',
+      triggerChangedFieldIds: [statusField.id],
+      triggerFieldId: statusField.id,
+      triggerOperator: 'equals',
+      triggerValue: '进行中',
+      actionFieldId: ownerField.id,
+      actionValue: '字段变更负责人',
+    })
+    const rule = doc.tables[0]!.automations![0]!
+    expect(rule.triggerChangedFieldIds).toEqual([statusField.id])
+
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    expect(doc.tables[0]!.automationLogs ?? []).toHaveLength(0)
+
+    // 修改未监听的字段：不触发。
+    doc = updateBitableCell(doc, tableId, recordId, titleField.id, '订单A')
+    expect(doc.tables[0]!.automationLogs ?? []).toHaveLength(0)
+
+    // 修改被监听字段且满足条件：触发并写入动作。
+    doc = updateBitableCell(doc, tableId, recordId, statusField.id, '进行中')
+    expect(doc.tables[0]!.records[0]!.cells[ownerField.id]).toBe('字段变更负责人')
+    expect(doc.tables[0]!.automationLogs).toHaveLength(1)
+    expect(doc.tables[0]!.automationLogs![0]).toMatchObject({
+      ruleId: rule.id,
+      recordId,
+      event: 'updated',
+      changes: [{ fieldId: ownerField.id, value: '字段变更负责人' }],
+    })
+
+    // 条件仍满足，但再次修改其他字段不触发。
+    doc = updateBitableCell(doc, tableId, recordId, ownerField.id, '人工')
+    doc = updateBitableCell(doc, tableId, recordId, titleField.id, '订单B')
+    expect(doc.tables[0]!.records[0]!.cells[ownerField.id]).toBe('人工')
+    expect(doc.tables[0]!.automationLogs).toHaveLength(1)
+
+    // 被监听字段写入相同值不算变更。
+    doc = updateBitableCell(doc, tableId, recordId, statusField.id, '进行中')
+    expect(doc.tables[0]!.automationLogs).toHaveLength(1)
+
+    // 被监听字段变为不满足条件的值：不写入。
+    doc = updateBitableCell(doc, tableId, recordId, statusField.id, '已完成')
+    expect(doc.tables[0]!.records[0]!.cells[ownerField.id]).toBe('人工')
+    expect(doc.tables[0]!.automationLogs).toHaveLength(1)
+
+    // 持久化保留监听字段并清理无效字段 ID。
+    const raw = JSON.parse(serializeBitable(doc)) as {
+      tables: { automations: { triggerChangedFieldIds?: string[] }[] }[]
+    }
+    raw.tables[0]!.automations[0]!.triggerChangedFieldIds = [statusField.id, statusField.id, 'fld_missing']
+    const repaired = parseBitable(JSON.stringify(raw))
+    expect(repaired.tables[0]!.automations![0]).toMatchObject({
+      triggerEvent: 'field_changed',
+      triggerChangedFieldIds: [statusField.id],
+    })
+    expect(parseBitable(serializeBitable(doc)).tables[0]!.automations![0]!.triggerChangedFieldIds).toEqual([
+      statusField.id,
+    ])
+  })
+
+  it('定时触发：按周期到期执行、立即运行、记录上次运行时间并持久化执行记录', () => {
+    let doc = createBitableDoc('定时触发')
+    const tableId = doc.tables[0]!.id
+    const field = (name: string) => doc.tables[0]!.fields.find((item) => item.name === name)!
+    const statusField = field('状态')
+    const ownerField = field('负责人')
+    doc = addBitableAutomation(doc, tableId, {
+      name: '每日巡检',
+      triggerEvent: 'scheduled',
+      scheduleInterval: 'daily',
+      triggerFieldId: statusField.id,
+      triggerOperator: 'equals',
+      triggerValue: '进行中',
+      actionFieldId: ownerField.id,
+      actionValue: '定时负责人',
+    })
+    const rule = doc.tables[0]!.automations![0]!
+    expect(rule.scheduleInterval).toBe('daily')
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, recordId, statusField.id, '进行中')
+    expect(doc.tables[0]!.records[0]!.cells[ownerField.id]).toBe('')
+    expect(doc.tables[0]!.automationLogs ?? []).toHaveLength(0)
+
+    const t0 = new Date('2026-12-28T01:00:00.000Z')
+    const first = runBitableScheduledAutomations(doc, t0)
+    expect(first.tables[0]!.records[0]!.cells[ownerField.id]).toBe('定时负责人')
+    expect(first.tables[0]!.automations![0]!.lastRunAt).toBe(t0.toISOString())
+    expect(first.tables[0]!.automationLogs).toHaveLength(1)
+    expect(first.tables[0]!.automationLogs![0]).toMatchObject({
+      ruleId: rule.id,
+      ruleName: '每日巡检',
+      recordId,
+      event: 'scheduled',
+      at: t0.toISOString(),
+      changes: [{ fieldId: ownerField.id, value: '定时负责人' }],
+    })
+
+    // 未到下一个周期：不重复执行。
+    const edited = updateBitableCell(first, tableId, recordId, ownerField.id, '人工')
+    expect(runBitableScheduledAutomations(edited, new Date('2026-12-28T05:00:00.000Z'))).toBe(edited)
+
+    // 立即运行：不受周期限制，执行并刷新上次运行时间。
+    const manualAt = new Date('2026-12-28T05:01:00.000Z')
+    const manual = runBitableScheduledRule(edited, tableId, rule.id, manualAt)
+    expect(manual.tables[0]!.records[0]!.cells[ownerField.id]).toBe('定时负责人')
+    expect(manual.tables[0]!.automations![0]!.lastRunAt).toBe(manualAt.toISOString())
+    expect(manual.tables[0]!.automationLogs).toHaveLength(2)
+    expect(manual.tables[0]!.automationLogs![0]).toMatchObject({
+      ruleId: rule.id,
+      event: 'scheduled',
+      at: manualAt.toISOString(),
+    })
+
+    // 满 24 小时后再次到期；即使动作值未变化也刷新上次运行时间，不重复写日志。
+    const nextAt = new Date('2026-12-29T05:02:00.000Z')
+    const nextDay = runBitableScheduledAutomations(manual, nextAt)
+    expect(nextDay.tables[0]!.automations![0]!.lastRunAt).toBe(nextAt.toISOString())
+    expect(nextDay.tables[0]!.automationLogs).toHaveLength(2)
+
+    const roundTripped = parseBitable(serializeBitable(nextDay))
+    expect(roundTripped.tables[0]!.automations![0]).toMatchObject({
+      triggerEvent: 'scheduled',
+      scheduleInterval: 'daily',
+      lastRunAt: nextAt.toISOString(),
+    })
+    expect(roundTripped.tables[0]!.automationLogs).toEqual(nextDay.tables[0]!.automationLogs)
+
+    // 非法周期回退为每天，方便旧文件与手改文件恢复。
+    const raw = JSON.parse(serializeBitable(nextDay)) as {
+      tables: { automations: { scheduleInterval?: string }[] }[]
+    }
+    raw.tables[0]!.automations[0]!.scheduleInterval = 'weird'
+    const repaired = parseBitable(JSON.stringify(raw))
+    expect(repaired.tables[0]!.automations![0]!.scheduleInterval).toBe('daily')
+    expect(bitableAutomationScheduleInterval({ scheduleInterval: undefined })).toBe('daily')
   })
 
   it('查找引用与汇总统计字段：跟随关联记录计算、支持聚合、查询导出与持久化清理', () => {

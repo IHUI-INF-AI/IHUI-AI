@@ -273,7 +273,8 @@ export interface BitableAutomationAction {
   value: string
 }
 
-export type BitableAutomationEvent = 'any' | 'created' | 'updated'
+export type BitableAutomationEvent = 'any' | 'created' | 'updated' | 'field_changed' | 'scheduled'
+export type BitableAutomationScheduleInterval = 'hourly' | 'daily' | 'weekly' | 'monthly'
 
 /** 自动化规则：记录满足触发条件时，自动把指定字段写为固定值。 */
 export interface BitableAutomationRule {
@@ -282,6 +283,12 @@ export interface BitableAutomationRule {
   enabled: boolean
   /** 触发时机：缺省为任意变更（新增与修改都触发）。 */
   triggerEvent?: BitableAutomationEvent
+  /** 指定字段变更触发时监听的字段；未提供或为空表示任意字段变更。 */
+  triggerChangedFieldIds?: string[]
+  /** 定时触发周期：每小时、每天、每周或每月。 */
+  scheduleInterval?: BitableAutomationScheduleInterval
+  /** 上次定时执行时间（ISO 时间字符串）。 */
+  lastRunAt?: string
   /** 单条件触发字段（旧格式；始终镜像 triggerConditions 的第一条，兼容旧文件）。 */
   triggerFieldId: string
   triggerOperator: BitableFilterOperator
@@ -308,7 +315,7 @@ export interface BitableAutomationLogEntry {
   ruleName?: string
   recordId: string
   at: string
-  event: 'created' | 'updated'
+  event: 'created' | 'updated' | 'scheduled'
   changes: BitableAutomationLogChange[]
 }
 
@@ -998,6 +1005,20 @@ export function bitableAutomationActions(rule: BitableAutomationRule): BitableAu
   return [{ fieldId: rule.actionFieldId, value: rule.actionValue }]
 }
 
+export function bitableAutomationScheduleInterval(
+  rule: Pick<BitableAutomationRule, 'scheduleInterval'>,
+): BitableAutomationScheduleInterval {
+  return rule.scheduleInterval === 'hourly' ||
+    rule.scheduleInterval === 'weekly' ||
+    rule.scheduleInterval === 'monthly'
+    ? rule.scheduleInterval
+    : 'daily'
+}
+
+function isAutomationScheduleInterval(value: unknown): value is BitableAutomationScheduleInterval {
+  return value === 'hourly' || value === 'daily' || value === 'weekly' || value === 'monthly'
+}
+
 /** 清洗自动化规则：保留多条件/多动作并将首项镜像到旧字段，禁止写入公式字段，规则 ID 去重。 */
 function sanitizeBitableAutomations(
   raw: unknown,
@@ -1067,8 +1088,32 @@ function sanitizeBitableAutomations(
       actionValue: firstAction.value,
       actions,
     }
-    if (entry.triggerEvent === 'created' || entry.triggerEvent === 'updated') {
+    if (
+      entry.triggerEvent === 'created' ||
+      entry.triggerEvent === 'updated' ||
+      entry.triggerEvent === 'field_changed' ||
+      entry.triggerEvent === 'scheduled'
+    ) {
       rule.triggerEvent = entry.triggerEvent
+    }
+    if (entry.triggerEvent === 'field_changed' && Array.isArray(entry.triggerChangedFieldIds)) {
+      const watched: string[] = []
+      for (const rawFieldId of entry.triggerChangedFieldIds) {
+        if (typeof rawFieldId !== 'string' || !fieldIds.has(rawFieldId)) continue
+        if (!watched.includes(rawFieldId)) watched.push(rawFieldId)
+      }
+      if (watched.length > 0) rule.triggerChangedFieldIds = watched
+    }
+    if (entry.triggerEvent === 'scheduled') {
+      rule.scheduleInterval = isAutomationScheduleInterval(entry.scheduleInterval)
+        ? entry.scheduleInterval
+        : 'daily'
+      if (
+        typeof entry.lastRunAt === 'string' &&
+        Number.isFinite(Date.parse(entry.lastRunAt))
+      ) {
+        rule.lastRunAt = new Date(entry.lastRunAt).toISOString()
+      }
     }
     if (entry.triggerLogic === 'or') rule.triggerLogic = 'or'
     if (firstCondition.value !== undefined) rule.triggerValue = firstCondition.value
@@ -1117,7 +1162,12 @@ function sanitizeBitableAutomationLogs(raw: unknown): BitableAutomationLogEntry[
       ruleId,
       recordId,
       at: at.slice(0, 64),
-      event: entry.event === 'created' ? 'created' : 'updated',
+      event:
+        entry.event === 'created'
+          ? 'created'
+          : entry.event === 'scheduled'
+            ? 'scheduled'
+            : 'updated',
       changes,
     }
     if (typeof entry.ruleName === 'string' && entry.ruleName.trim()) {
@@ -1138,11 +1188,37 @@ function appendBitableAutomationLogs(
   return [...added, ...(existing ?? [])].slice(0, BITABLE_AUTOMATION_MAX_LOGS)
 }
 
+interface BitableAutomationApplyOptions {
+  changedFieldIds?: ReadonlySet<string>
+  at?: string
+}
+
+function automationRuleMatchesEvent(
+  rule: BitableAutomationRule,
+  event: 'created' | 'updated' | 'scheduled',
+  changedFieldIds?: ReadonlySet<string>,
+): boolean {
+  if (!rule.enabled) return false
+  const trigger = rule.triggerEvent ?? 'any'
+  if (event === 'scheduled') return trigger === 'scheduled'
+  if (trigger === 'scheduled') return false
+  if (trigger === 'any') return true
+  if (trigger === 'created') return event === 'created'
+  if (trigger === 'updated') return event === 'updated'
+  if (trigger === 'field_changed') {
+    if (event !== 'updated' || !changedFieldIds || changedFieldIds.size === 0) return false
+    const watched = rule.triggerChangedFieldIds ?? []
+    return watched.length === 0 || watched.some((fieldId) => changedFieldIds.has(fieldId))
+  }
+  return false
+}
+
 /** 执行自动化规则：按触发时机与多条件判断，满足后写入所有动作字段并生成执行记录；只跑一轮，公式字段不可写。 */
 function applyBitableAutomations(
   table: BitableTable,
   record: BitableRecord,
-  event: 'created' | 'updated',
+  event: 'created' | 'updated' | 'scheduled',
+  options: BitableAutomationApplyOptions = {},
 ): { record: BitableRecord; logs: BitableAutomationLogEntry[] } {
   const rules = table.automations ?? []
   if (rules.length === 0) return { record, logs: [] }
@@ -1150,8 +1226,7 @@ function applyBitableAutomations(
   let changed = false
   const logs: BitableAutomationLogEntry[] = []
   for (const rule of rules) {
-    if (!rule.enabled) continue
-    if (rule.triggerEvent && rule.triggerEvent !== 'any' && rule.triggerEvent !== event) continue
+    if (!automationRuleMatchesEvent(rule, event, options.changedFieldIds)) continue
     const conditions = bitableAutomationTriggerConditions(rule)
     if (conditions.length === 0) continue
     if (
@@ -1190,7 +1265,7 @@ function applyBitableAutomations(
         id: makeId('log'),
         ruleId: rule.id,
         recordId: record.id,
-        at: new Date().toISOString(),
+        at: options.at ?? new Date().toISOString(),
         event,
         changes,
       }
@@ -1199,6 +1274,91 @@ function applyBitableAutomations(
     }
   }
   return { record: changed ? { ...record, cells } : record, logs }
+}
+
+function isAutomationScheduleDue(rule: BitableAutomationRule, now: Date): boolean {
+  const lastMs = rule.lastRunAt ? Date.parse(rule.lastRunAt) : NaN
+  if (!Number.isFinite(lastMs)) return true
+  const nowMs = now.getTime()
+  if (!Number.isFinite(nowMs)) return false
+  const elapsed = nowMs - lastMs
+  const interval = bitableAutomationScheduleInterval(rule)
+  if (interval === 'hourly') return elapsed >= 60 * 60 * 1000
+  if (interval === 'daily') return elapsed >= 24 * 60 * 60 * 1000
+  if (interval === 'weekly') return elapsed >= 7 * 24 * 60 * 60 * 1000
+  const last = new Date(lastMs)
+  return (
+    now.getFullYear() > last.getFullYear() ||
+    (now.getFullYear() === last.getFullYear() && now.getMonth() > last.getMonth())
+  )
+}
+
+function applyScheduledRules(
+  table: BitableTable,
+  rules: readonly BitableAutomationRule[],
+  at: string,
+): BitableTable {
+  let records = table.records
+  const logs: BitableAutomationLogEntry[] = []
+  for (const rule of rules) {
+    const scopedTable: BitableTable = { ...table, automations: [rule], records }
+    records = records.map((record) => {
+      const applied = applyBitableAutomations(scopedTable, record, 'scheduled', { at })
+      logs.push(...applied.logs)
+      return applied.record
+    })
+  }
+  const automationLogs = appendBitableAutomationLogs(table.automationLogs, logs)
+  return {
+    ...table,
+    records,
+    ...(automationLogs && automationLogs.length > 0 ? { automationLogs } : {}),
+  }
+}
+
+/** 检查所有已启用的定时规则，到期的按当前记录条件执行并写入执行记录。 */
+export function runBitableScheduledAutomations(doc: BitableDoc, now = new Date()): BitableDoc {
+  if (!Number.isFinite(now.getTime())) return doc
+  const at = now.toISOString()
+  let anyDue = false
+  const tables = doc.tables.map((table) => {
+    const rules = table.automations ?? []
+    const due = rules.filter(
+      (rule) =>
+        rule.enabled && rule.triggerEvent === 'scheduled' && isAutomationScheduleDue(rule, now),
+    )
+    if (due.length === 0) return table
+    anyDue = true
+    const dueIds = new Set(due.map((rule) => rule.id))
+    const nextRules = rules.map((rule) => (dueIds.has(rule.id) ? { ...rule, lastRunAt: at } : rule))
+    const nextTable = applyScheduledRules({ ...table, automations: nextRules }, due, at)
+    return { ...nextTable, automations: nextRules }
+  })
+  return anyDue ? { ...doc, tables } : doc
+}
+
+/** 立即运行单条定时规则（不等待下一个周期），并记录本次运行时间。 */
+export function runBitableScheduledRule(
+  doc: BitableDoc,
+  tableId: string,
+  ruleId: string,
+  now = new Date(),
+): BitableDoc {
+  if (!Number.isFinite(now.getTime())) return doc
+  const table = doc.tables.find((item) => item.id === tableId)
+  const rule = table?.automations?.find((item) => item.id === ruleId)
+  if (!table || !rule || !rule.enabled || rule.triggerEvent !== 'scheduled') return doc
+  const at = now.toISOString()
+  const nextRule: BitableAutomationRule = { ...rule, lastRunAt: at }
+  const tables = doc.tables.map((item) => {
+    if (item.id !== tableId) return item
+    const nextRules = (item.automations ?? []).map((entry) =>
+      entry.id === ruleId ? nextRule : entry,
+    )
+    const nextTable = applyScheduledRules({ ...item, automations: nextRules }, [nextRule], at)
+    return { ...nextTable, automations: nextRules }
+  })
+  return { ...doc, tables }
 }
 
 /** 读取视图的排序列表：多字段排序优先，旧文件只有单排序时回退为单元素列表。 */
@@ -1586,6 +1746,11 @@ export function addBitableAutomation(
           : defaultAutomationActionValue(actionField),
       ...(draft.name !== undefined ? { name: draft.name } : {}),
       ...(draft.triggerEvent !== undefined ? { triggerEvent: draft.triggerEvent } : {}),
+      ...(draft.triggerChangedFieldIds !== undefined
+        ? { triggerChangedFieldIds: draft.triggerChangedFieldIds }
+        : {}),
+      ...(draft.scheduleInterval !== undefined ? { scheduleInterval: draft.scheduleInterval } : {}),
+      ...(draft.lastRunAt !== undefined ? { lastRunAt: draft.lastRunAt } : {}),
       ...(draft.triggerValue !== undefined ? { triggerValue: draft.triggerValue } : {}),
     }
     const sanitized = sanitizeBitableAutomations([candidate], table.fields)[0]
@@ -1964,10 +2129,14 @@ export function updateBitableCell(
     let newLogs: BitableAutomationLogEntry[] = []
     const records = table.records.map((record) => {
       if (record.id !== recordId) return record
+      const previousValue = record.cells[fieldId]
+      const valueChanged =
+        JSON.stringify(previousValue ?? '') !== JSON.stringify(normalized ?? '')
       const applied = applyBitableAutomations(
         table,
         { ...record, cells: { ...record.cells, [fieldId]: normalized } },
         'updated',
+        { changedFieldIds: valueChanged ? new Set([fieldId]) : new Set() },
       )
       newLogs = applied.logs
       return applied.record
