@@ -429,7 +429,9 @@ export function InlineDiffCard({
           <Tooltip
             content={reviewed ? tIde('diffReview.markedAsViewed') : tIde('diffReview.markAsViewed')}
           >
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={toggleReviewed}
               aria-label={
@@ -437,7 +439,7 @@ export function InlineDiffCard({
               }
               aria-pressed={reviewed}
               className={cn(
-                'shrink-0 rounded-md p-1 transition-colors',
+                'shrink-0 transition-colors',
                 reviewed
                   ? 'text-green-600 hover:bg-green-500/15'
                   : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground',
@@ -445,7 +447,7 @@ export function InlineDiffCard({
               data-testid="inline-diff-reviewed"
             >
               {reviewed ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-            </TapTarget>
+            </Button>
           </Tooltip>
           <span
             className={cn(

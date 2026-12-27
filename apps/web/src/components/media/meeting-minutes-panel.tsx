@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { voiceSttFromBlob } from '@ihui/api-client'
-import { Loading, Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { isSttFailureText } from '@/components/chat/stt-failure'
 import { toast } from '@/components/common'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
@@ -426,14 +426,16 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
           </div>
         </div>
         {onClose ? (
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
-            className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label={t('aiClose')}
             onClick={onClose}
           >
             <X className="h-3.5 w-3.5" />
-          </TapTarget>
+          </Button>
         ) : null}
       </header>
 

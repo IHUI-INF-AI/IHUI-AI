@@ -11,6 +11,7 @@ import { Bookmark, Compass, Flag, Heart, Star, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { GenAppSquareItem } from './types'
+import { Button } from '@ihui/ui-react'
 
 export interface SquareAppCardProps {
   item: GenAppSquareItem
@@ -76,28 +77,32 @@ export function SquareAppCard({
             {item.name}
           </Link>
           <Tooltip content={item.favorited ? '取消收藏' : '收藏'}>
-            <button
+            <Button
+              variant="bare"
+              size="icon-2xs"
               type="button"
               onClick={() => onFavorite(item)}
               aria-label={item.favorited ? '取消收藏' : '收藏'}
               className={cn(
-                'shrink-0 rounded-md p-1.5 transition',
+                'shrink-0 transition',
                 item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400',
               )}
             >
               <Heart className={cn('h-4 w-4', item.favorited && 'fill-current')} />
-            </button>
+            </Button>
           </Tooltip>
           {onReport && (
             <Tooltip content="举报应用">
-              <button
+              <Button
+                variant="bare"
+                size="icon-2xs"
                 type="button"
                 onClick={() => onReport(item)}
                 aria-label="举报应用"
-                className="shrink-0 rounded-md p-1.5 text-slate-300 transition hover:text-amber-500"
+                className="shrink-0 text-slate-300 transition hover:text-amber-500"
               >
                 <Flag className="h-4 w-4" />
-              </button>
+              </Button>
             </Tooltip>
           )}
         </div>

@@ -19,7 +19,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Activity, X } from 'lucide-react'
 
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget, Button } from '@ihui/ui-react'
 import { agentAvatarStatus } from '@ihui/shared'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
@@ -153,14 +153,16 @@ export function MasterAgentBriefDrawer({
               {stats?.lastRunAt ? t('lastRun', { time: whenText(stats.lastRunAt, locale) }) : ''}
             </p>
           </div>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             aria-label={t('close')}
             onClick={onClose}
-            className="rounded-md p-1 text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+            className="text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
           >
             <X className="h-4 w-4" />
-          </TapTarget>
+          </Button>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">

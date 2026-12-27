@@ -290,39 +290,45 @@ export function FileExplorer() {
             wrapperClassName="flex-1 min-w-0"
           />
           <Tooltip content={t('fileExplorer.newFile')}>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               onClick={() => {
                 setCreating('file')
                 setCreateName('')
               }}
               disabled={!workspacePath}
               aria-label={t('fileExplorer.newFile')}
-              className="rounded-md p-1 text-muted-foreground hover:bg-muted/50 disabled:opacity-40"
+              className="text-muted-foreground hover:bg-muted/50 disabled:opacity-40"
             >
               <FilePlus className="h-3.5 w-3.5" />
-            </TapTarget>
+            </Button>
           </Tooltip>
           <Tooltip content={t('fileExplorer.newFolder')}>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               onClick={() => {
                 setCreating('folder')
                 setCreateName('')
               }}
               disabled={!workspacePath}
               aria-label={t('fileExplorer.newFolder')}
-              className="rounded-md p-1 text-muted-foreground hover:bg-muted/50 disabled:opacity-40"
+              className="text-muted-foreground hover:bg-muted/50 disabled:opacity-40"
             >
               <FolderPlus className="h-3.5 w-3.5" />
-            </TapTarget>
+            </Button>
           </Tooltip>
           <Tooltip content={t('fileExplorer.refresh')}>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               onClick={() => void fetchFileTree()}
               aria-label={t('fileExplorer.refresh')}
-              className="rounded-md p-1 text-muted-foreground hover:bg-muted/50"
+              className="text-muted-foreground hover:bg-muted/50"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-            </TapTarget>
+            </Button>
           </Tooltip>
         </div>
       )}

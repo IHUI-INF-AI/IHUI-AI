@@ -276,7 +276,9 @@ export function FileVersionHistory({
             </p>
           </div>
           {index > 0 ? (
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-2xs"
               type="button"
               onClick={() => void compare(row)}
               disabled={comparing !== null || restoring !== null || downloading !== null}
@@ -285,46 +287,50 @@ export function FileVersionHistory({
               data-tooltip={
                 comparing === row.version ? t('versionCompareLoading') : t('versionCompareButton')
               }
-              className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
+              className="shrink-0 text-muted-foreground hover:bg-muted disabled:opacity-50"
             >
               {comparing === row.version ? (
                 <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <FileDiff className="h-4 w-4" />
               )}
-            </TapTarget>
+            </Button>
           ) : null}
           {index > 0 ? (
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-2xs"
               type="button"
               onClick={() => void restore(row)}
               disabled={restoring !== null || downloading !== null}
               aria-label={`${t('versionRestore')} v${row.version}`}
               data-testid={`file-version-restore-${row.version}`}
               data-tooltip={restoring === row.version ? t('versionRestoring') : t('versionRestore')}
-              className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
+              className="shrink-0 text-muted-foreground hover:bg-muted disabled:opacity-50"
             >
               {restoring === row.version ? (
                 <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <RotateCcw className="h-4 w-4" />
               )}
-            </TapTarget>
+            </Button>
           ) : null}
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-2xs"
             type="button"
             onClick={() => void download(row)}
             disabled={downloading === row.version || restoring !== null}
             aria-label={`${t('versionDownload')} v${row.version}`}
             data-tooltip={t('versionDownload')}
-            className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
+            className="shrink-0 text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             {downloading === row.version ? (
               <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Download className="h-4 w-4" />
             )}
-          </TapTarget>
+          </Button>
         </li>
       ))}
       </ul>
@@ -370,16 +376,18 @@ export function FileVersionHistory({
                   {t('versionCompareDownload')}
                 </Button>
               ) : null}
-              <TapTarget
+              <Button
+                variant="bare"
+                size="icon-3xs"
                 type="button"
                 onClick={() => setCompareView(null)}
                 aria-label={t('versionCompareClose')}
                 data-testid="file-version-compare-close"
                 data-tooltip={t('versionCompareClose')}
-                className="rounded p-1 text-muted-foreground hover:bg-muted"
+                className="text-muted-foreground hover:bg-muted"
               >
                 <X className="h-3.5 w-3.5" />
-              </TapTarget>
+              </Button>
             </div>
           </div>
           <p

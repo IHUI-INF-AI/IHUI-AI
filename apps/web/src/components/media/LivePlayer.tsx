@@ -13,7 +13,7 @@ import { releaseMediaElement } from './media-release'
 // CSP media-src 为 'self' blob:(无 https: 通配)⇒ 外部 http(s) 源必须走同源代理 /api/media/stream
 // CSP img-src 已收窄为 'self' data: blob: + 白名单域名 ⇒ poster(图片加载)同理走 /api/media/image
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget, Button } from '@ihui/ui-react'
 
 interface LivePlayerProps {
   src: string
@@ -275,30 +275,36 @@ export function LivePlayer({
       {!loading && !error && (
         <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           <div className="flex items-center gap-2 text-white">
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-2xs"
               onClick={togglePlay}
               aria-label={playing ? t('pause') : t('play')}
-              className="rounded-md p-1 hover:bg-white/20"
+              className="hover:bg-white/20"
             >
               {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
-            </TapTarget>
-            <TapTarget
+            </Button>
+            <Button
+              variant="bare"
+              size="icon-2xs"
               onClick={toggleMute}
               aria-label={mutedState ? t('unmute') : t('mute')}
-              className="rounded-md p-1 hover:bg-white/20"
+              className="hover:bg-white/20"
             >
               {mutedState ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-            </TapTarget>
+            </Button>
             <span className="ml-1 text-label">
               {isHlsStream(src) ? t('hlsLiveLabel') : t('onDemandLabel')}
             </span>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               onClick={fullscreen}
               aria-label={t('fullscreen')}
-              className="ml-auto rounded-md p-1 hover:bg-white/20"
+              className="ml-auto hover:bg-white/20"
             >
               <Maximize className="h-4 w-4" />
-            </TapTarget>
+            </Button>
           </div>
         </div>
       )}

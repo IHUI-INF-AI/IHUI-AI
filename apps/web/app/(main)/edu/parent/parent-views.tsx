@@ -41,6 +41,7 @@ import {
   TabsTrigger,
   TabsContent,
   TapTarget,
+  Button,
 } from '@ihui/ui-react'
 import { ParentErrorState, ParentLoadingCard } from './parent-view-state'
 
@@ -175,13 +176,15 @@ export function ChildDetailView({
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-2xs"
           aria-label={t('backAria')}
           onClick={onBack}
-          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent"
+          className="text-muted-foreground transition-colors hover:bg-accent"
         >
           <ArrowLeft className="h-4 w-4" />
-        </TapTarget>
+        </Button>
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-body font-bold text-primary">
             {displayName.slice(0, 2).toUpperCase()}

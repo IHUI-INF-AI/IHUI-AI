@@ -13,7 +13,7 @@ import { streamOfficeAnalyze } from '@ihui/api-client'
 import { AI_ANALYZE_EXTS, previewExtOf } from '@/lib/file-preview-kind'
 import { bitableToPlainText, parseBitable } from './bitable-model'
 import { MarkdownBody } from '@/components/docs/markdown-body'
-import { Loading, Button, TapTarget } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
 type AiAnalyzeMode = 'summary' | 'keypoints' | 'qa'
@@ -366,14 +366,16 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
           </div>
         </div>
         {onClose ? (
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
-            className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label={t('aiClose')}
             onClick={onClose}
           >
             <X className="h-3.5 w-3.5" />
-          </TapTarget>
+          </Button>
         ) : null}
       </header>
 

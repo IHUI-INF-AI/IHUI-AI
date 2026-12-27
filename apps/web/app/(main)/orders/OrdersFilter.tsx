@@ -66,11 +66,12 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
       <CategoryBar items={statusItems} value={status} onChange={setStatus} />
       <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1 rounded-lg p-1">
         <Button
+          size="icon-2xs"
           variant="bare"
           onClick={() => setView('table')}
           className={cn(
-            'h-auto',
-            'rounded-md p-1.5 transition-colors',
+            '',
+            'transition-colors',
             view === 'table'
               ? 'bg-accent text-foreground'
               : 'text-muted-foreground hover:text-foreground',
@@ -80,11 +81,12 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
           <Table className="h-4 w-4" />
         </Button>
         <Button
+          size="icon-2xs"
           variant="bare"
           onClick={() => setView('card')}
           className={cn(
-            'h-auto',
-            'rounded-md p-1.5 transition-colors',
+            '',
+            'transition-colors',
             view === 'card'
               ? 'bg-accent text-foreground'
               : 'text-muted-foreground hover:text-foreground',

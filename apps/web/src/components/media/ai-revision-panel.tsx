@@ -486,14 +486,16 @@ export function AiRevisionPanel({
           </div>
         </div>
         {onClose ? (
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
-            className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label={t('reviseClose')}
             onClick={onClose}
           >
             <X className="h-3.5 w-3.5" />
-          </TapTarget>
+          </Button>
         ) : null}
       </header>
 

@@ -22,7 +22,7 @@ import { Check, FolderOpen, Pencil, Pin, X } from 'lucide-react'
 import { ORG_FOLDER_MAX_LENGTH } from '@ihui/shared'
 
 import { cn } from '@/lib/utils'
-import { Loading, Button, Input, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
 import { useOrgSyncState } from '@/stores/conversation-org'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -143,24 +143,28 @@ export function ConversationFolderAdmin() {
                     data-testid={`org-admin-rename-input-${f.id}`}
                     className="h-7 min-w-0 flex-1 text-label"
                   />
-                  <TapTarget
+                  <Button
+                    variant="bare"
+                    size="icon-3xs"
                     type="button"
                     aria-label={t('confirmRenameAria')}
                     data-testid={`org-admin-rename-save-${f.id}`}
                     onClick={() => commitRename(f)}
-                    className="inline-flex shrink-0 items-center rounded-md p-1 hover:bg-accent"
+                    className="inline-flex shrink-0 items-center hover:bg-accent"
                   >
                     <Check className="h-3.5 w-3.5" />
-                  </TapTarget>
-                  <TapTarget
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="icon-3xs"
                     type="button"
                     aria-label={t('cancelRenameAria')}
                     data-testid={`org-admin-rename-cancel-${f.id}`}
                     onClick={() => setEditingId(null)}
-                    className="inline-flex shrink-0 items-center rounded-md p-1 hover:bg-accent"
+                    className="inline-flex shrink-0 items-center hover:bg-accent"
                   >
                     <X className="h-3.5 w-3.5" />
-                  </TapTarget>
+                  </Button>
                 </>
               ) : (
                 <>
@@ -168,20 +172,24 @@ export function ConversationFolderAdmin() {
                   <span className="shrink-0 tabular-nums text-size-caption text-muted-foreground">
                     {t('folderCount', { count: f.conversationCount })}
                   </span>
-                  <TapTarget
+                  <Button
+                    variant="bare"
+                    size="icon-3xs"
                     type="button"
                     aria-label={f.pinned ? t('unpinAria') : t('pinAria')}
                     data-testid={`org-admin-pin-${f.id}`}
                     disabled={pendingId === f.id}
                     onClick={() => void run(f.id, () => togglePinFolder(userId, f.id))}
                     className={cn(
-                      'inline-flex shrink-0 items-center rounded-md p-1 transition-colors hover:bg-accent',
+                      'inline-flex shrink-0 items-center transition-colors hover:bg-accent',
                       f.pinned ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >
                     <Pin className="h-3.5 w-3.5" />
-                  </TapTarget>
-                  <TapTarget
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="icon-3xs"
                     type="button"
                     aria-label={t('renameAria')}
                     data-testid={`org-admin-rename-${f.id}`}
@@ -191,18 +199,19 @@ export function ConversationFolderAdmin() {
                       setDraft(f.name)
                       clearRow(f.id)
                     }}
-                    className="inline-flex shrink-0 items-center rounded-md p-1 text-muted-foreground hover:bg-accent"
+                    className="inline-flex shrink-0 items-center text-muted-foreground hover:bg-accent"
                   >
                     <Pencil className="h-3.5 w-3.5" />
-                  </TapTarget>
+                  </Button>
                   <IconDeleteButton
+                    size="3xs"
                     as="tap"
                     type="button"
                     aria-label={t('deleteAria')}
                     data-testid={`org-admin-delete-${f.id}`}
                     disabled={pendingId === f.id}
                     onClick={() => void run(f.id, () => deleteFolder(userId, f.id))}
-                    className="inline-flex shrink-0 items-center rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-destructive"
+                    className="inline-flex shrink-0 items-center text-muted-foreground hover:bg-accent hover:text-destructive"
                     iconClassName={'h-3.5 w-3.5'}
                   />
                 </>

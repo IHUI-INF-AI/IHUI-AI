@@ -5,7 +5,7 @@
 
 import { X } from 'lucide-react'
 
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget, Button } from '@ihui/ui-react'
 import { MasterButton } from './master-button'
 import type { CreatedAgentsCtx } from './created-agents-data'
 
@@ -111,14 +111,16 @@ export function CreatedAgentsBulkReceipt({ ctx, t }: { ctx: CreatedAgentsCtx; t:
               : t('receiptAllDone')}
             {t('receiptTotal', { total: receipt.total })}
           </p>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             aria-label={t('closeReceipt')}
             onClick={() => ctx.setBulkReceipt(null)}
-            className="-mr-1 shrink-0 rounded-md p-1 text-master-ink-faint transition hover:bg-master-soft-2 hover:text-master-ink"
+            className="-mr-1 shrink-0 text-master-ink-faint transition hover:bg-master-soft-2 hover:text-master-ink"
           >
             <X className="h-3.5 w-3.5" />
-          </TapTarget>
+          </Button>
         </div>
         <ul className="mt-1.5 space-y-1">
           {receipt.items.map((item) => (

@@ -26,7 +26,7 @@ import { useAgentEditorModel } from './master-agent-editor-model'
 import { AgentEditorRollbackDialog } from './master-agent-editor-rollback-dialog'
 import { AgentEditorVersions } from './master-agent-editor-versions'
 import { unifiedRowLabel } from './created-agents-unified-label'
-import { Loading, TapTarget, Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useMasterOverlayTrap } from './use-master-overlay-trap'
 import { MasterButton } from '@/components/master/master-button'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -112,15 +112,17 @@ export function MasterAgentEditor({
                   : t('loadFailedHint')}
             </p>
           </div>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-2xs"
             type="button"
             onClick={onClose}
             disabled={saving}
             aria-label={t('closeAria')}
-            className="rounded-md p-1.5 text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
+            className="text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
           >
             <X className="h-4 w-4" />
-          </TapTarget>
+          </Button>
         </header>
 
         <div className="flex shrink-0 gap-1 px-4 pt-2">

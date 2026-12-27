@@ -5018,11 +5018,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 <span className="text-size-badge text-destructive">{t('linkInvalid')}</span>
               ) : null}
               <Button
+                size="icon-3xs"
                 type="button"
                 variant="bare"
                 aria-label={t('closeFind')}
                 onClick={() => setLinkOpen(false)}
-                className="ml-auto h-auto w-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
+                className="ml-auto text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" />
               </Button>
@@ -5057,11 +5058,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 {t('replaceAll')}
               </ToolButton>
               <Button
+                size="icon-3xs"
                 type="button"
                 variant="bare"
                 aria-label={t('closeFind')}
                 onClick={() => setFindOpen(false)}
-                className="ml-auto h-auto w-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
+                className="ml-auto text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" />
               </Button>

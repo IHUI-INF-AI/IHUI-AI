@@ -16,7 +16,7 @@ import { Check, Pencil, Trash2, X } from 'lucide-react'
 
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { formatSessionTime, type MasterSessionSummary } from './master-chat-panel-types'
-import { TapTarget, Input } from '@ihui/ui-react'
+import { TapTarget, Input, Button } from '@ihui/ui-react'
 
 function SessionRenameEditor({
   sessionId,
@@ -58,23 +58,27 @@ function SessionRenameEditor({
         aria-label={t('sessionRenameAria')}
         className={`font-[weight:inherit] w-full rounded-md border border-line-container bg-master-surface px-1.5 py-0.5 text-label text-master-ink ${MASTER_FOCUS_RING} h-auto`}
       />
-      <TapTarget
+      <Button
+        variant="bare"
+        size="icon-3xs"
         type="button"
         disabled={busy}
         onClick={() => onSave(sessionId, value)}
         aria-label={t('sessionSaveNameAria')}
-        className="shrink-0 rounded p-1 text-master-green transition-colors hover:bg-master-green-soft disabled:opacity-50"
+        className="shrink-0 text-master-green transition-colors hover:bg-master-green-soft disabled:opacity-50"
       >
         <Check className="h-3.5 w-3.5" aria-hidden />
-      </TapTarget>
-      <TapTarget
+      </Button>
+      <Button
+        variant="bare"
+        size="icon-3xs"
         type="button"
         onClick={onCancel}
         aria-label={t('sessionCancelRenameAria')}
-        className="shrink-0 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+        className="shrink-0 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
       >
         <X className="h-3.5 w-3.5" aria-hidden />
-      </TapTarget>
+      </Button>
     </div>
   )
 }
@@ -159,7 +163,9 @@ export function MasterSessionList({
                   <span className="shrink-0">{formatSessionTime(item.updated_at)}</span>
                 </span>
               </TapTarget>
-              <TapTarget
+              <Button
+                variant="bare"
+                size="icon-3xs"
                 ref={(node) => {
                   if (node) triggerRefs.current.set(item.session_id, node)
                   else triggerRefs.current.delete(item.session_id)
@@ -168,10 +174,10 @@ export function MasterSessionList({
                 data-session-rename-trigger={item.session_id}
                 onClick={() => onStartRename(item)}
                 aria-label={t('sessionRenameItemAria', { title: item.title })}
-                className="absolute right-7 top-1 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+                className="absolute right-7 top-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
               >
                 <Pencil className="h-3 w-3" aria-hidden />
-              </TapTarget>
+              </Button>
               <TapTarget
                 type="button"
                 onClick={() =>

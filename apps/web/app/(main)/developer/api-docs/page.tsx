@@ -14,7 +14,7 @@ import { toast } from '@/components/common/Toaster'
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { IconSectionCard as Section } from '@/components/common/icon-section-card'
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Loading, TapTarget, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { ErrorCodeTable } from '@/components/api-docs/ErrorCodeTable'
@@ -288,13 +288,15 @@ export default function ApiDocsPage() {
                     {selected.method}
                   </span>
                   <code className="flex-1 min-w-0 text-body font-medium">{selected.path}</code>
-                  <TapTarget
+                  <Button
+                    variant="bare"
+                    size="icon-3xs"
                     aria-label={`复制路径 ${selected.path}`}
                     onClick={() => copyPath(selected.path)}
-                    className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    className="text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
                     <Copy className="h-3.5 w-3.5" />
-                  </TapTarget>
+                  </Button>
                 </div>
                 <p className="text-body text-muted-foreground">{selected.summary}</p>
                 {selected.params && selected.params.length > 0 && (

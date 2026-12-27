@@ -387,45 +387,52 @@ export default function PromptsPage() {
                           <div className="flex items-center justify-end gap-1">
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <button
+                                <Button
+                                  variant="bare"
+                                  size="icon-2xs"
                                   type="button"
-                                  className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                                  className="text-muted-foreground transition-colors hover:text-foreground"
                                   onClick={() => openView(p.name)}
                                 >
                                   <Eye className="h-4 w-4" />
-                                </button>
+                                </Button>
                               </TooltipTrigger>
                               <TooltipContent>{t('prompts.view')}</TooltipContent>
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <button
+                                <Button
+                                  variant="bare"
+                                  size="icon-2xs"
                                   type="button"
-                                  className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                                  className="text-muted-foreground transition-colors hover:text-foreground"
                                   onClick={() => openEdit(p)}
                                 >
                                   <Edit3 className="h-4 w-4" />
-                                </button>
+                                </Button>
                               </TooltipTrigger>
                               <TooltipContent>{t('prompts.edit')}</TooltipContent>
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <button
+                                <Button
+                                  variant="bare"
+                                  size="icon-2xs"
                                   type="button"
-                                  className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                                  className="text-muted-foreground transition-colors hover:text-foreground"
                                   onClick={() => openHistory(p.name)}
                                 >
                                   <History className="h-4 w-4" />
-                                </button>
+                                </Button>
                               </TooltipTrigger>
                               <TooltipContent>{t('prompts.history.title')}</TooltipContent>
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <IconDeleteButton
+                                  size="2xs"
                                   type="button"
-                                  className="rounded-md p-1.5 text-muted-foreground transition-colors hover:text-rose-500"
+                                  className="text-muted-foreground transition-colors hover:text-rose-500"
                                   onClick={() => handleDelete(p.name)}
                                   iconClassName={'h-4 w-4'}
                                 />

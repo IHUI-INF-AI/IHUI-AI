@@ -147,16 +147,17 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
                       {t('selectionAnnotations.addComment')}
                     </Button>
                     <Button
+                      size="icon-3xs"
                       variant="bare"
                       type="button"
                       onClick={() => removeAnnotation(conversationId, messageId, a.id)}
                       aria-label={t('selectionAnnotations.removeOne', { index })}
                       data-testid={`selection-annotation-remove-${messageId}-${index}`}
                       className={cn(
-                        'h-auto',
-                        'inline-flex items-center rounded-md border border-line-container bg-card p-1 text-muted-foreground',
+                        '',
+                        'inline-flex items-center border border-line-container bg-card text-muted-foreground',
                         'shadow-elevation-sm transition-colors hover:text-destructive',
-                        ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+                        'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                       )}
                     >
                       <X className="h-3 w-3" aria-hidden />

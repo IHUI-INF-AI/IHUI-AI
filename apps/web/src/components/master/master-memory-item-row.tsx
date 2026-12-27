@@ -14,7 +14,7 @@ import { FlaskConical, MessageSquare, Pencil } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import type { MemoryLayerItem } from '@ihui/api-client'
-import { TapTarget, Textarea } from '@ihui/ui-react'
+import { TapTarget, Textarea, Button } from '@ihui/ui-react'
 import { memoryCreatedLabel } from './master-memory-model'
 import { Tooltip } from '@/components/feedback'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
@@ -163,19 +163,22 @@ export function MasterMemoryItemRow({
         ) : null}
       </span>
       {onEdit ? (
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
-          className="shrink-0 rounded-md p-1 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
+          className="shrink-0 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
           aria-label={t('editAria', { text: item.text.slice(0, 24) })}
           onClick={onEdit}
         >
           <Pencil className="h-3 w-3" aria-hidden />
-        </TapTarget>
+        </Button>
       ) : null}
       <IconDeleteButton
+        size="3xs"
         as="tap"
         type="button"
-        className="shrink-0 rounded-md p-1 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
+        className="shrink-0 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
         aria-label={t('forgetAria', { text: item.text.slice(0, 24) })}
         onClick={onForget}
         iconClassName={'h-3 w-3'}

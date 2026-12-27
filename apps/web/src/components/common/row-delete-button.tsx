@@ -7,6 +7,7 @@
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Button, Loading, TapTarget } from '@ihui/ui-react'
+import { ICON_BUTTON_SIZES, type IconButtonTierName } from '@ihui/design-tokens'
 import { cn } from '@/lib/utils'
 
 type ButtonProps = ComponentProps<typeof Button>
@@ -91,6 +92,8 @@ interface IconDeleteButtonProps extends Omit<
 > {
   /** 默认原生 button；传 tap 使用带触控反馈的 TapTarget，原有外观类名原样保留。 */
   as?: 'button' | 'tap'
+  /** 图标按钮尺寸档：传入后容器与图标统一走共享尺寸令牌，不再由调用方手写 p-*。 */
+  size?: IconButtonTierName
   iconClassName?: string | null
   iconProps?: IconProps
   loading?: boolean
@@ -105,7 +108,8 @@ interface IconDeleteButtonProps extends Omit<
 export function IconDeleteButton({
   as = 'button',
   className,
-  iconClassName = 'h-4 w-4',
+  size,
+  iconClassName,
   iconProps,
   loading = false,
   loadingIconClassName,
@@ -114,12 +118,19 @@ export function IconDeleteButton({
   ...props
 }: IconDeleteButtonProps) {
   const Comp: 'button' | typeof TapTarget = as === 'tap' ? TapTarget : 'button'
+  const tier = size ? ICON_BUTTON_SIZES[size] : null
+  const effectiveIconClass = iconClassName ?? tier?.icon ?? 'h-4 w-4'
+  const effectiveLoadingIconClass = loadingIconClassName ?? effectiveIconClass
   return (
-    <Comp type={type} className={className} {...props}>
+    <Comp
+      type={type}
+      className={cn(tier ? `inline-flex shrink-0 items-center justify-center ${tier.box}` : undefined, className)}
+      {...props}
+    >
       <DeleteGlyph
         loading={loading}
-        iconClassName={iconClassName}
-        loadingIconClassName={loadingIconClassName}
+        iconClassName={effectiveIconClass}
+        loadingIconClassName={effectiveLoadingIconClass}
         iconProps={iconProps}
       />
       {children}
