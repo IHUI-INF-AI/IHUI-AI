@@ -116,7 +116,7 @@ AI 工具 desktop_browser
 | | dialog | `choice`(一次性 accept/dismiss)、`defaultChoice`、`promptText`、`reset`;页内弹窗引擎同步裁决,不阻塞页面 |
 | 存储会话 | storage / session | local/session/cookie 读写清;`session` 导出/导入站点登录态(凭据只写文件,不回传模型) |
 | | library / request_rules | 书签/历史查询管理;自定义请求规则(block/allow/mock/redirect) |
-| | permissions / clear_data | 站点权限 list/set/clear/decide;清站点/源/自动填充数据 |
+| | permissions / clear_data | 站点权限 list/set/clear/decide；`list` 同时返回 `pending:[{id,origin,kind}]` 待处理请求，AI 可直接拿 id 调 `decide`（allow-once/always/deny）；清站点/源/自动填充数据 |
 | | selection / highlight / clipboard | 选区 read/select/select_all/clear/copy;页面标注 show/list/clear;剪贴板 read/write/clear(`read` 需开启 `computer_control`) |
 | 浏览器 | zoom / find / reader / translate | 缩放、页内查找、阅读模式、翻译(仅右侧停靠浏览器可用) |
 | | print / print_pdf / save_page | 打印、导出 PDF(`path/landscape/printBackground/scale/overwrite`)、存 `.mhtml/.html` |
@@ -359,8 +359,16 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   静默吞掉导致 `received` 恒为 0。现在 `embedded_browser_dock_downloads` 与
   `embedded_browser_dock_download_action` 为异步命令,经 `app.run_on_main_thread` 投递主线程执行
   COM 控制/进度刷新并等待结果。P8 真机自检已实测 pause 停增长 → resume 继续增长 → cancel →
-  clear 删除部分文件。`downloads open/reveal`(会拉起资源管理器)与 `permissions decide`
-  (需真实待处理权限请求)未纳入自动自检。
+  clear 删除部分文件。P9 起 `downloads open/reveal` 会先校验文件存在且路径非空，不存在或空路径
+  直接拒绝而不拉起资源管理器；真机自检覆盖这两条拒绝路径，实际用资源管理器打开/定位文件属于
+  系统 GUI 启动行为，仍由人工验收，不放进自动自检。
+- 权限待处理请求(2026-12-27 P9 真机闭环):`permissions operation=list` 新增返回 `pending` 数组
+  (`id/origin/kind`)；页面真实触发权限请求时默认拒绝本次并把请求记入待处理清单，AI 可凭 id
+  调用 `permissions operation=decide`。`decide` 先校验 decision 合法再消费待处理请求，非法值
+  返回 `不支持的权限选择` 且不丢失待处理项。P9 真机自检用页面真实 `navigator.geolocation`
+  走通三条路径:`allow-once` 仅本次会话放行并真实重载页面、`navigator.permissions.query` 报
+  `granted`；`always` 持久写入站点记录(`sites` 可读)并重载；`deny` 持久拒绝且页面权限状态报
+  `denied`;三条路径的 pending 全部被消费，最后 `clear` 恢复默认。
 - 工作流上限 50 条、每条 200 步;定时最小周期 30 秒,重试最多 5 次 / 间隔 5000ms。
 - `type` 对 React 受控组件先清 `_valueTracker` 记账(2026-12-04):只走原型 setter
   会让 DOM 值变了而 React 认为"没变",`onChange` 不触发 —— 表现为「填进去了,提交时
@@ -508,7 +516,23 @@ emulate get 状态回读 → emulate reset → 页面恢复原始宽度/时区/�
 `/frame.html` 回同源 iframe 页、`/download/<name>` 以 `Content-Disposition: attachment` 回附件；
 `/slow-download/<name>` 回 8,000,000 字节慢速附件(每 64KB 刷新一次并间隔 50ms),用于真机验证暂停/恢复/取消与真实进度增长。
 
-**本次实测(2026-12-27,P8,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
+**本次实测(2026-12-27,P9,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
+`ok=true`,215 步(206 步通过 + 9 步预期否定断言),全程 62,471ms,截图 117,354 字节(2064×1128)。
+P9 在 P8 之后再加 **17 步**(`p9:` 前缀),补齐权限待处理决定与下载打开/定位校验:
+`permissions clear` → 页面真实调用 `navigator.geolocation.getCurrentPosition` → `permissions list`
+的 `pending` 出现 `{kind:"geolocation", origin:"http://127.0.0.1:32519", id:"dock-8-18f520d80ccfe104"}` →
+用非法 decision `bogus` 调 `decide` 被 `不支持的权限选择` 拒绝且待处理项仍在 → `decide allow-once`
+后页面真实重载、`navigator.permissions.query` 报 `granted`、pending 清空 → `clear` 复位 →
+第二次真实地理定位请求进入 pending → `decide always` 后重载、`granted`、`sites` 持久记录该来源
+`geolocation:true`、pending 清空 → `clear` 复位 → 第三次请求进入 pending → `decide deny` 后
+`navigator.permissions.query` 报 `denied`、`geolocation` 为 false、pending 清空 → `clear` 复位；
+`downloads open` / `reveal` 传入不存在的文件路径均返回「下载文件不存在或已被移动」、空路径返回
+「下载文件路径不能为空」,三者都被拒绝且未拉起资源管理器。期间修复:`permissions list` 原来不返回
+待处理请求 id(AI 无法拿到 id 调 decide),现返回 `pending` 数组；`permission_decide` 原来先移除
+待处理项再校验 decision,非法 decision 会把请求吞掉,现改为先校验后消费。
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p9.json` 与同名 `.png`。
+
+**历史实测(2026-12-27,P8,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
 `ok=true`,198 步(189 步通过 + 9 步预期否定断言),全程 56,799ms,截图 117,340 字节(2064×1128)。
 P8 收尾在 P7 之后再加 **35 步**(`p8:` 前缀),补齐此前真机自检未覆盖的动作面:
 `scroll` down 600 → 页面 `scrollY=600`、up 600 → `scrollY=0`；
@@ -606,8 +630,9 @@ P4 实测留档:跨域 iframe 整页截图返回 `source="cdp-frame-tiles"`、`w
 `navigator.language/languages` 与 `Accept-Language` 仍停宿主语言;现在 locale 模拟同时按当前 UA
 下发 `acceptLanguage`,并记录覆盖前 UA/语言基线用于 reset 还原,页面语言检测与 Intl 一致。
 
-证据:P8 最新见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p8.json` 与同名 `.png`
-(198 步);P7 163 步版本见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p7.json` 与同名 `.png`；
+证据:P9 最新见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p9.json` 与同名 `.png`
+(215 步);P8 198 步版本见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p8.json` 与同名 `.png`；
+P7 163 步版本见 `docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p7.json` 与同名 `.png`；
 P6 137 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p6.json` / `.png`;P5 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p5.json` / `.png`;P4 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p4.json` / `.png`,
 P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `.png`,
 67 步版本见 `desktop-browser-ai-selftest-2026-12-27-p2.json` / `.png`,
