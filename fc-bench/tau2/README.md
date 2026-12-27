@@ -152,6 +152,10 @@ apps/ai-service/.venv/Scripts/python.exe fc-bench/tau2/run_tau2_bench.py `
   telecom 34/50），总分低于基线与 v2，未采用并已回退到 v2 代码；负结果归档见报告 §11。
 - 第四轮 v4（v2 + 两条正交规则：不做未请求补偿写操作、不重复读调用）同尺复测同样为
   **96/150=64.00%**（airline 23/50、retail 33/50、telecom 40/50），未采用并回退到 v2；归档见报告 §12。
+- 第五轮 v2 原样复测（重复性验证）：**109/150=72.67%**（airline 31/50、retail 38/50、
+  telecom 40/50），airline 3 条 `infrastructure_error` 过滤补跑后 0 error。v2 两次独立
+  运行 102/150=68.00% 与 109/150=72.67%，均高于基线 100/150=66.67%，均值 70.33%。
+  详见报告 §13。
 - 用户模拟器、判官、官方题集均未改动；只改被测 agent 的 system prompt，且显式开关默认关闭，
   关闭时行为与 §7 基线一致。
 
