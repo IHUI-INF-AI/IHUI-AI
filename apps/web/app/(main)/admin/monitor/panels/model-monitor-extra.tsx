@@ -16,9 +16,7 @@ import { useTranslations } from 'next-intl'
 import {
   Activity,
   AlertTriangle,
-  ArrowUpRight,
   CheckCircle2,
-  ChevronDown,
   Coins,
   Cpu,
   Gauge,
@@ -29,6 +27,7 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react'
+import { ArrowUpRight, ChevronDown } from '@/components/icons/lucide-safe'
 
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminTable } from '@/components/common/AdminTable'
@@ -1901,7 +1900,7 @@ export function ConnectivityAnalysisPanel({
               onClick={() => setDataScope('all')}
               aria-pressed={dataScope === 'all'}
               className={cn(
-                'h-auto rounded px-1.5 py-0.5 transition-colors',
+                'h-auto rounded-md px-1.5 py-0.5 transition-colors',
                 dataScope === 'all'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1915,7 +1914,7 @@ export function ConnectivityAnalysisPanel({
               onClick={() => setDataScope('external')}
               aria-pressed={dataScope === 'external'}
               className={cn(
-                'h-auto rounded px-1.5 py-0.5 transition-colors',
+                'h-auto rounded-md px-1.5 py-0.5 transition-colors',
                 dataScope === 'external'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',

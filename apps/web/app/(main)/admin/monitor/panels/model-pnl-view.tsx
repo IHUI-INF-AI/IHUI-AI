@@ -16,15 +16,10 @@ import { useTranslations } from 'next-intl'
 import {
   Activity,
   AlertTriangle,
-  ArrowUpRight,
-  ChevronDown,
   Coins,
   Download,
   Image as ImageIcon,
-  Loader2,
-  Maximize2,
   MessageSquare,
-  Minimize2,
   Pause,
   Pin,
   Play,
@@ -34,10 +29,11 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 
 import { fetchApi } from '@/lib/api'
 import { unwrapApiResult } from '@/lib/api-result'
-import { Button, SelectableChip, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, SelectableChip, NativeSelect } from '@ihui/ui-react'
 import { Tooltip } from '@ihui/ui-react/tooltip'
 import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
@@ -1272,7 +1268,7 @@ function ReconciliationPanel({ reconciliation }: { reconciliation?: LiveReconcil
   return (
     <section
       className={cn(
-        'overflow-hidden rounded-lg border bg-shell-panel',
+        'overflow-hidden rounded-xl border bg-shell-panel',
         reconciliation.ok ? 'border-line-container' : 'border-destructive/40',
       )}
     >
@@ -1670,7 +1666,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               aria-pressed={viewScope === 'external'}
               onClick={() => setViewScope('external')}
               className={cn(
-                'h-auto rounded px-1.5 py-0.5 text-size-badge transition-colors',
+                'h-auto rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
                 viewScope === 'external'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1685,7 +1681,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               aria-pressed={viewScope === 'all'}
               onClick={() => setViewScope('all')}
               className={cn(
-                'h-auto rounded px-1.5 py-0.5 text-size-badge transition-colors',
+                'h-auto rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
                 viewScope === 'all'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1816,7 +1812,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
         {query.isLoading && !data ? (
           <div className="flex items-center gap-2 rounded-lg border border-line-container bg-shell-panel p-4 text-label text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> {t('calculating')}
+            <Loading iconOnly size="md" className="h-4 w-4" /> {t('calculating')}
           </div>
         ) : data && s ? (
           <>
