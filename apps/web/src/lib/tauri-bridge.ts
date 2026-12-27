@@ -1333,12 +1333,15 @@ export async function saveDockedBrowserDownloadAs(
   }
 }
 
-/** 把 base64 数据写到本地文件（页面截图落盘）。 */
-export async function saveDockedBrowserBase64(
+/**
+ * 把 base64 数据写到本地文件（页面截图落盘、归档解压/另存共用唯一本机写入出口）。
+ * 底层复用已上线的 embedded_browser_dock_save_base64：自动建父目录、无大小上限。
+ */
+export async function saveLocalBase64File(
   path: string,
   dataBase64: string,
 ): Promise<string | null> {
-  if (!isTauri()) return '仅桌面端支持保存图片'
+  if (!isTauri()) return '仅桌面端支持保存本机文件'
   try {
     await invokeDockIpc<string>('embedded_browser_dock_save_base64', { path, dataBase64 })
     return null
@@ -1346,6 +1349,14 @@ export async function saveDockedBrowserBase64(
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
     return err.message
   }
+}
+
+/** 把 base64 数据写到本地文件（页面截图落盘）；兼容旧调用名，委托唯一实现。 */
+export async function saveDockedBrowserBase64(
+  path: string,
+  dataBase64: string,
+): Promise<string | null> {
+  return saveLocalBase64File(path, dataBase64)
 }
 
 /** 读取当前页渲染后的 HTML 源码；失败返回 null。 */

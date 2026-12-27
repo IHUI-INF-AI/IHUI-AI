@@ -64,7 +64,7 @@ export function looksLikeUtf8Text(bytes: Uint8Array): boolean {
   }
 }
 
-function normalizePath(raw: string): string {
+export function normalizeArchivePath(raw: string): string {
   return raw
     .replace(/\\/g, '/')
     .replace(/^(\.\/)+/, '')
@@ -147,7 +147,7 @@ function parseTar(bytes: Uint8Array): TarRecord[] {
       if (paxPath) name = paxPath
       longName = null
       pax = null
-      const normalized = normalizePath(name)
+      const normalized = normalizeArchivePath(name)
       if (normalized && type !== '9') {
         records.push({
           path: normalized,
@@ -185,7 +185,7 @@ function buildTarListing(bytes: Uint8Array): ArchiveListing {
     entries,
     totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
     async read(path: string) {
-      const hit = byPath.get(normalizePath(path))
+      const hit = byPath.get(normalizeArchivePath(path))
       if (!hit) throw new Error(`归档内不存在条目:${path}`)
       return bytes.slice(
         hit.offset,
@@ -201,7 +201,7 @@ async function buildZipListing(bytes: Uint8Array): Promise<ArchiveListing> {
   const entries: ArchiveEntry[] = []
   let totalBytes = 0
   for (const file of files) {
-    const path = normalizePath(file.name)
+    const path = normalizeArchivePath(file.name)
     if (!path) continue
     const dir = file.dir
     const meta = (file as unknown as { _data?: { uncompressedSize?: number } })._data
@@ -213,7 +213,7 @@ async function buildZipListing(bytes: Uint8Array): Promise<ArchiveListing> {
     entries,
     totalBytes,
     async read(path: string) {
-      const hit = zip.file(normalizePath(path)) ?? zip.file(path)
+      const hit = zip.file(normalizeArchivePath(path)) ?? zip.file(path)
       if (!hit) throw new Error(`压缩包内不存在条目:${path}`)
       return hit.async('uint8array')
     },
@@ -230,7 +230,7 @@ function buildGzipListing(
   suffix = '.gz',
 ): ArchiveListing {
   if (looksLikeTar(decompressed)) return buildTarListing(decompressed)
-  const base = normalizePath(sourceName).split('/').pop() || 'decompressed'
+  const base = normalizeArchivePath(sourceName).split('/').pop() || 'decompressed'
   const lower = base.toLowerCase()
   let inner = `${base}.out`
   for (const candidate of [suffix, '.tgz', '.tbz2', '.tbz', '.txz', '.tzst']) {
@@ -315,7 +315,7 @@ function parseRar4(bytes: Uint8Array): RarRecord[] {
       const nameStart = pos + (large ? 40 : 32)
       if (nameStart + nameSize > pos + headSize) throw new Error('RAR 文件头损坏')
       const rawName = textDecoder.decode(bytes.subarray(nameStart, nameStart + nameSize))
-      const path = normalizePath(rawName)
+      const path = normalizeArchivePath(rawName)
       const dataStart = pos + headSize
       const totalPack = packHigh * 4294967296 + packSize
       const totalUnpack = unpackHigh * 4294967296 + unpackSize
@@ -399,7 +399,7 @@ function parseRar5(bytes: Uint8Array): RarRecord[] {
       const nameLength = nameLengthField[0]
       if (cursor + nameLength > headerEnd) throw new Error('RAR 文件头损坏')
       const rawName = textDecoder.decode(bytes.subarray(cursor, cursor + nameLength))
-      const path = normalizePath(rawName)
+      const path = normalizeArchivePath(rawName)
       const isDir = (fileFlags & 0x0001) !== 0 || path.endsWith('/')
       const method = (compression >> 7) & 0x07
       const encrypted = (fileFlags & 0x0400) !== 0
@@ -440,7 +440,7 @@ function buildRarListing(bytes: Uint8Array): ArchiveListing {
     entries,
     totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
     async read(path: string) {
-      const hit = byPath.get(normalizePath(path))
+      const hit = byPath.get(normalizeArchivePath(path))
       if (!hit) throw new Error(`压缩包内不存在条目:${path}`)
       if (hit.encrypted || !hit.stored) throw new Error(rarUnsupportedMessage(hit))
       const available = Math.max(0, bytes.length - hit.offset)
@@ -597,7 +597,7 @@ function buildIsoListing(bytes: Uint8Array): ArchiveListing {
         const suStart = nameStart + nameLen + (nameLen % 2 === 0 ? 1 : 0)
         const rrName = joliet ? null : readRockRidgeName(bytes, suStart, pos + recLen, blockSize)
         let name = rrName ?? isoNameOf(rawName, joliet)
-        name = normalizePath(name)
+        name = normalizeArchivePath(name)
         const isDir = (flags & 0x02) !== 0
         if (name) {
           const full = prefix ? `${prefix}/${name}` : name
@@ -632,7 +632,7 @@ function buildIsoListing(bytes: Uint8Array): ArchiveListing {
     entries,
     totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
     async read(path: string) {
-      const hit = byPath.get(normalizePath(path))
+      const hit = byPath.get(normalizeArchivePath(path))
       if (!hit) throw new Error(`ISO 内不存在条目:${path}`)
       if (hit.dir) return new Uint8Array(0)
       return bytes.slice(
@@ -683,7 +683,7 @@ function buildCabListing(bytes: Uint8Array): ArchiveListing {
     const rawName = bytes.subarray(pos + 16, nameEnd)
     let name = textDecoder.decode(rawName)
     if (name.includes('\ufffd')) name = Array.from(rawName, (b) => String.fromCharCode(b)).join('')
-    const path = normalizePath(name)
+    const path = normalizeArchivePath(name)
     const isDir = (attribs & 0x10) !== 0 || path.endsWith('/')
     if (path && folder < folders.length) {
       records.push({ path, size: isDir ? 0 : size, dir: isDir, folder, offset })
@@ -741,7 +741,7 @@ function buildCabListing(bytes: Uint8Array): ArchiveListing {
     entries,
     totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
     async read(path: string) {
-      const hit = byPath.get(normalizePath(path))
+      const hit = byPath.get(normalizeArchivePath(path))
       if (!hit) throw new Error(`CAB 内不存在条目:${path}`)
       if (hit.dir) return new Uint8Array(0)
       const data = await readFolder(hit.folder)
@@ -776,7 +776,7 @@ function buildCpioListing(bytes: Uint8Array): ArchiveListing {
     const dataEnd = dataStart + fileSize
     if (dataStart > bytes.length || dataEnd > bytes.length) throw new Error('CPIO 条目数据已截断')
     if (name === 'TRAILER!!!') break
-    name = normalizePath(name)
+    name = normalizeArchivePath(name)
     const isDir = (mode & 0xf000) === 0x4000 || name.endsWith('/')
     if (name) {
       records.push({
@@ -796,7 +796,7 @@ function buildCpioListing(bytes: Uint8Array): ArchiveListing {
     entries,
     totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
     async read(path: string) {
-      const hit = byPath.get(normalizePath(path))
+      const hit = byPath.get(normalizeArchivePath(path))
       if (!hit) throw new Error(`CPIO 内不存在条目:${path}`)
       if (hit.dir) return new Uint8Array(0)
       return bytes.slice(hit.offset, hit.offset + hit.length)
@@ -843,7 +843,7 @@ function buildArListing(bytes: Uint8Array): ArchiveListing {
     } else {
       name = rawName.replace(/\/$/, '')
     }
-    const path = normalizePath(name)
+    const path = normalizeArchivePath(name)
     if (path && path !== '/') {
       records.push({
         path,
@@ -861,7 +861,7 @@ function buildArListing(bytes: Uint8Array): ArchiveListing {
     entries,
     totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
     async read(path: string) {
-      const hit = byPath.get(normalizePath(path))
+      const hit = byPath.get(normalizeArchivePath(path))
       if (!hit) throw new Error(`归档内不存在条目:${path}`)
       return bytes.slice(hit.offset, hit.offset + hit.length)
     },
