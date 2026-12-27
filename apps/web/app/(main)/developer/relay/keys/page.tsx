@@ -46,6 +46,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 // 一键接入配置生成器(2026-09-16,对齐 Sub2API useKeyModal)
 import { KeyUseDialog } from '@/components/developer/KeyUseDialog'
+import { GatewayKeyMcpPanel } from '@/components/developer/gateway-key-mcp-panel'
 import {
   type KeysData,
   SCOPES,
@@ -691,6 +692,8 @@ export default function RelayKeysPage() {
           </div>
         )}
       </div>
+
+      <GatewayKeyMcpPanel />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

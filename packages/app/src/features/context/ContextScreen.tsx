@@ -22,6 +22,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
 import { badgeTextStyle, badgeBox } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /**
  * 压缩事件(结构对齐 @ihui/api-client ContextCompressionEvent)。
  */
@@ -56,6 +57,33 @@ interface ContextMentionItem {
   insertText: string
 }
 
+/** 网关上下文拆解（仅当前登录用户自己的最近请求，页面不展示对话原文） */
+interface GatewayBreakdownEntryItem {
+  id: string
+  at: string
+  model: string
+  agent: string
+  endpoint: string
+  totalTokens: number
+  score: number
+  labels: string[]
+}
+
+interface GatewayBreakdownAgentItem {
+  agent: string
+  requests: number
+  avgTokens: number
+  maxTokens: number
+  score: number
+  labels: string[]
+}
+
+interface GatewayBreakdownItem {
+  entries: GatewayBreakdownEntryItem[]
+  agents: GatewayBreakdownAgentItem[]
+  maxEntries?: number
+}
+
 /**
  * ContextScreen 上下文引擎概览(共享层)props 契约。
  * 平台无关:getContextCompressionStats / searchContextMentions 数据流、防抖、Alert、导航由 wrapper 注入。
@@ -76,6 +104,11 @@ interface ContextScreenProps {
   mentions: ContextMentionItem[]
   /** 统计刷新(顶部重试按钮) */
   onRetry: () => void
+  /** 网关上下文拆解数据（用户自助，仅本人最近请求） */
+  gatewayBreakdown?: GatewayBreakdownItem | null
+  gatewayBreakdownLoading?: boolean
+  gatewayBreakdownError?: string | null
+  onRefreshGatewayBreakdown?: () => void
   /** 顶部返回 */
   onBack: () => void
   colorScheme?: 'light' | 'dark'
@@ -105,6 +138,10 @@ export function ContextScreen({
   onQueryChange,
   mentions,
   onRetry,
+  gatewayBreakdown,
+  gatewayBreakdownLoading = false,
+  gatewayBreakdownError,
+  onRefreshGatewayBreakdown,
   onBack,
   colorScheme = 'light',
 }: ContextScreenProps) {
@@ -182,6 +219,50 @@ export function ContextScreen({
             ) : null}
           </>
         ) : null}
+
+        {/* 网关上下文拆解（用户自助，仅本人最近请求） */}
+        <View style={styles.section} testID="gateway-context-breakdown-section">
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionLabel}>最近请求上下文拆解</Text>
+            {onRefreshGatewayBreakdown ? (
+              <Button variant="ghost" size="mini" onPress={onRefreshGatewayBreakdown}>
+                刷新
+              </Button>
+            ) : null}
+          </View>
+          {gatewayBreakdownLoading ? (
+            <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
+          ) : gatewayBreakdownError ? (
+            <Text style={styles.breakdownError}>{gatewayBreakdownError}</Text>
+          ) : (gatewayBreakdown?.entries?.length ?? 0) === 0 ? (
+            <Text style={styles.breakdownMeta}>
+              还没有你的网关请求记录。发一条对话或调一次接口后再看。
+            </Text>
+          ) : (
+            <View style={styles.breakdownList}>
+              {(gatewayBreakdown?.agents ?? []).map((agent) => (
+                <Text key={agent.agent} style={styles.breakdownMeta}>
+                  {agent.agent} · 省油分 {agent.score} · {agent.requests} 次 · 平均{' '}
+                  {agent.avgTokens} token · 峰值 {agent.maxTokens} token
+                </Text>
+              ))}
+              {(gatewayBreakdown?.entries ?? []).slice(0, 6).map((entry) => (
+                <View key={entry.id} style={styles.breakdownCard}>
+                  <Text style={styles.breakdownTitle} numberOfLines={1}>
+                    {entry.agent} · {entry.model} · {entry.endpoint}
+                  </Text>
+                  <Text style={styles.breakdownMeta}>
+                    {entry.totalTokens} token · {entry.score} 分 ·{' '}
+                    {new Date(entry.at).toLocaleString()}
+                  </Text>
+                  {entry.labels.length > 0 ? (
+                    <Text style={styles.breakdownMeta}>{entry.labels.join(' · ')}</Text>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
 
         {/* 提及检索 */}
         <View style={styles.section}>
@@ -289,6 +370,38 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.secondary,
+    },
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    breakdownList: {
+      marginTop: rnSpacing.sm,
+      gap: rnSpacing.sm,
+    },
+    breakdownCard: {
+      borderRadius: rnRadiusFor.card,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: 'transparent',
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+    },
+    breakdownTitle: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
+    breakdownMeta: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.badge.size,
+      color: tk.text.secondary,
+    },
+    breakdownError: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.badge.size,
+      color: tk.danger.deepText,
     },
     /* 最近压缩事件 */
     eventList: {

@@ -2630,6 +2630,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       endpoint: flavor === 'text' ? 'completions' : 'chat',
       messages,
       tools,
+      userId: (request as FastifyRequest & { apiKey?: { userId?: string } }).apiKey?.userId,
     })
 
     // OpenAI 协议扩展:json_schema 注入 system 提示 + seed 透传 + stream_usage 检测

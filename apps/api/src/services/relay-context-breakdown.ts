@@ -12,6 +12,7 @@
 import { estimateTextTokens } from '../utils/token-estimate.js'
 
 export const CONTEXT_BREAKDOWN_MAX_ENTRIES = 10
+export const CONTEXT_BREAKDOWN_MAX_USERS = 500
 const CONTEXT_SCORE_BASE_TOKENS = 8_000
 const CONTEXT_SCORE_ZERO_TOKENS = 128_000
 const CONTEXT_IMAGE_TOKEN_ESTIMATE = 800
@@ -77,7 +78,10 @@ interface ContextRecordInput {
   messages?: unknown
   system?: unknown
   tools?: unknown
+  userId?: string | undefined
 }
+
+type StoredContextEntry = ContextBreakdownEntry & { userId: string }
 
 const FILE_LIKE = /<file\b|file_path|^diff --git |^\+\+\+ |^--- a\/|apply_patch/m
 const INSTRUCTION_LIKE =
@@ -291,28 +295,52 @@ function nextSeq(): number {
   return seq
 }
 
-const recentEntries: ContextBreakdownEntry[] = []
+const recentEntries: StoredContextEntry[] = []
+const userRecentEntries = new Map<string, StoredContextEntry[]>()
 
-/** 采集一条请求的上下文快照(仅内存,最多保留最近 10 条)。 */
+function toPublicEntry(entry: StoredContextEntry): ContextBreakdownEntry {
+  const { userId: _userId, ...rest } = entry
+  return rest
+}
+
+/** 采集一条请求的上下文快照(仅内存,最近 10 条；同时按用户隔离保留各最近 10 条)。 */
 export function recordContextRequest(input: ContextRecordInput): ContextBreakdownEntry {
   const entry = analyzeContextRequest(input)
-  recentEntries.unshift(entry)
+  const userId = String(input.userId ?? '').trim()
+  const stored: StoredContextEntry = { ...entry, userId }
+  recentEntries.unshift(stored)
   if (recentEntries.length > CONTEXT_BREAKDOWN_MAX_ENTRIES) {
     recentEntries.length = CONTEXT_BREAKDOWN_MAX_ENTRIES
+  }
+  if (userId) {
+    const list = userRecentEntries.get(userId) ?? []
+    list.unshift(stored)
+    if (list.length > CONTEXT_BREAKDOWN_MAX_ENTRIES) {
+      list.length = CONTEXT_BREAKDOWN_MAX_ENTRIES
+    }
+    if (userRecentEntries.has(userId)) userRecentEntries.delete(userId)
+    userRecentEntries.set(userId, list)
+    if (userRecentEntries.size > CONTEXT_BREAKDOWN_MAX_USERS) {
+      const oldest = userRecentEntries.keys().next().value
+      if (oldest !== undefined) userRecentEntries.delete(oldest)
+    }
   }
   return entry
 }
 
-export function getRecentContextEntries(): ContextBreakdownEntry[] {
-  return [...recentEntries]
+export function getRecentContextEntries(userId?: string): ContextBreakdownEntry[] {
+  if (userId !== undefined) {
+    const key = String(userId).trim()
+    return key ? (userRecentEntries.get(key) ?? []).map(toPublicEntry) : []
+  }
+  return recentEntries.map(toPublicEntry)
 }
 
 /** 按智能体汇总:平均 token、峰值、平均省油分、标签并集(取最近一条的主标签)。 */
-export function summarizeContextByAgent(
-  entries: ContextBreakdownEntry[] = recentEntries,
-): ContextAgentSummary[] {
+export function summarizeContextByAgent(entries?: ContextBreakdownEntry[]): ContextAgentSummary[] {
+  const scoped = entries ?? getRecentContextEntries()
   const groups = new Map<string, ContextBreakdownEntry[]>()
-  for (const entry of entries) {
+  for (const entry of scoped) {
     const list = groups.get(entry.agent)
     if (list) list.push(entry)
     else groups.set(entry.agent, [entry])
@@ -335,15 +363,17 @@ export function summarizeContextByAgent(
   return rows.sort((a, b) => b.requests - a.requests || b.lastAt.localeCompare(a.lastAt))
 }
 
-export function getContextBreakdownView(): {
+export function getContextBreakdownView(opts: { userId?: string } = {}): {
   entries: ContextBreakdownEntry[]
   agents: ContextAgentSummary[]
   categories: Array<{ key: ContextCategory; label: string }>
   maxEntries: number
 } {
+  const entries =
+    opts.userId !== undefined ? getRecentContextEntries(opts.userId) : getRecentContextEntries()
   return {
-    entries: getRecentContextEntries(),
-    agents: summarizeContextByAgent(),
+    entries,
+    agents: summarizeContextByAgent(entries),
     categories: CONTEXT_CATEGORIES.map((key) => ({ key, label: CONTEXT_CATEGORY_LABELS[key] })),
     maxEntries: CONTEXT_BREAKDOWN_MAX_ENTRIES,
   }
@@ -351,5 +381,6 @@ export function getContextBreakdownView(): {
 
 export function resetContextBreakdownForTest(): void {
   recentEntries.length = 0
+  userRecentEntries.clear()
   seq = 0
 }

@@ -1,16 +1,20 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use client'
 
 /**
  * 网关 Key MCP 白名单面板（2026-12-23 第 340 批，对标 Magpie mcp-key）。
- * 平台独占：Web 管理端（桌面运维后台）。
+ * 2026-12-27 P14：改为开发者自助面板，走当前登录用户自己的网关 Key 端点，
+ * 管理后台不再重复挂载；归属校验由后端统一完成。
  */
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, Save } from 'lucide-react'
+import { KeyRound, Loader2, Save } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
@@ -37,7 +41,7 @@ interface KeysView {
   servers: McpServerOption[]
 }
 
-const KEYS_KEY = ['admin', 'relay', 'magpie-gateway-keys'] as const
+const KEYS_KEY = ['developer', 'relay', 'magpie-gateway-keys'] as const
 
 function parseMcpText(text: string): string[] {
   return text
@@ -46,14 +50,14 @@ function parseMcpText(text: string): string[] {
     .filter(Boolean)
 }
 
-export function MagpieMcpWhitelistPanel() {
+export function GatewayKeyMcpPanel() {
   const t = useTranslations('admin.magpieMcpWhitelist')
   const qc = useQueryClient()
   const [drafts, setDrafts] = React.useState<Record<string, string>>({})
   const q = useQuery({
     queryKey: KEYS_KEY,
     queryFn: async () => {
-      const r = await fetchApi<KeysView>('/api/admin/relay/magpie-gateway-keys')
+      const r = await fetchApi<KeysView>('/api/developer/relay/magpie-gateway-keys')
       if (!r.success) throw apiFailureToError(r)
       return r.data
     },
@@ -62,7 +66,7 @@ export function MagpieMcpWhitelistPanel() {
   const save = useMutation({
     mutationFn: async (input: { id: string; mcp: string[] | null }) => {
       const r = await fetchApi<{ key: GatewayKeyView; servers: McpServerOption[] }>(
-        `/api/admin/relay/magpie-gateway-keys/${encodeURIComponent(input.id)}/mcp`,
+        `/api/developer/relay/magpie-gateway-keys/${encodeURIComponent(input.id)}/mcp`,
         { method: 'POST', body: JSON.stringify({ mcp: input.mcp }) },
       )
       if (!r.success) throw apiFailureToError(r)
@@ -106,16 +110,13 @@ export function MagpieMcpWhitelistPanel() {
             <code className="mx-1">{t('serverToolName')}</code>。
           </p>
         </div>
-        <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
-          {t('platformOnly')}
-        </span>
       </div>
 
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
           {q.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
-              <Loading iconOnly size="md" className="h-4 w-4" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               {t('loading')}
             </div>
           ) : q.error ? (
@@ -173,7 +174,7 @@ export function MagpieMcpWhitelistPanel() {
                       }
                     >
                       {save.isPending ? (
-                        <Loading iconOnly size="md" className="h-4 w-4" />
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                       ) : (
                         <Save className="h-4 w-4" aria-hidden />
                       )}
@@ -210,3 +211,4 @@ export function MagpieMcpWhitelistPanel() {
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

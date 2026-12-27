@@ -153,4 +153,36 @@ describe('ring buffer 与按智能体汇总', () => {
     expect(view.entries).toEqual([])
     expect(view.agents).toEqual([])
   })
+
+  it('按用户隔离：各保留最近 10 条，公开结果不泄露 userId，无记录用户不回落全局', () => {
+    for (let i = 0; i < 12; i++) {
+      recordContextRequest({
+        userId: 'uid-aaa',
+        model: `a-${i}`,
+        agent: 'agent-aaa',
+        messages: [{ role: 'user', content: `aaa ${i}` }],
+      })
+    }
+    for (let i = 0; i < 3; i++) {
+      recordContextRequest({
+        userId: 'uid-bbb',
+        model: `b-${i}`,
+        agent: 'agent-bbb',
+        messages: [{ role: 'user', content: `bbb ${i}` }],
+      })
+    }
+    const a = getRecentContextEntries('uid-aaa')
+    expect(a).toHaveLength(CONTEXT_BREAKDOWN_MAX_ENTRIES)
+    expect(a[0]?.model).toBe('a-11')
+    expect(a.every((e) => !('userId' in e))).toBe(true)
+    const b = getRecentContextEntries('uid-bbb')
+    expect(b).toHaveLength(3)
+    expect(b[0]?.model).toBe('b-2')
+    const viewA = getContextBreakdownView({ userId: 'uid-aaa' })
+    expect(viewA.entries).toHaveLength(10)
+    expect(viewA.agents.map((x) => x.agent)).toEqual(['agent-aaa'])
+    const missing = getContextBreakdownView({ userId: 'uid-none' })
+    expect(missing.entries).toEqual([])
+    expect(missing.agents).toEqual([])
+  })
 })
