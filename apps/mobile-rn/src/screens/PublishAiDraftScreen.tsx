@@ -25,7 +25,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { ErrorToast, FieldError, PageShell } from '@ihui/rn-app'
+import { ErrorToast, FieldError, InlineAiAsk, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -182,11 +182,17 @@ export function PublishAiDraftScreen() {
 
           <Text style={[styles.label, { color: tk.text.secondary }]}>目标平台 *</Text>
           {platforms.length === 0 ? (
-            <Text
-              style={[styles.hint, { color: tk.text.secondary, textAlign: 'left', paddingTop: 0 }]}
-            >
-              还没有可用发布账号，请先到发布账号页绑定
-            </Text>
+            <>
+              <Text
+                style={[styles.hint, { color: tk.text.secondary, textAlign: 'left', paddingTop: 0 }]}
+              >
+                还没有可用发布账号，请先到发布账号页绑定
+              </Text>
+              <InlineAiAsk
+                prompt="还没有可用发布账号，帮我看看如何绑定发布账号并生成 AI 发布草稿"
+                colorScheme={resolvedTheme}
+              />
+            </>
           ) : (
             <View style={styles.chipRow}>
               {platforms.map((item) => (

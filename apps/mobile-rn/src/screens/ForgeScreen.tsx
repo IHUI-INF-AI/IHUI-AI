@@ -17,7 +17,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { InlineAiAsk, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -226,7 +226,15 @@ export function ForgeScreen() {
 
         <View style={[styles.card, card]}>
           <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>最近运行</Text>
-          {runs.length === 0 && !loading ? <Text style={caption}>还没有运行记录。</Text> : null}
+          {runs.length === 0 && !loading ? (
+            <>
+              <Text style={caption}>还没有运行记录。</Text>
+              <InlineAiAsk
+                prompt="Forge 里还没有运行记录，帮我看看如何创建并运行第一个工作流"
+                colorScheme={resolvedTheme}
+              />
+            </>
+          ) : null}
           {runs.map((run) => (
             <Tappable
               key={run.run_id}
@@ -317,7 +325,13 @@ export function ForgeScreen() {
             {detail === null ? (
               <Text style={caption}>正在读取…</Text>
             ) : (detail.stages ?? []).length === 0 ? (
-              <Text style={caption}>这次运行还没有阶段记录。</Text>
+              <>
+                <Text style={caption}>这次运行还没有阶段记录。</Text>
+                <InlineAiAsk
+                  prompt="这次运行还没有阶段记录，帮我判断是尚未开始执行还是运行配置有问题"
+                  colorScheme={resolvedTheme}
+                />
+              </>
             ) : (
               (detail.stages ?? []).map((stage) => (
                 <View key={stage.key} style={[styles.row, rowDivider]}>

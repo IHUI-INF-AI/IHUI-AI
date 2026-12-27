@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import * as DocumentPicker from 'expo-document-picker'
 import { AppImage, Button, Input, openExternal } from '@ihui/ui-native'
-import { getTokens } from '@ihui/rn-app'
+import { InlineAiAsk, getTokens } from '@ihui/rn-app'
 import { rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { resolveFileUrl, uploadFileMultipart } from '@ihui/api-client'
 import type { CanvasEdge, CanvasNode, CanvasStore } from '@ihui/shared/canvas'
@@ -508,9 +508,15 @@ export function CanvasNodeEditorSheet({
 
       <Text style={panelStyles.fieldLabel}>连线</Text>
       {relatedEdges.length === 0 ? (
-        <Text style={panelStyles.itemMeta}>
-          还没有连线。关闭面板后选中节点,点「连接」再点目标节点即可建立连线。
-        </Text>
+        <>
+          <Text style={panelStyles.itemMeta}>
+            还没有连线。关闭面板后选中节点,点「连接」再点目标节点即可建立连线。
+          </Text>
+          <InlineAiAsk
+            prompt="画布节点还没有连线，帮我说明如何把节点连接起来以及连线后能做什么"
+            colorScheme={resolvedTheme}
+          />
+        </>
       ) : (
         relatedEdges.map((edge) => (
           <View key={edge.id} style={[panelStyles.listCard, localStyles.edgeRow]}>

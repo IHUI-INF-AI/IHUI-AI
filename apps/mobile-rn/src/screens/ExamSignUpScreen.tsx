@@ -24,7 +24,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { cancelSignUp, getMySignUps, submitSignUp } from '@ihui/api-client'
-import { ErrorState, ErrorToast, ListPager, PageShell } from '@ihui/rn-app'
+import { ErrorState, ErrorToast, InlineAiAsk, ListPager, PageShell } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -142,7 +142,15 @@ export function ExamSignUpScreen() {
                 dense
               />
             ) : (
-              <Text style={[styles.hint, { color: tk.text.secondary }]}>还没有考试报名记录</Text>
+              <>
+                <Text style={[styles.hint, { color: tk.text.secondary }]}>
+                  还没有考试报名记录
+                </Text>
+                <InlineAiAsk
+                  prompt="还没有考试报名记录，帮我看看有哪些考试可以报名以及怎么报名"
+                  colorScheme={resolvedTheme}
+                />
+              </>
             )
           }
           renderItem={({ item }) => {

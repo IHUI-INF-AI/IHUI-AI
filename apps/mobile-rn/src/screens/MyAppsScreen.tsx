@@ -18,7 +18,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Button, Loading, Tappable, cardSurface } from '@ihui/ui-native'
-import { BackChevron, ErrorState, HeaderIconButton, PageShell } from '@ihui/rn-app'
+import { BackChevron, ErrorState, HeaderIconButton, InlineAiAsk, PageShell } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -140,6 +140,10 @@ export function MyAppsScreen() {
           <Text style={[styles.hint, { color: tk.text.secondary }]}>
             还没有应用。在对话里让 AI 生成一个声明式应用，会自动出现在这里。
           </Text>
+          <InlineAiAsk
+            prompt="我还没有声明式应用，帮我看看能生成什么应用以及怎么在对话里创建"
+            colorScheme={resolvedTheme}
+          />
         </View>
       ) : (
         <FlatList

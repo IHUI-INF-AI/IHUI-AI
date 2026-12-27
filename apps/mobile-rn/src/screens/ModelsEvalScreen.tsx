@@ -16,7 +16,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { InlineAiAsk, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -117,7 +117,13 @@ export function ModelsEvalScreen() {
             数据集（{datasets.length}）
           </Text>
           {datasets.length === 0 && !loading ? (
-            <Text style={{ color: tk.text.secondary }}>还没有评测数据集。</Text>
+            <>
+              <Text style={{ color: tk.text.secondary }}>还没有评测数据集。</Text>
+              <InlineAiAsk
+                prompt="还没有评测数据集，帮我看看如何创建或导入模型评测数据集"
+                colorScheme={resolvedTheme}
+              />
+            </>
           ) : null}
           {datasets.map((dataset) => (
             <View key={dataset.name} style={styles.item}>
@@ -136,7 +142,13 @@ export function ModelsEvalScreen() {
             评测运行（{runs.length}）
           </Text>
           {runs.length === 0 && !loading ? (
-            <Text style={{ color: tk.text.secondary }}>还没有评测运行记录。</Text>
+            <>
+              <Text style={{ color: tk.text.secondary }}>还没有评测运行记录。</Text>
+              <InlineAiAsk
+                prompt="还没有评测运行记录，帮我看看如何发起一次模型评测并查看结果"
+                colorScheme={resolvedTheme}
+              />
+            </>
           ) : null}
           {runs.map((run) => {
             const score = Number(run.avg_score ?? 0)

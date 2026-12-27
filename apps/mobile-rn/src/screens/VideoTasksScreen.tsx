@@ -24,7 +24,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { ListPager, PageShell } from '@ihui/rn-app'
+import { InlineAiAsk, ListPager, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -128,9 +128,15 @@ export function VideoTasksScreen() {
           contentContainerStyle={styles.list}
 
           ListEmptyComponent={
-            <Text style={[styles.hint, { color: tk.text.secondary }]}>
-              {error || '还没有视频生成任务'}
-            </Text>
+            <>
+              <Text style={[styles.hint, { color: tk.text.secondary }]}>
+                {error || '还没有视频生成任务'}
+              </Text>
+              <InlineAiAsk
+                prompt="还没有视频生成任务，帮我看看如何创建视频任务并查看生成结果"
+                colorScheme={resolvedTheme}
+              />
+            </>
           }
           renderItem={({ item }) => {
             const videoUrl = item.status === 'success' ? extractVideoUrl(item.result) : null

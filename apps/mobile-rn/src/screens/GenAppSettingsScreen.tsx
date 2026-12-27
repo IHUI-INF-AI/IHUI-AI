@@ -18,7 +18,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell } from '@ihui/rn-app'
+import { InlineAiAsk, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -127,9 +127,15 @@ export function GenAppSettingsScreen() {
 
           <Text style={[styles.section, { color: tk.text.primary }]}>数据表</Text>
           {collections.length === 0 ? (
-            <Text style={[styles.hintLeft, { color: tk.text.secondary }]}>
-              这个应用还没有数据表
-            </Text>
+            <>
+              <Text style={[styles.hintLeft, { color: tk.text.secondary }]}>
+                这个应用还没有数据表
+              </Text>
+              <InlineAiAsk
+                prompt="这个应用还没有数据表，帮我看看如何添加和配置数据表"
+                colorScheme={resolvedTheme}
+              />
+            </>
           ) : (
             collections.map((item) => (
               <Tappable

@@ -17,6 +17,7 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { NEWS_READER_BODY_ID, scrollReaderRectIntoView } from './news-reader'
 import {
   READER_NOTE_COLORS,
@@ -228,8 +229,9 @@ export function NewsReaderAnnotations({
           </DialogHeader>
 
           {annotations.length === 0 ? (
-            <div className="rounded-xl bg-muted/40 px-4 py-8 text-center text-body-sm text-muted-foreground">
-              还没有批注。关闭本窗口后，在正文中划选一段文字，选择颜色并点击“高亮”或“写想法”。
+            <div className="flex flex-col items-center gap-3 rounded-xl bg-muted/40 px-4 py-8 text-center text-body-sm text-muted-foreground">
+              <p>还没有批注。关闭本窗口后，在正文中划选一段文字，选择颜色并点击“高亮”或“写想法”。</p>
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'news.reader.no_annotations' }} />
             </div>
           ) : (
             <div className="space-y-2">
