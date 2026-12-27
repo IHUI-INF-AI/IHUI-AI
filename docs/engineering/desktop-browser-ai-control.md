@@ -109,10 +109,10 @@ AI 工具 desktop_browser
 | | console_messages / network_requests / network_har | 页面 console 与请求观测;HAR 1.2 可脱敏、可 `saveTo` 写文件 |
 | | inspect / audit | 指定元素 `props` 样式/布局/对比度检查;整页体检(无障碍/SEO/性能等分类可筛) |
 | | frames / history | 列出全部框架与 frameId(标 `crossOrigin`);最近动作时间线(最多 60 条)+ 控制态 |
-| 交互 | hover / press_key / drag | 走 CDP 真实鼠标/键盘;`drag` 支持 `fromSelector`、`fromX/fromY` 起点,`toSelector/toRef/toX/toY`、`steps` |
+| 交互 | hover / press_key / drag | 走 CDP 真实鼠标/键盘;`drag` 支持 `fromSelector`、`fromX/fromY` 起点,`toSelector/toRef/toX/toY`、`steps`;起止点分属不同框架时用 `toFrameId`/`toFrame`(或 `to.frameId`)指定终点框架,跨框架事件走 CDP 拖拽并补发合成 `drop`(见"已知边界") |
 | | select_option / fill_form | 下拉按 `value/text/optionLabel/index`;`fill_form` 批量 `fields`,支持 `dryRun`、`stopOnError` |
 | | get_attribute / upload_file | 批量 `attributes`(默认 id/class/type/aria-label 等);`upload_file` 把本地文件写入 `input[type=file]` 并触发 change |
-| | wait_for / wait_for_response | 等 selector/ref/文本/URL/readyState/`networkIdle`;等响应支持 `urlContains/urlRegex/method/status` 与 `kind`(fetch/xhr 等) |
+| | wait_for / wait_for_response | 等 selector/ref/文本/URL/readyState/`networkIdle`(跨域 iframe 内也可用;顶层未指定 `frameId` 时聚合所有已挂载子框架的网络空闲);等响应支持 `urlContains/urlRegex/method/status` 与 `kind`(fetch/xhr 等) |
 | | dialog | `choice`(一次性 accept/dismiss)、`defaultChoice`、`promptText`、`reset`;页内弹窗引擎同步裁决,不阻塞页面 |
 | 存储会话 | storage / session | local/session/cookie 读写清;`session` 导出/导入站点登录态(凭据只写文件,不回传模型) |
 | | library / request_rules | 书签/历史查询管理;自定义请求规则(block/allow/mock/redirect) |
@@ -296,8 +296,16 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
 - 跨域 iframe(2026-12-21 起支持):先用 `frames` 拿 frameId,再在该框架内
   snapshot/click/type/hover/select_option/get_attribute/wait_for/wait_for_element/
   extract_dom/scroll/screenshot/upload_file/drag/press_key;`snapshot` 返回的 ref 也可直接用。
-  自检已实测跨域 iframe 内点击(2026-12-27)。**仍不支持的边界**:跨域 iframe 内 fullPage 整页截图、
-  `networkIdle` 等待、跨框架拖拽(拖拽起止须在同一框架)。
+  自检已实测跨域 iframe 内点击(2026-12-27)。**仍不支持的边界**:跨域 iframe 内 fullPage 整页截图。
+- 跨域 iframe `networkIdle`(2026-12-27 起支持):在 iframe 内直接用 `wait_for {frameId, networkIdle:true}`
+  等待该框架自身请求清零;顶层 `wait_for {networkIdle:true}` 未指定 `frameId` 时会逐帧探测并把结果
+  记在返回的 `framesNetworkIdle`(探测失败的框架标 `skipped`,不阻塞顶层判定)。
+- 跨框架拖拽(2026-12-27 起支持):`drag` 的起止点可分别位于顶层与跨域 iframe(或两个不同框架),
+  终点用 `toFrameId`/`toFrame` 指定。实现先分别在各自框架内测起点/终点坐标并折算框架偏移,再发 CDP
+  真实拖拽;Chromium 的 CDP 拖拽跨进程(跨域 OOPIF)时不触发目标框架 `drop`,所以随后在目标元素补发
+  合成 `dragover`/`drop`(`DragEvent`+`DataTransfer`,返回 `syntheticDrop` 字段;若目标 600ms 内已
+  收到原生 `drop` 则跳过)。这条合成 drop 是 `isTrusted=false` 的事件,目标页用 `drop` 回调即可收到,
+  但不满足要求 `isTrusted` 的校验。
 - 点击默认走 CDP 真实鼠标事件(`Input.dispatchMouseEvent`,`isTrusted=true`),CDP 失败才回落
   JS 合成点击;强校验真实指针的站点(如部分滑块/签名控件)仍可能拒,此时退回整机键鼠
   `computer_mouse_click`(需开启 computer_control)。
@@ -437,23 +445,31 @@ new_tab(验开窗)→ 收尾关窗。
 这 8 组读的是真实 DOM、点的是真实按钮:只调 Rust 函数证明不了"用户屏幕上真的看得到
 提示条/确认条",也证明不了哨兵回路带 per-webview 令牌能走通。
 
-2026-12-27 起在「new_tab after closed」之后追加 **33 步扩展真机自检**(独立窗形态,
+2026-12-27 起在「new_tab after closed」之后追加 **38 步扩展真机自检**(独立窗形态,
 停靠专属动作不在其中):wait_for_element → snapshot → get_attribute(ref 句柄) → hover →
 press_key(Enter) → select_option → fill_form(两字段) → extract_data(outline) →
 page_markdown(full) → wait_for(text) → wait_for(networkIdle) → click #fetchBtn →
 console_messages → network_requests → network_har → wait_for_response →
 dialog(setup/click/log) → storage(set/get) → selection(select/read) → highlight(show/list) →
-inspect → audit → frames(同源 + 跨域)→ 同源 iframe 点击 → 跨域 iframe 点击 → drag → upload_file。
+inspect → audit → frames(同源 + 跨域)→ 同源 iframe 点击 → 跨域 iframe 点击 →
+跨域 iframe 内 `wait_for networkIdle` → 顶层聚合 `wait_for networkIdle` → drag → upload_file →
+跨框架拖拽(终点 `toFrameId` 指向跨域 iframe,校验目标框架标题变为「跨域已拖拽」)。
 每一步除断言工具返回外,还回读页面真实状态(文本/输入值/选区/标题/drop/change 事件)。
 测试页由本地两个端口提供(主页面 + 跨域 iframe 页 = 不同源)、`/api/ping` 回 JSON、
 `/frame.html` 回同源 iframe 页。
 
-**本次实测(2026-12-27,本机真实 WebView2,独立窗形态,独立标识 `com.ihui.desktop.selftest`)**:
-`ok=true`,62 步(58 步通过 + 4 步预期否定断言),全程 28,354ms,截图 99,186 字节。
-扩展 33 步全 ok,覆盖上列全部动作;关键真机事实:跨域 iframe 点击后框内标题变为
-「跨域已点击」、drag 后页面 `#dragOut` 变为「已拖拽」、upload_file 后 `#fileOut` 变为「已选择:1」、
-dialog 记录 `自检弹窗` 且 `accepted`、network_har 落盘 HAR 1.2 含 `/api/ping`、
+**本次实测(2026-12-27,P2,本机真实 WebView2,独立窗形态,独立标识 `com.ihui.desktop.selftest`)**:
+`ok=true`,67 步(63 步通过 + 4 步预期否定断言),全程 31,368ms,截图 112,705 字节。
+扩展 38 步全 ok,覆盖上列全部动作;关键真机事实:跨域 iframe 点击后框内标题变为
+「跨域已点击」、跨域 iframe 内发起 `/api/ping` 后 `wait_for {frameId, networkIdle}` 实测通过
+(pending=0)、顶层 `wait_for {networkIdle}` 返回 `framesNetworkIdle` 列出同源/跨域两帧均为
+`matched=true`、drag 后页面 `#dragOut` 变为「已拖拽」、跨框架拖拽返回 `crossFrame=true` 且
+`syntheticDrop.accepted=true`、目标跨域 iframe 标题变为「跨域已拖拽」、upload_file 后 `#fileOut`
+变为「已选择:1」、dialog 记录 `自检弹窗` 且 `accepted`、network_har 落盘 HAR 1.2 含 `/api/ping`、
 wait_for_response 命中 `/api/ping`、snapshot 句柄可作为 `ref` 取到 `id=go`/`type=button`。
+
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p2.json` 与同名 `.png`
+(62 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27.json` / `.png`)。
 
 同轮修掉一个真机缺陷:AI 操作锁罩 `__ihui_agent_shield` 在 `operating` 期间 `pointer-events:auto`,
 `prepare` 命中检测把锁罩当遮挡层,`click` 被 `ELEMENT_OCCLUDED` 误拦;现在 `prepare` 用
@@ -623,4 +639,3 @@ wait_for_response 命中 `/api/ping`、snapshot 句柄可作为 `ref` 取到 `id
 > 2026-12-01 生产 web/api 上线后重跑,已拿到 `success=true`、`executedBy=desktop` 的绿证。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
-
