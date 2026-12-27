@@ -18295,3 +18295,6 @@
 {"path":"apps/web/app/(main)/admin/edu/learn/plan/PlanTable.tsx","reason":"2026-12-26 全站页面治理：学习计划存在真实页面 /edu/edu-management/study-plan，旧后台错位页（读写学习地图、字段丢弃）物理删除，旧地址 404 不保留"}
 {"path":"apps/web/app/(main)/admin/edu/learn/signup-batch/page.tsx","reason":"2026-12-27 全站页面治理 9.174：页面请求的报名批次/批量课次列表接口与数据库批次表全仓不存在，导入按钮无行为，属无法工作的空壳页，物理删除、旧地址 404 不保留"}
 {"path":"apps/web/app/(main)/admin/edu/learn/signup-batchlesson/page.tsx","reason":"2026-12-27 全站页面治理 9.174：页面请求的报名批次/批量课次列表接口与数据库批次表全仓不存在，导入按钮无行为，属无法工作的空壳页，物理删除、旧地址 404 不保留"}
+{"reason":"2026-12-27 李总要求删除通用五连提示词快捷按钮，旧模板组件与数据映射及对应视觉用例已物理删除，由唯一 QuickActionButton 取代，不再恢复","path":"apps/web/src/components/ai/prompt-templates.tsx"}
+{"reason":"2026-12-27 李总要求删除通用五连提示词快捷按钮，旧模板组件与数据映射及对应视觉用例已物理删除，由唯一 QuickActionButton 取代，不再恢复","path":"apps/web/src/components/chat/prompt-template-data.ts"}
+{"reason":"2026-12-27 李总要求删除通用五连提示词快捷按钮，旧模板组件与数据映射及对应视觉用例已物理删除，由唯一 QuickActionButton 取代，不再恢复","path":"apps/web/tests/visual/prompt-templates.spec.ts"}
