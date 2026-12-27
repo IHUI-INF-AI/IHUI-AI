@@ -424,6 +424,10 @@ export default defineConfig({
         __dirname,
         '../../packages/shared/src/constants/trader-plan-promo.ts',
       ),
+      '@ihui/shared/constants/remote-power': resolve(
+        __dirname,
+        '../../packages/shared/src/constants/remote-power.ts',
+      ),
       '@ihui/shared/constants': resolve(__dirname, '../../packages/shared/src/constants/index.ts'),
       // D111:权限档展示为纯逻辑模块(chat barrel 无 DOM/RN 依赖),指向真实源码而非 mock ——
       // 档位取词的价值就是"三端同源",给它写 mock 测的就是 mock。子路径 alias 必须在根 alias 前。
