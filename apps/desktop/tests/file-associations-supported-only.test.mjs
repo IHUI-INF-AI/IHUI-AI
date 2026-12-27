@@ -130,3 +130,31 @@ test('新格式与字体/归档/3D/EML/MSG 及 HEIC/HEIF 已进打开方式候�
   assert.match(lib, /"\.msg"/)
   assert.match(lib, /"\.zip"/)
 })
+
+test('TGA/DDS 纹理与 OPUS/OGA/WEBA 音频进出打开方式候选且三处清单逐项一致(2026-12-27 第四轮)', () => {
+  const hooks = readFileSync(HOOKS, 'utf8')
+  const postInstall = macroBody(hooks, 'NSIS_HOOK_POSTINSTALL')
+  const postUninstall = macroBody(hooks, 'NSIS_HOOK_POSTUNINSTALL')
+  const lib = readFileSync(LIB_RS, 'utf8')
+
+  const matchAll = (text, pattern) => [...text.matchAll(pattern)].map((m) => m[1])
+  const installMedia = [...new Set(matchAll(postInstall, /IHUI_ASSOC_EXT\s+"(\.\w+)"\s+"IHUI\.Media"/g))].sort()
+  const uninstallMedia = [
+    ...new Set(matchAll(postUninstall, /IHUI_ASSOC_EXT_DEL\s+"(\.\w+)"\s+"IHUI\.Media"/g)),
+  ].filter((ext) => ext !== '.avi' && ext !== '.mkv').sort()
+  const rustMediaBlock = lib.match(/const MEDIA_EXTS: &\[&str\] = &\[([\s\S]*?)\];/)?.[1] ?? ''
+  const rustMedia = [...new Set(matchAll(rustMediaBlock, /"(\.\w+)"/g))].sort()
+
+  for (const ext of ['.tga', '.dds', '.opus', '.oga', '.weba']) {
+    assert.ok(installMedia.includes(ext), `install 缺 ${ext}`)
+  }
+  assert.equal(installMedia.length, 29)
+  assert.deepEqual(installMedia, uninstallMedia, '安装与卸载媒体清单必须同集')
+  assert.deepEqual(installMedia, rustMedia, '运行时与安装器媒体清单必须同集')
+
+  assert.match(lib, /"tga" => "image\/x-tga"/)
+  assert.match(lib, /"dds" => "image\/vnd-ms\.dds"/)
+  assert.match(lib, /"opus" => "audio\/opus"/)
+  assert.match(lib, /"oga" => "audio\/ogg"/)
+  assert.match(lib, /"weba" => "audio\/webm"/)
+})

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { decodePreviewText } from '@/lib/decode-preview-text'
 
 /**
  * 文件预览的"内容身份"状态机(D90 / G-123)。
@@ -178,7 +179,17 @@ async function readRemoteResource(
     if (Number.isFinite(declaredLength) && declaredLength > PREVIEW_MAX_BYTES) {
       return { kind: 'too-large' }
     }
-    const text = wantBody ? await res.text() : ''
+    let text = ''
+    if (wantBody) {
+      // 不用 res.text()：它固定按 UTF-8 解码，会把 Windows UTF-16 .reg/txt 与 GBK 旧文本解成乱码。
+      if (typeof res.arrayBuffer === 'function') {
+        const bytes = new Uint8Array(await res.arrayBuffer())
+        if (bytes.byteLength > PREVIEW_MAX_BYTES) return { kind: 'too-large' }
+        text = decodePreviewText(bytes)
+      } else {
+        text = await res.text()
+      }
+    }
     // 声明侧骗不过真实字节侧(与 image-save 闸同一立场):真字节超限同样落"过大"
     if (wantBody && byteLength(text) > PREVIEW_MAX_BYTES) return { kind: 'too-large' }
     const version = res.headers.get('etag') ?? res.headers.get('last-modified') ?? ''
