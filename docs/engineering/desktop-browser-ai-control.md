@@ -120,9 +120,9 @@ AI 工具 desktop_browser
 | | selection / highlight / clipboard | 选区 read/select/select_all/clear/copy;页面标注 show/list/clear;剪贴板 read/write/clear(`read` 需开启 `computer_control`) |
 | 浏览器 | zoom / find / reader / translate | 缩放、页内查找、阅读模式、翻译(仅右侧停靠浏览器可用) |
 | | print / print_pdf / save_page | 打印、导出 PDF(`path/landscape/printBackground/scale/overwrite`)、存 `.mhtml/.html` |
-| | downloads / wait_for_download | 下载列表与暂停/恢复/取消/打开/定位;等待下载完成(仅停靠浏览器) |
+| | downloads / wait_for_download | 下载列表与暂停/恢复/取消/打开/定位;等待下载完成(主形态为右侧停靠浏览器,独立窗遗留降级路径亦已接入同一套下载接管与记录) |
 | | extensions / site_mode / network | 本地未打包扩展安装/启停/删除/打开 popup/options;移动版切换;离线/延迟/限速 |
-| | emulate | 设备与环境模拟(预设/宽高/DPR/UA/时区等)— 仅右侧停靠浏览器 |
+| | emulate | 设备与环境模拟(视口宽高/DPR/mobile、深浅色/减弱动效/强制配色/高对比度、时区、语言与 Accept-Language、地理位置);停靠浏览器为主,独立窗遗留降级路径复用同一套校验/下发并按 webview 单独记状态 |
 | 工具 | workflow | 录制/回放/status/list/get/delete/update/schedule;上限 50 条工作流、每条 200 步 |
 
 #### 工作流失败重试与定时触发(2026-12-27 补)
@@ -314,11 +314,13 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   `prepare` 命中检测把锁罩当成遮挡层,页面按钮全被误报 `ELEMENT_OCCLUDED`。现在
   `ihui-agent-tools.js` 的 `prepare` 用 `elementsFromPoint` 跳过 `__ihui_agent_shield` /
   `__ihui_agent_cursor` 再判遮挡。
-- **独立窗 vs 右侧停靠**:AI 操作的主形态是右侧停靠浏览器。`emulate`、`wait_for_download`
-  仅停靠可用(独立窗返回 `EMULATION_UNAVAILABLE` / `DOWNLOAD_UNAVAILABLE`);
+- **独立窗 vs 右侧停靠**:2026-12-20 起独立浏览器窗口(`open_popout_window`)已永久禁用,
+  AI 操作的主形态与唯一用户入口是右侧停靠浏览器。2026-12-27 起 `emulate` 与
+  `wait_for_download` 在独立窗遗留降级分支也已补齐(复用停靠的模拟字段校验/CDP 下发与
+  下载接管器;独立窗按 webview label 记模拟状态,关标签/关窗/会话复位时清理),但独立窗
+  已无用户入口,真机自检实际跑在右侧停靠浏览器形态。
   `zoom/find/reader/translate/print/print_pdf/page_source/save_page/downloads/permissions/
-  clear_data/extensions/site_mode/network` 也实现于停靠浏览器,独立窗形态下未做对等。
-  独立窗可用的动作以"自检与验收"一节的实测为准。
+  clear_data/extensions/site_mode/network` 仅停靠浏览器实现,独立窗遗留分支未做对等(已无入口)。
 - `clipboard operation=read` 需要开启 `computer_control`(默认关),未开启返回
   `COMPUTER_CONTROL_REQUIRED`;不提供 raw eval(固定脚本模板)。
 - 工作流上限 50 条、每条 200 步;定时最小周期 30 秒,重试最多 5 次 / 间隔 5000ms。
@@ -445,31 +447,46 @@ new_tab(验开窗)→ 收尾关窗。
 这 8 组读的是真实 DOM、点的是真实按钮:只调 Rust 函数证明不了"用户屏幕上真的看得到
 提示条/确认条",也证明不了哨兵回路带 per-webview 令牌能走通。
 
-2026-12-27 起在「new_tab after closed」之后追加 **38 步扩展真机自检**(独立窗形态,
-停靠专属动作不在其中):wait_for_element → snapshot → get_attribute(ref 句柄) → hover →
+2026-12-27 起在「new_tab after closed」之后追加 **43 步扩展真机自检**(右侧停靠浏览器形态,
+自检进程 `navigate` 走 dock 停靠标签):wait_for_element → snapshot → get_attribute(ref 句柄) → hover →
 press_key(Enter) → select_option → fill_form(两字段) → extract_data(outline) →
 page_markdown(full) → wait_for(text) → wait_for(networkIdle) → click #fetchBtn →
 console_messages → network_requests → network_har → wait_for_response →
 dialog(setup/click/log) → storage(set/get) → selection(select/read) → highlight(show/list) →
 inspect → audit → frames(同源 + 跨域)→ 同源 iframe 点击 → 跨域 iframe 点击 →
 跨域 iframe 内 `wait_for networkIdle` → 顶层聚合 `wait_for networkIdle` → drag → upload_file →
-跨框架拖拽(终点 `toFrameId` 指向跨域 iframe,校验目标框架标题变为「跨域已拖拽」)。
+跨框架拖拽(终点 `toFrameId` 指向跨域 iframe,校验目标框架标题变为「跨域已拖拽」) →
+emulate set(390×844@2x 移动视口 + dark + reduce + Asia/Tokyo + ja-JP + geolocation) →
+页面真实探测(innerWidth/Height/DPR/matchMedia/时区/navigator.language/languages/Intl) →
+emulate get 状态回读 → emulate reset → 页面恢复原始宽度/时区/语言/Intl/深浅色 →
+真实点击附件下载链接 → `wait_for_download` 等到 `completed` 且 `fileExists=true`。
 每一步除断言工具返回外,还回读页面真实状态(文本/输入值/选区/标题/drop/change 事件)。
+自检开始/收尾都会销毁停靠实例,避免上一次失败运行残留标签污染标签计数。
 测试页由本地两个端口提供(主页面 + 跨域 iframe 页 = 不同源)、`/api/ping` 回 JSON、
-`/frame.html` 回同源 iframe 页。
+`/frame.html` 回同源 iframe 页、`/download/<name>` 以 `Content-Disposition: attachment` 回附件。
 
-**本次实测(2026-12-27,P2,本机真实 WebView2,独立窗形态,独立标识 `com.ihui.desktop.selftest`)**:
-`ok=true`,67 步(63 步通过 + 4 步预期否定断言),全程 31,368ms,截图 112,705 字节。
-扩展 38 步全 ok,覆盖上列全部动作;关键真机事实:跨域 iframe 点击后框内标题变为
+**本次实测(2026-12-27,P3,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
+`ok=true`,72 步(68 步通过 + 4 步预期否定断言),全程 29,966ms,截图 118,439 字节。
+扩展 43 步全 ok,覆盖上列全部动作;关键真机事实:跨域 iframe 点击后框内标题变为
 「跨域已点击」、跨域 iframe 内发起 `/api/ping` 后 `wait_for {frameId, networkIdle}` 实测通过
 (pending=0)、顶层 `wait_for {networkIdle}` 返回 `framesNetworkIdle` 列出同源/跨域两帧均为
 `matched=true`、drag 后页面 `#dragOut` 变为「已拖拽」、跨框架拖拽返回 `crossFrame=true` 且
 `syntheticDrop.accepted=true`、目标跨域 iframe 标题变为「跨域已拖拽」、upload_file 后 `#fileOut`
 变为「已选择:1」、dialog 记录 `自检弹窗` 且 `accepted`、network_har 落盘 HAR 1.2 含 `/api/ping`、
 wait_for_response 命中 `/api/ping`、snapshot 句柄可作为 `ref` 取到 `id=go`/`type=button`。
+本轮新增实测:`emulate` 后页面读到 `innerWidth=390 / innerHeight=844 / devicePixelRatio=2 /
+prefers-color-scheme:dark / prefers-reduced-motion:reduce / Asia/Tokyo / navigator.language=ja-JP /
+navigator.languages=ja-JP,ja / Intl locale=ja-JP`,reset 后全部恢复为覆盖前基线
+(`w=1146 / Asia/Shanghai / zh-CN / zh-CN,en,en-GB,en-US / Intl zh-CN`);`wait_for_download`
+命中新下载 `selftest-download-*.txt`,`state=completed`、`received=total=22`、`fileExists=true`
+(落盘 `Downloads\IHUI`,断言后删除测试文件)。
+真机自检顺带抓到并修复一个模拟缺口:CDP `Emulation.setLocaleOverride` 只改 Intl 区域,
+`navigator.language/languages` 与 `Accept-Language` 仍停宿主语言;现在 locale 模拟同时按当前 UA
+下发 `acceptLanguage`,并记录覆盖前 UA/语言基线用于 reset 还原,页面语言检测与 Intl 一致。
 
-证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p2.json` 与同名 `.png`
-(62 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27.json` / `.png`)。
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p3.json` 与同名 `.png`
+(67 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p2.json` / `.png`,
+62 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27.json` / `.png`)。
 
 同轮修掉一个真机缺陷:AI 操作锁罩 `__ihui_agent_shield` 在 `operating` 期间 `pointer-events:auto`,
 `prepare` 命中检测把锁罩当遮挡层,`click` 被 `ELEMENT_OCCLUDED` 误拦;现在 `prepare` 用

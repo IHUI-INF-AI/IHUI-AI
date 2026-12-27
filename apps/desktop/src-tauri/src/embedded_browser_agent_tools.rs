@@ -1867,6 +1867,65 @@ pub(crate) fn install_dialog_handler(wv: &tauri::webview::Webview) {
 #[cfg(not(windows))]
 pub(crate) fn install_dialog_handler(_wv: &tauri::webview::Webview) {}
 
+/// 独立窗下载接管：复用停靠浏览器的 `install_dock_downloads`(统一落盘 Downloads\IHUI +
+/// 记录到下载列表)，让 `wait_for_download` 在独立窗形态也能拿到真实下载进度。
+/// on_page_load 每次导航都会回调，按 webview label 只投递一次。
+#[cfg(windows)]
+fn standalone_downloads_registered() -> &'static Mutex<HashSet<String>> {
+    static REGISTERED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    REGISTERED.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+#[cfg(windows)]
+pub(crate) fn install_standalone_downloads(
+    app: &AppHandle,
+    wv: &tauri::webview::Webview,
+    tab_id: u64,
+) {
+    let label = wv.label().to_string();
+    {
+        let mut set = match standalone_downloads_registered().lock() {
+            Ok(g) => g,
+            Err(p) => p.into_inner(),
+        };
+        if !set.insert(label.clone()) {
+            return;
+        }
+    }
+    let label_for_install = label.clone();
+    let app_for_install = app.clone();
+    let delivered = wv.with_webview(move |pw| {
+        let core = match unsafe { pw.controller().CoreWebView2() } {
+            Ok(c) => c,
+            Err(e) => {
+                log::warn!(
+                    "[embedded-browser-agent] 取 CoreWebView2(独立窗下载接管) 失败: {e}"
+                );
+                if let Ok(mut set) = standalone_downloads_registered().lock() {
+                    set.remove(&label_for_install);
+                }
+                return;
+            }
+        };
+        crate::embedded_browser_dock::install_dock_downloads(&app_for_install, &core, tab_id);
+    });
+    if let Err(e) = delivered {
+        if let Ok(mut set) = standalone_downloads_registered().lock() {
+            set.remove(&label);
+        }
+        log::warn!("[embedded-browser-agent] 投递独立窗下载接管失败: {e}");
+    } else {
+        log::info!("[embedded-browser-agent] 已投递独立窗下载接管 label={label}");
+    }
+}
+
+#[cfg(not(windows))]
+pub(crate) fn install_standalone_downloads(
+    _app: &AppHandle,
+    _wv: &tauri::webview::Webview,
+    _tab_id: u64,
+) {}
+
 #[cfg(windows)]
 pub(crate) fn install_dialog_handler_core(
     core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,

@@ -38,6 +38,8 @@
 //! 故这些分支统一在动作前后调 [`resume_active`],不依赖窗口当前是否在前台。
 
 use std::collections::BTreeMap;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
@@ -3327,19 +3329,239 @@ fn download_recent_enough(item: &Value, recent_after_ms: u64) -> bool {
         .unwrap_or(false)
 }
 
+/// 独立窗每个 webview 最近一次应用的页面环境模拟状态（仅内存，不持久化）。
+/// 与停靠浏览器各自独立按 webview label 存放，避免两套 tab id 编号串号。
+static STANDALONE_EMULATION: OnceLock<Mutex<HashMap<String, dock::DockEmulationState>>> =
+    OnceLock::new();
+
+fn standalone_emulation_store() -> &'static Mutex<HashMap<String, dock::DockEmulationState>> {
+    STANDALONE_EMULATION.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// 独立窗标签关闭/会话复位时清掉对应 webview 的页面环境模拟记录。
+pub(crate) fn forget_standalone_emulation(label: &str) {
+    if let Some(store) = STANDALONE_EMULATION.get() {
+        store
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(label);
+    }
+}
+
+/// 独立窗会话整体复位（关窗/降级关窗）时清空所有页面环境模拟记录。
+pub(crate) fn clear_standalone_emulation() {
+    if let Some(store) = STANDALONE_EMULATION.get() {
+        store.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    }
+}
+
+/// 独立窗形态的 `emulate`：参数校验与 CDP 下发全部复用停靠浏览器的
+/// `emulation_*` / `apply_emulation_fields`，只是把状态记在独立窗自己的表里，
+/// 不依赖停靠容器基线（独立窗没有多身份容器配置）。
+async fn do_emulate_standalone(app: &AppHandle, params: &Value) -> Result<Value, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let obj = params
+            .as_object()
+            .ok_or_else(|| "emulate 参数必须是对象".to_string())?;
+        let wv = active_webview(app).ok_or_else(|| "内置浏览器没有活动标签".to_string())?;
+        let key = wv.label().to_string();
+        let tab_id = key
+            .strip_prefix("browser-tab-")
+            .and_then(|s| s.parse::<u64>().ok());
+        let op_raw = obj
+            .get("operation")
+            .and_then(Value::as_str)
+            .map(|s| s.trim().to_ascii_lowercase())
+            .unwrap_or_default();
+        let reset_flag = obj.get("reset").and_then(Value::as_bool).unwrap_or(false);
+        let has_fields = [
+            "viewport",
+            "colorScheme",
+            "reducedMotion",
+            "forcedColors",
+            "prefersContrast",
+            "timezone",
+            "locale",
+            "geolocation",
+        ]
+        .iter()
+        .any(|k| obj.contains_key(*k));
+        if reset_flag && has_fields {
+            return Err(
+                "emulate 的 reset=true 不能同时携带模拟参数；只清视口可用 viewport:null".to_string(),
+            );
+        }
+        if reset_flag && matches!(op_raw.as_str(), "set" | "apply") {
+            return Err("emulate 的 reset=true 不能与 operation=set 同时使用".to_string());
+        }
+        let operation = match op_raw.as_str() {
+            "" => {
+                if reset_flag {
+                    "reset"
+                } else if has_fields {
+                    "set"
+                } else {
+                    "get"
+                }
+            }
+            "reset" | "clear" => {
+                if has_fields {
+                    return Err("emulate reset 不能同时携带模拟参数".to_string());
+                }
+                "reset"
+            }
+            "get" | "status" | "state" => {
+                if has_fields {
+                    return Err("emulate get 不接收模拟参数".to_string());
+                }
+                "get"
+            }
+            "set" | "apply" => "set",
+            other => {
+                return Err(format!(
+                    "emulate 不支持 operation={other}；可用 get / set / reset"
+                ));
+            }
+        };
+        let prev = standalone_emulation_store()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&key)
+            .cloned()
+            .unwrap_or_default();
+
+        if operation == "get" {
+            return Ok(json!({
+                "ok": true,
+                "action": "emulate",
+                "operation": "get",
+                "tabId": tab_id,
+                "emulation": prev,
+                "applied": [],
+            }));
+        }
+
+        if operation == "reset" {
+            let next = dock::DockEmulationState::default();
+            dock::apply_emulation_fields(&wv, &next, true, true, true, true, true).await?;
+            standalone_emulation_store()
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(&key);
+            log::info!("[embedded-browser-agent] 已重置独立窗页面环境模拟");
+            return Ok(json!({
+                "ok": true,
+                "action": "emulate",
+                "operation": "reset",
+                "tabId": tab_id,
+                "reset": true,
+                "emulation": next,
+                "applied": ["viewport", "colorScheme", "reducedMotion", "forcedColors", "prefersContrast", "timezone", "locale", "geolocation"],
+            }));
+        }
+
+        let mut next = prev.clone();
+        let mut applied: Vec<&'static str> = Vec::new();
+        let viewport_given = obj.contains_key("viewport");
+        if viewport_given {
+            let raw = &obj["viewport"];
+            if raw.is_null() {
+                next.viewport = None;
+            } else {
+                next.viewport = Some(dock::emulation_viewport(raw)?);
+            }
+            applied.push("viewport");
+        }
+        let color_given = obj.contains_key("colorScheme");
+        if color_given {
+            next.color_scheme = dock::emulation_color_scheme(&obj["colorScheme"])?;
+            applied.push("colorScheme");
+        }
+        let motion_given = obj.contains_key("reducedMotion");
+        if motion_given {
+            next.reduced_motion = dock::emulation_reduced_motion(&obj["reducedMotion"])?;
+            applied.push("reducedMotion");
+        }
+        let forced_given = obj.contains_key("forcedColors");
+        if forced_given {
+            next.forced_colors = dock::emulation_forced_colors(&obj["forcedColors"])?;
+            applied.push("forcedColors");
+        }
+        let contrast_given = obj.contains_key("prefersContrast");
+        if contrast_given {
+            next.prefers_contrast = dock::emulation_prefers_contrast(&obj["prefersContrast"])?;
+            applied.push("prefersContrast");
+        }
+        let tz_given = obj.contains_key("timezone");
+        if tz_given {
+            next.timezone = dock::emulation_timezone(&obj["timezone"])?;
+            applied.push("timezone");
+        }
+        let locale_given = obj.contains_key("locale");
+        if locale_given {
+            next.locale = dock::emulation_locale(&obj["locale"])?;
+            applied.push("locale");
+        }
+        let geo_given = obj.contains_key("geolocation");
+        if geo_given {
+            next.geolocation = dock::emulation_geolocation(&obj["geolocation"])?;
+            applied.push("geolocation");
+        }
+        if applied.is_empty() {
+            return Err("emulate set 至少需要 viewport / colorScheme / reducedMotion / forcedColors / prefersContrast / timezone / locale / geolocation 之一".to_string());
+        }
+        let media_changed = color_given || motion_given || forced_given || contrast_given;
+        if let Err(err) = dock::apply_emulation_fields(
+            &wv,
+            &next,
+            viewport_given,
+            media_changed,
+            tz_given,
+            locale_given,
+            geo_given,
+        )
+        .await
+        {
+            let _ = dock::apply_emulation_fields(&wv, &prev, true, true, true, true, true).await;
+            return Err(format!("页面环境模拟失败: {err}"));
+        }
+        {
+            let mut store = standalone_emulation_store()
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            if next == dock::DockEmulationState::default() {
+                store.remove(&key);
+            } else {
+                store.insert(key, next.clone());
+            }
+        }
+        log::info!(
+            "[embedded-browser-agent] 独立窗页面环境模拟 applied={:?}",
+            applied
+        );
+        Ok(json!({
+            "ok": true,
+            "action": "emulate",
+            "operation": "set",
+            "tabId": tab_id,
+            "emulation": next,
+            "applied": applied,
+        }))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (app, params);
+        Err("设备与环境模拟仅支持 Windows（WebView2）".to_string())
+    }
+}
+
 async fn do_wait_for_download(
     app: &AppHandle,
     dock_tabs: bool,
     params: &Value,
 ) -> Result<Value, String> {
-    if !dock_tabs {
-        return Ok(json!({
-            "ok": false,
-            "action": "wait_for_download",
-            "code": "DOWNLOAD_UNAVAILABLE",
-            "error": "wait_for_download 仅支持右侧停靠浏览器",
-        }));
-    }
+    let _ = dock_tabs;
     let id = p_str(params, "id");
     let file_name = p_str(params, "fileNameContains")
         .or_else(|| p_str(params, "filenameContains"))
@@ -6234,14 +6456,10 @@ async fn embedded_browser_agent_inner(
         "audit" => do_audit(&app, dock_tabs, &params).await,
         "emulate" => {
             if !dock_tabs {
-                return Ok(json!({
-                    "ok": false,
-                    "action": "emulate",
-                    "code": "EMULATION_UNAVAILABLE",
-                    "error": "设备与环境模拟仅支持右侧停靠浏览器",
-                }));
+                do_emulate_standalone(&app, &params).await
+            } else {
+                dock::embedded_browser_dock_emulate(app.clone(), params.clone()).await
             }
-            dock::embedded_browser_dock_emulate(app.clone(), params.clone()).await
         }
         "wait_for_download" => do_wait_for_download(&app, dock_tabs, &params).await,
         "workflow" => do_workflow_run(&app, &params).await,

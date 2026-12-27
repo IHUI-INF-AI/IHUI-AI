@@ -1415,6 +1415,7 @@ impl BrowserManager {
     /// 复位会话(窗口被系统关闭时清账,见 lib.rs `WindowEvent::Destroyed`)。
     pub fn reset(&self) {
         self.with(|s| *s = Session::default());
+        crate::embedded_browser_agent::clear_standalone_emulation();
     }
 
     /// 按 0-based 序号取标签 id(AI 执行面用:模型只看到 state 里的顺序)。
@@ -1945,6 +1946,9 @@ fn build_tab_builder(
         })
         .on_page_load(move |wv, payload| {
             crate::embedded_browser_agent_tools::install_dialog_handler(&wv);
+            crate::embedded_browser_agent_tools::install_standalone_downloads(
+                &app_for_load, &wv, tab_id,
+            );
             crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
             // 导航完成/开始时同步标签 URL 并刷新工具条(标题由注入脚本对活动标签
             // 直接用 document.title 呈现,见 BAR_JS),否则标签栏/地址栏停在建窗初值。
@@ -2408,6 +2412,7 @@ pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
                 app.state::<BrowserManager>().with(|s| {
                     *s = Session::default();
                 });
+                crate::embedded_browser_agent::clear_standalone_emulation();
                 return;
             }
             let (remaining, new_active) = app.state::<BrowserManager>().with(|s| {
@@ -2420,11 +2425,13 @@ pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
             if let Some(wv) = app.get_webview(&tab_label(i)) {
                 let _ = wv.close();
             }
+            crate::embedded_browser_agent::forget_standalone_emulation(&tab_label(i));
             if remaining == 0 {
                 let _ = window.close();
                 app.state::<BrowserManager>().with(|s| {
                     *s = Session::default();
                 });
+                crate::embedded_browser_agent::clear_standalone_emulation();
                 return;
             }
             if let Some(id) = new_active {
@@ -2471,6 +2478,7 @@ pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
             app.state::<BrowserManager>().with(|s| {
                 *s = Session::default();
             });
+            crate::embedded_browser_agent::clear_standalone_emulation();
         }
     }
 }

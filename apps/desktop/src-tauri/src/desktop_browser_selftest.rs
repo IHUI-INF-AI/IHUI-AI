@@ -32,7 +32,7 @@ use tauri::{AppHandle, Manager};
 /// 按钮用 onclick 写 `#out` 和 `document.title`,这样 click/type/extract 三面
 /// 都能在页面真实状态里互相验证,而不是各说各话。
 const TEST_HTML_TEMPLATE: &str = r#"<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>内置浏览器自检</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>内置浏览器自检</title>
 <style>#drop{width:140px;height:60px;background:#ddd}#hoverBox{width:140px;height:40px;background:#eee}</style>
 </head>
 <body>
@@ -56,6 +56,7 @@ const TEST_HTML_TEMPLATE: &str = r#"<!doctype html>
   <input id="file" type="file" multiple />
   <div id="fileOut">未上传</div>
   <button id="alertBtn" type="button">弹窗</button>
+  <a id="dlLink" href="/download/selftest-download.txt" download>下载自检文件</a>
   <ul id="list"><li class="item">甲</li><li class="item">乙</li></ul>
   <div id="textBox">自检文本内容 自检文本内容</div>
   <form><input id="f1" placeholder="字段一" /><input id="f2" placeholder="字段二" /></form>
@@ -144,18 +145,35 @@ fn spawn_test_server(page_html: String) -> Result<(u16, thread::JoinHandle<()>),
             let n = stream.read(&mut buf).unwrap_or(0);
             let req = String::from_utf8_lossy(&buf[..n]);
             let path = req.split_whitespace().nth(1).unwrap_or("/");
-            let (content_type, body): (&str, String) = if path.starts_with("/api/ping") {
+            let (content_type, extra_headers, body): (&str, String, String) = if path.starts_with("/api/ping") {
                 (
                     "application/json; charset=utf-8",
+                    String::new(),
                     "{\"ok\":true,\"tag\":\"selftest-ping\"}".to_string(),
                 )
             } else if path.starts_with("/frame.html") {
-                ("text/html; charset=utf-8", FRAME_HTML.to_string())
+                ("text/html; charset=utf-8", String::new(), FRAME_HTML.to_string())
+            } else if let Some(rest) = path.strip_prefix("/download/") {
+                let raw_name = rest.split(['?', '#']).next().unwrap_or("selftest-download.txt");
+                let safe: String = raw_name
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+                    .collect();
+                let name = if safe.is_empty() {
+                    "selftest-download.txt".to_string()
+                } else {
+                    safe
+                };
+                (
+                    "text/plain; charset=utf-8",
+                    format!("Content-Disposition: attachment; filename=\"{name}\"\r\n"),
+                    "selftest-download-body".to_string(),
+                )
             } else {
-                ("text/html; charset=utf-8", page_html.clone())
+                ("text/html; charset=utf-8", String::new(), page_html.clone())
             };
             let response = format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n{body}",
+                "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\n{extra_headers}Content-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n{body}",
                 body.len()
             );
             let _ = stream.write_all(response.as_bytes());
@@ -608,6 +626,11 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     // 实际只是页面没就绪。真机第一次跑就撞的是这个假故障。
     wait_main_ready(&app, Duration::from_secs(120)).await?;
 
+    // 自检专用进程可能复用上次运行残留的停靠标签（失败早退没走收尾/停靠页签跨进程恢复），
+    // 先清空停靠实例再起测试页，保证「新开 1 个标签」「关标签后剩 1 个」这类断言有干净基线。
+    crate::embedded_browser_dock::destroy(&app);
+    tokio::time::sleep(Duration::from_millis(700)).await;
+
     let (port, _cross_port, _server, _cross_server) = start_test_server()?;
     let url = format!("http://127.0.0.1:{port}/");
     let mut steps: Vec<Value> = Vec::new();
@@ -1036,6 +1059,11 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     if tabs_after_new < 2 {
         return Err(format!("new_tab 后标签数仍为 {tabs_after_new}: {new_tab}"));
     }
+    let second_tab_id = new_tab
+        .get("window")
+        .and_then(|w| w.get("active"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
 
     let t = Instant::now();
     let switched = call(&app, "switch_tab", json!({ "index": 0 })).await?;
@@ -1060,16 +1088,22 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     }
 
     let t = Instant::now();
-    let closed = call(&app, "close_tab", json!({ "index": 1 })).await?;
-    step(&mut steps, "close_tab index=1", t, &closed);
-    let tabs_after_close = closed
+    let closed = call(&app, "close_tab", json!({ "tabId": second_tab_id })).await?;
+    step(&mut steps, "close_tab tabId", t, &closed);
+    let closed_ids: Vec<u64> = closed
         .get("window")
         .and_then(|w| w.get("tabs"))
         .and_then(Value::as_array)
-        .map(|a| a.len())
-        .unwrap_or(0);
-    if tabs_after_close != 1 {
-        return Err(format!("close_tab 后标签数不是 1: {closed}"));
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|t| t.get("id").and_then(Value::as_u64))
+                .collect()
+        })
+        .unwrap_or_default();
+    if closed_ids.contains(&second_tab_id) || !closed_ids.contains(&first_tab_id) {
+        return Err(format!(
+            "close_tab 后标签集合不符合预期(应保留 {first_tab_id}、移除 {second_tab_id}): {closed}"
+        ));
     }
 
     let t = Instant::now();
@@ -1694,6 +1728,163 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         return Err(format!("跨框架拖拽未在跨域 iframe 内触发 drop: {cross_dragged}"));
     }
 
+    // 20) 页面环境模拟(emulate):设备视口/深浅色/减弱动效/时区/语言 → 页面真实读到 → 恢复原样。
+    let base_probe = eval_page(
+        &app,
+        "(function(){return {w:innerWidth,dark:matchMedia('(prefers-color-scheme: dark)').matches,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,lang:navigator.language,langs:(navigator.languages||[]).join(','),intl:Intl.DateTimeFormat().resolvedOptions().locale};})()",
+    )
+    .await?;
+    let base_langs = base_probe
+        .get("langs")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let base_intl = base_probe
+        .get("intl")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let base_width = base_probe.get("w").and_then(Value::as_f64).unwrap_or(0.0);
+    let base_tz = base_probe
+        .get("tz")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let t = Instant::now();
+    let emu_set = call(
+        &app,
+        "emulate",
+        json!({
+            "operation": "set",
+            "viewport": { "width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": true },
+            "colorScheme": "dark",
+            "reducedMotion": "reduce",
+            "timezone": "Asia/Tokyo",
+            "locale": "ja-JP",
+            "geolocation": { "latitude": 35.68, "longitude": 139.76, "accuracy": 20 }
+        }),
+    )
+    .await?;
+    step(&mut steps, "extended: emulate set", t, &emu_set);
+    let emu_probe = eval_page(
+        &app,
+        "(function(){return {w:innerWidth,h:innerHeight,dpr:devicePixelRatio,dark:matchMedia('(prefers-color-scheme: dark)').matches,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,lang:navigator.language,langs:(navigator.languages||[]).join(','),intl:Intl.DateTimeFormat().resolvedOptions().locale};})()",
+    )
+    .await?;
+    let emu_get = call(&app, "emulate", json!({ "operation": "get" })).await?;
+    let mut emu_ok = emu_set.get("ok").and_then(Value::as_bool) == Some(true)
+        && emu_probe.get("w").and_then(Value::as_i64) == Some(390)
+        && emu_probe.get("h").and_then(Value::as_i64) == Some(844)
+        && emu_probe.get("dpr").and_then(Value::as_f64) == Some(2.0)
+        && emu_probe.get("dark").and_then(Value::as_bool) == Some(true)
+        && emu_probe.get("reduced").and_then(Value::as_bool) == Some(true)
+        && emu_probe.get("tz").and_then(Value::as_str) == Some("Asia/Tokyo")
+        && emu_probe
+            .get("lang")
+            .and_then(Value::as_str)
+            .map(|s| s.to_ascii_lowercase().starts_with("ja"))
+            .unwrap_or(false)
+        && emu_probe
+            .get("langs")
+            .and_then(Value::as_str)
+            .map(|s| s.to_ascii_lowercase().starts_with("ja"))
+            .unwrap_or(false)
+        && emu_probe
+            .get("intl")
+            .and_then(Value::as_str)
+            .map(|s| s.to_ascii_lowercase().starts_with("ja"))
+            .unwrap_or(false)
+        && emu_get
+            .get("emulation")
+            .and_then(|e| e.get("viewport"))
+            .and_then(|v| v.get("width"))
+            .and_then(Value::as_i64)
+            == Some(390);
+    steps.push(json!({
+        "step": "extended: emulate probe",
+        "ms": t.elapsed().as_millis() as u64,
+        "ok": emu_ok,
+        "result": { "probe": emu_probe, "get": emu_get },
+    }));
+    if !emu_ok {
+        return Err(format!(
+            "emulate 未在页面真实生效(视口/深色/减弱动效/时区/语言): set={emu_set} probe={emu_probe} get={emu_get}"
+        ));
+    }
+    let t = Instant::now();
+    let emu_reset = call(&app, "emulate", json!({ "operation": "reset" })).await?;
+    step(&mut steps, "extended: emulate reset", t, &emu_reset);
+    let after_probe = eval_page(
+        &app,
+        "(function(){return {w:innerWidth,dark:matchMedia('(prefers-color-scheme: dark)').matches,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,lang:navigator.language,langs:(navigator.languages||[]).join(','),intl:Intl.DateTimeFormat().resolvedOptions().locale};})()",
+    )
+    .await?;
+    let reset_ok = emu_reset.get("ok").and_then(Value::as_bool) == Some(true)
+        && after_probe.get("w").and_then(Value::as_f64) == Some(base_width)
+        && after_probe.get("dark").and_then(Value::as_bool)
+            == base_probe.get("dark").and_then(Value::as_bool)
+        && after_probe.get("tz").and_then(Value::as_str) == Some(base_tz.as_str())
+        && after_probe.get("lang").and_then(Value::as_str)
+            == base_probe.get("lang").and_then(Value::as_str)
+        && after_probe.get("langs").and_then(Value::as_str) == Some(base_langs.as_str())
+        && after_probe.get("intl").and_then(Value::as_str) == Some(base_intl.as_str());
+    steps.push(json!({
+        "step": "extended: emulate reset effect",
+        "ms": t.elapsed().as_millis() as u64,
+        "ok": reset_ok,
+        "result": { "base": base_probe, "after": after_probe },
+    }));
+    if !reset_ok {
+        return Err(format!(
+            "emulate reset 未恢复页面原始环境: base={base_probe} after={after_probe} reset={emu_reset}"
+        ));
+    }
+
+    // 21) 下载等待(wait_for_download):真实点击附件链接 → 接管落盘 → 等到 completed 且文件存在。
+    let dl_name = format!(
+        "selftest-download-{}.txt",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0)
+    );
+    let link_script = format!(
+        "(function(){{var a=document.getElementById('dlLink');if(!a)return '';a.setAttribute('href','/download/{dl_name}');a.setAttribute('download','{dl_name}');return a.getAttribute('href');}})()"
+    );
+    let link_href = eval_page(&app, &link_script).await?;
+    if link_href.as_str() != Some(format!("/download/{dl_name}").as_str()) {
+        return Err(format!("下载链接未设置成功: {link_href}"));
+    }
+    let _ = call(&app, "click", json!({ "selector": "#dlLink" })).await;
+    let t = Instant::now();
+    let waited_dl = call(
+        &app,
+        "wait_for_download",
+        json!({
+            "fileNameContains": dl_name,
+            "state": "completed",
+            "timeoutMs": 15000
+        }),
+    )
+    .await?;
+    step(&mut steps, "extended: wait_for_download", t, &waited_dl);
+    let dl = waited_dl.get("download").cloned().unwrap_or(Value::Null);
+    let dl_path = dl
+        .get("path")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let dl_ok = waited_dl.get("ok").and_then(Value::as_bool) == Some(true)
+        && dl.get("fileName").and_then(Value::as_str) == Some(dl_name.as_str())
+        && dl.get("state").and_then(Value::as_str) == Some("completed")
+        && dl.get("fileExists").and_then(Value::as_bool) == Some(true);
+    let _ = std::fs::remove_file(&dl_path);
+    if !dl_ok {
+        return Err(format!("wait_for_download 未等到落盘完成: {waited_dl}"));
+    }
+
+    crate::embedded_browser_dock::destroy(&app);
+    tokio::time::sleep(Duration::from_millis(400)).await;
     crate::embedded_browser::embedded_browser_close(app.clone())
         .await
         .map_err(|e| format!("收尾关闭浏览器窗失败: {e}"))?;
