@@ -1053,7 +1053,7 @@ export function buildMonitorInsights(input: {
       category: 'profit',
       title: `已剔除 ${s.refundedCalls} 笔已退款调用（原实收 ${fmtYuanCents(s.refundedRevenueCents)}，成本 ${fmtYuanCents(s.refundedCostCents)}）`,
       detail:
-        '已退款异步任务的调用记录不再计入实收、已留痕成本与毛利，避免失败退款任务把经营数据抬高；原始退款流水可在调用日志按退款筛选核对。',
+        '已退款异步任务的调用记录不再计入实收、留痕参考成本与毛利，避免失败退款任务把经营数据抬高；原始退款流水可在调用日志按退款筛选核对。',
       suggestion: '如退款笔数持续升高，核对失败任务原因与上游成本承担规则。',
       link: '/admin/relay/logs',
     })

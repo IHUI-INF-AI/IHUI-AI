@@ -159,6 +159,7 @@ export { Collapsible, type CollapsibleProps } from './collapsible'
 export { PressScale, type PressScaleProps } from './press-scale'
 export { FadeSlideIn, type FadeSlideInProps } from './fade-slide-in'
 export { useReduceMotionEnabled } from './use-reduce-motion'
+export { useSendPlaneMotion } from './use-send-plane-motion'
 export {
   setHapticsAdapter,
   setHapticsEnabled,

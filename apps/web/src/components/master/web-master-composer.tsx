@@ -390,9 +390,10 @@ export function WebMasterComposer({
                 type="button"
                 data-testid="master-composer-send"
                 aria-label={t('send')}
+                data-send-ready={canSubmit ? 'true' : 'false'}
                 disabled={!canSubmit}
                 onClick={submit}
-                className="bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+                className="ihui-send-action bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
               >
                 <Send aria-hidden="true" />
               </Button>

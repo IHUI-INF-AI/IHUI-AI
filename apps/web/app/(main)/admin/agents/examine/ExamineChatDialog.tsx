@@ -182,7 +182,7 @@ export function ExamineChatDialog({ open, target, onClose }: ExamineChatDialogPr
                   if (e.key === 'Enter') sendChat()
                 }}
               />
-              <Button aria-label={t('sendMessage')} size="icon-3xs" onClick={sendChat} type="button">
+              <Button aria-label={t('sendMessage')} size="icon-3xs" onClick={sendChat} type="button" className="ihui-send-action">
                 <Send />
               </Button>
             </div>

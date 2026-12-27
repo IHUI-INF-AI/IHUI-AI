@@ -146,7 +146,7 @@ export function MasterQuickAsk({
         size="compact"
         type="submit"
         aria-label={t('quickAskSendAria')}
-        className="h-7 shrink-0 gap-1 px-2 text-size-caption"
+        className="ihui-send-action h-7 shrink-0 gap-1 px-2 text-size-caption"
       >
         <Send className="h-3.5 w-3.5" aria-hidden />
         <span className="hidden @[520px]:inline">{t('quickAskSend')}</span>

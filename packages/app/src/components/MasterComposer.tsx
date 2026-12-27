@@ -20,6 +20,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
+  Animated,
   Keyboard,
   PanResponder,
   Platform,
@@ -43,7 +44,7 @@ import {
   type CompositionLatch,
 } from '@ihui/shared/chat/enter-submit'
 import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
-import { Button, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable, useSendPlaneMotion } from '@ihui/ui-native'
 import { InputShellProvider, TextField } from './TextField'
 import { VoiceWaveform, type VoiceWaveformLevel } from './VoiceWaveform'
 import {
@@ -240,6 +241,7 @@ export function MasterComposer({
   const isSendBlocked = disabled || loading || sendBlocked
   const trimmed = value.trim()
   const canSend = trimmed.length > 0 && !isSendBlocked
+  const sendPlaneMotion = useSendPlaneMotion(canSend)
   const hasDraft = trimmed.length > 0
   const voiceUiActive = voiceRecording || voiceTranscribing
   const sendLabelText = voiceAccessibilityLabel ?? voiceLabel ?? '语音输入'
@@ -569,7 +571,9 @@ export function MasterComposer({
       size="sm"
       testID="master-composer-send"
       style={styles.sendInShell}
-      onPress={() => submitNow()}
+      onPressIn={sendPlaneMotion.pressIn}
+      onPressOut={sendPlaneMotion.pressOut}
+      onPress={() => { sendPlaneMotion.launch(); submitNow() }}
       disabled={!canSend}
       accessibilityRole="button"
       accessibilityLabel={sendLabel}
@@ -577,7 +581,7 @@ export function MasterComposer({
       {loading ? (
         <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
       ) : (
-        <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+        <Animated.View style={sendPlaneMotion.style}><Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} /></Animated.View>
       )}
     </Button>
   )

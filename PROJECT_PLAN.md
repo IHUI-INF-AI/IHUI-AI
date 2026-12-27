@@ -45,3 +45,5 @@
 -->
 
 - [ ] RP-67 远程电源P9｜外部验收与上线（进行中@2026-12-27/Doubao；开发、自动化与生产默认关闭部署已落地，手册 docs/deploy/remote-power-guide.md；表已存在，已完成 API 27/共享层 7/RN 4/Web 4/Python 19 项测试与类型检查，已上线管理员远程电源审计页；待李总逐项批准：①开启 simulate/live 灰度与 24 小时观察；②真实关机/重启/睡眠/锁屏/倒计时取消及本地恢复；③真实 WOL 需第二台同 LAN 中继且人工开启 BIOS/网卡唤醒；④管理员判定 BitLocker；⑤Windows Defender 之外火绒/360/腾讯电脑管家多引擎零误报扫描；⑥Web 管理员页与安卓真机截图验收。开发已完成，不得把未执行的外部验收写成通过。）
+
+- [ ] O55 [deploy-feedback] [deploy_outcome/alert_firing] swap-fail /deploy/swap-fail 部署异常 ⇒ 排查链路并修复（登记@2026-12-27/deploy-feedback;来源:deploy_outcome;证据:dims=(none) action=swap-fail 窗口=1440min count=1 first=2026-12-27T12:09:12.862Z last=2026-12-27T12:09:12.862Z route=/deploy/swap-fail code=PREWARM cause="切流前置闸判红(闸 rc=9):[EDGE-PREWARM-WAIT] 2026-12-27T12:09:11.161Z stopp…）

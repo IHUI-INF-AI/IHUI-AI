@@ -2459,6 +2459,64 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   }
 }
 
+
+/* AI 纸飞机发送键动效交互（2026-12-27 李总定稿：悬停待命 / 按下压制 / 点击发射 / 输入就绪弹入）。
+ * 只做 transform 与既有语义阴影，不改按钮几何档位；键盘焦点给出轻微抬头反馈。
+ * 减弱动态效果由文首全局 prefers-reduced-motion 规则与本区块兜底共同关闭。 */
+@keyframes ihui-send-plane-ready {
+  0% { transform: translate(-2px, 2px) rotate(8deg) scale(0.78); opacity: 0.55; }
+  55% { transform: translate(1px, -1px) rotate(-10deg) scale(1.12); opacity: 1; }
+  100% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+}
+@keyframes ihui-send-plane-launch {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+  45% { transform: translate(4px, -4px) rotate(-12deg) scale(0.9); opacity: 0.9; }
+  100% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+}
+@keyframes ihui-send-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-foreground) 28%, transparent); opacity: 0.8; }
+  100% { box-shadow: 0 0 0 9px transparent; opacity: 0; }
+}
+.ihui-send-action {
+  position: relative;
+  transform-origin: center;
+  transition: transform 200ms var(--ease-premium-bounce), box-shadow 200ms var(--ease-premium-out);
+}
+.ihui-send-action::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+}
+.ihui-send-action .lucide-send {
+  transform-origin: center;
+  transition: transform 200ms var(--ease-premium-bounce);
+  will-change: transform;
+}
+@media (hover: hover) {
+  .ihui-send-action:not(:disabled):hover { transform: translateY(-1px) scale(1.06); box-shadow: var(--shadow-elevation-sm); }
+  .ihui-send-action:not(:disabled):hover .lucide-send { transform: translate(1.5px, -1.5px) rotate(-8deg); }
+}
+.ihui-send-action:not(:disabled):focus-visible .lucide-send { transform: translate(1px, -1px) rotate(-6deg); }
+.ihui-send-action:not(:disabled):active { transform: translateY(0) scale(0.9); transition-duration: 80ms; }
+.ihui-send-action:not(:disabled):active .lucide-send { animation: ihui-send-plane-launch 320ms var(--ease-premium-bounce); }
+.ihui-send-action:not(:disabled):active::after { animation: ihui-send-ring 420ms var(--ease-premium-out); }
+.ihui-send-action[data-send-ready='true'] .lucide-send { animation: ihui-send-plane-ready 400ms var(--ease-premium-bounce); }
+@media (prefers-reduced-motion: reduce) {
+  .ihui-send-action,
+  .ihui-send-action .lucide-send { transform: none; transition: none; }
+  .ihui-send-action:not(:disabled):hover,
+  .ihui-send-action:not(:disabled):hover .lucide-send,
+  .ihui-send-action:not(:disabled):focus-visible .lucide-send,
+  .ihui-send-action:not(:disabled):active,
+  .ihui-send-action:not(:disabled):active .lucide-send { transform: none; }
+  .ihui-send-action:not(:disabled):active .lucide-send,
+  .ihui-send-action[data-send-ready='true'] .lucide-send,
+  .ihui-send-action:not(:disabled):active::after { animation: none; }
+}
+
 /* 平板/小笔记本档自动收起 AI 侧面板 (2026-10-15 立)
  * ============================================================
  * 背景:MainShell 三栏里,Sidebar 固定 160px + AI 面板固定 480px + 间距 14px = 654px

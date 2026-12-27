@@ -536,6 +536,7 @@ export function UserCard() {
 
 - **唯一实现**:`apps/web/src/components/layout/MainShell.tsx` 的工作区卡片 = `[data-workspace-card]`(同节点 `role="region"` + `aria-label="工作区"`)。营销路由复用同一卡片标记:`apps/web/app/(marketing)/layout.tsx` 的 `data-workspace-card`。
 - **边界**:左 = AI 面板右缘(6px 间隔);上 = GlobalTopBar/TagsView 标签栏下方;右、下 = 距窗口边各 8px(`pr-2 pb-2`);内部唯一滚动容器 = `<main id="main">`。
+- **封闭画框(2026-12-27)**:卡片同时挂 `isolate` + `[transform:translateZ(0)]`——建立独立层叠上下文,并成为内部 `position: fixed` 的包含块:页面/预览里的 fixed 浮层(分页圆点、弹层、浮窗)一律以卡片为参照,不再按整窗定位而漂出工作区;`z-index` 也只在卡片内比较,压不到卡片外的 AI 面板/标签栏。营销路由卡片同步具备。
 - **易混点(都不是工作区)**:① 左侧「AI 面板」(黑色竖栏,`data-testid="ai-panel-root"`);② AI 面板顶部工作区绑定选择器显示的「空工作区」(`emptyWorkspace`/`addWorkspace`/`clearWorkspace`,指本机文件夹绑定,另一概念)。
 - **开发约定**:布局 / 预览 / 文件 / 漂移 / 层级类需求里说「工作区」一律指本容器;DOM 选择器统一用 `[data-workspace-card]`(已有消费方:`file-viewer-dialog.tsx`、`topbar-workarea-align.spec.ts` 等);新增页面内容必须挂在 `<main id="main">` 内,不得绕开卡片另起容器,或让浮层盖住 AI 面板/标签栏。
 - **防回退锁**:`apps/web/src/components/layout/__tests__/workspace-region-contract.test.ts` 钉死 `[data-workspace-card]` 唯一且带 `role="region"` + `aria-label="工作区"`,并钉住本节词条。

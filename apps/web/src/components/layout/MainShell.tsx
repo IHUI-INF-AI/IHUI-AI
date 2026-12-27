@@ -106,9 +106,13 @@ export function MainShell({ children }: { children: React.ReactNode }) {
           - bg-shell-panel rounded-xl 保持卡片视觉
           - flex-1 + min-h-0 填充剩余高度
           - overflow-hidden 裁剪子元素溢出 + 保持圆角不被覆盖
+          - isolate + transform:translateZ(0) = 「封闭画框」(2026-12-27):
+            卡片自己成为层叠上下文 + 内部 position:fixed 的包含块。
+            这样页面/预览里的 fixed 浮层(如首页分页圆点)不再相对整个窗口定位、不再漂出工作区,
+            z-index 也只在卡片内比较,压不到 AI 面板/标签栏;所有内容一律锁在工作区内。
           - cursor-default:覆盖外层(工作区内是默认光标) */}
       <div
-        className="bg-shell-panel relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl cursor-default"
+        className="bg-shell-panel relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl cursor-default [transform:translateZ(0)]"
         role="region"
         aria-label="工作区"
         data-workspace-card

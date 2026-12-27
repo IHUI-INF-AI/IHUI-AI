@@ -1081,7 +1081,9 @@ function MessageInputImpl(props: MessageInputProps) {
                           // 包一层避免把 MouseEvent 传成 submit 的 overrideValue(TS2322)
                           onClick={() => void submitAndDismissLinkPreview()}
                           disabled={!canSend}
+                          data-send-ready={canSend ? 'true' : 'false'}
                           className={cn(
+                            'ihui-send-action',
                             // 尺寸走 size="icon-3xs" 档位(24×24 紧凑方形,居中与 14px 图标由档位给),
                             // 与停止键同档;对齐主流 IDE 的紧凑发送动作,className 禁写 h-auto
                             canSend

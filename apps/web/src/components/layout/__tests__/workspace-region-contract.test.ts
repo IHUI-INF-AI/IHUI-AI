@@ -25,6 +25,10 @@ const REPO_ROOT = resolve(HERE, '../../../../../..')
 
 const MAIN_SHELL = readFileSync(join(LAYOUT_DIR, 'MainShell.tsx'), 'utf8')
 const UI_GUIDELINES = readFileSync(join(REPO_ROOT, 'docs', 'UI_GUIDELINES.md'), 'utf8')
+const MARKETING_LAYOUT = readFileSync(
+  join(REPO_ROOT, 'apps', 'web', 'app', '(marketing)', 'layout.tsx'),
+  'utf8',
+)
 
 describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约锁)', () => {
   it('① MainShell 的 data-workspace-card 定义唯一,同节点带 role="region" + aria-label="工作区"', () => {
@@ -49,6 +53,24 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(UI_GUIDELINES).toContain('## 15. 「工作区」区域定义')
     expect(UI_GUIDELINES).toContain('data-workspace-card')
     expect(UI_GUIDELINES).toContain('aria-label="工作区"')
+  })
+
+  it('④ 工作区卡片是封闭画框:isolate + transform:translateZ(0)(fixed 以卡片为参照、z-index 不出卡片)', () => {
+    const cardLine =
+      MAIN_SHELL.split('\n').find(
+        (l) =>
+          l.includes('className=') &&
+          l.includes('bg-shell-panel') &&
+          l.includes('rounded-xl') &&
+          l.includes('cursor-default'),
+      ) ?? ''
+    expect(cardLine).toContain('isolate')
+    expect(cardLine).toContain('[transform:translateZ(0)]')
+    expect(cardLine).toContain('overflow-hidden')
+    // 营销路由首页的工作区卡片同样要封闭画框,否则首页的 fixed 浮层仍按整窗定位
+    expect(MARKETING_LAYOUT).toContain('isolate')
+    expect(MARKETING_LAYOUT).toContain('[transform:translateZ(0)]')
+    expect(MARKETING_LAYOUT).toMatch(/role="region"\s+aria-label="工作区"\s+data-workspace-card/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
