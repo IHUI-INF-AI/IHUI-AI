@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
-  multiline: { minHeight: 72, textAlignVertical: 'top' },
+  multiline: { minHeight: rnSpacing['2xs'] * 36, textAlignVertical: 'top' },
   row: { flexDirection: 'row', gap: rnSpacing.sm },
   flex1: { flex: 1, gap: rnSpacing['2xs'] },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },

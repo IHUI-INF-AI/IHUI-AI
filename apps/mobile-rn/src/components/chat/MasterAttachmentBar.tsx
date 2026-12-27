@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   },
   textCol: {
     flexShrink: 1,
-    minWidth: 0,
+    minWidth: rnSpacing.none,
   },
   name: {
     fontSize: rnType.bodySm.size,

@@ -103,7 +103,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardBody: { padding: rnSpacing.sm },
     placeholder: {
-      height: 96,
+      height: rnSpacing['2xs'] * 48,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -383,8 +383,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cardIcon: {
-      width: 28,
-      height: 28,
+      width: rnSpacing['2xs'] * 14,
+      height: rnSpacing['2xs'] * 14,
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',

@@ -222,7 +222,7 @@ export function MessageCenterScreen({
               style={styles.banner}
               onPress={notification.onPress}
               accessibilityRole="button"
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
             >
               <Bell size={ICON_SIZES.md} color={tk.text.secondary} />
               <Text style={styles.bannerText} numberOfLines={2}>
@@ -357,7 +357,7 @@ export function MessageCenterScreen({
                                 variant="icon-muted"
                                 size="icon-3xs"
 
-                                hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                                hitSlop={{ top: rnSpacing['sm-loose'], bottom: rnSpacing['sm-loose'], left: rnSpacing.sm, right: rnSpacing.sm}}
 
                                 accessibilityLabel={t('messageCenter.deleteConv')}
                                 onPress={() => onDeleteConversation(conv)}
@@ -371,7 +371,7 @@ export function MessageCenterScreen({
                               <Button
                                 variant="icon-muted"
                                 size="icon-3xs"
-                                hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                                hitSlop={{ top: rnSpacing['sm-loose'], bottom: rnSpacing['sm-loose'], left: rnSpacing.sm, right: rnSpacing.sm}}
                                 accessibilityLabel={pinActionLabel(conv.pinned)}
                                 onPress={() => onTogglePin(conv)}
                               >
@@ -534,7 +534,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     convAvatarWrap: { position: 'relative' },
     convUnread: { position: 'absolute', top: -rnSpacing.xs, right: -rnSpacing.xs },
-    convContent: { flex: 1, minWidth: 0 },
+    convContent: { flex: 1, minWidth: rnSpacing.none},
     convHeaderRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -629,7 +629,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     settingsRowGap: { marginBottom: rnSpacing.xs },
-    settingsTextWrap: { flex: 1, minWidth: 0 },
+    settingsTextWrap: { flex: 1, minWidth: rnSpacing.none},
     settingsLabel: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

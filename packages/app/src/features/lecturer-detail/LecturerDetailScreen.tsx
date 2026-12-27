@@ -416,8 +416,8 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card, // rpx(16)
     },
     courseCover: {
-      width: 96, // rpx(192)
-      height: 60, // rpx(120)
+      width: rnSpacing['2xs'] * 48, // rpx(192)
+      height: rnSpacing['2xs'] * 30, // rpx(120)
       borderRadius: rnRadius.md, // rpx(12)
       backgroundColor: tk.surface.muted,
     },

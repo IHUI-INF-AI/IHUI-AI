@@ -285,7 +285,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     inputMultiline: {
-      minHeight: 72,
+      minHeight: rnSpacing['2xs'] * 36,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,

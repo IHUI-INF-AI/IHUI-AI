@@ -164,7 +164,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     uploadBtn: {
-      width: 48,
+      width: rnSpacing['5xl'],
     },
     uploadBtnText: {
       fontSize: rnType.display.size,

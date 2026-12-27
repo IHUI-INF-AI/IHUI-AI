@@ -6,6 +6,7 @@
 // 滚动视口上、下两条边缘各贴一条 24px 纯线性渐变,仅当该方向确有溢出时显示。
 // RN 不支持 CSS mask-image,渐变本体由 BottomFadeMask(react-native-svg)绘制。
 
+import { rnSpacing } from '@ihui/design-tokens'
 import { useCallback, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
@@ -139,13 +140,13 @@ export function ChatScrollFades({
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {topVisible ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, top: topInset, height: heightPx }}>
+        <View style={{ position: 'absolute', left: rnSpacing.none, right: rnSpacing.none, top: topInset, height: heightPx }}>
           <BottomFadeMask edge="top" heightPx={heightPx} color={color} />
         </View>
       ) : null}
       {bottomVisible ? (
         <View
-          style={{ position: 'absolute', left: 0, right: 0, bottom: bottomInset, height: heightPx }}
+          style={{ position: 'absolute', left: rnSpacing.none, right: rnSpacing.none, bottom: bottomInset, height: heightPx }}
         >
           <BottomFadeMask edge="bottom" heightPx={heightPx} color={color} />
         </View>

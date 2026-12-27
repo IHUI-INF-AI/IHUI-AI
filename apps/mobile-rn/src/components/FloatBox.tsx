@@ -32,7 +32,7 @@ import { CloseButton, log } from '@ihui/ui-native'
 import { AlertCircle, AlertTriangle, Check, Info, type LucideIcon } from 'lucide-react-native'
 import { FLOAT_BOX_FONT_SIZE_PX, FLOAT_BOX_ICON_SIZE_PX, FLOAT_BOX_TEXT_LINE_HEIGHT_PX, FLOAT_BOX_TOAST_PADDING_X_PX, FLOAT_BOX_TOAST_PADDING_Y_PX, FLOAT_BOX_TOAST_ROW_GAP_PX, FLOAT_BOX_TOAST_TOP_OFFSET_PX } from '@ihui/shared/ui/float-box-spec'
 
-import { ICON_SIZES, rnCssColor, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnCssColor, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 // toast 上限按应用框架实际宽(430 壳)取(2026-10-15 修溢出):原用视口宽 586×0.8=450,
 // 超长文案时 toast 横跨出 #root 被裁右侧;原生无 #root 回退窗口宽行为不变(与 SearchOverlay 同轨)。
 import { useAppFrameWidth } from './Carousel'
@@ -288,7 +288,7 @@ export function FloatBox({
         tone="onDark"
         accessibilityLabel="关闭"
         onPress={dismiss}
-        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+        hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'], left: rnSpacing['xs-loose'], right: rnSpacing['xs-loose']}}
       />
     </Animated.View>
   )

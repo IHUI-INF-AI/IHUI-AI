@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
-  chart: { alignItems: 'flex-end', flexDirection: 'row', gap: rnSpacing['2xs'], height: 96 },
+  chart: { alignItems: 'flex-end', flexDirection: 'row', gap: rnSpacing['2xs'], height: rnSpacing['2xs'] * 48},
   barColumn: { flex: 1, justifyContent: 'flex-end' },
   barFill: { borderRadius: rnRadiusFor.tiny, width: '100%' },
   row: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   funnelCount: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
-    minWidth: 44,
+    minWidth: rnSpacing['2xs'] * 22,
     textAlign: 'right',
   },
 })

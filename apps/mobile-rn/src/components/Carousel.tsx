@@ -170,9 +170,9 @@ const styles = StyleSheet.create({
   /** course 叠加条:位置贴底,数值取小程序端叠加层同档(p-3 → 12) */
   courseOverlay: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+    left: rnSpacing.none,
+    right: rnSpacing.none,
+    bottom: rnSpacing.none,
     paddingHorizontal: rnSpacing.md,
     paddingBottom: rnSpacing.md,
     backgroundColor: tokens.surface.muted,
@@ -192,9 +192,9 @@ const styles = StyleSheet.create({
    *  标题若贴底会被白点/胶囊盖住(2026-12-18 真机实拍),故把标题抬到点行上方。 */
   bannerOverlay: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+    left: rnSpacing.none,
+    right: rnSpacing.none,
+    bottom: rnSpacing.none,
     paddingHorizontal: rnSpacing.md,
     paddingTop: rnSpacing.sm,
     paddingBottom: carouselIndicatorRowHeightPx() + rnSpacing.xs,

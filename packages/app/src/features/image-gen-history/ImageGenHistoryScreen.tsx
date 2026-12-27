@@ -268,8 +268,8 @@ function createStyles(tk: AppThemeTokens) {
     statusBadge: {
       ...badgeBox,
       position: 'absolute',
-      left: 8,
-      top: 8,
+      left: rnSpacing.sm,
+      top: rnSpacing.sm,
       backgroundColor: tk.overlay.modal,
     },
     statusBadgeText: {

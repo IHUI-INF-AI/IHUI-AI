@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   bar: {
     // 与小程序 w-1(4)同值;角色档 tiny(波形条 = 极小元素)对 4px 仍按非胶囊处理
-    width: 4,
+    width: rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
     backgroundColor: tokens.danger.DEFAULT,
   } as ViewStyle,

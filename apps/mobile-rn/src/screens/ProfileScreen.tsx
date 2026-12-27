@@ -2297,7 +2297,7 @@ const styles = StyleSheet.create({
   },
   accountAction: {
     flex: 1,
-    minWidth: 0,
+    minWidth: rnSpacing.none,
   },
   accountActionGuest: {
     width: '100%',
@@ -2542,8 +2542,8 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   creationChevron: {
-    width: 14,
-    height: 14,
+    width: rnSpacing['md-loose'],
+    height: rnSpacing['md-loose'],
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2554,7 +2554,7 @@ const styles = StyleSheet.create({
   contentDisplayArea: {
     // 对齐 Uniapp(删除大容器圆角,改 minHeight + 紧凑 padding)
     // 不再自带 marginBottom:避免与共享屏 body 间距叠加,导致末张卡片到退出按钮被撑大
-    minHeight: 100,
+    minHeight: rnSpacing['2xs'] * 50,
     paddingHorizontal: rnSpacing.none,
     paddingVertical: rnSpacing.none,
   },
@@ -2606,7 +2606,7 @@ const styles = StyleSheet.create({
   },
   imageColumnImg: {
     width: '100%',
-    height: 200,
+    height: rnSpacing['2xs'] * 100,
     borderRadius: rnRadius.lg,
   },
   videoPosterContainer: {
@@ -2625,8 +2625,8 @@ const styles = StyleSheet.create({
     left: '50%',
     marginTop: -rnSpacing['3xl'],
     marginLeft: -rnSpacing['3xl'],
-    width: 60,
-    height: 60,
+    width: rnSpacing['2xs'] * 30,
+    height: rnSpacing['2xs'] * 30,
     borderRadius: rnRadius['2xl'],
     backgroundColor: rnCssLight.black50,
     alignItems: 'center',
@@ -2644,7 +2644,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing['sm-loose'],
   },
   audioPlayBtn: {
-    width: 36,
+    width: rnSpacing['2xs'] * 18,
   },
   audioPlayIcon: {
     fontSize: ICON_SIZES.md,
@@ -2654,18 +2654,18 @@ const styles = StyleSheet.create({
   },
   audioProgressTrack: {
     flex: 1,
-    height: 6,
+    height: rnSpacing['xs-loose'],
     justifyContent: 'center',
   },
   audioTime: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.medium,
-    minWidth: 38,
+    minWidth: rnSpacing['2xs'] * 19,
     textAlign: 'right',
   },
   audioDownloadBtn: {
-    width: 32,
+    width: rnSpacing['3xl'],
   },
   audioDownloadIcon: {
     fontSize: ICON_SIZES.md,
@@ -2684,7 +2684,7 @@ const styles = StyleSheet.create({
   },
   // 视频弹层关闭钮:与预览浮层同一 overlay-soft 变体与圆角,这里只留定宽(高度由 md 档给)
   videoModalClose: {
-    width: 40,
+    width: rnSpacing['4xl'],
   },
   // ── 视频空态(对齐 Uniapp video-popup,无有效视频源时弹窗内提示) ──
   videoEmptyState: {
@@ -2711,7 +2711,7 @@ const styles = StyleSheet.create({
   },
   sharePopupImage: {
     width: '100%',
-    height: 240,
+    height: rnSpacing['2xs'] * 120,
     borderRadius: rnRadius.lg,
   },
   sharePopupBtnRow: {
@@ -2760,15 +2760,15 @@ const styles = StyleSheet.create({
   },
   editProfileAvatarWrap: {
     position: 'relative',
-    width: 64,
-    height: 64,
+    width: rnSpacing['6xl'],
+    height: rnSpacing['6xl'],
   },
   editProfileAvatarBadge: {
     position: 'absolute',
-    right: -4,
-    bottom: -4,
-    width: 24,
-    height: 24,
+    right: -rnSpacing.xs,
+    bottom: -rnSpacing.xs,
+    width: rnSpacing['2xl'],
+    height: rnSpacing['2xl'],
     borderRadius: rnRadius.md,
     // r3-cta-exempt: 头像编辑角标为纯图标砖，图标前景使用 ctaForeground，非文字容器 until 2027-02-23
     backgroundColor: tokens.brand.cta,
@@ -2777,7 +2777,7 @@ const styles = StyleSheet.create({
   },
   editProfileIdentityText: {
     flex: 1,
-    minWidth: 0,
+    minWidth: rnSpacing.none,
     gap: rnSpacing['2xs'],
   },
   editProfileIdentityName: {
@@ -2833,7 +2833,7 @@ const styles = StyleSheet.create({
   },
   editProfileAccountBody: {
     flex: 1,
-    minWidth: 0,
+    minWidth: rnSpacing.none,
     gap: rnSpacing['2xs'],
   },
   editProfileAccountLabel: {
@@ -2911,8 +2911,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.lg,
   },
   unsubscribeIconWrap: {
-    width: 48,
-    height: 48,
+    width: rnSpacing['5xl'],
+    height: rnSpacing['5xl'],
     borderRadius: rnRadius.xl,
     backgroundColor: tokens.danger.light,
     alignItems: 'center',

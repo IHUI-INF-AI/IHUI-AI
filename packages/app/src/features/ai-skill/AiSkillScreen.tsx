@@ -173,11 +173,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 顶部导航行 */
     headerSidePlaceholder: {
-      width: 40, // w-10
+      width: rnSpacing['4xl'], // w-10
     },
     /* 导入入口(仅 wrapper 传 onImport 时渲染) */
     headerAction: {
-      minWidth: 40, // 与占位同宽,保持标题位不跳
+      minWidth: rnSpacing['4xl'], // 与占位同宽,保持标题位不跳
       alignItems: 'flex-end',
     },
     headerActionText: {

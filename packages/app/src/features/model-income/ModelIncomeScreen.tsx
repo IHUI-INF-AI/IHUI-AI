@@ -692,8 +692,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     payLeft: { flexDirection: 'row', alignItems: 'center' },
     payIcon: {
-      width: 36,
-      height: 36,
+      width: rnSpacing['2xs'] * 18,
+      height: rnSpacing['2xs'] * 18,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',

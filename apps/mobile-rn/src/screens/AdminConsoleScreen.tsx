@@ -954,7 +954,7 @@ const styles = StyleSheet.create({
   statCard: {
     borderRadius: rnRadiusFor.card,
     gap: rnSpacing['2xs'],
-    minWidth: 104,
+    minWidth: rnSpacing['2xs'] * 52,
     padding: rnSpacing.md,
   },
   card: {

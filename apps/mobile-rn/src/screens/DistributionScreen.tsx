@@ -515,8 +515,8 @@ const shellStyles = {
   } as const,
   // 共享屏 qrSheet 的二维码节点容器(保存相册 captureRef 的截图范围)
   qrNodeBox: {
-    width: 200,
-    height: 200,
+    width: rnSpacing['2xs'] * 100,
+    height: rnSpacing['2xs'] * 100,
     borderRadius: rnRadiusFor.panel,
     backgroundColor: rnCssLight.card,
     alignItems: 'center',

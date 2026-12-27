@@ -239,7 +239,7 @@ function RingtoneRow({
         onPress={onPreview}
 
         accessibilityLabel={previewLabel}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm}}
       >
         <Play size={ICON_SIZES.md} color={tk.text.medium} />
       </Button>

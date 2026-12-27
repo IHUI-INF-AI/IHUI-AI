@@ -318,7 +318,7 @@ function createStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
       gap: rnSpacing.sm,
     },
-    secondaryCard: { flexGrow: 1, flexBasis: '28%', minWidth: 0 },
+    secondaryCard: { flexGrow: 1, flexBasis: '28%', minWidth: rnSpacing.none},
     overviewGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',

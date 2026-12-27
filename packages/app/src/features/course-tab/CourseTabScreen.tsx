@@ -369,12 +369,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     } as ViewStyle,
     pathCard: {
-      width: 140,
+      width: rnSpacing['2xs'] * 70,
       alignItems: 'center',
     } as ViewStyle,
     pathCover: {
-      width: 140,
-      height: 90,
+      width: rnSpacing['2xs'] * 70,
+      height: rnSpacing['2xs'] * 45,
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
@@ -429,7 +429,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     popularCover: {
       width: '100%',
-      height: 100,
+      height: rnSpacing['2xs'] * 50,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
@@ -438,8 +438,8 @@ function createStyles(tk: AppThemeTokens) {
     vipBadge: {
       ...badgeBox,
       position: 'absolute',
-      top: 8,
-      right: 8,
+      top: rnSpacing.sm,
+      right: rnSpacing.sm,
       backgroundColor: tk.brand.DEFAULT,
     } as ViewStyle,
     vipBadgeText: {
@@ -487,8 +487,8 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     } as ViewStyle,
     courseImage: {
-      width: 110,
-      height: 110,
+      width: rnSpacing['2xs'] * 55,
+      height: rnSpacing['2xs'] * 55,
       borderRadius: rnRadius.xl,
       backgroundColor: tk.surface.muted,
     } as ImageStyle,

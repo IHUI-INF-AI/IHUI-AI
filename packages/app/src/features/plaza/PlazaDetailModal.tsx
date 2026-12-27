@@ -90,7 +90,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     cover: {
       width: '100%',
-      height: 160,
+      height: rnSpacing['2xs'] * 80,
       borderRadius: rnRadiusFor.card,
     } as ImageStyle,
     desc: {

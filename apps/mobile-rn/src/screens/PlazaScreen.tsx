@@ -592,7 +592,7 @@ const styles = StyleSheet.create({
   // ── 身份切换弹窗(对齐原项目 plaza identity-card) ──
   identityCard: {
     width: '100%',
-    maxWidth: 340,
+    maxWidth: rnSpacing['2xs'] * 170,
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.panel,
     padding: rnSpacing['2xl'],

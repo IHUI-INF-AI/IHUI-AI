@@ -100,7 +100,7 @@ export function SubscriptionsScreen({
             size="sm"
             style={styles.cancelBtn}
             onPress={() => onCancel(item)}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+            hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
           >
             <Text style={styles.cancelBtnText}>
               {t('memberSubscriptionPage.cancelSubscription')}
@@ -139,7 +139,7 @@ export function SubscriptionsScreen({
           size="sm"
           style={styles.cancelBtn}
           onPress={() => onCancel(item)}
-          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+          hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
         >
           <Text style={styles.cancelBtnText}>{t('memberSubscriptionPage.cancelSubscription')}</Text>
         </Button>
@@ -264,8 +264,8 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
     },
     thumb: {
-      width: 40,
-      height: 40,
+      width: rnSpacing['4xl'],
+      height: rnSpacing['4xl'],
       borderRadius: rnRadiusFor.panel,
       alignItems: 'center',
       justifyContent: 'center',
@@ -333,8 +333,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     liveCover: {
-      width: 56,
-      height: 56,
+      width: rnSpacing['2xs'] * 28,
+      height: rnSpacing['2xs'] * 28,
       marginRight: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,

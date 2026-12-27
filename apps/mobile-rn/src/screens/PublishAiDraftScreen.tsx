@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.label.lineHeight,
     marginTop: rnSpacing['xs-loose'],
   },
-  textarea: { minHeight: 96, textAlignVertical: 'top' },
+  textarea: { minHeight: rnSpacing['2xs'] * 48, textAlignVertical: 'top' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   chip: {
     borderRadius: rnRadiusFor.card,

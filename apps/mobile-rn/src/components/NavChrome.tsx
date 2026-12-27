@@ -4,7 +4,7 @@
 
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { rnSpacingFor } from '@ihui/design-tokens'
+import { rnSpacingFor, rnSpacing } from '@ihui/design-tokens'
 import { HEADER_HEIGHT_PX, HEADER_INSET_PX, HeaderSurface, BarHaloMask } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
    */
   overlay: {
     position: 'absolute',
-    top: 0,
+    top: rnSpacing.none,
     left: HEADER_INSET_PX,
     right: HEADER_INSET_PX,
     marginHorizontal: 0,

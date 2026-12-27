@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   status: { fontSize: rnType.caption.size },
-  multiline: { minHeight: 88, textAlignVertical: 'top' },
+  multiline: { minHeight: rnSpacing['2xs'] * 44, textAlignVertical: 'top' },
   meta: { fontSize: rnType.caption.size },
   actions: { flexDirection: 'row', gap: rnSpacing.xs, flexWrap: 'wrap' },
 })

@@ -364,8 +364,8 @@ const styles = StyleSheet.create({
   badgePool: { color: tokens.text.primary },
   actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
   action: {
-    width: 40,
-    height: 40,
+    width: rnSpacing['4xl'],
+    height: rnSpacing['4xl'],
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   },
   commentInput: {
     flex: 1,
-    minWidth: 0,
+    minWidth: rnSpacing.none,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,

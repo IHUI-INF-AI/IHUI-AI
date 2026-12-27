@@ -72,7 +72,7 @@ function makePanelStyles(tk: AppTokens) {
       alignItems: 'center',
     },
 fieldTall: {
-      minHeight: 96,
+      minHeight: rnSpacing['2xs'] * 48,
       textAlignVertical: 'top',
     },
     fieldLabel: {

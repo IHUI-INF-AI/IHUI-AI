@@ -513,8 +513,8 @@ function UserDot({ tk, t, agent }: { tk: AppThemeTokens; t: TFunction; agent: bo
   return (
     <View
       style={{
-        width: 26,
-        height: 26,
+        width: rnSpacing['2xs'] * 13,
+        height: rnSpacing['2xs'] * 13,
         borderRadius: rnRadiusFor.full,
         alignItems: 'center',
         justifyContent: 'center',

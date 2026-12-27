@@ -210,7 +210,7 @@ export function FeedbackScreen({
 
                       onPress={() => handleRemoveImage(index)}
                       style={styles.imageRemove}
-                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                      hitSlop={{ top: rnSpacing.md, bottom: rnSpacing.md, left: rnSpacing.md, right: rnSpacing.md}}
                       accessibilityLabel={t('common.remove')}
                     >
                       <CloseIcon size={ICON_SIZES.sm} color={tk.surface.light} />
@@ -279,7 +279,7 @@ function createStyles(tk: AppThemeTokens) {
     typeTextActive: { color: tk.brand.ctaForeground },
     textarea: {
       marginTop: rnSpacing.sm,
-      minHeight: 94,
+      minHeight: rnSpacing['2xs'] * 47,
       color: tk.text.primary,
       fontSize: rnType.body.size,
     },
@@ -298,19 +298,19 @@ function createStyles(tk: AppThemeTokens) {
     },
     imageItem: { position: 'relative' },
     imageThumb: {
-      width: 70, // 140rpx
-      height: 70,
+      width: rnSpacing['2xs'] * 35, // 140rpx
+      height: rnSpacing['2xs'] * 35,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
     imageRemove: {
       position: 'absolute',
-      top: -6,
-      right: -6,
+      top: -rnSpacing['xs-loose'],
+      right: -rnSpacing['xs-loose'],
     },
     imageAdd: {
-      width: 70,
-      height: 70,
+      width: rnSpacing['2xs'] * 35,
+      height: rnSpacing['2xs'] * 35,
       borderRadius: rnRadiusFor.card,
       borderWidth: STROKE_WIDTH.base,
       borderStyle: 'dashed',

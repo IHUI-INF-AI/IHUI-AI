@@ -5297,13 +5297,13 @@ const styles = StyleSheet.create({
   },
   imagePreviewClose: {
     position: 'absolute',
-    top: 52,
-    right: 20,
+    top: rnSpacing['2xs'] * 26,
+    right: rnSpacing.xl,
   },
   // D124 标注入口:与关闭钮同一行,左移一个按钮位(right 20 + tapBox + 8 间距)
   imagePreviewAnnotate: {
     position: 'absolute',
-    top: 52,
+    top: rnSpacing['2xs'] * 26,
     right: 20 + rnGeometry.tapBox + 8,
     width: rnGeometry.tapBox,
     height: rnGeometry.tapBox,
@@ -5320,7 +5320,7 @@ const styles = StyleSheet.create({
   },
   // ── Material 卡片区 ──
   materialCardsScroll: {
-    maxHeight: 72,
+    maxHeight: rnSpacing['2xs'] * 36,
   },
   materialCardsContent: {
     paddingHorizontal: rnSpacing.md,
@@ -5328,16 +5328,16 @@ const styles = StyleSheet.create({
   },
   materialCard: {
     ...cardSurface(tokens),
-    width: 120,
-    height: 56,
+    width: rnSpacing['2xs'] * 60,
+    height: rnSpacing['2xs'] * 28,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
     justifyContent: 'center',
   },
   materialCardClose: {
     position: 'absolute',
-    top: 2,
-    right: 2,
+    top: rnSpacing['2xs'],
+    right: rnSpacing['2xs'],
   },
   materialCardTitle: {
     fontSize: rnType.label.size,
@@ -5352,7 +5352,7 @@ const styles = StyleSheet.create({
   },
   // ── 图片附件列表 ──
   imgsListScroll: {
-    maxHeight: 60,
+    maxHeight: rnSpacing['2xs'] * 30,
   },
   imgsListContent: {
     paddingHorizontal: rnSpacing.md,
@@ -5360,15 +5360,15 @@ const styles = StyleSheet.create({
   },
   imgsListItem: {
     position: 'relative',
-    width: 48,
-    height: 48,
+    width: rnSpacing['5xl'],
+    height: rnSpacing['5xl'],
     borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.card,
   },
   imgsListClose: {
     position: 'absolute',
-    top: -4,
-    right: -4,
+    top: -rnSpacing.xs,
+    right: -rnSpacing.xs,
   },
   // ── 功能开关组(ToggleButtonGroup 容器) ──
   // ── 二维码弹窗 ──
@@ -5379,7 +5379,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   qrCodeContent: {
-    width: 320,
+    width: rnSpacing['2xs'] * 160,
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.panel,
     padding: rnSpacing.xl,
@@ -5387,12 +5387,12 @@ const styles = StyleSheet.create({
   },
   qrCodeClose: {
     position: 'absolute',
-    top: 10,
-    right: 10,
+    top: rnSpacing['sm-loose'],
+    right: rnSpacing['sm-loose'],
   },
   qrCodePlaceholder: {
-    width: 280,
-    height: 280,
+    width: rnSpacing['2xs'] * 140,
+    height: rnSpacing['2xs'] * 140,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
@@ -5441,7 +5441,7 @@ const styles = StyleSheet.create({
   detailDialogBody: {
     paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing.sm,
-    minHeight: 120,
+    minHeight: rnSpacing['2xs'] * 60,
   },
   detailDialogScroll: {
     alignSelf: 'stretch',
@@ -5468,7 +5468,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: rnSpacing.lg,
-    height: 56,
+    height: rnSpacing['2xs'] * 28,
     gap: rnSpacing['md-loose'],
   },
   panelItemPressed: {

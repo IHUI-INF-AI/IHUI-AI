@@ -525,7 +525,7 @@ const s = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.xs },
   goalText: {
     flex: 1,
-    minWidth: 0,
+    minWidth: rnSpacing.none,
     fontSize: rnType.body.size,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,

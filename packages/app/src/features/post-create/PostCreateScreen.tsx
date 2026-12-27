@@ -171,7 +171,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
-    textarea: { minHeight: 120, maxHeight: 240 },
+    textarea: { minHeight: rnSpacing['2xs'] * 60, maxHeight: rnSpacing['2xs'] * 120},
     submitBtn: {
       marginTop: rnSpacing.xl,
       alignSelf: 'stretch',

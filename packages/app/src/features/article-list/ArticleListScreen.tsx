@@ -555,11 +555,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       gap: rnSpacing.sm,
     },
-    cardTopBody: { flex: 1, minWidth: 0 },
+    cardTopBody: { flex: 1, minWidth: rnSpacing.none},
     /* 与 NewsCategoryScreen 的封面位同尺寸(96×68),资讯卡片在各列表屏观感一致 */
     cardCover: {
-      width: 96,
-      height: 68,
+      width: rnSpacing['2xs'] * 48,
+      height: rnSpacing['2xs'] * 34,
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
     },

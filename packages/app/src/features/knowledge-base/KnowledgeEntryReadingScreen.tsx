@@ -277,7 +277,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 顶部导航行 */
     headerSpacer: {
-      width: 32,
+      width: rnSpacing['3xl'],
     },
     /* 正文区 */
     scroll: {
@@ -285,7 +285,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cover: {
       width: '100%',
-      height: 180,
+      height: rnSpacing['2xs'] * 90,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     } as ImageStyle,

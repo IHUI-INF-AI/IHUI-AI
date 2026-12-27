@@ -373,8 +373,8 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   entryIcon: {
-    width: 24,
-    height: 24,
+    width: rnSpacing['2xl'],
+    height: rnSpacing['2xl'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',

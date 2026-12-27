@@ -167,10 +167,10 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
     },
     cardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.md },
-    cardBody: { flex: 1, minWidth: 0 },
+    cardBody: { flex: 1, minWidth: rnSpacing.none},
     iconBox: {
-      width: 36,
-      height: 36,
+      width: rnSpacing['2xs'] * 18,
+      height: rnSpacing['2xs'] * 18,
       borderRadius: rnRadiusFor.card,
       alignItems: 'center',
       justifyContent: 'center',

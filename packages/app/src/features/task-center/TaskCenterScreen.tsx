@@ -139,7 +139,7 @@ export function TaskCenterScreen({
                       style={styles.actionBtn}
                       onPress={() => onClaim(task)}
                       disabled={claimingId === task.id}
-                      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                      hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
                     >
                       <Text style={styles.actionBtnText}>
                         {claimingId === task.id ? t('common.loading') : t('taskCenter.claim')}
@@ -151,7 +151,7 @@ export function TaskCenterScreen({
                       size="lg"
                       style={styles.actionBtn}
                       onPress={() => onAction(task)}
-                      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                      hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
                     >
                       <Text style={styles.actionBtnText}>{t('taskCenter.goToDo')}</Text>
                     </Button>
@@ -190,7 +190,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     taskTitle: {
       flex: 1,
-      minWidth: 0,
+      minWidth: rnSpacing.none,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,

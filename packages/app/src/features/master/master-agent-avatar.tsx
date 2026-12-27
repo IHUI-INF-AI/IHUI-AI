@@ -9,7 +9,7 @@
  * 只把外观换成 RN 的尺寸与 master 色板；不在这里另写一套名字截取或哈希。
  */
 import { Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { agentAvatarToneIndex, agentInitials, type AgentAvatarStatus } from '@ihui/shared'
 import { Avatar } from '@ihui/ui-native'
 
@@ -80,8 +80,8 @@ export function MasterAgentAvatar({
           testID="master-agent-avatar-status-dot"
           style={{
             position: 'absolute',
-            right: -2,
-            bottom: -2,
+            right: -rnSpacing['2xs'],
+            bottom: -rnSpacing['2xs'],
             width: STATUS_DOT_PX,
             height: STATUS_DOT_PX,
             borderRadius: rnRadiusFor.tiny,

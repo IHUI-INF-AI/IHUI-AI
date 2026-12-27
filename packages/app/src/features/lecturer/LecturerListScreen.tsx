@@ -178,7 +178,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 顶部导航行 */
     headerSpacer: {
-      width: 32,
+      width: rnSpacing['3xl'],
     },
     /* 列表头(副标题 + 搜索框) */
     listBody: {

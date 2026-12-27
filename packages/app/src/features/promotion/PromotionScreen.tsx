@@ -119,7 +119,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
     },
     row: { flexDirection: 'row', alignItems: 'center' },
-    amountBox: { width: 80, alignItems: 'center' },
+    amountBox: { width: rnSpacing['2xs'] * 40, alignItems: 'center' },
     amountText: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,

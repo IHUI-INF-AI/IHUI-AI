@@ -286,7 +286,7 @@ export function CanvasNodePreview({
 const styles = StyleSheet.create({
   previewStage: {
     flex: 1,
-    minHeight: 72,
+    minHeight: rnSpacing['2xs'] * 36,
     borderRadius: rnRadiusFor.control,
     padding: rnSpacing.sm,
     justifyContent: 'center',
@@ -309,8 +309,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   chatAvatar: {
-    width: 20,
-    height: 20,
+    width: rnSpacing.xl,
+    height: rnSpacing.xl,
     borderRadius: rnRadiusFor.control,
   },
   chatLines: {
@@ -320,17 +320,17 @@ const styles = StyleSheet.create({
   },
   chatLineWide: {
     width: '80%',
-    height: 4,
+    height: rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
   },
   chatLineMid: {
     width: '56%',
-    height: 4,
+    height: rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
   },
   chatLineShort: {
     width: '44%',
-    height: 4,
+    height: rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
   },
   chatUserRow: {
@@ -353,12 +353,12 @@ const styles = StyleSheet.create({
   },
   chatInputBox: {
     flex: 1,
-    height: 8,
+    height: rnSpacing.sm,
     borderRadius: rnRadiusFor.tiny,
   },
   chatSend: {
-    width: 16,
-    height: 16,
+    width: rnSpacing.lg,
+    height: rnSpacing.lg,
     borderRadius: rnRadiusFor.tiny,
   },
   stepsWrap: {
@@ -374,17 +374,17 @@ const styles = StyleSheet.create({
   },
   stepsBar: {
     flex: 1,
-    height: 4,
+    height: rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
     overflow: 'hidden',
   },
   stepsBarFill: {
-    height: 4,
+    height: rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
   },
   stepsBarTail: {
-    width: 24,
-    height: 4,
+    width: rnSpacing['2xl'],
+    height: rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
   },
   row: {
@@ -393,18 +393,18 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
   },
   marker: {
-    width: 8,
-    height: 8,
+    width: rnSpacing.sm,
+    height: rnSpacing.sm,
     borderRadius: rnRadiusFor.tiny,
   },
   line: {
     flex: 1,
-    height: 4,
+    height: rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
   },
   lineShort: {
     width: '65%',
-    height: 4,
+    height: rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
   },
   grid: {
@@ -435,13 +435,13 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
   },
   tileDot: {
-    width: 8,
-    height: 8,
+    width: rnSpacing.sm,
+    height: rnSpacing.sm,
     borderRadius: rnRadiusFor.tiny,
   },
   tileLine: {
     flex: 1,
-    height: 4,
+    height: rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
   },
   bars: {
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
   },
   graph: {
     flex: 1,
-    minHeight: 44,
+    minHeight: rnSpacing['2xs'] * 22,
     width: '100%',
   },
   docs: {
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   docPill: {
-    height: 14,
+    height: rnSpacing['md-loose'],
     borderRadius: rnRadiusFor.control,
   },
   board: {
@@ -495,13 +495,13 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
   },
   boardDot: {
-    width: 6,
-    height: 6,
+    width: rnSpacing['xs-loose'],
+    height: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.tiny,
   },
   boardHead: {
     flex: 1,
-    height: 4,
+    height: rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
   },
   boardCards: {
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
   },
   boardCard: {
     flex: 1,
-    minHeight: 8,
+    minHeight: rnSpacing.sm,
     justifyContent: 'center',
     gap: rnSpacing['2xs'] + rnSpacing['2xs'] / 2, // spacing-role-exempt: 画布节点迷你预览线距 3dp，由 2xs 档令牌组合，非页面布局间距
     paddingHorizontal: rnSpacing['xs-loose'],
@@ -518,12 +518,12 @@ const styles = StyleSheet.create({
   },
   boardCardLine: {
     width: '75%',
-    height: 2,
+    height: rnSpacing['2xs'],
     borderRadius: rnRadiusFor.tiny,
   },
   boardCardLineShort: {
     width: '50%',
-    height: 2,
+    height: rnSpacing['2xs'],
     borderRadius: rnRadiusFor.tiny,
   },
   progressPanel: {
@@ -538,8 +538,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   progressBadge: {
-    width: 24,
-    height: 4,
+    width: rnSpacing['2xl'],
+    height: rnSpacing.xs,
     opacity: 0.3,
     borderRadius: rnRadiusFor.tiny,
   },
@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
   },
   progressSegment: {
     flex: 1,
-    height: 8,
+    height: rnSpacing.sm,
     borderRadius: rnRadiusFor.tiny,
   },
   timeline: {
@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
     left: rnSpacing.md,
     top: rnSpacing.md,
     bottom: rnSpacing.md,
-    width: 1,
+    width: rnSpacing['2xs'] / 2,
   },
   timelineRow: {
     flexDirection: 'row',
@@ -572,18 +572,18 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   timelineDot: {
-    width: 8,
-    height: 8,
+    width: rnSpacing.sm,
+    height: rnSpacing.sm,
     borderRadius: rnRadiusFor.full,
   },
   timelineLine: {
     flex: 1,
-    height: 4,
+    height: rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
   },
   timelineTag: {
-    width: 24,
-    height: 8,
+    width: rnSpacing['2xl'],
+    height: rnSpacing.sm,
     borderRadius: rnRadiusFor.tiny,
   },
   stack: {
@@ -607,8 +607,8 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   stackIcon: {
-    width: 14,
-    height: 14,
+    width: rnSpacing['md-loose'],
+    height: rnSpacing['md-loose'],
     borderRadius: rnRadiusFor.tiny,
   },
   stackLines: {
@@ -623,8 +623,8 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
   },
   docHead: {
-    width: 16,
-    height: 16,
+    width: rnSpacing.lg,
+    height: rnSpacing.lg,
     borderRadius: rnRadiusFor.control,
   },
 })

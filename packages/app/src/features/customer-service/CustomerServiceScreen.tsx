@@ -77,7 +77,7 @@ export function CustomerServiceScreen({
             accessibilityRole="button"
             style={styles.contactRow}
             onPress={onCall}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+            hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
           >
             <Text style={styles.label}>{t('customerService.phone')}</Text>
             <Text style={styles.value}>{info.phone || '—'}</Text>
@@ -86,7 +86,7 @@ export function CustomerServiceScreen({
             accessibilityRole="button"
             style={[styles.contactRow, styles.contactRowLast]}
             onPress={onEmail}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+            hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
           >
             <Text style={styles.label}>{t('customerService.email')}</Text>
             <Text style={styles.value}>{info.email || '—'}</Text>
@@ -115,7 +115,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    dot: { width: 8, height: 8, borderRadius: rnRadius.md },
+    dot: { width: rnSpacing.sm, height: rnSpacing.sm, borderRadius: rnRadius.md },
     dotOnline: { backgroundColor: tk.success.DEFAULT },
     dotOffline: { backgroundColor: tk.text.secondary },
     statusText: {

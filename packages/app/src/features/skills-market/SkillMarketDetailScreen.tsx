@@ -222,7 +222,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 顶部导航行 */
     headerSpacer: {
-      width: 32,
+      width: rnSpacing['3xl'],
     },
     scroll: {
       paddingBottom: rnSpacingFor.pageBottom,
@@ -233,8 +233,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     iconBox: {
-      width: 40,
-      height: 40,
+      width: rnSpacing['4xl'],
+      height: rnSpacing['4xl'],
       borderRadius: rnRadiusFor.popover,
       alignItems: 'center',
       justifyContent: 'center',

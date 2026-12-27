@@ -1500,8 +1500,8 @@ const styles = StyleSheet.create({
   // 页头纯图标:53dp,与 packages/app imageStyles.logoImage 同档;
   // 官方 PNG 自带黑底圆角,不再叠加 borderRadius 裁剪。
   logoImage: {
-    width: 53,
-    height: 53,
+    width: rnSpacing['2xs'] * 26.5,
+    height: rnSpacing['2xs'] * 26.5,
   },
   // ===== 访问令牌登录(2026-12-16) =====
   // 默认收起成一行小字,展开后是「粘贴框 + 提交钮 + 一句说明」;不占登录表单主视线。
@@ -1524,7 +1524,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   tokenLoginInput: {
-    minHeight: 72,
+    minHeight: rnSpacing['2xs'] * 36,
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.text.primary,
@@ -1548,7 +1548,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   carrierWebTopBar: {
-    height: 44,
+    height: rnSpacing['2xs'] * 22,
     backgroundColor: tokens.surface.card,
     borderTopLeftRadius: rnRadius['2xl'],
     borderTopRightRadius: rnRadius['2xl'],

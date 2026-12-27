@@ -145,10 +145,10 @@ const styles = StyleSheet.create({
   // (与 SearchOverlay.tsx 同一口径)
   absoluteFill: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    top: rnSpacing.none,
+    left: rnSpacing.none,
+    right: rnSpacing.none,
+    bottom: rnSpacing.none,
   },
   canvasImage: {
     flex: 1,
@@ -173,8 +173,8 @@ const styles = StyleSheet.create({
   // 与"是否在可视区内"无关,故该方式可靠)
   stageOffscreen: {
     position: 'absolute',
-    top: -9999,
-    left: 0,
+    top: rnSpacing['2xs'] * -4999.5,
+    left: rnSpacing.none,
     overflow: 'hidden',
     backgroundColor: tokens.surface.card,
   },
@@ -294,7 +294,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
   const [mode, setMode] = useState<ToolMode>('pen')
   const [pendingText, setPendingText] = useState<AnnotationPoint | null>(null)
   const [textValue, setTextValue] = useState('')
-  const [canvas, setCanvas] = useState({ width: 0, height: 0 })
+  const [canvas, setCanvas] = useState({ width: rnSpacing.none, height: rnSpacing.none})
 
   /** 当前画笔粗细(档位 → px;元组按下标取值在 noUncheckedIndexedAccess 下带 undefined,首档兜底) */
   const penWidth = PEN_WIDTHS[widthIndex] ?? PEN_WIDTHS[0]

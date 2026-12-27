@@ -616,7 +616,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     textInput: {
-      minHeight: 96,
+      minHeight: rnSpacing['2xs'] * 48,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,

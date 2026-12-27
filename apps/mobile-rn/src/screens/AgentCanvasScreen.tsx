@@ -234,7 +234,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
     setConnectFromIdState(id)
   }, [])
 
-  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 })
+  const [canvasSize, setCanvasSize] = useState({ width: rnSpacing.none, height: rnSpacing.none})
   const canvasSizeRef = useRef(canvasSize)
   canvasSizeRef.current = canvasSize
   const canvasRef = useRef<View>(null)
@@ -1161,7 +1161,7 @@ function makeStyles(tk: AppTokens) {
     zoomText: {
       ...rnType.caption,
       color: tk.text.secondary,
-      minWidth: 36,
+      minWidth: rnSpacing['2xs'] * 18,
       textAlign: 'center',
     },
     statusRow: {
@@ -1225,7 +1225,7 @@ function makeStyles(tk: AppTokens) {
     },
     canvasHost: {
       flex: 1,
-      minHeight: 320,
+      minHeight: rnSpacing['2xs'] * 160,
       position: 'relative',
     },
     canvasSurface: {
@@ -1275,11 +1275,11 @@ function makeStyles(tk: AppTokens) {
       color: tk.text.secondary,
     },
     dagFieldTall: {
-      minHeight: 140,
+      minHeight: rnSpacing['2xs'] * 70,
       textAlignVertical: 'top',
     },
     dagInputTall: {
-      minHeight: 80,
+      minHeight: rnSpacing['2xs'] * 40,
       textAlignVertical: 'top',
     },
     dagMono: {

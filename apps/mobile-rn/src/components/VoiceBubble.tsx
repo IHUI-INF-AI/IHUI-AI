@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing['sm-loose'],
-    minWidth: 148,
+    minWidth: rnSpacing['2xs'] * 74,
   },
   playBtn: {
     width: rnControlHeight.compact,
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
-    height: 16,
+    height: rnSpacing.lg,
   },
   bar: {
     width: VOICE_BUBBLE_BAR_W,

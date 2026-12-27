@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     // 行高方案:定高 40 改 minHeight 40 —— 无副标题时行内容(图标 20dp)撑不满,
     // 行仍精确为 40dp,既有视觉零变化;有副标题时行自适应增高,扰动最小。
-    minHeight: 40,
+    minHeight: rnSpacing['4xl'],
     ...cardSurface(tokens),
     borderWidth: STROKE_WIDTH.emphasis,
     borderColor: tokens.line.containerStrong,
@@ -292,15 +292,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   logoWrap: {
-    width: 20,
-    height: 20,
+    width: rnSpacing.xl,
+    height: rnSpacing.xl,
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: rnSpacing.xs,
   },
   text: {
     flex: 1,
-    minWidth: 0,
+    minWidth: rnSpacing.none,
     fontSize: rnType.body.size,
     marginLeft: rnSpacing['sm-loose'],
     color: tokens.text.primary,
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   // 有副标题时承载 name+subtitle 的纵向列,接管原 text 的 flex:1 水平分配
   nameCol: {
     flex: 1,
-    minWidth: 0,
+    minWidth: rnSpacing.none,
   },
   // nameCol 内的 name(不带 flex,避免纵向主轴上 flexGrow 干扰两行布局)
   textName: {

@@ -443,7 +443,7 @@ function createStyles(tk: AppThemeTokens) {
     headerBar: {
       flexDirection: 'row',
       alignItems: 'center',
-      height: 44,
+      height: rnSpacing['2xs'] * 22,
       paddingHorizontal: rnSpacing['sm-loose'],
       backgroundColor: tk.surface.card,
     },
@@ -465,7 +465,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     },
     headerSidePlaceholder: {
-      width: 32,
+      width: rnSpacing['3xl'],
     },
     // 聊天态
     chatList: {
@@ -490,7 +490,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'flex-start',
     },
     bubble: {
-      maxWidth: 240, // 历史 .message-bubble max-width 480rpx
+      maxWidth: rnSpacing['2xs'] * 120, // 历史 .message-bubble max-width 480rpx
       paddingVertical: rnSpacing['sm-loose'], // rpx(20)
       paddingHorizontal: rnSpacing.md, // rpx(24)
       borderRadius: rnRadiusFor.bubble,
@@ -528,10 +528,10 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs, // rpx(8)
     },
     messageImage: {
-      width: 160, // rpx(320)
-      height: 160, // rpx(320)
-      minWidth: 100, // rpx(200)
-      minHeight: 100, // rpx(200)
+      width: rnSpacing['2xs'] * 80, // rpx(320)
+      height: rnSpacing['2xs'] * 80, // rpx(320)
+      minWidth: rnSpacing['2xs'] * 50, // rpx(200)
+      minHeight: rnSpacing['2xs'] * 50, // rpx(200)
       borderRadius: rnRadiusFor.popover, // 历史 8rpx
       backgroundColor: tk.gray[100],
     },
@@ -567,8 +567,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     previewClose: {
       position: 'absolute',
-      top: 50, // rpx(100)
-      right: 20, // rpx(40)
+      top: rnSpacing['2xs'] * 25, // rpx(100)
+      right: rnSpacing.xl, // rpx(40)
       zIndex: 10,
     },
     // 列表态
@@ -604,7 +604,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.strong.size, // rpx(30)
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
-      maxWidth: 150, // rpx(300)
+      maxWidth: rnSpacing['2xs'] * 75, // rpx(300)
     },
     // 未读角标外观走唯一组件 `UnreadCountBadge`，这里只负责与房间名之间的间距。
     unreadBadge: {

@@ -173,14 +173,14 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     background: {
       position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
+      top: rnSpacing.none,
+      left: rnSpacing.none,
+      right: rnSpacing.none,
+      bottom: rnSpacing.none,
       width: '100%',
       height: '100%',
     },
-    heroWrap: { position: 'absolute', top: 10, left: 15, right: 15 },
+    heroWrap: { position: 'absolute', top: rnSpacing['sm-loose'], left: rnSpacing['2xs'] * 7.5, right: rnSpacing['2xs'] * 7.5},
     heroTitle: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
@@ -191,9 +191,9 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       position: 'absolute',
-      left: 15,
-      right: 15,
-      bottom: 30,
+      left: rnSpacing['2xs'] * 7.5,
+      right: rnSpacing['2xs'] * 7.5,
+      bottom: rnSpacing['2xs'] * 15,
       padding: rnSpacingFor.cardPad,
     },
     segmentBlock: { marginTop: rnSpacing.md },
@@ -225,8 +225,8 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     qrcode: {
-      width: 176,
-      height: 176,
+      width: rnSpacing['2xs'] * 88,
+      height: rnSpacing['2xs'] * 88,
       backgroundColor: QR_SURFACE_COLOR,
     },
     auxText: {

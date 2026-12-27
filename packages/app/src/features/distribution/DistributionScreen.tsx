@@ -547,8 +547,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       paddingHorizontal: rnSpacing.md,
     },
-    functionBlockIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-    functionBlockIconImg: { width: 28, height: 28 },
+    functionBlockIcon: { width: rnSpacing['2xs'] * 18, height: rnSpacing['2xs'] * 18, alignItems: 'center', justifyContent: 'center' },
+    functionBlockIconImg: { width: rnSpacing['2xs'] * 14, height: rnSpacing['2xs'] * 14},
     functionBlockText: { flex: 1, gap: rnSpacing['2xs'] },
     functionBlockLabel: {
       fontSize: rnType.body.size,
@@ -563,10 +563,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 弹层容器交给共享 Dialog;本层只留内容间距与卡片内网格
     qrBody: { gap: rnSpacing.sm },
-    qrCodeBox: { alignItems: 'center', justifyContent: 'center', minHeight: 180 },
+    qrCodeBox: { alignItems: 'center', justifyContent: 'center', minHeight: rnSpacing['2xs'] * 90},
     qrImage: {
-      width: 180,
-      height: 180,
+      width: rnSpacing['2xs'] * 90,
+      height: rnSpacing['2xs'] * 90,
       padding: rnSpacing.xs,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: QR_SURFACE_COLOR,
@@ -739,7 +739,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
     },
     earningsRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
-    earningsItem: { alignItems: 'center', flex: 1, minWidth: 88 },
+    earningsItem: { alignItems: 'center', flex: 1, minWidth: rnSpacing['2xs'] * 44},
     earningsValue: {
       fontSize: rnType.heading.size,
       lineHeight: rnType.heading.lineHeight,

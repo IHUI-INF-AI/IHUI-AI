@@ -191,7 +191,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.sm,
     },
-    searchField: { flex: 1, minWidth: 0, justifyContent: 'center' },
+    searchField: { flex: 1, minWidth: rnSpacing.none, justifyContent: 'center' },
     // 尾随入口(语音/图片)随 SearchInput 的 trailingSlot 走行内排布,不再绝对定位叠在输入框上
     searchTrailing: {
       flexDirection: 'row',
@@ -207,13 +207,13 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
       justifyContent: 'flex-end',
     },
-    bannerImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+    bannerImg: { position: 'absolute', top: rnSpacing.none, left: rnSpacing.none, right: rnSpacing.none, bottom: rnSpacing.none},
     bannerMask: {
       position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
+      top: rnSpacing.none,
+      left: rnSpacing.none,
+      right: rnSpacing.none,
+      bottom: rnSpacing.none,
       width: '100%',
       height: '100%',
     },
@@ -227,23 +227,23 @@ function createStyles(tk: AppThemeTokens) {
     },
     bannerRingLarge: {
       position: 'absolute',
-      width: 88,
-      height: 88,
+      width: rnSpacing['2xs'] * 44,
+      height: rnSpacing['2xs'] * 44,
       borderRadius: RADIUS_FULL,
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.line.inverse,
-      right: -22,
-      top: -26,
+      right: rnSpacing['2xs'] * -11,
+      top: rnSpacing['2xs'] * -13,
     },
     bannerRingSmall: {
       position: 'absolute',
-      width: 46,
-      height: 46,
+      width: rnSpacing['2xs'] * 23,
+      height: rnSpacing['2xs'] * 23,
       borderRadius: RADIUS_FULL,
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.line.inverse,
-      right: 30,
-      top: 26,
+      right: rnSpacing['2xs'] * 15,
+      top: rnSpacing['2xs'] * 13,
     },
     bannerText: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
     bannerTitle: {
@@ -262,7 +262,7 @@ function createStyles(tk: AppThemeTokens) {
     // 头像框禁止圆形(李总定档,门 344 R37):32px 取 panel(12) < 短边一半。
     recentRow: { gap: rnSpacing.sm },
     recentCard: {
-      width: 224,
+      width: rnSpacing['2xs'] * 112,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
@@ -292,13 +292,13 @@ backgroundColor: tk.surface.card,},
     card: {
       flexGrow: 0,
       flexShrink: 1,
-      minWidth: 0,
-      minHeight: 264,
+      minWidth: rnSpacing.none,
+      minHeight: rnSpacing['2xs'] * 132,
       borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
     
 backgroundColor: tk.surface.card,},
-    cardCover: { height: 128, width: '100%' },
+    cardCover: { height: rnSpacing['2xs'] * 64, width: '100%' },
     cardCoverImg: { width: '100%', height: '100%' },
     cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
     cardBody: { flexGrow: 1, padding: rnSpacing.md, gap: rnSpacing['xs-loose'] },
@@ -307,8 +307,8 @@ backgroundColor: tk.surface.card,},
       backgroundColor: tk.brand.cta,
       color: tk.brand.ctaForeground,
       position: 'absolute',
-      top: 8,
-      left: 8,
+      top: rnSpacing.sm,
+      left: rnSpacing.sm,
     },
     priceBadge: {
       ...badgeBox,
@@ -316,15 +316,15 @@ backgroundColor: tk.surface.card,},
       marginTop: 'auto',
     },
     cardName: {
-      minWidth: 0,
-      minHeight: 44,
+      minWidth: rnSpacing.none,
+      minHeight: rnSpacing['2xs'] * 22,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     cardDesc: {
-      minHeight: 36,
-      minWidth: 0,
+      minHeight: rnSpacing['2xs'] * 18,
+      minWidth: rnSpacing.none,
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
     },
@@ -721,7 +721,7 @@ export function CommunityHomeScreen({
                       {a.description}
                     </Text>
                   ) : (
-                    <View style={{ minHeight: 36 }} />
+                    <View style={{ minHeight: rnSpacing['2xs'] * 18}} />
                   )}
                   <View
                     style={[

@@ -57,9 +57,9 @@ const styles = StyleSheet.create({
   container: { position: 'relative', justifyContent: 'center' },
   eye: {
     position: 'absolute',
-    right: 12,
-    top: 0,
-    bottom: 0,
+    right: rnSpacing.md,
+    top: rnSpacing.none,
+    bottom: rnSpacing.none,
     justifyContent: 'center',
     paddingHorizontal: rnSpacing.xs,
   },

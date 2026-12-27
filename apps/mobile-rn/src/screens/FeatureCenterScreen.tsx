@@ -185,8 +185,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   iconBox: {
-    width: 40,
-    height: 40,
+    width: rnSpacing['4xl'],
+    height: rnSpacing['4xl'],
     borderRadius: rnRadiusFor.card,
     alignItems: 'center',
     justifyContent: 'center',

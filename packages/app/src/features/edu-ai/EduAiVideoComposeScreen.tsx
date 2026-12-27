@@ -28,7 +28,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 
 import { Button, Loading, Tappable, openExternal } from '@ihui/ui-native'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 /** 步骤名/状态与 packages/api-client/src/endpoints/edu-ai.ts VideoComposeStep* 逐字段同形(结构兼容,薄壳直传)。 */
 export type EduAiVideoStepName = EduVideoComposeStep
 type EduAiVideoStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -487,8 +487,8 @@ export function EduAiVideoComposeScreen({
                     style={[
                       styles.stepNode,
                       {
-                        width: 28,
-                        height: 28,
+                        width: rnSpacing['2xs'] * 14,
+                        height: rnSpacing['2xs'] * 14,
                         borderColor: tk.line[STATUS_STROKE[task.status]],
                         backgroundColor: tone.bg,
                       },

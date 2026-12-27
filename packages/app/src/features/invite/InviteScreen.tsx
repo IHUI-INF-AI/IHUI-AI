@@ -81,7 +81,7 @@ export function InviteScreen({
                     onPress={onShare}
                     style={styles.shareBtn}
                     textStyle={styles.shareBtnText}
-                    hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                    hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
                   />
                 </View>
                 <Text style={styles.sectionTitle}>{t('invite.sectionTitle')}</Text>
@@ -156,7 +156,7 @@ function createStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
       marginTop: rnSpacing.md,
     },
-    statItem: { flex: 1, alignItems: 'center', minWidth: 96 },
+    statItem: { flex: 1, alignItems: 'center', minWidth: rnSpacing['2xs'] * 48},
     statValue: {
       fontSize: rnType.heading.size,
       lineHeight: rnType.heading.lineHeight,

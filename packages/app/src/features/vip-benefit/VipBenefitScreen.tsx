@@ -292,19 +292,19 @@ function createStyles(tk: AppThemeTokens) {
     },
     overlay: {
       position: 'absolute',
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
+      top: rnSpacing.none,
+      right: rnSpacing.none,
+      bottom: rnSpacing.none,
+      left: rnSpacing.none,
       justifyContent: 'flex-end',
       zIndex: 1000,
     },
     mask: {
       position: 'absolute',
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
+      top: rnSpacing.none,
+      right: rnSpacing.none,
+      bottom: rnSpacing.none,
+      left: rnSpacing.none,
       backgroundColor: rnCssLight.black50,
     },
     popupCard: {
@@ -350,7 +350,7 @@ function createStyles(tk: AppThemeTokens) {
     // VIP 弹层主钮:金底走共享 Button vip 变体,这里只留上距与定高
     popupAction: {
       marginTop: rnSpacing.md,
-      height: 48,
+      height: rnSpacing['5xl'],
     },
     popupActionText: {
       fontSize: rnType.title.size,
@@ -370,7 +370,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.xs,
       color: tk.text.primary,
     },
-    cardIconImage: { width: 48, height: 48, alignSelf: 'center', marginBottom: rnSpacing.xs },
+    cardIconImage: { width: rnSpacing['5xl'], height: rnSpacing['5xl'], alignSelf: 'center', marginBottom: rnSpacing.xs },
     cardTitle: {
       flex: 1,
       fontSize: rnType.title.size,

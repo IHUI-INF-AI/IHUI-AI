@@ -524,8 +524,8 @@ function makeStyles() {
       backgroundColor: rnCssLight.surfaceLight,
     },
     qr: {
-      width: 200,
-      height: 200,
+      width: rnSpacing['2xs'] * 100,
+      height: rnSpacing['2xs'] * 100,
       borderRadius: rnRadius.md,
       backgroundColor: rnCssLight.surfaceLight,
     },

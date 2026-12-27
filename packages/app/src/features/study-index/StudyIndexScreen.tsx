@@ -470,8 +470,8 @@ function createStyles(tk: AppThemeTokens) {
     // button-exempt: 悬浮发布主按钮保留 56 品牌圆钮几何
     fab: {
       position: 'absolute',
-      right: 24,
-      bottom: 32,
+      right: rnSpacing['2xl'],
+      bottom: rnSpacing['3xl'],
       width: rnGeometry.fabBox,
       height: rnGeometry.fabBox,
       /**
@@ -530,8 +530,8 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacingFor.cardGap,
     } as ViewStyle,
     previewModelIcon: {
-      width: 36,
-      height: 36,
+      width: rnSpacing['2xs'] * 18,
+      height: rnSpacing['2xs'] * 18,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
@@ -624,9 +624,9 @@ function createStyles(tk: AppThemeTokens) {
     // 标题+日期覆盖层
     gridCoverInfo: {
       position: 'absolute',
-      bottom: 4,
-      left: 6,
-      right: 6,
+      bottom: rnSpacing.xs,
+      left: rnSpacing['xs-loose'],
+      right: rnSpacing['xs-loose'],
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -681,7 +681,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     tipScrollContainer: {
       flex: 1,
-      height: 20,
+      height: rnSpacing.xl,
       overflow: 'hidden',
     } as ViewStyle,
     tipTextWrapper: {
@@ -696,7 +696,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingRight: rnSpacing['sm-loose'],
     } as TextStyle,
     tipMyModel: {
-      width: 72,
+      width: rnSpacing['2xs'] * 36,
       marginLeft: rnSpacing.sm,
     } as ViewStyle,
     tipMyModelText: {

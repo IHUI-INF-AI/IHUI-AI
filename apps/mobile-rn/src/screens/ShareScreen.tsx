@@ -313,7 +313,7 @@ function createStyles(tk: RnThemeTokens) {
       marginTop: rnSpacing.xs,
     } as TextStyle,
     pickerBox: {
-      height: 100,
+      height: rnSpacing['2xs'] * 50,
       borderRadius: rnRadiusFor.card,
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.line.container,
@@ -342,16 +342,16 @@ function createStyles(tk: RnThemeTokens) {
     } as ViewStyle,
     preview: {
       width: '100%',
-      height: 160,
+      height: rnSpacing['2xs'] * 80,
       borderRadius: rnRadiusFor.card,
     } as ImageStyle,
     // 守门 131 改型:定位/尺寸(外层槽位,决定命中区与绝对位)与可视盒拆开;
     // 底色/圆角/居中数值原样移入 clearBtnFace,由满尺寸内层承载 pressed 淡出。
     clearBtn: {
       position: 'absolute',
-      top: 4,
-      right: 4,
-      width: 24,
+      top: rnSpacing.xs,
+      right: rnSpacing.xs,
+      width: rnSpacing['2xl'],
       height: rnControlHeight.mini,
     } as ViewStyle,
     bottomBar: {
