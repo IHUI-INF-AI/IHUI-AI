@@ -147,8 +147,8 @@ const FONT_EXTS: ReadonlySet<string> = new Set(['ttf', 'otf', 'woff', 'woff2'])
 const ARCHIVE_EXTS: ReadonlySet<string> = new Set(['zip', 'tar', 'tgz', 'gz'])
 /** EPUB 电子书档:JSZip + OPF spine 章节阅读。 */
 const EPUB_EXTS: ReadonlySet<string> = new Set(['epub'])
-/** 邮件档:EML (RFC 822) 头/正文/附件解析预览。 */
-const EMAIL_EXTS: ReadonlySet<string> = new Set(['eml'])
+/** 邮件档:EML (RFC 822) 与 Outlook MSG 头/正文/附件解析预览(同一邮件预览组件)。 */
+const EMAIL_EXTS: ReadonlySet<string> = new Set(['eml', 'msg'])
 /** 文本档(含代码与网页源码;html 只按源码读,不当 HTML 执行)。 */
 const TEXT_EXTS: ReadonlySet<string> = new Set([
   'txt',

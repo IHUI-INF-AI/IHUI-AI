@@ -55,6 +55,7 @@ const BLOB_MIME_BY_EXT: Readonly<Record<string, string>> = {
   woff2: 'font/woff2',
   epub: 'application/epub+zip',
   eml: 'message/rfc822',
+  msg: 'application/vnd.ms-outlook',
 }
 
 export function blobForBytes(bytes: Uint8Array, ext = ''): Blob {

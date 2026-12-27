@@ -9,6 +9,7 @@ import { Mail, Paperclip } from 'lucide-react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Loading, Button } from '@ihui/ui-react'
 import { parseEml, type ParsedEmail } from '@/lib/eml-parser'
+import { parseMsg } from '@/lib/msg-parser'
 import { blobForBytes, fetchPreviewBytes, formatPreviewBytes } from '@/lib/preview-source'
 import { cn } from '@/lib/utils'
 
@@ -52,7 +53,7 @@ function sanitizeHtmlBody(html: string): string {
   return container.innerHTML
 }
 
-/** 邮件档(.eml)只读预览:主题/发件人/收件人/时间、HTML 与纯文本切换、附件下载与本地图片。 */
+/** 邮件档(.eml / Outlook .msg)只读预览:主题/发件人/收件人/时间、HTML 与纯文本切换、附件下载与本地图片。 */
 export function EmailPreview({ src, name, className }: EmailPreviewProps) {
   const [email, setEmail] = React.useState<ParsedEmail | null>(null)
   const [error, setError] = React.useState<string | null>(null)
@@ -69,7 +70,7 @@ export function EmailPreview({ src, name, className }: EmailPreviewProps) {
       try {
         const bytes = await fetchPreviewBytes(src, controller.signal)
         if (disposed || controller.signal.aborted) return
-        const parsed = parseEml(bytes)
+        const parsed = /\.msg$/i.test(name) ? parseMsg(bytes) : parseEml(bytes)
         setEmail(parsed)
         setMode(parsed.html ? 'html' : 'text')
       } catch (err) {
@@ -83,7 +84,7 @@ export function EmailPreview({ src, name, className }: EmailPreviewProps) {
       disposed = true
       controller.abort()
     }
-  }, [src])
+  }, [src, name])
 
   const safeHtml = React.useMemo(
     () => (email?.html && mode === 'html' ? sanitizeHtmlBody(email.html) : ''),
@@ -131,7 +132,7 @@ export function EmailPreview({ src, name, className }: EmailPreviewProps) {
         <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
         <p className="text-body font-medium">邮件打开失败</p>
         <p className="max-w-md text-label text-muted-foreground">
-          {error ?? '该文件可能不是有效的 EML 邮件'}
+          {error ?? '该文件可能不是有效的邮件（支持 EML / Outlook MSG）'}
         </p>
         <a
           className="text-label text-primary underline underline-offset-4"

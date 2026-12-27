@@ -271,6 +271,12 @@ const nextConfig: NextConfig = {
       // 拖进 web 产物导致构建失败。官方 web 产物 elements.web.js 自带 Svg + 全部形状(纯 DOM,只依赖 web/WebShape),
       // 与 webpack 腿保持同一目标。二维码共享屏的 SVG 渲染走平台注入,不从这里取 SvgXml。
       'react-native-svg': 'react-native-svg/lib/module/elements.web.js',
+      // 2026-12-27 MSG 邮件预览:msgreader 的 ANSI 解码依赖 iconv-lite(Node Buffer),
+      // 浏览器端改为原生 TextDecoder 替身;服务端构建/Node 单测仍走真实 iconv-lite。
+      'iconv-lite': {
+        browser: './src/lib/msgreader-iconv-shim.ts',
+        default: 'iconv-lite',
+      },
       // 2026-12-08 修正:Turbopack 的 resolveAlias 键是「模块请求名」,既不支持 webpack 的 `$` 后缀,
       // 也不匹配解析后的文件路径 —— 此前补的两条 `$` / 文件级键实际拦不住 require() 形态(它不过 alias),
       // 已删。真正的出口是让 web 静态闭包里不出现该包:AiWorldBrandImage 已拆成 .native.tsx(原生用 SvgUri)
@@ -278,9 +284,13 @@ const nextConfig: NextConfig = {
     },
     resolveExtensions: ['.js', '.jsx', '.ts', '.tsx', '.json', '.mjs'],
   },
-  webpack: (config) => {
+  webpack: (config, { isServer }) => {
     config.resolve.alias = config.resolve.alias || {}
     // webpack 构建腿与 turbopack 同一套试点别名(keep in sync)。
+    if (!isServer) {
+      // MSG 邮件解析:客户端把 iconv-lite 换成 TextDecoder 替身,避免 Node Buffer 依赖(turbopack 腿同源)。
+      config.resolve.alias['iconv-lite$'] = join(__dirname, 'src/lib/msgreader-iconv-shim.ts')
+    }
     config.resolve.alias['react-native$'] = 'react-native-web'
     config.resolve.alias['lucide-react-native$'] = webLucideReactDir
     // react-native-svg 的默认入口是 RN 原生实现(含 Flow 类型语法 + fabric/TurboModuleRegistry),
