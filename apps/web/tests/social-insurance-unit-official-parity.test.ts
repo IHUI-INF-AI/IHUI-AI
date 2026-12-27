@@ -90,8 +90,9 @@ describe('单位官方代办补齐：打开网厅 / 登录轮询 / 登录后自�
     expect(PERSONAL_PANEL).toContain('请选择停保原因')
     // 失业保险金申领走统一确认弹窗，不直接提交
     expect(UNIT_PANEL).toContain('失业保险金申领')
-    expect(UNIT_PANEL).toContain('unemployment_benefit')
-    expect(UNIT_PANEL).toContain('请确认失业保险金申领')
+    expect(UNIT_PANEL).toContain('unemployment_subsidy')
+    expect(UNIT_PANEL).toContain('失业待遇事项')
+    expect(UNIT_PANEL).toContain('请确认${selectedBenefit.title}')
   })
 
   it('用户自选材料不再被自动生成的材料挡住：两个面板共用 pendingOfficialMaterials 判断', () => {

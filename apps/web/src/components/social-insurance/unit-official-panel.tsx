@@ -99,6 +99,20 @@ const STOP_ITEMS: {
   },
 ]
 
+const UNEMPLOYMENT_ITEMS: { jobType: string; title: string; hint: string }[] = [
+  { jobType: 'unemployment_benefit', title: '失业保险金申领', hint: '符合条件的参保失业人员按月领取失业保险金，申领时同步办理失业登记。' },
+  { jobType: 'unemployment_subsidy', title: '失业补助金申领', hint: '按国家和吉林省现行政策，符合条件人员申领失业补助金。' },
+  { jobType: 'unemployment_funeral_benefit', title: '失业人员丧葬补助金和抚恤金申领', hint: '领取失业保险金期间死亡的失业人员，其遗属申领丧葬补助金和抚恤金。' },
+  { jobType: 'unemployment_lump_sum', title: '失业待遇一次性支付', hint: '符合一次性领取失业待遇条件的人员申领一次性支付。' },
+  { jobType: 'unemployment_transfer_in', title: '失业保险转入申请', hint: '将外地失业保险关系转入吉林省的申请。' },
+  { jobType: 'unemployment_account_maintain', title: '失业保险待遇发放账户维护', hint: '维护失业保险待遇发放的银行账户或社保卡金融账户信息。' },
+  { jobType: 'unemployment_pension_contribution', title: '大龄领金人员基本养老保险费核定', hint: '大龄领取失业保险金人员基本养老保险费核定。' },
+  { jobType: 'unemployment_terminate', title: '失业待遇终止', hint: '出现重新就业等法定情形时办理失业待遇终止。' },
+  { jobType: 'unemployment_overpay_register', title: '失业待遇多领追回登记', hint: '失业待遇多领退回登记。' },
+  { jobType: 'unemployment_overpay_repay', title: '失业待遇多领追回办理', hint: '失业待遇多领退回办理。' },
+  { jobType: 'vocational_skill_subsidy', title: '职业技能补贴申请', hint: '符合条件的参保人员申领职业技能提升补贴。' },
+]
+
 export const STATUS_COPY: Record<string, { label: string; tone: string }> = {
   pending: { label: 'statusPending', tone: 'text-muted-foreground' },
   running: { label: 'statusRunning', tone: 'text-brand' },
@@ -247,6 +261,7 @@ export function UnitOfficialPanel({
   const [pendingStop, setPendingStop] = React.useState<PendingStopConfirm | null>(null)
   const [pendingRunJob, setPendingRunJob] = React.useState<JobRow | null>(null)
   const [benefitConfirmOpen, setBenefitConfirmOpen] = React.useState(false)
+  const [benefitJobType, setBenefitJobType] = React.useState('unemployment_benefit')
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -418,6 +433,8 @@ export function UnitOfficialPanel({
   }
 
   const maxMaterials = meta.length > 0 ? Math.max(...meta.map((item) => item.maxMaterials)) : 3
+  const selectedBenefit =
+    UNEMPLOYMENT_ITEMS.find((entry) => entry.jobType === benefitJobType) ?? UNEMPLOYMENT_ITEMS[0]!
 
   // 停保原因选项以 /stop-options 返回的官方口径为唯一来源；接口没给出时用中文兜底
   const reasonOptions = React.useMemo(() => {
@@ -537,19 +554,19 @@ export function UnitOfficialPanel({
     }
   }
 
-  const createAndRunUnemploymentBenefit = async () => {
+  const createAndRunBenefit = async (jobType: string, label: string) => {
     if (busyKey || !period) return
-    setBusyKey('unemployment_benefit')
+    setBusyKey(jobType)
     try {
       const created = await api<{ job: JobRow }>(`${OFFICIAL}/jobs`, {
         method: 'POST',
         body: JSON.stringify({
           periodMonth: period,
-          jobType: 'unemployment_benefit',
+          jobType,
           confirmed: true,
         }),
       })
-      await ensureCalibrated('unemployment_benefit', '失业保险金申领', created.job.id)
+      await ensureCalibrated(jobType, label, created.job.id)
       const result = await api<{
         status: string
         officialRef: string | null
@@ -560,12 +577,12 @@ export function UnitOfficialPanel({
         body: JSON.stringify({ confirmed: true }),
       })
       toast.success(
-        `失业保险金申领：${result.officialRef ? `官方编号 ${result.officialRef}` : '已提交，可在用户中心查看审核进度'}`,
+        `${label}：${result.officialRef ? `官方编号 ${result.officialRef}` : '已提交，可在用户中心查看审核进度'}`,
       )
       await load()
       await onChanged?.()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '失业保险金申领未完成'))
+      toast.error(toFriendlyOr(err, `${label}未完成`))
       await load()
       await onChanged?.()
     } finally {
@@ -909,23 +926,38 @@ export function UnitOfficialPanel({
       </div>
 
       <div className="rounded-md border border-line-container p-3">
-        <p className="text-title font-medium">失业保险金申领</p>
+        <p className="text-title font-medium">个人失业待遇申领</p>
         <p className="mt-1 text-label text-muted-foreground">
-          个人实名登录吉林省社会保险公共服务平台办理。官方会自动带出基本信息、失业登记信息、缴费月数和社保卡发放信息；持已激活金融账户社保卡线上申领无需纸质材料，需已办理失业登记并有求职要求。
+          个人实名登录吉林省社会保险公共服务平台办理；官方按事项自动带出人员、参保、缴费及社保卡发放信息，部分事项需按页面补充材料或填写信息。线上申领失业保险金持已激活金融账户社保卡无需纸质材料，需已办理失业登记并有求职要求。
         </p>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className="mt-2 flex flex-wrap items-end gap-2">
+          <label className="text-label">
+            失业待遇事项
+            <NativeSelect
+              className={`${field} mt-1 h-8 min-w-72`}
+              value={benefitJobType}
+              onChange={(e) => setBenefitJobType(e.target.value)}
+            >
+              {UNEMPLOYMENT_ITEMS.map((entry) => (
+                <option key={entry.jobType} value={entry.jobType}>
+                  {entry.title}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
           <Button
             size="sm"
             variant="outline"
             disabled={busyKey !== null || !period}
             onClick={() => setBenefitConfirmOpen(true)}
           >
-            {busyKey === 'unemployment_benefit' ? '办理中…' : '申领失业保险金'}
+            {busyKey === benefitJobType ? '办理中…' : '办理失业待遇事项'}
           </Button>
           <span className="text-label text-muted-foreground">
             提交前会核对确认；需使用个人登录态（吉事办扫码登录）。
           </span>
         </div>
+        <p className="mt-2 text-label text-muted-foreground">{selectedBenefit.hint}</p>
       </div>
 
       <OfficialScriptSection
@@ -1009,20 +1041,19 @@ export function UnitOfficialPanel({
 
       <StopConfirmDialog
         open={benefitConfirmOpen}
-        title="请确认失业保险金申领"
-        description="请核对以下信息与本人实际失业情况一致后再提交。申领信息会正式提交到吉林省社会保险公共服务平台；如信息不实可能承担相应责任。"
-        acknowledgement="我已核对：本人符合失业保险金申领条件，填报信息真实有效；如信息不实影响待遇申领或产生法律责任，由我本人承担。"
+        title={`请确认${selectedBenefit.title}`}
+        description="请核对以下信息与本人实际情况一致后再提交。申领信息会正式提交到吉林省社会保险公共服务平台；如信息不实可能承担相应责任。"
+        acknowledgement="我已核对：本人符合该失业待遇事项办理条件，填报信息真实有效；如信息不实影响待遇申领或产生法律责任，由我本人承担。"
         rows={[
-          { label: '办理事项', value: '失业保险金申领' },
+          { label: '办理事项', value: selectedBenefit.title },
           { label: '办理渠道', value: '吉林省社会保险公共服务平台（个人实名登录）' },
-          { label: '提交材料', value: '持已激活金融账户社保卡线上申领无需纸质材料' },
-          { label: '申领前提', value: '已办理失业登记并有求职要求，非因本人意愿中断就业' },
+          { label: '事项说明', value: selectedBenefit.hint },
         ]}
-        warning="官方页面会自动带出人员基本信息、失业登记信息、缴费月数及社保卡发放信息；系统只负责核对官方数据并提交，审核结果以社保经办机构为准。"
+        warning="官方页面会自动核对人员、参保、缴费、失业登记及社保卡发放信息；如页面要求补充填写或上传材料，按官方预检校准结果办理。审核结果以社保经办机构为准。"
         onCancel={() => setBenefitConfirmOpen(false)}
         onConfirm={() => {
           setBenefitConfirmOpen(false)
-          void createAndRunUnemploymentBenefit()
+          void createAndRunBenefit(selectedBenefit.jobType, selectedBenefit.title)
         }}
       />
     </div>

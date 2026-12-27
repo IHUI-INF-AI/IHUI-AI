@@ -338,6 +338,16 @@ describe('全部官方事项的脚本初稿', () => {
     'flexible_medical_stop',
     'resident_medical_stop',
     'unemployment_benefit',
+    'unemployment_subsidy',
+    'unemployment_funeral_benefit',
+    'unemployment_lump_sum',
+    'unemployment_transfer_in',
+    'unemployment_account_maintain',
+    'unemployment_pension_contribution',
+    'unemployment_terminate',
+    'unemployment_overpay_register',
+    'unemployment_overpay_repay',
+    'vocational_skill_subsidy',
     'declaration',
     'assessment',
     'payment',
@@ -351,7 +361,7 @@ describe('全部官方事项的脚本初稿', () => {
     'personal',
   ]
 
-  it('20 类事项都有脚本且结构合法，说明不为空', () => {
+  it('30 类事项都有脚本且结构合法，说明不为空', () => {
     expect(Object.keys(JOB_TYPE_LABELS).sort()).toEqual([...ALL].sort())
     for (const jobType of ALL) {
       const script = defaultScriptFor(jobType)
@@ -701,6 +711,16 @@ describe('全部官方事项的脚本初稿', () => {
     const save = script.steps.find((step) => step.type === 'clickAnyText' && step.texts?.includes('保存'))
     expect(save?.commit).toBe(true)
     expect(text).toContain('业务已提交')
+    for (const [jobType, title] of [
+      ['unemployment_subsidy', '失业补助金申领'],
+      ['unemployment_funeral_benefit', '失业人员丧葬补助金和抚恤金申领'],
+      ['unemployment_lump_sum', '失业待遇一次性支付'],
+      ['unemployment_transfer_in', '失业保险转入申请'],
+      ['unemployment_account_maintain', '失业保险待遇发放账户维护'],
+    ] as const) {
+      expect(officialJobChannel(jobType)).toBe('hrss')
+      expect(JSON.stringify(defaultScriptFor(jobType).steps)).toContain(title)
+    }
   })
 
   it('居民医保停保按官方答复自动带出固定备注，其它原因与其事项不误填', () => {

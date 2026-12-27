@@ -29,6 +29,16 @@ export const JOB_TYPE_LABELS: Record<string, string> = {
   flexible_medical_stop: '灵活就业人员暂停缴费（医保）',
   resident_medical_stop: '城乡居民停保登记（医保）',
   unemployment_benefit: '失业保险金申领',
+  unemployment_subsidy: '失业补助金申领',
+  unemployment_funeral_benefit: '失业人员丧葬补助金和抚恤金申领',
+  unemployment_lump_sum: '失业待遇一次性支付',
+  unemployment_transfer_in: '失业保险转入申请',
+  unemployment_account_maintain: '失业保险待遇发放账户维护',
+  unemployment_pension_contribution: '大龄领金人员基本养老保险费核定',
+  unemployment_terminate: '失业待遇终止',
+  unemployment_overpay_register: '失业待遇多领追回登记',
+  unemployment_overpay_repay: '失业待遇多领追回办理',
+  vocational_skill_subsidy: '职业技能补贴申请',
   declaration: '单位社保申报',
   assessment: '费款核定',
   payment: '费款缴款',
@@ -41,6 +51,22 @@ export const JOB_TYPE_LABELS: Record<string, string> = {
   refund: '退费申请',
   personal: '个人灵活就业/居民缴费',
 }
+
+/** 人社个人网厅失业待遇相关事项（含失业保险金申领），均属于个人实名业务，提交前必须由用户核对确认 */
+export const UNEMPLOYMENT_SERVICE_TITLES: Record<string, string> = {
+  unemployment_benefit: '失业保险金申领',
+  unemployment_subsidy: '失业补助金申领',
+  unemployment_funeral_benefit: '失业人员丧葬补助金和抚恤金申领',
+  unemployment_lump_sum: '失业待遇一次性支付',
+  unemployment_transfer_in: '失业保险转入申请',
+  unemployment_account_maintain: '失业保险待遇发放账户维护',
+  unemployment_pension_contribution: '大龄领金人员基本养老保险费核定',
+  unemployment_terminate: '失业待遇终止',
+  unemployment_overpay_register: '失业待遇多领追回登记',
+  unemployment_overpay_repay: '失业待遇多领追回办理',
+  vocational_skill_subsidy: '职业技能补贴申请',
+}
+export const UNEMPLOYMENT_SERVICE_JOB_TYPES = new Set(Object.keys(UNEMPLOYMENT_SERVICE_TITLES))
 
 /**
  * 吉林省电子税务局(全国统一规范电子税务局吉林站)。
@@ -84,6 +110,16 @@ const OFFICIAL_JOB_CHANNEL: Record<string, OfficialChannel> = {
   flexible_medical_stop: 'medical',
   resident_medical_stop: 'medical',
   unemployment_benefit: 'hrss',
+  unemployment_subsidy: 'hrss',
+  unemployment_funeral_benefit: 'hrss',
+  unemployment_lump_sum: 'hrss',
+  unemployment_transfer_in: 'hrss',
+  unemployment_account_maintain: 'hrss',
+  unemployment_pension_contribution: 'hrss',
+  unemployment_terminate: 'hrss',
+  unemployment_overpay_register: 'hrss',
+  unemployment_overpay_repay: 'hrss',
+  vocational_skill_subsidy: 'hrss',
   declaration: 'tax',
   assessment: 'tax',
   payment: 'tax',
@@ -778,6 +814,37 @@ function unemploymentBenefitDraft(): OfficialStep[] {
   ]
 }
 
+/** 失业待遇类个人服务通用步骤：打开对应官方事项 → 如出现告知则勾选确认 → 核对官方带出信息 → 保存/提交 */
+function unemploymentServiceDraft(serviceTitle: string): OfficialStep[] {
+  return [
+    { type: 'goto', url: HRSS_PERSONAL_PORTAL_ENTRY },
+    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
+    { type: 'clickAnyText', texts: ['个人登录'], optional: true },
+    { type: 'waitForAnyText', texts: [serviceTitle, '个人服务', '社会保险'], timeoutMs: 30000 },
+    { type: 'clickAnyText', texts: [serviceTitle] },
+    { type: 'waitForAnyText', texts: ['在线办理', serviceTitle], timeoutMs: 20000 },
+    { type: 'clickAnyText', texts: ['在线办理'], optional: true },
+    { type: 'switchTab', urlPattern: 'sbytPortalPage', timeoutMs: 20000 },
+    { type: 'waitForAnyText', texts: [serviceTitle, '基本信息', '核对', '保存', '提交'], timeoutMs: 30000 },
+    {
+      type: 'clickAnyText',
+      texts: ['我已人身阅读并理解以上内容，同意并接受以上条款', '我已阅读并同意', '我已阅读并理解以上内容'],
+      optional: true,
+    },
+    { type: 'clickAnyText', texts: ['确认', '我知道了'], optional: true },
+    {
+      type: 'waitFor',
+      expression:
+        "(() => { const btns = __ihuiQueryAll('button').filter((b) => __ihuiVisible(b) && /(保存|提交|申请|办理)/.test((b.innerText || '').trim())); return btns.length > 0 && btns.some((b) => !b.disabled); })()",
+      timeoutMs: 30000,
+    },
+    { type: 'clickAnyText', texts: ['保存', '提交', '提交申请'], commit: true },
+    { type: 'waitForAnyText', texts: ['业务已提交', '申请成功', '受理成功', '提交成功', '已提交'], timeoutMs: 60000 },
+    { type: 'extract', name: 'officialRef', expression: STOP_REF_EXPRESSION, expect: '^[A-Za-z0-9-]{6,}$', optional: true },
+    summaryStep(),
+  ]
+}
+
 function medicalPersonalPreamble(): OfficialStep[] {
   return [
     { type: 'goto', url: MEDICAL_PERSONAL_PORTAL_ENTRY },
@@ -933,6 +1000,13 @@ export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note
     return {
       steps: unemploymentBenefitDraft(),
       note: '人社渠道（个人）：吉林省社会保险公共服务平台 → 个人登录（“吉事办”扫码）→ 失业保险金申领 → 阅读并勾选《失业保险金申领告知》→ 核对官方自动带出的基本信息、失业登记信息、缴费月数、社保卡发放信息 → 保存提交。线上申领持有已激活金融账户社保卡时无需纸质材料；需先完成失业登记并有求职要求，审核结果以社保经办机构为准。先预检校准再执行。',
+    }
+  }
+  const unemploymentTitle = UNEMPLOYMENT_SERVICE_TITLES[jobType]
+  if (unemploymentTitle) {
+    return {
+      steps: unemploymentServiceDraft(unemploymentTitle),
+      note: `人社渠道（个人）：吉林省社会保险公共服务平台 → 个人登录（“吉事办”扫码）→ ${unemploymentTitle} → 核对官方带出信息并按页面要求填写/上传 → 保存提交。属个人实名业务，提交前必须由用户核对确认；如页面要求补充材料或填报特定信息，按官方预检校准结果执行。`,
     }
   }
   if (jobType === 'personnel_change') {

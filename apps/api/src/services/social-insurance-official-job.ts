@@ -90,6 +90,7 @@ import {
   stopNoteDefaultsFor,
   stopReasonOptionsFor,
   stopSubjectKind,
+  UNEMPLOYMENT_SERVICE_JOB_TYPES,
 } from './official-channel/social-insurance-scripts.js'
 import {
   decodeDataUrl,
@@ -117,6 +118,16 @@ export const OFFICIAL_JOB_TYPES = [
   'flexible_medical_stop',
   'resident_medical_stop',
   'unemployment_benefit',
+  'unemployment_subsidy',
+  'unemployment_funeral_benefit',
+  'unemployment_lump_sum',
+  'unemployment_transfer_in',
+  'unemployment_account_maintain',
+  'unemployment_pension_contribution',
+  'unemployment_terminate',
+  'unemployment_overpay_register',
+  'unemployment_overpay_repay',
+  'vocational_skill_subsidy',
   'declaration',
   'assessment',
   'payment',
@@ -166,7 +177,7 @@ export function isOfficialJobType(value: unknown): value is OfficialJobType {
 
 /** 停保类与失业金申领等涉及个人权益的提交类事项，必须由用户核对确认后才能建任务/执行 */
 export function officialJobRequiresUserConfirm(jobType: string): boolean {
-  return stopSubjectKind(jobType) !== null || jobType === 'unemployment_benefit'
+  return stopSubjectKind(jobType) !== null || UNEMPLOYMENT_SERVICE_JOB_TYPES.has(jobType)
 }
 
 interface OfficialJobRow {
