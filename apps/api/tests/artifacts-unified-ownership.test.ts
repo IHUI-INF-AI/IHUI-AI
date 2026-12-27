@@ -262,6 +262,23 @@ describe('用户态 Magpie API + 统一列表（P3）', () => {
       expect(row.actions).toContain('open')
       expect(row.actions).toContain('rename')
       expect(row.actions).toContain('clear_storage')
+      // 网页制品必须带可直接打开的 /a/<id>/ 地址（相对或公共 API 绝对地址），否则页面无“打开”入口
+      expect(new URL(String(row.open_url), 'http://localhost').pathname).toBe(`/a/${docId}/`)
+      expect(row.preview_url).toBe(row.open_url)
+      const prevPublic = process.env.RELAY_MAGPIE_PUBLIC_URL
+      process.env.RELAY_MAGPIE_PUBLIC_URL = 'https://api.example.test'
+      try {
+        const absList = await app.inject({
+          method: 'GET',
+          url: '/api/artifacts?page=1&pageSize=50',
+        })
+        const absRow = absList.json().data.list.find((x: { id: string }) => x.id === docId)
+        expect(absRow.open_url).toBe(`https://api.example.test/a/${docId}/`)
+        expect(absRow.preview_url).toBe(absRow.open_url)
+      } finally {
+        if (prevPublic === undefined) delete process.env.RELAY_MAGPIE_PUBLIC_URL
+        else process.env.RELAY_MAGPIE_PUBLIC_URL = prevPublic
+      }
       expect(listData.counts.magpie).toBeGreaterThanOrEqual(1)
 
       // 筛选：source/kind/status/q/folder/sort

@@ -33,6 +33,13 @@ interface SidebarHeaderProps {
    * 不再重复（守住 2026-12-03「最上面那个按钮重复了」的修正）。
    */
   canToggle?: boolean
+  /**
+   * 抽屉打开时抑制「展开」提示气泡（2026-12-27 修复气泡浮在抽屉内容上错位）。
+   * 窄视口点击展开按钮打开抽屉后，触发按钮仍在 DOM 中但已被抽屉盖住；
+   * 指针未离开/Radix 延迟计时刚到时气泡会 Portal 到顶层压在抽屉第一行上。
+   * 由 Sidebar 传入 mobileOpen，抽屉打开即关闭该 Tooltip（空内容走单源 Tooltip 的不挂载分支）。
+   */
+  suppressToggleTooltip?: boolean
 }
 
 /**
@@ -99,6 +106,7 @@ export function SidebarHeader({
   onToggleCollapse,
   onCloseMobile,
   canToggle = true,
+  suppressToggleTooltip = false,
 }: SidebarHeaderProps) {
   const t = useTranslations('nav')
   const tc = useTranslations('common')
@@ -240,7 +248,7 @@ export function SidebarHeader({
         {/* 注意:整条按钮类不得再挂 hidden min-[1024px]:flex —— 640-1023px 视口强制折叠时按钮必须可见 */}
         {canToggle && (
           <div className={ICON_BTN_36_WRAPPER}>
-            <Tooltip content={t('expand')} side="right">
+            <Tooltip content={suppressToggleTooltip ? '' : t('expand')} side="right">
               <Button
                 variant="ghost"
                 size="icon"

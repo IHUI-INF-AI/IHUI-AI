@@ -340,7 +340,7 @@ async function waitUntil(
   expression: string,
   timeoutMs: number,
 ): Promise<boolean> {
-  const wrapped = `(() => { ${FRAME_HELPER} return Boolean(${crossFrameExpression(expression)}); })()`
+  const wrapped = `(() => { ${BROWSER_HELPERS} return Boolean(${crossFrameExpression(expression)}); })()`
   const deadline = Date.now() + timeoutMs
   let last = false
   while (Date.now() < deadline) {

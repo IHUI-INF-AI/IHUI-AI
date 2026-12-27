@@ -906,6 +906,12 @@ test.describe('Sidebar 折叠/展开布局方向守门', () => {
     await expect(drawer).toBeVisible({ timeout: 10000 })
     // WAIT-POLICY:TIMING-0011 UI 过渡/水合落定窗口,无公开可观察信号
     await authenticatedPage.waitForTimeout(300)
+    // 2026-12-27 提示气泡错位回归锁：点击「展开」打开抽屉后，触发按钮被抽屉盖住，
+    // 「展开」提示气泡必须已被收起/不渲染，禁止悬浮压在抽屉第一行内容上。
+    expect(
+      await authenticatedPage.locator('[role="tooltip"]', { hasText: /^(展开|Expand)$/ }).count(),
+      '抽屉打开后不得残留悬空的「展开」提示气泡',
+    ).toBe(0)
 
     // 抽屉内用户行必须存在且恒展开布局(collapsed={false}),不受桌面折叠偏好影响:
     // 2 个直接子 span(头像容器 + 昵称)且昵称可见(宽 > 0)
