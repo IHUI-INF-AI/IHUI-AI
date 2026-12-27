@@ -68,6 +68,7 @@ import {
   startMedicalQrLogin,
 } from '../services/official-channel/medical-qr-login.js'
 import { openOfficialLoginPage } from '../services/official-channel/official-login-open.js'
+import { precheckHrssUnemploymentBenefit } from '../services/official-channel/hrss-unemployment-precheck.js'
 import {
   addOfficialJobMaterial,
   EVIDENCE_NOT_FOUND_CODE,
@@ -877,6 +878,18 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
     },
     async (_request, reply) => {
       reply.send(success({ items: officialStopMeta() }))
+    },
+  )
+
+  server.get(
+    '/unit/official/unemployment/precheck',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '失业保险金申领官方资格预检（只读）' }),
+    },
+    async (_request, reply) => {
+      const result = await precheckHrssUnemploymentBenefit()
+      reply.send(success(result))
     },
   )
 

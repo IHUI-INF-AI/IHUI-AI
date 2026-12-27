@@ -262,6 +262,8 @@ export function UnitOfficialPanel({
   const [pendingRunJob, setPendingRunJob] = React.useState<JobRow | null>(null)
   const [benefitConfirmOpen, setBenefitConfirmOpen] = React.useState(false)
   const [benefitJobType, setBenefitJobType] = React.useState('unemployment_benefit')
+  const [benefitPrecheck, setBenefitPrecheck] = React.useState<{ eligible: boolean | null; message: string; code: string } | null>(null)
+  const [benefitPrechecking, setBenefitPrechecking] = React.useState(false)
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -551,6 +553,30 @@ export function UnitOfficialPanel({
       await onChanged?.()
     } finally {
       setBusyKey(null)
+    }
+  }
+
+  const runBenefitPrecheck = async () => {
+    if (benefitPrechecking) return
+    setBenefitPrechecking(true)
+    try {
+      const res = await api<{
+        ok: boolean
+        eligible: boolean | null
+        code: string
+        message: string
+        subjectName?: string
+      }>(`${OFFICIAL}/unemployment/precheck`)
+      setBenefitPrecheck({ eligible: res.eligible, message: res.message, code: res.code })
+      if (res.ok && res.eligible === true) toast.success(res.message)
+      else if (res.ok && res.eligible === false) toast.info(res.message)
+      else toast.error(res.message)
+    } catch (err) {
+      const message = toFriendlyOr(err, '失业保险金申领资格预检失败')
+      setBenefitPrecheck({ eligible: null, message, code: 'PRECHECK_FAILED' })
+      toast.error(message)
+    } finally {
+      setBenefitPrechecking(false)
     }
   }
 
@@ -945,6 +971,16 @@ export function UnitOfficialPanel({
               ))}
             </NativeSelect>
           </label>
+          {benefitJobType === 'unemployment_benefit' ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={benefitPrechecking || busyKey !== null}
+              onClick={() => void runBenefitPrecheck()}
+            >
+              {benefitPrechecking ? '官方预检中…' : '官方资格预检'}
+            </Button>
+          ) : null}
           <Button
             size="sm"
             variant="outline"
@@ -958,6 +994,19 @@ export function UnitOfficialPanel({
           </span>
         </div>
         <p className="mt-2 text-label text-muted-foreground">{selectedBenefit.hint}</p>
+        {benefitPrecheck ? (
+          <p
+            className={`mt-1 text-label ${
+              benefitPrecheck.code !== 'ELIGIBLE'
+                ? 'text-warning'
+                : benefitPrecheck.eligible === true
+                  ? 'text-success'
+                  : 'text-muted-foreground'
+            }`}
+          >
+            官方预检：{benefitPrecheck.message}
+          </p>
+        ) : null}
       </div>
 
       <OfficialScriptSection
