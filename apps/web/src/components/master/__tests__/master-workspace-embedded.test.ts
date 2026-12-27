@@ -48,7 +48,7 @@ describe('总管工作区固定嵌在主工作区（防回退锁）', () => {
   it('工作区宿主 MasterCockpit 不再引用旧抽屉组件，宿主链也不带浮层定位', () => {
     const source = readMasterFile('MasterCockpit.tsx')
 
-    expect(source).toContain("from './master-cockpit-workspace'")
+    expect(source).toContain("import('./master-cockpit-workspace')")
     expect(source).not.toContain('MasterCockpitOpsDrawer')
     expect(source).not.toContain('master-cockpit-ops-drawer')
     expect(source).toContain('data-master-workspace-host="true"')
