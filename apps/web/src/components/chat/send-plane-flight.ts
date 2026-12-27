@@ -38,8 +38,10 @@ export interface SendPlaneFlightOptions {
   waitForBubbleMs?: number
 }
 
-export const SEND_PLANE_USER_MESSAGE_SELECTOR = '[data-message-role="user"]'
-export const SEND_PLANE_USER_BUBBLE_SELECTOR = '[data-user-message-bubble="true"]'
+export const SEND_PLANE_USER_MESSAGE_SELECTOR =
+  '[data-message-role="user"], [data-flow-node-kind="user"]'
+export const SEND_PLANE_USER_BUBBLE_SELECTOR =
+  '[data-user-message-bubble="true"], [data-flow-node-kind="user"]'
 export const SEND_PLANE_ARRIVED_CLASS = 'ihui-send-bubble-arrived'
 const SEND_BUTTON_SELECTOR = '[data-testid="send-button"], .ihui-send-action'
 
@@ -114,7 +116,7 @@ function findVisibleNewUserMessage(
   const nodes = document.querySelectorAll<HTMLElement>(SEND_PLANE_USER_MESSAGE_SELECTOR)
   for (const node of nodes) {
     if (existing.has(node) || claimedUserMessages.has(node)) continue
-    const id = node.getAttribute('data-message-id')
+    const id = node.getAttribute('data-message-id') ?? node.getAttribute('data-flow-node')
     if (id && existingIds.has(id)) continue
     if (node.getClientRects().length === 0) continue
     claimedUserMessages.add(node)
@@ -297,7 +299,7 @@ export function playSendPlaneFlight(options: SendPlaneFlightOptions = {}): void 
   const existing = new Set<Element>(existingNodes)
   const existingIds = new Set<string>()
   for (const node of existingNodes) {
-    const id = node.getAttribute('data-message-id')
+    const id = node.getAttribute('data-message-id') ?? node.getAttribute('data-flow-node')
     if (id) existingIds.add(id)
   }
   void waitForNewUserBubble(existing, existingIds, options.waitForBubbleMs ?? 1600).then(
