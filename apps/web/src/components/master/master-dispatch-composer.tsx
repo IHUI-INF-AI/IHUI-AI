@@ -15,7 +15,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowUp, Sparkles } from 'lucide-react'
+import { Send, Sparkles } from 'lucide-react'
 
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { TapTarget, Textarea } from '@ihui/ui-react'
@@ -127,7 +127,7 @@ function DispatchComposerPopover({
           onClick={submit}
           className="text-size-caption"
         >
-          <ArrowUp className="h-3 w-3" />
+          <Send className="h-3 w-3" aria-hidden />
           {t('dispatch')}
         </MasterButton>
       </div>

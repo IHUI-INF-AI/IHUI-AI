@@ -15,7 +15,7 @@
  */
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowUp, Sparkles, X } from 'lucide-react'
+import { Send, Sparkles, X } from 'lucide-react'
 
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
@@ -148,7 +148,7 @@ export function MasterQuickAsk({
         aria-label={t('quickAskSendAria')}
         className="h-7 shrink-0 gap-1 px-2 text-size-caption"
       >
-        <ArrowUp className="h-3.5 w-3.5" aria-hidden />
+        <Send className="h-3.5 w-3.5" aria-hidden />
         <span className="hidden @[520px]:inline">{t('quickAskSend')}</span>
       </MasterButton>
     </form>

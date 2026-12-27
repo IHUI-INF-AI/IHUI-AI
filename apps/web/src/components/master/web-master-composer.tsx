@@ -14,7 +14,7 @@
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { ArrowUp, Mic, Plus, Square, X } from 'lucide-react'
+import { Mic, Plus, Send, Square, X } from 'lucide-react'
 import type { ChatAttachmentInput } from '@ihui/types'
 import {
   INITIAL_COMPOSITION_LATCH,
@@ -394,7 +394,7 @@ export function WebMasterComposer({
                 onClick={submit}
                 className="bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
               >
-                <ArrowUp aria-hidden="true" />
+                <Send aria-hidden="true" />
               </Button>
             )}
           </div>

@@ -29,7 +29,7 @@ import {
   type ToolApprovalEvent,
   type LlmModel,
 } from '@ihui/api-client'
-import { GitBranch } from 'lucide-react'
+import { GitBranch, Send } from 'lucide-react'
 import { formatTokenCount, isMaxTokensTruncatedFinishReason } from '@ihui/shared/utils'
 // 差距①第 ① 腿:发送准入回执的稳定输入 ID —— 生成的唯一实现在共享层,端内不造第二源。
 import { createInputId } from '@ihui/shared/chat/send-admission'
@@ -1559,6 +1559,7 @@ export default function ChatPage() {
           }}
         />
         <Button type="submit" variant="send" size="sm" disabled={!input.trim()}>
+          <Send className="h-3.5 w-3.5" aria-hidden />
           {t('chat.send')}
         </Button>
       </form>

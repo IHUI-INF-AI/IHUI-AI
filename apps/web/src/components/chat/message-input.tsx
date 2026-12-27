@@ -7,7 +7,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { ArrowUp, Square, ListFilter, ListTodo, Monitor, PenLine } from 'lucide-react'
+import { Send, Square, ListFilter, ListTodo, Monitor, PenLine } from 'lucide-react'
 import { ICON_BUTTON_ACTION_DISABLED_CLASS } from '@ihui/design-tokens'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 import { InputShellProvider, Button, QuickActionButton } from '@ihui/ui-react'
@@ -1091,7 +1091,7 @@ function MessageInputImpl(props: MessageInputProps) {
                           aria-label={sendLabel ?? t('send')}
                           data-testid="send-button"
                         >
-                          <ArrowUp />
+                          <Send />
                         </Button>
                       </span>
                     </Tooltip>

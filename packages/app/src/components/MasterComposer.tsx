@@ -30,7 +30,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { ArrowUp, AudioLines, Brush, Plus, Repeat, Square } from 'lucide-react-native'
+import { AudioLines, Brush, Plus, Repeat, Send, Square } from 'lucide-react-native'
 import { ICON_SIZES, withAlpha, getRnTokens } from '@ihui/design-tokens'
 import {
   isCompositionEndPress,
@@ -577,7 +577,7 @@ export function MasterComposer({
       {loading ? (
         <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
       ) : (
-        <ArrowUp size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+        <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
       )}
     </Button>
   )

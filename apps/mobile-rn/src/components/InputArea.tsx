@@ -58,7 +58,7 @@ import { tokens, currentRnTheme } from '../theme/active-tokens'
 import { formatShortDuration } from '@ihui/shared/utils'
 import { PlusButton } from './AddPanel'
 import {
-  ArrowUp,
+  Send,
   Brush,
   ChevronDown,
   FileText,
@@ -543,7 +543,7 @@ export function InputArea({
       {loading ? (
         <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
       ) : (
-        <ArrowUp size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
+        <Send size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
       )}
     </Button>
   )
@@ -1042,7 +1042,7 @@ export function InputArea({
             {loading ? (
               <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             ) : (
-              <ArrowUp size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
+              <Send size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             )}
           </Button>
         )
