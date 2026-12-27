@@ -41,6 +41,7 @@ import {
   verifyUploadedPaper,
 } from '../db/edu-extended-queries.js'
 import { sendStudentReport } from './edu-public.js'
+import { eduReportDateSchema } from '../services/edu-study-stats.js'
 
 // =============================================================================
 // Zod schemas
@@ -1056,11 +1057,20 @@ export const adminEduExtendedRoutes: FastifyPluginAsync = async (server) => {
     if (!paramsParsed.success) {
       return reply.status(400).send(error(400, paramsParsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const querySchema = z.object({
-      format: z.enum(['pdf', 'excel', 'json']).default('json'),
-      startDate: z.string().optional(),
-      endDate: z.string().optional(),
-    })
+    const querySchema = z
+      .object({
+        format: z.enum(['pdf', 'excel', 'json']).default('json'),
+        startDate: eduReportDateSchema.optional(),
+        endDate: eduReportDateSchema.optional(),
+      })
+      .refine((q) => Boolean(q.startDate) === Boolean(q.endDate), {
+        message: '开始日期和结束日期需同时提供',
+        path: ['endDate'],
+      })
+      .refine((q) => !q.startDate || !q.endDate || q.startDate <= q.endDate, {
+        message: '开始日期不能晚于结束日期',
+        path: ['endDate'],
+      })
     const queryParsed = querySchema.safeParse(request.query)
     if (!queryParsed.success) {
       return reply.status(400).send(error(400, queryParsed.error.issues[0]?.message ?? '参数错误'))

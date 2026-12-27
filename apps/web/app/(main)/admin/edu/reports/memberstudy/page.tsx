@@ -94,7 +94,7 @@ export default function EduReportsMemberStudyPage() {
             </div>
             <div>
               <div className="text-body text-muted-foreground">{t('pageSignups')}</div>
-              <div className="mt-0.5 text-heading font-semibold">{totalSignups}</div>
+              <div className="mt-0.5 text-heading font-semibold">{isLoading ? '…' : error ? '—' : totalSignups}</div>
             </div>
           </CardContent>
         </Card>
@@ -105,7 +105,7 @@ export default function EduReportsMemberStudyPage() {
             </div>
             <div>
               <div className="text-body text-muted-foreground">{t('pageCompleted')}</div>
-              <div className="mt-0.5 text-heading font-semibold">{totalCompleted}</div>
+              <div className="mt-0.5 text-heading font-semibold">{isLoading ? '…' : error ? '—' : totalCompleted}</div>
             </div>
           </CardContent>
         </Card>
@@ -116,7 +116,7 @@ export default function EduReportsMemberStudyPage() {
             </div>
             <div>
               <div className="text-body text-muted-foreground">{t('pageAvgProgress')}</div>
-              <div className="mt-0.5 text-heading font-semibold">{avgProgress}%</div>
+              <div className="mt-0.5 text-heading font-semibold">{isLoading ? '…' : error ? '—' : `${avgProgress}%`}</div>
             </div>
           </CardContent>
         </Card>
