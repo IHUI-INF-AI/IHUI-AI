@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 89def257a716f2105f778cfd697b9c299b37ec5a
-// inputsSha256: 64b881abd8840be0249d81ca8cc2f8f077c1e8bc63b10ab276d55f02383a17b7
+// sourceCommit: 43d58e1a67011cb99f9e1f618adeb454baa17c51
+// inputsSha256: b82a2c53c82df432fbf0ef5e1f034c8d4b843aa8fac5465082085c4cba55a501
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -190,6 +190,7 @@
 // input: apps/web/app/(main)/admin/relay/prompt-audit/page.tsx 86b415ffd909cd7506cb84a7b843f43e1cc0af73c648c810679b13f5fbeaf16d
 // input: apps/web/app/(main)/admin/relay/tasks/page.tsx 186c5f4bc147e2bfa8392223390c91d7bff22d1c7841efadd722c9dc02f35b17
 // input: apps/web/app/(main)/admin/relay/user-attributes/page.tsx 334df211d277d187e63968986718885268eb2bee2a0cbeff4e49a349c461f8c0
+// input: apps/web/app/(main)/admin/remote-power-audit/page.tsx 56421c414fd74045e1b7008218340f7324f67db6b82c78c33a8dbac48a6a5f3f
 // input: apps/web/app/(main)/admin/resources/categories/page.tsx 5af796cf40f01c11940a753a905928e27857f80e742a562ebeba8bea6a6c9f79
 // input: apps/web/app/(main)/admin/resources/page.tsx 99fb85475cdaab69ea54091839e80643d4e288142f1c55e41da3646f0511f852
 // input: apps/web/app/(main)/admin/resources/product-categories/page.tsx d3cf2029295c3557a449127f3f2d97e0bba6e06a4d2d190f9561eb4f65c56400
@@ -745,7 +746,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 188b30c20a34f1e4c198ecf451a62f65f0c7141200642d92edcb5dd16c29bd76
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-27T11:37:37.401Z
+// generatedAt: 2026-12-27T12:03:28.684Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -921,6 +922,7 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/relay/prompt-audit', param: false, group: 'admin' },
   { path: '/admin/relay/tasks', param: false, group: 'admin' },
   { path: '/admin/relay/user-attributes', param: false, group: 'admin' },
+  { path: '/admin/remote-power-audit', param: false, group: 'admin' },
   { path: '/admin/resources', param: false, group: 'admin' },
   { path: '/admin/resources/categories', param: false, group: 'admin' },
   { path: '/admin/resources/product-categories', param: false, group: 'admin' },
