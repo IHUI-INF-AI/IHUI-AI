@@ -59,6 +59,14 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 const DOCK_TAB_PREFIX: &str = "ihui-dock-tab-";
+/// 停靠浏览器 WebView2 运行时预热窗：启动后空闲时先建一个隐藏 about:blank 控制器，
+/// 把 WebView2 浏览器进程/配置目录提前拉起；用户第一次点外链时不再为首个标签
+/// 额外付约 1.2s 的 WebView2 冷启动。真实标签建好后立即释放，不常驻占内存。
+const DOCK_PREWARM_HOST: &str = "ihui-dock-prewarm-host";
+const DOCK_PREWARM_LABEL: &str = "ihui-dock-prewarm";
+/// 首次导航最多等 ServiceWorker 自动附加这么久；CDP 注册已经投递到主线程，
+/// 超时后仍在后台完成，只不再把用户可见首屏卡在回执上（实测首开被拖 1.9s）。
+const SERVICE_WORKER_AUTOATTACH_FIRST_NAV_WAIT_MS: u64 = 120;
 const DOCK_HOME: &str = "https://aizhs.top/";
 const SENTINEL_HOST: &str = "browser.ihui.invalid";
 const BROWSER_PROFILE_DIR: &str = "builtin-browser-profile";
@@ -13036,6 +13044,10 @@ fn hide_host(app: &AppHandle, id: u64) {
 /// 隐藏后立刻从总账摘除，后续 sweep 不会再把它当活宿主。
 fn close_host(app: &AppHandle, id: u64) {
     hide_host(app, id);
+    #[cfg(target_os = "windows")]
+    if let Ok(mut g) = host_hwnd_cache().lock() {
+        g.remove(&id);
+    }
     if let Some(host) = app.get_window(&host_label(id)) {
         let _ = host.close();
     }
@@ -13095,7 +13107,54 @@ fn in_window(app: &AppHandle) -> Result<tauri::Window, String> {
         .ok_or_else(|| "主窗口未就绪".to_string())
 }
 
+#[cfg(target_os = "windows")]
+fn main_client_logical_metrics() -> Option<(f64, f64, bool)> {
+    let hwnd = crate::main_window_hwnd()?;
+    unsafe {
+        let minimized = IsIconic(hwnd).as_bool();
+        let mut rc = windows::Win32::Foundation::RECT::default();
+        if GetClientRect(hwnd, &mut rc).is_err() {
+            return None;
+        }
+        let w_px = (rc.right - rc.left) as f64;
+        let h_px = (rc.bottom - rc.top) as f64;
+        let dpi = windows::Win32::UI::HiDpi::GetDpiForWindow(hwnd);
+        let scale = if dpi > 0 { dpi as f64 / 96.0 } else { 0.0 };
+        if scale <= 0.0 {
+            return None;
+        }
+        Some((w_px / scale, h_px / scale, minimized))
+    }
+}
+
+fn dock_rect_for_size(w: f64, h: f64) -> DockRect {
+    // 右侧工作区：远程前端已自带地址栏/标签行，原生页从 40% 起点铺到右边，
+    // 顶部让出地址栏 + 浏览器标签行约 108 CSS px。
+    let x = (w * 0.40).max(12.0);
+    let width = (w - x).max(320.0);
+    let y = 108.0_f64.min((h * 0.22).max(56.0));
+    let height = (h - y).max(320.0);
+    DockRect { x, y, width, height }
+}
+
+fn clamp_rect_to_size(rect: DockRect, max_w: f64, max_h: f64) -> DockRect {
+    let mut rect = rect;
+    rect.x = rect.x.max(0.0);
+    rect.y = rect.y.max(0.0);
+    rect.width = rect.width.clamp(80.0, (max_w - rect.x).max(80.0));
+    rect.height = rect.height.clamp(80.0, (max_h - rect.y).max(80.0));
+    rect
+}
+
 fn default_rect(app: &AppHandle) -> DockRect {
+    // 2026-12-28:优先用 setup 缓存的主窗 HWND + Win32 直读客户区/DPI,
+    // 不在工作线程调 Tauri outer_size()/scale_factor()(主线程忙加载主页面时会阻塞)。
+    #[cfg(target_os = "windows")]
+    if let Some((w, h, minimized)) = main_client_logical_metrics() {
+        if !minimized && w >= 320.0 && h >= 240.0 {
+            return dock_rect_for_size(w, h);
+        }
+    }
     let win = in_window(app).ok();
     let (mut w, mut h) = (1320.0_f64, 820.0_f64);
     if let Some(win) = win {
@@ -13110,13 +13169,7 @@ fn default_rect(app: &AppHandle) -> DockRect {
             }
         }
     }
-    // 右侧工作区：远程前端已自带地址栏/标签行，原生页从 40% 起点铺到右边，
-    // 顶部让出地址栏 + 浏览器标签行约 108 CSS px。
-    let x = (w * 0.40).max(12.0);
-    let width = (w - x).max(320.0);
-    let y = 108.0_f64.min((h * 0.22).max(56.0));
-    let height = (h - y).max(320.0);
-    DockRect { x, y, width, height }
+    dock_rect_for_size(w, h)
 }
 
 fn rect_of(app: &AppHandle) -> DockRect {
@@ -13124,7 +13177,16 @@ fn rect_of(app: &AppHandle) -> DockRect {
     s.rect.unwrap_or_else(|| default_rect(app))
 }
 
-fn clamp_rect(mut rect: DockRect, app: &AppHandle) -> DockRect {
+fn clamp_rect(rect: DockRect, app: &AppHandle) -> DockRect {
+    #[cfg(target_os = "windows")]
+    if let Some((max_w, max_h, minimized)) = main_client_logical_metrics() {
+        if minimized {
+            return rect;
+        }
+        if max_w >= 320.0 && max_h >= 240.0 {
+            return clamp_rect_to_size(rect, max_w, max_h);
+        }
+    }
     if let Ok(win) = in_window(app) {
         // 主窗最小化时 inner_size() 只剩标题栏尺寸，拿它做上限会把停靠面板
         // 压成 80px。最小化/尺寸异常时不夹取，恢复后由前端重报 rect。
@@ -13136,10 +13198,7 @@ fn clamp_rect(mut rect: DockRect, app: &AppHandle) -> DockRect {
                 let max_w = size.width as f64 / scale;
                 let max_h = size.height as f64 / scale;
                 if max_w >= 320.0 && max_h >= 240.0 {
-                    rect.x = rect.x.max(0.0);
-                    rect.y = rect.y.max(0.0);
-                    rect.width = rect.width.clamp(80.0, (max_w - rect.x).max(80.0));
-                    rect.height = rect.height.clamp(80.0, (max_h - rect.y).max(80.0));
+                    return clamp_rect_to_size(rect, max_w, max_h);
                 }
             }
         }
@@ -13311,7 +13370,7 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: 
         map.insert(label, (rect, show, hwnd_key, occluders_key, radius_key));
     }
     if let Some(host) = app.get_window(&host_label(id)) {
-        place_host(app, &host, rect, show);
+        place_host(app, &host, rect, show, Some(id));
     }
     if let Some(wv) = app.get_webview(&tab_label(id)) {
         // 活动标签在可信几何到达后要显式 show：create/show_only 阶段为了防闪
@@ -13384,16 +13443,64 @@ unsafe extern "system" fn dock_nc_proc(
 
 /// 把停靠宿主窗当主窗客户区的子控件摆位：去边框、改 style、再按 rect 落位。
 #[cfg(target_os = "windows")]
-fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool) {
-    let Ok(main) = in_window(app) else { return };
-    let (Ok(main_hwnd), Ok(host_hwnd), Ok(scale)) =
-        (main.hwnd(), host.hwnd(), main.scale_factor())
-    else {
-        return;
+#[cfg(target_os = "windows")]
+fn host_hwnd_cache() -> &'static Mutex<HashMap<u64, isize>> {
+    static CACHE: OnceLock<Mutex<HashMap<u64, isize>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool, tab_id: Option<u64>) {
+    let _ = app; // 2026-12-28:主窗 HWND/DPI/尺寸全走 Win32 快读,不在工作线程调 Tauri getter。
+    #[cfg(target_os = "windows")]
+    let (main_hwnd, scale) = {
+        let Some(main_hwnd) = crate::main_window_hwnd() else {
+            return;
+        };
+        let dpi = unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(main_hwnd) };
+        if dpi <= 0 {
+            return;
+        }
+        (main_hwnd, dpi as f64 / 96.0)
     };
-    if scale <= 0.0 {
-        return;
-    }
+    #[cfg(not(target_os = "windows"))]
+    let (main_hwnd, scale) = {
+        let Ok(main) = in_window(app) else { return };
+        let Ok(main_hwnd) = main.hwnd() else { return };
+        let Ok(scale) = main.scale_factor() else { return };
+        if scale <= 0.0 {
+            return;
+        }
+        (main_hwnd, scale)
+    };
+    #[cfg(target_os = "windows")]
+    let host_hwnd = {
+        let cached = tab_id.and_then(|id| {
+            host_hwnd_cache()
+                .lock()
+                .ok()
+                .and_then(|g| g.get(&id).copied())
+        });
+        if let Some(raw) = cached {
+            windows::Win32::Foundation::HWND(raw as *mut core::ffi::c_void)
+        } else {
+            let Ok(hwnd) = host.hwnd() else {
+                return;
+            };
+            if let Some(id) = tab_id {
+                if let Ok(mut g) = host_hwnd_cache().lock() {
+                    g.insert(id, hwnd.0 as isize);
+                }
+            }
+            hwnd
+        }
+    };
+    #[cfg(not(target_os = "windows"))]
+    let host_hwnd = {
+        let Ok(hwnd) = host.hwnd() else {
+            return;
+        };
+        hwnd
+    };
     // 首次把 owner 顶层窗改成 WS_CHILD。SetParent 本身不改样式，必须同时
     // 去掉 POPUP/CAPTION/THICKFRAME 并补 WS_CHILD，否则 Windows 仍按顶层窗排版。
     unsafe {
@@ -13480,15 +13587,16 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool)
         (w.min((cw - x).max(1)), h.min((ch - y).max(1)))
     };
     // child 坐标就是主窗客户区坐标，不能再加 ClientToScreen 的屏幕原点。
-    if !show {
-        let _ = host.hide();
-    }
+    // 显隐统一由下面的 SetWindowPos 完成(SWP_SHOWWINDOW / SWP_HIDEWINDOW),
+    // 不再在工作线程调 Tauri host.hide()/host.show()(冷启动实测会同步等主线程,慢 4.3s)。
     unsafe {
-        let flags = if show {
+        let mut flags = if show {
             SWP_NOACTIVATE | SWP_SHOWWINDOW
         } else {
             SWP_NOACTIVATE
+                | windows::Win32::UI::WindowsAndMessaging::SET_WINDOW_POS_FLAGS(0x0080)
         };
+        let _ = &mut flags;
         let _ = SetWindowPos(
             host_hwnd,
             Some(HWND_TOP),
@@ -13536,9 +13644,6 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool)
         } else {
             let _ = SetWindowRgn(host_hwnd, None, true);
         }
-    }
-    if show {
-        let _ = host.show();
     }
 }
 
@@ -20516,6 +20621,78 @@ fn install_dock_accelerator(
     _has_css_rewrite: bool,
 ) {}
 
+/// 启动后在后台空闲时预热停靠浏览器 WebView2。没有真实标签/没有外链冷启动目标时才建，
+/// 避免和用户马上要打开的那个标签抢主线程；失败静默跳过，下一次建真实标签仍走原路径。
+pub(crate) fn schedule_dock_prewarm(app: AppHandle) {
+    // 从独立后台线程建隐藏宿位/子 WebView：与 create_tab 一样由非主线程调用
+    // WindowBuilder/ add_child，内部自己投递主线程，绝不能在 run_on_main_thread 回调里再调。
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(1200));
+        if let Err(e) = prewarm_dock_webview(&app) {
+            log::debug!("[embedded-browser-dock] 停靠 WebView2 预热跳过: {e}");
+        }
+    });
+}
+
+fn prewarm_dock_webview(app: &AppHandle) -> Result<(), String> {
+    if app.get_webview(DOCK_PREWARM_LABEL).is_some() {
+        return Ok(());
+    }
+    if !state(app).tabs.is_empty() {
+        return Ok(());
+    }
+    let container = active_container_id(app);
+    let container_spec = container_spec_by_id(app, &container);
+    let host = tauri::WindowBuilder::new(app, DOCK_PREWARM_HOST)
+        .decorations(false)
+        .shadow(false)
+        .resizable(false)
+        .skip_taskbar(true)
+        .focused(false)
+        .visible(false)
+        .position(-32000.0, -32000.0)
+        .inner_size(2.0, 2.0)
+        .build()
+        .map_err(|e| format!("创建预热宿位失败: {e}"))?;
+    let initial_url = Url::parse("about:blank").map_err(|e| format!("about:blank 解析失败: {e}"))?;
+    let mut builder =
+        WebviewBuilder::new(DOCK_PREWARM_LABEL, WebviewUrl::External(initial_url))
+            .additional_browser_args(&container_browser_args(container_spec.as_ref()));
+    if let Some(base) = browser_data_dir(app) {
+        let dir = base.join(container_profile_name(&container));
+        let _ = std::fs::create_dir_all(&dir);
+        builder = builder.data_directory(dir);
+    }
+    #[cfg(target_os = "windows")]
+    {
+        builder = builder.browser_extensions_enabled(true);
+    }
+    match host.add_child(
+        builder,
+        PhysicalPosition::new(0, 0),
+        PhysicalSize::new(2, 2),
+    ) {
+        Ok(wv) => {
+            let _ = wv.hide();
+            let _ = host.hide();
+            log::info!(
+                "[embedded-browser-dock] 停靠 WebView2 预热就绪 container={container}"
+            );
+            Ok(())
+        }
+        Err(e) => {
+            let _ = host.close();
+            Err(format!("预热 add_child 失败: {e}"))
+        }
+    }
+}
+
+fn release_dock_prewarm(app: &AppHandle) {
+    if let Some(host) = app.get_window(DOCK_PREWARM_HOST) {
+        let _ = host.close();
+    }
+}
+
 fn create_tab(
     app: &AppHandle,
     url: Url,
@@ -20566,6 +20743,13 @@ fn create_tab(
         .inner_size(rect.width, rect.height)
         .build()
         .map_err(|e| format!("创建右侧浏览器宿位失败: {e}"))?;
+    crate::startup_trace("dock-host-built");
+    #[cfg(target_os = "windows")]
+    if let Ok(hwnd) = host.hwnd() {
+        if let Ok(mut g) = host_hwnd_cache().lock() {
+            g.insert(id, hwnd.0 as isize);
+        }
+    }
     // 建窗成功就先记账：即使下面 add_child 失败、这个 id 进不了 tabs，
     // sweep/close/destroy 也能找到它，不会留下盖住真页面的空壳。
     track_host(app, id);
@@ -20972,6 +21156,7 @@ fn create_tab(
             .unwrap_or_default()
             .any();
     let mut deferred_container_calls: Option<Vec<(&'static str, String)>> = None;
+    crate::startup_trace("dock-add-child-call");
     match host.add_child(
         builder,
         PhysicalPosition::new(0, NATIVE_TAB_H),
@@ -20981,24 +21166,43 @@ fn create_tab(
         ),
     ) {
         Ok(wv) => {
+            crate::startup_trace("dock-add-child-returned");
             // 先 add_child 再把宿位收编为主窗子窗：主窗最小化时，子窗的 WebView2
             // 控制器创建会以 E_INVALIDARG(参数错误) 失败；放在主窗最小化前仍是独立
             // 隐藏顶层窗，能正常建 WebView2，之后再由 place_host 挂成子窗。
-            place_host(app, &host, rect, false);
+            // 2026-12-28(外链秒开):宿位建好时若停靠面板本就处于可见态,直接随 place_host
+            // 的 SWP_SHOWWINDOW 显示(纯 Win32);随后 show_only 对"唯一活动标签且宿位已可见"
+            // 走快速通道,不再在工作线程同步调 Tauri host.show()/wv.show()/set_tab_memory_low
+            // (冷启动主线程正忙页面加载时实测卡 0.5~1.8s)。WebView 子窗从未 hide,宿主可见即显示。
+            let initial_show = !background
+                && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst)
+                && !DOCK_HIDDEN.load(Ordering::SeqCst)
+                && !DOCK_PAGE_HIDDEN.load(Ordering::SeqCst);
+            place_host(app, &host, rect, initial_show, Some(id));
+            crate::startup_trace("dock-host-placed");
             install_dock_accelerator(app, &wv, id, &container, has_css_rewrite);
+            crate::startup_trace("dock-accelerator-installed");
             crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
-            if let (Ok(pos), Ok(size)) = (wv.position(), wv.size()) {
-                log::info!(
-                    "[embedded-browser-dock] add_child ok id={id} pos=({:.0},{:.0}) size=({:.0},{:.0})",
-                    pos.x, pos.y, size.width, size.height
-                );
-            }
+            crate::startup_trace("dock-frame-hooks-installed");
+            // 2026-12-28(外链秒开):这里原来调 wv.position()/wv.size() 取几何写日志,工作线程
+            // 调 Tauri getter 会在冷启动同步等主线程 579ms;几何本来就是 add_child 入参算出来的,
+            // 直接按同一公式打点,不再反查(行为零变化,只去掉一次跨线程等待)。
+            log::info!(
+                "[embedded-browser-dock] add_child ok id={id} pos=(0,{NATIVE_TAB_H}) size=({:.0},{:.0})",
+                (rect.width * scale).round().max(1.0),
+                (((rect.height * scale) - NATIVE_TAB_H as f64).max(80.0)).round()
+            );
+            // 真实标签已接管同一 dock profile，隐藏的预热窗完成使命，立即释放它的渲染器内存。
+            crate::startup_trace("dock-prewarm-release-start");
+            release_dock_prewarm(app);
+            crate::startup_trace("dock-prewarm-released");
             // 新标签在首次导航前先套用该站点的移动版/桌面版偏好与容器自定义 UA，
             // 否则网站已经按桌面 UA 返回页面，再去改 UA 就得白刷新一次。
             let desktop_ua = container_spec
                 .as_ref()
                 .and_then(|c| c.user_agent.clone())
                 .filter(|s| !s.is_empty());
+            crate::startup_trace("dock-ua-start");
             let initial_mobile = site_mode_key(url.as_str())
                 .map(|key| site_mode_is_mobile(app, &key))
                 .unwrap_or(false);
@@ -21029,16 +21233,21 @@ fn create_tab(
                     );
                 }
             }
+            crate::startup_trace("dock-ua-done");
             schedule_native_tabstrip(app);
+            crate::startup_trace("dock-tabstrip-scheduled");
             // 容器级时区/语言/UA 元数据必须赶在首次导航前经 CDP 写入，脚本才能拿到正确环境；
             // 硬件指纹脚本同样要在首次导航前注册，有配置时把首次导航挪到异步任务里。
             let env_spec = container_spec_by_id(app, &container);
+            crate::startup_trace("dock-env-spec-ready");
             let default_ua = cached_default_user_agent(id);
+            crate::startup_trace("dock-default-ua-ready");
             sync_dock_request_identity(
                 id,
                 env_spec.as_ref().or(container_spec.as_ref()),
                 initial_ua.as_deref().or(default_ua.as_deref()),
             );
+            crate::startup_trace("dock-identity-synced");
             let mut env_calls = env_spec
                 .as_ref()
                 .map(|spec| {
@@ -21051,6 +21260,7 @@ fn create_tab(
             if !env_calls.is_empty() {
                 deferred_container_calls = Some(env_calls);
             }
+            crate::startup_trace("dock-env-calls-ready");
         }
         Err(e) => {
             let mut s = state(app);
@@ -21067,6 +21277,7 @@ fn create_tab(
     }
     // 成功建窗后，顺手把历史遗留的孤儿宿位清掉。
     sweep_orphan_hosts(app, Some(id));
+    crate::startup_trace("dock-orphans-swept");
     // 后台保活标签（店铺账号静默窗）建完就藏：可见状态下首屏 GIF/CSS 动画/轮播按满帧渲染，
     // 20 个商店标签一起加载曾把 GPU 进程顶到 1GB+、吃满两个核（2026-12-26 实测）；藏起来后
     // Chromium 立刻进入隐藏态（停 rAF/合成/动画），保活 eval 仍然能唤醒页面，档位同步调低。
@@ -21108,6 +21319,7 @@ fn create_tab(
             let Some(wv_nav) = app_nav.get_webview(&label_nav) else {
                 return;
             };
+            crate::startup_trace("dock-nav-task-start");
             if fp_script.is_some() {
                 if let Err(e) =
                     apply_container_fingerprint_script(&app_nav, id, &wv_nav, fp_script).await
@@ -21116,27 +21328,29 @@ fn create_tab(
                 }
             }
             let _ = run_container_cdp_calls(&wv_nav, calls).await;
+            crate::startup_trace("dock-nav-container-cdp-done");
             // 必须在首次导航前完成 ServiceWorker 自动附加，否则文档解析期同步注册的
             // 顶层 ServiceWorker 可能抢在 setAutoAttach 之前执行脚本，首屏信标读到宿主值。
             #[cfg(target_os = "windows")]
             {
-                // ServiceWorker 自动附加是首帧前加固项，但 CDP 回执在后台多标签并发建窗时
-                // 可能十几秒才回来；首航绝不能被它无限拖住（税局保活窗 15 秒就超时重建，
-                // 19 个商店标签也会被串成几分钟）。最多等 3 秒，超时继续首航，异步登记仍生效。
+                // ServiceWorker 自动附加是首帧前加固项，但 CDP 回执在首次建停靠窗/后台多标签
+                // 并发时可能几秒才回来；Chrome 的做法是导航与渲染准备并行，不能让用户首屏等回执。
+                // 这里只等 120ms（热态足够拿到回执），超时直接首航；注册已在主线程排队，随后照常生效。
                 if tokio::time::timeout(
-                    Duration::from_secs(3),
+                    Duration::from_millis(SERVICE_WORKER_AUTOATTACH_FIRST_NAV_WAIT_MS),
                     ensure_service_worker_autoattach(app_nav.clone(), id),
                 )
                 .await
                 .is_err()
                 {
-                    log::debug!("[embedded-browser-dock] 标签 {id} ServiceWorker 自动附加等待超时，继续首航");
+                    log::debug!("[embedded-browser-dock] 标签 {id} ServiceWorker 自动附加等待超时，继续首航(后台生效)");
                 }
             }
             // 商店后台标签:首次导航前先把号池种子写进 Cookie 罐/首帧存储脚本,
             // 避免无票首跳被平台判匿名并清掉有效 Cookie(Google 等会直接过期旧票)。
             // 预种内部有 4 秒同步 CDP 回执等待；绝不能占着 Tokio 工作线程阻塞，
             // 否则 19 个标签的异步首航任务会排队串行，税局保活窗 15 秒都被拖到超时重建。
+            crate::startup_trace("dock-nav-preseed-start");
             let wv_preseed = wv_nav.clone();
             let url_preseed = url_nav.clone();
             let pre = tauri::async_runtime::spawn_blocking(move || {
@@ -21147,10 +21361,12 @@ fn create_tab(
             })
             .await
             .unwrap_or(0);
+            crate::startup_trace("dock-nav-preseed-done");
             if pre > 0 {
                 tokio::time::sleep(std::time::Duration::from_millis(400)).await;
             }
             log::info!("[embedded-browser-dock] 标签 {id} 首次导航提交 pre={pre} url={url_nav}");
+            crate::startup_trace("dock-nav-submit");
             match wv_nav.navigate(url_nav.clone()) {
                 Ok(()) => log::info!("[embedded-browser-dock] 标签 {id} 首次导航已投递"),
                 Err(e) => log::warn!("[embedded-browser-dock] 标签 {id} 容器环境首次导航失败: {e}"),
@@ -21163,15 +21379,15 @@ fn create_tab(
             let label_nav = label.clone();
             let url_nav = url.clone();
             tauri::async_runtime::spawn(async move {
-                // 同首航任务：最多等 3 秒，别让 ServiceWorker 回执拖死普通标签首航。
+                // 同首航任务：只等 120ms，不让 ServiceWorker 回执拖慢普通标签首航；后台继续生效。
                 if tokio::time::timeout(
-                    Duration::from_secs(3),
+                    Duration::from_millis(SERVICE_WORKER_AUTOATTACH_FIRST_NAV_WAIT_MS),
                     ensure_service_worker_autoattach(app_nav.clone(), id),
                 )
                 .await
                 .is_err()
                 {
-                    log::debug!("[embedded-browser-dock] 标签 {id} ServiceWorker 自动附加等待超时，继续首航");
+                    log::debug!("[embedded-browser-dock] 标签 {id} ServiceWorker 自动附加等待超时，继续首航(后台生效)");
                 }
                 if let Some(wv_nav) = app_nav.get_webview(&label_nav) {
                     let wv_preseed = wv_nav.clone();
@@ -21202,6 +21418,7 @@ fn create_tab(
             }
         }
     }
+    crate::startup_trace("dock-create-tab-return");
     Ok(id)
 }
 
@@ -21236,11 +21453,39 @@ fn show_only(app: &AppHandle, id: u64) {
         && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
     // 弹层隐藏只针对宿主窗显隐；wv 自身仍按“有这个活动标签”保持可见，避免后台节流。
     let can_show_host = can_show && !DOCK_PAGE_HIDDEN.load(Ordering::SeqCst);
+    let single_tab = ids.len() == 1;
     for tab_id in ids {
         let active = tab_id == id && can_show_host;
         let wv_active = tab_id == id && can_show;
         // 这里直接改宿位显隐（绕过 set_bounds_impl），落位去重记录随之作废。
         forget_applied_bounds(tab_id);
+        // 2026-12-28(外链秒开):唯一活动标签的宿位已由 place_host(SWP_SHOWWINDOW)直接显示,
+        // WebView 子窗建好后从未 hide,无需再跨线程调 Tauri host.show()/wv.show()/set_memory_low。
+        #[cfg(target_os = "windows")]
+        if active && single_tab {
+            let cached = host_hwnd_cache()
+                .lock()
+                .ok()
+                .and_then(|g| g.get(&tab_id).copied());
+            if let Some(raw) = cached {
+                let hwnd =
+                    windows::Win32::Foundation::HWND(raw as *mut core::ffi::c_void);
+                if unsafe {
+                    windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(hwnd).as_bool()
+                } {
+                    continue;
+                }
+            }
+            if let Some(host) = app.get_window(&host_label(tab_id)) {
+                if let Ok(hwnd) = host.hwnd() {
+                    if unsafe {
+                        windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(hwnd).as_bool()
+                    } {
+                        continue;
+                    }
+                }
+            }
+        }
         if let Some(host) = app.get_window(&host_label(tab_id)) {
             if active {
                 let _ = host.show();
@@ -22316,6 +22561,7 @@ fn new_background_tab_in_container(
 /// 与 [`open_default`]（AI navigate，复用/导航当前标签）不同：外链不覆盖用户
 /// 正在看的页面；也绝不创建独立浏览器窗口（独立窗只能由用户显式「弹出」）。
 pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
+    crate::startup_trace("open-link-enter");
     if !crate::embedded_browser::is_browsable_url(&url) {
         return Err("内置浏览器只支持 http/https 地址".to_string());
     }
@@ -22323,18 +22569,42 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
         .trim()
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
+    // 对标 Chrome：先把主窗亮出来，再建标签，不等 WebView2/页面就绪，用户立刻看到响应。
+    // 2026-12-28:置前动作已改为投递主线程执行(见 reveal_window_to_front),这里不再阻塞。
+    crate::reveal_main_window(
+        &app,
+        "default_browser_open_link",
+        "默认浏览器/外部程序打开链接",
+    );
+    crate::startup_trace("open-link-reveal-scheduled");
+    // 冷启动时前端还没量过宿位几何（DOCK_GEOMETRY_TRUSTED=false），页面会被隐藏到
+    // React 首次加载完成之后。外链是用户当下要看的页面，先用默认右侧矩形兜底揭幕，
+    // 前端挂载后的事件/实测几何会立刻把宿位校正到真实工作区。
+    if !DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst) {
+        let fallback_rect = clamp_rect(rect_of(&app), &app);
+        {
+            let mut s = state(&app);
+            if s.rect.is_none() {
+                s.rect = Some(fallback_rect);
+            }
+        }
+        DOCK_GEOMETRY_TRUSTED.store(true, Ordering::SeqCst);
+        log::info!(
+            "[embedded-browser-dock] 外链冷启动几何兜底揭幕 rect=({:.0},{:.0},{:.0},{:.0})",
+            fallback_rect.x,
+            fallback_rect.y,
+            fallback_rect.width,
+            fallback_rect.height
+        );
+    }
+    crate::startup_trace("open-link-geometry-ready");
     let (state_value, id) = new_tab_with_id(&app, Some(parsed.to_string()))?;
+    crate::startup_trace("open-link-tab-created");
     // 外链是用户当下要看的页面：通知前端收起本地文档工作区视图，避免挡住刚打开的授权/登录页。
     let _ = app.emit_to(
         "main",
         "desktop-external-url-opened",
         json!({ "url": parsed.to_string(), "tabId": id }),
-    );
-    // 外部链接抵达:必须先把主窗显示并带到前台,用户才能第一时间看到打开的页面。
-    crate::reveal_main_window(
-        &app,
-        "default_browser_open_link",
-        "默认浏览器/外部程序打开链接",
     );
     reveal_browser_tag(&app);
     // 启动恢复/后台任务可能在同一时刻把其他标签(如税局会话)设为活动页;
@@ -22494,12 +22764,18 @@ fn new_tab_with_id_container(
         s.rect = Some(rect);
         s.active = Some(id);
     }
+    crate::startup_trace("newtab-before-show-only");
     show_only(app, id);
+    crate::startup_trace("newtab-after-show-only");
     emit_tabs(app);
+    crate::startup_trace("newtab-after-emit-tabs");
     if !was_open {
         emit_open_request(app, &target);
     }
-    Ok((state_json(app), id))
+    crate::startup_trace("newtab-after-open-request");
+    let st = state_json(app);
+    crate::startup_trace("newtab-state-json-done");
+    Ok((st, id))
 }
 
 /// 把休眠标签按原 URL 重新物化：新建一个 webview 后沿用旧标签的 id 位置与元数据，

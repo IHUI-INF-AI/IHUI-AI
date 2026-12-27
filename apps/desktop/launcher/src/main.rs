@@ -168,7 +168,7 @@ fn run() -> i32 {
         // 重新加载 43MB ihui-app.exe 快一个数量级，点链接/授权回跳不再等 1s+）。
         // 投递失败（壳还在启动相位/隐藏窗暂未出现/不应答）才落回原「起壳」路径。
         platform::allow_foreground_handoff();
-        if platform::fast_handoff_running() {
+        if platform::fast_handoff_running(&root) {
             log::line(&root, "secondary: fast-handoff via WM_COPYDATA");
             return 0;
         }
@@ -208,6 +208,15 @@ fn run() -> i32 {
         };
     }
 
+    // 2026-12-28: 即使 Launcher 自己不是常驻（被测试/其他入口直接拉起过壳、或
+    // Launcher 上次退出），只要当前安装目录的壳还在运行，也先走 WM_COPYDATA 快投，
+    // 不再为了转发一个 URL 重新拉起 43MB 壳等它初始化单实例插件（真机实测 2.3s）。
+    platform::allow_foreground_handoff();
+    if platform::fast_handoff_running(&root) {
+        log::line(&root, "primary: existing shell fast-handoff via WM_COPYDATA");
+        return 0;
+    }
+
     let mut state = match State::load_or_bootstrap(&root) {
         Ok(state) => state,
         Err(err) => {
@@ -220,6 +229,7 @@ fn run() -> i32 {
     };
 
     // pending 目录不存在（下载没写完/被清理）→ 丢弃，绝不让用户切到空指针。
+    let mut state_dirty = false;
     if let Some(pending) = state.pending.clone() {
         let exists = app_exe(&root, &pending)
             .map(|p| p.exists())
@@ -227,7 +237,7 @@ fn run() -> i32 {
         if !exists {
             log::line(&root, &format!("pending {pending} has no payload; dropped"));
             state.pending = None;
-            let _ = state.save(&root);
+            state_dirty = true;
         }
     }
 
@@ -266,25 +276,23 @@ fn run() -> i32 {
                 state.previous = None;
             }
             let _ = state.save(&root);
+            state_dirty = false;
         }
     }
 
+    // 2026-12-28 冷启动提速：普通启动（无 pending / 无需修复）时 state.json 内容一个字节
+    // 都没变，不再每次都原子写盘 + fsync（机械盘上实测白等 ~1s）。只有真的切换/修复/丢弃
+    // pending 才落盘；健康窗口与失败记账仍按原路径保存。
+    let had_pending = state.pending.is_some();
     let switched = state.begin_launch();
-    // 状态落盘失败（例如装进 Program Files 但当前用户不可写）不能阻断启动：
-    // 内存里的 current 仍然正确，先把应用拉起来，更新/回滚退化为下次启动不保证。
-    if let Err(err) = state.save(&root) {
-        log::line(&root, &format!("state save before launch failed: {err}"));
+    state_dirty |= had_pending;
+    if state_dirty {
+        if let Err(err) = state.save(&root) {
+            log::line(&root, &format!("state save before launch failed: {err}"));
+        }
     }
     if let Some(Switch { from, to }) = switched {
         log::line(&root, &format!("switch: {from} -> {to}"));
-    }
-
-    match state::cleanup_versions(&root, &state) {
-        Ok(removed) if !removed.is_empty() => {
-            log::line(&root, &format!("cleanup: {}", removed.join(",")));
-        }
-        Ok(_) => {}
-        Err(err) => log::line(&root, &format!("cleanup failed: {err}")),
     }
 
     log::line(
@@ -337,6 +345,19 @@ fn watch(root: &Path, mut state: State, passthrough: &[String]) -> i32 {
             root,
             &format!("child: version={} pid={}", state.current, child.id()),
         );
+        // 旧版本目录清理是后台维护，不挡首屏：等壳进程已拉起后再在后台线程做，
+        // 机械盘上扫描/删除旧版本目录的耗时不再算进点击到启动的延迟。
+        let cleanup_root = root.to_path_buf();
+        let cleanup_state = state.clone();
+        std::thread::spawn(move || {
+            match state::cleanup_versions(&cleanup_root, &cleanup_state) {
+                Ok(removed) if !removed.is_empty() => {
+                    log::line(&cleanup_root, &format!("cleanup: {}", removed.join(",")));
+                }
+                Ok(_) => {}
+                Err(err) => log::line(&cleanup_root, &format!("cleanup failed: {err}")),
+            }
+        });
 
         let started = Instant::now();
         let mut healthy = false;

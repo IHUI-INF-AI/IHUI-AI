@@ -109,7 +109,7 @@ pub fn allow_foreground_handoff() {
 /// 承担 URL 开标签 / ihui:// 深链 / 文件打开 / 唤起主窗。投递成功返回 true,
 /// 调用方立即退出;找不到窗口或投递失败返回 false,调用方回退原「起壳」路径。
 #[cfg(windows)]
-pub fn fast_handoff_running() -> bool {
+pub fn fast_handoff_running(root: &Path) -> bool {
     use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
     use windows_sys::Win32::Foundation::{CloseHandle, BOOL, HWND, LPARAM, TRUE};
@@ -121,6 +121,13 @@ pub fn fast_handoff_running() -> bool {
         EnumWindows, GetClassNameW, GetWindowTextW, GetWindowThreadProcessId, SendMessageTimeoutW,
         SMTO_ABORTIFHUNG, SMTO_BLOCK, WM_COPYDATA,
     };
+
+    let root_norm = root
+        .to_string_lossy()
+        .replace('/', "\\")
+        .trim_end_matches('\\')
+        .to_ascii_lowercase();
+    let versions_prefix = format!("{root_norm}\\versions\\");
 
     unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
         let list = &mut *(lparam as *mut Vec<HWND>);
@@ -141,7 +148,7 @@ pub fn fast_handoff_running() -> bool {
         (class, title)
     }
 
-    fn belongs_to_app(hwnd: HWND) -> bool {
+    fn belongs_to_app(hwnd: HWND, versions_prefix: &str) -> bool {
         let mut pid = 0u32;
         unsafe {
             GetWindowThreadProcessId(hwnd, &mut pid);
@@ -164,8 +171,10 @@ pub fn fast_handoff_running() -> bool {
         }
         let path = OsString::from_wide(&buf[..len as usize])
             .to_string_lossy()
+            .replace('/', "\\")
             .to_ascii_lowercase();
-        path.ends_with("\\ihui-app.exe")
+        // 只认当前安装根下 versions\<版本>\ihui-app.exe 的壳，避免误投到开发版/其他副本。
+        path.starts_with(&versions_prefix) && path.ends_with("\\ihui-app.exe")
     }
 
     let mut windows: Vec<HWND> = Vec::new();
@@ -185,7 +194,7 @@ pub fn fast_handoff_running() -> bool {
         if prefix.is_empty() || title != format!("{prefix}-siw") {
             continue;
         }
-        if !belongs_to_app(hwnd) {
+        if !belongs_to_app(hwnd, &versions_prefix) {
             continue;
         }
         let cds = COPYDATASTRUCT {
@@ -213,7 +222,7 @@ pub fn fast_handoff_running() -> bool {
 }
 
 #[cfg(not(windows))]
-pub fn fast_handoff_running() -> bool {
+pub fn fast_handoff_running(_root: &Path) -> bool {
     false
 }
 

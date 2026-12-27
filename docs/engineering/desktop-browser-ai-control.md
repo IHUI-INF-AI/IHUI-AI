@@ -853,4 +853,47 @@ P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `
 - 停靠标签页面回跳 ihui://sso?...:日志 [deep-link] 停靠浏览器标签 N 捕获自定义协议回跳: ihui://sso?sso_code=***...、本次 1 条:直投 1 / 入队 0 / 重复跳过 0、deep_link_dispatch;截图核对 sso 登录标签已自动收起;ihui://probe 非 sso 回跳同型投递且标签保留。
 - 冷启动(壳完全退出后 ShellExecute 外链):Launcher 主实例拉起壳并带 --ihui-url 透传,目标页自动在停靠标签打开;前端就绪后标签栏/地址栏/标题同步正常。
 - 启动后系统注册表核对:IHUI.AI.Browser\shell\open\command 与 ihui\shell\open\command 均指向 "D:\software\智汇AI\智汇AI.exe"。
+
+## 外链唤起对标 Chrome 与冷/热分段提速(2026-12-28)
+
+**李总实报**:点击网址链接、程序拉起浏览器仍太慢,要求调研对标 Chrome,做到接近秒开。
+
+**外部正式资料对标**:
+- Chrome 官方《深入了解现代网络浏览器(第 2 部分)》(<https://developer.chrome.google.cn/blog/inside-browser-part2?hl=zh-cn>):浏览器进程 UI 线程发起网络请求的同时主动准备渲染进程,响应到达后提交导航;地址栏、标签等界面先更新,不被页面加载阻塞。
+- Chromium `chrome_process_singleton.cc`(<https://chromium.googlesource.com/chromium/src/+/refs/heads/main/chrome/browser/chrome_process_singleton.cc>):新进程通过 `ProcessSingleton::NotifyOtherProcessOrCreate` 把命令行转交给已有浏览器进程,不重新初始化整套浏览器。
+- Microsoft WebView2 性能最佳实践(<https://learn.microsoft.com/zh-cn/microsoft-edge/webview2/concepts/performance>):冷启动首次创建 WebView2 控件并导航是常见瓶颈;不要在 WebView2 上叠加初始 UI;避免冗余实例;共享环境与应用级进程共享。
+
+**慢点定位(逐段打点,`startup-timing.log`)**:
+1. `setup` 中调用 Tauri `settle_before_show` / `window.show()` / `set_focus()` 在事件循环启动前阻塞约 6.2s。
+2. 原生窗控首帧 `sync_overlay` 的 `GetPixel` 读屏采样阻塞约 1.25s(窗口尚未被 DWM 合成)。
+3. `place_host` 在工作线程跨线程调用 Tauri `hwnd()/scale_factor()/hide()/show()` 阻塞约 4.35s;`add_child ok` 日志里的 `wv.position()/wv.size()` 阻塞约 0.58s。
+4. `show_only` 即使唯一活动标签的宿位已显示,仍经 `app.get_window(...).hwnd()` 跨线程取值,主线程加载页面时阻塞约 558ms(build12 实测,噪声时可达 1.8s)。
+
+**本轮修复(保留统一停靠浏览器架构,不另起第二套)**:
+- `lib.rs`:缓存主窗 `MAIN_HWND`;新增纯 Win32 置前 `reveal_window_to_front_now` / `force_windows_foreground`;`reveal_window_to_front_on_ui_thread` 去掉 Tauri `settle/show/set_focus`,只做 Win32 `ShowWindow/BringWindowToTop/SetForegroundWindow/AttachThreadInput/TOPMOST` 兜底;`setup` 在 restore/fit 后立即对外链/文件/`ihui://` 冷启动做早期亮窗 `setup-early-reveal`;外链打开链路补齐 `startup_trace` 分段打点。
+- `window_chrome.rs`:`OverlayState` 增加 `allow_sampling`,首帧 `sync_overlay_initial` 只定位与绘制,不调用 `GetPixel` 采样;首帧画完后再允许定时器/交互/主题变更采样,原生窗控初始化从约 1.25s 降到约 30ms。
+- `embedded_browser_dock.rs`:主窗客户区/DPI 改 Win32 快读;`place_host` 改为纯 Win32 `SetWindowPos(SWP_SHOWWINDOW)` 显隐与摆位;`create_tab` 在首次 `host.hwnd()` 时缓存宿位 HWND,并把唯一首标签 `initial_show` 随创建直接显示;`show_only` 单活动标签快速通道改用缓存 HWND + `IsWindowVisible` 判断后直接返回,不再跨线程调 Tauri getter;`close_host` 同步清理缓存;去除 `add_child` 返回日志里的跨线程 `position()/size()`。
+- `launcher/src/main.rs`、`launcher/src/platform.rs`(上一轮已改):Launcher 通过 `WM_COPYDATA` 快投已有壳、跳过无变化状态写盘。
+
+**真实安装版实测(本机 `D:\software\智汇AI\智汇AI.exe` → `versions\1.40.9\ihui-app.exe`,本地探针 `127.0.0.1:18765` 记录 `inline-script`)**:
+| 场景 | 版本 | 端到端耗时 | 关键分段 |
+| --- | --- | --- | --- |
+| 旧基线冷启动 `cold-opt2` | build5 | 21169ms | setup 置前 6.2s,caption 1.25s,add_child ~9s |
+| 干净冷启动 `cold-opt7` | build9 | 4195ms | generate_context 1104ms,early reveal t0+2397ms,add_child 991ms,place_host 17ms,show_only 566ms |
+| 冷启动 `cold-opt10` | build12 | 4505ms | run-start 888ms,generate_context 1100ms,early reveal t0+2746ms,caption 28ms,add_child 951ms,place_host 16ms,**show_only 558ms** |
+| 冷启动 `cold-opt12` | build13 | **3454ms** | run-start 83ms,generate_context 1067ms,setup-start 1682ms,early reveal t0+1790ms,setup-end 1890ms,add_child 905ms(1917→2822),place_host 18ms,**show_only 2ms**,page-load-started 2847ms,inline 3454ms |
+| 高噪声冷启动 `cold-opt11` | build13 | 15554ms | CPU 80% 时 add_child 7839ms、place_host 1.2s,但 show_only 仍 2ms(证明剩余波动来自环境与 WebView2 冷创建,不是 `show_only`) |
+| 热态新标签 `warm8` | build13 | **473ms** | open-link-enter t0+77ms,add_child 222ms,show_only 15ms,open-link-tab-created 443ms |
+| 热态新标签 `warm6`(此前) | build6 | 261ms | page inline 命中 |
+
+说明:测试期间本机同时存在 QEMU 进程(工作集约 28GB)、多 Doubao 进程,CPU 占用在 33%~80% 间波动,`cold-opt11` 与 `warm7`(第二标签首次创建 WebView2 控制器 3.6s,3855ms)属高噪声/首次控制器创建异常;低噪声干净冷启动以 `cold-opt12` 的 **3454ms** 为准,热态稳态以 `warm8` 的 **473ms**(best 261ms)为准。
+
+**剩余硬边界(诚实标注)**:冷启动中 `generate_context!()` 约 1.0~1.1s、Builder 插件链到 `setup-start` 约 0.5~0.8s、首个 WebView2 控制器 `add_child` 约 0.9s 属 Tauri/WebView2 框架固定成本;当前已做到点击后 Launcher 快投 run-start 83ms、主窗约 1.79s 可见、页面约 3.45s 首脚本可交互。未改主窗 WebView2 安全参数或删插件(风险高于收益)。
+
+**`ihui://` 回归(2026-12-28,build13 运行中)**:
+- 系统 `ShellExecute` 打开 `ihui://sso?sso_code=fastopen_regress_20261228`:日志 `[deep-link] 单实例转发:第二实例 argv 携带 1 条深链`、`本次 1 条:直投 1 / 入队 0 / 重复跳过 0 / 队列现有 0`、`deep_link_dispatch` 原生置前 total=9ms。
+- 停靠标签页面脚本 `location.href='ihui://sso?sso_code=dock_regress_20261228'`:日志 `[deep-link] 停靠浏览器标签 4 捕获自定义协议回跳: ihui://sso?sso_code=***`、`本次 1 条:直投 1 / 入队 0`、`deep_link_dispatch` 置前成功。
+- 本轮真实桌面截图:`docs/benchmark-evidence/2026-12/desktop-external-url-fast-open-2026-12-28.png`(系统真实屏幕捕获,1720×720,非示意图)。
+
+**验证局限**:`omni_device_use` 本轮截图请求因桌面服务超时未下发,改用系统级真实屏幕捕获保存证据图;当前用户桌面分辨率 1720×720、应用日志显示窗口按 3440×1344/DPI 192 布局,截图为实际桌面呈现。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

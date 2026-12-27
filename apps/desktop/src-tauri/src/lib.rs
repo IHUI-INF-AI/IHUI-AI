@@ -3376,56 +3376,147 @@ pub(crate) fn reveal_main_window(app: &tauri::AppHandle, site: &str, trigger: &s
 }
 
 pub(crate) fn reveal_window_to_front(window: &tauri::WebviewWindow, site: &str, trigger: &str) {
-    log::info!("[window-show] site={site} trigger={trigger} label={}", window.label());
-    if window.label() == "main" {
-        settle_before_show(window);
-    }
-    if window.is_minimized().unwrap_or(false) {
-        let _ = window.unminimize();
-    }
-    let _ = window.show();
-    let _ = window.set_focus();
+    log::info!(
+        "[window-show] site={site} trigger={trigger} label={}",
+        window.label()
+    );
     #[cfg(target_os = "windows")]
-    force_windows_foreground(window, site);
+    {
+        // 2026-12-28(外链秒开):置前动作一律投递到主线程执行,调用方立即返回。
+        // 立因(真机实测):外部链接冷启动时 async 工作线程直接调 Tauri 窗口 getter +
+        // 跨线程 SetWindowPos,主线程正在建主 WebView2/加载主页面,`window.hwnd()`
+        // 被阻塞 4.9s、随后 SetWindowPos 被跨线程消息再阻塞 6.7s(合计 12.4s),
+        // 把建停靠标签整段卡死。主线程内执行原生 ShowWindow/SetForegroundWindow
+        // 不再跨线程等消息;open_link 投递后立刻继续建标签。
+        let app = window.app_handle().clone();
+        let win = window.clone();
+        let site = site.to_string();
+        let trigger = trigger.to_string();
+        let _ = app.run_on_main_thread(move || {
+            reveal_window_to_front_on_ui_thread(&win, &site, &trigger);
+        });
+        return;
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        reveal_window_to_front_sync(window, site, trigger);
+    }
+}
+
+/// 已在主线程上时直接点亮(冷启动 setup 里调用,不经过 run_on_main_thread 队列)。
+#[cfg(target_os = "windows")]
+pub(crate) fn reveal_window_to_front_now(
+    window: &tauri::WebviewWindow,
+    site: &str,
+    trigger: &str,
+) {
+    log::info!(
+        "[window-show] site={site} trigger={trigger} label={} ui_thread=true",
+        window.label()
+    );
+    reveal_window_to_front_on_ui_thread(window, site, trigger);
 }
 
 #[cfg(target_os = "windows")]
-fn force_windows_foreground(window: &tauri::WebviewWindow, site: &str) {
+fn reveal_window_to_front_on_ui_thread(
+    window: &tauri::WebviewWindow,
+    site: &str,
+    trigger: &str,
+) {
+    use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GA_ROOT};
+    let _ = trigger;
+    let t_all = std::time::Instant::now();
+    // 2026-12-28:全程走原生 Win32,不再调 Tauri 的 show()/set_focus()/settle_before_show。
+    // 真机分段(冷启动主窗首次点亮):settle=1241ms、Tauri show=3722ms、Tauri focus=1244ms,
+    // 合计 6.2s;原因都是主线程里跨 WebView2/事件循环的同步调用。原生 ShowWindow/
+    // SetForegroundWindow 同段实测 0ms。几何结算交给 restore_window_state 的后台线程,
+    // 等窗口可见后在事件循环里做一次(不再挡首显)。
+    let raw = if window.label() == "main" {
+        crate::main_window_hwnd()
+    } else {
+        None
+    }
+    .or_else(|| window.hwnd().ok());
+    match raw {
+        Some(raw) => {
+            let hwnd = unsafe {
+                let root = GetAncestor(raw, GA_ROOT);
+                if root.0.is_null() { raw } else { root }
+            };
+            force_windows_foreground(hwnd, site);
+        }
+        None => log::warn!("[window-show] site={site} 取 HWND 失败,跳过原生前景兜底"),
+    }
+    let m_total = t_all.elapsed().as_millis();
+    log::info!(
+        "[window-show] site={site} 时序(ms): settle=0 unmin=0 show=0 focus=0 native_fg={m_total} total={m_total}"
+    );
+}
+
+#[cfg(not(target_os = "windows"))]
+fn reveal_window_to_front_sync(window: &tauri::WebviewWindow, _site: &str, _trigger: &str) {
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
+#[cfg(target_os = "windows")]
+fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) {
     use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
     use windows::Win32::UI::WindowsAndMessaging::{
-        BringWindowToTop, GetAncestor, GetForegroundWindow, GetWindowThreadProcessId, IsIconic,
-        SetForegroundWindow, SetWindowPos, ShowWindow, GA_ROOT, HWND_NOTOPMOST, HWND_TOPMOST,
-        SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_RESTORE, SW_SHOW,
+        BringWindowToTop, GetForegroundWindow, GetWindowLongPtrW, GetWindowThreadProcessId,
+        IsIconic, IsWindowVisible, SetForegroundWindow, SetWindowPos, ShowWindow, GWL_EXSTYLE,
+        HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_RESTORE,
+        SW_SHOW, WS_EX_TOPMOST,
     };
-    let Ok(raw) = window.hwnd() else {
-        log::warn!("[window-show] site={site} 取 HWND 失败,跳过原生前景兜底");
-        return;
-    };
-    let hwnd = unsafe {
-        let root = GetAncestor(raw, GA_ROOT);
-        if root.0.is_null() { raw } else { root }
-    };
+    let t_native = std::time::Instant::now();
     unsafe {
-        if IsIconic(hwnd).as_bool() {
-            let _ = ShowWindow(hwnd, SW_RESTORE);
-        } else {
-            let _ = ShowWindow(hwnd, SW_SHOW);
+        let mut t_show = 0u128;
+        let mut t_bring = 0u128;
+        let mut t_setfg = 0u128;
+        let mut t_attach = 0u128;
+        let mut t_fallback = 0u128;
+        if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
+            let t = std::time::Instant::now();
+            if IsIconic(hwnd).as_bool() {
+                let _ = ShowWindow(hwnd, SW_RESTORE);
+            } else {
+                let _ = ShowWindow(hwnd, SW_SHOW);
+            }
+            t_show = t.elapsed().as_millis();
         }
-        let foreground = GetForegroundWindow();
-        let fg_tid = if !foreground.0.is_null() {
-            GetWindowThreadProcessId(foreground, None)
-        } else {
-            0
-        };
-        let cur_tid = GetCurrentThreadId();
-        let attached = fg_tid != 0
-            && fg_tid != cur_tid
-            && AttachThreadInput(cur_tid, fg_tid, true).as_bool();
-        let _ = BringWindowToTop(hwnd);
-        let _ = SetForegroundWindow(hwnd);
+        // 先走无侵入直路：外部唤起方通常已 AllowSetForegroundWindow(ASFW_ANY)，直路
+        // 成功就不挂接前台线程输入队列。现在整段在主线程执行,不再跨线程阻塞。
+        if GetForegroundWindow() != hwnd {
+            let t = std::time::Instant::now();
+            let _ = BringWindowToTop(hwnd);
+            t_bring = t.elapsed().as_millis();
+            let t = std::time::Instant::now();
+            let _ = SetForegroundWindow(hwnd);
+            t_setfg = t.elapsed().as_millis();
+        }
+        if GetForegroundWindow() != hwnd {
+            let foreground = GetForegroundWindow();
+            let fg_tid = if !foreground.0.is_null() {
+                GetWindowThreadProcessId(foreground, None)
+            } else {
+                0
+            };
+            let cur_tid = GetCurrentThreadId();
+            let t = std::time::Instant::now();
+            let attached =
+                fg_tid != 0 && fg_tid != cur_tid && AttachThreadInput(cur_tid, fg_tid, true).as_bool();
+            if attached {
+                let _ = BringWindowToTop(hwnd);
+                let _ = SetForegroundWindow(hwnd);
+                let _ = AttachThreadInput(cur_tid, fg_tid, false);
+            }
+            t_attach = t.elapsed().as_millis();
+        }
         if GetForegroundWindow() != hwnd {
             // Windows 前台锁兜底:短暂 TOPMOST 再恢复(尊重用户已有置顶偏好)。
-            let was_topmost = window_chrome::real_topmost(window).unwrap_or(false);
+            let t = std::time::Instant::now();
+            let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+            let was_topmost = (ex & WS_EX_TOPMOST.0) != 0;
             let _ = SetWindowPos(
                 hwnd,
                 Some(HWND_TOPMOST),
@@ -3447,13 +3538,15 @@ fn force_windows_foreground(window: &tauri::WebviewWindow, site: &str) {
                 );
             }
             let _ = SetForegroundWindow(hwnd);
-        }
-        if attached {
-            let _ = AttachThreadInput(cur_tid, fg_tid, false);
+            t_fallback = t.elapsed().as_millis();
         }
         log::info!(
             "[window-show] site={site} 原生前景结果 foreground={}",
             GetForegroundWindow() == hwnd
+        );
+        log::info!(
+            "[window-show] site={site} 原生前景分段(ms): show={t_show} bring={t_bring} setfg={t_setfg} attach={t_attach} fallback={t_fallback} total={}",
+            t_native.elapsed().as_millis()
         );
     }
 }
@@ -3912,6 +4005,32 @@ static LAST_MAXIMIZED: std::sync::LazyLock<std::sync::Mutex<Option<bool>>> =
 /// 结算完成前一律不写显示器记忆。
 static STARTUP_SETTLED: std::sync::LazyLock<std::sync::atomic::AtomicBool> =
     std::sync::LazyLock::new(|| std::sync::atomic::AtomicBool::new(false));
+
+/// 2026-12-28:主窗原生 HWND 缓存(只在 setup 主线程写入一次)。
+/// 停靠浏览器几何计算与主线程置前都直接读这枚句柄,避免在工作线程里调
+/// Tauri 窗口 getter(`outer_size`/`scale_factor`/`hwnd`)被主线程忙时阻塞数秒。
+#[cfg(target_os = "windows")]
+static MAIN_HWND: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+
+#[cfg(target_os = "windows")]
+fn record_main_hwnd(hwnd: windows::Win32::Foundation::HWND) {
+    MAIN_HWND.store(
+        hwnd.0 as isize,
+        std::sync::atomic::Ordering::Relaxed,
+    );
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn main_window_hwnd() -> Option<windows::Win32::Foundation::HWND> {
+    let raw = MAIN_HWND.load(std::sync::atomic::Ordering::Relaxed);
+    if raw == 0 {
+        None
+    } else {
+        Some(windows::Win32::Foundation::HWND(
+            raw as *mut core::ffi::c_void,
+        ))
+    }
+}
 
 /// 300ms 去抖地重夹一次窗口(不扩到默认值,只修正越界)。
 fn schedule_reclamp(window: &tauri::WebviewWindow) {
@@ -7930,7 +8049,38 @@ const CALM_MARKETING_CSS_JS: &str = r#"
 "#;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// 冷启动分阶段微秒级打点（仅 `IHUI_STARTUP_TRACE=1` 时落盘，默认零开销）；
+/// 用于定位「点击外链到窗口响应」链路中 preflight / 插件 / WebView2 / 首窗展示各段耗时。
+#[cfg(target_os = "windows")]
+pub(crate) fn startup_trace(stage: &str) {
+    if std::env::var_os("IHUI_STARTUP_TRACE").is_none() {
+        return;
+    }
+    use std::io::Write;
+    let Some(local) = std::env::var_os("LOCALAPPDATA") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(local).join("com.ihui.desktop").join("logs");
+    let _ = std::fs::create_dir_all(&dir);
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("startup-timing.log"))
+    {
+        let ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let _ = writeln!(file, "{ms} {stage}");
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn startup_trace(_stage: &str) {}
+
 pub fn run() {
+    #[cfg(target_os = "windows")]
+    startup_trace("run-start");
     // 2026-11-30 立:显式声明 Per-Monitor V2 DPI 感知,且必须早于任何窗口/WebView 创建。
     //
     // 立因(真机实测):安装版由 installer.nsi 的 `ManifestDPIAwareness PerMonitorV2` 声明,
@@ -7972,7 +8122,9 @@ pub fn run() {
     // setup 里 `app.config().identifier` 是同一枚值 ⇒ 预检锁名 `{id}-sim`、AppUserModelID、
     // WebView2 目录三者与插件同锁;写死一份的话,给 dev 配独立 identifier 会让预检与插件
     // 劈叉成两把锁(模块头注警告的"守护整体失效")。
+    startup_trace("before-generate-context");
     let context = tauri::generate_context!();
+    startup_trace("after-generate-context");
     let app_identifier = context.config().identifier.clone();
     // 2026-12-13(F-052):主窗由 `tauri.conf.json` 创建、不带 additionalBrowserArgs,
     // 只能靠进程环境把系统代理交给 WebView2。这里在 Builder 之前写入**本进程环境**
@@ -8034,7 +8186,9 @@ pub fn run() {
     // 2026-10-21(票 L7220 P1)补第二枚入参:落账那一行要写进**插件那本日志**,而预检
     // 阶段没有 AppHandle、拿不到 `app.path().app_log_dir()`,只能由这里把同一枚文件名
     // 常量注入下去 —— 在 startup_guard 里再写一遍字面量就是第二个真相源。
+    startup_trace("before-preflight");
     startup_guard::preflight(&app_identifier, APP_LOG_FILE_STEM);
+    startup_trace("after-preflight");
     // 2026-11-15 立(H 类 防孤儿+验签):主进程挂 kill-on-close 作业,此后所有后代
     // 默认继承,主进程退出关闭作业句柄时内核 TerminateJobObject 清整棵进程树。
     // 降级:建作业失败只记日志,不阻断启动(失去自动清树保险但不拒启)。
@@ -8051,6 +8205,7 @@ pub fn run() {
     // 形状由 lib.rs 的 `orphan_guard_scope_tests` 钉住(不许再包进任何 `{}`)。
     #[cfg(target_os = "windows")]
     let _orphan_guard = orphan_guard::install();
+    startup_trace("after-orphan-guard");
     // 2026-07-26 立:启动时清理 WebView2 缓存(Windows),彻底杜绝桌面端样式不同步问题
     // - 用户反馈"样式没同步":web dev 已更新,但 Tauri WebView2 缓存了旧 CSS chunk
     // - 2026-09-25 收窄:旧写法是 `remove_dir_all(EBWebView)`,而 `cfg(dev)` **确实会被编译**
@@ -8095,11 +8250,15 @@ pub fn run() {
             // 只过滤 fetch/ipc 失败,其他错误照常冒泡(不掩盖真实 bug)。
             if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
                 if label == "main" {
+                    startup_trace("page-load-started");
                     let _ = wv.eval(FIRST_PAINT_GUARD_JS);
                 }
                 return;
             }
             if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                if label == "main" {
+                    startup_trace("page-load-finished");
+                }
                 // 2026-10-21 立(票 L7220 P3):主文档加载完成 ⇒ 置位"这一轮界面真的渲染过"。
                 // 置位点必须在下面那条 `STARTUP_START_HIDDEN` 早退**之前**:先进托盘的启动
                 // 一样会加载页面,而健康门判的是"webview 活着没有",与可见性无关 —— 放在
@@ -8255,13 +8414,8 @@ pub fn run() {
                 return;
             }
             if let Some(url) = crate::default_browser::url_from_args(&argv) {
-                // 先把主窗带起来:外部程序/浏览器拉起 URL 时用户应第一时间看到 App,
-                // 随后 open_link 在同一主窗的右工作区新建浏览器标签并切过去。
-                reveal_main_window(
-                    app,
-                    "single_instance_url",
-                    "默认浏览器/外部程序传入 URL",
-                );
+                // 2026-12-28: 唤起主窗统一交给 open_link 开头做一次即可，单实例回调里
+                // 不再重复 reveal（真机实测重复 show/focus 各阻塞一段，合计约 1s）。
                 let handle = app.clone();
                 tauri::async_runtime::spawn(async move {
                     // 默认浏览器拉起走右侧工作区浏览器标签，不弹独立窗口、不覆盖当前页。
@@ -8529,8 +8683,17 @@ pub fn run() {
         // 退出时由 exit_application 触发 kill_all(),防孤儿(对齐 Trae orphan_protection)。
         .manage(terminal_session::TerminalManager::new())
         .setup(|app| {
+            startup_trace("setup-start");
             #[cfg(target_os = "windows")]
             webview2_runtime::check_and_report(app.handle());
+            startup_trace("setup-after-webview2-check");
+            #[cfg(target_os = "windows")]
+            if let Some(w) = app.get_webview_window("main") {
+                if let Ok(hwnd) = w.hwnd() {
+                    record_main_hwnd(hwnd);
+                }
+            }
+            startup_trace("setup-main-hwnd");
             // 2026-12-10 立(底部/右侧黑边根治):decorations=false 的窗口仍保留
             // WS_THICKFRAME,那圈 8px 的 DWM 缩放边框在客户区之外,WebView2 画不到,
             // 窗口化时永远露一圈深色带。去掉它让客户区=外框,再用子类化补回边缘拖拽。
@@ -9025,7 +9188,9 @@ pub fn run() {
             }
             // 应用启动时恢复上次窗口状态(位置/尺寸/最大化)
             // 2026-07-27 立:仅恢复 main 窗口,admin 窗口在 open_admin_window 时恢复
+            startup_trace("setup-before-restore");
             let _ = restore_window_state(Some("main".to_string()), app.handle().clone());
+            startup_trace("setup-after-restore");
             // 2026-12-17 税局会话常驻保活 + 2026-12-23 程序发布账号保活：启动后延迟拉起隐藏后台窗，
             // 不再和主窗/内置浏览器首屏抢 WebView2 启动资源；定时保活语义不变。
             if std::env::var("IHUI_DISABLE_TAX_KEEPALIVE").is_err() && app.get_webview_window("main").is_some() {
@@ -9046,7 +9211,9 @@ pub fn run() {
             // 再“漂移”到 1920。这里在首次 show 之前把几何一次定死。
             #[cfg(target_os = "windows")]
             if let Some(main) = app.get_webview_window("main") {
+                startup_trace("setup-before-fit");
                 fit_main_to_work_area(&main);
+                startup_trace("setup-after-fit");
             }
             // 2026-12-09 立(任务栏被盖死的根因):restore_window_state 发生在 setup
             // 末尾，比上面 6 秒线程更晚；它会把窗口恢复成历史非最大化尺寸（如
@@ -9093,8 +9260,34 @@ pub fn run() {
             // 见 window_chrome.rs)。必须在 restore_window_state **之后**(几何稳定)、
             // 首次 show() 之前调 —— 窗口一亮右上角三按钮就在(OS 壳直接绘制),
             // 不等网页 React 渲染 / __TAURI_INTERNALS__ 门控。
+            // 2026-12-28(外链秒开):外部链接/深链冷启动时,几何已恢复且 fit 完成就先用
+            // 纯 Win32 亮窗(毫秒级),不等原生窗控的 1.2s GDI+ 初始化,更不等主页面加载。
+            #[cfg(target_os = "windows")]
+            {
+                let cold_args: Vec<String> = std::env::args().collect();
+                let cold_external = crate::default_browser::url_from_args(&cold_args).is_some()
+                    || file_open_arg(&cold_args).is_some()
+                    || cold_args
+                        .iter()
+                        .any(|a| a.to_ascii_lowercase().starts_with("ihui://"));
+                let cold_hidden =
+                    should_start_hidden(startup_prefs.launch_minimized, argv_has_minimized);
+                if cold_external && !cold_hidden && !startup_prefs.home_wallpaper_mode {
+                    if let Some(window) = app.get_webview_window("main") {
+                        startup_trace("setup-early-reveal");
+                        crate::reveal_window_to_front_now(
+                            &window,
+                            "cold_external_early",
+                            "外部链接/深链冷启动：几何就绪即用原生 Win32 亮主窗，不等窗控/主页面",
+                        );
+                        startup_trace("setup-early-reveal-done");
+                    }
+                }
+            }
             if let Some(window) = app.get_webview_window("main") {
+                startup_trace("setup-before-caption");
                 window_chrome::enable_native_caption_buttons(&window);
+                startup_trace("setup-after-caption");
             }
             // 2026-09-17 薄壳化配套:启动线上前端自动刷新(3min 构建指纹轮询)+ 断网兜底守卫(30s 健康检查)
             // ⚠️ 2026-09-28:守卫在启动探活落定时会 `w.show()`(窗口以 visible:false 创建,历史上
@@ -9106,6 +9299,7 @@ pub fn run() {
             let start_hidden =
                 should_start_hidden(startup_prefs.launch_minimized, argv_has_minimized);
             STARTUP_START_HIDDEN.store(start_hidden, std::sync::atomic::Ordering::SeqCst);
+            startup_trace("setup-before-autorefresh");
             // 2026-12-13 立:首页常驻桌面(普通用户一键设置)——偏好开着就以壁纸形式显示首页,
             // 主窗不弹(托盘 / 热键可唤出);探活守卫同样不得把窗口点亮。
             let home_wallpaper_on = startup_prefs.home_wallpaper_mode;
@@ -9284,15 +9478,18 @@ pub fn run() {
             }
             // 每次启动幂等注册默认浏览器候选；升级换 exe 路径后自动修正。
             // 失败不阻断启动（只影响「设为默认」入口，不影响 App 本体）。
+            startup_trace("setup-before-default-browser-register");
             if let Err(e) = crate::default_browser::register() {
                 log::warn!("[default-browser] 注册默认浏览器失败: {e}");
             }
+            startup_trace("setup-after-default-browser-register");
             // 第二实例在「隐藏消息窗不应答」时会把 URL/唤醒意图落到收件箱；
             // 这里起轮询，保证默认浏览器链接与普通双击都不会静默丢失。
             crate::default_browser::start_inbox_watcher(app.handle().clone());
             // 冷启动由默认浏览器拉起：`--ihui-url <url>` 或系统透传的 http/https。
             let launch_args: Vec<String> = std::env::args().collect();
             if let Some(url) = crate::default_browser::url_from_args(&launch_args) {
+                startup_trace("setup-cold-open-link-schedule");
                 let handle = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
                     // 冷启动同样在右侧工作区浏览器标签打开；不弹独立浏览器窗口。
@@ -9305,6 +9502,13 @@ pub fn run() {
             // 深链闸门在窗口未就绪时转队列,页面起来后会取回,不会静默吞掉。
             if let Some(file) = file_open_arg(&launch_args) {
                 dispatch_file_open(app.handle(), &file);
+            }
+            // 普通启动（无外链/无文件冷启动目标）后空闲预热停靠浏览器 WebView2：
+            // 对标 Chrome 常驻浏览器进程，让用户第一次点外链不再额外等 WebView2 冷启动。
+            if crate::default_browser::url_from_args(&launch_args).is_none()
+                && file_open_arg(&launch_args).is_none()
+            {
+                crate::embedded_browser_dock::schedule_dock_prewarm(app.handle().clone());
             }
             // 老版本误注册的压缩包/AVI/MKV 关联自愈(见函数注释);幂等,值不在即返回。
             purge_legacy_file_associations();
@@ -9345,6 +9549,7 @@ pub fn run() {
                 });
             }
             let _ = app;
+            startup_trace("setup-end");
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

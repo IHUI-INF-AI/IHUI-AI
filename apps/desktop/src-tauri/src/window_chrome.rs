@@ -194,6 +194,10 @@ struct OverlayState {
     zoom_logged: bool,
     /// 上一次打深浅自证日志的键:dark*2 + 来源档(0=上报 1=实测 2=回落 slot),-1=没打过。
     dark_log_key: i32,
+    /// 是否允许读取屏幕像素做主题实测。首帧(窗口刚由 setup 亮起、消息循环未跑)先关,
+    /// 避免 `GetPixel` 同步等 DWM 合成(真机冷启动实测 1.25s);首帧绘制后打开,
+    /// 之后的定时重估/交互/主题变更照常实测。
+    allow_sampling: bool,
 }
 
 #[cfg(target_os = "windows")]
@@ -373,7 +377,21 @@ impl OverlayState {
 /// 深浅 → 配色档:两档成对,禁止在绘制循环里挑字面量。
 /// 返回 `(配色档, 判定)`——判定只供自证日志,配色取值只有 Palette 两档。
 fn palette(&self, dc: HDC, overlay: HWND) -> (Palette, ThemePick) {
-    let pick = self.dark_pick(dc, overlay);
+    let pick = if self.allow_sampling {
+        self.dark_pick(dc, overlay)
+    } else if self.theme_reported {
+        ThemePick {
+            dark: self.dark_bg,
+            source: THEME_SRC_REPORTED,
+            median: None,
+        }
+    } else {
+        ThemePick {
+            dark: self.dark_bg,
+            source: THEME_SRC_SLOT,
+            median: None,
+        }
+    };
     let p = if pick.dark {
         Palette::dark()
     } else {
@@ -628,17 +646,20 @@ pub fn real_topmost<W>(_window: &W) -> Option<bool> {
 
 #[cfg(target_os = "windows")]
 pub fn enable_native_caption_buttons<W: CaptionWindowOps>(window: &W) {
+    let t_all = std::time::Instant::now();
     let label = window.cap_label().to_string();
     let Some(owner) = window.cap_hwnd() else {
         active_slot(&label).store(false, std::sync::atomic::Ordering::Relaxed);
         return;
     };
+    let m_hwnd = t_all.elapsed().as_millis();
 
     if ensure_gdiplus().is_err() {
         log::warn!("[window-chrome] GDI+ 初始化失败 ⇒ 原生窗控按钮跳过,保留 HTML 按钮兜底");
         active_slot(&label).store(false, std::sync::atomic::Ordering::Relaxed);
         return;
     }
+    let m_gdi = t_all.elapsed().as_millis();
 
     // 深浅初值取 slot(不是 false):网页上报可能**早于**建窗(远端站点先渲染完),
     // 写死 false 会把已上报的暗档冲回浅档 ⇒ 首帧又是一张"看不清"的脸。
@@ -649,6 +670,7 @@ pub fn enable_native_caption_buttons<W: CaptionWindowOps>(window: &W) {
         active_slot(&label).store(false, std::sync::atomic::Ordering::Relaxed);
         return;
     };
+    let m_overlay = t_all.elapsed().as_millis();
     overlay_slot(&label)
         .store(overlay.0 as isize, std::sync::atomic::Ordering::Relaxed);
 
@@ -674,16 +696,24 @@ pub fn enable_native_caption_buttons<W: CaptionWindowOps>(window: &W) {
     }
 
     unsafe {
-        sync_overlay(overlay, true);
+        sync_overlay_initial(overlay);
         if IsWindowVisible(owner).as_bool() {
             let _ = ShowWindow(overlay, SW_SHOWNOACTIVATE);
         }
     }
+    let m_sync = t_all.elapsed().as_millis();
     active_slot(&label).store(true, std::sync::atomic::Ordering::Relaxed);
     maximized_slot(&label)
         .store(window.cap_is_maximized(), std::sync::atomic::Ordering::Relaxed);
     fullscreen_slot(&label).store(window.cap_is_fullscreen(), std::sync::atomic::Ordering::Relaxed);
-    log::info!("[window-chrome] 原生窗控按钮已启用(分层透明窗自绘 Segoe Fluent Icons)");
+    log::info!(
+        "[window-chrome] 原生窗控按钮已启用(分层透明窗自绘 Segoe Fluent Icons) 分段(ms): hwnd={m_hwnd} gdiplus={} overlay={} sync={} state={} total={}",
+        m_gdi.saturating_sub(m_hwnd),
+        m_overlay.saturating_sub(m_gdi),
+        m_sync.saturating_sub(m_overlay),
+        t_all.elapsed().as_millis().saturating_sub(m_sync),
+        t_all.elapsed().as_millis()
+    );
 }
 
 /// 原生窗控是否已确认可用(决定网页侧 HTML 按钮要不要隐藏)。
@@ -1106,6 +1136,8 @@ unsafe fn create_overlay(owner: HWND, dark_bg: bool, theme_reported: bool, label
         geom_logged: false,
         zoom_logged: false,
         dark_log_key: -1,
+        // 首帧亮窗时不读屏幕像素(见字段说明);首帧 sync_overlay_initial 后打开。
+        allow_sampling: false,
     });
     SetWindowLongPtrW(overlay, GWLP_USERDATA, Box::into_raw(state) as isize);
     // 还没收到网页上报 ⇒ 挂上实测节拍(上报一到在 WM_THEME_CHANGED 里当场摘表)。
@@ -1145,7 +1177,20 @@ unsafe fn client_bounds(owner: HWND) -> Option<(i32, i32, i32)> {
 
 /// 重定位(必要时改尺寸)+ 重绘。
 #[cfg(target_os = "windows")]
+unsafe fn sync_overlay_initial(overlay: HWND) {
+    // 首帧只定位+绘制,不做屏幕像素采样(窗口刚 ShowWindow,DWM 未合成时 GetPixel 会
+    // 同步等到合成完成,冷启动实测 1.25s)。绘制完立即放开采样,交给定时器/交互正常重估。
+    sync_overlay_inner(overlay, true, false);
+    if let Some(p) = state_of(overlay) {
+        (*p).allow_sampling = true;
+    }
+}
+
 unsafe fn sync_overlay(overlay: HWND, resize: bool) {
+    sync_overlay_inner(overlay, resize, true);
+}
+
+unsafe fn sync_overlay_inner(overlay: HWND, resize: bool, sample_theme: bool) {
     let state_ptr = GetWindowLongPtrW(overlay, GWLP_USERDATA) as *mut OverlayState;
     if state_ptr.is_null() {
         return;
@@ -1183,7 +1228,9 @@ unsafe fn sync_overlay(overlay: HWND, resize: bool) {
     );
     let _ = pos_result;
     // 自证(真机自己报数,内部节流):右缘对齐这类事不该只靠外部量 —— SetWindowPos 之后现取一次实际矩形。
-    state.note_chrome_state(overlay);
+    if sample_theme {
+        state.note_chrome_state(overlay);
+    }
     render_overlay(overlay);
 }
 
