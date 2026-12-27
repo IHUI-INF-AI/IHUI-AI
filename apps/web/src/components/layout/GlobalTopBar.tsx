@@ -48,6 +48,10 @@ import {
 } from '@/lib/modal-overlay-watcher'
 import { makeWindowDragHandler } from '@/lib/window-drag'
 import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
+import {
+  PAGE_TAB_STRIP_SELECTOR,
+  WORKSPACE_TAG_BAR_MARKER,
+} from '@/lib/workspace-tag-bar'
 import { TagsView, TagsViewSearchButton, TagsViewChevronButton } from './TagsView'
 import { TopBarPinButton } from './topbar-pin-button'
 import { Tooltip } from '@/components/feedback/Tooltip'
@@ -142,11 +146,11 @@ const PLUS_MENU_GROUPS: Array<{
  *
  * 布局:
  *   <div pt-1/pr-2/min-[1024px]:pt-2… shrink-0 select-none cursor-default>   ← 外层透明容器:仅管理垂直间距 + 右侧缓冲
- *     <div flex h-9 items-center gap-1>                                      ← 内层 flex(总高拆解见下方 JSX 注释)
+ *     <div flex h-9 items-center gap-1 data-workspace-tag-bar="true">         ← 工作区标签栏整行(李总 2026-12-27 红框确认口径)
  *       <TagsViewSearchButton 36x36 />                                       ← 搜索
  *       <Plus 36x36 />                                                       ← 添加视图(8 项菜单)
  *       <TagsViewChevronButton 36x36 />                                      ← 关闭其他/全部(tags 为空不渲染)
- *       <TagsView flex-1 />                                                  ← 标签栏(a 标签)
+ *       <TagsView flex-1 />                                                  ← 页面标签条(标签栏内部右侧列表区,a 标签)
  *       <WindowControls>                                                     ← 仅桌面端:Min/Max/Close
  *     </div>
  *   </div>
@@ -170,7 +174,8 @@ const PLUS_MENU_GROUPS: Array<{
  *                                  由 topbar-back store 驱动显隐,无返回需求时动画收起不占位)
  *   2. <Plus>                  ← 添加视图 36x36(从原第 3 位上移)
  *   3. TagsViewChevronButton   ← 关闭其他/全部 36x36(tags.length===0 不渲染,从原第 2 位下移)
- *   4. <TagsView>              ← 标签栏(a 标签)flex-1 占满剩余空间
+ *   4. <TagsView>              ← 页面标签条(标签栏内部右侧列表区,a 标签)flex-1 占满剩余空间
+ *   以上 1~4 与桌面端置顶/窗口控制同属「工作区标签栏」整行；整行边界唯一标记 = data-workspace-tag-bar="true"。
  */
 export function GlobalTopBar() {
   const { isDesktop } = useDesktop()
@@ -329,7 +334,7 @@ export function GlobalTopBar() {
       // 2026-12-21 补:顶栏已打开标签的右边缘(含 8px 间距)。悬浮提示条在窄视口/多标签时
       // 若仍按工作区居中,会压在「首页」等标签上;FloatingBanner 以 max(本值, 工作区左界)
       // 作为横向锚点,只在标签右侧的顶栏空白区居中,任何宽度都不遮住可点击标签。
-      const tagsRoot = inner.querySelector('[data-tagsview]')
+      const tagsRoot = inner.querySelector(PAGE_TAB_STRIP_SELECTOR)
       let bannerLeft = workAreaLeft
       if (tagsRoot instanceof HTMLElement) {
         const scroller = tagsRoot.firstElementChild
@@ -703,12 +708,18 @@ export function GlobalTopBar() {
         ref={dragRegionRef}
         onMouseDown={handleDragRegionMouseDown}
       >
-        {/* 第十二轮 flex 顺序契约(2026-07-31 用户反馈"这两个按钮对换一下",由 JSX 顺序控制):
+        {/* 工作区标签栏整行（李总 2026-12-27 红框确认的唯一边界，标记见 @/lib/workspace-tag-bar）：
             1. TagsViewSearchButton    ← 搜索按钮(36x36)
             2. <Plus>                  ← 添加视图 36x36(从原第 3 位上移)
             3. TagsViewChevronButton   ← 关闭其他/全部 36x36(tags.length===0 不渲染,从原第 2 位下移)
-            4. <TagsView>              ← 标签栏(a 标签)flex-1 占满剩余空间 */}
-        <div ref={topbarInnerRef} data-tauri-drag-region className="flex h-9 items-center gap-1">
+            4. <TagsView>              ← 页面标签条(标签栏内部右侧列表区,a 标签)flex-1 占满剩余空间
+            桌面端置顶与窗口控制按钮也在此行内；请勿把 data-tagsview 当作整行标签栏。 */}
+        <div
+          {...WORKSPACE_TAG_BAR_MARKER}
+          ref={topbarInnerRef}
+          data-tauri-drag-region
+          className="flex h-9 items-center gap-1"
+        >
           {/* 1. 搜索按钮(从 TagsView 抽出;全断点首个可见首控件)
               - 2026-12-27 起移动端汉堡已移回左侧侧边栏头部,顶栏首格就是搜索按钮(全断点可见)
               - 带 data-topbar-lead,TagsViewSearchButton 内参与 --topbar-content-left 测量 */}

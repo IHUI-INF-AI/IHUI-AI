@@ -572,6 +572,36 @@ const UNLABELLED_PAGE_LABELS: PathLabelEntry[] = [
  * 分不清开的是哪一页。全部复用页面自身已在用的标题词条(五语言齐全,零新增词条)。
  */
 const FRONT_SUBPAGE_LABELS: PathLabelEntry[] = [
+  // 文档中心（2026-12-27 标签栏审计）：复用 docs 命名空间既有栏目/手册章节词条，
+  // 避免 /docs/** 全部只靠 `/docs` 静态前缀兜底而显示同一个「文档」。
+  { href: '/docs/manual', spec: { ns: 'docs', key: 'navManual' } },
+  { href: '/docs/quickstart', spec: { ns: 'docs', key: 'navQuickstart' } },
+  { href: '/docs/self-host', spec: { ns: 'docs', key: 'navSelfHost' } },
+  { href: '/docs/agent', spec: { ns: 'docs', key: 'navAgent' } },
+  { href: '/docs/rag', spec: { ns: 'docs', key: 'navRag' } },
+  { href: '/docs/models', spec: { ns: 'docs', key: 'navModels' } },
+  { href: '/docs/mcp', spec: { ns: 'docs', key: 'navMcp' } },
+  { href: '/docs/workflow', spec: { ns: 'docs', key: 'navWorkflow' } },
+  { href: '/docs/api', spec: { ns: 'docs', key: 'navApi' } },
+  { href: '/docs/team', spec: { ns: 'docs', key: 'navTeam' } },
+  {
+    href: '/docs/manual/getting-started',
+    spec: { ns: 'docs', key: 'manual.getting-started.title' },
+  },
+  { href: '/docs/manual/ai-chat', spec: { ns: 'docs', key: 'manual.ai-chat.title' } },
+  { href: '/docs/manual/agent', spec: { ns: 'docs', key: 'manual.agent.title' } },
+  {
+    href: '/docs/manual/knowledge-base',
+    spec: { ns: 'docs', key: 'manual.knowledge-base.title' },
+  },
+  { href: '/docs/manual/billing', spec: { ns: 'docs', key: 'manual.billing.title' } },
+  { href: '/docs/manual/account', spec: { ns: 'docs', key: 'manual.account.title' } },
+  { href: '/docs/manual/faq', spec: { ns: 'docs', key: 'manual.faq.title' } },
+  {
+    href: '/docs/manual/developer-access',
+    spec: { ns: 'docs', key: 'manual.developer-access.title' },
+  },
+  { href: '/docs/[slug]', spec: { ns: 'nav', key: 'docs' }, dynamicLabel: '文档详情' },
   { href: '/assets/bank-cards', spec: { ns: 'bankCard', key: 'title' } },
   { href: '/chat/workbench', spec: { ns: 'aiChat', key: 'headerActions.openWorkbench' } },
   { href: '/developer/enterprise', spec: { ns: 'developerEnterprisePage', key: 'title' } },
@@ -756,6 +786,14 @@ export function resolvePathLabelSpec(pathname: string): PathLabelSpec | null {
   }
 
   return null
+}
+
+/**
+ * 路由覆盖守门专用：判断该路由模板本身是否已登记精确标签条目。
+ * 防止动态详情页只靠父级静态前缀兜底、与父页面同名（2026-12-27 标签栏审计）。
+ */
+export function hasPathLabelTemplate(template: string): boolean {
+  return ALL_PATH_LABEL_MAP.some((entry) => entry.href === template)
 }
 
 /**

@@ -29,6 +29,7 @@ import { Dropdown, type DropdownItem } from '@/components/feedback'
 // 2026-12-04 修(报告 P1-26):顶栏纯图标按钮补悬停文字,不再只能靠猜
 import { Tooltip } from '@/components/feedback'
 import { resolvePathLabelSpec, resolvePathDynamicLabel } from '@/lib/path-labels'
+import { PAGE_TAB_STRIP_MARKER } from '@/lib/workspace-tag-bar'
 import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
 
 /**
@@ -614,8 +615,10 @@ export function TagsView() {
     : null
 
   return (
+    // 页面标签条（标签栏内部右侧的页签列表区，边界标记来自 @/lib/workspace-tag-bar）。
+    // 整行「工作区标签栏」的唯一边界在 GlobalTopBar 内层 flex 的 data-workspace-tag-bar。
     <div
-      data-tagsview
+      {...PAGE_TAB_STRIP_MARKER}
       data-empty={tags.length === 0 ? 'true' : 'false'}
       className="flex h-full min-w-0 flex-1 items-center gap-1"
     >
