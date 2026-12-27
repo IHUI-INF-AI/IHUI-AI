@@ -19,9 +19,7 @@ export interface AiPanelNativeScreen {
   label: string
 }
 
-const AI_PANEL_NATIVE_SCREENS: Partial<
-  Record<AiPanelToolTabKey | 'chat', AiPanelNativeScreen>
-> = {
+const AI_PANEL_NATIVE_SCREENS: Partial<Record<AiPanelToolTabKey | 'chat', AiPanelNativeScreen>> = {
   chat: { route: 'Master', label: 'AI 总管对话' },
   memory: { route: 'Memory', label: '记忆' },
   plan: { route: 'Plan', label: '计划' },
@@ -34,15 +32,38 @@ const AI_PANEL_NATIVE_SCREENS: Partial<
   orchestration: { route: 'AiOrchestration', label: 'AI 编排' },
   routines: { route: 'ScheduleTasks', label: '定时任务' },
   trace: { route: 'AgentTimeline', label: '活动时间线' },
-  checkpoints: { route: 'ConversationHistory', label: 'AI 会话历史' },
   tokens: { route: 'Usage', label: '用量统计' },
   spec: { route: 'Spec', label: '规范模板' },
   runtime: { route: 'AgentRuntime', label: '智能体运行时' },
   worlds: { route: 'AiWorld', label: 'AI 世界' },
-  unified: { route: 'TaskCenter', label: '任务中心' },
   wiki: { route: 'RepoWiki', label: '仓库知识库' },
   integrations: { route: 'Connectors', label: '连接器' },
   workspace: { route: 'Workspace', label: '工作区' },
+}
+
+/**
+ * Web 桌面端独占的 AI 面板：RN 没有语义等价的独立原生屏。
+ * 这些节点在 RN 画布仍可摆放、编辑、连线并由 AI 操作，但不提供会跳错屏的假入口；
+ * 需要完整交互时在 Web 画布打开同一节点。移除的两个错配入口：
+ * - `checkpoints` 曾错跳到「AI 会话历史」（不是检查点恢复）
+ * - `unified` 曾错跳到「积分任务中心」（不是智能体任务中心）
+ */
+export const AI_PANEL_WEB_ONLY_TABS = [
+  'bestof',
+  'memorygraph',
+  'checkpoints',
+  'atomicrollback',
+  'unified',
+  'kanban',
+  'hooks',
+  'goal',
+  'inspector',
+] as const satisfies readonly AiPanelToolTabKey[]
+
+const AI_PANEL_WEB_ONLY_SET: ReadonlySet<string> = new Set(AI_PANEL_WEB_ONLY_TABS)
+
+export function isAiPanelWebOnly(tabKey: string | null): boolean {
+  return tabKey !== null && AI_PANEL_WEB_ONLY_SET.has(tabKey)
 }
 
 export function aiPanelNativeScreenOf(tabKey: string | null): AiPanelNativeScreen | undefined {
