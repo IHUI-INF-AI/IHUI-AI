@@ -171,7 +171,7 @@ export function HomeCapabilityAtlas() {
       {domains.length > 0 ? (
         singleDomain ? (
           /* 单领域详情：黑色图标 + 浅灰条目底，两列排布仍在一屏内 */
-          <div className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-2xl bg-card shadow-elevation-sm">
+          <div className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-lg bg-card shadow-elevation-sm">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-0 bg-foreground"

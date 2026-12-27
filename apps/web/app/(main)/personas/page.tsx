@@ -99,7 +99,7 @@ function SchemaView({ schema }: { schema: JsonSchema }) {
           <li key={fieldName} className="rounded-lg bg-card p-2.5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <code className="font-mono text-label font-semibold text-primary">{fieldName}</code>
-              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-size-badge uppercase text-muted-foreground">
+              <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-size-badge uppercase text-muted-foreground">
                 {describeType(prop)}
               </span>
               {requiredFields.includes(fieldName) ? (

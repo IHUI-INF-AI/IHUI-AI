@@ -316,7 +316,7 @@ export function UnifiedSuggestionPanel({
                     {/* 逐源来源标注(封闭词表六档,渲染为可见文本徽章) */}
                     <span
                       data-testid={`unified-suggestion-provenance-${prov}`}
-                      className="mt-0.5 shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge leading-none text-muted-foreground"
+                      className="mt-0.5 shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-size-badge leading-none text-muted-foreground"
                     >
                       {t(provenanceLabelKey(prov))}
                     </span>
@@ -411,7 +411,7 @@ export function UnifiedPasteReferencePreview({
           </span>
           <span
             data-testid="unified-paste-editor-mock-badge"
-            className="rounded bg-muted px-1.5 py-0.5 text-size-badge leading-none text-muted-foreground"
+            className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge leading-none text-muted-foreground"
           >
             {tc('referencePreview.available')}
           </span>

@@ -171,7 +171,7 @@ export function MasterOrgChart({
           <span className="text-size-strong font-semibold text-master-ink">
             {masterName ?? t('defaultMasterName')}
           </span>
-          <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
+          <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
             {t('unifiedDispatch')}
           </span>
         </div>
@@ -196,7 +196,7 @@ export function MasterOrgChart({
                 {items.find((item) => item.source === source)?.sourceLabel ??
                   t(SOURCE_FALLBACK_KEYS[source])}
               </span>
-              <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
+              <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
                 {count}
               </span>
               <span className="text-size-badge text-master-ink-faint">

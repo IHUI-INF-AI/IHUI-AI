@@ -120,7 +120,7 @@ export function MyKeysPanel(): React.JSX.Element {
                           {apiKey.status === 'active' ? t('keyActive') : t('keyRevoked')}
                         </span>
                         {blocked > 0 ? (
-                          <span className="inline-flex items-center gap-1 rounded bg-rose-500/10 px-1.5 py-0.5 text-size-badge font-medium leading-none text-rose-700 dark:text-rose-300">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/10 px-1.5 py-0.5 text-size-badge font-medium leading-none text-rose-700 dark:text-rose-300">
                             <span>{t('blockedScopeLabel')}</span>
                             <CountBadge
                               count={blocked}

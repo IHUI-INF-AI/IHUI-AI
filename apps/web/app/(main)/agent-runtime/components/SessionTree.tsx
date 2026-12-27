@@ -92,7 +92,7 @@ function SessionRow({
             <MessageSquare className="h-3 w-3" />
             {node.messageCount}
           </span>
-          <span className={`rounded px-1.5 py-0.5 text-size-badge ${badge.cls}`}>
+          <span className={`rounded-md px-1.5 py-0.5 text-size-badge ${badge.cls}`}>
             {t(badge.labelKey)}
           </span>
         </CollapsibleTrigger>

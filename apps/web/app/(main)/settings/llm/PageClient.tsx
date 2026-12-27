@@ -592,7 +592,7 @@ export default function UserLlmConfigsPage() {
                 <p className="flex flex-wrap items-center gap-2 text-body font-medium">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
                   <span>{tV2('platformTitle')}</span>
-                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge font-normal text-primary">
+                  <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge font-normal text-primary">
                     {tV2('platformBadge')}
                   </span>
                 </p>
@@ -617,7 +617,7 @@ export default function UserLlmConfigsPage() {
                 {(showAllPlatform ? platform.items : platform.items.slice(0, 6)).map((item) => (
                   <div
                     key={item.id}
-                    className="flex min-w-0 items-center justify-between gap-2 rounded-md border border-line-container bg-card px-3 py-2"
+                    className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-line-container bg-card px-3 py-2"
                   >
                     <div className="min-w-0">
                       <div className="flex min-w-0 items-center gap-1.5">
@@ -743,7 +743,7 @@ export default function UserLlmConfigsPage() {
                             >
                               <span className="truncate">{item.name}</span>
                               {item.badge === 'recommend' ? (
-                                <span className="ml-1.5 shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge font-normal text-primary">
+                                <span className="ml-1.5 shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge font-normal text-primary">
                                   {tV2('quickRecommend')}
                                 </span>
                               ) : null}

@@ -344,7 +344,7 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
             {previewLoading ? (
               <Loading iconOnly size="md" className="h-3 w-3 text-muted-foreground" />
             ) : (
-              <pre className="thin-scroll max-h-40 overflow-auto whitespace-pre-wrap rounded bg-background p-2 text-size-badge">
+              <pre className="thin-scroll max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-background p-2 text-size-badge">
                 {draftPreview || t('history.draftNoText')}
               </pre>
             )}
@@ -410,7 +410,7 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
           </div>
         )}
         {task.error && (
-          <pre className="thin-scroll max-h-32 overflow-auto rounded bg-rose-50 p-2 text-size-badge text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+          <pre className="thin-scroll max-h-32 overflow-auto rounded-md bg-rose-50 p-2 text-size-badge text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
             {task.error}
           </pre>
         )}

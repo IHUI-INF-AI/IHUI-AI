@@ -111,7 +111,7 @@ export function NewsEngineLatest({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl bg-card px-5 py-10 text-center text-caption text-muted-foreground shadow-elevation-sm">
+        <div className="rounded-lg bg-card px-5 py-10 text-center text-caption text-muted-foreground shadow-elevation-sm">
           {t('newsEngine.latestEmpty')}
         </div>
       ) : (
@@ -120,7 +120,7 @@ export function NewsEngineLatest({
             {visible.map((item) => (
               <article
                 key={item.id}
-                className="flex flex-col gap-2 rounded-2xl bg-card p-4 shadow-elevation-sm"
+                className="flex flex-col gap-2 rounded-lg bg-card p-4 shadow-elevation-sm"
               >
                 <div className="flex flex-wrap items-center gap-1.5 text-caption">
                   <span className="font-semibold text-foreground">{item.sourceName}</span>

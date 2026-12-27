@@ -70,7 +70,7 @@ export function SessionDiffDialog() {
                       <span className="truncate font-medium">{c.filePath}</span>
                     </Tooltip>
                     {c.changedCount > 1 && (
-                      <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums">
+                      <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums">
                         {t('changedTimes', {
                           count: Math.min(c.changedCount, CHANGED_COUNT_CAP),
                           plus: c.changedCount > CHANGED_COUNT_CAP ? '+' : '',

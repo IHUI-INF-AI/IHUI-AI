@@ -92,7 +92,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
         <div
           role="listbox"
           aria-label={t('listAria')}
-          className="absolute bottom-full right-0 z-popover mb-1.5 w-[260px] rounded-xl border border-line-divider bg-card p-1.5 shadow-elevation-lg"
+          className="absolute bottom-full right-0 z-popover mb-1.5 w-[260px] rounded-lg border border-line-divider bg-card p-1.5 shadow-elevation-lg"
         >
           <p className="px-2 pb-1.5 pt-1 text-label leading-snug text-muted-foreground">
             {MODEL_TIER_PANEL_HINT}

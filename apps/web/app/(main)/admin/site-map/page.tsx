@@ -118,7 +118,7 @@ export default function AdminSiteMapPage() {
           { label: t('bucketCompany'), value: counts.company },
           { label: t('dynamicPages'), value: dynamicCount },
         ].map((item) => (
-          <div key={item.label} className="bg-card rounded-xl p-4">
+          <div key={item.label} className="bg-card rounded-lg p-4">
             <p className="text-muted-foreground text-label">{item.label}</p>
             <p className="mt-1 text-display font-semibold tabular-nums">{item.value}</p>
           </div>
@@ -204,7 +204,7 @@ export default function AdminSiteMapPage() {
             ))}
         </div>
       ) : (
-        <div className="bg-card rounded-xl p-8 text-center">
+        <div className="bg-card rounded-lg p-8 text-center">
           <p className="text-body font-medium">{t('emptyTitle')}</p>
           <p className="text-muted-foreground mt-1 text-label">{t('emptyHint')}</p>
         </div>

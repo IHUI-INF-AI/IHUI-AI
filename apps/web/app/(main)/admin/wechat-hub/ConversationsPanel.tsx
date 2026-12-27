@@ -96,7 +96,7 @@ function MessageBubble({
           <span aria-hidden>·</span>
           <span>{formatWechatMonthDayTime(message.sentAt)}</span>
           {message.kind !== 'text' ? (
-            <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+            <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
               {kindLabel}
             </span>
           ) : null}
@@ -442,7 +442,7 @@ export default function ConversationsPanel({
                   </div>
                 ) : messages.length === 0 ? (
                   <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl bg-muted/30 p-4 text-center">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-card text-muted-foreground">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-card text-muted-foreground">
                       <MessageSquare className="h-5 w-5" aria-hidden />
                     </span>
                     <p className="text-body font-medium">{t('noMessages')}</p>

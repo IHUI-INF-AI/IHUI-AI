@@ -58,7 +58,7 @@ export function CanvasSurfaceNodeBody({ node, live = true }: { node: CanvasNode;
         data-testid={`canvas-surface-node-${node.id}`}
         className="flex h-full flex-col gap-1.5 p-3"
       >
-        <span className="w-fit rounded-xs bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
+        <span className="w-fit rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground">
           功能界面
         </span>
         <span className="truncate text-label font-medium text-foreground">{label}</span>

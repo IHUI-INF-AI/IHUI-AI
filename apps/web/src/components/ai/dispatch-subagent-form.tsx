@@ -361,7 +361,7 @@ export function DispatchForm({
               {dagNodes.map((node) => (
                 <div key={node.id} className="flex items-center gap-1.5">
                   <Tooltip content={node.id}>
-                    <code className="w-16 shrink-0 truncate rounded bg-muted px-1 py-0.5 font-mono text-size-badge">
+                    <code className="w-16 shrink-0 truncate rounded-md bg-muted px-1 py-0.5 font-mono text-size-badge">
                       {node.id.slice(0, 8)}
                     </code>
                   </Tooltip>

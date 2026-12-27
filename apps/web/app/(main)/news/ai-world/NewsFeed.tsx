@@ -343,7 +343,7 @@ export function NewsFeed() {
         </div>
       )}
 
-      <div className="space-y-3 rounded-2xl bg-card p-3 shadow-elevation-sm">
+      <div className="space-y-3 rounded-lg bg-card p-3 shadow-elevation-sm">
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="tablist"

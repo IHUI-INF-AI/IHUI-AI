@@ -110,7 +110,7 @@ export function SpecHistoryPanel({
                       ? new Date(entry.savedAt).toLocaleString(locale, { hour12: false })
                       : t('timeUnknown')}
                   </span>
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                     {entry.action === 'rollback'
                       ? t('overwrittenByRollback')
                       : t('overwrittenByPublish')}

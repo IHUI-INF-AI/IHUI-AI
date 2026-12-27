@@ -127,7 +127,7 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
                     onClick={() => onOpen?.(bullet.id)}
                     className="group flex items-start gap-3 rounded-lg bg-muted/50 p-3 transition-colors hover:bg-muted"
                   >
-                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-card text-caption font-semibold tabular-nums text-muted-foreground">
+                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-card text-caption font-semibold tabular-nums text-muted-foreground">
                       {index + 1}
                     </span>
                     <span className="min-w-0 flex-1">

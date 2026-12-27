@@ -205,7 +205,7 @@ export default function AnnouncementDetailPage() {
           {next ? (
             <Link
               href={`/news/announcements/${next.id}`}
-              className="group flex-1 rounded-xl bg-card p-3 text-right transition-colors hover:bg-accent/40"
+              className="group flex-1 rounded-lg bg-card p-3 text-right transition-colors hover:bg-accent/40"
             >
               <span className="flex items-center justify-end gap-2">
                 <span className="min-w-0">

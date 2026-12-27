@@ -171,7 +171,7 @@ export function NewsList({
         <div className="space-y-4" role="status" aria-label={t('loading')}>
           <div className="h-4 w-28 rounded-md bg-muted" />
           {[0, 1, 2].map((i) => (
-            <div key={i} className="rounded-2xl bg-card p-4 shadow-elevation-sm sm:flex sm:gap-4">
+            <div key={i} className="rounded-lg bg-card p-4 shadow-elevation-sm sm:flex sm:gap-4">
               <div className="animate-pulse space-y-2.5 sm:flex-1">
                 <div className="h-3 w-32 rounded-md bg-muted" />
                 <div className="h-4 w-4/5 rounded-md bg-muted" />
@@ -405,7 +405,7 @@ export function NewsList({
       )}
 
       {total > NEWS_PAGE_SIZE && (
-        <div className="overflow-hidden rounded-2xl bg-card px-3 py-2 shadow-elevation-sm">
+        <div className="overflow-hidden rounded-lg bg-card px-3 py-2 shadow-elevation-sm">
           <ListPager
             summary={t('total', { total })}
             page={page}

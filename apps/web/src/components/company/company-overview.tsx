@@ -97,7 +97,7 @@ export function CompanyOverview() {
           },
           { label: tp('statPages'), value: COMPANY_USER_PAGE_TOTAL, suffix: tp('unitPage') },
         ].map((item) => (
-          <div key={item.label} className="rounded-xl bg-card p-4 shadow-elevation-sm">
+          <div key={item.label} className="rounded-lg bg-card p-4 shadow-elevation-sm">
             <p className="text-label text-muted-foreground">{item.label}</p>
             <p className="mt-1 text-heading font-bold tabular-nums text-foreground">
               {item.value}
@@ -155,7 +155,7 @@ export function CompanyOverview() {
               <Link
                 key={dept.id}
                 href={`/company/departments/${dept.id}`}
-                className="group flex h-full flex-col rounded-2xl border border-line-container bg-card p-5 shadow-elevation-sm transition-colors hover:border-line-container-strong"
+                className="group flex h-full flex-col rounded-lg border border-line-container bg-card p-5 shadow-elevation-sm transition-colors hover:border-line-container-strong"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span
@@ -198,7 +198,7 @@ export function CompanyOverview() {
             <Link
               key={item.href}
               href={item.href}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-divider bg-card px-3 py-2 text-label text-foreground shadow-elevation-sm transition-colors hover:border-line-container"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line-divider bg-card px-3 py-2 text-label text-foreground shadow-elevation-sm transition-colors hover:border-line-container"
             >
               <span>{t(item.labelKey)}</span>
               <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />

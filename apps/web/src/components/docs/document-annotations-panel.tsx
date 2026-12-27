@@ -390,7 +390,7 @@ export function DocumentAnnotationsPanel({
                   ) : null}
                 </div>
                 {root.label ? (
-                  <span className="mt-1.5 inline-flex max-w-full truncate rounded bg-primary/10 px-1.5 py-0.5 text-size-badge font-medium text-primary">
+                  <span className="mt-1.5 inline-flex max-w-full truncate rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge font-medium text-primary">
                     {root.label}
                   </span>
                 ) : null}

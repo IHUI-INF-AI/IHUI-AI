@@ -14,7 +14,7 @@ const LINE_WIDTHS = ['w-[76%]', 'w-[58%]', 'w-[68%]'] as const
 
 function ChatPreview() {
   return (
-    <div className="flex h-full flex-col gap-2 rounded-md bg-card p-3">
+    <div className="flex h-full flex-col gap-2 rounded-lg bg-card p-3">
       <div className="flex items-start gap-2">
         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-violet-500/15">
           <span className="h-1.5 w-1.5 rounded-full bg-violet-500/85" />
@@ -38,7 +38,7 @@ function ChatPreview() {
         </div>
       </div>
       <div className="mt-auto flex items-center gap-2 rounded-md bg-muted/50 p-1.5">
-        <span className="h-2 flex-1 rounded-xs bg-card" />
+        <span className="h-2 flex-1 rounded-lg bg-card" />
         <span className="h-4 w-4 shrink-0 rounded-xs bg-violet-500/85" />
       </div>
     </div>
@@ -47,7 +47,7 @@ function ChatPreview() {
 
 function GoalPreview() {
   return (
-    <div className="flex h-full items-center justify-center gap-4 rounded-md bg-card p-3">
+    <div className="flex h-full items-center justify-center gap-4 rounded-lg bg-card p-3">
       <svg
         viewBox="0 0 120 120"
         className="h-full max-h-[108px] w-auto shrink-0"
@@ -138,7 +138,7 @@ function StepsPreview() {
 function DocsPreview() {
   return (
     <div className="flex h-full flex-col justify-center gap-2">
-      <div className="flex flex-1 flex-col justify-center gap-1.5 rounded-md bg-card p-2.5">
+      <div className="flex flex-1 flex-col justify-center gap-1.5 rounded-lg bg-card p-2.5">
         <div className="flex items-center gap-1.5">
           <span className="h-4 w-4 rounded-md bg-violet-500/15" />
           <span className="h-1.5 w-16 rounded-xs bg-foreground/20" />
@@ -157,7 +157,7 @@ function DocsPreview() {
 
 function GraphPreview() {
   return (
-    <div className="flex h-full items-center justify-center rounded-md bg-card p-2">
+    <div className="flex h-full items-center justify-center rounded-lg bg-card p-2">
       <svg viewBox="0 0 220 130" className="h-full w-full" aria-hidden="true">
         <g stroke="currentColor" className="text-muted-foreground/25" strokeWidth="1.5" fill="none">
           <path d="M56 65 L104 36 L154 56 L172 96 M104 36 L88 100 M56 65 L88 100" />
@@ -178,7 +178,7 @@ function TeamPreview() {
   return (
     <div className="grid h-full grid-cols-2 grid-rows-2 gap-2">
       {[0, 1, 2, 3].map((index) => (
-        <div key={index} className="flex items-center gap-2 rounded-md bg-card p-2">
+        <div key={index} className="flex items-center gap-2 rounded-lg bg-card p-2">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-violet-500/15">
             <span className="h-2 w-2 rounded-full bg-violet-500/80" />
           </span>
@@ -194,7 +194,7 @@ function TeamPreview() {
 
 function TimelinePreview() {
   return (
-    <div className="relative flex h-full flex-col justify-center gap-3 rounded-md bg-card p-3">
+    <div className="relative flex h-full flex-col justify-center gap-3 rounded-lg bg-card p-3">
       <span className="absolute bottom-4 left-4 top-4 w-px bg-muted" />
       {[0, 1, 2].map((index) => (
         <div key={index} className="relative z-10 flex items-center gap-2.5">
@@ -249,7 +249,7 @@ function StackPreview() {
 function BarsPreview() {
   const bars = [64, 42, 78, 55, 88, 48, 70]
   return (
-    <div className="flex h-full flex-col gap-2.5 rounded-md bg-card p-3">
+    <div className="flex h-full flex-col gap-2.5 rounded-lg bg-card p-3">
       <div className="flex items-center gap-1.5">
         <span className="h-1.5 w-12 rounded-xs bg-foreground/25" />
         <span className="h-1.5 w-8 rounded-xs bg-muted" />
@@ -325,7 +325,7 @@ function BoardPreview() {
 
 function ProgressPreview() {
   return (
-    <div className="flex h-full flex-col justify-center gap-3 rounded-md bg-card p-3">
+    <div className="flex h-full flex-col justify-center gap-3 rounded-lg bg-card p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="h-1.5 w-20 rounded-xs bg-foreground/25" />
         <span className="h-1.5 w-8 rounded-xs bg-violet-500/30" />

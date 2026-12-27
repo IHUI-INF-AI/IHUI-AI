@@ -77,7 +77,7 @@ export function MedicalAccountLogin({ onSuccess }: { onSuccess: () => void | Pro
   return (
     <form
       onSubmit={(event) => void submit(event)}
-      className="mt-2 space-y-2 rounded-md bg-card p-2"
+      className="mt-2 space-y-2 rounded-lg bg-card p-2"
     >
       <p className="text-label text-muted-foreground">
         {t('loginHint')}

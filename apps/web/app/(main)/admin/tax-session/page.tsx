@@ -240,7 +240,7 @@ export default function TaxSessionPage() {
       </div>
 
       {primary ? (
-        <div className="rounded-xl bg-card text-card-foreground shadow-elevation-sm">
+        <div className="rounded-lg bg-card text-card-foreground shadow-elevation-sm">
           <div className="space-y-1.5 p-5 pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="section-title">
@@ -353,7 +353,7 @@ export default function TaxSessionPage() {
           </div>
         </div>
       ) : (
-        <div className="rounded-xl bg-card p-10 text-center">
+        <div className="rounded-lg bg-card p-10 text-center">
           <ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" />
           <div className="font-[weight:inherit] mt-3 text-body text-muted-foreground">
             {loading ? translate('loadingPool') : translate('emptyPool')}
@@ -362,7 +362,7 @@ export default function TaxSessionPage() {
       )}
 
       {formOpen ? (
-        <div className="rounded-xl bg-card text-card-foreground shadow-elevation-sm">
+        <div className="rounded-lg bg-card text-card-foreground shadow-elevation-sm">
           <div className="space-y-1.5 p-5 pb-3">
             <div className="section-title">{translate('formTitle')}</div>
             <div className="font-[weight:inherit] text-body text-muted-foreground">

@@ -58,7 +58,7 @@ export function CompanyAiWorkflows({ takeoverPrompt }: CompanyAiWorkflowsProps) 
   return (
     <section
       id="ai-workflows"
-      className="rounded-2xl border border-line-container bg-card p-5 shadow-elevation-sm"
+      className="rounded-lg border border-line-container bg-card p-5 shadow-elevation-sm"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">

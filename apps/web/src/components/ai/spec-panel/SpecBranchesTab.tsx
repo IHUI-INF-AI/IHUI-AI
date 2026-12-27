@@ -148,7 +148,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                   {t(BRANCH_STATUS_LABEL[b.status] ?? b.status)}
                 </span>
                 <Tooltip content={b.specId}>
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                     spec: {b.specId.slice(0, 8)}
                   </span>
                 </Tooltip>

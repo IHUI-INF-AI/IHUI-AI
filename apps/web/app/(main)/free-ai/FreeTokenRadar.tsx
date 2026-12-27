@@ -598,7 +598,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                     )}
                   </span>
                   {offer.threshold && (
-                    <span className="rounded border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                    <span className="rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
                       {t('radarThreshold')}：{offer.threshold}
                     </span>
                   )}
@@ -766,7 +766,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                       </h3>
                     </Tooltip>
                   </div>
-                  <span className="shrink-0 rounded border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                  <span className="shrink-0 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
                     {t('radarEndedTag')}
                   </span>
                 </div>

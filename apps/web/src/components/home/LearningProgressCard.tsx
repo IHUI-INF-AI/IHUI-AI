@@ -66,7 +66,7 @@ export function LearningProgressCard() {
             href="/learn"
             className="group flex min-h-[104px] items-center gap-4 rounded-lg bg-muted/30 px-4 py-4 text-body text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
           >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-card text-primary shadow-elevation-sm transition-transform duration-200 group-hover:scale-105">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-card text-primary shadow-elevation-sm transition-transform duration-200 group-hover:scale-105">
               <BookOpen className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
@@ -74,7 +74,7 @@ export function LearningProgressCard() {
                 {t('progressEmpty')}
               </span>
             </span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-card/70 text-muted-foreground transition-colors group-hover:bg-card group-hover:text-foreground">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-card/70 text-muted-foreground transition-colors group-hover:bg-card group-hover:text-foreground">
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </span>
           </Link>

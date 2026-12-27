@@ -204,7 +204,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                 {capabilityTags.map((tag) => (
                   <span
                     key={tag.key}
-                    className="rounded bg-cta/10 px-1.5 py-0.5 text-size-badge font-medium text-primary"
+                    className="rounded-md bg-cta/10 px-1.5 py-0.5 text-size-badge font-medium text-primary"
                   >
                     {t(tag.label)}
                   </span>

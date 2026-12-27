@@ -114,7 +114,7 @@ export function HomeMyAgentsSection({
             <Link
               key={a.id}
               href={`/agents/${a.id}`}
-              className="inline-flex items-center gap-2 rounded-md border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
+              className="inline-flex items-center gap-2 rounded-lg border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
             >
               <Bot className="h-4 w-4 text-muted-foreground" />
               {a.name}

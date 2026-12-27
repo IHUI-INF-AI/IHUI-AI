@@ -545,7 +545,7 @@ export function LiveTradingFloor({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-slate-500">
-            <span className="rounded bg-cyan-400/[0.08] px-1.5 py-0.5 text-size-badge text-cyan-300">
+            <span className="rounded-md bg-cyan-400/[0.08] px-1.5 py-0.5 text-size-badge text-cyan-300">
               模拟 USDT · 1 USDT ≈ ¥{fxRate > 0 ? fxRate.toFixed(4) : '—'}
             </span>
             <span>{sourceLabel}</span>
@@ -789,7 +789,7 @@ export function LiveTradingFloor({
                 >
                   <span className="shrink-0 tabular-nums text-slate-500">{clockOf(log.at)}</span>
                   <span
-                    className={`shrink-0 rounded px-1.5 py-0.5 text-size-badge ${LOG_TONE_CLASS[log.tone]}`}
+                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-size-badge ${LOG_TONE_CLASS[log.tone]}`}
                   >
                     {log.tag}
                   </span>
@@ -822,7 +822,7 @@ export function LiveTradingFloor({
                         <span className="truncate text-label font-medium text-slate-200">
                           {agent.role}
                         </span>
-                        <span className="shrink-0 rounded bg-cyan-400/10 px-1 text-size-badge tabular-nums text-cyan-300">
+                        <span className="shrink-0 rounded-md bg-cyan-400/10 px-1 text-size-badge tabular-nums text-cyan-300">
                           {agent.code}
                         </span>
                       </div>

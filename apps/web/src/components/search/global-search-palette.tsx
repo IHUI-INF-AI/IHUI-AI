@@ -200,7 +200,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
             variant="bare"
             wrapperClassName="min-w-0 flex-1"
           />
-          <kbd className="shrink-0 rounded border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
+          <kbd className="shrink-0 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
             ESC
           </kbd>
         </div>

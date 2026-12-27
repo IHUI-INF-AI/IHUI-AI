@@ -165,7 +165,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           position={Position.Left}
           style={{ top: handleTop(index, inputPorts.length) }}
           aria-label={t('portInput', { label: port.label, type: port.dataType })}
-          className="!h-3 !w-3 !min-h-0 !min-w-0 !rounded-xs !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
+          className="!h-3 !w-3 !min-h-0 !min-w-0 !rounded-full !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
         />
       ))}
       <div
@@ -256,7 +256,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           position={Position.Right}
           style={{ top: handleTop(index, outputPorts.length) }}
           aria-label={t('portOutput', { label: port.label, type: port.dataType })}
-          className="!h-3 !w-3 !min-h-0 !min-w-0 !rounded-xs !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
+          className="!h-3 !w-3 !min-h-0 !min-w-0 !rounded-full !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
         />
       ))}
     </>

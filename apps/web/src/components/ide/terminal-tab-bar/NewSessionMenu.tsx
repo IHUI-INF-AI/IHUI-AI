@@ -292,7 +292,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
               </label>
             )}
             {sshError && (
-              <div className="rounded bg-destructive/10 px-1.5 py-0.5 text-size-badge text-destructive">
+              <div className="rounded-md bg-destructive/10 px-1.5 py-0.5 text-size-badge text-destructive">
                 {sshError}
               </div>
             )}

@@ -175,7 +175,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot }: Props) {
     return (
       <section className="space-y-2.5" role="status" aria-label={feedT('loadingMore')}>
         <div className="h-5 w-48 rounded-md bg-muted" />
-        <div className="rounded-2xl bg-card p-4 shadow-elevation-sm">
+        <div className="rounded-lg bg-card p-4 shadow-elevation-sm">
           <div className="h-5 w-32 rounded-md bg-muted" />
           <div className="mt-3 space-y-2">
             {[0, 1, 2, 3, 4].map((i) => (

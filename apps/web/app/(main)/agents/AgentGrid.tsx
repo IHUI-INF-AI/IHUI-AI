@@ -34,7 +34,7 @@ function AgentCoverImage({ src, name }: { src?: string | null; name: string }) {
   if (!src || failed) {
     return (
       <div className="flex h-full items-center justify-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-card text-display font-semibold text-foreground">
+        <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-card text-display font-semibold text-foreground">
           {initial}
         </div>
       </div>

@@ -138,7 +138,7 @@ export default function AccountsPanel({
                     onClick={() => onSelect(account.id)}
                     className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
                   >
-                    <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card text-muted-foreground">
+                    <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-card text-muted-foreground">
                       <MessageSquare className="h-5 w-5" aria-hidden />
                       <span
                         className={cn(

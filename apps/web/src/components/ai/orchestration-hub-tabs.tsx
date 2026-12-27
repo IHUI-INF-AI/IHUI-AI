@@ -221,7 +221,7 @@ export function EventFeedTab() {
                   )}
                 </div>
                 {isOpen && e.payload !== null && e.payload !== undefined && (
-                  <pre className="mt-1.5 overflow-x-auto rounded bg-muted/50 p-2 text-size-badge leading-relaxed text-muted-foreground">
+                  <pre className="mt-1.5 overflow-x-auto rounded-md bg-muted/50 p-2 text-size-badge leading-relaxed text-muted-foreground">
                     {JSON.stringify(e.payload, null, 2)}
                   </pre>
                 )}
@@ -307,7 +307,7 @@ export function DecisionsTab() {
                   {d.playbook && (
                     <>
                       <ChevronRight className="h-3 w-3 text-muted-foreground" />
-                      <span className="rounded bg-violet-500/10 px-1.5 py-0.5 text-size-badge text-violet-400">
+                      <span className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-size-badge text-violet-400">
                         {d.playbook}
                       </span>
                     </>
@@ -364,7 +364,7 @@ export function DecisionsTab() {
             const enabled = pb.enabled ?? false
             const isToggling = toggling[pb.id] ?? false
             return (
-              <div key={pb.id} className="flex items-center gap-2 rounded-md bg-card px-2.5 py-2">
+              <div key={pb.id} className="flex items-center gap-2 rounded-lg bg-card px-2.5 py-2">
                 <Shield
                   className={cn(
                     'h-3.5 w-3.5 shrink-0',
@@ -456,7 +456,7 @@ export function BudgetTab() {
   return (
     <div className="flex flex-col gap-3">
       {/* 顶部用量汇总 */}
-      <div className="rounded-md bg-card p-3">
+      <div className="rounded-lg bg-card p-3">
         <div className="mb-2 flex items-center gap-1.5 text-label font-medium">
           <DollarSign className="h-3.5 w-3.5 text-emerald-400" />
           <span>{t('budget.todayUsage')}</span>
@@ -503,7 +503,7 @@ export function BudgetTab() {
       </div>
 
       {/* 7 天趋势 */}
-      <div className="rounded-md bg-card p-3">
+      <div className="rounded-lg bg-card p-3">
         <div className="mb-2 text-label font-medium text-muted-foreground">{t('budget.trend')}</div>
         {trend.length === 0 ? (
           <Unavailable message={t('unavailable')} />
@@ -533,7 +533,7 @@ export function BudgetTab() {
       </div>
 
       {/* 支柱预算 */}
-      <div className="rounded-md bg-card p-3">
+      <div className="rounded-lg bg-card p-3">
         <div className="mb-2 text-label font-medium text-muted-foreground">
           {t('budget.pillarBudget')}
         </div>
@@ -575,7 +575,7 @@ export function BudgetTab() {
       </div>
 
       {/* 成本分解 */}
-      <div className="rounded-md bg-card p-3">
+      <div className="rounded-lg bg-card p-3">
         <div className="mb-2 text-label font-medium text-muted-foreground">
           {t('budget.costBreakdown')}
         </div>

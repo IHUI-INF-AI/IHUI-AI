@@ -378,7 +378,7 @@ export function CommandPalette({
                           {agent.detail}
                         </div>
                       </div>
-                      <span className="shrink-0 rounded border border-line-container bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                      <span className="shrink-0 rounded-md border border-line-container bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                         {t('agentsActionHint')}
                       </span>
                     </TapTarget>
@@ -485,7 +485,7 @@ export function CommandPalette({
                             </div>
                           </div>
                           {item.shortcut && (
-                            <kbd className="shrink-0 rounded border border-line-container bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                            <kbd className="shrink-0 rounded-md border border-line-container bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                               {item.shortcut}
                             </kbd>
                           )}

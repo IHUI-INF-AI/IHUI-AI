@@ -270,7 +270,7 @@ export function ModelDetailDialog({
                 <div className="flex items-center gap-1.5 text-size-caption font-medium text-sky-800 dark:text-sky-300 [&>span]:translate-y-[var(--text-vcenter-offset)]">
                   <Cable className="h-3 w-3" />
                   <span>{t('market.relayPricingTitle')}</span>
-                  <span className="ml-auto rounded bg-sky-200/60 px-1.5 py-0.5 text-size-badge text-sky-800 dark:bg-sky-900 dark:text-sky-300">
+                  <span className="ml-auto rounded-md bg-sky-200/60 px-1.5 py-0.5 text-size-badge text-sky-800 dark:bg-sky-900 dark:text-sky-300">
                     {rateBadge}
                   </span>
                 </div>

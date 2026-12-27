@@ -298,7 +298,7 @@ export function WebMasterComposer({
         }}
       />
 
-      <div className="rounded-xl border border-line-container bg-card">
+      <div className="rounded-lg border border-line-container bg-card">
         {headerSlot}
         <div className="px-3 pt-2">
           <div

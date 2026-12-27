@@ -67,7 +67,7 @@ export function NewsEngineStats({ data }: { data: NewsEngineOverview }) {
   return (
     <section
       aria-label={t('newsEngine.statsAria')}
-      className="rounded-2xl bg-card p-5 shadow-elevation-sm"
+      className="rounded-lg bg-card p-5 shadow-elevation-sm"
     >
       <div className="space-y-4">
         <div className="min-w-0 space-y-2">

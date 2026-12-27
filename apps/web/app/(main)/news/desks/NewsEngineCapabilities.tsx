@@ -107,7 +107,7 @@ export function NewsEngineCapabilities({
             <p className="mt-1 max-w-2xl text-caption leading-relaxed text-muted-foreground">
               {t.rich('newsEngine.capIngestDesc', {
                 code: (chunks) => (
-                  <code className="rounded bg-muted px-1 py-0.5 text-badge">{chunks}</code>
+                  <code className="rounded-md bg-muted px-1 py-0.5 text-badge">{chunks}</code>
                 ),
               })}
             </p>
@@ -117,7 +117,7 @@ export function NewsEngineCapabilities({
             <span className="font-mono text-badge">POST /api/news/engine/ingest</span>
           </div>
         </div>
-        <pre className="mt-3 overflow-x-auto rounded-xl bg-muted/70 p-3 font-mono text-badge leading-relaxed text-foreground">
+        <pre className="mt-3 overflow-x-auto rounded-md bg-muted/70 p-3 font-mono text-badge leading-relaxed text-foreground">
           {curlExample}
         </pre>
       </div>

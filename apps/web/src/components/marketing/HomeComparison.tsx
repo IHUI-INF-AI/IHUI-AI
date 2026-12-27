@@ -102,7 +102,7 @@ export function HomeComparison() {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-2xl bg-card">
+      <div className="overflow-hidden rounded-lg bg-card">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-size-caption min-[640px]:text-label">
             <thead className="bg-muted/60">

@@ -90,7 +90,7 @@ export function RunDetailDialog({
               {stripInternalIds(run.goal || run.definitionName)}
             </h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-subtle">
-              <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge">
+              <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge">
                 {statusT(masterStatusLabelKey(run.status))}
               </span>
               <span>

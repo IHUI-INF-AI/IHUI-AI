@@ -176,7 +176,7 @@ export function CanvasSidebar({
                   onClick={() => onAddCapability?.(capability.id)}
                   className="w-full justify-start gap-1.5 overflow-hidden"
                 >
-                  <span className="shrink-0 rounded-xs bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
+                  <span className="shrink-0 rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
                     {CANVAS_CAPABILITY_KIND_LABELS[capability.kind]}
                   </span>
                   <span className="truncate">{capability.label}</span>

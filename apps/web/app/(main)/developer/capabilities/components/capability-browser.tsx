@@ -59,7 +59,7 @@ function CapabilityRow({ entry }: { entry: CapabilityEntry }): React.JSX.Element
         {entry.routes.map((route) => (
           <code
             key={route}
-            className="rounded bg-background px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground"
+            className="rounded-md bg-background px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground"
           >
             {route}
           </code>

@@ -28,7 +28,7 @@ export function ModuleEntryGrid({ items }: { items: ModuleEntryItem[] }) {
           <Link
             key={item.href}
             href={item.href}
-            className="group flex items-center gap-3 rounded-xs border border-line-container bg-card p-4 transition-colors hover:bg-accent"
+            className="group flex items-center gap-3 rounded-lg border border-line-container bg-card p-4 transition-colors hover:bg-accent"
           >
             <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden={true} />
             <span className="min-w-0 flex-1 text-body font-medium">{item.label}</span>

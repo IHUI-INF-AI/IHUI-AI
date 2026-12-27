@@ -27,7 +27,7 @@ function formatDayLabel(day: string, locale: string): string {
 
 function StatCell({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-2xl bg-card px-4 py-3">
+    <div className="rounded-lg bg-card px-4 py-3">
       <div className="text-caption text-muted-foreground">{label}</div>
       <div className="mt-1 text-title font-semibold tabular-nums text-foreground">{value}</div>
       {hint ? <div className="mt-0.5 text-caption text-muted-foreground">{hint}</div> : null}

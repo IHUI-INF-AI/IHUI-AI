@@ -99,7 +99,7 @@ export function NewsStoriesDesk() {
         isRefreshing={archive.isFetching}
       />
 
-      <section className="space-y-3 rounded-2xl bg-card p-4 shadow-elevation-sm">
+      <section className="space-y-3 rounded-lg bg-card p-4 shadow-elevation-sm">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <SearchInput
             value={searchInput}

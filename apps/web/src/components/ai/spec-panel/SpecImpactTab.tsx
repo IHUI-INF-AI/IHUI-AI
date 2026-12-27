@@ -71,7 +71,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
               {p.impactResult.affectedFiles.slice(0, 20).map((f, i) => (
                 <span
                   key={i}
-                  className="rounded bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
+                  className="rounded-md bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {f}
                 </span>
@@ -91,7 +91,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
               {p.impactResult.affectedTests.slice(0, 10).map((f, i) => (
                 <span
                   key={i}
-                  className="rounded bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
+                  className="rounded-md bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {f}
                 </span>
@@ -111,7 +111,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
               {p.impactResult.downstreamSpecs.map((f, i) => (
                 <span
                   key={i}
-                  className="rounded bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
+                  className="rounded-md bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {f}
                 </span>

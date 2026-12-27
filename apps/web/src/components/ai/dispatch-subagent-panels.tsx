@@ -126,7 +126,7 @@ export function AutoPlanPanel() {
             </div>
             {result.agents.map((agent, i) => (
               <div key={i} className="flex items-start gap-1.5 text-size-caption">
-                <code className="shrink-0 rounded bg-muted px-1 py-0.5 font-mono text-size-badge">
+                <code className="shrink-0 rounded-md bg-muted px-1 py-0.5 font-mono text-size-badge">
                   {agent.role}
                 </code>
                 <span className="flex-1 min-w-0 text-muted-foreground">{agent.task}</span>
@@ -343,7 +343,7 @@ export function CustomRolesPanel() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <span className="font-medium text-foreground">{role.displayName}</span>
-                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-size-badge text-muted-foreground">
+                  <code className="rounded-md bg-muted px-1 py-0.5 font-mono text-size-badge text-muted-foreground">
                     {role.role}
                   </code>
                 </div>
@@ -638,7 +638,7 @@ export function EvolutionPanel() {
               {history.versions.map((v) => (
                 <div key={v.version} className="rounded-lg bg-card px-2.5 py-1.5">
                   <div className="flex items-center justify-between">
-                    <code className="rounded bg-muted px-1 py-0.5 font-mono text-size-badge">
+                    <code className="rounded-md bg-muted px-1 py-0.5 font-mono text-size-badge">
                       {v.version}
                     </code>
                     <span className="text-size-badge text-muted-foreground">

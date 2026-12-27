@@ -2432,7 +2432,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 <Settings2 className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="font-medium text-foreground">{t('pageSection')}</span>
                 {pageLayoutPatch ? (
-                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                  <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                     {t('modified')}
                   </span>
                 ) : null}
@@ -3070,7 +3070,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     </span>
                     {modifiedTables.length > 0 ? (
                       <span
-                        className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
+                        className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
                         data-testid="doc-edit-table-changes"
                       >
                         {t('modifiedTables', { count: modifiedTables.length })}
@@ -3125,7 +3125,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               {t('rowsCols', { rows: rowCount, cols: colCount })}
                             </span>
                             {modified ? (
-                              <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                              <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                                 {t('modified')}
                               </span>
                             ) : null}
@@ -4256,7 +4256,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   </span>
                   {imageChanges > 0 ? (
                     <span
-                      className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
+                      className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
                       data-testid="doc-edit-image-changes"
                     >
                       {t('modifiedImages', { count: imageChanges })}
@@ -4317,11 +4317,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               {image.name}
                             </span>
                             {image.added ? (
-                              <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                              <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                                 {t('added')}
                               </span>
                             ) : modified ? (
-                              <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                              <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                                 {t('modified')}
                               </span>
                             ) : null}

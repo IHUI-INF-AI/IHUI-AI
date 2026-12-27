@@ -166,7 +166,7 @@ export function StreamInspector() {
                   </span>
                 </TapTarget>
                 {isOpen && (
-                  <pre className="mx-1.5 mb-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-xs bg-background p-1.5 text-size-badge">
+                  <pre className="mx-1.5 mb-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md bg-background p-1.5 text-size-badge">
                     {formatStreamFrameRawPreview(f.raw)}
                   </pre>
                 )}

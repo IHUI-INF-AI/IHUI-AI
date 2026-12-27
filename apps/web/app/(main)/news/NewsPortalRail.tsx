@@ -23,7 +23,7 @@ export function NewsPortalRail() {
   return (
     <section
       aria-label={t('home.quickTitle')}
-      className="rounded-2xl bg-card p-3.5 shadow-elevation-sm"
+      className="rounded-lg bg-card p-3.5 shadow-elevation-sm"
     >
       <h3 className="px-0.5 text-caption font-medium text-muted-foreground">
         {t('home.quickTitle')}

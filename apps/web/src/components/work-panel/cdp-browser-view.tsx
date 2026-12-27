@@ -877,7 +877,7 @@ export function CdpBrowserView({
             <div className="mb-1.5 text-size-badge font-medium text-muted-foreground">
               {t('consoleLogs')}
             </div>
-            <pre className="thin-scroll max-h-32 overflow-auto rounded bg-muted/40 p-1.5 font-mono text-size-badge leading-relaxed text-muted-foreground">
+            <pre className="thin-scroll max-h-32 overflow-auto rounded-md bg-muted/40 p-1.5 font-mono text-size-badge leading-relaxed text-muted-foreground">
               {consoleLogs.length === 0 ? t('noLogsHint') : consoleLogs.join('\n')}
             </pre>
             {droppedLogs > 0 ? (
@@ -908,7 +908,7 @@ export function CdpBrowserView({
               {t('run')}
             </Button>
             {jsResult && (
-              <pre className="thin-scroll mt-1.5 max-h-24 overflow-auto rounded bg-muted/40 p-1.5 font-mono text-size-badge leading-relaxed text-foreground">
+              <pre className="thin-scroll mt-1.5 max-h-24 overflow-auto rounded-md bg-muted/40 p-1.5 font-mono text-size-badge leading-relaxed text-foreground">
                 {jsResult}
               </pre>
             )}

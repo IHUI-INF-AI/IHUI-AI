@@ -495,7 +495,7 @@ function AllTrafficOverview({
   const tokens = s.tokens > 0 ? s.tokens : s.promptTokens + s.completionTokens
   const breakdown = s.errorBreakdown
   return (
-    <section className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
+    <section className="overflow-hidden rounded-xl border border-line-container bg-shell-panel">
       <div className="flex flex-wrap items-center gap-2 px-3 py-1.5">
         <MonitorTechIcon tone="info" size="sm">
           <Activity />
@@ -1056,7 +1056,7 @@ function BusinessFunnel({
   return (
     <section
       aria-label={t('funnelAria')}
-      className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel px-3 py-2 transition-colors duration-300 hover:border-line-container-strong"
+      className="group relative overflow-hidden rounded-xl border border-line-container bg-shell-panel px-3 py-2 transition-colors duration-300 hover:border-line-container-strong"
     >
       <MonitorBeam delay="-2.3s" />
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -1200,7 +1200,7 @@ function TrafficScopeCompare({
     },
   ]
   return (
-    <section className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
+    <section className="overflow-hidden rounded-xl border border-line-container bg-shell-panel">
       <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
         <MonitorTechIcon tone="info" size="sm">
           <Server />
@@ -1220,7 +1220,7 @@ function TrafficScopeCompare({
           return (
             <div key={key} className="bg-shell-panel px-3 py-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={cn('rounded px-1.5 py-0.5 text-size-badge font-medium', tone)}>
+                <span className={cn('rounded-md px-1.5 py-0.5 text-size-badge font-medium', tone)}>
                   {label}
                 </span>
                 <span className="text-size-badge tabular-nums text-muted-foreground">
@@ -2062,7 +2062,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
             <InsightsPanel insights={data.insights} onSelect={handleInsightSelect} />
 
-            <div className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
+            <div className="overflow-hidden rounded-xl border border-line-container bg-shell-panel">
               <Button
                 variant="bare"
                 type="button"
@@ -2161,7 +2161,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
             <div
               ref={costRef}
-              className="group relative scroll-mt-24 overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-line-container-strong"
+              className="group relative scroll-mt-24 overflow-hidden rounded-xl border border-line-container bg-shell-panel transition-colors duration-300 hover:border-line-container-strong"
             >
               <MonitorBeam delay="-5.6s" />
               <div className="flex flex-wrap items-center gap-2 px-3 py-1.5">

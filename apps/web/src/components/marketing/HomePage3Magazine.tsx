@@ -196,7 +196,7 @@ function HeroCard({ item }: { item: CardItem }) {
         aria-hidden="true"
       />
       <div className="relative flex items-start justify-between gap-2">
-        <span className="inline-flex w-fit items-center rounded-md bg-card px-2.5 py-1 text-label font-semibold tracking-wider text-foreground/80">
+        <span className="inline-flex w-fit items-center rounded-lg bg-card px-2.5 py-1 text-label font-semibold tracking-wider text-foreground/80">
           {item.tag}
         </span>
       </div>

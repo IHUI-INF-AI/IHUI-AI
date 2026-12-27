@@ -144,7 +144,7 @@ export function NewsHotBoard({ topics, meta, isLoading, error, onRetry }: Props)
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl bg-card px-4 py-8 text-center text-body-sm text-muted-foreground">
+        <div className="rounded-lg bg-card px-4 py-8 text-center text-body-sm text-muted-foreground">
           {ht('newsHot.emptyFiltered')}
         </div>
       ) : (

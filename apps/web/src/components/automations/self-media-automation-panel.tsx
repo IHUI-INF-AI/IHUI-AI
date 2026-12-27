@@ -656,7 +656,7 @@ export default function SelfMediaAutomationPanel() {
                       </div>
                     </div>
                     {h.error && (
-                      <pre className="thin-scroll mt-1 max-h-20 overflow-auto rounded bg-rose-50 p-1.5 text-size-badge text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                      <pre className="thin-scroll mt-1 max-h-20 overflow-auto rounded-md bg-rose-50 p-1.5 text-size-badge text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
                         {h.error}
                       </pre>
                     )}

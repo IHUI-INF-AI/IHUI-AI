@@ -447,7 +447,7 @@ export default function MediaTasksPage() {
               onDelete={deleteTask}
             />
           ) : (
-            <div className="overflow-hidden rounded-md bg-card">
+            <div className="overflow-hidden rounded-lg bg-card">
               {listQuery.isLoading ? (
                 <div className="flex items-center justify-center py-10 text-muted-foreground">
                   <Loading iconOnly size="md" className="mr-2 h-5 w-5" />

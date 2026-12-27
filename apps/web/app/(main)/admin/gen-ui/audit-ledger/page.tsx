@@ -385,7 +385,7 @@ export default function GenUiAuditLedgerPage() {
             </div>
           </section>
 
-          <section className="rounded-lg border border-line-container bg-shell-panel">
+          <section className="rounded-xl border border-line-container bg-shell-panel">
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <div>
                 <h2 className="section-title-sm">{t('detailTitle')}</h2>

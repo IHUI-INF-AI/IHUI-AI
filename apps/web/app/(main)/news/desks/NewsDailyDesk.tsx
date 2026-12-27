@@ -320,7 +320,7 @@ export function NewsDailyDesk({
                           key={item.id || `${item.title}-${index}`}
                           className="flex items-start gap-2 rounded-xl bg-muted/45 p-2.5 text-body-sm"
                         >
-                          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-card text-caption font-semibold text-muted-foreground">
+                          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-card text-caption font-semibold text-muted-foreground">
                             {index + 1}
                           </span>
                           <span className="min-w-0 flex-1 font-medium leading-snug text-foreground">
@@ -346,7 +346,7 @@ export function NewsDailyDesk({
 
               {report.sections.length > 1 && (
                 <nav
-                  className="rounded-2xl bg-card p-4 shadow-elevation-sm"
+                  className="rounded-lg bg-card p-4 shadow-elevation-sm"
                   aria-label={t('newsDaily.tocTitle')}
                 >
                   <div className="text-caption font-semibold text-muted-foreground">
@@ -376,7 +376,7 @@ export function NewsDailyDesk({
               )}
 
               {report.overview && (
-                <section className="rounded-2xl bg-card p-5 shadow-elevation-sm">
+                <section className="rounded-lg bg-card p-5 shadow-elevation-sm">
                   <h2 className="mb-3 text-title font-semibold tracking-tight">
                     {t('newsDaily.overview')}
                   </h2>
@@ -388,7 +388,7 @@ export function NewsDailyDesk({
                 <section
                   key={section.label}
                   id={`daily-section-${sectionIndex + 1}`}
-                  className="scroll-mt-4 rounded-2xl bg-card p-5 shadow-elevation-sm"
+                  className="scroll-mt-4 rounded-lg bg-card p-5 shadow-elevation-sm"
                 >
                   <div className="flex items-baseline gap-2">
                     <span className="text-caption font-semibold tabular-nums text-muted-foreground/70">
@@ -432,7 +432,7 @@ export function NewsDailyDesk({
                               sourceName: item.sourceName,
                               sourceUrl: item.originalUrl,
                             }) && (
-                              <span className="rounded bg-emerald-500/12 px-1.5 py-0.5 text-badge font-medium text-emerald-700 dark:text-emerald-300">
+                              <span className="rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-badge font-medium text-emerald-700 dark:text-emerald-300">
                                 {t('newsDaily.firstPartyBadge')}
                               </span>
                             )}
@@ -456,7 +456,7 @@ export function NewsDailyDesk({
               ))}
 
               {report.flashes.length > 0 && (
-                <section className="rounded-2xl bg-card p-5 shadow-elevation-sm">
+                <section className="rounded-lg bg-card p-5 shadow-elevation-sm">
                   <h2 className="text-title font-semibold tracking-tight">
                     {t('newsDaily.flashes')}
                   </h2>
@@ -541,7 +541,7 @@ export function NewsDailyDesk({
           )}
         </div>
 
-        <aside className="space-y-2 rounded-2xl bg-card p-3 shadow-elevation-sm lg:sticky lg:top-4">
+        <aside className="space-y-2 rounded-lg bg-card p-3 shadow-elevation-sm lg:sticky lg:top-4">
           <div className="px-1 text-caption font-semibold text-muted-foreground">
             {data.kind
               ? t('newsDaily.archiveTitle', { kind: kindLabel(data.kind) })

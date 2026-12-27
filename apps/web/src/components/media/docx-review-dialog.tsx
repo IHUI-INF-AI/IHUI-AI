@@ -189,7 +189,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
               </div>
               {hasRevisions ? (
                 <span
-                  className="rounded bg-primary/10 px-2 py-0.5 text-size-badge text-foreground"
+                  className="rounded-md bg-primary/10 px-2 py-0.5 text-size-badge text-foreground"
                   data-testid="docx-review-count"
                 >
                   {t('revisionsCount', {

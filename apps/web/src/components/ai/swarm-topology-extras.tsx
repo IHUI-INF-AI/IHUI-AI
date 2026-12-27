@@ -164,7 +164,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
 
   if (loading) {
     return (
-      <div className={cn('rounded-md bg-card p-3 text-label text-muted-foreground', className)}>
+      <div className={cn('rounded-lg bg-card p-3 text-label text-muted-foreground', className)}>
         {t('loadingCollaboration')}
       </div>
     )
@@ -172,7 +172,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
 
   if (!record || record.messages.length === 0) {
     return (
-      <div className={cn('rounded-md bg-card p-3 text-label text-muted-foreground', className)}>
+      <div className={cn('rounded-lg bg-card p-3 text-label text-muted-foreground', className)}>
         {t('emptyCollaboration')}
       </div>
     )
@@ -215,11 +215,11 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
               {/* 消息内容 */}
               <div className="flex-1 pb-1.5">
                 <div className="flex items-center gap-1 text-size-badge">
-                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-size-badge">
+                  <code className="rounded-md bg-muted px-1 py-0.5 font-mono text-size-badge">
                     {msg.from}
                   </code>
                   <span className="text-muted-foreground">→</span>
-                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-size-badge">
+                  <code className="rounded-md bg-muted px-1 py-0.5 font-mono text-size-badge">
                     {msg.to}
                   </code>
                   <span
@@ -440,7 +440,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
 
   if (loading) {
     return (
-      <div className={cn('rounded-md bg-card p-3 text-label text-muted-foreground', className)}>
+      <div className={cn('rounded-lg bg-card p-3 text-label text-muted-foreground', className)}>
         {t('loadingEvolution')}
       </div>
     )
@@ -448,7 +448,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
 
   if (!history || history.versions.length === 0) {
     return (
-      <div className={cn('rounded-md bg-card p-3 text-label text-muted-foreground', className)}>
+      <div className={cn('rounded-lg bg-card p-3 text-label text-muted-foreground', className)}>
         {t('emptyEvolution', { role })}
       </div>
     )

@@ -163,7 +163,7 @@ export default function FigmaImportPage() {
                     {Math.round(summary.width)}×{Math.round(summary.height)}
                   </span>
                 )}
-                <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-size-badge uppercase text-muted-foreground">
+                <span className="ml-2 rounded-md bg-muted px-1.5 py-0.5 text-size-badge uppercase text-muted-foreground">
                   {result.language}
                 </span>
               </h2>

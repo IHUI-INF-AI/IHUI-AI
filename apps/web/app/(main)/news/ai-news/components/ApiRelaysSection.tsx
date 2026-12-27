@@ -402,7 +402,7 @@ export function ApiRelaysSection() {
                       {relay.vendors.slice(0, 4).map((v) => (
                         <span
                           key={v}
-                          className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
+                          className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
                         >
                           {highlight(v, query)}
                         </span>
@@ -418,7 +418,7 @@ export function ApiRelaysSection() {
                     </p>
                     {speedMap.has(relay.name) ? (
                       <span
-                        className={`inline-block rounded px-1.5 py-0.5 text-size-badge font-medium tabular-nums ${latencyBadge(speedMap.get(relay.name)!).className}`}
+                        className={`inline-block rounded-md px-1.5 py-0.5 text-size-badge font-medium tabular-nums ${latencyBadge(speedMap.get(relay.name)!).className}`}
                       >
                         {latencyBadge(speedMap.get(relay.name)!).text}
                       </span>

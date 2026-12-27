@@ -689,7 +689,7 @@ export function UnifiedTaskDashboard() {
               {mentions.map((m) => (
                 <span
                   key={m.taskId}
-                  className="inline-flex items-center gap-0.5 rounded bg-sky-500/15 px-1.5 py-0.5 text-size-badge text-sky-600"
+                  className="inline-flex items-center gap-0.5 rounded-md bg-sky-500/15 px-1.5 py-0.5 text-size-badge text-sky-600"
                 >
                   @{m.name ?? m.taskId.slice(0, 8)}
                   <Button

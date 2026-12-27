@@ -279,7 +279,7 @@ export function LeaderboardFrontier({ entries, onSelect }: Props) {
             onClick={() => onSelect(point.entry)}
             className="flex items-center gap-2.5 rounded-lg bg-muted/40 px-3 py-2 text-left transition-colors hover:bg-accent"
           >
-            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-card text-size-caption font-semibold tabular-nums text-muted-foreground">
+            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-card text-size-caption font-semibold tabular-nums text-muted-foreground">
               {point.entry.arenaRank ?? index + 1}
             </span>
             <span className="min-w-0 flex-1">

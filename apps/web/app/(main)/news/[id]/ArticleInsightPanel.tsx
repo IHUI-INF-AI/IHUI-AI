@@ -34,7 +34,7 @@ export function ArticleInsightPanel({ article }: { article: NewsArticleDetail })
           </span>
         )}
         {article.topicTags.map((slug) => (
-          <span key={slug} className="rounded-md bg-card px-2 py-0.5 text-muted-foreground">
+          <span key={slug} className="rounded-lg bg-card px-2 py-0.5 text-muted-foreground">
             #{newsTopicLabel(slug)}
           </span>
         ))}
@@ -43,7 +43,7 @@ export function ArticleInsightPanel({ article }: { article: NewsArticleDetail })
             href={article.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-auto inline-flex items-center gap-1 rounded-md bg-card px-2.5 py-1 font-medium text-foreground transition-colors hover:text-primary"
+            className="ml-auto inline-flex items-center gap-1 rounded-lg bg-card px-2.5 py-1 font-medium text-foreground transition-colors hover:text-primary"
           >
             查看原文
             <ArrowUpRight className="h-3.5 w-3.5" />

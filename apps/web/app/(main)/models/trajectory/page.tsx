@@ -183,7 +183,7 @@ function TraceDetailCard({
         <Card key={step.step}>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-body">
-              <span className="flex h-5 w-5 items-center justify-center rounded bg-primary/10 text-size-badge font-medium text-primary">
+              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 text-size-badge font-medium text-primary">
                 {step.step}
               </span>
               <span>

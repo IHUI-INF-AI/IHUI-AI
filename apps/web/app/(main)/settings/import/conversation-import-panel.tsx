@@ -808,7 +808,7 @@ export function ConversationImportPanel() {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{h.fileName || '—'}</span>
                         {sourceLabelKey && (
-                          <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                          <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                             {t(sourceLabelKey)}
                           </span>
                         )}

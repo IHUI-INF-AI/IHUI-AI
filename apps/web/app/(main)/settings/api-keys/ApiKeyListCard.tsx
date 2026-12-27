@@ -156,7 +156,7 @@ export function ApiKeyListCard({
                       {k.permissions.map((p) => (
                         <span
                           key={p}
-                          className="inline-flex rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-primary"
+                          className="inline-flex rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-primary"
                         >
                           {t(PERM_LABELS[p] ?? p)}
                         </span>

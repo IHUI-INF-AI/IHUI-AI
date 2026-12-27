@@ -221,7 +221,7 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
               <DialogTitle className="flex items-center gap-2 text-base">
                 {t('quickKey.title')}
                 {isUpdate && (
-                  <span className="inline-flex items-center gap-0.5 rounded bg-emerald-100 px-1.5 py-0.5 text-size-badge font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+                  <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-100 px-1.5 py-0.5 text-size-badge font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
                     {t('quickKey.configured')}
                   </span>
                 )}
@@ -253,7 +253,7 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
                     <span className="text-muted-foreground/60">·</span>
                     <code className="font-mono">{tpl.apiFormat}</code>
                     {tpl.isOfficial && (
-                      <span className="rounded bg-emerald-100 px-1 py-0.5 text-size-badge font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+                      <span className="rounded-md bg-emerald-100 px-1 py-0.5 text-size-badge font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
                         {t('quickKey.official')}
                       </span>
                     )}

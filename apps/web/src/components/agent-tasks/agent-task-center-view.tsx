@@ -458,7 +458,7 @@ export function TaskDetail({
 
   return (
     <div className="space-y-4" data-testid="agent-task-detail">
-      <div className="rounded-xl bg-card p-5">
+      <div className="rounded-lg bg-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <p className="text-caption font-medium text-muted-foreground">{t('detailTitle')}</p>
@@ -594,7 +594,7 @@ export function TaskDetail({
         </div>
       </div>
 
-      <div className="rounded-xl bg-card p-5">
+      <div className="rounded-lg bg-card p-5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="section-title-sm">{t('timeline')}</h3>
           <span className="text-caption text-muted-foreground">{t('timelineHint')}</span>

@@ -94,7 +94,7 @@ export function ConnectorCard({
               {caps.map(([cap]) => (
                 <span
                   key={cap}
-                  className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
+                  className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
                 >
                   {t(CAPABILITY_LABEL_KEY[cap])}
                 </span>

@@ -81,7 +81,7 @@ function ShortcutHint({ keys }: { keys: string }) {
   return (
     <kbd
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center rounded border border-line-container bg-muted px-1.5 py-0.5 font-mono text-size-badge leading-none text-muted-foreground"
+      className="inline-flex shrink-0 items-center rounded-md border border-line-container bg-muted px-1.5 py-0.5 font-mono text-size-badge leading-none text-muted-foreground"
     >
       {keys}
     </kbd>

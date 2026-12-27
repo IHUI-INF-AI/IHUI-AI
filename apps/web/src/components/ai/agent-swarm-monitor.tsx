@@ -188,7 +188,7 @@ export function AgentSwarmMonitor({
                               {a.name}
                               {a.name === bottleneckName && a.status === 'running' && (
                                 <span
-                                  className="ml-1.5 rounded bg-amber-500/15 px-1 py-0.5 text-size-badge font-medium text-amber-600 dark:text-amber-400"
+                                  className="ml-1.5 rounded-md bg-amber-500/15 px-1 py-0.5 text-size-badge font-medium text-amber-600 dark:text-amber-400"
                                   data-testid="swarm-bottleneck-badge"
                                 >
                                   {t('bottleneck')}

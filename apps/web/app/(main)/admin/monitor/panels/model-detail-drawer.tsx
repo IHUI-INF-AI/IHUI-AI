@@ -474,7 +474,7 @@ export function ModelDetailDrawer({
             <div className="flex items-center justify-between gap-2">
               <SectionTitle icon={<Wifi />}>{t('connectivity')}</SectionTitle>
               {conn?.degraded ? (
-                <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-size-badge text-danger-text">
+                <span className="rounded-md bg-destructive/10 px-1.5 py-0.5 text-size-badge text-danger-text">
                   {t('degradedWarning')}
                 </span>
               ) : conn ? (

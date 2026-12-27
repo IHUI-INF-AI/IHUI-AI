@@ -203,7 +203,7 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
                 <Row label={t('rowFormat')}>
                   {compared.map((c) => (
                     <Cell key={c.model.id}>
-                      <code className="rounded bg-muted px-1 text-size-badge">
+                      <code className="rounded-md bg-muted px-1 text-size-badge">
                         {c.provider.apiFormat}
                       </code>
                     </Cell>

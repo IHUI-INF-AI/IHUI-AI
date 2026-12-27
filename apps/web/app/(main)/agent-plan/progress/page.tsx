@@ -344,7 +344,7 @@ export default function AgentPlanProgressPage() {
                 >
                   v{v.version}
                   {v.version === versionsData.current_version && (
-                    <span className="rounded bg-primary/10 px-1 text-size-badge text-primary">
+                    <span className="rounded-md bg-primary/10 px-1 text-size-badge text-primary">
                       当前
                     </span>
                   )}

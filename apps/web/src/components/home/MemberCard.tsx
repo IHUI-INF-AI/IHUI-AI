@@ -215,7 +215,7 @@ export function MemberCard() {
                   <Link
                     key={q.href}
                     href={q.href}
-                    className="flex items-center gap-1.5 rounded-md bg-card/70 px-2 py-2 text-label text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+                    className="flex items-center gap-1.5 rounded-lg bg-card/70 px-2 py-2 text-label text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
                   >
                     <QIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{q.label}</span>
@@ -227,7 +227,7 @@ export function MemberCard() {
         ) : (
           <>
             <div className="flex flex-col items-center text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-card text-muted-foreground/50 shadow-elevation-sm">
+              <span className="flex h-14 w-14 items-center justify-center rounded-lg bg-card text-muted-foreground/50 shadow-elevation-sm">
                 <UserCircle2 className="h-7 w-7" aria-hidden="true" />
               </span>
               <p className="mt-3 text-base font-semibold">{t('welcome')}</p>
@@ -248,7 +248,7 @@ export function MemberCard() {
                   <Link
                     key={q.href}
                     href={q.href}
-                    className="flex items-center gap-1.5 rounded-md bg-card/70 px-2 py-2 text-label text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+                    className="flex items-center gap-1.5 rounded-lg bg-card/70 px-2 py-2 text-label text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
                   >
                     <QIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{q.label}</span>

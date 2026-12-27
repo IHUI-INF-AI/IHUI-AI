@@ -517,7 +517,7 @@ export function RemoteConsole() {
 
       {accessChecked && access?.enabled ? (
         <div className="flex min-h-0 flex-1 gap-3">
-          <aside className="flex w-[300px] shrink-0 flex-col rounded-xl bg-card">
+          <aside className="flex w-[300px] shrink-0 flex-col rounded-lg bg-card">
             <div className="flex items-center justify-between px-3 py-2.5">
               <div className="flex items-center gap-2">
                 <Server className="h-4 w-4 text-muted-foreground" />
@@ -697,7 +697,7 @@ export function RemoteConsole() {
             </div>
           </aside>
 
-          <section className="flex min-w-0 flex-1 flex-col rounded-xl bg-card">
+          <section className="flex min-w-0 flex-1 flex-col rounded-lg bg-card">
             {sessionId ? (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
@@ -833,7 +833,7 @@ export function RemoteConsole() {
           </section>
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 items-center justify-center rounded-xl bg-card">
+        <div className="flex min-h-0 flex-1 items-center justify-center rounded-lg bg-card">
           <p className="max-w-md px-6 text-center font-[weight:inherit] text-label leading-6 text-muted-foreground">
             {accessChecked ? t('accessNotEnabledHidden') : t('accessUnconfirmedHidden')}
           </p>

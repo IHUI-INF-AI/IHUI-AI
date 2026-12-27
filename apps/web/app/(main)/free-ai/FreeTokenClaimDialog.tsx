@@ -151,7 +151,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
       aria-label={t('claimAgentTitle')}
       data-testid="free-token-claim-dialog"
     >
-      <div className="w-full max-w-lg rounded-xl bg-card p-4 shadow-elevation-xl">
+      <div className="w-full max-w-lg rounded-lg bg-card p-4 shadow-elevation-xl">
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-size-badge text-muted-foreground">{offer.provider}</div>

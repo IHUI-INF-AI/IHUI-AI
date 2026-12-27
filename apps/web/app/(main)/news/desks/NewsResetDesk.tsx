@@ -127,7 +127,7 @@ export function NewsResetDesk({ locale }: { locale?: string }) {
               ))}
             </div>
           ) : visibleEvents.length === 0 ? (
-            <div className="rounded-2xl bg-card px-4 py-8 text-center text-body-sm text-muted-foreground">
+            <div className="rounded-lg bg-card px-4 py-8 text-center text-body-sm text-muted-foreground">
               {selectedDay ? t('resetMonitor.emptyDay') : t('resetMonitor.emptyAll')}
             </div>
           ) : (

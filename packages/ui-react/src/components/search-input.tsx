@@ -470,7 +470,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
               onEscapeKeyDown={guardEscKeyDown(escStackId)}
               onOpenAutoFocus={handleOpenAutoFocus}
               onCloseAutoFocus={handleCloseAutoFocus}
-              className="fixed left-1/2 top-[8vh] z-modal w-[min(520px,calc(100vw-32px))] -translate-x-1/2 rounded-xl bg-card px-4 py-2 text-foreground shadow-elevation-lg outline-none"
+              className="fixed left-1/2 top-[8vh] z-modal w-[min(520px,calc(100vw-32px))] -translate-x-1/2 rounded-lg bg-card px-4 py-2 text-foreground shadow-elevation-lg outline-none"
             >
               <DialogPrimitive.Title className="sr-only">{triggerLabel}</DialogPrimitive.Title>
               <DialogPrimitive.Description className="sr-only">

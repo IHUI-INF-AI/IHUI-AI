@@ -421,7 +421,7 @@ function EndpointResult({
             {Object.entries(seo.keywordDensity)
               .slice(0, 6)
               .map(([kw, pct]) => (
-                <span key={kw} className="rounded bg-background px-1.5 py-0.5 text-size-badge">
+                <span key={kw} className="rounded-md bg-background px-1.5 py-0.5 text-size-badge">
                   {kw} {pct}%
                 </span>
               ))}
@@ -474,7 +474,7 @@ function EndpointResult({
       {all.tags.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {all.tags.slice(0, 8).map((tg) => (
-            <span key={tg} className="rounded bg-background px-1.5 py-0.5 text-size-badge">
+            <span key={tg} className="rounded-md bg-background px-1.5 py-0.5 text-size-badge">
               #{tg}
             </span>
           ))}

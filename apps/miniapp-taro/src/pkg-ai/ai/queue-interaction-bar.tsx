@@ -141,7 +141,7 @@ export default function QueueInteractionBar({
   return (
     <View
       data-testid="queue-interaction-bar"
-      className="mx-[20rpx] mt-[8rpx] overflow-hidden rounded-xl border border-line-container bg-card"
+      className="mx-[20rpx] mt-[8rpx] overflow-hidden rounded-lg border border-line-container bg-card"
     >
       <Button
         variant="ghost"

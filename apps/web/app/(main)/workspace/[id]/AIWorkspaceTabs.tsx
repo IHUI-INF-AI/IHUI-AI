@@ -135,11 +135,11 @@ export function AIWorkspaceTabs() {
 
         <TabsContent value="tasks" className="mt-3 space-y-3">
           {tasksQuery.isLoading ? (
-            <p className="rounded-xl bg-card px-4 py-8 text-center text-body text-muted-foreground">
+            <p className="rounded-lg bg-card px-4 py-8 text-center text-body text-muted-foreground">
               {tc('loading')}
             </p>
           ) : tasksQuery.isError ? (
-            <div className="flex flex-col items-center gap-2 rounded-xl bg-card px-4 py-8 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-lg bg-card px-4 py-8 text-center">
               <p className="text-body text-muted-foreground">{tc('loadFailed')}</p>
               <Button variant="outline" size="sm" onClick={() => void tasksQuery.refetch()}>
                 {tc('retry')}
@@ -152,11 +152,11 @@ export function AIWorkspaceTabs() {
 
         <TabsContent value="routines" className="mt-3 space-y-3">
           {routinesQuery.isLoading ? (
-            <p className="rounded-xl bg-card px-4 py-8 text-center text-body text-muted-foreground">
+            <p className="rounded-lg bg-card px-4 py-8 text-center text-body text-muted-foreground">
               {tc('loading')}
             </p>
           ) : routinesQuery.isError ? (
-            <div className="flex flex-col items-center gap-2 rounded-xl bg-card px-4 py-8 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-lg bg-card px-4 py-8 text-center">
               <p className="text-body text-muted-foreground">{tc('loadFailed')}</p>
               <Button variant="outline" size="sm" onClick={() => void routinesQuery.refetch()}>
                 {tc('retry')}

@@ -277,7 +277,7 @@ export function HealthTracker({
                         <span className="shrink-0 text-muted-foreground">
                           {formatTime(r.measuredAt)}
                         </span>
-                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                        <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                           {t(SOURCE_KEY[r.source] ?? 'sourceManual')}
                         </span>
                         <Button
@@ -317,7 +317,7 @@ export function HealthTracker({
               {sources.length ? (
                 <div className="flex flex-wrap gap-1.5">
                   {sources.map((s) => (
-                    <span key={s} className="rounded bg-muted px-1.5 py-0.5 text-size-badge">
+                    <span key={s} className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge">
                       {t(SOURCE_KEY[s] ?? 'sourceManual')}
                     </span>
                   ))}

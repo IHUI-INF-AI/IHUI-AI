@@ -65,7 +65,7 @@ export function BrowserAuthHelper({
         body: (
           <>
             {t('step2Before')}{' '}
-            <kbd className="rounded bg-muted px-1 py-0.5 text-size-badge font-mono">F12</kbd>{' '}
+            <kbd className="rounded-md bg-muted px-1 py-0.5 text-size-badge font-mono">F12</kbd>{' '}
             {t('step2After')} <span className="font-medium">Application</span>{' '}
             {t('step2App')} <span className="font-medium">Cookies</span>{' '}
             {t('step2SelectDomain')}
@@ -78,9 +78,9 @@ export function BrowserAuthHelper({
         body: (
           <>
             {t('step3Before')} <span className="font-medium">Value</span> {t('step3Value')}
-            <kbd className="rounded bg-muted px-1 py-0.5 text-size-badge font-mono">Ctrl+A</kbd>
+            <kbd className="rounded-md bg-muted px-1 py-0.5 text-size-badge font-mono">Ctrl+A</kbd>
             {t('step3Copy')}
-            <kbd className="rounded bg-muted px-1 py-0.5 text-size-badge font-mono">Ctrl+C</kbd>):
+            <kbd className="rounded-md bg-muted px-1 py-0.5 text-size-badge font-mono">Ctrl+C</kbd>):
             <ul className="mt-1.5 space-y-1">
               {cookieFields.map((f) => (
                 <li key={f.name} className="flex items-center gap-1.5">
@@ -101,7 +101,7 @@ export function BrowserAuthHelper({
         body: (
           <>
             {t('step4Before')}{' '}
-            <kbd className="rounded bg-muted px-1 py-0.5 text-size-badge font-mono">Ctrl+V</kbd>{' '}
+            <kbd className="rounded-md bg-muted px-1 py-0.5 text-size-badge font-mono">Ctrl+V</kbd>{' '}
             {t('step4Paste')}
           </>
         ),

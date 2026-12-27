@@ -101,7 +101,7 @@ export function NewsSubscriptionTopics({
       </div>
 
       {groups.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-10 text-center shadow-elevation-sm">
+        <div className="flex flex-col items-center gap-2 rounded-lg bg-card px-5 py-10 text-center shadow-elevation-sm">
           <p className="text-body-sm text-muted-foreground">
             {t('subscriptionTopics.empty', { query: query.trim() })}
           </p>

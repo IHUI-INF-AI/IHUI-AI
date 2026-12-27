@@ -61,7 +61,7 @@ export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
                 >
                   {task.priority}
                 </span>
-                <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                   {task.estimated_complexity}
                 </span>
                 <span className="text-label font-medium text-foreground">{task.title}</span>

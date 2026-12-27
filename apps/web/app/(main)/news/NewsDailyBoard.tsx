@@ -129,7 +129,7 @@ export function NewsDailyBoard() {
           <div className="h-48 animate-pulse rounded-2xl bg-muted" />
         </div>
       ) : error ? (
-        <p className="rounded-2xl bg-card p-5 text-body-sm text-muted-foreground">{error}</p>
+        <p className="rounded-lg bg-card p-5 text-body-sm text-muted-foreground">{error}</p>
       ) : !report ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-5 py-12 text-center shadow-elevation-sm">
           <FileText className="h-6 w-6 text-muted-foreground" />
@@ -185,7 +185,7 @@ export function NewsDailyBoard() {
           </div>
 
           {report.sections.map((section) => (
-            <div key={section.label} className="rounded-2xl bg-card p-5 shadow-elevation-sm">
+            <div key={section.label} className="rounded-lg bg-card p-5 shadow-elevation-sm">
               <h3 className="text-title font-semibold text-foreground">{section.label}</h3>
               <ul className="mt-3 space-y-2">
                 {section.items.map((item, index) => (
@@ -200,7 +200,7 @@ export function NewsDailyBoard() {
           ))}
 
           {report.flashes.length > 0 && (
-            <div className="rounded-2xl bg-card p-5 shadow-elevation-sm">
+            <div className="rounded-lg bg-card p-5 shadow-elevation-sm">
               <h3 className="text-title font-semibold text-foreground">{t('flashes')}</h3>
               <ul className="mt-3 space-y-2">
                 {report.flashes.map((flash, index) => {

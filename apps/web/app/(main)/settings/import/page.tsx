@@ -323,11 +323,11 @@ function CliImportSection() {
                     <div className="flex-1 min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2">
                         <span className="font-medium">{p.name}</span>
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                           {p.providerCode}
                         </span>
                         {p.isCurrent && (
-                          <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-size-badge text-emerald-600 dark:text-emerald-400">
+                          <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-size-badge text-emerald-600 dark:text-emerald-400">
                             current
                           </span>
                         )}

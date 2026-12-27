@@ -105,7 +105,7 @@ export function StoryInsights({
                     {report.sourceName || '官方发布'}
                   </span>
                   {report.firstParty && (
-                    <span className="rounded bg-emerald-500/12 px-1.5 py-0.5 text-badge font-medium text-emerald-700 dark:text-emerald-300">
+                    <span className="rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-badge font-medium text-emerald-700 dark:text-emerald-300">
                       第一方
                     </span>
                   )}

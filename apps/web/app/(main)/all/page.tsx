@@ -229,7 +229,7 @@ export default function AllFeaturesPage() {
                   key={item.href}
                   href={item.href}
                   onClick={() => rememberHref(item.href)}
-                  className="border-line-container bg-card hover:bg-accent inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-body transition-colors"
+                  className="border-line-container bg-card hover:bg-accent inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-body transition-colors"
                 >
                   <Icon className="text-muted-foreground h-4 w-4 shrink-0" />
                   <span>{item.dynamicLabel ?? t(item.labelKey)}</span>

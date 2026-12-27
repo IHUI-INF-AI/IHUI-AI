@@ -128,7 +128,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           </div>
           {/* 日志区域 */}
           {(p.pipelineStatus?.logs?.length || 0) > 0 && (
-            <pre className="mt-2 max-h-32 overflow-auto rounded bg-muted/30 p-2 text-size-badge text-muted-foreground">
+            <pre className="mt-2 max-h-32 overflow-auto rounded-md bg-muted/30 p-2 text-size-badge text-muted-foreground">
               {p.pipelineStatus?.logs?.join('\n')}
             </pre>
           )}

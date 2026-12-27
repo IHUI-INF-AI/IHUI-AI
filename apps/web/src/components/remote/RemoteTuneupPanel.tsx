@@ -124,7 +124,7 @@ export function RemoteTuneupPanel({
                   <div className="font-[weight:inherit] flex items-center gap-1.5 text-label text-foreground">
                     {it.label}
                     {it.fixable && it.level !== 'ok' && (
-                      <span className="rounded bg-amber-500/10 px-1 text-size-badge text-amber-600">
+                      <span className="rounded-md bg-amber-500/10 px-1 text-size-badge text-amber-600">
                         {t('fixable')}
                       </span>
                     )}

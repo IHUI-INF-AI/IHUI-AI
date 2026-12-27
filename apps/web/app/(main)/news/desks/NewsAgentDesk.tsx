@@ -76,7 +76,7 @@ export function NewsAgentDesk() {
       </div>
       <NewsDeskNav />
 
-      <header className="rounded-2xl bg-card p-5 shadow-elevation-sm">
+      <header className="rounded-lg bg-card p-5 shadow-elevation-sm">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-md bg-foreground px-2 py-0.5 text-badge font-semibold tracking-wider text-background">
             {t('eyebrow')}
@@ -163,7 +163,7 @@ export function NewsAgentDesk() {
 
       <NewsAgentPlayground />
 
-      <section className="rounded-2xl bg-card p-5 shadow-elevation-sm">
+      <section className="rounded-lg bg-card p-5 shadow-elevation-sm">
         <h2 className="text-title font-semibold tracking-tight text-foreground">
           {t('resourcesTitle')}
         </h2>

@@ -169,7 +169,7 @@ export function OverallAllTable({ data }: { data: Data }) {
                               percentile: source.percentile,
                             })}
                           >
-                            <span className="inline-flex items-center gap-1 rounded bg-muted/50 px-1.5 py-0.5 text-badge text-muted-foreground">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-muted/50 px-1.5 py-0.5 text-badge text-muted-foreground">
                               <span className="font-medium text-foreground">
                                 {SOURCE_LABEL[id]}
                               </span>
@@ -981,7 +981,7 @@ export function SourcesFooter({ data }: { data: Data }) {
             href={s.url}
             target="_blank"
             rel="noreferrer"
-            className="group min-w-0 rounded-md border border-line-container bg-card px-2.5 py-2 transition-colors hover:bg-accent/40"
+            className="group min-w-0 rounded-lg border border-line-container bg-card px-2.5 py-2 transition-colors hover:bg-accent/40"
           >
             <div className="flex items-center justify-between gap-1">
               <span className="truncate text-label font-medium">

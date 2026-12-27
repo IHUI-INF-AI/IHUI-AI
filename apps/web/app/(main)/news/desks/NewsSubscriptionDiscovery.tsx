@@ -65,7 +65,7 @@ export function NewsSubscriptionDiscovery({
   return (
     <section
       aria-label={t('subscriptionDiscovery.aria')}
-      className="rounded-2xl bg-card p-4 shadow-elevation-sm"
+      className="rounded-lg bg-card p-4 shadow-elevation-sm"
     >
       <h2 className="section-title-sm tracking-tight text-foreground">
         {t('subscriptionDiscovery.title')}

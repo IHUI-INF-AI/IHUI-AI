@@ -433,7 +433,7 @@ export function NewsEnginePipelineDialog({
                 {articles.map((article) => (
                   <article
                     key={article.id}
-                    className="space-y-2 rounded-2xl bg-card p-3 shadow-elevation-sm"
+                    className="space-y-2 rounded-lg bg-card p-3 shadow-elevation-sm"
                   >
                     <div className="flex flex-wrap items-center gap-1.5 text-caption">
                       <span

@@ -3711,7 +3711,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
           <span className="mx-1.5">·</span>
           <span>{t('supportText')}</span>
           {changedCount > 0 ? (
-            <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+            <span className="ml-2 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
               {t('changedCount', { count: changedCount })}
             </span>
           ) : null}
@@ -4111,7 +4111,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       ))}
                     </NativeSelect>
                     {slideSizeChanges > 0 ? (
-                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                      <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                         {t('modifiedLabel')}
                       </span>
                     ) : null}
@@ -4191,7 +4191,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       <div className="flex items-center gap-1.5 text-label">
                         <span className="font-medium text-foreground">{t('slideBackground')}</span>
                         {activeBackgroundModified ? (
-                          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                          <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                             {t('modifiedLabel')}
                           </span>
                         ) : null}
@@ -4275,7 +4275,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       <div className="flex items-center gap-1.5 text-label">
                         <span className="font-medium text-foreground">{t('transitionEffect')}</span>
                         {activeTransitionModified ? (
-                          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                          <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                             {t('modifiedLabel')}
                           </span>
                         ) : null}
@@ -4421,7 +4421,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                         <span>{t('hideSlide')}</span>
                       </label>
                       {activeHiddenModified ? (
-                        <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                        <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                           {t('modifiedLabel')}
                         </span>
                       ) : null}
@@ -4439,7 +4439,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       <div className="flex items-center gap-1.5 text-label">
                         <span className="font-medium text-foreground">{t('speakerNotes')}</span>
                         {activeNotesModified ? (
-                          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                          <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                             {t('modifiedLabel')}
                           </span>
                         ) : null}
@@ -4612,11 +4612,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       })()}
                                     </span>
                                     {shape.added ? (
-                                      <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                      <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                                         {t('addedLabel')}
                                       </span>
                                     ) : modified ? (
-                                      <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                      <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                                         {t('modifiedLabel')}
                                       </span>
                                     ) : null}
@@ -5052,11 +5052,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   {image.name}
                                 </span>
                                 {image.added ? (
-                                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                  <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                                     {t('addedLabel')}
                                   </span>
                                 ) : modified ? (
-                                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                  <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                                     {t('modifiedLabel')}
                                   </span>
                                 ) : null}
@@ -5263,11 +5263,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   {t('paragraphCount', { count: block.paragraphCount })}
                                 </span>
                                 {block.added ? (
-                                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                  <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                                     {t('addedLabel')}
                                   </span>
                                 ) : modified ? (
-                                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                  <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                                     {t('modifiedLabel')}
                                   </span>
                                 ) : null}
@@ -5668,7 +5668,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   })}
                                 </span>
                                 {tableModified ? (
-                                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                  <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                                     {t('modifiedLabel')}
                                   </span>
                                 ) : null}
@@ -6281,7 +6281,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       })}
                                     </span>
                                     {modified ? (
-                                      <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                      <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                                         {t('modifiedLabel')}
                                       </span>
                                     ) : null}

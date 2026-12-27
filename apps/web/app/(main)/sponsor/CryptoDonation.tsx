@@ -129,7 +129,7 @@ export function CryptoDonation(): React.JSX.Element {
                   <div className="flex items-center gap-2">
                     <h3 className="section-title-sm">{t(`${w.id}.name`)}</h3>
                     {w.recommended && (
-                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge font-medium text-primary">
+                      <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge font-medium text-primary">
                         {t('usdtTrc20.recommended').split(':')[0]}
                       </span>
                     )}

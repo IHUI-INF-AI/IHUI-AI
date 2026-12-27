@@ -253,7 +253,7 @@ export function ModelsDialog({
                       <span className="truncate">{m.name}</span>
                     </Tooltip>
                     {m.idTruncated ? (
-                      <span className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                      <span className="whitespace-nowrap rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
                         {t('idTruncated')}
                       </span>
                     ) : null}

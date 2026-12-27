@@ -148,7 +148,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
           </section>
         ))
       ) : (
-        <section className="rounded-2xl bg-card p-8 text-center">
+        <section className="rounded-lg bg-card p-8 text-center">
           <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <Sparkles className="h-5 w-5" aria-hidden />
           </span>

@@ -873,7 +873,7 @@ export function DockContainersMenu({
                         </span>
                       ) : null}
                       {c.default || c.id === 'default' ? (
-                        <span className="shrink-0 rounded-xs bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
+                        <span className="shrink-0 rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
                           {t('dockContainerDefault')}
                         </span>
                       ) : null}

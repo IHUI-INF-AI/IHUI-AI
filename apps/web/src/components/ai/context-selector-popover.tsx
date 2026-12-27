@@ -67,7 +67,7 @@ export function ContextSelectorPopover({
         <Hash className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="truncate text-label text-muted-foreground">{t('title')}</span>
         {query && (
-          <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+          <span className="ml-auto rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
             {query}
           </span>
         )}

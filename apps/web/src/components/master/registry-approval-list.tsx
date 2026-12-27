@@ -55,7 +55,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             >
               {t('navApprovals')}
               {ctx.pendingApprovalCount > 0 && (
-                <span className="rounded bg-master-gold-soft px-1 text-size-badge text-master-gold">
+                <span className="rounded-md bg-master-gold-soft px-1 text-size-badge text-master-gold">
                   {ctx.pendingApprovalCount}
                 </span>
               )}
@@ -135,7 +135,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                       <span className="min-w-0 break-words">{t('deleteItem', { name: ctx.approvalName(item) })}</span>
                       {ctx.approvalTab === 'history' && (
                         <span
-                          className={`rounded px-1.5 py-0.5 text-size-badge ${approvalStatusStyle(item.status)}`}
+                          className={`rounded-md px-1.5 py-0.5 text-size-badge ${approvalStatusStyle(item.status)}`}
                         >
                           {approvalStatusText(item.status, t)}
                         </span>

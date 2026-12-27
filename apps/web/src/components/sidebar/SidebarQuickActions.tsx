@@ -135,7 +135,7 @@ export function SidebarQuickActions({
                 角标常驻展示,不弹窗不打扰。 */}
             <kbd
               data-sidebar-expanded-only
-              className="ml-auto shrink-0 rounded border border-line-divider px-1 py-0.5 font-mono text-badge leading-none text-muted-foreground"
+              className="ml-auto shrink-0 rounded-md border border-line-divider px-1 py-0.5 font-mono text-badge leading-none text-muted-foreground"
             >
               Ctrl+U
             </kbd>

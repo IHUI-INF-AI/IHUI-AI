@@ -3618,7 +3618,7 @@ export function WebWorkPanel() {
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 查找条容器承接内部输入框/按钮冒泡的 Escape 关闭；输入框本身可聚焦、按钮键盘可达
         <div
           data-testid="dock-find-bar"
-          className="absolute right-3 top-1 z-[1100] flex items-center gap-1 rounded-lg border border-line-container bg-shell-panel px-2 py-1.5 shadow-elevation-lg"
+          className="absolute right-3 top-1 z-[1100] flex items-center gap-1 rounded-xl border border-line-container bg-shell-panel px-2 py-1.5 shadow-elevation-lg"
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.preventDefault()

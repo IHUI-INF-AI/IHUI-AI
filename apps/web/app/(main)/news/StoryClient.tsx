@@ -308,7 +308,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
 
             <StoryInsights story={story} chronology={chronology} />
 
-            <section className="rounded-2xl bg-card p-5 shadow-elevation-sm">
+            <section className="rounded-lg bg-card p-5 shadow-elevation-sm">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="text-title font-semibold tracking-tight">报道时间线</h2>
                 <span className="text-caption text-muted-foreground">
@@ -393,7 +393,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
 
           <aside className="space-y-3 lg:sticky lg:top-4">
             {story.coverage.length > 0 && (
-              <div className="rounded-2xl bg-card p-4 shadow-elevation-sm">
+              <div className="rounded-lg bg-card p-4 shadow-elevation-sm">
                 <h2 className="text-body-sm font-semibold">站内相关文章</h2>
                 <ul className="mt-2.5 space-y-2.5">
                   {story.coverage.slice(0, 6).map((row) => (
@@ -419,7 +419,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
             )}
 
             {story.related.length > 0 && (
-              <div className="rounded-2xl bg-card p-4 shadow-elevation-sm">
+              <div className="rounded-lg bg-card p-4 shadow-elevation-sm">
                 <h2 className="text-body-sm font-semibold">相关热点事件</h2>
                 <ul className="mt-2.5 space-y-2.5">
                   {story.related.slice(0, 6).map((topic) => (
@@ -441,7 +441,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
 
             <Link
               href="/news/hot"
-              className="block rounded-2xl bg-card p-4 text-body-sm font-medium text-muted-foreground shadow-elevation-sm transition-colors hover:text-primary"
+              className="block rounded-lg bg-card p-4 text-body-sm font-medium text-muted-foreground shadow-elevation-sm transition-colors hover:text-primary"
             >
               ← 返回完整热点榜
             </Link>

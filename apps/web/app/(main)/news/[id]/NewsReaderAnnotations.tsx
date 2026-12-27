@@ -147,7 +147,7 @@ export function NewsReaderAnnotations({
                 data-news-annotation-toolbar
                 role="toolbar"
                 aria-label="批注选区工具"
-                className="fixed z-[90] flex items-center gap-0.5 rounded-xl border border-line-container bg-card p-1.5 text-foreground shadow-elevation-sm"
+                className="fixed z-[90] flex items-center gap-0.5 rounded-lg border border-line-container bg-card p-1.5 text-foreground shadow-elevation-sm"
                 style={{
                   top: selection.top,
                   left: selection.left,

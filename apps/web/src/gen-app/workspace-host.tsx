@@ -370,7 +370,7 @@ export function GenAppWorkspaceHost() {
                   )}
                   <span className="truncate">{tab.title}</span>
                   {tab.mode === 'public' && (
-                    <span className="rounded bg-slate-200 px-1 text-size-badge text-slate-500">
+                    <span className="rounded-md bg-slate-200 px-1 text-size-badge text-slate-500">
                       {t('publicLabel')}
                     </span>
                   )}

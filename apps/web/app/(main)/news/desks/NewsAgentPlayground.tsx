@@ -106,7 +106,7 @@ export function NewsAgentPlayground() {
   return (
     <section
       aria-label={t('playground.title')}
-      className="space-y-3 rounded-2xl bg-card p-5 shadow-elevation-sm"
+      className="space-y-3 rounded-lg bg-card p-5 shadow-elevation-sm"
     >
       <div className="flex items-start gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-300">

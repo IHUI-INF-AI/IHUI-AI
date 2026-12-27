@@ -221,7 +221,7 @@ export function MasterSessionTaskRow({
         </form>
       )}
       {logsOpen && (
-        <div className="mt-1 rounded bg-master-surface px-2 py-1.5 text-size-badge leading-4 text-master-ink-subtle">
+        <div className="mt-1 rounded-md bg-master-surface px-2 py-1.5 text-size-badge leading-4 text-master-ink-subtle">
           {logState?.error ? (
             <MasterInlineNotice tone="error">{logState.error}</MasterInlineNotice>
           ) : !logState ? (

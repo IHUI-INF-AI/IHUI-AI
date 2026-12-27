@@ -217,7 +217,7 @@ export function NewsEngineClusters({
       </div>
 
       {clusters.length === 0 ? (
-        <div className="rounded-2xl bg-card px-5 py-10 text-center text-caption text-muted-foreground shadow-elevation-sm">
+        <div className="rounded-lg bg-card px-5 py-10 text-center text-caption text-muted-foreground shadow-elevation-sm">
           {t('newsEngine.clusterEmpty')}
         </div>
       ) : (

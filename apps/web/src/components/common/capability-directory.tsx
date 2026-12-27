@@ -118,7 +118,7 @@ export function CapabilityDirectory<T extends CapabilityDirectoryItem>({
               key={c.id}
               data-testid={cardTestId}
               data-category={c.category}
-              className="group rounded-md border bg-card p-4 transition-colors hover:border-line-container-strong"
+              className="group rounded-lg border bg-card p-4 transition-colors hover:border-line-container-strong"
             >
               <div className="flex items-start gap-3">
                 <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10">

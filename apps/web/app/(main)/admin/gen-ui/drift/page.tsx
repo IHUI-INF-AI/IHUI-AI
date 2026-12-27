@@ -422,7 +422,7 @@ export default function GenUiDriftPage() {
             </div>
           </section>
 
-          <section className="rounded-lg border border-line-container bg-shell-panel">
+          <section className="rounded-xl border border-line-container bg-shell-panel">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div>
                 <h2 className="section-title-sm">{t('detailTitle')}</h2>
@@ -452,7 +452,7 @@ export default function GenUiDriftPage() {
       ) : (
         !patrolQuery.isLoading &&
         !patrolQuery.isError && (
-          <div className="font-[weight:inherit] rounded-lg bg-shell-panel px-4 py-8 text-body text-muted-foreground">
+          <div className="font-[weight:inherit] rounded-xl bg-shell-panel px-4 py-8 text-body text-muted-foreground">
             {t('emptyResultA')}{' '}
             <code className="font-mono">gen.&lt;table&gt;.list</code>
             {t('emptyResultB')}

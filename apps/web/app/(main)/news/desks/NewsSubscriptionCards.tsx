@@ -53,7 +53,7 @@ export function NewsFeedsOpmlHero({
   return (
     <section
       aria-label={t('opmlHero.aria')}
-      className="rounded-2xl bg-card p-5 shadow-elevation-sm"
+      className="rounded-lg bg-card p-5 shadow-elevation-sm"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1.5">
