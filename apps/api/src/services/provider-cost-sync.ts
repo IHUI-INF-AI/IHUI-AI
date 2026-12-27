@@ -20,9 +20,16 @@
  *   按实时汇率换算为分/千 token 并同步成本列；接口返回零价免费档按免费额度入账。
  * - 免费层渠道：渠道配置名称/说明明确标注免费层、免费额度、免费镜像、免费 plan、
  *   免费体验或无 key 免费时，按零成本入账（历史参考成本清零）。
+ * - xAI（api.x.ai/v1/models）：模型接口返回 prompt_text_token_price / completion_text_token_price
+ *   （单位 1/10000 美元/百万 token），按汇率换算为分/千 token 并同步成本列。
+ * - CodeArts：上游 builtinModels.credit[].input_price/output_price（元/百万 token）核验成本，
+ *   通过账号池适配器直连模型目录接口，按 1 元 = 100 分换算为分/千 token。
+ * - OpenCode：/zen/v1/models 返回 cost.text.input/output.price（美元/百万 token），
+ *   零价模型按免费额度入账，付费模型按汇率换算并同步成本列。
+ * - Qoder：个人号池自有订阅覆盖，沿用单一真相源按零成本入账。
  */
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
-import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { aiModelConfig, aiModelConfigModels, aiRelayAccountPool } from '@ihui/database'
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { safeFetch } from '../utils/ssrf-guard.js'
@@ -45,6 +52,10 @@ const SYNC_PROVIDERS = [
   'workbuddy',
   'trae',
   'openrouter',
+  'xai',
+  'codearts',
+  'opencode',
+  'qoder',
   'qwen',
   'huggingface',
   'llm7',
@@ -57,6 +68,17 @@ const SYNC_PROVIDERS = [
   'agnes',
   'github_models',
   'doubao',
+  'minimax',
+  'pollinations',
+  'moonshot',
+  'mistral',
+  'deepseek',
+  'aihorde',
+  'spark',
+  'ernie',
+  'hunyuan',
+  'siliconcloud',
+  'cerebras',
 ] as const
 
 type SyncProvider = (typeof SYNC_PROVIDERS)[number]
@@ -194,14 +216,18 @@ export function buildOpenRouterPriceIndex(payload: unknown): OpenRouterPriceInde
     const prompt = toFiniteNumber(pricing?.prompt)
     const completion = toFiniteNumber(pricing?.completion)
     if (!id || prompt === null || completion === null || prompt < 0 || completion < 0) continue
+    const lower = id.toLowerCase()
+    const normalized = lower.replace(/^~/, '')
     const price: OpenRouterModelPrice = {
       id,
       promptUsdPerToken: prompt,
       completionUsdPerToken: completion,
     }
-    const lower = id.toLowerCase()
+    // OpenRouter 的「最新」别名以 ~ 前缀出现在 /api/v1/models 中，需同时登记
+    // 原始 id 与去掉 ~ 后的 id，否则去前缀匹配时永远命中不到别名自身的定价。
     byId.set(lower, price)
-    const parts = lower.split('/')
+    if (normalized) byId.set(normalized, price)
+    const parts = normalized.split('/')
     for (let i = 1; i < parts.length; i += 1) {
       const suffix = parts.slice(i).join('/')
       const list = bySuffix.get(suffix) ?? []
@@ -258,13 +284,217 @@ export function resolveOpenRouterCostDecision(args: {
   }
 }
 
+export interface CostConversionDecision extends CostVerificationDecision {
+  costInputPricePer1k: number
+  costOutputPricePer1k: number
+}
+
+export interface XaiModelPrice {
+  id: string
+  promptTextTokenPrice: number
+  completionTextTokenPrice: number
+  aliases: string[]
+}
+
+/** 解析 xAI /v1/models 的 prompt_text_token_price / completion_text_token_price。 */
+export function buildXaiPriceIndex(payload: unknown): Map<string, XaiModelPrice> | null {
+  const root = asRecord(payload)
+  const data = Array.isArray(root?.data) ? root.data : null
+  if (!data) return null
+  const index = new Map<string, XaiModelPrice>()
+  for (const item of data) {
+    const rec = asRecord(item)
+    const id = typeof rec?.id === 'string' ? rec.id.trim() : ''
+    const prompt = toFiniteNumber(rec?.prompt_text_token_price)
+    const completion = toFiniteNumber(rec?.completion_text_token_price)
+    if (!id || prompt === null || completion === null || prompt < 0 || completion < 0) continue
+    if (prompt === 0 && completion === 0) continue
+    const aliases = Array.isArray(rec?.aliases)
+      ? rec.aliases.filter((v): v is string => typeof v === 'string')
+      : []
+    const price: XaiModelPrice = {
+      id,
+      promptTextTokenPrice: prompt,
+      completionTextTokenPrice: completion,
+      aliases,
+    }
+    index.set(id.toLowerCase(), price)
+    for (const alias of aliases) index.set(alias.toLowerCase(), price)
+  }
+  return index.size > 0 ? index : null
+}
+
+export function matchXaiModelPrice(
+  modelId: string,
+  index: ReadonlyMap<string, XaiModelPrice>,
+): XaiModelPrice | null {
+  return index.get(modelId.trim().toLowerCase()) ?? null
+}
+
+/** xAI 价格字段单位 1/10000 美元/百万 token；换算为 分/千 token（CNY）。 */
+export function resolveXaiCostDecision(args: {
+  price: XaiModelPrice
+  usdToCny: number
+}): CostConversionDecision | null {
+  const { price, usdToCny } = args
+  if (!Number.isFinite(usdToCny) || usdToCny <= 0) return null
+  const inputUsdPerMillion = price.promptTextTokenPrice / 10_000
+  const outputUsdPerMillion = price.completionTextTokenPrice / 10_000
+  const input = round6((inputUsdPerMillion * usdToCny) / 10)
+  const output = round6((outputUsdPerMillion * usdToCny) / 10)
+  if (!Number.isFinite(input) || !Number.isFinite(output) || (input <= 0 && output <= 0)) {
+    return null
+  }
+  return {
+    source: 'verified_purchase',
+    costInputPricePer1k: input,
+    costOutputPricePer1k: output,
+    evidenceRef: `https://api.x.ai/v1/models#${price.id}`,
+    note: `xAI 模型接口定价：输入 ${inputUsdPerMillion} 美元/百万、输出 ${outputUsdPerMillion} 美元/百万，按 ${usdToCny} 汇率折算为分/千token`,
+  }
+}
+
+export interface CodeArtsModelPrice {
+  id: string
+  inputYuanPerMillion: number
+  outputYuanPerMillion: number
+  ratioDisplay?: string
+}
+
+/** 从 CodeArts builtinModels.credit[] 提取上游返回的输入/输出价（元/百万 token）。 */
+export function buildCodeArtsPriceIndex(
+  models: ReadonlyArray<{ id: string; rawMetadata?: unknown }>,
+): Map<string, CodeArtsModelPrice> {
+  const index = new Map<string, CodeArtsModelPrice>()
+  for (const model of models) {
+    const id = model.id.trim()
+    if (!id) continue
+    const raw = asRecord(model.rawMetadata)
+    const credits = Array.isArray(raw?.credit) ? raw.credit : []
+    let input = 0
+    let output = 0
+    let ratioDisplay: string | undefined
+    for (const item of credits) {
+      const rec = asRecord(item)
+      const inputPrice = toFiniteNumber(rec?.input_price)
+      const outputPrice = toFiniteNumber(rec?.output_price)
+      if (inputPrice !== null && inputPrice >= 0) input = Math.max(input, inputPrice)
+      if (outputPrice !== null && outputPrice >= 0) output = Math.max(output, outputPrice)
+      if (typeof rec?.ratio_display === 'string' && rec.ratio_display.trim()) {
+        ratioDisplay = rec.ratio_display.trim()
+      }
+    }
+    if (input > 0 || output > 0) {
+      index.set(id.toLowerCase(), {
+        id,
+        inputYuanPerMillion: input,
+        outputYuanPerMillion: output,
+        ...(ratioDisplay ? { ratioDisplay } : {}),
+      })
+    }
+  }
+  return index
+}
+
+/** CodeArts input_price/output_price 单位为 元/百万 token：1 元/百万 = 0.1 分/千 token。 */
+export function resolveCodeArtsCostDecision(
+  price: CodeArtsModelPrice,
+): CostConversionDecision | null {
+  const input = round6(price.inputYuanPerMillion / 10)
+  const output = round6(price.outputYuanPerMillion / 10)
+  if (!Number.isFinite(input) || !Number.isFinite(output) || (input <= 0 && output <= 0)) {
+    return null
+  }
+  return {
+    source: 'verified_purchase',
+    costInputPricePer1k: input,
+    costOutputPricePer1k: output,
+    evidenceRef: `CodeArts 上游模型目录 builtinModels.credit：输入 ¥${price.inputYuanPerMillion}/百万、输出 ¥${price.outputYuanPerMillion}/百万${price.ratioDisplay ? `；消耗系数 ${price.ratioDisplay}` : ''}`,
+    note: '上游模型清单接口返回的价格按 1 元 = 100 分、每百万 token 换算为分/千 token，并同步成本列',
+  }
+}
+
+export interface OpenCodeModelPrice {
+  id: string
+  inputUsdPerMillion: number
+  outputUsdPerMillion: number
+}
+
+/** 解析 OpenCode /zen/v1/models 的 cost.text.input/output.price（美元/百万 token）。 */
+export function buildOpenCodePriceIndex(
+  models: ReadonlyArray<{ id: string; rawMetadata?: unknown }>,
+): Map<string, OpenCodeModelPrice> {
+  const index = new Map<string, OpenCodeModelPrice>()
+  for (const model of models) {
+    const id = model.id.trim()
+    if (!id) continue
+    const raw = asRecord(model.rawMetadata)
+    const cost = asRecord(raw?.cost)
+    const text = asRecord(cost?.text)
+    const inputNode = asRecord(text?.input)
+    const outputNode = asRecord(text?.output)
+    const legacyPrice = asRecord(text?.price)
+    const inputPrice = toFiniteNumber(inputNode?.price) ?? toFiniteNumber(legacyPrice?.input)
+    const outputPrice = toFiniteNumber(outputNode?.price) ?? toFiniteNumber(legacyPrice?.output)
+    if (inputPrice === null || outputPrice === null || inputPrice < 0 || outputPrice < 0) {
+      continue
+    }
+    const price: OpenCodeModelPrice = {
+      id,
+      inputUsdPerMillion: inputPrice,
+      outputUsdPerMillion: outputPrice,
+    }
+    index.set(id.toLowerCase(), price)
+  }
+  return index
+}
+
+export function matchOpenCodeModelPrice(
+  modelId: string,
+  index: ReadonlyMap<string, OpenCodeModelPrice>,
+): OpenCodeModelPrice | null {
+  const normalized = modelId
+    .trim()
+    .toLowerCase()
+    .replace(/^opencode\//, '')
+  return index.get(normalized) ?? null
+}
+
+/** OpenCode 价格字段单位 美元/百万 token；换算为 分/千 token（CNY）。 */
+export function resolveOpenCodeCostDecision(args: {
+  price: OpenCodeModelPrice
+  usdToCny: number
+}): CostConversionDecision | null {
+  const { price, usdToCny } = args
+  if (!Number.isFinite(usdToCny) || usdToCny <= 0) return null
+  const input = round6((price.inputUsdPerMillion * usdToCny) / 10)
+  const output = round6((price.outputUsdPerMillion * usdToCny) / 10)
+  if (!Number.isFinite(input) || !Number.isFinite(output) || input < 0 || output < 0) return null
+  if (input === 0 && output === 0) {
+    return {
+      source: 'free_quota',
+      costInputPricePer1k: 0,
+      costOutputPricePer1k: 0,
+      evidenceRef: `https://opencode.ai/zen/v1/models#${price.id}`,
+      note: 'OpenCode Zen 模型接口定价为 0（免费模型），未发生采购支出，按零成本入账',
+    }
+  }
+  return {
+    source: 'verified_purchase',
+    costInputPricePer1k: input,
+    costOutputPricePer1k: output,
+    evidenceRef: `https://opencode.ai/zen/v1/models#${price.id}`,
+    note: `OpenCode Zen 模型接口定价：输入 $${price.inputUsdPerMillion}/百万、输出 $${price.outputUsdPerMillion}/百万，按 ${usdToCny} 汇率折算为分/千token`,
+  }
+}
+
 /** 渠道配置名称/说明明确标注免费层、免费额度、免费镜像或免费 plan。 */
 export function isFreeQuotaChannel(channel: {
   name: string
   description?: string | null
 }): boolean {
   const text = `${channel.name} ${channel.description ?? ''}`
-  return /免费层|免费额度|免费镜像|免费\s*plan|免费体验|无\s*key\s*免费/i.test(text)
+  return /免费|体验额度|免费\s*plan|无\s*key/i.test(text)
 }
 
 export function resolveFreeQuotaVerification(args: {
@@ -350,6 +580,106 @@ async function fetchOpenRouterPriceIndex(): Promise<OpenRouterPriceIndex> {
   const index = buildOpenRouterPriceIndex(payload)
   if (!index) throw new Error('OpenRouter 模型接口未返回有效的模型定价')
   return index
+}
+
+async function fetchXaiPriceIndex(): Promise<Map<string, XaiModelPrice>> {
+  const [config] = await db
+    .select({ baseUrl: aiModelConfig.baseUrl, apiKeyEnc: aiModelConfig.apiKeyEnc })
+    .from(aiModelConfig)
+    .where(
+      and(
+        isNull(aiModelConfig.ownerUuid),
+        eq(aiModelConfig.providerCode, 'xai'),
+        eq(aiModelConfig.enabled, true),
+      ),
+    )
+    .limit(1)
+  if (!config?.apiKeyEnc) throw new Error('xAI 渠道缺少可用密钥配置')
+  const { decryptApiKey } = await import('../utils/decrypt-api-key.js')
+  const apiKey = decryptApiKey(config.apiKeyEnc)
+  const baseUrl = (config.baseUrl || 'https://api.x.ai/v1').replace(/\/+$/, '')
+  const res = await safeFetch(`${baseUrl}/models`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${apiKey}`, accept: 'application/json' },
+    signal: AbortSignal.timeout(SWIFT_PRICING_TIMEOUT_MS),
+  })
+  if (!res.ok) throw new Error(`xAI 模型接口 HTTP ${res.status}`)
+  const payload: unknown = await res.json()
+  const index = buildXaiPriceIndex(payload)
+  if (!index) throw new Error('xAI 模型接口未返回有效的模型定价')
+  return index
+}
+
+async function fetchCodeArtsPriceIndex(): Promise<Map<string, CodeArtsModelPrice>> {
+  const accounts = await db
+    .select()
+    .from(aiRelayAccountPool)
+    .where(
+      and(eq(aiRelayAccountPool.providerCode, 'codearts'), eq(aiRelayAccountPool.isEnabled, true)),
+    )
+    .orderBy(asc(aiRelayAccountPool.priority), asc(aiRelayAccountPool.id))
+    .limit(3)
+  if (accounts.length === 0) throw new Error('CodeArts 账号池无可用账号')
+  const { decryptAccountCredentials } = await import('./relay-account-pool-service.js')
+  const { codeartsAdapter } = await import('./upstream-adapters/codearts-adapter.js')
+  if (!codeartsAdapter.listModelsDetailed) throw new Error('CodeArts 适配器不支持模型目录明细接口')
+  let lastError = ''
+  for (const row of accounts) {
+    try {
+      const credentials = decryptAccountCredentials(row as never)
+      const result = await codeartsAdapter.listModelsDetailed(
+        { row, credentials },
+        { timeoutMs: SWIFT_PRICING_TIMEOUT_MS },
+      )
+      if (!result.ok || !result.models) {
+        lastError = result.error ?? '模型目录为空'
+        continue
+      }
+      const index = buildCodeArtsPriceIndex(result.models)
+      if (index.size > 0) return index
+      lastError = '模型目录未返回价格'
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err)
+    }
+  }
+  throw new Error(`CodeArts 模型目录接口未返回有效价格${lastError ? `：${lastError}` : ''}`)
+}
+
+async function fetchOpenCodePriceIndex(): Promise<Map<string, OpenCodeModelPrice>> {
+  const accounts = await db
+    .select()
+    .from(aiRelayAccountPool)
+    .where(
+      and(eq(aiRelayAccountPool.providerCode, 'opencode'), eq(aiRelayAccountPool.isEnabled, true)),
+    )
+    .orderBy(asc(aiRelayAccountPool.priority), asc(aiRelayAccountPool.id))
+    .limit(3)
+  if (accounts.length === 0) throw new Error('OpenCode 账号池无可用账号')
+  const { decryptAccountCredentials } = await import('./relay-account-pool-service.js')
+  const { opencodeAdapter } = await import('./upstream-adapters/opencode-adapter.js')
+  if (!opencodeAdapter.listModelsDetailed) {
+    throw new Error('OpenCode 适配器不支持模型目录明细接口')
+  }
+  let lastError = ''
+  for (const row of accounts) {
+    try {
+      const credentials = decryptAccountCredentials(row as never)
+      const result = await opencodeAdapter.listModelsDetailed(
+        { row, credentials },
+        { timeoutMs: SWIFT_PRICING_TIMEOUT_MS },
+      )
+      if (!result.ok || !result.models) {
+        lastError = result.error ?? '模型目录为空'
+        continue
+      }
+      const index = buildOpenCodePriceIndex(result.models)
+      if (index.size > 0) return index
+      lastError = '模型目录未返回价格'
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err)
+    }
+  }
+  throw new Error(`OpenCode 模型目录接口未返回有效价格${lastError ? `：${lastError}` : ''}`)
 }
 
 function emptyProviderStats(): Record<
@@ -504,6 +834,36 @@ export async function syncProviderCosts(options?: {
     }
   }
 
+  let xaiPriceIndex: Map<string, XaiModelPrice> | null = null
+  const hasXaiRows = rows.some((row) => row.providerCode === 'xai')
+  if (hasXaiRows) {
+    try {
+      xaiPriceIndex = await fetchXaiPriceIndex()
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  let codeArtsPriceIndex: Map<string, CodeArtsModelPrice> | null = null
+  const hasCodeArtsRows = rows.some((row) => row.providerCode === 'codearts')
+  if (hasCodeArtsRows) {
+    try {
+      codeArtsPriceIndex = await fetchCodeArtsPriceIndex()
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  let openCodePriceIndex: Map<string, OpenCodeModelPrice> | null = null
+  const hasOpenCodeRows = rows.some((row) => row.providerCode === 'opencode')
+  if (hasOpenCodeRows) {
+    try {
+      openCodePriceIndex = await fetchOpenCodePriceIndex()
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err))
+    }
+  }
+
   const usdToCny = options?.usdToCny ?? getUsdToCnyRate()
   const pending: PendingCostSyncWrite[] = []
   for (const row of rows) {
@@ -572,6 +932,64 @@ export async function syncProviderCosts(options?: {
       }
       decision = { source: d.source, evidenceRef: d.evidenceRef, note: d.note }
       costUpdate = { input: d.costInputPricePer1k, output: d.costOutputPricePer1k }
+    } else if (provider === 'xai') {
+      if (!xaiPriceIndex) {
+        stats.skipped++
+        continue
+      }
+      const price = matchXaiModelPrice(row.modelId, xaiPriceIndex)
+      if (!price) {
+        stats.skipped++
+        continue
+      }
+      const d = resolveXaiCostDecision({ price, usdToCny })
+      if (!d) {
+        stats.skipped++
+        continue
+      }
+      decision = { source: d.source, evidenceRef: d.evidenceRef, note: d.note }
+      costUpdate = { input: d.costInputPricePer1k, output: d.costOutputPricePer1k }
+    } else if (provider === 'codearts') {
+      if (!codeArtsPriceIndex) {
+        stats.skipped++
+        continue
+      }
+      const price = codeArtsPriceIndex.get(row.modelId.trim().toLowerCase())
+      if (!price) {
+        stats.skipped++
+        continue
+      }
+      const d = resolveCodeArtsCostDecision(price)
+      if (!d) {
+        stats.skipped++
+        continue
+      }
+      decision = { source: d.source, evidenceRef: d.evidenceRef, note: d.note }
+      costUpdate = { input: d.costInputPricePer1k, output: d.costOutputPricePer1k }
+    } else if (provider === 'opencode') {
+      if (!openCodePriceIndex) {
+        stats.skipped++
+        continue
+      }
+      const price = matchOpenCodeModelPrice(row.modelId, openCodePriceIndex)
+      if (!price) {
+        stats.skipped++
+        continue
+      }
+      const d = resolveOpenCodeCostDecision({ price, usdToCny })
+      if (!d) {
+        stats.skipped++
+        continue
+      }
+      decision = { source: d.source, evidenceRef: d.evidenceRef, note: d.note }
+      costUpdate = { input: d.costInputPricePer1k, output: d.costOutputPricePer1k }
+    } else if (provider === 'qoder') {
+      decision = {
+        source: 'account_pool_package',
+        evidenceRef: 'personal-pool-cost.ts#qoder：Qoder 自有订阅覆盖，按 0 成本记账',
+        note: 'Qoder 由个人号池自有订阅覆盖，不按 token 单独采购，沿用既有单一真相源按零成本入账',
+      }
+      costUpdate = { input: 0, output: 0 }
     } else {
       decision = resolvePackageCostVerification({
         providerCode: provider,

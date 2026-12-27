@@ -975,15 +975,13 @@ export function resolveProviderCost(args: {
         ...configuredCostAccounting(args.modelRow),
       }
     }
-    // Qoder 由自有订阅覆盖：只有拿到真实 credits 或配置成本时才记成本，否则保持“未知”
+    // Qoder 由自有订阅覆盖，不按 token 单独采购：沿用个人号池单一真相源按零成本入账。
     if (personalProvider === 'qoder') {
-      return credits > 0
-        ? {
-            providerCostCents: 0,
-            providerCostBasis: 'actual',
-            providerCostSource: 'account_pool_package',
-          }
-        : {}
+      return {
+        providerCostCents: 0,
+        providerCostBasis: 'actual',
+        providerCostSource: 'account_pool_package',
+      }
     }
   }
   const personalPoolCost = computePersonalPoolCostCents({

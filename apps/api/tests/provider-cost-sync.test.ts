@@ -4,14 +4,22 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  buildCodeArtsPriceIndex,
+  buildOpenCodePriceIndex,
   buildOpenRouterPriceIndex,
+  buildXaiPriceIndex,
   isFreeQuotaChannel,
+  matchOpenCodeModelPrice,
   matchOpenRouterModelPrice,
   matchSwiftApiGroupRatio,
+  matchXaiModelPrice,
   parseSwiftApiGroupRatios,
+  resolveCodeArtsCostDecision,
+  resolveOpenCodeCostDecision,
   resolveOpenRouterCostDecision,
   resolveFreeQuotaVerification,
   resolvePackageCostVerification,
+  resolveXaiCostDecision,
 } from '../src/services/provider-cost-sync.js'
 
 const SWIFT_GROUPS = {
@@ -130,6 +138,21 @@ describe('provider-cost-sync OpenRouter interface pricing', () => {
     expect(buildOpenRouterPriceIndex({})).toBeNull()
   })
 
+  it('matches OpenRouter latest alias entries carrying a leading tilde', () => {
+    const index = buildOpenRouterPriceIndex({
+      data: [
+        {
+          id: '~openai/gpt-5-latest',
+          pricing: { prompt: '0.000002', completion: '0.00001' },
+        },
+      ],
+    })!
+    expect(matchOpenRouterModelPrice('~openai/gpt-5-latest', index)?.id).toBe(
+      '~openai/gpt-5-latest',
+    )
+    expect(matchOpenRouterModelPrice('openai/gpt-5-latest', index)?.id).toBe('~openai/gpt-5-latest')
+  })
+
   it('refuses ambiguous suffix matches and never guesses', () => {
     const index = buildOpenRouterPriceIndex({
       data: [
@@ -165,6 +188,112 @@ describe('provider-cost-sync OpenRouter interface pricing', () => {
   })
 })
 
+describe('provider-cost-sync xAI model interface pricing', () => {
+  const payload = {
+    data: [
+      {
+        id: 'grok-4.5',
+        aliases: ['grok-4.5-latest'],
+        prompt_text_token_price: 20000,
+        completion_text_token_price: 60000,
+      },
+      { id: 'zero-model', prompt_text_token_price: 0, completion_text_token_price: 0 },
+    ],
+  }
+
+  it('parses xAI model prices and matches aliases', () => {
+    const index = buildXaiPriceIndex(payload)!
+    expect(matchXaiModelPrice('grok-4.5', index)?.id).toBe('grok-4.5')
+    expect(matchXaiModelPrice('grok-4.5-latest', index)?.id).toBe('grok-4.5')
+    expect(matchXaiModelPrice('zero-model', index)).toBeNull()
+    expect(buildXaiPriceIndex({})).toBeNull()
+  })
+
+  it('converts xAI 1/10000 USD per million prices into cents per 1k tokens', () => {
+    const price = matchXaiModelPrice('grok-4.5', buildXaiPriceIndex(payload)!)!
+    const decision = resolveXaiCostDecision({ price, usdToCny: 7.2 })
+    expect(decision?.source).toBe('verified_purchase')
+    expect(decision?.costInputPricePer1k).toBe(1.44)
+    expect(decision?.costOutputPricePer1k).toBe(4.32)
+    expect(decision?.evidenceRef).toContain('api.x.ai/v1/models#grok-4.5')
+  })
+})
+
+describe('provider-cost-sync CodeArts model catalog pricing', () => {
+  const index = buildCodeArtsPriceIndex([
+    {
+      id: 'GLM-5.3',
+      rawMetadata: {
+        credit: [{ input_price: '8', output_price: '28', ratio_display: '0.79x' }],
+      },
+    },
+    {
+      id: 'DeepSeek-V4.1-Flash-1017',
+      rawMetadata: {
+        credit: [
+          { input_price: '2', output_price: '8', ratio_display: '0.18x' },
+          { input_price: '1', output_price: '4', ratio_display: '0.12x' },
+        ],
+      },
+    },
+    { id: 'empty', rawMetadata: { credit: [] } },
+  ])
+
+  it('extracts input/output prices and conservatively takes the highest tier', () => {
+    expect(index.get('glm-5.3')?.inputYuanPerMillion).toBe(8)
+    expect(index.get('deepseek-v4.1-flash-1017')?.inputYuanPerMillion).toBe(2)
+    expect(index.get('deepseek-v4.1-flash-1017')?.outputYuanPerMillion).toBe(8)
+    expect(index.has('empty')).toBe(false)
+  })
+
+  it('converts yuan per million into cents per 1k tokens', () => {
+    const decision = resolveCodeArtsCostDecision(index.get('glm-5.3')!)
+    expect(decision?.source).toBe('verified_purchase')
+    expect(decision?.costInputPricePer1k).toBe(0.8)
+    expect(decision?.costOutputPricePer1k).toBe(2.8)
+    expect(decision?.evidenceRef).toContain('builtinModels.credit')
+    expect(decision?.evidenceRef).toContain('消耗系数 0.79x')
+  })
+})
+
+describe('provider-cost-sync OpenCode model catalog pricing', () => {
+  const index = buildOpenCodePriceIndex([
+    {
+      id: 'claude-sonnet-5',
+      rawMetadata: { cost: { text: { input: { price: 2 }, output: { price: 10 } } } },
+    },
+    {
+      id: 'big-pickle',
+      rawMetadata: { cost: { text: { input: { price: 0 }, output: { price: 0 } } } },
+    },
+    { id: 'missing-price', rawMetadata: { cost: { text: {} } } },
+  ])
+
+  it('parses OpenCode model prices and normalizes provider prefix', () => {
+    expect(matchOpenCodeModelPrice('claude-sonnet-5', index)?.inputUsdPerMillion).toBe(2)
+    expect(matchOpenCodeModelPrice('opencode/claude-sonnet-5', index)?.outputUsdPerMillion).toBe(10)
+    expect(matchOpenCodeModelPrice('missing-price', index)).toBeNull()
+  })
+
+  it('converts USD per million into cents per 1k and treats zero pricing as free quota', () => {
+    const paid = resolveOpenCodeCostDecision({
+      price: matchOpenCodeModelPrice('claude-sonnet-5', index)!,
+      usdToCny: 7.2,
+    })
+    expect(paid?.source).toBe('verified_purchase')
+    expect(paid?.costInputPricePer1k).toBe(1.44)
+    expect(paid?.costOutputPricePer1k).toBe(7.2)
+    expect(paid?.evidenceRef).toContain('opencode.ai/zen/v1/models#claude-sonnet-5')
+    const free = resolveOpenCodeCostDecision({
+      price: matchOpenCodeModelPrice('big-pickle', index)!,
+      usdToCny: 7.2,
+    })
+    expect(free?.source).toBe('free_quota')
+    expect(free?.costInputPricePer1k).toBe(0)
+    expect(free?.costOutputPricePer1k).toBe(0)
+  })
+})
+
 describe('provider-cost-sync free quota channels', () => {
   it('recognizes explicit free-tier channel names and descriptions only', () => {
     expect(isFreeQuotaChannel({ name: '阿里通义千问(免费额度)' })).toBe(true)
@@ -176,6 +305,10 @@ describe('provider-cost-sync free quota channels', () => {
         description: 'Agnes AI 免费 plan(agnes-2.5-flash)',
       }),
     ).toBe(true)
+    expect(isFreeQuotaChannel({ name: 'AI Horde(众包 GPU,完全免费)' })).toBe(true)
+    expect(isFreeQuotaChannel({ name: 'DeepSeek(体验额度)' })).toBe(true)
+    expect(isFreeQuotaChannel({ name: 'MiniMax(免费额度)' })).toBe(true)
+    expect(isFreeQuotaChannel({ name: 'Pollinations(无 key 免费)' })).toBe(true)
     expect(isFreeQuotaChannel({ name: 'Google Gemini' })).toBe(false)
     expect(isFreeQuotaChannel({ name: 'OpenRouter(:free 模型)' })).toBe(false)
   })
