@@ -171,18 +171,16 @@ function effectiveCostSourceForRow(
   if (costLookupKeysOf(row.modelId).some((key) => dynamicKeys.has(key))) return 'dynamic_upstream'
   const input = Number(row.costInputPricePer1k ?? NaN)
   const output = Number(row.costOutputPricePer1k ?? NaN)
-  const usable =
-    Number.isFinite(input) &&
-    Number.isFinite(output) &&
-    input >= 0 &&
-    output >= 0 &&
-    (input > 0 || output > 0)
+  const usable = Number.isFinite(input) && Number.isFinite(output) && input >= 0 && output >= 0
   if (!usable) return 'missing'
-  return effectiveRowCostSource({
+  const source = effectiveRowCostSource({
     costSource: row.costSource,
     costEvidenceRef: row.costEvidenceRef,
     costVerifiedAt: row.costVerifiedAt,
   })
+  if (input > 0 || output > 0) return source
+  // 明确零成本且已核验（免费额度/订阅覆盖）的行同样有真实来源，不再误判为“未配置成本”
+  return isVerifiedModelCostSource(source) ? source : 'missing'
 }
 
 const createBodySchema = z.object({
