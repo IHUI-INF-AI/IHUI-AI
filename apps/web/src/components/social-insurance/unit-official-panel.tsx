@@ -20,7 +20,16 @@ import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
 import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  NativeSelect,
+} from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { apiOrThrow as api } from '@/lib/api'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
@@ -190,6 +199,39 @@ const STOP_REASON_LABEL_KEYS: Record<string, string> = {
   其他: 'reasonOther',
 }
 
+/** 确认弹窗展示：用户选择的实际离职情形将对应的官方停保原因（与服务端映射一致） */
+function officialStopReasonPreview(jobType: string, reason: string): string {
+  if (jobType === 'medical_stop') {
+    if (reason === '达到法定退休年龄') return '人员达到享受待遇条件'
+    if (reason === '其他') return '其他原因中断缴费'
+    return '在职人员解除/终止劳动合同'
+  }
+  switch (reason) {
+    case '单位辞退或单位提出解除劳动合同':
+      return '用人单位辞退（非因本人意愿中断就业）'
+    case '个人主动辞职':
+      return '个人原因解除'
+    case '劳动合同到期终止':
+      return '劳动合同到期'
+    case '达到法定退休年龄':
+      return '人员达到享受养老待遇条件'
+    case '其他':
+      return '其他原因中断缴费'
+    default:
+      return reason
+  }
+}
+
+interface PendingStopConfirm {
+  jobType: string
+  jobLabel: string
+  employeeName: string
+  stopReason: string
+  stopNote: string
+  officialReason: string
+  channel: 'hrss' | 'medical'
+}
+
 export function UnitOfficialPanel({
   period,
   onChanged,
@@ -209,6 +251,8 @@ export function UnitOfficialPanel({
   const [employeeId, setEmployeeId] = React.useState('')
   const [stopReason, setStopReason] = React.useState<string>('')
   const [stopNote, setStopNote] = React.useState('')
+  const [pendingStop, setPendingStop] = React.useState<PendingStopConfirm | null>(null)
+  const [stopAcknowledged, setStopAcknowledged] = React.useState(false)
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -402,7 +446,7 @@ export function UnitOfficialPanel({
 
   const createAndRunStop = async (
     jobType: string,
-    options: { autoResumed?: boolean } = {},
+    options: { autoResumed?: boolean; confirmed?: boolean } = {},
   ) => {
     if (busyKey) return
     if (!employeeId) {
@@ -423,9 +467,24 @@ export function UnitOfficialPanel({
     }
     const item = STOP_ITEMS.find((entry) => entry.jobType === jobType)
     const channel = item?.channel ?? 'hrss'
+    // 提交前必须由用户核对并确认实际离职情形及将提交的官方停保原因，不能点一下按钮就直接办结
+    if (!options.confirmed) {
+      const employee = employees.find((entry) => entry.id === employeeId)
+      setStopAcknowledged(false)
+      setPendingStop({
+        jobType,
+        jobLabel: item ? t(item.label) : t('stopDefault'),
+        employeeName: employee?.name ?? '当前职工',
+        stopReason,
+        stopNote: stopNote.trim(),
+        officialReason: officialStopReasonPreview(jobType, stopReason),
+        channel,
+      })
+      return
+    }
     if (!options.autoResumed) {
       const ready = await ensurePortalLogin([channel], () =>
-        createAndRunStop(jobType, { autoResumed: true }),
+        createAndRunStop(jobType, { autoResumed: true, confirmed: true }),
       )
       if (!ready) return
     }
@@ -468,7 +527,7 @@ export function UnitOfficialPanel({
     } catch (err) {
       if (!options.autoResumed && isPreCommitLoginFailure(err)) {
         const queued = await queueLoginResume([channel], () =>
-          createAndRunStop(jobType, { autoResumed: true }),
+          createAndRunStop(jobType, { autoResumed: true, confirmed: true }),
         )
         if (queued) {
           await load()
@@ -825,6 +884,88 @@ export function UnitOfficialPanel({
           emptyState={t('emptyState')}
         />
       </Card>
+
+      <Dialog
+        open={pendingStop !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingStop(null)
+            setStopAcknowledged(false)
+          }
+        }}
+      >
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>请确认停保信息</DialogTitle>
+            <DialogDescription>
+              请核对以下信息与实际离职情况一致后再提交。停保原因会正式提交到官方系统，提交后如需修改必须先撤销原办件重新申报。
+            </DialogDescription>
+          </DialogHeader>
+          {pendingStop ? (
+            <div className="space-y-2 text-body">
+              <div className="flex justify-between gap-4">
+                <span className="text-muted-foreground">职工</span>
+                <span className="font-medium">{pendingStop.employeeName}</span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-muted-foreground">办理事项</span>
+                <span className="font-medium">{pendingStop.jobLabel}</span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-muted-foreground">实际离职情形</span>
+                <span className="font-medium">{pendingStop.stopReason}</span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-muted-foreground">将提交的官方原因</span>
+                <span className="font-medium text-brand">{pendingStop.officialReason}</span>
+              </div>
+              {pendingStop.stopNote ? (
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">情况说明（官方备注）</span>
+                  <span className="font-medium">{pendingStop.stopNote}</span>
+                </div>
+              ) : null}
+              <div className="rounded-md border border-warning/40 bg-warning/10 p-2 text-label text-muted-foreground">
+                {pendingStop.jobType === 'personnel_stop'
+                  ? '人社停保原因直接影响失业保险金“非因本人意愿中断就业”认定：单位辞退按“用人单位辞退”提交，个人主动辞职按“个人原因解除”提交。'
+                  : '医保减员暂停原因按官方“在职人员解除/终止劳动合同”等口径提交；请确认实际离职情形与停保日期。'}
+              </div>
+              <label className="flex items-start gap-2 pt-1 text-label">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={stopAcknowledged}
+                  onChange={(e) => setStopAcknowledged(e.target.checked)}
+                />
+                <span>我已核对：以上实际离职情形属实，与实际情况一致；如填报不实影响失业金等后续待遇，由我自行承担。</span>
+              </label>
+            </div>
+          ) : null}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setPendingStop(null)
+                setStopAcknowledged(false)
+              }}
+            >
+              取消
+            </Button>
+            <Button
+              disabled={!stopAcknowledged || busyKey !== null}
+              onClick={() => {
+                const target = pendingStop
+                if (!target) return
+                setPendingStop(null)
+                setStopAcknowledged(false)
+                void createAndRunStop(target.jobType, { confirmed: true })
+              }}
+            >
+              确认并提交
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

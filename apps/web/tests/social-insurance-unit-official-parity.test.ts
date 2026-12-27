@@ -74,6 +74,12 @@ describe('单位官方代办补齐：打开网厅 / 登录轮询 / 登录后自�
     expect(UNIT_PANEL).toContain('单位辞退或单位提出解除劳动合同')
     expect(UNIT_PANEL).toContain('stopNote')
     expect(UNIT_PANEL).toContain('系统不会默认按“个人原因”提交')
+    // 提交前必须弹出核对确认框并勾选确认，不能点按钮直接提交
+    expect(UNIT_PANEL).toContain('请确认停保信息')
+    expect(UNIT_PANEL).toContain('将提交的官方原因')
+    expect(UNIT_PANEL).toContain('我已核对：以上实际离职情形属实')
+    expect(UNIT_PANEL).toContain('确认并提交')
+    expect(UNIT_PANEL).toContain('confirmed: true')
   })
 
   it('用户自选材料不再被自动生成的材料挡住：两个面板共用 pendingOfficialMaterials 判断', () => {
