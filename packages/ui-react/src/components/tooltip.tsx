@@ -224,8 +224,18 @@ function TooltipWithContent({
     if (next && !allowOpenRef.current) return
     setOpen(next)
   }, [])
+  const hasContent =
+    content !== null && content !== undefined && content !== '' && content !== false
+  React.useEffect(() => {
+    if (hasContent) return
+    // 2026-12-27 隐性残留修复:抽屉打开等场景把 content 置空时组件实例并未卸载,
+    // 只提前 return children 会保留之前的 open=true;content 恢复瞬间 Root 会按旧 open
+    // 直接弹回气泡。抑制期必须同步清掉展开态与放行标记,恢复后需重新悬停/聚焦才出现。
+    allowOpenRef.current = false
+    setOpen(false)
+  }, [hasContent])
   // 空内容(条件提示里的 undefined / 空串 / null / false)直接不挂气泡,避免悬停冒出空白小框。
-  if (content === null || content === undefined || content === '' || content === false) {
+  if (!hasContent) {
     return children
   }
   const root = (
