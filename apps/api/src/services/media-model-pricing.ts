@@ -25,6 +25,10 @@ export interface MediaModelPricing {
   videoUnit: 'call' | 'second' | null
   /** 平台上游成本价(分/单位);null=未配置。仅服务端活动折后保底计算使用,不对外输出。 */
   costUnitPrice: number | null
+  /** 媒体成本来源（2026-12-27）：未核验/售价倒推/官方参考不得冒充真实采购成本 */
+  costSource?: string
+  costEvidenceRef?: string | null
+  costVerifiedAt?: Date | null
 }
 
 const CACHE_TTL_MS = 30_000
@@ -60,6 +64,9 @@ export async function loadMediaModelPricingMap(
           billingMode: aiPricing.billingMode,
           perUnitPrice: aiPricing.perUnitPrice,
           costUnitPrice: aiPricing.costUnitPrice,
+          costSource: aiPricing.costSource,
+          costEvidenceRef: aiPricing.costEvidenceRef,
+          costVerifiedAt: aiPricing.costVerifiedAt,
           videoUnit: aiPricing.videoUnit,
         })
         .from(aiPricing)
@@ -85,6 +92,9 @@ export async function loadMediaModelPricingMap(
           videoUnit: mode === 'per_video' ? (row.videoUnit === 'second' ? 'second' : 'call') : null,
           costUnitPrice:
             typeof cost === 'number' && Number.isFinite(cost) && cost > 0 ? cost : null,
+          costSource: row.costSource ?? 'unverified',
+          costEvidenceRef: row.costEvidenceRef ?? null,
+          costVerifiedAt: row.costVerifiedAt ?? null,
         }
         // 同名模型可同时存在多种计费模式(如可灵 v3 图片按张 + 视频按秒):
         // 复合键保留每种模式的真实单价/成本,普通键继续给只按模型展示的调用方兜底。
