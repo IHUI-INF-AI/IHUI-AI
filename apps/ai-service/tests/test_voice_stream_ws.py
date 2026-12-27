@@ -767,6 +767,43 @@ def test_pre_stt_hang_times_out_instead_of_blocking_turn(client, monkeypatch):
         assert calls["n"] >= 2
 
 
+def test_stt_fallback_and_pending_pre_stt_hang_bounded(client, monkeypatch):
+    """主转写和待回落的预转写都卡死时,回合必须有界收尾(error),不能无限 await。"""
+
+    async def _always_hang(_wav: bytes, _language):
+        await asyncio.Event().wait()
+        return "永远不会返回"
+
+    monkeypatch.setattr(voice_stream, "_stt", _always_hang)
+    monkeypatch.setattr(voice_stream, "_STT_TIMEOUT_SECONDS", 0.15)
+    monkeypatch.setattr(voice_stream, "_PRE_STT_FALLBACK_TIMEOUT_SECONDS", 0.15)
+
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start", "autoCommit": False})
+        ws.receive_json()  # started
+        for _ in range(10):
+            ws.send_bytes(b"\xff\x7f" * 1600)
+        for _ in range(3):
+            ws.send_bytes(b"\x00\x00" * 1600)
+        ws.send_json({"type": "commit"})
+        started = time.monotonic()
+        outcome = None
+        for _ in range(30):
+            msg = ws.receive()
+            if not msg.get("text"):
+                continue
+            ev = json.loads(msg["text"])
+            if ev["type"] in ("error", "turn_end"):
+                outcome = ev
+                break
+        elapsed = time.monotonic() - started
+        assert outcome is not None and outcome["type"] == "error"
+        assert outcome["stage"] == "stt"
+        # TestClient 的 portal 调度本身带一两秒抖动;关键是有界收尾,而不是无限挂住。
+        assert elapsed < 8.0, f"转写双超时收尾耗时过长:{elapsed:.2f}s"
+
+
 def test_close_marks_session_closed(client):
     """close:回 closed 并正常收尾会话(账本状态置 closed 后才退出循环)。"""
     with client.websocket_connect("/api/voice/stream?token=t") as ws:
@@ -775,6 +812,76 @@ def test_close_marks_session_closed(client):
         closed = ws.receive_json()
         assert closed["type"] == "closed"
         assert closed["sessionId"].startswith("vsl_")
+
+
+def test_auto_commit_ignores_pure_silence_and_tail_commit(client, monkeypatch):
+    """回归:纯静音不能被自动断句提交成假发言;自动回合开始后补 commit 也不能打断它。
+
+    真实故障(2026-12-27 物理麦克风 E2E):开会静音 0.6 秒就触发 STT,识别出
+    “Yeah.”/“。”并让模型拒答;音频文件自测结束时再补一条 commit 还会把对话
+    中正在生成的回合打断,又拿尾部静音开一轮新回合。
+    """
+    import struct
+
+    calls: list[int] = []
+
+    async def _counting_stt(wav: bytes, _language):
+        calls.append(len(wav))
+        return "你好"
+
+    monkeypatch.setattr(voice_stream, "_stt", _counting_stt)
+
+    def _recv_until(ws, wanted: str, limit: int = 60) -> dict:
+        for _ in range(limit):
+            msg = ws.receive()
+            if not msg.get("text"):
+                continue
+            ev = json.loads(msg["text"])
+            if ev["type"] == wanted:
+                return ev
+        raise AssertionError(f"未收到 {wanted}")
+
+    def _frame(amp: int, salt: int = 0) -> bytes:
+        samples = [amp] * 1600
+        samples[0] = amp - salt
+        return struct.pack("<1600h", *samples)
+
+    silence = b"\x00" * 3200
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start", "autoCommit": True})
+        assert ws.receive_json()["type"] == "started"
+        # 1) 连续 1.2 秒纯静音:不得启动 STT 或任何回合
+        for _ in range(12):
+            ws.send_bytes(silence)
+        ws.send_json({"type": "ping"})
+        _recv_until(ws, "pong")
+        time.sleep(0.2)
+        assert calls == [], "纯静音不应触发 STT"
+
+        # 2) 5 帧人声(约 0.5 秒)+ 尾部静音 0.7 秒:自动断句提交一次
+        for i in range(5):
+            ws.send_bytes(_frame(2500 + i * 10))
+        for _ in range(7):
+            ws.send_bytes(silence)
+        stt = _recv_until(ws, "stt")
+        assert stt["text"] == "你好"
+        final = _recv_until(ws, "final")
+        assert "小汇" in final["text"]
+        _recv_until(ws, "turn_end")
+        assert len(calls) == 1
+
+        # 3) 回合结束后继续发纯静音+补 commit:不取消/不新开回合、不再转写
+        for _ in range(10):
+            ws.send_bytes(silence)
+        ws.send_json({"type": "commit"})
+        ws.send_json({"type": "ping"})
+        _recv_until(ws, "pong")
+        time.sleep(0.2)
+        assert len(calls) == 1, "纯静音 + commit 不得再起新回合"
+
+        ws.send_json({"type": "close"})
+        _recv_until(ws, "closed")
 
 
 def test_ping_returns_pong_before_and_after_start(client):

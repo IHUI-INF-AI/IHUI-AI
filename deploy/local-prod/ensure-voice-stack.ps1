@@ -67,6 +67,24 @@ try {
     }
   }
 
+  # 2026-12-27 增补：TCP 端口能连上不代表服务还活着（uvicorn 事件循环卡死时内核仍会
+  # 接受连接，实测 20:36 后 /health 与 /docs 全部超时、新连接收不到 ready/pong，而旧逻辑
+  # 只看 Test-Port 一直报 ok 不重启）。这里用带 2.5 秒硬超时的 HTTP /health 复核。
+  function Test-HttpHealth([int]$Port) {
+    try {
+      $req = [System.Net.HttpWebRequest]::Create("http://127.0.0.1:$Port/health")
+      $req.Timeout = 2500
+      $req.ReadWriteTimeout = 2500
+      $req.Proxy = $null
+      $resp = $req.GetResponse()
+      $code = [int]$resp.StatusCode
+      $resp.Close()
+      return ($code -eq 200)
+    } catch {
+      return $false
+    }
+  }
+
   function Rotate-LogPair([string]$Base) {
     $archive = Join-Path $LogDir 'archive'
     New-Item -ItemType Directory -Force -Path $archive | Out-Null
@@ -102,16 +120,19 @@ try {
   function Set-VoicePriority([string]$ProcName, [string]$MatchCmd, [int]$WaitSeconds) {
     $deadline = (Get-Date).AddSeconds($WaitSeconds)
     while ((Get-Date) -lt $deadline) {
+      $hit = $false
       foreach ($c in @(Get-Process -Name $ProcName -ErrorAction SilentlyContinue)) {
         if ($MatchCmd) {
           $cl = (Get-CimInstance Win32_Process -Filter "ProcessId=$($c.Id)" -ErrorAction SilentlyContinue).CommandLine
           if (-not $cl -or $cl -notlike "*$MatchCmd*") { continue }
         }
+        $hit = $true
         if ($c.PriorityClass -ne 'High') {
           try { $c.PriorityClass = 'High'; Write-Log ("priority High -> {0} {1}" -f $ProcName, $c.Id) } catch { }
         }
-        return
       }
+      # 命中即把全部同命令行进程（venv 启动壳 + 实际服务子进程）都提权，不再首个就 return。
+      if ($hit) { return }
       Start-Sleep -Milliseconds 400
     }
   }
@@ -152,7 +173,20 @@ try {
   }
 
   # ── 8808：语音专用进程（只挂 voice_stt / voice_tts / voice_stream）──────
-  if (-not (Test-Port 8808)) {
+  $voicePort = Test-Port 8808
+  if ($voicePort -and -not (Test-HttpHealth 8808)) {
+    $hungPids = @(Get-VoiceServicePids)
+    Write-Log ("voice-service unhealthy on 8808 (pids {0}) -> restart" -f ($hungPids -join ','))
+    foreach ($procId in $hungPids) {
+      try { Stop-Process -Id $procId -Force -ErrorAction Stop } catch { Write-Log ("kill pid {0} failed: {1}" -f $procId, $_.Exception.Message) }
+    }
+    for ($w = 0; $w -lt 15; $w++) {
+      if (-not (Test-Port 8808)) { break }
+      Start-Sleep -Milliseconds 300
+    }
+    $voicePort = Test-Port 8808
+  }
+  if (-not $voicePort) {
     $Python = Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe'
     # 代码取运行副本（voice-new 里有最新改动），没有才回落到主仓。
     $AiDir = if (Test-Path -LiteralPath (Join-Path $VoiceRoot 'apps\ai-service\voice_only_app.py')) { Join-Path $VoiceRoot 'apps\ai-service' } else { Join-Path $Root 'apps\ai-service' }

@@ -582,8 +582,17 @@ fn ensure_hud_window(app: &AppHandle) {
         return;
     }
     let build_app = app.clone();
-    // WebView2 必须在 UI 线程建窗;run_on_main_thread 只排队不阻塞调用方。
-    let queued = app.run_on_main_thread(move || {
+    // WebView2 必须在 UI 线程建窗。关键：本函数会被同步命令 `desktop_hud_voice_update`
+    // 在 UI 线程上直接调用，此时 `run_on_main_thread` 会内联执行闭包，`builder.build()` 的
+    // WebView2 初始化等不到主事件循环（日志停在建窗前、HUD 停在 about:blank、页面 IPC
+    // 永久 await，麦克风与 WebSocket 都没发起）。先切到后台线程再投递主线程，与已验证
+    // 可用的 HUD 演示线程路径一致，让当前命令立刻返回、主事件循环继续转。
+    let spawned = std::thread::Builder::new()
+        .name("ihui-hud-create".into())
+        .spawn(move || {
+            let main_app = build_app.clone();
+            let queued = build_app.run_on_main_thread(move || {
+        let build_app = main_app;
         if build_app.get_webview_window(HUD_WINDOW_LABEL).is_some() {
             HUD_CREATING.store(false, Ordering::SeqCst);
             show_existing_hud(&build_app);
@@ -650,8 +659,12 @@ fn ensure_hud_window(app: &AppHandle) {
                 HUD_CREATING.store(false, Ordering::SeqCst);
             }
         }
-    });
-    if queued.is_err() {
+            });
+            if queued.is_err() {
+                HUD_CREATING.store(false, Ordering::SeqCst);
+            }
+        });
+    if spawned.is_err() {
         HUD_CREATING.store(false, Ordering::SeqCst);
     }
 }
@@ -701,9 +714,34 @@ fn hide_hud_window(app: &AppHandle) {
     if let Ok(mut st) = HUD_STATE.lock() {
         st.hide_on_action_end = false;
     }
-    if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
-        remember_hud_corner(app, &win);
-        let _ = win.hide();
+    let app = app.clone();
+    // 同步命令在 UI 线程执行,直接在这里调 `win.hide()` / 读显示器会阻塞主事件循环
+    // (实测点“结束对话”触发 desktop_hud_voice_close 后主进程 Responding=false、全部 IPC 卡死)。
+    // 与建窗一致:切到后台线程执行,绕开主线程阻塞;Windows 直接对 HUD 句柄调 Win32
+    // ShowWindow(SW_HIDE)(跨线程已实测生效,不依赖 Tauri 主线程事件队列)。
+    let spawned = std::thread::Builder::new()
+        .name("ihui-hud-hide".into())
+        .spawn(move || {
+            if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
+                remember_hud_corner(&app, &win);
+                #[cfg(target_os = "windows")]
+                {
+                    use windows::Win32::Foundation::HWND;
+                    use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE};
+                    if let Ok(hwnd) = win.hwnd() {
+                        unsafe {
+                            let _ = ShowWindow(HWND(hwnd.0), SW_HIDE);
+                        }
+                    }
+                }
+                #[cfg(not(target_os = "windows"))]
+                {
+                    let _ = win.hide();
+                }
+            }
+        });
+    if let Err(error) = spawned {
+        log::warn!("[desktop-hud] 派发隐藏线程失败: {error}");
     }
 }
 

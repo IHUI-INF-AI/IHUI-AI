@@ -98,6 +98,10 @@ _ZERO_FP = "0" * 64  # 合法指纹占位(合型即可,不进真账)
 
 _MAX_FRAMES = 100_000  # ttl(以帧序号为量纲)
 _MAX_UTTERANCE_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 60  # 单次发言上限 60s
+# 还没检测到人声时只保留 300ms 预卷:避免把纯静音/底噪一路攒进 buffer,
+# 导致 570ms 尾部判定一到就把静音当一段话提交(真实故障:开会静音 0.6s 就
+# 触发 STT,识别出“Yeah.”/“。”并让模型拒答;还会在自动断句后反复自激)。
+_PREROLL_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 300 // 1000
 _MAX_TEXT_TURN_CHARS = 4000  # 单次文字回合上限,避免把引擎输入挤爆
 _VOICE_WHITELIST_FALLBACK = "zh-CN-XiaoxiaoNeural"
 # 语音流的默认转写语言。固定语言省掉每轮的语种判别(实测 39ms);
@@ -551,6 +555,12 @@ _PRE_STT_SLACK_BYTES = SAMPLE_RATE * SAMPLE_WIDTH * 400 // 1000  # 快照后最�
 # 跑,主路径要么排队等锁、要么被拖到十几秒。5 秒是"正常 0.1~0.4 秒"的十几倍余量,
 # 到点还没出字说明撞上病态排队,退回预转写结果比让用户对着沉默强。
 _STT_TIMEOUT_SECONDS = float(os.environ.get("VOICE_STT_TIMEOUT") or "5")
+# 主转写超时后回退等预转写任务的兜底上限:两者共用 SenseVoice 的推理锁,
+# 若原生线程卡死,无限 await 预转写会把整轮永久挂住(2026-12-27 现场
+# “转写超时后 14 分钟静默”的根因)。超时按本轮转写超时收尾,让用户重说。
+_PRE_STT_FALLBACK_TIMEOUT_SECONDS = float(
+    os.environ.get("VOICE_PRE_STT_FALLBACK_TIMEOUT") or "2"
+)
 
 
 def _cut_speakable(buf: str, *, first: bool) -> tuple[list[str], str]:
@@ -1097,6 +1107,9 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     stt_language: str | None = None
     auto_commit = True
     silent_ms = 0  # 连续静音累计
+    # 当前 buffer 里是否已有检测到的人声。自动断句/预转写/自动提交都只在这
+    # 个标记为真时才允许发生,否则纯静音会被误判成一段发言。
+    utterance_has_voice = False
     opened = time.time()
     turn: asyncio.Task[Any] | None = None
     # 本轮是否已经发出过任何音频(含等待填充音)。思考阶段还没出声时,用户再开口
@@ -1217,10 +1230,35 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             except TimeoutError:
                 logger.warning("[voice-stream] 转写超时(%.0fs),退回预转写结果", _STT_TIMEOUT_SECONDS)
                 if pre is not None:
-                    try:
-                        transcript = (await pre[1]).strip()
-                    except Exception:  # noqa: BLE001 - 预转写也没戏就只能报错
+                    # 预转写可能已在上面的复用分支里超时被 cancel;对已取消的
+                    # Task 再 await 会抛 CancelledError,不能让它把本轮直接吞掉。
+                    pre_task = pre[1]
+                    if pre_task.cancelled():
                         transcript = ""
+                    else:
+                        try:
+                            transcript = (
+                                await asyncio.wait_for(
+                                    pre_task, timeout=_PRE_STT_FALLBACK_TIMEOUT_SECONDS
+                                )
+                            ).strip()
+                        except TimeoutError:
+                            logger.warning(
+                                "[voice-stream] 预转写回落超时(%.1fs),本轮按转写超时收尾",
+                                _PRE_STT_FALLBACK_TIMEOUT_SECONDS,
+                            )
+                            pre_task.cancel()
+                            transcript = ""
+                        except asyncio.CancelledError:
+                            current = asyncio.current_task()
+                            if pre_task.cancelled() and not (
+                                current is not None and current.cancelling()
+                            ):
+                                transcript = ""
+                            else:
+                                raise
+                        except Exception:  # noqa: BLE001 - 预转写也没戏就只能报错
+                            transcript = ""
                 if not transcript:
                     await sink.text(
                         {
@@ -1451,6 +1489,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 level = _rms(pcm)
                 if level >= VOICED_RMS_THRESHOLD:
                     silent_ms = 0
+                    utterance_has_voice = True
                     # 思考阶段(本轮还没发出任何音频)用户改口:连续 300ms 人声就取消
                     # 旧回复并保留已缓冲的新发言,后面按正常静音断句开新回合。
                     if turn is not None and not turn.done() and not turn_audio_started:
@@ -1470,10 +1509,16 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     # 静音间隙里先把转写跑起来(2026-12-03):自动断句的判定要等到
                     # 570ms,这里 300ms 就开工,省的正是用户盯着屏幕干等的那一段。
                     # 手动提交(autoCommit=False)同样受益 —— 停顿就是停顿。
-                    if buffer and silent_ms >= _PRE_STT_SILENCE_MS and turn is None:
+                    if (
+                        utterance_has_voice
+                        and buffer
+                        and silent_ms >= _PRE_STT_SILENCE_MS
+                        and turn is None
+                    ):
                         _start_pre_stt()
                 if (
                     auto_commit
+                    and utterance_has_voice
                     and buffer
                     and silent_ms >= SEGMENT_TAIL_SILENCE_MS
                     and turn is None
@@ -1481,6 +1526,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     pcm_all = bytes(buffer)
                     buffer.clear()
                     silent_ms = 0
+                    utterance_has_voice = False
                     grabbed = pre_stt
                     pre_stt = None
                     if len(pcm_all) <= _MAX_UTTERANCE_BYTES:
@@ -1493,6 +1539,9 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     # 正在回复时用户又说话:音频照收,客户端打断/思考阶段服务端打断
                     pass
                 buffer.extend(pcm)
+                if not utterance_has_voice and len(buffer) > _PREROLL_BYTES:
+                    # 纯静音/底噪不进整段 buffer,只留 300ms 预卷等真正开口
+                    del buffer[: len(buffer) - _PREROLL_BYTES]
                 if len(buffer) > _MAX_UTTERANCE_BYTES:
                     del buffer[: len(buffer) - _MAX_UTTERANCE_BYTES]
                 continue
@@ -1551,12 +1600,18 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 continue
 
             if kind == "commit":
+                # 自动断句模式下,客户端(如音频文件自测)常在服务端已经自动提交后
+                # 再补一条 commit;此时 buffer 只剩尾部静音,若照旧取消当前回合并
+                # 拿静音去转写,会平白多出一轮“把静音识别成文字”的假回合。
+                if auto_commit and not utterance_has_voice:
+                    continue
                 if turn is not None and not turn.done():
                     await _cancel_turn()
                     await conn.text({"type": "interrupted", "reason": "commit"})
                 pcm_all = bytes(buffer)
                 buffer.clear()
                 silent_ms = 0
+                utterance_has_voice = False
                 turn_audio_started = False
                 barge_voiced_ms = 0
                 grabbed = pre_stt
@@ -1589,6 +1644,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 _cancel_pre_stt()
                 buffer.clear()
                 silent_ms = 0
+                utterance_has_voice = False
                 turn_audio_started = False
                 barge_voiced_ms = 0
                 turn = asyncio.ensure_future(_run_turn(b"", None, typed_text=typed))
@@ -1707,6 +1763,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 _cancel_pre_stt()
                 buffer.clear()
                 silent_ms = 0
+                utterance_has_voice = False
                 turn_audio_started = False
                 barge_voiced_ms = 0
                 await conn.text({"type": "interrupted", "reason": "interrupt"})
