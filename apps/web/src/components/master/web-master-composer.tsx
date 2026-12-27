@@ -370,7 +370,7 @@ export function WebMasterComposer({
             ) : null}
             {isStreaming ? (
               <Button
-                size="icon-sm"
+                size="icon-3xs"
                 variant="bare"
                 type="button"
                 data-testid="master-composer-stop"
@@ -379,11 +379,11 @@ export function WebMasterComposer({
                 onClick={() => onStop?.()}
                 className="inline-flex items-center justify-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90"
               >
-                <Square className="h-4 w-4" aria-hidden="true" />
+                <Square className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             ) : (
               <Button
-                size="icon-sm"
+                size="icon-3xs"
                 variant="bare"
                 type="button"
                 data-testid="master-composer-send"
@@ -392,7 +392,7 @@ export function WebMasterComposer({
                 onClick={submit}
                 className="inline-flex items-center justify-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
               >
-                <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             )}
           </div>
