@@ -4,7 +4,8 @@
 
 /**
  * 用量账本 › 请求明细面板（2026-12-22 第 242 批，对标 Magpie Requests）。
- * 直接消费管理端 `/api/admin/relay/magpie/usage*`（与远端 `/v1/magpie/usage*` 同一账本实现），
+ * 2026-12-27 P14：改为开发者自助面板，直接消费当前登录用户自己的
+ * `/api/developer/relay/magpie/usage*`（同一账本实现，后端严格按用户归属过滤），
  * 展示汇总、筛选、分页加载与每行逐次候选尝试。
  */
 import * as React from 'react'
@@ -31,10 +32,10 @@ export function MagpieUsagePanel() {
   const [retriedOnly, setRetriedOnly] = React.useState(false)
 
   const summaryQuery = useQuery({
-    queryKey: ['admin', 'relay', 'magpie-usage', 'summary', period],
+    queryKey: ['developer', 'relay', 'magpie-usage', 'summary', period],
     queryFn: async () => {
       const r = await fetchApi<UsageSummary>(
-        `/api/admin/relay/magpie/usage?period=${encodeURIComponent(period)}`,
+        `/api/developer/relay/magpie/usage?period=${encodeURIComponent(period)}`,
       )
       if (!r.success) throw apiFailureToError(r)
       return r.data
@@ -42,7 +43,16 @@ export function MagpieUsagePanel() {
   })
 
   const requestsQuery = useInfiniteQuery({
-    queryKey: ['admin', 'relay', 'magpie-usage', 'requests', period, q, failedOnly, retriedOnly],
+    queryKey: [
+      'developer',
+      'relay',
+      'magpie-usage',
+      'requests',
+      period,
+      q,
+      failedOnly,
+      retriedOnly,
+    ],
     queryFn: async ({ pageParam }) => {
       const params = new URLSearchParams({
         period,
@@ -53,7 +63,7 @@ export function MagpieUsagePanel() {
       if (failedOnly) params.set('failed', '1')
       if (retriedOnly) params.set('retried', '1')
       const r = await fetchApi<UsageRequestsPage>(
-        `/api/admin/relay/magpie/usage/requests?${params.toString()}`,
+        `/api/developer/relay/magpie/usage/requests?${params.toString()}`,
       )
       if (!r.success) throw apiFailureToError(r)
       return r.data
@@ -79,9 +89,7 @@ export function MagpieUsagePanel() {
             <ListChecks className="h-4 w-4" aria-hidden />
             {t('title')}
           </h2>
-          <p className="text-label text-muted-foreground">
-            {t('desc')}
-          </p>
+          <p className="text-label text-muted-foreground">{t('desc')}</p>
         </div>
         <Button size="sm" variant="outline" onClick={refresh} disabled={refreshing}>
           <RefreshCw className={refreshing ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden />
@@ -129,9 +137,7 @@ export function MagpieUsagePanel() {
               {t('loadFailed', { reason: toUserFriendlyMessage(requestsQuery.error) })}
             </p>
           ) : rows.length === 0 ? (
-            <p className="text-label text-muted-foreground">
-              {t('emptyFiltered')}
-            </p>
+            <p className="text-label text-muted-foreground">{t('emptyFiltered')}</p>
           ) : (
             <div className="space-y-2">
               {rows.map((row) => (

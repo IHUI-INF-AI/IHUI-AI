@@ -16,17 +16,45 @@ import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
+  fetchApi,
   getContextCompressionStats,
   searchContextMentions,
   type ContextCompressionStats,
   type ContextMention,
 } from '@ihui/api-client'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { ContextScreen as SharedContextScreen } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+interface GatewayBreakdownEntry {
+  id: string
+  at: string
+  model: string
+  agent: string
+  endpoint: string
+  totalTokens: number
+  score: number
+  labels: string[]
+}
+
+interface GatewayBreakdownAgent {
+  agent: string
+  requests: number
+  avgTokens: number
+  maxTokens: number
+  score: number
+  labels: string[]
+}
+
+interface GatewayBreakdownData {
+  entries: GatewayBreakdownEntry[]
+  agents: GatewayBreakdownAgent[]
+  maxEntries?: number
+}
 
 export function ContextScreen() {
   const { t } = useI18n()
@@ -37,6 +65,23 @@ export function ContextScreen() {
   const [mentions, setMentions] = useState<ContextMention[]>([])
   const [loading, setLoading] = useState(true)
   const [searching, setSearching] = useState(false)
+  const [gatewayBreakdown, setGatewayBreakdown] = useState<GatewayBreakdownData | null>(null)
+  const [gatewayLoading, setGatewayLoading] = useState(false)
+  const [gatewayError, setGatewayError] = useState<string | null>(null)
+
+  const loadGatewayBreakdown = useCallback(async () => {
+    setGatewayLoading(true)
+    setGatewayError(null)
+    try {
+      const res = await fetchApi<GatewayBreakdownData>('/api/developer/relay/context-breakdown')
+      if (!res.success) throw new Error(res.error || '加载上下文拆解失败')
+      setGatewayBreakdown(res.data ?? null)
+    } catch (e) {
+      setGatewayError(toFriendlyOr(e, '加载上下文拆解失败'))
+    } finally {
+      setGatewayLoading(false)
+    }
+  }, [])
 
   const loadStats = useCallback(async () => {
     setLoading(true)
@@ -53,7 +98,8 @@ export function ContextScreen() {
 
   useEffect(() => {
     void loadStats()
-  }, [loadStats])
+    void loadGatewayBreakdown()
+  }, [loadStats, loadGatewayBreakdown])
 
   // 提及检索:400ms 防抖(对齐 AiWorldScreen 搜索模式)
   useEffect(() => {
@@ -82,7 +128,14 @@ export function ContextScreen() {
       query={query}
       onQueryChange={setQuery}
       mentions={mentions}
-      onRetry={() => void loadStats()}
+      onRetry={() => {
+        void loadStats()
+        void loadGatewayBreakdown()
+      }}
+      gatewayBreakdown={gatewayBreakdown}
+      gatewayBreakdownLoading={gatewayLoading}
+      gatewayBreakdownError={gatewayError}
+      onRefreshGatewayBreakdown={() => void loadGatewayBreakdown()}
       onBack={() => navigation.goBack()}
       colorScheme={resolvedTheme}
     />

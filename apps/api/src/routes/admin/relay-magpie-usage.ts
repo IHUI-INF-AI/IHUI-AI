@@ -18,44 +18,15 @@ import {
   type MagpieGatewayCaller,
 } from '../../services/relay-magpie-remote-serving.js'
 import {
-  buildAdminUsageCaller,
+  buildUserUsageCaller,
   getMagpieUsageRequestsForCaller,
   getMagpieUsageSummaryForCaller,
-  type UsageRequestQuery,
+  parseUsageRequestQuery,
 } from '../../services/relay-magpie-usage.js'
-
-const QUERY_KEYS = [
-  'period',
-  'day',
-  'agent',
-  'provider',
-  'model',
-  'account',
-  'callerKey',
-  'purpose',
-  'failed',
-  'retried',
-  'q',
-  'via',
-  'computer',
-  'limit',
-  'offset',
-  'cursor',
-] as const
-
-function queryOf(raw: unknown): UsageRequestQuery {
-  const q = (raw ?? {}) as Record<string, unknown>
-  const out: Record<string, string> = {}
-  for (const key of QUERY_KEYS) {
-    const v = q[key]
-    if (typeof v === 'string' && v.trim()) out[key] = v.trim()
-  }
-  return out as UsageRequestQuery
-}
 
 function adminCallerOf(userId: string | null | undefined): MagpieGatewayCaller | null {
   const uid = String(userId ?? '').trim()
-  return uid ? buildAdminUsageCaller(uid) : null
+  return uid ? buildUserUsageCaller(uid) : null
 }
 
 function sendMagicError(reply: FastifyReply, err: unknown): FastifyReply | null {
@@ -74,7 +45,7 @@ const adminRelayMagpieUsageRoutes: FastifyPluginAsync = async (server) => {
   server.get('/relay/magpie/usage', async (request, reply) => {
     const caller = adminCallerOf(request.userId)
     if (!caller) return reply.status(401).send(error(401, '未登录'))
-    const q = queryOf(request.query)
+    const q = parseUsageRequestQuery(request.query)
     try {
       const summary = await getMagpieUsageSummaryForCaller(caller, {
         period: q.period,
@@ -95,7 +66,7 @@ const adminRelayMagpieUsageRoutes: FastifyPluginAsync = async (server) => {
     try {
       const page = await getMagpieUsageRequestsForCaller(
         caller,
-        queryOf(request.query),
+        parseUsageRequestQuery(request.query),
         Date.now(),
         {
           fullAccess: true,

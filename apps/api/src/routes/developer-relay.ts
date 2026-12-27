@@ -17,7 +17,7 @@
  *
  * 复用 developerApiKeys + llmCallLogs 表。
  */
-import type { FastifyPluginAsync } from 'fastify'
+import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { appendFile, readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -51,7 +51,29 @@ import {
 } from '../services/api-subscription-service.js'
 import { placeOrder } from '../services/order-service.js'
 import { isUuidString } from '../utils/uuid.js'
+<<<<<<< 9ef38e5282eb2a6fb7cdb2b79a4e741ece98ecce
 import { gatewayKeyMcpSettings, listMagpieKeyMcp } from '../services/relay-magpie-gateway-keys.js'
+=======
+import { MagpieAdminError } from '../services/relay-magpie-admin-auth.js'
+import { MagpieGatewayApiError } from '../services/relay-magpie-remote-serving.js'
+import {
+  listMagpieGatewayKeys,
+  listMagpieKeyMcp,
+  setMagpieGatewayKeyListSetting,
+} from '../services/relay-magpie-gateway-keys.js'
+import {
+  buildGatewayKeyWebCaller,
+  gatewayKeyMcpBodySchema,
+  sanitizeGatewayKeyView,
+} from '../services/relay-magpie-gateway-key-view.js'
+import {
+  buildUserUsageCaller,
+  getMagpieUsageRequestsForCaller,
+  getMagpieUsageSummaryForCaller,
+  parseUsageRequestQuery,
+} from '../services/relay-magpie-usage.js'
+import { getContextBreakdownView } from '../services/relay-context-breakdown.js'
+>>>>>>> c25e63be62b2597f96bd882a754f3fd43c9132d5
 
 /** 2026-12-06:接入成功率埋点存储——JSONL 追加(不建表、不动生产 schema,零迁移风险)。
  *  每行 {ts,userId,keyId,ok,failed[]};读写都按 userId 过滤,单行 <512B 追加写原子。 */
@@ -185,6 +207,13 @@ const couponClaimBodySchema = z.object({
   /** 裂变券专属:分享人的 user_coupon.id(通过分享链接领取时传入) */
   referrerUserCouponId: z.transform(emptyToUndefined).pipe(z.uuid().optional()),
 })
+
+function replyGatewayKeyError(reply: FastifyReply, err: unknown): FastifyReply | null {
+  if (err instanceof MagpieAdminError || err instanceof MagpieGatewayApiError) {
+    return reply.status(err.statusCode).send(error(err.statusCode, err.message, err.code))
+  }
+  return null
+}
 
 const developerRelayRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAuth)
@@ -1172,6 +1201,109 @@ const developerRelayRoutes: FastifyPluginAsync = async (server) => {
       request.log.error(e)
       return reply.status(500).send(error(500, '创建订阅订单失败'))
     }
+  })
+
+  // ===== P14 用户自助：网关 Key MCP 白名单、用量账本、上下文拆解 =====
+  server.get('/developer/relay/magpie-gateway-keys', async (request, reply) => {
+    reply.header('cache-control', 'no-store')
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '未登录'))
+    try {
+      const caller = buildGatewayKeyWebCaller(userId, 'developer-web')
+      const [keys, servers] = await Promise.all([
+        listMagpieGatewayKeys(caller),
+        listMagpieKeyMcp().then((x) => x.servers),
+      ])
+      return reply.send(
+        success({
+          keys: keys.map(sanitizeGatewayKeyView),
+          servers,
+        }),
+      )
+    } catch (err) {
+      const mapped = replyGatewayKeyError(reply, err)
+      if (mapped) return mapped
+      request.log.error(err)
+      return reply.status(500).send(error(500, '列出网关 Key 失败'))
+    }
+  })
+
+  server.post('/developer/relay/magpie-gateway-keys/:id/mcp', async (request, reply) => {
+    reply.header('cache-control', 'no-store')
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '未登录'))
+    const id = String((request.params as { id?: string }).id ?? '').trim()
+    if (!id) return reply.status(400).send(error(400, '缺少网关 Key id'))
+    const parsed = gatewayKeyMcpBodySchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    try {
+      const caller = buildGatewayKeyWebCaller(userId, 'developer-web')
+      const updated = await setMagpieGatewayKeyListSetting(
+        caller,
+        { id, mcp: parsed.data.mcp },
+        'mcp',
+      )
+      const servers = (await listMagpieKeyMcp()).servers
+      return reply.send(
+        success({
+          key: sanitizeGatewayKeyView(updated),
+          servers,
+        }),
+      )
+    } catch (err) {
+      const mapped = replyGatewayKeyError(reply, err)
+      if (mapped) return mapped
+      request.log.error(err)
+      return reply.status(500).send(error(500, '保存 MCP 白名单失败'))
+    }
+  })
+
+  server.get('/developer/relay/magpie/usage', async (request, reply) => {
+    reply.header('cache-control', 'no-store')
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '未登录'))
+    try {
+      const q = parseUsageRequestQuery(request.query)
+      const summary = await getMagpieUsageSummaryForCaller(buildUserUsageCaller(userId), {
+        period: q.period,
+        fullAccess: true,
+      })
+      return reply.send(success(summary))
+    } catch (err) {
+      const mapped = replyGatewayKeyError(reply, err)
+      if (mapped) return mapped
+      request.log.error(err)
+      return reply.status(500).send(error(500, '读取用量汇总失败'))
+    }
+  })
+
+  server.get('/developer/relay/magpie/usage/requests', async (request, reply) => {
+    reply.header('cache-control', 'no-store')
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '未登录'))
+    try {
+      const page = await getMagpieUsageRequestsForCaller(
+        buildUserUsageCaller(userId),
+        parseUsageRequestQuery(request.query),
+        Date.now(),
+        { fullAccess: true, requireOwnedExtras: true },
+      )
+      return reply.send(success(page))
+    } catch (err) {
+      const mapped = replyGatewayKeyError(reply, err)
+      if (mapped) return mapped
+      request.log.error(err)
+      return reply.status(500).send(error(500, '读取请求账本失败'))
+    }
+  })
+
+  server.get('/developer/relay/context-breakdown', async (request, reply) => {
+    reply.header('cache-control', 'no-store')
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '未登录'))
+    return reply.send(success(getContextBreakdownView({ userId })))
   })
 }
 
