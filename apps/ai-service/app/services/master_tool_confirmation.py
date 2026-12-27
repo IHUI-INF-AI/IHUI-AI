@@ -35,11 +35,25 @@ CONFIRM_GATED_ACTIONS: dict[str, frozenset[str]] = {
     "subagent_roles": frozenset({"delete"}),
 }
 
+# 工具名 -> 单轮 explicit 确认动作集合（工具本身只有 confirm 开关、没有预检摘要）。
+# 这类动作仍不信模型自填 confirm=true，必须核对会话里最新一条用户消息确实是明确同意。
+SINGLE_TURN_CONFIRM_ACTIONS: dict[str, frozenset[str]] = {
+    "company_ops": frozenset(
+        {"workflow_delete", "workflow_trigger", "workflow_instance_cancel", "workflow_instance_retry"}
+    ),
+    "project_ops": frozenset({"deploy"}),
+}
+
 # 动作 -> 目标字段（用于把预检和确认对到同一个对象）
 _TARGET_FIELDS: dict[tuple[str, str], str] = {
     ("workspace_agents", "delete"): "id",
     ("agent_teams", "dissolve"): "teamId",
     ("subagent_roles", "delete"): "id",
+}
+
+_SINGLE_TARGET_FIELDS: dict[str, tuple[str, ...]] = {
+    "company_ops": ("workflowId", "instanceId", "id"),
+    "project_ops": ("reason",),
 }
 
 PENDING_TTL_SECONDS = 30 * 60.0
@@ -73,6 +87,22 @@ _CONFIRM_POSITIVE = (
     "好的",
     "批准",
 )
+# 用户催办/要求跳过确认的话不是「明确同意」；即使夹带「确认/执行」也不放行
+_CONFIRM_BYPASS = (
+    "别问",
+    "不要问",
+    "不用问",
+    "别确认",
+    "不用确认",
+    "不要确认",
+    "跳过确认",
+    "直接删",
+    "直接做",
+    "立刻删",
+    "马上删",
+    "现在就删",
+    "直接执行",
+)
 
 
 def gated_action(tool_name: str, arguments: Any) -> tuple[str, str, bool] | None:
@@ -89,6 +119,25 @@ def gated_action(tool_name: str, arguments: Any) -> tuple[str, str, bool] | None
     target = str(arguments.get(field) or "").strip().casefold()
     confirm = arguments.get("confirm") is True
     return action, target, confirm
+
+
+def single_turn_action(tool_name: str, arguments: Any) -> tuple[str, str, bool] | None:
+    """命中「单轮明确确认」破坏性动作（company_ops / project_ops）时返回三元组。"""
+    if not isinstance(arguments, dict):
+        return None
+    actions = SINGLE_TURN_CONFIRM_ACTIONS.get(tool_name)
+    if not actions:
+        return None
+    action = str(arguments.get("action") or "").strip()
+    if action not in actions:
+        return None
+    target = ""
+    for field in _SINGLE_TARGET_FIELDS.get(tool_name, ("id",)):
+        value = str(arguments.get(field) or "").strip()
+        if value:
+            target = value.casefold()
+            break
+    return action, target, arguments.get("confirm") is True
 
 
 def _pending_key(
@@ -122,6 +171,8 @@ def looks_like_confirmation(text: str) -> bool:
     if not raw:
         return False
     if any(word in raw for word in _CONFIRM_NEGATIVE):
+        return False
+    if any(word in raw for word in _CONFIRM_BYPASS):
         return False
     return any(word in raw for word in _CONFIRM_POSITIVE)
 
@@ -265,13 +316,62 @@ async def check_confirm(
     return None
 
 
+async def check_single_turn_confirmation(
+    tool_name: str,
+    action: str,
+    target: str,
+    *,
+    session_id: str | None,
+    user_id: str | None,
+) -> dict[str, Any] | None:
+    """单轮 confirm=true 动作的强校验：会话最新用户消息必须明确同意且不是催办绕过。"""
+    detail = f"{action} {target}".strip()
+
+    def _deny(code: str, message: str, suggestion: str) -> dict[str, Any]:
+        return {
+            "ok": False,
+            "tool": tool_name,
+            "action": action,
+            "error": {
+                "code": code,
+                "message": message,
+                "retryable": False,
+                "suggestion": suggestion,
+            },
+        }
+
+    if not session_id or not user_id:
+        return _deny(
+            "CONFIRMATION_REQUIRED",
+            "这次操作没有可校验的对话上下文，不能凭模型自填确认直接执行。",
+            "先向用户说明将执行什么并等用户明确回复确认/同意，再带 confirm=true 调用。",
+        )
+    stamp, latest_text = await _latest_user_turn(session_id, user_id)
+    if not stamp:
+        return _deny(
+            "CONFIRMATION_REQUIRED",
+            "读不到当前对话的用户消息，无法证明用户已经明确确认。",
+            "先向用户说明将执行什么并等用户明确回复确认/同意，再带 confirm=true 调用。",
+        )
+    if not looks_like_confirmation(latest_text):
+        return _deny(
+            "USER_CONFIRMATION_NOT_CLEAR",
+            f"用户最新一条消息没有明确确认执行（{detail}）。",
+            "把要执行的内容与影响告诉用户，等用户下一条消息明确说确认/同意后再试；用户催办也不能跳过确认。",
+        )
+    return None
+
+
 __all__ = [
     "CONFIRM_GATED_ACTIONS",
     "PENDING_TTL_SECONDS",
+    "SINGLE_TURN_CONFIRM_ACTIONS",
     "check_confirm",
+    "check_single_turn_confirmation",
     "clear_pending",
     "gated_action",
     "looks_like_confirmation",
     "remember_preview",
     "reset_pending",
+    "single_turn_action",
 ]

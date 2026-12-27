@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 import pytest
 
+from app.services.master_tools.registry import AgentRegistryTool
 from app.services.master_tools.teams import AgentTeamsTool
 from app.services.master_tools.workspace_agents import WorkspaceAgentsTool
 
@@ -90,3 +91,21 @@ async def test_workspace_agents_list_keeps_definition_id() -> None:
     assert item["definitionId"] == "11111111-2222-4333-8444-555555555555"
     # 原始响应里没给的字段不该被凭空补出来
     assert "id" in item and "name" in item
+
+
+@pytest.mark.asyncio
+async def test_registry_disable_master_alias_returns_protected_without_http() -> None:
+    calls: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return httpx.Response(500, json={"errorCode": "SHOULD_NOT_CALL", "message": "不应发请求"})
+
+    tool = AgentRegistryTool(base_url="http://test", transport=httpx.MockTransport(handler))
+    for action, expected in (("disable", "不能停用"), ("delete", "不能删除")):
+        envelope = await tool.handle({"action": action, "displayName": "总管本人"}, user_id="u1")
+        assert envelope["ok"] is False
+        assert envelope["error"]["code"] == "AGENT_PROTECTED"
+        assert "总管本人" in envelope["error"]["message"]
+        assert expected in envelope["error"]["message"]
+    assert calls == []

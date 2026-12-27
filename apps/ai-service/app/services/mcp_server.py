@@ -24022,6 +24022,22 @@ class MCPServer:
                     if _gate_denied is not None:
                         return _gate_denied
                 _gate_info = (name, _gate_action, _gate_target, _gate_confirm)
+            # 2026-12-28 单轮 confirm=true 动作（company_ops 工作流删除/触发/取消重试、
+            # project_ops deploy）同样不许模型自己给自己批确认：必须核对会话最新
+            # 一条用户消息是明确同意（催办/「别问直接做」不算）。
+            _single_match = _master_conf.single_turn_action(name, arguments)
+            if _single_match is not None:
+                _single_action, _single_target, _single_confirm = _single_match
+                if _single_confirm:
+                    _single_denied = await _master_conf.check_single_turn_confirmation(
+                        name,
+                        _single_action,
+                        _single_target,
+                        session_id=session_id,
+                        user_id=user_id,
+                    )
+                    if _single_denied is not None:
+                        return _single_denied
         # 注:Skill 的 allowed-tools 是**授权**不是收窄(Qoder 原文见 skill_scope.py
         # 头注),消费点在 AgentLoopV2 的审批门;这里刻意不插任何拒绝分支 ——
         # 角色矩阵/能力门/路径校验仍是硬边界,授权不许在工具出口改写它们。

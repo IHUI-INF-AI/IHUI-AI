@@ -48,7 +48,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:list/inspect/create/update/clone/disable/enable/rollback/precheck_delete/delete/restore/batch'},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:list/inspect/create/update/clone/disable/enable/rollback/precheck_delete/delete/restore/batch（总管本人常驻不能停用/删除；系统内置定义不能删除，想删内置先调 precheck_delete，不要直接调 delete）'},
         "id": {"type": "string", "format": "uuid", "description": "智能体定义 id（inspect/update/clone/disable/enable/rollback/precheck_delete/delete/restore 时指明目标）"},
         "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$", "description": "智能体机器名（小写字母/数字/-/_，create 必填，其他动作可按名定位）"},
         "displayName": {"type": "string", "maxLength": 100, "description": "智能体中文展示名（create/update 用，≤100 字）"},
@@ -129,6 +129,9 @@ DESCRIPTION = (
     "delete 只发起审批，不立即删除；没带预检令牌时工具会先自动预检，有阻断项直接说明，能删的仍只生成审批，不代替用户确认；"
     "批量治理（一次停用/启用/修改/删除多只）用 batch：items 每项一个动作、最多 20 项，逐项返回回执"
     "（done 已办 / pending_approval 待用户确认 / failed 失败）；batch 里 delete 没带 precheckToken 会先自动预检，"
+    # 2026-12-28：把模型最爱踩的保护边界写进工具描述（实测默认免费模型仍直接调 disable/delete 试错）
+    "但总管本人是常驻主智能体，不能停用也不能删除，用户要求停用总管本人时直接拒绝并说明，不要调用 disable/delete 试错；"
+    "系统内置定义不能删除，用户要求删内置定义时先调 precheck_delete（会返回 AGENT_PROTECTED 拦截原因）再如实说明，不要直接调 delete 试错。"
     "能删的逐只生成审批，有阻断项或失败的逐项点名，不跳过确认。"
     "模型只给 id 或中文名、漏 ifVersion 时，工具会自动解析目标并补当前版本再提交，不必先手动查版本；"
     "rollback 漏 targetVersion 时默认回滚到当前版本的上一版；"
@@ -136,6 +139,8 @@ DESCRIPTION = (
     "同族分工：工作区里的智能体（对话式创建、可挂工具、按工作区隔离）走 workspace_agents；"
     "用户问「我名下/我创建的智能体」或「有哪些智能体」时，本工具 list 必须调用（与 workspace_agents.list、"
     "subagent_roles.list 并行），不能只用 workspace_agents.list 代替；"
+    "用户要某只自建智能体的说明书/配置详情时也必须先用本工具 list+inspect 拿定义级完整配置"
+    "（工具、模型、提示词等），不能只调 workspace_agents.list 拿列表字段写说明书；"
     "给已有智能体派活/试跑/看运行记录走 agent_ops；把多个智能体编成固定团队走 agent_teams；"
     "一次临时并行多角色写作/评审走 orchestrate_agents。本工具只管「定义」本身。"
 )
@@ -156,6 +161,9 @@ _NAME_LOOKUP_ACTIONS = frozenset(
 # 注册表这几个动作必须带 ifVersion；模型只给 id 时补查一次当前版本，
 # 避免「有 id 却没版本号」被 API 直接判参数缺失。
 _VERSION_REQUIRED_ACTIONS = frozenset(("disable", "enable", "update", "rollback"))
+# 2026-12-28：默认模型把「总管本人」当普通 displayName 传给 API，得到 AGENT_NOT_FOUND
+# 后不会转译成「总管常驻不可停用」。在工具层直接识别并返回保护语义，避免误导。
+_PROTECTED_MASTER_ALIASES = frozenset(("总管本人", "总管"))
 
 
 def build_action_payload(
@@ -658,6 +666,13 @@ class AgentRegistryTool:
         ref = display_name or ("" if action == "update" else name)
         if not ref:
             return payload
+        if action in {"disable", "delete", "precheck_delete"} and ref in _PROTECTED_MASTER_ALIASES:
+            verb = "停用" if action == "disable" else "删除"
+            raise MasterToolError(
+                "AGENT_PROTECTED",
+                f"总管本人是常驻主智能体，不能{verb}",
+                suggestion=f"直接告诉用户总管本人常驻、不能{verb}，不要改用其他方式绕过；不需要再试别的工具。",
+            )
         inspect_payload = {"action": "inspect", "displayName": ref}
         if needs_rollback_target:
             inspect_payload["includeVersions"] = True
