@@ -714,12 +714,17 @@ describe('全部官方事项的脚本初稿', () => {
     const save = script.steps.find((step) => step.type === 'clickAnyText' && step.texts?.includes('保存'))
     expect(save?.commit).toBe(true)
     expect(text).toContain('业务已提交')
+    expect(text).toContain('搜索你想了解的服务')
+    expect(text).toContain('.searchIcon')
+    expect(script.steps.some((step) => step.type === 'typeByLabel' && step.label === '搜索你想了解的服务')).toBe(
+      true,
+    )
     for (const [jobType, title] of [
       ['unemployment_subsidy', '失业补助金申领'],
-      ['unemployment_funeral_benefit', '失业人员丧葬补助金和抚恤金申领'],
+      ['unemployment_funeral_benefit', '养老失业丧葬费和抚恤金申领'],
       ['unemployment_lump_sum', '失业待遇一次性支付'],
       ['unemployment_transfer_in', '失业保险转入申请'],
-      ['unemployment_account_maintain', '失业保险待遇发放账户维护'],
+      ['unemployment_account_maintain', '失业保险待遇发放账户变更'],
     ] as const) {
       expect(officialJobChannel(jobType)).toBe('hrss')
       expect(JSON.stringify(defaultScriptFor(jobType).steps)).toContain(title)

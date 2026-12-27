@@ -102,10 +102,10 @@ const STOP_ITEMS: {
 const UNEMPLOYMENT_ITEMS: { jobType: string; title: string; hint: string }[] = [
   { jobType: 'unemployment_benefit', title: '失业保险金申领', hint: '符合条件的参保失业人员按月领取失业保险金，申领时同步办理失业登记。' },
   { jobType: 'unemployment_subsidy', title: '失业补助金申领', hint: '按国家和吉林省现行政策，符合条件人员申领失业补助金。' },
-  { jobType: 'unemployment_funeral_benefit', title: '失业人员丧葬补助金和抚恤金申领', hint: '领取失业保险金期间死亡的失业人员，其遗属申领丧葬补助金和抚恤金。' },
+  { jobType: 'unemployment_funeral_benefit', title: '养老失业丧葬费和抚恤金申领', hint: '领取失业保险金期间死亡的失业人员，其遗属申领丧葬补助金和抚恤金。' },
   { jobType: 'unemployment_lump_sum', title: '失业待遇一次性支付', hint: '符合一次性领取失业待遇条件的人员申领一次性支付。' },
   { jobType: 'unemployment_transfer_in', title: '失业保险转入申请', hint: '将外地失业保险关系转入吉林省的申请。' },
-  { jobType: 'unemployment_account_maintain', title: '失业保险待遇发放账户维护', hint: '维护失业保险待遇发放的银行账户或社保卡金融账户信息。' },
+  { jobType: 'unemployment_account_maintain', title: '失业保险待遇发放账户变更', hint: '维护失业保险待遇发放的银行账户或社保卡金融账户信息。' },
   { jobType: 'unemployment_pension_contribution', title: '大龄领金人员基本养老保险费核定', hint: '大龄领取失业保险金人员基本养老保险费核定。' },
   { jobType: 'unemployment_terminate', title: '失业待遇终止', hint: '出现重新就业等法定情形时办理失业待遇终止。' },
   { jobType: 'unemployment_overpay_register', title: '失业待遇多领追回登记', hint: '失业待遇多领退回登记。' },
