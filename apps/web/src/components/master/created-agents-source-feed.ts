@@ -28,7 +28,9 @@ export function useCreatedAgentsSourceFeed({
   /** 上一次写入状态的定义清单（2026-12-23 性能）：5 秒轮询多数拍内容一字未变，
    *  用它做同比，内容不变就不 setDefinitions，避免每 5 秒把整块面板重渲染一遍。 */
   const definitionsRef = useRef<AgentDefinitionView[]>([])
-  const [loading, setLoading] = useState(false)
+  // 首帧就按“还在读取”呈现：初始 false 会让空清单抢在首拍请求之前先渲染一帧
+  // “还没有你自己的智能体”，和总账已读出的数量自相矛盾；读完后由 load 的 finally 关掉。
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const [unified, setUnified] = useState<UnifiedAgentPayload | null>(null)
