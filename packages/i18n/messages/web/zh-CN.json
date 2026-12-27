@@ -21047,7 +21047,7 @@
     },
     "addContextHint": "添加上下文文件或引用",
     "addContextReference": "添加为上下文引用",
-    "addMenuDesc": "添加菜单(模板/引用/Skill/附件/插件/压缩)",
+    "addMenuDesc": "添加菜单(引用/Skill/附件/插件/压缩)",
     "addMenuLabel": "添加",
     "artifactCode": "代码",
     "artifactPreview": "预览",
