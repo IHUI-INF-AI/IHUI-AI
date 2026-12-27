@@ -164,13 +164,6 @@ vi.mock('@/components/ui/dropdown-menu', () => ({
 vi.mock('@/components/feedback/ConfirmDialog', () => ({
   ConfirmDialog: () => <div data-fake-confirm="" />,
 }))
-// PromptTemplates(欢迎面 chips)内核件内部吃 TooltipProvider,壳测桩之:
-// 本测只钉"欢迎面在位 + onPrefill 出口",chips 行为自有挂载测试族
-vi.mock('@/components/ai/prompt-templates', () => ({
-  PromptTemplates: (props: { templates: Array<{ id: string; name: string }> }) => (
-    <div data-fake-chips="" data-count={props.templates.length} />
-  ),
-}))
 
 vi.mock('@/stores/ai-panel', () => ({
   useAiPanelStore: {
@@ -333,7 +326,7 @@ describe('workbench 壳接线', () => {
     await waitFor(() => expect(closePanelSpy).toHaveBeenCalled())
   })
 
-  it('⑥ 新任务态:消息为空画欢迎面(指令卡+chips 内核件),发送直连 useChat 内核出口', () => {
+  it('⑥ 新任务态:消息为空画欢迎面(指令卡在位,五连模板 chips 已删除),发送直连 useChat 内核出口', () => {
     conversationsRef.current = { data: { conversations: [] }, isLoading: false }
     panelOpenRef.current = false
     render(<WorkbenchShell conversationId={null} />)

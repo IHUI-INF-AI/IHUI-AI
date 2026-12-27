@@ -6,8 +6,8 @@
 
 import type { ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
-import { Loading } from '@ihui/ui-react'
-import { PromptTemplates } from '@/components/ai/prompt-templates'
+import { FileText } from 'lucide-react'
+import { Loading, QuickActionButton } from '@ihui/ui-react'
 import { BrandSlogan } from '@/components/brand/BrandSlogan'
 import { Xiaofang } from '@/components/brand/Xiaofang'
 
@@ -20,7 +20,7 @@ interface EmptyStateProps {
   extra?: ReactNode
   /** 附加内容较多时(如总管开屏:今日总账 + 欢迎语)在中等高度收紧装饰件,把空间让给正文。 */
   denseExtra?: boolean
-  /** 深链锚点失败等场景置 false:只显示空态文案,不渲染「开始新任务」模板。 */
+  /** 深链锚点失败等场景置 false:只显示空态文案,不渲染业务快捷提示。 */
   showTemplates?: boolean
   onTemplateSelect?: (content: string) => void
   /** 平台口号(2026-12-01 立):只在「刚打开」的欢迎空态出现,锚点失败等异常态不渲染。 */
@@ -62,11 +62,11 @@ export function EmptyState({
   t,
 }: EmptyStateProps) {
   const pathname = usePathname()
-  // P2-11(2026-12-04):固定五连提示词对教育页/内容页没有语境。按当前路由给 3 条
-  // 可直接执行的业务提示;其他页保留原有五连作为通用入口。
+  // P2-11(2026-12-04):按当前路由给 3 条可直接执行的业务提示;通用五连提示词按钮
+  // 已于 2026-12-27 按李总要求整体删除,不再保留默认兜底组。
   const isEduPage = /^\/(edu|learn|exam|lecturers|schedule|dashboard)(\/|$)/.test(pathname)
   const isContentPage = /^\/(news|announcements|topics|asks|circles|resources)(\/|$)/.test(pathname)
-  // 空状态引导模板与附加栏 Popover 共用 i18n 键;contextual 组仅空态按路由选用。
+  // 空状态业务快捷提示与上下文联动;通用空态不再渲染任何快捷按钮。
   const contextualTemplates = isEduPage
     ? [
         {
@@ -104,32 +104,7 @@ export function EmptyState({
           },
         ]
       : null
-  const templates =
-    showTemplates && onTemplateSelect
-      ? (contextualTemplates ?? [
-          {
-            id: 'summary',
-            name: t('permission.tplSummary'),
-            content: t('permission.tplSummaryContent'),
-          },
-          {
-            id: 'translate',
-            name: t('permission.tplTranslate'),
-            content: t('permission.tplTranslateContent'),
-          },
-          {
-            id: 'explain',
-            name: t('permission.tplExplain'),
-            content: t('permission.tplExplainContent'),
-          },
-          { id: 'code', name: t('permission.tplCode'), content: t('permission.tplCodeContent') },
-          {
-            id: 'polish',
-            name: t('permission.tplPolish'),
-            content: t('permission.tplPolishContent'),
-          },
-        ])
-      : []
+  const templates = showTemplates && onTemplateSelect ? (contextualTemplates ?? []) : []
   // 容器高度观测(2026-12-09)：compact 阈值取实测值 —— 完整空态内容约 323px
   // (吉祥物 96 + 标题 24 + 提示 20~40 + 口号 43 + chips 68 + 间距/内边距 24)，
   // 低于它就隐去装饰件，保证标题与提示词 chips 在 400×360 最小浮窗里完整可见。
@@ -168,9 +143,19 @@ export function EmptyState({
         )}
         {!isLoading && extra}
         {!isLoading && templates.length > 0 && (
-          // 空状态使用 chips variant:水平胶囊按钮,与附加栏 Popover 视觉风格协调。
-          <div className="ihui-empty-chips w-full max-w-2xl">
-            <PromptTemplates templates={templates} onSelect={onTemplateSelect!} variant="chips" />
+          // 业务快捷提示统一走 QuickActionButton,与「帮我批改这份作业」按钮同源同样式。
+          <div className="ihui-empty-chips flex w-full max-w-2xl flex-wrap items-center justify-center gap-2">
+            {templates.map((tpl) => (
+              <QuickActionButton
+                key={tpl.id}
+                icon={FileText}
+                data-tooltip={tpl.content}
+                aria-label={tpl.name}
+                onClick={() => onTemplateSelect?.(tpl.content)}
+              >
+                {tpl.name}
+              </QuickActionButton>
+            ))}
           </div>
         )}
       </div>

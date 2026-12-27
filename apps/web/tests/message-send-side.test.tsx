@@ -138,7 +138,6 @@ vi.mock('@/hooks/use-slash-commands', () => ({
 }))
 vi.mock('@/hooks/use-slash-action', () => ({
   useSlashAction: () => ({
-    promptTemplates: [],
     handleCommandSelect: () => {},
     handleCommandArgsSelect: () => {},
   }),

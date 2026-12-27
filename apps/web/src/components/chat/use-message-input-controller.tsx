@@ -243,10 +243,8 @@ export function PromptPolishEntry({
   )
 }
 
-// 模板源统一为 5 个核心模板,与 message-list 空状态共用同一组 i18n key,
-// 避免 email/report/review/refactor 4 个无 i18n key 的项显示原始 key 的问题。
-// PROMPT_TEMPLATE_IDS / TPL_NAME_KEY_MAP / TPL_CONTENT_KEY_MAP / promptTemplates
-// 已提取到 useSlashAction hook(2026-07-29),组件内不再持有模板常量。
+// 通用五连提示词模板按钮及其数据链路已于 2026-12-27 删除;
+// 斜杠命令仍由 useSlashAction 提供,组件内不再持有模板快捷按钮常量。
 // DANGEROUS_PATTERN_KEY 已提取到 useMessageSend hook(2026-07-30)。
 // mimeToLabel / useMentionFiles / useAiSkills 已提取到 use-lazy-resource-hooks(2026-07-30)。
 
@@ -616,9 +614,7 @@ export function useMessageInputController(props: MessageInputProps) {
 
   const [samplingOpen, setSamplingOpen] = React.useState(false)
 
-  const [addMenuMode, setAddMenuMode] = React.useState<
-    'menu' | 'prompt' | 'skill' | 'voice' | 'tools'
-  >('menu')
+  const [addMenuMode, setAddMenuMode] = React.useState<'menu' | 'skill' | 'voice' | 'tools'>('menu')
 
   const sideQueue = chatStore((s) =>
     conversationId ? s.sideQueueByConversation[conversationId] : undefined,
@@ -1023,7 +1019,7 @@ export function useMessageInputController(props: MessageInputProps) {
 
   const slashCommands = useSlashCommands(aiSkills, skillsLoading)
 
-  const { promptTemplates, handleCommandSelect, handleCommandArgsSelect } = useSlashAction(
+  const { handleCommandSelect, handleCommandArgsSelect } = useSlashAction(
     setValue,
     inputCoreRef,
     onSend,
@@ -1101,10 +1097,6 @@ export function useMessageInputController(props: MessageInputProps) {
       inputCoreRef.current?.setSelectionRange(text.length, text.length)
       inputCoreRef.current?.resize()
     })
-  }
-
-  const handleTemplateSelect = (content: string) => {
-    fillInput(content)
   }
 
   const handleVoiceTranscript = (text: string) => {
@@ -1477,14 +1469,12 @@ export function useMessageInputController(props: MessageInputProps) {
     infoMode,
     setInfoMode,
     slashCommands,
-    promptTemplates,
     handleCommandSelect,
     handleCommandArgsSelect,
     handleChange,
     handleUnifiedSelect,
     handlePasteWithReferencePreview,
     fillInput,
-    handleTemplateSelect,
     handleVoiceTranscript,
     polish,
     setPolish,

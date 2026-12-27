@@ -32,14 +32,9 @@ import { useFloatingPanelTracking } from '@/hooks/use-floating-panel-tracking'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
-import type { PromptTemplate } from '@/hooks/use-slash-action'
 import { Loading, TapTarget } from '@ihui/ui-react'
 
-// 子面板只在用户切到对应模式时加载，避免把技能库/模板/录音整套低频 UI 塞进首屏主包。
-const PromptTemplates = dynamic(
-  () => import('@/components/ai/prompt-templates').then((m) => m.PromptTemplates),
-  { ssr: false },
-)
+// 子面板只在用户切到对应模式时加载，避免把技能库/录音整套低频 UI 塞进首屏主包。
 const SkillLibrary = dynamic(
   () => import('@/components/chat/skill-library').then((m) => m.SkillLibrary),
   { ssr: false },
@@ -49,15 +44,14 @@ const VoiceRecord = dynamic(
   { ssr: false },
 )
 
-/** 层栈 id(见 @/lib/overlay-stack):menu / prompt / skill 三个子层共用同一入口身份 */
+/** 层栈 id(见 @/lib/overlay-stack):menu / skill 子层共用同一入口身份 */
 const ADD_MENU_OVERLAY_ID = 'add-menu-popover'
 
 /**
  * "添加"下拉菜单 Popover(2026-07-25 终极整合,2026-07-30 提取自 message-input.tsx)
  *
- * 收纳 6 类动作,内部按 mode 切换 content:
- * - menu:6 项主菜单(模板 / 引用 / Skill 库 / 附件 / 插件 / 压缩上下文)
- * - prompt:PromptTemplates 弹层
+ * 收纳动作,内部按 mode 切换 content:
+ * - menu:主菜单(引用 / Skill 库 / 附件 / 插件 / 压缩上下文)
  * - skill:SkillLibrary 弹层
  *
  * 避免嵌套弹层,trigger 始终是"添加"按钮,焦点 / 坐标 / ESC 行为统一。
@@ -66,7 +60,8 @@ const ADD_MENU_OVERLAY_ID = 'add-menu-popover'
  * - 关闭时重置为 menu 态(下次打开从 menu 开始)
  * - "添加引用"在流式中或输入框为空时禁用
  * - "添加附件"在流式中禁用
- * - 所有动作执行后关闭 Popover + 重置 mode 为 menu(除 prompt / skill 子层切换外)
+ * - 所有动作执行后关闭 Popover + 重置 mode 为 menu(除 skill 子层切换外)
+ * - 2026-12-27:通用五连提示词模板按钮整体删除,菜单不再有 prompt 子层
  */
 /** 技能语义图标 —— 全端单一真相源 */
 const SkillIcon = semanticIconComponent('skill')
@@ -74,14 +69,11 @@ const SkillIcon = semanticIconComponent('skill')
 export function AddMenuPopover(props: {
   open: boolean
   onOpenChange: (next: boolean) => void
-  mode: 'menu' | 'prompt' | 'skill' | 'voice' | 'tools'
-  onModeChange: (mode: 'menu' | 'prompt' | 'skill' | 'voice' | 'tools') => void
+  mode: 'menu' | 'skill' | 'voice' | 'tools'
+  onModeChange: (mode: 'menu' | 'skill' | 'voice' | 'tools') => void
   isStreaming: boolean
   /** 当前输入框文本(用于"添加引用" disabled 判定) */
   inputValue: string
-  promptTemplates: PromptTemplate[]
-  /** PromptTemplates 选中回调(主组件负责 fillInput + 关闭 + 重置 mode) */
-  onTemplateSelect: (content: string) => void
   /** SkillLibrary 选中回调(主组件负责 fillInput + 关闭 + 重置 mode) */
   onSkillSelect: (template: string) => void
   /** SkillLibrary 关闭回调(主组件负责关闭 + 重置 mode) */
@@ -134,8 +126,6 @@ export function AddMenuPopover(props: {
     onModeChange,
     isStreaming,
     inputValue,
-    promptTemplates,
-    onTemplateSelect,
     onSkillSelect,
     onSkillClose,
     onSkillSendToChat,
@@ -295,16 +285,7 @@ export function AddMenuPopover(props: {
             aria-label={t('addMenuDesc')}
             tabIndex={-1}
           >
-            {mode === 'prompt' ? (
-              <div className="w-72 p-1">
-                <PromptTemplates
-                  templates={promptTemplates}
-                  onSelect={(content) => {
-                    onTemplateSelect(content)
-                  }}
-                />
-              </div>
-            ) : mode === 'skill' ? (
+            {mode === 'skill' ? (
               <SkillLibrary
                 onSelect={(template) => {
                   onSkillSelect(template)
@@ -365,19 +346,6 @@ export function AddMenuPopover(props: {
                 <span className={cn(MENU_ITEM_SECTION_CLASS, 'mt-1')}>
                   {t('composerSectionContent')}
                 </span>
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={isStreaming}
-                  onClick={() => {
-                    onModeChange('prompt')
-                  }}
-                  className={MENU_ITEM_CLASS}
-                >
-                  <FileText className={MENU_ITEM_ICON_CLASS} />
-                  <span className="min-w-0 flex-1 truncate">{t('promptTemplate')}</span>
-                  <ArrowRight className={MENU_ITEM_CHEVRON_CLASS} aria-hidden />
-                </button>
                 <button
                   type="button"
                   role="menuitem"
@@ -498,7 +466,11 @@ export function AddMenuPopover(props: {
                     className={MENU_ITEM_CLASS}
                   >
                     {compacting ? (
-                      <Loading iconOnly size="md" className={cn(MENU_ITEM_ICON_CLASS, 'animate-spin')} />
+                      <Loading
+                        iconOnly
+                        size="md"
+                        className={cn(MENU_ITEM_ICON_CLASS, 'animate-spin')}
+                      />
                     ) : (
                       <Scissors className={MENU_ITEM_ICON_CLASS} />
                     )}

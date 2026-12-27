@@ -8,12 +8,9 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { ArrowUp, Square, ListFilter, ListTodo, Monitor, PenLine } from 'lucide-react'
-import {
-  ICON_BUTTON_ACTION_DISABLED_CLASS,
-  SHARED_QUICK_ACTION_BORDER_CLASS,
-} from '@ihui/design-tokens'
+import { ICON_BUTTON_ACTION_DISABLED_CLASS } from '@ihui/design-tokens'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
-import { Loading, InputShellProvider, Button } from '@ihui/ui-react'
+import { InputShellProvider, Button, QuickActionButton } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
@@ -269,7 +266,6 @@ function MessageInputImpl(props: MessageInputProps) {
     handleReviseReference,
     handleSideQueueGuide,
     handleSideTaskAction,
-    handleTemplateSelect,
     handleUnifiedSelect,
     handleVoiceTranscript,
     hasMentions,
@@ -293,7 +289,6 @@ function MessageInputImpl(props: MessageInputProps) {
     pastedRefPreviews,
     pendingMessages,
     polish,
-    promptTemplates,
     quotedMessage,
     refsReady,
     workspaceContext,
@@ -605,30 +600,17 @@ function MessageInputImpl(props: MessageInputProps) {
             className="mb-1.5 flex flex-wrap items-center gap-2"
             data-testid="chat-quick-prompts"
           >
-            <Button
-              variant="bare"
-              type="button"
-              data-testid="ai-marking-quick-prompt"
+            <QuickActionButton
+              icon={PenLine}
+              busy={quickMarkingBusy}
               disabled={quickMarkingDisabled}
               onClick={handleMarkingQuickAction}
+              data-testid="ai-marking-quick-prompt"
               data-tooltip={tMarking('chatQuickPromptHint')}
               aria-label={`${tMarking('chatQuickPrompt')} · ${tMarking('chatQuickPromptHint')}`}
-              className={cn(
-                'inline-flex h-auto items-center gap-1.5 rounded-md bg-background px-3 py-1.5 text-label font-medium text-foreground/80 transition-all',
-                SHARED_QUICK_ACTION_BORDER_CLASS,
-                quickMarkingDisabled
-                  ? 'cursor-not-allowed opacity-50'
-                  : 'hover:bg-accent hover:text-foreground',
-                'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-              )}
             >
-              {quickMarkingBusy ? (
-                <Loading iconOnly size="md" className="h-3.5 w-3.5 text-muted-foreground" />
-              ) : (
-                <PenLine className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-              )}
-              <span>{tMarking('chatQuickPrompt')}</span>
-            </Button>
+              {tMarking('chatQuickPrompt')}
+            </QuickActionButton>
           </div>
         ) : null}
         <div ref={inputAreaRef} className="relative">
@@ -802,12 +784,6 @@ function MessageInputImpl(props: MessageInputProps) {
                   onModeChange={setAddMenuMode}
                   isStreaming={isStreaming}
                   inputValue={value}
-                  promptTemplates={promptTemplates}
-                  onTemplateSelect={(content) => {
-                    handleTemplateSelect(content)
-                    setAddMenuOpen(false)
-                    setAddMenuMode('menu')
-                  }}
                   onSkillSelect={(template) => {
                     fillInput(template)
                     setAddMenuOpen(false)

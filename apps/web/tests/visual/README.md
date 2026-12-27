@@ -27,7 +27,6 @@ npx playwright test --config=playwright.visual.config.ts --reporter=line
 | spec                            | 场景                         | 4 状态                                                                         |
 | ------------------------------- | ---------------------------- | ------------------------------------------------------------------------------ |
 | `model-selector.spec.ts`        | 模型选择器下拉菜单           | ✅ default / hover / active / dark                                             |
-| `prompt-templates.spec.ts`      | AI 对话框提示词模板          | ✅ default / hover / popover / empty / dark                                    |
 | `sidebar-height-verify.spec.ts` | 侧边栏按钮高度统一           | ✅ default                                                                     |
 | `sidebar-history.spec.ts`       | 侧边栏历史对话               | ✅ default / hover / active / active 切换 / dark                               |
 | `public-pages.spec.ts`          | 7 个公共面的运行时布局不变量 | 桌面 / 平板 / 手机三档,断言 main 可见、无错误边界、无横向溢出、main 高度 > 200 |

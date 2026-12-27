@@ -18,6 +18,9 @@ export { useEscStackId, mergeEscStackRef, guardEscKeyDown } from './lib/use-esc-
 // 不能用 `export * from 'lucide-react'`:lucide 也有 Table 图标,与下方 Table 组件同名,
 // Next 的 barrel 优化器会把 <Table> 解析成图标,渲染成非法 HTML 并触发 React #418。
 export { Button, buttonVariants } from './components/button'
+// 快捷动作按钮全站唯一实现(2026-12-27 定调):样式对齐「帮我批改这份作业」。
+export { QuickActionButton } from './components/quick-action-button'
+export type { QuickActionButtonProps } from './components/quick-action-button'
 export { ShareButton, ShareGlyph } from './components/share-button'
 export type { ShareButtonProps, ShareGlyphProps } from './components/share-button'
 export { Input, InputShell, InputShellProvider } from './components/input'
@@ -178,9 +181,9 @@ export { AuthShell, AuthShellCompact } from './components/auth-shell'
 export type { AuthShellProps } from './components/auth-shell'
 // CloseButton 全项目统一关闭按钮(2026-09-16 立,样式 token 来自 @ihui/design-tokens close-button.ts)
 // Alert 全端统一提示条(2026-12-27 收敛)：唯一实现 = ./components/alert.tsx，禁止页面再手写警示条布局。
-  export { Alert } from './components/alert'
-  export type { AlertProps, AlertVariant } from './components/alert'
-  export { CloseButton } from './components/close-button'
+export { Alert } from './components/alert'
+export type { AlertProps, AlertVariant } from './components/alert'
+export { CloseButton } from './components/close-button'
 export type { CloseButtonProps } from './components/close-button'
 // IconButton 全项目统一图标按钮(2026-09-17 立,样式 token 来自 @ihui/design-tokens icon-button.ts)
 // 尺寸两档 sm(28×28)/ md(32×32,默认),标题栏/工具栏/面板控制图标按钮一律用本组件,

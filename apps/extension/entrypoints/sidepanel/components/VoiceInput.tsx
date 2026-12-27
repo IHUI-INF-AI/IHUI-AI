@@ -245,8 +245,7 @@ export function VoiceInput({ onTranscript, disabled }: VoiceInputProps) {
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="inline-flex">
-            <Button variant="bare"
+          <Button variant="bare"
             type="button"
             onClick={toggle}
             disabled={disabled}
@@ -264,8 +263,7 @@ export function VoiceInput({ onTranscript, disabled }: VoiceInputProps) {
             ) : (
               <MicIcon className="h-4 w-4" />
             )}
-            </Button>
-          </span>
+          </Button>
         </TooltipTrigger>
         <TooltipContent>{buttonTitle}</TooltipContent>
       </Tooltip>

@@ -5,7 +5,33 @@
 'use client'
 
 import * as React from 'react'
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, Copy, FileText, ImagePlus, Italic, Plus, Palette, RotateCcw, Redo2, Save, Undo2, Sparkles, Strikethrough, Table2, Trash2, BarChart3, Underline, X } from 'lucide-react'
+import {
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
+  ArrowDown,
+  ArrowUp,
+  Bold,
+  Copy,
+  FileText,
+  ImagePlus,
+  Italic,
+  Plus,
+  Palette,
+  RotateCcw,
+  Redo2,
+  Save,
+  Undo2,
+  Sparkles,
+  Strikethrough,
+  Table2,
+  Trash2,
+  BarChart3,
+  Underline,
+  Wand2,
+  X,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Loading, Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -81,9 +107,6 @@ import {
   type PptxTextStyle,
   type PptxTextStyleState,
 } from '@/lib/pptx-revision'
-import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-
-const MagicIcon = semanticIconComponent('aiMagic')
 
 const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
 const SLIDE_SIZE_PRESETS: readonly {
@@ -3974,7 +3997,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                         data-testid="pptx-ai-rewrite-toggle"
                         className="gap-1"
                       >
-                        <MagicIcon className="h-3.5 w-3.5" />
+                        <Wand2 className="h-3.5 w-3.5" />
                         {t('aiRewriteToggle')}
                       </Button>
                       <Button

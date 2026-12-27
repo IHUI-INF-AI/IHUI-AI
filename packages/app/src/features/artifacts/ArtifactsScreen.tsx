@@ -29,7 +29,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react-native'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import {
   ICON_SIZES,
   rnSpacingFor,
@@ -60,8 +60,7 @@ import { PageHeaderTitle } from '../../components/PageHeader'
 import { EmptyState } from '../../components/ScreenStates'
 import { ListPager } from '../../components/ListPager'
 import { PageShell } from '../../components/PageShell'
-import { Button, Input, badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
-import { SearchInput } from '../../components/SearchInput'
+import { Button, badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
 export type ArtifactItemKind = 'html_report' | 'slides' | 'sheet' | 'doc' | 'video_ref' | 'web'
 
@@ -233,7 +232,18 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    searchInput: { flex: 1, minWidth: 0 },
+    searchInput: {
+      flex: 1,
+      minHeight: 34,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.line.container,
+      backgroundColor: tk.surface.inputBg,
+      color: tk.text.primary,
+      fontSize: rnType.label.size,
+    },
     chipScroll: { flexGrow: 0 },
     chipRow: {
       flexDirection: 'row',
@@ -653,16 +663,16 @@ export function ArtifactsScreen({
         <View style={styles.card}>
           {/* 搜索 + 新建/导入：所有入口与 Web 一致，使用统一五语文案 */}
           <View style={styles.searchRow}>
-            <SearchInput
-              inline
+            <TextInput
+              style={styles.searchInput}
               value={searchDraft}
-              onChangeText={setSearchDraft}
               placeholder={copy('searchPlaceholder')}
-              onSubmit={submitSearch}
+              placeholderTextColor={tk.text.tertiary}
+              returnKeyType="search"
+              onChangeText={setSearchDraft}
+              onSubmitEditing={submitSearch}
               accessibilityLabel={copy('searchPlaceholder')}
-              colorScheme={colorScheme}
               testID="artifacts-search-input"
-              containerStyle={styles.searchInput}
             />
             <Button
               variant="outline"
@@ -822,8 +832,7 @@ export function ArtifactsScreen({
             <View style={styles.editorCard} testID="artifacts-action-editor">
               <Text style={styles.editorTitle}>{editorTitle}</Text>
               {editor.kind === 'rename' ? (
-                <Input
-                  plain
+                <TextInput
                   style={styles.editorInput}
                   value={editor.value}
                   placeholder={copy('nameLabel')}
@@ -834,8 +843,7 @@ export function ArtifactsScreen({
                 />
               ) : null}
               {editor.kind === 'move_folder' ? (
-                <Input
-                  plain
+                <TextInput
                   style={styles.editorInput}
                   value={editor.value}
                   placeholder={copy('folderLabel')}
@@ -862,8 +870,7 @@ export function ArtifactsScreen({
                       ))}
                     </View>
                   </ScrollView>
-                  <Input
-                    plain
+                  <TextInput
                     style={styles.editorInput}
                     value={editor.value}
                     placeholder={copy('nameLabel')}
@@ -876,8 +883,7 @@ export function ArtifactsScreen({
               ) : null}
               {editor.kind === 'import' ? (
                 <>
-                  <Input
-                    plain
+                  <TextInput
                     style={styles.editorInput}
                     value={editor.value}
                     placeholder={copy('urlLabel')}
@@ -887,8 +893,7 @@ export function ArtifactsScreen({
                     accessibilityLabel={copy('urlLabel')}
                     testID="artifacts-editor-url"
                   />
-                  <Input
-                    plain
+                  <TextInput
                     style={styles.editorInput}
                     value={editor.second}
                     placeholder={copy('inviteLabel')}

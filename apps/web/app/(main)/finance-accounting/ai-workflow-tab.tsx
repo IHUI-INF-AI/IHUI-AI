@@ -1578,7 +1578,7 @@ export function AiWorkflowTab({
                   </Button>
                   <Button
                     size="sm"
-                    variant="tertiary"
+                    variant="outline"
                     disabled={returnSubmitMutation.isPending}
                     onClick={() => setConfirmReturnSubmit(false)}
                   >
@@ -1679,7 +1679,7 @@ export function AiWorkflowTab({
                               </Button>
                               <Button
                                 size="sm"
-                                variant="tertiary"
+                                variant="outline"
                                 disabled={prefillMutation.isPending}
                                 onClick={() => setPrefillOpenId(null)}
                               >
@@ -1802,7 +1802,7 @@ export function AiWorkflowTab({
                       </Button>
                       <Button
                         size="sm"
-                        variant="tertiary"
+                        variant="outline"
                         disabled={officialMutation.isPending}
                         onClick={() => {
                           setConfirmOfficial(false)
@@ -1980,7 +1980,7 @@ export function AiWorkflowTab({
                           </Button>
                           <Button
                             size="sm"
-                            variant="tertiary"
+                            variant="outline"
                             disabled={paymentMutation.isPending}
                             onClick={() => {
                               setConfirmPayment(false)
@@ -2151,7 +2151,7 @@ export function AiWorkflowTab({
                   </Button>
                   <Button
                     size="sm"
-                    variant="tertiary"
+                    variant="outline"
                     disabled={returnApproveMutation.isPending}
                     onClick={() => setConfirmReturnApprove(false)}
                   >

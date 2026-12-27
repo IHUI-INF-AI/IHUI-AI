@@ -10,7 +10,7 @@ import base from './playwright.visual.config'
  *   - 侧边栏按钮高度 4 态(light/hover/active/dark)
  *   - Tooltip 箭头裁剪(light/dark)
  *
- * 全量 28 例(模型选择器/提示词模板/侧边栏历史)依赖 test@aizhs.top 登录夹具,
+ * 全量 28 例(模型选择器/侧边栏历史等)依赖 test@aizhs.top 登录夹具,
  * 仍留在 playwright.visual.config.ts 的夜间/手动档;待 A1 接入隔离 API 后再并入 PR 门。
  */
 export default defineConfig({

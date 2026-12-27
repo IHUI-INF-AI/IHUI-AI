@@ -8,8 +8,6 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { PROMPT_TEMPLATE_IDS } from '@/components/chat/prompt-template-data'
-
 /** WebInputCore 句柄 — 与 message-input.tsx 中的 WebInputCoreHandle 契约一致
  * 这里独立声明(不依赖 message-input.tsx)以避免 hook 反向依赖组件,符合 hooks/ 目录
  * "被组件依赖"的方向性。如果未来需要扩展(resize/scrollTo),同步更新两处。 */
@@ -17,33 +15,6 @@ interface SlashActionInputCoreHandle {
   focus: () => void
   setSelectionRange: (start: number, end: number) => void
   resize: () => void
-}
-
-/** PromptTemplate 类型契约 — 与 @/components/ai/prompt-templates 的 Template 一致
- * id 来自 PROMPT_TEMPLATE_IDS,name/content 是 i18n 翻译后的展示文案。
- * 独立导出方便 message-input.tsx 的 props 标注。 */
-export interface PromptTemplate {
-  id: string
-  name: string
-  content: string
-  category?: string
-}
-
-// i18n key 映射表(扁平结构,与 message-list 空状态共用同一组 key)
-const TPL_NAME_KEY_MAP: Record<string, string> = {
-  summary: 'tplSummary',
-  translate: 'tplTranslate',
-  explain: 'tplExplain',
-  code: 'tplCode',
-  polish: 'tplPolish',
-}
-
-const TPL_CONTENT_KEY_MAP: Record<string, string> = {
-  summary: 'tplSummaryContent',
-  translate: 'tplTranslateContent',
-  explain: 'tplExplainContent',
-  code: 'tplCodeContent',
-  polish: 'tplPolishContent',
 }
 
 /** /permission 切换 toast 首弹记录(2026-07-25 深化,从 message-input.tsx 迁移):
@@ -55,7 +26,6 @@ const PERMISSION_TOAST_KEY = 'ihui:permission-toast-shown'
  * 斜杠命令动作 hook(2026-07-29 提取自 message-input.tsx)
  *
  * 职责:
- * - 构造 promptTemplates(供 <PromptTemplates templates={...} /> 使用)
  * - 提供 handleCommandSelect(用户选中斜杠命令项的回调)
  * - 提供 handleCommandArgsSelect(参数补全模式选中候选项的回调)
  *
@@ -63,7 +33,7 @@ const PERMISSION_TOAST_KEY = 'ihui:permission-toast-shown'
  * - 入参:setInputValue(写入 textarea)+ aiSkills(skill 列表,当前 handler 不直接消费,
  *   保留为 hook 签名的一部分以便未来扩展)+ inputCoreRef(focus/resize 句柄)
  *   + onSend(动作型命令的提交回调)
- * - 出参:{ promptTemplates, handleCommandSelect, handleCommandArgsSelect }
+ * - 出参:{ handleCommandSelect, handleCommandArgsSelect }
  *
  * 关键边界:
  * - 动作型命令(plan/act/build/review/spec/permission-*):清空 textarea + 走 onSend,
@@ -84,7 +54,6 @@ export function useSlashAction(
   /** 技能命令选中时触发的回调,skillId 为 skill- 前缀后的实际技能 ID */
   onOpenSkillInvoke?: (skillId: string) => void,
 ): {
-  promptTemplates: PromptTemplate[]
   handleCommandSelect: (id: string) => void
   handleCommandArgsSelect: (_commandId: string, insertText: string) => void
 } {
@@ -136,18 +105,6 @@ export function useSlashAction(
       'wechat-article': t('cmdWechatArticle'),
       'koubo-script': t('cmdKouboScript'),
     }),
-    [t],
-  )
-
-  // i18n key 为扁平结构(tplSummary / tplSummaryContent),与 message-list 空状态共用同一组 key,
-  // 保证附加栏弹窗与空状态 chips 显示的模板内容完全一致。
-  const promptTemplates = React.useMemo<PromptTemplate[]>(
-    () =>
-      PROMPT_TEMPLATE_IDS.map((id) => ({
-        id,
-        name: t(TPL_NAME_KEY_MAP[id] ?? id),
-        content: t(TPL_CONTENT_KEY_MAP[id] ?? id),
-      })),
     [t],
   )
 
@@ -246,6 +203,6 @@ export function useSlashAction(
     [fillInput],
   )
 
-  return { promptTemplates, handleCommandSelect, handleCommandArgsSelect }
+  return { handleCommandSelect, handleCommandArgsSelect }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

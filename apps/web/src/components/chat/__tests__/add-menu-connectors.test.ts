@@ -98,13 +98,12 @@ describe('输入框加号菜单的连接器读写挂载(2026-11-25)', () => {
   it('子面板与条件卡按需加载,不得回潮成首屏静态依赖', () => {
     const menu = read('../add-menu-popover.tsx')
     for (const target of [
-      "import('@/components/ai/prompt-templates')",
       "import('@/components/chat/skill-library')",
       "import('@/components/chat/voice-record')",
     ]) {
       expect(menu).toContain(target)
     }
-    expect(menu).not.toMatch(/^import \{ PromptTemplates \}/m)
+    expect(menu).not.toContain('PromptTemplates')
     expect(menu).not.toMatch(/^import \{ SkillLibrary \}/m)
     expect(menu).not.toMatch(/^import \{ VoiceRecord \}/m)
 

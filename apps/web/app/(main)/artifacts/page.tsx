@@ -57,7 +57,6 @@ import {
   DialogTitle,
   Input,
   NativeSelect,
-  SearchInput,
   Table,
   TableBody,
   TableCell,
@@ -569,13 +568,12 @@ export default function ArtifactsPage() {
                 </Button>
               ))}
             </div>
-            <SearchInput
+            <Input
               value={qInput}
               onChange={(e) => setQInput(e.target.value)}
               placeholder={copy('searchPlaceholder')}
               aria-label={copy('searchPlaceholder')}
-              wrapperClassName="w-48"
-              clearAriaLabel={copy('cancel')}
+              className="h-8 w-48"
               data-testid="artifacts-search"
             />
             <NativeSelect
@@ -1109,7 +1107,7 @@ export default function ArtifactsPage() {
           )}
           {dialog && dialog.type !== 'guide' && (
             <DialogFooter>
-              <Button variant="tertiary" size="sm" disabled={busy} onClick={() => setDialog(null)}>
+              <Button variant="outline" size="sm" disabled={busy} onClick={() => setDialog(null)}>
                 {copy('cancel')}
               </Button>
               <Button

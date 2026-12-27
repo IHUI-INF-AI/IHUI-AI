@@ -162,32 +162,32 @@ function isViolation(line, inJsxTag, ctx = {}) {
   if (/^\s*(\/\/|\/\*|\*)/.test(trimmed)) return false
 
   // 豁免 1: iframe title=...(a11y 必需,WCAG)
-  if (/<iframe\b[^>]*(?<![\w$&?.-])title=/.test(trimmed)) return false
+  if (/<iframe\b[^>]*(?<![\w-])title=/.test(trimmed)) return false
 
   // 豁免 2: <Document title=...> / <html title=...> / <head title=...>(SEO 元数据)
-  if (/<(?:Document|html|head|title)\b[^>]*(?<![\w$&?.-])title=/.test(trimmed)) return false
+  if (/<(?:Document|html|head|title)\b[^>]*(?<![\w-])title=/.test(trimmed)) return false
 
   // 特例:名为 Card 的本地 UI 壳(title 是可见面板标题,不是 DOM 属性)允许;
   // 但从 @ihui/ui-react 导入的 Card 会把 title 透传到 div 变成原生提示,必须拦。
   // 注意顺序要早于下方 COMPONENT_TITLE_EXEMPT(豁免表里仍有 Card 供本地同名壳用)。
   if (ctx.importsUiCard) {
-    if (/<Card\b[^>]*(?<![\w$&?.-])title=/.test(trimmed)) return true
-    if (inJsxTag && inJsxTag.tagName === 'Card' && /(?<![\w$&?.-])title=/.test(trimmed)) return true
+    if (/<Card\b[^>]*(?<![\w-])title=/.test(trimmed)) return true
+    if (inJsxTag && inJsxTag.tagName === 'Card' && /(?<![\w-])title=/.test(trimmed)) return true
   }
 
   // 豁免 3: component 自己的 prop(<Modal title=...> 等,即使跨多行)
   if (inJsxTag && COMPONENT_TITLE_EXEMPT.has(inJsxTag.tagName)) return false
 
   // 违规 1: <Button title=...>(含 asChild,单行)
-  if (/<Button\b[^>]*(?<![\w$&?.-])title=/.test(trimmed)) {
+  if (/<Button\b[^>]*(?<![\w-])title=/.test(trimmed)) {
     return true
   }
 
   // 违规 2: <button title=...>(单行)
-  if (/<button\b[^>]*(?<![\w$&?.-])title=/.test(trimmed)) return true
+  if (/<button\b[^>]*(?<![\w-])title=/.test(trimmed)) return true
 
   // 违规 3: 单行 <TagName ... title=...>(HTML 原生元素)
-  const m = trimmed.match(/<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*(?<![\w$&?.-])title=/)
+  const m = trimmed.match(/<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*(?<![\w-])title=/)
   if (m) {
     const tag = m[1]
     if (HTML_ELEMENTS_WITH_TITLE.test(tag)) return true
@@ -201,9 +201,9 @@ function isViolation(line, inJsxTag, ctx = {}) {
   //   >                             (line N+3, tag 关闭)
   if (inJsxTag) {
     // 多行 <iframe title=...>(a11y 必需,WCAG) — 等价于单行豁免 2
-    if (inJsxTag.tagName === 'iframe' && /(?<![\w$&?.-])title=/.test(trimmed)) return false
+    if (inJsxTag.tagName === 'iframe' && /(?<![\w-])title=/.test(trimmed)) return false
     if (
-      /(?<![\w$&?.-])title=/.test(trimmed) &&
+      /(?<![\w-])title=/.test(trimmed) &&
       (inJsxTag.tagName === 'Button' || HTML_ELEMENTS_WITH_TITLE.test(inJsxTag.tagName))
     ) {
       return true
@@ -239,7 +239,7 @@ function scanFile(src) {
 
     // 1. 检测违规(利用当前 inJsxTag 状态)
     if (isViolation(line, inJsxTag, { importsUiCard })) {
-      const m = line.match(/(?<![\w$&?.-])title=/)
+      const m = line.match(/(?<![\w-])title=/)
       findings.push({
         line: lineNumber,
         col: m ? m.index + 1 : 0,
@@ -436,14 +436,7 @@ function collectFiles(dir, result = []) {
     return result
   }
   for (const entry of entries) {
-    // Taro/支付宝/抖音等构建产物目录(dist-alipay/dist-tt/dist.__building__ 等)非源码,不参与源码守门
-    if (
-      EXCLUDE_DIRS.has(entry) ||
-      entry.startsWith('dist-') ||
-      entry.startsWith('dist.') ||
-      isExcludedDirName(entry)
-    )
-      continue
+    if (EXCLUDE_DIRS.has(entry) || isExcludedDirName(entry)) continue
     const full = join(dir, entry)
     let st
     try {

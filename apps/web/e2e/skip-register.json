@@ -711,13 +711,6 @@
       "reviewBy": "2027-05-31"
     },
     {
-      "id": "E2E-SKIP-0104",
-      "title": "宿主 runtimeSupportsInterjection 无协商生产者 ⇒ 回落 false,「打断并执行」真环境唯一可达行为是显式被拒(上一条已断言);成",
-      "status": "open",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
       "id": "E2E-SKIP-0105",
       "title": "e2e 环境无 HTTPS 强制跳转层,跳过",
       "status": "open",
@@ -776,20 +769,6 @@
     {
       "id": "E2E-SKIP-0114",
       "title": "模型下拉菜单项未渲染,无法采样视觉状态",
-      "status": "open",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "E2E-SKIP-0115",
-      "title": "未触发会话时 AI 面板未挂载,视觉基线无法采样",
-      "status": "open",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "E2E-SKIP-0116",
-      "title": "空状态 chips 未出现(可能 AI 面板未处于空状态)",
       "status": "open",
       "owner": "S-E2E",
       "reviewBy": "2027-05-31"
@@ -2060,14 +2039,6 @@
       "reviewBy": "2027-05-31"
     },
     {
-      "id": "SKIP-0175",
-      "category": "ENV",
-      "ref": "ENV:BACKEND_SERVICE",
-      "reason": "后端不可用或登录失败,跳过已登录测试",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
       "id": "SKIP-0176",
       "category": "ENV",
       "ref": "ENV:BACKEND_SERVICE",
@@ -2472,54 +2443,6 @@
       "category": "BUG",
       "ref": "BUG:E2E-SKIP-0113",
       "reason": "模型下拉菜单未渲染,无法采样视觉状态",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "SKIP-0216",
-      "category": "ENV",
-      "ref": "ENV:AUTH_SESSION",
-      "reason": "AI 面板未显示(可能未登录或 store 状态不匹配),跳过此测试",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "SKIP-0217",
-      "category": "BUG",
-      "ref": "BUG:E2E-SKIP-0115",
-      "reason": "未触发会话时 AI 面板未挂载,视觉基线无法采样",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "SKIP-0218",
-      "category": "BUG",
-      "ref": "BUG:E2E-SKIP-0115",
-      "reason": "未触发会话时 AI 面板未挂载,视觉基线无法采样",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "SKIP-0219",
-      "category": "BUG",
-      "ref": "BUG:E2E-SKIP-0115",
-      "reason": "未触发会话时 AI 面板未挂载,视觉基线无法采样",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "SKIP-0220",
-      "category": "BUG",
-      "ref": "BUG:E2E-SKIP-0115",
-      "reason": "未触发会话时 AI 面板未挂载,视觉基线无法采样",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "SKIP-0221",
-      "category": "BUG",
-      "ref": "BUG:E2E-SKIP-0116",
-      "reason": "空状态 chips 未出现(可能 AI 面板未处于空状态)",
       "owner": "S-E2E",
       "reviewBy": "2027-05-31"
     },

@@ -9,18 +9,17 @@
  *
  * 三层结构,组件与词汇全部接现成出口:
  *  - 标题/引导语:chat.workbenchHeroTitle/Hint(五语系在位键);
- *  - 快捷指令卡:模式(/plan /build)、上下文(@)、斜杠命令(/)四卡 ——
+ *  - 快捷指令卡:上下文(@)、斜杠命令(/)两张卡 ——
  *    取词走 chat ns 现成键(modePlanDesc/modeBuildDesc/addContextHint/placeholder),
  *    点击 = 把触发文本回填**本窗格草稿**(draftInput),与 ChatPaneBody 的
  *    onTemplateSelect 同一回填机制,不旁路 setText、不劫持输入框内部;
- *  - 模板 chips:内核件 PromptTemplates(variant='chips',数据构造与 EmptyState 同口径五键)。
+ *    通用五连提示词按钮已按 2026-12-27 定调删除,本面不再渲染快捷模板按钮。
  * 真实消息一出现即由宿主切回 MessageList,本件只活在新任务态。
  */
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { AtSign, Slash } from 'lucide-react'
 
-import { PromptTemplates } from '@/components/ai/prompt-templates'
 import { Xiaofang } from '@/components/brand/Xiaofang'
 import { SHARED_QUICK_ACTION_BORDER_CLASS } from '@ihui/design-tokens'
 import { cn } from '@/lib/utils'
@@ -52,30 +51,6 @@ export function WorkbenchWelcome({ onPrefill }: WorkbenchWelcomeProps) {
     ],
     [t],
   )
-  // 模板五件套与 EmptyState(内核空态)同一构造口径与同一组词键,不留第二份数据源语义
-  const templates = React.useMemo(
-    () => [
-      {
-        id: 'summary',
-        name: t('permission.tplSummary'),
-        content: t('permission.tplSummaryContent'),
-      },
-      {
-        id: 'translate',
-        name: t('permission.tplTranslate'),
-        content: t('permission.tplTranslateContent'),
-      },
-      {
-        id: 'explain',
-        name: t('permission.tplExplain'),
-        content: t('permission.tplExplainContent'),
-      },
-      { id: 'code', name: t('permission.tplCode'), content: t('permission.tplCodeContent') },
-      { id: 'polish', name: t('permission.tplPolish'), content: t('permission.tplPolishContent') },
-    ],
-    [t],
-  )
-
   return (
     <div className="flex h-full flex-col items-center justify-center gap-5 px-6 py-8">
       <div className="text-center">
@@ -124,10 +99,6 @@ export function WorkbenchWelcome({ onPrefill }: WorkbenchWelcomeProps) {
             </Button>
           ))}
         </div>
-      </div>
-
-      <div className="w-full max-w-xl pt-1">
-        <PromptTemplates templates={templates} onSelect={onPrefill} variant="chips" />
       </div>
     </div>
   )

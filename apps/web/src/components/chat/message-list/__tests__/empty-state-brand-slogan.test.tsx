@@ -35,6 +35,13 @@ describe('EmptyState · 平台口号', () => {
     render(<EmptyState {...BASE} showTemplates={false} />)
     expect(screen.queryByRole('img', { name: '智汇AI · 不止于办公' })).toBeNull()
   })
+
+  it('通用空态不渲染总结/翻译/解释/代码/润色五个提示词按钮', () => {
+    render(<EmptyState {...BASE} onTemplateSelect={() => {}} />)
+    for (const label of ['总结', '翻译', '解释', '代码', '润色']) {
+      expect(screen.queryByRole('button', { name: label })).toBeNull()
+    }
+  })
 })
 
 /**
@@ -74,7 +81,9 @@ describe('EmptyState · denseExtra 富内容档', () => {
   })
 
   it('不传 denseExtra 时不挂类，其他调用方样式不受影响', () => {
-    const { container } = render(<EmptyState {...BASE} showTemplates={false} extra={<div>富内容</div>} />)
+    const { container } = render(
+      <EmptyState {...BASE} showTemplates={false} extra={<div>富内容</div>} />,
+    )
     expect(container.querySelector('[data-testid="empty-state-box"]')?.className).not.toContain(
       'ihui-empty-rich',
     )
@@ -82,7 +91,14 @@ describe('EmptyState · denseExtra 富内容档', () => {
 
   it('加载中即使传了 denseExtra 也不挂类（保留加载态原有装饰）', () => {
     const { container } = render(
-      <EmptyState {...BASE} isLoading loadingLabel="加载中" showTemplates={false} denseExtra extra={<div>富内容</div>} />,
+      <EmptyState
+        {...BASE}
+        isLoading
+        loadingLabel="加载中"
+        showTemplates={false}
+        denseExtra
+        extra={<div>富内容</div>}
+      />,
     )
     expect(container.querySelector('[data-testid="empty-state-box"]')?.className).not.toContain(
       'ihui-empty-rich',

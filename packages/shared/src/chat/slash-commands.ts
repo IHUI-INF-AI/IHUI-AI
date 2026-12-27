@@ -18,7 +18,7 @@ export interface SlashCommand {
   description?: string
   /** lucide-react-native 图标名(如 'Cpu') */
   icon?: string
-  /** 内容模板类命令:选中后填充到输入框的引导语(对齐 web SLASH_COMMAND_IDS / promptTemplates) */
+  /** 内容模板类命令:选中后填充到输入框的引导语(对齐 web SLASH_COMMAND_IDS) */
   promptTemplate?: string
 }
 
