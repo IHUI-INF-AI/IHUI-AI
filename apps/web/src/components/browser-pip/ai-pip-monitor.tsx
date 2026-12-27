@@ -813,61 +813,71 @@ export function AiPipMonitor({
             {labels.readOnly}
           </span>
           {tauriHost && (
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={onMinimize}
               aria-label={collapsed ? labels.expandWindow : labels.minimize}
               data-tooltip={collapsed ? labels.expandWindow : labels.minimize}
-              className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200"
+              className="text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200"
             >
-              {collapsed ? <Maximize2 className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
-            </TapTarget>
+              {collapsed ? <Maximize2 /> : <Minus />}
+            </Button>
           )}
           {tauriHost && !collapsed && (
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={onToggleMaximize}
               disabled={maxBusy}
               aria-label={maximized ? labels.restore : labels.maximize}
               data-tooltip={maximized ? labels.restore : labels.maximize}
-              className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
+              className="grid place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
             >
               {maximized ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
-            </TapTarget>
+            </Button>
           )}
           {tauriHost && (
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={() => void togglePin()}
               disabled={pinBusy}
               aria-label={pinned ? labels.unpin : labels.pin}
               data-tooltip={pinned ? labels.unpin : labels.pin}
-              className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
+              className="grid place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
             >
               {pinned ? <Pin className="h-3 w-3" /> : <PinOff className="h-3 w-3" />}
-            </TapTarget>
+            </Button>
           )}
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             onClick={reconnect}
             aria-label={labels.reconnect}
             data-tooltip={labels.reconnect}
-            className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200"
+            className="grid place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200"
           >
             <RefreshCw
               className={`h-3 w-3 ${status.kind === 'connecting' ? 'animate-spin' : ''}`}
             />
-          </TapTarget>
+          </Button>
           {!embedded && (
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={onClose}
               aria-label={labels.close}
               data-tooltip={labels.close}
-              className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-red-500/20 hover:text-red-300"
+              className="grid place-items-center rounded-md text-slate-400 transition-colors hover:bg-red-500/20 hover:text-red-300"
             >
               <X className="h-3 w-3" />
-            </TapTarget>
+            </Button>
           )}
         </div>
       </header>

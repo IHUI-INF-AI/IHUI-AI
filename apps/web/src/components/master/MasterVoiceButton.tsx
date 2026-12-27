@@ -14,22 +14,24 @@
 
 import { Mic } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 export function MasterVoiceButton() {
   const t = useTranslations('masterVoice')
   return (
-    <TapTarget
+    <Button
+      variant="bare"
+      size="icon-3xs"
       type="button"
       data-testid="master-voice-button"
       aria-label={t('buttonAria')}
       onClick={() => {
         window.dispatchEvent(new CustomEvent('global-shortcut:voice-input'))
       }}
-      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-gold"
+      className="inline-flex shrink-0 items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-gold"
     >
       <Mic className="h-3.5 w-3.5" aria-hidden />
-    </TapTarget>
+    </Button>
   )
 }
 

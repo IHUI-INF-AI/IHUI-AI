@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Pencil, RotateCcw } from 'lucide-react'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
-import { TapTarget, Button, Input } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { MasterButton } from '@/components/master/master-button'
 import { describeMasterError } from './master-error-text'
 import { MASTER_FOCUS_RING } from './master-form-fields'
@@ -167,7 +167,9 @@ export function MasterIdentityHeader({
                 </h1>
               </Tooltip>
             </TooltipProvider>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               ref={renameButtonRef}
               type="button"
               aria-label={t('identityRenameAria')}
@@ -175,23 +177,27 @@ export function MasterIdentityHeader({
               aria-expanded={editing}
               aria-controls={editing ? 'master-identity-rename-dialog' : undefined}
               onClick={beginEdit}
-              className={`flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint opacity-60 transition hover:bg-master-soft-3 hover:text-master-ink-muted group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:bg-master-soft-3 focus-visible:text-master-ink-muted focus-visible:opacity-100 ${MASTER_FOCUS_RING}`}
+              className={`flex items-center justify-center rounded-md text-master-ink-faint opacity-60 transition hover:bg-master-soft-3 hover:text-master-ink-muted group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:bg-master-soft-3 focus-visible:text-master-ink-muted focus-visible:opacity-100 ${MASTER_FOCUS_RING}`}
             >
               <Pencil className="h-3 w-3" />
-            </TapTarget>
+            </Button>
             {name !== resolvedDefaultName && (
-              <TapTarget
+              <Button
+                variant="bare"
+                size="icon-3xs"
                 type="button"
                 aria-label={t('identityResetAria')}
                 disabled={saving}
                 onClick={() => void reset()}
-                className={`flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition hover:bg-master-soft-3 hover:text-master-ink-muted focus-visible:bg-master-soft-3 focus-visible:text-master-ink-muted focus-visible:opacity-100 disabled:opacity-40 ${MASTER_FOCUS_RING}`}
+                className={`flex items-center justify-center rounded-md text-master-ink-faint transition hover:bg-master-soft-3 hover:text-master-ink-muted focus-visible:bg-master-soft-3 focus-visible:text-master-ink-muted focus-visible:opacity-100 disabled:opacity-40 ${MASTER_FOCUS_RING}`}
               >
                 <RotateCcw className="h-3 w-3" />
-              </TapTarget>
+              </Button>
             )}
           </div>
-          <p className="text-size-body-sm leading-5 text-master-ink-subtle">{t('identityTagline')}</p>
+          <p className="text-size-body-sm leading-5 text-master-ink-subtle">
+            {t('identityTagline')}
+          </p>
         </div>
       </div>
 
@@ -203,7 +209,9 @@ export function MasterIdentityHeader({
           aria-label={t('identityDialogAria')}
           className="absolute left-1/2 top-full z-20 mt-2 w-[300px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-line-divider bg-master-surface p-3 text-left shadow-elevation-xl"
         >
-          <p className="mb-1.5 text-size-caption text-master-ink-subtle">{t('identityDialogHint')}</p>
+          <p className="mb-1.5 text-size-caption text-master-ink-subtle">
+            {t('identityDialogHint')}
+          </p>
           <Input
             ref={inputRef}
             value={draft}

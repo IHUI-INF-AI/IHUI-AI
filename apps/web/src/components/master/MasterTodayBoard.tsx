@@ -20,7 +20,7 @@ import { Activity, AlertTriangle, Clock, LogIn, RefreshCw, ShieldCheck } from 'l
 
 import { fetchApi } from '@ihui/api-client'
 import { countTodaySchedules, type TodayScheduleLite } from '@ihui/shared'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { refreshMasterPendingCount, useMasterPendingCount } from '@/hooks/use-master-pending-count'
@@ -127,15 +127,17 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
           </p>
         </div>
         {guest ? null : (
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             onClick={refresh}
             aria-label={t('refreshAria')}
             aria-busy={refreshing}
-            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
+            className={`inline-flex shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
           >
             <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} aria-hidden />
-          </TapTarget>
+          </Button>
         )}
       </div>
       <ul className="mt-2.5 grid grid-cols-2 gap-1.5">

@@ -84,10 +84,12 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
   return (
     <div className="relative flex items-center" ref={menuRef}>
       {/* 主按钮(默认新建)+ 展开箭头(打开菜单) */}
-      <TapTarget
+      <Button
+        variant="bare"
+        size="icon-3xs"
         type="button"
         className={cn(
-          'flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors',
+          'flex items-center justify-center rounded-md text-muted-foreground transition-colors',
           'hover:bg-background hover:text-foreground',
           loading && 'pointer-events-none opacity-40',
         )}
@@ -96,7 +98,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         aria-label={t('terminalTabBar.newTerminalAria')}
       >
         <Plus className="h-3.5 w-3.5" />
-      </TapTarget>
+      </Button>
       <TapTarget
         type="button"
         className={cn(

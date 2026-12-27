@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl'
 // 2026-09-15 治理:浮层定位/portal/关闭逻辑统一收敛到 PortalPanel
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { formatRecordingDuration, formatRecordingStartedAt } from './model'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 
@@ -44,10 +44,12 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
   return (
     <div className="relative flex items-center" ref={drawerRef}>
       <Tooltip content={t('terminalTabBar.recordingList')}>
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           className={cn(
-            'flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors',
+            'flex items-center justify-center rounded-md text-muted-foreground transition-colors',
             'hover:bg-background hover:text-foreground',
             open && 'bg-background text-foreground',
           )}
@@ -55,7 +57,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
           aria-label={t('terminalTabBar.recordingList')}
         >
           <Clock className="h-3 w-3" />
-        </TapTarget>
+        </Button>
       </Tooltip>
       {recordings.length > 0 && (
         <span className="absolute -right-0.5 -top-0.5 flex h-3 min-w-3 items-center justify-center rounded-md bg-accent px-0.5 text-size-badge font-medium text-accent-foreground">

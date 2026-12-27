@@ -35,7 +35,7 @@ import type { ChannelState, ProbeState, SuggestState } from './remote-types'
 import { RemoteChannelBar, StatusDot, describeAgo } from './RemoteChannelBar'
 import { useRemoteAccess } from './use-remote-access'
 import { Tooltip } from '@/components/feedback'
-import { IconDeleteButton } from '@/components/common/row-delete-button'
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { toast } from '@/components/common/Toaster'
 import type { TuneupState } from './RemoteTuneupPanel'
 
@@ -652,7 +652,10 @@ export function RemoteConsole() {
                       >
                         {t('edit')}
                       </button>
-                      <IconDeleteButton
+                      <RowDeleteButton
+                        variant="bare"
+                        size="icon-3xs"
+                        tone="default"
                         type="button"
                         onClick={() => {
                           // 不用原生 confirm(项目禁用原生弹窗):改成"再点一次才算删"
@@ -668,14 +671,14 @@ export function RemoteConsole() {
                           }
                         }}
                         className={cn(
-                          'ml-auto flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-opacity hover:bg-background hover:text-foreground group-hover:opacity-100',
+                          'ml-auto text-muted-foreground transition-opacity hover:bg-background hover:text-foreground group-hover:opacity-100',
                           pendingDeleteId === h.id &&
                             'bg-destructive/10 text-destructive opacity-100',
                         )}
                         aria-label={
                           pendingDeleteId === h.id ? t('confirmDeleteAgain') : t('delete')
                         }
-                        iconClassName={'h-3.5 w-3.5'}
+                        iconClassName={null}
                       />
                     </div>
                   </div>

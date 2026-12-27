@@ -339,32 +339,35 @@ export default function ModelRecordPage() {
                             {item.recordNo}
                             <Button
                               variant="bare"
+                              size={copied ? '2xs' : 'icon-3xs'}
                               type="button"
                               onClick={() => void copyRecordNo(item.recordNo)}
                               aria-label={copied ? t('modelRecordCopied') : t('modelRecordCopy')}
                               className={
                                 copied
-                                  ? 'ml-0.5 inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-size-caption font-normal text-emerald-600 transition-colors dark:text-emerald-400'
-                                  : 'ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
+                                  ? 'ml-0.5 items-center gap-1 rounded-md px-1.5 text-size-caption font-normal text-emerald-600 transition-colors dark:text-emerald-400'
+                                  : 'ml-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
                               }
                             >
-                              {copied ? (
-                                <Check className="h-3.5 w-3.5" />
-                              ) : (
-                                <Copy className="h-3.5 w-3.5" />
-                              )}
+                              {copied ? <Check /> : <Copy />}
                               {copied && t('modelRecordCopied')}
                             </Button>
                             {item.sourceUrl && (
-                              <a
-                                href={item.sourceUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={t('modelRecordSource')}
-                                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
+                              <Button
+                                asChild
+                                variant="bare"
+                                size="icon-3xs"
+                                className="text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
                               >
-                                <ExternalLink className="h-3.5 w-3.5" />
-                              </a>
+                                <a
+                                  href={item.sourceUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={t('modelRecordSource')}
+                                >
+                                  <ExternalLink />
+                                </a>
+                              </Button>
                             )}
                           </span>
                         </TableCell>

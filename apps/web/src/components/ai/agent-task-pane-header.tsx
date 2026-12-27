@@ -15,7 +15,7 @@ import {
   PinOff,
   Timer,
 } from 'lucide-react'
-import { TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { PlanStep } from '@/hooks/use-agent-progress'
 import { ProgressRing } from './progress-sections/progress-ring'
@@ -115,38 +115,42 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
           )}
           <div className="flex-1" />
           <Tooltip content={expandAll === true ? t('collapseAll') : t('expandAll')}>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={() => setExpandAll(expandAll === true ? false : true)}
               aria-label={expandAll === true ? t('collapseAll') : t('expandAll')}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
               data-testid="pane-expand-all"
             >
               {expandAll === true ? (
-                <ChevronsDownUp className="h-3.5 w-3.5" />
+                <ChevronsDownUp />
               ) : (
-                <ChevronsUpDown className="h-3.5 w-3.5" />
+                <ChevronsUpDown />
               )}
-            </TapTarget>
+            </Button>
           </Tooltip>
           {/* v13: 帮助按钮(打开/关闭快捷键面板) */}
           <Tooltip content={t('helpToggle')}>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={() => setShowHelp((v) => !v)}
               aria-label={t('helpToggle')}
               aria-expanded={showHelp}
               aria-controls="pane-help-panel"
               className={cn(
-                'inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors',
+                'transition-colors',
                 showHelp
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
               )}
               data-testid="pane-help-toggle"
             >
-              <HelpCircle className="h-3.5 w-3.5" />
-            </TapTarget>
+              <HelpCircle />
+            </Button>
           </Tooltip>
           <Tooltip
             content={
@@ -155,31 +159,35 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
                 : `${t('pin')}(${t('pinHintPinned')})`
             }
           >
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={togglePin}
               aria-label={pinned ? t('unpin') : t('pin')}
               className={cn(
-                'inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors',
+                'transition-colors',
                 pinned
                   ? 'bg-primary/10 text-primary hover:bg-primary/20'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
               )}
               data-testid="pane-pin"
             >
-              {pinned ? <Pin className="h-3.5 w-3.5" /> : <PinOff className="h-3.5 w-3.5" />}
-            </TapTarget>
+              {pinned ? <Pin /> : <PinOff />}
+            </Button>
           </Tooltip>
           <Tooltip content={`${t('minimize')}(${t('minimizeHint')})`}>
-            <TapTarget
+            <Button
+              variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={() => setIsMinimized(true)}
               aria-label={t('minimize')}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
               data-testid="pane-minimize"
             >
-              <Minimize2 className="h-3.5 w-3.5" />
-            </TapTarget>
+              <Minimize2 />
+            </Button>
           </Tooltip>
         </div>
   )

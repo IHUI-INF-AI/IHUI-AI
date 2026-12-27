@@ -51,12 +51,13 @@ export function CirclePostImagePicker({
           >
             <Button
               variant="bare"
+              size="icon-3xs"
               type="button"
               onClick={() => onRemoveImage(img.key)}
-              className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-md bg-background/80 text-foreground"
+              className="absolute right-1 top-1 bg-background/80 text-foreground"
               aria-label={t('cancel')}
             >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <X aria-hidden="true" />
             </Button>
           </div>
         ))}

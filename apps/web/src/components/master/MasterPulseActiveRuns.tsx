@@ -12,10 +12,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronRight, CircleHelp, MessageSquare, Pause, Square } from 'lucide-react'
+import { ChevronRight, CircleHelp, Loader2, MessageSquare, Pause, Square } from 'lucide-react'
 
 import type { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
-import { Loading, Button, Input, TapTarget } from '@ihui/ui-react'
+import { Button, Input, TapTarget } from '@ihui/ui-react'
 import { elapsedText, runAgentLabel } from './master-pulse-helpers'
 import type { MasterPulseRailProps } from './use-master-pulse-rail'
 
@@ -99,7 +99,9 @@ export function MasterPulseActiveRuns({
                     </span>
                   </span>
                 </TapTarget>
-                <TapTarget
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   ref={(node) => {
                     if (node) talkTriggerRefs.current.set(run.id, node)
                     else talkTriggerRefs.current.delete(run.id)
@@ -109,40 +111,46 @@ export function MasterPulseActiveRuns({
                   onClick={() => toggleTalk(run.id)}
                   aria-label={t('talkAria', { name: agentName })}
                   aria-expanded={talkRunId === run.id}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
+                  className="flex shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
                 >
                   <MessageSquare className="h-3 w-3" aria-hidden />
-                </TapTarget>
-                <TapTarget
+                </Button>
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   type="button"
                   disabled={busyThis}
                   onClick={() => controlRun(run.id, 'pause')}
                   aria-label={t('pauseAria', { name: agentName })}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
+                  className="flex shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
                 >
                   {busyThis ? (
-                    <Loading iconOnly size="md" className="h-3 w-3" />
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
                   ) : (
                     <Pause className="h-3 w-3" aria-hidden />
                   )}
-                </TapTarget>
-                <TapTarget
+                </Button>
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   type="button"
                   disabled={busyThis}
                   onClick={() => controlRun(run.id, 'stop')}
                   aria-label={t('stopAria', { name: agentName })}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-red transition hover:bg-master-surface disabled:opacity-40"
+                  className="flex shrink-0 items-center justify-center rounded-md text-master-red transition hover:bg-master-surface disabled:opacity-40"
                 >
                   <Square className="h-3 w-3" aria-hidden />
-                </TapTarget>
-                <TapTarget
+                </Button>
+                <Button
+                  variant="bare"
+                  size="icon-3xs"
                   type="button"
                   onClick={() => askWhyRun(run.id, agentName)}
                   aria-label={t('whyAria', { name: agentName })}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink"
+                  className="flex shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink"
                 >
                   <CircleHelp className="h-3 w-3" aria-hidden />
-                </TapTarget>
+                </Button>
               </div>
               {talkRunId === run.id ? (
                 <form

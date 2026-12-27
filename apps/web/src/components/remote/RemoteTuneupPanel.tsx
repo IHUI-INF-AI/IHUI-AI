@@ -18,7 +18,7 @@ import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { Shield, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /** 被控端体检项(/remote/tuneup 返回):一项一条结论,前端只负责画颜色 */
 interface TuneupItem {
@@ -78,14 +78,16 @@ export function RemoteTuneupPanel({
               </span>
             ) : null}
           </span>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             type="button"
             onClick={onClose}
-            className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="flex items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
             aria-label={t('closeTuneupAria')}
           >
             <X className="h-3.5 w-3.5" />
-          </TapTarget>
+          </Button>
         </div>
         <p className="mb-2 text-size-caption leading-4 text-muted-foreground">{t('tuneupDesc')}</p>
 

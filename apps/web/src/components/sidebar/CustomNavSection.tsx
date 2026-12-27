@@ -9,7 +9,7 @@ import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, Plus } from 'lucide-react'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { NavLink } from './NavLink'
@@ -238,14 +238,16 @@ const CustomNavSection = React.memo(function CustomNavSection({
           />
         </TapTarget>
         <Tooltip content={t('customAddTitle')}>
-          <TapTarget
+          <Button
+            variant="bare"
+            size="icon-3xs"
             onClick={openDialog}
             aria-label={t('customAddTitle')}
             data-testid="nav-custom-add"
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-sidebar-item-hover-bg hover:text-accent-foreground"
+            className="flex shrink-0 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-sidebar-item-hover-bg hover:text-accent-foreground"
           >
             <Plus className="h-4 w-4" />
-          </TapTarget>
+          </Button>
         </Tooltip>
       </div>
 

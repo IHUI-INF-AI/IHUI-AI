@@ -5,12 +5,12 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { AlertCircle, RefreshCw, SquareTerminal, Link2 } from 'lucide-react'
+import { AlertCircle, Loader2, RefreshCw, SquareTerminal, Link2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { useAgentTerminalFace } from '@/hooks/use-agent-terminal-face'
-import { Loading, TapTarget, Button } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /**
  * 「模型终端屏面」只读视图(2026-11-21 立)。
@@ -91,14 +91,16 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
             </Tooltip>
           )
         })}
-        <TapTarget
+        <Button
+          variant="bare"
+          size="icon-3xs"
           type="button"
           onClick={refresh}
           aria-label={t('agentTerminal.refresh')}
-          className="ml-auto inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="ml-auto inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-        </TapTarget>
+        </Button>
       </div>
 
       {face ? (
@@ -168,7 +170,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
       ) : (
         <div className="flex flex-1 items-center justify-center">
           {loading ? (
-            <Loading iconOnly size="md" className="h-3.5 w-3.5 text-muted-foreground" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
           ) : (
             <Hint text={t('agentTerminal.empty')} />
           )}
