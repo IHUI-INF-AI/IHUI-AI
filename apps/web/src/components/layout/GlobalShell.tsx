@@ -482,11 +482,14 @@ export function GlobalShell({
           // 2026-12-03:去掉 ml-1.5(6px)。顶栏内层 flex 与工作区卡片同起点(x=60,侧栏右缘),
           // 再叠 6px 会让「第一个按钮容器左缘 66」和「工作区卡片左缘 60」差一条 6px 竖缝
           // (用户实报"第一个按钮容器左侧跟下面工作区容器左侧没对齐")。归零后两者同一条线。
+          // 2026-12-27 补齐契约:本按钮是 <640px 顶栏内**首个可见首控件**,必须带 data-topbar-lead;
+          // GlobalTopBar 量它的 left 写 --topbar-content-left,MainShell 卡片全断点按该值对齐(勿删改)。
           'relative shrink-0 min-[640px]:hidden',
           mobileOpen && 'z-popover',
           TOPBAR_BTN_BASE,
           TOPBAR_BTN_W9,
         )}
+        data-topbar-lead=""
         aria-label={mobileOpen ? t('close') : t('menu')}
       >
         {mobileOpen ? <X className="h-3.5 w-3.5" /> : <PanelLeftOpen className="h-3.5 w-3.5" />}

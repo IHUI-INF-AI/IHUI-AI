@@ -291,29 +291,28 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
     }
   }, [isDesktop])
 
-  // 2026-08-01 立:动态测量搜索按钮 left,设置 --topbar-content-left CSS 变量。
+  // 2026-08-01 立;2026-12-27 收敛为唯一口径:测量「顶栏内首个可见首控件」的 left,
+  // 写入 --topbar-content-left;MainShell 工作区卡片在**所有断点**只吃这一条变量作为左侧 pl。
   //
-  // 根治背景:工作区卡片(MainShell)需与顶栏搜索按钮左对齐。移动端(<1024px)顶栏
-  // 第 0 个元素是 mobileMenu(ml-1.5 w-9 gap-1=46px),把搜索按钮挤到 left=46px;
-  // 桌面端(≥1024px)mobileMenu hidden,搜索按钮 left=0。工作区卡片需 pl=搜索按钮 left 才对齐。
+  // 为什么之前反反复复修不好(三轮):
+  //   · 原实现只量搜索按钮,且 <640px 视口硬写 0;而 MainShell 又在 <640px 写死 pl-2(8px)。
+  //     两侧各写一份左侧口径,改一处就对不上:2026-12-03 把汉堡 ml-1.5 归零让汉堡贴齐工作区左缘,
+  //     2026-12-04 又给卡片加 <640 的 pl-2 → 卡片比顶栏第一个按钮(汉堡)右移 8px(用户 2026-12-27 实拍)。
+  //   · 旧注释里的 ml-1.5+w-9+gap-1=46px 推导、旧 globals.css 的 46px 硬编码均已作废。
   //
-  // 旧方案(已废弃):globals.css 硬编码 --topbar-content-left: calc(0.375rem+2.25rem+0.25rem)=46px,
-  // @media (min-width:1024px) 覆盖为 0px。问题:46px 完全依赖 mobileMenu 的 ml-1.5/w-9/gap-1
-  // 三个 Tailwind 类,一旦 mobileMenu 样式变化(如改 ml-2/w-10)立刻失效,需手动同步两个文件
-  // → 这就是"反反复复修不好"的根因(跨组件隐式耦合契约,无显式约束)。
+  // 现在的单一真相源:顶栏最左的首控件(JSX 里物理排在第 0/1 位的汉堡与搜索按钮)都带
+  // `data-topbar-lead`;量到的 left 就是卡片 pl。窄视口汉堡在第一位 → 0px;≥640px 汉堡
+  // display:none(rect.width=0 自动跳过)→ 落到搜索按钮 → 0px;控件懒挂载(Suspense 未完成)
+  // 时保持上一版值(SSR fallback 0px,同样对齐),不会把后面的 Plus 误当首控件量出 40px。
   //
-  // 新方案(根治):用 ResizeObserver 动态测量搜索按钮的实际 left,设置到 --topbar-content-left
-  // (inline style 优先级最高,覆盖 globals.css 的 SSR fallback)。工作区卡片自动跟随 mobileMenu
-  // 样式变化,无需手动同步。globals.css 的硬编码保留作为 SSR 首屏 fallback(JS 未执行时防错位)。
-  //
-  // 测量原理:searchRect.left - innerRect.left = 搜索按钮相对于内层 flex 容器的 left
-  //   = 搜索按钮相对于 work-area-portal-root 的 left(内层 flex 紧贴 work-area left=0,顶栏外层无 px padding)
-  // 工作区卡片 left = workArea.left + pl(CSS 变量) = searchBtn.left → 对齐。
+  // 测量原理:leadRect.left - innerRect.left = 首控件相对内层 flex 的 left
+  //   = 相对 work-area-portal-root 的 left(内层 flex 紧贴 work-area left=0,顶栏外层无 px padding)
+  // 卡片 left = workArea.left + pl(CSS 变量) = 首控件.left → 对齐。
   //
   // 触发场景覆盖:
   // 1. 首次 measure + 两次 setTimeout(100ms/500ms):兜底 Suspense lazy-loaded 搜索按钮挂载
   // 2. ResizeObserver:内层 flex 容器尺寸变化触发(如 TagsView 标签数量变化)
-  // 3. matchMedia(640px):移动端↔桌面端切换触发(mobileMenu 可见性变化,ResizeObserver 不监听 display:none)
+  // 3. matchMedia(640px):窄/宽档切换触发(首控件由汉堡换成搜索,ResizeObserver 不监听 display:none)
   // 4. window resize:视口宽度变化触发(保险)
   React.useEffect(() => {
     const inner = topbarInnerRef.current
@@ -345,15 +344,18 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
         bannerLeft = Math.max(workAreaLeft, Math.round(tagRight) + 8)
       }
       document.documentElement.style.setProperty('--topbar-tags-right', `${bannerLeft}px`)
-      const searchBtn = inner.querySelector('[data-topbar-search-btn]')
-      if (!(searchBtn instanceof HTMLElement)) return
-      const searchRect = searchBtn.getBoundingClientRect()
-      const offset = Math.round(searchRect.left - innerRect.left)
-      // 2026-12-03:窄视口(<640px)恒写 0。手机侧栏自 2026-11-29 起常驻 60px 图标条,
-      // 顶栏汉堡虽然还在第一格(把搜索按钮挤到 106),但内容卡片若再让 46px,左侧就会
-      // 多出一条 46px 竖向空白(用户实报)。对齐搜索按钮的价值 << 横向可用宽度。
-      const applied = window.innerWidth < 640 ? 0 : offset
-      document.documentElement.style.setProperty('--topbar-content-left', `${applied}px`)
+      // 2026-12-27 根治:量「顶栏内首个可见的首控件」(data-topbar-lead),全断点同一口径。
+      // 原实现只量 [data-topbar-search-btn] 且 <640px 恒写 0,与 MainShell 的 <640 pl-2 各写一份,
+      // 导致窄视口下卡片比第一个按钮(汉堡)右偏 8px。现在首控件是谁就对齐谁,不再有视口分支。
+      for (const node of inner.querySelectorAll<HTMLElement>('[data-topbar-lead]')) {
+        const rect = node.getBoundingClientRect()
+        if (rect.width <= 0) continue // display:none(如 ≥640px 的汉堡)或未挂载,跳过
+        document.documentElement.style.setProperty(
+          '--topbar-content-left',
+          `${Math.round(rect.left - innerRect.left)}px`,
+        )
+        break
+      }
     }
     measure()
     const t1 = setTimeout(measure, 100)
@@ -682,8 +684,8 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
       <div
         // 2026-09-02 修复:补 pr-2,使右上角窗口控制(关闭)按钮右缘与下方工作展示区卡片右缘对齐
         // (MainShell 工作卡片外层 pr-2 = 8px 缓冲;此前顶栏缺水平 padding 导致关闭按钮贴边凸出 8px)。
-        // 仅补右侧,左侧不动:桌面端 --topbar-content-left=0、移动端动态测量 46px,顶栏搜索按钮与工作卡片
-        // 左缘已自洽对齐,加 pl 反而会破坏左侧对齐。
+        // 仅补右侧,左侧不动:左侧由 --topbar-content-left 驱动(MainShell 与首控件同吃一条测量值,
+        // 窄/宽档一致),加 pl 反而会破坏左侧对齐。
         // 2026-09-02 修复(用户反馈"鼠标移入这个区域时为什么不显示拖拽图标可以直接拖拽"):
         // cursor-default → cursor-move。Windows 标准"窗口可拖动"语义,四向箭头明示该区域
         // 2026-09-21 用户要求:按下即拖(handleDragRegionMouseDown mousedown 直接

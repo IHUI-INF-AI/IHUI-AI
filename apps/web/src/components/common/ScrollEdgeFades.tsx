@@ -124,14 +124,19 @@ export function ScrollEdgeFades({
           backgroundImage: `linear-gradient(to bottom, ${fadeStopsCss(color, TOP_FADE_STOPS)})`,
         }}
       />
-      {/* 底部淡出:下边缘实底 → 向上透明,内容下滑时先溶进背景 */}
+      {/* 底部淡出:下边缘实底 → 向上透明,内容下滑时先溶进背景
+          2026-12-27 根治方向反了:共享停点 buildEdgeFadeStops('bottom') 按「自上而下」坐标给
+          [{0%, 透明} → {100%, 实底}](RN EdgeFadeMask/BottomFadeMask 的 SVG 渐变 y1=0→y2=1
+          也是这个坐标轴,顶/底边共用),Web 这里却配了 `to top` —— 0% 落到下边缘变成透明、
+          100% 落到渐变带上沿变成实底,侧栏滚动到底部时就在最后一项(黑色选中项)中间横切出
+          一条亮带。方向与停点必须同轴:`to bottom` 才能让「实底贴下边缘」。 */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 bottom-0 z-10 transition-opacity duration-150"
         style={{
           height: `${heightPx}px`,
           opacity: bottomVisible ? 1 : 0,
-          backgroundImage: `linear-gradient(to top, ${fadeStopsCss(color, BOTTOM_FADE_STOPS)})`,
+          backgroundImage: `linear-gradient(to bottom, ${fadeStopsCss(color, BOTTOM_FADE_STOPS)})`,
         }}
       />
     </>

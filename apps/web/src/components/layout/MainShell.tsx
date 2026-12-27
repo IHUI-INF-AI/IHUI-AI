@@ -81,21 +81,16 @@ export function MainShell({ children }: { children: React.ReactNode }) {
     // 左侧间距由 AISidePanel 容器 mr-1.5 (6px) 提供(打开态=面板右边缘到卡片左边缘 6px;
     // 关闭态=width=0 + mr-1.5 = 6px 占位),此处不再加 pl-2 避免叠加导致 14px 错乱。
     //
-    // pl-[var(--topbar-content-left)](2026-08-01 立;2026-12-03 三档归零):
-    // 该变量历史上是 46px —— 手机(<640px)顶栏第 0 个元素是汉堡按钮(mobileMenu),
-    // 占 ml-1.5(6)+w-9(36)+gap-1(4)=46px,把搜索按钮挤到 left=46,本 pl 让卡片对齐搜索按钮。
-    // 但 2026-11-29 起手机侧栏改为常驻 60px 图标条(不再整条隐藏),60+46=106 让卡片左侧
-    // 多出一条 46px 竖向空白(2026-12-03 用户实报)。同一形态在 640-1023px 早已因"汉堡纯多余
-    // + 46px 大空隙"归零,手机档属漏网 ⇒ 现在三档一律 0(见 globals.css 同名变量注释)。
-    //
-    // ⚠️ 变量值来源:
-    // - SSR 首屏:globals.css :root 硬编码 0px
-    // - JS 执行后:GlobalTopBar 的 ResizeObserver 动态测量,<640px 按 0 写,
-    //   ≥640px 写搜索按钮实际 left(桌面本来就 0)。详见 GlobalTopBar.tsx useEffect。
-    // 2026-12-04 修(报告 P1-12):<640 仍按 46px 让位,390 屏只剩 336px。手机端改成固定 8px
-    // 外边距(与右侧 pr-2 对称),不再为顶栏汉堡按钮让出 46px;≥640 仍走动态测量。
-    // 注意:项目 sm 断点实际是 375px(不是默认 640),所以这里必须写 min-[640px],否则 390 屏仍命中。
-    <div className="flex min-h-0 flex-1 flex-col pb-2 pr-2 pl-2 min-[640px]:pl-[var(--topbar-content-left)] cursor-default">
+    // pl-[var(--topbar-content-left)] — 全断点唯一左侧口径(2026-12-27 根治):
+    // 变量值 = 顶栏内「首个可见首控件」相对 work-area 的 left(GlobalTopBar 实测;
+    // <640px 首控件是汉堡按钮、≥640px 是搜索按钮,都在顶栏第一个格子,常态 left=0)。
+    // 此前两处各写一份口径导致反复错位:2026-12-04 给 <640 单独加 pl-2(8px)「与右侧对称」,
+    // 而顶栏首控件(汉堡)left=0 → 卡片比第一个按钮右偏 8px(2026-12-27 用户实拍)。
+    // 现在窄/宽档都只吃这一条变量:SSR 首屏由 globals.css :root 给 0px(与首控件同线),
+    // JS 执行后由 GlobalTopBar 的 ResizeObserver 按实测值覆盖。
+    // 禁止再按断点另写 pl-2 / min-[640px]:pl-*(等于再造第二份口径,必然错位);对齐契约见
+    // e2e/topbar-workarea-align.spec.ts(宽档 + 窄档各一条)。
+    <div className="flex min-h-0 flex-1 flex-col pb-2 pr-2 pl-[var(--topbar-content-left)] cursor-default">
       {/* 工作区卡片:仅包含 main 内容
           - bg-shell-panel rounded-xl 保持卡片视觉
           - flex-1 + min-h-0 填充剩余高度

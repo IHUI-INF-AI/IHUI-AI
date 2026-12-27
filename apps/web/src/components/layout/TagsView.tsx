@@ -91,9 +91,11 @@ export const TagsViewSearchButton = React.memo(function TagsViewSearchButton() {
     <Tooltip content={tNav('search')} side="bottom">
       <button
         type="button"
-        // 2026-08-01 立:GlobalTopBar 用此标识 querySelector 定位搜索按钮,动态测量其 left
-        // 设置 --topbar-content-left,保证工作区卡片与搜索按钮左对齐(勿改名)。
+        // 2026-08-01 立:GlobalTopBar 用此标识 querySelector 定位搜索按钮(勿改名)。
+        // 2026-12-27 起它同时是 ≥640px 顶栏内**首个可见首控件**:data-topbar-lead 参与
+        // --topbar-content-left 测量(与 <640px 的汉堡按钮同一契约),MainShell 卡片按该值左对齐。
         data-topbar-search-btn
+        data-topbar-lead=""
         aria-label={tNav('search')}
         aria-haspopup="dialog"
         // 2026-09-02 治理:自写 trigger 加 data-state,让 globals.css 的 focus 环抑制规则命中

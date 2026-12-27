@@ -142,6 +142,16 @@ describe('ScrollEdgeFades', () => {
     expect(src).not.toContain('50%')
     expect(src).toContain('color-mix(in srgb')
     expect(src).toMatch(/linear-gradient\(to (bottom|top), \$\{fadeStopsCss\(/)
+    // 2026-12-27 回归锁:方向必须与共享停点同轴。buildEdgeFadeStops 的停点按「自上而下」
+    // 坐标定义(bottom: 0% 透明 → 100% 实底;RN 端 SVG 渐变 y1=0→y2=1 同轴),所以顶/底
+    // 两条淡出都必须是 to bottom,实底才贴对应边缘。底部写成 to top 会把渐变整体翻过来
+    // (下边缘透明、渐变带上沿实底),侧栏滚到末尾时在黑色选中项中间横切出一条亮带。
+    expect(src).not.toContain('linear-gradient(to top')
+    const gradientLines = src.split('\n').filter((l) => l.includes('linear-gradient'))
+    const topFadeLine = gradientLines.find((l) => l.includes('TOP_FADE_STOPS')) ?? ''
+    const bottomFadeLine = gradientLines.find((l) => l.includes('BOTTOM_FADE_STOPS')) ?? ''
+    expect(topFadeLine).toContain('linear-gradient(to bottom,')
+    expect(bottomFadeLine).toContain('linear-gradient(to bottom,')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

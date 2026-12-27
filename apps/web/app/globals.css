@@ -1080,21 +1080,14 @@ html[data-i18n-pending] {
   animation-timing-function: cubic-bezier(0.7, 0, 1, 1);
 }
 
-/* 顶栏内容左偏移(2026-08-01 立;2026-12-03 全线归零):
-   MainShell 外层 pl=var(--topbar-content-left),本意是让工作区卡片左边缘对齐顶栏搜索按钮。
+/* 顶栏内容左偏移单一口径(2026-08-01 立;2026-12-27 收敛):
+   MainShell 外层 pl=var(--topbar-content-left) = 顶栏内「首个可见首控件」(data-topbar-lead)的 left,
+   全断点同一条口径 —— <640px 首控件是汉堡按钮、≥640px 是搜索按钮,都在顶栏第一个格子,常态 0px。
 
-   历史:手机(<640px)侧栏曾整条隐藏,顶栏汉堡是唯一导航入口,占 ml-1.5+w-9+gap-1=46px,
-   把搜索按钮挤到 left=46,卡片跟着缩 46 对齐。但 2026-11-29 起手机侧栏改为常驻 60px 图标条
-   (不再隐藏),汉堡仍在顶栏第一格 —— 于是侧栏 60 + 偏移 46 = 卡片从 106 才开始,左侧多出
-   一条 46px 的竖向空白(2026-12-03 用户实报"按钮右侧空那么大一条")。
-   同一形态在 640-1023px 早已判定为"汉堡纯多余 + 46px 大空隙"并归零,手机档属于漏网。
-
-   结论:三档一律 0。卡片左边缘 = 侧栏右边缘(60px),横向空间全给内容。
-   搜索按钮仍在 106 位置(顶栏自己那排按钮的排布,与内容卡片不强求对齐)。
-
-   ⚠️ 此处 :root 定义仅作 SSR 首屏 fallback(JS 未执行时)。JS 执行后 GlobalTopBar 的
-   ResizeObserver 会把测量值写回同名变量;它在 <640px 时按 0 写(见 GlobalTopBar.tsx
-   measure 内的窄视口分支),与本文件口径一致。 */
+   历史:曾按视口宽度写死 46px/0px;2026-12-04 又给 MainShell 的 <640 档单独写 pl-2(8px) 对称边距,
+   而窄档顶栏首控件(汉堡)left=0 → 卡片比第一个按钮右偏 8px(2026-12-27 用户实拍)。
+   现在:本文件 :root 只作 SSR 首屏 fallback(0px);JS 执行后 GlobalTopBar 用 ResizeObserver
+   量首控件 left 覆盖同名变量;MainShell 不再有任何按断点的 pl 覆盖(禁止回潮)。 */
 :root {
   --topbar-content-left: 0px;
 }

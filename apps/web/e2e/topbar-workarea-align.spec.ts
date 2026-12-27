@@ -167,5 +167,56 @@ test.describe('顶部搜索按钮容器 与 MainShell 工作区卡片 左对齐�
       `工作区卡片 left(${measure.workspaceCard.left}) 应与搜索按钮 left(${measure.searchBtn.left}) 对齐,差值 ${measure.cardMinusSearch}px 超过阈值 ${ALIGN_THRESHOLD_PX}px`,
     ).toBeLessThanOrEqual(ALIGN_THRESHOLD_PX)
   })
+
+  /**
+   * 2026-12-27 回归锁(用户实拍):窄视口(<640px)顶栏首个可见按钮是汉堡菜单(首格,left=0),
+   * 但 MainShell 在 <640 档曾单独写 pl-2(8px)「对称边距」→ 工作区卡片比第一个按钮右偏 8px。
+   * 契约:全断点卡片左缘 === 顶栏内「首个可见首控件」([data-topbar-lead])左缘,且 wrapper 的
+   * 左侧 padding 只能来自 --topbar-content-left(此处实测为 0px),不得再按断点另写 pl-*。
+   */
+  test('窄视口(<640)汉堡按钮 与 工作区卡片 左对齐', async ({ adminPage }) => {
+    await adminPage.setViewportSize({ width: 480, height: 800 })
+    await adminPage.goto('/chat')
+    await adminPage.waitForLoadState('load', { timeout: 6000 }).catch(() => {})
+    // 等一帧让 resize/matchMedia → GlobalTopBar.measure 写回变量(事件驱动,非固定等待)
+    await adminPage.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve(null))),
+        ),
+    )
+
+    const measure = await adminPage.evaluate(() => {
+      const lead = Array.from(document.querySelectorAll<HTMLElement>('[data-topbar-lead]')).find(
+        (el) => el.getBoundingClientRect().width > 0,
+      )
+      if (!lead) throw new Error('顶栏首个可见首控件([data-topbar-lead])未渲染')
+      const card = document.querySelector('[data-workspace-card]')
+      if (!(card instanceof HTMLElement)) throw new Error('[data-workspace-card] not found')
+      const wrapper = card.parentElement
+      if (!wrapper) throw new Error('MainShell wrapper not found')
+      return {
+        viewportWidth: window.innerWidth,
+        leadLeft: lead.getBoundingClientRect().left,
+        leadIsSearch: lead.hasAttribute('data-topbar-search-btn'),
+        cardLeft: card.getBoundingClientRect().left,
+        wrapperPaddingLeft: getComputedStyle(wrapper).paddingLeft,
+        topbarContentLeft: getComputedStyle(document.documentElement)
+          .getPropertyValue('--topbar-content-left')
+          .trim(),
+      }
+    })
+
+    expect(measure.viewportWidth, '该用例只在窄档(<640px)成立').toBeLessThan(640)
+    expect(measure.leadIsSearch, '窄档顶栏首个可见按钮应是汉堡菜单,不是搜索按钮').toBe(false)
+    expect(
+      Math.abs(measure.cardLeft - measure.leadLeft),
+      `窄档工作区卡片 left(${measure.cardLeft}) 应与顶栏首按钮 left(${measure.leadLeft}) 对齐,差值 ${measure.cardLeft - measure.leadLeft}px 超过阈值 ${ALIGN_THRESHOLD_PX}px`,
+    ).toBeLessThanOrEqual(ALIGN_THRESHOLD_PX)
+    expect(
+      measure.wrapperPaddingLeft,
+      '窄档 MainShell wrapper 左侧 padding 只允许来自 --topbar-content-left(此处 0px),禁止写死 pl-2',
+    ).toBe('0px')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
