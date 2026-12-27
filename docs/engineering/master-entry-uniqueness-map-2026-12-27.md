@@ -79,4 +79,10 @@
   - Web `master-quick-links.ts` 改为从 shared 键表派生，本文件只留 href / testId / 图标 / 文案键映射；`MASTER_PINNED_KEYS` 与 `MASTER_MORE_GROUPS` 直接取 shared；`MasterAssistantQuickLinks` 与 `/m/master` 零改动、页面展示零变化。
   - RN/小程序 `MasterMoreSheet` 改为按 shared `MASTER_SHEET_GROUPS` 渲染分组，只按 key 登记回调 / 图标 / 角标，原有分组、顺序、文案与角标逻辑全部保留。
   - 测试：新增 `packages/shared/src/master/__tests__/entry-catalog.test.ts` 5 条（键全集无重复、两端清单只引用已登记键、Web 三组恰好覆盖非驻留入口、手机端五组覆盖除 artifacts 外全部入口、两端「智能体运营」组键一致）；`@ihui/rn-app` master-more 4 文件 29 passed、web `MasterAssistantPanel` 通过、本地化守卫 `master-quick-links` 用例通过；真实页面截图确认桌面总管面板与 `/m/master`「更多」菜单与上一轮一致。
-- **下一步（未动）**：P2-3（巨组件拆分）、P2-4（实时感卡片化）、P3（三端逐项对账）。
+- **P2-4-a 已落地（2026-12-27，提交 `a9c117baa2`，Web 驾驶舱动态栏补三选一）**：P2-4 四项里「预演确认卡」（`MasterDispatchPlanCard.tsx`）与「运行中脉冲」（`MasterPulseActiveRuns`）此前已有，本轮把缺口「失败三选一」在 Web 驾驶舱动态栏补齐并抽公共件——
+  - 新增 `apps/web/src/components/master/master-run-recovery-actions.tsx`：公共件 `MasterRunRecoveryActions`（+ `MasterRunRecoveryKind`），样式取原会话任务坞三按钮同一份 class，文案复用既有 i18n `masterSessionTasks` 的 retry / reassign / takeover，零新增文案键。
+  - `MasterSessionTaskRow.tsx` 改调公共件（行为不变）；`MasterPulseRecentRuns.tsx` 失败行在报错下摆三枚按钮（`data-testid="master-recent-run-recovery"`），点击走既有 `buildRunFollowupText` 生成人话 → 既有 `askMaster` 塞进总管队列并开 AI 面板 → 成功 toast 用既有 handed* 文案；成功行/已停行不摆。
+  - `use-master-run-pulse.ts` 的 `MasterPulseRun` 补映射后端本就返回的 `goal` 字段。
+  - 未新增后端接口/HTTP 动作：三选一沿用既有做法给总管队列塞人话，由总管按 `run_retry`（含 `reassignTo`）/ `run_cancel` 工具链去办；RN 任务屏早已用同一 `buildRunFollowupText` 实现，本轮为 Web 补齐同口径。
+  - 测试：`MasterPulseRail.test.tsx` + `MasterSessionTasks.test.tsx` 合计 34 passed；临时排除他席坏文件跑 web tsc，本轮 5 文件 0 条；真实页面（localhost:8801/master，系统管理员，1280×960，点页头「动态」页签）两条失败运行行下方真实出现「原样重试 / 换人重跑 / 我接手」。
+- **下一步（未动）**：P2-3（巨组件拆分）、P2-4 余项（派活进度时间线）、P3（三端逐项对账）。
