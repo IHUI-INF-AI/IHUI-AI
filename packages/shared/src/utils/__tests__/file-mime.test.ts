@@ -37,6 +37,8 @@ describe('file-mime(全仓 MIME 唯一源)', () => {
   })
 
   it('MIME 反查去参数并返回无点扩展名', () => {
+    expect(mimeOfExt('psd')).toBe('image/vnd.adobe.photoshop')
+    expect([...UPLOAD_MIME_EXTS]).not.toContain('psd')
     expect(extOfMime('image/jpeg')).toBe('jpg')
     expect(extOfMime('text/plain; charset=utf-8')).toBe('txt')
     expect(extOfMime('application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe(

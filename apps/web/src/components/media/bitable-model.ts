@@ -790,6 +790,43 @@ export function removeBitableRecord(
   }))
 }
 
+/** 批量删除记录；未知或重复的记录 ID 会被忽略。 */
+export function removeBitableRecords(
+  doc: BitableDoc,
+  tableId: string,
+  recordIds: readonly string[],
+): BitableDoc {
+  const targets = new Set(recordIds)
+  if (targets.size === 0) return doc
+  return mapTable(doc, tableId, (table) => {
+    const records = table.records.filter((record) => !targets.has(record.id))
+    if (records.length === table.records.length) return table
+    return { ...table, records }
+  })
+}
+
+/** 批量复制记录：按原表顺序追加副本，保留所有字段值并遵守记录上限。 */
+export function duplicateBitableRecords(
+  doc: BitableDoc,
+  tableId: string,
+  recordIds: readonly string[],
+): BitableDoc {
+  const targets = new Set(recordIds)
+  if (targets.size === 0) return doc
+  return mapTable(doc, tableId, (table) => {
+    const selected = table.records.filter((record) => targets.has(record.id))
+    if (selected.length === 0 || table.records.length >= MAX_RECORDS) return table
+    const copies = selected.slice(0, MAX_RECORDS - table.records.length).map((record) => {
+      const cells: Record<string, BitableCellValue> = {}
+      for (const [fieldId, value] of Object.entries(record.cells)) {
+        cells[fieldId] = Array.isArray(value) ? [...value] : value
+      }
+      return { id: makeId('rec'), cells }
+    })
+    return { ...table, records: [...table.records, ...copies] }
+  })
+}
+
 export function addBitableView(
   doc: BitableDoc,
   tableId: string,
