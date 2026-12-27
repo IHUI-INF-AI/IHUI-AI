@@ -148,6 +148,8 @@ apps/ai-service/.venv/Scripts/python.exe fc-bench/tau2/run_tau2_bench.py `
   高于基线 100/150=66.67%（+2 题）与第一轮 101/150=67.33%（+1 题）。airline 的 3 条
   `infrastructure_error` 已删除后补跑至 0 error（#5/#6 通过、#12 重跑仍失败）。详细
   逐题得失与失败分类见 `docs/benchmarks/tau2-bench-2026-12-27.md` §10。
+- 第三轮 v3（「允许即执行」14 条）同尺复测 **96/150=64.00%**（airline 25/50、retail 37/50、
+  telecom 34/50），总分低于基线与 v2，未采用并已回退到 v2 代码；负结果归档见报告 §11。
 - 用户模拟器、判官、官方题集均未改动；只改被测 agent 的 system prompt，且显式开关默认关闭，
   关闭时行为与 §7 基线一致。
 
