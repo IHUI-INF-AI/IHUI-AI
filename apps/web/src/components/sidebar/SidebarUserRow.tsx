@@ -1054,6 +1054,10 @@ export function SidebarUserRow({
       <div className={cn(collapsed ? 'flex justify-center' : 'flex items-center gap-1')}>
         <div className={cn(!collapsed && 'min-w-0 flex-1')}>
           <Dropdown
+            // 2026-12-27 亮色头像黑底残影根治:未登录 loginTrigger 自带 bg-foreground 黑底,
+            // 登录态水合后若复用同一 DOM 节点,transition-colors 会从黑底过渡到透明;
+            // 过渡被后台/截图节流时黑底就停在头像后面。按登录态换 key 重挂载,彻底断开旧节点样式。
+            key={showAuthed ? 'authed' : 'guest'}
             align="start"
             side="top"
             // 2026-11-27 整理:菜单项带"当前值"尾注,最窄 13.5rem 保证值不被截断

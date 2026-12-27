@@ -46,6 +46,10 @@ const MODEL_SELECTOR_PARTS = readFileSync(
   join(WEB_ROOT, 'src', 'components', 'chat', 'model-selector-parts.tsx'),
   'utf8',
 )
+const USER_ROW = readFileSync(
+  join(HERE, '..', 'SidebarUserRow.tsx'),
+  'utf8',
+)
 
 describe('桌面宽视口侧栏折叠根治(2026-12-27 服务端首屏 + 预水合兜底)', () => {
   it('① 内联脚本兜底:localStorage 旧偏好回写 cookie,折叠时(含只有 cookie)压窄宽度并打预水合折叠标记', () => {
@@ -112,6 +116,10 @@ describe('桌面宽视口侧栏折叠根治(2026-12-27 服务端首屏 + 预水�
     // SSR 与水合首帧都必须直出真实 logo(mounted 门控),不能依赖 next/dynamic(ssr:false) 的 null
     expect(BRAND_DEFERRED).toContain('React.useState(false)')
     expect(BRAND_DEFERRED).toMatch(/if \(!mounted\) \{\s*return <BrandIconPlaceholder/)
+  })
+
+  it('⑦ 登录态水合切换触发按钮按状态换 key 重挂载,头像后不得残留未登录按钮的黑底过渡', () => {
+    expect(USER_ROW).toContain("key={showAuthed ? 'authed' : 'guest'}")
   })
 
   it('⑥ 服务端首屏:RootLayout 读折叠 cookie → GlobalShell → Sidebar 初值,SSR 直接输出折叠态;偏好唯一出口双写 localStorage+cookie', () => {
