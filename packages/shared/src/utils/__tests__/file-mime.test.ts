@@ -50,6 +50,19 @@ describe('file-mime(全仓 MIME 唯一源)', () => {
     expect(mimeOfExt('xps')).toBe('application/vnd.ms-xpsdocument')
     expect(mimeOfExt('pages')).toBe('application/vnd.apple.pages')
     expect(mimeOfExt('mht')).toBe('multipart/related')
+    expect(mimeOfExt('au')).toBe('audio/basic')
+    expect(mimeOfExt('snd')).toBe('audio/basic')
+    expect(mimeOfExt('caf')).toBe('audio/x-caf')
+    expect(mimeOfExt('iso')).toBe('application/x-iso9660-image')
+    expect(mimeOfExt('cab')).toBe('application/vnd.ms-cab-compressed')
+    expect(mimeOfExt('cpio')).toBe('application/x-cpio')
+    expect(mimeOfExt('ar')).toBe('application/x-archive')
+    expect(mimeOfExt('deb')).toBe('application/vnd.debian.binary-package')
+    expect(mimeOfExt('vsdx')).toBe('application/vnd.ms-visio.drawing')
+    expect(mimeOfExt('vstm')).toBe('application/vnd.ms-visio.template.macroEnabled.12')
+    for (const ext of ['au', 'snd', 'caf', 'iso', 'cab', 'cpio', 'ar', 'deb', 'vsdx']) {
+      expect([...UPLOAD_MIME_EXTS]).not.toContain(ext)
+    }
     for (const ext of ['dib', 'sgi', 'ras', 'fits', 'xps', 'pages', 'mht']) {
       expect([...UPLOAD_MIME_EXTS]).not.toContain(ext)
     }

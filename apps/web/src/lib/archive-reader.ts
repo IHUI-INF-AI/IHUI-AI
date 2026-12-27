@@ -11,7 +11,7 @@
 
 import JSZip from 'jszip'
 
-export type ArchiveKind = 'zip' | 'tar' | 'tgz' | 'gz' | 'rar'
+export type ArchiveKind = 'zip' | 'tar' | 'tgz' | 'gz' | 'rar' | 'iso' | 'cab' | 'cpio' | 'ar'
 
 export interface ArchiveEntry {
   /** 归档内路径(展示与选择用,已去掉开头的 ./ 与 /) */
@@ -417,9 +417,426 @@ function buildRarListing(bytes: Uint8Array): ArchiveListing {
   }
 }
 
+function asciiAt(bytes: Uint8Array, start: number, length: number): string {
+  let out = ''
+  for (let i = 0; i < length && start + i < bytes.length; i++) {
+    out += String.fromCharCode(bytes[start + i] ?? 0)
+  }
+  return out
+}
+
+function u16leAt(bytes: Uint8Array, start: number): number {
+  return (bytes[start] ?? 0) | ((bytes[start + 1] ?? 0) << 8)
+}
+
+function u32leAt(bytes: Uint8Array, start: number): number {
+  return (
+    ((bytes[start] ?? 0) |
+      ((bytes[start + 1] ?? 0) << 8) |
+      ((bytes[start + 2] ?? 0) << 16) |
+      ((bytes[start + 3] ?? 0) << 24)) >>>
+    0
+  )
+}
+
+/** CAB MSZIP 使用 deflate-raw 块;统一走浏览器/运行时原生 DecompressionStream。 */
+async function inflateRawBytes(bytes: Uint8Array): Promise<Uint8Array> {
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('当前环境不支持 DecompressionStream,MSZIP 解压不可用')
+  }
+  const copy = new Uint8Array(bytes.byteLength)
+  copy.set(bytes)
+  const stream = new Blob([copy.buffer])
+    .stream()
+    .pipeThrough(new DecompressionStream('deflate-raw' as CompressionFormat))
+  return new Uint8Array(await new Response(stream).arrayBuffer())
+}
+
+interface IsoRecord extends ArchiveEntry {
+  readonly offset: number
+  readonly length: number
+}
+
+function isoNameOf(raw: Uint8Array, joliet: boolean): string {
+  let name = joliet ? new TextDecoder('utf-16be').decode(raw) : textDecoder.decode(raw)
+  name = name.replace(/;1$/, '').replace(/\.$/, '')
+  return name
+}
+
+/** 读取 Rock Ridge SUSP 中的 NM 长文件名(支持 CE 续接区)。 */
+function readRockRidgeName(
+  bytes: Uint8Array,
+  start: number,
+  end: number,
+  blockSize: number,
+  depth = 0,
+): string | null {
+  if (depth > 4) return null
+  let result = ''
+  let found = false
+  let pos = start
+  const limit = Math.min(end, bytes.length)
+  while (pos + 4 <= limit) {
+    const length = bytes[pos] ?? 0
+    if (length < 4 || pos + length > limit) break
+    const sig = asciiAt(bytes, pos + 1, 2)
+    if (sig === 'NM' && length >= 5) {
+      found = true
+      result += textDecoder.decode(bytes.subarray(pos + 5, pos + length))
+    } else if (sig === 'CE' && length >= 28) {
+      const block = u32leAt(bytes, pos + 4)
+      const offset = u32leAt(bytes, pos + 12)
+      const len = u32leAt(bytes, pos + 20)
+      const ceStart = block * blockSize + offset
+      const ceEnd = Math.min(bytes.length, ceStart + len)
+      if (ceStart >= 0 && ceStart < bytes.length && ceEnd > ceStart) {
+        const continued = readRockRidgeName(bytes, ceStart, ceEnd, blockSize, depth + 1)
+        if (continued !== null) {
+          found = true
+          result += continued
+        }
+      }
+    }
+    pos += length
+  }
+  return found ? result : null
+}
+
+function buildIsoListing(bytes: Uint8Array): ArchiveListing {
+  if (bytes.length < 17 * 2048) throw new Error('ISO 镜像头不完整')
+  let pvdOffset = -1
+  let jolietRoot: { extent: number; length: number } | null = null
+  for (let sector = 16; sector < Math.min(32, Math.floor(bytes.length / 2048)); sector++) {
+    const off = sector * 2048
+    if (asciiAt(bytes, off + 1, 5) !== 'CD001') {
+      if (sector === 16) throw new Error('不是有效的 ISO9660 镜像')
+      break
+    }
+    const type = bytes[off] ?? 0
+    if (type === 255) break
+    if (type === 1 && pvdOffset < 0) pvdOffset = off
+    if (type === 2) {
+      const escape = asciiAt(bytes, off + 88, 3)
+      if (escape === '%/@' || escape === '%/C' || escape === '%/E') {
+        jolietRoot = {
+          extent: u32leAt(bytes, off + 156 + 2),
+          length: u32leAt(bytes, off + 156 + 10),
+        }
+      }
+    }
+  }
+  if (pvdOffset < 0) throw new Error('ISO9660 主卷描述符缺失')
+  const blockSize = u32leAt(bytes, pvdOffset + 128) || 2048
+  if (blockSize < 512 || blockSize > 4096) throw new Error('ISO9660 逻辑块大小异常')
+  const rootExtent = u32leAt(bytes, pvdOffset + 156 + 2)
+  const rootLength = u32leAt(bytes, pvdOffset + 156 + 10)
+  if (rootExtent <= 0 || rootLength <= 0) throw new Error('ISO9660 根目录无效')
+
+  const records: IsoRecord[] = []
+  const visited = new Set<string>()
+  const walk = (extent: number, length: number, prefix: string, joliet: boolean): void => {
+    const key = `${extent}:${length}:${joliet ? 1 : 0}`
+    if (visited.has(key)) return
+    visited.add(key)
+    const dirStart = extent * blockSize
+    const dirEnd = Math.min(bytes.length, dirStart + length)
+    if (dirStart < 0 || dirStart >= bytes.length) return
+    let pos = dirStart
+    while (pos + 33 <= dirEnd) {
+      const recLen = bytes[pos] ?? 0
+      if (recLen === 0) {
+        const next = (Math.floor(pos / blockSize) + 1) * blockSize
+        if (next <= pos) break
+        pos = next
+        continue
+      }
+      if (recLen < 33 || pos + recLen > dirEnd) break
+      const extentLba = u32leAt(bytes, pos + 2)
+      const dataLen = u32leAt(bytes, pos + 10)
+      const flags = bytes[pos + 25] ?? 0
+      const nameLen = bytes[pos + 32] ?? 0
+      const nameStart = pos + 33
+      if (nameStart + nameLen > pos + recLen) break
+      const rawName = bytes.subarray(nameStart, nameStart + nameLen)
+      const isDot = nameLen === 1 && (rawName[0] === 0 || rawName[0] === 1)
+      if (!isDot) {
+        const suStart = nameStart + nameLen + (nameLen % 2 === 0 ? 1 : 0)
+        const rrName = joliet ? null : readRockRidgeName(bytes, suStart, pos + recLen, blockSize)
+        let name = rrName ?? isoNameOf(rawName, joliet)
+        name = normalizePath(name)
+        const isDir = (flags & 0x02) !== 0
+        if (name) {
+          const full = prefix ? `${prefix}/${name}` : name
+          const offset = extentLba * blockSize
+          const fileLen = isDir ? 0 : dataLen
+          if (!isDir) {
+            if (offset >= 0 && offset <= bytes.length) {
+              records.push({ path: full, size: fileLen, dir: false, offset, length: fileLen })
+            }
+          } else {
+            records.push({ path: full, size: 0, dir: true, offset, length: 0 })
+            walk(extentLba, dataLen, full, joliet)
+          }
+        }
+      }
+      pos += recLen
+    }
+  }
+
+  walk(rootExtent, rootLength, '', false)
+  const hasRrNames = records.some(
+    (r) => !/[A-Z0-9_]{1,8}(\.[A-Z0-9_]{1,3})?$/.test(r.path.split('/').pop() ?? ''),
+  )
+  if (!hasRrNames && jolietRoot) {
+    records.length = 0
+    visited.clear()
+    walk(jolietRoot.extent, jolietRoot.length, '', true)
+  }
+  const byPath = new Map(records.map((r) => [r.path, r]))
+  const entries: ArchiveEntry[] = records.map(({ path, size, dir }) => ({ path, size, dir }))
+  return {
+    entries,
+    totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
+    async read(path: string) {
+      const hit = byPath.get(normalizePath(path))
+      if (!hit) throw new Error(`ISO 内不存在条目:${path}`)
+      if (hit.dir) return new Uint8Array(0)
+      return bytes.slice(
+        hit.offset,
+        hit.offset + Math.min(hit.length, Math.max(0, bytes.length - hit.offset)),
+      )
+    },
+  }
+}
+
+interface CabFolder {
+  readonly dataStart: number
+  readonly dataBlocks: number
+  readonly compression: number
+}
+
+interface CabRecord extends ArchiveEntry {
+  readonly folder: number
+  readonly offset: number
+}
+
+function buildCabListing(bytes: Uint8Array): ArchiveListing {
+  if (bytes.length < 36 || asciiAt(bytes, 0, 4) !== 'MSCF') throw new Error('不是有效的 CAB 压缩包')
+  const coffFiles = u32leAt(bytes, 16)
+  const cFolders = u16leAt(bytes, 26)
+  const cFiles = u16leAt(bytes, 28)
+  const folderBase = 36
+  if (folderBase + cFolders * 8 > bytes.length) throw new Error('CAB 文件夹表损坏')
+  const folders: CabFolder[] = []
+  for (let i = 0; i < cFolders; i++) {
+    const off = folderBase + i * 8
+    folders.push({
+      dataStart: u32leAt(bytes, off),
+      dataBlocks: u16leAt(bytes, off + 4),
+      compression: u16leAt(bytes, off + 6),
+    })
+  }
+  const records: CabRecord[] = []
+  let pos = coffFiles
+  for (let i = 0; i < cFiles && pos + 16 <= bytes.length; i++) {
+    const size = u32leAt(bytes, pos)
+    const offset = u32leAt(bytes, pos + 4)
+    const folder = u16leAt(bytes, pos + 8)
+    const attribs = u16leAt(bytes, pos + 14)
+    let nameEnd = pos + 16
+    while (nameEnd < bytes.length && bytes[nameEnd] !== 0) nameEnd++
+    if (nameEnd >= bytes.length) break
+    const rawName = bytes.subarray(pos + 16, nameEnd)
+    let name = textDecoder.decode(rawName)
+    if (name.includes('\ufffd')) name = Array.from(rawName, (b) => String.fromCharCode(b)).join('')
+    const path = normalizePath(name)
+    const isDir = (attribs & 0x10) !== 0 || path.endsWith('/')
+    if (path && folder < folders.length) {
+      records.push({ path, size: isDir ? 0 : size, dir: isDir, folder, offset })
+    }
+    pos = nameEnd + 1
+  }
+  const folderCache = new Map<number, Promise<Uint8Array>>()
+  const readFolder = (index: number): Promise<Uint8Array> => {
+    const existing = folderCache.get(index)
+    if (existing) return existing
+    const promise = (async () => {
+      const folder = folders[index]
+      if (!folder) throw new Error('CAB 文件夹索引无效')
+      const type = folder.compression & 0x000f
+      if (type !== 0 && type !== 1) {
+        throw new Error(
+          '该 CAB 使用了不支持的压缩算法,当前仅支持未压缩与 MSZIP 条目预览,请下载原文件后解压',
+        )
+      }
+      const chunks: Uint8Array[] = []
+      let cursor = folder.dataStart
+      for (let b = 0; b < folder.dataBlocks; b++) {
+        if (cursor + 8 > bytes.length) throw new Error('CAB 数据块损坏')
+        const cbData = u16leAt(bytes, cursor + 4)
+        const cbUncomp = u16leAt(bytes, cursor + 6)
+        const dataStart = cursor + 8
+        const dataEnd = dataStart + cbData
+        if (dataEnd > bytes.length) throw new Error('CAB 数据块损坏')
+        const block = bytes.subarray(dataStart, dataEnd)
+        if (type === 0) {
+          chunks.push(block.slice(0, cbUncomp || block.length))
+        } else {
+          if (block.length < 2 || asciiAt(block, 0, 2) !== 'CK') throw new Error('CAB MSZIP 块损坏')
+          const inflated = await inflateRawBytes(block.subarray(2))
+          chunks.push(inflated)
+        }
+        cursor = dataEnd
+      }
+      let total = 0
+      for (const c of chunks) total += c.length
+      const out = new Uint8Array(total)
+      let at = 0
+      for (const c of chunks) {
+        out.set(c, at)
+        at += c.length
+      }
+      return out
+    })()
+    folderCache.set(index, promise)
+    return promise
+  }
+  const byPath = new Map(records.map((r) => [r.path, r]))
+  const entries: ArchiveEntry[] = records.map(({ path, size, dir }) => ({ path, size, dir }))
+  return {
+    entries,
+    totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
+    async read(path: string) {
+      const hit = byPath.get(normalizePath(path))
+      if (!hit) throw new Error(`CAB 内不存在条目:${path}`)
+      if (hit.dir) return new Uint8Array(0)
+      const data = await readFolder(hit.folder)
+      if (hit.offset + hit.size > data.length) throw new Error('CAB 条目数据已截断')
+      return data.slice(hit.offset, hit.offset + hit.size)
+    },
+  }
+}
+
+function buildCpioListing(bytes: Uint8Array): ArchiveListing {
+  const records: Omit<IsoRecord, 'path'> & { path: string }[] = []
+  let pos = 0
+  let sawHeader = false
+  while (pos + 110 <= bytes.length) {
+    const magic = asciiAt(bytes, pos, 6)
+    if (magic !== '070701' && magic !== '070702') {
+      if (!sawHeader) throw new Error('不是有效的 newc/crc CPIO 归档')
+      break
+    }
+    sawHeader = true
+    const mode = Number.parseInt(asciiAt(bytes, pos + 14, 8), 16)
+    const fileSize = Number.parseInt(asciiAt(bytes, pos + 54, 8), 16)
+    const nameSize = Number.parseInt(asciiAt(bytes, pos + 94, 8), 16)
+    if (!Number.isFinite(fileSize) || !Number.isFinite(nameSize) || nameSize <= 0) {
+      throw new Error('CPIO 文件头损坏')
+    }
+    const nameStart = pos + 110
+    const nameEnd = nameStart + nameSize
+    if (nameEnd > bytes.length) throw new Error('CPIO 文件头损坏')
+    let name = textDecoder.decode(bytes.subarray(nameStart, nameEnd)).replace(/\0+$/, '')
+    const dataStart = Math.ceil(nameEnd / 4) * 4
+    const dataEnd = dataStart + fileSize
+    if (dataStart > bytes.length || dataEnd > bytes.length) throw new Error('CPIO 条目数据已截断')
+    if (name === 'TRAILER!!!') break
+    name = normalizePath(name)
+    const isDir = (mode & 0xf000) === 0x4000 || name.endsWith('/')
+    if (name) {
+      records.push({
+        path: name,
+        size: isDir ? 0 : fileSize,
+        dir: isDir,
+        offset: dataStart,
+        length: isDir ? 0 : fileSize,
+      })
+    }
+    pos = Math.ceil(dataEnd / 4) * 4
+  }
+  if (!sawHeader) throw new Error('不是有效的 CPIO 归档')
+  const byPath = new Map(records.map((r) => [r.path, r]))
+  const entries: ArchiveEntry[] = records.map(({ path, size, dir }) => ({ path, size, dir }))
+  return {
+    entries,
+    totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
+    async read(path: string) {
+      const hit = byPath.get(normalizePath(path))
+      if (!hit) throw new Error(`CPIO 内不存在条目:${path}`)
+      if (hit.dir) return new Uint8Array(0)
+      return bytes.slice(hit.offset, hit.offset + hit.length)
+    },
+  }
+}
+
+function buildArListing(bytes: Uint8Array): ArchiveListing {
+  if (bytes.length < 8 || asciiAt(bytes, 0, 8) !== '!<arch>\n') {
+    throw new Error('不是有效的 ar/deb 归档')
+  }
+  const records: IsoRecord[] = []
+  let gnuNames = ''
+  let pos = 8
+  while (pos + 60 <= bytes.length) {
+    const rawName = asciiAt(bytes, pos, 16).trim()
+    const sizeText = asciiAt(bytes, pos + 48, 10).trim()
+    if (asciiAt(bytes, pos + 58, 2) !== '`\n') throw new Error('ar 成员头损坏')
+    const size = Number.parseInt(sizeText, 10)
+    if (!Number.isFinite(size) || size < 0) throw new Error('ar 成员长度损坏')
+    let dataStart = pos + 60
+    const dataEnd = Math.min(bytes.length, dataStart + size)
+    if (rawName === '//') {
+      gnuNames = textDecoder.decode(bytes.subarray(dataStart, dataEnd))
+      pos = dataStart + size + (size % 2)
+      continue
+    }
+    if (rawName === '/' || rawName === '/SYM64/') {
+      pos = dataStart + size + (size % 2)
+      continue
+    }
+    let name = ''
+    if (rawName.startsWith('#1/')) {
+      const nameLen = Number.parseInt(rawName.slice(3), 10)
+      if (!Number.isFinite(nameLen) || nameLen < 0 || dataStart + nameLen > dataEnd) {
+        throw new Error('ar 长文件名损坏')
+      }
+      name = textDecoder.decode(bytes.subarray(dataStart, dataStart + nameLen)).replace(/\0+$/, '')
+      dataStart += nameLen
+    } else if (/^\/\d+$/.test(rawName)) {
+      const offset = Number.parseInt(rawName.slice(1), 10)
+      const end = gnuNames.indexOf('/\n', offset)
+      name = end >= 0 ? gnuNames.slice(offset, end) : gnuNames.slice(offset).replace(/\n$/, '')
+    } else {
+      name = rawName.replace(/\/$/, '')
+    }
+    const path = normalizePath(name)
+    if (path && path !== '/') {
+      records.push({
+        path,
+        size: Math.max(0, dataEnd - dataStart),
+        dir: false,
+        offset: dataStart,
+        length: Math.max(0, dataEnd - dataStart),
+      })
+    }
+    pos = pos + 60 + size + (size % 2)
+  }
+  const byPath = new Map(records.map((r) => [r.path, r]))
+  const entries: ArchiveEntry[] = records.map(({ path, size, dir }) => ({ path, size, dir }))
+  return {
+    entries,
+    totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
+    async read(path: string) {
+      const hit = byPath.get(normalizePath(path))
+      if (!hit) throw new Error(`归档内不存在条目:${path}`)
+      return bytes.slice(hit.offset, hit.offset + hit.length)
+    },
+  }
+}
+
 /**
  * 打开归档为只读目录。
- * @param kind 归档类型(zip / tar / tgz / gz / rar)
+ * @param kind 归档类型(zip / tar / tgz / gz / rar / iso / cab / cpio / ar)
  * @param bytes 原始文件字节
  * @param sourceName 源文件名(gz 用于还原内部文件名)
  */
@@ -432,6 +849,10 @@ export async function openArchive(
   if (kind === 'tar') return buildTarListing(bytes)
   if (kind === 'tgz') return buildTarListing(await gunzipBytes(bytes))
   if (kind === 'rar') return buildRarListing(bytes)
+  if (kind === 'iso') return buildIsoListing(bytes)
+  if (kind === 'cab') return buildCabListing(bytes)
+  if (kind === 'cpio') return buildCpioListing(bytes)
+  if (kind === 'ar') return buildArListing(bytes)
   const decompressed = await gunzipBytes(bytes)
   return buildGzipListing(decompressed, sourceName)
 }

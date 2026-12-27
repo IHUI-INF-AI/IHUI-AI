@@ -22,7 +22,7 @@ import {
   previewKindOf,
 } from '@/lib/file-preview-kind'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
-import { isAiffExt, aiffBlobToWavBlob } from '@/lib/aiff-preview'
+import { isPcmAudioExt, pcmAudioBlobToWavBlob } from '@/lib/pcm-audio-preview'
 import { rasterFailureOf, type RasterPreviewFailure } from '@/lib/raster-preview'
 import { fetchPreviewBytes } from '@/lib/preview-source'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
@@ -222,7 +222,7 @@ function AudioPreview({
   className?: string
 }) {
   const t = useTranslations('a11y')
-  const aiff = isAiffExt(ext ?? '')
+  const pcm = isPcmAudioExt(ext ?? '')
   const [state, setState] = useState<{
     sourceKey: string
     status: 'loading' | 'ready' | 'error'
@@ -233,7 +233,7 @@ function AudioPreview({
   const sourceKey = `${src}|${ext ?? ''}`
 
   useEffect(() => {
-    if (!aiff) return
+    if (!pcm) return
     let cancelled = false
     if (urlRef.current) {
       URL.revokeObjectURL(urlRef.current)
@@ -245,7 +245,7 @@ function AudioPreview({
         const bytes = await fetchPreviewBytes(src)
         const copy = new Uint8Array(bytes.byteLength)
         copy.set(bytes)
-        const wav = await aiffBlobToWavBlob(new Blob([copy.buffer]))
+        const wav = await pcmAudioBlobToWavBlob(new Blob([copy.buffer]), ext ?? '')
         const objectUrl = URL.createObjectURL(wav)
         if (cancelled) {
           URL.revokeObjectURL(objectUrl)
@@ -264,22 +264,22 @@ function AudioPreview({
         urlRef.current = null
       }
     }
-  }, [aiff, src, sourceKey])
+  }, [pcm, ext, src, sourceKey])
 
   const stateForCurrent = state.sourceKey === sourceKey ? state : null
-  if (aiff && stateForCurrent?.status === 'error') {
+  if (pcm && stateForCurrent?.status === 'error') {
     return (
       <div className={cn('flex flex-col gap-2 rounded-md bg-muted p-3', className)}>
         <p className="truncate text-body">{name}</p>
         <PreviewErrorCard
           failure={stateForCurrent.failure ?? 'failed'}
-          ext={ext || 'aiff'}
+          ext={ext || 'au'}
           href={src}
         />
       </div>
     )
   }
-  if (aiff && stateForCurrent?.status !== 'ready') {
+  if (pcm && stateForCurrent?.status !== 'ready') {
     return (
       <div className={cn('flex flex-col gap-2 rounded-md bg-muted p-3', className)}>
         <p className="truncate text-body">{name}</p>
@@ -289,7 +289,7 @@ function AudioPreview({
       </div>
     )
   }
-  const audioSrc = aiff && stateForCurrent?.url ? stateForCurrent.url : toMediaStreamUrl(src)
+  const audioSrc = pcm && stateForCurrent?.url ? stateForCurrent.url : toMediaStreamUrl(src)
   return (
     <div className={cn('flex flex-col gap-2 rounded-md bg-muted p-3', className)}>
       <p className="truncate text-body">{name}</p>

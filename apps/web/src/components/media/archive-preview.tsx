@@ -41,6 +41,8 @@ function archiveKindOf(ext: string): ArchiveKind {
   if (ext === 'tar' || ext === 'tgz' || ext === 'gz' || ext === 'rar' || ext === 'cbr') {
     return ext === 'cbr' ? 'rar' : ext
   }
+  if (ext === 'iso' || ext === 'cab' || ext === 'cpio') return ext
+  if (ext === 'ar' || ext === 'deb') return 'ar'
   return 'zip'
 }
 

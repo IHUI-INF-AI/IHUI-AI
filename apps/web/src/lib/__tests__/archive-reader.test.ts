@@ -3,6 +3,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 import JSZip from 'jszip'
+import { deflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { looksLikeUtf8Text, openArchive } from '@/lib/archive-reader'
 
@@ -276,3 +277,182 @@ function concatChunks(chunks: Uint8Array[]): Uint8Array {
   }
   return out
 }
+
+function put16le(target: Uint8Array, offset: number, value: number): void {
+  target[offset] = value & 0xff
+  target[offset + 1] = (value >>> 8) & 0xff
+}
+
+function put32le(target: Uint8Array, offset: number, value: number): void {
+  target[offset] = value & 0xff
+  target[offset + 1] = (value >>> 8) & 0xff
+  target[offset + 2] = (value >>> 16) & 0xff
+  target[offset + 3] = (value >>> 24) & 0xff
+}
+
+function isoDirRecord(
+  name: readonly number[],
+  extent: number,
+  size: number,
+  flags: number,
+): Uint8Array {
+  const length = 33 + name.length + (name.length % 2 === 0 ? 1 : 0)
+  const record = new Uint8Array(length)
+  record[0] = length
+  put32le(record, 2, extent)
+  put32le(record, 10, size)
+  record[25] = flags
+  record[32] = name.length
+  record.set(name, 33)
+  return record
+}
+
+function buildIso(): Uint8Array {
+  const sector = 2048
+  const image = new Uint8Array(sector * 24)
+  const pvd = 16 * sector
+  image[pvd] = 1
+  ascii(image, pvd + 1, 'CD001')
+  put32le(image, pvd + 128, sector)
+  const rootRecord = isoDirRecord([0], 20, sector, 2)
+  image.set(rootRecord, pvd + 156)
+  const term = 17 * sector
+  image[term] = 255
+  ascii(image, term + 1, 'CD001')
+  const rootEntries = [
+    isoDirRecord([0], 20, sector, 2),
+    isoDirRecord([1], 20, sector, 2),
+    isoDirRecord([...encoder.encode('README.TXT;1')], 21, 11, 0),
+    isoDirRecord([...encoder.encode('DOCS')], 22, sector, 2),
+  ]
+  let pos = 20 * sector
+  for (const entry of rootEntries) {
+    image.set(entry, pos)
+    pos += entry.length
+  }
+  image.set(encoder.encode('hello iso!!'), 21 * sector)
+  const docsEntries = [
+    isoDirRecord([0], 22, sector, 2),
+    isoDirRecord([1], 20, sector, 2),
+    isoDirRecord([...encoder.encode('HELLO.TXT;1')], 23, 10, 0),
+  ]
+  pos = 22 * sector
+  for (const entry of docsEntries) {
+    image.set(entry, pos)
+    pos += entry.length
+  }
+  image.set(encoder.encode('doc text!!'), 23 * sector)
+  return image
+}
+
+function buildCab(compression: 0 | 1, text: string): Uint8Array {
+  const name = encoder.encode('hello.txt')
+  const payload = encoder.encode(text)
+  const compressed =
+    compression === 1
+      ? new Uint8Array([0x43, 0x4b, ...deflateRawSync(Buffer.from(payload))])
+      : payload
+  const folderTableSize = 8
+  const fileEntrySize = 16 + name.length + 1
+  const dataStart = 36 + folderTableSize + fileEntrySize
+  const total = dataStart + 8 + compressed.length
+  const out = new Uint8Array(total)
+  ascii(out, 0, 'MSCF')
+  put32le(out, 16, 44)
+  put16le(out, 26, 1)
+  put16le(out, 28, 1)
+  put32le(out, 36, dataStart)
+  put16le(out, 40, 1)
+  put16le(out, 42, compression)
+  put32le(out, 44, payload.length)
+  put32le(out, 48, 0)
+  put16le(out, 52, 0)
+  out.set(name, 60)
+  put16le(out, dataStart + 4, compressed.length)
+  put16le(out, dataStart + 6, payload.length)
+  out.set(compressed, dataStart + 8)
+  return out
+}
+
+function cpioRecord(name: string, content: Uint8Array, mode: string): Uint8Array {
+  const nameBytes = encoder.encode(name + '\0')
+  const header = encoder.encode(
+    '070701' +
+      '00000001' +
+      mode +
+      '00000000' +
+      '00000000' +
+      '00000001' +
+      '00000000' +
+      content.length.toString(16).padStart(8, '0') +
+      '00000000' +
+      '00000000' +
+      '00000000' +
+      '00000000' +
+      nameBytes.length.toString(16).padStart(8, '0') +
+      '00000000',
+  )
+  const namePad = (4 - ((110 + nameBytes.length) % 4)) % 4
+  const dataPad = (4 - (content.length % 4)) % 4
+  return concatChunks([
+    header,
+    nameBytes,
+    new Uint8Array(namePad),
+    content,
+    new Uint8Array(dataPad),
+  ])
+}
+
+function buildCpio(): Uint8Array {
+  return concatChunks([
+    cpioRecord('docs', new Uint8Array(), '000041ed'),
+    cpioRecord('docs/hello.txt', encoder.encode('hello cpio'), '000081a4'),
+    cpioRecord('TRAILER!!!', new Uint8Array(), '00000000'),
+  ])
+}
+
+function buildAr(): Uint8Array {
+  const content = encoder.encode('hello ar!!')
+  const header = encoder.encode(
+    'hello.txt/'.padEnd(16, ' ') +
+      '0'.padEnd(12, ' ') +
+      '0'.padEnd(6, ' ') +
+      '0'.padEnd(6, ' ') +
+      '100644'.padEnd(8, ' ') +
+      content.length.toString().padEnd(10, ' ') +
+      '`\n',
+  )
+  return concatChunks([encoder.encode('!<arch>\n'), header, content])
+}
+
+describe('archive reader 第九轮(ISO9660/CAB/CPIO/AR)', () => {
+  it('ISO9660 目录树与文件读取', async () => {
+    const listing = await openArchive('iso', buildIso())
+    expect(listing.entries.map((e) => e.path)).toEqual(['README.TXT', 'DOCS', 'DOCS/HELLO.TXT'])
+    expect(decoder.decode(await listing.read('README.TXT'))).toBe('hello iso!!')
+    expect(decoder.decode(await listing.read('DOCS/HELLO.TXT'))).toBe('doc text!!')
+  })
+
+  it('CAB 未压缩与 MSZIP 单块条目读取', async () => {
+    const stored = await openArchive('cab', buildCab(0, 'hello cab'))
+    expect(stored.entries).toEqual([{ path: 'hello.txt', size: 9, dir: false }])
+    expect(decoder.decode(await stored.read('hello.txt'))).toBe('hello cab')
+    const mszip = await openArchive('cab', buildCab(1, 'hello mszip cabinet preview payload'))
+    expect(decoder.decode(await mszip.read('hello.txt'))).toBe(
+      'hello mszip cabinet preview payload',
+    )
+  })
+
+  it('newc CPIO 目录与条目读取', async () => {
+    const listing = await openArchive('cpio', buildCpio())
+    expect(listing.entries.map((e) => e.path)).toEqual(['docs', 'docs/hello.txt'])
+    expect(decoder.decode(await listing.read('docs/hello.txt'))).toBe('hello cpio')
+  })
+
+  it('ar/deb 成员列表与内容读取', async () => {
+    const listing = await openArchive('ar', buildAr())
+    expect(listing.entries).toEqual([{ path: 'hello.txt', size: 10, dir: false }])
+    expect(decoder.decode(await listing.read('hello.txt'))).toBe('hello ar!!')
+    await expect(openArchive('ar', encoder.encode('not ar'))).rejects.toThrow(/ar/)
+  })
+})

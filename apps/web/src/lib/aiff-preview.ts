@@ -42,7 +42,7 @@ function readExtendedRate(view: DataView, offset: number): number {
   return (mantissa / 2 ** 63) * 2 ** (exp - 16383)
 }
 
-function ulawToPcm16(byte: number): number {
+export function ulawToPcm16(byte: number): number {
   const u = ~byte & 0xff
   const sign = u & 0x80
   const exponent = (u >> 4) & 0x07
@@ -52,7 +52,7 @@ function ulawToPcm16(byte: number): number {
   return sign ? -sample : sample
 }
 
-function alawToPcm16(byte: number): number {
+export function alawToPcm16(byte: number): number {
   const a = byte ^ 0x55
   const sign = a & 0x80
   const exponent = (a >> 4) & 0x07
@@ -63,7 +63,7 @@ function alawToPcm16(byte: number): number {
   return sign ? sample : -sample
 }
 
-function writeWavHeader(
+export function writeWavHeader(
   out: Uint8Array,
   channels: number,
   sampleRate: number,

@@ -141,6 +141,9 @@ const AUDIO_EXTS: ReadonlySet<string> = new Set([
   'aif',
   'aiff',
   'aifc',
+  'au',
+  'snd',
+  'caf',
 ])
 /** 浏览器内真渲染的 Office 扩展名(OfficePreview 能力边界,全仓唯一一份)。 */
 export const OFFICE_RENDER_EXTS: ReadonlySet<string> = new Set(['docx', 'xlsx', 'xls', 'pptx'])
@@ -267,6 +270,17 @@ const ARCHIVE_EXTS: ReadonlySet<string> = new Set([
   'sxc',
   'sxi',
   'hwpx',
+  'iso',
+  'cab',
+  'cpio',
+  'ar',
+  'deb',
+  'vsdx',
+  'vssx',
+  'vstx',
+  'vsdm',
+  'vssm',
+  'vstm',
 ])
 /** 电子书档:EPUB 走 JSZip+OPF;FB2 与 MOBI/AZW/AZW3 复用同一 EpubBook 模型与阅读器。 */
 const EPUB_EXTS: ReadonlySet<string> = new Set(['epub', 'fb2', 'mobi', 'azw', 'azw3'])
