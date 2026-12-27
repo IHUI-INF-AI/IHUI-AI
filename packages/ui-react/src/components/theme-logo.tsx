@@ -19,6 +19,12 @@ interface ThemeLogoProps {
   clickable?: boolean
   /** 点击回调(配合 clickable 使用) */
   onClick?: () => void
+  /**
+   * 图片加载策略，默认 lazy（首屏可见的那一枚照常立即加载；被主题隐藏的那枚不下载）。
+   * 抽屉/弹层等先在屏幕外挂载、再滑入视口的容器须传 'eager'：实测 offscreen 挂载后再
+   * translate 进来，Chrome 仍不启动 lazy 图片请求，logo 会一直空白。
+   */
+  loading?: 'eager' | 'lazy'
 }
 
 /**
@@ -57,6 +63,7 @@ export function ThemeLogo({
   className,
   clickable = false,
   onClick,
+  loading = 'lazy',
 }: ThemeLogoProps) {
   const baseClass = cn(
     'h-8 w-auto object-contain',
@@ -79,7 +86,7 @@ export function ThemeLogo({
         alt={alt}
         width={width}
         height={height}
-        loading="lazy"
+        loading={loading}
         // 桌面端 logo 兼作拖窗口把手:不禁原生图片拖拽的话,浏览器会在按下移动时
         // 抢走手势起图片拖拽,页面的 mousemove 再也收不到 → 拖不动窗口(2026-09-21 实测)
         draggable={false}
@@ -91,7 +98,7 @@ export function ThemeLogo({
         alt={alt}
         width={width}
         height={height}
-        loading="lazy"
+        loading={loading}
         draggable={false}
         onClick={onClick}
         // 2026-07-20 修复:不再用 filter: brightness(0) invert(1) 反色整图

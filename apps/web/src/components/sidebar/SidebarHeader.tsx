@@ -141,6 +141,10 @@ export function SidebarHeader({
         <div className="min-w-0 flex-1">
           <ThemeLogo
             clickable
+            // 2026-12-27 隐性修复：抽屉先以 -translate-x-full 在屏幕外懒挂载，lazy 图片在
+            // Chrome 里不会随 translate 滑入启动请求（线上实测 naturalWidth=0、logo 整块空白）。
+            // 抽屉只在首次打开时挂载，eager 不会增加首屏开销，能保证滑入即显示。
+            loading="eager"
             width={80}
             height={26}
             className="h-[26px] max-h-[26px] w-auto max-w-full cursor-pointer transition-opacity hover:opacity-75"
