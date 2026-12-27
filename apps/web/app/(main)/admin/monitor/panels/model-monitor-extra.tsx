@@ -1333,7 +1333,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                           </td>
                           <td className="px-2 py-1.5 text-right align-top tabular-nums">
                             <div className={marginTone}>
-                              t(
+                              {t(
                                 r.realCost
                                   ? r.pointsPromotion
                                     ? 'promoListed'
