@@ -881,6 +881,7 @@ const MessageItem = React.memo(function MessageItem({
         isSearchCurrent && 'ring-2 ring-line-selected',
       )}
       data-message-id={m.id}
+      data-message-role={m.role}
       data-message-focused={isFocused ? 'true' : 'false'}
       data-search-match={isSearchMatch ? 'true' : 'false'}
       data-search-current={isSearchCurrent ? 'true' : 'false'}
@@ -900,6 +901,7 @@ const MessageItem = React.memo(function MessageItem({
             : 'w-full text-left',
         )}
         style={isUser ? { maxWidth: 'var(--chat-user-bubble-width, 85%)' } : undefined}
+        data-user-message-bubble={isUser ? 'true' : undefined}
       >
         {showTyping ? (
           // P0 修复(2026-08-02):TypingIndicator 加 fade-in,流式开始时平滑出现;

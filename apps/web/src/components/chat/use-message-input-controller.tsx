@@ -90,6 +90,8 @@ import { useMentionFiles, useAiSkills } from '@/hooks/use-lazy-resource-hooks'
 import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace'
 
 import { toast } from '@/components/common'
+// 纸飞机发送键 → 新用户气泡的飞行动效（Web 唯一实现；找不到气泡/减弱动态时静默跳过）
+import { playSendPlaneFlight } from '@/components/chat/send-plane-flight'
 // 票60 步序二(2026-10-18):消费面按窗格寻址 —— 无 ChatPaneProvider 时恒回落单例
 // useChatStore,行为零变化;窗格挂载(发送链路窗格化后)即读独立实例
 import { matchesPaneEvent, useOptionalPaneId, usePaneChatStore } from '@/stores/chat-pane-context'
@@ -559,6 +561,8 @@ export function useMessageInputController(props: MessageInputProps) {
   const submitAndDismissLinkPreview = (overrideValue?: string): Promise<void> => {
     const base = overrideValue ?? value
     const plan = planReviewSend(base, reviewSelection, reviewTargetReady)
+    // 在 submit 之前同步拍下“已存在的用户气泡”快照并起飞：等新气泡挂载后飞向它
+    if (base.trim() && !/^\/(?:side|btw)\b/i.test(base.trim())) playSendPlaneFlight()
     const result = submit(plan.mode === 'plain' ? base : plan.text)
     result
       // 2026-11-26:此前这里是 `catch(() => {})` —— 发送链里任何异常都被静默吞掉,

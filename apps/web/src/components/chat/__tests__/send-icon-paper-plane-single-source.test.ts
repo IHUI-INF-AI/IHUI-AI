@@ -68,6 +68,35 @@ describe('AI 发送键纸飞机图标跨端统一锁', () => {
     }
   })
 
+  it('发送键点击后纸飞机飞向刚发出的用户气泡，并在落点给气泡回弹反馈', () => {
+    const css = fs.readFileSync(path.resolve(WEB_ROOT, 'app/globals.css'), 'utf8')
+    expect(css).toContain('.ihui-send-flight-layer')
+    expect(css).toContain('.ihui-send-flight-trail')
+    expect(css).toContain('.ihui-send-flight-plane')
+    expect(css).toContain('.ihui-send-flight-impact')
+    expect(css).toContain('@keyframes ihui-send-bubble-arrive')
+    expect(css).toContain('.ihui-send-bubble-arrived')
+
+    const flight = readWeb('src/components/chat/send-plane-flight.ts')
+    expect(flight).toContain('buildSendPlaneCurve')
+    expect(flight).toContain('sampleSendPlaneCurve')
+    expect(flight).toContain('data-message-role="user"')
+    expect(flight).toContain('data-user-message-bubble="true"')
+    expect(flight).toContain('prefers-reduced-motion: reduce')
+
+    const controller = readWeb('src/components/chat/use-message-input-controller.tsx')
+    expect(controller).toContain("from '@/components/chat/send-plane-flight'")
+    expect(controller).toContain('playSendPlaneFlight()')
+
+    const messageItem = readWeb('src/components/chat/message-list/MessageItem.tsx')
+    expect(messageItem).toContain('data-message-role={m.role}')
+    expect(messageItem).toContain('data-user-message-bubble={isUser ? \'true\' : undefined}')
+
+    const masterComposer = readWeb('src/components/master/web-master-composer.tsx')
+    expect(masterComposer).toContain("from '@/components/chat/send-plane-flight'")
+    expect(masterComposer).toContain('playSendPlaneFlight()')
+  })
+
   it('RN 发送键共用按压、发射与就绪动效并尊重减弱动态效果', () => {
     const hook = readRepo('packages/ui-native/src/use-send-plane-motion.ts')
     expect(hook).toContain('rnMotionSpring')

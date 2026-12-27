@@ -32,6 +32,7 @@ import {
 } from '@ihui/shared/ui/master-composer-spec'
 
 import { toast } from '@/components/common/Toaster'
+import { playSendPlaneFlight } from '@/components/chat/send-plane-flight'
 import { subscribePendingAiPrompt, takePendingAiPrompt } from '@/lib/ai-handoff-pending'
 import {
   CHAT_ATTACHMENT_ACCEPT,
@@ -186,6 +187,7 @@ export function WebMasterComposer({
     const text = value.trim()
     if (!text || !guardAttachments()) return
     const attachments = buildAttachments()
+    playSendPlaneFlight()
     acceptSent(onSend(text, attachments.length > 0 ? attachments : undefined))
   }, [acceptSent, buildAttachments, guardAttachments, onSend, value])
 
