@@ -135,5 +135,27 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(HEADER).toContain('suppressToggleTooltip?: boolean')
     expect(HEADER).toContain("content={suppressToggleTooltip ? '' : t('expand')}")
   })
+
+  it('⑩ 移动抽屉头部不再残留避让旧悬浮按钮的 48px 左缩进，logo 与桌面展开态同起点', () => {
+    // 2026-12-27 实测线上 160px 抽屉：旧 pl-12 把 logo 推到 x=48 且挤窄到 64px，左侧一大块空白。
+    // 悬浮按钮早已归位侧栏头部，抽屉头部应与桌面展开态共用 px-2（logo 回到 x=8、80px 原宽）。
+    expect(HEADER).not.toContain('pl-12')
+    expect(HEADER).toContain(
+      "'flex h-[44px] shrink-0 items-center justify-between gap-1 px-2 pt-2 pb-0 mx-0'",
+    )
+  })
+
+  it('⑪ 抽屉关闭态不得继续暴露为可聚焦模态框；打开态桌面侧栏让出焦点；宽视口自动收起', () => {
+    // 抽屉懒挂载后关闭仍留在 DOM 中（-translate-x-full），必须 inert + aria-hidden 且摘掉 dialog 语义。
+    expect(SIDEBAR).toContain('inert={!mobileOpen}')
+    expect(SIDEBAR).toContain('aria-hidden={!mobileOpen || undefined}')
+    expect(SIDEBAR).toContain('aria-modal={mobileOpen ? true : undefined}')
+    expect(SIDEBAR).toContain("role={mobileOpen ? 'dialog' : undefined}")
+    // 抽屉打开时遮罩背后的桌面侧栏不可再被 Tab/读屏进入。
+    expect(SIDEBAR).toContain('inert={mobileOpen}')
+    expect(SIDEBAR).toContain('aria-hidden={mobileOpen || undefined}')
+    // 窄视口开抽屉后拉宽窗口：状态要归零，不能留下被抑制的提示与占用的 Esc 层。
+    expect(SIDEBAR).toContain('if (mobileOpen && !isNarrowViewport) onCloseMobile?.()')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
