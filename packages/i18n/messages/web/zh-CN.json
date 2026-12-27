@@ -48804,6 +48804,8 @@
     "close": "关闭"
   },
   "docEdit": {
+    "undoAction": "撤销",
+    "redoAction": "重做",
     "aiRewrite": "AI 改写",
     "aiClose": "关闭 AI 改写",
     "aiPolish": "润色",

@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import {
   FileDiff,
   ImagePlus,
+  Redo2,
   RefreshCw,
   RotateCcw,
   Save,
@@ -17,9 +18,11 @@ import {
   Sparkles,
   Table2,
   Trash2,
+  Undo2,
   X,
 } from 'lucide-react'
 import { Loading, Button, NativeSelect, Textarea, Input } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/RichTextEditor'
@@ -510,6 +513,32 @@ interface UiTableDraft {
   merges: DocxTableMerge[]
 }
 
+/** 一次可撤销的文档编辑快照：覆盖正文、页面、批注脚注、内容控件、表格与图片的全部编辑状态。 */
+interface DocEditorSnapshot {
+  readonly html: string
+  readonly images: UiDocImage[]
+  readonly tables: readonly DocxEditableTable[]
+  readonly pageLayout: DocxPageLayout
+  readonly sectionCount: number
+  readonly insertSectionBreak: boolean
+  readonly sectionBreakParagraph: number
+  readonly extras: DocxExtras
+  readonly deletedCommentIds: number[]
+  readonly commentEdits: Record<number, string>
+  readonly footnoteEdits: Record<number, string>
+  readonly deletedFootnoteIds: number[]
+  readonly tocEnabled: boolean
+  readonly tocUpdateRequested: boolean
+  readonly contentControls: DocxContentControl[]
+  readonly controlDrafts: Record<number, { checked?: boolean; value?: string }>
+  readonly pendingControls: DocxNewContentControl[]
+  readonly tableDrafts: Record<number, UiTableDraft>
+  readonly imageDrafts: Record<string, string>
+  readonly imageSizeDrafts: Record<string, UiDocImageDraft>
+}
+
+const DOC_HISTORY_LIMIT = 50
+
 function sameTableMerges(
   left: readonly DocxTableMerge[],
   right: readonly DocxTableMerge[],
@@ -599,8 +628,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
   const [commentParagraph, setCommentParagraph] = React.useState(1)
   const [commentText, setCommentText] = React.useState('')
   const currentUser = useAuthStore((state) => state.user)
-  const currentUserName =
-    currentUser?.nickname || currentUser?.username || currentUser?.email || ''
+  const currentUserName = currentUser?.nickname || currentUser?.username || currentUser?.email || ''
   const seenMentionIdsRef = React.useRef(new Set<string>())
   const lastNotifiedCommentRef = React.useRef<string | null>(null)
   const paragraphTexts = React.useMemo(() => plainTextParagraphs(originalText), [originalText])
@@ -643,6 +671,163 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
   const [aiResult, setAiResult] = React.useState('')
   const [aiBusyAction, setAiBusyAction] = React.useState<SelectionAiAction | null>(null)
   const aiRangeRef = React.useRef<{ from: number; to: number; text: string } | null>(null)
+  const historyRef = React.useRef<{
+    past: DocEditorSnapshot[]
+    future: DocEditorSnapshot[]
+    present: DocEditorSnapshot | null
+  }>({ past: [], future: [], present: null })
+  const restoringHistoryRef = React.useRef(false)
+  const resetHistoryRef = React.useRef(true)
+  const [historyState, setHistoryState] = React.useState({ canUndo: false, canRedo: false })
+
+  const editorSnapshot = React.useMemo<DocEditorSnapshot>(
+    () => ({
+      html,
+      images,
+      tables,
+      pageLayout,
+      sectionCount,
+      insertSectionBreak,
+      sectionBreakParagraph,
+      extras,
+      deletedCommentIds,
+      commentEdits,
+      footnoteEdits,
+      deletedFootnoteIds,
+      tocEnabled,
+      tocUpdateRequested,
+      contentControls,
+      controlDrafts,
+      pendingControls,
+      tableDrafts,
+      imageDrafts,
+      imageSizeDrafts,
+    }),
+    [
+      html,
+      images,
+      tables,
+      pageLayout,
+      sectionCount,
+      insertSectionBreak,
+      sectionBreakParagraph,
+      extras,
+      deletedCommentIds,
+      commentEdits,
+      footnoteEdits,
+      deletedFootnoteIds,
+      tocEnabled,
+      tocUpdateRequested,
+      contentControls,
+      controlDrafts,
+      pendingControls,
+      tableDrafts,
+      imageDrafts,
+      imageSizeDrafts,
+    ],
+  )
+
+  const restoreSnapshot = React.useCallback((snapshot: DocEditorSnapshot) => {
+    setHtml(snapshot.html)
+    setImages(snapshot.images)
+    setTables(snapshot.tables)
+    setPageLayout(snapshot.pageLayout)
+    setSectionCount(snapshot.sectionCount)
+    setInsertSectionBreak(snapshot.insertSectionBreak)
+    setSectionBreakParagraph(snapshot.sectionBreakParagraph)
+    setExtras(snapshot.extras)
+    setDeletedCommentIds(snapshot.deletedCommentIds)
+    setCommentEdits(snapshot.commentEdits)
+    setFootnoteEdits(snapshot.footnoteEdits)
+    setDeletedFootnoteIds(snapshot.deletedFootnoteIds)
+    setTocEnabled(snapshot.tocEnabled)
+    setTocUpdateRequested(snapshot.tocUpdateRequested)
+    setContentControls(snapshot.contentControls)
+    setControlDrafts(snapshot.controlDrafts)
+    setPendingControls(snapshot.pendingControls)
+    setTableDrafts(snapshot.tableDrafts)
+    setImageDrafts(snapshot.imageDrafts)
+    setImageSizeDrafts(snapshot.imageSizeDrafts)
+    setActiveTableCell(null)
+  }, [])
+
+  const undo = React.useCallback(() => {
+    const history = historyRef.current
+    const previous = history.past[history.past.length - 1]
+    if (!previous) return
+    history.past = history.past.slice(0, -1)
+    if (history.present) {
+      history.future = [history.present, ...history.future].slice(0, DOC_HISTORY_LIMIT)
+    }
+    history.present = previous
+    restoringHistoryRef.current = true
+    restoreSnapshot(previous)
+    setHistoryState({ canUndo: history.past.length > 0, canRedo: history.future.length > 0 })
+  }, [restoreSnapshot])
+
+  const redo = React.useCallback(() => {
+    const history = historyRef.current
+    const next = history.future[0]
+    if (!next) return
+    history.future = history.future.slice(1)
+    if (history.present) {
+      history.past = [...history.past.slice(-(DOC_HISTORY_LIMIT - 1)), history.present]
+    }
+    history.present = next
+    restoringHistoryRef.current = true
+    restoreSnapshot(next)
+    setHistoryState({ canUndo: history.past.length > 0, canRedo: history.future.length > 0 })
+  }, [restoreSnapshot])
+
+  const handleRootKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const mod = event.metaKey || event.ctrlKey
+      if (!mod) return
+      const key = event.key.toLowerCase()
+      if (key === 'z') {
+        event.preventDefault()
+        if (event.shiftKey) redo()
+        else undo()
+        return
+      }
+      if (key === 'y') {
+        event.preventDefault()
+        redo()
+      }
+    },
+    [redo, undo],
+  )
+
+  // 任意编辑状态发生变化就记入历史；撤销/重做回放与协同远端覆盖不记为新的本地步骤。
+  React.useEffect(() => {
+    if (loading || loadError) return
+    const snapshot = editorSnapshot
+    const history = historyRef.current
+    if (resetHistoryRef.current) {
+      resetHistoryRef.current = false
+      restoringHistoryRef.current = false
+      history.past = []
+      history.future = []
+      history.present = snapshot
+      setHistoryState({ canUndo: false, canRedo: false })
+      return
+    }
+    if (restoringHistoryRef.current) {
+      restoringHistoryRef.current = false
+      history.present = snapshot
+      setHistoryState({ canUndo: history.past.length > 0, canRedo: history.future.length > 0 })
+      return
+    }
+    if (!history.present) {
+      history.present = snapshot
+      setHistoryState({ canUndo: history.past.length > 0, canRedo: history.future.length > 0 })
+      return
+    }
+    history.past = [...history.past.slice(-(DOC_HISTORY_LIMIT - 1)), history.present]
+    history.future = []
+    history.present = snapshot
+    setHistoryState({ canUndo: history.past.length > 0, canRedo: false })
+  }, [editorSnapshot, loading, loadError])
 
   async function runSelectionAi(action: SelectionAiAction) {
     const selection = editorRef.current?.getTextSelection?.()
@@ -698,6 +883,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
 
   React.useEffect(() => {
     let cancelled = false
+    resetHistoryRef.current = true
     setLoading(true)
     setLoadError('')
     setHtml('')
@@ -2010,80 +2196,86 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
     ],
   )
 
-  const applyRemoteFields = React.useCallback((patch: Record<string, unknown>) => {
-    if (
-      patch.commentMention !== undefined &&
-      isCommentMentionForMe(patch.commentMention, currentUserName)
-    ) {
-      const mention = patch.commentMention as DocCommentMention
-      if (!seenMentionIdsRef.current.has(mention.id)) {
-        seenMentionIdsRef.current.add(mention.id)
-        toast.info(
-          t('commentMentionToast', {
-            from: mention.from,
-            text: mention.text.slice(0, 80),
-          }),
+  const applyRemoteFields = React.useCallback(
+    (patch: Record<string, unknown>) => {
+      if (
+        patch.commentMention !== undefined &&
+        isCommentMentionForMe(patch.commentMention, currentUserName)
+      ) {
+        const mention = patch.commentMention as DocCommentMention
+        if (!seenMentionIdsRef.current.has(mention.id)) {
+          seenMentionIdsRef.current.add(mention.id)
+          toast.info(
+            t('commentMentionToast', {
+              from: mention.from,
+              text: mention.text.slice(0, 80),
+            }),
+          )
+        }
+      }
+      resetHistoryRef.current = true
+      if (typeof patch.html === 'string') setHtml(patch.html)
+      if (Array.isArray(patch.images)) {
+        setImages(
+          (patch.images as CollabDocImage[]).map((image) => ({
+            ...image,
+            patchSrc: image.patchSrc ?? image.src,
+          })),
         )
       }
-    }
-    if (typeof patch.html === 'string') setHtml(patch.html)
-    if (Array.isArray(patch.images)) {
-      setImages(
-        (patch.images as CollabDocImage[]).map((image) => ({
-          ...image,
-          patchSrc: image.patchSrc ?? image.src,
-        })),
-      )
-    }
-    if (Array.isArray(patch.tables)) setTables(patch.tables as DocxEditableTable[])
-    if (typeof patch.pageLayout === 'object' && patch.pageLayout !== null) {
-      setPageLayout(patch.pageLayout as DocxPageLayout)
-    }
-    if (typeof patch.sectionCount === 'number') setSectionCount(patch.sectionCount)
-    if (typeof patch.insertSectionBreak === 'boolean') {
-      setInsertSectionBreak(patch.insertSectionBreak)
-    }
-    if (typeof patch.sectionBreakParagraph === 'number') {
-      setSectionBreakParagraph(patch.sectionBreakParagraph)
-    }
-    if (typeof patch.extras === 'object' && patch.extras !== null) {
-      setExtras(patch.extras as DocxExtras)
-    }
-    if (Array.isArray(patch.deletedCommentIds)) {
-      setDeletedCommentIds(patch.deletedCommentIds as number[])
-    }
-    if (typeof patch.commentEdits === 'object' && patch.commentEdits !== null) {
-      setCommentEdits(patch.commentEdits as Record<number, string>)
-    }
-    if (typeof patch.footnoteEdits === 'object' && patch.footnoteEdits !== null) {
-      setFootnoteEdits(patch.footnoteEdits as Record<number, string>)
-    }
-    if (Array.isArray(patch.deletedFootnoteIds)) {
-      setDeletedFootnoteIds(patch.deletedFootnoteIds as number[])
-    }
-    if (typeof patch.tocEnabled === 'boolean') setTocEnabled(patch.tocEnabled)
-    if (typeof patch.tocUpdateRequested === 'boolean') {
-      setTocUpdateRequested(patch.tocUpdateRequested)
-    }
-    if (Array.isArray(patch.contentControls)) {
-      setContentControls(patch.contentControls as DocxContentControl[])
-    }
-    if (typeof patch.controlDrafts === 'object' && patch.controlDrafts !== null) {
-      setControlDrafts(patch.controlDrafts as Record<number, { checked?: boolean; value?: string }>)
-    }
-    if (Array.isArray(patch.pendingControls)) {
-      setPendingControls(patch.pendingControls as DocxNewContentControl[])
-    }
-    if (typeof patch.tableDrafts === 'object' && patch.tableDrafts !== null) {
-      setTableDrafts(patch.tableDrafts as Record<number, UiTableDraft>)
-    }
-    if (typeof patch.imageDrafts === 'object' && patch.imageDrafts !== null) {
-      setImageDrafts(patch.imageDrafts as Record<string, string>)
-    }
-    if (typeof patch.imageSizeDrafts === 'object' && patch.imageSizeDrafts !== null) {
-      setImageSizeDrafts(patch.imageSizeDrafts as Record<string, UiDocImageDraft>)
-    }
-  }, [currentUserName, t])
+      if (Array.isArray(patch.tables)) setTables(patch.tables as DocxEditableTable[])
+      if (typeof patch.pageLayout === 'object' && patch.pageLayout !== null) {
+        setPageLayout(patch.pageLayout as DocxPageLayout)
+      }
+      if (typeof patch.sectionCount === 'number') setSectionCount(patch.sectionCount)
+      if (typeof patch.insertSectionBreak === 'boolean') {
+        setInsertSectionBreak(patch.insertSectionBreak)
+      }
+      if (typeof patch.sectionBreakParagraph === 'number') {
+        setSectionBreakParagraph(patch.sectionBreakParagraph)
+      }
+      if (typeof patch.extras === 'object' && patch.extras !== null) {
+        setExtras(patch.extras as DocxExtras)
+      }
+      if (Array.isArray(patch.deletedCommentIds)) {
+        setDeletedCommentIds(patch.deletedCommentIds as number[])
+      }
+      if (typeof patch.commentEdits === 'object' && patch.commentEdits !== null) {
+        setCommentEdits(patch.commentEdits as Record<number, string>)
+      }
+      if (typeof patch.footnoteEdits === 'object' && patch.footnoteEdits !== null) {
+        setFootnoteEdits(patch.footnoteEdits as Record<number, string>)
+      }
+      if (Array.isArray(patch.deletedFootnoteIds)) {
+        setDeletedFootnoteIds(patch.deletedFootnoteIds as number[])
+      }
+      if (typeof patch.tocEnabled === 'boolean') setTocEnabled(patch.tocEnabled)
+      if (typeof patch.tocUpdateRequested === 'boolean') {
+        setTocUpdateRequested(patch.tocUpdateRequested)
+      }
+      if (Array.isArray(patch.contentControls)) {
+        setContentControls(patch.contentControls as DocxContentControl[])
+      }
+      if (typeof patch.controlDrafts === 'object' && patch.controlDrafts !== null) {
+        setControlDrafts(
+          patch.controlDrafts as Record<number, { checked?: boolean; value?: string }>,
+        )
+      }
+      if (Array.isArray(patch.pendingControls)) {
+        setPendingControls(patch.pendingControls as DocxNewContentControl[])
+      }
+      if (typeof patch.tableDrafts === 'object' && patch.tableDrafts !== null) {
+        setTableDrafts(patch.tableDrafts as Record<number, UiTableDraft>)
+      }
+      if (typeof patch.imageDrafts === 'object' && patch.imageDrafts !== null) {
+        setImageDrafts(patch.imageDrafts as Record<string, string>)
+      }
+      if (typeof patch.imageSizeDrafts === 'object' && patch.imageSizeDrafts !== null) {
+        setImageSizeDrafts(patch.imageSizeDrafts as Record<string, UiDocImageDraft>)
+      }
+    },
+    [currentUserName, t],
+  )
 
   const collab = useOfficeCollabDocument({
     fileId: loading || loadError ? undefined : collabFileId,
@@ -2094,13 +2286,21 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
   const commentMentionNames = React.useMemo(
     () =>
       Array.from(
-        new Set(collab.peers.filter((peer) => !peer.isSelf && peer.name.trim()).map((peer) => peer.name.trim())),
+        new Set(
+          collab.peers
+            .filter((peer) => !peer.isSelf && peer.name.trim())
+            .map((peer) => peer.name.trim()),
+        ),
       ),
     [collab.peers],
   )
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
+    <div
+      data-testid="doc-edit-panel"
+      className="flex min-h-0 flex-1 flex-col bg-shell-panel"
+      onKeyDown={handleRootKeyDown}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">{t('headerTitle')}</span>
@@ -2111,6 +2311,34 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          <Tooltip content={t('undoAction')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="icon-2xs"
+                onClick={undo}
+                disabled={loading || saving || !!loadError || !historyState.canUndo}
+                aria-label={t('undoAction')}
+                data-testid="doc-edit-undo"
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip content={t('redoAction')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="icon-2xs"
+                onClick={redo}
+                disabled={loading || saving || !!loadError || !historyState.canRedo}
+                aria-label={t('redoAction')}
+                data-testid="doc-edit-redo"
+              >
+                <Redo2 className="h-3.5 w-3.5" />
+              </Button>
+            </span>
+          </Tooltip>
           <OfficeCollabPresence
             active={collab.active}
             connected={collab.connected}
@@ -2175,7 +2403,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             disabled={loading || saving || !!loadError}
             className="gap-1.5"
           >
-            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+            {saving ? (
+              <Loading iconOnly size="md" className="h-4 w-4" />
+            ) : (
+              <Save className="h-4 w-4" />
+            )}
             {saving ? t('generating') : t('saveAsWord')}
           </Button>
         </div>

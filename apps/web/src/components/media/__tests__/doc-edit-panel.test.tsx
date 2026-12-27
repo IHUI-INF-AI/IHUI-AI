@@ -204,6 +204,59 @@ describe('DocEditPanel 文档图片编辑', () => {
     expect(xml).not.toContain('第一段')
   })
 
+  it('支持撤销与重做正文和页面设置修改，并支持快捷键', async () => {
+    const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="撤销重做验证.docx"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    )
+
+    await screen.findByLabelText('文档正文')
+    const undoButton = screen.getByTestId('doc-edit-undo') as HTMLButtonElement
+    const redoButton = screen.getByTestId('doc-edit-redo') as HTMLButtonElement
+    await waitFor(() => expect(undoButton.disabled).toBe(true))
+    expect(redoButton.disabled).toBe(true)
+
+    const htmlValue = () => (screen.getByLabelText('文档正文') as HTMLTextAreaElement).value
+    expect(htmlValue()).toBe('<p>第一段</p><p>第二段</p>')
+    fireEvent.change(screen.getByLabelText('文档正文'), {
+      target: { value: '<p>改后的正文</p>' },
+    })
+    await waitFor(() => expect(undoButton.disabled).toBe(false))
+    expect(htmlValue()).toBe('<p>改后的正文</p>')
+
+    fireEvent.click(undoButton)
+    await waitFor(() => expect(htmlValue()).toBe('<p>第一段</p><p>第二段</p>'))
+    expect(undoButton.disabled).toBe(true)
+    expect(redoButton.disabled).toBe(false)
+
+    fireEvent.click(redoButton)
+    await waitFor(() => expect(htmlValue()).toBe('<p>改后的正文</p>'))
+    expect(redoButton.disabled).toBe(true)
+
+    const orientation = () => screen.getByTestId('doc-edit-page-orientation') as HTMLSelectElement
+    expect(orientation().value).toBe('portrait')
+    fireEvent.change(orientation(), { target: { value: 'landscape' } })
+    await waitFor(() => expect(orientation().value).toBe('landscape'))
+    fireEvent.click(undoButton)
+    await waitFor(() => expect(orientation().value).toBe('portrait'))
+    expect(htmlValue()).toBe('<p>改后的正文</p>')
+
+    const panel = screen.getByTestId('doc-edit-panel')
+    fireEvent.keyDown(panel, { key: 'z', ctrlKey: true })
+    await waitFor(() => expect(htmlValue()).toBe('<p>第一段</p><p>第二段</p>'))
+    fireEvent.keyDown(panel, { key: 'z', ctrlKey: true, shiftKey: true })
+    await waitFor(() => expect(htmlValue()).toBe('<p>改后的正文</p>'))
+    expect(orientation().value).toBe('portrait')
+    fireEvent.keyDown(panel, { key: 'y', ctrlKey: true })
+    await waitFor(() => expect(orientation().value).toBe('landscape'))
+    expect(htmlValue()).toBe('<p>改后的正文</p>')
+  })
+
   it('删除原有图片后保存，图片从文档中移除', async () => {
     const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })
     const saved: { blob: Blob; name: string }[] = []
@@ -1179,23 +1232,21 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
     const seeded = await patchDocxExtras(base, {
       commentsToAdd: [{ paragraphIndex: 1, text: '请核对第二段', author: '李总' }],
     })
-    render(
-      <DocEditPanel
-        file={docxBlob(seeded.bytes!)}
-        name="批注锚点.docx"
-        onClose={() => {}}
-      />,
-    )
+    render(<DocEditPanel file={docxBlob(seeded.bytes!)} name="批注锚点.docx" onClose={() => {}} />)
 
     const anchor = await screen.findByTestId('doc-edit-comment-anchor-0')
     expect(anchor.textContent).toContain('段落定位')
     expect(anchor.textContent).toContain('第二段正文')
 
     fireEvent.change(screen.getByTestId('doc-edit-comment-paragraph'), { target: { value: '1' } })
-    expect(screen.getByTestId('doc-edit-comment-anchor-preview').textContent).toContain('第一段正文')
+    expect(screen.getByTestId('doc-edit-comment-anchor-preview').textContent).toContain(
+      '第一段正文',
+    )
     fireEvent.click(screen.getByTestId('doc-edit-comment-jump-0'))
     expect((screen.getByTestId('doc-edit-comment-paragraph') as HTMLInputElement).value).toBe('2')
-    expect(screen.getByTestId('doc-edit-comment-anchor-preview').textContent).toContain('第二段正文')
+    expect(screen.getByTestId('doc-edit-comment-anchor-preview').textContent).toContain(
+      '第二段正文',
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
