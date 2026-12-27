@@ -267,11 +267,31 @@ function toUnifiedG3(row: ArtifactListItem): UnifiedArtifactItem {
   }
 }
 
-/** Magpie 管理行 → 统一产物 DTO（kind 固定 'web'，打开地址只放行站内 /a/ 路径）。 */
+/** Magpie 打开地址：原站只放行 /a/ 路径；绝对地址仅允许 http/https 且仍须落在 /a/ 下（防 javascript:/跨路径注入）。 */
+function safeMagpieOpenUrl(entry: { id: string; url?: string }): string {
+  const raw = String(entry.url ?? '').trim()
+  if (raw.startsWith('/') && !raw.startsWith('//') && raw.startsWith('/a/')) return raw
+  try {
+    const parsed = new URL(raw)
+    if (
+      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+      parsed.pathname.startsWith('/a/') &&
+      !parsed.username &&
+      !parsed.password
+    ) {
+      return parsed.href
+    }
+  } catch {
+    // 非法/空地址回落到安全站内路径
+  }
+  return `/a/${encodeURIComponent(entry.id)}/`
+}
+
+/** Magpie 管理行 → 统一产物 DTO（kind 固定 'web'，打开地址由 safeMagpieOpenUrl 校验）。 */
 function toUnifiedMagpie(
   entry: Awaited<ReturnType<typeof listUserManagedArtifacts>>['artifacts'][number],
 ): UnifiedArtifactItem {
-  const openUrl = entry.url.startsWith('/') && !entry.url.startsWith('//') ? entry.url : undefined
+  const openUrl = safeMagpieOpenUrl(entry)
   return {
     id: entry.id,
     source: 'magpie',
