@@ -82,6 +82,7 @@ describe('AI 发送键纸飞机图标跨端统一锁', () => {
     expect(flight).toContain('sampleSendPlaneCurve')
     expect(flight).toContain('data-message-role="user"')
     expect(flight).toContain('data-user-message-bubble="true"')
+    expect(flight).toContain('data-flow-node-kind="user"')
     expect(flight).toContain('prefers-reduced-motion: reduce')
 
     const controller = readWeb('src/components/chat/use-message-input-controller.tsx')
