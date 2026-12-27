@@ -16867,11 +16867,25 @@ pub async fn embedded_browser_dock_download_action(
     Ok(json!({ "downloads": downloads_snapshot(&app) }))
 }
 
+/// 校验下载文件仍然存在；不存在时直接拒绝，避免把空路径或已删除文件交给资源管理器。
+fn existing_download_path(path: &str) -> Result<PathBuf, String> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return Err("下载文件路径不能为空".to_string());
+    }
+    let resolved = PathBuf::from(trimmed);
+    if !resolved.is_file() {
+        return Err("下载文件不存在或已被移动".to_string());
+    }
+    Ok(resolved)
+}
+
 /// 打开指定的下载文件。
 #[tauri::command]
 pub fn embedded_browser_dock_open_download(path: String) -> Result<(), String> {
+    let resolved = existing_download_path(&path)?;
     std::process::Command::new("explorer")
-        .arg(&path)
+        .arg(&resolved)
         .spawn()
         .map_err(|e| format!("打开下载文件失败: {e}"))?;
     Ok(())
@@ -16880,8 +16894,9 @@ pub fn embedded_browser_dock_open_download(path: String) -> Result<(), String> {
 /// 在资源管理器中定位指定的下载文件。
 #[tauri::command]
 pub fn embedded_browser_dock_reveal_download(path: String) -> Result<(), String> {
+    let resolved = existing_download_path(&path)?;
     std::process::Command::new("explorer")
-        .arg(format!("/select,{path}"))
+        .arg(format!("/select,{}", resolved.display()))
         .spawn()
         .map_err(|e| format!("打开下载目录失败: {e}"))?;
     Ok(())
@@ -17866,7 +17881,21 @@ pub fn embedded_browser_dock_permissions(app: AppHandle) -> Value {
         .clone();
     let permissions = permission_map_for(&origin, &map);
     let sites = permission_sites_snapshot(&app);
-    json!({ "origin": origin, "permissions": permissions, "sites": sites })
+    let mut pending: Vec<Value> = DOCK_PENDING_PERMISSIONS
+        .get_or_init(|| Mutex::new(HashMap::new()))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .iter()
+        .map(|(id, (pending_origin, kind))| {
+            json!({ "id": id, "origin": pending_origin, "kind": kind })
+        })
+        .collect();
+    pending.sort_by(|a, b| {
+        a.get("id")
+            .and_then(Value::as_str)
+            .cmp(&b.get("id").and_then(Value::as_str))
+    });
+    json!({ "origin": origin, "permissions": permissions, "sites": sites, "pending": pending })
 }
 
 /// 对权限请求条上的选择作答：allow-once / always / deny。
@@ -17876,6 +17905,9 @@ pub fn embedded_browser_dock_permission_decide(
     id: String,
     decision: String,
 ) -> Result<(), String> {
+    if !matches!(decision.as_str(), "allow-once" | "always" | "deny") {
+        return Err(format!("不支持的权限选择: {decision}"));
+    }
     let (origin, kind) = DOCK_PENDING_PERMISSIONS
         .get_or_init(|| Mutex::new(HashMap::new()))
         .lock()

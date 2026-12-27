@@ -297,6 +297,68 @@ async fn poll_page_string(app: &AppHandle, expr: &str, wants: impl Fn(&str) -> b
     last
 }
 
+/// P9: 轮询 permissions list,等待某类真实权限请求进入待处理清单(返回 {id, origin, kind})。
+async fn poll_pending_permission(app: &AppHandle, kind: &str, tries: usize) -> Option<Value> {
+    for _ in 0..tries.max(1) {
+        if let Ok(v) = call(app, "permissions", json!({ "operation": "list" })).await {
+            if let Some(item) = v
+                .pointer("/data/pending")
+                .and_then(Value::as_array)
+                .and_then(|arr| {
+                    arr.iter()
+                        .find(|item| item.get("kind").and_then(Value::as_str) == Some(kind))
+                })
+            {
+                return Some(item.clone());
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(120)).await;
+    }
+    None
+}
+
+/// P9: 等页面真正重载完成(重载会清掉重载前写入的 `window.__p9mark` 标记)。
+async fn wait_selftest_page_reloaded(app: &AppHandle, tries: usize) -> bool {
+    for _ in 0..tries.max(1) {
+        tokio::time::sleep(Duration::from_millis(120)).await;
+        if let Ok(v) = eval_page(
+            app,
+            "(function(){return (typeof window.__p9mark==='undefined') && location.pathname==='/' && (document.getElementById('kw')?1:0) && document.readyState==='complete' ? 'fresh':'old';})()",
+        )
+        .await
+        {
+            if v.as_str() == Some("fresh") {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// P9: 在页面内查询某项权限的真实状态(granted/prompt/denied)。
+async fn poll_page_permission_state(app: &AppHandle, name: &str, tries: usize) -> String {
+    let script = format!(
+        "(function(){{window.__p9perm='';try{{navigator.permissions.query({{name:'{name}'}}).then(function(p){{window.__p9perm=p.state;}}).catch(function(e){{window.__p9perm='err:'+e;}});}}catch(e){{window.__p9perm='err:'+e;}}return 'asked';}})()"
+    );
+    for _ in 0..tries.max(1) {
+        let _ = eval_page(app, &script).await;
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        if let Ok(v) = eval_page(
+            app,
+            "(function(){return typeof window.__p9perm==='string'?window.__p9perm:'';})()",
+        )
+        .await
+        {
+            if let Some(s) = v.as_str() {
+                if !s.is_empty() && !s.starts_with("err:") {
+                    return s.to_string();
+                }
+            }
+        }
+    }
+    String::new()
+}
+
 /// P7: 用户剪贴板备份与还原。内容只留在内存,不写日志、不写证据 JSON。
 enum ClipboardBackupKind {
     Empty,
@@ -5186,6 +5248,558 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         if !clear_ok {
             return Err(format!(
                 "P8 downloads clear 清理失败: remaining={remaining_downloads} fileRemoved={dl_file_removed} raw={dl_clear}"
+            ));
+        }
+
+        Ok::<(), String>(())
+    })
+    .await?;
+
+    // ===== P9(2026-12-27): 权限待处理请求的 allow-once/always/deny 真机闭环 + 下载打开/定位文件校验 =====
+    Box::pin(async {
+        let p9_stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let p9_geo_script = r#"(function(){window.__p9geo='requesting';try{navigator.geolocation.getCurrentPosition(function(){window.__p9geo='ok';},function(e){window.__p9geo='err:'+e.code;});}catch(e){window.__p9geo='throw:'+e;}return window.__p9geo;})()"#;
+        let pending_has_id = |v: &Value, id: &str| -> bool {
+            v.pointer("/data/pending")
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .any(|item| item.get("id").and_then(Value::as_str) == Some(id))
+                })
+                .unwrap_or(false)
+        };
+        let pending_len = |v: &Value| -> usize {
+            v.pointer("/data/pending")
+                .and_then(Value::as_array)
+                .map(|arr| arr.len())
+                .unwrap_or(usize::MAX)
+        };
+        let permission_error_text = |v: &Value| -> String {
+            v.get("error")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .or_else(|| {
+                    v.get("code")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                })
+                .unwrap_or_default()
+        };
+
+        // 1) 先读当前 origin 并清空该站点权限，保证 geolocation 处于“从未决定”的默认态。
+        let t = Instant::now();
+        let p9_perm0 = call(&app, "permissions", json!({ "operation": "list" })).await?;
+        let p9_origin = p9_perm0
+            .pointer("/data/origin")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let p9_clear0 = call(
+            &app,
+            "permissions",
+            json!({ "operation": "clear", "origin": p9_origin }),
+        )
+        .await?;
+        let p9_clear0_ok = !p9_origin.is_empty()
+            && p9_clear0.get("ok").and_then(Value::as_bool) == Some(true);
+        step(
+            &mut steps,
+            "p9: permissions clear before real request",
+            t,
+            &json!({
+                "ok": p9_clear0_ok,
+                "action": "permissions",
+                "operation": "clear",
+                "origin": p9_origin,
+                "result": p9_clear0
+            }),
+        );
+        if !p9_clear0_ok {
+            return Err(format!("P9 permissions 初始清理失败: {p9_clear0}"));
+        }
+        tokio::time::sleep(Duration::from_millis(260)).await;
+
+        // 2) 页面真实调用 getCurrentPosition → WebView2 触发 PermissionRequested → 待处理清单暴露请求 id。
+        let t = Instant::now();
+        let p9_geo0 = eval_page(&app, p9_geo_script).await?;
+        let p9_pending1 = poll_pending_permission(&app, "geolocation", 40).await;
+        let p9_id1 = p9_pending1
+            .as_ref()
+            .and_then(|p| p.get("id"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let p9_origin_matches = p9_pending1
+            .as_ref()
+            .and_then(|p| p.get("origin"))
+            .and_then(Value::as_str)
+            == Some(p9_origin.as_str());
+        let p9_pending1_ok = !p9_id1.is_empty() && p9_origin_matches;
+        step(
+            &mut steps,
+            "p9: real geolocation request appears in pending list",
+            t,
+            &json!({
+                "ok": p9_pending1_ok,
+                "action": "permissions",
+                "operation": "list",
+                "origin": p9_origin,
+                "pageStarted": p9_geo0,
+                "pending": p9_pending1
+            }),
+        );
+        if !p9_pending1_ok {
+            return Err(format!(
+                "P9 未在 permissions pending 中看到真实 geolocation 请求: origin={p9_origin} pending={p9_pending1:?} page={p9_geo0}"
+            ));
+        }
+        tokio::time::sleep(Duration::from_millis(160)).await;
+
+        // 3) 非法 decision 必须被拒绝，且不能吞掉待处理请求（修掉先 remove 后校验的缺陷）。
+        let t = Instant::now();
+        let p9_bad = match call(
+            &app,
+            "permissions",
+            json!({ "operation": "decide", "id": p9_id1, "decision": "bogus" }),
+        )
+        .await
+        {
+            Ok(v) => v,
+            Err(e) => json!({ "ok": false, "error": e }),
+        };
+        let p9_bad_err = permission_error_text(&p9_bad);
+        let p9_still = call(&app, "permissions", json!({ "operation": "list" })).await?;
+        let p9_still_has = pending_has_id(&p9_still, &p9_id1);
+        let p9_bad_ok = p9_bad.get("ok").and_then(Value::as_bool) == Some(false)
+            && p9_bad_err.contains("不支持的权限选择")
+            && p9_still_has;
+        step(
+            &mut steps,
+            "p9: invalid decision rejected without consuming pending request",
+            t,
+            &json!({
+                "ok": p9_bad_ok,
+                "action": "permissions",
+                "operation": "decide",
+                "error": p9_bad_err,
+                "pendingStillPresent": p9_still_has
+            }),
+        );
+        if !p9_bad_ok {
+            return Err(format!(
+                "P9 非法 decision 校验未按预期拦截: bad={p9_bad} pendingStill={p9_still_has} list={p9_still}"
+            ));
+        }
+
+        // 4) allow-once：仅本次运行放行，页面真实重载后 permissions.query 报 granted，待处理项清除。
+        let _ = eval_page(&app, "window.__p9mark='pre-reload'; 'marked'").await?;
+        let t = Instant::now();
+        let p9_dec1 = call(
+            &app,
+            "permissions",
+            json!({ "operation": "decide", "id": p9_id1, "decision": "allow-once" }),
+        )
+        .await?;
+        let p9_dec1_ok = p9_dec1.get("ok").and_then(Value::as_bool) == Some(true);
+        step(
+            &mut steps,
+            "p9: permissions decide allow-once",
+            t,
+            &p9_dec1,
+        );
+        if !p9_dec1_ok {
+            return Err(format!("P9 allow-once 决定失败: {p9_dec1}"));
+        }
+        let t = Instant::now();
+        let p9_reloaded1 = wait_selftest_page_reloaded(&app, 40).await;
+        let p9_state1 = if p9_reloaded1 {
+            poll_page_permission_state(&app, "geolocation", 30).await
+        } else {
+            String::new()
+        };
+        let p9_list1 = call(&app, "permissions", json!({ "operation": "list" })).await?;
+        let p9_geo1 = p9_list1
+            .pointer("/data/permissions/geolocation")
+            .and_then(Value::as_bool)
+            == Some(true);
+        let p9_gone1 = !pending_has_id(&p9_list1, &p9_id1);
+        let p9_once_ok = p9_reloaded1 && p9_geo1 && p9_gone1 && p9_state1 == "granted";
+        step(
+            &mut steps,
+            "p9: allow-once reloads and grants geolocation for this session",
+            t,
+            &json!({
+                "ok": p9_once_ok,
+                "reloaded": p9_reloaded1,
+                "pagePermission": p9_state1,
+                "geolocationAllowed": p9_geo1,
+                "pendingCleared": p9_gone1
+            }),
+        );
+        if !p9_once_ok {
+            return Err(format!(
+                "P9 allow-once 未生效: reloaded={p9_reloaded1} state={p9_state1} allowed={p9_geo1} cleared={p9_gone1} list={p9_list1}"
+            ));
+        }
+
+        // 5) 清理 allow-once，恢复默认并要求重新请求。
+        let t = Instant::now();
+        let p9_clear1 = call(
+            &app,
+            "permissions",
+            json!({ "operation": "clear", "origin": p9_origin }),
+        )
+        .await?;
+        tokio::time::sleep(Duration::from_millis(260)).await;
+        let p9_list2 = call(&app, "permissions", json!({ "operation": "list" })).await?;
+        let p9_geo2 = p9_list2
+            .pointer("/data/permissions/geolocation")
+            .and_then(Value::as_bool)
+            == Some(true);
+        let p9_clear1_ok = p9_clear1.get("ok").and_then(Value::as_bool) == Some(true)
+            && !p9_geo2
+            && pending_len(&p9_list2) == 0;
+        step(
+            &mut steps,
+            "p9: permissions clear resets allow-once",
+            t,
+            &json!({
+                "ok": p9_clear1_ok,
+                "action": "permissions",
+                "operation": "clear",
+                "geolocationAllowed": p9_geo2,
+                "pendingCount": pending_len(&p9_list2)
+            }),
+        );
+        if !p9_clear1_ok {
+            return Err(format!(
+                "P9 clear 后未恢复默认: clear={p9_clear1} list={p9_list2}"
+            ));
+        }
+
+        // 6) 第二次真实请求 → always：持久记忆写入 sites，页面重载后 granted。
+        let t = Instant::now();
+        let _ = eval_page(&app, p9_geo_script).await?;
+        let p9_pending2 = poll_pending_permission(&app, "geolocation", 40).await;
+        let p9_id2 = p9_pending2
+            .as_ref()
+            .and_then(|p| p.get("id"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let p9_pending2_ok = !p9_id2.is_empty() && p9_id2 != p9_id1;
+        step(
+            &mut steps,
+            "p9: second real geolocation request pending",
+            t,
+            &json!({
+                "ok": p9_pending2_ok,
+                "action": "permissions",
+                "operation": "list",
+                "pending": p9_pending2,
+                "differentFromFirst": p9_id2 != p9_id1
+            }),
+        );
+        if !p9_pending2_ok {
+            return Err(format!(
+                "P9 clear 后第二次 geolocation 未重新进入 pending: id1={p9_id1} pending2={p9_pending2:?}"
+            ));
+        }
+        tokio::time::sleep(Duration::from_millis(160)).await;
+
+        let _ = eval_page(&app, "window.__p9mark='pre-reload'; 'marked'").await?;
+        let t = Instant::now();
+        let p9_dec2 = call(
+            &app,
+            "permissions",
+            json!({ "operation": "decide", "id": p9_id2, "decision": "always" }),
+        )
+        .await?;
+        let p9_dec2_ok = p9_dec2.get("ok").and_then(Value::as_bool) == Some(true);
+        step(&mut steps, "p9: permissions decide always", t, &p9_dec2);
+        if !p9_dec2_ok {
+            return Err(format!("P9 always 决定失败: {p9_dec2}"));
+        }
+        let t = Instant::now();
+        let p9_reloaded2 = wait_selftest_page_reloaded(&app, 40).await;
+        let p9_state2 = if p9_reloaded2 {
+            poll_page_permission_state(&app, "geolocation", 30).await
+        } else {
+            String::new()
+        };
+        let p9_list3 = call(&app, "permissions", json!({ "operation": "list" })).await?;
+        let p9_geo3 = p9_list3
+            .pointer("/data/permissions/geolocation")
+            .and_then(Value::as_bool)
+            == Some(true);
+        let p9_gone2 = !pending_has_id(&p9_list3, &p9_id2);
+        let p9_site_saved = p9_list3
+            .pointer("/data/sites")
+            .and_then(Value::as_array)
+            .map(|sites| {
+                sites.iter().any(|site| {
+                    site.get("origin").and_then(Value::as_str) == Some(p9_origin.as_str())
+                        && site
+                            .pointer("/permissions/geolocation")
+                            .and_then(Value::as_bool)
+                            == Some(true)
+                })
+            })
+            .unwrap_or(false);
+        let p9_always_ok =
+            p9_reloaded2 && p9_geo3 && p9_gone2 && p9_site_saved && p9_state2 == "granted";
+        step(
+            &mut steps,
+            "p9: always persists permission and reloads page",
+            t,
+            &json!({
+                "ok": p9_always_ok,
+                "reloaded": p9_reloaded2,
+                "pagePermission": p9_state2,
+                "geolocationAllowed": p9_geo3,
+                "pendingCleared": p9_gone2,
+                "sitePersisted": p9_site_saved
+            }),
+        );
+        if !p9_always_ok {
+            return Err(format!(
+                "P9 always 未持久化生效: reloaded={p9_reloaded2} state={p9_state2} allowed={p9_geo3} cleared={p9_gone2} persisted={p9_site_saved} list={p9_list3}"
+            ));
+        }
+
+        // 7) 清理 always，准备 deny 路径。
+        let t = Instant::now();
+        let p9_clear2 = call(
+            &app,
+            "permissions",
+            json!({ "operation": "clear", "origin": p9_origin }),
+        )
+        .await?;
+        tokio::time::sleep(Duration::from_millis(260)).await;
+        let p9_list4 = call(&app, "permissions", json!({ "operation": "list" })).await?;
+        let p9_clear2_ok = p9_clear2.get("ok").and_then(Value::as_bool) == Some(true)
+            && p9_list4
+                .pointer("/data/permissions/geolocation")
+                .and_then(Value::as_bool)
+                != Some(true)
+            && pending_len(&p9_list4) == 0;
+        step(
+            &mut steps,
+            "p9: permissions clear resets always",
+            t,
+            &json!({
+                "ok": p9_clear2_ok,
+                "action": "permissions",
+                "operation": "clear",
+                "pendingCount": pending_len(&p9_list4)
+            }),
+        );
+        if !p9_clear2_ok {
+            return Err(format!(
+                "P9 clear(always) 后未恢复默认: clear={p9_clear2} list={p9_list4}"
+            ));
+        }
+
+        // 8) 第三次真实请求 → deny：页面 permissions.query 报 denied，持久记住拒绝。
+        let t = Instant::now();
+        let _ = eval_page(&app, p9_geo_script).await?;
+        let p9_pending3 = poll_pending_permission(&app, "geolocation", 40).await;
+        let p9_id3 = p9_pending3
+            .as_ref()
+            .and_then(|p| p.get("id"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let p9_pending3_ok = !p9_id3.is_empty() && p9_id3 != p9_id1 && p9_id3 != p9_id2;
+        step(
+            &mut steps,
+            "p9: third real geolocation request pending for deny",
+            t,
+            &json!({
+                "ok": p9_pending3_ok,
+                "action": "permissions",
+                "operation": "list",
+                "pending": p9_pending3
+            }),
+        );
+        if !p9_pending3_ok {
+            return Err(format!(
+                "P9 第三次 geolocation 未进入 pending: pending3={p9_pending3:?}"
+            ));
+        }
+        tokio::time::sleep(Duration::from_millis(160)).await;
+
+        let t = Instant::now();
+        let p9_dec3 = call(
+            &app,
+            "permissions",
+            json!({ "operation": "decide", "id": p9_id3, "decision": "deny" }),
+        )
+        .await?;
+        let p9_dec3_ok = p9_dec3.get("ok").and_then(Value::as_bool) == Some(true);
+        step(&mut steps, "p9: permissions decide deny", t, &p9_dec3);
+        if !p9_dec3_ok {
+            return Err(format!("P9 deny 决定失败: {p9_dec3}"));
+        }
+        let t = Instant::now();
+        let p9_state3 = poll_page_permission_state(&app, "geolocation", 30).await;
+        let p9_list5 = call(&app, "permissions", json!({ "operation": "list" })).await?;
+        let p9_geo5 = p9_list5
+            .pointer("/data/permissions/geolocation")
+            .and_then(Value::as_bool)
+            == Some(true);
+        let p9_gone3 = !pending_has_id(&p9_list5, &p9_id3);
+        let p9_deny_ok = !p9_geo5 && p9_gone3 && p9_state3 == "denied";
+        step(
+            &mut steps,
+            "p9: deny blocks geolocation and clears pending",
+            t,
+            &json!({
+                "ok": p9_deny_ok,
+                "pagePermission": p9_state3,
+                "geolocationAllowed": p9_geo5,
+                "pendingCleared": p9_gone3
+            }),
+        );
+        if !p9_deny_ok {
+            return Err(format!(
+                "P9 deny 未生效: pageState={p9_state3} allowed={p9_geo5} cleared={p9_gone3} list={p9_list5}"
+            ));
+        }
+
+        // 9) 清理 deny 记录，恢复默认拒绝态。
+        let t = Instant::now();
+        let p9_clear3 = call(
+            &app,
+            "permissions",
+            json!({ "operation": "clear", "origin": p9_origin }),
+        )
+        .await?;
+        tokio::time::sleep(Duration::from_millis(260)).await;
+        let p9_list6 = call(&app, "permissions", json!({ "operation": "list" })).await?;
+        let p9_clear3_ok = p9_clear3.get("ok").and_then(Value::as_bool) == Some(true)
+            && p9_list6
+                .pointer("/data/permissions/geolocation")
+                .and_then(Value::as_bool)
+                != Some(true)
+            && pending_len(&p9_list6) == 0;
+        step(
+            &mut steps,
+            "p9: permissions clear resets deny",
+            t,
+            &json!({
+                "ok": p9_clear3_ok,
+                "action": "permissions",
+                "operation": "clear",
+                "pendingCount": pending_len(&p9_list6)
+            }),
+        );
+        if !p9_clear3_ok {
+            return Err(format!(
+                "P9 clear(deny) 后未恢复默认: clear={p9_clear3} list={p9_list6}"
+            ));
+        }
+
+        // 10) downloads open/reveal 参数校验：不存在的文件与空路径必须直接拒绝，不交给资源管理器。
+        let p9_missing = std::env::temp_dir().join(format!("ihui-p9-missing-{p9_stamp}.bin"));
+        let p9_missing_text = p9_missing.to_string_lossy().to_string();
+        let t = Instant::now();
+        let p9_open_missing = match call(
+            &app,
+            "downloads",
+            json!({ "operation": "open", "path": p9_missing_text }),
+        )
+        .await
+        {
+            Ok(v) => v,
+            Err(e) => json!({ "ok": false, "error": e }),
+        };
+        let p9_open_missing_err = permission_error_text(&p9_open_missing);
+        let p9_open_missing_ok = p9_open_missing.get("ok").and_then(Value::as_bool) == Some(false)
+            && p9_open_missing_err.contains("下载文件不存在或已被移动");
+        step(
+            &mut steps,
+            "p9: downloads open rejects missing file",
+            t,
+            &json!({
+                "ok": p9_open_missing_ok,
+                "action": "downloads",
+                "operation": "open",
+                "path": p9_missing_text,
+                "error": p9_open_missing_err
+            }),
+        );
+        if !p9_open_missing_ok {
+            return Err(format!(
+                "P9 downloads open 未拒绝不存在文件: {p9_open_missing}"
+            ));
+        }
+
+        let t = Instant::now();
+        let p9_reveal_missing = match call(
+            &app,
+            "downloads",
+            json!({ "operation": "reveal", "path": p9_missing_text }),
+        )
+        .await
+        {
+            Ok(v) => v,
+            Err(e) => json!({ "ok": false, "error": e }),
+        };
+        let p9_reveal_missing_err = permission_error_text(&p9_reveal_missing);
+        let p9_reveal_missing_ok =
+            p9_reveal_missing.get("ok").and_then(Value::as_bool) == Some(false)
+                && p9_reveal_missing_err.contains("下载文件不存在或已被移动");
+        step(
+            &mut steps,
+            "p9: downloads reveal rejects missing file",
+            t,
+            &json!({
+                "ok": p9_reveal_missing_ok,
+                "action": "downloads",
+                "operation": "reveal",
+                "path": p9_missing_text,
+                "error": p9_reveal_missing_err
+            }),
+        );
+        if !p9_reveal_missing_ok {
+            return Err(format!(
+                "P9 downloads reveal 未拒绝不存在文件: {p9_reveal_missing}"
+            ));
+        }
+
+        let t = Instant::now();
+        let p9_open_blank = match call(
+            &app,
+            "downloads",
+            json!({ "operation": "open", "path": "   " }),
+        )
+        .await
+        {
+            Ok(v) => v,
+            Err(e) => json!({ "ok": false, "error": e }),
+        };
+        let p9_open_blank_err = permission_error_text(&p9_open_blank);
+        let p9_open_blank_ok = p9_open_blank.get("ok").and_then(Value::as_bool) == Some(false)
+            && p9_open_blank_err.contains("下载文件路径不能为空");
+        step(
+            &mut steps,
+            "p9: downloads open rejects blank path",
+            t,
+            &json!({
+                "ok": p9_open_blank_ok,
+                "action": "downloads",
+                "operation": "open",
+                "path": "   ",
+                "error": p9_open_blank_err
+            }),
+        );
+        if !p9_open_blank_ok {
+            return Err(format!(
+                "P9 downloads open 未拒绝空路径: {p9_open_blank}"
             ));
         }
 
