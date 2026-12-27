@@ -71,6 +71,8 @@ describe('生产 CSP(NODE_ENV=production)', () => {
     expect(scriptSrc).not.toContain("'unsafe-eval'")
     // 全串级双保险:任何指令里都不该出现
     expect(csp).not.toContain("'unsafe-eval'")
+    // HEIC/HEIF 预览的 libheif-js WASM 需要 WebAssembly 编译许可;只放 wasm,不放 JS eval。
+    expect(scriptSrc).toContain("'wasm-unsafe-eval'")
   })
 
   it("script-src 保留 'unsafe-inline'(Next inline bootstrap 需要,摘了会白屏)", async () => {
