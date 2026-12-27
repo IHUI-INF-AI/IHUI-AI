@@ -404,7 +404,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/hooks', spec: { ns: 'hooks', key: 'title' } },
   { href: '/knowledge-base/[id]', spec: { ns: 'knowledgeRag', key: 'detail.title' } },
   { href: '/knowledge-base/edit/[id]', spec: { ns: 'knowledgeRag', key: 'edit' } },
-  { href: '/knowledge-rag/[id]', spec: { ns: 'nav', key: 'knowledgeRag' } },
+  { href: '/knowledge-rag/[id]', spec: { ns: 'knowledgeRag', key: 'title' } },
   { href: '/learn/[id]', spec: { ns: 'learn', key: 'title' }, dynamicLabel: '课程详情' },
   { href: '/learn/[id]/homework', spec: { ns: 'learnHomeworkPage', key: 'title' } },
   { href: '/learn/[id]/rate', spec: { ns: 'learnRatePage', key: 'title' } },
