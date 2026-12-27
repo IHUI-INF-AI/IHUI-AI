@@ -665,6 +665,8 @@ const Sidebar = React.memo(function Sidebar({
           onToggleCollapse={handleToggleCollapse}
           // 全断点（含手机 <640）统一在侧栏头部渲染收回/打开按钮；窄视口点击打开抽屉。
           canToggle={canToggleCollapsed}
+          // 2026-12-27 抽屉打开后按钮被抽屉盖住：抑制「展开」提示气泡，禁止气泡悬浮压在抽屉内容上。
+          suppressToggleTooltip={mobileOpen}
         />
         {/* relative 包裹层:ScrollEdgeFades 的绝对定位淡出锚定在菜单滚动视口的上/下边缘,
             不随内容滚动;nav 自身 overflow-y-auto 承担滚动。 */}
