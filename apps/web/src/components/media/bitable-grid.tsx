@@ -1444,24 +1444,24 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                       className="flex items-center gap-2 rounded-md border border-line-container bg-background p-1.5"
                       data-testid="bitable-gantt-row"
                     >
-                      <div
-                        className="w-36 shrink-0 truncate text-body font-medium"
-                        title={item.title}
-                      >
-                        {item.title || t('bitableUntitledRecord')}
-                      </div>
+                      <Tooltip content={item.title || undefined}>
+                        <div className="w-36 shrink-0 truncate text-body font-medium">
+                          {item.title || t('bitableUntitledRecord')}
+                        </div>
+                      </Tooltip>
                       <div className="relative h-7 min-w-0 flex-1 overflow-hidden rounded bg-secondary/60">
                         {hasDates ? (
-                          <div
-                            data-testid="bitable-gantt-bar"
-                            className="absolute top-1 flex h-5 items-center rounded bg-primary px-1.5 text-label text-primary-foreground"
-                            style={{ left: `${left}%`, width: `${width}%` }}
-                            title={`${item.start} ~ ${item.end}`}
-                          >
-                            <span className="truncate">
-                              {formatGanttDate(item.startMs!)} – {formatGanttDate(item.endMs!)}
-                            </span>
-                          </div>
+                          <Tooltip content={`${item.start} ~ ${item.end}`}>
+                            <div
+                              data-testid="bitable-gantt-bar"
+                              className="absolute top-1 flex h-5 items-center rounded bg-primary px-1.5 text-label text-primary-foreground"
+                              style={{ left: `${left}%`, width: `${width}%` }}
+                            >
+                              <span className="truncate">
+                                {formatGanttDate(item.startMs!)} – {formatGanttDate(item.endMs!)}
+                              </span>
+                            </div>
+                          </Tooltip>
                         ) : (
                           <span className="flex h-full items-center px-2 text-label text-muted-foreground">
                             {t('bitableGanttNoDate')}

@@ -242,6 +242,7 @@ export function McpPane() {
         {/* 顶部工具条:刷新 + 搜索 */}
         <div className="flex items-center gap-1.5 px-2 py-1.5">
           <Tooltip content={t('mcpPane.refresh')}>
+            <span className="inline-flex">
             <Button
               variant="bare"
               size="icon-3xs"
@@ -253,6 +254,7 @@ export function McpPane() {
             >
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
             </Button>
+            </span>
           </Tooltip>
           <SearchInput
             size="sm"
