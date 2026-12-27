@@ -18,6 +18,7 @@ import { masterStatusLabelKey } from './master-run-label-keys'
 import { agentDisplayName } from '@ihui/shared'
 import { MasterRunErrorNotice } from './master-run-error'
 import { MasterInlineNotice } from './master-inline-notice'
+import { MasterRunStepTimeline } from './master-run-step-timeline'
 import { durationText, whenText } from './master-failure-brief'
 import { Button } from '@ihui/ui-react'
 
@@ -147,26 +148,11 @@ export function RunDetailDialog({
           ) : steps.length === 0 ? (
             <p className="mt-2 text-size-caption text-master-ink-faint">{t('noSteps')}</p>
           ) : (
-            <ul className="mt-2 space-y-1">
-              {steps.map((step, index) => (
-                <li
-                  key={`${step.agent ?? 'step'}-${index}`}
-                  className="flex items-center gap-2 rounded border border-line-divider bg-master-surface px-2 py-1 text-size-caption"
-                >
-                  <span className="min-w-0 flex-1 truncate text-master-ink-muted">
-                    {step.agent || t('stepFallback', { index: index + 1 })}
-                  </span>
-                  <span className="text-master-ink-subtle">
-                    {step.status ? statusT(masterStatusLabelKey(step.status)) : '—'}
-                  </span>
-                  {step.durationMs ? (
-                    <span className="text-master-ink-faint">
-                      {t('millis', { ms: step.durationMs })}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+            <MasterRunStepTimeline
+              steps={steps}
+              fallbackAgent={(index) => t('stepFallback', { index: index + 1 })}
+              className="mt-2"
+            />
           )}
         </div>
 

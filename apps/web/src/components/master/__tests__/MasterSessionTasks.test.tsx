@@ -284,7 +284,10 @@ describe('MasterSessionTasks', () => {
     const items = Array.from({ length: 10 }, (_, index) =>
       run({ id: `run-${index + 1}`, goal: `任务 ${index + 1}` }),
     )
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse({ items }))))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(jsonResponse({ items }))),
+    )
 
     render(<MasterSessionTasks sessionId="session-abc" />)
     await waitFor(() => expect(screen.getByText('10 个任务')).toBeTruthy())
@@ -295,6 +298,42 @@ describe('MasterSessionTasks', () => {
     const viewAll = screen.getByRole('link', { name: '查看全部 10 项' })
     expect(viewAll.getAttribute('href')).toBe('/master?view=tasks')
     expect(screen.queryByText('任务 10')).toBeNull()
+  })
+
+  it('点开日志把步骤画成派活进度时间线：智能体名、状态词、耗时都在', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url.includes('/logs')) {
+          return Promise.resolve(
+            jsonResponse({
+              items: [
+                {
+                  type: 'step',
+                  payload: { agent: 'coder', status: 'succeeded', durationMs: 12_000 },
+                },
+                { type: 'note', payload: { status: 'running' } },
+                { type: 'step', payload: { agent: '审核员', status: 'running' } },
+              ],
+            }),
+          )
+        }
+        return Promise.resolve(jsonResponse({ items: [run({ id: 'run-1', status: 'running' })] }))
+      }),
+    )
+
+    render(<MasterSessionTasks sessionId="session-abc" />)
+    await waitFor(() => expect(screen.getByText('1 个任务')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+    fireEvent.click(screen.getByRole('button', { name: '日志' }))
+
+    const timeline = await screen.findByTestId('master-run-step-timeline')
+    expect(timeline.querySelectorAll('li')).toHaveLength(2)
+    expect(timeline.textContent).toContain('开发工程师')
+    expect(timeline.textContent).toContain('已成功')
+    expect(timeline.textContent).toContain('12 秒')
+    expect(timeline.textContent).toContain('审核员')
+    expect(timeline.textContent).toContain('进行中')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

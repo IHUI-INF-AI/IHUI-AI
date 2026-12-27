@@ -20,6 +20,7 @@ import { Button, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterRunRecoveryActions } from './master-run-recovery-actions'
+import { MasterRunStepTimeline } from './master-run-step-timeline'
 import type { RunFollowupKind } from '@/stores/master-followup'
 import type { MasterRunLogItem, MasterRunView } from './master-types'
 import { isPausableRunMode, masterStatusStyle } from './master-utils'
@@ -227,22 +228,16 @@ export function MasterSessionTaskRow({
             <p className="text-master-ink-faint">{t('loading')}</p>
           ) : (
             (() => {
+              // 2026-12-27：日志里的步骤改画竖向时间线（派活进度时间线，只取最近 4 步），
+              // 与任务详情弹层、我的任务展开行共用 MasterRunStepTimeline 一份呈现。
               const steps = logState.items
                 .filter((item) => item.type === 'step' && item.payload)
                 .slice(-4)
+                .map((item) => item.payload ?? {})
               if (steps.length === 0) {
                 return <p className="text-master-ink-faint">{t('noDetails')}</p>
               }
-              return (
-                <ul className="space-y-0.5">
-                  {steps.map((item, index) => (
-                    <li key={`${run.id}-step-${index}`} className="truncate">
-                      {item.payload?.agent || t('stepFallback')} ·{' '}
-                      {statusT(masterStatusLabelKey(item.payload?.status))}
-                    </li>
-                  ))}
-                </ul>
-              )
+              return <MasterRunStepTimeline steps={steps} fallbackAgent={t('stepFallback')} />
             })()
           )}
         </div>

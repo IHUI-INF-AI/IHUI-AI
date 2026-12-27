@@ -13,6 +13,8 @@
  * 本文件只保留 **Web 独有的颜色映射**(Tailwind 类名不该进共享层)与播报水位逻辑。
  */
 
+import { masterStatusTone, type MasterStatusTone } from '@ihui/shared'
+
 export {
   pickFinishedRunsSince,
   isTestDefinition,
@@ -42,6 +44,25 @@ const MASTER_STATUS_STYLES: Record<string, string> = {
 /** 状态色档；未登记的状态走中性档。 */
 export function masterStatusStyle(status?: string | null): string {
   return MASTER_STATUS_STYLES[status ?? ''] ?? 'bg-master-soft text-master-ink-muted'
+}
+
+/**
+ * 状态语义档 → 时间线圆点底色（2026-12-27 立，派活进度时间线用）。
+ * 语义档只取自共享层 `masterStatusTone`，Web 这边只负责把档位翻成 master-* 颜色令牌；
+ * 在跑/等确认同一档金色，没跑成红色，其余走中性灰。
+ */
+const MASTER_STATUS_TONE_DOTS: Record<MasterStatusTone, string> = {
+  active: 'bg-master-gold',
+  success: 'bg-master-green',
+  warn: 'bg-master-gold',
+  danger: 'bg-master-red',
+  muted: 'bg-master-ink-faint',
+  neutral: 'bg-master-ink-faint',
+}
+
+/** 运行/步骤状态的圆点色；未登记状态走中性档。 */
+export function masterStatusDotStyle(status?: string | null): string {
+  return MASTER_STATUS_TONE_DOTS[masterStatusTone(status)] ?? 'bg-master-ink-faint'
 }
 
 /**

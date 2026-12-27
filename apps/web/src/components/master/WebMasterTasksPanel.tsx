@@ -9,7 +9,6 @@ import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   Activity,
   ChevronDown,
-  ChevronRight,
   GitBranchPlus,
   MessageSquarePlus,
   Pause,
@@ -36,6 +35,7 @@ import {
   type RunFollowupKind,
 } from '@ihui/shared'
 import { hasAiAskOpener, openAiAsk, subscribeAiAsk } from '@ihui/shared/utils/ai-ask-bridge'
+import { MasterRunStepTimeline } from './master-run-step-timeline'
 
 export type WebMasterTaskStatusGroup = 'running' | 'blocked' | 'failed' | 'succeeded' | 'endedOther'
 
@@ -377,22 +377,13 @@ export function WebMasterTasksPanel({
               ) : mine.length === 0 ? (
                 <p className="text-label text-muted-foreground">{t('masterTasks.noSteps')}</p>
               ) : (
-                mine.slice(0, 24).map((step, idx) => (
-                  <div key={`${run.id}-${idx}`} className="flex items-center gap-1.5 text-label">
-                    <ChevronRight className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
-                    <span>{readableAgentName(step.agent) || t('masterTasks.agentFallback')}</span>
-                    {step.status ? (
-                      <span className="text-muted-foreground">
-                        {masterStatusLabel(step.status)}
-                      </span>
-                    ) : null}
-                    {step.durationMs ? (
-                      <span className="text-muted-foreground">
-                        {Math.round(step.durationMs / 1000)}s
-                      </span>
-                    ) : null}
-                  </div>
-                ))
+                // 2026-12-27：步骤改画竖向时间线（派活进度时间线），
+                // 与对话内任务坞、任务详情弹层同一份呈现。
+                <MasterRunStepTimeline
+                  steps={mine.slice(0, 24)}
+                  fallbackAgent={t('masterTasks.agentFallback')}
+                  className="mt-0.5"
+                />
               )}
             </div>
           ) : null}
