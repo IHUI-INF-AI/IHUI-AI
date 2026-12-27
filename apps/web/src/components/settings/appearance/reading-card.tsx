@@ -33,7 +33,8 @@ import {
   type FoldPolicyMode,
 } from '@/components/chat/message-list/fold-policy'
 
-import { OptionGrid, SectionCard, ToggleField } from './controls'
+import { OptionGrid, ToggleField } from './controls'
+import { SettingsSectionCard } from '@ihui/ui-react'
 
 export function ReadingCard() {
   const t = useTranslations('appearanceSettings')
@@ -62,7 +63,7 @@ export function ReadingCard() {
   }
 
   return (
-    <SectionCard
+    <SettingsSectionCard
       icon={ListTree}
       title={t('readingTitle')}
       desc={t('readingDesc')}
@@ -207,7 +208,7 @@ export function ReadingCard() {
           testId="appearance-show-tool-calls"
         />
       </div>
-    </SectionCard>
+    </SettingsSectionCard>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

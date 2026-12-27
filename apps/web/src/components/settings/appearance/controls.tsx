@@ -17,41 +17,10 @@
  * 不引入第二套设置页样式。
  */
 
-import * as React from 'react'
-
-import { Card, CardContent, CardHeader, CardTitle, Switch } from '@ihui/ui-react'
+import { SettingsSectionCard, Switch } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
-export function SectionCard({
-  icon: Icon,
-  title,
-  desc,
-  children,
-  testId,
-}: {
-  // 放宽为 ComponentType:lucide 具名导入在生产桶优化下可能是 undefined(见 lucide-safe.tsx),
-  // 图标既可能来自 lucide-react,也可能来自内联安全版,两者 props 只有 className 是公约数。
-  icon: React.ComponentType<{ className?: string }>
-  title: string
-  desc?: string
-  children: React.ReactNode
-  testId?: string
-}) {
-  return (
-    <Card data-testid={testId}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="whitespace-nowrap">{title}</span>
-        </CardTitle>
-        {desc ? (
-          <p className="mt-1 text-label leading-relaxed text-muted-foreground">{desc}</p>
-        ) : null}
-      </CardHeader>
-      <CardContent className="space-y-4">{children}</CardContent>
-    </Card>
-  )
-}
+export const SectionCard = SettingsSectionCard
 
 interface OptionItem<T extends string> {
   value: T

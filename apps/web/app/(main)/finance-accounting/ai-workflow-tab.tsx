@@ -2230,7 +2230,7 @@ export function AiWorkflowTab({
             )}
 
             {preview && (
-              <div className="flex justify-center rounded-md border border-line-container bg-muted/20 p-2">
+              <div className="flex justify-center rounded-md bg-muted/20 p-2">
                 <Image
                   src={preview}
                   alt="票据预览"

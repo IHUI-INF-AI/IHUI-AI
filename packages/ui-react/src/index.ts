@@ -53,7 +53,9 @@ export {
   CardDescription,
   CardContent,
   CardFooter,
+  SettingsSectionCard,
 } from './components/card'
+export type { SettingsSectionCardProps } from './components/card'
 export { Section, SectionHeader } from './components/section'
 export type { SectionProps, SectionHeaderProps } from './components/section'
 export { StatCard, StatGrid } from './components/stat-card'

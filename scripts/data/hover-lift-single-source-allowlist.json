@@ -14,12 +14,6 @@
       "until": "2027-11-03"
     },
     {
-      "file": "apps/web/src/components/ai/prompt-templates.tsx",
-      "liftCalls": 1,
-      "reason": "提示词模板 chip 的 1px 微提是行内选择控件反馈(非容器卡),与链接 hover 同档,不并入卡片浮起源",
-      "until": "2027-11-03"
-    },
-    {
       "file": "apps/web/src/components/ui/float-indicator.tsx",
       "liftCalls": 1,
       "reason": "浮动指示器是工具 chrome 胶囊(hover 只加深 1 档投影无位移),不是内容容器卡,不在浮起源射程",

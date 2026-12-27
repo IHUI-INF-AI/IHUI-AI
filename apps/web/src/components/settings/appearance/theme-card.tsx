@@ -21,7 +21,8 @@ import { useAppearanceStore } from '@/stores/appearance-settings'
 import { useMounted } from '@/hooks/use-mounted'
 import { applySkinChoice, resolveSkinChoice } from '@/lib/theme-skins'
 
-import { OptionGrid, SectionCard } from './controls'
+import { OptionGrid } from './controls'
+import { SettingsSectionCard } from '@ihui/ui-react'
 
 /** 选中/未选中按钮的同一套外观(与设置页其他单选组一致) */
 const BTN = {
@@ -110,7 +111,7 @@ export function ThemeCard() {
   ]
 
   return (
-    <SectionCard
+    <SettingsSectionCard
       icon={Palette}
       title={t('themeTitle')}
       desc={t('themeDesc')}
@@ -164,7 +165,7 @@ export function ThemeCard() {
           />
         </div>
       </div>
-    </SectionCard>
+    </SettingsSectionCard>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
