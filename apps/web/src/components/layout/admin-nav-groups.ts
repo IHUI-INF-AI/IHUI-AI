@@ -17,6 +17,7 @@ import {
   Tag,
   MessageSquare,
   Megaphone,
+  Power,
   FileText,
   HelpCircle,
   SlidersHorizontal,
@@ -126,6 +127,11 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         href: '/admin/system/login-logs',
         labelKey: 'adminNavSystemLoginLogs',
         icon: History,
+      },
+      {
+        href: '/admin/remote-power-audit',
+        labelKey: 'adminNavRemotePowerAudit',
+        icon: Power,
       },
       {
         href: '/admin/online-users',

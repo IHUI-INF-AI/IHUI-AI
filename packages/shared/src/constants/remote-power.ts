@@ -361,3 +361,40 @@ export function resolveRemotePowerMode(rawMode: unknown, legacyNoPower?: unknown
   if (isRemotePowerMode(rawMode)) return rawMode
   return 'off'
 }
+
+/** 远程电源审计动作（含 WOL 唤醒）与状态中文标签：管理端与导出共用，不在页面各写一份。 */
+export const REMOTE_POWER_AUDIT_STATUSES = [
+  'pending',
+  'accepted',
+  'countdown',
+  'executing',
+  'succeeded',
+  'cancelled',
+  'failed',
+  'rejected',
+  'wake_requested',
+  'wake_sent',
+  'wake_succeeded',
+  'wake_failed',
+] as const
+export type RemotePowerAuditStatus = (typeof REMOTE_POWER_AUDIT_STATUSES)[number]
+
+export const REMOTE_POWER_AUDIT_STATUS_LABELS_ZH: Record<RemotePowerAuditStatus, string> = {
+  pending: '等待确认',
+  accepted: '已接受',
+  countdown: '倒计时中',
+  executing: '执行中',
+  succeeded: '已执行',
+  cancelled: '已取消',
+  failed: '执行失败',
+  rejected: '已拒绝',
+  wake_requested: '唤醒已请求',
+  wake_sent: '唤醒包已发送',
+  wake_succeeded: '已上线',
+  wake_failed: '唤醒失败',
+}
+
+export const REMOTE_POWER_AUDIT_ACTION_LABELS_ZH: Record<RemotePowerAction | 'wake', string> = {
+  ...REMOTE_POWER_ACTION_LABELS_ZH,
+  wake: '远程开机',
+}
