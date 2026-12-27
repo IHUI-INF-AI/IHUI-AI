@@ -8,8 +8,8 @@
 
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
-// sourceCommit: 5e567b6768ebdca723b1714660dd734a08fb5352
-// inputsSha256: aca2b5ff4d67ab0ab80a735b324ba2dbfa86b10dd3dde26774388396fa8d139c
+// sourceCommit: cbc535743bc86c469bbe25ea8a14085d302a153f
+// inputsSha256: 11ff76ea055d086191995a7348e06a800bc29674ca6d76a9413cb512f12360a5
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts a2efa225e4cf2fabab0a591eb4ab903c63e815dd42773ca0247ad2d77e246f05
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -147,7 +147,7 @@
 // input: apps/miniapp-taro/src/pages/community/components/MyAgents.tsx f66e2c1371f9d1d17ab43453280f010e54863165896b3e0d832d64e2c42d0540
 // input: apps/miniapp-taro/src/pages/community/components/RecentAgents.tsx 7c4056b465cf7497db07bf1d2fcbcd2ef65f4a4aacde400647dceb3362ad4c1c
 // input: apps/miniapp-taro/src/pages/community/index.config.ts d32fc25a34242a000e69788cec19b8ccef0333be9a285eec0d2cd2abec61fb8f
-// input: apps/miniapp-taro/src/pages/community/index.tsx 340969da06916089f1b261185707b515404ede75c8385f41a30795a1580397df
+// input: apps/miniapp-taro/src/pages/community/index.tsx 092c9972a9a8a8d29303fa01be20f2bf16c425e3a5395a1409b1b66b4789a7bf
 // input: apps/miniapp-taro/src/pages/company/index.config.ts 6026a6b4de2438cb4155d9e94abef06ed3019cba863ad94ed220d2686a1aef85
 // input: apps/miniapp-taro/src/pages/company/index.tsx ac2e8e13242112d3566853fe673605476a937206f5c8c80be1f5be8e3114c950
 // input: apps/miniapp-taro/src/pages/distribution/company-capabilities/index.tsx a2992032b25f43b111ae1623873f78fd7a6a5568c1444febc5f0f2fa4b41a6fc
@@ -936,7 +936,7 @@
 // input: apps/miniapp-taro/src/utils/wechat-login.ts 8bc5b063f72465af04d48cd837629130b2ac556713d5289a2cc6ebbae6dd204a
 // scanned: 784 source files(navigateTo url 参数探测,requiresParams 的依据)
 // skipped: pagesWithoutOwnConfig=353(标题回落 app window / tabBar 文案)
-// generatedAt: 2026-12-27T09:31:07.184Z
+// generatedAt: 2026-12-27T11:12:05.401Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航页面条目:path 为 Taro 导航全路径(含前导斜杠,分包已拼 root) */
