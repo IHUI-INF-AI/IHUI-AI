@@ -41,9 +41,9 @@ export default function GenUiPreviewPage() {
   return (
     <PageShell adminSurface padded={false} back={false} className="w-full space-y-sm">
       <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
-        <Link className="underline" href="/admin/gen-ui">
-          <ChevronLeft aria-hidden="true" className="inline size-3.5 align-[-2px]" />
-          <span>{t('back')}</span>
+        <Link className="inline-flex items-center gap-1 underline" href="/admin/gen-ui">
+          <ChevronLeft aria-hidden="true" className="size-3.5" />
+          {t('back')}
         </Link>
         <span>
           {t('specLabel')}<code className="font-mono">{specId || t('unspecified')}</code>

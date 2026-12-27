@@ -443,7 +443,10 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
               href="/news/hot"
               className="block rounded-lg bg-card p-4 text-body-sm font-medium text-muted-foreground shadow-elevation-sm transition-colors hover:text-primary"
             >
-              ← 返回完整热点榜
+              <span className="inline-flex items-center gap-1">
+                <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
+                返回完整热点榜
+              </span>
             </Link>
           </aside>
         </div>

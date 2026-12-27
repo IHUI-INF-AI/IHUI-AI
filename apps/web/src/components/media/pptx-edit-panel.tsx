@@ -4995,6 +4995,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                         onClick={() => patchShapeDraft(shape, { layer: 'front' })}
                                         data-testid={`pptx-edit-shape-front-${activeNumber}-${shape.sourceIndex}`}
                                       >
+                                        <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                                         {t('bringToFront')}
                                       </Button>
                                       <Button
@@ -5003,6 +5004,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                         onClick={() => patchShapeDraft(shape, { layer: 'back' })}
                                         data-testid={`pptx-edit-shape-back-${activeNumber}-${shape.sourceIndex}`}
                                       >
+                                        <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                                         {t('sendToBack')}
                                       </Button>
                                     </div>
@@ -5208,6 +5210,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     onClick={() => patchImageDraft(image, { layer: 'front' })}
                                     data-testid={`pptx-edit-image-front-${activeNumber}-${image.sourceIndex}`}
                                   >
+                                    <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                                     {t('bringToFront')}
                                   </Button>
                                   <Button
@@ -5216,6 +5219,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     onClick={() => patchImageDraft(image, { layer: 'back' })}
                                     data-testid={`pptx-edit-image-back-${activeNumber}-${image.sourceIndex}`}
                                   >
+                                    <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                                     {t('sendToBack')}
                                   </Button>
                                 </div>

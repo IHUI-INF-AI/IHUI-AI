@@ -86,6 +86,7 @@ export function ExamIntro({ paper, isPending, isError, error, onStart }: Props) 
           {t('startExam')}
         </Button>
         <Button variant="outline" onClick={() => router.push('/exam')}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {t('back')}
         </Button>
       </div>

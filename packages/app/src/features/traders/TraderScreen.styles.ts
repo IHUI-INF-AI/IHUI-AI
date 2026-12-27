@@ -93,8 +93,13 @@ export function createStyles(tk: AppThemeTokens) {
       ...badgeTextStyle,
       color: tk.text.secondary,
     },
-    more: {
+    moreRow: {
       alignSelf: 'flex-end',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing['2xs'],
+    },
+    more: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.brandAccent.deep,

@@ -11,8 +11,10 @@ import Taro from '@tarojs/taro'
 import { Button, Input, ScrollView, Text, Textarea, View } from '@tarojs/components'
 
 import { fetchApi } from '@ihui/api-client'
+import { taroGeometry } from '@ihui/design-tokens'
 
 import ThemeRoot from '@/components/ThemeRoot'
+import LineIcon from '@/components/LineIcon'
 import { useTt } from '@/i18n'
 
 import './index.css'
@@ -120,6 +122,7 @@ export default function VipEnterprisePage() {
           {done ? (
             <View className="vip-enterprise-done">
               <Text className="vip-enterprise-done-text">{done}</Text>
+              {/* back-label-exempt: 提交成功后的返回按钮，不是页头返回导航 */}
               <Button
                 className="vip-enterprise-secondary"
                 onClick={() => {
@@ -127,7 +130,21 @@ export default function VipEnterprisePage() {
                   else void Taro.switchTab({ url: '/pages/index/index' })
                 }}
               >
-                {tt('common.back', '返回')}
+                <View
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 'var(--spacing-xs)',
+                  }}
+                >
+                  <LineIcon
+                    name="chevron-left"
+                    size={taroGeometry.glyphSm}
+                    color="var(--color-foreground)"
+                  />
+                  <Text>{tt('common.back', '返回')}</Text>
+                </View>
               </Button>
             </View>
           ) : (

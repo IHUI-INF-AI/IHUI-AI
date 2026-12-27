@@ -7,7 +7,8 @@ import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseQAAskScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ChevronLeft } from 'lucide-react-native'
 import { TextField } from '../../components/TextField'
 import { FieldError } from '../../components/FieldError'
 import { PageShell } from '../../components/PageShell'
@@ -63,7 +64,9 @@ export function CourseQAAskScreen({
           <Text style={styles.btnText}>{t('courseQAAsk.submit')}</Text>
         </Button>
         {success ? (
+          /* back-label-exempt: 提交成功后的返回按钮，不是页头返回导航 */
           <Button style={styles.backBtn} variant="secondary" onPress={onBack}>
+            <ChevronLeft size={ICON_SIZES.md} color={tk.text.primary} />
             <Text style={styles.backBtnText}>{t('common.back')}</Text>
           </Button>
         ) : null}
@@ -105,7 +108,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    backBtn: { marginTop: rnSpacing.sm },
+    backBtn: { marginTop: rnSpacing.sm, gap: rnSpacing.xs },
     backBtnText: {
       color: tk.text.primary,
       fontSize: rnType.body.size,

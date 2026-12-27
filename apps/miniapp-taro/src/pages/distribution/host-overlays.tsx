@@ -5,7 +5,9 @@
 // - 实名验证弹层:FocusInput(微信身份证键盘) + api.realNameAuth 提交;RN 走独立 RealNameAuth 页,web 无此路由;
 // - 微信分享按钮:<Button openType="share"> 无 Taro 程序化替代,共享屏只接收 shareAction 节点。
 import { Button, Image, Text, View } from '@tarojs/components'
+import { taroGeometry } from '@ihui/design-tokens'
 import { FocusInput } from '@/components/FocusField'
+import LineIcon from '@/components/LineIcon'
 import SharedButton from '@/components/Button'
 
 interface VerifySheetProps {
@@ -42,7 +44,7 @@ export function renderVerifySheet(props: VerifySheetProps) {
               onClick={props.onClose}
               hoverClass="opacity-60"
             >
-              <Text>×</Text>
+              <LineIcon name="x" size={taroGeometry.glyphMd} color="var(--color-muted-foreground)" />
             </SharedButton>
           ) : null}
         </View>
