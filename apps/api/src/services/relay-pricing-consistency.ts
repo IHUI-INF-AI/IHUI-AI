@@ -14,6 +14,9 @@
  * 5. 多计费模式并存时（token/按张/按次/积分/动态成本），展示与计费共用按调用类型选行器。
  */
 import { normalizeModelId } from '@ihui/shared'
+import type { ModelCostSource } from '@ihui/shared/constants/model-cost-source'
+import { isVerifiedModelCostSource } from '@ihui/shared/constants/model-cost-source'
+import { effectiveRowCostSource, resolveConfigGroupCostSource } from './model-cost-source.js'
 
 export type PricingCallType = 'chat' | 'image' | 'video' | 'audio'
 
@@ -45,6 +48,9 @@ interface ModelConfigPricingRow {
   outputPricePer1k?: number | string | null
   costInputPricePer1k?: number | string | null
   costOutputPricePer1k?: number | string | null
+  costSource?: string | null
+  costEvidenceRef?: string | null
+  costVerifiedAt?: Date | string | null
   relayPriceMultiplier?: number | string | null
   isRelayPublic?: boolean | null
   enabled?: boolean | null
@@ -127,12 +133,26 @@ export function selectModelConfigRow(
     return best
   }
 
+  const groupCostSource: ModelCostSource = resolveConfigGroupCostSource(pool)
+  const verifiedContributor = isVerifiedModelCostSource(groupCostSource)
+    ? pool.find((row) => {
+        const input = nonNegativeNumber(row.costInputPricePer1k)
+        const output = nonNegativeNumber(row.costOutputPricePer1k)
+        const contributing =
+          input !== null && output !== null && (input > 0 || output > 0)
+        return contributing && effectiveRowCostSource(row) === groupCostSource
+      })
+    : undefined
+
   return {
     id: selected.id,
     inputPricePer1k: selected.inputPricePer1k ?? null,
     outputPricePer1k: selected.outputPricePer1k ?? null,
     costInputPricePer1k: maxCost('costInputPricePer1k'),
     costOutputPricePer1k: maxCost('costOutputPricePer1k'),
+    costSource: groupCostSource,
+    costEvidenceRef: verifiedContributor?.costEvidenceRef ?? null,
+    costVerifiedAt: verifiedContributor?.costVerifiedAt ?? null,
     relayPriceMultiplier: selected.relayPriceMultiplier ?? null,
     isRelayPublic: selected.isRelayPublic ?? null,
     enabled: selected.enabled ?? null,

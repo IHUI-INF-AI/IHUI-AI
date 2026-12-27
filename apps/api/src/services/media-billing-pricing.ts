@@ -20,6 +20,10 @@
 /** 可计费的媒体类别。 */
 export type MediaCategory = 'image' | 'video' | 'audio' | 'voiceprint' | 'video_compose'
 
+import type { ModelCostSource } from '@ihui/shared/constants/model-cost-source'
+import { normalizeModelCostSource } from '@ihui/shared/constants/model-cost-source'
+import { resolveMediaCostSource } from './model-cost-source.js'
+
 /** `ai_pricing` 中与媒体报价有关的字段快照(避免纯模块依赖数据库类型)。 */
 interface MediaPricingSnapshot {
   billingMode: string
@@ -27,6 +31,11 @@ interface MediaPricingSnapshot {
   videoUnit: string | null
   /** 平台上游成本价(分/单位),仅用于成本账;null = 未配置 */
   costUnitPrice?: number | null
+  costSource?: string | null
+  costEvidenceRef?: string | null
+  costVerifiedAt?: Date | string | null
+  /** 预扣快照已经冻结并解析过来源，结算重建时不再要求原始凭证字段 */
+  costSourceResolved?: boolean
 }
 
 /** 单次媒体生成的报价结果。 */
@@ -41,6 +50,8 @@ export interface MediaPointsQuote {
   unitPricePoints: number
   /** 平台上游成本(分);null = 未配置成本价 */
   costCents: number | null
+  /** 成本来源：只有带凭证的真实采购/号池套餐计入实际成本，其余只作参考 */
+  costSource: ModelCostSource
   /** 报价来源:只可能命中 ai_pricing */
   source: 'ai_pricing'
   category: MediaCategory
@@ -112,6 +123,9 @@ export function quoteMediaPoints(input: {
     appliedUnits,
     unitPricePoints: perUnit,
     costCents: computeCostCents(pricing.costUnitPrice, appliedUnits),
+    costSource: pricing.costSourceResolved
+      ? normalizeModelCostSource(pricing.costSource)
+      : resolveMediaCostSource(pricing),
     source: 'ai_pricing',
     category,
     videoUnit:

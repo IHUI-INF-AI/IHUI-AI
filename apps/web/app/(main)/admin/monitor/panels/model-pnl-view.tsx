@@ -110,6 +110,9 @@ interface LiveProfitModelRow {
   costSourceLabel?: string
   costSourceDescription?: string
   realCost?: boolean
+  realCostCalls?: number
+  realCostCents?: number
+  realCostedRevenueCents?: number
 }
 
 interface LiveProfitTrendPoint {
@@ -286,9 +289,8 @@ const sourceLabel = (t: TFn, source: LiveProfitModelRow['source']) => t(SOURCE_K
 function isLossRow(r: LiveProfitModelRow): boolean {
   return (
     r.source !== 'gateway' &&
-    r.realCost === true &&
-    r.profitCents !== null &&
-    r.profitCents < 0
+    (r.realCostCalls ?? 0) > 0 &&
+    (r.realCostedRevenueCents ?? 0) - (r.realCostCents ?? 0) < 0
   )
 }
 

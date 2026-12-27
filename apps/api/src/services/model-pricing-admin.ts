@@ -21,7 +21,6 @@
  */
 import { sql } from 'drizzle-orm'
 import {
-  isRealCostAccountingSource,
   modelCostSourceDescription,
   modelCostSourceLabel,
   type ModelCostSource,
@@ -633,6 +632,10 @@ interface LiveProfitModelRow {
   costSourceLabel: string
   costSourceDescription: string
   realCost: boolean
+  /** 本期该模型按调用日志来源确认的真实成本调用数与金额 */
+  realCostCalls: number
+  realCostCents: number
+  realCostedRevenueCents: number
   /** 窗口内成功调用日志记录的实际计费倍率均值(仅中转有值) */
   observedMultiplier: number | null
   /** 带计费倍率留痕的调用数 */
@@ -901,6 +904,17 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
   const mediaRevenueExpr = sql`
     coalesce(nullif(metadata::jsonb->>'userPricePoints', '')::numeric, 0)
   `
+  const relayRealCostCond = sql`
+    metadata ? 'providerCostCents'
+    and coalesce(metadata->>'costBasis', '') = 'actual'
+    and coalesce(metadata->>'providerCostSource', '') in
+      ('verified_purchase', 'account_pool_package', 'dynamic_upstream')
+  `
+  const mediaRealCostCond = sql`
+    ${mediaCostedCond}
+    and coalesce(metadata::jsonb->>'costSource', '') in
+      ('verified_purchase', 'account_pool_package')
+  `
   return sql`
     with relay as (
       select
@@ -910,7 +924,10 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
         count(*) filter (where cost_cents > 0 and metadata ? 'providerCostCents')::int as revenue_costed_calls,
         coalesce(sum(cost_cents), 0)::numeric as revenue_cents,
         coalesce(sum(case when metadata ? 'providerCostCents' then cost_cents else 0 end), 0)::numeric as costed_revenue_cents,
-        coalesce(sum(case when metadata ? 'providerCostCents' then coalesce((metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as cost_cents
+        coalesce(sum(case when metadata ? 'providerCostCents' then coalesce((metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as cost_cents,
+        count(*) filter (where ${relayRealCostCond})::int as real_costed_calls,
+        coalesce(sum(case when ${relayRealCostCond} then cost_cents else 0 end), 0)::numeric as real_costed_revenue_cents,
+        coalesce(sum(case when ${relayRealCostCond} then coalesce((metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as real_cost_cents
       from llm_call_logs
       where ${relayWhere}
     ),
@@ -952,7 +969,10 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
         count(*) filter (where ${mediaRevenueExpr} > 0 and ${mediaCostedCond})::int as revenue_costed_calls,
         coalesce(sum(${mediaRevenueExpr}), 0)::numeric as revenue_cents,
         coalesce(sum(case when ${mediaCostedCond} then ${mediaRevenueExpr} else 0 end), 0)::numeric as costed_revenue_cents,
-        coalesce(sum(case when ${mediaCostedCond} then coalesce(cost, 0) else 0 end), 0)::numeric as cost_cents
+        coalesce(sum(case when ${mediaCostedCond} then coalesce(cost, 0) else 0 end), 0)::numeric as cost_cents,
+        count(*) filter (where ${mediaRealCostCond})::int as real_costed_calls,
+        coalesce(sum(case when ${mediaRealCostCond} then ${mediaRevenueExpr} else 0 end), 0)::numeric as real_costed_revenue_cents,
+        coalesce(sum(case when ${mediaRealCostCond} then coalesce(cost, 0) else 0 end), 0)::numeric as real_cost_cents
       from ai_cost_records
       where ${mediaWhere}
     ),
@@ -1000,6 +1020,9 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
       relay.revenue_cents as relay_revenue_cents,
       relay.costed_revenue_cents as relay_costed_revenue_cents,
       relay.cost_cents as relay_cost_cents,
+      relay.real_costed_calls as relay_real_costed_calls,
+      relay.real_costed_revenue_cents as relay_real_costed_revenue_cents,
+      relay.real_cost_cents as relay_real_cost_cents,
       gateway.calls as gateway_calls,
       gateway.costed_calls as gateway_costed_calls,
       gateway.cost_cents as gateway_cost_cents,
@@ -1013,6 +1036,9 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
       media.revenue_cents as media_revenue_cents,
       media.costed_revenue_cents as media_costed_revenue_cents,
       media.cost_cents as media_cost_cents,
+      media.real_costed_calls as media_real_costed_calls,
+      media.real_costed_revenue_cents as media_real_costed_revenue_cents,
+      media.real_cost_cents as media_real_cost_cents,
       consumer_rev.calls as consumer_rev_calls,
       consumer_rev.revenue_cents as consumer_revenue_cents,
       consumer_cost.calls as consumer_cost_calls,
@@ -1130,6 +1156,17 @@ export async function getLiveProfitReport(
   const mediaRevenueExpr = sql`
     coalesce(nullif(metadata::jsonb->>'userPricePoints', '')::numeric, 0)
   `
+  const relayRealCostCond = sql`
+    metadata ? 'providerCostCents'
+    and coalesce(metadata->>'costBasis', '') = 'actual'
+    and coalesce(metadata->>'providerCostSource', '') in
+      ('verified_purchase', 'account_pool_package', 'dynamic_upstream')
+  `
+  const mediaRealCostCond = sql`
+    ${mediaCostedCond}
+    and coalesce(metadata::jsonb->>'costSource', '') in
+      ('verified_purchase', 'account_pool_package')
+  `
 
   const [totalsRes, modelRes, trendRes, realtimeRes, previousTotalsRes, internalRes] =
     await Promise.all([
@@ -1144,6 +1181,9 @@ export async function getLiveProfitReport(
           coalesce(sum(cost_cents), 0)::numeric as revenue_cents,
           coalesce(sum(case when metadata ? 'providerCostCents' then cost_cents else 0 end), 0)::numeric as costed_revenue_cents,
           coalesce(sum(case when metadata ? 'providerCostCents' then coalesce((metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as cost_cents,
+          count(*) filter (where ${relayRealCostCond})::int as real_costed_calls,
+          coalesce(sum(case when ${relayRealCostCond} then cost_cents else 0 end), 0)::numeric as real_costed_revenue_cents,
+          coalesce(sum(case when ${relayRealCostCond} then coalesce((metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as real_cost_cents,
           avg(nullif(metadata->>'multiplier', '')::numeric) filter (where metadata ? 'multiplier') as avg_multiplier,
           count(*) filter (where metadata ? 'multiplier')::int as multiplier_calls
         from llm_call_logs
@@ -1158,6 +1198,9 @@ export async function getLiveProfitReport(
           0::numeric as revenue_cents,
           0::numeric as costed_revenue_cents,
           coalesce(sum(cost_cents), 0)::numeric as cost_cents,
+          0::int as real_costed_calls,
+          0::numeric as real_costed_revenue_cents,
+          0::numeric as real_cost_cents,
           null::numeric as avg_multiplier,
           0::int as multiplier_calls
         from llm_call_logs
@@ -1172,6 +1215,9 @@ export async function getLiveProfitReport(
           coalesce(sum(${mediaRevenueExpr}), 0)::numeric as revenue_cents,
           coalesce(sum(case when ${mediaCostedCond} then ${mediaRevenueExpr} else 0 end), 0)::numeric as costed_revenue_cents,
           coalesce(sum(case when ${mediaCostedCond} then coalesce(cost, 0) else 0 end), 0)::numeric as cost_cents,
+          count(*) filter (where ${mediaRealCostCond})::int as real_costed_calls,
+          coalesce(sum(case when ${mediaRealCostCond} then ${mediaRevenueExpr} else 0 end), 0)::numeric as real_costed_revenue_cents,
+          coalesce(sum(case when ${mediaRealCostCond} then coalesce(cost, 0) else 0 end), 0)::numeric as real_cost_cents,
           null::numeric as avg_multiplier,
           0::int as multiplier_calls
         from ai_cost_records
@@ -1275,6 +1321,10 @@ export async function getLiveProfitReport(
   const consumerCostCalls = asNum(t.consumer_cost_calls)
   const consumerCostedCalls = asNum(t.consumer_costed_calls)
   const consumerCost = asNum(t.consumer_cost_cents)
+  const realCostCalls = asNum(t.relay_real_costed_calls) + asNum(t.media_real_costed_calls)
+  const realCostCents = asNum(t.relay_real_cost_cents) + asNum(t.media_real_cost_cents)
+  const realCostedRevenueCents =
+    asNum(t.relay_real_costed_revenue_cents) + asNum(t.media_real_costed_revenue_cents)
 
   const internalRaw = rowsOf<Record<string, unknown>>(internalRes)[0] ?? {}
   const internalLlmCalls = asNum(internalRaw.llm_calls)
@@ -1325,6 +1375,9 @@ export async function getLiveProfitReport(
     const costedRevenue = asNum(r.costed_revenue_cents)
     const cost = asNum(r.cost_cents)
     const modelName = String(r.model ?? 'unknown')
+    const rowRealCostedCalls = asNum(r.real_costed_calls)
+    const rowRealCost = asNum(r.real_cost_cents)
+    const rowRealCostedRevenue = asNum(r.real_costed_revenue_cents)
     if (source === 'gateway') {
       return {
         source,
@@ -1342,6 +1395,9 @@ export async function getLiveProfitReport(
         costSourceLabel: modelCostSourceLabel('missing'),
         costSourceDescription: modelCostSourceDescription('missing'),
         realCost: false,
+        realCostCalls: 0,
+        realCostCents: 0,
+        realCostedRevenueCents: 0,
         observedMultiplier: null,
         multiplierCalls: 0,
       }
@@ -1366,7 +1422,10 @@ export async function getLiveProfitReport(
       costSource,
       costSourceLabel: modelCostSourceLabel(costSource),
       costSourceDescription: modelCostSourceDescription(costSource),
-      realCost: isRealCostAccountingSource(costSource),
+      realCost: costed > 0 && rowRealCostedCalls === costed,
+      realCostCalls: rowRealCostedCalls,
+      realCostCents: rowRealCost,
+      realCostedRevenueCents: rowRealCostedRevenue,
       observedMultiplier,
       multiplierCalls: asNum(r.multiplier_calls),
     }
@@ -1474,18 +1533,6 @@ export async function getLiveProfitReport(
     callsDelta: calls - previousCalls,
   }
 
-  const realCostCalls = rows.reduce(
-    (sum, r) => sum + (r.source !== 'gateway' && r.realCost ? r.costedCalls : 0),
-    0,
-  )
-  const realCostCents = rows.reduce(
-    (sum, r) => sum + (r.source !== 'gateway' && r.realCost ? r.costCents : 0),
-    0,
-  )
-  const realCostedRevenueCents = rows.reduce(
-    (sum, r) => sum + (r.source !== 'gateway' && r.realCost ? r.costedRevenueCents : 0),
-    0,
-  )
   const realProfitCents = realCostedRevenueCents - realCostCents
   const realMargin = realCostedRevenueCents > 0 ? realProfitCents / realCostedRevenueCents : 0
   const realCostCoverage = calls > 0 ? Math.min(1, realCostCalls / calls) : 0
@@ -1498,10 +1545,9 @@ export async function getLiveProfitReport(
   const negativeModels = rows.filter(
     (r) =>
       r.source !== 'gateway' &&
-      r.realCost &&
+      r.realCostCalls > 0 &&
       r.revenueCents > 0 &&
-      r.profitCents !== null &&
-      r.profitCents < 0,
+      r.realCostedRevenueCents - r.realCostCents < 0,
   ).length
 
   return {
@@ -1689,39 +1735,30 @@ interface CallCostBackfillResult {
   dryRun: boolean
 }
 
-/** 模型 → 采购成本 的单一来源 CTE(同一 model 多 config 时优先有真实成本、再按 config_id 倒序) */
+/** 模型 → 真实采购成本 的单一来源 CTE。
+ *  历史补数只接纳带凭证、已核验的真实采购/号池套餐成本；官方参考、售价倒推与历史未核验
+ *  一律不参与回填，更不能再用售价÷profitFactor 反推成本。 */
 function modelCostCte() {
   return sql`
     model_cost as (
       select distinct on (lower(m.model_id))
         lower(m.model_id) as mid,
-        coalesce(
-          m.cost_input_price_per_1k,
-          m.input_price_per_1k / nullif(nullif(m.metadata->'priceSource'->>'profitFactor', '')::numeric, 0)
-        ) as cost_in,
-        coalesce(
-          m.cost_output_price_per_1k,
-          m.output_price_per_1k / nullif(nullif(m.metadata->'priceSource'->>'profitFactor', '')::numeric, 0)
-        ) as cost_out,
+        m.cost_source as cost_source,
+        m.cost_input_price_per_1k as cost_in,
+        m.cost_output_price_per_1k as cost_out,
         case
           when coalesce(m.input_price_per_1k, 0) > 0 and m.cost_input_price_per_1k is not null
             then m.cost_input_price_per_1k / m.input_price_per_1k
-          when nullif(m.metadata->'priceSource'->>'profitFactor', '')::numeric >= 1
-            then 1.0 / nullif(m.metadata->'priceSource'->>'profitFactor', '')::numeric
+          when coalesce(m.output_price_per_1k, 0) > 0 and m.cost_output_price_per_1k is not null
+            then m.cost_output_price_per_1k / m.output_price_per_1k
           else null
         end as cost_ratio,
-        case
-          when m.cost_input_price_per_1k is not null or m.cost_output_price_per_1k is not null
-            then 'actual'
-          else 'derived'
-        end as basis
+        'actual'::text as basis
       from ai_model_config_models m
-      where m.cost_input_price_per_1k is not null
-         or m.cost_output_price_per_1k is not null
-         or (
-           nullif(m.metadata->'priceSource'->>'profitFactor', '')::numeric >= 1
-           and (coalesce(m.input_price_per_1k, 0) > 0 or coalesce(m.output_price_per_1k, 0) > 0)
-         )
+      where m.cost_source in ('verified_purchase', 'account_pool_package')
+        and nullif(btrim(coalesce(m.cost_evidence_ref, '')), '') is not null
+        and m.cost_verified_at is not null
+        and (coalesce(m.cost_input_price_per_1k, 0) > 0 or coalesce(m.cost_output_price_per_1k, 0) > 0)
       order by lower(m.model_id),
                (m.cost_input_price_per_1k is null) asc,
                m.config_id desc
@@ -1840,11 +1877,24 @@ export async function backfillCallCosts(args?: {
         c.provider_code as provider,
         lower(m.model_id) as mid,
         m.cost_input_price_per_1k as cost_in,
-        m.cost_output_price_per_1k as cost_out
+        m.cost_output_price_per_1k as cost_out,
+        m.cost_source as cost_source,
+        (
+          m.cost_source in ('verified_purchase', 'account_pool_package')
+          and nullif(btrim(coalesce(m.cost_evidence_ref, '')), '') is not null
+          and m.cost_verified_at is not null
+          and (coalesce(m.cost_input_price_per_1k, 0) > 0 or coalesce(m.cost_output_price_per_1k, 0) > 0)
+        ) as cost_verified
       from ai_model_config_models m
       join ai_model_config c on c.id = m.config_id
       where c.provider_code in ('workbuddy', 'trae', 'qoder')
-      order by c.provider_code, lower(m.model_id), m.enabled desc, m.config_id desc
+      order by c.provider_code, lower(m.model_id), m.enabled desc,
+               (
+                 m.cost_source in ('verified_purchase', 'account_pool_package')
+                 and nullif(btrim(coalesce(m.cost_evidence_ref, '')), '') is not null
+                 and m.cost_verified_at is not null
+               ) desc,
+               m.config_id desc
     ),
     pending as (
       select
@@ -1852,31 +1902,27 @@ export async function backfillCallCosts(args?: {
         l.cost_cents,
         case
           when pr.provider = 'qoder' then 0::numeric
-          when pr.provider = 'trae' then
-            case
-              when coalesce(nullif(l.metadata->>'creditsApplied', '')::numeric, 0) > 0
-                then round((l.metadata->>'creditsApplied')::numeric * 2.5, 6)
-              when coalesce(pr.cost_in, 0) > 0 or coalesce(pr.cost_out, 0) > 0
-                then round(
-                  coalesce(l.prompt_tokens, 0) / 1000.0 * coalesce(pr.cost_in, 0)
-                    + coalesce(l.completion_tokens, 0) / 1000.0 * coalesce(pr.cost_out, 0),
-                  6
-                )
-              else null
-            end
-          else
-            case
-              when coalesce(nullif(l.metadata->>'creditsApplied', '')::numeric, 0) > 0
-                then round((l.metadata->>'creditsApplied')::numeric * 0.25, 6)
-              when coalesce(pr.cost_in, 0) > 0 or coalesce(pr.cost_out, 0) > 0
-                then round(
-                  coalesce(l.prompt_tokens, 0) / 1000.0 * coalesce(pr.cost_in, 0)
-                    + coalesce(l.completion_tokens, 0) / 1000.0 * coalesce(pr.cost_out, 0),
-                  6
-                )
-              else null
-            end
+          when coalesce(nullif(l.metadata->>'creditsApplied', '')::numeric, 0) > 0
+            then round(
+              (l.metadata->>'creditsApplied')::numeric
+                * case when pr.provider = 'trae' then 2.5 else 0.25 end,
+              6
+            )
+          when pr.cost_verified then
+            round(
+              coalesce(l.prompt_tokens, 0) / 1000.0 * coalesce(pr.cost_in, 0)
+                + coalesce(l.completion_tokens, 0) / 1000.0 * coalesce(pr.cost_out, 0),
+              6
+            )
+          else null
         end as provider_cost,
+        case
+          when pr.provider = 'qoder'
+            or coalesce(nullif(l.metadata->>'creditsApplied', '')::numeric, 0) > 0
+            then 'account_pool_package'
+          when pr.cost_verified then pr.cost_source
+          else null
+        end as provider_cost_source,
         case when pr.provider = 'qoder' then 'subscription' else 'personal_pool' end as basis
       from llm_call_logs l
       join personal_rates pr
@@ -1894,13 +1940,15 @@ export async function backfillCallCosts(args?: {
     set metadata = coalesce(l.metadata, '{}'::jsonb) || jsonb_build_object(
       'providerCostCents', p.provider_cost,
       'profitCents', round(coalesce(l.cost_cents, 0) - p.provider_cost, 6),
-      'costBasis', p.basis,
+      'costBasis', 'actual',
+      'providerCostSource', p.provider_cost_source,
       'costedRevenueCents', coalesce(l.cost_cents, 0),
       'costBackfilledAt', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
     )
     from pending p
     where l.id = p.id
       and p.provider_cost is not null
+      and p.provider_cost_source is not null
     returning p.basis
   `)
   const personalPoolUpdated = rowsOf<{ basis: string }>(personalPoolRes)
@@ -1912,17 +1960,18 @@ export async function backfillCallCosts(args?: {
       select
         l.id,
         l.cost_cents,
-        mc.basis,
-        round(
-          case
-            when coalesce(l.metadata->>'billingMode', 'token') in ('token', 'dynamic_cost')
-              and (mc.cost_in is not null or mc.cost_out is not null)
-              then coalesce(l.prompt_tokens, 0) / 1000.0 * coalesce(mc.cost_in, 0)
-                 + coalesce(l.completion_tokens, 0) / 1000.0 * coalesce(mc.cost_out, 0)
-            else coalesce(l.cost_cents, 0) * coalesce(mc.cost_ratio, 0)
-          end,
-          6
-        ) as provider_cost
+        mc.cost_source,
+        case
+          when coalesce(l.metadata->>'billingMode', 'token') in ('token', 'dynamic_cost')
+            and (mc.cost_in is not null or mc.cost_out is not null)
+            then round(
+              coalesce(l.prompt_tokens, 0) / 1000.0 * coalesce(mc.cost_in, 0)
+                + coalesce(l.completion_tokens, 0) / 1000.0 * coalesce(mc.cost_out, 0),
+              6
+            )
+          when mc.cost_ratio is not null then round(coalesce(l.cost_cents, 0) * mc.cost_ratio, 6)
+          else null
+        end as provider_cost
       from llm_call_logs l
       join model_cost mc on ${callModelLookupKey(sql`l.model`)} = mc.mid
       where l.status in ('success', 'partial')
@@ -1938,17 +1987,20 @@ export async function backfillCallCosts(args?: {
     set metadata = coalesce(l.metadata, '{}'::jsonb) || jsonb_build_object(
       'providerCostCents', p.provider_cost,
       'profitCents', round(coalesce(l.cost_cents, 0) - p.provider_cost, 6),
-      'costBasis', p.basis,
+      'costBasis', 'actual',
+      'providerCostSource', p.cost_source,
       'costedRevenueCents', coalesce(l.cost_cents, 0),
       'costBackfilledAt', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
     )
     from pending p
     where l.id = p.id
-    returning p.basis
+      and p.provider_cost is not null
+      and p.cost_source is not null
+    returning p.cost_source
   `)
-  const updatedRows = rowsOf<{ basis: string }>(costedRes)
-  const actual = updatedRows.filter((r) => r.basis === 'actual').length
-  const derived = updatedRows.length - actual
+  const updatedRows = rowsOf<{ cost_source: string }>(costedRes)
+  const actual = updatedRows.length
+  const derived = 0
 
   // ② BYOK:上游成本由用户自付;历史行毛利按旧 platformFeeCents,新行 platformFeeCents 恒 0
   const byokRes = await db.execute(sql`
