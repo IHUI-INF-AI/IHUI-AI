@@ -74,20 +74,51 @@ function hslToRgb([h, s, l]: [number, number, number]): [number, number, number]
   ]
 }
 
+type LaserStop = {
+  offset: number
+  color: [number, number, number]
+  alpha: number
+}
+
+function hslColor(h: number, s: number, l: number): [number, number, number] {
+  const hue = ((h % 1) + 1) % 1
+  return hslToRgb([hue, Math.min(1, Math.max(0, s)), Math.min(1, Math.max(0, l))])
+}
+
 /**
- * 从品牌强调色令牌派生一档更亮、更饱和的激光蓝：
- * - head 亮头：提高饱和与明度，在浅色背景上也够醒目；
- * - tail 拖尾：同色相、略低明度，与亮头自然衔接。
- * 深色主题的强调色本身偏亮，同样按明度封顶，不会发白。
+ * 从 AI 输入框光晕令牌 `--color-ai-input-glow` 派生一条紫蓝流光：
+ * 远处青蓝(低亮) → 蓝 → 靛 → 紫 → 亮紫白亮头；所有色相由同一个令牌按角度偏移得到，
+ * 不新增散落色值。拖尾从 0.09 一直铺到 1(约占整圈 91%)，暗缝只在亮头前方留 9%。
  */
-function laserPalette(accent: [number, number, number]): {
-  head: [number, number, number]
-  tail: [number, number, number]
+function laserSpectrum(base: [number, number, number]): {
+  stops: LaserStop[]
+  glow: [number, number, number]
+  flare: [number, number, number]
 } {
-  const [h, s, l] = rgbToHsl(accent)
+  const [h, s, l] = rgbToHsl(base)
+  const light = Math.min(0.66, Math.max(l, 0.58))
+  const far = hslColor(h - 70 / 360, 0.85, light)
+  const blue = hslColor(h - 40 / 360, 0.86, light)
+  const indigo = hslColor(h - 16 / 360, 0.82, Math.min(0.7, light + 0.04))
+  const violet = hslColor(h, Math.max(s, 0.78), Math.min(0.68, light + 0.02))
+  const purple = hslColor(h + 14 / 360, 0.82, Math.min(0.72, light + 0.06))
+  const head = hslColor(h + 6 / 360, 0.9, 0.78)
   return {
-    head: hslToRgb([h, Math.max(s, 0.72), Math.min(0.64, Math.max(l, 0.56))]),
-    tail: hslToRgb([h, Math.max(s, 0.58), Math.min(0.7, Math.max(l, 0.48))]),
+    stops: [
+      { offset: 0, color: head, alpha: 1 },
+      { offset: 0.012, color: head, alpha: 0.86 },
+      { offset: 0.04, color: head, alpha: 0 },
+      { offset: 0.09, color: far, alpha: 0 },
+      { offset: 0.24, color: far, alpha: 0.12 },
+      { offset: 0.42, color: blue, alpha: 0.28 },
+      { offset: 0.58, color: indigo, alpha: 0.46 },
+      { offset: 0.72, color: violet, alpha: 0.66 },
+      { offset: 0.84, color: purple, alpha: 0.86 },
+      { offset: 0.94, color: head, alpha: 0.96 },
+      { offset: 1, color: head, alpha: 1 },
+    ],
+    glow: violet,
+    flare: head,
   }
 }
 
@@ -98,12 +129,11 @@ function laserPalette(accent: [number, number, number]): {
  * 语义:任务在跑 ⇒ 按钮外沿一圈 2px 激光绕边旋行;任务结束(或停止键消失)⇒ active 变 false
  * 组件卸载,动画随之停止(不靠 JS 定时器,也不留"跑完还在转"的残影)。
  *
- * 2026-12-28 第二版(用户反馈上一版太淡不好看):
- * 仍是 <canvas> 上的连续 conic-gradient 圆角环，但从单色细线升级为三层发光体：
- * ① 亮头蓝→拖尾蓝的连续渐变环(无分段拼缝)；
- * ② 外层 canvas 柔光(向外扩 8px 留白，发光不裁切)；
- * ③ 沿环旋行的亮头光斑 + 轻微呼吸，转起来有明确的"激光头"。
- * 绘制区域只限按钮外侧，光斑不糊到图标上；减弱动态效果时固定成一帧静态弧光。
+ * 2026-12-28 第三版(用户反馈亮蓝难看、拖尾仍短):
+ * 仍是 <canvas> 上的连续 conic-gradient 圆角环，升级为紫蓝流光长拖尾：
+ * ① 取 `--color-ai-input-glow` 令牌派生 青蓝→蓝→靛→紫→亮紫白 的连续渐变(无分段拼缝)；
+ * ② 拖尾铺到约整圈 91%，暗缝只在亮头前方留 9%；
+ * ③ 外层 canvas 柔光 + 沿环旋行的亮头光斑(轻微呼吸)，绘制只限按钮外侧，不糊图标。
  */
 export function LaserHaloRing({ active }: { active: boolean }) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
@@ -140,9 +170,13 @@ export function LaserHaloRing({ active }: { active: boolean }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, width, height)
 
-      const styles = getComputedStyle(canvas)
-      const accent = styles.getPropertyValue('--color-brand-accent-deep').trim() || '#456f88'
-      const palette = laserPalette(parseRgb(accent))
+      // 该令牌可能被注册为不继承的自定义属性，统一从根元素读取，取不到再退品牌 AI 色
+      const rootStyles = getComputedStyle(document.documentElement)
+      const glowToken =
+        rootStyles.getPropertyValue('--color-ai-input-glow').trim() ||
+        rootStyles.getPropertyValue('--color-brand-ai').trim() ||
+        '#7c3aed'
+      const spectrum = laserSpectrum(parseRgb(glowToken))
       const host = canvas.parentElement
       const hostStyles = host ? getComputedStyle(host) : null
       const rawRadius = hostStyles ? parseFloat(hostStyles.borderTopLeftRadius) || 6 : 6
@@ -190,27 +224,18 @@ export function LaserHaloRing({ active }: { active: boolean }) {
       let gradient: CanvasGradient | null = null
       if (typeof maybeCtx.createConicGradient === 'function') {
         gradient = maybeCtx.createConicGradient(angle, centerX, centerY)
-        // 亮头在 0 处；顺时针前方迅速收暗；0.22→1 是背后的长拖尾(尾色→亮头蓝)，
-        // 拖尾加长到约四分之三圈，亮头与渐隐尾巴同时可见(用户反馈上一版光线偏短)。
-        gradient.addColorStop(0, rgba(palette.head, 1))
-        gradient.addColorStop(0.012, rgba(palette.head, 0.86))
-        gradient.addColorStop(0.04, rgba(palette.head, 0))
-        gradient.addColorStop(0.22, rgba(palette.tail, 0))
-        gradient.addColorStop(0.36, rgba(palette.tail, 0.12))
-        gradient.addColorStop(0.5, rgba(palette.tail, 0.28))
-        gradient.addColorStop(0.64, rgba(palette.tail, 0.46))
-        gradient.addColorStop(0.8, rgba(palette.tail, 0.68))
-        gradient.addColorStop(0.91, rgba(palette.head, 0.88))
-        gradient.addColorStop(0.975, rgba(palette.head, 0.99))
-        gradient.addColorStop(1, rgba(palette.head, 1))
+        // 亮头在 0 处；顺时针前方只留 9% 暗缝；0.09→1 是约 91% 圈长的流光拖尾
+        for (const stop of spectrum.stops) {
+          gradient.addColorStop(stop.offset, rgba(stop.color, stop.alpha))
+        }
         ctx.fillStyle = gradient
       } else {
-        ctx.fillStyle = rgba(palette.head, 0.85)
+        ctx.fillStyle = rgba(spectrum.glow, 0.85)
       }
 
       // 外层柔光
       ctx.save()
-      ctx.shadowColor = rgba(palette.head, 0.62)
+      ctx.shadowColor = rgba(spectrum.glow, 0.68)
       ctx.shadowBlur = Math.min(6, Math.max(3.5, width * 0.13))
       ctx.fill('evenodd')
       ctx.restore()
@@ -242,9 +267,9 @@ export function LaserHaloRing({ active }: { active: boolean }) {
         const pulse = reduce ? 1 : 1 + 0.1 * Math.sin(timestamp / 260)
         const flareRadius = RING_WIDTH * 2.25 * pulse
         const flare = ctx.createRadialGradient(flareX, flareY, 0, flareX, flareY, flareRadius)
-        flare.addColorStop(0, rgba(palette.head, 0.96))
-        flare.addColorStop(0.35, rgba(palette.head, 0.5))
-        flare.addColorStop(1, rgba(palette.head, 0))
+        flare.addColorStop(0, rgba(spectrum.flare, 0.98))
+        flare.addColorStop(0.35, rgba(spectrum.glow, 0.55))
+        flare.addColorStop(1, rgba(spectrum.glow, 0))
         ctx.fillStyle = flare
         ctx.beginPath()
         ctx.arc(flareX, flareY, flareRadius, 0, Math.PI * 2)

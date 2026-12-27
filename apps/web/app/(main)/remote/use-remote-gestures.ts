@@ -142,6 +142,12 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
     const placeCursor = (x: number, y: number) => {
       const el = cursorRef.current
       if (!el) return
+      // 工作区卡片是封闭画框(isolate+translateZ(0))：卡片内 position:fixed 的包含块是卡片（而非视口），
+      // 而 getBoundingClientRect 给的是视口坐标 → 两个分支都先减去卡片原点，得卡内坐标再摆位。
+      const host = el.closest('[data-workspace-card]')
+      const hostRect = host ? host.getBoundingClientRect() : null
+      const originX = hostRect ? hostRect.left : 0
+      const originY = hostRect ? hostRect.top : 0
       // cssRotate 兜底态：root 带 transform 后 fixed 子元素以 root 为包含块，
       // 光标直接按旋转空间坐标摆位，再自转 -90 度让箭头始终朝上。
       // 2026-12-09 修正：不再假设"画面填满整个旋转容器"——按渲染元素的真实
@@ -161,8 +167,9 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
         let w2 = window.innerHeight
         let h2 = W
         if (r2 && r2.width > 0 && r2.height > 0) {
-          left2 = r2.top
-          top2 = W - (r2.left + r2.width)
+          // root 钉在卡片原点：屏幕 top 换回本地 left 要减 originY；屏幕右界换回本地 top 要加 originX。
+          left2 = r2.top - originY
+          top2 = originX + W - (r2.left + r2.width)
           w2 = r2.height
           h2 = r2.width
         }
@@ -199,7 +206,8 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
         left = rect.left + (rect.width - w) / 2
         top = rect.top + (rect.height - h) / 2
       }
-      el.style.transform = `translate3d(${Math.round(left + x * w)}px, ${Math.round(top + y * h)}px, 0)`
+      // 视口坐标 → 卡内坐标：减去上面算好的卡片原点（originX/originY）。
+      el.style.transform = `translate3d(${Math.round(left + x * w - originX)}px, ${Math.round(top + y * h - originY)}px, 0)`
       el.style.visibility = 'visible'
     }
 
