@@ -12,6 +12,11 @@
   try {
     if (window.top !== window) __ihuiFrameAssist = true;
     if (__ihuiAgentTools) return;
+    // 原生 drop 到达时间戳：跨框架拖拽 CDP 结束后若目标框架最近 600ms 内已收到真实 drop，
+    // 就不再补发合成 drop(避免同一落点被投放两次)；否则用合成 drop 完成跨进程投放。
+    try {
+      window.addEventListener('drop', function () { try { __ihuiNativeDropAt = Date.now(); } catch (e) {} }, true);
+    } catch (e) {}
 
     // 跨域框架几何桥：子框架 announce 后，父框架通过 postMessage 的 event.source
     // 认领对应的 iframe 元素（跨域也能比较 contentWindow 引用），再按需量取矩形。
@@ -955,7 +960,6 @@
           }
         }
         if (params.networkIdle === true) {
-          if (__ihuiFrameAssist) return fail('PARAM_INVALID', '跨域 iframe 内暂不支持 networkIdle 等待，请在顶层页面使用或改用 selector/text/readyState 条件');
           out.pendingRequests = __ihuiAgentObs ? __ihuiAgentObs.read().pending : 0;
           var quietMs = Number(params.networkIdleQuietMs) > 0 ? Number(params.networkIdleQuietMs) : 400;
           out.networkIdleQuietMs = quietMs;
@@ -996,6 +1000,59 @@
       return { x: r.x + r.w / 2, y: r.y + r.h / 2, w: r.w, h: r.h };
     }
 
+    // 跨框架拖拽(2026-12-27):在目标元素所在框架内求视口中心坐标,由 Rust 侧叠加该框架
+    // 相对顶层视口的偏移后交 CDP 真鼠键。元素会先滚动到本框架视口中央(坐标终点不做滚动)。
+    function centerOfLocator(spec) {
+      try {
+        if (!spec) return fail('PARAM_INVALID', '缺少目标定位');
+        if (isPurePoint(spec)) {
+          var px = Number(spec.x), py = Number(spec.y);
+          if (!Number.isFinite(px) || !Number.isFinite(py)) return fail('PARAM_INVALID', '目标坐标必须是数字');
+          if (px < 0 || py < 0 || px > window.innerWidth || py > window.innerHeight) return fail('COORD_OUT_OF_BOUNDS', '目标坐标不在视口内');
+          return { ok: true, x: px, y: py, meta: null };
+        }
+        var found = resolve(spec);
+        if (!found.ok) return found;
+        var el = found.el;
+        try { el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) { try { el.scrollIntoView(); } catch (e2) {} }
+        var r = rectOf(el);
+        if (!(r.w > 0 && r.h > 0)) return fail('ELEMENT_NOT_VISIBLE', '拖拽目标没有可见尺寸', { meta: metaOf(el) });
+        var c = dragCenter(el);
+        if (c.x < 0 || c.y < 0 || c.x > window.innerWidth || c.y > window.innerHeight) {
+          return fail('ELEMENT_NOT_VISIBLE', '拖拽目标滚动后仍不在视口内', { meta: metaOf(el) });
+        }
+        return { ok: true, x: c.x, y: c.y, w: r.w, h: r.h, meta: metaOf(el) };
+      } catch (e) {
+        return fail('SCRIPT_ERROR', (e && e.message) || String(e));
+      }
+    }
+
+    function syntheticDrop(spec, payload) {
+      try {
+        var found = resolve(spec);
+        if (!found.ok) return found;
+        var el = found.el;
+        if (typeof __ihuiNativeDropAt === 'number' && Date.now() - __ihuiNativeDropAt < 600) {
+          return { ok: true, skipped: true, reason: 'native-drop-received', meta: metaOf(el) };
+        }
+        var dt = null;
+        try { dt = new DataTransfer(); } catch (e) { dt = null; }
+        if (dt) { try { dt.setData('text/plain', String(payload == null ? '' : payload)); } catch (e) {} }
+        function fire(type) {
+          var ev;
+          try { ev = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt }); }
+          catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, true); if (dt) { try { ev.dataTransfer = dt; } catch (e2) {} } }
+          return el.dispatchEvent(ev);
+        }
+        fire('dragenter');
+        fire('dragover');
+        var accepted = fire('drop') === false;
+        return { ok: true, accepted: accepted, synthetic: true, meta: metaOf(el) };
+      } catch (e) {
+        return fail('SCRIPT_ERROR', (e && e.message) || String(e));
+      }
+    }
+
     function prepareDrag(fromSpec, toSpec, opts) {
       opts = opts || {};
       var vw = window.innerWidth;
@@ -1018,6 +1075,20 @@
       }
       if (fromEl.disabled === true || (fromEl.getAttribute && fromEl.getAttribute('aria-disabled') === 'true')) {
         return { ok: false, code: 'ELEMENT_DISABLED', error: '拖拽起点处于禁用状态', from: { meta: metaOf(fromEl) } };
+      }
+      // 跨框架拖拽只取起点(2026-12-27):终点在另一个框架里,由 Rust 侧对目标框架单独求中心。
+      if (opts.onlyFrom === true) {
+        if (!fromPoint && opts.noScroll !== true) {
+          try { fromEl.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' }); } catch (e) { try { fromEl.scrollIntoView(); } catch (e2) {} }
+        }
+        var onlyC = fromPoint ? { x: fromPx, y: fromPy } : dragCenter(fromEl);
+        if (!fromPoint) {
+          var onlyR = rectOf(fromEl);
+          if (!(onlyR.w > 0 && onlyR.h > 0) || onlyC.x < 0 || onlyC.y < 0 || onlyC.x > vw || onlyC.y > vh) {
+            return fail('ELEMENT_NOT_VISIBLE', '拖拽起点滚动后仍不在视口内', { meta: metaOf(fromEl) });
+          }
+        }
+        return { ok: true, from: { x: onlyC.x, y: onlyC.y, meta: metaOf(fromEl) }, scroll: { x: window.scrollX, y: window.scrollY }, onlyFrom: true };
       }
       var toEl = null, toX = 0, toY = 0;
       var toPoint = isPurePoint(toSpec);
@@ -3526,6 +3597,8 @@
       observeRead: observeRead,
       waitProbe: waitProbe,
       prepareDrag: prepareDrag,
+      centerOf: centerOfLocator,
+      syntheticDrop: syntheticDrop,
       elementFor: elementFor,
       validateUpload: validateUpload,
       afterUpload: afterUpload,

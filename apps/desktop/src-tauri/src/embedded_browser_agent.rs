@@ -5257,19 +5257,192 @@ async fn do_drag(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Val
             }
         }
     }
-    if let Some(to_fid) = to_spec.get("frameId").or_else(|| to_spec.get("frame")).and_then(Value::as_str) {
-        if let Some(from_fid) = hint.get("frameId").and_then(Value::as_str) {
-            if to_fid != from_fid {
-                return Ok(json!({
-                    "ok": false,
-                    "action": "drag",
-                    "code": "PARAM_INVALID",
-                    "error": "暂不支持跨框架拖拽：起点与终点需位于同一框架",
-                }));
-            }
+    // requested_frame_id 只认 frameId/ref：把别名 frame 归一到 frameId。
+    if !hint.contains_key("frameId") {
+        if let Some(f) = hint.get("frame").and_then(Value::as_str).map(str::to_string) {
+            hint.insert("frameId".to_string(), json!(f));
         }
     }
     let hint = Value::Object(hint);
+
+    // 跨框架拖拽(2026-12-27)：终点可显式指定另一个框架(toFrameId / toFrame /
+    // to.frameId)；起点与终点不在同一框架时，分别在各自框架内取中心，叠加各自相对
+    // 顶层视口的偏移后，再由顶层 CDP 真鼠键完成拖拽(无需第二套坐标体系)。
+    let mut to_hint_map = serde_json::Map::new();
+    let mut explicit_to_frame: Option<String> = None;
+    for key in ["toFrameId", "toFrame"] {
+        if let Some(s) = p_str(params, key) {
+            let t = s.trim();
+            if !t.is_empty() {
+                explicit_to_frame = Some(t.to_string());
+                break;
+            }
+        }
+    }
+    if explicit_to_frame.is_none() {
+        for key in ["frameId", "frame"] {
+            if let Some(s) = to_spec.get(key).and_then(Value::as_str) {
+                let t = s.trim();
+                if !t.is_empty() {
+                    explicit_to_frame = Some(t.to_string());
+                    break;
+                }
+            }
+        }
+    }
+    if let Some(f) = explicit_to_frame {
+        to_hint_map.insert("frameId".to_string(), json!(f));
+    } else if let Some(r) = to_spec.get("ref").and_then(Value::as_str) {
+        to_hint_map.insert("ref".to_string(), json!(r));
+    } else if let Some(v) = hint.get("frameId") {
+        to_hint_map.insert("frameId".to_string(), v.clone());
+    } else if let Some(v) = hint.get("ref") {
+        to_hint_map.insert("ref".to_string(), v.clone());
+    }
+    let to_hint = Value::Object(to_hint_map);
+
+    let (wv0, from_target) = agent_tools::resolve_active_target(app, dock_tabs, &hint).await?;
+    let (_, to_target) = agent_tools::resolve_active_target(app, dock_tabs, &to_hint).await?;
+    let from_fid = from_target.as_ref().map(|t| t.frame_id.clone());
+    let to_fid = to_target.as_ref().map(|t| t.frame_id.clone());
+    if from_fid != to_fid {
+        // 跨框架：终点必须是另一个框架内的元素定位(纯坐标只在同一框架视口内有意义)。
+        let has_to_locator = to_spec
+            .as_object()
+            .map(|o| {
+                o.keys().any(|k| {
+                    !matches!(k.as_str(), "frameId" | "frame")
+                        && !o.get(k).map(Value::is_null).unwrap_or(true)
+                })
+            })
+            .unwrap_or(false);
+        if !has_to_locator {
+            return Ok(json!({
+                "ok": false,
+                "action": "drag",
+                "code": "PARAM_INVALID",
+                "error": "跨框架拖拽的终点需用 to / toSelector / toRef 指定目标框架内的元素",
+            }));
+        }
+        let mut to_locator = to_spec.clone();
+        if let Some(obj) = to_locator.as_object_mut() {
+            obj.remove("frameId");
+            obj.remove("frame");
+        }
+        let from_opts = json!({
+            "onlyFrom": true,
+            "force": p_bool(params, "force", false),
+        });
+        let (prep_from, _, _) = agent_tools::call_tool_for(
+            app,
+            dock_tabs,
+            &hint,
+            "prepareDrag",
+            vec![from_spec.clone(), Value::Null, from_opts],
+            Duration::from_millis(10000),
+        )
+        .await?;
+        if prep_from.get("ok").and_then(Value::as_bool) != Some(true) {
+            return Ok(prep_from);
+        }
+        let (prep_to, _, _) = agent_tools::call_tool_for(
+            app,
+            dock_tabs,
+            &to_hint,
+            "centerOf",
+            vec![to_locator.clone()],
+            Duration::from_millis(10000),
+        )
+        .await?;
+        if prep_to.get("ok").and_then(Value::as_bool) != Some(true) {
+            return Ok(prep_to);
+        }
+        // 原地重读起点坐标(不滚动)：上一步在目标框架里 scrollIntoView 可能连带把顶层
+        // 页面滚了(Chrome 会滚动祖先浏览上下文)，此前的起点视口坐标会过期。
+        let refresh_opts = json!({
+            "onlyFrom": true,
+            "noScroll": true,
+            "force": p_bool(params, "force", false),
+        });
+        let (prep_from, _, _) = agent_tools::call_tool_for(
+            app,
+            dock_tabs,
+            &hint,
+            "prepareDrag",
+            vec![from_spec.clone(), Value::Null, refresh_opts],
+            Duration::from_millis(10000),
+        )
+        .await?;
+        if prep_from.get("ok").and_then(Value::as_bool) != Some(true) {
+            return Ok(prep_from);
+        }
+        // 两侧准备可能触发滚动(含顶层页面)：重新量一次各自的顶层偏移后再换算坐标。
+        let from_target = agent_tools::resolve_active_target(app, dock_tabs, &hint).await?.1;
+        let to_target = agent_tools::resolve_active_target(app, dock_tabs, &to_hint).await?.1;
+        if from_target.as_ref().map(|t| t.frame_id.clone()) != from_fid
+            || to_target.as_ref().map(|t| t.frame_id.clone()) != to_fid
+        {
+            return Ok(json!({
+                "ok": false,
+                "action": "drag",
+                "code": "FRAME_CHANGED",
+                "error": "拖拽准备期间目标框架发生变化，请重新获取 frames 后重试",
+            }));
+        }
+        let (fox, foy) = from_target.as_ref().map(|t| t.offset).unwrap_or((0.0, 0.0));
+        let (tox, toy) = to_target.as_ref().map(|t| t.offset).unwrap_or((0.0, 0.0));
+        let fx = prep_from.pointer("/from/x").and_then(Value::as_f64).unwrap_or(0.0) + fox;
+        let fy = prep_from.pointer("/from/y").and_then(Value::as_f64).unwrap_or(0.0) + foy;
+        let tx = prep_to.get("x").and_then(Value::as_f64).unwrap_or(0.0) + tox;
+        let ty = prep_to.get("y").and_then(Value::as_f64).unwrap_or(0.0) + toy;
+        let steps = p_u64(params, "steps").unwrap_or(10).clamp(3, 24);
+        agent_tools::pulse_at(&wv0, "drag", fx, fy);
+        return match agent_tools::cdp_drag(&wv0, fx, fy, tx, ty, steps).await {
+            Ok(()) => {
+                // Chromium 的原生拖拽进入跨进程 iframe(OOPIF) 时，CDP 鼠标事件可能到不了
+                // 子框架的 drop 目标(真机自检实测)。在目标框架补一次合成 drop：
+                // 若 600ms 内已收到真实 drop 会自动跳过，不重复投放。
+                let synthetic = agent_tools::call_tool_for(
+                    app,
+                    dock_tabs,
+                    &to_hint,
+                    "syntheticDrop",
+                    vec![to_locator.clone(), json!("")],
+                    Duration::from_millis(8000),
+                )
+                .await
+                .map(|(v, _, _)| v)
+                .unwrap_or(Value::Null);
+                let mut out = json!({
+                    "ok": true,
+                    "action": "drag",
+                    "method": "cdp",
+                    "crossFrame": true,
+                    "from": prep_from.get("from").cloned().unwrap_or(json!({"x": fx, "y": fy})),
+                    "to": prep_to.clone(),
+                    "steps": steps,
+                    "syntheticDrop": synthetic,
+                });
+                if let Some(t) = &from_target {
+                    out["fromFrameId"] = json!(t.frame_id);
+                    out["fromFrameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+                    out["fromFrameOffset"] = json!({"x": fox, "y": foy});
+                }
+                if let Some(t) = &to_target {
+                    out["toFrameId"] = json!(t.frame_id);
+                    out["toFrameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+                    out["toFrameOffset"] = json!({"x": tox, "y": toy});
+                }
+                Ok(out)
+            }
+            Err(e) => Ok(json!({
+                "ok": false,
+                "action": "drag",
+                "code": "CDP_ERROR",
+                "error": format!("真实拖拽失败: {e}"),
+            })),
+        };
+    }
     let (prep, target, wv) = agent_tools::call_tool_for(
         app,
         dock_tabs,
