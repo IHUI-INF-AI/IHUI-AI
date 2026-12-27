@@ -7,6 +7,12 @@
 import * as React from 'react'
 import { readTextFromClipboard } from '@/lib/clipboard'
 import {
+  REMOTE_FILE_CHUNK_BYTES,
+  REMOTE_FILE_MAX_BYTES,
+  isRemoteFileSizeAllowed,
+  sanitizeRemoteFileName,
+} from '@ihui/shared/constants/remote-file-transfer'
+import {
   isRemoteClipboardTextAllowed,
   isRemoteClipboardTextTooLarge,
 } from '@ihui/shared/constants/remote-clipboard'
@@ -116,21 +122,21 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
 
   const uploadFile = React.useCallback(
     async (file: File) => {
-      if (file.size <= 0) return
-      if (file.size > 200 * 1024 * 1024) {
-        setMessage(tr('fileTooLarge'))
+      if (!isRemoteFileSizeAllowed(file.size)) {
+        if (file.size > REMOTE_FILE_MAX_BYTES) setMessage(tr('fileTooLarge'))
         return
       }
+      const safeName = sanitizeRemoteFileName(file.name)
       const id = window.crypto?.randomUUID?.() ?? String(Date.now())
-      setTransfer({ name: file.name, pct: 0, note: tr('uploading') })
-      sendJson({ type: 'file_begin', id, name: file.name, size: file.size })
+      setTransfer({ name: safeName, pct: 0, note: tr('uploading') })
+      sendJson({ type: 'file_begin', id, name: safeName, size: file.size })
       // 逐片从磁盘切片读取，不再把最高 200MB 的整文件一次性读进内存导致标签页卡顿/OOM。
-      const chunk = 64 * 1024
+      const chunk = REMOTE_FILE_CHUNK_BYTES
       for (let off = 0; off < file.size; off += chunk) {
         const part = new Uint8Array(await file.slice(off, off + chunk).arrayBuffer())
         sendJson({ type: 'file_chunk', id, data: bytesToBase64(part) })
         setTransfer({
-          name: file.name,
+          name: safeName,
           pct: Math.min(99, Math.round(((off + part.length) / file.size) * 100)),
           note: tr('uploading'),
         })
