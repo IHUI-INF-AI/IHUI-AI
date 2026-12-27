@@ -363,6 +363,87 @@ function emptyProviderStats(): Record<
   return stats
 }
 
+interface PendingCostSyncWrite {
+  id: number
+  configId: number
+  modelId: string
+  oldInput: number | null
+  oldOutput: number | null
+  source: CostVerificationDecision['source']
+  evidenceRef: string
+  note: string
+  costUpdate: { input: number; output: number } | null
+}
+
+const SYNC_AUDIT_CHUNK_SIZE = 200
+
+/** 同配置同结论的免费额度行合并成单条 UPDATE，审计按块批量写入，避免按钮请求超过网关超时。 */
+async function applyCostSyncWrites(
+  pending: PendingCostSyncWrite[],
+  now: Date,
+  operatorId: string | null,
+): Promise<void> {
+  if (pending.length === 0) return
+  const groups = new Map<string, PendingCostSyncWrite[]>()
+  for (const item of pending) {
+    const key = [
+      item.configId,
+      item.source,
+      item.evidenceRef,
+      item.note,
+      item.costUpdate?.input ?? 'keep',
+      item.costUpdate?.output ?? 'keep',
+    ].join('|')
+    const list = groups.get(key) ?? []
+    list.push(item)
+    groups.set(key, list)
+  }
+  for (const group of groups.values()) {
+    const first = group[0]!
+    await db
+      .update(aiModelConfigModels)
+      .set({
+        costSource: first.source,
+        costEvidenceRef: first.evidenceRef,
+        costVerifiedAt: now,
+        costNote: first.note,
+        ...(first.costUpdate
+          ? {
+              costInputPricePer1k: first.costUpdate.input,
+              costOutputPricePer1k: first.costUpdate.output,
+            }
+          : {}),
+        updatedAt: now,
+      })
+      .where(
+        inArray(
+          aiModelConfigModels.id,
+          group.map((item) => item.id),
+        ),
+      )
+    for (let offset = 0; offset < group.length; offset += SYNC_AUDIT_CHUNK_SIZE) {
+      const chunk = group.slice(offset, offset + SYNC_AUDIT_CHUNK_SIZE)
+      const values = chunk.map((item) => {
+        const newIn = item.costUpdate ? item.costUpdate.input : item.oldInput
+        const newOut = item.costUpdate ? item.costUpdate.output : item.oldOutput
+        return sql`(${item.modelId}, ${item.configId}, ${item.oldInput}, ${item.oldOutput}, ${newIn}, ${newOut}, ${'cost_source'}, ${null}, ${null}, ${operatorId}, ${`成本来源自动核验为 ${item.source}；${item.evidenceRef}；${item.note}`})`
+      })
+      await db
+        .execute(
+          sql`
+          insert into ai_model_price_audit
+            (model_id, config_id, old_input_per_1k, old_output_per_1k, new_input_per_1k,
+             new_output_per_1k, change_source, change_tier, ref_model, operator_id, note)
+          values ${sql.join(values, sql`, `)}
+        `,
+        )
+        .catch((err: unknown) => {
+          logger.warn({ err }, '[provider-cost-sync] 成本来源审计写入失败')
+        })
+    }
+  }
+}
+
 /**
  * 拉取渠道接口并核验现有成本来源。幂等：已验证的行不重复改写；
  * 上游失败时只记录 errors，不把任何行降级/改成未核验。
@@ -424,6 +505,7 @@ export async function syncProviderCosts(options?: {
   }
 
   const usdToCny = options?.usdToCny ?? getUsdToCnyRate()
+  const pending: PendingCostSyncWrite[] = []
   for (const row of rows) {
     const provider = row.providerCode as SyncProvider
     if (!(provider in providerStats)) continue
@@ -506,43 +588,21 @@ export async function syncProviderCosts(options?: {
 
     const evidence = decision.evidenceRef.slice(0, 500)
     const note = decision.note.slice(0, 1000)
-    const newIn = costUpdate ? costUpdate.input : row.costInputPricePer1k
-    const newOut = costUpdate ? costUpdate.output : row.costOutputPricePer1k
-    await db
-      .update(aiModelConfigModels)
-      .set({
-        costSource: decision.source,
-        costEvidenceRef: evidence,
-        costVerifiedAt: now,
-        costNote: note,
-        ...(costUpdate
-          ? {
-              costInputPricePer1k: costUpdate.input,
-              costOutputPricePer1k: costUpdate.output,
-            }
-          : {}),
-        updatedAt: now,
-      })
-      .where(eq(aiModelConfigModels.id, row.id))
-    await db
-      .execute(
-        sql`
-        insert into ai_model_price_audit
-          (model_id, config_id, old_input_per_1k, old_output_per_1k, new_input_per_1k,
-           new_output_per_1k, change_source, change_tier, ref_model, operator_id, note)
-        values
-          (${row.modelId}, ${row.configId}, ${row.costInputPricePer1k}, ${row.costOutputPricePer1k},
-           ${newIn}, ${newOut},
-           ${'cost_source'}, ${null}, ${null}, ${options?.operatorId ?? null},
-           ${`成本来源自动核验为 ${decision.source}；${evidence}；${note}`})
-      `,
-      )
-      .catch((err: unknown) => {
-        logger.warn({ err }, '[provider-cost-sync] 成本来源审计写入失败')
-      })
+    pending.push({
+      id: row.id,
+      configId: row.configId,
+      modelId: row.modelId,
+      oldInput: row.costInputPricePer1k,
+      oldOutput: row.costOutputPricePer1k,
+      source: decision.source,
+      evidenceRef: evidence,
+      note,
+      costUpdate,
+    })
     stats.verified++
   }
 
+  await applyCostSyncWrites(pending, now, options?.operatorId ?? null)
   const totalVerified = Object.values(providerStats).reduce((sum, s) => sum + s.verified, 0)
   const totalAlready = Object.values(providerStats).reduce((sum, s) => sum + s.alreadyVerified, 0)
   const totalSkipped = Object.values(providerStats).reduce((sum, s) => sum + s.skipped, 0)

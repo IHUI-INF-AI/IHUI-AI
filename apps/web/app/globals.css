@@ -2540,7 +2540,7 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   height: 14px;
   margin: -7px 0 0 -7px;
   border-radius: 9999px;
-  border: 1.5px solid color-mix(in srgb, var(--color-cta) 48%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-cta) 48%, transparent);
   animation: ihui-send-flight-impact 520ms var(--ease-premium-out) forwards;
 }
 .ihui-send-bubble-arrived { animation: ihui-send-bubble-arrive 560ms cubic-bezier(0.22, 1.25, 0.36, 1); }
