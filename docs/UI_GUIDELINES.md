@@ -530,6 +530,18 @@ export function UserCard() {
 
 ---
 
+## 15. 「工作区」区域定义(术语定死,2026-12-27 李总确认)
+
+全项目(含用户与 AI 对话)说「工作区」,只指**顶部标签栏下方、AI 面板右侧、独立背景色(`bg-shell-panel`)的圆角内容容器**——不含顶部标签栏那一行,也不是 AI 面板。
+
+- **唯一实现**:`apps/web/src/components/layout/MainShell.tsx` 的工作区卡片 = `[data-workspace-card]`(同节点 `role="region"` + `aria-label="工作区"`)。营销路由复用同一卡片标记:`apps/web/app/(marketing)/layout.tsx` 的 `data-workspace-card`。
+- **边界**:左 = AI 面板右缘(6px 间隔);上 = GlobalTopBar/TagsView 标签栏下方;右、下 = 距窗口边各 8px(`pr-2 pb-2`);内部唯一滚动容器 = `<main id="main">`。
+- **易混点(都不是工作区)**:① 左侧「AI 面板」(黑色竖栏,`data-testid="ai-panel-root"`);② AI 面板顶部工作区绑定选择器显示的「空工作区」(`emptyWorkspace`/`addWorkspace`/`clearWorkspace`,指本机文件夹绑定,另一概念)。
+- **开发约定**:布局 / 预览 / 文件 / 漂移 / 层级类需求里说「工作区」一律指本容器;DOM 选择器统一用 `[data-workspace-card]`(已有消费方:`file-viewer-dialog.tsx`、`topbar-workarea-align.spec.ts` 等);新增页面内容必须挂在 `<main id="main">` 内,不得绕开卡片另起容器,或让浮层盖住 AI 面板/标签栏。
+- **防回退锁**:`apps/web/src/components/layout/__tests__/workspace-region-contract.test.ts` 钉死 `[data-workspace-card]` 唯一且带 `role="region"` + `aria-label="工作区"`,并钉住本节词条。
+
+---
+
 ## 相关文档
 
 - [AGENTS.md §4 前端 UI 约束](../AGENTS.md) — 强制规则原文(圆角守门 / 中文字体对齐 / 禁止分割线 / 禁止渐变遮罩 / 圆角避让)
