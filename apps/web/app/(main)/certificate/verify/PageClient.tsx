@@ -12,7 +12,7 @@ import { ShieldCheck, ShieldX } from 'lucide-react'
 import { Loading, Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
-import { canUseBrowserBack } from '@/lib/browser-back'
+import { navigateBackOr } from '@/lib/browser-back'
 import {
   CERT_NOT_FOUND_RESULT,
   createCertVerifyT,
@@ -53,8 +53,7 @@ export default function CertVerifyPageClient() {
   }, [])
 
   const goBack = React.useCallback(() => {
-    if (canUseBrowserBack()) router.back()
-    else router.push('/')
+    navigateBackOr(router, '/')
   }, [router])
 
   return (

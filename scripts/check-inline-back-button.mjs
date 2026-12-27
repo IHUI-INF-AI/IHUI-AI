@@ -45,11 +45,12 @@ const GIT_TIMEOUT_MS = 120_000
 
 /** 覆盖面:web 两个源码树都扫。加目录必须同批改本注释与镜像测试的覆盖面锁,否则"扫到了但没判"照旧静默。 */
 const SCAN_DIRS = ['apps/web/src', 'apps/web/app']
-/** 统一返回键的三处唯一实现(声明/渲染/存储)。新增唯一实现点必须同笔登记,不得用行内豁免遮。 */
+/** 统一返回键的唯一实现白名单(顶栏渲染/声明/存储与全站共享返回导航助手)。新增唯一实现点必须同笔登记,不得用行内豁免遮。 */
 const ALLOWLIST = [
   'apps/web/src/components/layout/GlobalTopBar.tsx',
   'apps/web/src/components/common/BackButton.tsx',
   'apps/web/src/stores/topbar-back.ts',
+  'apps/web/src/lib/browser-back.ts',
 ]
 const BANNED = [/router\s*\.\s*back\s*\(/, /\bhistory\s*\.\s*back\s*\(/]
 const SCAN_EXT = /\.(ts|tsx|js|jsx|mjs)$/

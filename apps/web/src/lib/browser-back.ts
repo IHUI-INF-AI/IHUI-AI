@@ -21,11 +21,19 @@ export interface BackCapableRouter {
   replace: (href: string) => void
 }
 
+/**
+ * 统一站内返回：有站内历史就后退，否则执行页面给定的兜底动作。
+ * 页面不得私接 router.back()/history.back()，兜底可定制为安全 replace 或自定义跳转。
+ */
+export function runBackOr(router: Pick<BackCapableRouter, 'back'>, fallback: () => void): void {
+  if (canUseBrowserBack()) router.back()
+  else fallback()
+}
+
 /** 有站内历史就后退，否则按页面给定兜底地址前进，避免直接打开时退出站点或白屏。 */
 export function navigateBackOr(
   router: Pick<BackCapableRouter, 'back' | 'push'>,
   fallbackHref = '/',
 ): void {
-  if (canUseBrowserBack()) router.back()
-  else router.push(fallbackHref)
+  runBackOr(router, () => router.push(fallbackHref))
 }
