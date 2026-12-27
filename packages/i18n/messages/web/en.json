@@ -25034,6 +25034,8 @@
       "bitableFieldLookupNoLink": "No link field in this table. Create a link record field first.",
       "bitableFieldLookupRequired": "Select a link field and a target field",
       "bitableRollupFunction": "Aggregation",
+      "bitableFieldLinkMultiple": "Allow multiple records",
+      "bitableFieldLinkBidirectional": "Bidirectional link",
       "bitableAutomationRemoveAction": "Remove action",
       "bitableFieldFormula": "Formula",
       "bitableFieldFormulaPlaceholder": "Enter a formula, e.g. SUM(Quantity) or Quantity * Unit price",
