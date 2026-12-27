@@ -122,7 +122,7 @@ var xd = document.getElementById('xdrop');
 xd.addEventListener('dragover', function (e) { e.preventDefault(); });
 xd.addEventListener('drop', function (e) {
   e.preventDefault();
-  document.getElementById('xout').textContent = '跨域已拖拽';
+  document.getElementById('xout').textContent = '跨域已拖拽:' + (e.isTrusted ? 'trusted' : 'synthetic');
   document.title = '跨域已拖拽';
 });
 </script>
@@ -1702,11 +1702,11 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     )
     .await?;
     step(&mut steps, "extended: cross-frame drag", t, &cross_dragged);
-    let mut cross_drag_ok = false;
+    let mut cross_title_ok = false;
     for _ in 0..12 {
         tokio::time::sleep(Duration::from_millis(200)).await;
         let frames3 = call(&app, "frames", json!({})).await?;
-        cross_drag_ok = frames3
+        cross_title_ok = frames3
             .get("frames")
             .and_then(Value::as_array)
             .map(|arr| {
@@ -1716,18 +1716,45 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
                 })
             })
             .unwrap_or(false);
-        if cross_drag_ok {
+        if cross_title_ok {
             break;
         }
     }
+    let cross_xout = call(
+        &app,
+        "extract_dom",
+        json!({
+            "frameId": cross_fid,
+            "selector": "#xout",
+            "attributes": ["text"],
+            "maxNodes": 2
+        }),
+    )
+    .await
+    .unwrap_or(Value::Null);
+    let cross_xout_text = cross_xout
+        .pointer("/nodes/0/text")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let cross_trusted = cross_dragged.get("trustedDrop").and_then(Value::as_bool) == Some(true)
+        && cross_xout_text.contains("trusted");
+    let cross_drag_ok = cross_title_ok && cross_trusted;
     steps.push(json!({
         "step": "extended: cross-frame drag effect",
         "ms": t.elapsed().as_millis() as u64,
         "ok": cross_drag_ok,
-        "result": { "title": if cross_drag_ok { "跨域已拖拽" } else { "未变化" } },
+        "result": {
+            "title": if cross_title_ok { "跨域已拖拽" } else { "未变化" },
+            "xout": cross_xout_text,
+            "trustedDrop": cross_dragged.get("trustedDrop").cloned().unwrap_or(Value::Null),
+            "method": cross_dragged.get("trustedDropMethod").cloned().unwrap_or(Value::Null),
+        },
     }));
     if cross_dragged.get("ok").and_then(Value::as_bool) != Some(true) || !cross_drag_ok {
-        return Err(format!("跨框架拖拽未在跨域 iframe 内触发 drop: {cross_dragged}"));
+        return Err(format!(
+            "跨框架拖拽未在跨域 iframe 内触发可信 drop(title_ok={cross_title_ok} xout={cross_xout_text}): {cross_dragged}"
+        ));
     }
 
     // 19b) 跨域 iframe 整页截图(2026-12-27 P4):分块滚动抓取并拼接,校验确实覆盖到 iframe 底部内容。

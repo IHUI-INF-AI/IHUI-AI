@@ -15,7 +15,9 @@
     // 原生 drop 到达时间戳：跨框架拖拽 CDP 结束后若目标框架最近 600ms 内已收到真实 drop，
     // 就不再补发合成 drop(避免同一落点被投放两次)；否则用合成 drop 完成跨进程投放。
     try {
-      window.addEventListener('drop', function () { try { __ihuiNativeDropAt = Date.now(); } catch (e) {} }, true);
+      window.__ihuiNativeDropAt = 0;
+      window.__ihuiTrustedDropAt = 0;
+      window.addEventListener('drop', function (e) { try { window.__ihuiNativeDropAt = Date.now(); if (e && e.isTrusted) window.__ihuiTrustedDropAt = Date.now(); } catch (e2) {} }, true);
     } catch (e) {}
 
     // 跨域框架几何桥：子框架 announce 后，父框架通过 postMessage 的 event.source
@@ -1032,7 +1034,7 @@
         var found = resolve(spec);
         if (!found.ok) return found;
         var el = found.el;
-        if (typeof __ihuiNativeDropAt === 'number' && Date.now() - __ihuiNativeDropAt < 600) {
+        if (typeof window.__ihuiNativeDropAt === 'number' && Date.now() - window.__ihuiNativeDropAt < 600) {
           return { ok: true, skipped: true, reason: 'native-drop-received', meta: metaOf(el) };
         }
         var dt = null;
@@ -1051,6 +1053,13 @@
       } catch (e) {
         return fail('SCRIPT_ERROR', (e && e.message) || String(e));
       }
+    }
+
+    function dropState() {
+      var now = Date.now();
+      var received = typeof window.__ihuiNativeDropAt === 'number' && window.__ihuiNativeDropAt > 0 && now - window.__ihuiNativeDropAt < 600;
+      var trusted = typeof window.__ihuiTrustedDropAt === 'number' && window.__ihuiTrustedDropAt > 0 && now - window.__ihuiTrustedDropAt < 600;
+      return { ok: true, received: received, trusted: trusted };
     }
 
     function prepareDrag(fromSpec, toSpec, opts) {
@@ -1088,7 +1097,9 @@
             return fail('ELEMENT_NOT_VISIBLE', '拖拽起点滚动后仍不在视口内', { meta: metaOf(fromEl) });
           }
         }
-        return { ok: true, from: { x: onlyC.x, y: onlyC.y, meta: metaOf(fromEl) }, scroll: { x: window.scrollX, y: window.scrollY }, onlyFrom: true };
+        var dragText = '';
+        try { dragText = String((fromEl.getAttribute && fromEl.getAttribute('data-drag-text')) || fromEl.innerText || fromEl.textContent || '').slice(0, 4000); } catch (e) {}
+        return { ok: true, from: { x: onlyC.x, y: onlyC.y, meta: metaOf(fromEl) }, dragText: dragText, scroll: { x: window.scrollX, y: window.scrollY }, onlyFrom: true };
       }
       var toEl = null, toX = 0, toY = 0;
       var toPoint = isPurePoint(toSpec);
@@ -3599,6 +3610,7 @@
       prepareDrag: prepareDrag,
       centerOf: centerOfLocator,
       syntheticDrop: syntheticDrop,
+      dropState: dropState,
       elementFor: elementFor,
       validateUpload: validateUpload,
       afterUpload: afterUpload,
