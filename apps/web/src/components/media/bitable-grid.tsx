@@ -38,6 +38,7 @@ import {
   bitableAutomationActions,
   bitableAutomationTriggerConditions,
   bitableLinkLabel,
+  bitableLinkIds,
   bitableRecordTitle,
   bitableResolvedText,
   bitableTableToCsv,
@@ -148,6 +149,8 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [newFieldOptions, setNewFieldOptions] = React.useState('')
   const [newFieldFormula, setNewFieldFormula] = React.useState('')
   const [newFieldLinkTableId, setNewFieldLinkTableId] = React.useState('')
+  const [newFieldLinkMultiple, setNewFieldLinkMultiple] = React.useState(false)
+  const [newFieldLinkBidirectional, setNewFieldLinkBidirectional] = React.useState(false)
   const [newFieldLookupLinkId, setNewFieldLookupLinkId] = React.useState('')
   const [newFieldLookupTargetId, setNewFieldLookupTargetId] = React.useState('')
   const [newFieldRollupFunction, setNewFieldRollupFunction] =
@@ -637,6 +640,12 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                 : {}),
             }
           : {},
+        newFieldType === 'link'
+          ? {
+              linkMultiple: newFieldLinkMultiple,
+              linkBidirectional: newFieldLinkBidirectional,
+            }
+          : {},
       ),
     )
     setNewFieldName('')
@@ -644,6 +653,8 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     setNewFieldOptions('')
     setNewFieldFormula('')
     setNewFieldLinkTableId('')
+    setNewFieldLinkMultiple(false)
+    setNewFieldLinkBidirectional(false)
     setNewFieldLookupLinkId('')
     setNewFieldLookupTargetId('')
     setNewFieldRollupFunction('count')
@@ -943,9 +954,60 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       )
     }
     if (field.type === 'link') {
-      const value = typeof raw === 'string' ? raw : ''
+      const ids = bitableLinkIds(raw)
       const target = doc.tables.find((item) => item.id === field.linkTableId)
       const targetRecords = target?.records ?? []
+      if (field.linkMultiple) {
+        if (isEditable) {
+          return (
+            <div
+              role="group"
+              aria-label={label}
+              data-testid="bitable-link-multi"
+              className={cn(
+                'flex flex-wrap gap-1',
+                inForm ? 'min-w-0' : 'min-w-[11rem] max-w-[18rem]',
+              )}
+            >
+              {targetRecords.length === 0 ? (
+                <span className="text-label text-muted-foreground">—</span>
+              ) : null}
+              {targetRecords.map((item) => {
+                const active = ids.includes(item.id)
+                return (
+                  <Button
+                    variant="bare"
+                    key={item.id}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid="bitable-link-multi-option"
+                    onClick={() =>
+                      setValue(active ? ids.filter((id) => id !== item.id) : [...ids, item.id])
+                    }
+                    className={cn(
+                      'h-auto rounded-md border px-2 py-0.5 text-label transition-colors',
+                      active
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-line-container bg-background text-muted-foreground hover:bg-muted',
+                    )}
+                  >
+                    {target ? bitableRecordTitle(target, item) || t('bitableUntitledRecord') : item.id}
+                  </Button>
+                )
+              })}
+            </div>
+          )
+        }
+        const labelText = bitableLinkLabel(doc, field, ids)
+        return labelText ? (
+          <span className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
+            {labelText}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )
+      }
+      const value = ids[0] ?? ''
       if (isEditable) {
         const known = targetRecords.some((item) => item.id === value)
         return (
@@ -1821,6 +1883,28 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                   </option>
                 ))}
               </NativeSelect>
+              <div className="flex flex-wrap items-center gap-3 pt-1 text-label text-muted-foreground">
+                <label className="inline-flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    data-testid="bitable-new-field-link-multiple"
+                    checked={newFieldLinkMultiple}
+                    onChange={(event) => setNewFieldLinkMultiple(event.target.checked)}
+                    className="h-4 w-4 cursor-pointer"
+                  />
+                  {t('bitableFieldLinkMultiple')}
+                </label>
+                <label className="inline-flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    data-testid="bitable-new-field-link-bidirectional"
+                    checked={newFieldLinkBidirectional}
+                    onChange={(event) => setNewFieldLinkBidirectional(event.target.checked)}
+                    className="h-4 w-4 cursor-pointer"
+                  />
+                  {t('bitableFieldLinkBidirectional')}
+                </label>
+              </div>
             </div>
           ) : null}
           {newFieldType === 'lookup' || newFieldType === 'rollup' ? (
@@ -3303,6 +3387,8 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                 setNewFieldOptions('')
                 setNewFieldFormula('')
                 setNewFieldLinkTableId('')
+                setNewFieldLinkMultiple(false)
+                setNewFieldLinkBidirectional(false)
                 setFieldError('')
                 setFieldFormOpen(true)
               }}

@@ -25049,6 +25049,8 @@
       "bitableFieldLookupNoLink": "當前資料表沒有關聯欄位，請先建立關聯記錄欄位",
       "bitableFieldLookupRequired": "請選擇關聯欄位和引用欄位",
       "bitableRollupFunction": "彙總方式",
+      "bitableFieldLinkMultiple": "允許多個記錄",
+      "bitableFieldLinkBidirectional": "雙向關聯",
       "bitableAutomationRemoveAction": "刪除動作",
       "bitableFieldFormula": "公式",
       "bitableFieldFormulaPlaceholder": "輸入公式，例如 SUM(數量) 或 數量 * 單價",

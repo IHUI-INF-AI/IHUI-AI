@@ -25039,6 +25039,8 @@
       "bitableFieldLookupNoLink": "이 테이블에 연결 필드가 없습니다. 먼저 연결 레코드 필드를 만드세요.",
       "bitableFieldLookupRequired": "연결 필드와 참조 필드를 선택하세요",
       "bitableRollupFunction": "집계 방식",
+      "bitableFieldLinkMultiple": "여러 레코드 허용",
+      "bitableFieldLinkBidirectional": "양방향 연결",
       "bitableAutomationRemoveAction": "작업 삭제",
       "bitableFieldFormula": "수식",
       "bitableFieldFormulaPlaceholder": "수식 입력(예: SUM(수량) 또는 수량 * 단가)",

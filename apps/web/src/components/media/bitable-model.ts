@@ -51,6 +51,10 @@ export interface BitableField {
   formula?: string
   /** 仅关联记录字段使用：目标数据表 ID。 */
   linkTableId?: string
+  /** 仅关联记录字段使用：是否允许一个单元格关联多条目标记录。 */
+  linkMultiple?: boolean
+  /** 双向关联时指向目标数据表中的反向关联字段 ID。 */
+  linkReverseFieldId?: string
   /** 仅查找引用/汇总统计字段使用：来源关联字段 ID（当前数据表内的关联记录字段）。 */
   lookupLinkFieldId?: string
   /** 仅查找引用/汇总统计字段使用：目标数据表中被引用字段 ID。 */
@@ -63,6 +67,11 @@ export interface BitableFieldComputedConfig {
   lookupLinkFieldId?: string
   lookupTargetFieldId?: string
   rollupFunction?: BitablePivotAggregation
+}
+
+export interface BitableLinkOptions {
+  linkMultiple?: boolean
+  linkBidirectional?: boolean
 }
 
 export type BitableCellValue = string | boolean | string[]
@@ -422,6 +431,27 @@ function emptyCellValue(type: BitableFieldType): BitableCellValue {
   return ''
 }
 
+/** 按字段配置生成空单元格：多记录关联使用数组，其余沿用类型默认值。 */
+function emptyCellForField(field: BitableField): BitableCellValue {
+  if (field.type === 'link' && field.linkMultiple) return []
+  return emptyCellValue(field.type)
+}
+
+/** 把关联记录单元格规范化为目标记录 ID 列表（兼容单值字符串与多值数组）。 */
+export function bitableLinkIds(value: BitableCellValue | unknown): string[] {
+  if (Array.isArray(value)) {
+    const ids: string[] = []
+    for (const item of value) {
+      if (typeof item !== 'string') continue
+      const id = item.trim()
+      if (id && !ids.includes(id)) ids.push(id)
+    }
+    return ids
+  }
+  if (typeof value === 'string' && value.trim()) return [value.trim()]
+  return []
+}
+
 export interface BitableAttachmentItem {
   name: string
   url: string
@@ -454,6 +484,7 @@ export function createBitableField(
   formula = '',
   linkTableId = '',
   computed: BitableFieldComputedConfig = {},
+  linkOptions: BitableLinkOptions = {},
 ): BitableField {
   const cleanOptions = options.map((item) => item.trim()).filter(Boolean)
   const cleanLinkTableId = linkTableId.trim()
@@ -473,7 +504,12 @@ export function createBitableField(
         }
       : {}),
     ...(type === 'formula' ? { formula: formula.trim() } : {}),
-    ...(type === 'link' && cleanLinkTableId ? { linkTableId: cleanLinkTableId } : {}),
+    ...(type === 'link'
+      ? {
+          ...(cleanLinkTableId ? { linkTableId: cleanLinkTableId } : {}),
+          ...(linkOptions.linkMultiple ? { linkMultiple: true } : {}),
+        }
+      : {}),
     ...(type === 'lookup' || type === 'rollup'
       ? {
           ...(lookupLinkFieldId ? { lookupLinkFieldId } : {}),
@@ -656,6 +692,7 @@ export function isBitableFormValueEmpty(field: BitableField, value: unknown): bo
   if (field.type === 'attachment') {
     return typeof value !== 'string' || parseBitableAttachments(value).length === 0
   }
+  if (field.type === 'link') return bitableLinkIds(value).length === 0
   if (field.type === 'number') {
     const text = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : ''
     return text === '' || !Number.isFinite(Number(text))
@@ -690,7 +727,7 @@ export function submitBitableForm(
     return { doc, submitted: false, missingFieldIds: [], limitReached: true }
   }
   const cells: Record<string, BitableCellValue> = {}
-  for (const field of table.fields) cells[field.id] = emptyCellValue(field.type)
+  for (const field of table.fields) cells[field.id] = emptyCellForField(field)
   for (const field of formFields) {
     if (!Object.prototype.hasOwnProperty.call(values, field.id)) continue
     const value = values[field.id]
@@ -765,8 +802,16 @@ export function serializeBitable(doc: BitableDoc): string {
           const linkTableId = typeof field.linkTableId === 'string' ? field.linkTableId.trim() : ''
           if (linkTableId) next.linkTableId = linkTableId
           else delete next.linkTableId
+          if (field.linkMultiple === true) next.linkMultiple = true
+          else delete next.linkMultiple
+          const linkReverseFieldId =
+            typeof field.linkReverseFieldId === 'string' ? field.linkReverseFieldId.trim() : ''
+          if (linkReverseFieldId) next.linkReverseFieldId = linkReverseFieldId
+          else delete next.linkReverseFieldId
         } else {
           delete next.linkTableId
+          delete next.linkMultiple
+          delete next.linkReverseFieldId
         }
         if (field.type === 'lookup' || field.type === 'rollup') {
           const lookupLinkFieldId =
@@ -1336,6 +1381,10 @@ function parseField(raw: unknown, tableIndex: number, fieldIndex: number): Bitab
     if (typeof field.linkTableId === 'string' && field.linkTableId.trim()) {
       base.linkTableId = field.linkTableId.trim()
     }
+    if (field.linkMultiple === true) base.linkMultiple = true
+    if (typeof field.linkReverseFieldId === 'string' && field.linkReverseFieldId.trim()) {
+      base.linkReverseFieldId = field.linkReverseFieldId.trim()
+    }
   }
   if (field.type === 'lookup' || field.type === 'rollup') {
     if (typeof field.lookupLinkFieldId === 'string' && field.lookupLinkFieldId.trim()) {
@@ -1369,6 +1418,9 @@ function parseRecord(raw: unknown, fields: BitableField[], recordIndex: number):
       cells[field.id] = value === true || value === 'true' || value === '是'
     } else if (field.type === 'multi_select') {
       cells[field.id] = normalizeMultiValue(value)
+    } else if (field.type === 'link') {
+      const ids = bitableLinkIds(value)
+      cells[field.id] = field.linkMultiple ? ids : (ids[0] ?? '')
     } else if (isBitableComputedField(field)) {
       cells[field.id] = ''
     } else {
@@ -1445,36 +1497,49 @@ export function removeBitableTable(doc: BitableDoc, tableId: string): BitableDoc
   const tables = doc.tables
     .filter((table) => table.id !== tableId)
     .map((table) => {
-      if (!table.fields.some((field) => field.type === 'link' && field.linkTableId === tableId)) {
-        return table
-      }
+      const dropped = table.fields.filter(
+        (field) => field.type === 'link' && field.linkTableId === tableId,
+      )
+      if (dropped.length === 0) return table
+      const droppedIds = new Set(dropped.map((field) => field.id))
       return {
         ...table,
         fields: table.fields.map((field) => {
           if (field.type !== 'link' || field.linkTableId !== tableId) return field
-          return {
-            ...field,
-            linkTableId: '',
+          const next: BitableField = { ...field, linkTableId: '' }
+          delete next.linkReverseFieldId
+          return next
+        }),
+        records: table.records.map((record) => {
+          const cells = { ...record.cells }
+          for (const field of table.fields) {
+            if (!droppedIds.has(field.id)) continue
+            cells[field.id] = emptyCellForField(field)
           }
+          return { ...record, cells }
         }),
       }
     })
   return pruneComputedFieldConfigs({ ...doc, tables })
 }
 
-/** 关联记录字段展示文本：按记录 ID 找到目标表记录标题，找不到时回退原始值。 */
+/** 关联记录字段展示文本：按记录 ID 找到目标表记录标题；多记录关联按顺序以顿号连接。 */
 export function bitableLinkLabel(
   doc: BitableDoc,
   field: BitableField,
   value: BitableCellValue | undefined,
 ): string {
-  const raw = typeof value === 'string' ? value.trim() : ''
-  if (!raw) return ''
-  if (field.type !== 'link' || !field.linkTableId) return raw
+  const ids = bitableLinkIds(value)
+  if (ids.length === 0) return ''
+  if (field.type !== 'link' || !field.linkTableId) return ids.join('、')
   const target = doc.tables.find((table) => table.id === field.linkTableId)
-  const record = target?.records.find((item) => item.id === raw)
-  if (!target || !record) return raw
-  return bitableRecordTitle(target, record) || raw
+  if (!target) return ids.join('、')
+  return ids
+    .map((raw) => {
+      const record = target.records.find((item) => item.id === raw)
+      return record ? bitableRecordTitle(target, record) || raw : raw
+    })
+    .join('、')
 }
 
 export function defaultAutomationActionValue(field: BitableField): string {
@@ -1619,10 +1684,25 @@ function normalizeCellForField(
     return value === true || value === '是' || value === 'true'
   }
   if (field.type === 'multi_select') return normalizeMultiValue(value)
+  if (field.type === 'link') {
+    const ids = bitableLinkIds(value)
+    return field.linkMultiple ? ids : (ids[0] ?? '')
+  }
   if (isBitableComputedField(field)) return ''
   if (Array.isArray(value)) return value.join('、')
   if (typeof value === 'boolean') return value ? '是' : ''
   return typeof value === 'string' || typeof value === 'number' ? String(value) : ''
+}
+
+function uniqueBitableFieldName(fields: readonly BitableField[], base: string): string {
+  const root = base.trim() || '未命名字段'
+  let candidate = root
+  let index = 2
+  while (fields.some((field) => field.name === candidate)) {
+    candidate = `${root} ${index}`
+    index += 1
+  }
+  return candidate
 }
 
 export function addBitableField(
@@ -1634,16 +1714,67 @@ export function addBitableField(
   formula = '',
   linkTableId = '',
   computed: BitableFieldComputedConfig = {},
+  linkOptions: BitableLinkOptions = {},
 ): BitableDoc {
-  return mapTable(doc, tableId, (table) => {
-    if (table.fields.length >= MAX_FIELDS) return table
-    const field = createBitableField(name, type, options, formula, linkTableId, computed)
-    const records = table.records.map((record) => ({
-      ...record,
-      cells: { ...record.cells, [field.id]: emptyCellValue(field.type) },
-    }))
-    return { ...table, fields: [...table.fields, field], records }
+  const sourceTable = doc.tables.find((item) => item.id === tableId)
+  if (!sourceTable || sourceTable.fields.length >= MAX_FIELDS) return doc
+  const field = createBitableField(
+    name,
+    type,
+    options,
+    formula,
+    linkTableId,
+    computed,
+    linkOptions,
+  )
+  let reverseField: BitableField | undefined
+  let reverseTableId = ''
+  if (type === 'link' && linkOptions.linkBidirectional && field.linkTableId) {
+    const targetTable = doc.tables.find(
+      (item) => item.id === field.linkTableId && item.id !== sourceTable.id,
+    )
+    if (targetTable && targetTable.fields.length < MAX_FIELDS) {
+      reverseField = createBitableField(
+        uniqueBitableFieldName(
+          targetTable.fields,
+          `${sourceTable.name.trim() || '数据表'}关联`,
+        ),
+        'link',
+        [],
+        '',
+        sourceTable.id,
+        {},
+        { linkMultiple: true },
+      )
+      reverseField.linkReverseFieldId = field.id
+      field.linkReverseFieldId = reverseField.id
+      reverseTableId = targetTable.id
+    }
+  }
+  const tables = doc.tables.map((table) => {
+    if (table.id === sourceTable.id) {
+      return {
+        ...table,
+        fields: [...table.fields, field],
+        records: table.records.map((record) => ({
+          ...record,
+          cells: { ...record.cells, [field.id]: emptyCellForField(field) },
+        })),
+      }
+    }
+    if (reverseField && table.id === reverseTableId) {
+      return {
+        ...table,
+        fields: [...table.fields, reverseField],
+        records: table.records.map((record) => ({
+          ...record,
+          cells: { ...record.cells, [reverseField.id]: [] },
+        })),
+      }
+    }
+    return table
   })
+  return { ...doc, tables }
 }
 
 export function updateBitableField(
@@ -1658,6 +1789,8 @@ export function updateBitableField(
       | 'options'
       | 'formula'
       | 'linkTableId'
+      | 'linkMultiple'
+      | 'linkReverseFieldId'
       | 'lookupLinkFieldId'
       | 'lookupTargetFieldId'
       | 'rollupFunction'
@@ -1696,8 +1829,20 @@ export function updateBitableField(
           patch.linkTableId !== undefined ? patch.linkTableId.trim() : (field.linkTableId ?? '')
         if (linkTableId) next.linkTableId = linkTableId
         else delete next.linkTableId
+        const linkMultiple =
+          patch.linkMultiple !== undefined ? patch.linkMultiple : field.linkMultiple === true
+        if (linkMultiple) next.linkMultiple = true
+        else delete next.linkMultiple
+        const linkReverseFieldId =
+          patch.linkReverseFieldId !== undefined
+            ? patch.linkReverseFieldId.trim()
+            : (field.linkReverseFieldId ?? '')
+        if (linkReverseFieldId) next.linkReverseFieldId = linkReverseFieldId
+        else delete next.linkReverseFieldId
       } else {
         delete next.linkTableId
+        delete next.linkMultiple
+        delete next.linkReverseFieldId
       }
       if (nextType === 'lookup' || nextType === 'rollup') {
         const lookupLinkFieldId =
@@ -1742,18 +1887,32 @@ export function updateBitableField(
   })
 }
 
-export function removeBitableField(doc: BitableDoc, tableId: string, fieldId: string): BitableDoc {
-  const next = mapTable(doc, tableId, (table) => {
-    if (table.fields.length <= 1) return table
-    const fields = table.fields.filter((field) => field.id !== fieldId)
-    const records = table.records.map((record) => {
-      const cells = { ...record.cells }
-      delete cells[fieldId]
-      return { ...record, cells }
-    })
-    const automations = sanitizeBitableAutomations(table.automations, fields)
-    return { ...table, fields, records, automations }
+function removeFieldFromTable(table: BitableTable, fieldId: string): BitableTable {
+  if (table.fields.length <= 1) return table
+  const fields = table.fields.filter((field) => field.id !== fieldId)
+  if (fields.length === table.fields.length) return table
+  const records = table.records.map((record) => {
+    const cells = { ...record.cells }
+    delete cells[fieldId]
+    return { ...record, cells }
   })
+  const automations = sanitizeBitableAutomations(table.automations, fields)
+  return { ...table, fields, records, automations }
+}
+
+export function removeBitableField(doc: BitableDoc, tableId: string, fieldId: string): BitableDoc {
+  const sourceTable = doc.tables.find((table) => table.id === tableId)
+  const field = sourceTable?.fields.find((item) => item.id === fieldId)
+  let next = doc
+  if (field?.type === 'link' && field.linkReverseFieldId && field.linkTableId) {
+    const targetTable = next.tables.find((table) => table.id === field.linkTableId)
+    if (targetTable?.fields.some((item) => item.id === field.linkReverseFieldId)) {
+      next = mapTable(next, targetTable.id, (table) =>
+        removeFieldFromTable(table, field.linkReverseFieldId!),
+      )
+    }
+  }
+  next = mapTable(next, tableId, (table) => removeFieldFromTable(table, fieldId))
   return pruneComputedFieldConfigs(next)
 }
 
@@ -1761,7 +1920,7 @@ export function addBitableRecord(doc: BitableDoc, tableId: string): BitableDoc {
   return mapTable(doc, tableId, (table) => {
     if (table.records.length >= MAX_RECORDS) return table
     const cells: Record<string, BitableCellValue> = {}
-    for (const field of table.fields) cells[field.id] = emptyCellValue(field.type)
+    for (const field of table.fields) cells[field.id] = emptyCellForField(field)
     const applied = applyBitableAutomations(table, { id: makeId('rec'), cells }, 'created')
     const automationLogs = appendBitableAutomationLogs(table.automationLogs, applied.logs)
     return {
@@ -1772,6 +1931,23 @@ export function addBitableRecord(doc: BitableDoc, tableId: string): BitableDoc {
   })
 }
 
+function syncBackLinkValue(
+  field: BitableField,
+  current: BitableCellValue | undefined,
+  sourceRecordId: string,
+  shouldLink: boolean,
+): BitableCellValue {
+  if (field.type !== 'link') return current ?? ''
+  const ids = bitableLinkIds(current)
+  if (field.linkMultiple) {
+    if (shouldLink) return ids.includes(sourceRecordId) ? ids : [...ids, sourceRecordId]
+    return ids.includes(sourceRecordId) ? ids.filter((id) => id !== sourceRecordId) : ids
+  }
+  const currentId = ids[0] ?? ''
+  if (shouldLink) return currentId === sourceRecordId ? currentId : sourceRecordId
+  return currentId === sourceRecordId ? '' : currentId
+}
+
 export function updateBitableCell(
   doc: BitableDoc,
   tableId: string,
@@ -1779,7 +1955,10 @@ export function updateBitableCell(
   fieldId: string,
   value: BitableCellValue,
 ): BitableDoc {
-  return mapTable(doc, tableId, (table) => {
+  const sourceTableBefore = doc.tables.find((table) => table.id === tableId)
+  const fieldBefore = sourceTableBefore?.fields.find((field) => field.id === fieldId)
+  const recordBefore = sourceTableBefore?.records.find((record) => record.id === recordId)
+  const updated = mapTable(doc, tableId, (table) => {
     const targetField = table.fields.find((field) => field.id === fieldId)
     const normalized = targetField ? normalizeCellForField(targetField, value) : value
     let newLogs: BitableAutomationLogEntry[] = []
@@ -1800,6 +1979,85 @@ export function updateBitableCell(
       ...(automationLogs && automationLogs.length > 0 ? { automationLogs } : {}),
     }
   })
+  if (
+    !fieldBefore ||
+    fieldBefore.type !== 'link' ||
+    !fieldBefore.linkReverseFieldId ||
+    !fieldBefore.linkTableId
+  ) {
+    return updated
+  }
+  const oldIds = bitableLinkIds(recordBefore?.cells[fieldId])
+  const newIds = bitableLinkIds(normalizeCellForField(fieldBefore, value))
+  const added = newIds.filter((id) => !oldIds.includes(id))
+  const removed = oldIds.filter((id) => !newIds.includes(id))
+  if (added.length === 0 && removed.length === 0) return updated
+  return {
+    ...updated,
+    tables: updated.tables.map((table) => {
+      if (table.id !== fieldBefore.linkTableId) return table
+      const reverseField = table.fields.find((field) => field.id === fieldBefore.linkReverseFieldId)
+      if (!reverseField) return table
+      return {
+        ...table,
+        records: table.records.map((record) => {
+          const isAdded = added.includes(record.id)
+          const isRemoved = removed.includes(record.id)
+          if (!isAdded && !isRemoved) return record
+          const nextValue = syncBackLinkValue(
+            reverseField,
+            record.cells[reverseField.id],
+            recordId,
+            isAdded,
+          )
+          return { ...record, cells: { ...record.cells, [reverseField.id]: nextValue } }
+        }),
+      }
+    }),
+  }
+}
+
+/** 删除目标记录后清空全文档所有指向这些记录的关联引用（单记录与多记录关联均处理）。 */
+function stripLinkRecordRefs(doc: BitableDoc, targetTableId: string, removedIds: readonly string[]): BitableDoc {
+  if (removedIds.length === 0) return doc
+  const removed = new Set(removedIds)
+  let anyChanged = false
+  const tables = doc.tables.map((table) => {
+    const linkFields = table.fields.filter(
+      (field) => field.type === 'link' && field.linkTableId === targetTableId,
+    )
+    if (linkFields.length === 0) return table
+    let tableChanged = false
+    const records = table.records.map((record) => {
+      let cells = record.cells
+      let recordChanged = false
+      for (const field of linkFields) {
+        const ids = bitableLinkIds(cells[field.id])
+        if (field.linkMultiple) {
+          const next = ids.filter((id) => !removed.has(id))
+          if (next.length === ids.length) continue
+          if (!recordChanged) {
+            cells = { ...cells }
+            recordChanged = true
+          }
+          cells[field.id] = next
+        } else if (ids[0] && removed.has(ids[0])) {
+          if (!recordChanged) {
+            cells = { ...cells }
+            recordChanged = true
+          }
+          cells[field.id] = ''
+        }
+      }
+      if (!recordChanged) return record
+      tableChanged = true
+      return { ...record, cells }
+    })
+    if (!tableChanged) return table
+    anyChanged = true
+    return { ...table, records }
+  })
+  return anyChanged ? { ...doc, tables } : doc
 }
 
 export function removeBitableRecord(
@@ -1807,10 +2065,11 @@ export function removeBitableRecord(
   tableId: string,
   recordId: string,
 ): BitableDoc {
-  return mapTable(doc, tableId, (table) => ({
+  const next = mapTable(doc, tableId, (table) => ({
     ...table,
     records: table.records.filter((record) => record.id !== recordId),
   }))
+  return stripLinkRecordRefs(next, tableId, [recordId])
 }
 
 /** 批量删除记录；未知或重复的记录 ID 会被忽略。 */
@@ -1821,11 +2080,12 @@ export function removeBitableRecords(
 ): BitableDoc {
   const targets = new Set(recordIds)
   if (targets.size === 0) return doc
-  return mapTable(doc, tableId, (table) => {
+  const next = mapTable(doc, tableId, (table) => {
     const records = table.records.filter((record) => !targets.has(record.id))
     if (records.length === table.records.length) return table
     return { ...table, records }
   })
+  return stripLinkRecordRefs(next, tableId, Array.from(targets))
 }
 
 /** 批量复制记录：按原表顺序追加副本，保留所有字段值并遵守记录上限。 */
@@ -2506,21 +2766,30 @@ export function resolveBitableFieldValue(
     const targetTable = doc.tables.find((item) => item.id === linkField.linkTableId)
     if (!targetTable) return ''
     const linkedRaw = record.cells[linkField.id]
-    const linkedIds = Array.isArray(linkedRaw)
-      ? linkedRaw.filter((item): item is string => typeof item === 'string' && item.trim() !== '')
-      : typeof linkedRaw === 'string' && linkedRaw.trim()
-        ? [linkedRaw.trim()]
-        : []
-    if (linkedIds.length === 0) return field.type === 'rollup' && field.rollupFunction === 'count' ? '0' : ''
+    const linkedIds = bitableLinkIds(linkedRaw)
+    if (linkedIds.length === 0) {
+      return field.type === 'rollup' && field.rollupFunction === 'count' ? '0' : ''
+    }
     const targetField = targetTable.fields.find((item) => item.id === field.lookupTargetFieldId)
     if (field.type === 'lookup') {
       if (!targetField) return ''
-      const targetRecord = targetTable.records.find((item) => item.id === linkedIds[0])
-      if (!targetRecord) return ''
-      const raw = resolveBitableFieldValue(targetTable, targetField, targetRecord, nextSeen, doc)
-      if (Array.isArray(raw)) return raw
-      if (typeof raw === 'boolean') return raw ? '是' : '否'
-      return typeof raw === 'string' ? raw : ''
+      const parts: string[] = []
+      for (const linkedId of linkedIds) {
+        const targetRecord = targetTable.records.find((item) => item.id === linkedId)
+        if (!targetRecord) continue
+        const raw = resolveBitableFieldValue(targetTable, targetField, targetRecord, nextSeen, doc)
+        const text = Array.isArray(raw)
+          ? raw.join('、')
+          : typeof raw === 'boolean'
+            ? raw
+              ? '是'
+              : '否'
+            : typeof raw === 'string'
+              ? raw
+              : ''
+        if (text.trim()) parts.push(text)
+      }
+      return parts.join('、')
     }
     const fn = isPivotAggregation(field.rollupFunction) ? field.rollupFunction : 'count'
     if (fn === 'count') return String(linkedIds.length)
@@ -2541,6 +2810,10 @@ export function resolveBitableFieldValue(
     const raw = record.cells[field.id]
     if (field.type === 'checkbox') return raw === true
     if (field.type === 'multi_select') return normalizeMultiValue(raw)
+    if (field.type === 'link') {
+      const ids = bitableLinkIds(raw)
+      return field.linkMultiple ? ids : (ids[0] ?? '')
+    }
     return typeof raw === 'string' ? raw : ''
   }
   if (seen.has(field.id)) return '#公式错误'
@@ -2570,7 +2843,9 @@ export function bitableResolvedText(
   record: BitableRecord,
   doc?: BitableDoc,
 ): string {
-  return bitableCellText(resolveBitableFieldValue(table, field, record, new Set(), doc))
+  const value = resolveBitableFieldValue(table, field, record, new Set(), doc)
+  if (field.type === 'link' && doc) return bitableLinkLabel(doc, field, value)
+  return bitableCellText(value)
 }
 
 function bitableNumberValue(
@@ -2779,7 +3054,7 @@ export function importBitableCsv(
 
   const addedRecords: BitableRecord[] = dataRows.map((row) => {
     const cells: Record<string, BitableCellValue> = {}
-    for (const field of nextFields) cells[field.id] = emptyCellValue(field.type)
+    for (const field of nextFields) cells[field.id] = emptyCellForField(field)
     columnFields.forEach((field, columnIndex) => {
       if (!field) return
       const raw = (row[columnIndex] ?? '').trim()
@@ -2802,6 +3077,10 @@ export function importBitableCsv(
       if (field.type === 'single_select' && raw) {
         const options = field.options ?? []
         if (!options.includes(raw)) field.options = [...options, raw]
+      }
+      if (field.type === 'link' && field.linkMultiple) {
+        cells[field.id] = splitMultiValue(raw)
+        return
       }
       cells[field.id] = raw
     })
