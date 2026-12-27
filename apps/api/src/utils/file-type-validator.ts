@@ -265,7 +265,9 @@ export function checkMagicNumber(ext: string, buf: Buffer): boolean {
         )
       )
     case 'ogg':
-      // Ogg 容器页头 'OggS'
+    case 'opus':
+    case 'oga':
+      // Ogg 容器页头 'OggS'（Opus/Vorbis 音频均封装在 Ogg 里，.opus/.oga 是同一容器）
       return matchesAny(buf, [[0x4f, 0x67, 0x67, 0x53]])
     case 'flac':
       // 原生 FLAC 流:首四字节即 'fLaC' 流标记(RFC 8258 §10.1)。
@@ -273,7 +275,8 @@ export function checkMagicNumber(ext: string, buf: Buffer): boolean {
       // 按本函数既有口径拒(宁可 400 也不放行无对应解码路径的字节流),用户应改投 .oga。
       return matchesAny(buf, [[0x66, 0x4c, 0x61, 0x43]])
     case 'webm':
-      // EBML 头(webm/mkv 共用)
+    case 'weba':
+      // EBML 头(webm/weba 和 mkv 共用；.weba 是 WebM 纯音频容器)
       return matchesAny(buf, [[0x1a, 0x45, 0xdf, 0xa3]])
     case 'mp3':
       // ID3v2 标签头 或 MPEG 帧同步(0xFFE0 掩码)

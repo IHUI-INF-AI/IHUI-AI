@@ -2773,6 +2773,8 @@ fn mime_from_extension(path: &str) -> String {
         "avif" => "image/avif".to_string(),
         "heic" => "image/heic".to_string(),
         "heif" => "image/heif".to_string(),
+        "tga" => "image/x-tga".to_string(),
+        "dds" => "image/vnd-ms.dds".to_string(),
         "pdf" => "application/pdf".to_string(),
         "epub" => "application/epub+zip".to_string(),
         "eml" => "message/rfc822".to_string(),
@@ -2786,6 +2788,9 @@ fn mime_from_extension(path: &str) -> String {
         "ogg" => "audio/ogg".to_string(),
         "m4a" | "aac" => "audio/mp4".to_string(),
         "flac" => "audio/flac".to_string(),
+        "opus" => "audio/opus".to_string(),
+        "oga" => "audio/ogg".to_string(),
+        "weba" => "audio/webm".to_string(),
         "mp4" | "m4v" => "video/mp4".to_string(),
         "webm" => "video/webm".to_string(),
         "mov" => "video/quicktime".to_string(),
@@ -6589,11 +6594,11 @@ fn ensure_file_associations_registered() {
         ".xsd", ".xsl", ".xslt", ".yaml", ".yarnrc", ".yml", ".zig", ".zip",
         ".zsh",
     ];
-    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 24 项:
+    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 29 项:
     const MEDIA_EXTS: &[&str] = &[
-        ".aac", ".avif", ".bmp", ".flac", ".gif", ".heic", ".heif", ".ico", ".jpeg", ".jpg",
-        ".m4a", ".m4v", ".mov", ".mp3", ".mp4", ".ogg", ".png", ".psd", ".svg",
-        ".tif", ".tiff", ".wav", ".webm", ".webp",
+        ".aac", ".avif", ".bmp", ".dds", ".flac", ".gif", ".heic", ".heif", ".ico", ".jpeg", ".jpg",
+        ".m4a", ".m4v", ".mov", ".mp3", ".mp4", ".oga", ".ogg", ".opus", ".png", ".psd", ".svg",
+        ".tga", ".tif", ".tiff", ".wav", ".weba", ".webm", ".webp",
     ];
 
     let Some(root) = crate::update_v2::install_root() else {

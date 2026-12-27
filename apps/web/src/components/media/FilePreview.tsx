@@ -39,6 +39,12 @@ import { copyBlobToClipboard } from '@/lib/clipboard'
 import { downloadBlob } from '@/lib/download'
 import { downloadFilenameFor } from '@/lib/file-preview-attachment'
 import { previewExtOf, previewKindOf } from '@/lib/file-preview-kind'
+import { isTiffExt, tiffBlobToPngBlob } from '@/lib/tiff-preview'
+import { isPsdExt, psdBlobToPngBlob } from '@/lib/psd-preview'
+import { isHeicExt, heicBlobToPngBlob } from '@/lib/heic-preview'
+import { isTextureExt, textureBlobToPngBlob } from '@/lib/texture-preview'
+import { rasterFailureOf, type RasterPreviewFailure } from '@/lib/raster-preview'
+import { PreviewErrorCard } from '@/components/file-preview/preview-error-card'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
 // 外部 http(s) 音视频经 /api/media/stream(CSP media-src 为 'self' blob:,无 https: 通配)
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
@@ -321,8 +327,13 @@ function ImagePreview({
   // ---- G-856:video 分支(单个持久 <video> 元素 + 切项复位/暂停) --------------------------
   // 对位上游 image-preview-dialog:切到别的 item 就 pause()(:222-228);loading/unsupported
   // 三态里解码失败只收口当前 item(:477-478),不能关闭预览或影响相邻媒体。
-  const currentIsVideo =
-    previewKindOf(previewExtOf(current.name || '') || ext || previewExtOf(current.url)) === 'video'
+  const currentExt = previewExtOf(current.name || '') || ext || previewExtOf(current.url)
+  const currentIsVideo = previewKindOf(currentExt) === 'video'
+  const currentIsTiff = !currentIsVideo && isTiffExt(currentExt)
+  const currentIsPsd = !currentIsVideo && isPsdExt(currentExt)
+  const currentIsHeic = !currentIsVideo && isHeicExt(currentExt)
+  const currentIsTexture = !currentIsVideo && isTextureExt(currentExt)
+  const currentNeedsRasterDecode = currentIsTiff || currentIsPsd || currentIsHeic || currentIsTexture
   const videoRef = React.useRef<HTMLVideoElement | null>(null)
   const [videoState, setVideoState] = React.useState<'loading' | 'ready' | 'unsupported'>('loading')
 
@@ -339,6 +350,58 @@ function ImagePreview({
       el?.pause()
     }
   }, [active, current.url])
+
+  // 浏览器 <img> 不能解码 TIFF / PSD / HEIC / TGA / DDS:取原始字节 → 解首帧/合成图 → 转 PNG blob 交给统一图片视口。
+  const [rasterState, setRasterState] = React.useState<{
+    sourceUrl: string
+    status: 'loading' | 'ready' | 'error'
+    url?: string
+    failure?: RasterPreviewFailure
+  }>({ sourceUrl: '', status: 'loading' })
+
+  React.useEffect(() => {
+    if (!currentNeedsRasterDecode) return
+    let cancelled = false
+    let objectUrl: string | null = null
+    setRasterState({ sourceUrl: current.url, status: 'loading' })
+    void (async () => {
+      try {
+        const source = await fetchGatedBlob(current.url)
+        const png = currentIsTexture
+          ? await textureBlobToPngBlob(source, currentExt)
+          : currentIsPsd
+            ? await psdBlobToPngBlob(source)
+            : currentIsHeic
+              ? await heicBlobToPngBlob(source)
+              : await tiffBlobToPngBlob(source)
+        objectUrl = URL.createObjectURL(png)
+        if (cancelled) {
+          URL.revokeObjectURL(objectUrl)
+          return
+        }
+        setRasterState({ sourceUrl: current.url, status: 'ready', url: objectUrl })
+      } catch (error) {
+        if (!cancelled) {
+          setRasterState({
+            sourceUrl: current.url,
+            status: 'error',
+            failure: rasterFailureOf(error),
+          })
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [current.url, currentNeedsRasterDecode, currentIsPsd, currentIsHeic, currentIsTexture, currentExt])
+
+  const rasterStateForCurrent =
+    currentNeedsRasterDecode && rasterState.sourceUrl === current.url ? rasterState : null
+  const rasterReadyUrl = rasterStateForCurrent?.status === 'ready' ? (rasterStateForCurrent.url ?? null) : null
+  const rasterFailure =
+    rasterStateForCurrent?.status === 'error' ? (rasterStateForCurrent.failure ?? 'failed') : null
+  const rasterLoading = currentNeedsRasterDecode && rasterReadyUrl === null && rasterFailure === null
 
   const [zoom, setZoom] = React.useState<number>(1)
   const zoomBy = (direction: 'in' | 'out') => setZoom((prev) => zoomStep(prev, direction))
@@ -595,9 +658,20 @@ function ImagePreview({
               </video>
             </>
           )
+        ) : rasterLoading ? (
+          <p role="status" className="text-body text-muted-foreground">
+            {t('loading')}
+          </p>
+        ) : rasterFailure ? (
+          <PreviewErrorCard
+            failure={rasterFailure}
+            ext={currentExt || (currentIsPsd ? 'psd' : currentIsHeic ? 'heic' : 'tiff')}
+            href={current.url}
+            className="mx-4 my-auto max-w-xl"
+          />
         ) : (
           <Image
-            src={toMediaImageUrl(current.url)}
+            src={currentNeedsRasterDecode ? (rasterReadyUrl ?? current.url) : toMediaImageUrl(current.url)}
             alt={current.name ?? 'preview'}
             width={800}
             height={600}
