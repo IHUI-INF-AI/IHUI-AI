@@ -80,7 +80,11 @@ describe('archive-reader', () => {
   it('TAR 解析 ustar 头并读出正文', async () => {
     const listing = await openArchive('tar', buildTar([{ name: 'a.txt', content: 'hello tar' }]))
     expect(listing.entries).toHaveLength(1)
-    expect(listing.entries[0]).toMatchObject({ path: 'a.txt', dir: false, size: 9 })
+    expect(listing.entries[0]).toMatchObject({
+      path: 'a.txt',
+      dir: false,
+      size: 9,
+    })
     expect(decoder.decode(await listing.read('a.txt'))).toBe('hello tar')
   })
 
@@ -95,7 +99,11 @@ describe('archive-reader', () => {
     const gz = await gzip(encoder.encode('plain gzip body'))
     const listing = await openArchive('gz', gz, 'notes.txt.gz')
     expect(listing.entries).toHaveLength(1)
-    expect(listing.entries[0]).toMatchObject({ path: 'notes.txt', dir: false, size: 15 })
+    expect(listing.entries[0]).toMatchObject({
+      path: 'notes.txt',
+      dir: false,
+      size: 15,
+    })
     expect(decoder.decode(await listing.read('notes.txt'))).toBe('plain gzip body')
   })
 
@@ -105,4 +113,166 @@ describe('archive-reader', () => {
     expect(looksLikeUtf8Text(new Uint8Array([0xff, 0xfe, 0xfd]))).toBe(false)
     expect(looksLikeUtf8Text(new Uint8Array())).toBe(true)
   })
+
+  it('RAR4 列出条目并直读未压缩条目;压缩/加密条目给出明确提示', async () => {
+    const stored = buildRar4([{ name: 'readme.txt', text: 'hello rar4' }])
+    const listing = await openArchive('rar', stored)
+    expect(listing.entries).toEqual([{ path: 'readme.txt', size: 10, dir: false }])
+    expect(listing.totalBytes).toBe(10)
+    expect(decoder.decode(await listing.read('readme.txt'))).toBe('hello rar4')
+
+    const compressed = buildRar4([
+      {
+        name: 'text.txt',
+        text: 'hello rar4',
+        method: 0x31,
+        packText: 'packed',
+      },
+    ])
+    const compressedListing = await openArchive('rar', compressed)
+    expect(compressedListing.entries[0]).toMatchObject({
+      path: 'text.txt',
+      size: 10,
+      dir: false,
+    })
+    await expect(compressedListing.read('text.txt')).rejects.toThrow(/压缩/)
+
+    const encrypted = buildRar4([{ name: 'secret.txt', text: 'secret', encrypted: true }])
+    const encryptedListing = await openArchive('rar', encrypted)
+    await expect(encryptedListing.read('secret.txt')).rejects.toThrow(/加密/)
+    await expect(listing.read('missing.txt')).rejects.toThrow()
+  })
+
+  it('RAR5 列出条目并直读未压缩条目;压缩条目与坏文件有明确失败', async () => {
+    const stored = buildRar5([
+      { name: 'doc/hello.txt', text: 'hello rar5' },
+      { name: 'empty', text: '', dir: true },
+    ])
+    const listing = await openArchive('rar', stored)
+    expect(listing.entries).toEqual([
+      { path: 'doc/hello.txt', size: 10, dir: false },
+      { path: 'empty', size: 0, dir: true },
+    ])
+    expect(decoder.decode(await listing.read('doc/hello.txt'))).toBe('hello rar5')
+
+    const compressed = buildRar5([
+      { name: 'text.txt', text: 'hello rar5', packText: 'packed', method: 1 },
+    ])
+    const compressedListing = await openArchive('rar', compressed)
+    await expect(compressedListing.read('text.txt')).rejects.toThrow(/压缩/)
+    await expect(openArchive('rar', encoder.encode('not rar'))).rejects.toThrow(/RAR/)
+  })
 })
+
+function buildRar4(
+  files: {
+    name: string
+    text: string
+    method?: number
+    packText?: string
+    encrypted?: boolean
+  }[],
+): Uint8Array {
+  const chunks: Uint8Array[] = [new Uint8Array([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00])]
+  const main = new Uint8Array(13)
+  main[2] = 0x73
+  main[5] = 13
+  chunks.push(main)
+  for (const file of files) {
+    const nameBytes = encoder.encode(file.name)
+    const payload = encoder.encode(file.packText ?? file.text)
+    const header = new Uint8Array(32 + nameBytes.length)
+    const view = new DataView(header.buffer)
+    header[2] = 0x74
+    view.setUint16(3, 0x8000 | (file.encrypted ? 0x0004 : 0), true)
+    view.setUint16(5, header.length, true)
+    view.setUint32(7, payload.length, true)
+    view.setUint32(11, encoder.encode(file.text).length, true)
+    header[15] = 3
+    header[24] = 20
+    header[25] = file.method ?? 0x30
+    view.setUint16(26, nameBytes.length, true)
+    view.setUint32(28, 0x20, true)
+    header.set(nameBytes, 32)
+    chunks.push(header, payload)
+  }
+  const end = new Uint8Array(7)
+  end[2] = 0x7b
+  end[5] = 7
+  chunks.push(end)
+  return concatChunks(chunks)
+}
+
+function buildRar5(
+  files: {
+    name: string
+    text: string
+    packText?: string
+    method?: number
+    dir?: boolean
+  }[],
+): Uint8Array {
+  const chunks: Uint8Array[] = [new Uint8Array([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00])]
+  const block = (
+    type: number,
+    flags: number,
+    fields: Uint8Array,
+    data: Uint8Array = new Uint8Array(),
+  ): Uint8Array => {
+    const prefix = [...vint(flags), ...(flags & 2 ? vint(data.length) : [])]
+    const body = [...vint(type), ...prefix, ...fields]
+    const serialized = [...vint(body.length), ...body]
+    return concatChunks([
+      new Uint8Array(4),
+      new Uint8Array(serialized),
+      ...(flags & 2 ? [data] : []),
+    ])
+  }
+  chunks.push(block(1, 0, new Uint8Array([0])))
+  for (const file of files) {
+    const nameBytes = encoder.encode(file.name)
+    const payload = encoder.encode(file.packText ?? file.text)
+    const unpacked = encoder.encode(file.text).length
+    const fileFlags = file.dir ? 0x0001 : 0x0004
+    const fields: number[] = [
+      ...vint(fileFlags),
+      ...vint(unpacked),
+      ...vint(0x20),
+      ...(fileFlags & 4 ? [0, 0, 0, 0] : []),
+      ...vint((file.method ?? 0) << 7),
+      ...vint(0),
+      ...vint(nameBytes.length),
+      ...nameBytes,
+    ]
+    chunks.push(
+      block(2, file.dir ? 0 : 2, new Uint8Array(fields), file.dir ? new Uint8Array() : payload),
+    )
+  }
+  chunks.push(block(5, 0, new Uint8Array([0])))
+  return concatChunks(chunks)
+}
+
+function vint(value: number): number[] {
+  const out: number[] = []
+  let current = value
+  while (true) {
+    const byte = current & 0x7f
+    current = Math.floor(current / 128)
+    if (current > 0) out.push(byte | 0x80)
+    else {
+      out.push(byte)
+      return out
+    }
+  }
+}
+
+function concatChunks(chunks: Uint8Array[]): Uint8Array {
+  const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0)
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    out.set(chunk, offset)
+    offset += chunk.length
+  }
+  return out
+}

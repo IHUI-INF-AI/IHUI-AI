@@ -48,17 +48,34 @@ type PreviewKind =
 export const RAW_IMAGE_EXTS: ReadonlySet<string> = new Set([
   '3fr',
   'arw',
+  'cap',
   'cr2',
   'cr3',
+  'crw',
+  'dcr',
+  'dcs',
   'dng',
+  'drf',
+  'eip',
   'erf',
+  'fff',
+  'gpr',
   'iiq',
+  'k25',
+  'kdc',
+  'mdc',
+  'mef',
+  'mfw',
+  'mos',
+  'mrw',
   'nef',
   'nrw',
   'orf',
   'pef',
+  'pxn',
   'raf',
   'raw',
+  'rdc',
   'rwl',
   'rw2',
   'sr2',
@@ -66,7 +83,19 @@ export const RAW_IMAGE_EXTS: ReadonlySet<string> = new Set([
   'srw',
   'x3f',
 ])
-/** 图片档:从 shared 图片 MIME 档派生,svg/avif/ico/tif/tiff/psd/psb/heic/heif/tga/dds/raw 仅渲染。 */
+/** 浏览器原生不能解码的小众/历史位图:由 legacy-image-preview.ts 在内存中解码。 */
+export const ADDITIONAL_IMAGE_EXTS: ReadonlySet<string> = new Set([
+  'hdr',
+  'pcx',
+  'pbm',
+  'pgm',
+  'pnm',
+  'pam',
+  'ppm',
+  'qoi',
+  'wbmp',
+])
+/** 图片档:从 shared 图片 MIME 档派生,svg/avif/ico/tif/tiff/psd/psb/heic/heif/tga/dds/raw/小众位图 仅渲染。 */
 const IMAGE_EXTS: ReadonlySet<string> = new Set([
   ...Object.keys(UPLOAD_IMAGE_MIME_BY_EXT),
   'svg',
@@ -86,6 +115,7 @@ const IMAGE_EXTS: ReadonlySet<string> = new Set([
   'apng',
   'svgz',
   'cur',
+  ...ADDITIONAL_IMAGE_EXTS,
   ...RAW_IMAGE_EXTS,
 ])
 /** 视频档:全仓唯一“档 → 视频渲染器”判据;能力口径仍以 shared 媒体 MIME 档为准。 */
@@ -185,8 +215,8 @@ const THREE_EXTS: ReadonlySet<string> = new Set([
 ])
 /** 字体档:浏览器 FontFace 原样渲染的本机/网络字体。 */
 const FONT_EXTS: ReadonlySet<string> = new Set(['ttf', 'otf', 'woff', 'woff2'])
-/** 压缩归档档:ZIP 目录浏览 + TAR / TAR.GZ / GZ 解包预览。 */
-const ARCHIVE_EXTS: ReadonlySet<string> = new Set(['zip', 'tar', 'tgz', 'gz'])
+/** 压缩归档档:ZIP(含 KMZ)/TAR/TAR.GZ/GZ/RAR(目录浏览 + 未压缩条目)解包预览。 */
+const ARCHIVE_EXTS: ReadonlySet<string> = new Set(['zip', 'tar', 'tgz', 'gz', 'rar', 'kmz'])
 /** EPUB 电子书档:JSZip + OPF spine 章节阅读。 */
 const EPUB_EXTS: ReadonlySet<string> = new Set(['epub'])
 /** 邮件档:EML (RFC 822) 与 Outlook MSG 头/正文/附件解析预览(同一邮件预览组件)。 */
@@ -375,6 +405,58 @@ const TEXT_EXTS: ReadonlySet<string> = new Set([
   'procfile',
   'vagrantfile',
   'jenkinsfile',
+  'ps',
+  'eps',
+  'ics',
+  'vcf',
+  'm3u',
+  'm3u8',
+  'cue',
+  'kml',
+  'gpx',
+  'geojson',
+  'topojson',
+  'har',
+  'wkt',
+  'webmanifest',
+  'mts',
+  'cts',
+  'coffee',
+  'hbs',
+  'handlebars',
+  'ejs',
+  'pug',
+  'jade',
+  'slim',
+  'haml',
+  'styl',
+  'sass',
+  'jinja',
+  'jinja2',
+  'j2',
+  'twig',
+  'liquid',
+  'njk',
+  'mustache',
+  'jsonnet',
+  'libsonnet',
+  'rego',
+  'url',
+  'webloc',
+  'desktop',
+  'service',
+  'socket',
+  'timer',
+  'mount',
+  'rules',
+  'prisma',
+  'pem',
+  'crt',
+  'csr',
+  'xbm',
+  'xpm',
+  'sbv',
+  'smi',
 ])
 
 /** 无后缀常见文本文件名:统一归到同名小写键,进 TEXT_EXTS 走文本预览。 */
