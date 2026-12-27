@@ -812,57 +812,49 @@ export async function syncProviderCosts(options?: {
       ),
     )
 
+  const needsFetch = (providers: readonly string[]) =>
+    rows.some(
+      (row) =>
+        providers.includes(row.providerCode) &&
+        row.enabled !== false &&
+        !(isVerifiedModelCostSource(row.costSource as ModelCostSource) && row.costVerifiedAt),
+    )
+
   let swiftRatios: Record<string, number> | null = null
-  const hasSwiftRows = rows.some(
-    (row) => row.providerCode === 'swiftapi' || row.providerCode === 'swiftapi_foreign',
-  )
-  if (hasSwiftRows) {
-    try {
-      swiftRatios = await (options?.fetchSwiftApiGroupRatios ?? fetchSwiftApiGroupRatios)()
-    } catch (err) {
-      errors.push(err instanceof Error ? err.message : String(err))
-    }
-  }
-
   let openRouterIndex: OpenRouterPriceIndex | null = null
-  const hasOpenRouterRows = rows.some((row) => row.providerCode === 'openrouter')
-  if (hasOpenRouterRows) {
-    try {
-      openRouterIndex = await (options?.fetchOpenRouterPriceIndex ?? fetchOpenRouterPriceIndex)()
-    } catch (err) {
-      errors.push(err instanceof Error ? err.message : String(err))
-    }
-  }
-
   let xaiPriceIndex: Map<string, XaiModelPrice> | null = null
-  const hasXaiRows = rows.some((row) => row.providerCode === 'xai')
-  if (hasXaiRows) {
-    try {
-      xaiPriceIndex = await fetchXaiPriceIndex()
-    } catch (err) {
-      errors.push(err instanceof Error ? err.message : String(err))
-    }
-  }
-
   let codeArtsPriceIndex: Map<string, CodeArtsModelPrice> | null = null
-  const hasCodeArtsRows = rows.some((row) => row.providerCode === 'codearts')
-  if (hasCodeArtsRows) {
-    try {
-      codeArtsPriceIndex = await fetchCodeArtsPriceIndex()
-    } catch (err) {
-      errors.push(err instanceof Error ? err.message : String(err))
-    }
+  let openCodePriceIndex: Map<string, OpenCodeModelPrice> | null = null
+  const fetchTasks: Promise<void>[] = []
+  const addFetchTask = (providers: readonly string[], load: () => Promise<void>) => {
+    if (!needsFetch(providers)) return
+    fetchTasks.push(
+      (async () => {
+        try {
+          await load()
+        } catch (err) {
+          errors.push(err instanceof Error ? err.message : String(err))
+        }
+      })(),
+    )
   }
 
-  let openCodePriceIndex: Map<string, OpenCodeModelPrice> | null = null
-  const hasOpenCodeRows = rows.some((row) => row.providerCode === 'opencode')
-  if (hasOpenCodeRows) {
-    try {
-      openCodePriceIndex = await fetchOpenCodePriceIndex()
-    } catch (err) {
-      errors.push(err instanceof Error ? err.message : String(err))
-    }
-  }
+  addFetchTask(['swiftapi', 'swiftapi_foreign'], async () => {
+    swiftRatios = await (options?.fetchSwiftApiGroupRatios ?? fetchSwiftApiGroupRatios)()
+  })
+  addFetchTask(['openrouter'], async () => {
+    openRouterIndex = await (options?.fetchOpenRouterPriceIndex ?? fetchOpenRouterPriceIndex)()
+  })
+  addFetchTask(['xai'], async () => {
+    xaiPriceIndex = await fetchXaiPriceIndex()
+  })
+  addFetchTask(['codearts'], async () => {
+    codeArtsPriceIndex = await fetchCodeArtsPriceIndex()
+  })
+  addFetchTask(['opencode'], async () => {
+    openCodePriceIndex = await fetchOpenCodePriceIndex()
+  })
+  if (fetchTasks.length > 0) await Promise.all(fetchTasks)
 
   const usdToCny = options?.usdToCny ?? getUsdToCnyRate()
   const pending: PendingCostSyncWrite[] = []
