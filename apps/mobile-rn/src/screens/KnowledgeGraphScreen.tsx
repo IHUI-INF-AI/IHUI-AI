@@ -165,7 +165,7 @@ export function KnowledgeGraphScreen() {
               {building ? '构建中…' : '构建图谱'}
             </Button>
             <Button variant="destructive-outline" size="sm" onPress={clearAll}>
-              清空
+              {t('common.clear')}
             </Button>
           </View>
           {message ? (
