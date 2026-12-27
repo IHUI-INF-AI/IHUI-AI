@@ -923,6 +923,13 @@ describe('MasterCreatedAgentsPanel', () => {
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
   })
 
+  it('我的智能体按关键字筛选时计数徽章写出「筛出」含义，不只显示裸分数', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.change(screen.getByLabelText('搜索智能体'), { target: { value: '拆选题' } })
+    expect(screen.getByText('筛出 1/2 个')).toBeTruthy()
+  })
+
   it('工作台条目先显示 24 条，点「再显示」继续展开', async () => {
     const base = baseUnifiedItems[1]!
     unifiedPayload = {

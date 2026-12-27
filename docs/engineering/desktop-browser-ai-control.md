@@ -109,7 +109,7 @@ AI 工具 desktop_browser
 | | console_messages / network_requests / network_har | 页面 console 与请求观测;HAR 1.2 可脱敏、可 `saveTo` 写文件 |
 | | inspect / audit | 指定元素 `props` 样式/布局/对比度检查;整页体检(无障碍/SEO/性能等分类可筛) |
 | | frames / history | 列出全部框架与 frameId(标 `crossOrigin`);最近动作时间线(最多 60 条)+ 控制态 |
-| 交互 | hover / press_key / drag | 走 CDP 真实鼠标/键盘;`drag` 支持 `fromSelector`、`fromX/fromY` 起点,`toSelector/toRef/toX/toY`、`steps`;起止点分属不同框架时用 `toFrameId`/`toFrame`(或 `to.frameId`)指定终点框架,跨框架事件走 CDP 拖拽并补发合成 `drop`(见"已知边界") |
+| 交互 | hover / press_key / drag | 走 CDP 真实鼠标/键盘;`drag` 支持 `fromSelector`、`fromX/fromY` 起点,`toSelector/toRef/toX/toY`、`steps`;起止点分属不同框架时用 `toFrameId`/`toFrame`(或 `to.frameId`)指定终点框架,跨框架拖拽先走 CDP 鼠标拖拽,未送达时用 CDP `Input.dispatchDragEvent` 补发可信 `drop`(`isTrusted=true`),仍失败才降级合成 `drop`(见"已知边界") |
 | | select_option / fill_form | 下拉按 `value/text/optionLabel/index`;`fill_form` 批量 `fields`,支持 `dryRun`、`stopOnError` |
 | | get_attribute / upload_file | 批量 `attributes`(默认 id/class/type/aria-label 等);`upload_file` 把本地文件写入 `input[type=file]` 并触发 change |
 | | wait_for / wait_for_response | 等 selector/ref/文本/URL/readyState/`networkIdle`(跨域 iframe 内也可用;顶层未指定 `frameId` 时聚合所有已挂载子框架的网络空闲);等响应支持 `urlContains/urlRegex/method/status` 与 `kind`(fetch/xhr 等) |
@@ -297,7 +297,7 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   snapshot/click/type/hover/select_option/get_attribute/wait_for/wait_for_element/
   extract_dom/scroll/screenshot/upload_file/drag/press_key;`snapshot` 返回的 ref 也可直接用。
   自检已实测跨域 iframe 内点击(2026-12-27)。跨域 iframe 内 `screenshot {frameId, fullPage:true}`
-  整页截图(2026-12-27 P4 起支持):WebView2 不会把 OOPIF(跨进程 iframe)暴露成独立 CDP 目标,
+  整页截图(2026-12-27 P4 起支持):WebView2 不会把跨域 iframe 暴露成独立 CDP 目标,
   所以按目标框架自身视口逐块滚动,顶层走 CDP `Page.captureScreenshot` 抓合成后的画面,再由
   Rust 侧按设备像素裁剪拼接成 PNG。返回 `source:"cdp-frame-tiles"`、`width/height`(逻辑 CSS)、
   `pixelWidth/pixelHeight`、`frameContent{width,height,viewportWidth,viewportHeight}`、
@@ -308,12 +308,19 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
 - 跨域 iframe `networkIdle`(2026-12-27 起支持):在 iframe 内直接用 `wait_for {frameId, networkIdle:true}`
   等待该框架自身请求清零;顶层 `wait_for {networkIdle:true}` 未指定 `frameId` 时会逐帧探测并把结果
   记在返回的 `framesNetworkIdle`(探测失败的框架标 `skipped`,不阻塞顶层判定)。
-- 跨框架拖拽(2026-12-27 起支持):`drag` 的起止点可分别位于顶层与跨域 iframe(或两个不同框架),
-  终点用 `toFrameId`/`toFrame` 指定。实现先分别在各自框架内测起点/终点坐标并折算框架偏移,再发 CDP
-  真实拖拽;Chromium 的 CDP 拖拽跨进程(跨域 OOPIF)时不触发目标框架 `drop`,所以随后在目标元素补发
-  合成 `dragover`/`drop`(`DragEvent`+`DataTransfer`,返回 `syntheticDrop` 字段;若目标 600ms 内已
-  收到原生 `drop` 则跳过)。这条合成 drop 是 `isTrusted=false` 的事件,目标页用 `drop` 回调即可收到,
-  但不满足要求 `isTrusted` 的校验。
+- 跨框架拖拽(2026-12-27 P5 起支持可信投放):`drag` 的起止点可分别位于顶层与跨域 iframe
+  (或两个不同框架),终点用 `toFrameId`/`toFrame` 指定。先分别在各自框架内测起点/终点坐标并
+  折算框架偏移,再发 CDP 真实拖拽;随后探测目标框架 `dropState`(页内 `window` 捕获监听记录
+  600ms 内 `received`/`trusted`)。目标框架没收到真实 `drop` 时,用 CDP `Input.dispatchDragEvent`
+  在顶层视口坐标补发 `dragEnter`/`dragOver`/`drop`,由 Chromium 按坐标路由进跨域 iframe
+  (WebView2 不把 iframe 暴露成独立 CDP 目标,真机实测同一页面会话即可送达子框架),事件
+  `isTrusted=true`、目标页 `drop` 回调与 `e.isTrusted` 校验都能通过。派发期间短暂调用
+  `set_busy(true/false)` 放行 AI 操作锁罩(锁罩 `pointer-events:auto` 时会截走可信拖拽,
+  这是 P5 排查确认的根因),与 `click`/`press_key` 共用同一纪律。返回 `trustedDrop`、
+  `trustedDropMethod`(`cdp-dispatchDragEvent` / `cdp-mouse-drag` / `js-synthetic` / `none`)
+  与 `syntheticDrop`;只有 CDP 补发仍未收到时才回退 `DragEvent`+`DataTransfer` 合成 `drop`
+  (`isTrusted=false`;若目标 600ms 内已收到原生 `drop` 会自动跳过,返回 `syntheticDrop.skipped=true`
+  与 `reason:"native-drop-received"`)。
 - 点击默认走 CDP 真实鼠标事件(`Input.dispatchMouseEvent`,`isTrusted=true`),CDP 失败才回落
   JS 合成点击;强校验真实指针的站点(如部分滑块/签名控件)仍可能拒,此时退回整机键鼠
   `computer_mouse_click`(需开启 computer_control)。
@@ -465,7 +472,8 @@ console_messages → network_requests → network_har → wait_for_response →
 dialog(setup/click/log) → storage(set/get) → selection(select/read) → highlight(show/list) →
 inspect → audit → frames(同源 + 跨域)→ 同源 iframe 点击 → 跨域 iframe 点击 →
 跨域 iframe 内 `wait_for networkIdle` → 顶层聚合 `wait_for networkIdle` → drag → upload_file →
-跨框架拖拽(终点 `toFrameId` 指向跨域 iframe,校验目标框架标题变为「跨域已拖拽」) →
+跨框架拖拽(终点 `toFrameId` 指向跨域 iframe,校验目标框架标题变为「跨域已拖拽」、
+`#xout` 文案为「跨域已拖拽:trusted」且返回 `trustedDrop=true`) →
 跨域 iframe 整页截图(分块滚动拼接,校验 PNG 尺寸、覆盖 iframe 底部绿块且拼接画布无透明漏边) →
 emulate set(390×844@2x 移动视口 + dark + reduce + Asia/Tokyo + ja-JP + geolocation) →
 页面真实探测(innerWidth/Height/DPR/matchMedia/时区/navigator.language/languages/Intl) →
@@ -476,13 +484,15 @@ emulate get 状态回读 → emulate reset → 页面恢复原始宽度/时区/�
 测试页由本地两个端口提供(主页面 + 跨域 iframe 页 = 不同源)、`/api/ping` 回 JSON、
 `/frame.html` 回同源 iframe 页、`/download/<name>` 以 `Content-Disposition: attachment` 回附件。
 
-**本次实测(2026-12-27,P4,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
-`ok=true`,73 步(69 步通过 + 4 步预期否定断言),全程 39,858ms,截图 96,622 字节。
+**本次实测(2026-12-27,P5,本机真实 WebView2,右侧停靠浏览器形态,独立标识 `com.ihui.desktop.selftest`)**:
+`ok=true`,73 步(69 步通过 + 4 步预期否定断言),全程 39,340ms,截图 97,135 字节。
 扩展 44 步全 ok,覆盖上列全部动作;关键真机事实:跨域 iframe 点击后框内标题变为
 「跨域已点击」、跨域 iframe 内发起 `/api/ping` 后 `wait_for {frameId, networkIdle}` 实测通过
 (pending=0)、顶层 `wait_for {networkIdle}` 返回 `framesNetworkIdle` 列出同源/跨域两帧均为
-`matched=true`、drag 后页面 `#dragOut` 变为「已拖拽」、跨框架拖拽返回 `crossFrame=true` 且
-`syntheticDrop.accepted=true`、目标跨域 iframe 标题变为「跨域已拖拽」、upload_file 后 `#fileOut`
+`matched=true`、drag 后页面 `#dragOut` 变为「已拖拽」、跨框架拖拽返回 `crossFrame=true`、
+`trustedDrop=true`、`trustedDropMethod="cdp-dispatchDragEvent"`、`syntheticDrop.skipped=true`
+(`reason="native-drop-received"`)、目标跨域 iframe 标题变为「跨域已拖拽」、`#xout` 变为
+「跨域已拖拽:trusted」、upload_file 后 `#fileOut`
 变为「已选择:1」、dialog 记录 `自检弹窗` 且 `accepted`、network_har 落盘 HAR 1.2 含 `/api/ping`、
 wait_for_response 命中 `/api/ping`、snapshot 句柄可作为 `ref` 取到 `id=go`/`type=button`。
 本轮实测:`emulate` 后页面读到 `innerWidth=390 / innerHeight=844 / devicePixelRatio≈2`(页面回报
@@ -492,7 +502,15 @@ reset 后全部恢复为覆盖前基线
 (`w=1134 / Asia/Shanghai / zh-CN / zh-CN,en,en-GB,en-US / Intl zh-CN`);`wait_for_download`
 命中新下载 `selftest-download-*.txt`,`state=completed`、`received=total=22`、`fileExists=true`
 (落盘 `Downloads\IHUI`,断言后删除测试文件)。
-P4 新增实测:跨域 iframe 整页截图返回 `source="cdp-frame-tiles"`、`width=200 / height=633`、
+P5 新增实测:跨框架拖拽(从 `#drag` 到跨域 iframe `#xdrop`)耗时 965ms(目标效果回读 1,274ms),
+`toFrameOffset={x:218,y:385}`、`to` 局部中心 `(83,30)`、`trustedDrop=true`、
+`trustedDropMethod="cdp-dispatchDragEvent"`、`syntheticDrop` 跳过(`native-drop-received`),
+目标 iframe `#xout` 文案为「跨域已拖拽:trusted」;修复根因是可信拖拽派发前未置 `set_busy`,
+AI 操作锁罩把 `dragEnter/dragOver/drop` 截在顶层文档,补上 `set_busy(true/false)` 后
+`Input.dispatchDragEvent` 可直接路由进跨域 iframe 并保持 `isTrusted=true`。期间另核实
+WebView2 的 `Target.getTargets`(含 iframe 过滤器)不返回 iframe 目标,跨域 iframe 无需
+单独 CDP 会话,顶层会话按坐标即可命中。
+P4 实测留档:跨域 iframe 整页截图返回 `source="cdp-frame-tiles"`、`width=200 / height=633`、
 `pixelWidth=300 / pixelHeight=950`、`tiles.columns=1 / rows=11 / count=11`、`truncated=false`、
 `frameUrl=http://127.0.0.1:62023/`、`frameOffset={x:218,y:396}`;解码 PNG 实际 300×950 与字段
 一致,底部 90% 中位像素 `(218,251,222,255)` 命中 `#dfd` 绿块(证明拼到 iframe 底部),右下角
@@ -501,8 +519,9 @@ P4 新增实测:跨域 iframe 整页截图返回 `source="cdp-frame-tiles"`、`w
 `navigator.language/languages` 与 `Accept-Language` 仍停宿主语言;现在 locale 模拟同时按当前 UA
 下发 `acceptLanguage`,并记录覆盖前 UA/语言基线用于 reset 还原,页面语言检测与 Intl 一致。
 
-证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p4.json` 与同名 `.png`
-(P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `.png`,
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-27-p5.json` 与同名 `.png`
+(P4 73 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p4.json` / `.png`,
+P3 72 步版本见同目录 `desktop-browser-ai-selftest-2026-12-27-p3.json` / `.png`,
 67 步版本见 `desktop-browser-ai-selftest-2026-12-27-p2.json` / `.png`,
 62 步版本见 `desktop-browser-ai-selftest-2026-12-27.json` / `.png`)。
 

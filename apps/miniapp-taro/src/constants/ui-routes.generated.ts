@@ -8,8 +8,8 @@
 
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
-// sourceCommit: 5487ffd9b528647251713d0c9b28e90a1e9f75e0
-// inputsSha256: a807d273a2a988af01c4919428eb22fd400c9e383bdd70451f12be71699878a7
+// sourceCommit: 5e567b6768ebdca723b1714660dd734a08fb5352
+// inputsSha256: aca2b5ff4d67ab0ab80a735b324ba2dbfa86b10dd3dde26774388396fa8d139c
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts a2efa225e4cf2fabab0a591eb4ab903c63e815dd42773ca0247ad2d77e246f05
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -860,7 +860,7 @@
 // input: apps/miniapp-taro/src/rn-compat/i18n.ts 461a8ba859200da271d4dc314c68f994543ad9405633f5e51b87825f8122490f
 // input: apps/miniapp-taro/src/rn-compat/icons-generated.tsx 83539fcae32e32c875a080a7bd64571fe680834fb8b338e034ca052c0baa71e4
 // input: apps/miniapp-taro/src/rn-compat/icons-runtime.tsx 8cc3f263601c51a48da970a3d8b3a789536188d5c1d3cb75eaa538037e2eb6b0
-// input: apps/miniapp-taro/src/rn-compat/index.ts 9e96b99bb5a41989cd21177216cf67bcf7ee1c667fd939cb680647740fd69d8e
+// input: apps/miniapp-taro/src/rn-compat/index.ts 70fed3953ef78331cdd8b7e889f92756ecde9f3fdb679013ed6108c24585efbe
 // input: apps/miniapp-taro/src/rn-compat/llama-rn.ts 77567952a73bc754f68258b84bd2447b410a0582368e86b2a0b9c0fdfc9d178d
 // input: apps/miniapp-taro/src/rn-compat/native-asset.ts 7c05ffa372a11cca4c4fab9cdcfad1cc613c23266526117f70ed1180883ad17d
 // input: apps/miniapp-taro/src/rn-compat/native-audio.ts 2d004155fd3caec989c9d24779440c1995dfd0335ac2821cc908367134183588
