@@ -6,7 +6,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { selectClassCompactAuto } from '@/lib/form-styles'
-import { OFFICIAL_PRICE_STATUS_I18N } from '@/lib/official-price-status'
+import { OFFICIAL_PRICE_STATUS_ADMIN_I18N } from '@/lib/official-price-status'
 import {
   OFFICIAL_PRICE_STATUSES,
   type OfficialPriceStatus,
@@ -17,10 +17,9 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Copy, Package, Pencil, Power } from 'lucide-react'
+import { Copy, Loader2, Package, Pencil, Power } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
-  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -215,7 +214,7 @@ export default function AdminRelayModelsPage() {
                 : ''
           const status = m.officialPriceStatus
           if (status && status !== 'verified') {
-            const i18n = OFFICIAL_PRICE_STATUS_I18N[status]
+            const i18n = OFFICIAL_PRICE_STATUS_ADMIN_I18N[status]
             return (
               <Tooltip content={[t(i18n.desc), disabledTip].filter(Boolean).join('；')}>
                 <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
@@ -286,9 +285,9 @@ export default function AdminRelayModelsPage() {
       key: 'isPublic',
       title: t('colStatus'),
       render: (m) => (
-        <Tooltip content={!m.configEnabled ? '所属渠道配置已停用，前台不可用' : undefined}>
-          <span
-            className={`rounded-md px-2 py-0.5 text-label ${
+        <span
+          title={!m.configEnabled ? '所属渠道配置已停用，前台不可用' : undefined}
+          className={`rounded-md px-2 py-0.5 text-label ${
             !m.enabled || !m.configEnabled
               ? 'bg-muted text-muted-foreground'
               : m.isRelayPublic
@@ -301,8 +300,7 @@ export default function AdminRelayModelsPage() {
             : m.isRelayPublic
               ? t('statusPublic')
               : t('statusPrivate')}
-          </span>
-        </Tooltip>
+        </span>
       ),
     },
     {
@@ -467,7 +465,7 @@ export default function AdminRelayModelsPage() {
             <SelectItem value="all">{t('officialPriceStatusAll')}</SelectItem>
             {OFFICIAL_PRICE_STATUSES.map((s) => (
               <SelectItem key={s} value={s}>
-                {t(OFFICIAL_PRICE_STATUS_I18N[s].label)}
+                {t(OFFICIAL_PRICE_STATUS_ADMIN_I18N[s].label)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -559,8 +557,8 @@ export default function AdminRelayModelsPage() {
                 data-testid="relay-official-status-hint"
               >
                 {t('officialPriceStatus')}：
-                {t(OFFICIAL_PRICE_STATUS_I18N[editTarget.officialPriceStatus].label)}。
-                {t(OFFICIAL_PRICE_STATUS_I18N[editTarget.officialPriceStatus].desc)}
+                {t(OFFICIAL_PRICE_STATUS_ADMIN_I18N[editTarget.officialPriceStatus].label)}。
+                {t(OFFICIAL_PRICE_STATUS_ADMIN_I18N[editTarget.officialPriceStatus].desc)}
               </p>
             ) : null}
             <div className="space-y-1.5">
@@ -582,7 +580,7 @@ export default function AdminRelayModelsPage() {
                 {t('cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={updateMutation.isPending}>
-                {updateMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
+                {updateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 {t('save')}
               </Button>
             </DialogFooter>
