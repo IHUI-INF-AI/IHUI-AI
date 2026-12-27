@@ -5123,12 +5123,6 @@
     },
     "title": "AI Assistant",
     "inputPlaceholder": "Ask a question…",
-    "suggestions": [
-      "Write me a poem",
-      "Explain quantum mechanics",
-      "Write some code",
-      "Translate this text"
-    ],
     "stop": "Stop",
     "clear": "Clear",
     "clearConfirm": "Clear the current conversation?",

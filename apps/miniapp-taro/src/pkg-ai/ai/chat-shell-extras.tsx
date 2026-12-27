@@ -23,6 +23,8 @@ import { getModelContextCapacity } from '@ihui/api-client'
 import { onToast } from '@/host/on-toast'
 import { getToken } from '@/utils/auth'
 import LineIcon from '@/components/LineIcon'
+import { QuickActionButton } from '@ihui/ui-native'
+import { PenLine } from 'lucide-react-native'
 import {
   InputArea,
   SkillsPopup,
@@ -111,8 +113,8 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
     handleLoadEarlier,
     tishiShow,
     setTishiShow,
-    suggestions,
-    handleSuggestion,
+    quickMarkingBusy,
+    handleQuickMarkingPrompt,
     user,
     handleRecharge,
     favoritedMsgs,
@@ -261,7 +263,11 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
       </Text>
       <View className="nav-right">
         {agent ? (
-          <Button variant="bare" hoverClass="opacity-60" onClick={() => setAgentDrawerVisible(true)}>
+          <Button
+            variant="bare"
+            hoverClass="opacity-60"
+            onClick={() => setAgentDrawerVisible(true)}
+          >
             <Text className="nav-agent">{agent.name}</Text>
           </Button>
         ) : null}
@@ -273,7 +279,14 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             ?
           </Text>
         </Button>
-        <Button variant="bare" ariaLabel={t('ai.history.title')} hoverClass="opacity-60" onClick={() => setHistoryDrawerVisible(true)}><Image src={fileIcon} className="nav-history w-[30rpx] h-[30rpx]" mode="aspectFit" /></Button>
+        <Button
+          variant="bare"
+          ariaLabel={t('ai.history.title')}
+          hoverClass="opacity-60"
+          onClick={() => setHistoryDrawerVisible(true)}
+        >
+          <Image src={fileIcon} className="nav-history w-[30rpx] h-[30rpx]" mode="aspectFit" />
+        </Button>
         {messages.length ? (
           <Button variant="bare" hoverClass="opacity-60" onClick={clearChat}>
             <Text className="nav-clear">{t('ai.clear')}</Text>
@@ -322,7 +335,20 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
       {selectedMaterial ? (
         <View className="material-tag">
           <Text className="material-tag-text">{selectedMaterial.title}</Text>
-          <Button variant="bare" ariaLabel={t('a11y.closeTag')} ariaRole="button" hoverClass="opacity-60" onClick={() => setSelectedMaterial(null)}><LineIcon name="x" size={32} color="var(--color-muted-foreground)" className="material-tag-close" /></Button>
+          <Button
+            variant="bare"
+            ariaLabel={t('a11y.closeTag')}
+            ariaRole="button"
+            hoverClass="opacity-60"
+            onClick={() => setSelectedMaterial(null)}
+          >
+            <LineIcon
+              name="x"
+              size={32}
+              color="var(--color-muted-foreground)"
+              className="material-tag-close"
+            />
+          </Button>
         </View>
       ) : null}
 
@@ -457,7 +483,8 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         <View className="mx-[8rpx] mb-[8rpx] overflow-hidden ui-popover rounded-md border border-line-container bg-card">
           <ScrollView scrollY showScrollbar={false} className="max-h-[360rpx]">
             {slashCandidates.map((cmd) => (
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 key={cmd.id}
                 className="px-[20rpx] py-[14rpx]"
                 hoverClass="opacity-60"
@@ -477,9 +504,24 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           </ScrollView>
         </View>
       ) : null}
+      {/* 作业拍照批改快捷按钮:与 Web / RN 共用唯一 QuickActionButton 与同一句提示词,
+          输入区上方常驻,流式生成中隐藏(对齐 RN ChatInputBar.quickPromptRow)。 */}
+      {thinking ? null : (
+        <View className="quick-action-row">
+          <QuickActionButton
+            icon={PenLine}
+            label={t('eduMarking.chatQuickPrompt')}
+            accessibilityLabel={`${t('eduMarking.chatQuickPrompt')} · ${t('eduMarking.chatQuickPromptHint')}`}
+            testID="ai-marking-quick-prompt"
+            busy={quickMarkingBusy === true}
+            onPress={() => void handleQuickMarkingPrompt()}
+          />
+        </View>
+      )}
       <View className="tool-icons">
         {/* `/` 入口:小程序没有键盘斜杠习惯,给一个可见触发钮,点一下即打开候选。 */}
-        <Button variant="bare"
+        <Button
+          variant="bare"
           className="tool-icon flex h-[40rpx] w-[40rpx] items-center justify-center"
           hoverClass="opacity-60"
           ariaRole="button"
@@ -493,19 +535,52 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             /
           </Text>
         </Button>
-        <Button variant="bare" ariaLabel={t('ai.materialPopup.title')} hoverClass="opacity-60" onClick={openMaterialDrawer}><Image src={floderInputIcon} className="tool-icon w-[40rpx] h-[40rpx]" mode="aspectFit" /></Button>
-        <Button variant="bare" ariaLabel={t('aiSkill.title')} ariaRole="button" hoverClass="opacity-60" onClick={(e) => {
+        <Button
+          variant="bare"
+          ariaLabel={t('ai.materialPopup.title')}
+          hoverClass="opacity-60"
+          onClick={openMaterialDrawer}
+        >
+          <Image src={floderInputIcon} className="tool-icon w-[40rpx] h-[40rpx]" mode="aspectFit" />
+        </Button>
+        <Button
+          variant="bare"
+          ariaLabel={t('aiSkill.title')}
+          ariaRole="button"
+          hoverClass="opacity-60"
+          onClick={(e) => {
             // 技能图标嵌在输入区内,不 stopPropagation 会穿透触发外层 onFocus/onClick,
             // 弹起键盘后又立刻被弹层顶掉。
             e.stopPropagation()
             openSkillsPopup()
-          }}><LineIcon name="brain" size={40} color="var(--color-muted-foreground)" className="tool-icon w-[40rpx] h-[40rpx]" /></Button>
+          }}
+        >
+          <LineIcon
+            name="brain"
+            size={40}
+            color="var(--color-muted-foreground)"
+            className="tool-icon w-[40rpx] h-[40rpx]"
+          />
+        </Button>
         {/* 模型参数入口(2026-12-07 接活):与上方工具图标同族,矢量 LineIcon,字色 muted-foreground。
             点开挂载 ModelConfigDialog(default 变体);不 stopPropagation 会穿透输入区聚焦。 */}
-        <Button variant="bare" ariaLabel={tt('model.configTitle', '模型配置')} ariaRole="button" hoverClass="opacity-60" onClick={(e) => {
+        <Button
+          variant="bare"
+          ariaLabel={tt('model.configTitle', '模型配置')}
+          ariaRole="button"
+          hoverClass="opacity-60"
+          onClick={(e) => {
             e.stopPropagation()
             setModelConfigVisible(true)
-          }}><LineIcon name="sliders-horizontal" size={40} color="var(--color-muted-foreground)" className="tool-icon w-[40rpx] h-[40rpx]" /></Button>
+          }}
+        >
+          <LineIcon
+            name="sliders-horizontal"
+            size={40}
+            color="var(--color-muted-foreground)"
+            className="tool-icon w-[40rpx] h-[40rpx]"
+          />
+        </Button>
       </View>
       <InputArea
         variant="ai-home"
@@ -526,7 +601,12 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         }}
       />
       {thinking ? (
-        <Button variant="bare" className="send-btn" onClick={stopGeneration} hoverClass="opacity-60">
+        <Button
+          variant="bare"
+          className="send-btn"
+          onClick={stopGeneration}
+          hoverClass="opacity-60"
+        >
           <Text>{t('ai.stop')}</Text>
         </Button>
       ) : null}
@@ -665,7 +745,9 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             {pendingQuestion.prompt}
           </Text>
           {pendingQuestion.options.map((o: { id: string; label: string }) => (
-            <Button variant="bare" className="justify-start"
+            <Button
+              variant="bare"
+              className="justify-start"
               key={o.id}
               hoverClass="opacity-60"
               onClick={() => {
@@ -687,7 +769,9 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               </Text>
             </Button>
           ))}
-          <Button variant="bare" className="justify-start"
+          <Button
+            variant="bare"
+            className="justify-start"
             hoverClass="opacity-60"
             onClick={() => {
               // 2026-11-13 修:旧实现只在前端清卡片,服务端那条流仍在等答复(等满超时)。
@@ -754,7 +838,15 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               >
                 {t('ai.chatMessageItem.thinkingProcess')}
               </Text>
-              <Button variant="bare" ariaLabel={t('a11y.close')} ariaRole="button" hoverClass="opacity-60" onClick={() => setReasoningPopupVisible(false)}><LineIcon name="x" size={32} color="var(--color-muted-foreground)" /></Button>
+              <Button
+                variant="bare"
+                ariaLabel={t('a11y.close')}
+                ariaRole="button"
+                hoverClass="opacity-60"
+                onClick={() => setReasoningPopupVisible(false)}
+              >
+                <LineIcon name="x" size={32} color="var(--color-muted-foreground)" />
+              </Button>
             </View>
             <Text
               style={{
@@ -836,8 +928,6 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         agent={agent}
         tishiShow={tishiShow}
         onToggleTishi={() => setTishiShow((v: boolean) => !v)}
-        suggestions={suggestions}
-        onSuggestion={handleSuggestion}
         showWelcome={!messages.length}
         tokenBalance={(user as Record<string, unknown>)?.tokenBalance as number | undefined}
         isLoggedIn={!!user || !!getToken()}
@@ -863,7 +953,8 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           <View className="msg-item assistant">
             <View className="avatar assistant">{t('ai.chatMessageItem.ai')}</View>
             <View className="bubble">
-              <Button variant="bare"
+              <Button
+                variant="bare"
                 hoverClass="opacity-60"
                 onClick={() => setStreamActivityExpanded((v: boolean) => !v)}
               >

@@ -54,6 +54,7 @@ import {
   redeemChatSessionHandoff,
 } from '@ihui/api-client'
 import { formatTokenCount, uploadKindOfName, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 // D4(2026-11-12 修"逐 token setData 风暴"):打字机合帧泵与 web/RN 同源(三端单一真相源)
 import { createSmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher'
 // 差距①第 ① 腿:准入回执配对的稳定输入 ID —— 生成的唯一实现在共享层,端内不造第二源。
@@ -118,6 +119,7 @@ import { type ModelItem, type AgentItem, type MaterialTab, type InputFileItem } 
 import { useUserStore } from '@/stores/user'
 import { AI_AGENT_TIP_SHOWN_KEY } from '@/constants/storage'
 import { logger } from '@/utils/logger'
+import { uploadImage } from '@/utils/upload-image'
 // 模型采样参数(2026-12-07 接活):纯数据/落盘适配在 @/lib/model-config,与 RN 同口径
 import {
   applyModelConfigParam,
@@ -232,9 +234,8 @@ export default function ChatPage() {
   // chat.ts 处理器 requireAuth + 属主过滤)需鉴权;本机快照命中/展示逻辑与 agent 详情(公开接口)
   // 不挡,只把回放那一句延后到鉴权判定落定。
   const { waitUntilReady } = useAuthReadyGate()
-  const { t, tList, locale } = useI18n()
+  const { t, locale } = useI18n()
   const tt = useTt()
-  const suggestions = tList('ai.suggestions')
   const user = useUserStore((s) => s.user)
   const routeAgentId = router.params.agentId || ''
   // 支持从历史页(/pkg-ai/ai/history?sessionId=)与首页抽屉(/pkg-ai/ai/chat?id=)跳转恢复会话
@@ -612,6 +613,8 @@ export default function ChatPage() {
   useChatDraftSync({ conversationId, value: inputValue, setValue: setInputValue })
   // 附件列表(受控模式由父组件管理,对齐原项目 imgs_list)
   const [imgsList, setImgsList] = useState<InputFileItem[]>([])
+  // 作业拍照批改快捷按钮:上传作业图期间锁定按钮并显示统一 spinner(对齐 RN ChatInputBar)
+  const [quickMarkingBusy, setQuickMarkingBusy] = useState(false)
 
   // 收藏消息(对齐原 ai_assistant.vue 收藏 AI 回复,用消息 timestamp 作为 id)
   const [favoritedMsgs, setFavoritedMsgs] = useState<Set<string>>(new Set())
@@ -1480,9 +1483,7 @@ export default function ChatPage() {
               ? { maxTokens: roundOverrides.maxTokens }
               : {}),
             ...(roundOverrides.knowledgeContext === false ? { knowledgeContext: false } : {}),
-            ...(roundOverrides.systemPrompt
-              ? { systemPrompt: roundOverrides.systemPrompt }
-              : {}),
+            ...(roundOverrides.systemPrompt ? { systemPrompt: roundOverrides.systemPrompt } : {}),
           },
           (delta) => {
             // [能力安置@255fa96933] 正文媒资抽取(承接被摘端内页逐 delta extractImageUrls 口径,
@@ -2187,13 +2188,6 @@ export default function ChatPage() {
     terminateStream(t('chat.modelSwitchStopped', { model: currentModel }))
   }, [currentModel, terminateStream, t])
 
-  const handleSuggestion = useCallback(
-    (text: string) => {
-      sendMessage(text)
-    },
-    [sendMessage],
-  )
-
   const clearChat = useCallback(() => {
     Taro.showModal({
       title: t('common.hint'),
@@ -2337,6 +2331,54 @@ export default function ChatPage() {
       }
     }
   }, [handleUpload])
+
+  /**
+   * 作业拍照批改快捷按钮(与 Web / RN 同一交互):
+   * 已有图片附件 ⇒ 直接上传并带「帮我批改这份作业」发送;没有图 ⇒ 先弹相册,选中后自动上传并发送。
+   * 复用 uploadImage + sendMessage,不新造上传/发送链。
+   */
+  const handleQuickMarkingPrompt = useCallback(async (): Promise<void> => {
+    if (quickMarkingBusy || thinking) return
+    setQuickMarkingBusy(true)
+    try {
+      const attachedImages = imgsList.filter((file) => file.fileType === 'image')
+      let targets: InputFileItem[] = attachedImages
+      if (targets.length === 0) {
+        let pickedPath = ''
+        try {
+          const imgRes = await Taro.chooseImage({
+            count: 1,
+            sizeType: ['compressed'],
+            sourceType: ['album', 'camera'],
+          })
+          pickedPath = Array.isArray(imgRes.tempFilePaths) ? imgRes.tempFilePaths[0] || '' : ''
+        } catch {
+          /* 用户取消 */
+          return
+        }
+        if (!pickedPath) return
+        targets = [{ imgUrl: pickedPath, fileType: 'image' }]
+      }
+      const imageLines: string[] = []
+      for (const file of targets) {
+        const uploaded = await uploadImage(file.imgUrl)
+        if (!uploaded.url) {
+          onToast(t('eduMarking.uploadFailed'), { kind: 'error' })
+          return
+        }
+        imageLines.push(`![作业图](${uploaded.url})`)
+      }
+      if (attachedImages.length > 0) {
+        setImgsList((prev) => prev.filter((file) => file.fileType !== 'image'))
+      }
+      const content = `${imageLines.join('\n')}\n${AI_MARKING_QUICK_PROMPT}`
+      void sendMessage(content)
+    } catch {
+      onToast(t('eduMarking.uploadFailed'), { kind: 'error' })
+    } finally {
+      setQuickMarkingBusy(false)
+    }
+  }, [imgsList, quickMarkingBusy, sendMessage, t, thinking])
 
   const handleRemoveImage = useCallback((index: number) => {
     setImgsList((prev) => prev.filter((_, i) => i !== index))
@@ -2708,7 +2750,7 @@ export default function ChatPage() {
     handleReuse,
     handleSelectHistory,
     handleSpeak,
-    handleSuggestion,
+    handleQuickMarkingPrompt,
     handleSwitchMessageVersion,
     handleVoicePress,
     fileIcon,
@@ -2746,6 +2788,7 @@ export default function ChatPage() {
     openModelDrawer,
     openSkillsPopup,
     pendingQuestion,
+    quickMarkingBusy,
     /** 2026-11-13:提交提问答复(取代旧的"填入输入框"错误链路) */
     onSubmitQuestionAnswer: (selected: string[], custom: string) =>
       void submitQuestionAnswer('answer', selected, custom),
@@ -2783,7 +2826,6 @@ export default function ChatPage() {
     stopGeneration,
     streamActivities,
     streamActivityExpanded,
-    suggestions,
     t,
     terminateStream,
     thinking,
