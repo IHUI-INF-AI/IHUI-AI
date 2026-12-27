@@ -20,7 +20,7 @@ import {
   DialogTitle,
   Input,
   Label,
-  Loader2,
+  Loading,
   ShieldCheck,
   Switch,
 } from '@ihui/ui-react'
@@ -297,7 +297,7 @@ export function EditAccountDialog({
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={editMut.isPending}>
-              {editMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {editMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('save')}
             </Button>
           </DialogFooter>

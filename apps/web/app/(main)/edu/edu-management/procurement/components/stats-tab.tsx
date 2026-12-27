@@ -7,12 +7,13 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Search, RotateCcw, FileDown, Loader2, Receipt, BarChart3, Truck, CheckCircle2 } from 'lucide-react'
+import { Search, RotateCcw, FileDown, Receipt, BarChart3, Truck, CheckCircle2 } from 'lucide-react'
 
 import { apiOrThrow, fetchRaw } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { toast } from '@/components/common'
 import {
+  Loading,
   Card,
   CardContent,
   CardHeader,
@@ -199,7 +200,7 @@ export function StatsTab() {
             onClick={() => exportData('xlsx')}
           >
             {exporting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <FileDown className="h-4 w-4" />
             )}
@@ -207,7 +208,7 @@ export function StatsTab() {
           </Button>
           <Button variant="outline" disabled={exporting} onClick={() => exportData('csv')}>
             {exporting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <FileDown className="h-4 w-4" />
             )}

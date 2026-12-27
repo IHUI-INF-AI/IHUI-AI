@@ -8,8 +8,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, Puzzle, RefreshCw } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Puzzle, RefreshCw } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { libraryRequest, type LibraryStatus } from './agent-library-types'
 import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-types'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
@@ -56,7 +56,7 @@ export function AgentLibraryPluginsCheck({ status }: { status: LibraryStatus }) 
       </div>
       {status.skillCheckOff === true ? null : q.isLoading ? (
         <p className="flex items-center gap-1.5 text-label text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('checking')}
         </p>
       ) : q.error ? (

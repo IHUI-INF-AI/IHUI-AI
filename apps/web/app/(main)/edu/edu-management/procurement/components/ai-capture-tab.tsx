@@ -8,11 +8,12 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Camera, ScanLine, RotateCcw, Loader2, Receipt } from 'lucide-react'
+import { Camera, ScanLine, RotateCcw, Receipt } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { toast } from '@/components/common'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -202,7 +203,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
             >
               {analyzing ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                   {t('ai.analyzing')}
                 </>
               ) : (
@@ -240,7 +241,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
                   key={stepKey}
                   className="flex items-center gap-3 rounded-md bg-muted/30 px-4 py-3 text-body"
                 >
-                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                  <Loading iconOnly size="md" className="h-4 w-4 text-primary" />
                   {t(stepKey)}
                 </div>
               ))}

@@ -9,8 +9,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -97,7 +98,7 @@ export function TraeCaptureDialog({
         <DialogFooter>
           <Button variant="tertiary" size="sm" disabled={capturing} onClick={onScan}>
             {capturing ? (
-              <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
             ) : (
               <RefreshCw className="mr-1 h-4 w-4" />
             )}
@@ -108,7 +109,7 @@ export function TraeCaptureDialog({
             disabled={capturing || importing || selected.size === 0}
             onClick={onImport}
           >
-            {importing && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+            {importing && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
             {t('captureImport', { count: selected.size })}
           </Button>
         </DialogFooter>
@@ -188,7 +189,7 @@ export function QoderCaptureDialog({
         <DialogFooter>
           <Button variant="tertiary" size="sm" disabled={capturing} onClick={onScan}>
             {capturing ? (
-              <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
             ) : (
               <RefreshCw className="mr-1 h-4 w-4" />
             )}
@@ -199,7 +200,7 @@ export function QoderCaptureDialog({
             disabled={capturing || importing || selected.size === 0}
             onClick={onImport}
           >
-            {importing && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+            {importing && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
             {t('captureImport', { count: selected.size })}
           </Button>
         </DialogFooter>
@@ -293,7 +294,7 @@ export function WorkbuddyCaptureDialog({
                   onClick={onStartWebLogin}
                 >
                   {webLoginState === 'importing' && (
-                    <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                    <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
                   )}
                   {t('captureWbWebEmbed')}
                 </Button>
@@ -392,7 +393,7 @@ export function WorkbuddyCaptureDialog({
         <DialogFooter>
           <Button variant="tertiary" size="sm" disabled={capturing} onClick={onScan}>
             {capturing ? (
-              <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
             ) : (
               <RefreshCw className="mr-1 h-4 w-4" />
             )}
@@ -403,7 +404,7 @@ export function WorkbuddyCaptureDialog({
             disabled={capturing || importing || selected.size === 0}
             onClick={onImport}
           >
-            {importing && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+            {importing && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
             {t('captureImport', { count: selected.size })}
           </Button>
         </DialogFooter>

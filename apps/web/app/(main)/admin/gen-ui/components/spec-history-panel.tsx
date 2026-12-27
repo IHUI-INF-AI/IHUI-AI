@@ -5,8 +5,8 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
-import { Loader2, Upload } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
+import { Upload } from 'lucide-react'
 import { summarizeDiff, type SpecDiffSummary } from '@/gen-ui/spec/diff'
 import type { PageSpecHistoryEntry, PageSpecHistoryState, PageSpecMeta } from '@/gen-ui/spec/store'
 import { formatMetaTime, SPEC_SOURCE_KEYS } from '../gen-ui-shared'
@@ -88,7 +88,7 @@ export function SpecHistoryPanel({
 
       {historyLoading ? (
         <div className="flex items-center text-size-caption text-muted-foreground">
-          <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+          <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
           {t('loadingHistory')}
         </div>
       ) : history && history.entries.length > 0 ? (
@@ -221,7 +221,7 @@ export function SpecHistoryPanel({
           >
             {liveLoading ? (
               <p className="flex items-center text-muted-foreground">
-                <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
                 {t('loadingCurrentLive')}
               </p>
             ) : rollbackDiff ? (
@@ -249,7 +249,7 @@ export function SpecHistoryPanel({
               disabled={rollbackPending || liveLoading || rollbackDiff?.status === 'same'}
             >
               {rollbackPending ? (
-                <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
               ) : (
                 <Upload className="mr-1 h-4 w-4" />
               )}

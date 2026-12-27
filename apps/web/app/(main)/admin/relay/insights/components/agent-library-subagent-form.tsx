@@ -7,9 +7,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
 import {
   LIBRARY_QUERY_KEY,
   libraryRequest,
@@ -193,7 +193,7 @@ export function AgentLibrarySubagentForm({
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
           {saveMut.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <Plus className="h-4 w-4" aria-hidden />
           )}

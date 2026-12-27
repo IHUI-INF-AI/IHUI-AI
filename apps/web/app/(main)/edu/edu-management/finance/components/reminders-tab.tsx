@@ -5,10 +5,11 @@
 'use client'
 
 import { formatDate } from '@/lib/date-utils'
-import { Bell, Loader2 } from 'lucide-react'
+import { Bell } from 'lucide-react'
 import { BUSINESS_LINES, BUSINESS_LINE_MAP } from '../../enrollment/enrollment-shared'
 
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -193,7 +194,7 @@ export function RemindersTab({
           </Button>
           {arrearsLoading && (
             <div className="ml-auto flex items-center text-label text-muted-foreground">
-              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
               加载中...
             </div>
           )}
@@ -209,7 +210,7 @@ export function RemindersTab({
       ) : arrearsLoading ? (
         <Card>
           <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             加载欠费名单...
           </CardContent>
         </Card>
@@ -287,7 +288,7 @@ export function RemindersTab({
         ) : statsLoading ? (
           <Card>
             <CardContent className="empty-state-center">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
               加载统计...
             </CardContent>
           </Card>
@@ -360,7 +361,7 @@ export function RemindersTab({
             </Select>
             {recordsLoading && (
               <div className="ml-auto flex items-center text-label text-muted-foreground">
-                <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                 加载中...
               </div>
             )}
@@ -481,7 +482,7 @@ export function RemindersTab({
               取消
             </Button>
             <Button onClick={onSend} disabled={sending}>
-              {sending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+              {sending && <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />}
               确认发送
             </Button>
           </DialogFooter>

@@ -7,7 +7,7 @@
  */
 import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import type { UsageSummary } from './magpie-usage-types'
 import { fmtUsageTokens } from './magpie-usage-format'
 
@@ -28,7 +28,7 @@ export function MagpieUsageSummaryCards({ summary, loading, error }: Props) {
   if (!summary) {
     return loading ? (
       <div className="flex items-center gap-2 text-label text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+        <Loading iconOnly size="md" className="h-4 w-4" />
         {t('loading')}
       </div>
     ) : null

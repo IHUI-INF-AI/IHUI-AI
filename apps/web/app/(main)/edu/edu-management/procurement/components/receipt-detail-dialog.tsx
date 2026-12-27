@@ -8,11 +8,12 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Loader2, RefreshCw, Scale, CheckCircle2, Ban, Pencil } from 'lucide-react'
+import { RefreshCw, Scale, CheckCircle2, Ban, Pencil } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { toast } from '@/components/common'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -108,7 +109,7 @@ export function ReceiptDetailDialog({
 
         {detail.isLoading || !p ? (
           <div className="flex items-center justify-center py-12 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('common.loading')}
           </div>
         ) : (

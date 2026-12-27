@@ -7,9 +7,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, PlugZap, RefreshCw } from 'lucide-react'
+import { PlugZap, RefreshCw } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Input, Label } from '@ihui/ui-react'
 import { libraryRequest } from './agent-library-types'
 import { RelayRemoteMagpieCard, type RemoteMagpieView } from './relay-remote-magpie-card'
 
@@ -123,7 +123,7 @@ export function RelayRemoteMagpiePanel() {
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={() => void connect()} disabled={connecting}>
           {connecting ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <PlugZap className="h-4 w-4" aria-hidden />
           )}
@@ -134,7 +134,7 @@ export function RelayRemoteMagpiePanel() {
 
       {q.isLoading ? (
         <p className="flex items-center gap-1.5 text-label text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loading')}
         </p>
       ) : q.error ? (

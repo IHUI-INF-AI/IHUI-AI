@@ -6,14 +6,12 @@
 
 import * as React from 'react'
 
-import {
-  Loader2,
-} from 'lucide-react'
 
 
 
 
 import {
+  Loading,
   Button,
   Input,
   Select,
@@ -202,7 +200,7 @@ export function EnrollmentDialog({
               !form.enrollDate
             }
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
             添加报名
           </Button>
         </DialogFooter>

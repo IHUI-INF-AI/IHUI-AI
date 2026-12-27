@@ -9,8 +9,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Coins, ExternalLink, Loader2, RefreshCw } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Coins, ExternalLink, RefreshCw } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { libraryRequest } from './agent-library-types'
 import type { RelayImportBalanceResult, RelayImportProviderView } from './relay-import-types'
 
@@ -99,7 +99,7 @@ export function RelayImportProviders() {
 
       {q.isLoading ? (
         <p className="flex items-center gap-1.5 text-label text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loadingProviders')}
         </p>
       ) : q.error ? (
@@ -161,7 +161,7 @@ export function RelayImportProviders() {
                       onClick={() => void queryBalance(p.code)}
                     >
                       {busy === p.code ? (
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                        <Loading iconOnly size="md" className="h-4 w-4" />
                       ) : (
                         <Coins className="h-4 w-4" aria-hidden />
                       )}

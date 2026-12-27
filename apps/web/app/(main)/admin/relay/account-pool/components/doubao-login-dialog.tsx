@@ -19,7 +19,7 @@ import {
   DialogTitle,
   Input,
   Label,
-  Loader2,
+  Loading,
   LogIn,
 } from '@ihui/ui-react'
 
@@ -225,7 +225,7 @@ export function DoubaoLoginDialog({
         )}
         {(phase === 'waiting' || phase === 'importing') && (
           <div className="flex items-center gap-2 py-4 text-body">
-            <Loader2 className="h-4 w-4 animate-spin text-primary" />
+            <Loading iconOnly size="md" className="h-4 w-4 text-primary" />
             {phase === 'waiting'
               ? t('waiting')
               : t('importing')}

@@ -4,8 +4,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect } from '@ihui/ui-react'
 import { PluginAuthUsageCard, type AuthUsageView } from './plugin-auth-usage'
 import { PluginAuthCheckinButton, type AuthCheckinView } from './plugin-auth-checkin'
 
@@ -209,7 +208,7 @@ export function PluginAuthRow({
           ))}
 
           <Button size="sm" onClick={onStart} disabled={busy || !method}>
-            {starting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
+            {starting ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : null}
             {t('login')}
           </Button>
         </div>

@@ -6,9 +6,9 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Copy, Link2, Loader2 } from 'lucide-react'
+import { Copy, Link2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { RelayImportEndpointFields } from './relay-import-endpoint-fields'
@@ -156,7 +156,7 @@ export function RelayImportGenerator({ onUseLink }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={() => void build()} disabled={building}>
           {building ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
             <Link2 className="h-3.5 w-3.5" />
           )}

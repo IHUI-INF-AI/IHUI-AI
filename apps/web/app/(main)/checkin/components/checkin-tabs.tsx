@@ -4,12 +4,13 @@
 
 'use client'
 
-import { Loader2, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { CheckinCreditsDailyResponse } from '@ihui/types'
 import type { CheckinAccount, CheckinCreditsHistoryItem, CheckinRecord } from '@ihui/api-client'
 import { rnRadius } from '@ihui/design-tokens'
 import {
+  Loading,
   Button,
   Table,
   TableBody,
@@ -187,7 +188,7 @@ export function CheckinTabs({
               disabled={loadingMoreRecords}
               onClick={onLoadMoreRecords}
             >
-              {loadingMoreRecords && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+              {loadingMoreRecords && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
               {t('loadMore')}
             </Button>
           </div>
@@ -247,7 +248,7 @@ export function CheckinTabs({
               disabled={loadingMoreCredits}
               onClick={onLoadMoreCredits}
             >
-              {loadingMoreCredits && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+              {loadingMoreCredits && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
               {t('loadMore')}
             </Button>
           </div>
@@ -300,7 +301,7 @@ export function CheckinTabs({
                     aria-label={t('refreshCredits')}
                   >
                     {refreshingCredits ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loading iconOnly size="md" className="h-4 w-4" />
                     ) : (
                       <RefreshCw className="h-4 w-4" />
                     )}

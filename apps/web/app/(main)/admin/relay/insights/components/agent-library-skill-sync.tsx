@@ -7,9 +7,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, RefreshCw, Sparkles } from 'lucide-react'
+import { RefreshCw, Sparkles } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Switch } from '@ihui/ui-react'
+import { Loading, Button, Switch } from '@ihui/ui-react'
 import {
   LIBRARY_QUERY_KEY,
   libraryRequest,
@@ -89,7 +89,7 @@ export function AgentLibrarySkillSync({ status }: { status: LibraryStatus }) {
           disabled={checkMut.isPending}
         >
           {checkMut.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <RefreshCw className="h-4 w-4" aria-hidden />
           )}
@@ -102,7 +102,7 @@ export function AgentLibrarySkillSync({ status }: { status: LibraryStatus }) {
           disabled={updateAllMut.isPending}
         >
           {updateAllMut.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <Sparkles className="h-4 w-4" aria-hidden />
           )}

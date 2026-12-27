@@ -6,8 +6,8 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, ShieldCheck, ShieldOff } from 'lucide-react'
-import { Button, Card, CardContent, Textarea } from '@ihui/ui-react'
+import { ShieldCheck, ShieldOff } from 'lucide-react'
+import { Loading, Button, Card, CardContent, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 
@@ -179,7 +179,7 @@ export function PrivacyMaskPanel() {
           />
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => void runPreview()} disabled={busy || !sample.trim()}>
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
+              {busy ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : null}
               {t('tryBtn')}
             </Button>
             {err ? <span className="text-label text-destructive">{err}</span> : null}

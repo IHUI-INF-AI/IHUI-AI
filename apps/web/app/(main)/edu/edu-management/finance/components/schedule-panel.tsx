@@ -8,12 +8,13 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, Loader2 } from 'lucide-react'
+import { CalendarDays } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 
 import { eduFeeSchedule, eduFeeScheduleGenerate } from '@ihui/api-client'
 import {
+  Loading,
   Button,
   Card,
   CardContent,
@@ -241,7 +242,7 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
 
         <Button size="sm" onClick={onGenerate} disabled={!canSubmit || busy}>
           {busy ? (
-            <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
           ) : (
             <CalendarDays className="mr-1 h-3.5 w-3.5" />
           )}
@@ -251,7 +252,7 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
         {enrollmentId ? (
           listQuery.isLoading ? (
             <div className="flex items-center gap-2 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('reloading')}
             </div>
           ) : schedules.length === 0 ? (

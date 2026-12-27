@@ -19,7 +19,7 @@ import {
   DialogTitle,
   FileText,
   Label,
-  Loader2,
+  Loading,
   Select,
   SelectContent,
   SelectItem,
@@ -330,7 +330,7 @@ export function ImportAccountDialog({
               {t('close')}
             </Button>
             <Button type="submit" disabled={importMut.isPending}>
-              {importMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {importMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('submit')}
             </Button>
           </DialogFooter>

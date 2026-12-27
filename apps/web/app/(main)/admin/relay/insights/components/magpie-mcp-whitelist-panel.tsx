@@ -8,9 +8,9 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, Loader2, Save } from 'lucide-react'
+import { KeyRound, Save } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
@@ -115,7 +115,7 @@ export function MagpieMcpWhitelistPanel() {
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
           {q.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : q.error ? (
@@ -173,7 +173,7 @@ export function MagpieMcpWhitelistPanel() {
                       }
                     >
                       {save.isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                        <Loading iconOnly size="md" className="h-4 w-4" />
                       ) : (
                         <Save className="h-4 w-4" aria-hidden />
                       )}

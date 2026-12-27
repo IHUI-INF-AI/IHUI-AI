@@ -6,9 +6,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -192,7 +192,7 @@ export function PaymentDialog({
             onClick={handleSave}
             disabled={saving || !form.enrollmentId || !form.paymentDate || form.amount <= 0}
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
             {t('addPayment')}
           </Button>
         </DialogFooter>

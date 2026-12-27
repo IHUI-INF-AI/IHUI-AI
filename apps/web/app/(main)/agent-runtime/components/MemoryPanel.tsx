@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Brain, Clock, Database, Workflow } from 'lucide-react'
-import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
+import { Brain, Clock, Database, Workflow } from 'lucide-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { getMemoryStatus } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -154,7 +154,7 @@ export function MemoryPanel({ agentId, timeRange, refreshKey }: MemoryPanelProps
       <CardContent>
         {loading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loading')}
           </div>
         ) : (

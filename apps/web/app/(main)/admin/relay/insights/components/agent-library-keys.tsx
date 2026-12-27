@@ -7,9 +7,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, Loader2, Plus, Router, Trash2 } from 'lucide-react'
+import { KeyRound, Plus, Router, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label, Switch } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, Switch } from '@ihui/ui-react'
 import {
   LIBRARY_QUERY_KEY,
   libraryRequest,
@@ -175,7 +175,7 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
           </div>
           <Button size="sm" onClick={() => createMut.mutate()} disabled={createMut.isPending}>
             {createMut.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Plus className="h-4 w-4" aria-hidden />
             )}

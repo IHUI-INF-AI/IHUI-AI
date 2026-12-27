@@ -6,8 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
-import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -93,7 +92,7 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
       <CardContent>
         {loading ? (
           <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loading')}
           </div>
         ) : cells.length === 0 ? (

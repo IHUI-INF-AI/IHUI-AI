@@ -9,10 +9,10 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
 import {
+  Loading,
   Button,
   Checkbox,
   Dialog,
@@ -118,7 +118,7 @@ export function CompletePhoneDialog({
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={mut.isPending}>
-              {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {mut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('submitComplete')}
             </Button>
           </DialogFooter>
@@ -209,7 +209,7 @@ export function MatchPhoneDialog({
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={mut.isPending}>
-              {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {mut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
               {t('submitMatch')}
             </Button>
           </DialogFooter>
@@ -369,7 +369,7 @@ export function ClaimDialog({
             }}
           >
             {mut.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : request?.action === 'claim' ? (
               t('confirmClaim')
             ) : (

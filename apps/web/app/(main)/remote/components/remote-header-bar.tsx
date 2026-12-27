@@ -20,7 +20,6 @@ import {
   FolderUp,
   Gamepad2,
   Layers,
-  Loader2,
   Maximize2,
   Minimize2,
   MonitorPlay,
@@ -37,6 +36,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 
 import type { Phase, RemoteStats } from '../remote-shared'
 import type { SessionMenu } from './remote-session-panel'
@@ -348,7 +348,7 @@ export function RemoteHeaderBar({
             : '')
         }
       >
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4" />}
+        {busy ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Radio className="h-4 w-4" />}
         {phase === 'idle' && t('idle')}
         {phase === 'connecting' && t('connecting')}
         {phase === 'waiting' && t('waiting')}

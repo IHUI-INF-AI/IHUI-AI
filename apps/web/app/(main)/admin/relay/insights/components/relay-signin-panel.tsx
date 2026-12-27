@@ -7,9 +7,9 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, LogIn } from 'lucide-react'
+import { LogIn } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect } from '@ihui/ui-react'
 import {
   RELAY_WEB_LOGIN,
   RELAY_WEB_LOGIN_PROVIDERS,
@@ -208,7 +208,7 @@ export function RelaySignInPanel() {
           disabled={busy || session?.status === 'pending'}
         >
           {busy ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <LogIn className="h-4 w-4" aria-hidden />
           )}

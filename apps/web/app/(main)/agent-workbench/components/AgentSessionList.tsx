@@ -6,8 +6,9 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Loader2, MessageSquare } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -139,7 +140,7 @@ export function AgentSessionList({ agentId }: Props) {
       <div className="flex-1 overflow-auto px-2 py-1">
         {loading ? (
           <div className="flex items-center justify-center py-8 text-label text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             加载中...
           </div>
         ) : err ? (
@@ -207,7 +208,7 @@ export function AgentSessionList({ agentId }: Props) {
           <div className="max-h-[55vh] overflow-auto rounded-md bg-background p-3">
             {msgLoading ? (
               <div className="flex items-center justify-center py-8 text-label text-muted-foreground">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
                 加载消息...
               </div>
             ) : msgErr ? (

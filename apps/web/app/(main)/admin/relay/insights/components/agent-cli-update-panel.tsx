@@ -11,9 +11,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowUpCircle, Loader2, RefreshCw } from 'lucide-react'
+import { ArrowUpCircle, RefreshCw } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { libraryRequest } from './agent-library-types'
 
 interface AgentCliInfo {
@@ -133,7 +133,7 @@ export function AgentCliUpdatePanel() {
           {updatable.length > 0 && (
             <Button size="sm" onClick={() => void updateAll()} disabled={busy}>
               {bulkBusy ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
                 <ArrowUpCircle className="h-4 w-4" aria-hidden />
               )}
@@ -154,7 +154,7 @@ export function AgentCliUpdatePanel() {
 
       {q.isLoading ? (
         <p className="flex items-center gap-1.5 text-label text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loading')}
         </p>
       ) : q.error ? (
@@ -199,7 +199,7 @@ export function AgentCliUpdatePanel() {
                         onClick={() => void runOne(a)}
                       >
                         {isRunning ? (
-                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                          <Loading iconOnly size="md" className="h-4 w-4" />
                         ) : (
                           <ArrowUpCircle className="h-4 w-4" aria-hidden />
                         )}
@@ -234,7 +234,7 @@ export function AgentCliUpdatePanel() {
                       className="text-label text-sky-600 dark:text-sky-400"
                       data-testid={`agent-cli-running-${a.id}`}
                     >
-                      <Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" aria-hidden />
+                      <Loading iconOnly size="md" className="mr-1 inline h-3.5 w-3.5" />
                       {t('runningSeconds', {
                         seconds: Math.max(0, Math.round(run.elapsedMs / 1000)),
                       })}{' '}

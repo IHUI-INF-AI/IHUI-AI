@@ -6,10 +6,9 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import type { OtelStatus } from './observability-types'
@@ -97,7 +96,7 @@ export function ObservabilityLangfusePreset({ onApplied, disabled }: Props) {
         disabled={busy || !publicKey.trim() || !secretKey.trim()}
       >
         {mut.isPending ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <Loading iconOnly size="md" className="h-3.5 w-3.5" />
         ) : (
           <MagicIcon className="h-3.5 w-3.5" />
         )}

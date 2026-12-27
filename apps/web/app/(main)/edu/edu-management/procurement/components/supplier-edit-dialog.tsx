@@ -8,11 +8,11 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { toast } from '@/components/common'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -202,7 +202,7 @@ export function SupplierEditDialog({
             {t('common.cancel')}
           </Button>
           <Button onClick={handleSave} disabled={saving}>
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {saving && <Loading iconOnly size="md" className="h-4 w-4" />}
             {t('common.save')}
           </Button>
         </DialogFooter>

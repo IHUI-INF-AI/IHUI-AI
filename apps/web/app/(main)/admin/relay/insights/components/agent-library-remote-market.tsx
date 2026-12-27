@@ -8,9 +8,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Globe2, Loader2 } from 'lucide-react'
+import { Globe2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, Input, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { LIBRARY_QUERY_KEY, libraryRequest, type LibraryMarketItem } from './agent-library-types'
 import type { LibraryScanReport } from './agent-library-scan-types'
@@ -128,7 +128,7 @@ export function AgentLibraryRemoteMarket() {
           className="h-8 min-w-60 flex-1 text-label"
         />
         <Button type="submit" size="sm" disabled={listQ.isFetching}>
-          {listQ.isFetching ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+          {listQ.isFetching ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
           {t('loadButton')}
         </Button>
         {activeUrl ? (
@@ -184,7 +184,7 @@ export function AgentLibraryRemoteMarket() {
         </p>
       ) : listQ.isLoading ? (
         <p className="flex items-center gap-2 text-label text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loading')}
         </p>
       ) : activeUrl && items.length === 0 ? (

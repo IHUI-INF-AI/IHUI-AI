@@ -5,8 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, ChevronRight } from 'lucide-react'
-import { Badge, cn } from '@ihui/ui-react'
+import { ChevronRight } from 'lucide-react'
+import { Loading, Badge, cn } from '@ihui/ui-react'
 import { truncateText } from '@ihui/shared/utils/truncate'
 import type { AgentSession } from '@/hooks/use-agent-runtime'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -93,7 +93,7 @@ export function SessionTree({ nodes, loading }: Props) {
       <div className="flex-1 overflow-auto px-2 py-1">
         {loading ? (
           <div className="flex items-center justify-center py-8 text-label text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中...
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> 加载中...
           </div>
         ) : nodes.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-8 text-center text-label text-muted-foreground">

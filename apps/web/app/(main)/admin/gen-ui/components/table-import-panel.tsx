@@ -10,8 +10,8 @@ import { formatDate } from '@/lib/date-utils'
 
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Loader2, RefreshCw, Table2 } from 'lucide-react'
-import { Button, NativeSelect, Input } from '@ihui/ui-react'
+import { CheckCircle2, RefreshCw, Table2 } from 'lucide-react'
+import { Loading, Button, NativeSelect, Input } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import { generateFromGenTable } from '@/gen-ui/generator/from-gen-table'
@@ -236,7 +236,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           disabled={importTable.isPending || !importName.trim()}
         >
           {importTable.isPending ? (
-            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
           ) : (
             <Table2 className="mr-1 h-4 w-4" />
           )}
@@ -249,7 +249,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
 
       {tablesQuery.isLoading ? (
         <div className="font-[weight:inherit] text-label text-muted-foreground">
-          <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-1 inline h-4 w-4" />
           {t('loadingTables')}
         </div>
       ) : tablesQuery.data && tablesQuery.data.list.length > 0 ? (
@@ -303,7 +303,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
 
       {detailQuery.isFetching && (
         <div className="font-[weight:inherit] text-label text-muted-foreground">
-          <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
+          <Loading iconOnly size="md" className="mr-1 inline h-4 w-4" />
           {t('loadingDetail')}
         </div>
       )}
@@ -475,7 +475,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           </p>
           {auditQuery.isLoading ? (
             <div className="flex items-center text-size-caption text-muted-foreground">
-              <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
               {t('loadingAudit')}
             </div>
           ) : auditQuery.data ? (
@@ -601,7 +601,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               disabled={importDraft.isPending || !generatedCheck?.ok}
             >
               {importDraft.isPending ? (
-                <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-4 w-4" />
               ) : (
                 <CheckCircle2 className="mr-1 h-4 w-4" />
               )}

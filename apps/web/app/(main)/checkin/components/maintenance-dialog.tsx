@@ -10,8 +10,8 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -326,7 +326,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
                   disabled={wizardBusy || maintBusy}
                   onClick={() => void startOneClickReset()}
                 >
-                  {wizardBusy && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                  {wizardBusy && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
                   {t('wizardStart')}
                 </Button>
               </>
@@ -353,7 +353,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
                   disabled={wizardBusy || maintBusy}
                   onClick={() => void verifyIpChanged()}
                 >
-                  {wizardBusy && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                  {wizardBusy && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
                   {t('wizardVerify')}
                 </Button>
                 <Button
@@ -370,7 +370,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
                   disabled={wizardBusy || wizardAuditing || maintBusy}
                   onClick={() => void runResidualAudit()}
                 >
-                  {wizardAuditing && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                  {wizardAuditing && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
                   {t('wizardAuditRerun')}
                 </Button>
               </>
@@ -395,7 +395,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
                   disabled={wizardBusy || wizardAuditing || maintBusy}
                   onClick={() => void runResidualAudit()}
                 >
-                  {wizardAuditing && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                  {wizardAuditing && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
                   {t('wizardAuditRerun')}
                 </Button>
               </>
@@ -437,7 +437,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
                     disabled={wizardBusy || wizardAuditing || maintBusy}
                     onClick={() => void startOneClickReset()}
                   >
-                    {wizardBusy && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                    {wizardBusy && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
                     {t('wizardResidualReclean')}
                   </Button>
                 )}

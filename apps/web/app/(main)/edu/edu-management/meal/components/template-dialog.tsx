@@ -7,9 +7,10 @@
 import * as React from 'react'
 
 import { useTranslations } from 'next-intl'
-import { Plus, Loader2, ClipboardList, Check } from 'lucide-react'
+import { Plus, ClipboardList, Check } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Input,
   Select,
@@ -326,7 +327,7 @@ export function TemplateDialog({
                 {t('template.cancel')}
               </Button>
               <Button onClick={handleSave} disabled={saving || !templateName.trim()}>
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
                 {t('template.saveTemplate')}
               </Button>
             </DialogFooter>
@@ -367,7 +368,7 @@ export function TemplateDialog({
                 disabled={applying || !selectedTemplate || !applyStartDate}
               >
                 {applying ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : (
                   <Check className="mr-1 h-4 w-4" />
                 )}

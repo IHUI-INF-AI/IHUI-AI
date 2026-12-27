@@ -5,8 +5,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loader2, RefreshCw } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { RefreshCw } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
@@ -104,7 +104,7 @@ export function PluginAuthUsageCard({ usage, loading, busy, error, onRefresh, on
         </div>
         <Button size="sm" variant="outline" onClick={onRefresh} disabled={loading || busy}>
           {loading ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
           )}

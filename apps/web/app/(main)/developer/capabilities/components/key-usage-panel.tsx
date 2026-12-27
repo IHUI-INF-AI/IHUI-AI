@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import {
   getDeveloperApiKeyUsage,
   getDeveloperApiKeyPublishUsage,
@@ -195,7 +195,7 @@ export function KeyUsagePanel({ apiKey }: { apiKey: DeveloperApiKeyWithQuota }):
         </p>
       ) : (
         <p className="flex items-center gap-1.5 text-size-caption text-muted-foreground">
-          <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-3 w-3" />
           <span>{t('usageLoading')}</span>
         </p>
       )}
@@ -209,7 +209,7 @@ export function KeyUsagePanel({ apiKey }: { apiKey: DeveloperApiKeyWithQuota }):
         </p>
       ) : (
         <p className="flex items-center gap-1.5 pt-2 text-caption text-muted-foreground">
-          <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-3 w-3" />
           <span>{t('usageLoading')}</span>
         </p>
       )}

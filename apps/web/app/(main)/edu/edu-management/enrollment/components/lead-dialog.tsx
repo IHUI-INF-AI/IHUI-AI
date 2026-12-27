@@ -6,14 +6,12 @@
 
 import * as React from 'react'
 
-import {
-  Loader2,
-} from 'lucide-react'
 
 
 
 
 import {
+  Loading,
   Button,
   Input,
   Select,
@@ -167,7 +165,7 @@ export function LeadDialog({
         </div>
         <DialogFooter>
           <Button onClick={handleSave} disabled={saving || !form.name.trim() || !form.phone.trim()}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
             添加线索
           </Button>
         </DialogFooter>

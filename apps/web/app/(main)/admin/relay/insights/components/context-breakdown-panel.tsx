@@ -10,8 +10,8 @@
  */
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Gauge, Loader2, RefreshCw } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Gauge, RefreshCw } from 'lucide-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
@@ -116,7 +116,7 @@ export function ContextBreakdownPanel() {
 
       {q.isLoading ? (
         <div className="flex items-center gap-2 text-label text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loading')}
         </div>
       ) : q.error ? (

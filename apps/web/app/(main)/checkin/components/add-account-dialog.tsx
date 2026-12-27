@@ -6,9 +6,9 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -263,7 +263,7 @@ export function AddAccountDialog({
                 </div>
                 {scanScanning ? (
                   <p className="flex items-center gap-1.5 text-label text-muted-foreground">
-                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <Loading iconOnly size="md" className="h-3 w-3" />
                     {t('addSmartScanning')}
                   </p>
                 ) : scanTrae.length === 0 && scanQoder.length === 0 && scanMinimax.length === 0 ? (
@@ -363,7 +363,7 @@ export function AddAccountDialog({
                       </div>
                     )}
                     <Button size="sm" disabled={scanImporting} onClick={() => void importSmart()}>
-                      {scanImporting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                      {scanImporting && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
                       {scanImporting ? t('addSmartImporting') : t('addSmartImport')}
                     </Button>
                   </div>
@@ -458,7 +458,7 @@ export function AddAccountDialog({
               onClick={() => void submitAdd()}
               disabled={submitting || !name.trim() || !jwt.trim()}
             >
-              {submitting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+              {submitting && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
               {submitting ? t('submitting') : t('submit')}
             </Button>
           </DialogFooter>

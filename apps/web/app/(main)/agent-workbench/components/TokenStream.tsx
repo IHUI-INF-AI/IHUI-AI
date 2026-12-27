@@ -6,8 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Radio } from 'lucide-react'
-import { cn } from '@ihui/ui-react'
+import { Radio } from 'lucide-react'
+import { Loading, cn } from '@ihui/ui-react'
 import { useDebounce } from '@/hooks/use-debounce'
 import type { TokenEvent } from '@/hooks/use-agent-runtime'
 
@@ -48,7 +48,7 @@ export function TokenStream({ tokens, connected, running }: Props) {
           </span>
         ) : running ? (
           <span className="flex items-center gap-1 text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> {t('connecting')}
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" /> {t('connecting')}
           </span>
         ) : (
           <span className="flex items-center gap-1 text-muted-foreground">

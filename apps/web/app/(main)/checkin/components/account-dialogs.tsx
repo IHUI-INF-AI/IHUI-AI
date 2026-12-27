@@ -4,9 +4,9 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -99,7 +99,7 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
               {t('cancel')}
             </Button>
             <Button onClick={jwt.onSubmit} disabled={jwt.submitting || !jwt.text.trim()}>
-              {jwt.submitting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+              {jwt.submitting && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
               {jwt.submitting ? t('submitting') : t('submit')}
             </Button>
           </DialogFooter>
@@ -134,7 +134,7 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
               {t('cancel')}
             </Button>
             <Button onClick={group.onSubmit} disabled={group.submitting}>
-              {group.submitting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+              {group.submitting && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
               {group.submitting ? t('submitting') : t('submit')}
             </Button>
           </DialogFooter>
@@ -172,7 +172,7 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
               {t('cancel')}
             </Button>
             <Button onClick={deviceMap.onSubmit} disabled={deviceMap.submitting}>
-              {deviceMap.submitting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+              {deviceMap.submitting && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
               {deviceMap.submitting ? t('submitting') : t('submit')}
             </Button>
           </DialogFooter>
@@ -190,7 +190,7 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
               {t('cancel')}
             </Button>
             <Button variant="destructive" onClick={remove.onConfirm} disabled={remove.deleting}>
-              {remove.deleting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+              {remove.deleting && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
               {t('confirmDelete')}
             </Button>
           </DialogFooter>

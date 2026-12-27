@@ -7,7 +7,6 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { LIBRARY_QUERY_KEY, libraryRequest, type LibraryMarketItem } from './agent-library-types'
@@ -15,7 +14,7 @@ import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-ty
 import { AgentLibraryMarketCard } from './agent-library-market-card'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
 import { ScanLegend } from './agent-library-scan-ui'
-import { NativeSelect, ShareGlyph, Button } from '@ihui/ui-react'
+import { Loading, NativeSelect, ShareGlyph, Button } from '@ihui/ui-react'
 import { useDebounce } from '@/hooks/use-debounce'
 
 const KINDS: Array<{
@@ -209,7 +208,7 @@ export function AgentLibraryMarket() {
 
       {listQ.isLoading ? (
         <p className="flex items-center gap-2 text-label text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loading')}
         </p>
       ) : items.length === 0 ? (

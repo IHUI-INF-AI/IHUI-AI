@@ -9,11 +9,12 @@ import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Plus, Loader2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { toast } from '@/components/common'
 import {
+  Loading,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -201,7 +202,7 @@ export function ProcurementEditDialog({
         </DialogHeader>
         {!form ? (
           <div className="flex items-center justify-center py-12 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('common.loading')}
           </div>
         ) : (
@@ -345,7 +346,7 @@ export function ProcurementEditDialog({
                 {t('common.cancel')}
               </Button>
               <Button onClick={handleSave} disabled={saving}>
-                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                {saving && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('common.save')}
               </Button>
             </DialogFooter>

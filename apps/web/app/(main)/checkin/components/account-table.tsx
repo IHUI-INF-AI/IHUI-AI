@@ -12,8 +12,9 @@ import { formatLocalYmd as localDateStr } from '@ihui/shared/utils/date-utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { FolderPen, KeyRound, Laptop, Loader2 } from 'lucide-react'
+import { FolderPen, KeyRound, Laptop } from 'lucide-react'
 import {
+  Loading,
   Button,
   Input,
   Switch,
@@ -368,7 +369,7 @@ export function AccountTable({
                     if (creditsRefreshing.has(account.id)) {
                       return (
                         <span className="flex items-center gap-1 text-label text-muted-foreground">
-                          <Loader2 className="h-3 w-3 animate-spin" />
+                          <Loading iconOnly size="md" className="h-3 w-3" />
                           {t('creditRefreshing')}
                         </span>
                       )
@@ -416,7 +417,7 @@ export function AccountTable({
                       onClick={() => onManualCheckin(account)}
                     >
                       {checkingId === account.id && (
-                        <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                        <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
                       )}
                       {/* Label hidden below 459px content width by container query; accessible
                           name comes from aria-label */}

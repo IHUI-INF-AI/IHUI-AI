@@ -6,14 +6,12 @@
 
 import * as React from 'react'
 
-import {
-  Loader2,
-} from 'lucide-react'
 
 
 
 
 import {
+  Loading,
   Button,
   Input,
   Dialog,
@@ -189,7 +187,7 @@ export function TrialDialog({
               !form.trialTime
             }
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
             添加预约
           </Button>
         </DialogFooter>

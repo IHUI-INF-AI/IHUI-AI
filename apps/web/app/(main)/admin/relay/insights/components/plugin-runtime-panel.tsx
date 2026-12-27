@@ -6,8 +6,8 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Boxes, Loader2, RefreshCw } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Boxes, RefreshCw } from 'lucide-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
@@ -109,7 +109,7 @@ export function PluginRuntimePanel() {
             disabled={q.isFetching}
           >
             {q.isFetching ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             ) : (
               <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             )}

@@ -11,9 +11,9 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Eye, EyeOff, Loader2, Plus } from 'lucide-react'
+import { Eye, EyeOff, Plus } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Card, CardContent, Input } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
@@ -96,7 +96,7 @@ export function AutoGroupsPanel() {
 
           {q.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : q.error ? (

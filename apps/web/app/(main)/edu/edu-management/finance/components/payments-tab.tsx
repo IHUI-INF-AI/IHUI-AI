@@ -4,10 +4,11 @@
 
 'use client'
 
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -196,7 +197,7 @@ export function PaymentsTab({
           </Button>
           {isLoading && (
             <div className="ml-auto flex items-center text-label text-muted-foreground">
-              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
               {t('loading')}
             </div>
           )}
@@ -220,7 +221,7 @@ export function PaymentsTab({
       ) : isLoading ? (
         <Card>
           <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loadingPayments')}
           </CardContent>
         </Card>

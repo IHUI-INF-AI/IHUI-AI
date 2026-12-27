@@ -4,10 +4,11 @@
 
 'use client'
 
-import { CheckCircle2, Loader2, Plus } from 'lucide-react'
+import { CheckCircle2, Plus } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import {
+  Loading,
   Badge,
   Button,
   Card,
@@ -72,7 +73,7 @@ export function RefundsTab({
           </Button>
           {isLoading && (
             <div className="ml-auto flex items-center text-label text-muted-foreground">
-              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
               {t('loading')}
             </div>
           )}
@@ -84,7 +85,7 @@ export function RefundsTab({
       ) : isLoading ? (
         <Card>
           <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('loadingRefunds')}
           </CardContent>
         </Card>

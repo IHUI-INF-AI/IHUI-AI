@@ -12,10 +12,10 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Input, Label } from '@ihui/ui-react'
 import {
   ARTIFACTS_ADMIN_QUERY_KEY,
   ARTIFACTS_SHARE_SITE_QUERY_KEY,
@@ -164,7 +164,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
         />
         {q.isLoading ? (
           <div className="flex items-center justify-center py-4 text-label text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {tr('loadingConfig')}
           </div>
         ) : q.error ? (
@@ -286,7 +286,7 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
         />
         {q.isLoading ? (
           <div className="flex items-center justify-center py-4 text-label text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {tr('loadingTypes')}
           </div>
         ) : q.error ? (

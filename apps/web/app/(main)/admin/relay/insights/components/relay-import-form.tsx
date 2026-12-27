@@ -5,9 +5,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, PlusCircle, Search } from 'lucide-react'
+import { PlusCircle, Search } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { RelayImportCommitView, RelayImportPreview } from './relay-import-preview'
@@ -118,7 +118,7 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={() => void parse()} disabled={busy}>
           {parsing ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
             <Search className="h-3.5 w-3.5" />
           )}
@@ -130,7 +130,7 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
           disabled={!preview || busy || committing || (preview.needsKey && !keyOverride.trim())}
         >
           {committing ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
           ) : (
             <PlusCircle className="h-3.5 w-3.5" />
           )}

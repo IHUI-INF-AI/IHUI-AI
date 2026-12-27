@@ -8,8 +8,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { KeyRound, Loader2 } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { KeyRound } from 'lucide-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import {
   listDeveloperApiKeysWithQuota,
   type DeveloperApiKeyWithQuota,
@@ -75,7 +75,7 @@ export function MyKeysPanel(): React.JSX.Element {
 
         {state.phase === 'loading' ? (
           <p className="flex items-center gap-1.5 text-label text-muted-foreground">
-            <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-3 w-3" />
             <span>{t('keysLoading')}</span>
           </p>
         ) : state.phase === 'error' ? (

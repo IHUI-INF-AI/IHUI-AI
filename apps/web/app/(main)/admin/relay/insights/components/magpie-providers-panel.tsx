@@ -7,9 +7,9 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
@@ -84,7 +84,7 @@ export function MagpieProvidersPanel() {
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
           {q.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : q.error ? (
@@ -121,7 +121,7 @@ export function MagpieProvidersPanel() {
                     disabled={toggle.isPending}
                     onClick={() => toggle.mutate({ id: p.id, search: !p.search })}
                   >
-                    {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                    {pending && <Loading iconOnly size="md" className="h-4 w-4" />}
                     {p.search ? t('disableSearch') : t('enableSearch')}
                   </Button>
                 </div>

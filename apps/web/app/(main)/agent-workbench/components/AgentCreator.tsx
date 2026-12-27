@@ -6,9 +6,10 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { History, Loader2 } from 'lucide-react'
+import { History } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
+  Loading,
   Button,
   Input,
   Label,
@@ -370,7 +371,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={submitting}>
-              {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {submitting && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
               {submitting ? t('creating') : t('create')}
             </Button>
           </DialogFooter>

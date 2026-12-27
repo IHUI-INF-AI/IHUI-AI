@@ -6,9 +6,9 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Activity, Loader2, Save, Send } from 'lucide-react'
+import { Activity, Save, Send } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { ObservabilityFields } from './observability-fields'
@@ -110,7 +110,7 @@ export function ObservabilityPanel() {
             onClick={() => void q.refetch()}
             disabled={q.isFetching || busy}
           >
-            {q.isFetching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t('refresh')}
+            {q.isFetching ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : t('refresh')}
           </Button>
         </div>
 
@@ -135,7 +135,7 @@ export function ObservabilityPanel() {
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" onClick={() => saveMut.mutate()} disabled={busy}>
             {saveMut.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             ) : (
               <Save className="h-3.5 w-3.5" />
             )}
@@ -143,7 +143,7 @@ export function ObservabilityPanel() {
           </Button>
           <Button size="sm" variant="outline" onClick={() => testMut.mutate()} disabled={busy}>
             {testMut.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             ) : (
               <Send className="h-3.5 w-3.5" />
             )}

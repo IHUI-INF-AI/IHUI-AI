@@ -10,8 +10,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { ListChecks, Loader2, RefreshCw } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { ListChecks, RefreshCw } from 'lucide-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import type { UsageRequestsPage, UsageSummary } from './magpie-usage-types'
@@ -121,7 +121,7 @@ export function MagpieUsagePanel() {
 
           {requestsQuery.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loadingRequests')}
             </div>
           ) : requestsQuery.error ? (
@@ -149,7 +149,7 @@ export function MagpieUsagePanel() {
                 onClick={() => void requestsQuery.fetchNextPage()}
               >
                 {requestsQuery.isFetchingNextPage ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  <Loading iconOnly size="md" className="h-4 w-4" />
                 ) : null}
                 {t('loadMore')}
               </Button>

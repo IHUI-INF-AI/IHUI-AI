@@ -9,10 +9,10 @@ import { useTranslations } from 'next-intl'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
 import {
+  Loading,
   Badge,
   Button,
   Dialog,
@@ -145,7 +145,7 @@ export function StoreAddDialog({
               })
             }
           >
-            {createMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {createMut.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
             {t('add')}
           </Button>
         </DialogFooter>

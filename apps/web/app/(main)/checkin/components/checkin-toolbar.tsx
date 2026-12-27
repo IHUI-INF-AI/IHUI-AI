@@ -13,12 +13,11 @@ import {
   CheckCheck,
   ChevronDown,
   Globe,
-  Loader2,
   Plus,
   RefreshCw,
   Wrench,
 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Loading, Button } from '@ihui/ui-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -111,7 +110,7 @@ export function CheckinToolbar({
             onClick={() => onCheckinAll()}
           >
             {allChecking ? (
-              <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+              <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
             ) : (
               <CheckCheck className="mr-1 h-4 w-4" />
             )}
@@ -130,7 +129,7 @@ export function CheckinToolbar({
               onClick={() => onCheckinAll(selectedIds)}
             >
               {allChecking ? (
-                <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
               ) : (
                 <CheckCheck className="mr-1 h-4 w-4" />
               )}
@@ -151,7 +150,7 @@ export function CheckinToolbar({
             disabled={creditsRefreshing.size > 0 || accounts.length === 0}
             onClick={onRefreshCredits}
           >
-            {creditsRefreshing.size > 0 && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+            {creditsRefreshing.size > 0 && <Loading iconOnly size="md" className="mr-1 h-3 w-3" />}
             {t('creditRefreshAll')}
           </Button>
           {/* 四平台总入口(2026-10-18 李总口径:「网页登录」下拉要能选平台)。
@@ -182,7 +181,7 @@ export function CheckinToolbar({
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" disabled={wbWebLoginState === 'importing'}>
                     {wbWebLoginState === 'importing' && (
-                      <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                      <Loading iconOnly size="md" className="mr-1 h-3 w-3" />
                     )}
                     <Globe className="mr-1 h-4 w-4" />
                     {t('captureWebLogin')}

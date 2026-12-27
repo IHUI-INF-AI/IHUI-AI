@@ -13,9 +13,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Eye, Library, Loader2, Play, RefreshCw, Undo2 } from 'lucide-react'
+import { Eye, Library, Play, RefreshCw, Undo2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'
 import { AgentLibraryInstructions } from './agent-library-instructions'
 import { AgentLibraryKeys } from './agent-library-keys'
@@ -111,7 +111,7 @@ export function AgentLibraryPanel() {
 
         {q.isLoading ? (
           <div className="flex items-center justify-center py-8 text-label text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loading')}
           </div>
         ) : q.error ? (
@@ -168,7 +168,7 @@ export function AgentLibraryPanel() {
                 </Button>
                 <Button size="sm" onClick={() => runMut.mutate('apply')} disabled={busy}>
                   {busy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : (
                     <Play className="h-4 w-4" aria-hidden />
                   )}

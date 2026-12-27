@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Button, Loader2 } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import type { HostStatus, OnlineDevice, Phase } from '../remote-shared'
@@ -37,7 +37,7 @@ export function RemoteHostStandbyPanel(props: RemoteHostStandbyPanelProps) {
         )}
         {hostState === 'connecting' && (
           <span className="inline-flex items-center gap-1.5 text-black/60 dark:text-white/60">
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loading iconOnly size="md" className="h-4 w-4" />
             {tr('goingOnline')}
           </span>
         )}

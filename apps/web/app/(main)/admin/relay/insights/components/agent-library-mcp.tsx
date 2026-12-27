@@ -8,9 +8,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Plus, Save } from 'lucide-react'
+import { Plus, Save } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
 import { AgentLibraryMcpRow } from './agent-library-mcp-row'
 import {
   LIBRARY_QUERY_KEY,
@@ -236,7 +236,7 @@ export function AgentLibraryMcp({
         )}
         <Button size="sm" onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
           {saveMut.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : editing ? (
             <Save className="h-4 w-4" aria-hidden />
           ) : (

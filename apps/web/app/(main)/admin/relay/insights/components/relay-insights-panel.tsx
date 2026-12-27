@@ -8,8 +8,8 @@ import { useTranslations } from 'next-intl'
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, RefreshCw, Route } from 'lucide-react'
-import { Button, Card, CardContent, Textarea } from '@ihui/ui-react'
+import { RefreshCw, Route } from 'lucide-react'
+import { Loading, Button, Card, CardContent, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 
@@ -185,7 +185,7 @@ export function RelayInsightsPanel() {
           </div>
           {quotaQ.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : quotaQ.error ? (
@@ -255,7 +255,7 @@ export function RelayInsightsPanel() {
           />
           {groupsQ.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
               {t('loading')}
             </div>
           ) : groupsQ.error ? (
@@ -275,7 +275,7 @@ export function RelayInsightsPanel() {
                       onClick={() => void runPlan(g.slug)}
                     >
                       {planBusy === g.slug ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                        <Loading iconOnly size="md" className="h-3.5 w-3.5" />
                       ) : (
                         <Route className="h-3.5 w-3.5" aria-hidden />
                       )}
@@ -336,7 +336,7 @@ export function RelayInsightsPanel() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-body font-medium">{t('poolTitle')}</span>
             {poolQ.isLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />
             ) : pool ? (
               <>
                 <span className="rounded bg-sky-500/10 px-2 py-0.5 text-label text-sky-600 dark:text-sky-400">

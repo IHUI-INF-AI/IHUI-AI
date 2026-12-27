@@ -8,9 +8,9 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Loader2, Plus, Trash2 } from 'lucide-react'
+import { Download, Plus, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, Label, Switch, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, Switch, Textarea } from '@ihui/ui-react'
 import { libraryRequest, type LibraryStatus } from './agent-library-types'
 import { makeLibraryRefreshHandler } from './agent-library-refresh'
 import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-types'
@@ -205,7 +205,7 @@ export function AgentLibrarySkills({
         </div>
         <Button size="sm" onClick={() => createMut.mutate()} disabled={createMut.isPending}>
           {createMut.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="h-4 w-4" />
           ) : (
             <Plus className="h-4 w-4" aria-hidden />
           )}
@@ -232,7 +232,7 @@ export function AgentLibrarySkills({
             disabled={installMut.isPending}
           >
             {installMut.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <Download className="h-4 w-4" aria-hidden />
             )}

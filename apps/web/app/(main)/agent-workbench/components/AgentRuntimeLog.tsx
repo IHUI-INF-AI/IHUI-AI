@@ -8,7 +8,6 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
-  Loader2,
   MessageSquare,
   Wrench,
   XCircle,
@@ -20,7 +19,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from 'lucide-react'
-import { Button, cn } from '@ihui/ui-react'
+import { Loading, Button, cn } from '@ihui/ui-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useAuthStore } from '@/stores/auth'
 import { Tooltip } from '@/components/feedback'
@@ -261,7 +260,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
             </span>
           ) : running ? (
             <span className="flex items-center gap-1 text-muted-foreground">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
               {t('connecting')}
             </span>
           ) : (

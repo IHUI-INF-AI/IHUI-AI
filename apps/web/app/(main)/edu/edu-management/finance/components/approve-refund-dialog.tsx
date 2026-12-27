@@ -6,9 +6,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
+import { CheckCircle2, XCircle } from 'lucide-react'
 
 import {
+  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -107,7 +108,7 @@ export function ApproveRefundDialog({
             disabled={processing}
           >
             {processing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <XCircle className="mr-1 h-4 w-4" />
             )}
@@ -115,7 +116,7 @@ export function ApproveRefundDialog({
           </Button>
           <Button variant="default" onClick={() => handleAction('approved')} disabled={processing}>
             {processing ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
               <CheckCircle2 className="mr-1 h-4 w-4" />
             )}

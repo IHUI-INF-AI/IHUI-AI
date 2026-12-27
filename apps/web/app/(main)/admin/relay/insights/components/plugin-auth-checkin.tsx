@@ -3,8 +3,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { CalendarCheck, Loader2 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { CalendarCheck } from 'lucide-react'
+import { Loading, Button } from '@ihui/ui-react'
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
 export interface AuthCheckinView {
@@ -59,7 +59,7 @@ export function PluginAuthCheckinButton({ lastCheckin, busy, onCheckin }: Props)
     <span className="inline-flex flex-wrap items-center gap-2">
       <Button size="sm" variant="outline" onClick={onCheckin} disabled={busy}>
         {busy ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+          <Loading iconOnly size="md" className="h-3.5 w-3.5" />
         ) : (
           <CalendarCheck className="h-3.5 w-3.5" aria-hidden />
         )}

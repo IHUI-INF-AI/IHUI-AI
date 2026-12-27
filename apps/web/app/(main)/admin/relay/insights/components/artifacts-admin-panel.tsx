@@ -24,7 +24,6 @@ import {
   Folder,
   FolderInput,
   Globe,
-  Loader2,
   PackageOpen,
   Pencil,
   Pin,
@@ -37,7 +36,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { unifiedArtifactText } from '@ihui/shared/artifact'
 import { useConfirm } from '@/hooks/use-confirm'
 import {
@@ -439,7 +438,7 @@ export function ArtifactsAdminPanel() {
 
         {q.isLoading ? (
           <div className="flex items-center justify-center py-8 text-label text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+            <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             {t('loadingList')}
           </div>
         ) : q.error ? (
@@ -617,7 +616,7 @@ export function ArtifactsAdminPanel() {
                             disabled={busy}
                           >
                             {pendingMeta ? (
-                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                              <Loading iconOnly size="md" className="h-4 w-4" />
                             ) : item.pinned ? (
                               <PinOff className="h-4 w-4" aria-hidden />
                             ) : (
@@ -685,7 +684,7 @@ export function ArtifactsAdminPanel() {
                             disabled={busy}
                           >
                             {pendingDup ? (
-                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                              <Loading iconOnly size="md" className="h-4 w-4" />
                             ) : (
                               <Copy className="h-4 w-4" aria-hidden />
                             )}
