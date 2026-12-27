@@ -122,5 +122,22 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
     expect(tokenValue('--z-overlay')).toBe(1000)
     expect(tokenValue('--z-modal')).toBe(2000)
   })
+
+  it('⑧ 卡内 fixed 右键菜单(IDE 五处)都经 clampWorkspaceFixedPos 换算到卡片坐标系,不再直接写鼠标视口坐标', () => {
+    const files = [
+      'components/ide/diff-file-list.tsx',
+      'components/ide/editor-tab-bar.tsx',
+      'components/ide/file-explorer/FileTreeNode.tsx',
+      'components/ide/file-explorer/FileContextMenu.tsx',
+      'components/ide/terminal-panel/TerminalContextMenu.tsx',
+    ]
+    for (const rel of files) {
+      const src = readFileSync(join(REPO_ROOT, 'apps', 'web', 'src', rel), 'utf8')
+      expect(src, `${rel} 未接 clampWorkspaceFixedPos`).toContain('clampWorkspaceFixedPos(')
+      expect(src, `${rel} 仍有按视口直接写的 left 坐标`).not.toMatch(
+        /left:\s*Math\.min\([^)]*window\.innerWidth/,
+      )
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

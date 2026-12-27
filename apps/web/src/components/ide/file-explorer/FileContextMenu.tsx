@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Pencil } from 'lucide-react'
 import { TapTarget } from '@ihui/ui-react'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
+import { clampWorkspaceFixedPos } from '@/lib/workspace-fixed-layer'
 
 interface FileContextMenuProps {
   x: number
@@ -23,9 +24,8 @@ export function FileContextMenu({ x, y, onRename, onDelete }: FileContextMenuPro
     <div
       className="fixed z-popover min-w-32 rounded-md border border-line-container-strong bg-popover p-1 text-label shadow-elevation-md"
       style={{
-        // 视口 clamp:2 项约 72px 高,防止贴近屏幕边缘时溢出
-        left: Math.min(x, window.innerWidth - 144),
-        top: Math.min(y, window.innerHeight - 88),
+        // 封闭画框:卡内 fixed 以卡片为包含块,把鼠标视口坐标换成卡内坐标并 clamp(2 项约 72px 高)
+        ...clampWorkspaceFixedPos(x, y, 144, 88),
       }}
       onClick={(e) => e.stopPropagation()}
     >

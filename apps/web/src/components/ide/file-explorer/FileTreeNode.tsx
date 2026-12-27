@@ -20,6 +20,7 @@ import { Button, Input } from '@ihui/ui-react'
 import { getRenamedPath, validateFileName, isPathInWorkspace } from './model'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { TapTarget } from '@ihui/ui-react'
+import { clampWorkspaceFixedPos } from '@/lib/workspace-fixed-layer'
 
 /** 层栈 id(见 @/lib/overlay-stack):重命名输入框(行内编辑态即为一层) */
 const FILE_TREE_RENAME_OVERLAY_ID = 'file-tree-node-rename'
@@ -313,9 +314,8 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
         <div
           className="fixed z-popover min-w-36 rounded-md border border-line-container-strong bg-popover py-1 text-label shadow-elevation-md"
           style={{
-            // 视口 clamp:最多 4 项约 130px 高,防止贴近屏幕边缘时溢出
-            left: Math.min(menuPos.x, window.innerWidth - 160),
-            top: Math.min(menuPos.y, window.innerHeight - 140),
+            // 封闭画框:卡内 fixed 以卡片为包含块,把鼠标视口坐标换成卡内坐标并 clamp(最多 4 项约 130px 高)
+            ...clampWorkspaceFixedPos(menuPos.x, menuPos.y, 160, 140),
           }}
           onClick={(e) => e.stopPropagation()}
         >
