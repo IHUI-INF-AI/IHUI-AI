@@ -17,7 +17,7 @@ import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -42,6 +42,13 @@ function codeFace(src: string): string {
 function readFace(relPath: string): string {
   return codeFace(fs.readFileSync(path.resolve(WEB_SRC, relPath), 'utf8'))
 }
+
+beforeAll(() => {
+  // jsdom 没有 2D 画布实现；组件拿到 null 会安全退出，这里只需让渲染路径不报未实现错误
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+    null as unknown as CanvasRenderingContext2D,
+  )
+})
 
 afterEach(() => {
   cleanup()
@@ -107,36 +114,27 @@ describe('接线面:停止键 + 单源动画', () => {
     expect(readFace('components/chat/agent-picker.tsx')).not.toMatch(/LaserHaloRing/)
   })
 
-  it('animations.css 单源:旋转光带 + 降动效停转,且不借 mask-image', () => {
+  it('animations.css 单源:画布环贴按钮外沿、透明中心,且不借 mask-image/旧虚线拼接', () => {
     const css = fs.readFileSync(path.resolve(WEB_SRC, 'styles/animations.css'), 'utf8')
     expect(css).toContain('.agent-laser-ring {')
-    expect(css).toContain('@keyframes agent-laser-sweep')
-    // 2026-11-26 修复:动画两端必须同为长度类型才能连续插值。
-    // 旧写法 from: var(--laser-offset,0)(<number>) vs to: calc(--laser-offset* - 100)(<length>)
-    // 类型不一致 ⇒ 浏览器退化 discrete,光环只在半程跳一下、不旋转。两端各乘 1px 锁定为 <length>。
-    const sweepBlock = css.match(/@keyframes agent-laser-sweep \{[\s\S]*?\n\}/)?.[0] ?? ''
-    expect(sweepBlock).toMatch(
-      /from \{[\s\S]*?stroke-dashoffset: calc\(var\(--laser-offset, 0\) \* 1px\)/,
-    )
-    expect(sweepBlock).toMatch(
-      /to \{[\s\S]*?stroke-dashoffset: calc\(\(var\(--laser-offset, 0\) - 100\) \* 1px\)/,
-    )
-    expect(css).toMatch(
-      /@media \(prefers-reduced-motion: reduce\) \{[^@]*\.agent-laser-ring rect \{\s*animation: none;/,
-    )
+    expect(css).not.toContain('@keyframes agent-laser-sweep')
+    expect(css).not.toContain('agent-laser-ring-tail')
     const laserBlock = css.match(/\.agent-laser-ring \{[^}]*\}/)?.[0] ?? ''
     expect(laserBlock).toContain('pointer-events: none')
+    expect(laserBlock).toContain('inset: -2px')
     expect(laserBlock).not.toMatch(/mask-image/i)
+    expect(laserBlock).not.toContain('stroke-dash')
   })
 
-  it('彗尾连续叠层弧光，不得回退成 1px 碎段拼接（用户反馈一段一段）', () => {
+  it('进行中光带为连续 conic-gradient 画布环，不得回退成碎段/虚线拼接', () => {
     const source = readFace('components/chat/laser-halo-ring.tsx')
-    expect(source).toContain('TAIL_LAYERS')
+    expect(source).toContain('createConicGradient')
+    expect(source).toContain('requestAnimationFrame')
+    expect(source).toContain('prefers-reduced-motion: reduce')
+    expect(source).toContain("fill('evenodd')")
+    expect(source).not.toContain('TAIL_LAYERS')
     expect(source).not.toContain('SEGMENT_LEN')
-    expect(source).not.toContain('TAIL_SEGMENTS')
-    const css = fs.readFileSync(path.resolve(WEB_SRC, 'styles/animations.css'), 'utf8')
-    expect(css).not.toContain('stroke-dasharray: 1.25 98.75')
-    expect(css).toMatch(/\.agent-laser-ring rect \{[^}]*stroke-linecap: round;/)
+    expect(source).not.toContain('strokeDasharray')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

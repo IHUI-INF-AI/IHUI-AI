@@ -4,76 +4,131 @@
 
 'use client'
 
-import type { CSSProperties } from 'react'
-import { rnRadius } from '@ihui/design-tokens'
+import * as React from 'react'
 
-/** 彗尾用「同起点、连续叠层弧光」画：每一层都是一整段不间断的弧，越短的层越亮越宽，
- *  越长的层越淡越细，叠在一起形成从亮头到淡尾的连续渐隐。
- *  不再用十几枚 1px 短线段首尾拼接（抗锯齿会把接缝露出来，视觉上就是一段一段的）。 */
-const TAIL_LAYERS = Array.from({ length: 24 }, (_, i) => {
-  const t = i / 23
-  return {
-    key: i,
-    length: 3 + 34 * t,
-    width: 2.4 - 0.9 * t,
-    opacity: 0.95 * Math.pow(1 - t, 2.2),
+/** 一圈光带转一圈的时长(毫秒)。 */
+const SWEEP_MS = 2400
+
+function parseRgb(color: string): [number, number, number] {
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim())
+  if (hex) {
+    const v = hex[1]
+    if (v.length === 3) {
+      return [parseInt(v[0] + v[0], 16), parseInt(v[1] + v[1], 16), parseInt(v[2] + v[2], 16)]
+    }
+    return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)]
   }
-})
+  const rgb = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(color)
+  if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])]
+  return [69, 111, 136]
+}
+
+function rgba([r, g, b]: [number, number, number], alpha: number): string {
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
 
 /**
- * LaserHaloRing — 「任务进行中」时套在按钮四周的旋转激光光带(2026-11-21 用户定档)。
+ * LaserHaloRing — 「任务进行中」时套在按钮四周的旋转激光光带。
  *
- * 挂载点(用户同日校订,只此两处):消息区的「下翻/跳到最新」按钮、底栏流式态的「停止」键。
+ * 挂载点(只此两处):消息区的「下翻/跳到最新」按钮、底栏流式态的「停止」键。
  * 语义:任务在跑 ⇒ 按钮外沿一圈 2px 激光绕边旋行;任务结束(或停止键消失)⇒ active 变 false
  * 组件卸载,动画随之停止(不靠 JS 定时器,也不留"跑完还在转"的残影)。
  *
- * 形态约束:
- *  - 只画外沿:SVG 描边贴在按钮四边(inset -2px),按钮文案区不吃光、不铺底;
- *  - 圆角跟按钮同档(--radius-md),不是方形框;
- *  - 不拦截点击:pointer-events: none,光环在按钮之上也不影响下拉展开;
- *  - 不用 mask-image(§4 禁渐变遮罩),光带靠 stroke-dasharray 沿闭合路径流动;
- *  - 配色只取品牌强调档(brand-accent / brand-accent-deep),明暗两套由 tokens.css 供给;
- *  - 柔光来自「一层淡光晕 + 逐级收窄减淡的彗尾 + 0.5px 整体柔化」,不是 blur 糊成色块;
- *  - prefers-reduced-motion 下停转,但保留静态弧光,仍能读出"进行中"。
- *
- * 动画与配色单源在 animations.css 的 `.agent-laser-ring` / `@keyframes agent-laser-sweep`。
- * 宿主按钮必须自带 `relative`,否则绝对定位会贴到最近的定位祖先。
+ * 2026-12-28 重做(用户反馈旧版一段一段):
+ * 旧版用 14 枚 1px 短线段拼彗尾,抗锯齿接缝直接露出分段;改成 <canvas> 上画一条
+ * **连续 conic-gradient 圆角环**,透明中心、贴按钮四边,拖尾由渐变色标连续衰减,
+ * 每帧整体旋转 ⇒ 没有分段、没有拼缝。只走 requestAnimationFrame,减弱动态效果时
+ * 固定成一帧静态弧光。
  */
 export function LaserHaloRing({ active }: { active: boolean }) {
+  const canvasRef = React.useRef<HTMLCanvasElement>(null)
+
+  React.useEffect(() => {
+    if (!active) return
+    const canvas = canvasRef.current
+    if (!canvas) return
+    let context: CanvasRenderingContext2D | null = null
+    try {
+      context = canvas.getContext('2d')
+    } catch {
+      context = null
+    }
+    if (!context) return
+    const ctx = context
+    const reduce =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let raf = 0
+
+    const drawFrame = (timestamp: number) => {
+      const rect = canvas.getBoundingClientRect()
+      const width = rect.width
+      const height = rect.height
+      if (width <= 0 || height <= 0) return
+      const dpr = Math.min(2, window.devicePixelRatio || 1)
+      const pixelWidth = Math.round(width * dpr)
+      const pixelHeight = Math.round(height * dpr)
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth
+        canvas.height = pixelHeight
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, width, height)
+
+      const styles = getComputedStyle(canvas)
+      const accent = styles.getPropertyValue('--color-brand-accent-deep').trim() || '#456f88'
+      const rgb = parseRgb(accent)
+      const ring = 2
+      const host = canvas.parentElement
+      const rawRadius = host ? parseFloat(getComputedStyle(host).borderTopLeftRadius) || 6 : 6
+      const innerRadius = Math.min(rawRadius, (width - ring * 2) / 2, (height - ring * 2) / 2)
+      const outerRadius = Math.min(rawRadius + ring, width / 2, height / 2)
+      const progress = reduce ? 0.18 : (timestamp % SWEEP_MS) / SWEEP_MS
+
+      const maybeCtx = ctx as CanvasRenderingContext2D & {
+        roundRect?: (x: number, y: number, w: number, h: number, r: number) => void
+        createConicGradient?: (startAngle: number, x: number, y: number) => CanvasGradient
+      }
+      ctx.beginPath()
+      if (typeof maybeCtx.roundRect === 'function') {
+        maybeCtx.roundRect(0, 0, width, height, outerRadius)
+        maybeCtx.roundRect(ring, ring, width - ring * 2, height - ring * 2, innerRadius)
+      } else {
+        ctx.rect(0, 0, width, height)
+        ctx.rect(ring, ring, width - ring * 2, height - ring * 2)
+      }
+
+      if (typeof maybeCtx.createConicGradient === 'function') {
+        const gradient = maybeCtx.createConicGradient(progress * Math.PI * 2, width / 2, height / 2)
+        // 亮头在 0 处；顺时针前方迅速收暗；0.56→1 是反方向的连续拖尾，逐级淡出到无
+        gradient.addColorStop(0, rgba(rgb, 1))
+        gradient.addColorStop(0.012, rgba(rgb, 0.66))
+        gradient.addColorStop(0.05, rgba(rgb, 0))
+        gradient.addColorStop(0.56, rgba(rgb, 0))
+        gradient.addColorStop(0.72, rgba(rgb, 0.08))
+        gradient.addColorStop(0.86, rgba(rgb, 0.34))
+        gradient.addColorStop(0.95, rgba(rgb, 0.78))
+        gradient.addColorStop(1, rgba(rgb, 1))
+        ctx.fillStyle = gradient
+      } else {
+        ctx.fillStyle = rgba(rgb, 0.85)
+      }
+      ctx.fill('evenodd')
+
+      if (!reduce) raf = requestAnimationFrame(drawFrame)
+    }
+
+    raf = requestAnimationFrame(drawFrame)
+    return () => cancelAnimationFrame(raf)
+  }, [active])
+
   if (!active) return null
   return (
-    <svg aria-hidden="true" className="agent-laser-ring" data-testid="agent-laser-halo">
-      {/* 0 号光晕:一截连续淡光,裹住彗尾起点做扩散,不做大面积铺底 */}
-      <rect
-        className="agent-laser-ring-glow"
-        style={{ '--laser-offset': '24' } as CSSProperties}
-        x={1}
-        y={1}
-        width="98%"
-        height="98%"
-        rx={rnRadius.md}
-        pathLength={100}
-      />
-      {/* 1..N 号连续叠层弧光:同起点，越长的弧越淡越细，叠出无缝渐隐彗尾 */}
-      {TAIL_LAYERS.map((layer) => (
-        <rect
-          key={layer.key}
-          className="agent-laser-ring-tail"
-          style={{
-            '--laser-offset': String(layer.length),
-            strokeWidth: layer.width,
-            opacity: layer.opacity,
-            strokeDasharray: `${layer.length} ${100 - layer.length}`,
-          } as CSSProperties}
-          x={1}
-          y={1}
-          width="98%"
-          height="98%"
-          rx={rnRadius.md}
-          pathLength={100}
-        />
-      ))}
-    </svg>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="agent-laser-ring"
+      data-testid="agent-laser-halo"
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
