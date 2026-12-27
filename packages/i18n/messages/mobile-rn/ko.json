@@ -5066,7 +5066,9 @@
     "tokensRange": "{{before}} → {{after}} tokens · 압축 {{ratio}} · 품질 {{quality}}",
     "mentionsSearch": "컨텍스트 멘션 검색",
     "mentionsPlaceholder": "파일/테이블/심볼 검색…",
-    "empty": "일치하는 결과 없음"
+    "empty": "일치하는 결과 없음",
+      "gatewayBreakdownTitle": "최근 요청 컨텍스트 분석",
+      "gatewayBreakdownRefresh": "새로고침"
   },
   "pdfTools": {
     "title": "문서→Markdown",

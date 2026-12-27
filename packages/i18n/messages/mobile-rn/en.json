@@ -5066,7 +5066,9 @@
     "tokensRange": "{{before}} → {{after}} tokens · compressed {{ratio}} · quality {{quality}}",
     "mentionsSearch": "Context Mention Search",
     "mentionsPlaceholder": "Search files/tables/symbols…",
-    "empty": "No matches"
+    "empty": "No matches",
+      "gatewayBreakdownTitle": "Recent request context breakdown",
+      "gatewayBreakdownRefresh": "Refresh"
   },
   "pdfTools": {
     "title": "Doc to Markdown",

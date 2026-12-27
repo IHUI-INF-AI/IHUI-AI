@@ -5066,7 +5066,9 @@
     "tokensRange": "{{before}} → {{after}} 词元 · 压缩 {{ratio}} · 质量 {{quality}}",
     "mentionsSearch": "上下文提及检索",
     "mentionsPlaceholder": "搜索文件/表/符号…",
-    "empty": "暂无匹配结果"
+    "empty": "暂无匹配结果",
+      "gatewayBreakdownTitle": "最近请求上下文拆解",
+      "gatewayBreakdownRefresh": "刷新"
   },
   "pdfTools": {
     "title": "文档转 Markdown",

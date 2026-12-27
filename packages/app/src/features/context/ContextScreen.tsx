@@ -223,10 +223,10 @@ export function ContextScreen({
         {/* 网关上下文拆解（用户自助，仅本人最近请求） */}
         <View style={styles.section} testID="gateway-context-breakdown-section">
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionLabel}>最近请求上下文拆解</Text>
+            <Text style={styles.sectionLabel}>{t('context.gatewayBreakdownTitle')}</Text>
             {onRefreshGatewayBreakdown ? (
               <Button variant="ghost" size="mini" onPress={onRefreshGatewayBreakdown}>
-                刷新
+                {t('context.gatewayBreakdownRefresh')}
               </Button>
             ) : null}
           </View>

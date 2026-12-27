@@ -5066,7 +5066,9 @@
     "tokensRange": "{{before}} → {{after}} tokens · 壓縮 {{ratio}} · 品質 {{quality}}",
     "mentionsSearch": "上下文提及檢索",
     "mentionsPlaceholder": "搜尋檔案/表/符號…",
-    "empty": "暫無符合結果"
+    "empty": "暫無符合結果",
+      "gatewayBreakdownTitle": "最近請求上下文拆解",
+      "gatewayBreakdownRefresh": "重新整理"
   },
   "pdfTools": {
     "title": "文件轉 Markdown",

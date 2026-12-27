@@ -5066,7 +5066,9 @@
     "tokensRange": "{{before}} → {{after}} tokens · 圧縮 {{ratio}} · 品質 {{quality}}",
     "mentionsSearch": "コンテキスト記述検索",
     "mentionsPlaceholder": "ファイル/テーブル/シンボルを検索…",
-    "empty": "一致する結果がありません"
+    "empty": "一致する結果がありません",
+      "gatewayBreakdownTitle": "最近のリクエストコンテキスト内訳",
+      "gatewayBreakdownRefresh": "更新"
   },
   "pdfTools": {
     "title": "ドキュメント→Markdown",
