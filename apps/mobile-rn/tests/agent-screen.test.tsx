@@ -27,6 +27,8 @@ const { apiMocks } = vi.hoisted(() => ({
     getAgents: vi.fn(),
     getAiModels: vi.fn(),
     getAgentCategories: vi.fn(),
+    // 2026-12-28：重试/下拉刷新必须连智汇值余额一起重取（此前重试只调 load() 漏余额）
+    getTokenBalance: vi.fn(),
     // SearchOverlay(2026-10-15 顶栏搜索改弹窗)经 fetchApi('/api/search') 取结果;
     // 本套件渲染 AgentScreen 必然加载该模块,mock 补齐避免误走真实网络。
     fetchApi: vi.fn(),
@@ -40,6 +42,7 @@ vi.mock('@ihui/api-client', async (importOriginal) => ({
   getAgents: apiMocks.getAgents,
   getAiModels: apiMocks.getAiModels,
   getAgentCategories: apiMocks.getAgentCategories,
+  getTokenBalance: apiMocks.getTokenBalance,
   getSearchHistoryRows: vi.fn(async () => ({ success: false })),
   recordSearchHistory: vi.fn(async () => ({ success: true })),
   clearSearchHistoryAll: vi.fn(async () => ({ success: true })),
@@ -252,6 +255,10 @@ describe('AgentScreen 智能体广场', () => {
         agentMainCategory: [{ id: 'writing', name: '写作' }],
       },
     })
+    apiMocks.getTokenBalance.mockResolvedValue({
+      success: true,
+      data: { balanceCents: 5010000 },
+    })
   })
 
   it('初始加载并行调用 getAgents/getAiModels/getAgentCategories', async () => {
@@ -312,6 +319,35 @@ describe('AgentScreen 智能体广场', () => {
     // fallback 列表保证弹层非空，不应崩溃
     await waitFor(() => {
       expect(apiMocks.getAgentCategories).toHaveBeenCalled()
+    })
+  })
+
+  // 2026-12-28 回归：真机实测「列表超时→点重试→列表回来了，剩余智汇值还是 —，切页签才补上」。
+  // 修法：重试 / 下拉刷新与回屏共用 reloadAll（load + loadTokenBalance 一起重取）。
+  it('列表「重试」与「下拉刷新」都会连带重取智汇值余额', async () => {
+    authUser = { token: 'test-token', user: { id: 'u1' } }
+    render(<AgentScreen />)
+    await waitFor(() => {
+      expect(apiMocks.getAgents).toHaveBeenCalled()
+      expect(apiMocks.getTokenBalance).toHaveBeenCalled()
+      expect(agentScreenPropsCaptured.length).toBeGreaterThan(0)
+    })
+    const lastProps = () => agentScreenPropsCaptured[agentScreenPropsCaptured.length - 1]!
+
+    const agentsBeforeRetry = apiMocks.getAgents.mock.calls.length
+    const balanceBeforeRetry = apiMocks.getTokenBalance.mock.calls.length
+    ;(lastProps().onRetry as () => void)()
+    await waitFor(() => {
+      expect(apiMocks.getAgents.mock.calls.length).toBeGreaterThan(agentsBeforeRetry)
+      expect(apiMocks.getTokenBalance.mock.calls.length).toBeGreaterThan(balanceBeforeRetry)
+    })
+
+    const agentsBeforeRefresh = apiMocks.getAgents.mock.calls.length
+    const balanceBeforeRefresh = apiMocks.getTokenBalance.mock.calls.length
+    ;(lastProps().onRefresh as () => void)()
+    await waitFor(() => {
+      expect(apiMocks.getAgents.mock.calls.length).toBeGreaterThan(agentsBeforeRefresh)
+      expect(apiMocks.getTokenBalance.mock.calls.length).toBeGreaterThan(balanceBeforeRefresh)
     })
   })
 })
