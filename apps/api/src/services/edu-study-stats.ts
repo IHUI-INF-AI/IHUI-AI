@@ -22,6 +22,24 @@ export const eduReportDateRangeSchema = z
     path: ['end'],
   })
 
+/** 同时提供起止日期且开始不晚于结束的通用校验，供各报表路由复用。 */
+export function refineEduDateRange(
+  value: { startDate?: string; endDate?: string },
+  ctx: z.RefinementCtx,
+): void {
+  if (Boolean(value.startDate) !== Boolean(value.endDate)) {
+    ctx.addIssue({
+      code: 'custom',
+      message: '开始日期和结束日期需同时提供',
+      path: ['endDate'],
+    })
+    return
+  }
+  if (value.startDate && value.endDate && value.startDate > value.endDate) {
+    ctx.addIssue({ code: 'custom', message: '开始日期不能晚于结束日期', path: ['endDate'] })
+  }
+}
+
 export interface EduCoreStudyStats {
   lessons: { total: number; completed: number; inProgress: number; avgProgress: number }
   exams: { total: number; passed: number; avgScore: number }

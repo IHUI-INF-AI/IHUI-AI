@@ -1054,8 +1054,8 @@ export async function getLessonSignReport(opts: {
       .from(lessonSignUps)
       .where(
         and(
-          sql`${lessonSignUps.createdAt} >= ${opts.startDate}::timestamptz`,
-          sql`${lessonSignUps.createdAt} <= ${opts.endDate}::timestamptz`,
+          sql`${lessonSignUps.createdAt} >= (${opts.startDate}::timestamp AT TIME ZONE 'Asia/Shanghai')`,
+          sql`${lessonSignUps.createdAt} < (((${opts.endDate}::date) + 1)::timestamp AT TIME ZONE 'Asia/Shanghai')`,
         ),
       )
     return rows[0] ?? { totalSignups: 0, completed: 0, refunded: 0, active: 0 }

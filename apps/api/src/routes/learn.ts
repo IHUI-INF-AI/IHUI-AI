@@ -111,6 +111,7 @@ import {
 } from '../db/learn-extended-queries.js'
 import { success, error } from '../utils/response.js'
 import { buildSignedVideoUrl, verifyVideoToken } from '../services/video-sign.js'
+import { eduReportDateSchema, refineEduDateRange } from '../services/edu-study-stats.js'
 import { db } from '../db/index.js'
 import { learnHomework, lessons, learnHomeworkRecord, LESSON_DIFFICULTIES } from '@ihui/database'
 import { eduLessonTopicCategories } from '@ihui/database'
@@ -326,14 +327,16 @@ const batchSignUpSchema = z.object({
   userIds: z.array(z.uuid()).min(1).max(500),
 })
 
-const reportQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(20),
-  categoryId: z.uuid().optional(),
-  search: z.string().max(200).optional(),
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
-})
+const reportQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(20),
+    categoryId: z.uuid().optional(),
+    search: z.string().max(200).optional(),
+    startDate: eduReportDateSchema.optional(),
+    endDate: eduReportDateSchema.optional(),
+  })
+  .superRefine(refineEduDateRange)
 
 // 扩展模块 Zod schemas
 
@@ -415,11 +418,13 @@ const updateInvoiceTitleSchema = z.object({
   isDefault: z.boolean().optional(),
 })
 
-const companyStudyReportQuerySchema = z.object({
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
-  search: z.string().max(200).optional(),
-})
+const companyStudyReportQuerySchema = z
+  .object({
+    startDate: eduReportDateSchema.optional(),
+    endDate: eduReportDateSchema.optional(),
+    search: z.string().max(200).optional(),
+  })
+  .superRefine(refineEduDateRange)
 
 const lessonSortOrderSchema = z.object({
   items: z
