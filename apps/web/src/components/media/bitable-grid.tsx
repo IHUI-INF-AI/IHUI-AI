@@ -31,6 +31,7 @@ import {
   addBitableView,
   BITABLE_AUTOMATION_MAX_ACTIONS,
   BITABLE_AUTOMATION_MAX_CONDITIONS,
+  BITABLE_AUTOMATION_MAX_LOGS,
   BITABLE_FIELD_TYPES,
   BITABLE_FILTER_OPERATORS,
   BITABLE_PIVOT_AGGREGATIONS,
@@ -68,6 +69,7 @@ import {
   updateBitableCell,
   updateBitableField,
   updateBitableView,
+  type BitableAutomationEvent,
   type BitableAutomationRule,
   type BitableCellValue,
   type BitableDashboardChart,
@@ -101,6 +103,19 @@ function splitOptions(text: string): string[] {
 
 function formatGanttDate(ms: number): string {
   return new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(new Date(ms))
+}
+
+function formatAutomationLogTime(at: string): string {
+  const ms = Date.parse(at)
+  if (!Number.isFinite(ms)) return at
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(new Date(ms))
 }
 
 function formatPivotNumber(value: number): string {
@@ -604,6 +619,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   }
 
   const automationRules = table.automations ?? []
+  const automationLogs = table.automationLogs ?? []
   const automationWritableFields = table.fields.filter((field) => field.type !== 'formula')
   const linkFieldTables = doc.tables.filter((item) => item.id !== table.id)
   const linkFieldTargetId = newFieldLinkTableId || linkFieldTables[0]?.id || ''
@@ -1887,6 +1903,24 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                         />
                         {t('bitableAutomationEnabled')}
                       </label>
+                      <label className="inline-flex h-8 items-center gap-1.5 text-label text-muted-foreground">
+                        <span>{t('bitableAutomationTriggerEvent')}</span>
+                        <NativeSelect
+                          aria-label={`${t('bitableAutomationTriggerEvent')} ${index + 1}`}
+                          data-testid={`bitable-automation-trigger-event-${index}`}
+                          value={rule.triggerEvent ?? 'any'}
+                          onChange={(event) =>
+                            updateRule(rule.id, {
+                              triggerEvent: event.target.value as BitableAutomationEvent,
+                            })
+                          }
+                          className="h-8 w-28 text-body"
+                        >
+                          <option value="any">{t('bitableAutomationEventAny')}</option>
+                          <option value="created">{t('bitableAutomationEventCreated')}</option>
+                          <option value="updated">{t('bitableAutomationEventUpdated')}</option>
+                        </NativeSelect>
+                      </label>
                       <Tooltip content={t('bitableAutomationDelete')}>
                         <span className="ml-auto inline-flex">
                           <Button
@@ -2133,6 +2167,72 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               })}
             </div>
           )}
+          <div
+            className="flex flex-col gap-1.5 border-t border-line-container pt-2"
+            data-testid="bitable-automation-logs"
+          >
+            <div className="flex items-center gap-2 text-label">
+              <span className="font-medium text-foreground">
+                {t('bitableAutomationLogs')}
+              </span>
+              {automationLogs.length > 0 ? (
+                <span className="text-muted-foreground">
+                  {automationLogs.length}/{BITABLE_AUTOMATION_MAX_LOGS}
+                </span>
+              ) : null}
+            </div>
+            {automationLogs.length === 0 ? (
+              <p
+                className="text-label text-muted-foreground"
+                data-testid="bitable-automation-logs-empty"
+              >
+                {t('bitableAutomationLogsEmpty')}
+              </p>
+            ) : (
+              <div className="grid max-h-40 gap-1 overflow-y-auto pr-1">
+                {automationLogs.map((entry, logIndex) => {
+                  const ruleIndex = automationRules.findIndex((rule) => rule.id === entry.ruleId)
+                  const ruleLabel =
+                    entry.ruleName?.trim() ||
+                    (ruleIndex >= 0
+                      ? t('bitableAutomationLogRule', { index: ruleIndex + 1 })
+                      : t('bitableAutomationLogDeletedRule'))
+                  const record = table.records.find((item) => item.id === entry.recordId)
+                  const recordLabel = record
+                    ? bitableRecordTitle(table, record) || t('bitableUntitledRecord')
+                    : t('bitableAutomationLogDeletedRecord')
+                  const changesLabel = entry.changes
+                    .map((change) => {
+                      const changeField = table.fields.find((field) => field.id === change.fieldId)
+                      const fieldName = changeField?.name ?? t('bitableAutomationLogDeletedField')
+                      const value =
+                        changeField?.type === 'link'
+                          ? bitableLinkLabel(doc, changeField, change.value) ||
+                            t('bitableLinkUnlinked')
+                          : change.value
+                      return `${fieldName} → ${value}`
+                    })
+                    .join(' · ')
+                  return (
+                    <div
+                      key={entry.id}
+                      data-testid={`bitable-automation-log-${logIndex}`}
+                      className="flex flex-col gap-0.5 rounded border border-line-container bg-background/60 px-2 py-1 text-label"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-foreground">{ruleLabel}</span>
+                        <span className="text-muted-foreground">{recordLabel}</span>
+                        <span className="ml-auto text-muted-foreground">
+                          {formatAutomationLogTime(entry.at)}
+                        </span>
+                      </div>
+                      <div className="text-muted-foreground">{changesLabel}</div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
         </div>
       ) : null}
 
