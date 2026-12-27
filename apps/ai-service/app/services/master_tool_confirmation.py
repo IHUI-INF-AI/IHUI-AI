@@ -20,13 +20,19 @@
   3. 同一轮里「预检 + confirm=true」不能绕过，因为用户消息时间戳没变。
   4. 没有会话上下文（session_id 缺失）或历史读不到 -> 一律拒绝 confirm（fail-closed）。
 
-预检记录只放进程内字典并带 30 分钟过期；丢失最多让用户重新预检一次，不会放宽安全。
+预检记录优先写 Redis（30 分钟 TTL，多 worker 共享），Redis 不可用时回退进程内字典并带 30 分钟过期；
+丢失最多让用户重新预检一次，不会放宽安全。
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
+import logging
 import time
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 # 工具名 -> 需要跨回合确认的动作集合
 CONFIRM_GATED_ACTIONS: dict[str, frozenset[str]] = {
@@ -166,6 +172,85 @@ def reset_pending() -> None:
     _PENDING.clear()
 
 
+_PENDING_REDIS_PREFIX = "master:confirm:pending:"
+
+
+async def _redis_client() -> Any:
+    """复用会话记忆的 Redis 客户端；不可用返回 None（自动回退进程内记录）。"""
+    try:
+        from .memory import memory_store
+
+        return await memory_store._get_redis()
+    except Exception as exc:  # noqa: BLE001 - Redis 不可用不应阻断预检
+        logger.debug("confirm pending 获取 Redis 客户端失败: %s", exc)
+        return None
+
+
+def _pending_redis_key(key: tuple[str, str, str, str, str]) -> str:
+    """把 (user_id, session_id, tool, action, target) 哈希成不含明文主体的 Redis key。"""
+    raw = "\x1f".join(key)
+    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    return f"{_PENDING_REDIS_PREFIX}{digest}"
+
+
+async def _save_pending_redis(key: tuple[str, str, str, str, str], turn_stamp: str) -> bool:
+    client = await _redis_client()
+    if client is None:
+        return False
+    payload = json.dumps(
+        {"turn_stamp": turn_stamp, "created_wall": time.time()},
+        ensure_ascii=False,
+    )
+    try:
+        await client.set(
+            _pending_redis_key(key),
+            payload,
+            ex=max(1, int(PENDING_TTL_SECONDS)),
+        )
+        return True
+    except Exception as exc:  # noqa: BLE001 - 写入失败回退进程内记录
+        logger.warning("confirm pending 写入 Redis 失败: %s", exc)
+        return False
+
+
+async def _load_pending_redis(
+    key: tuple[str, str, str, str, str], now: float
+) -> dict[str, Any] | None:
+    client = await _redis_client()
+    if client is None:
+        return None
+    try:
+        raw = await client.get(_pending_redis_key(key))
+    except Exception as exc:  # noqa: BLE001 - 读取失败按无记录处理（fail-closed）
+        logger.warning("confirm pending 读取 Redis 失败: %s", exc)
+        return None
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw) if isinstance(raw, str) else json.loads(raw.decode("utf-8"))
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    elapsed = max(0.0, time.time() - float(data.get("created_wall") or 0.0))
+    if elapsed > PENDING_TTL_SECONDS:
+        return None
+    return {
+        "turn_stamp": str(data.get("turn_stamp") or ""),
+        "created_at": now - elapsed,
+    }
+
+
+async def _delete_pending_redis(key: tuple[str, str, str, str, str]) -> None:
+    client = await _redis_client()
+    if client is None:
+        return
+    try:
+        await client.delete(_pending_redis_key(key))
+    except Exception as exc:  # noqa: BLE001 - 消费失败仅告警，TTL 到期会自动清理
+        logger.warning("confirm pending 删除 Redis 失败: %s", exc)
+
+
 def _prune_expired(now: float) -> None:
     expired = [
         key
@@ -292,12 +377,20 @@ async def remember_preview(
     now = time.monotonic()
     _prune_expired(now)
     entry = {"turn_stamp": stamp, "created_at": now}
-    _PENDING[_pending_key(user_id, session_id, tool_name, action, target)] = entry
+    pending_keys = [_pending_key(user_id, session_id, tool_name, action, target)]
     # 预检回执里可能带回解析后的真实 UUID（例如 model 传的是名称）；同时按它记一份，
     # 这样下一轮用 UUID 来确认也能对上。
     resolved = _resolved_target_from_result(result)
     if resolved and resolved.casefold() != target:
-        _PENDING[_pending_key(user_id, session_id, tool_name, action, resolved.casefold())] = entry
+        pending_keys.append(
+            _pending_key(user_id, session_id, tool_name, action, resolved.casefold())
+        )
+    redis_ok = False
+    for key in pending_keys:
+        _PENDING[key] = entry
+        if await _save_pending_redis(key, stamp):
+            redis_ok = True
+    entry["redis_backed"] = redis_ok
 
 
 def _resolved_target_from_result(result: Any) -> str:
@@ -316,7 +409,7 @@ def _resolved_target_from_result(result: Any) -> str:
     return ""
 
 
-def clear_pending(
+async def clear_pending(
     tool_name: str,
     action: str,
     target: str,
@@ -324,7 +417,9 @@ def clear_pending(
     session_id: str | None,
     user_id: str | None,
 ) -> None:
-    _PENDING.pop(_pending_key(user_id, session_id, tool_name, action, target), None)
+    key = _pending_key(user_id, session_id, tool_name, action, target)
+    _PENDING.pop(key, None)
+    await _delete_pending_redis(key)
 
 
 async def check_confirm(
@@ -363,7 +458,15 @@ async def check_confirm(
         )
 
     key = _pending_key(user_id, session_id, tool_name, action, target)
-    pending = _PENDING.get(key)
+    local_pending = _PENDING.get(key)
+    redis_pending = await _load_pending_redis(key, now)
+    if redis_pending is not None:
+        # 多 worker 下以共享 Redis 为准（另一 worker 已消费会从这里消失）
+        pending = redis_pending
+    elif local_pending is not None and not local_pending.get("redis_backed"):
+        pending = local_pending
+    else:
+        pending = None
     if not pending:
         return _deny(
             "CONFIRMATION_REQUIRED",

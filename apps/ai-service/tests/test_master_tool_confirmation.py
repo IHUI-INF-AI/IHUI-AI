@@ -14,7 +14,12 @@ from app.services import mcp_server as mcp_mod
 
 
 @pytest.fixture(autouse=True)
-def _clean_pending() -> Any:
+def _clean_pending(monkeypatch: pytest.MonkeyPatch) -> Any:
+    async def _no_redis() -> None:
+        return None
+
+    # 单测默认不碰真实 Redis（避免并行跑测时旧 pending 串台）；需要验证共享存储的用例自行覆盖。
+    monkeypatch.setattr(conf, "_redis_client", _no_redis)
     conf.reset_pending()
     yield
     conf.reset_pending()
@@ -317,3 +322,67 @@ async def test_confirm_without_session_is_rejected(_fake_turn: dict[str, str]) -
     assert result is not None
     assert result["ok"] is False
     assert result["error"]["code"] == "CONFIRMATION_REQUIRED"
+
+
+class _FakeRedis:
+    def __init__(self) -> None:
+        self.data: dict[str, str] = {}
+
+    async def set(self, key: str, value: str, ex: int | None = None) -> bool:
+        self.data[key] = value
+        return True
+
+    async def get(self, key: str) -> str | None:
+        return self.data.get(key)
+
+    async def delete(self, key: str) -> int:
+        return 1 if self.data.pop(key, None) is not None else 0
+
+
+@pytest.mark.asyncio
+async def test_pending_shared_through_redis_across_workers(
+    monkeypatch: pytest.MonkeyPatch, _fake_turn: dict[str, str]
+) -> None:
+    fake = _FakeRedis()
+
+    async def _client() -> _FakeRedis:
+        return fake
+
+    monkeypatch.setattr(conf, "_redis_client", _client)
+    calls: list[dict[str, Any]] = []
+
+    async def _fake_handler(args: dict[str, Any]) -> dict[str, Any]:
+        calls.append(args)
+        if args.get("confirm"):
+            return {"ok": True, "action": "delete", "data": {"result": {"deleted": True}}}
+        return {
+            "ok": True,
+            "action": "delete",
+            "data": {"result": {"needsConfirm": True, "id": "abc"}},
+        }
+
+    monkeypatch.setitem(mcp_mod._TOOL_HANDLERS, "workspace_agents", _fake_handler)
+
+    preview = await mcp_mod.mcp_server.call_tool(
+        "workspace_agents",
+        {"action": "delete", "id": "abc"},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert preview["ok"] is True
+    assert fake.data, "预检记录应写入共享 Redis"
+
+    # 模拟另一 worker：本进程内没有 pending 记录，但共享 Redis 里有
+    conf._PENDING.clear()
+    _fake_turn["stamp"] = "t2"
+    _fake_turn["content"] = "确认删除"
+
+    confirmed = await mcp_mod.mcp_server.call_tool(
+        "workspace_agents",
+        {"action": "delete", "id": "abc", "confirm": True},
+        user_id="u1",
+        session_id="s1",
+    )
+    assert confirmed["ok"] is True
+    assert len(calls) == 2
+    assert fake.data == {}, "确认成功后应同时消费共享 Redis 里的预检记录"

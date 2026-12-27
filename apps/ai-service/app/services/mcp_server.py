@@ -24109,7 +24109,7 @@ class MCPServer:
                 _g_tool, _g_action, _g_target, _g_confirm = _gate_info
                 if _g_confirm:
                     if isinstance(result, dict) and result.get("ok") is True:
-                        _master_conf.clear_pending(
+                        await _master_conf.clear_pending(
                             _g_tool,
                             _g_action,
                             _g_target,
