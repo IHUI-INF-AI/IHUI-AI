@@ -5,12 +5,20 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { remotePowerErrorMessageZh } from '@ihui/shared/constants/remote-power'
+import type { RemotePowerAction, RemotePowerDeviceView } from '@ihui/shared/constants/remote-power'
+import {
+  cancelRemotePower,
+  createRemotePowerIntent,
+  executeRemotePower,
+  listRemoteDevices,
+  wakeRemoteDevice,
+} from '@ihui/api-client'
 import * as React from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { fetchApi } from '@/lib/api'
 import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
 import {
-  WOL_CACHE_KEY,
   deviceIdentity,
   friendlyError,
   wsBaseUrl,
@@ -22,6 +30,23 @@ import {
 interface RemoteHostContext {
   tr: (key: string, values?: Record<string, string | number>) => string
   setMessage: (value: string) => void
+}
+
+function errorCodeOf(error: unknown): string | undefined {
+  if (!error || typeof error !== 'object') return undefined
+  const code = (error as { errorCode?: unknown }).errorCode
+  return typeof code === 'string' && code.trim() ? code : undefined
+}
+
+/** 电源错误统一用共享业务中文兜底；无错误码时退回友好网络错误，不暴露内部参数名/堆栈。 */
+function powerErrorText(error: unknown, tr: RemoteHostContext['tr']): string {
+  const code = errorCodeOf(error)
+  if (code) return remotePowerErrorMessageZh(code)
+  if (error && typeof error === 'object' && (error as { status?: unknown }).status === 401) {
+    return remotePowerErrorMessageZh('unauthorized')
+  }
+  const detail = friendlyError(error)
+  return detail || tr('powerGenericFailed')
 }
 
 export function useRemoteHostDevices(ctx: RemoteHostContext) {
@@ -91,39 +116,21 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
   // 自动挂起待命由全局组件 AutoHostStandby 负责（任何页面登录后都会上线），
   // 这里不再重复触发，否则两处同时 invoke 会让被控端连了又断。
 
-  // 控制端设备列表：3 秒一轮，展示同账号下正在待命的电脑。
+  // 控制端设备列表：3 秒一轮，在线 + 服务端已知离线设备一起拉取（不再从 localStorage 缓存 MAC）。
   const [devices, setDevices] = React.useState<OnlineDevice[]>([])
+  const [offlineDevices, setOfflineDevices] = React.useState<KnownDevice[]>([])
   const [devicesKnown, setDevicesKnown] = React.useState(false)
   // 最近一次拉设备列表失败（限流/断网/未登录）：此时"没有在线电脑"只是没拿到，不是真的没有
   const [devicesError, setDevicesError] = React.useState(false)
-  // 远程开机：记住曾经在线过的设备（含 MAC），关机后仍能从这里发唤醒包
-  const [knownDevices, setKnownDevices] = React.useState<KnownDevice[]>([])
   const [wakeMsg, setWakeMsg] = React.useState('')
   const [wakingId, setWakingId] = React.useState('')
-  React.useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(WOL_CACHE_KEY)
-      if (!raw) return
-      const parsed = JSON.parse(raw) as KnownDevice[]
-      if (Array.isArray(parsed)) {
-        setKnownDevices(parsed.filter((k) => k && k.deviceId && typeof k.mac === 'string' && k.mac))
-      }
-    } catch {
-      // 缓存坏了就当没有
-    }
-  }, [])
-  React.useEffect(() => {
-    try {
-      window.localStorage.setItem(WOL_CACHE_KEY, JSON.stringify(knownDevices.slice(0, 20)))
-    } catch {
-      // 隐私模式写不进 localStorage 也不影响在线功能
-    }
-  }, [knownDevices])
+  const [powerMsg, setPowerMsg] = React.useState('')
+  const [powerBusyId, setPowerBusyId] = React.useState('')
+  const [cancellingId, setCancellingId] = React.useState('')
+
   React.useEffect(() => {
     let alive = true
-    // 2026-12-14：原来固定 3 秒硬拉一次设备列表，被接口限流时页面只会一直写
-    // 「请求过于频繁，请稍后再试」（多标签页 + 多设备一起轮询时尤其明显）。
-    // 改成失败即指数退避（3→6→12→24→30 秒封顶），成功一次立刻回到 3 秒；
+    // 2026-12-14：失败即指数退避（3→6→12→24→30 秒封顶），成功一次回到 3 秒；
     // 页面切到后台就不拉，回到前台立即补一次。
     let delay = 3000
     let timer = 0
@@ -134,35 +141,22 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
         return
       }
       try {
-        const res = await fetchApi<OnlineDevice[]>('/remote/devices')
+        const list = await listRemoteDevices({ includeOffline: true })
         if (!alive) return
         delay = 3000
-        if (res.success) {
-          const list = Array.isArray(res.data) ? res.data : []
-          setDevices(list)
-          // 在线设备的 MAC/广播顺手记进缓存：等它关机，开机按钮才有据可依
-          if (list.some((d) => d.mac)) {
-            setKnownDevices((prev) => {
-              const map = new Map(prev.map((k) => [k.deviceId, k]))
-              for (const d of list) {
-                if (d.mac) {
-                  map.set(d.deviceId, {
-                    deviceId: d.deviceId,
-                    name: d.name,
-                    mac: d.mac,
-                    broadcast: d.broadcast || '255.255.255.255',
-                    lastSeen: Date.now(),
-                  })
-                }
-              }
-              return [...map.values()].sort((a, b) => b.lastSeen - a.lastSeen)
-            })
-          }
+        const offline: RemotePowerDeviceView[] = []
+        const online: RemotePowerDeviceView[] = []
+        for (const item of list) {
+          if (item.online) online.push(item)
+          else offline.push(item)
         }
+        setDevices(online)
+        setOfflineDevices(offline.slice(0, 6))
         setDevicesKnown(true)
         setDevicesError(false)
       } catch {
         // 未登录、网络抖动或被限流：保留上一轮结果，不清空卡片，下次拉取往后推
+        if (!alive) return
         setDevicesError(true)
         delay = Math.min(delay * 2, 30000)
       }
@@ -187,38 +181,93 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
     }
   }, [])
 
-  const offlineKnown = React.useMemo(
-    () => knownDevices.filter((k) => !devices.some((d) => d.deviceId === k.deviceId)).slice(0, 6),
-    [knownDevices, devices],
-  )
+  const offlineKnown = offlineDevices
 
   const wakeDevice = React.useCallback(async (k: KnownDevice) => {
     setWakingId(k.deviceId)
     setWakeMsg(tr('wakeSending', { name: k.name }))
     try {
-      const res = await fetchApi<{ via: string | null; mac: string | null; online: boolean }>(
-        '/remote/wake',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ deviceId: k.deviceId }),
-        },
-      )
-      if (res.success) {
-        if (res.data?.online) {
-          setWakeMsg(tr('wakeOnline', { name: k.name }))
-        } else {
-          setWakeMsg(tr('wakeBroadcast', { via: res.data?.via ?? tr('sameLanDevice'), mac: k.mac }))
-        }
+      const result = await wakeRemoteDevice(k.deviceId)
+      if (result.online) {
+        setWakeMsg(tr('wakeOnline', { name: k.name }))
       } else {
-        setWakeMsg(res.error ? friendlyError(res.error) : tr('wakeFailHint'))
+        setWakeMsg(tr('wakeRequested', { name: k.name, via: result.via || tr('sameLanDevice') }))
       }
     } catch (e) {
-      setWakeMsg(tr('wakeRequestFailed', { error: friendlyError(e) }))
+      const code = errorCodeOf(e)
+      setWakeMsg(code ? remotePowerErrorMessageZh(code) : tr('wakeRequestFailed', { error: powerErrorText(e, tr) }))
     } finally {
       setWakingId('')
     }
-  }, [])
+  }, [tr])
+
+  const submitPower = React.useCallback(
+    async (deviceId: string, action: RemotePowerAction, delaySec: number): Promise<boolean> => {
+      setPowerBusyId(deviceId)
+      setPowerMsg('')
+      try {
+        const intent = await createRemotePowerIntent(deviceId, action)
+        const exec = await executeRemotePower(deviceId, {
+          intentId: intent.intentId,
+          action,
+          delaySec: action === 'lock' ? 0 : delaySec,
+        })
+        setDevices((prev) =>
+          prev.map((d) => {
+            if (d.deviceId !== deviceId) return d
+            if (action === 'lock') {
+              return { ...d, powerState: 'online', lastPowerAction: action, activePowerRequest: null }
+            }
+            return {
+              ...d,
+              powerState: exec.state,
+              lastPowerAction: action,
+              activePowerRequest: {
+                requestId: exec.requestId,
+                action,
+                state: exec.state,
+                delaySec: exec.delaySec,
+                expiresAt: exec.expiresAt,
+                issuedAt: Date.now(),
+                cancellable: true,
+              },
+            }
+          }),
+        )
+        setPowerMsg(tr('powerRequested', { action: tr(`powerAction${action.charAt(0).toUpperCase()}${action.slice(1)}`) }))
+        return true
+      } catch (e) {
+        setPowerMsg(tr('powerRequestFailed', { error: powerErrorText(e, tr) }))
+        return false
+      } finally {
+        setPowerBusyId('')
+      }
+    },
+    [tr],
+  )
+
+  const cancelPower = React.useCallback(
+    async (deviceId: string, requestId: string): Promise<void> => {
+      setCancellingId(requestId)
+      setPowerMsg('')
+      try {
+        await cancelRemotePower(deviceId, requestId)
+        setDevices((prev) =>
+          prev.map((d) =>
+            d.deviceId === deviceId && d.activePowerRequest?.requestId === requestId
+              ? { ...d, activePowerRequest: null, powerState: 'online' }
+              : d,
+          ),
+        )
+        setPowerMsg(tr('powerCancelRequested'))
+      } catch (e) {
+        setPowerMsg(tr('powerCancelFailed', { error: powerErrorText(e, tr) }))
+      } finally {
+        setCancellingId('')
+      }
+    },
+    [tr],
+  )
 
   // 手机 App 点某台设备进来时会带 ?device=<id>：列表一拉到就直接连，
   // 不用在手机上再点一次卡片；同一台只自动连一次，避免掉线后被反复重连。
@@ -237,5 +286,10 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
     wakeDevice,
     wakeMsg,
     wakingId,
+    powerMsg,
+    powerBusyId,
+    cancellingId,
+    submitPower,
+    cancelPower,
   }
 }

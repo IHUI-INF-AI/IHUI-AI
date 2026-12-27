@@ -810,6 +810,11 @@ export default function RemotePage() {
     wakeDevice,
     wakeMsg,
     wakingId,
+    powerMsg,
+    powerBusyId,
+    cancellingId,
+    submitPower,
+    cancelPower,
   } = useRemoteHostDevices({ tr, setMessage })
   const autoDeviceRef = React.useRef('')
   React.useEffect(() => {
@@ -1001,6 +1006,11 @@ export default function RemotePage() {
         wakeDevice={wakeDevice}
         wakeMsg={wakeMsg}
         wakingId={wakingId}
+        powerMsg={powerMsg}
+        powerBusyId={powerBusyId}
+        cancellingId={cancellingId}
+        submitPower={submitPower}
+        cancelPower={cancelPower}
         tr={tr}
       />
 

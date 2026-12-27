@@ -23,6 +23,8 @@ export * from './client-sign.js'
 export * from './endpoints/ai-world.js'
 // 无限画布持久化端点(2026-12-16): Web 与 RN 共用
 export * from './endpoints/agent-canvas.js'
+// 远程设备与远程电源端点（RP-64）：Web / RN / 小程序共用
+export * from './endpoints/remote-power.js'
 export * from './endpoints/edu-ai.js'
 export * from './endpoints/student.js'
 export * from './endpoints/pdf-service.js'

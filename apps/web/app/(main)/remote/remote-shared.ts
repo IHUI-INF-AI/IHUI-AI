@@ -6,6 +6,7 @@
 // 从 remote/page.tsx 抽出,供页面、设备选择器与后续拆出的面板共用。
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import type { RemotePowerDeviceView } from '@ihui/shared/constants/remote-power'
 import { isFastDirectWindow } from '@/lib/direct-route'
 
 export type Phase = 'idle' | 'connecting' | 'waiting' | 'streaming' | 'error'
@@ -25,28 +26,10 @@ export interface HostStatus {
   lastError?: string | null
 }
 
-/** 控制端拉回来的在线设备画像，字段与 GET /api/remote/devices 一致。 */
-export interface OnlineDevice {
-  deviceId: string
-  name: string
-  platform: string
-  width: number | null
-  height: number | null
-  connectedAt: number
-  viewers: number
-  /** 远程开机用：被控端网卡 MAC 与网段广播（被控端没上报时为 null） */
-  mac: string | null
-  broadcast: string | null
-}
-
-/** 远程开机缓存：设备在线时把 MAC/广播记在本机，关机后才能拼出唤醒包。 */
-export interface KnownDevice {
-  deviceId: string
-  name: string
-  mac: string
-  broadcast: string
-  lastSeen: number
-}
+/** 控制端拉回来的设备画像（含远程电源字段），类型单一真相源在 @ihui/shared/constants/remote-power。 */
+export type OnlineDevice = RemotePowerDeviceView
+/** 离线设备与在线设备共用同一服务端画像（RP-64 起不再用本地 localStorage 缓存 MAC）。 */
+export type KnownDevice = RemotePowerDeviceView
 
 /** 画质档位：控制端只选一档，具体 fps/码率/编码宽度随 start 传给被控端。 */
 export type QualityKey = 'smooth' | 'hd' | 'uhd' | 'origin' | 'custom'
@@ -126,7 +109,6 @@ export const TOUCH_MODE_OPTIONS: ReadonlyArray<{
 ]
 
 export const DEVICE_ID_KEY = 'ihui.remote.deviceId'
-export const WOL_CACHE_KEY = 'ihui.remote.wol.devices'
 
 /**
  * 服务端 5xx 的英文原文（Internal Server Error / Bad Gateway…）不能直接甩给用户
