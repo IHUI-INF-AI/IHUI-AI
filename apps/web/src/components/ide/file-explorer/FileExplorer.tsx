@@ -255,7 +255,7 @@ export function FileExplorer() {
               ? t('fileExplorer.fileNamePlaceholder')
               : t('fileExplorer.folderNamePlaceholder')
           }
-          className="w-full rounded-md border border-line-container bg-background px-2 py-0.5 text-label h-auto"
+          className="w-full rounded-md border border-line-container bg-background px-2 py-0.5 text-label h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         />
       </div>
     )
@@ -388,7 +388,7 @@ export function FileExplorer() {
                             setRenamingNode(null)
                           }
                         }}
-                        className="w-full rounded-md border border-line-container bg-background px-1 text-label h-auto"
+                        className="w-full rounded-md border border-line-container bg-background px-1 text-label h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       />
                     ) : isDeleting ? (
                       <div className="flex flex-1 items-center gap-1">

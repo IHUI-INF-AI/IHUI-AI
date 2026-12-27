@@ -264,7 +264,7 @@ export default function MySkillPurchasesPage() {
               。提交后进入运营审核，审核通过才退款，不是立即到账。
             </p>
             <Textarea
-              className="mt-3 min-h-24 w-full rounded-md border border-line-container bg-background px-3 py-2 text-body"
+              className="mt-3 min-h-24 w-full rounded-md border border-line-container bg-background px-3 py-2 text-body focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               placeholder="请说明退款原因（至少 5 个字，最多 500 字）"
               maxLength={500}
               value={reason}

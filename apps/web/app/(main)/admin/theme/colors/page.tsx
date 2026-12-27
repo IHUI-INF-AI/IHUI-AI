@@ -162,7 +162,7 @@ export default function ColorsPage() {
                             colors: f.colors.map((c, idx) => (idx === i ? e.target.value : c)),
                           }))
                         }
-                        className="h-8 w-10 cursor-pointer rounded-md border border-line-container bg-transparent"
+                        className="h-8 w-10 cursor-pointer rounded-md border border-line-container bg-transparent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       />
                       <RowDeleteButton
                         aria-label={t('delete')}

@@ -3544,7 +3544,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                         setRenamingId(null)
                       }
                     }}
-                    className="h-6 w-24 rounded-md border border-line-selected bg-background px-1.5 text-size-badge text-foreground outline-none"
+                    className="h-6 w-24 rounded-md border border-line-selected bg-background px-1.5 text-size-badge text-foreground outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                 ) : (
                   <Button

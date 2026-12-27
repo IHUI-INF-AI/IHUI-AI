@@ -97,7 +97,7 @@ export function JobLogDetailDialog({ open, log, onClose }: Props) {
             readOnly
             value={log.exceptionInfo ?? ''}
             placeholder={t('emptyException')}
-            className="h-32 w-full resize-none rounded-md border border-line-container bg-muted/30 p-3 font-mono text-label"
+            className="h-32 w-full resize-none rounded-md border border-line-container bg-muted/30 p-3 font-mono text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           />
         </div>
       </DialogContent>

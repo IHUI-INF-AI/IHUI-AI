@@ -428,7 +428,7 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
                   setRescheduleAt(e.target.value)
                   setRescheduleError(null)
                 }}
-                className="rounded-md border border-line-container bg-transparent px-2 py-1 text-body h-auto w-auto"
+                className="rounded-md border border-line-container bg-transparent px-2 py-1 text-body h-auto w-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               />
             </label>
             {rescheduleError && (
@@ -496,7 +496,7 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
                       setConfirmAt(e.target.value)
                       setConfirmError(null)
                     }}
-                    className="rounded-md border border-line-container bg-transparent px-2 py-1 text-body h-auto w-auto"
+                    className="rounded-md border border-line-container bg-transparent px-2 py-1 text-body h-auto w-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                 </label>
               )}

@@ -116,7 +116,7 @@ function DispatchComposerPopover({
         placeholder={t('composerPlaceholder')}
         aria-label={t('composerAria', { name: agentName })}
         data-testid="master-dispatch-input"
-        className={`mt-2 w-full resize-none rounded-md border border-line-container bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+        className={`mt-2 w-full resize-none rounded-md border border-line-container bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus`}
       />
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-size-badge text-master-ink-faint">{t('composerHint')}</span>

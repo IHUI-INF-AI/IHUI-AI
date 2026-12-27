@@ -270,7 +270,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                     max={120}
                     value={delayText}
                     onChange={(e) => setDelayText(e.target.value)}
-                    className="h-8 w-20 rounded-md border border-line-container bg-transparent px-2"
+                    className="h-8 w-20 rounded-md border border-line-container bg-transparent px-2 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                   <span className="font-[weight:inherit] text-black/55 dark:text-white/55">
                     {tr('powerDelayHint')}
@@ -284,7 +284,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                   onChange={(e) => setPhraseInput(e.target.value)}
                   placeholder={confirmPhrase}
                   autoComplete="off"
-                  className="h-8 w-44 rounded-md border border-line-container bg-transparent px-2"
+                  className="h-8 w-44 rounded-md border border-line-container bg-transparent px-2 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 />
               </label>
               <div className="flex flex-wrap items-center gap-2">
@@ -402,7 +402,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
-              className="h-8 w-36 rounded-md border border-line-container bg-transparent px-2 font-mono tracking-widest"
+              className="h-8 w-36 rounded-md border border-line-container bg-transparent px-2 font-mono tracking-widest focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             />
             <Button
               size="sm"

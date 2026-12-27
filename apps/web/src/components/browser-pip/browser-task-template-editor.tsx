@@ -387,7 +387,7 @@ export function BrowserTaskTemplateEditor({
                     <Label htmlFor="pip-template-goal">{t('pictureInPicture.templateGoal')}</Label>
                     <Textarea
                       id="pip-template-goal"
-                      className="font-[weight:inherit] min-h-[72px] w-full resize-y rounded-md border border-line-container bg-background px-3 py-2 text-body"
+                      className="font-[weight:inherit] min-h-[72px] w-full resize-y rounded-md border border-line-container bg-background px-3 py-2 text-body focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       value={draft.goal}
                       maxLength={160}
                       placeholder={t('pictureInPicture.templateGoalPlaceholder')}

@@ -141,7 +141,7 @@ export function ApplicationsPanel() {
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder={t('applications.configNamePlaceholder')}
-            className="mb-1 w-full rounded-md border border-line-container bg-background px-1.5 py-1 text-label h-auto"
+            className="mb-1 w-full rounded-md border border-line-container bg-background px-1.5 py-1 text-label h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           />
           <div className="mb-1 flex gap-1">
             {(Object.keys(TYPE_META) as ConfigType[]).map((typeKey) => {
@@ -170,7 +170,7 @@ export function ApplicationsPanel() {
             onChange={(e) => setForm({ ...form, command: e.target.value })}
             onKeyDown={(e) => e.key === 'Enter' && submitForm()}
             placeholder={t('applications.commandPlaceholder')}
-            className="mb-1.5 w-full rounded-md border border-line-container bg-background px-1.5 py-1 text-label h-auto"
+            className="mb-1.5 w-full rounded-md border border-line-container bg-background px-1.5 py-1 text-label h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           />
           <div className="flex justify-end gap-1">
             <CloseButton aria-label={t('applications.cancel')} onClick={() => setShowForm(false)} />

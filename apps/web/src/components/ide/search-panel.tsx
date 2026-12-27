@@ -241,7 +241,7 @@ export function SearchPanel() {
               value={replaceValue}
               onChange={(e) => setReplaceValue(e.target.value)}
               placeholder={t('searchPanel.replacePlaceholder')}
-              className="w-full rounded-md border border-line-container bg-background py-1 pl-7 pr-2 text-label h-auto"
+              className="w-full rounded-md border border-line-container bg-background py-1 pl-7 pr-2 text-label h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             />
           </div>
           <Button

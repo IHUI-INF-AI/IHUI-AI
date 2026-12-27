@@ -194,7 +194,7 @@ export default function WebToolsPage() {
                 value={maxChars}
                 onChange={(e) => setMaxChars(e.target.value)}
                 inputMode="numeric"
-                className="h-7 w-20 rounded-md border border-line-container bg-background px-2 text-label"
+                className="h-7 w-20 rounded-md border border-line-container bg-background px-2 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               />
             </label>
           )}
@@ -217,7 +217,7 @@ export default function WebToolsPage() {
                   value={maxLinks}
                   onChange={(e) => setMaxLinks(e.target.value)}
                   inputMode="numeric"
-                  className="h-7 w-20 rounded-md border border-line-container bg-background px-2 text-label"
+                  className="h-7 w-20 rounded-md border border-line-container bg-background px-2 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 />
               </label>
               <label className="flex items-center gap-1.5">

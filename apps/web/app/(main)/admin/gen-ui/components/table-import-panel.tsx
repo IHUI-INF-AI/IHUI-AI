@@ -228,7 +228,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             if (event.key === 'Enter') importTable.mutate()
           }}
           placeholder={t('namePlaceholder')}
-          className="font-[weight:inherit] h-9 w-64 rounded-md border border-line-container bg-transparent px-3 text-body"
+          className="font-[weight:inherit] h-9 w-64 rounded-md border border-line-container bg-transparent px-3 text-body focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         />
         <Button
           variant="outline"

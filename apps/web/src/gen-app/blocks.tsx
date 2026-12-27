@@ -914,7 +914,7 @@ function FieldInput({
           type="checkbox"
           checked={Boolean(value)}
           onChange={(event) => onChange(event.target.checked)}
-          className="h-4 w-4 rounded border-line-container-strong text-[var(--gen-primary)]"
+          className="h-4 w-4 rounded border-line-container-strong text-[var(--gen-primary)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         />
         是
       </label>

@@ -41,7 +41,7 @@ export function EduSettingsFilter({
           value={groupInput}
           onChange={(e) => setGroupInput(e.target.value)}
           placeholder={t('addGroupPlaceholder')}
-          className="h-7 w-32 rounded-md border border-line-container bg-transparent px-2 text-label"
+          className="h-7 w-32 rounded-md border border-line-container bg-transparent px-2 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         />
         <Button size="sm" variant="outline" onClick={onAddGroup}>
           {t('filter')}

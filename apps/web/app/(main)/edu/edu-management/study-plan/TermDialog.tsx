@@ -121,7 +121,7 @@ export function TermDialog({
           <label className="flex items-center gap-2 text-body">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded-md border-line-container-strong"
+              className="h-4 w-4 rounded-md border-line-container-strong focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               checked={isCurrent}
               onChange={(e) => setIsCurrent(e.target.checked)}
             />

@@ -159,7 +159,7 @@ export default function RelayPluginsPage() {
           </NativeSelect>
         </div>
         <Textarea
-          className="min-h-[72px] w-full rounded-md border border-line-container bg-background px-3 py-2 font-mono text-label"
+          className="min-h-[72px] w-full rounded-md border border-line-container bg-background px-3 py-2 font-mono text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           placeholder={t('configPlaceholder', { example: form.pluginType === 'upstream_header_inject' ? t('exampleUpstreamHeader') : t('exampleRequestBlock') })}
           value={form.config}
           onChange={(e) => setForm({ ...form, config: e.target.value })}

@@ -59,7 +59,7 @@ function ColorField({
           type="color"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="h-8 w-10 cursor-pointer rounded-md border border-line-container bg-transparent"
+          className="h-8 w-10 cursor-pointer rounded-md border border-line-container bg-transparent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         />
         <Input
           value={value}

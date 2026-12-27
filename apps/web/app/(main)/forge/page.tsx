@@ -407,7 +407,7 @@ export default function ForgePage() {
                 </label>
                 <Textarea
                   id="forge-objective"
-                  className="font-[weight:inherit] min-h-24 w-full rounded-md border border-line-container bg-background px-3 py-2 text-body"
+                  className="font-[weight:inherit] min-h-24 w-full rounded-md border border-line-container bg-background px-3 py-2 text-body focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   placeholder={t('objectivePlaceholder')}
                   value={objective}
                   onChange={(event) => setObjective(event.target.value)}
@@ -419,7 +419,7 @@ export default function ForgePage() {
                 </label>
                 <Input
                   id="forge-title"
-                  className="font-[weight:inherit] h-9 w-full rounded-md border border-line-container bg-background px-3 text-body"
+                  className="font-[weight:inherit] h-9 w-full rounded-md border border-line-container bg-background px-3 text-body focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   placeholder={t('runTitlePlaceholder')}
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}

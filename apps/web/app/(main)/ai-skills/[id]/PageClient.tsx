@@ -355,7 +355,7 @@ export default function AiSkillDetailPage() {
                       maxLength={maxLen}
                       rows={key === 'content' || key === 'text' ? 4 : 3}
                       className={cn(
-                        'thin-scroll w-full resize-none rounded-md border bg-background px-3 py-1.5 text-body leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-line-focus',
+                        'thin-scroll w-full resize-none rounded-md border bg-background px-3 py-1.5 text-body leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-line-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                         isMissing ? '' : 'border-line-container',
                       )}
                     />

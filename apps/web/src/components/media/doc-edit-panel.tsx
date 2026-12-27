@@ -2460,7 +2460,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         setSectionBreakParagraph(value)
                       }}
                       data-testid="doc-edit-section-break-paragraph"
-                      className="h-8 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
+                      className="h-8 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     />
                   </label>
                 ) : null}
@@ -2588,7 +2588,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           }))
                         }}
                         data-testid={testId}
-                        className="h-8 w-full rounded-md border border-line-container bg-background px-2 text-label text-foreground"
+                        className="h-8 w-full rounded-md border border-line-container bg-background px-2 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       />
                       <span>{t('cm')}</span>
                     </div>
@@ -2621,7 +2621,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           setPageLayout((prev) => ({ ...prev, [field]: twips }))
                         }}
                         data-testid={testId}
-                        className="h-8 w-full rounded-md border border-line-container bg-background px-2 text-label text-foreground"
+                        className="h-8 w-full rounded-md border border-line-container bg-background px-2 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       />
                       <span>{t('cm')}</span>
                     </div>
@@ -2641,7 +2641,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-background-color"
-                    className="h-6 w-8 cursor-pointer rounded-md border border-line-container bg-background p-0"
+                    className="h-6 w-8 cursor-pointer rounded-md border border-line-container bg-background p-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                 </label>
                 {pageLayout.backgroundColor ? (
@@ -2683,7 +2683,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-border-toggle"
-                    className="h-3.5 w-3.5 rounded border-line-container"
+                    className="h-3.5 w-3.5 rounded border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                   {t('pageBorder')}
                 </label>
@@ -2731,7 +2731,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           }))
                         }}
                         data-testid="doc-edit-page-border-size"
-                        className="h-6 w-16 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
+                        className="h-6 w-16 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       />
                       pt
                     </label>
@@ -2750,7 +2750,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         }))
                       }
                       data-testid="doc-edit-page-border-color"
-                      className="h-6 w-8 cursor-pointer rounded-md border border-line-container bg-background p-0"
+                      className="h-6 w-8 cursor-pointer rounded-md border border-line-container bg-background p-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     />
                   </>
                 ) : null}
@@ -2766,7 +2766,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     }
                     placeholder={t('headerPlaceholder')}
                     data-testid="doc-edit-header-text"
-                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
@@ -2779,7 +2779,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     }
                     placeholder={t('footerPlaceholder')}
                     data-testid="doc-edit-footer-text"
-                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                 </label>
               </div>
@@ -2794,7 +2794,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     }
                     placeholder={t('watermarkPlaceholder')}
                     data-testid="doc-edit-watermark-text"
-                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                    className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                 </label>
                 <label className="inline-flex h-8 items-center gap-1.5 text-label text-foreground">
@@ -2850,7 +2850,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           setPageLayout((prev) => ({ ...prev, pageNumberStart: value }))
                         }}
                         data-testid="doc-edit-page-number-start"
-                        className="h-8 w-20 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                        className="h-8 w-20 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       />
                     </label>
                   </>
@@ -2880,7 +2880,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         setPageLayout((prev) => ({ ...prev, firstHeader: event.target.value }))
                       }
                       data-testid="doc-edit-first-header"
-                      className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground"
+                      className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
@@ -2891,7 +2891,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         setPageLayout((prev) => ({ ...prev, firstFooter: event.target.value }))
                       }
                       data-testid="doc-edit-first-footer"
-                      className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground"
+                      className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     />
                   </label>
                 </div>
@@ -2922,7 +2922,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         setPageLayout((prev) => ({ ...prev, evenHeader: event.target.value }))
                       }
                       data-testid="doc-edit-even-header"
-                      className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground"
+                      className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
@@ -2933,7 +2933,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         setPageLayout((prev) => ({ ...prev, evenFooter: event.target.value }))
                       }
                       data-testid="doc-edit-even-footer"
-                      className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground"
+                      className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     />
                   </label>
                 </div>
@@ -3031,7 +3031,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           )
                         }}
                         data-testid="doc-edit-line-numbering-count-by"
-                        className="h-8 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
+                        className="h-8 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       />
                     </label>
                     <label className="flex items-center gap-1">
@@ -3051,7 +3051,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           )
                         }}
                         data-testid="doc-edit-line-numbering-start"
-                        className="h-8 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground"
+                        className="h-8 w-16 rounded-md border border-line-container bg-background px-1 text-label text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       />
                     </label>
                   </>
@@ -3204,7 +3204,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 setTableRepeatHeader(table, event.target.checked)
                               }
                               data-testid={`doc-edit-table-repeat-header-${table.sourceIndex}`}
-                              className="h-3.5 w-3.5 rounded border-line-container"
+                              className="h-3.5 w-3.5 rounded border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                             />
                             {t('repeatHeaderRow')}
                           </label>
@@ -3224,7 +3224,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               }
                               onChange={(event) => setTableCellPadding(table, event.target.value)}
                               data-testid={`doc-edit-table-cell-padding-${table.sourceIndex}`}
-                              className="h-6 w-16 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
+                              className="h-6 w-16 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                             />
                             <span>{t('cm')}</span>
                           </label>
@@ -3338,7 +3338,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-col-width-${table.sourceIndex}`}
-                                  className="h-6 w-16 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 w-16 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                                 />
                                 <span>{t('cm')}</span>
                               </label>
@@ -3358,7 +3358,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-row-height-${table.sourceIndex}`}
-                                  className="h-6 w-16 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
+                                  className="h-6 w-16 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                                 />
                                 <span>{t('cm')}</span>
                               </label>
@@ -3484,7 +3484,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-cell-color-${table.sourceIndex}`}
-                                  className="h-5 w-6 cursor-pointer rounded-md border border-line-container bg-background p-0"
+                                  className="h-5 w-6 cursor-pointer rounded-md border border-line-container bg-background p-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                                 />
                                 {activeStyle?.color ? (
                                   <Button
@@ -3869,7 +3869,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   }))
                                 }
                                 data-testid={`doc-edit-comment-edit-${comment.id}`}
-                                className="ml-1 h-6 w-[calc(100%-4rem)] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
+                                className="ml-1 h-6 w-[calc(100%-4rem)] rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                               />
                               {commentAnchorPreview(comment.paragraphIndex, paragraphTexts) ? (
                                 <span
@@ -3927,7 +3927,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         value={commentParagraph}
                         onChange={(event) => setCommentParagraph(Number(event.target.value) || 1)}
                         data-testid="doc-edit-comment-paragraph"
-                        className="h-7 w-20 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
+                        className="h-7 w-20 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       />
                     </label>
                     <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-muted-foreground">
@@ -3936,7 +3936,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         value={commentText}
                         onChange={(event) => setCommentText(event.target.value)}
                         data-testid="doc-edit-comment-text"
-                        className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
+                        className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       />
                     </label>
                   </div>
@@ -3999,7 +3999,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 }))
                               }
                               data-testid={`doc-edit-footnote-edit-${footnote.id}`}
-                              className="h-6 min-w-0 flex-1 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground"
+                              className="h-6 min-w-0 flex-1 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                             />
                             <Button
                               type="button"
@@ -4031,7 +4031,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         value={footnoteParagraph}
                         onChange={(event) => setFootnoteParagraph(Number(event.target.value) || 1)}
                         data-testid="doc-edit-footnote-paragraph"
-                        className="h-7 w-20 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
+                        className="h-7 w-20 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       />
                     </label>
                     <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-muted-foreground">
@@ -4040,7 +4040,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         value={footnoteText}
                         onChange={(event) => setFootnoteText(event.target.value)}
                         data-testid="doc-edit-footnote-text"
-                        className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
+                        className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       />
                     </label>
                   </div>
@@ -4054,7 +4054,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       if (!event.target.checked) setTocUpdateRequested(false)
                     }}
                     data-testid="doc-edit-toc-toggle"
-                    className="h-3.5 w-3.5 rounded border-line-container"
+                    className="h-3.5 w-3.5 rounded border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                   {t('tocToggle')}
                 </label>
@@ -4110,7 +4110,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             checked={controlCheckedOf(control)}
                             onChange={(event) => setControlChecked(control, event.target.checked)}
                             data-testid={`doc-edit-control-check-${control.index}`}
-                            className="h-3.5 w-3.5 rounded border-line-container"
+                            className="h-3.5 w-3.5 rounded border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                           />
                         ) : control.kind === 'dropdown' ? (
                           <NativeSelect
@@ -4131,7 +4131,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             value={controlValueOf(control)}
                             onChange={(event) => setControlValue(control, event.target.value)}
                             data-testid={`doc-edit-control-input-${control.index}`}
-                            className="h-7 min-w-36 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
+                            className="h-7 min-w-36 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                           />
                         )}
                       </li>
@@ -4163,7 +4163,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     value={newControlTitle}
                     onChange={(event) => setNewControlTitle(event.target.value)}
                     data-testid="doc-edit-control-title"
-                    className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
+                    className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                 </label>
                 {newControlKind === 'checkbox' ? (
@@ -4173,7 +4173,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       checked={newControlValue === '1'}
                       onChange={(event) => setNewControlValue(event.target.checked ? '1' : '0')}
                       data-testid="doc-edit-control-checked-new"
-                      className="h-3.5 w-3.5 rounded border-line-container"
+                      className="h-3.5 w-3.5 rounded border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     />
                     {t('controlDefaultChecked')}
                   </label>
@@ -4186,7 +4186,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       onChange={(event) => setNewControlOptions(event.target.value)}
                       placeholder={t('controlOptionsPlaceholder')}
                       data-testid="doc-edit-control-options"
-                      className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
+                      className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     />
                   </label>
                 ) : null}
@@ -4198,7 +4198,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       value={newControlValue}
                       onChange={(event) => setNewControlValue(event.target.value)}
                       data-testid="doc-edit-control-value"
-                      className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
+                      className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     />
                   </label>
                 ) : null}
@@ -4556,7 +4556,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     placeholder={t('aiInstructionPlaceholder')}
                     aria-label={t('aiInstructionPlaceholder')}
                     data-testid="doc-edit-ai-instruction"
-                    className="h-8 min-w-48 flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                    className="h-8 min-w-48 flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                   <Button
                     size="sm"
@@ -4621,7 +4621,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   placeholder={t('findPlaceholder')}
                   aria-label={t('findPlaceholder')}
                   data-testid="doc-edit-find-input"
-                  className="h-8 w-40 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                  className="h-8 w-40 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 />
                 <Input
                   type="text"
@@ -4630,7 +4630,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   placeholder={t('replacePlaceholder')}
                   aria-label={t('replacePlaceholder')}
                   data-testid="doc-edit-replace-input"
-                  className="h-8 w-40 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                  className="h-8 w-40 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 />
                 <label className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
                   <input

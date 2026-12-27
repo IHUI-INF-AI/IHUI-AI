@@ -258,7 +258,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 rows={3}
-                className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body"
+                className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 placeholder={
                   kind === 'moment' ? t('momentPlaceholder') : t('broadcastPlaceholder')
                 }

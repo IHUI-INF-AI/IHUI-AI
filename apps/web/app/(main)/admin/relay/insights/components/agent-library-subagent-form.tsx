@@ -136,7 +136,7 @@ export function AgentLibrarySubagentForm({
           value={form.prompt}
           onChange={(e) => set({ prompt: e.target.value })}
           placeholder={t('promptPlaceholder')}
-          className="min-h-20 w-full rounded-md border border-line-container bg-background px-3 py-2 text-label"
+          className="min-h-20 w-full rounded-md border border-line-container bg-background px-3 py-2 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         />
       </div>
       <div className="grid gap-2 min-[640px]:grid-cols-3">

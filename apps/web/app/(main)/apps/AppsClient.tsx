@@ -220,7 +220,7 @@ export function AppsClient() {
                 value={appId}
                 onChange={(event) => setAppId(event.target.value)}
                 placeholder="my-dashboard"
-                className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-body h-auto"
+                className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-body h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               />
             </label>
             <label className="font-[weight:inherit] space-y-1 text-body">
@@ -231,7 +231,7 @@ export function AppsClient() {
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder={t('myApps')}
-                className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-body h-auto"
+                className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-body h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               />
             </label>
             <label className="font-[weight:inherit] space-y-1 text-body">
@@ -259,7 +259,7 @@ export function AppsClient() {
               value={json}
               onChange={(event) => setJson(event.target.value)}
               spellCheck={false}
-              className="font-[weight:inherit] min-h-64 w-full rounded-md border border-line-container bg-background px-3 py-2 font-mono text-label"
+              className="font-[weight:inherit] min-h-64 w-full rounded-md border border-line-container bg-background px-3 py-2 font-mono text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             />
           </label>
           {issues.length > 0 ? (

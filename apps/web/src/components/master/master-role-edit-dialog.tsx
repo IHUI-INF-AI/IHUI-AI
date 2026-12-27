@@ -197,7 +197,7 @@ export function MasterRoleEditDialog({
                 onChange={(event) => setDisplayName(event.target.value)}
                 maxLength={128}
                 aria-label={t('roleDisplayNameAria')}
-                className={`mt-1 h-9 w-full rounded-md border border-line-container bg-master-canvas px-2.5 text-size-label text-master-ink ${MASTER_FOCUS_RING}`}
+                className={`mt-1 h-9 w-full rounded-md border border-line-container bg-master-canvas px-2.5 text-size-label text-master-ink ${MASTER_FOCUS_RING} focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus`}
               />
             </label>
             <label className="block">
@@ -210,7 +210,7 @@ export function MasterRoleEditDialog({
                 rows={6}
                 maxLength={8000}
                 aria-label={t('roleSystemPromptAria')}
-                className={`mt-1 w-full resize-y rounded-md border border-line-container bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink ${MASTER_FOCUS_RING}`}
+                className={`mt-1 w-full resize-y rounded-md border border-line-container bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink ${MASTER_FOCUS_RING} focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus`}
               />
             </label>
             <label className="block">
@@ -222,7 +222,7 @@ export function MasterRoleEditDialog({
                 onChange={(event) => setSkillsText(event.target.value)}
                 placeholder={t('roleSkillsPlaceholder')}
                 aria-label={t('roleSkillsAria')}
-                className={`mt-1 h-9 w-full rounded-md border border-line-container bg-master-canvas px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+                className={`mt-1 h-9 w-full rounded-md border border-line-container bg-master-canvas px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus`}
               />
             </label>
             <label className="block">
@@ -235,7 +235,7 @@ export function MasterRoleEditDialog({
                 rows={3}
                 placeholder={t('roleTasksPlaceholder')}
                 aria-label={t('roleTasksAria')}
-                className={`mt-1 w-full resize-y rounded-md border border-line-container bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
+                className={`mt-1 w-full resize-y rounded-md border border-line-container bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus`}
               />
             </label>
           </div>

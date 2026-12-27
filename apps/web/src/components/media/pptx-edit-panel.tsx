@@ -6087,7 +6087,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       name: selectedCell.name,
                                     })}
                                     data-testid={`pptx-edit-cell-bordercolor-${activeNumber}-${table.sourceIndex}`}
-                                    className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+                                    className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                                   />
                                   {t('borderColorLabel')}
                                 </label>

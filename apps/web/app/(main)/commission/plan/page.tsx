@@ -167,7 +167,7 @@ export default function CommissionPlanPage() {
                   readOnly
                   value={inviteUrl}
                   placeholder={t('inviteLinkPlaceholder')}
-                  className="h-9 flex-1 rounded-md border border-line-container bg-muted/40 px-3 text-body text-muted-foreground"
+                  className="h-9 flex-1 rounded-md border border-line-container bg-muted/40 px-3 text-body text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 />
                 <Button onClick={handleCopy} disabled={!inviteUrl}>
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}

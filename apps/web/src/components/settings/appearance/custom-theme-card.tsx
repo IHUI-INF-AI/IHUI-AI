@@ -117,7 +117,7 @@ export function CustomThemeCard() {
                       onChange={(event) => updatePalette(mode, key, event.target.value)}
                       aria-label={`${mode} ${paletteLabels[key]}`}
                       data-testid={`appearance-custom-${mode}-${key}`}
-                      className="h-7 w-9 cursor-pointer rounded-md border border-line-container bg-transparent p-0.5"
+                      className="h-7 w-9 cursor-pointer rounded-md border border-line-container bg-transparent p-0.5 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     />
                     <span className="w-16 font-mono text-size-caption uppercase text-muted-foreground">
                       {palette[key]}

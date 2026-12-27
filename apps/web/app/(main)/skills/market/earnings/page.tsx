@@ -127,7 +127,7 @@ export default function SkillEarningsPage() {
           <Input
             id="settlement-month"
             type="month"
-            className="h-9 rounded-md border border-line-container bg-background px-3 text-body"
+            className="h-9 rounded-md border border-line-container bg-background px-3 text-body focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             value={settlementMonth}
             onChange={(event) => setSettlementMonth(event.target.value)}
           />

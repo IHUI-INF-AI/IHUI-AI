@@ -454,7 +454,7 @@ export function AiSkillInvokeDialog({
                 maxLength={maxLen}
                 rows={key === 'content' || key === 'text' ? 3 : 2}
                 className={cn(
-                  'thin-scroll w-full resize-none rounded-md border bg-background px-2 py-1 text-label leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-line-focus',
+                  'thin-scroll w-full resize-none rounded-md border bg-background px-2 py-1 text-label leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-line-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                   isMissing ? '' : 'border-line-container',
                 )}
               />

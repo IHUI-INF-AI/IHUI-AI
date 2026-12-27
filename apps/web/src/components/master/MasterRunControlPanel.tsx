@@ -144,7 +144,7 @@ export function MasterRunControlPanel({
               placeholder={t('runIdPlaceholder')}
               id="master-run-id"
               aria-label={t('runIdAria')}
-              className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto`}
+              className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus`}
             />
             {(Object.keys(ACTION_LABEL_KEYS) as Action[]).map((action) => (
               <Button
@@ -175,7 +175,7 @@ export function MasterRunControlPanel({
                 id="master-run-talk"
                 aria-label={t('talkAria')}
                 maxLength={8000}
-                className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto`}
+                className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus`}
               />
               <MasterButton
                 size="label"

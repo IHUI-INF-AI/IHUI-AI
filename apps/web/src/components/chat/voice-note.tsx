@@ -779,7 +779,7 @@ export function VoiceNote({
                           data-testid="voice-note-group-editor"
                         >
                           <Input
-                            className="min-w-0 flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label h-auto"
+                            className="min-w-0 flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                             value={groupDraft}
                             onChange={(e) => setGroupDraft(e.target.value)}
                             onKeyDown={(e) => {

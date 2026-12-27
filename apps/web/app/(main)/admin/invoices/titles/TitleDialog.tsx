@@ -121,7 +121,7 @@ export function TitleDialog(props: TitleDialogProps) {
               type="checkbox"
               checked={form.isDefault}
               onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
-              className="h-4 w-4 rounded-md border-line-container"
+              className="h-4 w-4 rounded-md border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             />
             {t('setDefault')}
           </label>

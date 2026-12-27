@@ -196,7 +196,7 @@ export function PropertiesPanel({ node, onUpdate, onClose }: Props) {
               type="checkbox"
               checked={step.continueOnFail ?? false}
               onChange={(e) => update({ continueOnFail: e.target.checked })}
-              className="h-3.5 w-3.5 rounded-md border-line-container"
+              className="h-3.5 w-3.5 rounded-md border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             />
             <Label htmlFor="prop-continue" className="text-label">
               {t('editor.continueOnFail')}

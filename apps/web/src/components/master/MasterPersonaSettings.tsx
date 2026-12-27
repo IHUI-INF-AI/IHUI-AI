@@ -278,7 +278,7 @@ export function MasterPersonaSettings({
               }
               maxLength={12}
               placeholder={t('personaNamePlaceholder')}
-              className={`h-8 w-full rounded-md border border-line-container bg-master-surface px-2.5 text-size-caption text-master-ink ${MASTER_FOCUS_RING}`}
+              className={`h-8 w-full rounded-md border border-line-container bg-master-surface px-2.5 text-size-caption text-master-ink ${MASTER_FOCUS_RING} focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus`}
             />
           </div>
 

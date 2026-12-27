@@ -195,7 +195,7 @@ export function AgentLibraryMcp({
                   id="lib-mcp-args"
                   value={argsText}
                   onChange={(e) => setArgsText(e.target.value)}
-                  className="min-h-20 w-full rounded-md border border-line-container bg-background px-3 py-2 text-label"
+                  className="min-h-20 w-full rounded-md border border-line-container bg-background px-3 py-2 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   placeholder={'-y\n@modelcontextprotocol/server-github'}
                 />
               </div>
@@ -205,7 +205,7 @@ export function AgentLibraryMcp({
                   id="lib-mcp-env"
                   value={envText}
                   onChange={(e) => setEnvText(e.target.value)}
-                  className="min-h-20 w-full rounded-md border border-line-container bg-background px-3 py-2 text-label"
+                  className="min-h-20 w-full rounded-md border border-line-container bg-background px-3 py-2 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   placeholder="GITHUB_TOKEN=••••••"
                 />
               </div>
@@ -228,7 +228,7 @@ export function AgentLibraryMcp({
                 id="lib-mcp-headers"
                 value={headersText}
                 onChange={(e) => setHeadersText(e.target.value)}
-                className="min-h-16 w-full rounded-md border border-line-container bg-background px-3 py-2 text-label"
+                className="min-h-16 w-full rounded-md border border-line-container bg-background px-3 py-2 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 placeholder="Authorization=Bearer ••••••"
               />
             </div>

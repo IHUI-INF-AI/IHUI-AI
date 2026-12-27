@@ -208,7 +208,7 @@ export function MasterSessionTaskRow({
             aria-label={t('talkPlaceholder')}
             disabled={busy !== null}
             maxLength={8000}
-            className="h-auto min-w-0 flex-1 rounded-md border border-line-container bg-master-surface px-1.5 py-0.5 text-size-badge leading-4 text-master-ink placeholder:text-master-ink-faint"
+            className="h-auto min-w-0 flex-1 rounded-md border border-line-container bg-master-surface px-1.5 py-0.5 text-size-badge leading-4 text-master-ink placeholder:text-master-ink-faint focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           />
           <Button
             variant="outline"

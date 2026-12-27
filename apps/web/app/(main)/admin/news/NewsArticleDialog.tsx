@@ -107,7 +107,7 @@ export function NewsArticleDialog(props: Props) {
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}
               placeholder={t('contentPlaceholder')}
-              className="min-h-[120px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body"
+              className="min-h-[120px] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             />
           </div>
           <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3">

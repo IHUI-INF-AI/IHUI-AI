@@ -118,7 +118,7 @@ export default function MyPerfPage() {
               {r.status === 'pending' ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Input
-                    className="font-[weight:inherit] h-8 w-20 rounded-md border border-line-container bg-background px-2 text-label"
+                    className="font-[weight:inherit] h-8 w-20 rounded-md border border-line-container bg-background px-2 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     type="number"
                     min="0"
                     max="100"
@@ -127,7 +127,7 @@ export default function MyPerfPage() {
                     onChange={(e) => setScore(e.target.value)}
                   />
                   <Input
-                    className="font-[weight:inherit] h-8 min-w-40 flex-1 rounded-md border border-line-container bg-background px-2 text-label"
+                    className="font-[weight:inherit] h-8 min-w-40 flex-1 rounded-md border border-line-container bg-background px-2 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     placeholder={t('selfSubmit')}
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}

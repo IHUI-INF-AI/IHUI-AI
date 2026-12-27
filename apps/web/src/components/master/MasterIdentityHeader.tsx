@@ -226,7 +226,7 @@ export function MasterIdentityHeader({
             }}
             maxLength={maxLength}
             aria-label={t('identityNameAria')}
-            className={`w-full rounded-md border border-line-container bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto`}
+            className={`w-full rounded-md border border-line-container bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus`}
           />
           <div className="mt-2 flex items-center gap-2">
             <MasterButton
