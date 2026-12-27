@@ -113,4 +113,11 @@
   - 新 `web-master-tasks-hierarchy.tsx`（106 行）承接「总管派发 · 任务分解」层级卡；新 `web-master-task-status-badge.tsx`（19 行）承接共用状态徽章；样式类名、文案键与时间线接线逐字保留。
   - 测试：原 `WebMasterTasksPanel.recap.test.tsx` 4 passed 原样通过；新增 `web-master-tasks-model.test.ts` 5 条（排序 / 统计 / 层级排除 + 状态组 + 关键词筛选 / 五组分组 / 标题截断）与 `WebMasterTasksPanel.interactions.test.tsx` 3 条（未接回调不出控制与对话按钮、点暂停交回 runId + pause、点展开经 onLoadSteps 取步骤并画出时间线）共 8 passed；隔离临时 tsconfig 检查本轮 6 个源文件 0 条错误。
   - 真实页面验收（`localhost:8801/master?view=tasks`，1280×960，系统管理员）：任务页正常出统计条（进行中 11 / 等你确认 0 / 已成功 37 / 失败 24 / 取消超时 21 / 共 93）、分组卡片与「暂停 / 停止 / 补一句话 / 详情」操作；点首条「详情」真实弹出「任务详情」弹层（含执行明细与「控制这条任务」入口），拆分后视觉与交互无变化。
-- **下一步（未动）**：P2-3 剩余两件（`MasterTeamsPanel.tsx`、`created-agents-source.ts`）。
+- **P2-3-c 已落地（2026-12-27，`MasterTeamsPanel.tsx` 1094 行拆到 48 行）**：
+  - 主组件 `apps/web/src/components/master/MasterTeamsPanel.tsx` 由 1094 行 / 48KB 收到 48 行，只保留原 props 接口（`className` / `onAfterHandoff`）、总管协调提示词交接与列表 / 详情路由；对外导出零改动。
+  - 新 `master-teams-model.ts`（98 行纯函数）：时间与字节格式兜底、成员 / 通讯显示名、默认收件人选取、通讯类型文案表、5 秒轮询常量、团队总览统计、本人 / lead 标已读权限与未读判定。
+  - 新 `use-master-teams.ts`（271 行）承接团队列表、智能体选项、详情成员、建队、解散、拉人 / 移人、返回列表与可拉智能体过滤；新 `use-master-team-inbox.ts`（247 行）承接流水状态、5 秒静默轮询、发送（默认派单 / 仅留言）、全队研讨、单条 / 全部标已读与共享提示文案（`setNotice` 仍由外层统一持有，不另起第二套提示状态）。
+  - 新 `master-team-members-card.tsx`（141 行）、`master-team-inbox-card.tsx`（175 行）、`master-team-inbox-list.tsx`（118 行）、`master-team-detail.tsx`（69 行）、`master-teams-list.tsx`（190 行）：逐字保留原 class、DOM 顺序、文案键、`isOwnUnread` / `isDispatchFailed` 共享判据、`ConfirmDialog` 与 5 秒轮询接线。
+  - 测试：既有 `MasterTeamsPanel.test.tsx` 18 条原样全通；新增 `master-teams-model.test.ts` 4 条（总览统计 / 默认收件人 / 已读权限与未读判定 / 显示名与格式兜底）共 22 passed；隔离临时 tsconfig 检查本轮 9 个源文件 0 条错误；Prettier 检查通过。
+  - 真实页面验收（`localhost:8801/master?view=collab`，系统管理员）：协作团队页签正常渲染，空态文案与建队输入框可见；输入临时团队名时「建队」按钮由禁用变可用、清空后恢复，点刷新触发真实拉取并回到空态无报错。当前本地账号下无协作团队数据，未新建 / 解散任何数据；成员、收件箱、发送、研讨、解散等详情交互由上述 18 条既有组件测试覆盖。
+- **下一步（未动）**：P2-3 剩余一件（`created-agents-source.ts`，483 行 / 23KB）。
