@@ -147,7 +147,9 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
     // 正确策略:让 footer 在 page-7 内部自然紧跟内容,外层 8px padding 保留视觉舒适度)
     <div className="font-scope-marketing flex min-h-0 flex-1 flex-col pb-2 pl-[var(--topbar-content-left)] pr-2">
       <div
-        className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-shell-panel"
+        className="bg-shell-panel relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl [transform:translateZ(0)]"
+        role="region"
+        aria-label="工作区"
         data-workspace-card=""
       >
         {children}
