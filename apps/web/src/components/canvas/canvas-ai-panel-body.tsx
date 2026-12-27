@@ -7,7 +7,7 @@
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { Maximize2 } from 'lucide-react'
+import { Maximize2 } from '@/components/icons/lucide-safe'
 import { Button, Input } from '@ihui/ui-react'
 import {
   CANVAS_AI_ACTIVITY_EVENT,
