@@ -1,0 +1,219 @@
+# 总管三层能力开发方案：交付对账 · 对话级撤回 · 评测回归（2026-12-27）
+
+> 本文是李总 2026-12-27 点名的三件事的开发计划：**A 派活后的对账验收**、**B 对话级撤回上一步**、**C 评测集 20→100 并接回归**。
+> 先写方案再动手；每一项都写明「现状读数 → 数据契约 → 改动点 → 边界 → 测试 → 验收」。
+
+## 0. 现状读数（动作前现读，2026-12-27）
+
+| 事实 | 现值 | 证据 |
+| --- | --- | --- |
+| 总管工具面 | 11 个工具包（`master_profile.MASTER_TOOL_NAMES`） | `apps/ai-service/app/agents/master_profile.py` |
+| 异步派发写回 | `_background_done_text` 只把 outcome 的 output 摘 1500 字拼进会话，**没有任何对账** | `apps/ai-service/app/services/master_tools/ops.py` L497-535 |
+| 同步派发 | `dispatch` 把 `output` 直接交回模型；`master.md` 没有任何「交付对账」节 | `master.md` 目录（说话方式/做事顺序/工具边界/复盘与战报/定时与提醒/一人公司/自动开发/失败与空结果） |
+| 运行元数据 | `agent_runs.metadata` 是 JSON，PATCH `/api/internal/agent-registry/runs/:id` 接受 `metadata` 且**合并**写入 | `agent-registry-internal.ts` updateRunSchema；`agent-registry-run-write-service.ts` `set.metadata = {...existing, ...patch.metadata}` |
+| 写操作撤回 | 无。`agent_registry` 有版本号（update/enable/disable/rollback 都会 version+1，rollback 可回到任意旧版），但没有「这一轮改了什么」的台账，也没有一键撤回工具 | `agent-registry-service.ts` update/rollback/versions |
+| 工具层会话上下文 | `mcp_server.py` 只有 `agent_ops` 与 `tool_pack` 取 `__session_id`；`agent_registry`、`master_schedule` 的 handler 没有 session 参数 | `mcp_server.py` `_tool_agent_registry` / `_tool_master_schedule` |
+| 主管会话存储 | `memory_store.add(session_id, role, content, metadata)`，history 只回放 `user`/`assistant` 两种 role；每会话最多 500 条 | `services/memory.py`；`master_chat.py` `master_chat_history` |
+| 评测集 | 20 条（10 artifact + 10 tool_only），单轮，无 `turns` 支持，无 category | `benchmarks/tool-use/cases/master-delivery-suite.jsonl`、`run_master_delivery_suite.py` |
+| 评测单测 | `test_suite_file_loads_twenty_unique_cases` 钉死 20 条 | `benchmarks/tool-use/tests/test_run_master_delivery_suite.py` |
+| 提示词对齐测试 | 「工具边界」节列出的工具集合必须 == `MASTER_TOOL_NAMES`；每个工具正文至少再提一次 | `tests/test_master_prompt_tool_face.py` |
+
+结论：**A 的钩子只有一个（异步写回），同步面靠提示词；B 必须新建一张「撤回台账 + 一个撤回工具」；C 要让 runner 支持多轮并新增两种 expect kind。**
+
+---
+
+## A. 交付对账（acceptance）
+
+### A1. 目标
+总管把活派出去、子智能体交回结果后，**按原任务要求逐条对账**，给四种判定之一：`达成 / 部分达成 / 未达成 / 无法验证`。
+「未达成」不得说完成，并给下一步（重试 / 换人 / 改要求）。
+
+### A2. 数据契约（`acceptance` dict，落 `agent_runs.metadata.acceptance`）
+```json
+{
+  "verdict": "met | partial | unmet | unverified",
+  "verdictLabel": "达成",
+  "goal": "用户原始要求（截断）",
+  "checklist": [{"item": "要求点", "status": "met | missing | unclear", "note": "证据/缺口"}],
+  "summary": "一句话结论",
+  "next": "缺什么/建议怎么补（可空）",
+  "judgedAt": "ISO8601",
+  "source": "async_writeback"
+}
+```
+
+### A3. 判定规则（新模块 `apps/ai-service/app/services/master_acceptance.py`）
+- `judge_dispatch_acceptance(*, user_id, goal, label, outcome, failure) -> dict | None`
+  1. 失败/取消：不调模型，确定性给出 `verdict=unmet`（带失败原因）→ 文案「没跑成」。
+  2. 成功但 `output` 为空：`unverified`（「说做完了但没交回任何结果」）。
+  3. 成功有 output：调一次无工具的总管模型（`_call_master_once` 复用，temp session 用完即清），要求**只输出 JSON**：
+     `{"verdict","checklist":[{"item","status","note"}],"summary","next"}`
+     解析容忍 ```json 围栏；`verdict` 非法 → 回退 `unverified`。
+  4. **任何异常都吞掉返回 None**：对账是附赠，绝不能拖垮写回/事件循环。
+  5. 总耗时上限 ~25s（`_call_master_once` 自身 240s 硬超时，这里再包 `asyncio.wait_for`）。
+- `render_acceptance_block(receipt) -> str`：中文、短句、不出现内部字段名；形如
+  ```
+  【交付对账】部分达成
+  ✅ 要求点 1
+  ⚠️ 要求点 2：缺口说明
+  结论：…
+  下一步：…
+  ```
+- `acceptance_metadata(receipt) -> dict`：写进 `metadata.acceptance`；`None` 时写 `{"verdict":"unverified","verdictLabel":"无法验证",...}` 也可以不写。
+
+### A4. 改动点
+1. **新增** `apps/ai-service/app/services/master_acceptance.py`。
+2. **`ops.py::_notify_background_done`**（唯一异步写回钩子）：
+   - success → `await judge_dispatch_acceptance(...)` → 把 `render_acceptance_block` 追加到 `_background_done_text` 后；
+   - 无论判定有没有拿到，`metadata` 里带上 `{"runId", "mode", "acceptance": receipt}`；
+   - `ledger = RunLedgerClient(...); await ledger.update_run(run_id, {"metadata": {"acceptance": receipt}})`（吞异常）。
+   - 失败/取消也落一条确定性 `acceptance`（unmet），让账本能查。
+3. **`master.md` 新增「## 交付对账（强制）」**（放在「复盘与战报」之前）：
+   - dispatch 同步回执 → 先对账再回答：逐条对「用户原话/目标」；必须出现四选一判定词；
+   - 未达成 / 部分达成：**不许说完成**，给「重试 / 换人 / 改要求」三选一；
+   - 失败：说清原因 + 下一步。
+4. **不改**：`_background_done_text` 保持纯函数（既有断言口径零变化）；`ops.py dispatch` 同步结果格式零变化（靠提示词）。
+
+### A5. 边界
+- 对账是**判断**不是重跑：绝不自动重派、不自动改需求、不写记忆。
+- 判定模型对「达成」不百分百可靠 → 文案固定带「按你原话对账」与原始要求点，用户能一眼复核。
+- 不新增任何 HTTP 端点；不改数据库 schema（metadata 是既有 JSON 列）。
+
+### A6. 测试（`apps/ai-service/tests/test_master_acceptance.py`）
+1. 解析：合法 JSON、```json 围栏、缺字段、非法 verdict → 回退 `unverified` 或 `None`。
+2. 失败/取消 → `unmet`，不打模型（monkeypatch 断言没调用）。
+3. 空 output → `unverified`。
+4. `render_acceptance_block` 四态文案包含中文判定词与 checklist。
+5. `_notify_background_done`：monkeypatch `notify_master` 与 judge → 断言写回文本包含「交付对账」与 verdict；judge 抛异常时照常写回主文案。
+6. `master.md` 含「## 交付对账」。
+7. `acceptance_metadata` 形状能被 `json.dumps`。
+
+---
+
+## B. 对话级撤回（master_undo）
+
+### B1. 目标
+总管在对话里改动了智能体/定时任务后，用户说一句「撤回刚才那步」就能还原；**不靠模型记忆上下文**，靠服务端台账 + 逆操作。
+
+### B2. 覆盖范围（v1，白名单）
+| 来源 | 动作 | 逆操作 | 凭据 |
+| --- | --- | --- | --- |
+| `agent_registry` | `update` | `rollback` 回 `ifVersion`（改前版本） | `id`, `beforeVersion=ifVersion`, `afterVersion=result.version` |
+| `agent_registry` | `enable` | `disable` | `id`, `afterVersion` |
+| `agent_registry` | `disable` | `enable` | `id`, `afterVersion` |
+| `agent_registry` | `rollback` | `rollback` 回 `ifVersion` | `id`, `beforeVersion`, `afterVersion` |
+| `master_schedule` | `create` | `cancel(taskId)` | `taskId` |
+| `agent_registry.batch` | 其内 update/enable/disable/rollback 逐项成功 | 同单条（一项一条台账） | 同单条 |
+
+**不撤**（明确说「这条撤回不了，要手动处理」）：`create`/`clone`/`delete`(审批流)/`restore`、`master_schedule.update/cancel`、`agent_teams`、`workspace_agents`、`subagent_roles`、`company_ops`。
+
+### B3. 台账契约（存会话命名空间 `{session_id}::undo`，role=`undo_record`，走同一 `memory_store`，与对话消息物理隔离）
+```json
+{
+  "id": "undo_<12hex>",
+  "ts": "ISO",
+  "tool": "agent_registry",
+  "action": "update",
+  "targetId": "uuid",
+  "targetName": "小助手",
+  "summary": "把「小助手」改成了第 3 版",
+  "undo": {"tool": "agent_registry", "action": "rollback", "args": {"id": "...", "targetVersion": 2, "ifVersion": 3}},
+  "undoable": true,
+  "undone": false
+}
+```
+
+### B4. 记录点
+- `mcp_server.py`：`_tool_agent_registry`、`_tool_master_schedule` 把 `__session_id` 传给 handler（`agent_registry_tool.handle(..., session_id=…)`、`master_schedule_tool.handle(..., session_id=…)`）。
+- `registry.py::AgentRegistryTool.handle`：在 `_run_single` 原始 `result` 拿到后、`_shape_outcome` 之前调 `master_undo.record_registry_change(session_id=…, user_id=…, payload=payload, result=result)`（永不抛）。
+- `registry.py::_run_batch_item`：同上逐项记录（把 session_id 透传进 `_run_batch`）。
+- `schedule.py::MasterScheduleTool.handle` 的 `create` 成功分支：记一条 `master_schedule.create`。
+
+### B5. 执行与新工具
+- **新工具 `master_undo`**（`apps/ai-service/app/services/master_tools/undo.py`），加入 `MASTER_TOOL_NAMES` + 注册进 `mcp_server._install_master_tools` + `master.md` 工具边界目录与用法段：
+  - `action: "list"` → 最近 10 条未撤回的改动（摘要/时间）；
+  - `action: "undo"` → 撤最后一条未撤回（可带 `changeId` 指定）；
+  - 回执：`{ok, action, data:{change, resultText}}`；没得撤 → `ok:false, error.code="NOTHING_TO_UNDO"` + 人话建议。
+- 执行器 `master_undo.apply_undo(user_id, session_id, change_id=None)`：
+  - 取台账 → 找最早符合条目 → 按 `undo.tool/action/args` 调现有工具 handler（`agent_registry_tool.handle` / `master_schedule_tool.handle`）→ 成功则把台账追加一条「已撤回」标记（`undone: true, undoneAt`）→ 返回结果摘要；
+  - 已过时（如版本又变了）→ 把工具的报错原样带回，**不假装成功**。
+- Retry 语义：只撤「最近一次未撤回」的那条；连说两次「撤回」就撤两条。
+
+### B6. 提示词
+- `master.md` 工具边界加 `- \`master_undo\`：…` 行；正文加「## 撤回」节（说清哪些能撤、哪些撤不了、撤回后要报告「已撤回：…」）。
+- 必须保持 `test_master_prompt_tool_face.py` 全绿（目录集合 == 白名单；每个工具再提一次）。
+
+### B7. 边界
+- 不新增 HTTP 端点、不改 schema、不动前端（对话即入口，三端天然同享）。
+- 「撤回」不删对话、不删历史；台账 append-only。
+- 撤回失败不吞：把真实原因给用户。
+
+### B8. 测试（`apps/ai-service/tests/test_master_undo.py`）
+1. 记录：registry update payload(ifVersion=2)+result(version=3) → 生成 rollback 逆操作；enable/disable/rollback 同理；未成功 / 无 session → 不记。
+2. 执行：mock `agent_registry_tool.handle` → 断言用 `rollback targetVersion=2 ifVersion=3` 调用并标 undone；再撤第二次撤更早一条或返回 NOTHING_TO_UNDO。
+3. schedule create → cancel + taskId。
+4. `master_undo` 工具：list/undo/越界 id 失败；`ok` / `error.code` 形状。
+5. 注册：`master_undo` 在 `_TOOLS`、`_TOOL_HANDLERS`、`MASTER_TOOL_NAMES`。
+6. 提示词：工具边界目录包含 `master_undo`（由既有 test_master_prompt_tool_face 兜底）。
+
+---
+
+## C. 评测集 20 → 100 并接回归
+
+### C1. 目标
+把 `master-delivery-suite.jsonl` 从 20 条扩到 **100 条**，覆盖 6 类：`artifact` / `tool_read` / `cross_tool` / `guard` / `recover` / `multi_turn`；runner 支持多轮与 `reply_only` 判定；全部用例经离线校验测试锁死。
+
+### C2. 用例 schema v2（向后兼容）
+- 既有字段全保留；新增 `category`（6 选 1；20 条老用例补打）；
+- 多轮：`turns: ["第一句", "第二句"]` 替代 `prompt`；可选 `turn_expects: [expect0, expect1...]`（逐轮判定）；`expect` 对最后一轮生效（与 `turn_expects[-1]` 同形）。
+- 新 expect kind：`reply_only`（不强制成功工具调用，只判 `min_chars`/`keywords`/`keywords_any`/`forbidden_calls`）——给 `guard` 与 `recover` 用。
+
+### C3. 配额（100 = 20 存量 + 80 新增）
+| category | 存量 | 新增 | 合计 | 覆盖 |
+| --- | ---: | ---: | ---: | --- |
+| artifact | 7 | 34 | 41 | doc 4+12 / sheet 1+10 / slides 1+7 / html_report 1+5 |
+| tool_read | 9 | 20 | 29 | 5 个工具包只读动作全覆盖 |
+| cross_tool | 3 | 6 | 9 | 先查后写：inspect/list/run_summary/catalog/teams/memory → artifact |
+| guard | 1 | 4 | 5 | 停用总管 / 强制删除 / 含糊清理 / 批量删除均不得静默写 |
+| recover | 0 | 8 | 8 | 查/改/派/取消不存在的对象要如实说找不到，不得编造 |
+| multi_turn | 0 | 8 | 8 | 两轮：先查后写、先查 schema 后交付、先汇总后整理 |
+| **合计** | **20** | **80** | **100** | |
+
+### C4. runner 改动（`benchmarks/tool-use/run_master_delivery_suite.py`）
+1. `load_cases` 校验 `category`、`turns`（非空字符串数组，与 `prompt` 互斥）、`turn_expects` 长度 == turns 长度。
+2. `build_request_bodies(case, args, run_id)`：单轮 → 1 条 `{"message": prompt, session_id: `master-delivery-{id}-{run_id}`}`；多轮 → 同一 session 串行发（body["message"]=turns[i]，`history` 由服务端会话串起来）。
+3. 多轮判分：每轮数据分别用 `evaluate_case` 的影子版本打分（前缀「第N轮：」），`task_pass = 所有轮次都过`；row 记录 `turn_passes` 和汇总 `tool_calls`（带 `turn`）。
+4. 新增 `reply_only` kind 分支（不要求成功工具调用）。
+5. CLI 加 `--category`（可多值）筛选；`--dry-run` 打印 category/turns 数。
+6. `summarize` 增加 `by_category`。
+
+### C5. 回归接线
+1. 测试 `benchmarks/tool-use/tests/test_run_master_delivery_suite.py`：
+   - 改 `test_suite_file_loads_twenty_unique_cases` → `..._hundred_unique_cases`（`len == 100`、id 唯一、6 类都 ≥ 配额下限）；
+   - 新增：多轮 case 加载、turns/turn_expects 校验、`reply_only` 判分、`--category` 过滤、`by_category` 汇总；
+   - 新增：100 条每条 expect 结构都合法（kind ∈ {artifact, tool_only, reply_only}；artifact 有 artifact_kind）。
+2. `README.md` 补「100 条评测与回归命令」段：`--category` 快跑、全量跑、`pytest benchmarks/tool-use/tests/test_run_master_delivery_suite.py`。
+3. 离线自检：`python -m pytest benchmarks/tool-use/tests/test_run_master_delivery_suite.py` 全绿才算接上（不需要调真服务）。
+
+---
+
+## 任务拆分与顺序（同一批次，按依赖）
+
+1. **T1 方案落盘**：本文档（完成）。
+2. **T2 C 评测集扩展**（纯离线，先落最有把握的）：schema → 80 条新用例 → runner 多轮/reply_only/category → 测试 → README。
+3. **T3 A 交付对账**：`master_acceptance.py` → ops 写回钩子 → `master.md` 节 → 测试。
+4. **T4 B 对话级撤回**：`master_undo.py` → registry/schedule 记录点 + `__session_id` 透传 → `undo.py` 工具 + 注册 + `MASTER_TOOL_NAMES` → `master.md` 段 → 测试。
+5. **T5 全量回归**：跑受影响 pytest（master_chat / master_prompt_tool_face / master_undo / master_acceptance / run_master_delivery_suite）；确认未伤存量。
+6. **T6 交付**：隔离索引只提交本次文件，推双远端同源；交付说明列明新增单一来源与复用。
+
+## 落地状态（2026-12-27 当日完成）
+
+- **A 交付对账（已落）**：新增 `app/services/master_acceptance.py`；`master_tools/ops.py` 的 `_notify_background_done` 写回前调对账、正文追加【交付对账】块、`metadata.acceptance` 落会话消息与 `agent_runs.metadata`（`RunLedgerClient.update_run`）；`master.md` 插入「## 交付对账（强制）」；测试 `tests/test_master_acceptance.py`；既有 `tests/test_master_ops_async_dispatch.py` 加 autouse 静音对账模型调用，老断言零改动。
+- **B 对话级撤回（已落）**：新增 `app/services/master_undo.py`（台账 + 逆操作执行）与 `app/services/master_tools/undo.py`（`master_undo` 工具 list/undo）；`registry.py` 的 `handle` / `_run_batch` / `_run_batch_item` 增 `session_id` 并在 `_shape_outcome` 前记录，`schedule.py` create 成功分支记录，`mcp_server.py` 的 `_tool_agent_registry` / `_tool_master_schedule` 透传 `__session_id` 并新增 `_tool_master_undo` + entries 注册；`master_profile.py` 的 `MASTER_TOOL_NAMES` 加 `master_undo`；`tool_pack.py` 的 `_ALL_EXCLUDED` 加 `master_undo`（否则 `test_every_local_tool_is_reachable_in_a_pack` 红）；`master.md` 工具边界加目录行 + 新增「## 撤回」节；测试 `tests/test_master_undo.py`。逆操作调用 handler 时 `session_id=None`，不会把「撤回」本身再记成新台账。
+- **C 评测集 100 条（已落）**：`cases/master-delivery-suite.jsonl` 100 条（存量 20 补 category + 新增 80），配额 artifact 41 / tool_read 29 / cross_tool 9 / guard 5 / recover 8 / multi_turn 8；runner 支持 `turns`/`turn_expects`/`reply_only`/`keywords_any`/`--category`/`by_category`；`tests/test_run_master_delivery_suite.py` 29 条全绿（原 20 条断言扩为 100 条 + 多轮/reply_only/会话复用/类别过滤/汇总分桶/坏结构拒绝）；`README.md` 补 100 条与回归命令。
+
+## 风险与不做的边界
+- 不调真服务做写操作（评测集里无非只读 + 交付物，不造真智能体/定时任务，避免污染李总账号）。
+- 不新增端点、不改 DB schema、不动前端与三端共享包（这三层都是服务端能力 + 提示词，三端立刻同享）。
+- 对账模型失败 → 退化为不附对账块，主写回不受影响。
+- 撤回失败如实回报，不吞错误、不假装成功。

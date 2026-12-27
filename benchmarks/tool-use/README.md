@@ -260,3 +260,18 @@ python benchmarks/tool-use/run_master_delivery_suite.py \
 ```
 
 本地读数：2026-12-20 账号池网关 `/v1/models` 实际有 51 个模型句柄，但总管原默认配置 `MASTER_CHAT_MODEL` / `LITELLM_MODEL` / `MASTER_FAST_MODEL` / `DEFAULT_CHAT_MODEL_POOL` 指向的 `nvidia/nemotron-3-ultra-550b-a55b` 等型号并不在号池清单内（原生 NVIDIA 通道已 DEGRADED），导致「号池明明有模型、总管却报没模型可用」。现默认链路已切到号池实测可用的 `kimi-k3.1-pro`；在最新代码上以真实账号池模型复测，**10/10 全部通过（有效率 100%，环境失败 0，平均耗时 27.6 秒）**，报告见 `reports/master-delivery-20261220-080024-summary.json`；此前失败项 `doc-client-email` 已由邮件主题与相对日期确定性护栏覆盖并通过。选型排障记录：`glm-5.4` 会漏原生工具调用，把 `[[TOOL_CALL]]` +「生成文件」当普通文本吐出（6/10），`qwen3.8-max` 单任务超时，`Doubao-Seed-2.1-Pro` 单任务约 105 秒；`kimi-k3.1-pro` 是当前兼具速度与工具调用稳定性的号池默认档。
+
+### 2026-12-27 扩充：20 → 100 条，多轮 / 越权拦截 / 失败恢复，接离线回归
+
+- 用例集 `cases/master-delivery-suite.jsonl` 现为 **100 条**，每条带 `category`，六类配额：`artifact` 41（doc/sheet/slides/html_report）、`tool_read` 29、`cross_tool` 9、`guard` 5、`recover` 8、`multi_turn` 8。
+- 多轮用例用 `turns: ["第一句", "第二句"]` + `turn_expects`，runner 用**同一个 session_id** 串行发，逐轮判分（`第N轮：…`），全过才算过；新 expect kind `reply_only` 不强制成功工具调用（给 guard / recover 只看答复的判定用），并支持 `keywords_any` 语义备选。
+- 新 CLI：`--category`（可多值）按类别快跑；summary 增加 `by_category`。
+- 回归（离线、不调真服务，接 pytest）：
+
+```bash
+python -m pytest benchmarks/tool-use/tests/test_run_master_delivery_suite.py
+python benchmarks/tool-use/run_master_delivery_suite.py --dry-run
+python benchmarks/tool-use/run_master_delivery_suite.py --category guard --category recover --category multi_turn
+```
+
+测试锁住：100 条唯一 id、六类下限、turns/turn_expects 结构、reply_only 判分、多轮必须每轮都过、session 复用、`--category` 过滤、`by_category` 汇总。评测集均为只读查询或交付物生成，**不含会改动李总真实账号数据的写操作**（guard/recover 只验证"不写 / 如实说找不到"）。

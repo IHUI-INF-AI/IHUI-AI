@@ -26,7 +26,9 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from ...core.tool_argument_hygiene import coerce_schema_value, is_blank_tool_value as _is_blank_tool_value
+from ...core.tool_argument_hygiene import coerce_schema_value
+from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
+from .. import master_undo
 from .registry import MasterToolError
 
 TOOL_NAME = "master_schedule"
@@ -524,7 +526,13 @@ class MasterScheduleTool:
             "lastResult": task.get("last_result") or None,
         }
 
-    async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+    async def handle(
+        self,
+        arguments: dict[str, Any],
+        *,
+        user_id: str,
+        session_id: str | None = None,
+    ) -> dict[str, Any]:
         request_id = f"req_{uuid.uuid4().hex[:12]}"
         started = time.monotonic()
 
@@ -610,6 +618,9 @@ class MasterScheduleTool:
                         "SCHEDULER_UNAVAILABLE",
                         "调度器没接持久化（Redis 未配置），提醒建了也不会响；先让运维把 Redis 配好再来",
                     )
+                await master_undo.record_schedule_create(
+                    user_id=user_id, session_id=session_id, payload=payload, result=result
+                )
                 return envelope(
                     data={
                         # 内部 id 不外露（2026-12-15 实测）：原先回执带 taskId，模型

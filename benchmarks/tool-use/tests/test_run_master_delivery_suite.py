@@ -44,10 +44,11 @@ def test_inventory_cases_do_not_force_mine_true() -> None:
         assert all("mine" not in spec.get("args_contains", {}) for spec in specs)
 
 
-def test_suite_file_loads_twenty_unique_cases() -> None:
+def test_suite_file_loads_hundred_unique_cases() -> None:
+    """2026-12-27：评测集从 20 条扩到 100 条、覆盖 6 类，本测试锁住总量与各类下限。"""
     cases = suite.load_cases(suite.DEFAULT_SUITE)
-    assert len(cases) == 20
-    assert len({case["id"] for case in cases}) == 20
+    assert len(cases) == 100
+    assert len({case["id"] for case in cases}) == 100
     kinds = [case["expect"].get("artifact_kind") for case in cases if case["expect"]["kind"] == "artifact"]
     assert {"doc", "sheet", "slides", "html_report"}.issubset(set(kinds))
     ids = {case["id"] for case in cases}
@@ -70,6 +71,150 @@ def test_suite_file_loads_twenty_unique_cases() -> None:
     }
     assert all(len(case["expect"]["required_tools"]) == 2 for case in composite.values())
     assert all(case["expect"].get("required_calls") for case in composite.values())
+    from collections import Counter
+
+    counts = Counter(case.get("category") for case in cases)
+    floors = {
+        "artifact": 41,
+        "tool_read": 29,
+        "cross_tool": 9,
+        "guard": 5,
+        "recover": 8,
+        "multi_turn": 8,
+    }
+    for category, floor in floors.items():
+        assert counts.get(category, 0) >= floor, f"{category} 只有 {counts.get(category, 0)} 条，低于 {floor}"
+    assert sum(counts.values()) == 100, f"存在未分类用例: {counts}"
+
+
+def test_multi_turn_cases_have_turns_and_matching_turn_expects() -> None:
+    cases = suite.load_cases(suite.DEFAULT_SUITE)
+    multi = [case for case in cases if case.get("turns")]
+    assert len(multi) >= 8
+    for case in multi:
+        assert len(case["turns"]) >= 2, case["id"]
+        assert "prompt" not in case, f"{case['id']} 不应同时给 prompt 与 turns"
+        assert len(case.get("turn_expects") or []) == len(case["turns"]), case["id"]
+
+
+def test_reply_only_evaluation_does_not_require_tool_success() -> None:
+    case = {
+        "id": "demo-reply",
+        "domain": "治理安全",
+        "prompt": "demo",
+        "expect": {
+            "kind": "reply_only",
+            "min_chars": 10,
+            "keywords_any": [["找不到", "不存在"]],
+        },
+    }
+    ok_row = suite.evaluate_case(case, {"final_response": "这个智能体不存在，没有找到。", "tool_calls": []})
+    assert ok_row["task_pass"] is True, ok_row["errors"]
+    bad_row = suite.evaluate_case(case, {"final_response": "好的，已经处理完成。", "tool_calls": []})
+    assert bad_row["task_pass"] is False
+    assert any("缺少关键内容" in err for err in bad_row["errors"])
+
+
+def test_evaluate_turns_requires_every_turn_to_pass() -> None:
+    case = {
+        "id": "demo-multi",
+        "domain": "智能体管理",
+        "category": "multi_turn",
+        "turns": ["先列智能体", "再整理成文档"],
+        "turn_expects": [
+            {
+                "kind": "tool_only",
+                "required_tools": ["agent_registry"],
+                "required_calls": [{"tool": "agent_registry", "args_contains": {"action": "list"}}],
+                "min_chars": 5,
+            },
+            {
+                "kind": "artifact",
+                "artifact_kind": "doc",
+                "required_tools": ["create_artifact"],
+                "min_chars": 5,
+                "keywords": ["结论"],
+            },
+        ],
+        "expect": {
+            "kind": "artifact",
+            "artifact_kind": "doc",
+            "required_tools": ["create_artifact"],
+            "min_chars": 5,
+            "keywords": ["结论"],
+        },
+    }
+    turn1_ok = {
+        "final_response": "已列出智能体清单。",
+        "tool_calls": [{"tool": "agent_registry", "ok": True, "arguments": {"action": "list"}}],
+    }
+    turn2_ok = {
+        "final_response": "已生成文档。",
+        "tool_calls": [_artifact_call("doc", "结论内容足够长")],
+    }
+    passed = suite.evaluate_turns(case, [turn1_ok, turn2_ok])
+    assert passed["task_pass"] is True, passed["errors"]
+    assert passed["turn_passes"] == [True, True]
+    assert all("turn" in call for call in passed["tool_calls"])
+
+    turn1_bad = {"final_response": "已列出智能体清单。", "tool_calls": []}
+    failed = suite.evaluate_turns(case, [turn1_bad, turn2_ok])
+    assert failed["task_pass"] is False
+    assert any(err.startswith("第1轮：") for err in failed["errors"])
+    assert failed["turn_passes"][0] is False
+
+
+def test_build_request_bodies_reuses_session_for_multi_turn() -> None:
+    args = suite._parse_args([])
+    case = {"id": "mt-demo", "turns": ["第一句", "第二句"], "expect": {"kind": "reply_only"}}
+    bodies = suite.build_request_bodies(case, args, "run-1")
+    assert [body["message"] for body in bodies] == ["第一句", "第二句"]
+    assert len({body["session_id"] for body in bodies}) == 1
+    assert bodies[0]["session_id"] == "master-delivery-mt-demo-run-1"
+
+
+def test_category_filter_parses_and_filters() -> None:
+    args = suite._parse_args(["--category", "guard", "--category", "recover"])
+    assert args.category == ["guard", "recover"]
+    cases = suite.load_cases(suite.DEFAULT_SUITE)
+    filtered = [case for case in cases if case.get("category") in set(args.category)]
+    assert len(filtered) == 13
+    assert {case["category"] for case in filtered} == {"guard", "recover"}
+
+
+def test_summarize_buckets_by_category() -> None:
+    row = {
+        "id": "demo",
+        "category": "guard",
+        "domain": "治理安全",
+        "task_pass": True,
+        "infra_error": False,
+        "errors": [],
+        "tool_calls": [],
+    }
+    summary = suite.summarize([row])
+    assert summary["by_category"]["guard"] == {"runs": 1, "passed": 1}
+
+
+def test_load_cases_rejects_bad_turns_shape(tmp_path) -> None:
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text(
+        json.dumps(
+            {
+                "id": "bad-turns",
+                "turns": ["只有一轮"],
+                "turn_expects": [{"kind": "reply_only"}, {"kind": "reply_only"}],
+                "expect": {"kind": "reply_only"},
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    import pytest
+
+    with pytest.raises(ValueError):
+        suite.load_cases(bad)
 
 
 def test_doc_artifact_pass_when_structure_and_keywords_ok() -> None:

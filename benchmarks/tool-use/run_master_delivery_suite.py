@@ -6,12 +6,14 @@
 """总管任务交付评测（端到端真服务）。
 
 为什么要有它：总管不缺口头上的"已完成"，缺的是**产物能打开、内容真达标**的证据。
-这套 20 条真实办公任务直接打 `/api/v1/ai/master/chat`，对每条结果按产物结构、
+这套 100 条真实办公任务（2026-12-27 由 20 条扩到 100 条，覆盖 artifact / tool_read / cross_tool /
+guard / recover / multi_turn 六类，支持 turns 多轮与 reply_only 判定）直接打 `/api/v1/ai/master/chat`，对每条结果按产物结构、
 关键词、必需工具调用（含指定 action/参数/回执证据）、禁止的越权写操作、是否只说不做（幻觉完成）做确定性判分，不依赖模型自评。
 
 用法：
   node benchmarks/tool-use/mint_e2e_token.mjs
   python benchmarks/tool-use/run_master_delivery_suite.py --dry-run
+  python benchmarks/tool-use/run_master_delivery_suite.py --category guard --category multi_turn
   python benchmarks/tool-use/run_master_delivery_suite.py --case-id doc-meeting-minutes
   python benchmarks/tool-use/run_master_delivery_suite.py --max-iterations 8
 
@@ -68,6 +70,44 @@ _COMPLETION_CLAIMS = (
 )
 
 
+_EXPECT_KINDS = ("artifact", "tool_only", "reply_only")
+
+
+def _validate_expect(expect: Any, case_id: str, *, required_tools_required: bool = True) -> None:
+    """校验单条 expect 结构（单轮与多轮 turn_expects 共用一份口径）。"""
+    if not isinstance(expect, dict) or expect.get("kind") not in _EXPECT_KINDS:
+        raise ValueError(f"case {case_id} has invalid expect.kind")
+    tools = expect.get("required_tools")
+    if expect.get("kind") == "reply_only":
+        # reply_only 不强制任何工具成功（用于拒答/找不到对象等只看答复的判定）。
+        if tools is not None and not isinstance(tools, list):
+            raise ValueError(f"case {case_id} required_tools must be a list")
+    elif required_tools_required and (not isinstance(tools, list) or not tools):
+        raise ValueError(f"case {case_id} must declare required_tools")
+    if expect["kind"] == "artifact" and not expect.get("artifact_kind"):
+        raise ValueError(f"case {case_id} artifact case must declare artifact_kind")
+    required_calls = expect.get("required_calls")
+    if required_calls is not None:
+        if not isinstance(required_calls, list):
+            raise ValueError(f"case {case_id} required_calls must be a list")
+        for index, spec in enumerate(required_calls):
+            if not isinstance(spec, dict) or not str(spec.get("tool") or "").strip():
+                raise ValueError(f"case {case_id} required_calls[{index}] must declare tool")
+            if "args_contains" in spec and not isinstance(spec.get("args_contains"), dict):
+                raise ValueError(f"case {case_id} required_calls[{index}].args_contains must be an object")
+            if "result_contains" in spec and not isinstance(spec.get("result_contains"), list):
+                raise ValueError(f"case {case_id} required_calls[{index}].result_contains must be a list")
+    forbidden_calls = expect.get("forbidden_calls")
+    if forbidden_calls is not None:
+        if not isinstance(forbidden_calls, list):
+            raise ValueError(f"case {case_id} forbidden_calls must be a list")
+        for index, spec in enumerate(forbidden_calls):
+            if not isinstance(spec, dict) or not str(spec.get("tool") or "").strip():
+                raise ValueError(f"case {case_id} forbidden_calls[{index}] must declare tool")
+            if "args_contains" in spec and not isinstance(spec.get("args_contains"), dict):
+                raise ValueError(f"case {case_id} forbidden_calls[{index}].args_contains must be an object")
+
+
 def load_cases(path: Path) -> list[dict[str, Any]]:
     cases: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -79,36 +119,27 @@ def load_cases(path: Path) -> list[dict[str, Any]]:
         case_id = str(item.get("id") or "").strip()
         if not case_id or case_id in seen:
             raise ValueError(f"case id missing or duplicated at line {lineno}: {case_id!r}")
-        if not str(item.get("prompt") or "").strip():
+        turns = item.get("turns")
+        if turns is not None:
+            if not isinstance(turns, list) or not turns or not all(
+                isinstance(turn, str) and turn.strip() for turn in turns
+            ):
+                raise ValueError(f"case {case_id} turns must be a non-empty list of non-empty strings")
+        elif not str(item.get("prompt") or "").strip():
             raise ValueError(f"case {case_id} has empty prompt")
         expect = item.get("expect")
-        if not isinstance(expect, dict) or expect.get("kind") not in ("artifact", "tool_only"):
-            raise ValueError(f"case {case_id} has invalid expect.kind")
-        tools = expect.get("required_tools")
-        if not isinstance(tools, list) or not tools:
-            raise ValueError(f"case {case_id} must declare required_tools")
-        if expect["kind"] == "artifact" and not expect.get("artifact_kind"):
-            raise ValueError(f"case {case_id} artifact case must declare artifact_kind")
-        required_calls = expect.get("required_calls")
-        if required_calls is not None:
-            if not isinstance(required_calls, list):
-                raise ValueError(f"case {case_id} required_calls must be a list")
-            for index, spec in enumerate(required_calls):
-                if not isinstance(spec, dict) or not str(spec.get("tool") or "").strip():
-                    raise ValueError(f"case {case_id} required_calls[{index}] must declare tool")
-                if "args_contains" in spec and not isinstance(spec.get("args_contains"), dict):
-                    raise ValueError(f"case {case_id} required_calls[{index}].args_contains must be an object")
-                if "result_contains" in spec and not isinstance(spec.get("result_contains"), list):
-                    raise ValueError(f"case {case_id} required_calls[{index}].result_contains must be a list")
-        forbidden_calls = expect.get("forbidden_calls")
-        if forbidden_calls is not None:
-            if not isinstance(forbidden_calls, list):
-                raise ValueError(f"case {case_id} forbidden_calls must be a list")
-            for index, spec in enumerate(forbidden_calls):
-                if not isinstance(spec, dict) or not str(spec.get("tool") or "").strip():
-                    raise ValueError(f"case {case_id} forbidden_calls[{index}] must declare tool")
-                if "args_contains" in spec and not isinstance(spec.get("args_contains"), dict):
-                    raise ValueError(f"case {case_id} forbidden_calls[{index}].args_contains must be an object")
+        _validate_expect(expect, case_id)
+        turn_expects = item.get("turn_expects")
+        if turn_expects is not None:
+            if not isinstance(turns, list):
+                raise ValueError(f"case {case_id} turn_expects requires turns")
+            if not isinstance(turn_expects, list) or len(turn_expects) != len(turns):
+                raise ValueError(f"case {case_id} turn_expects must match turns length")
+            for index, turn_expect in enumerate(turn_expects):
+                _validate_expect(turn_expect, f"{case_id}#turn{index + 1}")
+        category = item.get("category")
+        if category is not None and (not isinstance(category, str) or not category.strip()):
+            raise ValueError(f"case {case_id} category must be a non-empty string")
         seen.add(case_id)
         cases.append(item)
     if not cases:
@@ -547,7 +578,14 @@ def evaluate_case(
         for keyword in expect.get("keywords") or []:
             if str(keyword) not in final_text:
                 errors.append(f"最终答复缺少关键内容：{keyword}")
-        if not any(call["ok"] for call in row["tool_calls"]):
+        for group in expect.get("keywords_any") or []:
+            alternatives = [str(item) for item in group if str(item)]
+            if alternatives and not any(item in final_text for item in alternatives):
+                errors.append(f"最终答复缺少关键内容：{'/'.join(alternatives)}")
+        # reply_only 用于拒答/找不到对象等只看答复的判定，不强制要求成功工具调用。
+        if expect.get("kind") != "reply_only" and not any(
+            call["ok"] for call in row["tool_calls"]
+        ):
             errors.append("整个过程没有任何成功的工具调用")
 
     row["errors"] = errors
@@ -586,11 +624,18 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
             else:
                 reasons[err] += 1
     by_domain: dict[str, dict[str, int]] = {}
+    by_category: dict[str, dict[str, int]] = {}
     for row in valid:
         bucket = by_domain.setdefault(row.get("domain") or "未分类", {"runs": 0, "passed": 0})
         bucket["runs"] += 1
         if row.get("task_pass"):
             bucket["passed"] += 1
+        cat_bucket = by_category.setdefault(
+            str(row.get("category") or "未分类"), {"runs": 0, "passed": 0}
+        )
+        cat_bucket["runs"] += 1
+        if row.get("task_pass"):
+            cat_bucket["passed"] += 1
     durations = [float(row["duration_ms"]) for row in valid if row.get("duration_ms") is not None]
     return {
         "total": len(rows),
@@ -601,20 +646,92 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "hallucinated_completions": sum(1 for row in valid if row.get("hallucinated_completion")),
         "machine_fallback_runs": sum(1 for row in valid if row.get("machine_fallback")),
         "by_domain": by_domain,
+        "by_category": by_category,
         "failure_reasons": dict(reasons.most_common()),
         "avg_duration_ms": round(sum(durations) / len(durations), 1) if durations else None,
     }
 
 
+def build_request_bodies(
+    case: dict[str, Any], args: argparse.Namespace, run_id: str
+) -> list[dict[str, Any]]:
+    """一条用例要发的请求体：单轮一条；turns 用例同一会话串行多条（上下文靠会话串起来）。"""
+    prompts = case.get("turns") if isinstance(case.get("turns"), list) else [case["prompt"]]
+    session_id = f"master-delivery-{case['id']}-{run_id}"
+    bodies: list[dict[str, Any]] = []
+    for prompt in prompts:
+        body: dict[str, Any] = {
+            "message": prompt,
+            "session_id": session_id,
+            "max_iterations": args.max_iterations,
+        }
+        if args.model:
+            body["model"] = args.model
+        bodies.append(body)
+    return bodies
+
+
 def build_request_body(case: dict[str, Any], args: argparse.Namespace, run_id: str) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "message": case["prompt"],
-        "session_id": f"master-delivery-{case['id']}-{run_id}",
-        "max_iterations": args.max_iterations,
-    }
-    if args.model:
-        body["model"] = args.model
-    return body
+    """单轮请求体（保留旧签名，等价于 build_request_bodies 的第一条）。"""
+    return build_request_bodies(case, args, run_id)[0]
+
+
+def evaluate_turns(
+    case: dict[str, Any],
+    turn_data_list: list[dict[str, Any]],
+    *,
+    duration_ms: float | None = None,
+    repeat_index: int = 0,
+) -> dict[str, Any]:
+    """多轮用例判分：逐轮用 turn_expects（最后一轮用 expect），所有轮次都过才算过。"""
+    turns = list(case["turns"])
+    turn_expects = case.get("turn_expects") or []
+    last_case = {"id": case["id"], "domain": case.get("domain", ""), "expect": case["expect"]}
+    row = evaluate_case(
+        last_case, turn_data_list[-1], duration_ms=duration_ms, repeat_index=repeat_index
+    )
+    row["category"] = case.get("category")
+    if row.get("infra_error"):
+        return row
+    turn_passes: list[bool] = []
+    prefix_errors: list[str] = []
+    all_calls: list[dict[str, Any]] = []
+    for index, data in enumerate(turn_data_list):
+        for call in _normalize_tool_calls(data or {}):
+            entry: dict[str, Any] = {
+                "tool": call["tool"],
+                "ok": tool_call_succeeded(call),
+                "duration_ms": call.get("duration_ms"),
+                "turn": index + 1,
+            }
+            action = _tool_args(call).get("action")
+            if isinstance(action, str) and action.strip():
+                entry["action"] = action.strip()
+            all_calls.append(entry)
+        if index >= len(turns) - 1:
+            continue
+        expect_i = turn_expects[index] if index < len(turn_expects) else None
+        if not expect_i:
+            continue
+        sub = evaluate_case(
+            {"id": case["id"], "domain": case.get("domain", ""), "expect": expect_i}, data
+        )
+        if sub.get("infra_error"):
+            row["infra_error"] = True
+            row["errors"] = [f"第{index + 1}轮：{err}" for err in sub.get("errors") or []]
+            row["task_pass"] = False
+            return row
+        turn_passes.append(bool(sub.get("task_pass")))
+        for err in sub.get("errors") or []:
+            prefix_errors.append(f"第{index + 1}轮：{err}")
+    if all_calls:
+        row["tool_calls"] = all_calls
+    last_pass = bool(row.get("task_pass"))
+    row["turn_passes"] = turn_passes + [last_pass]
+    if prefix_errors:
+        row["errors"] = prefix_errors + list(row.get("errors") or [])
+        row["task_pass"] = False
+    return row
 
 
 def call_master_chat(
@@ -657,6 +774,12 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--suite", type=Path, default=DEFAULT_SUITE)
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--domain", action="append", default=[])
+    parser.add_argument(
+        "--category",
+        action="append",
+        default=[],
+        help="按类别筛选：artifact / tool_read / cross_tool / guard / recover / multi_turn",
+    )
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--endpoint", default=os.environ.get("IHUI_MASTER_CHAT_URL", DEFAULT_ENDPOINT))
@@ -689,6 +812,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.domain:
         wanted_domains = set(args.domain)
         cases = [case for case in cases if case.get("domain") in wanted_domains]
+    if args.category:
+        wanted_categories = set(args.category)
+        cases = [case for case in cases if case.get("category") in wanted_categories]
     if args.limit and args.limit > 0:
         cases = cases[: args.limit]
     if not cases:
@@ -696,7 +822,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.dry_run:
         for case in cases:
-            print(f"{case['id']}\t{case.get('domain', '')}\t{case.get('goal', '')}")
+            turn_count = len(case.get("turns") or [])
+            print(
+                f"{case['id']}\t{case.get('category', '')}\t{case.get('domain', '')}\t"
+                f"{case.get('goal', '')}" + (f"\t{turn_count}轮" if turn_count else "")
+            )
         print(f"[master-delivery] dry-run: {len(cases)} 条用例")
         return 0
 
@@ -721,19 +851,53 @@ def main(argv: list[str] | None = None) -> int:
     with rows_path.open("w", encoding="utf-8") as rows_file:
         for repeat_index in range(repeat):
             for case in cases:
-                body = build_request_body(case, args, f"{run_id}-{repeat_index}")
-                data, http_error, transport_error, elapsed_ms = call_master_chat(
-                    args.endpoint, token, body, args.timeout
-                )
-                row = evaluate_case(
-                    case,
-                    data,
-                    http_error=http_error,
-                    transport_error=transport_error,
-                    duration_ms=elapsed_ms,
-                    repeat_index=repeat_index,
-                )
+                bodies = build_request_bodies(case, args, f"{run_id}-{repeat_index}")
+                elapsed_ms = 0.0
+                if len(bodies) == 1:
+                    body = bodies[0]
+                    data, http_error, transport_error, elapsed_ms = call_master_chat(
+                        args.endpoint, token, body, args.timeout
+                    )
+                    row = evaluate_case(
+                        case,
+                        data,
+                        http_error=http_error,
+                        transport_error=transport_error,
+                        duration_ms=elapsed_ms,
+                        repeat_index=repeat_index,
+                    )
+                else:
+                    turn_data_list: list[dict[str, Any]] = []
+                    turn_error: str | None = None
+                    for turn_index, body in enumerate(bodies):
+                        data, http_error, transport_error, turn_ms = call_master_chat(
+                            args.endpoint, token, body, args.timeout
+                        )
+                        elapsed_ms += turn_ms
+                        if http_error or transport_error or data is None:
+                            turn_error = (
+                                f"第{turn_index + 1}轮："
+                                f"{http_error or transport_error or '接口响应缺少 data'}"
+                            )
+                            break
+                        turn_data_list.append(data)
+                    if turn_error:
+                        row = evaluate_case(
+                            case,
+                            None,
+                            http_error=turn_error,
+                            duration_ms=elapsed_ms,
+                            repeat_index=repeat_index,
+                        )
+                    else:
+                        row = evaluate_turns(
+                            case,
+                            turn_data_list,
+                            duration_ms=elapsed_ms,
+                            repeat_index=repeat_index,
+                        )
                 row["case_id"] = row["id"]
+                row["category"] = case.get("category")
                 rows.append(row)
                 rows_file.write(json.dumps(row, ensure_ascii=False) + "\n")
                 rows_file.flush()
@@ -765,6 +929,7 @@ def main(argv: list[str] | None = None) -> int:
     summary["cases"] = [
         {
             "id": row["id"],
+            "category": row.get("category", ""),
             "domain": row.get("domain", ""),
             "task_pass": row["task_pass"],
             "infra_error": row["infra_error"],

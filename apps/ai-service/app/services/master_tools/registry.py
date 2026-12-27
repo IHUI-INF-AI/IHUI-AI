@@ -24,6 +24,7 @@ from ...core.internal_ticket import (
     internal_service_headers,
 )
 from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
+from .. import master_undo
 
 TOOL_NAME = "agent_registry"
 
@@ -728,10 +729,12 @@ class AgentRegistryTool:
             retry_payload = await self._attach_delete_precheck(retry_payload, user_id=user_id)
             return await self._post_ops(retry_payload, user_id=user_id)
 
-    async def _run_batch(self, items: list[Any], *, user_id: str) -> dict[str, Any]:
+    async def _run_batch(
+        self, items: list[Any], *, user_id: str, session_id: str | None = None
+    ) -> dict[str, Any]:
         """逐项执行批量治理，单项失败不影响后续，汇总成可逐条汇报的回执。"""
         outcomes = [
-            await self._run_batch_item(index, raw_item, user_id=user_id)
+            await self._run_batch_item(index, raw_item, user_id=user_id, session_id=session_id)
             for index, raw_item in enumerate(items)
         ]
         return {
@@ -742,7 +745,9 @@ class AgentRegistryTool:
             "items": outcomes,
         }
 
-    async def _run_batch_item(self, index: int, raw_item: Any, *, user_id: str) -> dict[str, Any]:
+    async def _run_batch_item(
+        self, index: int, raw_item: Any, *, user_id: str, session_id: str | None = None
+    ) -> dict[str, Any]:
         if not isinstance(raw_item, dict):
             return {
                 "index": index,
@@ -807,9 +812,18 @@ class AgentRegistryTool:
             return failed(shape_error)
         if isinstance(shaped, dict) and shaped.get("displayName"):
             target = str(shaped["displayName"])
+        await master_undo.record_registry_change(
+            user_id=user_id, session_id=session_id, payload=payload, result=result
+        )
         return {**base, "target": target, "status": "done", "ok": True, "result": shaped}
 
-    async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+    async def handle(
+        self,
+        arguments: dict[str, Any],
+        *,
+        user_id: str,
+        session_id: str | None = None,
+    ) -> dict[str, Any]:
         request_id = f"req_{uuid.uuid4().hex[:12]}"
         started = time.monotonic()
 
@@ -845,7 +859,9 @@ class AgentRegistryTool:
                         f"batch 一次最多 {_BATCH_MAX_ITEMS} 项，当前 {len(items)} 项",
                         suggestion="拆成多次 batch 调用",
                     )
-                return envelope(data=await self._run_batch(items, user_id=user_id))
+                return envelope(
+                    data=await self._run_batch(items, user_id=user_id, session_id=session_id)
+                )
             payload = _normalize_create(_normalize_list(payload))
             payload = await self._fill_identity(payload, user_id=user_id)
             result = await self._run_single(payload, user_id=user_id)
@@ -863,6 +879,9 @@ class AgentRegistryTool:
         data, shape_error = _shape_outcome(payload["action"], result)
         if shape_error is not None:
             return envelope(error=shape_error)
+        await master_undo.record_registry_change(
+            user_id=user_id, session_id=session_id, payload=payload, result=result
+        )
         return envelope(data=data)
 
     async def _post_ops(self, payload: dict[str, Any], *, user_id: str) -> Any:

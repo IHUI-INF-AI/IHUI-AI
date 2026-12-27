@@ -545,11 +545,39 @@ async def _notify_background_done(
     label: str,
     outcome: Any,
     failure: BaseException | None,
+    base_url: str | None = None,
+    transport: Any = None,
 ) -> None:
-    """后台派发收口 → 写回发起它的总管会话（绑了 IM 会同步推一条）。"""
+    """后台派发收口 → 按用户原话对账 → 写回发起它的总管会话（绑了 IM 会同步推一条）。
+
+    2026-12-27 A 层：写回前先调 `master_acceptance.judge_dispatch_acceptance` 按原话
+    逐条对账（达成/部分达成/未达成/无法验证），把对账块追在主文案后并把回执落
+    `agent_runs.metadata.acceptance`；对账任何异常都只记日志，不影响主写回。
+    """
+    from ..master_acceptance import (
+        acceptance_metadata,
+        judge_dispatch_acceptance,
+        render_acceptance_block,
+    )
     from ..master_notify import notify_master
 
     text = _background_done_text(goal=goal, label=label, outcome=outcome, failure=failure)
+    receipt: dict[str, Any] | None = None
+    try:
+        receipt = await judge_dispatch_acceptance(
+            user_id=user_id,
+            goal=goal,
+            label=label,
+            outcome=outcome,
+            failure=failure,
+        )
+    except Exception as error:  # noqa: BLE001 -- 对账是附赠，失败照常写回主文案
+        logger.warning("[master-ops] 后台派发对账失败 run=%s: %s", run_id, error)
+    if isinstance(receipt, dict):
+        block = render_acceptance_block(receipt)
+        if block:
+            text = f"{text}\n\n{block}"
+    receipt_meta = acceptance_metadata(receipt)
     try:
         await notify_master(
             user_id=user_id,
@@ -557,10 +585,21 @@ async def _notify_background_done(
             session_id=master_session_id,
             title="后台安排的事有结果了",
             source="agent_ops_async",
-            metadata={"runId": run_id, "mode": mode},
+            metadata={"runId": run_id, "mode": mode, "acceptance": receipt_meta},
         )
     except Exception as error:  # noqa: BLE001 -- 汇报失败不能拖垮事件循环
         logger.warning("[master-ops] 后台派发汇报失败 run=%s: %s", run_id, error)
+    try:
+        from ..run_ledger import RunLedgerClient
+
+        ledger = RunLedgerClient(
+            user_id=user_id,
+            base_url=base_url or _api_base_url(),
+            transport=transport,
+        )
+        await ledger.update_run(run_id, {"metadata": {"acceptance": receipt_meta}})
+    except Exception as error:  # noqa: BLE001 -- 账本补记失败不影响会话写回
+        logger.warning("[master-ops] 后台派发对账落账失败 run=%s: %s", run_id, error)
 
 
 def _track_background(
@@ -572,6 +611,8 @@ def _track_background(
     run_id: str,
     goal: str,
     label: str,
+    base_url: str | None = None,
+    transport: Any = None,
 ) -> None:
     """登记后台派发任务，并在它收口后把结果写回发起这次派发的总管会话。
 
@@ -600,6 +641,8 @@ def _track_background(
                 label=label,
                 outcome=outcome,
                 failure=failure,
+                base_url=base_url,
+                transport=transport,
             )
         )
         _BACKGROUND_TASKS.add(reporter)
@@ -2661,6 +2704,8 @@ class AgentOpsTool:
                     run_id=run_id,
                     goal=str(payload.get("goal") or "").strip(),
                     label=_MODE_LABELS.get(mode, mode),
+                    base_url=self._base_url,
+                    transport=self._transport,
                 )
                 return {
                     "runId": run_id,
@@ -2871,6 +2916,8 @@ class AgentOpsTool:
                 run_id=run_id,
                 goal=goal,
                 label=definition.name,
+                base_url=self._base_url,
+                transport=self._transport,
             )
             return {
                 "runId": run_id,

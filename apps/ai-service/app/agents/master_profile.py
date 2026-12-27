@@ -32,6 +32,7 @@ MASTER_TOOL_NAMES: Final = (
     "master_schedule",
     "company_ops",
     "project_ops",
+    "master_undo",
     "create_artifact",
     "tool_pack",
 )

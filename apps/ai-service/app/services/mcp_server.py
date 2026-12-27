@@ -24475,6 +24475,16 @@ def _install_master_tools() -> None:
     from .master_tools.tool_pack import (
         master_tool_pack,
     )
+    # 对话级撤回（2026-12-27）：读会话撤回台账，把最近一次改智能体/建定时任务撤回来。
+    from .master_tools.undo import (
+        DESCRIPTION as _undo_desc,
+    )
+    from .master_tools.undo import (
+        INPUT_SCHEMA as _undo_schema,
+    )
+    from .master_tools.undo import (
+        master_undo_tool,
+    )
     from .master_tools.workspace_agents import (
         DESCRIPTION as _workspace_agents_desc,
     )
@@ -24506,7 +24516,11 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "agent_registry",
                     "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
         try:
-            return await agent_registry_tool.handle(arguments, user_id=user_id)
+            return await agent_registry_tool.handle(
+                arguments,
+                user_id=user_id,
+                session_id=str(arguments.get("__session_id") or "").strip() or None,
+            )
         except Exception as exc:  # noqa: BLE001 - 工具必须回结构化错误,不向 agent loop 抛裸异常
             return {"ok": False, "tool": "agent_registry",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
@@ -24598,9 +24612,28 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "master_schedule",
                     "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
         try:
-            return await master_schedule_tool.handle(arguments, user_id=user_id)
+            return await master_schedule_tool.handle(
+                arguments,
+                user_id=user_id,
+                session_id=str(arguments.get("__session_id") or "").strip() or None,
+            )
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "tool": "master_schedule",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
+    async def _tool_master_undo(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "master_undo",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await master_undo_tool.handle(
+                arguments,
+                user_id=user_id,
+                session_id=str(arguments.get("__session_id") or "").strip() or None,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "master_undo",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
 
     async def _tool_company_ops(arguments: dict[str, Any]) -> dict[str, Any]:
@@ -24781,6 +24814,7 @@ def _install_master_tools() -> None:
         ),
         ("company_ops", _company_ops_desc, _company_ops_schema, _tool_company_ops),
         ("project_ops", _project_ops_desc, _project_ops_schema, _tool_project_ops),
+        ("master_undo", _undo_desc, _undo_schema, _tool_master_undo),
     )
     for name, desc, schema, handler in entries:
         if name in _TOOL_HANDLERS:

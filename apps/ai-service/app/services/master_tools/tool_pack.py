@@ -294,6 +294,7 @@ _ALL_EXCLUDED = {
     "master_schedule",
     "company_ops",
     "project_ops",
+    "master_undo",
     "subagent_tools",
 }
 

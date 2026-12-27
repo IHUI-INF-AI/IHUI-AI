@@ -27,6 +27,18 @@ def _isolate_registry_snapshot(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AGENT_REGISTRY_DISABLE_DISK_CACHE", "1")
 
 
+@pytest.fixture(autouse=True)
+def _mute_acceptance_judge(monkeypatch: pytest.MonkeyPatch) -> None:
+    """老用例只验写回主文案与时机：对账模型调用在这里静音（对账由 test_master_acceptance 覆盖）。"""
+
+    async def _no_judge(**_kwargs: Any) -> None:
+        return None
+
+    monkeypatch.setattr(
+        "app.services.master_acceptance.judge_dispatch_acceptance", _no_judge
+    )
+
+
 def _tool(handler) -> AgentOpsTool:  # type: ignore[no-untyped-def]
     return AgentOpsTool(base_url="http://test", transport=httpx.MockTransport(handler))
 
