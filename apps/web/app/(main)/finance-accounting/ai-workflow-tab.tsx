@@ -1409,7 +1409,7 @@ export function AiWorkflowTab({
                   className={`rounded-lg border p-3 ${STATUS_STYLE[step.status]}`}
                 >
                   <div className="flex items-start gap-2">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-background text-size-caption text-muted-foreground">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-background text-size-caption text-muted-foreground">
                       {index + 1}
                     </span>
                     <StepIcon status={step.status} />

@@ -488,7 +488,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         )
       }
       return value ? (
-        <span className="inline-flex rounded-full bg-secondary px-2 py-0.5 text-label">
+        <span className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
           {value}
         </span>
       ) : (
@@ -542,7 +542,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                     )
                   }
                   className={cn(
-                    'h-auto rounded-full border px-2 py-0.5 text-label transition-colors',
+                    'h-auto rounded-md border px-2 py-0.5 text-label transition-colors',
                     active
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-line-container bg-background text-muted-foreground hover:bg-muted',
@@ -560,7 +560,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
           {selected.map((item) => (
             <span
               key={item}
-              className="inline-flex rounded-full bg-secondary px-2 py-0.5 text-label"
+              className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label"
             >
               {item}
             </span>
@@ -1832,7 +1832,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       >
         {hasCheckbox ? (
           <span
-            className="rounded-full bg-secondary px-2 py-0.5"
+            className="rounded-md bg-secondary px-2 py-0.5"
             data-testid="bitable-checked-summary"
           >
             {t('bitableCheckedCount', { count: summary.checked })}
@@ -1841,7 +1841,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         {summary.numbers.slice(0, 4).map((item) => (
           <span
             key={item.fieldId}
-            className="rounded-full bg-secondary px-2 py-0.5"
+            className="rounded-md bg-secondary px-2 py-0.5"
             data-testid={`bitable-summary-${item.fieldId}`}
           >
             {t('bitableNumberSummary', {

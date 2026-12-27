@@ -85,10 +85,10 @@ export function PptxBeautifyPanel({
                 aria-hidden
               >
                 <span
-                  className="h-1 w-7 rounded-full"
+                  className="h-1 w-7 rounded-md"
                   style={{ backgroundColor: item.primary }}
                 />
-                <span className="h-1.5 w-4 rounded-full" style={{ backgroundColor: item.text }} />
+                <span className="h-1.5 w-4 rounded-md" style={{ backgroundColor: item.text }} />
               </span>
               <span className="mt-1.5 block truncate text-label text-foreground">
                 {t(item.labelKey)}
@@ -151,7 +151,7 @@ export function PptxBeautifyPanel({
                 aria-hidden
               >
                 <span
-                  className="h-1 w-6 rounded-full"
+                  className="h-1 w-6 rounded-md"
                   style={{ backgroundColor: theme.primary }}
                 />
                 <span

@@ -166,14 +166,10 @@ export function NewsEngineLatest({
                     asChild
                     variant="bare"
                     size="icon-3xs"
+                    aria-label={t('newsEngine.latestOpenAria', { title: item.title })}
                     className="shrink-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={t('newsEngine.latestOpenAria', { title: item.title })}
-                    >
+                    <a href={item.url} target="_blank" rel="noreferrer">
                       <ExternalLink aria-hidden />
                     </a>
                   </Button>

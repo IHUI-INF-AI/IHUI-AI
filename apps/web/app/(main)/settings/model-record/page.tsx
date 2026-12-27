@@ -357,13 +357,13 @@ export default function ModelRecordPage() {
                                 asChild
                                 variant="bare"
                                 size="icon-3xs"
+                                aria-label={t('modelRecordSource')}
                                 className="text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
                               >
                                 <a
                                   href={item.sourceUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  aria-label={t('modelRecordSource')}
                                 >
                                   <ExternalLink />
                                 </a>

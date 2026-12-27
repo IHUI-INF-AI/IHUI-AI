@@ -137,9 +137,9 @@ export function CompanyAiWorkflows({ takeoverPrompt }: CompanyAiWorkflowsProps) 
                   </span>
                 )}
               </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-md bg-muted">
                 <div
-                  className="h-full rounded-full bg-primary"
+                  className="h-full rounded-md bg-primary"
                   style={{ width: `${financePercent}%` }}
                 />
               </div>

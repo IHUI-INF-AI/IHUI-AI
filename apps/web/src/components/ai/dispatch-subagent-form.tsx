@@ -470,6 +470,7 @@ export function DispatchForm({
                   type="button"
                   variant="bare"
                   size="icon-3xs"
+                  aria-label={`${t('fields.retryCount')} ${n}`}
                   onClick={() => setMaxAttempts(n)}
                   className={
                     'border border-line-container text-size-caption font-medium transition-colors ' +
