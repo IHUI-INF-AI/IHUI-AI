@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { generateFollowUpSuggestions } from '@ihui/api-client'
+import { QuickActionButton } from '@ihui/ui-react'
 import type { ChatMessage } from '@/stores/chat'
 
 /**
@@ -169,17 +170,16 @@ export function AmbientSuggestions({
         <span
           key={prompt}
           data-testid={`ambient-suggestion-${index}`}
-          className="inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-2 py-0.5 text-label"
+          className="inline-flex max-w-full"
         >
-          <button
-            type="button"
+          <QuickActionButton
             data-testid={`ambient-suggestion-adopt-${index}`}
             aria-label={prompt}
+            truncate
             onClick={() => adopt(prompt)}
-            className="max-w-64 truncate text-left text-foreground/80 transition-colors hover:text-foreground"
           >
             {prompt}
-          </button>
+          </QuickActionButton>
         </span>
       ))}
     </div>

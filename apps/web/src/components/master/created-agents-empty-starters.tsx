@@ -25,7 +25,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, Sparkles } from 'lucide-react'
 
-import { TapTarget } from '@ihui/ui-react'
+import { QuickActionButton, TapTarget } from '@ihui/ui-react'
 import { agentAvatarStatus, MASTER_STARTER_PROMPTS } from '@ihui/shared'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
@@ -210,22 +210,20 @@ export function CreatedAgentsEmptyStart({
         建法已经写在标题那句「说一句"帮我建一个…"就能建」里，这里不再重复。
       */}
       <div className="mt-1 flex flex-col gap-1.5">
-        <span className="text-size-caption text-master-ink-faint">
-          {t('starterHint')}
-        </span>
-        {MASTER_STARTER_PROMPTS.map((text) => (
-          <TapTarget
-            key={text}
-            type="button"
-            onClick={() => {
-              setPendingAiPrompt(text)
-              useAiPanelStore.getState().openMaster()
-            }}
-            className="max-w-[560px] rounded-md border border-line-container bg-master-surface px-3 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:text-master-ink"
-          >
-            {text}
-          </TapTarget>
-        ))}
+        <span className="text-size-caption text-master-ink-faint">{t('starterHint')}</span>
+        <div className="flex max-w-[560px] flex-wrap gap-1.5">
+          {MASTER_STARTER_PROMPTS.map((text) => (
+            <QuickActionButton
+              key={text}
+              onClick={() => {
+                setPendingAiPrompt(text)
+                useAiPanelStore.getState().openMaster()
+              }}
+            >
+              {text}
+            </QuickActionButton>
+          ))}
+        </div>
       </div>
     </div>
   )

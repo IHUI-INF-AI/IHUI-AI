@@ -11,10 +11,16 @@ import { OptionChip } from './option-chip'
 const QUICK_ACTION_CHIP_STYLE = {
   paddingHorizontal: rnSpacing.sm,
   paddingVertical: rnSpacing.xs,
+  maxWidth: '100%',
 } as const
 
 const QUICK_ACTION_TEXT_STYLE = {
   fontSize: rnType.body.size,
+  flexShrink: 1,
+} as const
+
+const QUICK_ACTION_FULL_WIDTH_STYLE = {
+  alignSelf: 'stretch',
 } as const
 
 export type QuickActionIcon = ComponentType<{ size?: number; color?: string }>
@@ -27,6 +33,8 @@ export interface QuickActionButtonProps {
   /** 加载态；锁定按钮并展示统一 spinner */
   busy?: boolean
   disabled?: boolean
+  /** 仅调整宽度为撑满父容器（长句开口示例换行用）；描边/内衬/字号仍由组件固定 */
+  fullWidth?: boolean
   onPress: () => void
   accessibilityLabel?: string
   testID?: string
@@ -45,6 +53,7 @@ export function QuickActionButton({
   icon: Icon,
   busy = false,
   disabled = false,
+  fullWidth = false,
   onPress,
   accessibilityLabel,
   testID,
@@ -70,7 +79,11 @@ export function QuickActionButton({
       label={label}
       accessibilityLabel={accessibilityLabel}
       testID={testID}
-      style={QUICK_ACTION_CHIP_STYLE}
+      style={
+        fullWidth
+          ? [QUICK_ACTION_CHIP_STYLE, QUICK_ACTION_FULL_WIDTH_STYLE]
+          : QUICK_ACTION_CHIP_STYLE
+      }
       textStyle={QUICK_ACTION_TEXT_STYLE}
     />
   )
