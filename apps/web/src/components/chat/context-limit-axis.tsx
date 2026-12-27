@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 
 import {

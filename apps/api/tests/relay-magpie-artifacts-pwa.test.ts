@@ -123,6 +123,8 @@ describe('artifact PWA app assets', () => {
     expect(swRes.body).toContain('skipWaiting')
     expect(swRes.body).toContain('navigate')
     expect(swRes.body).toContain('暂时连不上 Magpie')
+    expect(swRes.body).toContain('navigator.onLine!==false')
+    expect(swRes.body).not.toContain('fetch(e.request).catch')
 
     for (const asset of ['app.webmanifest', 'app-icon-192.png', 'app-sw.js']) {
       expect(

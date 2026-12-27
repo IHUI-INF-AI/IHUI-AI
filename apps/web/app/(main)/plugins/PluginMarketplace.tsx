@@ -626,6 +626,7 @@ function PluginCardActions({
   return (
     <div className="flex items-center gap-1">
       <Tooltip content={isPinned ? unpinLabel : pinLabel}>
+        <span className="inline-flex">
         <Button
           variant="bare"
           size="icon-3xs"
@@ -651,6 +652,7 @@ function PluginCardActions({
             <Pin className="h-3.5 w-3.5" />
           )}
         </Button>
+        </span>
       </Tooltip>
       <Tooltip content={isInstalled ? uninstallLabel : installLabel}>
         <Button

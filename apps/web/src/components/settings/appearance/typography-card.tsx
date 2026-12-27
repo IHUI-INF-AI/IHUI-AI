@@ -29,7 +29,8 @@ import {
 } from '@/stores/appearance-settings'
 import { useCodeBlockPrefsStore } from '@/stores/code-block-prefs'
 
-import { OptionGrid, RangeField, SectionCard, ToggleField } from './controls'
+import { OptionGrid, RangeField, ToggleField } from './controls'
+import { SettingsSectionCard } from '@ihui/ui-react'
 
 export function TypographyCard() {
   const t = useTranslations('appearanceSettings')
@@ -39,7 +40,7 @@ export function TypographyCard() {
   const sizePreset = resolveSizePreset(config)
 
   return (
-    <SectionCard
+    <SettingsSectionCard
       icon={Type}
       title={t('typographyTitle')}
       desc={t('typographyDesc')}
@@ -207,7 +208,7 @@ export function TypographyCard() {
           </pre>
         </div>
       </div>
-    </SectionCard>
+    </SettingsSectionCard>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

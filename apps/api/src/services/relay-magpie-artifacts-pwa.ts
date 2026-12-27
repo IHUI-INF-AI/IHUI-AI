@@ -221,9 +221,9 @@ self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())})
 var OFFLINE='${escaped}';
 self.addEventListener('fetch',function(e){
   if(e.request.mode!=='navigate')return;
-  e.respondWith(fetch(e.request).catch(function(){
-    return new Response(OFFLINE,{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
-  }));
+  // 仅真正离线时接管导航；在线导航直接走浏览器网络，避免内置浏览器里 Service Worker 的 fetch 失败把正常页面误判成离线。
+  if(!self.navigator||self.navigator.onLine!==false)return;
+  e.respondWith(new Response(OFFLINE,{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}}));
 });
 `
 }

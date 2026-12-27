@@ -153,6 +153,7 @@ export function TerminalTabBar({
               : t('terminalTabBar.startRecording')
           }
         >
+          <span className="inline-flex">
           <Button
             variant="bare"
             size="icon-3xs"
@@ -178,6 +179,7 @@ export function TerminalTabBar({
               <Video className="h-3 w-3" />
             )}
           </Button>
+          </span>
         </Tooltip>
 
         <RecordingDrawer

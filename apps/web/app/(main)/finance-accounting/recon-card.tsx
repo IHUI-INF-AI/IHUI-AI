@@ -14,8 +14,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { formatMoney } from '@ihui/shared/utils/format'
 
+import { Card } from '@ihui/ui-react'
 import { api, FIN_RESOURCE } from './types'
-import { Card, Empty } from './tabs'
+import { Empty } from './tabs'
 
 interface ReconSummary {
   period: string
@@ -45,7 +46,8 @@ export function ReconCard({ ledgerId, period }: { ledgerId: string; period: stri
   const zeroGap = recon ? Number(recon.gap) === 0 : false
 
   return (
-    <Card title={t('reconcileTitle')}>
+    <Card className="p-3">
+      <h2 className="section-title-sm mb-2">{t('reconcileTitle')}</h2>
       {!recon ? (
         <Empty text={t('loading')} />
       ) : (

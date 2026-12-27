@@ -907,6 +907,7 @@ export function Leaderboard({ entries }: Props) {
                         asChild
                         variant="bare"
                         size="icon-3xs"
+                        aria-label={t('modelPage.detailLink')}
                         className="text-muted-foreground/60 transition-colors hover:bg-accent hover:text-foreground"
                       >
                         <Link
