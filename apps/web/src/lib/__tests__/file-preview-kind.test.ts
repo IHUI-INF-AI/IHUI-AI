@@ -130,7 +130,89 @@ describe('file-preview-kind', () => {
     expect(previewKindOf('vsdm')).toBe('archive')
     expect(previewKindOf('vssm')).toBe('archive')
     expect(previewKindOf('vstm')).toBe('archive')
-    expect(previewKindOf('7z')).toBe('download')
+    expect(previewKindOf('7z')).toBe('archive')
+    for (const ext of ['xz', 'bz2', 'zst', 'txz', 'tbz', 'tbz2', 'tzst', 'rpm']) {
+      expect(previewKindOf(ext)).toBe('archive')
+    }
+    for (const ext of ['ttc', 'otc', 'eot']) expect(previewKindOf(ext)).toBe('font')
+    for (const ext of ['sqlite', 'sqlite3', 'db']) expect(previewKindOf(ext)).toBe('database')
+    for (const ext of ['parquet', 'avro', 'orc']) expect(previewKindOf(ext)).toBe('dataset')
+    for (const ext of [
+      'exr',
+      'jp2',
+      'j2k',
+      'jpf',
+      'jpx',
+      'jpm',
+      'jxl',
+      'chm',
+      'djvu',
+      'djv',
+      'wpd',
+      'hwp',
+      'hwt',
+      'wma',
+      'ape',
+      'amr',
+      'mka',
+      'mid',
+      'midi',
+      'rmi',
+      'kar',
+      'dmg',
+    ]) {
+      expect(previewKindOf(ext)).toBe('inspect')
+    }
+  })
+
+  it('第十批 40 个收官格式均不再落 download,且全部需要文件查看器', () => {
+    const batch10 = [
+      '7z',
+      'xz',
+      'bz2',
+      'zst',
+      'txz',
+      'tbz',
+      'tbz2',
+      'tzst',
+      'rpm',
+      'exr',
+      'jp2',
+      'j2k',
+      'jpf',
+      'jpx',
+      'jpm',
+      'jxl',
+      'chm',
+      'djvu',
+      'djv',
+      'wpd',
+      'hwp',
+      'hwt',
+      'wma',
+      'ape',
+      'amr',
+      'mka',
+      'mid',
+      'midi',
+      'rmi',
+      'kar',
+      'sqlite',
+      'sqlite3',
+      'db',
+      'parquet',
+      'avro',
+      'orc',
+      'ttc',
+      'otc',
+      'eot',
+      'dmg',
+    ]
+    expect(batch10).toHaveLength(40)
+    for (const ext of batch10) {
+      expect(previewKindOf(ext), ext).not.toBe('download')
+      expect(needsFileViewer(ext), ext).toBe(true)
+    }
   })
 
   it('未知档一律落 download(由渲染器给"不支持预览 + 下载",不猜)', () => {

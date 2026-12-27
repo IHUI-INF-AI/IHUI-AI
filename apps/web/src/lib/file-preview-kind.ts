@@ -42,6 +42,9 @@ type PreviewKind =
   | 'archive'
   | 'epub'
   | 'email'
+  | 'database'
+  | 'dataset'
+  | 'inspect'
   | 'download'
 
 /** 相机 RAW 档:统一提取内嵌 JPEG 预览图(各品牌容器共用 raw-preview.ts)。 */
@@ -227,8 +230,8 @@ const THREE_EXTS: ReadonlySet<string> = new Set([
   'wrl',
   'vrml',
 ])
-/** 字体档:浏览器 FontFace 原样渲染的本机/网络字体。 */
-const FONT_EXTS: ReadonlySet<string> = new Set(['ttf', 'otf', 'woff', 'woff2'])
+/** 字体档:浏览器 FontFace 原样渲染的本机/网络字体;ttc/otc/eot 先提取首个子字体或内嵌字体。 */
+const FONT_EXTS: ReadonlySet<string> = new Set(['ttf', 'otf', 'woff', 'woff2', 'ttc', 'otc', 'eot'])
 /** 压缩归档档:ZIP(含 KMZ 与 APK/JAR/WHL 等 ZIP 壳)/TAR/TAR.GZ/GZ/RAR/CBZ/CBR 解包预览。 */
 const ARCHIVE_EXTS: ReadonlySet<string> = new Set([
   'zip',
@@ -281,6 +284,44 @@ const ARCHIVE_EXTS: ReadonlySet<string> = new Set([
   'vsdm',
   'vssm',
   'vstm',
+  '7z',
+  'xz',
+  'bz2',
+  'zst',
+  'txz',
+  'tbz',
+  'tbz2',
+  'tzst',
+  'rpm',
+])
+/** 数据库档:纯前端解析 SQLite 3 表结构与前 200 行(SqlitePreview)。 */
+const DATABASE_EXTS: ReadonlySet<string> = new Set(['sqlite', 'sqlite3', 'db'])
+/** 数据集档:Parquet/Avro/ORC 列结构与前 200 行(DatasetPreview)。 */
+const DATASET_EXTS: ReadonlySet<string> = new Set(['parquet', 'avro', 'orc'])
+/** 高级结构档:图像元数据/文档结构/磁盘镜像/音频容器元数据/MIDI 钢琴卷帘(FormatInspectPreview)。 */
+const INSPECT_EXTS: ReadonlySet<string> = new Set([
+  'exr',
+  'jp2',
+  'j2k',
+  'jpf',
+  'jpx',
+  'jpm',
+  'jxl',
+  'chm',
+  'djvu',
+  'djv',
+  'wpd',
+  'hwp',
+  'hwt',
+  'dmg',
+  'wma',
+  'ape',
+  'amr',
+  'mka',
+  'mid',
+  'midi',
+  'rmi',
+  'kar',
 ])
 /** 电子书档:EPUB 走 JSZip+OPF;FB2 与 MOBI/AZW/AZW3 复用同一 EpubBook 模型与阅读器。 */
 const EPUB_EXTS: ReadonlySet<string> = new Set(['epub', 'fb2', 'mobi', 'azw', 'azw3'])
@@ -889,6 +930,9 @@ export function previewKindOf(ext: string): PreviewKind {
   if (BITABLE_EXTS.has(normalized)) return 'bitable'
   if (THREE_EXTS.has(normalized)) return 'three'
   if (FONT_EXTS.has(normalized)) return 'font'
+  if (DATABASE_EXTS.has(normalized)) return 'database'
+  if (DATASET_EXTS.has(normalized)) return 'dataset'
+  if (INSPECT_EXTS.has(normalized)) return 'inspect'
   if (ARCHIVE_EXTS.has(normalized)) return 'archive'
   if (EPUB_EXTS.has(normalized)) return 'epub'
   if (EMAIL_EXTS.has(normalized)) return 'email'
