@@ -211,7 +211,7 @@ export function HomeCapabilityAtlas() {
                             prefetch={false}
                             data-tooltip={`${item.name}：${item.desc}`}
                             {...bindHover(item)}
-                            className="group flex items-start gap-1 rounded-lg bg-secondary/60 px-2 py-1 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-line-focus dark:bg-secondary/40 dark:hover:bg-secondary/70"
+                            className="group flex items-start gap-1 rounded-lg bg-secondary/60 px-2 py-1 transition-colors hover:bg-secondary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-line-focus dark:bg-secondary/40 dark:hover:bg-secondary/70"
                           >
                             <span className="min-w-0 flex-1">
                               <span className="block text-label font-semibold leading-5 text-foreground">
