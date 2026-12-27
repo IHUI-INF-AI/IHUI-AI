@@ -97,7 +97,7 @@ export function evaluateRemoteQuality(
     const highStreak = 0
     const idx = tierIndex(state.current)
     if (lowStreak >= REMOTE_QUALITY_DOWNGRADE_STREAK && idx > 0 && !cooling) {
-      const key = REMOTE_QUALITY_LADDER[idx - 1]
+      const key = REMOTE_QUALITY_LADDER[idx - 1] ?? state.current
       return {
         state: { ...state, current: key, lowStreak: 0, highStreak: 0, lastSwitchAtMs: nowMs },
         action: 'down',
@@ -113,7 +113,7 @@ export function evaluateRemoteQuality(
     const idx = tierIndex(state.current)
     const capIdx = tierIndex(state.ceiling)
     if (highStreak >= REMOTE_QUALITY_UPGRADE_STREAK && idx < capIdx && !cooling) {
-      const key = REMOTE_QUALITY_LADDER[idx + 1]
+      const key = REMOTE_QUALITY_LADDER[idx + 1] ?? state.current
       return {
         state: { ...state, current: key, lowStreak: 0, highStreak: 0, lastSwitchAtMs: nowMs },
         action: 'up',
