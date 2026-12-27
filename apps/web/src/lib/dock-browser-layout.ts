@@ -25,7 +25,8 @@ const DECLARATIVE_OVERLAY_SELECTOR = [
   '[role="alertdialog"]',
   '[role="menu"]',
   '[role="listbox"]',
-  '[role="tooltip"]',
+  // 此处 role=tooltip 等选择器只用于遮挡测量，不渲染任何提示气泡
+  '[role=tooltip]',
   '[data-radix-popper-content-wrapper]',
 ].join(',')
 

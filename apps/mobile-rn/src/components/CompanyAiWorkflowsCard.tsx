@@ -254,7 +254,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
           onPress={() => void load()}
           accessibilityRole="button"
           accessibilityLabel="刷新公司流程进度"
-          style={[styles.refresh, { borderColor: tk.line.container }]}
+          style={styles.refresh}
         >
           <Text style={[styles.refreshText, muted]}>刷新</Text>
         </Tappable>
@@ -265,12 +265,12 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
           onPress={openAiTakeover}
           accessibilityRole="button"
           accessibilityLabel={`让 AI 按今天先办接手：${priorityText}`}
-          style={[styles.priorityRow, { borderTopColor: tk.line.container }]}
+          style={styles.priorityRow}
         >
           <Text
             style={[
               styles.priorityBadge,
-              { color: tk.text.primary, borderColor: tk.line.container },
+              { color: tk.text.primary },
             ]}
           >
             今天先办
@@ -286,7 +286,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
         onPress={() => navigation.navigate('FinanceAi')}
         accessibilityRole="button"
         accessibilityLabel="打开财务报税流程"
-        style={[styles.row, { borderTopColor: tk.line.container }]}
+        style={styles.row}
       >
         <View style={styles.rowMain}>
           <View style={styles.rowHead}>
@@ -332,7 +332,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
         }
         accessibilityRole="button"
         accessibilityLabel={isAdmin ? '打开人事全周期' : '打开我的事务'}
-        style={[styles.row, { borderTopColor: tk.line.container }]}
+        style={styles.row}
       >
         <View style={styles.rowMain}>
           <Text style={[styles.rowTitle, { color: tk.text.primary }]}>人事全周期</Text>
@@ -347,7 +347,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
         onPress={() => navigation.navigate('Workflows')}
         accessibilityRole="button"
         accessibilityLabel="打开工作流画布"
-        style={[styles.row, { borderTopColor: tk.line.container }]}
+        style={styles.row}
       >
         <View style={styles.rowMain}>
           <Text style={[styles.rowTitle, { color: tk.text.primary }]}>自定义自动化</Text>
@@ -367,7 +367,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
         onPress={openAiTakeover}
         accessibilityRole="button"
         accessibilityLabel="让 AI 总管接手当前流程"
-        style={[styles.row, { borderTopColor: tk.line.container }]}
+        style={styles.row}
       >
         <View style={styles.rowMain}>
           <Text style={[styles.rowTitle, { color: tk.text.primary }]}>让 AI 总管接手</Text>
@@ -407,6 +407,7 @@ const styles = StyleSheet.create({
   },
   refresh: {
     borderWidth: StyleSheet.hairlineWidth,
+    borderColor: tk.line.container,
     borderRadius: rnRadiusFor.chip,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
@@ -420,12 +421,14 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: rnSpacing.xs,
     borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: tk.line.container,
     paddingVertical: rnSpacing.sm,
   },
   priorityBadge: {
     fontSize: rnType.caption.size,
     fontWeight: FONT_WEIGHTS.semibold,
     borderWidth: StyleSheet.hairlineWidth,
+    borderColor: tk.line.container,
     borderRadius: rnRadiusFor.chip,
     paddingHorizontal: rnSpacing.xs,
     paddingVertical: 1,
@@ -446,6 +449,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: tk.line.container,
     paddingVertical: rnSpacing.sm,
   },
   rowMain: { flex: 1 },

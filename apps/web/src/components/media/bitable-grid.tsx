@@ -14,12 +14,11 @@ import {
   Download,
   Minus,
   Plus,
-  Search,
   Trash2,
   Upload,
   X,
 } from 'lucide-react'
-import { Button, Input, NativeSelect } from '@ihui/ui-react'
+import { Button, Input, NativeSelect, SearchInput, Textarea } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import {
@@ -522,7 +521,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       const value = typeof raw === 'string' ? raw : ''
       if (editable) {
         return (
-          <textarea
+          <Textarea
             aria-label={label}
             data-testid="bitable-attachment-input"
             value={value}
@@ -812,17 +811,14 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       </div>
 
       <div className="flex flex-wrap items-end gap-2" data-testid="bitable-view-controls">
-        <label className="relative min-w-[10rem] flex-1">
-          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            aria-label={t('bitableSearchPlaceholder')}
-            data-testid="bitable-search"
-            value={viewQuery}
-            onChange={(event) => setViewQuery(event.target.value)}
-            placeholder={t('bitableSearchPlaceholder')}
-            className="h-8 w-full pl-7 text-body"
-          />
-        </label>
+        <SearchInput
+          aria-label={t('bitableSearchPlaceholder')}
+          data-testid="bitable-search"
+          value={viewQuery}
+          onChange={(event) => setViewQuery(event.target.value)}
+          placeholder={t('bitableSearchPlaceholder')}
+          wrapperClassName="min-w-[10rem] flex-1"
+        />
         <div
           className="flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-background/60 p-2"
           data-testid="bitable-filter-panel"
@@ -1507,7 +1503,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                     return (
                       <div
                         key={record.id}
-                        className="grid gap-1.5 rounded-md border border-line-container bg-background p-2 text-body shadow-sm"
+                        className="grid gap-1.5 rounded-md border border-line-container bg-background p-2 text-body shadow-elevation-sm"
                         data-testid="bitable-kanban-card"
                       >
                         <div className="break-words font-medium">

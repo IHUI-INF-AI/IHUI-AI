@@ -56,9 +56,9 @@ const RN_EXTRA = {
   'empty-state': resolve(ROOT, 'packages/app/src/components/ScreenStates.tsx'),
   // 骨架屏 RN 唯一实现 = 共享屏层的 ScreenSkeleton(无 ui-native 第二份),2026-12-15 起消费 skeleton-spec。
   skeleton: resolve(ROOT, 'packages/app/src/components/ScreenStates.tsx'),
-  // 边缘渐变遮罩 RN 唯一承接 = mobile-rn 的 TabBar(底部停靠档 + ChatScrollFades 共用同一份档位),
+  // 边缘渐变遮罩 RN 唯一承接 = mobile-rn 的 BottomFadeMask(直接消费 bottom-fade-spec 的实现，TabBar 只组合调用),
   // 2026-12-15 起消费 bottom-fade-spec —— 此前 TabBar 在「占位式停靠」改造时把遮罩整条置空,正是两端没有共同源的后果。
-  'bottom-fade': resolve(ROOT, 'apps/mobile-rn/src/components/TabBar.tsx'),
+  'bottom-fade': resolve(ROOT, 'apps/mobile-rn/src/components/BottomFadeMask.tsx'),
   // 错误态 RN 唯一实现 = ScreenStates.tsx 的 ErrorState(复用 stateWrap/stateGlyphCircle/stateTitle,
   // 与空态同一份几何),2026-12-15 起显式消费 empty-state-spec。
   'error-state': resolve(ROOT, 'packages/app/src/components/ScreenStates.tsx'),

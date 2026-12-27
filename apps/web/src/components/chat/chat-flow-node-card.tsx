@@ -254,7 +254,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
                 segment.match ? (
                   <mark
                     key={`node-match-${segmentIndex}`}
-                    className="rounded-sm bg-secondary px-0.5 font-semibold text-foreground"
+                    className="rounded-xs bg-secondary px-0.5 font-semibold text-foreground"
                   >
                     {segment.text}
                   </mark>
