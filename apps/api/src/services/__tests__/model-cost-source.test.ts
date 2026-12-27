@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { describe, expect, it } from 'vitest'
 import {
   describeCostSourceHint,
@@ -14,6 +18,7 @@ describe('model-cost-source', () => {
   it('只把带凭证和核验时间的真实采购/号池套餐视为已核验', () => {
     expect(isVerifiedModelCostSource('verified_purchase')).toBe(true)
     expect(isVerifiedModelCostSource('account_pool_package')).toBe(true)
+    expect(isVerifiedModelCostSource('free_quota')).toBe(true)
     expect(isVerifiedModelCostSource('official_reference')).toBe(false)
     expect(isVerifiedModelCostSource('sale_derived_estimate')).toBe(false)
     expect(isVerifiedModelCostSource('unverified')).toBe(false)
@@ -30,7 +35,12 @@ describe('model-cost-source', () => {
   it('配置组成本来源取最低可信口径，混合真实与估算时不得算真实成本', () => {
     expect(
       resolveConfigGroupCostSource([
-        { enabled: true, costInputPricePer1k: 1, costOutputPricePer1k: 2, costSource: 'unverified' },
+        {
+          enabled: true,
+          costInputPricePer1k: 1,
+          costOutputPricePer1k: 2,
+          costSource: 'unverified',
+        },
       ]),
     ).toBe('unverified')
     expect(resolveConfigGroupCostSource([{ enabled: true }])).toBe('missing')
@@ -64,6 +74,28 @@ describe('model-cost-source', () => {
         },
       ]),
     ).toBe('account_pool_package')
+    expect(
+      resolveConfigGroupCostSource([
+        {
+          enabled: true,
+          costInputPricePer1k: 0,
+          costOutputPricePer1k: 0,
+          costSource: 'free_quota',
+          costEvidenceRef: '渠道配置：阿里通义千问(免费额度)',
+          costVerifiedAt: verifiedAt,
+        },
+      ]),
+    ).toBe('free_quota')
+    expect(
+      resolveConfigGroupCostSource([
+        {
+          enabled: true,
+          costInputPricePer1k: 0,
+          costOutputPricePer1k: 0,
+          costSource: 'unverified',
+        },
+      ]),
+    ).toBe('missing')
   })
 
   it('媒体成本来源只有已核验配置才算真实成本', () => {
@@ -110,3 +142,4 @@ describe('model-cost-source', () => {
     ).toBeNull()
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

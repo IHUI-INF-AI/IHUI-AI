@@ -5,10 +5,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildOpenRouterPriceIndex,
+  isFreeQuotaChannel,
   matchOpenRouterModelPrice,
   matchSwiftApiGroupRatio,
   parseSwiftApiGroupRatios,
   resolveOpenRouterCostDecision,
+  resolveFreeQuotaVerification,
   resolvePackageCostVerification,
 } from '../src/services/provider-cost-sync.js'
 
@@ -151,12 +153,52 @@ describe('provider-cost-sync OpenRouter interface pricing', () => {
     expect(decision?.evidenceRef).toBe('https://openrouter.ai/api/v1/models#aion-labs/aion-3.0')
   })
 
-  it('skips zero-priced free models and invalid exchange rates', () => {
+  it('treats zero-priced OpenRouter models as free quota and rejects invalid exchange rates', () => {
     const index = buildOpenRouterPriceIndex(payload)!
     const free = matchOpenRouterModelPrice('free/model', index)!
-    expect(resolveOpenRouterCostDecision({ price: free, usdToCny: 7.2 })).toBeNull()
+    const freeDecision = resolveOpenRouterCostDecision({ price: free, usdToCny: 7.2 })
+    expect(freeDecision?.source).toBe('free_quota')
+    expect(freeDecision?.costInputPricePer1k).toBe(0)
+    expect(freeDecision?.costOutputPricePer1k).toBe(0)
     const paid = matchOpenRouterModelPrice('openai/gpt-5', index)!
     expect(resolveOpenRouterCostDecision({ price: paid, usdToCny: 0 })).toBeNull()
+  })
+})
+
+describe('provider-cost-sync free quota channels', () => {
+  it('recognizes explicit free-tier channel names and descriptions only', () => {
+    expect(isFreeQuotaChannel({ name: '阿里通义千问(免费额度)' })).toBe(true)
+    expect(isFreeQuotaChannel({ name: 'Hugging Face Inference(免费层)' })).toBe(true)
+    expect(isFreeQuotaChannel({ name: 'LLM7(免费镜像,5M tokens/天)' })).toBe(true)
+    expect(
+      isFreeQuotaChannel({
+        name: 'Agnes AI',
+        description: 'Agnes AI 免费 plan(agnes-2.5-flash)',
+      }),
+    ).toBe(true)
+    expect(isFreeQuotaChannel({ name: 'Google Gemini' })).toBe(false)
+    expect(isFreeQuotaChannel({ name: 'OpenRouter(:free 模型)' })).toBe(false)
+  })
+
+  it('returns free_quota verification only for enabled free-tier channels', () => {
+    const decision = resolveFreeQuotaVerification({
+      enabled: true,
+      channel: { name: 'NVIDIA NIM(免费层)' },
+    })
+    expect(decision?.source).toBe('free_quota')
+    expect(decision?.evidenceRef).toContain('NVIDIA NIM(免费层)')
+    expect(
+      resolveFreeQuotaVerification({
+        enabled: false,
+        channel: { name: 'NVIDIA NIM(免费层)' },
+      }),
+    ).toBeNull()
+    expect(
+      resolveFreeQuotaVerification({
+        enabled: true,
+        channel: { name: 'Google Gemini' },
+      }),
+    ).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

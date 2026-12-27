@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 模型成本来源判定单一真相源（2026-12-27 立）。
@@ -38,7 +39,9 @@ function finiteNonNegative(value: unknown): number | null {
 }
 
 /** 已登记的来源还必须具备凭证与核验时间，缺一退回历史未核验。 */
-export function effectiveRowCostSource(row: ModelCostEvidenceRow | null | undefined): ModelCostSource {
+export function effectiveRowCostSource(
+  row: ModelCostEvidenceRow | null | undefined,
+): ModelCostSource {
   const source = normalizeModelCostSource(row?.costSource)
   if (!isVerifiedModelCostSource(source)) return source
   const hasEvidence =
@@ -48,7 +51,9 @@ export function effectiveRowCostSource(row: ModelCostEvidenceRow | null | undefi
 }
 
 /** 媒体计价行成本来源（按张/按次/按视频）。 */
-export function resolveMediaCostSource(hit: MediaCostSourceRow | null | undefined): ModelCostSource {
+export function resolveMediaCostSource(
+  hit: MediaCostSourceRow | null | undefined,
+): ModelCostSource {
   const cost = finiteNonNegative(hit?.costUnitPrice)
   if (cost === null || cost <= 0) return 'missing'
   return effectiveRowCostSource(hit)
@@ -64,14 +69,20 @@ export function resolveConfigGroupCostSource(
   const contributing = pool.filter((row) => {
     const input = finiteNonNegative(row.costInputPricePer1k)
     const output = finiteNonNegative(row.costOutputPricePer1k)
-    return input !== null && output !== null && (input > 0 || output > 0)
+    if (input === null || output === null) return false
+    if (input > 0 || output > 0) return true
+    // 明确零成本的已核验来源（免费额度/订阅覆盖）同样参与汇总，否则会被误判为未配置成本
+    return isVerifiedModelCostSource(effectiveRowCostSource(row))
   })
   if (contributing.length === 0) return 'missing'
   const sources = [...new Set(contributing.map((row) => effectiveRowCostSource(row)))]
   if (sources.length === 1) return sources[0]!
   const allVerified = sources.every((source) => isVerifiedModelCostSource(source))
   if (allVerified) {
-    return sources.includes('account_pool_package') ? 'account_pool_package' : 'verified_purchase'
+    if (sources.every((source) => source === 'free_quota')) return 'free_quota'
+    if (sources.includes('verified_purchase')) return 'verified_purchase'
+    if (sources.includes('account_pool_package')) return 'account_pool_package'
+    return sources[0]!
   }
   // 只要有一行不可信且混入其他来源，整体按未核验处理，绝不让真实成本被估算值污染。
   return 'unverified'
@@ -110,3 +121,4 @@ export function describeCostSourceHint(args: {
   }
   return null
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

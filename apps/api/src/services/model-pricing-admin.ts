@@ -1755,10 +1755,11 @@ function modelCostCte() {
         end as cost_ratio,
         'actual'::text as basis
       from ai_model_config_models m
-      where m.cost_source in ('verified_purchase', 'account_pool_package')
+      where m.cost_source in ('verified_purchase', 'account_pool_package', 'free_quota')
         and nullif(btrim(coalesce(m.cost_evidence_ref, '')), '') is not null
         and m.cost_verified_at is not null
-        and (coalesce(m.cost_input_price_per_1k, 0) > 0 or coalesce(m.cost_output_price_per_1k, 0) > 0)
+        and m.cost_input_price_per_1k is not null
+        and m.cost_output_price_per_1k is not null
       order by lower(m.model_id),
                (m.cost_input_price_per_1k is null) asc,
                m.config_id desc
@@ -1880,17 +1881,18 @@ export async function backfillCallCosts(args?: {
         m.cost_output_price_per_1k as cost_out,
         m.cost_source as cost_source,
         (
-          m.cost_source in ('verified_purchase', 'account_pool_package')
+          m.cost_source in ('verified_purchase', 'account_pool_package', 'free_quota')
           and nullif(btrim(coalesce(m.cost_evidence_ref, '')), '') is not null
           and m.cost_verified_at is not null
-          and (coalesce(m.cost_input_price_per_1k, 0) > 0 or coalesce(m.cost_output_price_per_1k, 0) > 0)
+          and m.cost_input_price_per_1k is not null
+          and m.cost_output_price_per_1k is not null
         ) as cost_verified
       from ai_model_config_models m
       join ai_model_config c on c.id = m.config_id
       where c.provider_code in ('workbuddy', 'trae', 'qoder')
       order by c.provider_code, lower(m.model_id), m.enabled desc,
                (
-                 m.cost_source in ('verified_purchase', 'account_pool_package')
+                 m.cost_source in ('verified_purchase', 'account_pool_package', 'free_quota')
                  and nullif(btrim(coalesce(m.cost_evidence_ref, '')), '') is not null
                  and m.cost_verified_at is not null
                ) desc,
