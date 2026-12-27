@@ -2612,7 +2612,14 @@ async def run(
                     continue
                 try:
                     target = unique_remote_upload_path(REMOTE_FILE_DIR, name)
-                    uploads[file_id] = {"fh": open(target, "wb"), "path": target, "bytes": 0}
+                    part = target + ".part"
+                    uploads[file_id] = {
+                        "fh": open(part, "wb"),
+                        "path": target,
+                        "part": part,
+                        "bytes": 0,
+                        "expected": size,
+                    }
                     print(f"[host] 接收文件 {os.path.basename(target)}", flush=True)
                 except Exception as exc:  # noqa: BLE001
                     await main_ws.send(json.dumps({"type": "file_error", "id": file_id, "message": str(exc)}))
@@ -2620,7 +2627,30 @@ async def run(
                 file_id = str(event.get("id") or "")
                 item = uploads.get(file_id)
                 if item:
-                    data = base64.b64decode(str(event.get("data") or ""))
+                    try:
+                        data = base64.b64decode(str(event.get("data") or ""), validate=True)
+                    except Exception:  # noqa: BLE001
+                        item["fh"].close()
+                        try:
+                            os.remove(item["part"])
+                        except OSError:
+                            pass
+                        uploads.pop(file_id, None)
+                        await main_ws.send(
+                            json.dumps({"type": "file_error", "id": file_id, "message": "分块数据不合法"})
+                        )
+                        continue
+                    if item["bytes"] + len(data) > FILE_MAX_BYTES:
+                        item["fh"].close()
+                        try:
+                            os.remove(item["part"])
+                        except OSError:
+                            pass
+                        uploads.pop(file_id, None)
+                        await main_ws.send(
+                            json.dumps({"type": "file_error", "id": file_id, "message": "文件超过 200MB 上限"})
+                        )
+                        continue
                     item["fh"].write(data)
                     item["bytes"] += len(data)
             elif kind == "file_end":
@@ -2628,6 +2658,32 @@ async def run(
                 item = uploads.pop(file_id, None)
                 if item:
                     item["fh"].close()
+                    if item.get("expected") and item["bytes"] != item["expected"]:
+                        try:
+                            os.remove(item["part"])
+                        except OSError:
+                            pass
+                        await main_ws.send(
+                            json.dumps(
+                                {
+                                    "type": "file_error",
+                                    "id": file_id,
+                                    "message": "文件接收不完整，请重试",
+                                }
+                            )
+                        )
+                        continue
+                    try:
+                        os.replace(item["part"], item["path"])
+                    except OSError as exc:
+                        try:
+                            os.remove(item["part"])
+                        except OSError:
+                            pass
+                        await main_ws.send(
+                            json.dumps({"type": "file_error", "id": file_id, "message": str(exc)})
+                        )
+                        continue
                     await main_ws.send(
                         json.dumps(
                             {
@@ -2814,6 +2870,12 @@ async def run(
                 item["fh"].close()
             except Exception:  # noqa: BLE001
                 pass
+            part = item.get("part")
+            if part:
+                try:
+                    os.remove(part)
+                except OSError:
+                    pass
         await p2p.close()
         power_layer.close()
         apply_anti_sleep(False)
