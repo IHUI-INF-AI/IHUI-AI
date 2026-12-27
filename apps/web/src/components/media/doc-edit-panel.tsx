@@ -786,12 +786,14 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
       const key = event.key.toLowerCase()
       if (key === 'z') {
         event.preventDefault()
+        event.stopPropagation()
         if (event.shiftKey) redo()
         else undo()
         return
       }
       if (key === 'y') {
         event.preventDefault()
+        event.stopPropagation()
         redo()
       }
     },
@@ -2299,7 +2301,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
     <div
       data-testid="doc-edit-panel"
       className="flex min-h-0 flex-1 flex-col bg-shell-panel"
-      onKeyDown={handleRootKeyDown}
+      onKeyDownCapture={handleRootKeyDown}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
@@ -3965,7 +3967,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             return `${prefix}@${peerName} `
                           })
                         }
-                        className="h-auto rounded-md border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
+                        className="h-auto rounded border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
                       >
                         @{peerName}
                       </Button>
@@ -4511,7 +4513,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             </div>
 
             {aiOpen ? (
-              <div className="mb-2 rounded-xl bg-muted/20 p-2.5" data-testid="doc-edit-ai-panel">
+              <div className="mb-2 rounded-lg bg-muted/20 p-2.5" data-testid="doc-edit-ai-panel">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {SELECTION_AI_ACTIONS.map((item) => (
                     <Button
