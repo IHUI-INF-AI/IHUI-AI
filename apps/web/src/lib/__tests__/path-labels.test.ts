@@ -412,8 +412,8 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
       key: 'detail.title',
     })
     expect(resolvePathLabelSpec('/knowledge-rag/demo')).toEqual({
-      ns: 'nav',
-      key: 'knowledgeRag',
+      ns: 'knowledgeRag',
+      key: 'title',
     })
     expect(resolvePathLabelSpec('/admin/edu/learn/signup-batch')).toEqual({
       ns: 'admin',
