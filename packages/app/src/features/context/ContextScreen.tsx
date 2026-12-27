@@ -18,7 +18,7 @@ import { SearchInput } from '../../components/SearchInput'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
 import { badgeTextStyle, badgeBox } from '@ihui/ui-native'
@@ -233,7 +233,12 @@ export function ContextScreen({
           {gatewayBreakdownLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : gatewayBreakdownError ? (
-            <Text style={styles.breakdownError}>{gatewayBreakdownError}</Text>
+            <ErrorState
+              dense
+              message={gatewayBreakdownError}
+              onRetry={onRefreshGatewayBreakdown}
+              colorScheme={colorScheme}
+            />
           ) : (gatewayBreakdown?.entries?.length ?? 0) === 0 ? (
             <Text style={styles.breakdownMeta}>
               还没有你的网关请求记录。发一条对话或调一次接口后再看。
@@ -397,11 +402,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.badge.size,
       color: tk.text.secondary,
-    },
-    breakdownError: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.badge.size,
-      color: tk.danger.deepText,
     },
     /* 最近压缩事件 */
     eventList: {
