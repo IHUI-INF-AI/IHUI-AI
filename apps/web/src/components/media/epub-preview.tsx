@@ -9,7 +9,8 @@ import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Loading, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { openEpub, resolveEpubHref, type EpubBook } from '@/lib/epub-reader'
+import { resolveEpubHref, type EpubBook } from '@/lib/epub-reader'
+import { openEbook } from '@/lib/ebook-formats'
 import { previewExtOf } from '@/lib/file-preview-kind'
 import { blobForBytes, fetchPreviewBytes } from '@/lib/preview-source'
 import { cn } from '@/lib/utils'
@@ -17,6 +18,7 @@ import { cn } from '@/lib/utils'
 interface EpubPreviewProps {
   readonly src: string
   readonly name: string
+  readonly ext?: string
   readonly className?: string
 }
 
@@ -31,7 +33,7 @@ function parseChapterDocument(raw: string): Document {
  * 章节 XHTML 先经 DOMPurify 净化(禁脚本/iframe/事件属性),再把包内图片改写成 blob: URL,
  * 包内章节链接转成阅读器翻章;外链一律去掉 href,防止 WebView 被邮件/电子书正文带走。
  */
-export function EpubPreview({ src, name, className }: EpubPreviewProps) {
+export function EpubPreview({ src, name, ext, className }: EpubPreviewProps) {
   const [book, setBook] = React.useState<EpubBook | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(true)
@@ -57,12 +59,12 @@ export function EpubPreview({ src, name, className }: EpubPreviewProps) {
     void (async () => {
       try {
         const bytes = await fetchPreviewBytes(src, controller.signal)
-        const opened = await openEpub(bytes)
+        const opened = await openEbook(bytes, ext || previewExtOf(name) || 'epub')
         if (disposed || controller.signal.aborted) return
         setBook(opened)
       } catch (err) {
         if (disposed || controller.signal.aborted) return
-        setError(err instanceof Error ? err.message : 'EPUB 解析失败')
+        setError(err instanceof Error ? err.message : '电子书解析失败')
       } finally {
         if (!disposed && !controller.signal.aborted) setLoading(false)
       }
@@ -71,7 +73,7 @@ export function EpubPreview({ src, name, className }: EpubPreviewProps) {
       disposed = true
       controller.abort()
     }
-  }, [src])
+  }, [src, name, ext])
 
   React.useEffect(() => {
     if (!book) return
@@ -169,7 +171,7 @@ export function EpubPreview({ src, name, className }: EpubPreviewProps) {
     if (!book || !(target instanceof Element)) return false
     const link = target.closest('[data-epub-chapter]')
     const raw = link?.getAttribute('data-epub-chapter')
-    if (raw == null) return false
+    if (raw === null || raw === undefined) return false
     const index = Number(raw)
     if (Number.isInteger(index) && index >= 0 && index < book.chapters.length)
       setChapterIndex(index)
@@ -211,7 +213,7 @@ export function EpubPreview({ src, name, className }: EpubPreviewProps) {
         <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
         <p className="text-body font-medium">电子书打开失败</p>
         <p className="max-w-md text-label text-muted-foreground">
-          {error ?? '该文件可能不是有效的 EPUB 电子书'}
+          {error ?? '该文件可能不是有效的电子书'}
         </p>
         <a
           className="text-label text-primary underline underline-offset-4"
@@ -281,6 +283,7 @@ export function EpubPreview({ src, name, className }: EpubPreviewProps) {
               <p className="text-label text-muted-foreground">{chapterError}</p>
             </div>
           ) : (
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 章节链接由 dangerouslySetInnerHTML 注入,事件委托到阅读区
             <article
               className="mx-auto max-w-3xl p-5 text-body leading-7 break-words [&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:border-line-container [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_h1]:mb-3 [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-medium [&_img]:mx-auto [&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_li]:my-1 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2.5 [&_pre]:overflow-auto [&_pre]:rounded [&_pre]:bg-muted [&_pre]:p-3 [&_table]:my-3 [&_table]:max-w-full [&_table]:border-collapse [&_td]:border [&_td]:border-line-container [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-line-container [&_th]:px-2 [&_th]:py-1 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_a[data-epub-chapter]]:cursor-pointer [&_a[data-epub-chapter]]:text-primary [&_a[data-epub-chapter]]:underline"
               onClick={openChapterFromEvent}

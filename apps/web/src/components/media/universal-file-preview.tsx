@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { FilePreview, type ImagePreviewItem } from './FilePreview'
 import { OfficeConvertPreview } from './office-convert-preview'
@@ -21,6 +22,9 @@ import {
   previewKindOf,
 } from '@/lib/file-preview-kind'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
+import { isAiffExt, aiffBlobToWavBlob } from '@/lib/aiff-preview'
+import { rasterFailureOf, type RasterPreviewFailure } from '@/lib/raster-preview'
+import { fetchPreviewBytes } from '@/lib/preview-source'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
 import { cn } from '@/lib/utils'
 
@@ -29,7 +33,7 @@ import { cn } from '@/lib/utils'
  *
  * 判型表只有一张(`@/lib/file-preview-kind`),这里只做"档 → 渲染器"的分流:
  *  - image / video → `FilePreview` 的图片视口(视频复用其持久 <video> 与同源代理)
- *  - audio         → 本地 <audio>(CSP media-src 只认同源,外部源走 /api/media/stream)
+ *  - audio         → 本地 <audio>(CSP media-src 只认同源,外部源走 /api/media/stream;AIFF/AIFC 内存转 WAV 播放)
  *  - pdf           → `FilePreview` 的 PDFViewer(pdf.js 真渲染)
  *  - office        → docx/xlsx/xls/pptx 交 `OfficePreview` 本地真渲染;
  *                    doc/ppt/odt/odp/ods/rtf 交 `OfficeConvertPreview` 走服务端
@@ -40,7 +44,7 @@ import { cn } from '@/lib/utils'
  *  - text          → `FilePreview` 的文本预览(含代码/JSON/网页源码,html 不执行)
  *  - font          → 浏览器原生 FontFace 字形预览(ttf/otf/woff/woff2)
  *  - archive       → 压缩包目录浏览(ZIP/TAR/TGZ/GZ,条目按同一判型表内嵌预览)
- *  - epub          → EPUB 电子书阅读器(目录/翻章/净化正文/包内图片)
+ *  - epub          → EPUB/FB2/MOBI/AZW/AZW3 电子书阅读器(目录/翻章/净化正文/包内图片)
  *  - email         → EML / Outlook MSG 邮件只读预览(头/正文/附件下载)
  *  - download      → 能力边界卡(保留下载出口,未知档落此)
  */
@@ -108,7 +112,7 @@ export function UniversalFilePreview({
         />
       )
     case 'audio':
-      return <AudioPreview src={src} name={displayName} className={className} />
+      return <AudioPreview src={src} name={displayName} ext={resolvedExt} className={className} />
     case 'pdf':
       return (
         <FilePreview
@@ -190,7 +194,7 @@ export function UniversalFilePreview({
     case 'archive':
       return <ArchivePreview src={src} name={displayName} ext={resolvedExt} className={className} />
     case 'epub':
-      return <EpubPreview src={src} name={displayName} className={className} />
+      return <EpubPreview src={src} name={displayName} ext={resolvedExt} className={className} />
     case 'email':
       return <EmailPreview src={src} name={displayName} className={className} />
     case 'download':
@@ -205,15 +209,93 @@ export function UniversalFilePreview({
   }
 }
 
-/** 音频预览:同源代理 + 浏览器原生控件(不新起播放器,避免与 VideoPlayer 两套状态机)。 */
-function AudioPreview({ src, name, className }: { src: string; name: string; className?: string }) {
+/** 音频预览:同源代理 + 浏览器原生控件(不新起播放器,避免与 VideoPlayer 两套状态机);AIFF/AIFC 转 WAV 后复用同一 <audio>。 */
+function AudioPreview({
+  src,
+  name,
+  ext,
+  className,
+}: {
+  src: string
+  name: string
+  ext?: string
+  className?: string
+}) {
   const t = useTranslations('a11y')
+  const aiff = isAiffExt(ext ?? '')
+  const [state, setState] = useState<{
+    sourceKey: string
+    status: 'loading' | 'ready' | 'error'
+    url?: string
+    failure?: RasterPreviewFailure
+  }>({ sourceKey: '', status: 'loading' })
+  const urlRef = useRef<string | null>(null)
+  const sourceKey = `${src}|${ext ?? ''}`
+
+  useEffect(() => {
+    if (!aiff) return
+    let cancelled = false
+    if (urlRef.current) {
+      URL.revokeObjectURL(urlRef.current)
+      urlRef.current = null
+    }
+    setState({ sourceKey, status: 'loading' })
+    void (async () => {
+      try {
+        const bytes = await fetchPreviewBytes(src)
+        const copy = new Uint8Array(bytes.byteLength)
+        copy.set(bytes)
+        const wav = await aiffBlobToWavBlob(new Blob([copy.buffer]))
+        const objectUrl = URL.createObjectURL(wav)
+        if (cancelled) {
+          URL.revokeObjectURL(objectUrl)
+          return
+        }
+        urlRef.current = objectUrl
+        setState({ sourceKey, status: 'ready', url: objectUrl })
+      } catch (error) {
+        if (!cancelled) setState({ sourceKey, status: 'error', failure: rasterFailureOf(error) })
+      }
+    })()
+    return () => {
+      cancelled = true
+      if (urlRef.current) {
+        URL.revokeObjectURL(urlRef.current)
+        urlRef.current = null
+      }
+    }
+  }, [aiff, src, sourceKey])
+
+  const stateForCurrent = state.sourceKey === sourceKey ? state : null
+  if (aiff && stateForCurrent?.status === 'error') {
+    return (
+      <div className={cn('flex flex-col gap-2 rounded-md bg-muted p-3', className)}>
+        <p className="truncate text-body">{name}</p>
+        <PreviewErrorCard
+          failure={stateForCurrent.failure ?? 'failed'}
+          ext={ext || 'aiff'}
+          href={src}
+        />
+      </div>
+    )
+  }
+  if (aiff && stateForCurrent?.status !== 'ready') {
+    return (
+      <div className={cn('flex flex-col gap-2 rounded-md bg-muted p-3', className)}>
+        <p className="truncate text-body">{name}</p>
+        <p role="status" className="text-body text-muted-foreground">
+          正在解码音频…
+        </p>
+      </div>
+    )
+  }
+  const audioSrc = aiff && stateForCurrent?.url ? stateForCurrent.url : toMediaStreamUrl(src)
   return (
     <div className={cn('flex flex-col gap-2 rounded-md bg-muted p-3', className)}>
       <p className="truncate text-body">{name}</p>
       {/* 纯音频无字幕轨可挂(jsx-a11y 规则按 <audio> 一刀切);浏览器原生控件承担播放状态。 */}
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-      <audio controls preload="metadata" src={toMediaStreamUrl(src)} className="w-full">
+      <audio controls preload="metadata" src={audioSrc} className="w-full">
         {t('videoLoadFailed')}
       </audio>
     </div>
