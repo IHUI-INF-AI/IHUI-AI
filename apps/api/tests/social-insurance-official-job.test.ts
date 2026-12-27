@@ -337,6 +337,7 @@ describe('全部官方事项的脚本初稿', () => {
     'flexible_hrss_stop',
     'flexible_medical_stop',
     'resident_medical_stop',
+    'unemployment_benefit',
     'declaration',
     'assessment',
     'payment',
@@ -350,7 +351,7 @@ describe('全部官方事项的脚本初稿', () => {
     'personal',
   ]
 
-  it('19 类事项都有脚本且结构合法，说明不为空', () => {
+  it('20 类事项都有脚本且结构合法，说明不为空', () => {
     expect(Object.keys(JOB_TYPE_LABELS).sort()).toEqual([...ALL].sort())
     for (const jobType of ALL) {
       const script = defaultScriptFor(jobType)
@@ -686,6 +687,20 @@ describe('全部官方事项的脚本初稿', () => {
     expect(steps.some((step) => step.type === 'clickText' && step.text === '三方协议扣款')).toBe(
       true,
     )
+  })
+
+  it('失业保险金申领脚本走人社个人网厅并先确认告知后再提交', () => {
+    const script = defaultScriptFor('unemployment_benefit')
+    expect(script.steps[0]).toMatchObject({ type: 'goto', url: 'https://ggfw.jlsi.jl.gov.cn/' })
+    expect(officialJobChannel('unemployment_benefit')).toBe('hrss')
+    const text = JSON.stringify(script.steps)
+    expect(text).toContain('个人登录')
+    expect(text).toContain('失业保险金申领')
+    expect(text).toContain('失业保险金申领告知')
+    expect(text).toContain('我已人身阅读并理解以上内容，同意并接受以上条款')
+    const save = script.steps.find((step) => step.type === 'clickAnyText' && step.texts?.includes('保存'))
+    expect(save?.commit).toBe(true)
+    expect(text).toContain('业务已提交')
   })
 
   it('居民医保停保按官方答复自动带出固定备注，其它原因与其事项不误填', () => {

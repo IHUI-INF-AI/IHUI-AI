@@ -246,6 +246,7 @@ export function UnitOfficialPanel({
   const [stopNote, setStopNote] = React.useState('')
   const [pendingStop, setPendingStop] = React.useState<PendingStopConfirm | null>(null)
   const [pendingRunJob, setPendingRunJob] = React.useState<JobRow | null>(null)
+  const [benefitConfirmOpen, setBenefitConfirmOpen] = React.useState(false)
   const [materials, setMaterials] = React.useState<File[]>([])
   const [fileInputKey, setFileInputKey] = React.useState(0)
   const requestId = React.useRef(0)
@@ -529,6 +530,42 @@ export function UnitOfficialPanel({
         }
       }
       toast.error(toFriendlyOr(err, t('stopNotDone')))
+      await load()
+      await onChanged?.()
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
+  const createAndRunUnemploymentBenefit = async () => {
+    if (busyKey || !period) return
+    setBusyKey('unemployment_benefit')
+    try {
+      const created = await api<{ job: JobRow }>(`${OFFICIAL}/jobs`, {
+        method: 'POST',
+        body: JSON.stringify({
+          periodMonth: period,
+          jobType: 'unemployment_benefit',
+          confirmed: true,
+        }),
+      })
+      await ensureCalibrated('unemployment_benefit', '失业保险金申领', created.job.id)
+      const result = await api<{
+        status: string
+        officialRef: string | null
+        hasEvidence?: boolean
+        resultSummary?: string | null
+      }>(`${OFFICIAL}/jobs/${created.job.id}/run`, {
+        method: 'POST',
+        body: JSON.stringify({ confirmed: true }),
+      })
+      toast.success(
+        `失业保险金申领：${result.officialRef ? `官方编号 ${result.officialRef}` : '已提交，可在用户中心查看审核进度'}`,
+      )
+      await load()
+      await onChanged?.()
+    } catch (err) {
+      toast.error(toFriendlyOr(err, '失业保险金申领未完成'))
       await load()
       await onChanged?.()
     } finally {
@@ -871,6 +908,26 @@ export function UnitOfficialPanel({
         ) : null}
       </div>
 
+      <div className="rounded-md border border-line-container p-3">
+        <p className="text-title font-medium">失业保险金申领</p>
+        <p className="mt-1 text-label text-muted-foreground">
+          个人实名登录吉林省社会保险公共服务平台办理。官方会自动带出基本信息、失业登记信息、缴费月数和社保卡发放信息；持已激活金融账户社保卡线上申领无需纸质材料，需已办理失业登记并有求职要求。
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busyKey !== null || !period}
+            onClick={() => setBenefitConfirmOpen(true)}
+          >
+            {busyKey === 'unemployment_benefit' ? '办理中…' : '申领失业保险金'}
+          </Button>
+          <span className="text-label text-muted-foreground">
+            提交前会核对确认；需使用个人登录态（吉事办扫码登录）。
+          </span>
+        </div>
+      </div>
+
       <OfficialScriptSection
         controller={scriptController}
         busyKey={busyKey}
@@ -947,6 +1004,25 @@ export function UnitOfficialPanel({
           const target = pendingRunJob
           setPendingRunJob(null)
           if (target) void runExisting(target, { confirmed: true })
+        }}
+      />
+
+      <StopConfirmDialog
+        open={benefitConfirmOpen}
+        title="请确认失业保险金申领"
+        description="请核对以下信息与本人实际失业情况一致后再提交。申领信息会正式提交到吉林省社会保险公共服务平台；如信息不实可能承担相应责任。"
+        acknowledgement="我已核对：本人符合失业保险金申领条件，填报信息真实有效；如信息不实影响待遇申领或产生法律责任，由我本人承担。"
+        rows={[
+          { label: '办理事项', value: '失业保险金申领' },
+          { label: '办理渠道', value: '吉林省社会保险公共服务平台（个人实名登录）' },
+          { label: '提交材料', value: '持已激活金融账户社保卡线上申领无需纸质材料' },
+          { label: '申领前提', value: '已办理失业登记并有求职要求，非因本人意愿中断就业' },
+        ]}
+        warning="官方页面会自动带出人员基本信息、失业登记信息、缴费月数及社保卡发放信息；系统只负责核对官方数据并提交，审核结果以社保经办机构为准。"
+        onCancel={() => setBenefitConfirmOpen(false)}
+        onConfirm={() => {
+          setBenefitConfirmOpen(false)
+          void createAndRunUnemploymentBenefit()
         }}
       />
     </div>

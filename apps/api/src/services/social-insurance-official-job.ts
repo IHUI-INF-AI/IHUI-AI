@@ -116,6 +116,7 @@ export const OFFICIAL_JOB_TYPES = [
   'flexible_hrss_stop',
   'flexible_medical_stop',
   'resident_medical_stop',
+  'unemployment_benefit',
   'declaration',
   'assessment',
   'payment',
@@ -161,6 +162,11 @@ const RECEIPT_JOB_TYPES = new Set<string>(['declaration', 'payment', 'proof'])
 
 export function isOfficialJobType(value: unknown): value is OfficialJobType {
   return typeof value === 'string' && (OFFICIAL_JOB_TYPES as readonly string[]).includes(value)
+}
+
+/** 停保类与失业金申领等涉及个人权益的提交类事项，必须由用户核对确认后才能建任务/执行 */
+export function officialJobRequiresUserConfirm(jobType: string): boolean {
+  return stopSubjectKind(jobType) !== null || jobType === 'unemployment_benefit'
 }
 
 interface OfficialJobRow {
@@ -275,9 +281,9 @@ export async function ensureOfficialJob(
     }
   }
   const subjectKind = stopSubjectKind(jobType)
-  // 根治：停保类事项必须先由用户核对实际停保情形并显式确认，任何接口调用都不能跳过确认直接建任务
-  if (subjectKind && subject?.confirmed !== true) {
-    throw jobInputError('停保提交前必须由用户核对确认实际停保原因，确认后才能提交', 'STOP_CONFIRM_REQUIRED')
+  // 根治：停保类及失业金申领必须先由用户核对实际情况并显式确认，任何接口调用都不能跳过确认直接建任务
+  if (officialJobRequiresUserConfirm(jobType) && subject?.confirmed !== true) {
+    throw jobInputError('该事项提交前必须由用户核对确认实际情况，确认后才能提交', 'STOP_CONFIRM_REQUIRED')
   }
   const employeeId = subjectKind === 'employee' ? (subject?.employeeId ?? null) : null
   const profileId = subjectKind === 'profile' ? (subject?.profileId ?? null) : null
@@ -1091,10 +1097,9 @@ export async function runOfficialJob(
     .limit(1)
   if (rows.length === 0) throw new Error('代办任务不存在')
   let job: OfficialJobRow = rows[0] as unknown as OfficialJobRow
-  // 根治：即便是历史遗留的待执行/失败停保任务，没有用户显式确认也不允许执行
-  const gateStopKind = stopSubjectKind(job.jobType)
-  if (gateStopKind && options.confirmed !== true) {
-    throw jobInputError('停保任务执行前必须由用户核对确认实际停保原因，确认后才能提交', 'STOP_CONFIRM_REQUIRED')
+  // 根治：即便是历史遗留的待执行/失败提交任务，没有用户显式确认也不允许执行
+  if (officialJobRequiresUserConfirm(job.jobType) && options.confirmed !== true) {
+    throw jobInputError('该事项执行前必须由用户核对确认实际情况，确认后才能提交', 'STOP_CONFIRM_REQUIRED')
   }
   let profileAtRun: typeof socialInsuranceProfile.$inferSelect | null = null
   if (job.profileId) {

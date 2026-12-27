@@ -28,12 +28,18 @@ export function StopConfirmDialog({
   open,
   rows,
   warning,
+  title = '请确认停保信息',
+  description = '请核对以下信息与实际停保情况一致后再提交。停保原因会正式提交到官方系统，提交后如需修改必须先撤销原办件重新申报。',
+  acknowledgement = '我已核对：以上实际停保情形属实，与实际情况一致；如填报不实影响失业金、医保待遇等后续权益，由我自行承担。',
   onCancel,
   onConfirm,
 }: {
   open: boolean
   rows: StopConfirmRow[]
   warning: string
+  title?: string
+  description?: string
+  acknowledgement?: string
   onCancel: () => void
   onConfirm: () => void
 }) {
@@ -55,10 +61,8 @@ export function StopConfirmDialog({
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>请确认停保信息</DialogTitle>
-          <DialogDescription>
-            请核对以下信息与实际停保情况一致后再提交。停保原因会正式提交到官方系统，提交后如需修改必须先撤销原办件重新申报。
-          </DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="space-y-2 text-body">
           {rows.map((row) => (
@@ -78,7 +82,7 @@ export function StopConfirmDialog({
               onChange={(e) => setAcknowledged(e.target.checked)}
             />
             <span>
-              我已核对：以上实际停保情形属实，与实际情况一致；如填报不实影响失业金、医保待遇等后续权益，由我自行承担。
+              {acknowledgement}
             </span>
           </label>
         </div>

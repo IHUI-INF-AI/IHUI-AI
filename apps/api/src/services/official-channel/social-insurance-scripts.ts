@@ -28,6 +28,7 @@ export const JOB_TYPE_LABELS: Record<string, string> = {
   flexible_hrss_stop: '灵活就业人员停保登记（社保）',
   flexible_medical_stop: '灵活就业人员暂停缴费（医保）',
   resident_medical_stop: '城乡居民停保登记（医保）',
+  unemployment_benefit: '失业保险金申领',
   declaration: '单位社保申报',
   assessment: '费款核定',
   payment: '费款缴款',
@@ -82,6 +83,7 @@ const OFFICIAL_JOB_CHANNEL: Record<string, OfficialChannel> = {
   flexible_hrss_stop: 'hrss',
   flexible_medical_stop: 'medical',
   resident_medical_stop: 'medical',
+  unemployment_benefit: 'hrss',
   declaration: 'tax',
   assessment: 'tax',
   payment: 'tax',
@@ -741,6 +743,41 @@ function hrssPersonalStopDraft(): OfficialStep[] {
   ]
 }
 
+/**
+ * 吉林省社会保险公共服务平台 → 个人登录 → 失业保险金申领。
+ * 官方 j01001ServicePage 会自动带出人员基本信息、失业登记信息、缴费月数和社保卡发放信息，
+ * 用户只需阅读并勾选《失业保险金申领告知》，核对联系电话后保存提交；线上申领持有已激活金融账户社保卡时无需纸质材料。
+ */
+function unemploymentBenefitDraft(): OfficialStep[] {
+  return [
+    { type: 'goto', url: HRSS_PERSONAL_PORTAL_ENTRY },
+    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
+    { type: 'clickAnyText', texts: ['个人登录'], optional: true },
+    { type: 'waitForAnyText', texts: ['失业保险金申领', '个人服务', '社会保险'], timeoutMs: 30000 },
+    { type: 'clickAnyText', texts: ['失业保险金申领'] },
+    { type: 'waitForAnyText', texts: ['在线办理', '失业保险金申领'], timeoutMs: 20000 },
+    { type: 'clickAnyText', texts: ['在线办理'], optional: true },
+    { type: 'switchTab', urlPattern: 'sbytPortalPage', timeoutMs: 20000 },
+    { type: 'waitForAnyText', texts: ['失业保险金申领告知', '失业保险金申领'], timeoutMs: 30000 },
+    // 官方强制阅读告知：必须勾选后才能点击确认进入申报表单
+    { type: 'clickText', text: '我已人身阅读并理解以上内容，同意并接受以上条款' },
+    { type: 'sleep', ms: 300 },
+    { type: 'clickAnyText', texts: ['确认'] },
+    { type: 'waitForAnyText', texts: ['基本信息', '停保年月', '发放方式', '银行名称'], timeoutMs: 30000 },
+    {
+      type: 'waitFor',
+      expression:
+        "(() => { const btns = __ihuiQueryAll('button').filter((b) => __ihuiVisible(b) && /保存/.test((b.innerText || '').trim())); return btns.length > 0 && btns.some((b) => !b.disabled); })()",
+      timeoutMs: 30000,
+    },
+    // 只读字段由官方自动带出；联系电话如为空，官方会按人员基本信息自动带出/校验。
+    { type: 'clickAnyText', texts: ['保存'], commit: true },
+    { type: 'waitForAnyText', texts: ['业务已提交', '申请成功', '受理成功', '提交成功'], timeoutMs: 60000 },
+    { type: 'extract', name: 'officialRef', expression: STOP_REF_EXPRESSION, expect: '^[A-Za-z0-9-]{6,}$', optional: true },
+    summaryStep(),
+  ]
+}
+
 function medicalPersonalPreamble(): OfficialStep[] {
   return [
     { type: 'goto', url: MEDICAL_PERSONAL_PORTAL_ENTRY },
@@ -890,6 +927,12 @@ export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note
     return {
       steps: residentMedicalStopDraft(),
       note: '医保渠道（个人）：吉林省医疗保障信息平台网上服务大厅个人网厅 → 我要办 → 城乡居民停保登记。用“国家医保服务平台”APP 扫码登录个人账号；暂停原因可选“其他原因中断缴费”，备注按官方答复填写“转参加灵活就业职工保险”；按页面要求上传身份证件/参保登记表等材料后提交。先预检校准再执行。',
+    }
+  }
+  if (jobType === 'unemployment_benefit') {
+    return {
+      steps: unemploymentBenefitDraft(),
+      note: '人社渠道（个人）：吉林省社会保险公共服务平台 → 个人登录（“吉事办”扫码）→ 失业保险金申领 → 阅读并勾选《失业保险金申领告知》→ 核对官方自动带出的基本信息、失业登记信息、缴费月数、社保卡发放信息 → 保存提交。线上申领持有已激活金融账户社保卡时无需纸质材料；需先完成失业登记并有求职要求，审核结果以社保经办机构为准。先预检校准再执行。',
     }
   }
   if (jobType === 'personnel_change') {
