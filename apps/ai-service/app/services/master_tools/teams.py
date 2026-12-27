@@ -153,6 +153,38 @@ def _sha256_of_file(path: str) -> str | None:
         return None
 
 
+def _translate_missing_team_error(
+    action: str, raw_team_id: str, error: MasterToolError
+) -> MasterToolError:
+    """把「teamId 不合法」翻译成人话「没找到协作团队」。
+
+    2026-12-27 真实评测：用户问 team-not-exist-0001 的团队详情，API 对非 UUID
+    返回 VALIDATION_FAILED「参数 teamId 不合法」，模型只转述参数不合法，没有
+    按用户意图说「找不到这个团队」。查询详情(get)时，任何 400/404/校验失败都
+    统一折算成 TEAM_NOT_FOUND，让模型直接说找不到并提示先 list 核对。
+    """
+    if action != "get" or not raw_team_id.strip():
+        return error
+    details = error.details if isinstance(error.details, dict) else {}
+    http_status = str(details.get("httpStatus") or "")
+    if (
+        error.code in {"TEAM_NOT_FOUND", "AGENT_TEAM_NOT_FOUND"}
+        or (
+            error.code == "VALIDATION_FAILED"
+            and ("teamId" in (error.message or "") or http_status in {"400", "404"})
+        )
+        or http_status == "404"
+    ):
+        return MasterToolError(
+            "TEAM_NOT_FOUND",
+            f"没找到协作团队：{raw_team_id}（不存在，或 id 格式不正确）",
+            retryable=False,
+            details={"httpStatus": details.get("httpStatus", 404), "teamId": raw_team_id},
+            suggestion="用 agent_teams 的 list 查看你所在的团队，确认团队 id 是否写对",
+        )
+    return error
+
+
 class AgentTeamsTool:
     name = TOOL_NAME
     description = DESCRIPTION
@@ -238,7 +270,12 @@ class AgentTeamsTool:
             payload = self._build_payload(arguments)
             result = await self._post_ops(payload, user_id=user_id)
         except MasterToolError as error:
-            return envelope(error=error)
+            translated = _translate_missing_team_error(
+                str(arguments.get("action") or ""),
+                str(arguments.get("teamId") or ""),
+                error,
+            )
+            return envelope(error=translated)
         except (httpx.HTTPError, InternalServiceCredentialError, ValueError) as error:
             return envelope(
                 error=MasterToolError(

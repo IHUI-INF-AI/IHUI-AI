@@ -16,8 +16,20 @@ import {
   type ArchiveListing,
   type ArchiveEntry,
 } from '@/lib/archive-reader'
+import {
+  archiveEntrySaveName,
+  buildExtractPlan,
+  bytesToBase64,
+  extractArchive,
+  joinLocalPath,
+  readArchiveEntry,
+  type ArchiveSource,
+} from '@/lib/archive-extract'
+import { copyTextToClipboard } from '@/lib/clipboard'
+import { downloadBlob } from '@/lib/download'
 import { previewExtOf, previewKindOf } from '@/lib/file-preview-kind'
 import { blobForBytes, fetchPreviewBytes, formatPreviewBytes } from '@/lib/preview-source'
+import { isTauri, pickDirectory, pickSavePath, saveLocalBase64File } from '@/lib/tauri-bridge'
 import { cn } from '@/lib/utils'
 
 interface ArchivePreviewProps {
@@ -33,8 +45,35 @@ interface SelectedView {
   readonly ext: string
   readonly kind: ReturnType<typeof previewKindOf>
   readonly url: string | null
+  readonly bytes: Uint8Array | null
   readonly loading: boolean
   readonly error: string | null
+}
+
+interface ExtractNotice {
+  readonly tone: 'success' | 'error' | 'info'
+  readonly text: string
+  readonly path?: string
+}
+
+interface BrowserFileWritable {
+  write(data: Uint8Array): Promise<void>
+  close(): Promise<void>
+}
+
+interface BrowserFileHandle {
+  createWritable(): Promise<BrowserFileWritable>
+}
+
+interface BrowserDirectoryHandle {
+  getDirectoryHandle(name: string, options?: { create?: boolean }): Promise<BrowserDirectoryHandle>
+  getFileHandle(name: string, options?: { create?: boolean }): Promise<BrowserFileHandle>
+}
+
+interface WindowWithDirectoryPicker extends Window {
+  showDirectoryPicker?: (options?: {
+    mode?: 'read' | 'readwrite'
+  }) => Promise<BrowserDirectoryHandle>
 }
 
 function archiveKindOf(ext: string): ArchiveKind {
@@ -50,31 +89,95 @@ function archiveKindOf(ext: string): ArchiveKind {
   return 'zip'
 }
 
+function extensionOfFilename(filename: string): string {
+  const dot = filename.lastIndexOf('.')
+  return dot > 0 ? filename.slice(dot + 1).toLowerCase() : ''
+}
+
+function getBrowserDirectoryPicker():
+  ((options?: { mode?: 'read' | 'readwrite' }) => Promise<BrowserDirectoryHandle>) | null {
+  if (typeof window === 'undefined') return null
+  const picker = (window as WindowWithDirectoryPicker).showDirectoryPicker
+  return typeof picker === 'function' ? picker.bind(window) : null
+}
+
+async function writeBrowserFile(
+  root: BrowserDirectoryHandle,
+  relPath: string,
+  data: Uint8Array,
+): Promise<void> {
+  const segments = relPath.split('/').filter(Boolean)
+  const filename = segments.pop()
+  if (!filename) throw new Error('无效的目标文件名')
+  let directory = root
+  for (const segment of segments) {
+    directory = await directory.getDirectoryHandle(segment, { create: true })
+  }
+  const fileHandle = await directory.getFileHandle(filename, { create: true })
+  const writable = await fileHandle.createWritable()
+  await writable.write(data)
+  await writable.close()
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function triggerBrowserDownload(data: Uint8Array, targetRelPath: string): void {
+  const filename = archiveEntrySaveName(targetRelPath)
+  downloadBlob(blobForBytes(data, extensionOfFilename(filename)), filename)
+}
+
 /**
- * 压缩包目录浏览(zip / kmz / APK/JAR/WHL 等 ZIP 壳 / tar / tgz / gz / rar / cbz / cbr / usdz):
+ * 压缩包目录浏览与解压(zip / kmz / APK/JAR/WHL 等 ZIP 壳 / tar / tgz / gz / rar / cbz / cbr / 7z / xz / bz2 / zst / rpm / iso / cab / cpio / deb):
  * 左侧列出条目,选中后按唯一判型表交给 UniversalFilePreview 预览条目内容(文本/图片/PDF/Office/音视频/字体/EPUB/3D/EML 等);
- * RAR/CBR 支持目录浏览与未压缩条目直读,压缩条目会提示下载后解压;嵌套压缩包不无限递归,只给单文件下载出口。
+ * 右上角「解压全部」可选本地文件夹一次导出全部文件(桌面端原生目录选择+落盘,网页端目录授权或逐个下载),
+ * 选中条目可用「保存此文件」单独另存;7z/RAR/CAB 压缩内容按需加载随站 WASM 解码,嵌套压缩包不无限递归。
  */
 export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProps) {
+  const [source, setSource] = React.useState<ArchiveSource | null>(null)
   const [listing, setListing] = React.useState<ArchiveListing | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [selected, setSelected] = React.useState<SelectedView | null>(null)
+  const [extracting, setExtracting] = React.useState(false)
+  const [extractProgress, setExtractProgress] = React.useState<{
+    done: number
+    total: number
+  } | null>(null)
+  const [notice, setNotice] = React.useState<ExtractNotice | null>(null)
+  const [savingPath, setSavingPath] = React.useState<string | null>(null)
+  const [copiedPath, setCopiedPath] = React.useState<string | null>(null)
   const urlRef = React.useRef<string | null>(null)
   const requestRef = React.useRef(0)
+  const aliveRef = React.useRef(true)
+
+  React.useEffect(() => {
+    aliveRef.current = true
+    return () => {
+      aliveRef.current = false
+    }
+  }, [])
 
   React.useEffect(() => {
     const controller = new AbortController()
     let disposed = false
+    setSource(null)
     setListing(null)
     setSelected(null)
     setError(null)
+    setNotice(null)
+    setExtractProgress(null)
+    setCopiedPath(null)
+    setExtracting(false)
     setLoading(true)
     void (async () => {
       try {
         const bytes = await fetchPreviewBytes(src, controller.signal)
-        const opened = await openArchive(archiveKindOf(ext), bytes, name)
+        const kind = archiveKindOf(ext)
+        const opened = await openArchive(kind, bytes, name)
         if (disposed || controller.signal.aborted) return
+        setSource({ bytes, name, kind, listing: opened })
         setListing(opened)
       } catch (err) {
         if (disposed || controller.signal.aborted) return
@@ -92,63 +195,239 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
     }
   }, [src, ext, name])
 
-  const selectEntry = React.useCallback(async (archive: ArchiveListing, entry: ArchiveEntry) => {
-    if (entry.dir) return
-    const requestId = ++requestRef.current
-    if (urlRef.current) {
-      URL.revokeObjectURL(urlRef.current)
-      urlRef.current = null
-    }
-    const entryExt = previewExtOf(entry.path)
-    const kind = previewKindOf(entryExt)
-    setSelected({
-      path: entry.path,
-      size: entry.size,
-      ext: entryExt,
-      kind,
-      url: null,
-      loading: true,
-      error: null,
-    })
-    try {
-      const bytes = await archive.read(entry.path)
-      if (requestRef.current !== requestId) return
-      // 归档内无后缀条目(如 text.gz 解出的 text)无法按扩展名判型,保守按 UTF-8 文本兜底预览。
-      const textFallback = !entryExt && kind === 'download' && looksLikeUtf8Text(bytes)
-      const resolvedExt = textFallback ? 'txt' : entryExt
-      const resolvedKind = textFallback ? 'text' : kind
-      const url = URL.createObjectURL(blobForBytes(bytes, resolvedExt))
-      urlRef.current = url
-      setSelected({
-        path: entry.path,
-        size: bytes.byteLength,
-        ext: resolvedExt,
-        kind: resolvedKind,
-        url,
-        loading: false,
-        error: null,
-      })
-    } catch (err) {
-      if (requestRef.current !== requestId) return
+  const selectEntry = React.useCallback(
+    async (entry: ArchiveEntry) => {
+      if (!source || entry.dir) return
+      const requestId = ++requestRef.current
+      if (urlRef.current) {
+        URL.revokeObjectURL(urlRef.current)
+        urlRef.current = null
+      }
+      const entryExt = previewExtOf(entry.path)
+      const kind = previewKindOf(entryExt)
       setSelected({
         path: entry.path,
         size: entry.size,
         ext: entryExt,
         kind,
         url: null,
-        loading: false,
-        error: err instanceof Error ? err.message : '条目读取失败',
+        bytes: null,
+        loading: true,
+        error: null,
       })
-    }
-  }, [])
+      try {
+        const bytes = await readArchiveEntry(source, entry.path)
+        if (requestRef.current !== requestId) return
+        // 归档内无后缀条目(如 text.gz 解出的 text)无法按扩展名判型,保守按 UTF-8 文本兜底预览。
+        const textFallback = !entryExt && kind === 'download' && looksLikeUtf8Text(bytes)
+        const resolvedExt = textFallback ? 'txt' : entryExt
+        const resolvedKind = textFallback ? 'text' : kind
+        const url = URL.createObjectURL(blobForBytes(bytes, resolvedExt))
+        urlRef.current = url
+        setSelected({
+          path: entry.path,
+          size: bytes.byteLength,
+          ext: resolvedExt,
+          kind: resolvedKind,
+          url,
+          bytes,
+          loading: false,
+          error: null,
+        })
+      } catch (err) {
+        if (requestRef.current !== requestId) return
+        setSelected({
+          path: entry.path,
+          size: entry.size,
+          ext: entryExt,
+          kind,
+          url: null,
+          bytes: null,
+          loading: false,
+          error: err instanceof Error ? err.message : '条目读取失败',
+        })
+      }
+    },
+    [source],
+  )
 
   // 单文件压缩包(.gz 或只含一个文件的压缩包)自动打开该条目,少点一步。
   React.useEffect(() => {
-    if (!listing || selected) return
+    if (!source || !listing || selected) return
     const files = listing.entries.filter((e) => !e.dir)
     const onlyFile = files[0]
-    if (files.length === 1 && onlyFile) void selectEntry(listing, onlyFile)
-  }, [listing, selected, selectEntry])
+    if (files.length === 1 && onlyFile) void selectEntry(onlyFile)
+  }, [source, listing, selected, selectEntry])
+
+  const copyNoticePath = React.useCallback(async (path: string) => {
+    const ok = await copyTextToClipboard(path)
+    if (!ok) {
+      setNotice({ tone: 'error', text: '复制路径失败，请手动选中路径复制。' })
+      return
+    }
+    setCopiedPath(path)
+    setTimeout(() => {
+      if (aliveRef.current) setCopiedPath((current) => (current === path ? null : current))
+    }, 1800)
+  }, [])
+
+  const saveSelectedFile = React.useCallback(async () => {
+    if (!selected?.bytes) return
+    const bytes = selected.bytes
+    const filename = archiveEntrySaveName(selected.path)
+    setSavingPath(selected.path)
+    setNotice(null)
+    try {
+      if (isTauri()) {
+        const target = await pickSavePath(filename)
+        if (!target) return
+        const writeError = await saveLocalBase64File(target, bytesToBase64(bytes))
+        if (writeError) throw new Error(writeError)
+        if (aliveRef.current) {
+          setNotice({
+            tone: 'success',
+            text: `已保存到：${target}`,
+            path: target,
+          })
+        }
+      } else {
+        downloadBlob(blobForBytes(bytes, extensionOfFilename(filename)), filename)
+        if (aliveRef.current) {
+          setNotice({
+            tone: 'success',
+            text: `已开始下载「${filename}」，请到浏览器下载目录查看。`,
+          })
+        }
+      }
+    } catch (err) {
+      if (aliveRef.current) {
+        setNotice({
+          tone: 'error',
+          text: err instanceof Error ? err.message : '保存文件失败',
+        })
+      }
+    } finally {
+      if (aliveRef.current) setSavingPath(null)
+    }
+  }, [selected])
+
+  const extractAll = React.useCallback(async () => {
+    if (!source || !listing || extracting) return
+    const plan = buildExtractPlan(listing, name)
+    if (plan.items.length === 0) {
+      setNotice({
+        tone: 'error',
+        text:
+          plan.skipped > 0
+            ? '压缩包内没有可安全解压的文件（部分条目路径非法，已跳过）。'
+            : '压缩包里没有可解压的文件。',
+      })
+      return
+    }
+    setExtracting(true)
+    setNotice(null)
+    setExtractProgress({ done: 0, total: plan.items.length })
+    try {
+      if (isTauri()) {
+        const directory = await pickDirectory()
+        if (!directory) {
+          setNotice({ tone: 'info', text: '已取消解压，没有写入任何文件。' })
+          return
+        }
+        const rootDisplay =
+          plan.folderName || plan.items.length !== 1
+            ? joinLocalPath(directory, plan.folderName ?? '')
+            : joinLocalPath(directory, plan.items[0]?.targetRelPath ?? '')
+        const result = await extractArchive(source, {
+          plan,
+          onProgress: (done, total) => {
+            if (aliveRef.current) setExtractProgress({ done, total })
+          },
+          writeFile: async (targetRelPath, data) => {
+            const target = joinLocalPath(directory, targetRelPath)
+            const writeError = await saveLocalBase64File(target, bytesToBase64(data))
+            if (writeError) throw new Error(writeError)
+          },
+        })
+        if (aliveRef.current) {
+          const skippedText =
+            result.skipped > 0 ? `（另有 ${result.skipped} 个非法路径条目已跳过）` : ''
+          setNotice({
+            tone: 'success',
+            text: `已解压 ${result.written} 个文件到：${rootDisplay}${skippedText}`,
+            path: rootDisplay,
+          })
+        }
+        return
+      }
+      const picker = getBrowserDirectoryPicker()
+      let directoryHandle: BrowserDirectoryHandle | null = null
+      if (picker) {
+        try {
+          directoryHandle = await picker({ mode: 'readwrite' })
+        } catch (err) {
+          if (err instanceof DOMException && err.name === 'AbortError') {
+            setNotice({ tone: 'info', text: '已取消解压，没有写入任何文件。' })
+            return
+          }
+        }
+      }
+      if (directoryHandle) {
+        const root = directoryHandle
+        const result = await extractArchive(source, {
+          plan,
+          onProgress: (done, total) => {
+            if (aliveRef.current) setExtractProgress({ done, total })
+          },
+          writeFile: async (targetRelPath, data) => {
+            await writeBrowserFile(root, targetRelPath, data)
+          },
+        })
+        if (aliveRef.current) {
+          const location = result.folderName
+            ? `所选文件夹的「${result.folderName}」子文件夹`
+            : '所选文件夹'
+          const skippedText =
+            result.skipped > 0 ? `（另有 ${result.skipped} 个非法路径条目已跳过）` : ''
+          setNotice({
+            tone: 'success',
+            text: `已解压 ${result.written} 个文件到${location}${skippedText}`,
+          })
+        }
+        return
+      }
+      const result = await extractArchive(source, {
+        plan,
+        onProgress: (done, total) => {
+          if (aliveRef.current) setExtractProgress({ done, total })
+        },
+        writeFile: async (targetRelPath, data) => {
+          triggerBrowserDownload(data, targetRelPath)
+          await delay(260)
+        },
+      })
+      if (aliveRef.current) {
+        const skippedText =
+          result.skipped > 0 ? `（另有 ${result.skipped} 个非法路径条目已跳过）` : ''
+        setNotice({
+          tone: 'success',
+          text: `已逐个下载 ${result.written} 个文件到浏览器下载目录${skippedText}；若浏览器拦截批量下载，请允许“下载多个文件”。`,
+        })
+      }
+    } catch (err) {
+      if (aliveRef.current) {
+        setNotice({
+          tone: 'error',
+          text: err instanceof Error ? err.message : '解压失败',
+        })
+      }
+    } finally {
+      if (aliveRef.current) {
+        setExtracting(false)
+        setExtractProgress(null)
+      }
+    }
+  }, [source, listing, name, extracting])
 
   if (loading) {
     return (
@@ -191,6 +470,10 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
 
   const fileCount = listing.entries.filter((e) => !e.dir).length
   const previewable = selected?.url && selected.kind !== 'archive' && selected.kind !== 'download'
+  const extractLabel =
+    extracting && extractProgress
+      ? `解压中 ${extractProgress.done}/${extractProgress.total}`
+      : '解压全部'
   return (
     <div className={cn('flex flex-col gap-3 rounded-md bg-muted/20 p-3', className)}>
       <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
@@ -199,12 +482,48 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
         <span>
           · {fileCount} 个文件 · 解压后约 {formatPreviewBytes(listing.totalBytes)}
         </span>
-        <span className="ml-auto">{ext.toUpperCase()} 目录浏览</span>
+        <span className="ml-auto rounded bg-background px-2 py-0.5 text-label text-muted-foreground">
+          {ext.toUpperCase()} 归档
+        </span>
+        <Button
+          type="button"
+          size="sm"
+          disabled={extracting || fileCount === 0}
+          onClick={() => void extractAll()}
+        >
+          {extractLabel}
+        </Button>
       </div>
+      <p className="text-label text-muted-foreground">
+        点左侧文件直接预览；点右上角「解压全部」可选择文件夹一次导出全部文件，选中条目后可点「保存此文件」单独另存。
+      </p>
       {listing.note ? (
         <p className="rounded-md border border-line-container bg-background px-2.5 py-1.5 text-label text-muted-foreground">
           {listing.note}
         </p>
+      ) : null}
+      {notice ? (
+        <div
+          role={notice.tone === 'error' ? 'alert' : 'status'}
+          className={cn(
+            'flex flex-wrap items-center gap-2 rounded-md border px-2.5 py-1.5 text-label',
+            notice.tone === 'error'
+              ? 'border-destructive/40 bg-destructive/5 text-destructive'
+              : 'border-line-container bg-background text-muted-foreground',
+          )}
+        >
+          <span className="min-w-0 flex-1 break-all">{notice.text}</span>
+          {notice.path ? (
+            <Button
+              type="button"
+              variant="bare"
+              size="sm"
+              onClick={() => void copyNoticePath(notice.path ?? '')}
+            >
+              {copiedPath === notice.path ? '已复制' : '复制路径'}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
       <div className="grid gap-3 md:grid-cols-[minmax(220px,300px)_minmax(0,1fr)]">
         <div className="flex max-h-[540px] flex-col overflow-auto rounded-md border border-line-container bg-background p-1">
@@ -233,7 +552,7 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
                       'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-body hover:bg-muted',
                       active && 'bg-muted text-primary',
                     )}
-                    onClick={() => void selectEntry(listing, entry)}
+                    onClick={() => void selectEntry(entry)}
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <FileIcon
@@ -256,7 +575,7 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
             <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
               <Archive className="h-7 w-7 text-muted-foreground" aria-hidden="true" />
               <p className="text-body text-muted-foreground">
-                从左侧选择压缩包里的文件，即可在这里直接预览内容。
+                从左侧选择压缩包里的文件，即可在这里直接预览；要一次拿出全部文件，点右上角「解压全部」。
               </p>
             </div>
           ) : selected.loading ? (
@@ -274,15 +593,16 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
               <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-2 text-label text-muted-foreground">
                 <span className="truncate text-foreground">{selected.path}</span>
                 <span>· {formatPreviewBytes(selected.size)}</span>
-                {selected.url ? (
-                  <a
-                    className="ml-auto text-primary underline underline-offset-4"
-                    href={selected.url}
-                    download={selected.path.split('/').pop() || 'file'}
-                  >
-                    下载此文件
-                  </a>
-                ) : null}
+                <Button
+                  type="button"
+                  variant="bare"
+                  size="sm"
+                  className="ml-auto"
+                  disabled={!selected.bytes || savingPath === selected.path}
+                  onClick={() => void saveSelectedFile()}
+                >
+                  {savingPath === selected.path ? '保存中…' : '保存此文件'}
+                </Button>
               </div>
               {previewable && selected.url ? (
                 <div className="h-[460px] overflow-auto">
@@ -303,8 +623,8 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
                   </p>
                   <p className="text-label text-muted-foreground">
                     {selected.kind === 'archive'
-                      ? '请先下载压缩包或该条目到本地，再用智汇AI 单独打开。'
-                      : '可以点击右上角“下载此文件”保存到本地，或用桌面端程序尝试打开。'}
+                      ? '点右上角「保存此文件」把它单独存到本地，再用智汇AI 打开。'
+                      : '点右上角「保存此文件」保存到本地，再用对应程序打开。'}
                   </p>
                 </div>
               )}

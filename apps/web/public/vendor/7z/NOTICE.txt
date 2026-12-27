@@ -1,0 +1,14 @@
+7z-wasm 1.2.0 (7-Zip 24.09 WebAssembly build)
+Source: https://www.npmjs.com/package/7z-wasm
+Files: 7zz.es6.js, 7zz.wasm (unmodified upstream distribution files)
+
+License:
+- 7-Zip / 7z-wasm is licensed under the GNU LGPL-2.1-or-later. See License.txt.
+- The unRAR restriction applies to the RAR unpacking code. See unRarLicense.txt.
+
+Usage in IHUI AI:
+Loaded on demand by apps/web/src/lib/archive-7z-wasm.ts only when the built-in
+lightweight archive reader cannot decode compressed 7z / RAR / CAB entries.
+All decoding runs inside the browser/desktop WebView memory filesystem; user
+chosen folders are written through the existing desktop save channel or the
+browser File System Access API.

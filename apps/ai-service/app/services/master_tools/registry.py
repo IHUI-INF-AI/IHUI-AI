@@ -134,6 +134,8 @@ DESCRIPTION = (
     "rollback 漏 targetVersion 时默认回滚到当前版本的上一版；"
     "inspect 带 includeVersions=true 会返回历史版本列表（版本号、改动摘要、时间），可用于挑选回滚目标。"
     "同族分工：工作区里的智能体（对话式创建、可挂工具、按工作区隔离）走 workspace_agents；"
+    "用户问「我名下/我创建的智能体」或「有哪些智能体」时，本工具 list 必须调用（与 workspace_agents.list、"
+    "subagent_roles.list 并行），不能只用 workspace_agents.list 代替；"
     "给已有智能体派活/试跑/看运行记录走 agent_ops；把多个智能体编成固定团队走 agent_teams；"
     "一次临时并行多角色写作/评审走 orchestrate_agents。本工具只管「定义」本身。"
 )

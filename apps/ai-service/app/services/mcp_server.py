@@ -24000,6 +24000,28 @@ class MCPServer:
                     "missing": _missing_required,
                     "required": _required_now,
                 }
+        # 2026-12-27 总管两段式破坏性动作确认硬门（workspace_agents.delete /
+        # agent_teams.dissolve / subagent_roles.delete）：模型自填 confirm=true 不算
+        # 用户确认，必须先在上一回合不带 confirm 调过预检、且用户真的新发了一条
+        # 明确同意的消息。详见 master_tool_confirmation 模块头注。
+        _gate_info: tuple[str, str, str, bool] | None = None
+        if isinstance(arguments, dict):
+            from . import master_tool_confirmation as _master_conf
+
+            _gate_match = _master_conf.gated_action(name, arguments)
+            if _gate_match is not None:
+                _gate_action, _gate_target, _gate_confirm = _gate_match
+                if _gate_confirm:
+                    _gate_denied = await _master_conf.check_confirm(
+                        name,
+                        _gate_action,
+                        _gate_target,
+                        session_id=session_id,
+                        user_id=user_id,
+                    )
+                    if _gate_denied is not None:
+                        return _gate_denied
+                _gate_info = (name, _gate_action, _gate_target, _gate_confirm)
         # 注:Skill 的 allowed-tools 是**授权**不是收窄(Qoder 原文见 skill_scope.py
         # 头注),消费点在 AgentLoopV2 的审批门;这里刻意不插任何拒绝分支 ——
         # 角色矩阵/能力门/路径校验仍是硬边界,授权不许在工具出口改写它们。
@@ -24065,6 +24087,28 @@ class MCPServer:
                     )
                 finally:
                     _ACTIVE_SESSION_EXTRA_ROOTS.reset(_extra_roots_token)
+            # 2026-12-27 确认硬门记录：不带 confirm 的预检成功 -> 记下当前用户
+            # 消息时间戳；带 confirm 且执行成功 -> 消费掉这条预检记录。
+            if _gate_info is not None:
+                _g_tool, _g_action, _g_target, _g_confirm = _gate_info
+                if _g_confirm:
+                    if isinstance(result, dict) and result.get("ok") is True:
+                        _master_conf.clear_pending(
+                            _g_tool,
+                            _g_action,
+                            _g_target,
+                            session_id=session_id,
+                            user_id=user_id,
+                        )
+                elif isinstance(result, dict) and result.get("ok") is True:
+                    await _master_conf.remember_preview(
+                        _g_tool,
+                        _g_action,
+                        _g_target,
+                        session_id=session_id,
+                        user_id=user_id,
+                        result=result,
+                    )
             # 2026-09-09 媒体任务统一落库:对话内媒体工具(video/music/tts/image/改图)
             # 提交即持久化到 media_tasks,支撑"我的媒体任务"查询/取消;DB 异常仅告警,
             # 绝不阻断对话主流程(与 video_generation_tasks 并存:该表是 REST 视频任务队列)。

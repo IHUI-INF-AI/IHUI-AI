@@ -445,7 +445,7 @@ export function build7zListing(bytes: Uint8Array): ArchiveListing {
   return {
     entries,
     totalBytes: entries.reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0),
-    note: `7z · ${info.folders.length} 个压缩文件夹 · 支持目录浏览与未压缩条目预览`,
+    note: `7z · ${info.folders.length} 个压缩文件夹 · 支持解压到本地`,
     async read(path: string) {
       const hit = byPath.get(normalizeEntryPath(path))
       if (!hit) throw new Error(`7z 内不存在条目:${path}`)

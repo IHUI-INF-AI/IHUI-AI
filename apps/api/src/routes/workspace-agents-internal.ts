@@ -116,6 +116,9 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
                 updatedAt: agent.updatedAt,
                 dispatchable: Boolean(linked?.isDispatchable),
                 definitionName: linked?.name ?? null,
+                // 2026-12-27：把派单定义的 UUID 一并回给总管，模型想用
+                // agent_registry.inspect 看详情时可直接传这个 id，不必先猜再报错。
+                definitionId: linked?.id ?? null,
               }
             }),
           },
