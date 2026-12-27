@@ -5,6 +5,10 @@
 'use client'
 
 import * as React from 'react'
+import {
+  isRemoteClipboardTextAllowed,
+  isRemoteClipboardTextTooLarge,
+} from '@ihui/shared/constants/remote-clipboard'
 import { base64ToBytes, type MonitorInfo, type Phase } from './remote-shared'
 
 export type SetStateLike<T> = (value: T | ((prev: T) => T)) => void
@@ -218,7 +222,11 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
       }
       if (kind === 'clipboard') {
         const text = String(msg.text ?? '')
-        if (text) {
+        if (isRemoteClipboardTextTooLarge(text)) {
+          setMessage(tr('clipboardTooLarge'))
+          return
+        }
+        if (isRemoteClipboardTextAllowed(text)) {
           void navigator.clipboard?.writeText(text).catch(() => {
             setMessage(tr('clipboardWriteBlocked'))
           })
@@ -226,7 +234,9 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         return
       }
       if (kind === 'clipboard_ack') {
-        if (!msg.ok) setMessage(tr('clipboardWriteRejected'))
+        if (!msg.ok) {
+          setMessage(msg.error === 'too_large' ? tr('clipboardTooLarge') : tr('clipboardWriteRejected'))
+        }
         return
       }
       if (kind === 'audio') {

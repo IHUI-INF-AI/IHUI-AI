@@ -46001,6 +46001,7 @@
     "clipboardEmpty": "本機剪貼簿是空的",
     "clipboardPasted": "已將本機剪貼簿內容貼到電腦",
     "clipboardReadDenied": "瀏覽器不允許讀取剪貼簿，請在遠端鍵盤面板手動輸入",
+    "clipboardTooLarge": "剪貼簿內容太長（最多約 25.6 萬字），請分批複製",
     "fileTooLarge": "檔案超過 200MB 上限",
     "uploading": "正在傳到電腦…",
     "emptyDownloadPath": "請輸入受控電腦上的檔案絕對路徑",
