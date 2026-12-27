@@ -312,6 +312,11 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         return
       }
       if (kind === 'file_ack') {
+        if (!msg.ok) {
+          setTransfer(null)
+          setMessage(tr('fileTransferFailed'))
+          return
+        }
         const saved = String(msg.path ?? '')
         setTransfer({
           name: saved.split(/[\\/]/).pop() || tr('fileFallbackName'),
