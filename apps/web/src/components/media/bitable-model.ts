@@ -242,16 +242,30 @@ export interface BitableRecord {
   cells: Record<string, BitableCellValue>
 }
 
-/** 自动化规则：当记录满足触发条件时，自动把指定字段写为固定值。 */
+/** 自动化写入动作：把指定可写字段设为固定值。 */
+export interface BitableAutomationAction {
+  fieldId: string
+  value: string
+}
+
+/** 自动化规则：记录满足触发条件时，自动把指定字段写为固定值。 */
 export interface BitableAutomationRule {
   id: string
   name?: string
   enabled: boolean
+  /** 单条件触发字段（旧格式；始终镜像 triggerConditions 的第一条，兼容旧文件）。 */
   triggerFieldId: string
   triggerOperator: BitableFilterOperator
   triggerValue?: string
+  /** 多条件关系：缺省为全部满足（且）。 */
+  triggerLogic?: BitableFilterLogic
+  /** 多条件触发；未提供时回退到上面的单条件字段。 */
+  triggerConditions?: BitableFilterCondition[]
+  /** 单动作字段（旧格式；始终镜像 actions 的第一条，兼容旧文件）。 */
   actionFieldId: string
   actionValue: string
+  /** 多动作写入；未提供时回退到上面的单动作字段。 */
+  actions?: BitableAutomationAction[]
 }
 
 export interface BitableTable {
@@ -283,6 +297,8 @@ const MAX_VIEWS = 20
 const MAX_DASHBOARD_WIDGETS = 12
 const MAX_AUTOMATIONS = 50
 const MAX_AUTOMATION_NAME = 80
+export const BITABLE_AUTOMATION_MAX_CONDITIONS = 5
+export const BITABLE_AUTOMATION_MAX_ACTIONS = 5
 const MAX_FORM_TITLE = 80
 const MAX_FORM_DESCRIPTION = 500
 const MAX_FORM_BUTTON = 30
@@ -799,7 +815,58 @@ function sanitizeBitableSortList(raw: unknown, fieldIds: Set<string>): BitableVi
   return result
 }
 
-/** 清洗自动化规则：忽略无效字段与残缺配置，禁止写入公式字段，规则 ID 去重。 */
+function sanitizeAutomationCondition(
+  raw: unknown,
+  fieldIds: Set<string>,
+): BitableFilterCondition | null {
+  if (!raw || typeof raw !== 'object') return null
+  const entry = raw as Record<string, unknown>
+  if (typeof entry.fieldId !== 'string' || !fieldIds.has(entry.fieldId)) return null
+  const operator = isBitableFilterOperator(entry.operator) ? entry.operator : 'equals'
+  const condition: BitableFilterCondition = { fieldId: entry.fieldId, operator }
+  if (operator !== 'is_empty' && operator !== 'is_not_empty') {
+    condition.value = typeof entry.value === 'string' ? entry.value.trim().slice(0, 500) : ''
+  }
+  return condition
+}
+
+function sanitizeAutomationAction(
+  raw: unknown,
+  writableIds: Set<string>,
+): BitableAutomationAction | null {
+  if (!raw || typeof raw !== 'object') return null
+  const entry = raw as Record<string, unknown>
+  if (typeof entry.fieldId !== 'string' || !writableIds.has(entry.fieldId)) return null
+  return {
+    fieldId: entry.fieldId,
+    value: typeof entry.value === 'string' ? entry.value.trim().slice(0, 500) : '',
+  }
+}
+
+/** 读取规则的多条件列表；旧文件只有单条件字段时回退为单元素列表。 */
+export function bitableAutomationTriggerConditions(
+  rule: BitableAutomationRule,
+): BitableFilterCondition[] {
+  if (Array.isArray(rule.triggerConditions) && rule.triggerConditions.length > 0) {
+    return rule.triggerConditions.map((condition) => ({ ...condition }))
+  }
+  const condition: BitableFilterCondition = {
+    fieldId: rule.triggerFieldId,
+    operator: rule.triggerOperator,
+  }
+  if (rule.triggerValue !== undefined) condition.value = rule.triggerValue
+  return [condition]
+}
+
+/** 读取规则的多动作列表；旧文件只有单动作字段时回退为单元素列表。 */
+export function bitableAutomationActions(rule: BitableAutomationRule): BitableAutomationAction[] {
+  if (Array.isArray(rule.actions) && rule.actions.length > 0) {
+    return rule.actions.map((action) => ({ ...action }))
+  }
+  return [{ fieldId: rule.actionFieldId, value: rule.actionValue }]
+}
+
+/** 清洗自动化规则：保留多条件/多动作并将首项镜像到旧字段，禁止写入公式字段，规则 ID 去重。 */
 function sanitizeBitableAutomations(
   raw: unknown,
   fields: readonly BitableField[],
@@ -814,21 +881,45 @@ function sanitizeBitableAutomations(
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue
     const entry = item as Record<string, unknown>
-    const triggerFieldId =
-      typeof entry.triggerFieldId === 'string' && fieldIds.has(entry.triggerFieldId)
-        ? entry.triggerFieldId
-        : ''
-    const actionFieldId =
-      typeof entry.actionFieldId === 'string' && writableIds.has(entry.actionFieldId)
-        ? entry.actionFieldId
-        : ''
-    if (!triggerFieldId || !actionFieldId) continue
-    const triggerOperator = isBitableFilterOperator(entry.triggerOperator)
-      ? entry.triggerOperator
-      : 'equals'
-    const triggerValue = typeof entry.triggerValue === 'string' ? entry.triggerValue.trim() : ''
-    const needsValue = triggerOperator !== 'is_empty' && triggerOperator !== 'is_not_empty'
-    const actionValue = typeof entry.actionValue === 'string' ? entry.actionValue.trim() : ''
+    const conditions: BitableFilterCondition[] = []
+    if (Array.isArray(entry.triggerConditions)) {
+      for (const rawCondition of entry.triggerConditions) {
+        const condition = sanitizeAutomationCondition(rawCondition, fieldIds)
+        if (!condition) continue
+        conditions.push(condition)
+        if (conditions.length >= BITABLE_AUTOMATION_MAX_CONDITIONS) break
+      }
+    }
+    if (conditions.length === 0) {
+      const fallback = sanitizeAutomationCondition(
+        {
+          fieldId: entry.triggerFieldId,
+          operator: entry.triggerOperator,
+          value: entry.triggerValue,
+        },
+        fieldIds,
+      )
+      if (fallback) conditions.push(fallback)
+    }
+    const actions: BitableAutomationAction[] = []
+    if (Array.isArray(entry.actions)) {
+      for (const rawAction of entry.actions) {
+        const action = sanitizeAutomationAction(rawAction, writableIds)
+        if (!action) continue
+        actions.push(action)
+        if (actions.length >= BITABLE_AUTOMATION_MAX_ACTIONS) break
+      }
+    }
+    if (actions.length === 0) {
+      const fallback = sanitizeAutomationAction(
+        { fieldId: entry.actionFieldId, value: entry.actionValue },
+        writableIds,
+      )
+      if (fallback) actions.push(fallback)
+    }
+    if (conditions.length === 0 || actions.length === 0) continue
+    const firstCondition = conditions[0]!
+    const firstAction = actions[0]!
     const rawId =
       typeof entry.id === 'string' && entry.id.trim() && !seenIds.has(entry.id.trim())
         ? entry.id.trim()
@@ -837,22 +928,25 @@ function sanitizeBitableAutomations(
     const rule: BitableAutomationRule = {
       id: rawId,
       enabled: entry.enabled !== false,
-      triggerFieldId,
-      triggerOperator,
-      actionFieldId,
-      actionValue: actionValue.slice(0, 500),
+      triggerFieldId: firstCondition.fieldId,
+      triggerOperator: firstCondition.operator,
+      triggerConditions: conditions,
+      actionFieldId: firstAction.fieldId,
+      actionValue: firstAction.value,
+      actions,
     }
+    if (entry.triggerLogic === 'or') rule.triggerLogic = 'or'
+    if (firstCondition.value !== undefined) rule.triggerValue = firstCondition.value
     if (typeof entry.name === 'string' && entry.name.trim()) {
       rule.name = entry.name.trim().slice(0, MAX_AUTOMATION_NAME)
     }
-    if (needsValue) rule.triggerValue = triggerValue.slice(0, 500)
     rules.push(rule)
     if (rules.length >= MAX_AUTOMATIONS) break
   }
   return rules
 }
 
-/** 执行自动化规则：记录满足条件时写入动作字段；只跑一轮，公式字段不可写。 */
+/** 执行自动化规则：按全部/任一满足判断多条件，满足后写入所有动作字段；只跑一轮，公式字段不可写。 */
 function applyBitableAutomations(table: BitableTable, record: BitableRecord): BitableRecord {
   const rules = table.automations ?? []
   if (rules.length === 0) return record
@@ -860,27 +954,37 @@ function applyBitableAutomations(table: BitableTable, record: BitableRecord): Bi
   let changed = false
   for (const rule of rules) {
     if (!rule.enabled) continue
-    const operator = rule.triggerOperator
-    if (operator !== 'is_empty' && operator !== 'is_not_empty' && !rule.triggerValue?.trim()) {
+    const conditions = bitableAutomationTriggerConditions(rule)
+    if (conditions.length === 0) continue
+    if (
+      conditions.some(
+        (condition) =>
+          condition.operator !== 'is_empty' &&
+          condition.operator !== 'is_not_empty' &&
+          !condition.value?.trim(),
+      )
+    ) {
       continue
     }
-    if (!rule.actionValue.trim()) continue
-    const triggerCondition: BitableFilterCondition = {
-      fieldId: rule.triggerFieldId,
-      operator: rule.triggerOperator,
-      value: rule.triggerValue,
+    const actions = bitableAutomationActions(rule)
+    if (actions.length === 0 || actions.some((action) => !action.value.trim())) continue
+    const matched = conditions.map((condition) =>
+      matchesBitableCondition(table, { ...record, cells }, condition),
+    )
+    const ok = rule.triggerLogic === 'or' ? matched.some(Boolean) : matched.every(Boolean)
+    if (!ok) continue
+    for (const action of actions) {
+      const actionField = table.fields.find((field) => field.id === action.fieldId)
+      if (!actionField || actionField.type === 'formula') continue
+      const nextValue = normalizeCellForField(actionField, action.value)
+      const currentValue = cells[actionField.id]
+      const same = Array.isArray(nextValue)
+        ? Array.isArray(currentValue) && nextValue.join('\u0000') === currentValue.join('\u0000')
+        : currentValue === nextValue
+      if (same) continue
+      cells = { ...cells, [actionField.id]: nextValue }
+      changed = true
     }
-    if (!matchesBitableCondition(table, { ...record, cells }, triggerCondition)) continue
-    const actionField = table.fields.find((field) => field.id === rule.actionFieldId)
-    if (!actionField || actionField.type === 'formula') continue
-    const nextValue = normalizeCellForField(actionField, rule.actionValue)
-    const currentValue = cells[actionField.id]
-    const same = Array.isArray(nextValue)
-      ? Array.isArray(currentValue) && nextValue.join('\u0000') === currentValue.join('\u0000')
-      : currentValue === nextValue
-    if (same) continue
-    cells = { ...cells, [actionField.id]: nextValue }
-    changed = true
   }
   return changed ? { ...record, cells } : record
 }
@@ -1154,7 +1258,7 @@ export function bitableLinkLabel(
   return bitableRecordTitle(target, record) || raw
 }
 
-function defaultAutomationActionValue(field: BitableField): string {
+export function defaultAutomationActionValue(field: BitableField): string {
   if (field.type === 'checkbox') return '是'
   if (field.type === 'number') return '0'
   if (field.type === 'date') return new Date().toISOString().slice(0, 10)
@@ -1216,15 +1320,52 @@ export function updateBitableAutomation(
     const index = rules.findIndex((rule) => rule.id === ruleId)
     if (index < 0) return table
     const current = rules[index]!
+    let conditions = patch.triggerConditions ?? bitableAutomationTriggerConditions(current)
+    const legacyTriggerPatch =
+      patch.triggerConditions === undefined &&
+      (patch.triggerFieldId !== undefined ||
+        patch.triggerOperator !== undefined ||
+        patch.triggerValue !== undefined)
+    if (legacyTriggerPatch) {
+      const next = conditions.map((condition) => ({ ...condition }))
+      const first = {
+        ...(next[0] ?? { fieldId: current.triggerFieldId, operator: current.triggerOperator }),
+      }
+      if (patch.triggerFieldId !== undefined) first.fieldId = patch.triggerFieldId
+      if (patch.triggerOperator !== undefined) first.operator = patch.triggerOperator
+      if (patch.triggerValue !== undefined) first.value = patch.triggerValue
+      if (
+        patch.triggerOperator !== undefined &&
+        patch.triggerValue === undefined &&
+        first.operator !== 'is_empty' &&
+        first.operator !== 'is_not_empty'
+      ) {
+        first.value = ''
+      }
+      if (first.operator === 'is_empty' || first.operator === 'is_not_empty') delete first.value
+      next[0] = first
+      conditions = next
+    }
+    let actions = patch.actions ?? bitableAutomationActions(current)
+    const legacyActionPatch =
+      patch.actions === undefined &&
+      (patch.actionFieldId !== undefined || patch.actionValue !== undefined)
+    if (legacyActionPatch) {
+      const next = actions.map((action) => ({ ...action }))
+      const first = {
+        ...(next[0] ?? { fieldId: current.actionFieldId, value: current.actionValue }),
+      }
+      if (patch.actionFieldId !== undefined) first.fieldId = patch.actionFieldId
+      if (patch.actionValue !== undefined) first.value = patch.actionValue
+      next[0] = first
+      actions = next
+    }
     const merged: BitableAutomationRule = {
       ...current,
       ...patch,
       id: current.id,
-    }
-    if (patch.triggerValue === undefined && patch.triggerOperator !== undefined) {
-      const needsValue =
-        merged.triggerOperator !== 'is_empty' && merged.triggerOperator !== 'is_not_empty'
-      if (!needsValue) delete (merged as Partial<BitableAutomationRule>).triggerValue
+      triggerConditions: conditions,
+      actions,
     }
     const sanitized = sanitizeBitableAutomations([merged], table.fields)[0]
     if (!sanitized) return table
@@ -1346,9 +1487,7 @@ export function removeBitableField(doc: BitableDoc, tableId: string, fieldId: st
       delete cells[fieldId]
       return { ...record, cells }
     })
-    const automations = (table.automations ?? []).filter(
-      (rule) => rule.triggerFieldId !== fieldId && rule.actionFieldId !== fieldId,
-    )
+    const automations = sanitizeBitableAutomations(table.automations, fields)
     return { ...table, fields, records, automations }
   })
 }
