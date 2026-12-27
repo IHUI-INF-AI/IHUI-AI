@@ -203,6 +203,7 @@ const RENDER_ONLY_MIME_BY_EXT: Readonly<Record<string, string>> = {
   svg: 'image/svg+xml',
   tif: 'image/tiff',
   tiff: 'image/tiff',
+  psd: 'image/vnd.adobe.photoshop',
   heic: 'image/heic',
   heif: 'image/heif',
   html: 'text/html',

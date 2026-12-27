@@ -2769,6 +2769,7 @@ fn mime_from_extension(path: &str) -> String {
         "bmp" => "image/bmp".to_string(),
         "ico" => "image/x-icon".to_string(),
         "tif" | "tiff" => "image/tiff".to_string(),
+        "psd" => "image/vnd.adobe.photoshop".to_string(),
         "avif" => "image/avif".to_string(),
         "heic" => "image/heic".to_string(),
         "heif" => "image/heif".to_string(),
@@ -6603,10 +6604,10 @@ fn ensure_file_associations_registered() {
         ".xsd", ".xsl", ".xslt", ".yaml", ".yarnrc", ".yml", ".zig", ".zip",
         ".zsh",
     ];
-    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 21 项:
+    // 与 file-preview-kind.ts 的 IMAGE_EXTS / VIDEO_EXTS / AUDIO_EXTS 同集,共 22 项:
     const MEDIA_EXTS: &[&str] = &[
         ".aac", ".avif", ".bmp", ".flac", ".gif", ".ico", ".jpeg", ".jpg",
-        ".m4a", ".m4v", ".mov", ".mp3", ".mp4", ".ogg", ".png", ".svg",
+        ".m4a", ".m4v", ".mov", ".mp3", ".mp4", ".ogg", ".png", ".psd", ".svg",
         ".tif", ".tiff", ".wav", ".webm", ".webp",
     ];
 

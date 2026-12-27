@@ -5,8 +5,8 @@
 'use client'
 
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react'
-import { Loader2, Trash2 } from 'lucide-react'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Trash2 } from 'lucide-react'
+import { Button, Loading, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 type ButtonProps = ComponentProps<typeof Button>
@@ -26,9 +26,10 @@ function DeleteGlyph({
   iconProps?: IconProps
 }) {
   return loading ? (
-    <Loader2
-      className={cn('animate-spin', loadingIconClassName ?? iconClassName ?? undefined)}
-      aria-hidden={iconProps?.['aria-hidden']}
+    <Loading
+      iconOnly
+      size="sm"
+      className={loadingIconClassName ?? iconClassName ?? undefined}
     />
   ) : (
     <Trash2 {...iconProps} className={iconClassName ?? undefined} />

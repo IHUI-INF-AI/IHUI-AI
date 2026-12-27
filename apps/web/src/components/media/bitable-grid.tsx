@@ -36,6 +36,7 @@ import {
   buildBitableGantt,
   buildBitablePivot,
   duplicateBitableView,
+  duplicateBitableRecords,
   groupBitableRecords,
   importBitableCsv,
   isSafeAttachmentUrl,
@@ -44,6 +45,7 @@ import {
   queryBitableRecords,
   removeBitableField,
   removeBitableRecord,
+  removeBitableRecords,
   removeBitableTable,
   removeBitableView,
   renameBitableTable,
@@ -94,6 +96,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const t = useTranslations('docs.projectFiles')
   const [activeTableId, setActiveTableId] = React.useState(doc.tables[0]?.id ?? '')
   const [activeViewId, setActiveViewId] = React.useState('')
+  const [selectedRecordIds, setSelectedRecordIds] = React.useState<string[]>([])
   const [viewQuery, setViewQuery] = React.useState('')
   const [fieldFormOpen, setFieldFormOpen] = React.useState(false)
   const [newFieldName, setNewFieldName] = React.useState('')
@@ -122,6 +125,10 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     if (!activeView || activeView.id === activeViewId) return
     setActiveViewId(activeView.id)
   }, [activeView, activeViewId])
+
+  React.useEffect(() => {
+    setSelectedRecordIds([])
+  }, [activeTableId, activeViewId])
 
   if (!table || !activeView) return null
 
@@ -158,6 +165,47 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     activeView.type === 'gantt' ? buildBitableGantt(table, visibleRecords, activeView) : null
   const pivotData =
     activeView.type === 'pivot' ? buildBitablePivot(table, visibleRecords, activeView) : null
+  const selectedSet = new Set(selectedRecordIds)
+  const visibleSelectedIds = visibleRecords
+    .filter((record) => selectedSet.has(record.id))
+    .map((record) => record.id)
+  const visibleSelectedSet = new Set(visibleSelectedIds)
+  const allVisibleSelected =
+    visibleRecords.length > 0 && visibleSelectedIds.length === visibleRecords.length
+  const someVisibleSelected = visibleSelectedIds.length > 0 && !allVisibleSelected
+
+  const toggleRecordSelected = (recordId: string, checked: boolean): void => {
+    setSelectedRecordIds((current) => {
+      if (checked) return current.includes(recordId) ? current : [...current, recordId]
+      return current.filter((id) => id !== recordId)
+    })
+  }
+
+  const toggleAllVisibleRecords = (checked: boolean): void => {
+    setSelectedRecordIds((current) => {
+      const visibleIds = new Set(visibleRecords.map((record) => record.id))
+      if (checked) {
+        const next = [...current]
+        for (const record of visibleRecords) {
+          if (!next.includes(record.id)) next.push(record.id)
+        }
+        return next
+      }
+      return current.filter((id) => !visibleIds.has(id))
+    })
+  }
+
+  const duplicateSelectedRecords = (): void => {
+    if (visibleSelectedIds.length === 0) return
+    patch((current) => duplicateBitableRecords(current, table.id, visibleSelectedIds))
+    setSelectedRecordIds([])
+  }
+
+  const deleteSelectedRecords = (): void => {
+    if (visibleSelectedIds.length === 0) return
+    patch((current) => removeBitableRecords(current, table.id, visibleSelectedIds))
+    setSelectedRecordIds([])
+  }
 
   const fieldTypeLabel = (type: BitableFieldType): string => {
     switch (type) {
@@ -1228,6 +1276,43 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         </div>
       ) : null}
 
+      {editable && activeView.type === 'grid' && visibleSelectedIds.length > 0 ? (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted/30 px-2 py-1.5 text-label"
+          data-testid="bitable-batch-bar"
+        >
+          <span data-testid="bitable-selected-count">
+            {t('bitableSelectedCount', { count: visibleSelectedIds.length })}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            data-testid="bitable-duplicate-selected"
+            onClick={duplicateSelectedRecords}
+          >
+            <Copy className="mr-1 h-3.5 w-3.5" />
+            {t('bitableDuplicateRecords')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            data-testid="bitable-delete-selected"
+            onClick={deleteSelectedRecords}
+          >
+            <Trash2 className="mr-1 h-3.5 w-3.5" />
+            {t('bitableDeleteRecords')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            data-testid="bitable-clear-selection"
+            onClick={() => setSelectedRecordIds([])}
+          >
+            {t('bitableClearSelection')}
+          </Button>
+        </div>
+      ) : null}
+
       {activeView.type === 'gantt' && ganttData ? (
         <div
           className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-3"
@@ -1471,6 +1556,20 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
           <table className="w-full min-w-max border-separate border-spacing-0 text-body">
             <thead className="sticky top-0 z-10 bg-muted/70">
               <tr>
+                {editable ? (
+                  <th className="w-8 border-b border-line-container px-2 py-2 text-center">
+                    <input
+                      type="checkbox"
+                      aria-label={t('bitableSelectAllRecords')}
+                      aria-checked={someVisibleSelected ? 'mixed' : allVisibleSelected}
+                      checked={allVisibleSelected}
+                      ref={(element) => {
+                        if (element) element.indeterminate = someVisibleSelected
+                      }}
+                      onChange={(event) => toggleAllVisibleRecords(event.target.checked)}
+                    />
+                  </th>
+                ) : null}
                 <th className="w-10 border-b border-line-container px-2 py-2 text-left text-label font-medium text-muted-foreground">
                   #
                 </th>
@@ -1576,7 +1675,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               {table.records.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={table.fields.length + (editable ? 2 : 1)}
+                    colSpan={table.fields.length + (editable ? 3 : 1)}
                     className="px-3 py-8 text-center text-body text-muted-foreground"
                   >
                     {t('bitableEmptyRecords')}
@@ -1585,7 +1684,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               ) : visibleRecords.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={table.fields.length + (editable ? 2 : 1)}
+                    colSpan={table.fields.length + (editable ? 3 : 1)}
                     className="px-3 py-8 text-center text-body text-muted-foreground"
                     data-testid="bitable-no-matching-records"
                   >
@@ -1595,6 +1694,18 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               ) : (
                 visibleRecords.map((record, recordIndex) => (
                   <tr key={record.id} className="hover:bg-muted/20">
+                    {editable ? (
+                      <td className="border-b border-line-container px-2 py-1.5 text-center">
+                        <input
+                          type="checkbox"
+                          aria-label={t('bitableSelectRecord', { index: recordIndex + 1 })}
+                          checked={visibleSelectedSet.has(record.id)}
+                          onChange={(event) =>
+                            toggleRecordSelected(record.id, event.target.checked)
+                          }
+                        />
+                      </td>
+                    ) : null}
                     <td className="border-b border-line-container px-2 py-1.5 text-label text-muted-foreground">
                       {recordIndex + 1}
                     </td>
