@@ -2759,15 +2759,20 @@ pub(crate) async fn wait_until_target(
     let interval = interval_ms.clamp(80, 2000);
     let mut last = Value::Null;
     let mut first_probe = true;
+    let wants_network_idle = probe_params
+        .get("networkIdle")
+        .and_then(Value::as_bool)
+        == Some(true);
     loop {
         let mut probe_arg = probe_params.clone();
+        let reset_this = first_probe;
         if first_probe {
             first_probe = false;
             if let Some(obj) = probe_arg.as_object_mut() {
                 obj.insert("_reset".to_string(), json!(true));
             }
         }
-        let (probe, _, _) = call_tool_for(
+        let (probe, _, wv) = call_tool_for(
             app,
             dock_tabs,
             target_hint,
@@ -2788,6 +2793,21 @@ pub(crate) async fn wait_until_target(
             return Ok(probe);
         }
         last = probe;
+        if last.get("matched").and_then(Value::as_bool) == Some(true)
+            && wants_network_idle
+            && requested_frame_id(&wv, target_hint).is_none()
+        {
+            // 顶层 networkIdle 必须同时看住所有已登记子框架(含跨域 iframe)的在途请求:
+            // 页面自己的 fetch/XHR 观测脚本看不到跨域 iframe 里的请求。
+            let (frames_ok, frames_info) =
+                frames_network_idle_probe(&wv, &probe_params, reset_this).await;
+            if let Some(obj) = last.as_object_mut() {
+                obj.insert("framesNetworkIdle".to_string(), json!(frames_info));
+                if !frames_ok {
+                    obj.insert("matched".to_string(), json!(false));
+                }
+            }
+        }
         if last.get("matched").and_then(Value::as_bool) == Some(true) {
             let mut out = last.clone();
             out["ok"] = json!(true);
@@ -2806,6 +2826,66 @@ pub(crate) async fn wait_until_target(
         }
         tokio::time::sleep(Duration::from_millis(interval)).await;
     }
+}
+
+/// 顶层 networkIdle 等待时顺带探测所有已登记子框架(含跨域 iframe)的在途请求：
+/// 每帧复用同一套 waitProbe networkIdle(各自的 __ihuiNetIdleSince 连续安静窗口)。
+/// 框架正在导航/脚本不可用时按“不阻塞”处理并如实登记 skipped，避免顶层永远判忙。
+async fn frames_network_idle_probe(
+    wv: &tauri::webview::Webview,
+    probe_params: &Value,
+    reset: bool,
+) -> (bool, Vec<Value>) {
+    let records = frame_records_on(wv).await;
+    let quiet = probe_params.get("networkIdleQuietMs").cloned();
+    let mut all_ok = true;
+    let mut list: Vec<Value> = Vec::new();
+    for rec in records.iter() {
+        let _ = ensure_frame_asset_on(wv, &rec.frame_id).await;
+        let mut fp = serde_json::Map::new();
+        fp.insert("networkIdle".to_string(), json!(true));
+        if let Some(q) = &quiet {
+            if !q.is_null() {
+                fp.insert("networkIdleQuietMs".to_string(), q.clone());
+            }
+        }
+        if reset {
+            fp.insert("_reset".to_string(), json!(true));
+        }
+        let Ok(script) = tool_call_script("waitProbe", &[Value::Object(fp)]) else {
+            continue;
+        };
+        match call_frame_exec_on(wv, &rec.frame_id, script, Duration::from_millis(2500)).await {
+            Ok(v) if v.get("ok").and_then(Value::as_bool) != Some(false) => {
+                let matched = v.get("matched").and_then(Value::as_bool) == Some(true);
+                if !matched {
+                    all_ok = false;
+                }
+                list.push(json!({
+                    "frameId": rec.frame_id,
+                    "matched": matched,
+                    "pending": v.get("pendingRequests").cloned().unwrap_or(json!(0)),
+                }));
+            }
+            Ok(v) => {
+                list.push(json!({
+                    "frameId": rec.frame_id,
+                    "matched": true,
+                    "skipped": true,
+                    "error": v.get("error").cloned().unwrap_or(json!("框架探测失败")),
+                }));
+            }
+            Err(e) => {
+                list.push(json!({
+                    "frameId": rec.frame_id,
+                    "matched": true,
+                    "skipped": true,
+                    "error": e,
+                }));
+            }
+        }
+    }
+    (all_ok, list)
 }
 // ==================== 单测(纯判据) ====================
 

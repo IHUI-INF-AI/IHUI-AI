@@ -1,0 +1,4426 @@
+{
+  "apiChain": null,
+  "durationMs": 31368,
+  "feature": "desktop_browser_ai_control",
+  "ok": true,
+  "sample": "智汇AI自检-20261130",
+  "screenshotBytes": 112705,
+  "screenshotPath": "C:\\IHUI-AI\\docs\\benchmark-evidence\\2026-12\\desktop-browser-ai-selftest-2026-12-27-p2.png",
+  "steps": [
+    {
+      "ms": 876,
+      "ok": true,
+      "result": {
+        "action": "navigate",
+        "ok": true,
+        "url": "http://127.0.0.1:40594/",
+        "window": {
+          "active": 1,
+          "activeContainer": "default",
+          "containers": [
+            {
+              "audioNoise": null,
+              "audioSampleRate": null,
+              "batteryCharging": null,
+              "batteryLevel": null,
+              "cameraCount": null,
+              "cameraPermission": null,
+              "canvasNoise": null,
+              "clientRectsNoise": null,
+              "clipboardPermission": null,
+              "colorGamut": null,
+              "colorScheme": null,
+              "connectionType": null,
+              "contrast": null,
+              "cpuCores": null,
+              "createdAt": 0,
+              "default": true,
+              "deviceMemory": null,
+              "devicePixelRatio": null,
+              "disableGpu": null,
+              "disableSensors": null,
+              "disableWebRtc": null,
+              "doNotTrack": null,
+              "dynamicRange": null,
+              "fontProfile": null,
+              "forcedColors": null,
+              "geoAccuracy": null,
+              "geoLatitude": null,
+              "geoLongitude": null,
+              "id": "default",
+              "invertedColors": null,
+              "keyboardLayout": null,
+              "lanIp": null,
+              "locale": null,
+              "maxTouchPoints": null,
+              "mediaCodecProfile": null,
+              "microphoneCount": null,
+              "microphonePermission": null,
+              "name": "默认身份",
+              "notificationPermission": null,
+              "platform": null,
+              "pluginsMode": null,
+              "prefersReducedData": null,
+              "proxy": null,
+              "reducedMotion": null,
+              "reducedTransparency": null,
+              "screenColorDepth": null,
+              "screenHeight": null,
+              "screenWidth": null,
+              "speakerCount": null,
+              "speechVoices": null,
+              "storageQuotaMb": null,
+              "textMetricsNoise": null,
+              "timezone": null,
+              "userAgent": null,
+              "webglNoise": null,
+              "webglRenderer": null,
+              "webglVendor": null,
+              "webgpuProfile": null,
+              "webrtcPublicIp": null
+            }
+          ],
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "openers": [],
+          "pendingOpeners": 0,
+          "tabs": [
+            {
+              "active": true,
+              "container": "default",
+              "discarded": false,
+              "favicon": "",
+              "id": 1,
+              "muted": false,
+              "pinned": false,
+              "title": "http://127.0.0.1:40594/",
+              "url": "http://127.0.0.1:40594/"
+            }
+          ],
+          "url": "http://127.0.0.1:40594/"
+        }
+      },
+      "step": "navigate"
+    },
+    {
+      "ms": 609,
+      "ok": true,
+      "result": {
+        "attempts": 1,
+        "ok": true,
+        "result": {
+          "control": {
+            "lastAction": "navigate",
+            "lastDialog": null,
+            "message": null,
+            "owner": "agent",
+            "phase": "operating",
+            "seq": 1,
+            "since": 1798348435700,
+            "timeline": [
+              {
+                "action": "type",
+                "durationMs": 2874,
+                "ok": true,
+                "seq": 405,
+                "target": "selector=#kw",
+                "ts": 1798348403369
+              },
+              {
+                "action": "click",
+                "durationMs": 41,
+                "ok": true,
+                "seq": 406,
+                "target": "selector=#go",
+                "ts": 1798348403416
+              },
+              {
+                "action": "extract_dom",
+                "durationMs": 2,
+                "ok": true,
+                "seq": 407,
+                "target": "selector=#out",
+                "ts": 1798348403632
+              },
+              {
+                "action": "handoff",
+                "durationMs": 0,
+                "ok": true,
+                "seq": 408,
+                "ts": 1798348403635
+              },
+              {
+                "action": "control",
+                "durationMs": 0,
+                "ok": true,
+                "seq": 409,
+                "ts": 1798348406203
+              },
+              {
+                "action": "resume",
+                "durationMs": 0,
+                "ok": true,
+                "seq": 410,
+                "ts": 1798348406207
+              },
+              {
+                "action": "control",
+                "durationMs": 0,
+                "ok": true,
+                "seq": 411,
+                "ts": 1798348408543
+              },
+              {
+                "action": "navigate",
+                "durationMs": 868,
+                "ok": true,
+                "seq": 412,
+                "target": "http://127.0.0.1:40594/",
+                "ts": 1798348436568
+              }
+            ]
+          },
+          "lastDialog": null,
+          "ok": true,
+          "page": {
+            "challenge": {
+              "captcha": false,
+              "loginWall": false,
+              "message": "",
+              "risk": false
+            },
+            "loginWall": false,
+            "observation": {
+              "consoleCount": 0,
+              "networkCount": 1,
+              "pendingRequests": 0
+            },
+            "ok": true,
+            "readyState": "interactive",
+            "scrollX": 0,
+            "scrollY": 0,
+            "title": "内置浏览器自检",
+            "url": "http://127.0.0.1:40594/",
+            "viewport": {
+              "h": 564,
+              "w": 1032
+            }
+          },
+          "timeline": [
+            {
+              "action": "handoff",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 408,
+              "ts": 1798348403635
+            },
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 409,
+              "ts": 1798348406203
+            },
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 410,
+              "ts": 1798348406207
+            },
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 411,
+              "ts": 1798348408543
+            },
+            {
+              "action": "navigate",
+              "durationMs": 868,
+              "ok": true,
+              "seq": 412,
+              "target": "http://127.0.0.1:40594/",
+              "ts": 1798348436568
+            }
+          ],
+          "window": {
+            "active": 1,
+            "activeContainer": "default",
+            "containers": [
+              {
+                "audioNoise": null,
+                "audioSampleRate": null,
+                "batteryCharging": null,
+                "batteryLevel": null,
+                "cameraCount": null,
+                "cameraPermission": null,
+                "canvasNoise": null,
+                "clientRectsNoise": null,
+                "clipboardPermission": null,
+                "colorGamut": null,
+                "colorScheme": null,
+                "connectionType": null,
+                "contrast": null,
+                "cpuCores": null,
+                "createdAt": 0,
+                "default": true,
+                "deviceMemory": null,
+                "devicePixelRatio": null,
+                "disableGpu": null,
+                "disableSensors": null,
+                "disableWebRtc": null,
+                "doNotTrack": null,
+                "dynamicRange": null,
+                "fontProfile": null,
+                "forcedColors": null,
+                "geoAccuracy": null,
+                "geoLatitude": null,
+                "geoLongitude": null,
+                "id": "default",
+                "invertedColors": null,
+                "keyboardLayout": null,
+                "lanIp": null,
+                "locale": null,
+                "maxTouchPoints": null,
+                "mediaCodecProfile": null,
+                "microphoneCount": null,
+                "microphonePermission": null,
+                "name": "默认身份",
+                "notificationPermission": null,
+                "platform": null,
+                "pluginsMode": null,
+                "prefersReducedData": null,
+                "proxy": null,
+                "reducedMotion": null,
+                "reducedTransparency": null,
+                "screenColorDepth": null,
+                "screenHeight": null,
+                "screenWidth": null,
+                "speakerCount": null,
+                "speechVoices": null,
+                "storageQuotaMb": null,
+                "textMetricsNoise": null,
+                "timezone": null,
+                "userAgent": null,
+                "webglNoise": null,
+                "webglRenderer": null,
+                "webglVendor": null,
+                "webgpuProfile": null,
+                "webrtcPublicIp": null
+              }
+            ],
+            "degraded": false,
+            "docked": true,
+            "open": true,
+            "openers": [],
+            "pendingOpeners": 0,
+            "tabs": [
+              {
+                "active": true,
+                "container": "default",
+                "discarded": false,
+                "favicon": "",
+                "id": 1,
+                "muted": false,
+                "pinned": false,
+                "title": "http://127.0.0.1:40594/",
+                "url": "http://127.0.0.1:40594/"
+              }
+            ],
+            "url": "http://127.0.0.1:40594/"
+          }
+        },
+        "via": "main-window-ipc"
+      },
+      "step": "ipc_probe"
+    },
+    {
+      "ms": 28,
+      "ok": true,
+      "result": {
+        "action": "wait_for_element",
+        "elapsedMs": 20,
+        "elementFound": true,
+        "elementVisible": true,
+        "found": true,
+        "matched": true,
+        "ok": true,
+        "readyState": "complete",
+        "selector": "#kw",
+        "url": "http://127.0.0.1:40594/",
+        "visible": true
+      },
+      "step": "wait_for_element #kw"
+    },
+    {
+      "ms": 4047,
+      "ok": true,
+      "result": {
+        "action": "type",
+        "checkable": false,
+        "checked": false,
+        "clear": true,
+        "disabled": false,
+        "editable": true,
+        "fileInput": false,
+        "inputType": "text",
+        "meta": {
+          "checked": false,
+          "disabled": false,
+          "id": "kw",
+          "inViewport": true,
+          "name": "在这里输入",
+          "rect": {
+            "h": 22,
+            "w": 171,
+            "x": 8,
+            "y": 91
+          },
+          "role": "textbox",
+          "tag": "input",
+          "text": "智汇AI自检-20261130",
+          "value": "智汇AI自检-20261130",
+          "visible": true
+        },
+        "method": "cdp",
+        "ok": true,
+        "selector": "#kw",
+        "sensitive": false,
+        "typedLength": 15,
+        "value": "智汇AI自检-20261130"
+      },
+      "step": "type #kw"
+    },
+    {
+      "ms": 28,
+      "ok": true,
+      "result": {
+        "action": "click",
+        "button": "left",
+        "clickCount": 1,
+        "meta": {
+          "disabled": false,
+          "id": "go",
+          "inViewport": true,
+          "name": "搜索",
+          "rect": {
+            "h": 26,
+            "w": 43,
+            "x": 182,
+            "y": 89
+          },
+          "role": "button",
+          "tag": "button",
+          "text": "搜索",
+          "value": "",
+          "visible": true
+        },
+        "method": "cdp",
+        "occluded": false,
+        "ok": true,
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "sensitive": false,
+        "via": "selector",
+        "x": 203.5,
+        "y": 102
+      },
+      "step": "click #go"
+    },
+    {
+      "ms": 10,
+      "ok": true,
+      "result": {
+        "count": 1,
+        "nodes": [
+          {
+            "id": "out",
+            "rect": {
+              "h": 23,
+              "w": 1001,
+              "x": 8,
+              "y": 114
+            },
+            "tag": "div",
+            "text": "结果:智汇AI自检-20261130"
+          }
+        ],
+        "ok": true,
+        "title": "已点击:智汇AI自检-20261130",
+        "url": "http://127.0.0.1:40594/"
+      },
+      "step": "extract_dom #out"
+    },
+    {
+      "ms": 6,
+      "ok": true,
+      "result": {
+        "action": "handoff",
+        "awaitingUser": true,
+        "control": {
+          "lastAction": "click",
+          "lastDialog": null,
+          "message": "请确认输入框内容",
+          "owner": "agent",
+          "phase": "waiting_user",
+          "seq": 5,
+          "since": 1798348441505,
+          "timeline": [
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 410,
+              "ts": 1798348406207
+            },
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 411,
+              "ts": 1798348408543
+            },
+            {
+              "action": "navigate",
+              "durationMs": 868,
+              "ok": true,
+              "seq": 412,
+              "target": "http://127.0.0.1:40594/",
+              "ts": 1798348436568
+            },
+            {
+              "action": "state",
+              "durationMs": 84,
+              "ok": true,
+              "seq": 413,
+              "ts": 1798348436669
+            },
+            {
+              "action": "wait_for_element",
+              "durationMs": 23,
+              "ok": true,
+              "seq": 414,
+              "target": "selector=#kw",
+              "ts": 1798348437210
+            },
+            {
+              "action": "type",
+              "durationMs": 4040,
+              "ok": true,
+              "seq": 415,
+              "target": "selector=#kw",
+              "ts": 1798348441255
+            },
+            {
+              "action": "click",
+              "durationMs": 22,
+              "ok": true,
+              "seq": 416,
+              "target": "selector=#go",
+              "ts": 1798348441286
+            },
+            {
+              "action": "extract_dom",
+              "durationMs": 5,
+              "ok": true,
+              "seq": 417,
+              "target": "selector=#out",
+              "ts": 1798348441501
+            }
+          ]
+        },
+        "hint": "控制权已交给用户。等用户点「我已完成」,或调用 action='resume' 收回后再继续。",
+        "ok": true,
+        "openedPage": false
+      },
+      "step": "handoff"
+    },
+    {
+      "ms": 1051,
+      "ok": true,
+      "result": {
+        "action": "control",
+        "control": {
+          "lastAction": "user-done",
+          "lastDialog": null,
+          "message": null,
+          "owner": "agent",
+          "phase": "idle",
+          "seq": 6,
+          "since": 1798348443011,
+          "timeline": [
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 411,
+              "ts": 1798348408543
+            },
+            {
+              "action": "navigate",
+              "durationMs": 868,
+              "ok": true,
+              "seq": 412,
+              "target": "http://127.0.0.1:40594/",
+              "ts": 1798348436568
+            },
+            {
+              "action": "state",
+              "durationMs": 84,
+              "ok": true,
+              "seq": 413,
+              "ts": 1798348436669
+            },
+            {
+              "action": "wait_for_element",
+              "durationMs": 23,
+              "ok": true,
+              "seq": 414,
+              "target": "selector=#kw",
+              "ts": 1798348437210
+            },
+            {
+              "action": "type",
+              "durationMs": 4040,
+              "ok": true,
+              "seq": 415,
+              "target": "selector=#kw",
+              "ts": 1798348441255
+            },
+            {
+              "action": "click",
+              "durationMs": 22,
+              "ok": true,
+              "seq": 416,
+              "target": "selector=#go",
+              "ts": 1798348441286
+            },
+            {
+              "action": "extract_dom",
+              "durationMs": 5,
+              "ok": true,
+              "seq": 417,
+              "target": "selector=#out",
+              "ts": 1798348441501
+            },
+            {
+              "action": "handoff",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 418,
+              "ts": 1798348441506
+            }
+          ]
+        },
+        "ok": true
+      },
+      "step": "user_done"
+    },
+    {
+      "ms": 8,
+      "ok": true,
+      "result": {
+        "action": "resume",
+        "control": {
+          "lastAction": "resume",
+          "lastDialog": null,
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 7,
+          "since": 1798348443923,
+          "timeline": [
+            {
+              "action": "navigate",
+              "durationMs": 868,
+              "ok": true,
+              "seq": 412,
+              "target": "http://127.0.0.1:40594/",
+              "ts": 1798348436568
+            },
+            {
+              "action": "state",
+              "durationMs": 84,
+              "ok": true,
+              "seq": 413,
+              "ts": 1798348436669
+            },
+            {
+              "action": "wait_for_element",
+              "durationMs": 23,
+              "ok": true,
+              "seq": 414,
+              "target": "selector=#kw",
+              "ts": 1798348437210
+            },
+            {
+              "action": "type",
+              "durationMs": 4040,
+              "ok": true,
+              "seq": 415,
+              "target": "selector=#kw",
+              "ts": 1798348441255
+            },
+            {
+              "action": "click",
+              "durationMs": 22,
+              "ok": true,
+              "seq": 416,
+              "target": "selector=#go",
+              "ts": 1798348441286
+            },
+            {
+              "action": "extract_dom",
+              "durationMs": 5,
+              "ok": true,
+              "seq": 417,
+              "target": "selector=#out",
+              "ts": 1798348441501
+            },
+            {
+              "action": "handoff",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 418,
+              "ts": 1798348441506
+            },
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 419,
+              "ts": 1798348443915
+            }
+          ]
+        },
+        "ok": true
+      },
+      "step": "resume"
+    },
+    {
+      "ms": 918,
+      "ok": true,
+      "result": {
+        "action": "control",
+        "control": {
+          "lastAction": "user-takeover",
+          "lastDialog": null,
+          "message": null,
+          "owner": "user",
+          "phase": "user_taken",
+          "seq": 8,
+          "since": 1798348444453,
+          "timeline": [
+            {
+              "action": "state",
+              "durationMs": 84,
+              "ok": true,
+              "seq": 413,
+              "ts": 1798348436669
+            },
+            {
+              "action": "wait_for_element",
+              "durationMs": 23,
+              "ok": true,
+              "seq": 414,
+              "target": "selector=#kw",
+              "ts": 1798348437210
+            },
+            {
+              "action": "type",
+              "durationMs": 4040,
+              "ok": true,
+              "seq": 415,
+              "target": "selector=#kw",
+              "ts": 1798348441255
+            },
+            {
+              "action": "click",
+              "durationMs": 22,
+              "ok": true,
+              "seq": 416,
+              "target": "selector=#go",
+              "ts": 1798348441286
+            },
+            {
+              "action": "extract_dom",
+              "durationMs": 5,
+              "ok": true,
+              "seq": 417,
+              "target": "selector=#out",
+              "ts": 1798348441501
+            },
+            {
+              "action": "handoff",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 418,
+              "ts": 1798348441506
+            },
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 419,
+              "ts": 1798348443915
+            },
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 420,
+              "ts": 1798348443924
+            }
+          ]
+        },
+        "ok": true
+      },
+      "step": "user_takeover"
+    },
+    {
+      "ms": 925,
+      "ok": false,
+      "result": {
+        "code": "USER_TAKEOVER",
+        "control": {
+          "lastAction": "user-takeover",
+          "lastDialog": null,
+          "message": null,
+          "owner": "user",
+          "phase": "user_taken",
+          "seq": 8,
+          "since": 1798348444453,
+          "timeline": [
+            {
+              "action": "wait_for_element",
+              "durationMs": 23,
+              "ok": true,
+              "seq": 414,
+              "target": "selector=#kw",
+              "ts": 1798348437210
+            },
+            {
+              "action": "type",
+              "durationMs": 4040,
+              "ok": true,
+              "seq": 415,
+              "target": "selector=#kw",
+              "ts": 1798348441255
+            },
+            {
+              "action": "click",
+              "durationMs": 22,
+              "ok": true,
+              "seq": 416,
+              "target": "selector=#go",
+              "ts": 1798348441286
+            },
+            {
+              "action": "extract_dom",
+              "durationMs": 5,
+              "ok": true,
+              "seq": 417,
+              "target": "selector=#out",
+              "ts": 1798348441501
+            },
+            {
+              "action": "handoff",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 418,
+              "ts": 1798348441506
+            },
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 419,
+              "ts": 1798348443915
+            },
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 420,
+              "ts": 1798348443924
+            },
+            {
+              "action": "control",
+              "durationMs": 1,
+              "ok": true,
+              "seq": 421,
+              "ts": 1798348445358
+            }
+          ]
+        },
+        "error": "用户已接管内置浏览器,AI 动作已暂停。等用户点「交还 AI」后再继续。",
+        "ok": false
+      },
+      "step": "ai_blocked_by_takeover"
+    },
+    {
+      "ms": 1072,
+      "ok": true,
+      "result": {
+        "action": "control",
+        "control": {
+          "lastAction": "user-release",
+          "lastDialog": null,
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 9,
+          "since": 1798348445517,
+          "timeline": [
+            {
+              "action": "type",
+              "durationMs": 4040,
+              "ok": true,
+              "seq": 415,
+              "target": "selector=#kw",
+              "ts": 1798348441255
+            },
+            {
+              "action": "click",
+              "durationMs": 22,
+              "ok": true,
+              "seq": 416,
+              "target": "selector=#go",
+              "ts": 1798348441286
+            },
+            {
+              "action": "extract_dom",
+              "durationMs": 5,
+              "ok": true,
+              "seq": 417,
+              "target": "selector=#out",
+              "ts": 1798348441501
+            },
+            {
+              "action": "handoff",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 418,
+              "ts": 1798348441506
+            },
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 419,
+              "ts": 1798348443915
+            },
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 420,
+              "ts": 1798348443924
+            },
+            {
+              "action": "control",
+              "durationMs": 1,
+              "ok": true,
+              "seq": 421,
+              "ts": 1798348445358
+            },
+            {
+              "action": "click",
+              "code": "USER_TAKEOVER",
+              "durationMs": 0,
+              "error": "用户已接管内置浏览器,AI 动作已暂停。等用户点「交还 AI」后再继续。",
+              "ok": false,
+              "seq": 422,
+              "target": "selector=#go",
+              "ts": 1798348445365
+            }
+          ]
+        },
+        "ok": true
+      },
+      "step": "user_release"
+    },
+    {
+      "ms": 2829,
+      "ok": true,
+      "result": {
+        "action": "confirm",
+        "approved": true,
+        "control": {
+          "lastAction": "confirm",
+          "lastDialog": null,
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 11,
+          "since": 1798348449269,
+          "timeline": [
+            {
+              "action": "click",
+              "durationMs": 22,
+              "ok": true,
+              "seq": 416,
+              "target": "selector=#go",
+              "ts": 1798348441286
+            },
+            {
+              "action": "extract_dom",
+              "durationMs": 5,
+              "ok": true,
+              "seq": 417,
+              "target": "selector=#out",
+              "ts": 1798348441501
+            },
+            {
+              "action": "handoff",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 418,
+              "ts": 1798348441506
+            },
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 419,
+              "ts": 1798348443915
+            },
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 420,
+              "ts": 1798348443924
+            },
+            {
+              "action": "control",
+              "durationMs": 1,
+              "ok": true,
+              "seq": 421,
+              "ts": 1798348445358
+            },
+            {
+              "action": "click",
+              "code": "USER_TAKEOVER",
+              "durationMs": 0,
+              "error": "用户已接管内置浏览器,AI 动作已暂停。等用户点「交还 AI」后再继续。",
+              "ok": false,
+              "seq": 422,
+              "target": "selector=#go",
+              "ts": 1798348445365
+            },
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 423,
+              "ts": 1798348446432
+            }
+          ]
+        },
+        "hint": "用户已同意。现在带 preApproved=true 执行原动作(120 秒内、同一目标、只能用一次)。",
+        "ok": true
+      },
+      "step": "confirm_approved"
+    },
+    {
+      "ms": 28,
+      "ok": true,
+      "result": {
+        "action": "click",
+        "button": "left",
+        "clickCount": 1,
+        "meta": {
+          "disabled": false,
+          "id": "go",
+          "inViewport": true,
+          "name": "搜索",
+          "rect": {
+            "h": 26,
+            "w": 43,
+            "x": 182,
+            "y": 89
+          },
+          "role": "button",
+          "tag": "button",
+          "text": "搜索",
+          "value": "",
+          "visible": true
+        },
+        "method": "cdp",
+        "occluded": false,
+        "ok": true,
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "sensitive": false,
+        "via": "selector",
+        "x": 203.5,
+        "y": 102
+      },
+      "step": "click_after_confirm"
+    },
+    {
+      "ms": 33,
+      "ok": false,
+      "result": {
+        "code": "CONFIRM_REQUIRED",
+        "confirm": {
+          "action": null,
+          "approved": null,
+          "code": null,
+          "expiresInMs": 0,
+          "message": null,
+          "pending": false,
+          "seq": 4
+        },
+        "control": {
+          "lastAction": "click",
+          "lastDialog": null,
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 12,
+          "since": 1798348449275,
+          "timeline": [
+            {
+              "action": "handoff",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 418,
+              "ts": 1798348441506
+            },
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 419,
+              "ts": 1798348443915
+            },
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 420,
+              "ts": 1798348443924
+            },
+            {
+              "action": "control",
+              "durationMs": 1,
+              "ok": true,
+              "seq": 421,
+              "ts": 1798348445358
+            },
+            {
+              "action": "click",
+              "code": "USER_TAKEOVER",
+              "durationMs": 0,
+              "error": "用户已接管内置浏览器,AI 动作已暂停。等用户点「交还 AI」后再继续。",
+              "ok": false,
+              "seq": 422,
+              "target": "selector=#go",
+              "ts": 1798348445365
+            },
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 423,
+              "ts": 1798348446432
+            },
+            {
+              "action": "confirm",
+              "durationMs": 2824,
+              "ok": true,
+              "seq": 424,
+              "ts": 1798348449269
+            },
+            {
+              "action": "click",
+              "durationMs": 22,
+              "ok": true,
+              "seq": 425,
+              "target": "selector=#go",
+              "ts": 1798348449296
+            }
+          ]
+        },
+        "error": "这一步需要用户在内置浏览器页面顶部点「同意执行」。先调用 action='confirm',传 targetAction(要执行的动作)与 targetParams(该动作的参数),等用户点击后再带 preApproved=true 执行。",
+        "ok": false
+      },
+      "step": "confirm_single_use"
+    },
+    {
+      "ms": 986,
+      "ok": false,
+      "result": {
+        "action": "confirm",
+        "approved": false,
+        "code": "CONFIRM_REJECTED",
+        "control": {
+          "lastAction": "failed",
+          "lastDialog": null,
+          "message": "你选择了自己完成这一步,做完点「我已完成」。",
+          "owner": "agent",
+          "phase": "waiting_user",
+          "seq": 15,
+          "since": 1798348450220,
+          "timeline": [
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 419,
+              "ts": 1798348443915
+            },
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 420,
+              "ts": 1798348443924
+            },
+            {
+              "action": "control",
+              "durationMs": 1,
+              "ok": true,
+              "seq": 421,
+              "ts": 1798348445358
+            },
+            {
+              "action": "click",
+              "code": "USER_TAKEOVER",
+              "durationMs": 0,
+              "error": "用户已接管内置浏览器,AI 动作已暂停。等用户点「交还 AI」后再继续。",
+              "ok": false,
+              "seq": 422,
+              "target": "selector=#go",
+              "ts": 1798348445365
+            },
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 423,
+              "ts": 1798348446432
+            },
+            {
+              "action": "confirm",
+              "durationMs": 2824,
+              "ok": true,
+              "seq": 424,
+              "ts": 1798348449269
+            },
+            {
+              "action": "click",
+              "durationMs": 22,
+              "ok": true,
+              "seq": 425,
+              "target": "selector=#go",
+              "ts": 1798348449296
+            },
+            {
+              "action": "click",
+              "code": "CONFIRM_REQUIRED",
+              "durationMs": 0,
+              "error": "这一步需要用户在内置浏览器页面顶部点「同意执行」。先调用 action='confirm',传 targetAction(要执行的动作)与 targetParams(该动作的参数),等用户点击后再带 preApproved=true 执行。",
+              "ok": false,
+              "seq": 426,
+              "target": "selector=#go",
+              "ts": 1798348449302
+            }
+          ]
+        },
+        "error": "用户选择了自己完成这一步,AI 必须停手,等用户点「我已完成」。",
+        "ok": false
+      },
+      "step": "confirm_rejected"
+    },
+    {
+      "ms": 5070,
+      "ok": false,
+      "result": {
+        "action": "confirm",
+        "approved": false,
+        "code": "CONFIRM_TIMEOUT",
+        "control": {
+          "lastAction": "user-done",
+          "lastDialog": null,
+          "message": null,
+          "owner": "agent",
+          "phase": "idle",
+          "seq": 18,
+          "since": 1798348455364,
+          "timeline": [
+            {
+              "action": "control",
+              "durationMs": 1,
+              "ok": true,
+              "seq": 421,
+              "ts": 1798348445358
+            },
+            {
+              "action": "click",
+              "code": "USER_TAKEOVER",
+              "durationMs": 0,
+              "error": "用户已接管内置浏览器,AI 动作已暂停。等用户点「交还 AI」后再继续。",
+              "ok": false,
+              "seq": 422,
+              "target": "selector=#go",
+              "ts": 1798348445365
+            },
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 423,
+              "ts": 1798348446432
+            },
+            {
+              "action": "confirm",
+              "durationMs": 2824,
+              "ok": true,
+              "seq": 424,
+              "ts": 1798348449269
+            },
+            {
+              "action": "click",
+              "durationMs": 22,
+              "ok": true,
+              "seq": 425,
+              "target": "selector=#go",
+              "ts": 1798348449296
+            },
+            {
+              "action": "click",
+              "code": "CONFIRM_REQUIRED",
+              "durationMs": 0,
+              "error": "这一步需要用户在内置浏览器页面顶部点「同意执行」。先调用 action='confirm',传 targetAction(要执行的动作)与 targetParams(该动作的参数),等用户点击后再带 preApproved=true 执行。",
+              "ok": false,
+              "seq": 426,
+              "target": "selector=#go",
+              "ts": 1798348449302
+            },
+            {
+              "action": "confirm",
+              "code": "CONFIRM_REJECTED",
+              "durationMs": 983,
+              "error": "用户选择了自己完成这一步,AI 必须停手,等用户点「我已完成」。",
+              "ok": false,
+              "seq": 427,
+              "ts": 1798348450291
+            },
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 428,
+              "ts": 1798348450294
+            }
+          ]
+        },
+        "error": "等用户确认超时(5 秒),没有执行。可以重新 confirm 或 handoff。",
+        "ok": false
+      },
+      "step": "confirm_timeout"
+    },
+    {
+      "ms": 970,
+      "ok": true,
+      "result": {
+        "action": "confirm",
+        "approved": true,
+        "control": {
+          "lastAction": "confirm",
+          "lastDialog": null,
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 21,
+          "since": 1798348456840,
+          "timeline": [
+            {
+              "action": "control",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 423,
+              "ts": 1798348446432
+            },
+            {
+              "action": "confirm",
+              "durationMs": 2824,
+              "ok": true,
+              "seq": 424,
+              "ts": 1798348449269
+            },
+            {
+              "action": "click",
+              "durationMs": 22,
+              "ok": true,
+              "seq": 425,
+              "target": "selector=#go",
+              "ts": 1798348449296
+            },
+            {
+              "action": "click",
+              "code": "CONFIRM_REQUIRED",
+              "durationMs": 0,
+              "error": "这一步需要用户在内置浏览器页面顶部点「同意执行」。先调用 action='confirm',传 targetAction(要执行的动作)与 targetParams(该动作的参数),等用户点击后再带 preApproved=true 执行。",
+              "ok": false,
+              "seq": 426,
+              "target": "selector=#go",
+              "ts": 1798348449302
+            },
+            {
+              "action": "confirm",
+              "code": "CONFIRM_REJECTED",
+              "durationMs": 983,
+              "error": "用户选择了自己完成这一步,AI 必须停手,等用户点「我已完成」。",
+              "ok": false,
+              "seq": 427,
+              "ts": 1798348450291
+            },
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 428,
+              "ts": 1798348450294
+            },
+            {
+              "action": "confirm",
+              "code": "CONFIRM_TIMEOUT",
+              "durationMs": 5067,
+              "error": "等用户确认超时(5 秒),没有执行。可以重新 confirm 或 handoff。",
+              "ok": false,
+              "seq": 429,
+              "ts": 1798348455364
+            },
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 430,
+              "ts": 1798348455871
+            }
+          ]
+        },
+        "hint": "用户已同意。现在带 preApproved=true 执行原动作(120 秒内、同一目标、只能用一次)。",
+        "ok": true
+      },
+      "step": "confirm_remembered"
+    },
+    {
+      "ms": 1223,
+      "ok": true,
+      "result": {
+        "action": "click",
+        "button": "left",
+        "clickCount": 1,
+        "meta": {
+          "disabled": false,
+          "id": "go",
+          "inViewport": true,
+          "name": "搜索",
+          "rect": {
+            "h": 26,
+            "w": 43,
+            "x": 182,
+            "y": 89
+          },
+          "role": "button",
+          "tag": "button",
+          "text": "搜索",
+          "value": "",
+          "visible": true
+        },
+        "method": "cdp",
+        "occluded": false,
+        "ok": true,
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "sensitive": false,
+        "via": "selector",
+        "x": 203.5,
+        "y": 102
+      },
+      "step": "remember_first_click"
+    },
+    {
+      "ms": 1240,
+      "ok": true,
+      "result": {
+        "action": "click",
+        "button": "left",
+        "clickCount": 1,
+        "meta": {
+          "disabled": false,
+          "id": "go",
+          "inViewport": true,
+          "name": "搜索",
+          "rect": {
+            "h": 26,
+            "w": 43,
+            "x": 182,
+            "y": 89
+          },
+          "role": "button",
+          "tag": "button",
+          "text": "搜索",
+          "value": "",
+          "visible": true
+        },
+        "method": "cdp",
+        "occluded": false,
+        "ok": true,
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "sensitive": false,
+        "via": "selector",
+        "x": 203.5,
+        "y": 102
+      },
+      "step": "remember_second_click"
+    },
+    {
+      "ms": 1,
+      "ok": true,
+      "result": {
+        "baseline": 1060,
+        "checkedEvents": 4,
+        "newLines": 12
+      },
+      "step": "audit_log"
+    },
+    {
+      "ms": 401,
+      "ok": true,
+      "result": {
+        "action": "screenshot",
+        "format": "png",
+        "ok": true,
+        "screenshotBase64Length": 150276,
+        "source": "webview2"
+      },
+      "step": "screenshot"
+    },
+    {
+      "ms": 12,
+      "ok": true,
+      "result": {
+        "control": {
+          "lastAction": "screenshot",
+          "lastDialog": null,
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 24,
+          "since": 1798348457116,
+          "timeline": [
+            {
+              "action": "confirm",
+              "code": "CONFIRM_REJECTED",
+              "durationMs": 983,
+              "error": "用户选择了自己完成这一步,AI 必须停手,等用户点「我已完成」。",
+              "ok": false,
+              "seq": 427,
+              "ts": 1798348450291
+            },
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 428,
+              "ts": 1798348450294
+            },
+            {
+              "action": "confirm",
+              "code": "CONFIRM_TIMEOUT",
+              "durationMs": 5067,
+              "error": "等用户确认超时(5 秒),没有执行。可以重新 confirm 或 handoff。",
+              "ok": false,
+              "seq": 429,
+              "ts": 1798348455364
+            },
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 430,
+              "ts": 1798348455871
+            },
+            {
+              "action": "confirm",
+              "durationMs": 965,
+              "ok": true,
+              "seq": 431,
+              "ts": 1798348456840
+            },
+            {
+              "action": "click",
+              "durationMs": 249,
+              "ok": true,
+              "seq": 432,
+              "target": "selector=#go",
+              "ts": 1798348457094
+            },
+            {
+              "action": "click",
+              "durationMs": 11,
+              "ok": true,
+              "seq": 433,
+              "target": "selector=#go",
+              "ts": 1798348457111
+            },
+            {
+              "action": "screenshot",
+              "durationMs": 396,
+              "ok": true,
+              "seq": 434,
+              "ts": 1798348457513
+            }
+          ]
+        },
+        "lastDialog": null,
+        "ok": true,
+        "page": {
+          "challenge": {
+            "captcha": false,
+            "loginWall": false,
+            "message": "",
+            "risk": false
+          },
+          "loginWall": false,
+          "observation": {
+            "consoleCount": 0,
+            "networkCount": 5,
+            "pendingRequests": 0
+          },
+          "ok": true,
+          "readyState": "complete",
+          "scrollX": 0,
+          "scrollY": 0,
+          "title": "已点击:",
+          "url": "http://127.0.0.1:40594/",
+          "viewport": {
+            "h": 564,
+            "w": 1032
+          }
+        },
+        "timeline": [
+          {
+            "action": "resume",
+            "durationMs": 0,
+            "ok": true,
+            "seq": 430,
+            "ts": 1798348455871
+          },
+          {
+            "action": "confirm",
+            "durationMs": 965,
+            "ok": true,
+            "seq": 431,
+            "ts": 1798348456840
+          },
+          {
+            "action": "click",
+            "durationMs": 249,
+            "ok": true,
+            "seq": 432,
+            "target": "selector=#go",
+            "ts": 1798348457094
+          },
+          {
+            "action": "click",
+            "durationMs": 11,
+            "ok": true,
+            "seq": 433,
+            "target": "selector=#go",
+            "ts": 1798348457111
+          },
+          {
+            "action": "screenshot",
+            "durationMs": 396,
+            "ok": true,
+            "seq": 434,
+            "ts": 1798348457513
+          }
+        ],
+        "window": {
+          "active": 1,
+          "activeContainer": "default",
+          "containers": [
+            {
+              "audioNoise": null,
+              "audioSampleRate": null,
+              "batteryCharging": null,
+              "batteryLevel": null,
+              "cameraCount": null,
+              "cameraPermission": null,
+              "canvasNoise": null,
+              "clientRectsNoise": null,
+              "clipboardPermission": null,
+              "colorGamut": null,
+              "colorScheme": null,
+              "connectionType": null,
+              "contrast": null,
+              "cpuCores": null,
+              "createdAt": 0,
+              "default": true,
+              "deviceMemory": null,
+              "devicePixelRatio": null,
+              "disableGpu": null,
+              "disableSensors": null,
+              "disableWebRtc": null,
+              "doNotTrack": null,
+              "dynamicRange": null,
+              "fontProfile": null,
+              "forcedColors": null,
+              "geoAccuracy": null,
+              "geoLatitude": null,
+              "geoLongitude": null,
+              "id": "default",
+              "invertedColors": null,
+              "keyboardLayout": null,
+              "lanIp": null,
+              "locale": null,
+              "maxTouchPoints": null,
+              "mediaCodecProfile": null,
+              "microphoneCount": null,
+              "microphonePermission": null,
+              "name": "默认身份",
+              "notificationPermission": null,
+              "platform": null,
+              "pluginsMode": null,
+              "prefersReducedData": null,
+              "proxy": null,
+              "reducedMotion": null,
+              "reducedTransparency": null,
+              "screenColorDepth": null,
+              "screenHeight": null,
+              "screenWidth": null,
+              "speakerCount": null,
+              "speechVoices": null,
+              "storageQuotaMb": null,
+              "textMetricsNoise": null,
+              "timezone": null,
+              "userAgent": null,
+              "webglNoise": null,
+              "webglRenderer": null,
+              "webglVendor": null,
+              "webgpuProfile": null,
+              "webrtcPublicIp": null
+            }
+          ],
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "openers": [],
+          "pendingOpeners": 0,
+          "tabs": [
+            {
+              "active": true,
+              "container": "default",
+              "discarded": false,
+              "favicon": "http://127.0.0.1:40594/favicon.ico",
+              "id": 1,
+              "muted": false,
+              "pinned": false,
+              "title": "已点击:",
+              "url": "http://127.0.0.1:40594/"
+            }
+          ],
+          "url": "http://127.0.0.1:40594/"
+        }
+      },
+      "step": "state"
+    },
+    {
+      "ms": 1222,
+      "ok": true,
+      "result": {
+        "control": {
+          "lastAction": "screenshot",
+          "lastDialog": null,
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 24,
+          "since": 1798348457116,
+          "timeline": [
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 428,
+              "ts": 1798348450294
+            },
+            {
+              "action": "confirm",
+              "code": "CONFIRM_TIMEOUT",
+              "durationMs": 5067,
+              "error": "等用户确认超时(5 秒),没有执行。可以重新 confirm 或 handoff。",
+              "ok": false,
+              "seq": 429,
+              "ts": 1798348455364
+            },
+            {
+              "action": "resume",
+              "durationMs": 0,
+              "ok": true,
+              "seq": 430,
+              "ts": 1798348455871
+            },
+            {
+              "action": "confirm",
+              "durationMs": 965,
+              "ok": true,
+              "seq": 431,
+              "ts": 1798348456840
+            },
+            {
+              "action": "click",
+              "durationMs": 249,
+              "ok": true,
+              "seq": 432,
+              "target": "selector=#go",
+              "ts": 1798348457094
+            },
+            {
+              "action": "click",
+              "durationMs": 11,
+              "ok": true,
+              "seq": 433,
+              "target": "selector=#go",
+              "ts": 1798348457111
+            },
+            {
+              "action": "screenshot",
+              "durationMs": 396,
+              "ok": true,
+              "seq": 434,
+              "ts": 1798348457513
+            },
+            {
+              "action": "state",
+              "durationMs": 7,
+              "ok": true,
+              "seq": 435,
+              "ts": 1798348457527
+            }
+          ]
+        },
+        "lastDialog": null,
+        "ok": true,
+        "page": {
+          "challenge": {
+            "captcha": false,
+            "loginWall": false,
+            "message": "",
+            "risk": false
+          },
+          "loginWall": false,
+          "observation": {
+            "consoleCount": 0,
+            "networkCount": 5,
+            "pendingRequests": 0
+          },
+          "ok": true,
+          "readyState": "complete",
+          "scrollX": 0,
+          "scrollY": 0,
+          "title": "已点击:",
+          "url": "http://127.0.0.1:40594/",
+          "viewport": {
+            "h": 564,
+            "w": 1032
+          }
+        },
+        "timeline": [
+          {
+            "action": "confirm",
+            "durationMs": 965,
+            "ok": true,
+            "seq": 431,
+            "ts": 1798348456840
+          },
+          {
+            "action": "click",
+            "durationMs": 249,
+            "ok": true,
+            "seq": 432,
+            "target": "selector=#go",
+            "ts": 1798348457094
+          },
+          {
+            "action": "click",
+            "durationMs": 11,
+            "ok": true,
+            "seq": 433,
+            "target": "selector=#go",
+            "ts": 1798348457111
+          },
+          {
+            "action": "screenshot",
+            "durationMs": 396,
+            "ok": true,
+            "seq": 434,
+            "ts": 1798348457513
+          },
+          {
+            "action": "state",
+            "durationMs": 7,
+            "ok": true,
+            "seq": 435,
+            "ts": 1798348457527
+          }
+        ],
+        "window": {
+          "active": 1,
+          "activeContainer": "default",
+          "containers": [
+            {
+              "audioNoise": null,
+              "audioSampleRate": null,
+              "batteryCharging": null,
+              "batteryLevel": null,
+              "cameraCount": null,
+              "cameraPermission": null,
+              "canvasNoise": null,
+              "clientRectsNoise": null,
+              "clipboardPermission": null,
+              "colorGamut": null,
+              "colorScheme": null,
+              "connectionType": null,
+              "contrast": null,
+              "cpuCores": null,
+              "createdAt": 0,
+              "default": true,
+              "deviceMemory": null,
+              "devicePixelRatio": null,
+              "disableGpu": null,
+              "disableSensors": null,
+              "disableWebRtc": null,
+              "doNotTrack": null,
+              "dynamicRange": null,
+              "fontProfile": null,
+              "forcedColors": null,
+              "geoAccuracy": null,
+              "geoLatitude": null,
+              "geoLongitude": null,
+              "id": "default",
+              "invertedColors": null,
+              "keyboardLayout": null,
+              "lanIp": null,
+              "locale": null,
+              "maxTouchPoints": null,
+              "mediaCodecProfile": null,
+              "microphoneCount": null,
+              "microphonePermission": null,
+              "name": "默认身份",
+              "notificationPermission": null,
+              "platform": null,
+              "pluginsMode": null,
+              "prefersReducedData": null,
+              "proxy": null,
+              "reducedMotion": null,
+              "reducedTransparency": null,
+              "screenColorDepth": null,
+              "screenHeight": null,
+              "screenWidth": null,
+              "speakerCount": null,
+              "speechVoices": null,
+              "storageQuotaMb": null,
+              "textMetricsNoise": null,
+              "timezone": null,
+              "userAgent": null,
+              "webglNoise": null,
+              "webglRenderer": null,
+              "webglVendor": null,
+              "webgpuProfile": null,
+              "webrtcPublicIp": null
+            }
+          ],
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "openers": [],
+          "pendingOpeners": 0,
+          "tabs": [
+            {
+              "active": true,
+              "container": "default",
+              "discarded": false,
+              "favicon": "http://127.0.0.1:40594/favicon.ico",
+              "id": 1,
+              "muted": false,
+              "pinned": false,
+              "title": "已点击:",
+              "url": "http://127.0.0.1:40594/"
+            }
+          ],
+          "url": "http://127.0.0.1:40594/"
+        }
+      },
+      "step": "suspend_resume"
+    },
+    {
+      "ms": 184,
+      "ok": true,
+      "result": {
+        "action": "new_tab",
+        "ok": true,
+        "window": {
+          "active": 2,
+          "activeContainer": "default",
+          "containers": [
+            {
+              "audioNoise": null,
+              "audioSampleRate": null,
+              "batteryCharging": null,
+              "batteryLevel": null,
+              "cameraCount": null,
+              "cameraPermission": null,
+              "canvasNoise": null,
+              "clientRectsNoise": null,
+              "clipboardPermission": null,
+              "colorGamut": null,
+              "colorScheme": null,
+              "connectionType": null,
+              "contrast": null,
+              "cpuCores": null,
+              "createdAt": 0,
+              "default": true,
+              "deviceMemory": null,
+              "devicePixelRatio": null,
+              "disableGpu": null,
+              "disableSensors": null,
+              "disableWebRtc": null,
+              "doNotTrack": null,
+              "dynamicRange": null,
+              "fontProfile": null,
+              "forcedColors": null,
+              "geoAccuracy": null,
+              "geoLatitude": null,
+              "geoLongitude": null,
+              "id": "default",
+              "invertedColors": null,
+              "keyboardLayout": null,
+              "lanIp": null,
+              "locale": null,
+              "maxTouchPoints": null,
+              "mediaCodecProfile": null,
+              "microphoneCount": null,
+              "microphonePermission": null,
+              "name": "默认身份",
+              "notificationPermission": null,
+              "platform": null,
+              "pluginsMode": null,
+              "prefersReducedData": null,
+              "proxy": null,
+              "reducedMotion": null,
+              "reducedTransparency": null,
+              "screenColorDepth": null,
+              "screenHeight": null,
+              "screenWidth": null,
+              "speakerCount": null,
+              "speechVoices": null,
+              "storageQuotaMb": null,
+              "textMetricsNoise": null,
+              "timezone": null,
+              "userAgent": null,
+              "webglNoise": null,
+              "webglRenderer": null,
+              "webglVendor": null,
+              "webgpuProfile": null,
+              "webrtcPublicIp": null
+            }
+          ],
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "openers": [],
+          "pendingOpeners": 0,
+          "tabs": [
+            {
+              "active": false,
+              "container": "default",
+              "discarded": false,
+              "favicon": "http://127.0.0.1:40594/favicon.ico",
+              "id": 1,
+              "muted": false,
+              "pinned": false,
+              "title": "已点击:",
+              "url": "http://127.0.0.1:40594/"
+            },
+            {
+              "active": true,
+              "container": "default",
+              "discarded": false,
+              "favicon": "",
+              "id": 2,
+              "muted": false,
+              "pinned": false,
+              "title": "http://127.0.0.1:40594/",
+              "url": "http://127.0.0.1:40594/"
+            }
+          ],
+          "url": "http://127.0.0.1:40594/"
+        }
+      },
+      "step": "new_tab"
+    },
+    {
+      "ms": 400,
+      "ok": true,
+      "result": {
+        "action": "switch_tab",
+        "ok": true,
+        "tabId": 1,
+        "window": {
+          "active": 1,
+          "activeContainer": "default",
+          "containers": [
+            {
+              "audioNoise": null,
+              "audioSampleRate": null,
+              "batteryCharging": null,
+              "batteryLevel": null,
+              "cameraCount": null,
+              "cameraPermission": null,
+              "canvasNoise": null,
+              "clientRectsNoise": null,
+              "clipboardPermission": null,
+              "colorGamut": null,
+              "colorScheme": null,
+              "connectionType": null,
+              "contrast": null,
+              "cpuCores": null,
+              "createdAt": 0,
+              "default": true,
+              "deviceMemory": null,
+              "devicePixelRatio": null,
+              "disableGpu": null,
+              "disableSensors": null,
+              "disableWebRtc": null,
+              "doNotTrack": null,
+              "dynamicRange": null,
+              "fontProfile": null,
+              "forcedColors": null,
+              "geoAccuracy": null,
+              "geoLatitude": null,
+              "geoLongitude": null,
+              "id": "default",
+              "invertedColors": null,
+              "keyboardLayout": null,
+              "lanIp": null,
+              "locale": null,
+              "maxTouchPoints": null,
+              "mediaCodecProfile": null,
+              "microphoneCount": null,
+              "microphonePermission": null,
+              "name": "默认身份",
+              "notificationPermission": null,
+              "platform": null,
+              "pluginsMode": null,
+              "prefersReducedData": null,
+              "proxy": null,
+              "reducedMotion": null,
+              "reducedTransparency": null,
+              "screenColorDepth": null,
+              "screenHeight": null,
+              "screenWidth": null,
+              "speakerCount": null,
+              "speechVoices": null,
+              "storageQuotaMb": null,
+              "textMetricsNoise": null,
+              "timezone": null,
+              "userAgent": null,
+              "webglNoise": null,
+              "webglRenderer": null,
+              "webglVendor": null,
+              "webgpuProfile": null,
+              "webrtcPublicIp": null
+            }
+          ],
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "openers": [],
+          "pendingOpeners": 0,
+          "tabs": [
+            {
+              "active": true,
+              "container": "default",
+              "discarded": false,
+              "favicon": "http://127.0.0.1:40594/favicon.ico",
+              "id": 1,
+              "muted": false,
+              "pinned": false,
+              "title": "已点击:",
+              "url": "http://127.0.0.1:40594/"
+            },
+            {
+              "active": false,
+              "container": "default",
+              "discarded": false,
+              "favicon": "",
+              "id": 2,
+              "muted": false,
+              "pinned": false,
+              "title": "http://127.0.0.1:40594/",
+              "url": "http://127.0.0.1:40594/"
+            }
+          ],
+          "url": "http://127.0.0.1:40594/"
+        }
+      },
+      "step": "switch_tab index=0"
+    },
+    {
+      "ms": 10,
+      "ok": true,
+      "result": {
+        "action": "close_tab",
+        "ok": true,
+        "tabId": 2,
+        "window": {
+          "active": 1,
+          "activeContainer": "default",
+          "containers": [
+            {
+              "audioNoise": null,
+              "audioSampleRate": null,
+              "batteryCharging": null,
+              "batteryLevel": null,
+              "cameraCount": null,
+              "cameraPermission": null,
+              "canvasNoise": null,
+              "clientRectsNoise": null,
+              "clipboardPermission": null,
+              "colorGamut": null,
+              "colorScheme": null,
+              "connectionType": null,
+              "contrast": null,
+              "cpuCores": null,
+              "createdAt": 0,
+              "default": true,
+              "deviceMemory": null,
+              "devicePixelRatio": null,
+              "disableGpu": null,
+              "disableSensors": null,
+              "disableWebRtc": null,
+              "doNotTrack": null,
+              "dynamicRange": null,
+              "fontProfile": null,
+              "forcedColors": null,
+              "geoAccuracy": null,
+              "geoLatitude": null,
+              "geoLongitude": null,
+              "id": "default",
+              "invertedColors": null,
+              "keyboardLayout": null,
+              "lanIp": null,
+              "locale": null,
+              "maxTouchPoints": null,
+              "mediaCodecProfile": null,
+              "microphoneCount": null,
+              "microphonePermission": null,
+              "name": "默认身份",
+              "notificationPermission": null,
+              "platform": null,
+              "pluginsMode": null,
+              "prefersReducedData": null,
+              "proxy": null,
+              "reducedMotion": null,
+              "reducedTransparency": null,
+              "screenColorDepth": null,
+              "screenHeight": null,
+              "screenWidth": null,
+              "speakerCount": null,
+              "speechVoices": null,
+              "storageQuotaMb": null,
+              "textMetricsNoise": null,
+              "timezone": null,
+              "userAgent": null,
+              "webglNoise": null,
+              "webglRenderer": null,
+              "webglVendor": null,
+              "webgpuProfile": null,
+              "webrtcPublicIp": null
+            }
+          ],
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "openers": [],
+          "pendingOpeners": 0,
+          "tabs": [
+            {
+              "active": true,
+              "container": "default",
+              "discarded": false,
+              "favicon": "http://127.0.0.1:40594/favicon.ico",
+              "id": 1,
+              "muted": false,
+              "pinned": false,
+              "title": "已点击:",
+              "url": "http://127.0.0.1:40594/"
+            }
+          ],
+          "url": "http://127.0.0.1:40594/"
+        }
+      },
+      "step": "close_tab index=1"
+    },
+    {
+      "ms": 11,
+      "ok": true,
+      "result": {
+        "action": "reload",
+        "ok": true,
+        "window": {
+          "active": 1,
+          "activeContainer": "default",
+          "containers": [
+            {
+              "audioNoise": null,
+              "audioSampleRate": null,
+              "batteryCharging": null,
+              "batteryLevel": null,
+              "cameraCount": null,
+              "cameraPermission": null,
+              "canvasNoise": null,
+              "clientRectsNoise": null,
+              "clipboardPermission": null,
+              "colorGamut": null,
+              "colorScheme": null,
+              "connectionType": null,
+              "contrast": null,
+              "cpuCores": null,
+              "createdAt": 0,
+              "default": true,
+              "deviceMemory": null,
+              "devicePixelRatio": null,
+              "disableGpu": null,
+              "disableSensors": null,
+              "disableWebRtc": null,
+              "doNotTrack": null,
+              "dynamicRange": null,
+              "fontProfile": null,
+              "forcedColors": null,
+              "geoAccuracy": null,
+              "geoLatitude": null,
+              "geoLongitude": null,
+              "id": "default",
+              "invertedColors": null,
+              "keyboardLayout": null,
+              "lanIp": null,
+              "locale": null,
+              "maxTouchPoints": null,
+              "mediaCodecProfile": null,
+              "microphoneCount": null,
+              "microphonePermission": null,
+              "name": "默认身份",
+              "notificationPermission": null,
+              "platform": null,
+              "pluginsMode": null,
+              "prefersReducedData": null,
+              "proxy": null,
+              "reducedMotion": null,
+              "reducedTransparency": null,
+              "screenColorDepth": null,
+              "screenHeight": null,
+              "screenWidth": null,
+              "speakerCount": null,
+              "speechVoices": null,
+              "storageQuotaMb": null,
+              "textMetricsNoise": null,
+              "timezone": null,
+              "userAgent": null,
+              "webglNoise": null,
+              "webglRenderer": null,
+              "webglVendor": null,
+              "webgpuProfile": null,
+              "webrtcPublicIp": null
+            }
+          ],
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "openers": [],
+          "pendingOpeners": 0,
+          "tabs": [
+            {
+              "active": true,
+              "container": "default",
+              "discarded": false,
+              "favicon": "http://127.0.0.1:40594/favicon.ico",
+              "id": 1,
+              "muted": false,
+              "pinned": false,
+              "title": "已点击:",
+              "url": "http://127.0.0.1:40594/"
+            }
+          ],
+          "url": "http://127.0.0.1:40594/"
+        }
+      },
+      "step": "reload"
+    },
+    {
+      "ms": 571,
+      "ok": true,
+      "result": {
+        "action": "new_tab",
+        "ok": true,
+        "window": {
+          "active": 3,
+          "activeContainer": "default",
+          "containers": [
+            {
+              "audioNoise": null,
+              "audioSampleRate": null,
+              "batteryCharging": null,
+              "batteryLevel": null,
+              "cameraCount": null,
+              "cameraPermission": null,
+              "canvasNoise": null,
+              "clientRectsNoise": null,
+              "clipboardPermission": null,
+              "colorGamut": null,
+              "colorScheme": null,
+              "connectionType": null,
+              "contrast": null,
+              "cpuCores": null,
+              "createdAt": 0,
+              "default": true,
+              "deviceMemory": null,
+              "devicePixelRatio": null,
+              "disableGpu": null,
+              "disableSensors": null,
+              "disableWebRtc": null,
+              "doNotTrack": null,
+              "dynamicRange": null,
+              "fontProfile": null,
+              "forcedColors": null,
+              "geoAccuracy": null,
+              "geoLatitude": null,
+              "geoLongitude": null,
+              "id": "default",
+              "invertedColors": null,
+              "keyboardLayout": null,
+              "lanIp": null,
+              "locale": null,
+              "maxTouchPoints": null,
+              "mediaCodecProfile": null,
+              "microphoneCount": null,
+              "microphonePermission": null,
+              "name": "默认身份",
+              "notificationPermission": null,
+              "platform": null,
+              "pluginsMode": null,
+              "prefersReducedData": null,
+              "proxy": null,
+              "reducedMotion": null,
+              "reducedTransparency": null,
+              "screenColorDepth": null,
+              "screenHeight": null,
+              "screenWidth": null,
+              "speakerCount": null,
+              "speechVoices": null,
+              "storageQuotaMb": null,
+              "textMetricsNoise": null,
+              "timezone": null,
+              "userAgent": null,
+              "webglNoise": null,
+              "webglRenderer": null,
+              "webglVendor": null,
+              "webgpuProfile": null,
+              "webrtcPublicIp": null
+            }
+          ],
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "openers": [],
+          "pendingOpeners": 0,
+          "tabs": [
+            {
+              "active": false,
+              "container": "default",
+              "discarded": false,
+              "favicon": "http://127.0.0.1:40594/favicon.ico",
+              "id": 1,
+              "muted": false,
+              "pinned": false,
+              "title": "内置浏览器自检",
+              "url": "http://127.0.0.1:40594/"
+            },
+            {
+              "active": true,
+              "container": "default",
+              "discarded": false,
+              "favicon": "",
+              "id": 3,
+              "muted": false,
+              "pinned": false,
+              "title": "http://127.0.0.1:40594/",
+              "url": "http://127.0.0.1:40594/"
+            }
+          ],
+          "url": "http://127.0.0.1:40594/"
+        }
+      },
+      "step": "new_tab after closed"
+    },
+    {
+      "ms": 66,
+      "ok": true,
+      "result": {
+        "action": "wait_for_element",
+        "elapsedMs": 18,
+        "elementFound": true,
+        "elementVisible": true,
+        "found": true,
+        "matched": true,
+        "ok": true,
+        "readyState": "interactive",
+        "selector": "#kw",
+        "url": "http://127.0.0.1:40594/",
+        "visible": true
+      },
+      "step": "extended: wait_for_element #kw"
+    },
+    {
+      "ms": 34,
+      "ok": true,
+      "result": {
+        "action": "snapshot",
+        "body": [
+          {
+            "text": "IHUI Desktop Browser Selftest"
+          }
+        ],
+        "counts": {
+          "bodyCharsEmitted": 29,
+          "bodyCharsFound": 29,
+          "crossOriginFrames": 1,
+          "interactiveFound": 12,
+          "rowsEmitted": 12
+        },
+        "crossOriginFramesHint": "检测到跨域 iframe，其内部元素不在本表内；请调用 frames 动作获取 frameId，再在 snapshot/click/type 等动作里传 frameId 操作对应框架",
+        "ok": true,
+        "rows": [
+          {
+            "attrs": {
+              "id": "kw",
+              "placeholder": "在这里输入"
+            },
+            "depth": 2,
+            "handle": "el:h0cw3okp:0",
+            "inViewport": true,
+            "name": "在这里输入",
+            "rect": [
+              8,
+              92,
+              171,
+              22
+            ],
+            "role": "textbox"
+          },
+          {
+            "attrs": {
+              "id": "go",
+              "type": "button"
+            },
+            "depth": 2,
+            "handle": "el:h0cw3okp:1",
+            "inViewport": true,
+            "name": "搜索",
+            "rect": [
+              182,
+              89,
+              43,
+              26
+            ],
+            "role": "button"
+          },
+          {
+            "attrs": {
+              "id": "sel"
+            },
+            "depth": 2,
+            "handle": "el:h0cw3okp:2",
+            "inViewport": true,
+            "name": "选项A 选项B",
+            "rect": [
+              8,
+              142,
+              58,
+              19
+            ],
+            "role": "combobox",
+            "value": "选项A"
+          },
+          {
+            "attrs": {
+              "id": "attrBtn",
+              "type": "button"
+            },
+            "depth": 2,
+            "handle": "el:h0cw3okp:3",
+            "inViewport": true,
+            "name": "属性按钮",
+            "rect": [
+              70,
+              137,
+              69,
+              26
+            ],
+            "role": "button"
+          },
+          {
+            "attrs": {
+              "id": "keyInput",
+              "placeholder": "按键测试"
+            },
+            "depth": 2,
+            "handle": "el:h0cw3okp:4",
+            "inViewport": true,
+            "name": "按键测试",
+            "rect": [
+              8,
+              229,
+              171,
+              22
+            ],
+            "role": "textbox"
+          },
+          {
+            "attrs": {
+              "id": "fetchBtn",
+              "type": "button"
+            },
+            "depth": 2,
+            "handle": "el:h0cw3okp:5",
+            "inViewport": true,
+            "name": "发起请求",
+            "rect": [
+              8,
+              274,
+              69,
+              26
+            ],
+            "role": "button"
+          },
+          {
+            "attrs": {
+              "id": "frameBtn",
+              "type": "button"
+            },
+            "depth": 2,
+            "frame": "0",
+            "handle": "el:h0cw3okp:6",
+            "inViewport": true,
+            "name": "同源按钮",
+            "rect": [
+              16,
+              436,
+              69,
+              26
+            ],
+            "role": "button"
+          },
+          {
+            "attrs": {
+              "id": "crossFrame",
+              "src": "http://127.0.0.1:40593/"
+            },
+            "depth": 2,
+            "handle": "el:h0cw3okp:b",
+            "inViewport": true,
+            "rect": [
+              216,
+              428,
+              204,
+              64
+            ],
+            "role": "frame"
+          },
+          {
+            "attrs": {
+              "id": "file",
+              "type": "file"
+            },
+            "depth": 2,
+            "handle": "el:h0cw3okp:c",
+            "inViewport": true,
+            "rect": [
+              423,
+              474,
+              253,
+              26
+            ],
+            "role": "button"
+          },
+          {
+            "attrs": {
+              "id": "alertBtn",
+              "type": "button"
+            },
+            "depth": 2,
+            "handle": "el:h0cw3okp:d",
+            "inViewport": true,
+            "name": "弹窗",
+            "rect": [
+              8,
+              522,
+              43,
+              26
+            ],
+            "role": "button"
+          },
+          {
+            "attrs": {
+              "id": "f1",
+              "placeholder": "字段一"
+            },
+            "depth": 3,
+            "handle": "el:h0cw3okp:e",
+            "inViewport": false,
+            "name": "字段一",
+            "rect": [
+              8,
+              652,
+              171,
+              22
+            ],
+            "role": "textbox"
+          },
+          {
+            "attrs": {
+              "id": "f2",
+              "placeholder": "字段二"
+            },
+            "depth": 3,
+            "handle": "el:h0cw3okp:f",
+            "inViewport": false,
+            "name": "字段二",
+            "rect": [
+              179,
+              652,
+              171,
+              22
+            ],
+            "role": "textbox"
+          }
+        ],
+        "schema": 1,
+        "scope": "h0cw3okp",
+        "title": "内置浏览器自检",
+        "url": "http://127.0.0.1:40594/"
+      },
+      "step": "extended: snapshot"
+    },
+    {
+      "ms": 7,
+      "ok": true,
+      "result": {
+        "action": "get_attribute",
+        "detail": {
+          "attrs": {
+            "id": "go",
+            "type": "button"
+          },
+          "inViewport": true,
+          "name": "搜索",
+          "rect": [
+            182,
+            89,
+            43,
+            26
+          ],
+          "role": "button",
+          "tag": "button",
+          "text": "搜索",
+          "value": "",
+          "visible": true
+        },
+        "dispatched": false,
+        "ok": true
+      },
+      "step": "extended: get_attribute(ref)"
+    },
+    {
+      "ms": 115,
+      "ok": true,
+      "result": {
+        "action": "hover",
+        "meta": {
+          "id": "hoverBox",
+          "inViewport": true,
+          "name": "悬停区",
+          "rect": {
+            "h": 40,
+            "w": 140,
+            "x": 8,
+            "y": 163
+          },
+          "role": "generic",
+          "tag": "div",
+          "text": "悬停区",
+          "visible": true
+        },
+        "method": "cdp",
+        "occluded": false,
+        "ok": true,
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "sensitive": false,
+        "via": "selector",
+        "x": 78,
+        "y": 183
+      },
+      "step": "extended: hover"
+    },
+    {
+      "ms": 12,
+      "ok": true,
+      "result": {
+        "action": "press_key",
+        "code": "Enter",
+        "focused": {
+          "checked": false,
+          "disabled": false,
+          "id": "keyInput",
+          "inViewport": true,
+          "name": "按键测试",
+          "rect": {
+            "h": 22,
+            "w": 171,
+            "x": 8,
+            "y": 229
+          },
+          "role": "textbox",
+          "tag": "input",
+          "text": "",
+          "value": "",
+          "visible": true
+        },
+        "key": "Enter",
+        "method": "cdp",
+        "modifiers": 0,
+        "ok": true
+      },
+      "step": "extended: press_key Enter"
+    },
+    {
+      "ms": 11,
+      "ok": true,
+      "result": {
+        "action": "select_option",
+        "index": 1,
+        "label": "选项B",
+        "meta": {
+          "disabled": false,
+          "id": "sel",
+          "inViewport": true,
+          "name": "b",
+          "rect": {
+            "h": 19,
+            "w": 58,
+            "x": 8,
+            "y": 142
+          },
+          "role": "combobox",
+          "tag": "select",
+          "text": "b",
+          "value": "b",
+          "visible": true
+        },
+        "ok": true,
+        "selected": "b"
+      },
+      "step": "extended: select_option"
+    },
+    {
+      "ms": 81,
+      "ok": true,
+      "result": {
+        "action": "fill_form",
+        "dryRun": false,
+        "failed": 0,
+        "fields": [
+          {
+            "action": "type",
+            "checked": false,
+            "index": 0,
+            "meta": {
+              "checked": false,
+              "disabled": false,
+              "id": "f1",
+              "inViewport": true,
+              "name": "字段一",
+              "rect": {
+                "h": 22,
+                "w": 171,
+                "x": 8,
+                "y": 270
+              },
+              "role": "textbox",
+              "tag": "input",
+              "text": "甲字段",
+              "value": "甲字段",
+              "visible": true
+            },
+            "method": "cdp",
+            "ok": true,
+            "selector": "#f1",
+            "sensitive": false,
+            "value": "甲字段"
+          },
+          {
+            "action": "type",
+            "checked": false,
+            "index": 1,
+            "meta": {
+              "checked": false,
+              "disabled": false,
+              "id": "f2",
+              "inViewport": true,
+              "name": "字段二",
+              "rect": {
+                "h": 22,
+                "w": 171,
+                "x": 179,
+                "y": 270
+              },
+              "role": "textbox",
+              "tag": "input",
+              "text": "乙字段",
+              "value": "乙字段",
+              "visible": true
+            },
+            "method": "cdp",
+            "ok": true,
+            "selector": "#f2",
+            "sensitive": false,
+            "value": "乙字段"
+          }
+        ],
+        "ok": true,
+        "processed": 2,
+        "stoppedOnError": false,
+        "succeeded": 2,
+        "total": 2
+      },
+      "step": "extended: fill_form"
+    },
+    {
+      "ms": 8,
+      "ok": true,
+      "result": {
+        "action": "extract_data",
+        "counts": {
+          "outline": 1
+        },
+        "modes": [
+          "outline"
+        ],
+        "ok": true,
+        "outline": [
+          {
+            "level": 1,
+            "text": "IHUI Desktop Browser Selftest"
+          }
+        ],
+        "title": "内置浏览器自检",
+        "url": "http://127.0.0.1:40594/"
+      },
+      "step": "extended: extract_data outline"
+    },
+    {
+      "ms": 8,
+      "ok": true,
+      "result": {
+        "action": "page_markdown",
+        "chars": 165,
+        "frontMatter": true,
+        "markdown": "---\ntitle: \"内置浏览器自检\"\nsource: \"http://127.0.0.1:40594/\"\n---\n\n# IHUI Desktop Browser Selftest\n\n未点击\n\n悬停区\n\n已悬停\n\n已按键\n\n未请求\n\n拖我\n\n拖到这\n\n未拖拽\n\n未上传\n\n- 甲\n- 乙\n\n自检文本内容 自检文本内容\n\n底部锚点",
+        "mode": "full",
+        "ok": true,
+        "root": "body",
+        "savedTo": null,
+        "title": "内置浏览器自检",
+        "truncated": false,
+        "url": "http://127.0.0.1:40594/"
+      },
+      "step": "extended: page_markdown"
+    },
+    {
+      "ms": 7,
+      "ok": true,
+      "result": {
+        "action": "wait_for",
+        "elapsedMs": 1,
+        "matched": true,
+        "ok": true,
+        "readyState": "complete",
+        "textMatched": true,
+        "url": "http://127.0.0.1:40594/"
+      },
+      "step": "extended: wait_for text"
+    },
+    {
+      "ms": 1179,
+      "ok": true,
+      "result": {
+        "action": "wait_for",
+        "elapsedMs": 1172,
+        "framesNetworkIdle": [
+          {
+            "frameId": "f12",
+            "matched": true,
+            "pending": 0
+          },
+          {
+            "frameId": "f13",
+            "matched": true,
+            "pending": 0
+          }
+        ],
+        "matched": true,
+        "networkIdle": true,
+        "networkIdleQuietMs": 300,
+        "ok": true,
+        "pendingRequests": 0,
+        "readyState": "complete",
+        "url": "http://127.0.0.1:40594/"
+      },
+      "step": "extended: wait_for networkIdle"
+    },
+    {
+      "ms": 28,
+      "ok": true,
+      "result": {
+        "action": "click",
+        "button": "left",
+        "clickCount": 1,
+        "meta": {
+          "disabled": false,
+          "id": "fetchBtn",
+          "inViewport": true,
+          "name": "发起请求",
+          "rect": {
+            "h": 26,
+            "w": 69,
+            "x": 8,
+            "y": 269
+          },
+          "role": "button",
+          "tag": "button",
+          "text": "发起请求",
+          "value": "",
+          "visible": true
+        },
+        "method": "cdp",
+        "occluded": false,
+        "ok": true,
+        "scroll": {
+          "x": 0,
+          "y": 4.5
+        },
+        "sensitive": false,
+        "via": "selector",
+        "x": 42.5,
+        "y": 282
+      },
+      "step": "extended: click #fetchBtn"
+    },
+    {
+      "ms": 19,
+      "ok": true,
+      "result": {
+        "action": "console_messages",
+        "cleared": false,
+        "count": 1,
+        "frames": [
+          {
+            "frameId": "main",
+            "ok": true,
+            "pending": 0,
+            "url": "http://127.0.0.1:40594/"
+          },
+          {
+            "frameId": "f12",
+            "ok": true,
+            "pending": 0,
+            "url": "http://127.0.0.1:40594/frame.html"
+          },
+          {
+            "frameId": "f13",
+            "ok": true,
+            "pending": 0,
+            "url": "http://127.0.0.1:40593/"
+          }
+        ],
+        "messages": [
+          {
+            "frameId": "main",
+            "frameUrl": "http://127.0.0.1:40594/",
+            "id": 3,
+            "level": "log",
+            "text": "自检控制台日志",
+            "ts": 1798348462094.0
+          }
+        ],
+        "ok": true,
+        "pendingRequests": 0,
+        "scope": "all",
+        "total": 1
+      },
+      "step": "extended: console_messages"
+    },
+    {
+      "ms": 9,
+      "ok": true,
+      "result": {
+        "action": "network_requests",
+        "cleared": false,
+        "count": 1,
+        "frames": [
+          {
+            "frameId": "main",
+            "ok": true,
+            "pending": 0,
+            "url": "http://127.0.0.1:40594/"
+          },
+          {
+            "frameId": "f12",
+            "ok": true,
+            "pending": 0,
+            "url": "http://127.0.0.1:40594/frame.html"
+          },
+          {
+            "frameId": "f13",
+            "ok": true,
+            "pending": 0,
+            "url": "http://127.0.0.1:40593/"
+          }
+        ],
+        "includeBodies": false,
+        "ok": true,
+        "pendingRequests": 0,
+        "requests": [
+          {
+            "durationMs": 14,
+            "failed": false,
+            "frameId": "main",
+            "frameUrl": "http://127.0.0.1:40594/",
+            "id": 4,
+            "kind": "fetch",
+            "method": "GET",
+            "responseContentType": "application/json; charset=utf-8",
+            "responseHeaders": {
+              "cache-control": "no-store",
+              "connection": "close",
+              "content-length": "33",
+              "content-type": "application/json; charset=utf-8"
+            },
+            "status": 200,
+            "ts": 1798348462094.0,
+            "url": "http://127.0.0.1:40594/api/ping"
+          }
+        ],
+        "scope": "all",
+        "total": 3
+      },
+      "step": "extended: network_requests"
+    },
+    {
+      "ms": 180,
+      "ok": true,
+      "result": {
+        "action": "network_har",
+        "bytes": 4264,
+        "count": 3,
+        "har": {
+          "log": {
+            "creator": {
+              "name": "IHUI AI 内置浏览器",
+              "version": "1.0"
+            },
+            "entries": [
+              {
+                "_error": "",
+                "_frameId": "main",
+                "_frameUrl": "http://127.0.0.1:40594/",
+                "_id": 1,
+                "_initiator": "iframe",
+                "_resourceType": "resource",
+                "cache": {},
+                "request": {
+                  "bodySize": 0,
+                  "cookies": [],
+                  "headers": [],
+                  "headersSize": -1,
+                  "httpVersion": "HTTP/1.1",
+                  "method": "GET",
+                  "queryString": [],
+                  "url": "http://127.0.0.1:40594/frame.html"
+                },
+                "response": {
+                  "bodySize": 292,
+                  "content": {
+                    "mimeType": "",
+                    "size": 292,
+                    "text": ""
+                  },
+                  "cookies": [],
+                  "headers": [],
+                  "headersSize": -1,
+                  "httpVersion": "HTTP/1.1",
+                  "redirectURL": "",
+                  "status": 200,
+                  "statusText": ""
+                },
+                "startedDateTime": "2026-12-27T05:14:20.262Z",
+                "time": 6.0,
+                "timings": {
+                  "blocked": -1,
+                  "connect": -1,
+                  "dns": -1,
+                  "receive": 0,
+                  "send": 0,
+                  "ssl": -1,
+                  "wait": 6.0
+                }
+              },
+              {
+                "_error": "",
+                "_frameId": "main",
+                "_frameUrl": "http://127.0.0.1:40594/",
+                "_id": 2,
+                "_initiator": "other",
+                "_resourceType": "resource",
+                "cache": {},
+                "request": {
+                  "bodySize": 0,
+                  "cookies": [],
+                  "headers": [],
+                  "headersSize": -1,
+                  "httpVersion": "HTTP/1.1",
+                  "method": "GET",
+                  "queryString": [],
+                  "url": "http://127.0.0.1:40594/favicon.ico"
+                },
+                "response": {
+                  "bodySize": 3447,
+                  "content": {
+                    "mimeType": "",
+                    "size": 3447,
+                    "text": ""
+                  },
+                  "cookies": [],
+                  "headers": [],
+                  "headersSize": -1,
+                  "httpVersion": "HTTP/1.1",
+                  "redirectURL": "",
+                  "status": 200,
+                  "statusText": ""
+                },
+                "startedDateTime": "2026-12-27T05:14:20.310Z",
+                "time": 24.0,
+                "timings": {
+                  "blocked": -1,
+                  "connect": -1,
+                  "dns": -1,
+                  "receive": 0,
+                  "send": 0,
+                  "ssl": -1,
+                  "wait": 24.0
+                }
+              },
+              {
+                "_frameId": "main",
+                "_frameUrl": "http://127.0.0.1:40594/",
+                "_id": 4,
+                "_resourceType": "fetch",
+                "cache": {},
+                "request": {
+                  "bodySize": 0,
+                  "cookies": [],
+                  "headers": [],
+                  "headersSize": -1,
+                  "httpVersion": "HTTP/1.1",
+                  "method": "GET",
+                  "queryString": [],
+                  "url": "http://127.0.0.1:40594/api/ping"
+                },
+                "response": {
+                  "bodySize": 33,
+                  "content": {
+                    "mimeType": "application/json; charset=utf-8",
+                    "size": 33,
+                    "text": "{\"ok\":true,\"tag\":\"selftest-ping\"}"
+                  },
+                  "cookies": [],
+                  "headers": [
+                    {
+                      "name": "cache-control",
+                      "value": "no-store"
+                    },
+                    {
+                      "name": "connection",
+                      "value": "close"
+                    },
+                    {
+                      "name": "content-length",
+                      "value": "33"
+                    },
+                    {
+                      "name": "content-type",
+                      "value": "application/json; charset=utf-8"
+                    }
+                  ],
+                  "headersSize": -1,
+                  "httpVersion": "HTTP/1.1",
+                  "redirectURL": "",
+                  "status": 200,
+                  "statusText": ""
+                },
+                "startedDateTime": "2026-12-27T05:14:22.094Z",
+                "time": 14.0,
+                "timings": {
+                  "blocked": -1,
+                  "connect": -1,
+                  "dns": -1,
+                  "receive": 0,
+                  "send": 0,
+                  "ssl": -1,
+                  "wait": 14.0
+                }
+              }
+            ],
+            "pages": [
+              {
+                "id": "page_1",
+                "pageTimings": {
+                  "onContentLoad": -1,
+                  "onLoad": -1
+                },
+                "startedDateTime": "2026-12-27T05:14:20.262Z",
+                "title": "http://127.0.0.1:40594/"
+              }
+            ],
+            "version": "1.2"
+          }
+        },
+        "includeBodies": true,
+        "ok": true,
+        "redacted": true,
+        "redactedQuery": true,
+        "savedTo": "D:\\DEVCAC~1\\Temp\\ihui-browser-selftest-41100.har",
+        "scope": "all",
+        "total": 3
+      },
+      "step": "extended: network_har"
+    },
+    {
+      "ms": 71,
+      "ok": true,
+      "result": {
+        "action": "wait_for_response",
+        "elapsedMs": 1,
+        "frameUrl": "http://127.0.0.1:40594/",
+        "includeBody": true,
+        "matched": true,
+        "ok": true,
+        "pending": 0,
+        "response": {
+          "durationMs": 14,
+          "failed": false,
+          "id": 4,
+          "kind": "fetch",
+          "method": "GET",
+          "responseBody": "{\"ok\":true,\"tag\":\"selftest-ping\"}",
+          "status": 200,
+          "ts": 1798348462094.0,
+          "url": "http://127.0.0.1:40594/api/ping"
+        }
+      },
+      "step": "extended: wait_for_response"
+    },
+    {
+      "ms": 7,
+      "ok": true,
+      "result": {
+        "action": "dialog",
+        "dialog": {
+          "count": 0,
+          "defaultChoice": "dismiss",
+          "last": null,
+          "log": [],
+          "nextChoice": "accept",
+          "promptText": null
+        },
+        "hint": "choice 只作用于下一次弹窗；defaultChoice 持久生效；弹窗出现时由宿主立即按策略接受或取消，不会卡住页面。",
+        "ok": true
+      },
+      "step": "extended: dialog setup"
+    },
+    {
+      "ms": 23,
+      "ok": true,
+      "result": {
+        "action": "click",
+        "button": "left",
+        "clickCount": 1,
+        "meta": {
+          "disabled": false,
+          "id": "alertBtn",
+          "inViewport": true,
+          "name": "弹窗",
+          "rect": {
+            "h": 26,
+            "w": 43,
+            "x": 8,
+            "y": 269
+          },
+          "role": "button",
+          "tag": "button",
+          "text": "弹窗",
+          "value": "",
+          "visible": true
+        },
+        "method": "cdp",
+        "occluded": false,
+        "ok": true,
+        "scroll": {
+          "x": 0,
+          "y": 253
+        },
+        "sensitive": false,
+        "via": "selector",
+        "x": 29.5,
+        "y": 282
+      },
+      "step": "extended: click #alertBtn"
+    },
+    {
+      "ms": 244,
+      "ok": true,
+      "result": {
+        "action": "dialog",
+        "dialog": {
+          "count": 1,
+          "defaultChoice": "dismiss",
+          "last": {
+            "choiceSource": "one-shot-rule",
+            "handled": "accepted",
+            "kind": "alert",
+            "message": "自检弹窗",
+            "seq": 1,
+            "ts": 1798348463326,
+            "url": "http://127.0.0.1:40594/"
+          },
+          "log": [
+            {
+              "choiceSource": "one-shot-rule",
+              "handled": "accepted",
+              "kind": "alert",
+              "message": "自检弹窗",
+              "seq": 1,
+              "ts": 1798348463326,
+              "url": "http://127.0.0.1:40594/"
+            }
+          ],
+          "nextChoice": null,
+          "promptText": null
+        },
+        "hint": "choice 只作用于下一次弹窗；defaultChoice 持久生效；弹窗出现时由宿主立即按策略接受或取消，不会卡住页面。",
+        "ok": true
+      },
+      "step": "extended: dialog log"
+    },
+    {
+      "ms": 7,
+      "ok": true,
+      "result": {
+        "action": "storage",
+        "area": "local",
+        "key": "selftest-key",
+        "length": 1,
+        "ok": true,
+        "operation": "set",
+        "sensitive": false,
+        "value": "selftest-value"
+      },
+      "step": "extended: storage set"
+    },
+    {
+      "ms": 7,
+      "ok": true,
+      "result": {
+        "action": "storage",
+        "area": "local",
+        "found": true,
+        "key": "selftest-key",
+        "ok": true,
+        "operation": "get",
+        "sensitive": false,
+        "value": "selftest-value"
+      },
+      "step": "extended: storage get"
+    },
+    {
+      "ms": 7,
+      "ok": true,
+      "result": {
+        "action": "selection",
+        "anchor": {
+          "id": "textBox",
+          "name": "自检文本内容 自检文本内容",
+          "role": "generic",
+          "tag": "div"
+        },
+        "collapsed": false,
+        "editable": false,
+        "length": 13,
+        "ok": true,
+        "operation": "select",
+        "rangeCount": 1,
+        "rect": {
+          "h": 23,
+          "w": 196,
+          "x": 8,
+          "y": 270
+        },
+        "rects": [
+          {
+            "h": 23,
+            "w": 196,
+            "x": 8,
+            "y": 270
+          }
+        ],
+        "selectedTarget": {
+          "id": "textBox",
+          "inViewport": true,
+          "name": "自检文本内容 自检文本内容",
+          "rect": {
+            "h": 23,
+            "w": 1001,
+            "x": 8,
+            "y": 270
+          },
+          "role": "generic",
+          "tag": "div",
+          "text": "自检文本内容 自检文本内容",
+          "visible": true
+        },
+        "sensitive": false,
+        "source": "document",
+        "text": "自检文本内容 自检文本内容",
+        "truncated": false
+      },
+      "step": "extended: selection select"
+    },
+    {
+      "ms": 14,
+      "ok": true,
+      "result": {
+        "action": "selection",
+        "anchor": {
+          "id": "textBox",
+          "name": "自检文本内容 自检文本内容",
+          "role": "generic",
+          "tag": "div"
+        },
+        "collapsed": false,
+        "editable": false,
+        "length": 13,
+        "ok": true,
+        "operation": "read",
+        "rangeCount": 1,
+        "rect": {
+          "h": 23,
+          "w": 196,
+          "x": 8,
+          "y": 270
+        },
+        "rects": [
+          {
+            "h": 23,
+            "w": 196,
+            "x": 8,
+            "y": 270
+          }
+        ],
+        "sensitive": false,
+        "source": "document",
+        "text": "自检文本内容 自检文本内容",
+        "title": "内置浏览器自检",
+        "truncated": false
+      },
+      "step": "extended: selection read"
+    },
+    {
+      "ms": 10,
+      "ok": true,
+      "result": {
+        "action": "highlight",
+        "annotation": "自检标注",
+        "color": "yellow",
+        "count": 1,
+        "id": "hl-1",
+        "label": "自检标注",
+        "ok": true,
+        "operation": "show",
+        "padding": 4,
+        "rect": {
+          "h": 31,
+          "w": 1009,
+          "x": 4,
+          "y": 266
+        },
+        "target": {
+          "id": "textBox",
+          "inViewport": true,
+          "name": "自检文本内容 自检文本内容",
+          "rect": {
+            "h": 23,
+            "w": 1001,
+            "x": 8,
+            "y": 270
+          },
+          "role": "generic",
+          "tag": "div",
+          "text": "自检文本内容 自检文本内容",
+          "visible": true
+        },
+        "via": "selector"
+      },
+      "step": "extended: highlight show"
+    },
+    {
+      "ms": 17,
+      "ok": true,
+      "result": {
+        "action": "highlight",
+        "count": 1,
+        "marks": [
+          {
+            "annotation": "自检标注",
+            "color": "yellow",
+            "id": "hl-1",
+            "label": "自检标注",
+            "padding": 4,
+            "rect": {
+              "h": 31,
+              "w": 1009,
+              "x": 4,
+              "y": 266
+            }
+          }
+        ],
+        "ok": true,
+        "operation": "list",
+        "rootPresent": true
+      },
+      "step": "extended: highlight list"
+    },
+    {
+      "ms": 7,
+      "ok": true,
+      "result": {
+        "action": "inspect",
+        "ancestors": [
+          {
+            "rect": {
+              "h": 2273.94,
+              "w": 1001,
+              "x": 8,
+              "y": -334.06
+            },
+            "tag": "body"
+          },
+          {
+            "rect": {
+              "h": 2303.38,
+              "w": 1017,
+              "x": 0,
+              "y": -355.5
+            },
+            "tag": "html"
+          }
+        ],
+        "box": {
+          "border": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "clientHeight": 23,
+          "clientWidth": 1001,
+          "margin": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "scrollHeight": 23,
+          "scrollLeft": 0,
+          "scrollTop": 0,
+          "scrollWidth": 1001
+        },
+        "computed": {
+          "color": "rgb(0, 0, 0)",
+          "display": "block",
+          "font-size": "16px"
+        },
+        "contrast": {
+          "background": "rgb(255, 255, 255)",
+          "foreground": "rgb(0, 0, 0)",
+          "largeText": false,
+          "ratio": 21,
+          "wcagAA": true,
+          "wcagAAA": true
+        },
+        "displayed": true,
+        "focusWithin": false,
+        "focused": false,
+        "hitTest": {
+          "hit": {
+            "id": "__ihui_agent_shield",
+            "tag": "div",
+            "text": ""
+          },
+          "occluded": true,
+          "occluder": {
+            "id": "__ihui_agent_shield",
+            "tag": "div",
+            "text": ""
+          },
+          "sampled": "visible_center",
+          "skipped": false,
+          "x": 508.5,
+          "y": 281.88
+        },
+        "inViewport": true,
+        "ok": true,
+        "rect": {
+          "h": 23,
+          "w": 1001,
+          "x": 8,
+          "y": 270.38
+        },
+        "scroll": {
+          "docHeight": 2303,
+          "docWidth": 1017,
+          "x": 0,
+          "y": 355.5
+        },
+        "target": {
+          "id": "textBox",
+          "inViewport": true,
+          "name": "自检文本内容 自检文本内容",
+          "rect": {
+            "h": 23,
+            "w": 1001,
+            "x": 8,
+            "y": 270
+          },
+          "role": "generic",
+          "tag": "div",
+          "text": "自检文本内容 自检文本内容",
+          "visible": true
+        },
+        "via": "selector",
+        "viewport": {
+          "dpr": 2,
+          "h": 564,
+          "w": 1032
+        },
+        "visible": true,
+        "visibleRatio": 1
+      },
+      "step": "extended: inspect"
+    },
+    {
+      "ms": 8,
+      "ok": true,
+      "result": {
+        "action": "audit",
+        "audit": {
+          "a11y": {
+            "checks": [
+              {
+                "count": 1,
+                "detail": "输入控件缺少 label、aria-label 或 title，读屏用户无法辨认字段",
+                "examples": [
+                  {
+                    "selector": "select#sel",
+                    "text": ""
+                  }
+                ],
+                "id": "form-label",
+                "status": "fail",
+                "title": "表单控件标签"
+              },
+              {
+                "count": 4,
+                "detail": "控件只有 placeholder，输入后提示会消失，建议补充正式标签",
+                "examples": [
+                  {
+                    "selector": "input#kw",
+                    "text": "在这里输入"
+                  },
+                  {
+                    "selector": "input#keyInput",
+                    "text": "按键测试"
+                  }
+                ],
+                "id": "placeholder-label",
+                "status": "warn",
+                "title": "仅用占位提示代替标签"
+              },
+              {
+                "count": 2,
+                "detail": "iframe 缺少 title，读屏用户无法知道框架内容",
+                "examples": [
+                  {
+                    "selector": "iframe#sameFrame",
+                    "text": ""
+                  },
+                  {
+                    "selector": "iframe#crossFrame",
+                    "text": ""
+                  }
+                ],
+                "id": "iframe-title",
+                "status": "fail",
+                "title": "内嵌框架标题"
+              },
+              {
+                "count": 1,
+                "detail": "可点击目标小于 24×24 像素（WCAG 2.5.8 最低档），移动端容易误触",
+                "examples": [
+                  {
+                    "height": 19,
+                    "min": 24,
+                    "selector": "select#sel",
+                    "text": "",
+                    "width": 58
+                  }
+                ],
+                "id": "tap-target",
+                "status": "warn",
+                "title": "触控目标尺寸"
+              }
+            ],
+            "counts": {
+              "failed": 2,
+              "infos": 0,
+              "passed": 8,
+              "total": 12,
+              "warnings": 2
+            },
+            "score": 71
+          },
+          "performance": {
+            "checks": [],
+            "counts": {
+              "failed": 0,
+              "infos": 0,
+              "passed": 8,
+              "total": 8,
+              "warnings": 0
+            },
+            "score": 100
+          },
+          "seo": {
+            "checks": [
+              {
+                "count": 1,
+                "detail": "当前标题 7 字，建议控制在 10-60 字：内置浏览器自检",
+                "examples": [],
+                "id": "title",
+                "status": "warn",
+                "title": "页面标题"
+              },
+              {
+                "count": 1,
+                "detail": "缺少 meta description，搜索摘要可能被随机截取",
+                "examples": [],
+                "id": "description",
+                "status": "fail",
+                "title": "页面描述"
+              },
+              {
+                "count": 1,
+                "detail": "缺少 viewport 元信息，移动端会按桌面宽度缩放",
+                "examples": [],
+                "id": "viewport",
+                "status": "fail",
+                "title": "移动端视口配置"
+              },
+              {
+                "count": 1,
+                "detail": "未声明 canonical（可选项，多地址同内容站点建议补充）",
+                "examples": [],
+                "id": "canonical",
+                "status": "info",
+                "title": "规范链接 canonical"
+              },
+              {
+                "count": 3,
+                "detail": "缺少 Open Graph 字段：og:title、og:description、og:image（分享到社交平台时没有图文预览）",
+                "examples": [],
+                "id": "social-meta",
+                "status": "warn",
+                "title": "社交分享元信息"
+              },
+              {
+                "count": 1,
+                "detail": "未检测到 JSON-LD 或微数据（可选；商品、文章、问答等页面建议补充）",
+                "examples": [],
+                "id": "structured-data",
+                "status": "info",
+                "title": "结构化数据"
+              }
+            ],
+            "counts": {
+              "failed": 2,
+              "infos": 2,
+              "passed": 2,
+              "total": 8,
+              "warnings": 2
+            },
+            "score": 78
+          }
+        },
+        "categories": [
+          "a11y",
+          "seo",
+          "performance"
+        ],
+        "generatedAt": 1798348463431.0,
+        "metrics": {
+          "domContentLoadedMs": 20,
+          "domNodes": 68,
+          "fcpMs": 64,
+          "jsHeapTotalMB": 9.5,
+          "jsHeapUsedMB": 9.5,
+          "loadMs": 62,
+          "maxDomDepth": 8,
+          "readyState": "complete",
+          "resourceCount": 4,
+          "slowResourceCount": 0,
+          "slowResources": [],
+          "transferBytes": 4672,
+          "ttfbMs": 4,
+          "url": "http://127.0.0.1:40594/",
+          "viewport": {
+            "dpr": 2,
+            "height": 564,
+            "width": 1032
+          }
+        },
+        "ok": true,
+        "stats": {
+          "buttons": 5,
+          "elements": 105,
+          "forms": 1,
+          "headings": 1,
+          "iframes": 2,
+          "images": 0,
+          "inputs": 6,
+          "links": 0,
+          "scripts": 1,
+          "stylesheets": 0,
+          "videos": 0,
+          "visibleElements": 34
+        },
+        "summary": {
+          "checks": {
+            "failed": 4,
+            "infos": 2,
+            "passed": 18,
+            "total": 28,
+            "warnings": 4
+          },
+          "overallScore": 83,
+          "scores": {
+            "a11y": 71,
+            "performance": 100,
+            "seo": 78
+          },
+          "status": "fair",
+          "topIssues": [
+            "a11y:form-label",
+            "seo:description",
+            "a11y:iframe-title",
+            "seo:viewport",
+            "a11y:placeholder-label",
+            "a11y:tap-target"
+          ]
+        },
+        "title": "内置浏览器自检",
+        "url": "http://127.0.0.1:40594/"
+      },
+      "step": "extended: audit"
+    },
+    {
+      "ms": 65,
+      "ok": true,
+      "result": {
+        "action": "frames",
+        "count": 3,
+        "crossOriginCount": 1,
+        "frames": [
+          {
+            "crossOrigin": false,
+            "depth": 0,
+            "frameId": "main",
+            "isMain": true,
+            "name": "内置浏览器自检",
+            "origin": "http://127.0.0.1:40594",
+            "parentFrameId": null,
+            "readyState": "complete",
+            "rect": {
+              "h": 564.0,
+              "w": 1032.0,
+              "x": 0,
+              "y": 0
+            },
+            "title": "内置浏览器自检",
+            "url": "http://127.0.0.1:40594/",
+            "viewport": {
+              "h": 564,
+              "w": 1032
+            }
+          },
+          {
+            "crossOrigin": false,
+            "depth": 1,
+            "frameId": "f12",
+            "isMain": false,
+            "name": "",
+            "origin": "http://127.0.0.1:40594",
+            "parentFrameId": "main",
+            "readyState": "complete",
+            "rect": {
+              "h": 60.0,
+              "w": 200.0,
+              "x": 10.0,
+              "y": 75.0
+            },
+            "title": "同源框架",
+            "url": "http://127.0.0.1:40594/frame.html",
+            "viewport": {
+              "h": 60,
+              "w": 200
+            }
+          },
+          {
+            "crossOrigin": true,
+            "depth": 1,
+            "frameId": "f13",
+            "isMain": false,
+            "name": "",
+            "origin": "http://127.0.0.1:40593",
+            "parentFrameId": "main",
+            "readyState": "complete",
+            "rect": {
+              "h": 60.0,
+              "w": 200.0,
+              "x": 218.0,
+              "y": 75.0
+            },
+            "title": "跨域框架",
+            "url": "http://127.0.0.1:40593/",
+            "viewport": {
+              "h": 60,
+              "w": 200
+            }
+          }
+        ],
+        "hint": "在 snapshot/click/type/hover/select_option/get_attribute/wait_for/wait_for_element/extract_dom/scroll/screenshot/upload_file/drag/press_key 等动作里传 frameId（或直接使用该框架 snapshot 返回的 ref）即可操作对应框架；主框架用 main 或省略 frameId",
+        "ok": true
+      },
+      "step": "extended: frames"
+    },
+    {
+      "ms": 80,
+      "ok": true,
+      "result": {
+        "action": "click",
+        "button": "left",
+        "clickCount": 1,
+        "frameId": "f12",
+        "frameUrl": "http://127.0.0.1:40594/frame.html",
+        "frameX": 42.5,
+        "frameY": 21.0,
+        "meta": {
+          "disabled": false,
+          "id": "frameBtn",
+          "inViewport": true,
+          "name": "同源按钮",
+          "rect": {
+            "h": 26,
+            "w": 69,
+            "x": 8,
+            "y": 8
+          },
+          "role": "button",
+          "tag": "button",
+          "text": "同源按钮",
+          "value": "",
+          "visible": true
+        },
+        "method": "cdp",
+        "occluded": false,
+        "ok": true,
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "sensitive": false,
+        "via": "selector",
+        "x": 52.5,
+        "y": 282.0
+      },
+      "step": "extended: click in same-origin frame"
+    },
+    {
+      "ms": 65,
+      "ok": true,
+      "result": {
+        "action": "click",
+        "button": "left",
+        "clickCount": 1,
+        "frameId": "f13",
+        "frameUrl": "http://127.0.0.1:40593/",
+        "frameX": 42.5,
+        "frameY": 21.0,
+        "meta": {
+          "disabled": false,
+          "id": "crossBtn",
+          "inViewport": true,
+          "name": "跨域按钮",
+          "rect": {
+            "h": 26,
+            "w": 69,
+            "x": 8,
+            "y": 8
+          },
+          "role": "button",
+          "tag": "button",
+          "text": "跨域按钮",
+          "value": "",
+          "visible": true
+        },
+        "method": "cdp",
+        "occluded": false,
+        "ok": true,
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "sensitive": false,
+        "via": "selector",
+        "x": 260.5,
+        "y": 282.0
+      },
+      "step": "extended: click in cross-origin frame"
+    },
+    {
+      "ms": 337,
+      "ok": true,
+      "result": {
+        "title": "跨域已点击"
+      },
+      "step": "extended: cross-origin frame title"
+    },
+    {
+      "ms": 180,
+      "ok": true,
+      "result": {
+        "action": "click",
+        "button": "left",
+        "clickCount": 1,
+        "frameId": "f13",
+        "frameUrl": "http://127.0.0.1:40593/",
+        "frameX": 115.5,
+        "frameY": 21.0,
+        "meta": {
+          "disabled": false,
+          "id": "xnetBtn",
+          "inViewport": true,
+          "name": "跨域请求",
+          "rect": {
+            "h": 26,
+            "w": 69,
+            "x": 81,
+            "y": 8
+          },
+          "role": "button",
+          "tag": "button",
+          "text": "跨域请求",
+          "value": "",
+          "visible": true
+        },
+        "method": "cdp",
+        "occluded": false,
+        "ok": true,
+        "scroll": {
+          "x": 0,
+          "y": 0
+        },
+        "sensitive": false,
+        "via": "selector",
+        "x": 333.5,
+        "y": 282.0
+      },
+      "step": "extended: click #xnetBtn in cross-origin frame"
+    },
+    {
+      "ms": 389,
+      "ok": true,
+      "result": {
+        "action": "wait_for",
+        "elapsedMs": 384,
+        "matched": true,
+        "networkIdle": true,
+        "networkIdleQuietMs": 300,
+        "ok": true,
+        "pendingRequests": 0,
+        "readyState": "complete",
+        "url": "http://127.0.0.1:40593/"
+      },
+      "step": "extended: wait_for networkIdle in cross-origin frame"
+    },
+    {
+      "ms": 579,
+      "ok": true,
+      "result": {
+        "action": "wait_for",
+        "elapsedMs": 572,
+        "framesNetworkIdle": [
+          {
+            "frameId": "f12",
+            "matched": true,
+            "pending": 0
+          },
+          {
+            "frameId": "f13",
+            "matched": true,
+            "pending": 0
+          }
+        ],
+        "matched": true,
+        "networkIdle": true,
+        "networkIdleQuietMs": 300,
+        "ok": true,
+        "pendingRequests": 0,
+        "readyState": "complete",
+        "url": "http://127.0.0.1:40594/"
+      },
+      "step": "extended: wait_for top networkIdle with frames"
+    },
+    {
+      "ms": 409,
+      "ok": true,
+      "result": {
+        "action": "drag",
+        "from": {
+          "meta": {
+            "id": "drag",
+            "inViewport": true,
+            "name": "拖我",
+            "rect": {
+              "h": 23,
+              "w": 1001,
+              "x": 8,
+              "y": 241
+            },
+            "role": "generic",
+            "tag": "div",
+            "text": "拖我",
+            "visible": true
+          },
+          "x": 508.5,
+          "y": 252.5
+        },
+        "method": "cdp",
+        "ok": true,
+        "steps": 12,
+        "to": {
+          "meta": {
+            "id": "drop",
+            "inViewport": true,
+            "name": "拖到这",
+            "rect": {
+              "h": 60,
+              "w": 140,
+              "x": 8,
+              "y": 264
+            },
+            "role": "generic",
+            "tag": "div",
+            "text": "拖到这",
+            "visible": true
+          },
+          "x": 78,
+          "y": 294
+        }
+      },
+      "step": "extended: drag"
+    },
+    {
+      "ms": 11,
+      "ok": true,
+      "result": {
+        "accept": "",
+        "action": "upload_file",
+        "files": [
+          {
+            "name": "ihui-browser-selftest-upload-41100.txt",
+            "size": 24,
+            "type": "text/plain"
+          }
+        ],
+        "meta": {
+          "checked": false,
+          "disabled": false,
+          "id": "file",
+          "inViewport": true,
+          "name": "C:\\fakepath\\ihui-browser-selftest-upload-41100.txt",
+          "rect": {
+            "h": 26,
+            "w": 253,
+            "x": 423,
+            "y": 392
+          },
+          "role": "button",
+          "tag": "input",
+          "text": "C:\\fakepath\\ihui-browser-selftest-upload-41100.txt",
+          "value": "C:\\fakepath\\ihui-browser-selftest-upload-41100.txt",
+          "visible": true
+        },
+        "multiple": true,
+        "ok": true,
+        "uploaded": 1
+      },
+      "step": "extended: upload_file"
+    },
+    {
+      "ms": 754,
+      "ok": true,
+      "result": {
+        "action": "drag",
+        "crossFrame": true,
+        "from": {
+          "meta": {
+            "id": "drag",
+            "inViewport": true,
+            "name": "拖我",
+            "rect": {
+              "h": 23,
+              "w": 1001,
+              "x": 8,
+              "y": 144
+            },
+            "role": "generic",
+            "tag": "div",
+            "text": "拖我",
+            "visible": true
+          },
+          "x": 508.5,
+          "y": 155.5
+        },
+        "method": "cdp",
+        "ok": true,
+        "steps": 14,
+        "syntheticDrop": {
+          "accepted": true,
+          "meta": {
+            "id": "xdrop",
+            "inViewport": true,
+            "name": "跨域落点",
+            "rect": {
+              "h": 34,
+              "w": 150,
+              "x": 8,
+              "y": 13
+            },
+            "role": "generic",
+            "tag": "div",
+            "text": "跨域落点",
+            "visible": true
+          },
+          "ok": true,
+          "synthetic": true
+        },
+        "to": {
+          "h": 34,
+          "meta": {
+            "id": "xdrop",
+            "inViewport": true,
+            "name": "跨域落点",
+            "rect": {
+              "h": 34,
+              "w": 150,
+              "x": 8,
+              "y": 13
+            },
+            "role": "generic",
+            "tag": "div",
+            "text": "跨域落点",
+            "visible": true
+          },
+          "ok": true,
+          "w": 150,
+          "x": 83,
+          "y": 30
+        },
+        "toFrameId": "f13",
+        "toFrameOffset": {
+          "x": 218.0,
+          "y": 252.0
+        },
+        "toFrameUrl": "http://127.0.0.1:40593/"
+      },
+      "step": "extended: cross-frame drag"
+    },
+    {
+      "ms": 1156,
+      "ok": true,
+      "result": {
+        "title": "跨域已拖拽"
+      },
+      "step": "extended: cross-frame drag effect"
+    }
+  ],
+  "url": "http://127.0.0.1:40594/"
+}

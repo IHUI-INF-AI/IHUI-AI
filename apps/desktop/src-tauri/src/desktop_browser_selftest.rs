@@ -51,14 +51,14 @@ const TEST_HTML_TEMPLATE: &str = r#"<!doctype html>
   <div id="drag" draggable="true">拖我</div>
   <div id="drop">拖到这</div>
   <div id="dragOut">未拖拽</div>
+  <iframe id="sameFrame" src="/frame.html" width="200" height="60"></iframe>
+  <iframe id="crossFrame" src="__CROSS_ORIGIN__" width="200" height="60"></iframe>
   <input id="file" type="file" multiple />
   <div id="fileOut">未上传</div>
   <button id="alertBtn" type="button">弹窗</button>
   <ul id="list"><li class="item">甲</li><li class="item">乙</li></ul>
   <div id="textBox">自检文本内容 自检文本内容</div>
   <form><input id="f1" placeholder="字段一" /><input id="f2" placeholder="字段二" /></form>
-  <iframe id="sameFrame" src="/frame.html" width="200" height="60"></iframe>
-  <iframe id="crossFrame" src="__CROSS_ORIGIN__" width="200" height="60"></iframe>
   <div style="height:1600px"></div>
   <div id="bottomAnchor">底部锚点</div>
   <script>
@@ -103,9 +103,26 @@ const FRAME_HTML: &str = r#"<!doctype html>
 </body></html>"#;
 
 const CROSS_FRAME_HTML: &str = r#"<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>跨域框架</title></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>跨域框架</title>
+<style>#xdrop{width:150px;height:34px;background:#cfe;font-size:12px}#xout{font-size:12px}</style>
+</head>
 <body><button id="crossBtn" type="button">跨域按钮</button>
-<script>document.getElementById('crossBtn').onclick = function () { document.title = '跨域已点击'; };</script>
+<button id="xnetBtn" type="button">跨域请求</button>
+<div id="xdrop">跨域落点</div>
+<div id="xout">未拖拽</div>
+<script>
+document.getElementById('crossBtn').onclick = function () { document.title = '跨域已点击'; };
+document.getElementById('xnetBtn').onclick = function () {
+  fetch('/api/ping').then(function (r) { return r.text(); }).then(function () { document.title = '跨域请求完成'; });
+};
+var xd = document.getElementById('xdrop');
+xd.addEventListener('dragover', function (e) { e.preventDefault(); });
+xd.addEventListener('drop', function (e) {
+  e.preventDefault();
+  document.getElementById('xout').textContent = '跨域已拖拽';
+  document.title = '跨域已拖拽';
+});
+</script>
 </body></html>"#;
 
 fn test_html(cross_origin: &str) -> String {
@@ -1546,6 +1563,53 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         return Err("跨域 iframe 点击后标题未变为「跨域已点击」".to_string());
     }
 
+    // 16b) 跨域 iframe 内 networkIdle 等待 + 顶层聚合各框架网络空闲(2026-12-27)。
+    let t = Instant::now();
+    let xnet_clicked = call(
+        &app,
+        "click",
+        json!({ "selector": "#xnetBtn", "frameId": cross_fid }),
+    )
+    .await?;
+    step(&mut steps, "extended: click #xnetBtn in cross-origin frame", t, &xnet_clicked);
+    if xnet_clicked.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("跨域 iframe 内点击 #xnetBtn 失败: {xnet_clicked}"));
+    }
+    let t = Instant::now();
+    let frame_idle = call(
+        &app,
+        "wait_for",
+        json!({ "frameId": cross_fid, "networkIdle": true, "quietMs": 300, "waitMs": 5000 }),
+    )
+    .await?;
+    step(&mut steps, "extended: wait_for networkIdle in cross-origin frame", t, &frame_idle);
+    if frame_idle.get("ok").and_then(Value::as_bool) != Some(true)
+        || frame_idle.get("matched").and_then(Value::as_bool) != Some(true)
+    {
+        return Err(format!("跨域 iframe 内 networkIdle 等待失败: {frame_idle}"));
+    }
+    let t = Instant::now();
+    let top_idle = call(
+        &app,
+        "wait_for",
+        json!({ "networkIdle": true, "quietMs": 300, "waitMs": 6000 }),
+    )
+    .await?;
+    step(&mut steps, "extended: wait_for top networkIdle with frames", t, &top_idle);
+    let frames_idle_ok = top_idle
+        .get("framesNetworkIdle")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter().any(|f| {
+                f.get("frameId").and_then(Value::as_str) == Some(cross_fid.as_str())
+                    && f.get("matched").and_then(Value::as_bool) == Some(true)
+            })
+        })
+        .unwrap_or(false);
+    if top_idle.get("ok").and_then(Value::as_bool) != Some(true) || !frames_idle_ok {
+        return Err(format!("顶层 networkIdle 未聚合跨域框架空闲状态: {top_idle}"));
+    }
+
     // 17) drag:CDP 真实拖拽 → 页面 drop 事件生效。
     let t = Instant::now();
     let dragged = call(
@@ -1585,6 +1649,49 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         return Err(format!(
             "upload_file 未写入文件选择框: {uploaded} / {file_text}"
         ));
+    }
+
+    // 19) 跨框架拖拽:主页面 #drag → 跨域 iframe 内 #xdrop(2026-12-27)。
+    let _ = call(&app, "scroll", json!({ "direction": "up", "amount": 4000 })).await?;
+    let t = Instant::now();
+    let cross_dragged = call(
+        &app,
+        "drag",
+        json!({
+            "fromSelector": "#drag",
+            "toSelector": "#xdrop",
+            "toFrameId": cross_fid,
+            "steps": 14
+        }),
+    )
+    .await?;
+    step(&mut steps, "extended: cross-frame drag", t, &cross_dragged);
+    let mut cross_drag_ok = false;
+    for _ in 0..12 {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        let frames3 = call(&app, "frames", json!({})).await?;
+        cross_drag_ok = frames3
+            .get("frames")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter().any(|f| {
+                    f.get("frameId").and_then(Value::as_str) == Some(cross_fid.as_str())
+                        && f.get("title").and_then(Value::as_str) == Some("跨域已拖拽")
+                })
+            })
+            .unwrap_or(false);
+        if cross_drag_ok {
+            break;
+        }
+    }
+    steps.push(json!({
+        "step": "extended: cross-frame drag effect",
+        "ms": t.elapsed().as_millis() as u64,
+        "ok": cross_drag_ok,
+        "result": { "title": if cross_drag_ok { "跨域已拖拽" } else { "未变化" } },
+    }));
+    if cross_dragged.get("ok").and_then(Value::as_bool) != Some(true) || !cross_drag_ok {
+        return Err(format!("跨框架拖拽未在跨域 iframe 内触发 drop: {cross_dragged}"));
     }
 
     crate::embedded_browser::embedded_browser_close(app.clone())
