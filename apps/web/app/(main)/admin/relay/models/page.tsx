@@ -6,16 +6,20 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { selectClassCompactAuto } from '@/lib/form-styles'
+import { OFFICIAL_PRICE_STATUS_I18N } from '@/lib/official-price-status'
+import {
+  OFFICIAL_PRICE_STATUSES,
+  type OfficialPriceStatus,
+} from '@ihui/shared/constants/official-price-status'
 
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import { Copy, Package, Pencil, Power } from 'lucide-react'
+import { Copy, Loader2, Package, Pencil, Power } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {
-  Loading,
   Button,
   Dialog,
   DialogContent,
@@ -82,6 +86,8 @@ interface RelayModel {
   officialBaseOutputMultiplier?: number
   /** 当前生效的限时活动 */
   promotion?: RelayModelPromotion
+  /** 官方牌价状态分型(未核实官方价时给出准确原因) */
+  officialPriceStatus?: OfficialPriceStatus
   relayPriceMultiplier: string | null
   relaySortOrder: number | null
   relayDisplayName: string | null
@@ -113,6 +119,9 @@ export default function AdminRelayModelsPage() {
   const [search, setSearch] = React.useState('')
   const [status, setStatus] = React.useState<'all' | 'public' | 'private'>('all')
   const [provider, setProvider] = React.useState('')
+  const [officialPriceStatus, setOfficialPriceStatus] = React.useState<'all' | OfficialPriceStatus>(
+    'all',
+  )
   const [editTarget, setEditTarget] = React.useState<RelayModel | null>(null)
   const [form, setForm] = React.useState<EditForm>({
     pointsMultiplier: '1.00',
@@ -129,8 +138,9 @@ export default function AdminRelayModelsPage() {
     })
     if (search) p.set('search', search)
     if (provider) p.set('provider', provider)
+    if (officialPriceStatus !== 'all') p.set('officialPriceStatus', officialPriceStatus)
     return p.toString()
-  }, [page, search, status, provider])
+  }, [page, search, status, provider, officialPriceStatus])
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'relay', 'models', qs],
@@ -195,13 +205,26 @@ export default function AdminRelayModelsPage() {
         const effIn = m.officialInputMultiplier
         const effOut = m.officialOutputMultiplier
         if (effIn === undefined || effOut === undefined) {
-          const emptyTip = !m.enabled
+          const disabledTip = !m.enabled
             ? '该模型已停用，不生成官方价倍率'
             : !m.configEnabled
               ? '所属渠道配置已停用，不生成官方价倍率'
-              : '该渠道未配置有效分项售价，或未收录厂商官方牌价，暂不显示倍率'
+              : !m.officialPriceStatus || m.officialPriceStatus === 'verified'
+                ? '该渠道未配置有效分项售价，暂不显示倍率'
+                : ''
+          const status = m.officialPriceStatus
+          if (status && status !== 'verified') {
+            const i18n = OFFICIAL_PRICE_STATUS_I18N[status]
+            return (
+              <Tooltip content={[t(i18n.desc), disabledTip].filter(Boolean).join('；')}>
+                <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                  {t(i18n.label)}
+                </span>
+              </Tooltip>
+            )
+          }
           return (
-            <Tooltip content={emptyTip}>
+            <Tooltip content={disabledTip || '该渠道未配置有效分项售价，暂不显示倍率'}>
               <span className="tabular-nums text-muted-foreground">—</span>
             </Tooltip>
           )
@@ -425,6 +448,28 @@ export default function AdminRelayModelsPage() {
             <SelectItem value="private">{t('statusPrivate')}</SelectItem>
           </SelectContent>
         </Select>
+        <Select
+          value={officialPriceStatus}
+          onValueChange={(v) => {
+            setPage(1)
+            setOfficialPriceStatus(v as 'all' | OfficialPriceStatus)
+          }}
+        >
+          <SelectTrigger
+            className={`${selectClassCompactAuto} min-w-36`}
+            aria-label={t('officialPriceStatus')}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('officialPriceStatusAll')}</SelectItem>
+            {OFFICIAL_PRICE_STATUSES.map((s) => (
+              <SelectItem key={s} value={s}>
+                {t(OFFICIAL_PRICE_STATUS_I18N[s].label)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Input
           value={provider}
           onChange={(e) => {
@@ -506,6 +551,16 @@ export default function AdminRelayModelsPage() {
                 ）
               </p>
             ) : null}
+            {editTarget?.officialPriceStatus && editTarget.officialPriceStatus !== 'verified' ? (
+              <p
+                className="text-label text-muted-foreground"
+                data-testid="relay-official-status-hint"
+              >
+                {t('officialPriceStatus')}：
+                {t(OFFICIAL_PRICE_STATUS_I18N[editTarget.officialPriceStatus].label)}。
+                {t(OFFICIAL_PRICE_STATUS_I18N[editTarget.officialPriceStatus].desc)}
+              </p>
+            ) : null}
             <div className="space-y-1.5">
               <Label htmlFor="model-sort">{t('sortLabel')}</Label>
               <Input
@@ -525,7 +580,7 @@ export default function AdminRelayModelsPage() {
                 {t('cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={updateMutation.isPending}>
-                {updateMutation.isPending && <Loading iconOnly size="md" className="h-4 w-4" />}
+                {updateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 {t('save')}
               </Button>
             </DialogFooter>

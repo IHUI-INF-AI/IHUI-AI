@@ -41,6 +41,10 @@ import {
   computeOfficialRate,
   lookupOfficialListPrice,
 } from '../services/pricing/official-list-price.js'
+import {
+  resolveOfficialPriceStatus,
+  type OfficialPriceStatus,
+} from '../services/pricing/official-price-status.js'
 import { getActivePointsPromotions } from '../services/points-promotion-resolver.js'
 import {
   applySplitTokenPromotion,
@@ -73,6 +77,8 @@ interface PublicRelayModelItem {
   officialOutputPricePer1k: number
   /** 是否已核实并收录厂商官方牌价(未收录时官方价字段仅为参考价,倍率为 null) */
   officialPriceVerified: boolean
+  /** 官方牌价状态分型(已核实 / 非 token 计费 / 专用能力 / 开源权重 / 私有未公开等) */
+  officialPriceStatus: OfficialPriceStatus
   /** 官方价基准倍率(输入):实付价 ÷ 厂商官方牌价,官方价 = 1x;未收录为 null */
   officialInputMultiplier: number | null
   /** 官方价基准倍率(输出) */
@@ -105,8 +111,8 @@ interface PublicRelayModelItem {
   longContextThresholdTokens: number | null
   /** 推理输出倍率(仅 completionTokens 分量);null = 未配置(= 同价) */
   reasoningOutputMultiplier: number | null
-  /** 计费模式(2026-09-13):token(默认)| per_call(按次三档)| per_image(按张)| per_video(按次/按秒) */
-  billingMode: 'token' | 'per_call' | 'per_image' | 'per_video'
+  /** 计费模式(2026-09-13):token(默认)| per_call(按次三档)| per_image(按张)| per_video(按次/按秒)| dynamic_cost(动态) */
+  billingMode: 'token' | 'per_call' | 'per_image' | 'per_video' | 'dynamic_cost'
   /** 单位售价(分):per_image=分/张;per_video=分/次或分/秒(videoUnit);其余 0 */
   relayPerUnitPriceCents: number
   /** per_video 计价单位:'call'(按次)|'second'(按秒);非 per_video 为 null */
@@ -347,6 +353,12 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
           officialInputPricePer1k: officialQuote?.inputPer1k ?? inputBase,
           officialOutputPricePer1k: officialQuote?.outputPer1k ?? outputBase,
           officialPriceVerified: officialQuote !== null,
+          officialPriceStatus: resolveOfficialPriceStatus({
+            modelId: r.modelId,
+            providerCode: r.providerCode ?? r.configName ?? null,
+            billingMode,
+            verified: officialQuote !== null,
+          }),
           officialInputMultiplier: officialRate?.inputMultiplier ?? null,
           officialOutputMultiplier: officialRate?.outputMultiplier ?? null,
           relayPriceMultiplier: multiplier,

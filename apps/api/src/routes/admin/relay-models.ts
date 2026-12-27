@@ -52,7 +52,11 @@ import {
   lookupMediaModelPricing,
 } from '../../services/media-model-pricing.js'
 import { assertPricedForPublish } from '../../services/model-pricing-admin.js'
-import { computeOfficialRate } from '../../services/pricing/official-list-price.js'
+import { computeOfficialRate, lookupOfficialListPrice } from '../../services/pricing/official-list-price.js'
+import {
+  OFFICIAL_PRICE_STATUSES,
+  resolveOfficialPriceStatus,
+} from '../../services/pricing/official-price-status.js'
 import { resolveRelayPriceMultiplier } from '../../services/relay-pricing-consistency.js'
 import { resolvePeakMultiplier } from '../../services/peak-pricing-service.js'
 
@@ -63,6 +67,8 @@ const listQuerySchema = paginationSchema.extend({
   provider: z.transform(emptyToUndefined).pipe(z.string().max(64).optional()),
   /** configId 筛选(关联到指定 ai_model_config) */
   configId: z.transform(emptyToUndefined).pipe(z.coerce.number().int().optional()),
+  /** 官方价状态筛选(已核实 / 专用能力 / 开源权重 / 私有未公开等) */
+  officialPriceStatus: z.transform(emptyToUndefined).pipe(z.enum(OFFICIAL_PRICE_STATUSES).optional()),
 })
 
 const createBodySchema = z.object({
@@ -117,7 +123,7 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
     const q = listQuerySchema.safeParse(request.query)
     if (!q.success)
       return reply.status(400).send(error(400, q.error.issues[0]?.message ?? '参数错误'))
-    const { page, pageSize, search, status, provider, configId } = q.data
+    const { page, pageSize, search, status, provider, configId, officialPriceStatus } = q.data
 
     const conds: SQL[] = []
     if (status === 'public') conds.push(eq(aiModelConfigModels.isRelayPublic, true))
@@ -135,29 +141,66 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
       : undefined
 
     const finalWhere = searchCond && where ? and(where, searchCond) : (where ?? searchCond)
+    const fullRowSelect = {
+      id: aiModelConfigModels.id,
+      configId: aiModelConfigModels.configId,
+      modelId: aiModelConfigModels.modelId,
+      displayName: aiModelConfigModels.displayName,
+      enabled: aiModelConfigModels.enabled,
+      inputPricePer1k: aiModelConfigModels.inputPricePer1k,
+      outputPricePer1k: aiModelConfigModels.outputPricePer1k,
+      contextLength: aiModelConfigModels.contextLength,
+      isRelayPublic: aiModelConfigModels.isRelayPublic,
+      pointsMultiplier: aiModelConfigModels.pointsMultiplier,
+      relayPriceMultiplier: aiModelConfigModels.relayPriceMultiplier,
+      relaySortOrder: aiModelConfigModels.relaySortOrder,
+      relayDisplayName: aiModelConfigModels.relayDisplayName,
+      updatedAt: aiModelConfigModels.updatedAt,
+      providerCode: aiModelConfig.providerCode,
+      configName: aiModelConfig.name,
+      configEnabled: aiModelConfig.enabled,
+      isPlatformConfig: sql<boolean>`${aiModelConfig.ownerUuid} is null`,
+    } as const
 
     try {
-      const [list, totalRows] = await Promise.all([
-        dbRead
+      // 2026-12-25:平台运维列表与用户选择器、扣费同源——按「渠道 × 模型」真实分项售价展示，
+      // 活动期同时返回日常基准价与实际生效活动价(不再做任何 /30 展示换算)。
+      const [overrides, activePromotions, tokenCostPer1k, mediaPricing] = await Promise.all([
+        loadPointsMultiplierOverrides(),
+        getActivePointsPromotions(),
+        loadTokenCostPer1kMap(),
+        loadMediaModelPricingMap().catch(() => new Map()),
+      ])
+
+      let list: Array<{
+        id: number
+        configId: number
+        modelId: string
+        displayName: string | null
+        enabled: boolean
+        inputPricePer1k: string
+        outputPricePer1k: string
+        contextLength: number | null
+        isRelayPublic: boolean
+        pointsMultiplier: string
+        relayPriceMultiplier: string | null
+        relaySortOrder: number | null
+        relayDisplayName: string | null
+        updatedAt: Date
+        providerCode: string
+        configName: string
+        configEnabled: boolean
+        isPlatformConfig: boolean
+      }> = []
+      let total = 0
+
+      if (officialPriceStatus) {
+        // 官方价状态是按模型名/计费模式计算出来的派生维度，先在轻量行上筛出命中 id 再分页取整行。
+        const candidates = await dbRead
           .select({
             id: aiModelConfigModels.id,
-            configId: aiModelConfigModels.configId,
             modelId: aiModelConfigModels.modelId,
-            displayName: aiModelConfigModels.displayName,
-            enabled: aiModelConfigModels.enabled,
-            inputPricePer1k: aiModelConfigModels.inputPricePer1k,
-            outputPricePer1k: aiModelConfigModels.outputPricePer1k,
-            contextLength: aiModelConfigModels.contextLength,
-            isRelayPublic: aiModelConfigModels.isRelayPublic,
-            pointsMultiplier: aiModelConfigModels.pointsMultiplier,
-            relayPriceMultiplier: aiModelConfigModels.relayPriceMultiplier,
-            relaySortOrder: aiModelConfigModels.relaySortOrder,
-            relayDisplayName: aiModelConfigModels.relayDisplayName,
-            updatedAt: aiModelConfigModels.updatedAt,
             providerCode: aiModelConfig.providerCode,
-            configName: aiModelConfig.name,
-            configEnabled: aiModelConfig.enabled,
-            isPlatformConfig: sql<boolean>`${aiModelConfig.ownerUuid} is null`,
           })
           .from(aiModelConfigModels)
           .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
@@ -167,22 +210,53 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
             aiModelConfigModels.relaySortOrder,
             aiModelConfigModels.modelId,
           )
-          .limit(pageSize)
-          .offset((page - 1) * pageSize),
-        dbRead
-          .select({ c: sql<number>`count(*)::int` })
-          .from(aiModelConfigModels)
-          .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
-          .where(finalWhere),
-      ])
-      // 2026-12-25:平台运维列表与用户选择器、扣费同源——按「渠道 × 模型」真实分项售价展示，
-      // 活动期同时返回日常基准价与实际生效活动价(不再做任何 /30 展示换算)。
-      const [overrides, activePromotions, tokenCostPer1k, mediaPricing] = await Promise.all([
-        loadPointsMultiplierOverrides(),
-        getActivePointsPromotions(),
-        loadTokenCostPer1kMap(),
-        loadMediaModelPricingMap().catch(() => new Map()),
-      ])
+        const matchedIds = candidates
+          .filter(
+            (row) =>
+              resolveOfficialPriceStatus({
+                modelId: row.modelId,
+                providerCode: row.providerCode,
+                billingMode: lookupMediaModelPricing(mediaPricing, row.modelId)?.billingMode ?? null,
+                verified: lookupOfficialListPrice(row.modelId) !== null,
+              }) === officialPriceStatus,
+          )
+          .map((row) => row.id)
+        total = matchedIds.length
+        const pageIds = matchedIds.slice((page - 1) * pageSize, page * pageSize)
+        if (pageIds.length > 0) {
+          const pageRows = await dbRead
+            .select(fullRowSelect)
+            .from(aiModelConfigModels)
+            .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+            .where(inArray(aiModelConfigModels.id, pageIds))
+          const byId = new Map(pageRows.map((row) => [row.id, row]))
+          list = pageIds
+            .map((id) => byId.get(id))
+            .filter((row): row is NonNullable<typeof row> => Boolean(row))
+        }
+      } else {
+        const [pageRows, totalRows] = await Promise.all([
+          dbRead
+            .select(fullRowSelect)
+            .from(aiModelConfigModels)
+            .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+            .where(finalWhere)
+            .orderBy(
+              desc(aiModelConfigModels.isRelayPublic),
+              aiModelConfigModels.relaySortOrder,
+              aiModelConfigModels.modelId,
+            )
+            .limit(pageSize)
+            .offset((page - 1) * pageSize),
+          dbRead
+            .select({ c: sql<number>`count(*)::int` })
+            .from(aiModelConfigModels)
+            .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+            .where(finalWhere),
+        ])
+        list = pageRows
+        total = totalRows[0]?.c ?? 0
+      }
       // 预热分项费率缓存（一次载入全部全局配置行），避免本页每行并发重复查库。
       if (list.length > 0) {
         await getLlmPointsRates(list[0]!.modelId, {
@@ -253,12 +327,18 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
             ...publicRow,
             pointsMultiplier: effective.toFixed(4),
             basePointsMultiplier: base.toFixed(4),
+            officialPriceStatus: resolveOfficialPriceStatus({
+              modelId: row.modelId,
+              providerCode: row.providerCode,
+              billingMode: mediaHit?.billingMode ?? null,
+              verified: lookupOfficialListPrice(row.modelId) !== null,
+            }),
             ...officialFields,
             ...(promo && effective !== base ? { promotion: toPublicPointsPromotion(promo) } : {}),
           }
         }),
       )
-      return reply.send(success({ list: hydrated, total: totalRows[0]?.c ?? 0, page, pageSize }))
+      return reply.send(success({ list: hydrated, total, page, pageSize }))
     } catch (e) {
       request.log.error(e)
       return reply.status(500).send(error(500, '查询网关模型列表失败'))

@@ -35,6 +35,7 @@ import { cn } from '@/lib/utils'
 import { formatCny, formatUsd } from '@/lib/display-currency'
 import { formatDateOnly } from '@ihui/shared/utils/date-utils'
 import { MODEL_CATEGORY_META, normalizeCategory, type ModelUsageCategory } from '@ihui/shared'
+import { OFFICIAL_PRICE_STATUS_I18N } from '@/lib/official-price-status'
 import {
   RelayMeteredInline,
   RelayMeteredPanel,
@@ -822,6 +823,18 @@ function RelayPriceCompare({ model }: { model: Model }) {
           )}
         </span>
       </div>
+      {!model.relayOfficialPriceVerified &&
+        model.relayOfficialPriceStatus &&
+        model.relayOfficialPriceStatus !== 'verified' && (
+          <div className="flex items-start justify-between gap-2 text-size-caption">
+            <span className="shrink-0 text-muted-foreground">{t('relay.officialPriceStatus')}</span>
+            <Tooltip content={t(OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].desc)}>
+              <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-right font-medium text-muted-foreground">
+                {t(OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].label)}
+              </span>
+            </Tooltip>
+          </div>
+        )}
       {(cacheRead > 0 || cacheWrite > 0) && (
         <div className="flex items-center justify-between text-size-caption text-muted-foreground">
           <span>

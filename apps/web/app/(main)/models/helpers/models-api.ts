@@ -7,6 +7,7 @@ import { listLlmModels } from '@ihui/api-client'
 import { normalizeCategory, normalizeTier } from '@ihui/shared'
 import type { Model, Provider } from '../types'
 import type { ModelTier, ModelUsageCategory } from '@ihui/shared'
+import type { OfficialPriceStatus } from '@ihui/shared/constants/official-price-status'
 import { HIGHLIGHT_MODEL_IDS, MODEL_DESCRIPTIONS } from './model-meta'
 
 function enrichModel(m: Model): Model {
@@ -31,6 +32,8 @@ interface RelayPublicItem {
   billingMode?: 'token' | 'per_call' | 'per_image' | 'per_video' | 'dynamic_cost'
   /** 官方牌价是否已核对(true=厂商官方牌价;false=配置参考价) */
   officialPriceVerified?: boolean
+  /** 官方牌价状态分型(未核实官方价时给出准确原因) */
+  officialPriceStatus?: OfficialPriceStatus
   /** 厂商官方牌价输入价(分/千 token) */
   officialInputPricePer1k?: number
   officialOutputPricePer1k?: number
@@ -69,6 +72,7 @@ interface RelayMeta {
   officialInputPricePer1k: number
   officialOutputPricePer1k: number
   officialPriceVerified: boolean
+  officialPriceStatus?: OfficialPriceStatus
   officialInputMultiplier: number | null
   officialOutputMultiplier: number | null
   relayInputPricePer1k: number
@@ -140,6 +144,7 @@ export async function fetchModels(): Promise<Model[]> {
           officialInputPricePer1k: officialIn,
           officialOutputPricePer1k: officialOut,
           officialPriceVerified: it.officialPriceVerified === true,
+          officialPriceStatus: it.officialPriceStatus,
           officialInputMultiplier: it.officialInputMultiplier ?? null,
           officialOutputMultiplier: it.officialOutputMultiplier ?? null,
           // 老后端未返回实付价时按"基础价 × 倍率"就地折算,保证展示不退化为 0
@@ -186,6 +191,7 @@ export async function fetchModels(): Promise<Model[]> {
         relayOfficialInputPricePer1k: relay?.officialInputPricePer1k,
         relayOfficialOutputPricePer1k: relay?.officialOutputPricePer1k,
         relayOfficialPriceVerified: relay?.officialPriceVerified ?? false,
+        relayOfficialPriceStatus: relay?.officialPriceStatus,
         relayOfficialInputMultiplier: relay?.officialInputMultiplier ?? null,
         relayOfficialOutputMultiplier: relay?.officialOutputMultiplier ?? null,
         relayInputPricePer1k: relay?.relayInputPricePer1k,
