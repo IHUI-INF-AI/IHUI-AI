@@ -128,5 +128,15 @@ describe('接线面:停止键 + 单源动画', () => {
     expect(laserBlock).toContain('pointer-events: none')
     expect(laserBlock).not.toMatch(/mask-image/i)
   })
+
+  it('彗尾连续叠层弧光，不得回退成 1px 碎段拼接（用户反馈一段一段）', () => {
+    const source = readFace('components/chat/laser-halo-ring.tsx')
+    expect(source).toContain('TAIL_LAYERS')
+    expect(source).not.toContain('SEGMENT_LEN')
+    expect(source).not.toContain('TAIL_SEGMENTS')
+    const css = fs.readFileSync(path.resolve(WEB_SRC, 'styles/animations.css'), 'utf8')
+    expect(css).not.toContain('stroke-dasharray: 1.25 98.75')
+    expect(css).toMatch(/\.agent-laser-ring rect \{[^}]*stroke-linecap: round;/)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

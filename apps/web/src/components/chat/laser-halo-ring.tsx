@@ -7,16 +7,16 @@
 import type { CSSProperties } from 'react'
 import { rnRadius } from '@ihui/design-tokens'
 
-/** 彗尾由 N 枚首尾相接的短段拼成:同一描边色,靠宽度与不透明度逐级衰减 ⇒ 连续渐隐而不是几块色斑。
- *  段长按 pathLength=100 归一(按钮周长恒等 100 单位),任何尺寸按钮都成立。 */
-const SEGMENT_LEN = 1.25
-const TAIL_SEGMENTS = Array.from({ length: 14 }, (_, i) => {
-  const t = i / 13
+/** 彗尾用「同起点、连续叠层弧光」画：每一层都是一整段不间断的弧，越短的层越亮越宽，
+ *  越长的层越淡越细，叠在一起形成从亮头到淡尾的连续渐隐。
+ *  不再用十几枚 1px 短线段首尾拼接（抗锯齿会把接缝露出来，视觉上就是一段一段的）。 */
+const TAIL_LAYERS = Array.from({ length: 24 }, (_, i) => {
+  const t = i / 23
   return {
     key: i,
-    offset: i * SEGMENT_LEN,
-    width: 2.4 - 1.2 * t,
-    opacity: 1 - 0.72 * t,
+    length: 3 + 34 * t,
+    width: 2.4 - 0.9 * t,
+    opacity: 0.95 * Math.pow(1 - t, 2.2),
   }
 })
 
@@ -46,6 +46,7 @@ export function LaserHaloRing({ active }: { active: boolean }) {
       {/* 0 号光晕:一截连续淡光,裹住彗尾起点做扩散,不做大面积铺底 */}
       <rect
         className="agent-laser-ring-glow"
+        style={{ '--laser-offset': '24' } as CSSProperties}
         x={1}
         y={1}
         width="98%"
@@ -53,25 +54,23 @@ export function LaserHaloRing({ active }: { active: boolean }) {
         rx={rnRadius.md}
         pathLength={100}
       />
-      {/* 1..N 号彗尾段:首尾严格相接(间距为 0),宽度与不透明度沿尾向衰减 */}
-      {TAIL_SEGMENTS.map((seg) => (
+      {/* 1..N 号连续叠层弧光:同起点，越长的弧越淡越细，叠出无缝渐隐彗尾 */}
+      {TAIL_LAYERS.map((layer) => (
         <rect
-          key={seg.key}
+          key={layer.key}
           className="agent-laser-ring-tail"
-          style={
-            {
-              '--laser-offset': String(seg.offset),
-              strokeWidth: seg.width,
-              opacity: seg.opacity,
-            } as CSSProperties
-          }
+          style={{
+            '--laser-offset': String(layer.length),
+            strokeWidth: layer.width,
+            opacity: layer.opacity,
+            strokeDasharray: `${layer.length} ${100 - layer.length}`,
+          } as CSSProperties}
           x={1}
           y={1}
           width="98%"
           height="98%"
           rx={rnRadius.md}
           pathLength={100}
-          strokeDasharray={`${SEGMENT_LEN} ${100 - SEGMENT_LEN}`}
         />
       ))}
     </svg>
