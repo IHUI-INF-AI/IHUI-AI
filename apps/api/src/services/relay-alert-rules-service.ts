@@ -286,7 +286,7 @@ async function observeMetric(metric: AlertMetric): Promise<MetricObservation> {
       const value = ps.negativeModels
       return {
         value,
-        label: `近 24 小时对外毛利为负的模型 ${value} 个(对外实收 ¥${(ps.revenueCents / 100).toFixed(2)},已留痕成本 ¥${(ps.costCents / 100).toFixed(2)})`,
+        label: `近 24 小时真实成本口径负毛利模型 ${value} 个(真实成本对应收入 ¥${(ps.realCostedRevenueCents / 100).toFixed(2)},真实成本 ¥${(ps.realCostCents / 100).toFixed(2)})`,
       }
     }
     if (metric === 'refunded_calls_24h') {
