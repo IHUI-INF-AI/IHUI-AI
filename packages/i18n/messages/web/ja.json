@@ -9566,7 +9566,11 @@
       "costSave": "保存",
       "costEvidenceRequired": "実コスト根拠には仕入証憑が必要です",
       "costInvalidMediaInput": "有効な単位コストを入力してください",
-      "costInvalidInput": "有効な入力/出力コストを入力してください"
+      "costInvalidInput": "有効な入力/出力コストを入力してください",
+      "syncProviderCost": "チャネル API からコストを同期",
+      "syncingProviderCost": "同期中…",
+      "costSyncDone": "チャネル API で {verified} 件のモデルを検証、スキップ/未確定 {skipped} 件",
+      "costSyncFailed": "チャネル API からのコスト同期に失敗しました"
     },
     "relayKeyPool": {
       "colName": "名前",

@@ -67,6 +67,7 @@ import {
   type MediaModelPricing,
 } from '../../services/media-model-pricing.js'
 import { assertPricedForPublish } from '../../services/model-pricing-admin.js'
+import { syncProviderCosts } from '../../services/provider-cost-sync.js'
 import {
   computeOfficialRate,
   lookupOfficialListPrice,
@@ -94,9 +95,7 @@ const listQuerySchema = paginationSchema.extend({
     .transform(emptyToUndefined)
     .pipe(z.enum(OFFICIAL_PRICE_STATUSES).optional()),
   /** 成本来源筛选（2026-12-27 分账：官方参考/售价倒推/历史未核验/真实采购等） */
-  costSource: z
-    .transform(emptyToUndefined)
-    .pipe(z.enum(MODEL_COST_SOURCE_VALUES).optional()),
+  costSource: z.transform(emptyToUndefined).pipe(z.enum(MODEL_COST_SOURCE_VALUES).optional()),
 })
 
 const costRegistrationBodySchema = z.object({
@@ -492,7 +491,8 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
                 : undefined,
           )
           const effectiveSource = effectiveCostSourceForRow(row, mediaHit, dynamicCostKeys)
-          const rowCostIn = row.costInputPricePer1k === null ? null : Number(row.costInputPricePer1k)
+          const rowCostIn =
+            row.costInputPricePer1k === null ? null : Number(row.costInputPricePer1k)
           const rowCostOut =
             row.costOutputPricePer1k === null ? null : Number(row.costOutputPricePer1k)
           const costSourceHint = mediaHit
@@ -598,6 +598,17 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
     } catch (e) {
       _request.log.error(e)
       return reply.status(500).send(error(500, '查询网关统计失败'))
+    }
+  })
+
+  // ===== 6b. POST /admin/relay/models/sync-provider-cost — 从渠道接口核验采购成本来源 =====
+  server.post('/admin/relay/models/sync-provider-cost', async (request, reply) => {
+    try {
+      const result = await syncProviderCosts({ operatorId: request.userId ?? null })
+      return reply.send(success(result))
+    } catch (e) {
+      request.log.error(e)
+      return reply.status(500).send(error(500, '从渠道接口同步成本来源失败'))
     }
   })
 
@@ -818,7 +829,8 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
           .where(eq(aiPricing.id, pricing.id))
         clearMediaModelPricingCache()
         await db
-          .execute(sql`
+          .execute(
+            sql`
             insert into ai_model_price_audit
               (model_id, config_id, old_input_per_1k, old_output_per_1k, new_input_per_1k,
                new_output_per_1k, change_source, change_tier, ref_model, operator_id, note)
@@ -826,7 +838,8 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
               (${row.modelId}, ${row.configId}, null, null, null, null,
                ${'media_cost_source'}, ${pricing.billingMode}, ${null}, ${operatorId},
                ${`媒体单位成本 ${oldUnit ?? '无'} → ${unitPrice}；来源 ${modelCostSourceLabel(source)}${evidence ? `；凭证 ${evidence}` : ''}${note ? `；备注 ${note}` : ''}`})
-          `)
+          `,
+          )
           .catch((e: unknown) => {
             request.log.warn(e, '[relay-models] 媒体成本来源审计写入失败')
           })
@@ -885,7 +898,8 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
       invalidatePointsMultiplierOverrides()
       clearLlmPointsRatesCache()
       await db
-        .execute(sql`
+        .execute(
+          sql`
           insert into ai_model_price_audit
             (model_id, config_id, old_input_per_1k, old_output_per_1k, new_input_per_1k,
              new_output_per_1k, change_source, change_tier, ref_model, operator_id, note)
@@ -893,7 +907,8 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
             (${row.modelId}, ${row.configId}, ${oldIn}, ${oldOut}, ${newIn}, ${newOut},
              ${'cost_source'}, ${null}, ${null}, ${operatorId},
              ${`成本来源 ${modelCostSourceLabel(source)}${evidence ? `；凭证 ${evidence}` : ''}${note ? `；备注 ${note}` : ''}`})
-        `)
+        `,
+        )
         .catch((e: unknown) => {
           request.log.warn(e, '[relay-models] 成本来源审计写入失败')
         })

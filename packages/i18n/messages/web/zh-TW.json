@@ -9566,7 +9566,11 @@
       "costSave": "儲存",
       "costEvidenceRequired": "真實成本來源必須填寫採購憑證",
       "costInvalidMediaInput": "請輸入有效的單位成本",
-      "costInvalidInput": "請輸入有效的輸入/輸出成本"
+      "costInvalidInput": "請輸入有效的輸入/輸出成本",
+      "syncProviderCost": "從渠道介面同步成本",
+      "syncingProviderCost": "正在同步…",
+      "costSyncDone": "已從渠道介面核驗 {verified} 個模型，跳過/待補 {skipped} 個",
+      "costSyncFailed": "從渠道介面同步成本失敗"
     },
     "relayKeyPool": {
       "colName": "名稱",
