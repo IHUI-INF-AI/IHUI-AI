@@ -1364,6 +1364,19 @@ export function officialStopMeta(): OfficialStopMetaItem[] {
     })
 }
 
+/** 停保日期默认取北京时间的今天（人社官方页面默认回填的参保开始日期可能早于本次缴费开始年月，会被官方校验拦截）。 */
+function defaultStopDateFor(jobType: string): string {
+  if (jobType !== 'personnel_stop' && jobType !== 'medical_stop') return ''
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+  return `${pick('year')}-${pick('month')}-${pick('day')}`
+}
+
 function buildOfficialJobVars(job: OfficialJobRow): Record<string, string> {
   const materialPaths = (job.materials ?? []).map((item) => item.path)
   return {
@@ -1374,7 +1387,7 @@ function buildOfficialJobVars(job: OfficialJobRow): Record<string, string> {
     stopReason: job.stopReason ?? '',
     officialStopReason: officialStopReasonFor(job.jobType, job.stopReason),
     stopNote: job.stopNote ?? '',
-    stopDate: job.stopDate ?? '',
+    stopDate: (job.stopDate ?? '').trim() || defaultStopDateFor(job.jobType),
     material1: materialPaths[0] ?? '',
     material2: materialPaths[1] ?? '',
     material3: materialPaths[2] ?? '',

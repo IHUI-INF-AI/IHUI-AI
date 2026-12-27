@@ -48794,6 +48794,8 @@
     "close": "閉じる"
   },
   "docEdit": {
+    "undoAction": "元に戻す",
+    "redoAction": "やり直し",
     "aiRewrite": "AI 書き換え",
     "aiClose": "AI 書き換えを閉じる",
     "aiPolish": "文章を整える",
