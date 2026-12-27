@@ -117,7 +117,11 @@ async function triggerAndMeasure(
       // WAIT-POLICY:TIMING-0009 UI 过渡/水合落定窗口,无公开可观察信号
       await page.waitForTimeout(500)
     }
-    const menuBtn = page.locator('button[aria-label="菜单"]').first()
+    // 2026-12-27:收回/打开按钮归位左侧侧边栏头部(顶栏不再有「菜单」汉堡)
+    const menuBtn = page
+      .locator('aside#main-sidebar')
+      .getByLabel(/^(展开|Expand)$/i)
+      .first()
     await expect(menuBtn).toBeVisible({ timeout: 5000 })
     await menuBtn.click()
     // WAIT-POLICY:TIMING-0008 UI 过渡/水合落定窗口,无公开可观察信号

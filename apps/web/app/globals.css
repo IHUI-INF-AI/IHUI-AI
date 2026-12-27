@@ -1082,10 +1082,10 @@ html[data-i18n-pending] {
 
 /* 顶栏内容左偏移单一口径(2026-08-01 立;2026-12-27 收敛):
    MainShell 外层 pl=var(--topbar-content-left) = 顶栏内「首个可见首控件」(data-topbar-lead)的 left,
-   全断点同一条口径 —— <640px 首控件是汉堡按钮、≥640px 是搜索按钮,都在顶栏第一个格子,常态 0px。
+   全断点同一条口径 —— 收回/打开按钮已归位左侧侧边栏头部,顶栏首控件全断点都是搜索按钮,常态 0px。
 
    历史:曾按视口宽度写死 46px/0px;2026-12-04 又给 MainShell 的 <640 档单独写 pl-2(8px) 对称边距,
-   而窄档顶栏首控件(汉堡)left=0 → 卡片比第一个按钮右偏 8px(2026-12-27 用户实拍)。
+   而窄档顶栏首控件当时在 left=0 → 卡片比第一个按钮右偏 8px(2026-12-27 用户实拍)。
    现在:本文件 :root 只作 SSR 首屏 fallback(0px);JS 执行后 GlobalTopBar 用 ResizeObserver
    量首控件 left 覆盖同名变量;MainShell 不再有任何按断点的 pl 覆盖(禁止回潮)。 */
 :root {

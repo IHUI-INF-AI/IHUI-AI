@@ -8,7 +8,7 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Loader2 } from 'lucide-react'
 import { cn, prefersReducedMotion } from '@/lib/utils'
 import { useNavigationStore, useOptimisticNavStore } from '@/stores/navigation'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -43,7 +43,7 @@ import {
   SIDEBAR_COLLAPSED_WIDTH,
   SIDEBAR_WIDTH_STORAGE_KEY,
 } from '../sidebar'
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { TapTarget } from '@ihui/ui-react'
 
 // 2026-09-13 性能重构:侧栏"与路由无关"的子组件统一包 memo。
 // Sidebar 自身订阅 pathname,每次导航落地都会重渲染(这是乐观/真实 active 高亮所必需),
@@ -68,7 +68,7 @@ function SidebarChatHistoryFallback() {
         <span>{tAiChat('history')}</span>
       </div>
       <div className="flex items-center gap-1.5 px-2 py-3 font-[weight:inherit] text-label text-muted-foreground">
-        <Loading iconOnly size="md" className="h-3.5 w-3.5 shrink-0" />
+        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
         <span className="min-w-0 flex-1 truncate">{tChatHistory('loading')}</span>
       </div>
     </div>
@@ -116,12 +116,11 @@ const Sidebar = React.memo(function Sidebar({
   // 一个 effect 内切到折叠态,与旧版 CSS-only 行为相比只多了 header/任务列表的折叠化,无新闪烁。
   const isNarrowViewport = useMediaQuery('(max-width: 1023px)')
   const effectiveCollapsed = collapsed || isNarrowViewport
-  // 2026-12-19 李总实报「收回态怎么没有拉出按钮了」：顶栏汉堡只在 <640 出现，
-  // 640–1023 的 60px 图标条收回态此前被 canToggle={!isNarrowViewport} 一整段藏掉按钮，
-  // 汉堡又不可见，形成无入口死区。现在 640–1023 保留拉出按钮，点击打开现有抽屉；
-  // <640 仍由顶栏汉堡承担，不重复渲染（保留 2026-12-03「最上面按钮重复」的修正）。
-  const isPhoneViewport = useMediaQuery('(max-width: 639px)')
-  const canToggleCollapsed = !isPhoneViewport && (!isNarrowViewport || Boolean(onOpenMobile))
+  // 2026-12-27 李总实报「侧边栏收回/打开按钮怎么跑到顶栏去了，难道不应该在左侧侧边栏里吗」：
+  // 收回/打开按钮的唯一归属是侧边栏头部（60px 图标条内 logo 下方）。全断点（含 <640 手机）
+  // 只要有 onOpenMobile 就渲染这枚按钮，窄视口点击打开现有移动抽屉；顶栏汉堡已移除，
+  // 不再出现两枚重复入口（守住 2026-12-03「最上面按钮重复」的修正）。
+  const canToggleCollapsed = !isNarrowViewport || Boolean(onOpenMobile)
   const handleToggleCollapse = React.useCallback(() => {
     if (isNarrowViewport) {
       onOpenMobile?.()
@@ -617,7 +616,7 @@ const Sidebar = React.memo(function Sidebar({
             共用一套渲染),手机上的 AI 全屏面让开折叠条宽度(globals.css max-width:639px 那格)
           - collapsed prop 控制用户手动折叠态(持久化 localStorage),与 CSS 互不干扰
           - data-viewport-collapsed 属性供 globals.css 选择器在小尺寸下隐藏文字 span
-          - 移动端抽屉 + 汉堡菜单保留作为完整菜单备用入口(标签/搜索在抽屉里更完整) */}
+          - 移动端抽屉保留作为完整菜单入口（打开入口 = 侧栏头部 logo 下方的收起/打开按钮） */}
       <aside
         // 2026-08-28 修复:把 GlobalShell 传入的 id 渲染到桌面 aside DOM。
         // 此前 id 只用于派生 navId,DOM 中不存在 aside#main-sidebar,
@@ -664,7 +663,7 @@ const Sidebar = React.memo(function Sidebar({
           variant="desktop"
           collapsed={effectiveCollapsed}
           onToggleCollapse={handleToggleCollapse}
-          // 640–1023 拉出按钮打开抽屉；<640 与顶栏汉堡同屏，避免重复不渲染。
+          // 全断点（含手机 <640）统一在侧栏头部渲染收回/打开按钮；窄视口点击打开抽屉。
           canToggle={canToggleCollapsed}
         />
         {/* relative 包裹层:ScrollEdgeFades 的绝对定位淡出锚定在菜单滚动视口的上/下边缘,

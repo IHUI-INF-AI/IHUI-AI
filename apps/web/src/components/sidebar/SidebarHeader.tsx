@@ -26,11 +26,11 @@ interface SidebarHeaderProps {
   onToggleCollapse?: () => void
   onCloseMobile?: () => void
   /**
-   * 展开按钮是否可点/是否渲染。
-   * 窄视口(<1024px)下 Sidebar 的 effectiveCollapsed 恒 true(视口强制折叠),
-   * onToggleCollapse 改不了任何视觉 —— 按钮点着没反应,且与顶栏汉堡(mobileMenu,
-   * <640px 打开完整抽屉)功能重叠。故窄视口传 false:直接不渲染这枚死按钮,
-   * 头部只留 logo(点 logo 回首页)。2026-12-03 用户实报"最上面那个按钮是不是重复了"。
+   * 展开/收回按钮是否渲染（全断点默认 true）。
+   * 窄视口(<1024px)下 Sidebar 的 effectiveCollapsed 恒 true(视口强制折叠)，
+   * 按钮仍在侧栏头部（60px 图标条内 logo 下方）：点击由 Sidebar.handleToggleCollapse
+   * 转成 onOpenMobile 打开完整抽屉。顶栏汉堡已移除，收回/打开按钮只此一处，
+   * 不再重复（守住 2026-12-03「最上面那个按钮重复了」的修正）。
    */
   canToggle?: boolean
 }

@@ -735,7 +735,7 @@ test.describe('Sidebar 底部 SidebarUserRow 居中 + 间距守门', () => {
  *     打开手机抽屉不应看到折叠态图标条)
  *
  * 定位说明:用户行 aria-label 走 i18n(随语言变),故用结构选择器 .group\/row;
- * 移动抽屉触发按钮用其唯一 lucide 图标 svg.lucide-panel-left-open 定位。
+ * 移动抽屉触发按钮 = 左侧侧边栏头部（logo 下方）的收回/打开按钮（aria-label 展开/Expand）。
  */
 test.describe('Sidebar 折叠/展开布局方向守门', () => {
   test.describe.configure({ retries: 1 })
@@ -871,8 +871,8 @@ test.describe('Sidebar 折叠/展开布局方向守门', () => {
     await authenticatedPage.goto('/')
 
     // 2026-09-14 修复:移动视口下 AI 工作区面板默认全屏(fixed inset-0 z-sticky)盖住
-    // 首页 header,汉堡按钮虽可见但 click 永远等不到 pointer events(与
-    // dialog-position-regression 移动端同根因)—— 按真实用户路径先关面板再点汉堡。
+    // 侧栏头部,侧栏收回/打开按钮虽可见但 click 永远等不到 pointer events(与
+    // dialog-position-regression 移动端同根因)—— 按真实用户路径先关面板再点侧栏拉出按钮。
     // 注意 goto 后面板水合渲染需要时间,isVisible 即时检查会误判跳过(实测单跑即挂),
     // 必须 waitFor 轮询;面板缺席(≤8s 未出现)则视为已关闭,继续原流程。
     // 2026-11-04 信息架构重构:header 的可见「关闭」收进溢出菜单
@@ -892,9 +892,12 @@ test.describe('Sidebar 折叠/展开布局方向守门', () => {
       await authenticatedPage.waitForTimeout(500)
     }
 
-    // 顶栏汉堡按钮(min-[640px]:hidden,只在 <640px 可见;640-1023px 隐藏)——
-    // 图标 PanelLeftOpen 为页面唯一 lucide-panel-left-open,作稳定定位器
-    const menuBtn = authenticatedPage.locator('button:has(svg.lucide-panel-left-open)').first()
+    // 收回/打开按钮唯一归属 = 左侧侧边栏头部（60px 图标条内 logo 下方）——
+    // 2026-12-27 二次收口后顶栏不再有汉堡；移动视口点击侧栏头部按钮打开抽屉。
+    const menuBtn = authenticatedPage
+      .locator('aside#main-sidebar')
+      .getByLabel(/^(展开|Expand)$/i)
+      .first()
     await expect(menuBtn).toBeVisible({ timeout: 15000 })
     await menuBtn.click()
 

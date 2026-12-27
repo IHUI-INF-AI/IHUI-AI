@@ -82,10 +82,10 @@ export function MainShell({ children }: { children: React.ReactNode }) {
     // 关闭态=width=0 + mr-1.5 = 6px 占位),此处不再加 pl-2 避免叠加导致 14px 错乱。
     //
     // pl-[var(--topbar-content-left)] — 全断点唯一左侧口径(2026-12-27 根治):
-    // 变量值 = 顶栏内「首个可见首控件」相对 work-area 的 left(GlobalTopBar 实测;
-    // <640px 首控件是汉堡按钮、≥640px 是搜索按钮,都在顶栏第一个格子,常态 left=0)。
+    // 变量值 = 顶栏内「首个可见首控件」(当前即搜索按钮)相对 work-area 的 left(GlobalTopBar 实测,
+    // 首控件贴 work-area 左缘 → 常态 0)。收回/打开按钮已归位左侧侧边栏头部,顶栏不再有汉堡。
     // 此前两处各写一份口径导致反复错位:2026-12-04 给 <640 单独加 pl-2(8px)「与右侧对称」,
-    // 而顶栏首控件(汉堡)left=0 → 卡片比第一个按钮右偏 8px(2026-12-27 用户实拍)。
+    // 而顶栏首控件 left=0 → 卡片比第一个按钮右偏 8px(2026-12-27 用户实拍)。
     // 现在窄/宽档都只吃这一条变量:SSR 首屏由 globals.css :root 给 0px(与首控件同线),
     // JS 执行后由 GlobalTopBar 的 ResizeObserver 按实测值覆盖。
     // 禁止再按断点另写 pl-2 / min-[640px]:pl-*(等于再造第二份口径,必然错位);对齐契约见

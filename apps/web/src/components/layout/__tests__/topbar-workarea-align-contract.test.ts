@@ -13,9 +13,10 @@
  * 于是同一处对齐问题反复复发。
  *
  * 收敛为单一口径(本锁逐条钉死):
- *  ① 顶栏内两个「首控件候选」——窄档汉堡(GlobalShell)与宽档搜索(TagsView)——都带 data-topbar-lead;
+ *  ① 顶栏唯一首控件 = 搜索按钮(TagsView)带 data-topbar-lead；收回/打开按钮已归位侧栏头部,
+ *     GlobalShell 不再往顶栏注入汉堡(GlobalTopBar 无 mobileMenu prop);
  *  ② GlobalTopBar.measure 取 [data-topbar-lead] 首个可见项实测 left 写 --topbar-content-left,
- *     不再按视口宽度分支、不再只认搜索按钮;
+ *     不再按视口宽度分支、不再写死搜索按钮单项;
  *  ③ MainShell 外层 wrapper 左侧 padding 只吃 var(--topbar-content-left),任何断点都不得再写 pl-2/pl-*。
  */
 import { describe, it, expect } from 'vitest'
@@ -33,13 +34,13 @@ const GLOBAL_SHELL = read('GlobalShell.tsx')
 const TAGS_VIEW = read('TagsView.tsx')
 
 describe('顶栏首按钮 ↔ 工作区卡片 左对齐(单一口径契约锁)', () => {
-  it('① 窄档汉堡(GlobalShell)带 data-topbar-lead', () => {
-    expect(GLOBAL_SHELL).toMatch(/data-topbar-lead[\s\S]{0,160}aria-label=\{mobileOpen/)
-  })
-
-  it('① 宽档搜索(TagsView)带 data-topbar-lead', () => {
+  it('① 顶栏搜索按钮(TagsView)是全断点唯一 data-topbar-lead，顶栏不再注入汉堡', () => {
     expect(TAGS_VIEW).toContain('data-topbar-search-btn')
     expect(TAGS_VIEW).toMatch(/data-topbar-search-btn\s+data-topbar-lead/)
+    expect(GLOBAL_SHELL).not.toContain('data-topbar-lead')
+    expect(GLOBAL_SHELL).not.toContain('mobileMenuNode')
+    expect(GLOBAL_TOPBAR).not.toContain('mobileMenu')
+    expect(GLOBAL_TOPBAR).toContain('export function GlobalTopBar()')
   })
 
   it('② GlobalTopBar 量首个可见 [data-topbar-lead] 的 left,不再有 <640 视口分支', () => {

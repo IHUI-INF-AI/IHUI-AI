@@ -68,7 +68,7 @@ export interface SidebarProps {
   id?: string
   mobileOpen: boolean
   onCloseMobile: () => void
-  /** 640–1023 窄视口从折叠条拉出时打开现有抽屉；<640 由顶栏汉堡承担，不重复出按钮。 */
+  /** 窄视口从侧栏头部收回/打开按钮打开现有抽屉（全断点按钮统一在侧栏头部，顶栏不再出汉堡）。 */
   onOpenMobile?: () => void
   /** 2026-12-27:服务端从 cookie 读出的首屏折叠偏好;SSR 直接按折叠态输出 DOM,不再让展开态溢出 60px 盒。 */
   initialCollapsed?: boolean

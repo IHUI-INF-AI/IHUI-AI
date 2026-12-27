@@ -28,6 +28,7 @@ const WEB_ROOT = join(HERE, '..', '..', '..', '..')
 const CSS = readFileSync(join(WEB_ROOT, 'app', 'globals.css'), 'utf8')
 const SIDEBAR = readFileSync(join(HERE, '..', 'Sidebar.tsx'), 'utf8')
 const GLOBAL_SHELL = readFileSync(join(HERE, '..', '..', 'layout', 'GlobalShell.tsx'), 'utf8')
+const TOPBAR = readFileSync(join(HERE, '..', '..', 'layout', 'GlobalTopBar.tsx'), 'utf8')
 const QUICK_ACTIONS = readFileSync(join(HERE, '..', 'SidebarQuickActions.tsx'), 'utf8')
 const NAV_GROUP = readFileSync(join(HERE, '..', 'NavGroupSection.tsx'), 'utf8')
 const CUSTOM_NAV = readFileSync(join(HERE, '..', 'CustomNavSection.tsx'), 'utf8')
@@ -70,13 +71,20 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     )
   })
 
-  it('⑤ 640–1023 收回态保留拉出按钮（打开抽屉）；<640 与顶栏汉堡二选一不重复', () => {
-    expect(SIDEBAR).toContain("useMediaQuery('(max-width: 639px)')")
-    expect(SIDEBAR).toContain('const canToggleCollapsed = !isPhoneViewport')
+  it('⑤ 收回/打开按钮全断点归位侧栏头部（<640 也在侧栏内），顶栏不再出汉堡', () => {
+    // 2026-12-27 李总实报：侧边栏收回/打开按钮不应变到顶栏标签栏显示。
+    expect(SIDEBAR).not.toContain("useMediaQuery('(max-width: 639px)')")
+    expect(SIDEBAR).toContain('const canToggleCollapsed = !isNarrowViewport || Boolean(onOpenMobile)')
     expect(SIDEBAR).toContain('onToggleCollapse={handleToggleCollapse}')
     expect(SIDEBAR).toContain('canToggle={canToggleCollapsed}')
     expect(SIDEBAR).toContain('onOpenMobile?.()')
     expect(GLOBAL_SHELL).toContain('onOpenMobile={handleOpenMobile}')
+    // 顶栏汉堡已移除：只保留侧栏头部这一枚入口，不重复
+    expect(GLOBAL_SHELL).not.toContain('mobileMenuNode')
+    expect(GLOBAL_SHELL).not.toContain('PanelLeftOpen')
+    expect(GLOBAL_SHELL).toContain('<GlobalTopBarMemo />')
+    expect(TOPBAR).toContain('export function GlobalTopBar()')
+    expect(TOPBAR).not.toContain('mobileMenu')
   })
 
   it('⑥ 收回态水合前兜底是「默认拒绝」结构契约：nav 交互项除首个 svg 外一律隐藏', () => {

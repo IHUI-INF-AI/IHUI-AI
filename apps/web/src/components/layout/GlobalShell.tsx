@@ -6,8 +6,6 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { PanelLeftOpen, X } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 import { usePathname } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { cn } from '@/lib/utils'
@@ -97,8 +95,6 @@ import { GlobalTopBar } from '@/components/layout/GlobalTopBar'
 import { FLOATING_BANNER_ANCHOR_STYLE } from '@/components/layout/FloatingBanner'
 import { TopBarBackAutoRegister } from '@/components/layout/TopBarBackAutoRegister'
 import { isTauri } from '@/lib/tauri-bridge'
-import { Button } from '@ihui/ui-react'
-import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 import { useWorkPanelStore } from '@/stores/work-panel'
@@ -152,7 +148,7 @@ import { startAutoRefresh } from '@/lib/tokenUtils'
  * 实测(memo 化前):每次导航提交阶段出现 2~6 个 50~98ms 长任务,中位合计 420ms。
  * Context 订阅可穿透 memo,因此不会漏更新;仅屏蔽"父组件重渲染导致的连带重渲染"。
  */
-// 2026-09-13 性能重构:GlobalTopBar 包 memo。其唯一入参 mobileMenu 已提取为 useMemo 稳定引用,
+// 2026-09-13 性能重构:GlobalTopBar 包 memo（不接收 props），
 // 因此导航落地(GlobalShell 因 children 变化重渲染)时 GlobalTopBar 整体跳过 —— 顶栏不再被
 // 每次路由切换连带重渲染。它自身依赖的返回键 store / 状态订阅不受影响(Context 与内部订阅可穿透 memo)。
 const GlobalTopBarMemo = React.memo(GlobalTopBar)
@@ -248,7 +244,6 @@ const WebWorkPanel = React.memo(
  *     <Sidebar />                       ← 桌面端固定侧边栏(相对定位,flex 流)
  *     <div id="work-area-portal-root"   ← 内容区,作为 Sidebar 搜索弹层的 portal 目标
  *         relative flex-1 flex-col overflow-hidden>
- *       <Button mobile menu />          ← 移动端浮动菜单按钮(min-[1024px]:hidden)
  *       {children}                      ← 各路由组 layout 内容填充此处
  *     </div>
  *   </div>
@@ -282,7 +277,6 @@ export function GlobalShell({
   // 因此这里不再为 `/master` 隐藏 Sidebar / AISidePanel / GlobalTopBar ——
   // 工作台、智能体、待你确认,都用现有骨架展示。
   const [mobileOpen, setMobileOpen] = React.useState(false)
-  const t = useTranslations('a11y')
   // 静态 ID(非 useId),避免 React 18 useId 在 SSR/CSR 之间偶尔漂移导致 hydration mismatch。
   // Sidebar 内部会再派生 desktop/mobile 两个 nav id,确保两个 <nav> 元素不会共享同一 id。
   const sidebarId = 'main-sidebar'
@@ -463,40 +457,9 @@ export function GlobalShell({
     }
   }, [mobileOpen])
 
-  // 移动端菜单按钮节点(2026-09-13 从 <GlobalTopBar mobileMenu={...}> 内联 JSX 提取):
-  // 原先每次 GlobalShell 渲染都生成新元素 → GlobalTopBar 的 memo 永远失效。
-  // useMemo 后引用稳定,仅 mobileOpen 变化时才更新。
-  // 视觉/交互沿用 2026-07-31 定版:
-  // - 改用 nav-styles.ts 共享的 TOPBAR_BTN_BASE + TOPBAR_BTN_W9,跟 GlobalTopBar
-  //   的搜索/Plus/chevron/窗口控制 4 类按钮字节级一致(同 bg-card / hover:bg-accent / focus-visible:bg-accent)
-  // - icon 用 h-3.5 w-3.5 (14px) 跟顶栏 Plus / 窗口控制 X 完全统一;h-9 w-9 经 TOPBAR_BTN_W9 应用
-  // - 跟 X 关闭按钮共用 base 后,移动端两个按钮视觉/交互/焦点环完全一致
-  // - 仅 <640px 显示(min-[640px]:hidden);抽屉打开时提升 z-popover(2001) 保证可点回
-  const mobileMenuNode = React.useMemo(
-    () => (
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => setMobileOpen((o) => !o)}
-        className={cn(
-          // 2026-12-03:去掉 ml-1.5(6px)。顶栏内层 flex 与工作区卡片同起点(x=60,侧栏右缘),
-          // 再叠 6px 会让「第一个按钮容器左缘 66」和「工作区卡片左缘 60」差一条 6px 竖缝
-          // (用户实报"第一个按钮容器左侧跟下面工作区容器左侧没对齐")。归零后两者同一条线。
-          // 2026-12-27 补齐契约:本按钮是 <640px 顶栏内**首个可见首控件**,必须带 data-topbar-lead;
-          // GlobalTopBar 量它的 left 写 --topbar-content-left,MainShell 卡片全断点按该值对齐(勿删改)。
-          'relative shrink-0 min-[640px]:hidden',
-          mobileOpen && 'z-popover',
-          TOPBAR_BTN_BASE,
-          TOPBAR_BTN_W9,
-        )}
-        data-topbar-lead=""
-        aria-label={mobileOpen ? t('close') : t('menu')}
-      >
-        {mobileOpen ? <X className="h-3.5 w-3.5" /> : <PanelLeftOpen className="h-3.5 w-3.5" />}
-      </Button>
-    ),
-    [mobileOpen, t],
-  )
+  // 移动端菜单按钮 2026-12-27 移回左侧侧边栏头部（SidebarHeader 收回/打开按钮）：
+  // 李总实报「侧边栏收回/打开按钮怎么跑到顶栏去了，难道不应该在左侧侧边栏里吗」。
+  // 顶栏不再渲染汉堡（不重复出两枚入口），窄视口点击侧栏头部按钮由 onOpenMobile 打开抽屉。
 
   // /login 路由:嵌入式二维码面板(mobile-rn WebView/iframe 加载)或 QR 完整模式,
   // 不需要 Sidebar / AISidePanel / WebWorkPanel,只渲染 children(PageClient.tsx 内容)。
@@ -604,15 +567,9 @@ export function GlobalShell({
                 消除"点击后内容区无反应"的间隙。位于 work-area-portal-root 内部,
                 absolute 定位依赖父级 relative 容器。 */}
               <NavigationProgress />
-              {/* 移动端菜单按钮(2026-07-31 第十三次重写,改用 GlobalTopBar 注入方式):
-                - 原方案:absolute left-2 top-2 z-modal,在 work-area 内绝对定位
-                  → 根因:与 TagsViewSearchButton (36x36 bg-card,同位置 left:0) 物理重叠,
-                    即使 z-modal 也无法在所有 stacking context 下稳定覆盖
-                - 新方案:作为 GlobalTopBar flex 流的第 0 个元素,物理上不重叠任何现有按钮
-                - 仅 <640px 显示(min-[640px]:hidden,2026-09-07 从 1024 下调、
-                  2026-10-11 再下调 768→640 —— Trae 内置浏览器 ~718px 窄面板里 768 断点
-                  会把桌面侧栏整条隐藏):
-                  640-1023px 侧边栏常驻 60px 图标条,无需抽屉入口,且消除 46px 内容左偏移) */}
+              {/* [2026-12-27] 移动端菜单按钮已移回左侧侧边栏头部（SidebarHeader 收回/打开按钮）：
+                  原顶栏第 0 格汉堡已移除，顶栏首格恢复为搜索按钮；窄视口点击侧栏头部按钮由
+                  onOpenMobile 打开同一个抽屉，全断点只有这一枚入口（李总实报按钮不该在标签栏）。 */}
               {/* 子页面统一返回键自动声明器(2026-09-09 立,用户反馈"还有页面有遗漏"):
                   路径深度 ≥ 2 的子页面自动向顶栏声明返回意图(一级父路由为降级落点),
                   页面级自定义声明(useTopBarBack/<BackButton/>)优先,一级列表/营销/分享页不声明。
@@ -632,7 +589,7 @@ export function GlobalShell({
                   </div>
                 }
               >
-                <GlobalTopBarMemo mobileMenu={mobileMenuNode} />
+                <GlobalTopBarMemo />
               </React.Suspense>
               {/* 2026-08-01 架构改动:WebWorkPanel 从右列独立区域改为嵌入 work-area 内覆盖 children
                 (用户规则:"不允许额外出来一个窗口,所有内容必须在工作内容展示区内展示")

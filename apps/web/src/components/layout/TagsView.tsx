@@ -92,8 +92,8 @@ export const TagsViewSearchButton = React.memo(function TagsViewSearchButton() {
       <button
         type="button"
         // 2026-08-01 立:GlobalTopBar 用此标识 querySelector 定位搜索按钮(勿改名)。
-        // 2026-12-27 起它同时是 ≥640px 顶栏内**首个可见首控件**:data-topbar-lead 参与
-        // --topbar-content-left 测量(与 <640px 的汉堡按钮同一契约),MainShell 卡片按该值左对齐。
+        // 2026-12-27 起它是全断点顶栏内**首个可见首控件**(顶栏汉堡已移回侧栏头部):
+        // data-topbar-lead 参与 --topbar-content-left 测量,MainShell 卡片按该值左对齐。
         data-topbar-search-btn
         data-topbar-lead=""
         aria-label={tNav('search')}

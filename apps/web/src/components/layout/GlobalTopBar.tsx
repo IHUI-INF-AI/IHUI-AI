@@ -163,16 +163,16 @@ const PLUS_MENU_GROUPS: Array<{
  * 其他端(api/ai-service/desktop/extension/mobile-rn/miniapp-taro/cli)无此概念,无须同步。
  */
 /**
- * GlobalTopBar — 顶栏 flex 顺序契约(2026-09-08 第十四轮):
- *   0. <MobileMenuSlot>  ← 移动端汉堡菜单按钮(GlobalShell 通过 prop 注入,仅 lg 以下显示)
- *   1. TagsViewSearchButton    ← 搜索按钮(36x36)
+ * GlobalTopBar — 顶栏 flex 顺序契约(2026-09-08 第十四轮;2026-12-27 收回/打开按钮移回侧栏头部后,
+ * 顶栏不再有汉堡首格,搜索按钮即全断点首个可见首控件):
+ *   1. TagsViewSearchButton    ← 搜索按钮(36x36,首控件;data-topbar-lead)
  *   1.5 TopBarBackButton       ← 统一返回键 36x36(2026-09-08 立,搜索右侧/加号左侧,
  *                                  由 topbar-back store 驱动显隐,无返回需求时动画收起不占位)
  *   2. <Plus>                  ← 添加视图 36x36(从原第 3 位上移)
  *   3. TagsViewChevronButton   ← 关闭其他/全部 36x36(tags.length===0 不渲染,从原第 2 位下移)
  *   4. <TagsView>              ← 标签栏(a 标签)flex-1 占满剩余空间
  */
-export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = {}) {
+export function GlobalTopBar() {
   const { isDesktop } = useDesktop()
   const isMobile = useIsMobile()
   const t = useTranslations('ide')
@@ -297,13 +297,15 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
   // 为什么之前反反复复修不好(三轮):
   //   · 原实现只量搜索按钮,且 <640px 视口硬写 0;而 MainShell 又在 <640px 写死 pl-2(8px)。
   //     两侧各写一份左侧口径,改一处就对不上:2026-12-03 把汉堡 ml-1.5 归零让汉堡贴齐工作区左缘,
-  //     2026-12-04 又给卡片加 <640 的 pl-2 → 卡片比顶栏第一个按钮(汉堡)右移 8px(用户 2026-12-27 实拍)。
+  //     2026-12-04 又给卡片加 <640 的 pl-2 → 卡片比顶栏第一个按钮右移 8px(用户 2026-12-27 实拍)。
   //   · 旧注释里的 ml-1.5+w-9+gap-1=46px 推导、旧 globals.css 的 46px 硬编码均已作废。
+  //   · 2026-12-27 再收口:收回/打开按钮移回侧栏头部后顶栏已无汉堡,搜索按钮是全断点唯一首控件,
+  //     仍保留 data-topbar-lead + 实测口径,后续顶栏若再增删首格控件也自动跟着对齐。
   //
-  // 现在的单一真相源:顶栏最左的首控件(JSX 里物理排在第 0/1 位的汉堡与搜索按钮)都带
-  // `data-topbar-lead`;量到的 left 就是卡片 pl。窄视口汉堡在第一位 → 0px;≥640px 汉堡
-  // display:none(rect.width=0 自动跳过)→ 落到搜索按钮 → 0px;控件懒挂载(Suspense 未完成)
-  // 时保持上一版值(SSR fallback 0px,同样对齐),不会把后面的 Plus 误当首控件量出 40px。
+  // 现在的单一真相源:顶栏内首个可见首控件(当前为搜索按钮 TagsViewSearchButton)带
+  // `data-topbar-lead`;量到的 left 就是卡片 pl(首控件贴 work-area 左缘 → 0px,两侧同线)。
+  // 控件懒挂载(Suspense 未完成)时保持上一版值(SSR fallback 0px,同样对齐),不会把后面的
+  // Plus 误当首控件量出 40px。
   //
   // 测量原理:leadRect.left - innerRect.left = 首控件相对内层 flex 的 left
   //   = 相对 work-area-portal-root 的 left(内层 flex 紧贴 work-area left=0,顶栏外层无 px padding)
@@ -312,8 +314,8 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
   // 触发场景覆盖:
   // 1. 首次 measure + 两次 setTimeout(100ms/500ms):兜底 Suspense lazy-loaded 搜索按钮挂载
   // 2. ResizeObserver:内层 flex 容器尺寸变化触发(如 TagsView 标签数量变化)
-  // 3. matchMedia(640px):窄/宽档切换触发(首控件由汉堡换成搜索,ResizeObserver 不监听 display:none)
-  // 4. window resize:视口宽度变化触发(保险)
+  // 3. matchMedia(640px):跨断点布局档位切换时主动重测兜底(ResizeObserver 不保证覆盖所有断点布局变化)
+  // 4. window resize 由 ResizeObserver 覆盖
   React.useEffect(() => {
     const inner = topbarInnerRef.current
     if (!inner) return
@@ -346,10 +348,10 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
       document.documentElement.style.setProperty('--topbar-tags-right', `${bannerLeft}px`)
       // 2026-12-27 根治:量「顶栏内首个可见的首控件」(data-topbar-lead),全断点同一口径。
       // 原实现只量 [data-topbar-search-btn] 且 <640px 恒写 0,与 MainShell 的 <640 pl-2 各写一份,
-      // 导致窄视口下卡片比第一个按钮(汉堡)右偏 8px。现在首控件是谁就对齐谁,不再有视口分支。
+      // 导致窄视口下卡片比顶栏首个按钮右偏 8px。现在统一量真实首控件,不再有视口分支。
       for (const node of inner.querySelectorAll<HTMLElement>('[data-topbar-lead]')) {
         const rect = node.getBoundingClientRect()
-        if (rect.width <= 0) continue // display:none(如 ≥640px 的汉堡)或未挂载,跳过
+        if (rect.width <= 0) continue // 隐藏/未挂载项跳过
         document.documentElement.style.setProperty(
           '--topbar-content-left',
           `${Math.round(rect.left - innerRect.left)}px`,
@@ -374,9 +376,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
     }
     const mo = new MutationObserver(scheduleMeasure)
     mo.observe(inner, { childList: true, subtree: true })
-    // 2026-09-07 阈值 1024→768,2026-10-11 再下调 768→640(原因:Trae IDE 内置浏览器
-    // ~718px 窄面板落在 768 断点内,桌面侧栏被 CSS 整条隐藏、只剩顶栏汉堡):mobileMenu
-    // 汉堡按钮 min-[640px]:hidden,测量重算触发点需与按钮可见性切换点一致(<640px 才有 46px 偏移)
+    // 视口跨断点(640px 等)时布局档位会变化,主动重测一次兜底(与 ResizeObserver 互补)。
     const mql = window.matchMedia('(min-width: 640px)')
     mql.addEventListener('change', measure)
     return () => {
@@ -707,13 +707,9 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
             3. TagsViewChevronButton   ← 关闭其他/全部 36x36(tags.length===0 不渲染,从原第 2 位下移)
             4. <TagsView>              ← 标签栏(a 标签)flex-1 占满剩余空间 */}
         <div ref={topbarInnerRef} data-tauri-drag-region className="flex h-9 items-center gap-1">
-          {/* 0. 移动端汉堡菜单按钮(2026-07-31 第十三轮立,GlobalShell 注入)
-              - 物理上作为顶栏 flex 第一个元素,跟 TagsViewSearchButton 36x36 尺寸一致,
-                杜绝 absolute 定位与顶栏子元素 z-index/stacking-context 冲突(原 bug:z-modal 也无法覆盖)
-              - 桌面端 min-[1024px]:flex 隐藏,移动端 lg 以下显示 */}
-          {mobileMenu}
-
-          {/* 1. 搜索按钮(从 TagsView 抽出) */}
+          {/* 1. 搜索按钮(从 TagsView 抽出;全断点首个可见首控件)
+              - 2026-12-27 起移动端汉堡已移回左侧侧边栏头部,顶栏首格就是搜索按钮(全断点可见)
+              - 带 data-topbar-lead,TagsViewSearchButton 内参与 --topbar-content-left 测量 */}
           <React.Suspense fallback={null}>
             <TagsViewSearchButton />
           </React.Suspense>

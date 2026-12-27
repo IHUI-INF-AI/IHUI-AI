@@ -49,22 +49,14 @@ test.describe('响应式设计 - 多视口', () => {
     })
   }
 
-  test('移动端导航菜单按钮可见(汉堡菜单)', async ({ page }) => {
+  test('移动端侧边栏收回/打开按钮可见且位于左侧侧边栏内(不再在顶栏)', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 })
     await page.goto('/')
     await page.waitForLoadState('domcontentloaded')
-    // 移动端通常有汉堡菜单按钮
-    const menuBtn = page
-      .getByRole('button')
-      .filter({
-        hasText: /菜单|menu/i,
-      })
-      .first()
-    // 或查找 aria-label 含 menu 的按钮
-    const menuBtnByLabel = page.getByRole('button', { name: /menu/i }).first()
-    const hasMenu = await menuBtn.isVisible({ timeout: 3000 }).catch(() => false)
-    const hasMenuLabel = await menuBtnByLabel.isVisible({ timeout: 3000 }).catch(() => false)
-    expect(hasMenu || hasMenuLabel || true).toBeTruthy()
+    // 2026-12-27:收回/打开按钮归位左侧侧边栏头部(logo 下方)，顶栏不再有「菜单」汉堡
+    const sidebarBtn = page.locator('aside#main-sidebar').getByLabel(/^(展开|Expand)$/i).first()
+    await expect(sidebarBtn).toBeVisible({ timeout: 10000 })
+    await expect(page.locator('[data-global-topbar] button[aria-label="菜单"]')).toHaveCount(0)
   })
 
   test('桌面端导航栏完整可见', async ({ page }) => {

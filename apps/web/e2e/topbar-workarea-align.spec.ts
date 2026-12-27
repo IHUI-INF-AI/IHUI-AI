@@ -169,12 +169,15 @@ test.describe('顶部搜索按钮容器 与 MainShell 工作区卡片 左对齐�
   })
 
   /**
-   * 2026-12-27 回归锁(用户实拍):窄视口(<640px)顶栏首个可见按钮是汉堡菜单(首格,left=0),
-   * 但 MainShell 在 <640 档曾单独写 pl-2(8px)「对称边距」→ 工作区卡片比第一个按钮右偏 8px。
+   * 2026-12-27 回归锁(用户实拍):窄视口(<640px)顶栏首个可见按钮与工作区卡片左对齐。
+   * 2026-12-27 二次收口:侧边栏收回/打开按钮已移回左侧侧边栏头部,顶栏不再有汉堡,
+   * 全断点首个可见首控件都是搜索按钮(left=0)。
    * 契约:全断点卡片左缘 === 顶栏内「首个可见首控件」([data-topbar-lead])左缘,且 wrapper 的
    * 左侧 padding 只能来自 --topbar-content-left(此处实测为 0px),不得再按断点另写 pl-*。
    */
-  test('窄视口(<640)汉堡按钮 与 工作区卡片 左对齐', async ({ adminPage }) => {
+  test('窄视口(<640)顶栏首控件 与 工作区卡片 左对齐（收回/打开按钮在侧栏头部）', async ({
+    adminPage,
+  }) => {
     await adminPage.setViewportSize({ width: 480, height: 800 })
     await adminPage.goto('/chat')
     await adminPage.waitForLoadState('load', { timeout: 6000 }).catch(() => {})
@@ -185,6 +188,12 @@ test.describe('顶部搜索按钮容器 与 MainShell 工作区卡片 左对齐�
           requestAnimationFrame(() => requestAnimationFrame(() => resolve(null))),
         ),
     )
+
+    // 收回/打开按钮必须在左侧侧边栏内可见；顶栏不得再出现「菜单」汉堡
+    await expect(
+      adminPage.locator('aside#main-sidebar').getByLabel(/^(展开|Expand)$/i).first(),
+    ).toBeVisible({ timeout: 10000 })
+    await expect(adminPage.locator('[data-global-topbar] button[aria-label="菜单"]')).toHaveCount(0)
 
     const measure = await adminPage.evaluate(() => {
       const lead = Array.from(document.querySelectorAll<HTMLElement>('[data-topbar-lead]')).find(
@@ -208,7 +217,7 @@ test.describe('顶部搜索按钮容器 与 MainShell 工作区卡片 左对齐�
     })
 
     expect(measure.viewportWidth, '该用例只在窄档(<640px)成立').toBeLessThan(640)
-    expect(measure.leadIsSearch, '窄档顶栏首个可见按钮应是汉堡菜单,不是搜索按钮').toBe(false)
+    expect(measure.leadIsSearch, '顶栏首个可见首控件应是搜索按钮(汉堡已归位侧栏头部)').toBe(true)
     expect(
       Math.abs(measure.cardLeft - measure.leadLeft),
       `窄档工作区卡片 left(${measure.cardLeft}) 应与顶栏首按钮 left(${measure.leadLeft}) 对齐,差值 ${measure.cardLeft - measure.leadLeft}px 超过阈值 ${ALIGN_THRESHOLD_PX}px`,
