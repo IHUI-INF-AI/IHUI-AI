@@ -17,6 +17,8 @@ import { SITE_ORIGIN } from '@/lib/site-origin'
 import { SW_SKIP_HOST_PATTERN } from '@/lib/sw-register-gate'
 // 全端直连/代理自动决策启动脚本(单一真相源 = @/lib/direct-route；边缘注入副本须与它逐字等价，守卫见 direct-route.test.ts)。
 import { DIRECT_ROUTE_BOOT_SCRIPT } from '@/lib/direct-route'
+// 主题切换零帧过渡守卫(单一真相源 = src/lib/theme-switch-guard.ts + theme-switch-guard.css)。
+import { THEME_SWITCH_GUARD_SCRIPT } from '@/lib/theme-switch-guard'
 import { Toaster } from '@/components/common/Toaster'
 import { NativeBridgeBanner } from '@/components/native-bridge-banner'
 // 实时汇率预热 + 展示货币首帧口径播种(2026-11-14 立):任意页面首屏即拉取,
@@ -26,6 +28,7 @@ import { CurrencyRuntime } from '@/components/common/CurrencyRuntime'
 import { seedServerCurrency } from '@/lib/server-currency'
 
 import './globals.css'
+import './theme-switch-guard.css'
 import './font-slices.css'
 import './brand-slogan.css'
 // 空态布局走容器查询(2026-12-14):容器高度档位由浏览器首帧算好,不再等水合后测量再归位。
@@ -361,6 +364,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           data-ihui-direct-route="1"
           nonce={nonce}
           dangerouslySetInnerHTML={{ __html: DIRECT_ROUTE_BOOT_SCRIPT }}
+        />
+        {/* 主题切换零帧过渡守卫:监听 <html class> 变化,绘制前打 data-theme-switching,
+            首帧关闭全页过渡(配套 theme-switch-guard.css),防止暗色切换残留亮色底按钮。 */}
+        <script
+          data-ihui-theme-switch-guard="1"
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: THEME_SWITCH_GUARD_SCRIPT }}
         />
       </head>
       <body className="font-sans antialiased">

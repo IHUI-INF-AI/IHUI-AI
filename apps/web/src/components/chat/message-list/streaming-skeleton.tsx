@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Skeleton } from '@ihui/ui-react'
 import type { ChatMessage } from '@/stores/chat'
 
 /** 判断流式中是否应显示骨架屏占位:该轮尚未出现任何 AI 首帧。
@@ -34,7 +35,7 @@ export function shouldShowStreamingSkeleton(
 
 /** 流式骨架屏:用户发消息后、AI 首帧到达前的结构化占位。
  *  3 行 shimmer 骨架:短标题条 + 两条正文条 + 一个代码块条。
- *  用 Tailwind animate-pulse 实现(不新增依赖),muted 色系,无文字(守门:禁 emoji/硬编码文案)。 */
+ *  走共享 Skeleton(单一源),无文字(守门:禁 emoji/硬编码文案)。 */
 export function StreamingSkeleton() {
   return (
     <div
@@ -44,12 +45,12 @@ export function StreamingSkeleton() {
       style={{ maxWidth: 'var(--chat-content-width, 48rem)' }}
     >
       {/* 短标题条 */}
-      <div className="h-4 w-32 rounded-md bg-muted animate-pulse" />
+      <Skeleton className="h-4 w-32 rounded-md" />
       {/* 两条正文条 */}
-      <div className="h-3 w-full rounded-xs bg-muted animate-pulse" />
-      <div className="h-3 w-5/6 rounded-xs bg-muted animate-pulse" />
+      <Skeleton className="h-3 w-full rounded-xs" />
+      <Skeleton className="h-3 w-5/6 rounded-xs" />
       {/* 代码块条 */}
-      <div className="mt-1 h-20 w-full rounded-md bg-muted animate-pulse" />
+      <Skeleton className="mt-1 h-20 w-full rounded-md" />
     </div>
   )
 }

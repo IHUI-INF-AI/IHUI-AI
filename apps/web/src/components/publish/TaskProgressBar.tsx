@@ -8,13 +8,14 @@
  * 任务进度条组件
  *
  * 用于发布任务卡展示多平台发布进度:成功部分(emerald)+ 失败部分(rose),其余 muted。
- * 中间显示文字 "已完成 8/10(成功 7,失败 1)";运行中时左侧 Loader2 旋转;
+ * 中间显示文字 "已完成 8/10(成功 7,失败 1)";运行中时左侧共享 Loading 旋转;
  * 总进度 100% 时显示 CheckCircle2 + "全部完成"。
  *
  * AGENTS.md §4:h-3 rounded-md 进度条(禁 rounded-full)/ 无分割线 / 禁渐变遮罩
  */
 
-import { Loader2, CheckCircle2 } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
+import { Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 interface TaskProgressBarProps {
@@ -36,7 +37,7 @@ export function TaskProgressBar({ completed, total, failed, running }: TaskProgr
     <div className="space-y-1.5">
       <div className="font-[weight:inherit] flex items-center gap-2 text-label">
         {running ? (
-          <Loader2 className="h-3 w-3 animate-spin text-amber-600 dark:text-amber-400" />
+          <Loading iconOnly size="sm" className="h-3 w-3 text-amber-600 dark:text-amber-400" />
         ) : allDone ? (
           <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
         ) : null}

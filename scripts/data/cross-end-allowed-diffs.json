@@ -53,26 +53,6 @@
       "evidence": "2026-12-25 门 128 全量档实测：BottomFadeMask 未登记差异 1 处（几何仅小程序 90）。小程序端已弃用不再维护，按平台边界登记至 2027-03-31，到期复核。"
     },
     {
-      "component": "Carousel",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 10,
-      "reason": "小程序端已弃用(用户定案不再维护),Carousel 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-25 门 128 全量档实测：小程序单侧 [2,26,30,44,46,88]，RN 单侧 [4,8,12,13]，共 10 处（原额度 9）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
-    },
-    {
-      "component": "Carousel",
-      "key": "radius",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 1,
-      "reason": "小程序端已弃用(用户定案不再维护),Carousel 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-17 门 128 全量档实测:apps/miniapp-taro/src/components/Carousel.tsx:353/357 的免费/价格徽章带 rounded-md,RN 同名实现无此徽章渲染 ⇒ radius 仅小程序差异 1 处(12)。与 geometry 条目同因同到期日。"
-    },
-    {
       "component": "CategoryBar",
       "key": "geometry",
       "platform": "miniapp",
@@ -153,26 +133,6 @@
       "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/IntelligentAssistant.tsx 与同名 Web/RN 腿比对 1 处差异"
     },
     {
-      "component": "LoginPopUp",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 3,
-      "reason": "小程序端已弃用(用户定案不再维护),LoginPopUp 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-25 门 128 全量档实测：仅小程序 [14,40,48]，共 3 处（原额度 1）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
-    },
-    {
-      "component": "LoginPopUp",
-      "key": "radius",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 1,
-      "reason": "小程序端已弃用(用户定案不再维护),LoginPopUp 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/LoginPopUp.tsx 与同名 Web/RN 腿比对 1 处差异"
-    },
-    {
       "component": "ModelConfigDialog",
       "key": "geometry",
       "platform": "miniapp",
@@ -251,26 +211,6 @@
       "count": 2,
       "reason": "小程序端已弃用(用户定案不再维护),ScreenStates 的小程序历史实现与 RN 侧的圆角档分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
       "evidence": "2026-12-15 门 128 --json 实测:小程序腿圆角 onlyMiniapp=[8,16](超 2xl 档)、RN 腿 onlyRn=[],即 2 处全在弃用腿;元素级半径小程序 ihui-press-card/ihui-state-btn/ihui-state-glyph-circle 对 RN gridThumb/stateBtn/stateGhostBtn 属历史类名差,不计几何差异"
-    },
-    {
-      "component": "UserInfoCard",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 6,
-      "reason": "小程序端已弃用(用户定案不再维护),UserInfoCard 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-25 门 128 全量档实测：小程序单侧 [2,20,48]，RN 单侧 [11,18,24]，共 6 处（原额度 5）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
-    },
-    {
-      "component": "UserInfoCard",
-      "key": "radius",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 3,
-      "reason": "小程序端已弃用(用户定案不再维护),UserInfoCard 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-25 门 128 全量档实测：仅小程序 [2,6,16]，共 3 处（原额度 2）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
     },
     {
       "component": "VideoPlayer",

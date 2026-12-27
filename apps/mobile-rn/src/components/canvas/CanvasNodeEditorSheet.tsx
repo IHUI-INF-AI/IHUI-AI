@@ -7,9 +7,9 @@
  * 以及该节点上下游连线管理。所有编辑直接写入共享 CanvasStore(带撤销事务)。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Linking, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import * as DocumentPicker from 'expo-document-picker'
-import { AppImage, Button, Input } from '@ihui/ui-native'
+import { AppImage, Button, Input, openExternal } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
 import { rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { resolveFileUrl, uploadFileMultipart } from '@ihui/api-client'
@@ -162,14 +162,12 @@ export function CanvasNodeEditorSheet({
   const handleOpenFile = async () => {
     if (!fileInfo?.url) return
     setFileError('')
-    try {
-      const target = /^https?:\/\//i.test(fileInfo.url)
-        ? fileInfo.url
-        : resolveFileUrl(fileInfo.url)
-      await Linking.openURL(target)
-    } catch {
-      setFileError('无法直接打开文件，请复制文件地址到浏览器打开')
-    }
+    const target = /^https?:\/\//i.test(fileInfo.url)
+      ? fileInfo.url
+      : resolveFileUrl(fileInfo.url)
+    await openExternal(target, () =>
+      setFileError('无法直接打开文件，请复制文件地址到浏览器打开'),
+    )
   }
   const relatedEdges = useMemo(
     () => edges.filter((edge) => edge.source === node.id || edge.target === node.id),
