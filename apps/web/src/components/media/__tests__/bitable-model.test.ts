@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addBitableAutomation,
+  BITABLE_AUTOMATION_MAX_LOGS,
   addBitableField,
   addBitableRecord,
   addBitableTable,
@@ -1194,6 +1195,119 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(shrunk.triggerFieldId).toBe(statusField.id)
     const withoutDone = removeBitableField(withoutTitle, tableId, doneField.id)
     expect(withoutDone.tables[0]!.automations ?? []).toHaveLength(0)
+  })
+
+  it('自动化触发时机与执行记录：新增/修改分流、写入变更记录、50条上限与持久化/删规则清理', () => {
+    let doc = createBitableDoc('触发时机')
+    const tableId = doc.tables[0]!.id
+    const field = (name: string) => doc.tables[0]!.fields.find((item) => item.name === name)!
+    const titleField = field('任务名称')
+    const statusField = field('状态')
+    const ownerField = field('负责人')
+    const doneField = field('已完成')
+
+    doc = addBitableAutomation(doc, tableId, {
+      name: '新增时自动完成',
+      triggerEvent: 'created',
+      triggerFieldId: statusField.id,
+      triggerOperator: 'equals',
+      triggerValue: '已完成',
+      actionFieldId: doneField.id,
+      actionValue: '是',
+    })
+    const createdRule = doc.tables[0]!.automations!.at(-1)!
+    doc = addBitableAutomation(doc, tableId, {
+      name: '修改时指派负责人',
+      triggerEvent: 'updated',
+      triggerFieldId: statusField.id,
+      triggerOperator: 'equals',
+      triggerValue: '已完成',
+      actionFieldId: ownerField.id,
+      actionValue: '更新负责人',
+    })
+    const updatedRule = doc.tables[0]!.automations!.at(-1)!
+    expect(createdRule.triggerEvent).toBe('created')
+    expect(updatedRule.triggerEvent).toBe('updated')
+
+    // 新增空白记录：条件未满足，不产生执行记录。
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    expect(doc.tables[0]!.automationLogs ?? []).toHaveLength(0)
+
+    // 修改记录：只触发「修改记录时」规则，并记录命中的规则与写入字段。
+    doc = updateBitableCell(doc, tableId, recordId, statusField.id, '已完成')
+    expect(doc.tables[0]!.records[0]!.cells[ownerField.id]).toBe('更新负责人')
+    expect(doc.tables[0]!.records[0]!.cells[doneField.id]).toBe(false)
+    expect(doc.tables[0]!.automationLogs).toHaveLength(1)
+    expect(doc.tables[0]!.automationLogs![0]).toMatchObject({
+      ruleId: updatedRule.id,
+      ruleName: '修改时指派负责人',
+      recordId,
+      event: 'updated',
+      changes: [{ fieldId: ownerField.id, value: '更新负责人' }],
+    })
+
+    // 表单提交新增：只触发「新增记录时」规则。
+    doc = addBitableView(doc, tableId, 'form')
+    const form = doc.tables[0]!.views.at(-1)!
+    const submitted = submitBitableForm(doc, tableId, form.id, {
+      [statusField.id]: '已完成',
+      [titleField.id]: '表单任务',
+    })
+    expect(submitted.submitted).toBe(true)
+    const submittedRecord = submitted.doc.tables[0]!.records.find(
+      (record) => record.id === submitted.recordId,
+    )!
+    expect(submittedRecord.cells[doneField.id]).toBe(true)
+    expect(submittedRecord.cells[ownerField.id]).toBe('')
+    expect(submitted.doc.tables[0]!.automationLogs).toHaveLength(2)
+    expect(submitted.doc.tables[0]!.automationLogs![0]).toMatchObject({
+      ruleId: createdRule.id,
+      ruleName: '新增时自动完成',
+      recordId: submitted.recordId,
+      event: 'created',
+      changes: [{ fieldId: doneField.id, value: '是' }],
+    })
+
+    // CSV 导入同样按「新增记录时」触发并追加执行记录。
+    const imported = importBitableCsv(submitted.doc, tableId, '任务名称,状态\n导入任务,已完成')
+    const importedRecord = imported.doc.tables[0]!.records.at(-1)!
+    expect(importedRecord.cells[doneField.id]).toBe(true)
+    expect(imported.doc.tables[0]!.automationLogs).toHaveLength(3)
+    expect(imported.doc.tables[0]!.automationLogs![0]).toMatchObject({
+      ruleId: createdRule.id,
+      event: 'created',
+      recordId: importedRecord.id,
+    })
+
+    // 触发时机与执行记录完整持久化。
+    const roundTripped = parseBitable(serializeBitable(imported.doc))
+    expect(roundTripped.tables[0]!.automations![0]!.triggerEvent).toBe('created')
+    expect(roundTripped.tables[0]!.automations![1]!.triggerEvent).toBe('updated')
+    expect(roundTripped.tables[0]!.automationLogs).toEqual(imported.doc.tables[0]!.automationLogs)
+
+    // 切回任意变更时不再保存触发时机字段。
+    const resetToAny = updateBitableAutomation(roundTripped, tableId, updatedRule.id, {
+      triggerEvent: 'any',
+    })
+    expect(
+      resetToAny.tables[0]!.automations!.find((rule) => rule.id === updatedRule.id)!.triggerEvent,
+    ).toBeUndefined()
+
+    // 删除规则时同步清理该规则的执行记录。
+    const removed = removeBitableAutomation(resetToAny, tableId, updatedRule.id)
+    expect(removed.tables[0]!.automationLogs).toHaveLength(2)
+    expect(
+      (removed.tables[0]!.automationLogs ?? []).every((entry) => entry.ruleId !== updatedRule.id),
+    ).toBe(true)
+
+    // 连续触发超过 50 次时只保留最近 50 条。
+    let many = removed
+    for (let i = 0; i < 60; i += 1) {
+      many = submitBitableForm(many, tableId, form.id, { [statusField.id]: '已完成' }).doc
+    }
+    expect(many.tables[0]!.automationLogs).toHaveLength(BITABLE_AUTOMATION_MAX_LOGS)
+    expect(BITABLE_AUTOMATION_MAX_LOGS).toBe(50)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

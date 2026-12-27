@@ -125,6 +125,16 @@ const MESSAGES: Record<string, string> = {
   bitableAutomationYes: '是',
   bitableAutomationNo: '否',
   bitableAutomationValuePlaceholder: '请输入值',
+  bitableAutomationTriggerEvent: '触发时机',
+  bitableAutomationEventAny: '任意变更',
+  bitableAutomationEventCreated: '新增记录时',
+  bitableAutomationEventUpdated: '修改记录时',
+  bitableAutomationLogs: '执行记录',
+  bitableAutomationLogsEmpty: '暂无执行记录',
+  bitableAutomationLogRule: '规则 {index}',
+  bitableAutomationLogDeletedRule: '已删除规则',
+  bitableAutomationLogDeletedRecord: '已删除记录',
+  bitableAutomationLogDeletedField: '已删除字段',
 }
 
 vi.mock('next-intl', () => ({
@@ -138,6 +148,7 @@ vi.mock('next-intl', () => ({
 
 import { BitableEditPanel } from '../bitable-edit-panel'
 import {
+  addBitableAutomation,
   addBitableField,
   addBitableRecord,
   addBitableTable,
@@ -300,5 +311,65 @@ describe('BitableGrid 自动化与关联字段', () => {
       { fieldId: fields.find((field) => field.name === '已完成')!.id, value: '是' },
       { fieldId: ownerField.id, value: '自动负责人' },
     ])
+  })
+
+  it('自动化面板支持选择触发时机并展示执行记录', async () => {
+    let doc = createBitableDoc('触发时机与记录')
+    const tableId = doc.tables[0]!.id
+    const fields = doc.tables[0]!.fields
+    const nameField = fields.find((field) => field.name === '任务名称')!
+    const statusField = fields.find((field) => field.name === '状态')!
+    const doneField = fields.find((field) => field.name === '已完成')!
+    doc = addBitableAutomation(doc, tableId, {
+      name: '进行中自动完成',
+      triggerFieldId: statusField.id,
+      triggerOperator: 'equals',
+      triggerValue: '进行中',
+      actionFieldId: doneField.id,
+      actionValue: '是',
+    })
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, recordId, nameField.id, '订单A')
+    doc = updateBitableCell(doc, tableId, recordId, statusField.id, '进行中')
+
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel
+        file={blob}
+        name="触发时机与记录.ibase"
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bitable-toggle-automations'))
+
+    const triggerEvent = screen.getByTestId(
+      'bitable-automation-trigger-event-0',
+    ) as HTMLSelectElement
+    expect(triggerEvent.value).toBe('any')
+    expect(triggerEvent.textContent).toContain('任意变更')
+    const log = screen.getByTestId('bitable-automation-log-0')
+    expect(log.textContent).toContain('进行中自动完成')
+    expect(log.textContent).toContain('订单A')
+    expect(log.textContent).toContain('已完成 → 是')
+    expect(screen.getByTestId('bitable-automation-logs').textContent).toContain('1/50')
+
+    fireEvent.change(triggerEvent, { target: { value: 'updated' } })
+    expect(triggerEvent.value).toBe('updated')
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const savedTable = saved.tables[0]!
+    expect(savedTable.automations![0]!.triggerEvent).toBe('updated')
+    expect(savedTable.automationLogs).toHaveLength(1)
+    expect(savedTable.automationLogs![0]).toMatchObject({
+      ruleName: '进行中自动完成',
+      recordId,
+      event: 'updated',
+      changes: [{ fieldId: doneField.id, value: '是' }],
+    })
   })
 })
