@@ -46,7 +46,11 @@ describe('office-blank', () => {
     const file = await buildBlankOfficeFile('xlsx')
     expect(file.mimeType).toBe(BLANK_OFFICE_META.xlsx.mimeType)
     const workbook = new ExcelJS.Workbook()
-    await workbook.xlsx.load(file.buffer)
+    const workbookData = file.buffer.buffer.slice(
+      file.buffer.byteOffset,
+      file.buffer.byteOffset + file.buffer.byteLength,
+    ) as ArrayBuffer
+    await workbook.xlsx.load(workbookData)
     expect(workbook.worksheets).toHaveLength(1)
     expect(workbook.worksheets[0]?.name).toBe('工作表1')
     expect(workbook.worksheets[0]?.getCell('A1').value ?? null).toBeNull()
