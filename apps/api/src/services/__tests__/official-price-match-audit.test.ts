@@ -7,10 +7,10 @@ import {
 describe('官方价别名归一匹配巡检', () => {
   it('识别官方牌价与专用计费命中，并把无明确归类的未命中模型列入待核实', () => {
     const result = auditOfficialPriceMatches([
-      { modelId: 'vendor/gpt-4.1', providerCode: 'openai', billingMode: 'token' },
+      { modelId: 'openai/claude-opus-5', providerCode: 'openai', billingMode: 'token' },
       {
-        modelId: 'vendor/qwen3.7-text-embedding:free',
-        providerCode: 'qwen',
+        modelId: 'gemini/gemini-embedding-001',
+        providerCode: 'gemini',
         billingMode: 'token',
       },
       { modelId: 'brand/new-model-xyz', providerCode: 'unknown', billingMode: 'token' },
@@ -37,7 +37,7 @@ describe('官方价别名归一匹配巡检', () => {
   it('摘要包含命中、状态分布与待核实数', () => {
     const summary = formatOfficialPriceAuditSummary(
       auditOfficialPriceMatches([
-        { modelId: 'gpt-4.1', providerCode: 'openai', billingMode: 'token' },
+        { modelId: 'claude-opus-5', providerCode: 'openai', billingMode: 'token' },
         { modelId: 'brand/unknown-model', providerCode: 'unknown', billingMode: 'token' },
       ]),
     )

@@ -109,12 +109,13 @@ export function auditOfficialPriceMatches(
     if ((listQuote || specializedQuote) && normalizedKey !== modelId.toLowerCase()) {
       matchedByNormalization += 1
     }
-    const status = resolveOfficialPriceStatus({
+    let status = resolveOfficialPriceStatus({
       modelId,
       providerCode,
       billingMode,
       verified: listQuote !== null,
     })
+    if (status === 'pending_verification' && specializedQuote) status = 'specialized_capability'
     statusCounts[status] += 1
     if (status === 'pending_verification' && !listQuote && !specializedQuote) {
       pending.push({
