@@ -11,13 +11,12 @@ import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowUpRight,
   Bookmark,
-  ChevronDown,
   Eye,
   FileText,
-  Flame,
   Pin,
   Sparkles,
 } from 'lucide-react'
+import { ChevronDown, Flame } from '@/components/icons/lucide-safe'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { NewsFavoriteButton } from '@/components/news/NewsFavoriteButton'
 import type { NewsListArticle } from '@ihui/shared/news'

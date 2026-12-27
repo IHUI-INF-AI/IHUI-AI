@@ -5,7 +5,8 @@
 
 import * as React from 'react'
 import DOMPurify from 'dompurify'
-import { AlertCircle, Mail, Paperclip } from 'lucide-react'
+import { Mail, Paperclip } from 'lucide-react'
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Loading, Button } from '@ihui/ui-react'
 import { parseEml, type ParsedEmail } from '@/lib/eml-parser'
 import { blobForBytes, fetchPreviewBytes, formatPreviewBytes } from '@/lib/preview-source'

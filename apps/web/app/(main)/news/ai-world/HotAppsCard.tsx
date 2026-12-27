@@ -4,7 +4,8 @@
 
 'use client'
 
-import { Flame, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
+import { Flame } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 
 import { Button, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'

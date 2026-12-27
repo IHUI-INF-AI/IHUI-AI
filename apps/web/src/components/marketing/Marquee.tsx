@@ -5,6 +5,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import type { ComponentType } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
@@ -12,13 +13,12 @@ import {
   CalendarClock,
   ChevronRight,
   Download,
-  Flame,
   Info,
   Megaphone,
   Sparkles,
   Wrench,
-  type LucideIcon,
 } from 'lucide-react'
+import { Flame } from '@/components/icons/lucide-safe'
 import { cn } from '@/lib/utils'
 import type { TickerKind } from '@/lib/home-ticker'
 import { useHomeTickerItems } from '@/hooks/use-announcements'
@@ -48,9 +48,11 @@ type KindBadgeKey =
  * 播报条徽标:类别色只走全站语义状态 token(浅底色 + 状态色文字 + 图标),
  * 不画描边、不用渐变、不用 Tailwind 原始色板(描边系统/设计 token 统一规则)。
  */
+type KindIcon = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
+
 const KIND_META: Record<
   TickerKind,
-  { badgeKey: KindBadgeKey; icon: LucideIcon; className: string }
+  { badgeKey: KindBadgeKey; icon: KindIcon; className: string }
 > = {
   update: {
     badgeKey: 'kinds.update',

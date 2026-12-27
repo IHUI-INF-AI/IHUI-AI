@@ -33,8 +33,6 @@ import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
   BookOpen,
-  ChevronDown,
-  ExternalLink,
   KeyRound,
   MoreHorizontal,
   PackagePlus,
@@ -42,6 +40,7 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react'
+import { ChevronDown, ExternalLink } from '@/components/icons/lucide-safe'
 
 import { GroupSidebar } from './GroupSidebar'
 import { fetchProvidersV2, fetchTemplatesV2, fetchGroupsV2 } from './helpers-v2'

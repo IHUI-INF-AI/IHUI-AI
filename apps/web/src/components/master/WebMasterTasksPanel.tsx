@@ -8,7 +8,6 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   Activity,
-  ChevronDown,
   GitBranchPlus,
   MessageSquarePlus,
   Pause,
@@ -16,6 +15,7 @@ import {
   RefreshCw,
   Square,
 } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { Button, Card, Input } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'

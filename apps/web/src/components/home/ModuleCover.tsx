@@ -4,24 +4,26 @@
 'use client'
 
 import { useState } from 'react'
+import type { ComponentType } from 'react'
 import Image from 'next/image'
 import {
   Award,
   BookOpen,
-  Flame,
   GraduationCap,
   Newspaper,
   Users,
   Video,
-  type LucideIcon,
 } from 'lucide-react'
+import { Flame } from '@/components/icons/lucide-safe'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 
 export type CoverTheme =
   'course' | 'recommend' | 'hot' | 'live' | 'news' | 'community' | 'knowledge'
 
+type CoverIcon = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
+
 interface CoverThemeConfig {
-  icon: LucideIcon
+  icon: CoverIcon
   palettes: readonly string[]
   glow: string
   monogram: string

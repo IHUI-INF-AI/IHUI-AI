@@ -10,7 +10,8 @@ import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useConfirm } from '@/hooks/use-confirm'
 import Link from 'next/link'
-import { ArrowLeft, Brain, AlertCircle, Save, Pencil, X } from 'lucide-react'
+import { ArrowLeft, Brain, Save, Pencil, X } from 'lucide-react'
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Loading, Button, Input, Textarea } from '@ihui/ui-react'
 import {
   fetchMemory,

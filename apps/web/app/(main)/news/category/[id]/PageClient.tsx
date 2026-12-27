@@ -13,11 +13,11 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  Eye,
   Pin,
   FileText,
   FolderOpen,
 } from 'lucide-react'
+import { Eye } from '@/components/icons/lucide-safe'
 
 import { getNews, getNewsCategories } from '@ihui/api-client'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'

@@ -9,14 +9,13 @@ import * as React from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
-  Maximize2,
-  Minimize2,
   MoreHorizontal,
   Play,
   RefreshCw,
   RotateCcw,
   Square,
 } from 'lucide-react'
+import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { WorkspaceFrame, WorkspaceToolbar } from '@/components/layout/workspace-frame'

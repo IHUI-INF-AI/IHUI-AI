@@ -4,7 +4,8 @@
 'use client'
 
 import * as React from 'react'
-import { AlertCircle, Archive, File as FileIcon, Folder } from 'lucide-react'
+import { Archive, File as FileIcon, Folder } from 'lucide-react'
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Loading, Button } from '@ihui/ui-react'
 import { UniversalFilePreview } from './universal-file-preview'
 import {

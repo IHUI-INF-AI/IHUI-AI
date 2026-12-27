@@ -5,7 +5,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Check, ClipboardCopy, Download, ExternalLink, Sparkles } from 'lucide-react'
+import { Check, ClipboardCopy, Download, Sparkles } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import {
   newsFeedFormatLabel,
   newsFeedOpmlUrl,

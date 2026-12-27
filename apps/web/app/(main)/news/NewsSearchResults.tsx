@@ -9,13 +9,13 @@ import { useLocale, useTranslations } from 'next-intl'
 import {
   ArrowUpRight,
   FileText,
-  Flame,
   Hash,
   Newspaper,
   Radio,
   Search,
   Sparkles,
 } from 'lucide-react'
+import { Flame } from '@/components/icons/lucide-safe'
 import { buildNewsTopicHref, type NewsSearchResponse } from '@ihui/shared/news'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'

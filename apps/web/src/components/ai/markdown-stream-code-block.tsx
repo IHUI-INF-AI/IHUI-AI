@@ -14,9 +14,9 @@ import {
   FilePlus2,
   TextCursorInput,
   TextWrap,
-  Maximize2,
   X,
 } from 'lucide-react'
+import { Maximize2 } from '@/components/icons/lucide-safe'
 import {
   STREAM_HEADER_ACTION_CLASS,
   STREAM_HEADER_ROW_CLASS,

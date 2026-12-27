@@ -4,7 +4,8 @@
 
 'use client'
 
-import { ListTree, RotateCcw, Settings2 } from 'lucide-react'
+import { RotateCcw, Settings2 } from 'lucide-react'
+import { ListTree } from '@/components/icons/lucide-safe'
 import {
   Button,
   Dialog,

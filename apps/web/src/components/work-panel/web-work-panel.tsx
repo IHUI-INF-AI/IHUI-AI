@@ -22,7 +22,6 @@ import {
   ShieldCheck,
   FolderOpen,
   FileText,
-  ExternalLink,
   Pause,
   Play,
   Activity,
@@ -57,7 +56,7 @@ import {
   History,
   Puzzle,
 } from 'lucide-react'
-import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
+import { Maximize2, Minimize2, ExternalLink } from '@/components/icons/lucide-safe'
 import { toast } from '@/components/common/Toaster'
 import {
   collectDockOccluders,

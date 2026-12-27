@@ -18,10 +18,10 @@ import {
   Plus,
   Pencil,
   UserPlus,
-  ChevronDown,
   Shield,
   UsersRound,
 } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatDate } from '@/lib/date-utils'

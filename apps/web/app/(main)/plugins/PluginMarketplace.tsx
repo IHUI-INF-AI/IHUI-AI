@@ -10,7 +10,6 @@ import { useTranslations } from 'next-intl'
 import {
   ArrowRight,
   Check,
-  ChevronDown,
   ExternalLink,
   Gift,
   Pin,
@@ -20,6 +19,7 @@ import {
   Shield,
   Zap,
 } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { Tooltip } from '@/components/feedback'
 import { Card, TapTarget, Button, NativeSelect } from '@ihui/ui-react'

@@ -10,13 +10,13 @@ import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import {
   Check,
-  ExternalLink,
   Copy,
   BarChart3,
   Download,
   Link2,
   FileText,
 } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { getArtifactToken, fetchMediaDownload } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { downloadBlob } from '@/lib/download'

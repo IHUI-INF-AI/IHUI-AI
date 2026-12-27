@@ -6,7 +6,8 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, ChevronDown, Gauge } from 'lucide-react'
+import { Check, Gauge } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { toast } from '@/components/common/Toaster'
 import { useMasterPersona } from '@/hooks/use-master-persona'

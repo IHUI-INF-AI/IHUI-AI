@@ -6,7 +6,6 @@
 import Link from 'next/link'
 import {
   Copy,
-  Eye,
   MessageCircle,
   PauseCircle,
   Pencil,
@@ -15,7 +14,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react'
-import { ExternalLink } from '@/components/icons/lucide-safe'
+import { ExternalLink, Eye } from '@/components/icons/lucide-safe'
 
 import { Loading, TapTarget } from '@ihui/ui-react'
 import { MasterButton, MasterDeleteButton, masterButtonVariants } from './master-button'

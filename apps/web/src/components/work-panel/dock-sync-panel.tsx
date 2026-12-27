@@ -3,7 +3,8 @@
 
 'use client'
 
-import { AlertCircle, CheckCircle2, Cloud, RefreshCw } from 'lucide-react'
+import { CheckCircle2, Cloud, RefreshCw } from 'lucide-react'
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Button, Switch } from '@ihui/ui-react'
 import type { DockBrowserSyncController, DockSyncErrorCode } from '@/hooks/use-dock-browser-sync'
 

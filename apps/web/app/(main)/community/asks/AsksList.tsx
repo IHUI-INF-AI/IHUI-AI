@@ -5,7 +5,8 @@
 'use client'
 
 import Link from 'next/link'
-import { HelpCircle, MessageSquare, Eye, CheckCircle2 } from 'lucide-react'
+import { HelpCircle, MessageSquare, CheckCircle2 } from 'lucide-react'
+import { Eye } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Loading, Badge, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
