@@ -8,50 +8,19 @@
  *  - POST /api/admin/relay/magpie-gateway-keys/:id/mcp  设置单个 Key 的 MCP 白名单
  */
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
-import { z } from 'zod'
 import { requireAdmin } from '../../plugins/require-permission.js'
 import { success, error } from '../../utils/response.js'
 import { MagpieAdminError, type MagpieAdminCaller } from '../../services/relay-magpie-admin-auth.js'
 import {
+  gatewayKeyMcpBodySchema,
   listMagpieGatewayKeys,
   listMagpieKeyMcp,
+  sanitizeGatewayKeyForAdmin,
   setMagpieGatewayKeyListSetting,
+  type AdminGatewayKeyView,
 } from '../../services/relay-magpie-gateway-keys.js'
 
-export interface AdminGatewayKeyView {
-  id: string
-  name: string
-  keyMasked: string
-  enabled: boolean
-  modelsUnrestricted: boolean
-  modelCount: number
-  mcp: string[]
-  mcpAll: boolean
-}
-
-/** 列表脱敏：只保留后台表单需要的字段，不暴露 permissions 原文与 secret。 */
-export function sanitizeGatewayKeyForAdmin(
-  row: Awaited<ReturnType<typeof listMagpieGatewayKeys>>[number],
-): AdminGatewayKeyView {
-  const mcpRaw = row.mcp
-  const mcp = Array.isArray(mcpRaw) ? mcpRaw.filter((x): x is string => typeof x === 'string') : []
-  return {
-    id: row.id,
-    name: row.name,
-    keyMasked: row.keyMasked,
-    enabled: row.enabled,
-    modelsUnrestricted: row.modelsUnrestricted,
-    modelCount: row.models?.length ?? 0,
-    mcp,
-    mcpAll: mcp.length === 0,
-  }
-}
-
-const mcpBodySchema = z
-  .object({
-    mcp: z.union([z.array(z.string()), z.string(), z.null()]),
-  })
-  .strict()
+export { sanitizeGatewayKeyForAdmin, type AdminGatewayKeyView }
 
 export function adminCallerFromRequest(request: FastifyRequest): MagpieAdminCaller {
   const userId = request.jwtPayload?.userId
@@ -96,7 +65,7 @@ const adminRelayMagpieGatewayKeysRoutes: FastifyPluginAsync = async (server) => 
   server.post('/relay/magpie-gateway-keys/:id/mcp', async (request, reply) => {
     const id = String((request.params as { id?: string }).id ?? '').trim()
     if (!id) return reply.status(400).send(error(400, '缺少网关 Key id'))
-    const parsed = mcpBodySchema.safeParse(request.body ?? {})
+    const parsed = gatewayKeyMcpBodySchema.safeParse(request.body ?? {})
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }

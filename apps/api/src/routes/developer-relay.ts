@@ -51,6 +51,7 @@ import {
 } from '../services/api-subscription-service.js'
 import { placeOrder } from '../services/order-service.js'
 import { isUuidString } from '../utils/uuid.js'
+import { gatewayKeyMcpSettings, listMagpieKeyMcp } from '../services/relay-magpie-gateway-keys.js'
 
 /** 2026-12-06:接入成功率埋点存储——JSONL 追加(不建表、不动生产 schema,零迁移风险)。
  *  每行 {ts,userId,keyId,ok,failed[]};读写都按 userId 过滤,单行 <512B 追加写原子。 */
@@ -217,7 +218,12 @@ const developerRelayRoutes: FastifyPluginAsync = async (server) => {
         .from(developerApiKeys)
         .where(eq(developerApiKeys.userId, userId))
         .orderBy(desc(developerApiKeys.createdAt))
-      return reply.send(success({ list: rows }))
+      return reply.send(
+        success({
+          list: rows.map((row) => ({ ...row, ...gatewayKeyMcpSettings(row.permissions) })),
+          servers: (await listMagpieKeyMcp()).servers,
+        }),
+      )
     } catch (e) {
       request.log.error(e)
       return reply.status(500).send(error(500, '查询 API Key 列表失败'))

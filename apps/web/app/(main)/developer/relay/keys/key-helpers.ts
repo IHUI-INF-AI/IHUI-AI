@@ -3,8 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // API 密钥页共享类型与额度格式化(2026-12-19 页面治理：自 page.tsx 拆出)
+import type { GatewayKeyMcpServer } from '@/components/developer/gateway-key-mcp-editor'
 
-interface RelayKey {
+export interface RelayKey {
   id: string
   name: string
   key: string
@@ -15,6 +16,9 @@ interface RelayKey {
   costBalanceCents: number
   tokenUsedTotal: number
   costUsedTotalCents: number
+  allowedModels?: string[] | null
+  mcp?: string[]
+  mcpAll?: boolean
   lastUsedAt: string | null
   createdAt: string
   updatedAt: string
@@ -22,6 +26,7 @@ interface RelayKey {
 
 export interface KeysData {
   list: RelayKey[]
+  servers?: GatewayKeyMcpServer[]
 }
 
 // 2026-09-13 修复:原先的 read/write/admin/billing/webhook 不是合法权限点,
@@ -59,7 +64,11 @@ export function formatToken(n: number, labels: QuotaLabels, num: Intl.NumberForm
   return { text: num.format(n), danger: false }
 }
 
-export function formatBalance(cents: number, labels: QuotaLabels, money: Intl.NumberFormat): QuotaCell {
+export function formatBalance(
+  cents: number,
+  labels: QuotaLabels,
+  money: Intl.NumberFormat,
+): QuotaCell {
   if (cents === -1) return { text: labels.unlimited, danger: false }
   if (cents === 0) return { text: labels.exhausted, danger: true }
   return { text: money.format(cents / 100), danger: false }
