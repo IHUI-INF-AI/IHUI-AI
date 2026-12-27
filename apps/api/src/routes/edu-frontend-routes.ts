@@ -33,7 +33,6 @@ import {
   findLessonChapters,
   findLessonSectionsByChapterIds,
   findPublishedLessons,
-  findMyLessons,
   findSignUp,
 } from '../db/learn-queries.js'
 import {
@@ -50,12 +49,12 @@ import {
 import {
   findPublishedPapers,
   findPaperById,
-  findMyExamRecords,
   submitExamRecord,
   createExamRecord,
 } from '../db/exam-queries.js'
 import { getLessonProgress, getProgressOverview } from '../db/learn-record-queries.js'
 import { createOrder, cancelOrder } from '../db/order-queries.js'
+import { getCoreStudyStats } from '../services/edu-study-stats.js'
 
 // =============================================================================
 // Zod schemas
@@ -372,31 +371,7 @@ export const eduFrontendRoutes: FastifyPluginAsync = async (server) => {
   // GET /edu/dashboard - 学习仪表盘汇总
   server.get('/edu/dashboard', async (request, reply) => {
     const userId = request.userId!
-    const lessonsResult = await findMyLessons(userId, { page: 1, pageSize: 100 })
-    const completedCourses = lessonsResult.list.filter((s) => s.status === 2).length
-    const inProgressLessons = lessonsResult.list.filter((s) => s.status === 1).length
-    const avgProgress =
-      lessonsResult.list.length > 0
-        ? Math.round(
-            lessonsResult.list.reduce((sum, s) => sum + (s.progress ?? 0), 0) /
-              lessonsResult.list.length,
-          )
-        : 0
-    const examResult = await findMyExamRecords(userId, { page: 1, pageSize: 100 })
-    const passedExams = examResult.list.filter((r) => r.isPassed).length
-    const avgScore =
-      examResult.list.length > 0
-        ? Math.round(
-            examResult.list.reduce((sum, r) => sum + Number(r.score ?? 0), 0) /
-              examResult.list.length,
-          )
-        : 0
-    const certResult = await findCertificates({
-      page: 1,
-      pageSize: 100,
-      userId,
-      status: 1,
-    })
+    const coreStats = await getCoreStudyStats(userId)
     // 学习时长(从 lessonRecords 聚合)
     const [durationRow] = await db
       .select({ total: sql<number>`COALESCE(sum(${lessonRecords.watchDuration})::int, 0)` })
@@ -426,15 +401,15 @@ export const eduFrontendRoutes: FastifyPluginAsync = async (server) => {
     // 此前返回 list[] 分组结构,前端读 data.totalCourses 等恒为 0 → 仪表盘全 0。
     return reply.send(
       success({
-        totalCourses: lessonsResult.total,
-        completedCourses,
-        inProgressCourses: inProgressLessons,
-        avgProgress,
+        totalCourses: coreStats.lessons.total,
+        completedCourses: coreStats.lessons.completed,
+        inProgressCourses: coreStats.lessons.inProgress,
+        avgProgress: coreStats.lessons.avgProgress,
         studyHours,
-        totalExams: examResult.total,
-        passedExams,
-        avgScore,
-        totalCerts: certResult.total,
+        totalExams: coreStats.exams.total,
+        passedExams: coreStats.exams.passed,
+        avgScore: coreStats.exams.avgScore,
+        totalCerts: coreStats.certificates.total,
         recentCourses,
       }),
     )

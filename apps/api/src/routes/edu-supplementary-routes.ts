@@ -9,7 +9,7 @@ import { checkAuth } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { db } from '../db/index.js'
 import { lessonTask, lessonSignUps, learnRecord, type LessonTask } from '@ihui/database'
-import { findCertificates } from '../db/certificate-queries.js'
+import { findCertificateForCourse } from '../db/certificate-queries.js'
 
 const idParamSchema = z.object({ id: z.string().min(1) })
 
@@ -126,11 +126,7 @@ export const eduSupplementaryRoutes: FastifyPluginAsync = async (server) => {
       )
     }
     try {
-      const result = await findCertificates({ page: 1, pageSize: 100, userId })
-      const matched = result.list.find((c) => {
-        if (c.sourceId && c.sourceId === courseId) return true
-        return c.source === 'learn' && c.title.includes(courseId)
-      })
+      const matched = await findCertificateForCourse(userId, courseId)
       if (!matched) {
         return reply.send(
           success({ courseId, certificateNo: null, issuedAt: null, status: 'not_issued' }),
