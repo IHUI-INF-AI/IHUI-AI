@@ -38,6 +38,8 @@ import urllib.error
 import urllib.request
 import uuid
 from ctypes import wintypes
+import power as power_mod
+import cred_store
 from fractions import Fraction
 
 # 待机常驻期间不加载视频/图像大库（numpy、PyAV、DXCam、aiortc、soundcard 合计约 75MB），
@@ -590,99 +592,8 @@ def _record_pair_code(code: str) -> None:
         pass
 
 
-# ────────────────────────── 远程开机（WOL，对齐 UU 远程「远程开机」） ──────────────────────────
-# 关机的电脑只有同网段的网卡能听见魔术包，所以控制端不直接发，而是让同账号另一台在线
-# 设备（本进程）代发广播 —— 这就是 UU 的「局域网唤醒」思路，不需要任何付费硬件。
-
-_MAC_RE = re.compile(r"[^0-9A-Fa-f]")
-
-
-def primary_mac() -> str:
-    """本机网卡 MAC（AA:BB:CC:DD:EE:FF）。uuid.getnode() 取的是系统主网卡；
-    若只拿到随机地址（第 41 位为 1），当没有 MAC 处理，避免把包发到错误目的地。"""
-    try:
-        node = uuid.getnode()
-        if (node >> 40) & 1:
-            return ""
-        return ":".join(f"{(node >> shift) & 0xFF:02X}" for shift in (40, 32, 24, 16, 8, 0))
-    except Exception:  # noqa: BLE001 - 取不到就不上报，不影响远控
-        return ""
-
-
-def _powershell_exe() -> str:
-    """PowerShell 解释器：优先 pwsh 7，系统自带 powershell.exe 兜底（口径同 scripts/lib/pwsh-bin.mjs）。"""
-    override = os.environ.get("IHUI_PWSH_PATH", "").strip()
-    if override:
-        return override
-    program_files = os.environ.get("ProgramFiles") or os.environ.get("ProgramW6432") or r"C:\Program Files"
-    for parts in (("PowerShell", "7", "pwsh.exe"), ("PowerShell", "6", "pwsh.exe")):
-        candidate = os.path.join(program_files, *parts)
-        if os.path.exists(candidate):
-            return candidate
-    return os.path.join(
-        os.environ.get("SystemRoot", r"C:\Windows"),
-        "System32",
-        "WindowsPowerShell",
-        "v1.0",
-        "powershell.exe",
-    )
-
-
-def lan_broadcast() -> str:
-    """本机默认网关所在网段的广播地址（如 192.168.1.255）；算不出来回受限广播。"""
-    try:
-        ps = (
-            "$a = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1; "
-            'if ($a) { "$($a.IPv4Address.IPAddress)/$($a.IPv4Address.PrefixLength)" }'
-        )
-        out = subprocess.run(
-            [_powershell_exe(), "-NoLogo", "-NoProfile", "-Command", ps],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
-        lines = [ln.strip() for ln in (out.stdout or "").splitlines() if ln.strip()]
-        if not lines:
-            return "255.255.255.255"
-        addr, _, prefix_text = lines[-1].partition("/")
-        bits = int(prefix_text or "24")
-        octets = [int(part) for part in addr.split(".")]
-        if len(octets) != 4:
-            return "255.255.255.255"
-        mask = [0, 0, 0, 0]
-        for i in range(4):
-            take = max(0, min(8, bits - i * 8))
-            mask[i] = (0xFF << (8 - take)) & 0xFF if take else 0
-        return ".".join(str(octets[i] | (mask[i] ^ 0xFF)) for i in range(4))
-    except Exception:  # noqa: BLE001 - 探测失败不影响远控
-        return "255.255.255.255"
-
-
-def send_magic_packet(mac_raw: str, broadcast: str = "") -> bool:
-    """WOL 魔术包：6 个 0xFF + MAC 重复 16 次，广播到 UDP 9/7。"""
-    clean = _MAC_RE.sub("", str(mac_raw)).upper()
-    if len(clean) != 12:
-        return False
-    payload = b"\xff" * 6 + bytes.fromhex(clean) * 16
-    targets = {"255.255.255.255", lan_broadcast()}
-    if broadcast and broadcast.count(".") == 3 and broadcast != "0.0.0.0":
-        targets.add(broadcast)
-    sent = False
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-            for host in targets:
-                for port in (9, 7):
-                    try:
-                        sock.sendto(payload, (host, port))
-                        sent = True
-                    except OSError:
-                        pass
-    except OSError:
-        return False
-    return sent
-
+# ────────────────────────── 远程开机（WOL） ──────────────────────────
+# 网卡探测/魔术包发送已统一迁到 power.py（单一实现），这里仅保留协议入口。
 
 # ────────────────────────── 远程终端（对齐 UU 远程「远程终端」） ──────────────────────────
 # 单条命令执行，不启交互式 PTY：Windows 管道下的交互式 shell 会改走非交互输出、
@@ -690,8 +601,34 @@ def send_magic_packet(mac_raw: str, broadcast: str = "") -> bool:
 TERM_TIMEOUT_SEC = 30
 TERM_MAX_CHARS = 6000
 ALLOW_TERMINAL = os.environ.get("IHUI_REMOTE_ALLOW_TERMINAL", "0").strip() == "1"
-# 后台待命只做屏幕/键鼠，不执行任何电源相关动作（上报唤醒地址、阻止休眠、代发唤醒包）。
-NO_POWER = os.environ.get("IHUI_REMOTE_NO_POWER", "0").strip() == "1"
+# 远程电源统一开关（RP-61/62）：默认 off；IHUI_REMOTE_NO_POWER=1 仍最高优先强制关闭。
+POWER_MODE = power_mod.resolve_power_mode()
+NO_POWER = POWER_MODE == "off"
+ANTI_SLEEP_POLICY = os.environ.get("IHUI_REMOTE_ANTI_SLEEP_POLICY", "during_remote").strip().lower()
+KEEP_DISPLAY_AWAKE = os.environ.get("IHUI_REMOTE_KEEP_DISPLAY", "0").strip() == "1"
+
+
+def apply_anti_sleep(watching: bool) -> None:
+    """按李总确认的默认策略仅远控会话期间保持系统在线；显示器默认允许关闭（可用显式开关保留）。"""
+    if sys.platform != "win32" or POWER_MODE == "off" or ANTI_SLEEP_POLICY == "off":
+        return
+    try:
+        ES_CONTINUOUS = 0x80000000
+        ES_SYSTEM_REQUIRED = 0x00000001
+        ES_DISPLAY_REQUIRED = 0x00000002
+        if watching:
+            flags = ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+            if KEEP_DISPLAY_AWAKE:
+                flags |= ES_DISPLAY_REQUIRED
+        elif ANTI_SLEEP_POLICY == "always":
+            flags = ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+            if KEEP_DISPLAY_AWAKE:
+                flags |= ES_DISPLAY_REQUIRED
+        else:
+            flags = ES_CONTINUOUS
+        ctypes.windll.kernel32.SetThreadExecutionState(flags)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _decode_console(raw: bytes) -> str:
@@ -1888,9 +1825,8 @@ class TokenSource:
 
     def _host_token(self) -> str:
         try:
-            with open(self.host_token_file, "r", encoding="utf-8") as fh:
-                payload = json.load(fh)
-            token = str(payload.get("hostToken") or "").strip()
+            cred = cred_store.load_cred(self.host_token_file) or {}
+            token = str(cred.get("hostToken") or "").strip()
             if token:
                 return token
         except Exception:  # noqa: BLE001
@@ -2083,6 +2019,8 @@ async def serve_forever(
     bitrate_mbps: float,
     lanes: int,
     endpoints: list[tuple[str, str]] | None = None,
+    power_caps: dict | None = None,
+    power_network=None,
 ) -> None:
     """外层重连环：WS 断开不退出进程，按退避重连（被控端必须在无人值守时自愈）。
 
@@ -2117,7 +2055,7 @@ async def serve_forever(
         started = time.monotonic()
         try:
             urls = build_urls(ws_base, tokens.ticket(api_base))
-            await run(urls, fps, bitrate_mbps, lanes)
+            await run(urls, fps, bitrate_mbps, lanes, power_caps, power_network)
             print("[host] 服务端正常关闭连接，2 秒后重连", flush=True)
             attempt = 0
             skip_until.pop(index, None)
@@ -2147,7 +2085,14 @@ async def serve_forever(
             await asyncio.sleep(wait)
 
 
-async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -> None:
+async def run(
+    conn_urls: list[str],
+    fps: int,
+    bitrate_mbps: float,
+    lanes: int,
+    power_caps: dict | None = None,
+    power_network=None,
+) -> None:
     import websockets
 
     pipeline: CapturePipeline | None = None
@@ -2258,6 +2203,22 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                 control_queue.task_done()
 
     control_task = asyncio.create_task(control_writer())
+
+    # 远程电源命令层（RP-61）：协议无关状态机；真实系统动作默认关闭，由 POWER_MODE 控制。
+    power_loop = asyncio.get_running_loop()
+    power_executor = power_mod.WindowsPowerExecutor(POWER_MODE)
+    power_layer = power_mod.PowerCommandLayer(POWER_MODE, power_caps or {}, power_executor)
+
+    def emit_power(payload: dict) -> None:
+        try:
+            text = power_mod.dumps(payload)
+            power_loop.call_soon_threadsafe(queue_control, text)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def send_initial_caps() -> None:
+        if power_caps:
+            queue_control(power_mod.dumps(power_caps))
 
     async def lane_writer(index: int) -> None:
         """每条 lane 一个独立发送协程：慢连接只积压自己的队列。"""
@@ -2580,8 +2541,10 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                 print(f"[host] ← {kind}", flush=True)
             if kind == "host_ready":
                 print(f"[host] 设备已上线 deviceId={event.get('deviceId')}", flush=True)
+                send_initial_caps()
             elif kind == "viewer_joined":
                 viewer_watching = True
+                apply_anti_sleep(True)
             elif kind == "ping":
                 # 控制端每 2 秒一次，原样回 t 让它算往返延迟
                 await main_ws.send(json.dumps({"type": "pong", "t": event.get("t")}))
@@ -2640,6 +2603,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                 asyncio.ensure_future(send_file(str(event.get("path") or ""), file_id))
             elif kind == "start":
                 viewer_watching = True
+                apply_anti_sleep(True)
                 req_fps = int(event.get("fps") or fps)
                 req_bitrate = float(event.get("bitrateMbps") or bitrate_mbps)
                 want_fmp4 = str(event.get("transport") or "") == "fmp4"
@@ -2731,20 +2695,47 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     )
                     await main_ws.send(json.dumps({"type": "term_output", **result}))
             elif kind == "wol_send":
-                # 远程开机：替同网段的关机电脑广播魔术包，本机只是代理
+                # 远程开机：替同局域网关机电脑广播魔术包；仅同 LAN 的授权中继会收到。
                 if NO_POWER:
                     await main_ws.send(
-                        json.dumps({"type": "wol_ack", "ok": False, "mac": str(event.get("mac") or "")})
+                        json.dumps(
+                            {
+                                "type": "wol_ack",
+                                "requestId": str(event.get("requestId") or ""),
+                                "ok": False,
+                                "mac": str(event.get("mac") or ""),
+                                "error": "power_disabled",
+                            }
+                        )
                     )
                 else:
-                    ok = await asyncio.to_thread(
-                        send_magic_packet, str(event.get("mac") or ""), str(event.get("broadcast") or "")
+                    ack_payload = await asyncio.to_thread(
+                        power_mod.send_magic_packets,
+                        str(event.get("mac") or ""),
+                        str(event.get("broadcast") or ""),
+                        POWER_MODE,
+                        power_network,
                     )
                     await main_ws.send(
-                        json.dumps({"type": "wol_ack", "ok": ok, "mac": str(event.get("mac") or "")})
+                        json.dumps(
+                            {
+                                "type": "wol_ack",
+                                "requestId": str(event.get("requestId") or ""),
+                                "mac": ack_payload.get("mac") or str(event.get("mac") or ""),
+                                "ok": bool(ack_payload.get("ok")),
+                                "sentInterfaces": ack_payload.get("sentInterfaces") or [],
+                                "error": ack_payload.get("error") or "",
+                            }
+                        )
                     )
+            elif kind == "power_cmd":
+                print(f"[host] 收到电源指令 action={event.get('action')}", flush=True)
+                power_layer.handle_message(event, emit_power)
+            elif kind == "power_cancel":
+                power_layer.handle_message(event, emit_power)
             elif kind == "viewer_left":
                 viewer_watching = False
+                apply_anti_sleep(False)
                 if pipeline:
                     pipeline.stop()
                     pipeline = None
@@ -2782,6 +2773,8 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
             except Exception:  # noqa: BLE001
                 pass
         await p2p.close()
+        power_layer.close()
+        apply_anti_sleep(False)
         for w in writers:
             w.cancel()
         for ws in conns:
@@ -2895,16 +2888,23 @@ def main() -> int:
     w, h, _ox, _oy = virtual_desktop()
     from urllib.parse import quote
 
-    # 远程开机：被控端把自己的网卡 MAC 与网段广播报给服务端存档，关机后读取
-    if NO_POWER:
-        mac_addr = ""
-        bcast_addr = ""
-        print("[host] 已禁用电源相关能力（不阻止休眠、不上报唤醒地址、不代发唤醒包）", flush=True)
+    # 远程电源能力（RP-61/62/63）：默认关闭，不探测、不上报、不执行；由安装脚本显式启用。
+    power_network = power_mod.probe_network()
+    power_system = power_mod.probe_system_power()
+    power_caps = power_mod.build_host_caps(POWER_MODE, power_network, power_system)
+    mac_addr = str(power_caps.get("wol", {}).get("mac") or "")
+    bcast_addr = str(power_caps.get("wol", {}).get("broadcast") or "")
+    if POWER_MODE == "off":
+        print("[host] 电源能力已关闭（默认；不阻止休眠、不上报唤醒地址、不代发唤醒包）", flush=True)
     else:
-        mac_addr = primary_mac()
-        bcast_addr = lan_broadcast()
-        if mac_addr:
-            print(f"[host] 远程开机就绪：MAC {mac_addr} 广播 {bcast_addr}", flush=True)
+        mode_label = "模拟模式（只做流程与回执，不执行真实电源动作）" if POWER_MODE == "simulate" else "真实模式"
+        print(
+            f"[host] 电源能力{mode_label}：动作={','.join(power_caps.get('actions') or []) or '无'}；"
+            f"休眠={'可用' if power_system.hibernation_enabled else '未启用'}；"
+            f"唤醒网卡={mac_addr or '未探测到'} 广播={bcast_addr or '未探测到'}；"
+            f"防休眠策略={ANTI_SLEEP_POLICY}；保持显示器亮={KEEP_DISPLAY_AWAKE}",
+            flush=True,
+        )
 
     lanes = max(1, min(7, args.lanes))
 
@@ -2929,20 +2929,23 @@ def main() -> int:
         return [f"{base}&lane={i}" for i in range(lanes)]
 
     try:
-        # 被控端常驻期间阻止 Windows 自动息屏/睡眠：息屏后 DXGI 抓不到桌面，手机
-        # 总览预览和随时接管都会失效。SetThreadExecutionState 需要当前线程常驻（asyncio 主线程）。
-        if sys.platform == "win32" and not NO_POWER:
-            try:
-                ES_CONTINUOUS = 0x80000000
-                ES_SYSTEM_REQUIRED = 0x00000001
-                ES_DISPLAY_REQUIRED = 0x00000002
-                ctypes.windll.kernel32.SetThreadExecutionState(
-                    ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
-                )
-                print("[host] 已禁止系统/显示器自动休眠（保证随时可被远控与预览）", flush=True)
-            except Exception:  # noqa: BLE001
-                pass
-        asyncio.run(serve_forever(build_urls, tokens, args.fps, args.bitrate, lanes, endpoints))
+        # RP-62：防休眠默认「仅远控中保持在线」，仅进程级 SetThreadExecutionState，不改系统电源计划；
+        # 显示器默认允许关闭（如 DXCam 抓屏变黑，显式设 IHUI_REMOTE_KEEP_DISPLAY=1 可保持亮屏）。
+        if ANTI_SLEEP_POLICY == "always":
+            apply_anti_sleep(False)
+        asyncio.run(
+            serve_forever(
+                build_urls,
+                tokens,
+                args.fps,
+                args.bitrate,
+                lanes,
+                endpoints,
+                power_caps=power_caps,
+                power_network=power_network,
+            )
+        )
+        apply_anti_sleep(False)
     except KeyboardInterrupt:
         print("\n[host] 已退出", flush=True)
     return 0

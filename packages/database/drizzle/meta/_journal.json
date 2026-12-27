@@ -4085,6 +4085,13 @@
       "when": 1798365600000,
       "tag": "20261227180000_model_cost_source",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 586,
+      "when": 1798419600000,
+      "tag": "20261228090000_remote_power",
+      "breakpoints": true
     }
   ]
 }

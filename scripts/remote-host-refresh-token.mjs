@@ -5,7 +5,7 @@
 // 为远程被控端守护进程生成本机长效主机凭据（禁止把令牌写进仓库或日志）。
 // 默认写入 %USERPROFILE%\.ihui\remote-host-cred.json，仅当前用户可读写。
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { homedir } from 'node:os'
@@ -27,20 +27,37 @@ function expiresAtOf(token) {
   }
 }
 
-function readCred() {
+const CRED_STORE = join(REPO, 'apps', 'desktop', 'remote-host', 'cred_store.py')
+const HOST_VENV_PY = join(REPO, 'apps', 'desktop', 'remote-host', '.venv', 'Scripts', 'python.exe')
+
+function resolveCredPython() {
+  if (existsSync(HOST_VENV_PY)) return HOST_VENV_PY
+  return 'python'
+}
+
+function runCredStore(args, input = '') {
+  return execFileSync(resolveCredPython(), [CRED_STORE, ...args], {
+    input,
+    encoding: 'utf8',
+    windowsHide: true,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  }).trim()
+}
+
+function readCredSummary() {
   try {
-    return JSON.parse(readFileSync(CRED_FILE, 'utf8'))
+    return JSON.parse(runCredStore(['--summary-json']))
   } catch {
-    return null
+    return { present: false, hostTokenMode: false, powerMode: 'off', hasHostToken: false, hostTokenExpiresAt: 0 }
   }
 }
 
-const cred = readCred()
+const summary = readCredSummary()
 const ifNeeded = process.argv.includes('--if-needed')
 if (
   ifNeeded &&
-  cred?.hostToken &&
-  Number(cred.hostTokenExpiresAt || expiresAtOf(cred.hostToken)) > Date.now() + REFRESH_AHEAD_MS
+  summary.hasHostToken &&
+  Number(summary.hostTokenExpiresAt || 0) > Date.now() + REFRESH_AHEAD_MS
 ) {
   console.log('[remote-host-token] 主机凭据仍在有效期内，无需刷新')
   process.exit(0)
@@ -98,25 +115,25 @@ try {
 
 const hostToken = String(payload.data.wsToken).trim()
 const hostTokenExpiresAt = expiresAtOf(hostToken) || Date.now() + 30 * 24 * 60 * 60 * 1000
-const next = {
-  ...(cred && typeof cred === 'object' ? cred : {}),
-  hostTokenMode: true,
-  hostToken,
-  hostTokenExpiresAt,
-  hostTokenUpdatedAt: Date.now(),
-  noPower: true,
-}
-delete next.account
-delete next.password
-mkdirSync(dirname(CRED_FILE), { recursive: true })
-const tmp = CRED_FILE + '.tmp'
-writeFileSync(tmp, JSON.stringify(next, null, 2), { encoding: 'utf8' })
-writeFileSync(CRED_FILE, readFileSync(tmp, 'utf8'), { encoding: 'utf8' })
+const nextPowerMode = ['off', 'simulate', 'live'].includes(String(summary.powerMode || ''))
+  ? String(summary.powerMode)
+  : 'off'
+// 密钥只经标准输入交给 DPAPI 凭据工具合并写入，不进命令行参数、不进日志；保留既有电源开关。
 try {
-  const { unlinkSync } = await import('node:fs')
-  unlinkSync(tmp)
+  runCredStore(
+    ['--merge-stdin'],
+    JSON.stringify({
+      hostTokenMode: true,
+      hostToken,
+      hostTokenExpiresAt,
+      hostTokenUpdatedAt: Date.now(),
+      powerMode: nextPowerMode,
+      _remove: ['noPower', 'account', 'password'],
+    }),
+  )
 } catch {
-  // 临时文件清不掉不影响凭据落盘
+  console.error('[remote-host-token] 写入加密主机凭据失败（DPAPI 工具不可用）')
+  process.exit(1)
 }
-console.log('[remote-host-token] 长效主机凭据已更新，有效期至 ' + new Date(hostTokenExpiresAt).toLocaleString('zh-CN', { hour12: false }))
+console.log('[remote-host-token] 长效主机凭据已更新（DPAPI 加密），有效期至 ' + new Date(hostTokenExpiresAt).toLocaleString('zh-CN', { hour12: false }))
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

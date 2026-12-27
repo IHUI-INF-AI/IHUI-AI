@@ -1,67 +1,150 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 远程控制在线设备列表：控制端在点"连接"之前先问一下"我账号下现在有哪些电脑在待命"。
- * 数据源是 ws-remote 插件里的内存房间表，进程重启即空 —— 这个接口只表达"此刻能连谁"，
- * 不是设备台账（台账在 /api/devices，按 last_seen_at 判在线）。
+ * 远程控制在线设备列表与远程电源 HTTP 接口（RP-60/RP-65）。
+ * 服务端电源开关默认关闭：IHUI_REMOTE_POWER_SERVER=1 才开放电源指令与唤醒；
+ * 关闭时列表与主机票仍可用，电源接口统一返回 409 power_disabled。
  */
-import type { FastifyPluginAsync } from 'fastify'
+import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { generateHostToken, HOST_TOKEN_TTL_SECONDS } from '@ihui/auth'
 import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
-import { listOnlineDevices, requestWake } from '../plugins/ws-remote.js'
+import { listOnlineDevices } from '../plugins/ws-remote.js'
+import {
+  remotePowerManager,
+  errorBodyOf,
+  RemotePowerError,
+} from '../services/remote-power.js'
+
+function powerServerEnabled(): boolean {
+  return process.env.IHUI_REMOTE_POWER_SERVER === '1'
+}
+
+function sendPowerError(reply: FastifyReply, err: unknown): FastifyReply {
+  const body = errorBodyOf(err)
+  return reply.code(body.status).send(error(body.status, body.message, body.code))
+}
+
+const WAKE_STATUS_BY_REASON: Record<string, number> = {
+  device_not_found: 404,
+  rate_limited: 429,
+  no_mac: 409,
+  wol_not_supported: 409,
+  no_relay: 409,
+  relay_offline: 409,
+  relay_failed: 409,
+  target_timeout: 409,
+}
 
 export const remoteDevicesRoutes: FastifyPluginAsync = async (server) => {
   server.get('/remote/devices', async (request, reply) => {
     await authenticate(request)
     const userId = request.userId!
-    return reply.send(success(listOnlineDevices(userId)))
+    const query = (request.query ?? {}) as { includeOffline?: unknown }
+    const includeOffline = query.includeOffline === '1' || query.includeOffline === 'true' || query.includeOffline === true
+    await remotePowerManager.hydrate(userId)
+    return reply.send(success(listOnlineDevices(userId, { includeOffline })))
   })
 
-  // 被控端（手机后台常驻/桌面独立进程）专用长效连接票：type='host'，30 天有效，
-  // 只允许 /ws/remote?role=host 使用，断网后原生层可用同一张票自动重连。
+  // 被控端（Python 独立被控端）专用长效连接票：type='host'，30 天有效，只允许 role=host。
   server.post('/remote/host-ticket', async (request, reply) => {
     await authenticate(request)
     const token = await generateHostToken(request.userId!)
-    // response-sanitizer 会把字段名含 token 的值遮蔽成 "***"，被控端拿到会连 WS 必 4003；
-    // 本端点已要求 Bearer 认证，与 POST /ws/ticket 同口径：端点级跳过脱敏。
+    // response-sanitizer 会把字段名含 token 的值遮蔽成 "***"，端点级跳过脱敏。
     request.skipResponseSanitization = true
     return reply.send(success({ wsToken: token, expiresIn: HOST_TOKEN_TTL_SECONDS }))
   })
 
-  // 远程开机（WOL）：关机的电脑只有同网段的网卡听得见，所以由同账号另一台在线设备代发魔术包。
+  // 远程开机（WOL）：同账号下同局域网在线中继代发魔术包；要求目标已上报能力与网卡信息。
   server.post('/remote/wake', async (request, reply) => {
     await authenticate(request)
+    if (!powerServerEnabled()) {
+      return reply.code(409).send(error(409, '远程电源能力未开启（默认关闭）', 'power_disabled'))
+    }
     const body = (request.body ?? {}) as { deviceId?: unknown }
     const deviceId = typeof body.deviceId === 'string' ? body.deviceId.trim() : ''
-    if (!deviceId) return reply.code(400).send(error(400, '缺少设备编号'))
-    const result = requestWake(request.userId!, deviceId)
-    if (result.ok)
+    if (!deviceId) return reply.code(400).send(error(400, '缺少设备编号', 'invalid_request'))
+    await remotePowerManager.hydrate(request.userId!)
+    const result = remotePowerManager.requestWake(request.userId!, deviceId)
+    if (result.ok) {
       return reply.send(
-        success({ via: result.via, mac: result.mac, online: result.online === true }),
+        success({
+          requestId: result.requestId,
+          deviceId: result.deviceId,
+          via: result.via,
+          mac: result.mac,
+          online: result.online,
+          status: result.status,
+          expiresAt: result.expiresAt,
+          relayDeviceId: result.relayDeviceId ?? null,
+          attempts: result.attempts ?? 0,
+        }),
       )
-    if (result.reason === 'no_mac') {
-      return reply
-        .code(409)
-        .send(
-          error(
-            409,
-            '这台设备还没上报过网卡地址：先让它上线一次（登录被控端），之后关机也能在这里唤醒',
-            'remote.wake.no_mac',
-          ),
-        )
     }
-    return reply
-      .code(409)
-      .send(
-        error(
-          409,
-          '远程开机要借一台同网段的在线设备代发唤醒包：先开另一台电脑并登录被控端',
-          'remote.wake.no_proxy',
-        ),
+    const reason = (result as { reason?: string }).reason || 'relay_failed'
+    const status = WAKE_STATUS_BY_REASON[reason] ?? 409
+    const code = reason === 'device_not_found' ? 'device_not_found' : reason
+    return reply.code(status).send(error(status, errorBodyOf(new RemotePowerError(status, code)).message, code))
+  })
+
+  server.post('/remote/devices/:deviceId/power-intents', async (request, reply) => {
+    await authenticate(request)
+    if (!powerServerEnabled()) {
+      return reply.code(409).send(error(409, '远程电源能力未开启（默认关闭）', 'power_disabled'))
+    }
+    const params = request.params as { deviceId?: string }
+    const deviceId = String(params.deviceId || '').trim()
+    if (!deviceId) return reply.code(400).send(error(400, '缺少设备编号', 'invalid_request'))
+    const body = (request.body ?? {}) as { action?: unknown }
+    try {
+      await remotePowerManager.hydrate(request.userId!)
+      const result = remotePowerManager.createIntent(request.userId!, deviceId, body.action)
+      return reply.send(success(result))
+    } catch (err) {
+      return sendPowerError(reply, err)
+    }
+  })
+
+  server.post('/remote/devices/:deviceId/power', async (request, reply) => {
+    await authenticate(request)
+    if (!powerServerEnabled()) {
+      return reply.code(409).send(error(409, '远程电源能力未开启（默认关闭）', 'power_disabled'))
+    }
+    const params = request.params as { deviceId?: string }
+    const deviceId = String(params.deviceId || '').trim()
+    if (!deviceId) return reply.code(400).send(error(400, '缺少设备编号', 'invalid_request'))
+    const body = (request.body ?? {}) as { intentId?: unknown; action?: unknown; delaySec?: unknown }
+    try {
+      await remotePowerManager.hydrate(request.userId!)
+      const result = remotePowerManager.executePower(
+        request.userId!,
+        deviceId,
+        body.intentId,
+        body.action,
+        body.delaySec,
       )
+      return reply.code(202).send(success(result))
+    } catch (err) {
+      return sendPowerError(reply, err)
+    }
+  })
+
+  server.post('/remote/devices/:deviceId/power/cancel', async (request, reply) => {
+    await authenticate(request)
+    if (!powerServerEnabled()) {
+      return reply.code(409).send(error(409, '远程电源能力未开启（默认关闭）', 'power_disabled'))
+    }
+    const params = request.params as { deviceId?: string }
+    const deviceId = String(params.deviceId || '').trim()
+    if (!deviceId) return reply.code(400).send(error(400, '缺少设备编号', 'invalid_request'))
+    const body = (request.body ?? {}) as { requestId?: unknown }
+    try {
+      await remotePowerManager.hydrate(request.userId!)
+      const result = remotePowerManager.cancelPower(request.userId!, deviceId, body.requestId)
+      return reply.code(202).send(success(result))
+    } catch (err) {
+      return sendPowerError(reply, err)
+    }
   })
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

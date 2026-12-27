@@ -23,20 +23,16 @@ import {
   wsAuth,
   wsUpgradeRequiresCredential,
 } from './ws-helpers.js'
+import { normalizeRemoteMac } from '@ihui/shared/constants/remote-power'
+import type {
+  RemotePowerCapabilities,
+  RemotePowerDeviceFields,
+  RemotePowerDeviceView,
+} from '@ihui/shared/constants/remote-power'
+import { remotePowerManager, setRemotePowerTransport } from '../services/remote-power.js'
 
-/** 一台在线被控端的对外画像，给控制端列表用。 */
-interface OnlineDevice {
-  deviceId: string
-  name: string
-  platform: string
-  width: number | null
-  height: number | null
-  connectedAt: number
-  viewers: number
-  /** 远程开机用：被控端网卡 MAC 与所在网段广播地址（没上报就是 null） */
-  mac: string | null
-  broadcast: string | null
-}
+/** 一台在线被控端的对外画像，给控制端列表用（RP-65 起叠加远程电源字段）。 */
+interface OnlineDevice extends RemotePowerDeviceView {}
 
 interface DeviceRoom {
   socket: WebSocket
@@ -92,65 +88,39 @@ const PAIR_CODE_TTL_MS = 5 * 60 * 1000
 const pairCodes = new Map<string, PairCodeEntry>()
 
 /**
- * 远程开机（WOL）：被控端上线时把网卡 MAC 与所在网段广播地址报上来，按 userId + deviceId 记住。
- * 设备下线后记录仍保留 —— 没有 MAC 就没法拼魔术包；进程重启后要等设备再上线一次才有。
- */
-interface WolTarget {
-  mac: string
-  broadcast: string
-  name: string
-  updatedAt: number
-}
-const knownWol = new Map<string, Map<string, WolTarget>>()
-
-/** 允许 AA:BB:CC:DD:EE:FF / AA-BB-... / 纯 12 位十六进制；无效或全零返回 null。 */
-function normalizeMac(raw: string): string | null {
-  const clean = raw.replace(/[^0-9A-Fa-f]/g, '').toUpperCase()
-  if (clean.length !== 12 || clean === '000000000000') return null
-  return clean
-}
-
-function rememberWolTarget(
-  userId: string,
-  deviceId: string,
-  name: string,
-  macRaw: string,
-  broadcastRaw: string,
-): void {
-  const mac = normalizeMac(macRaw)
-  if (!mac) return
-  const outer = knownWol.get(userId) ?? new Map<string, WolTarget>()
-  outer.set(deviceId, {
-    mac,
-    broadcast: broadcastRaw.trim() || '255.255.255.255',
-    name,
-    updatedAt: Date.now(),
-  })
-  knownWol.set(userId, outer)
-}
-
-/**
- * 远程开机：给同账号下另一台在线设备下 wol_send 指令，由它在本局域网广播魔术包。
- * 思路与 UU 一致 —— 关机的电脑只有同网段的网卡能听见，必须借一台在线设备代发。
+ * 远程开机与电源能力已统一收口到 services/remote-power.ts 状态机；
+ * ws-remote 只负责 WS 收发/房间生命周期并注入 transport。
+ * 这里保留同名兼容出口：旧调用方仍可拿 ok/via/mac/online/reason，同时获得 requestId/status 等新字段。
  */
 export function requestWake(
   userId: string,
   deviceId: string,
-): { ok: boolean; via: string | null; mac: string | null; online?: boolean; reason?: string } {
-  const map = devicesByUser.get(userId)
-  // 目标自己就在线：不用发唤醒包，让控制端直接连
-  const selfRoom = map?.get(deviceId)
-  if (selfRoom && selfRoom.socket.readyState === 1) {
-    return { ok: true, via: null, mac: selfRoom.mac, online: true }
+): {
+  ok: boolean
+  via: string | null
+  mac: string | null
+  online?: boolean
+  reason?: string
+  requestId: string
+  status: string
+  expiresAt: number | null
+  relayDeviceId: string | null
+  attempts: number
+} {
+  const result = remotePowerManager.requestWake(userId, deviceId)
+  const failureReason = (result as { reason?: string }).reason
+  return {
+    ok: result.ok,
+    via: result.via,
+    mac: result.mac,
+    online: result.online,
+    ...(result.ok ? {} : { reason: failureReason || 'wake_failed' }),
+    requestId: result.requestId,
+    status: result.status,
+    expiresAt: result.expiresAt,
+    relayDeviceId: result.relayDeviceId ?? null,
+    attempts: result.attempts ?? 0,
   }
-  const target = knownWol.get(userId)?.get(deviceId)
-  if (!target) return { ok: false, via: null, mac: null, reason: 'no_mac' }
-  const proxy = [...(map?.values() ?? [])].find(
-    (r) => r.deviceId !== deviceId && r.socket.readyState === 1,
-  )
-  if (!proxy) return { ok: false, via: null, mac: target.mac, reason: 'no_proxy' }
-  sendJson(proxy.socket, { type: 'wol_send', mac: target.mac, broadcast: target.broadcast })
-  return { ok: true, via: proxy.name, mac: target.mac, online: false }
 }
 
 function sweepPairCodes(now = Date.now()): void {
@@ -208,21 +178,79 @@ function sendJson(socket: WebSocket, payload: unknown): void {
   }
 }
 
-/** 控制端列表接口用；只读快照，不改任何连接状态。 */
-export function listOnlineDevices(userId: string): OnlineDevice[] {
+function emptyPowerCapabilities(): RemotePowerCapabilities {
+  return {
+    actions: [],
+    cancellable: false,
+    sleepAvailable: false,
+    hibernationEnabled: false,
+    sessionState: 'unknown',
+    powerMode: 'off',
+    wol: { supported: false, mac: null, broadcast: null, ipv4: null, adapter: null, relayEligible: false },
+    probedAt: 0,
+  }
+}
+
+function emptyPowerFields(online: boolean): RemotePowerDeviceFields {
+  return {
+    powerState: online ? 'online' : 'offline',
+    powerCapabilities: emptyPowerCapabilities(),
+    supportsWake: false,
+    wakeRelayAvailable: false,
+    wakeUnavailableReason: online ? null : 'wol_not_supported',
+    lastSeenAt: null,
+    lastPowerAction: null,
+    lastPowerErrorCode: null,
+    lastPowerFinishedAt: null,
+    activePowerRequest: null,
+  }
+}
+
+function powerFieldsFor(userId: string, deviceId: string, online: boolean): RemotePowerDeviceFields {
+  return remotePowerManager.getDeviceFields(userId, deviceId) || emptyPowerFields(online)
+}
+
+/** 控制端列表接口用；只读快照，不改任何连接状态。includeOffline 时返回管理器里已知的离线设备。 */
+export function listOnlineDevices(userId: string, options: { includeOffline?: boolean } = {}): OnlineDevice[] {
   const map = devicesByUser.get(userId)
-  if (!map) return []
-  return [...map.values()].map((d) => ({
-    deviceId: d.deviceId,
-    name: d.name,
-    platform: d.platform,
-    width: d.width,
-    height: d.height,
-    connectedAt: d.connectedAt,
-    viewers: d.viewers.size,
-    mac: d.mac,
-    broadcast: d.broadcast,
-  }))
+  const onlineIds = new Set<string>()
+  const list: OnlineDevice[] = [...(map?.values() ?? [])].map((d) => {
+    onlineIds.add(d.deviceId)
+    const fields = powerFieldsFor(userId, d.deviceId, true)
+    return {
+      deviceId: d.deviceId,
+      name: d.name,
+      platform: d.platform,
+      width: d.width,
+      height: d.height,
+      connectedAt: d.connectedAt,
+      viewers: d.viewers.size,
+      mac: d.mac ?? fields.powerCapabilities.wol.mac,
+      broadcast: d.broadcast ?? fields.powerCapabilities.wol.broadcast,
+      ...fields,
+      online: true,
+    }
+  })
+  if (options.includeOffline) {
+    for (const known of remotePowerManager.listKnownHosts(userId)) {
+      if (onlineIds.has(known.deviceId)) continue
+      const fields = known.fields
+      list.push({
+        deviceId: known.deviceId,
+        name: known.name,
+        platform: known.platform,
+        width: null,
+        height: null,
+        connectedAt: known.lastSeenAt ?? 0,
+        viewers: 0,
+        mac: fields.powerCapabilities.wol.mac,
+        broadcast: fields.powerCapabilities.wol.broadcast,
+        ...fields,
+        online: false,
+      })
+    }
+  }
+  return list
 }
 
 /** 把控制端挂到某台设备；返回是否挂上。 */
@@ -326,6 +354,25 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
   // + 手机/电脑/平板等多个控制端各一条；纯单连接模式仍只用 2 条。
   const limiter = new WsUserConnectionLimiter(12)
 
+  // RP-63/65：把真实 WS 房间收发注入远程电源管理器（单一 transport，避免循环依赖）。
+  setRemotePowerTransport({
+    sendToHost(userId, deviceId, message) {
+      const room = userDeviceMap(userId).get(deviceId)
+      if (!room || room.socket.readyState !== 1) return false
+      try {
+        room.socket.send(JSON.stringify(message))
+        return true
+      } catch {
+        return false
+      }
+    },
+    broadcastToViewers(userId, deviceId, message) {
+      const room = userDeviceMap(userId).get(deviceId)
+      if (!room) return
+      for (const viewer of room.viewers) sendJson(viewer, message)
+    },
+  })
+
   server.get(
     '/ws/remote',
     { websocket: true, preValidation: wsUpgradeRequiresCredential(['token', 'pair']) },
@@ -418,7 +465,7 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           height: num(query.height),
           connectedAt: Date.now(),
           viewers: prev ? new Set(prev.viewers) : new Set(),
-          mac: normalizeMac(text(query.mac, '')),
+          mac: normalizeRemoteMac(text(query.mac, '')),
           broadcast: text(query.broadcast, '').trim() || null,
           lanes: new Map([[0, socket]]),
           lanesCount,
@@ -432,6 +479,7 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           room.reorderTimer = timer
         }
         map.set(deviceId, room)
+        remotePowerManager.hostOnline(userId, deviceId, name, platform, room.connectedAt)
         // 被控端断线重连/新连接接管时，旧房间里挂着的控制端被原样带入新房间；
         // 它们的 binding.room 仍指向旧房间会把 start/input 发到已关闭的旧连接上
         // （实测新被控端收不到 start，预览小窗永远等不到画面）。这里统一改绑到新房间。
@@ -442,7 +490,6 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
             pendingViewers.delete(viewerSocket)
           }
         }
-        rememberWolTarget(userId, deviceId, name, text(query.mac, ''), text(query.broadcast, ''))
         sendJson(socket, {
           type: 'host_ready',
           viewers: room.viewers.size,
@@ -480,10 +527,21 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           const raw = data.toString()
           if (raw.startsWith('{')) {
             try {
-              const msg = JSON.parse(raw) as { type?: string; code?: string }
+              const msg = JSON.parse(raw) as { type?: string; code?: string } & Record<string, unknown>
               if (msg.type === 'pair_code' && typeof msg.code === 'string') {
                 const ok = registerPairCode(msg.code, userId, deviceId)
                 sendJson(socket, { type: 'pair_code_ack', ok, code: msg.code })
+                return
+              }
+              // 远程电源协议消息由管理器消费，不下发给控制端（控制端只收 remote_device_power 状态事件）。
+              if (
+                msg.type === 'host_caps' ||
+                msg.type === 'power_ack' ||
+                msg.type === 'power_countdown' ||
+                msg.type === 'power_cancelled' ||
+                msg.type === 'wol_ack'
+              ) {
+                remotePowerManager.handleHostMessage(userId, deviceId, msg)
                 return
               }
             } catch {
@@ -515,6 +573,7 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           const stillCurrent = userDeviceMap(userId).get(deviceId) === room
           forgetDevice(userId, room)
           if (!stillCurrent) return
+          remotePowerManager.hostOffline(userId, deviceId)
           for (const viewer of room.viewers) {
             sendJson(viewer, { type: 'host_offline', deviceId })
             // 被控端重启（更新/断网重连）时，活着的控制端转回等待队列：

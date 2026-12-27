@@ -12,7 +12,12 @@ param(
   [switch]$InstallAutostart,
   [switch]$UninstallAutostart,
   [switch]$Status,
-  [switch]$Stop
+  [switch]$Stop,
+  [ValidateSet('off', 'simulate', 'live')]
+  [string]$PowerMode = 'off',
+  [ValidateSet('during_remote', 'always', 'off')]
+  [string]$AntiSleepPolicy = 'during_remote',
+  [switch]$KeepDisplayAwake
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,6 +29,36 @@ $DaemonPs1 = Join-Path $PSScriptRoot 'remote-host-daemon.ps1'
 $DaemonVbs = Join-Path $PSScriptRoot 'remote-host-daemon.vbs'
 $StateDir = Join-Path $env:USERPROFILE '.ihui'
 $CredFile = Join-Path $StateDir 'remote-host-cred.json'
+$CredStorePy = Join-Path $RepoRoot 'apps\desktop\remote-host\cred_store.py'
+$CredPython = Join-Path $RepoRoot 'apps\desktop\remote-host\.venv\Scripts\python.exe'
+$PowerConfigExplicit = $PSBoundParameters.ContainsKey('PowerMode') -or $PSBoundParameters.ContainsKey('AntiSleepPolicy') -or $PSBoundParameters.ContainsKey('KeepDisplayAwake')
+
+function Get-CredPythonPath {
+  if (Test-Path -LiteralPath $CredPython) { return $CredPython }
+  $cmd = Get-Command python -ErrorAction SilentlyContinue
+  if ($cmd) { return $cmd.Source }
+  return $null
+}
+
+function Invoke-CredStore([string[]]$Arguments, [string]$InputText) {
+  $py = Get-CredPythonPath
+  if (-not $py) { throw '找不到 Python，无法使用 DPAPI 加密保存凭据（请确认 remote-host 虚拟环境已安装）' }
+  $out = $InputText | & $py $CredStorePy @Arguments 2>&1
+  if ($LASTEXITCODE -ne 0) { throw "凭据写入失败：$($out -join ' ')" }
+  return ($out -join "`n").Trim()
+}
+
+function Read-CredSummary {
+  try {
+    return (Invoke-CredStore @('--summary-json') '') | ConvertFrom-Json
+  } catch {
+    return [pscustomobject]@{ present = $false; powerMode = 'off'; antiSleepPolicy = 'during_remote'; keepDisplayAwake = $false; hasPowerMode = $false; hostTokenMode = $false }
+  }
+}
+
+function Save-CredPatch([hashtable]$Patch) {
+  Invoke-CredStore @('--merge-stdin') ($Patch | ConvertTo-Json -Compress) | Out-Null
+}
 $LogDir = Join-Path $StateDir 'logs'
 $LogFile = Join-Path $LogDir 'remote-host.log'
 $ErrFile = Join-Path $LogDir 'remote-host.err.log'
@@ -85,6 +120,11 @@ function Show-Status {
     Write-Host "防停看护任务（每分钟自愈）：已安装，状态 $($wd.State)"
   } else {
     Write-Host '防停看护任务（每分钟自愈）：未安装（运行 -InstallAutostart 安装）'
+  }
+  $credSummary = Read-CredSummary
+  if ($credSummary.present) {
+    $modeLabel = switch ($credSummary.powerMode) { 'live' { '真实模式' } 'simulate' { '模拟模式（不执行真实电源动作）' } default { '关闭（默认）' } }
+    Write-Host "远程电源配置：模式=$modeLabel；防休眠=$($credSummary.antiSleepPolicy)；保持显示器亮=$($credSummary.keepDisplayAwake)"
   }
   $daemon = @(Get-DaemonProcesses)
   $hostp = @(Get-RemoteHostProcesses)
@@ -204,31 +244,51 @@ if ($InstallAutostart) {
 
 $running = @(Get-RemoteHostProcesses)
 $daemon = @(Get-DaemonProcesses)
-if (($running -or $daemon) -and -not $Setup) {
+if (($running -or $daemon) -and -not $Setup -and -not $PowerConfigExplicit) {
   Write-Host "被控端已在后台运行（被控 PID $(($running.ProcessId) -join ',')，守护 PID $(($daemon.ProcessId) -join ',')），无需重复启动。"
   Write-Host '运行 -Status 可查看日志；-Stop 停止；-InstallAutostart 安装开机自启。'
   exit 0
 }
-if (($running -or $daemon) -and $Setup) {
+if (($running -or $daemon) -and ($Setup -or $PowerConfigExplicit)) {
   Write-Host '先停掉正在运行的被控端…'
   Stop-RemoteHost
   Start-Sleep -Seconds 1
 }
 
-$cred = $null
-if ((Test-Path -LiteralPath $CredFile) -and -not $Setup) {
-  $cred = Get-Content -LiteralPath $CredFile -Raw -Encoding UTF8 | ConvertFrom-Json
-}
-if (-not $cred) {
+$credExists = Test-Path -LiteralPath $CredFile
+$existingSummary = if ($credExists) { Read-CredSummary } else { $null }
+if (-not $credExists -or $Setup) {
   $account = Read-Host '登录账号（邮箱/手机号）'
   $secure = Read-Host '登录密码' -AsSecureString
   $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
     [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
-  $cred = [pscustomobject]@{ account = $account; password = $plain }
-  New-Item -ItemType Directory -Force -Path $StateDir | Out-Null
-  $cred | ConvertTo-Json | Set-Content -LiteralPath $CredFile -Encoding UTF8
-  icacls $CredFile /inheritance:r /grant:r "$($env:USERNAME):(R,W)" | Out-Null
-  Write-Host "凭据已保存：$CredFile"
+  $effectivePowerMode = if ($PowerConfigExplicit) { $PowerMode } elseif ($existingSummary -and $existingSummary.hasPowerMode) { [string]$existingSummary.powerMode } else { 'off' }
+  $effectiveAntiSleep = if ($PowerConfigExplicit) { $AntiSleepPolicy } elseif ($existingSummary -and $existingSummary.hasPowerMode) { [string]$existingSummary.antiSleepPolicy } else { 'during_remote' }
+  $effectiveKeepDisplay = if ($PowerConfigExplicit) { [bool]$KeepDisplayAwake } elseif ($existingSummary -and $existingSummary.hasPowerMode) { [bool]$existingSummary.keepDisplayAwake } else { $false }
+  $newCred = [ordered]@{
+    account = $account
+    password = $plain
+    powerMode = $effectivePowerMode
+    antiSleepPolicy = $effectiveAntiSleep
+    keepDisplayAwake = $effectiveKeepDisplay
+  }
+  Invoke-CredStore @('--write-stdin') ($newCred | ConvertTo-Json -Compress) | Out-Null
+  Write-Host "凭据已使用 Windows DPAPI 加密保存（仅当前用户可解密）：$CredFile"
+} elseif ($PowerConfigExplicit) {
+  Save-CredPatch @{
+    powerMode = $PowerMode
+    antiSleepPolicy = $AntiSleepPolicy
+    keepDisplayAwake = [bool]$KeepDisplayAwake
+    _remove = @('noPower')
+  }
+  Write-Host "远程电源配置已更新（重启后生效）：模式=$PowerMode；防休眠=$AntiSleepPolicy；保持显示器亮=$([bool]$KeepDisplayAwake)"
+} elseif (-not $existingSummary.hasPowerMode) {
+  Save-CredPatch @{
+    powerMode = 'off'
+    antiSleepPolicy = 'during_remote'
+    keepDisplayAwake = $false
+    _remove = @('noPower')
+  }
 }
 
 if (-not (Get-AutostartEntry)) {

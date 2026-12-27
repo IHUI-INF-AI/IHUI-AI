@@ -86,6 +86,8 @@ export * from './tbox-extended.js'
 export * from './stock.js'
 export * from './srs.js'
 export * from './remote-device.js'
+// 远程控制主机电源状态与供电审计（RP-60，独立于旧 IoT remote_devices 表）
+export * from './remote-power.js'
 // 设备推送 token 注册表(2026-09-06 立)
 export * from './device-tokens.js'
 // G1 跨设备互联闭环:devices / device_pair_codes / device_tasks(2026-10-30 立)

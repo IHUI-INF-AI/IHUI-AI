@@ -16,6 +16,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import cred_store
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 VENV = HERE / ".venv"
@@ -48,9 +50,11 @@ def keep_log(message: str) -> None:
 
 def read_cred() -> dict | None:
     try:
-        return json.loads(CRED_FILE.read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001
-        return None
+        if cred_store.migrate_plaintext(CRED_FILE) == "migrated":
+            keep_log("旧明文凭据已迁移为 Windows DPAPI 密文")
+    except Exception as exc:  # noqa: BLE001
+        keep_log(f"凭据加密迁移失败：{type(exc).__name__}")
+    return cred_store.load_cred(CRED_FILE)
 
 
 def resolve_node() -> str | None:
@@ -159,6 +163,21 @@ def rotate_log_if_needed() -> None:
         pass
 
 
+def resolve_power_config(cred: dict | None) -> dict[str, str]:
+    """远程电源与防休眠配置：默认全部关闭/仅远控中保持在线，兼容旧 noPower 字段。"""
+    data = cred if isinstance(cred, dict) else {}
+    mode = str(data.get("powerMode") or "").strip().lower()
+    if mode not in ("off", "simulate", "live"):
+        mode = "off"
+    if data.get("noPower") is True and not data.get("powerMode"):
+        mode = "off"
+    anti_sleep = str(data.get("antiSleepPolicy") or "during_remote").strip().lower()
+    if anti_sleep not in ("during_remote", "always", "off"):
+        anti_sleep = "during_remote"
+    keep_display = "1" if data.get("keepDisplayAwake") is True else "0"
+    return {"mode": mode, "antiSleepPolicy": anti_sleep, "keepDisplayAwake": keep_display}
+
+
 def build_host_command(cred: dict | None) -> tuple[list[str], dict[str, str]]:
     pythonw = resolve_base_pythonw()
     device_id = (os.environ.get("COMPUTERNAME", "windows").lower()) + "-desktop"
@@ -197,7 +216,11 @@ def build_host_command(cred: dict | None) -> tuple[list[str], dict[str, str]]:
     else:
         env["IHUI_REMOTE_ACCOUNT"] = ""
         env["IHUI_REMOTE_PASSWORD"] = ""
-    env["IHUI_REMOTE_NO_POWER"] = "1" if (cred and cred.get("noPower")) else ""
+    power = resolve_power_config(cred)
+    env["IHUI_REMOTE_POWER_MODE"] = power["mode"]
+    env["IHUI_REMOTE_NO_POWER"] = "1" if power["mode"] == "off" else ""
+    env["IHUI_REMOTE_ANTI_SLEEP_POLICY"] = power["antiSleepPolicy"]
+    env["IHUI_REMOTE_KEEP_DISPLAY"] = power["keepDisplayAwake"]
     return cmd, env
 
 
