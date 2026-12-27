@@ -114,14 +114,14 @@ test('T6 真仓 --self-test 必须全绿(纯函数层无回归)', () => {
   assert.match(r.out, /0 failed/)
 })
 
-test('T7 真仓 --json:三桶都非零且形状稳定(尺子没静默读小)', () => {
+test('T7 真仓 --json:三桶守恒且形状稳定(清零后允许为 0,尺子不得把桶算丢)', () => {
   const r = runCli(['--json'])
   assert.equal(r.code, 0, r.out)
   const j = JSON.parse(r.out.trim().split('\n').pop())
   assert.ok(j.files > 100, `文件数异常偏小(${j.files})—— 目录清单可能没读到`)
   assert.ok(j.project > 0, '项目档桶为 0 ⇒ 尺子没认出具名档类')
-  assert.ok(j.defaulted > 0, '默认档桶为 0 ⇒ 尺子没认出 Tailwind 默认档')
-  assert.ok(j.literal > 0, '字面量桶为 0 ⇒ 尺子没认出 rpx 字面量')
+  assert.ok(j.defaulted >= 0 && j.literal >= 0, '默认档/字面量桶不得为负')
+  assert.equal(j.project + j.defaulted + j.literal, j.all, '三桶之和必须等于总数,不得漏算')
   for (const k of ['textProject', 'textDefault', 'textArbitrary', 'spaceProjectNamed', 'spaceDefaultNumeric', 'spaceLiteral', 'dimensionLiteral', 'tsRefs', 'cssVarRefs']) {
     assert.equal(typeof j[k], 'number', `缺字段 ${k}`)
   }
