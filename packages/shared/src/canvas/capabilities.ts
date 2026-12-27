@@ -7,6 +7,10 @@ import {
   FUNCTION_CATALOG_RN_ONLY_ROUTES,
   FUNCTION_CATALOG_WEB_PATHS,
 } from '../data/function-catalog/web-paths.generated'
+import {
+  CANVAS_WEB_SCREEN_GROUP_LABELS,
+  CANVAS_WEB_SCREEN_ROUTES,
+} from '../data/function-catalog/web-screens.generated'
 import { CANVAS_NODE_ACTIONS } from './actions'
 import { canvasUpstreamOutputOf, resolveCanvasUpstreamTemplates } from './upstream'
 import {
@@ -27,7 +31,8 @@ import type { CanvasNode } from './types'
  * 无限画布「全域能力目录」(单一真相源)。
  *
  * 把本项目全部可放进画布的东西聚合到一个可检索目录,让 AI 与用户都能:
- *  - 搜到任意功能界面(FUNCTION_CATALOG)、AI 面板组件(AI_PANEL_TOOL_TABS)、
+ *  - 搜到任意功能界面(FUNCTION_CATALOG)与功能目录之外的全站页面(CANVAS_WEB_SCREEN_ROUTES,
+ *    由 UI_ROUTES 派生,含管理后台/设置/开发者/资讯等)、AI 面板组件(AI_PANEL_TOOL_TABS)、
  *    画布样式(CANVAS_STYLE_PRESETS)、功能动作(CANVAS_NODE_ACTIONS,只含画布内可执行项)与节点物料(CANVAS_NODE_SPECS);
  *  - 一键变成画布上的节点(功能界面节点 / 画布样式节点 / 功能调用节点 / 对应物料节点)。
  * 这里不另造第二套清单,所有条目都从现有单一真相源派生。
@@ -101,6 +106,36 @@ function screenCapabilities(): CanvasCapability[] {
         ...(webPath ? { path: webPath } : {}),
       },
       ref: item.route,
+    }
+  })
+}
+
+const FUNCTION_CATALOG_WEB_PATH_SET = new Set<string>(Object.values(FUNCTION_CATALOG_WEB_PATHS))
+
+/**
+ * 全站页面能力:功能目录(FUNCTION_CATALOG)只覆盖功能界面,
+ * 这里把 UI_ROUTES 派生的全站 Web 页面清单(管理后台 / 设置 / 开发者 / 资讯 …)补进能力目录;
+ * 已在功能目录里的路径跳过(以带 route、可跨端原生打开的那条为准)。
+ * 条目只带 path+label(Web 端内嵌),route 留空,故移动端不会把它当原生界面打开。
+ */
+function siteScreenCapabilities(): CanvasCapability[] {
+  return CANVAS_WEB_SCREEN_ROUTES.filter(
+    (route) => !FUNCTION_CATALOG_WEB_PATH_SET.has(route.path),
+  ).map((route) => {
+    const groupLabel = CANVAS_WEB_SCREEN_GROUP_LABELS[route.group] ?? (route.group || '首页')
+    return {
+      id: `screen:web:${route.path}`,
+      kind: 'screen',
+      label: route.label,
+      group: `全站页面 · ${groupLabel}`,
+      description: route.param
+        ? `把全站页面「${route.label}」放进画布内嵌打开(Web 端,${route.path}),路径含动态段,在「界面配置」的界面参数里补全对应值`
+        : `把全站页面「${route.label}」放进画布内嵌打开(Web 端,${route.path})`,
+      keywords:
+        `${route.path} ${route.group} ${groupLabel} ${route.label} 全站页面 页面 page`.toLowerCase(),
+      nodeType: CANVAS_SURFACE_NODE_TYPE,
+      prefill: { path: route.path, label: route.label },
+      ref: route.path,
     }
   })
 }
@@ -186,9 +221,10 @@ function nodeCapabilities(): CanvasCapability[] {
   }))
 }
 
-/** 全域能力目录:功能界面 → AI 面板 → 样式 → 功能动作 → 其余节点物料 */
+/** 全域能力目录:功能界面 → 全站页面 → AI 面板 → 样式 → 功能动作 → 其余节点物料 */
 export const CANVAS_CAPABILITIES: readonly CanvasCapability[] = [
   ...screenCapabilities(),
+  ...siteScreenCapabilities(),
   ...panelCapabilities(),
   ...styleCapabilities(),
   ...actionCapabilities(),

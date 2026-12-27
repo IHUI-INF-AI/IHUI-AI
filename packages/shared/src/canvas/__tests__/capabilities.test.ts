@@ -8,6 +8,7 @@ import {
   FUNCTION_CATALOG_RN_ONLY_ROUTES,
   FUNCTION_CATALOG_WEB_PATHS,
 } from '../../data/function-catalog/web-paths.generated'
+import { CANVAS_WEB_SCREEN_ROUTES } from '../../data/function-catalog/web-screens.generated'
 import {
   AI_PANEL_TOOL_TABS,
   CANVAS_ACTION_NODE_TYPE,
@@ -36,9 +37,12 @@ import {
 } from '../index'
 
 describe('全域能力目录:从现有单一真相源派生', () => {
-  it('覆盖全部功能界面、AI 面板、样式预设、功能动作与节点物料', () => {
+  it('覆盖全部功能界面、全站页面、AI 面板、样式预设、功能动作与节点物料', () => {
     const counts = canvasCapabilityCounts()
-    expect(counts.screen).toBe(FUNCTION_CATALOG.length)
+    const coveredWebPaths = new Set<string>(Object.values(FUNCTION_CATALOG_WEB_PATHS))
+    const siteScreens = CANVAS_WEB_SCREEN_ROUTES.filter((route) => !coveredWebPaths.has(route.path))
+    expect(siteScreens.length).toBeGreaterThan(0)
+    expect(counts.screen).toBe(FUNCTION_CATALOG.length + siteScreens.length)
     expect(counts.panel).toBe(AI_PANEL_TOOL_TABS.length + 1)
     expect(counts.style).toBe(CANVAS_STYLE_PRESETS.length)
     expect(counts.action).toBe(CANVAS_NODE_ACTION_IDS.length)
@@ -62,13 +66,13 @@ describe('全域能力目录:从现有单一真相源派生', () => {
     ).toEqual([...CANVAS_NODE_ACTION_IDS].sort())
     expect(CANVAS_NODE_ACTION_IDS).not.toContain('list')
     expect(CANVAS_NODE_ACTION_IDS).not.toContain('create')
-    const screenIds = CANVAS_CAPABILITIES.filter((item) => item.kind === 'screen').map(
-      (item) => item.ref,
+    const catalogScreens = CANVAS_CAPABILITIES.filter(
+      (item) => item.kind === 'screen' && !item.id.startsWith('screen:web:'),
     )
-    expect(screenIds).toHaveLength(FUNCTION_CATALOG.length)
+    expect(catalogScreens.map((item) => item.ref)).toHaveLength(FUNCTION_CATALOG.length)
     // 功能界面能力:除显式声明的移动端专属路由外,必须带真实站内 Web 路径,否则画布节点无法内嵌。
     const rnOnly = new Set<string>(FUNCTION_CATALOG_RN_ONLY_ROUTES)
-    for (const capability of CANVAS_CAPABILITIES.filter((item) => item.kind === 'screen')) {
+    for (const capability of catalogScreens) {
       const webPath = FUNCTION_CATALOG_WEB_PATHS[capability.ref]
       if (rnOnly.has(capability.ref)) {
         expect(capability.prefill.path).toBeUndefined()
@@ -77,6 +81,22 @@ describe('全域能力目录:从现有单一真相源派生', () => {
         expect(webPath).toMatch(/^\/[^:]+$/)
         expect(capability.prefill.path).toBe(webPath)
       }
+    }
+    // 全站页面能力:逐条带真实站内路径,与功能目录不重复;只带 path+label(Web 内嵌),不冒充原生功能路由
+    const siteScreenCaps = CANVAS_CAPABILITIES.filter(
+      (item) => item.kind === 'screen' && item.id.startsWith('screen:web:'),
+    )
+    expect(siteScreenCaps.map((item) => item.ref)).toEqual(siteScreens.map((route) => route.path))
+    for (const capability of siteScreenCaps) {
+      expect(capability.id).toBe(`screen:web:${capability.ref}`)
+      expect(capability.nodeType).toBe(CANVAS_SURFACE_NODE_TYPE)
+      expect(capability.prefill.path).toBe(capability.ref)
+      expect(capability.prefill.route).toBeUndefined()
+      expect(String(capability.prefill.label).length).toBeGreaterThan(0)
+      expect(capability.ref.startsWith('/')).toBe(true)
+      expect(capability.ref.startsWith('//')).toBe(false)
+      expect(capability.description).toContain('Web 端')
+      expect(coveredWebPaths.has(capability.ref)).toBe(false)
     }
     const fileCap = searchCanvasCapabilities('file:asset')[0]
     expect(fileCap?.id).toBe('node:file:asset')
@@ -117,6 +137,33 @@ describe('能力检索与一键落节点', () => {
     expect(searchCanvasCapabilities('style focus').map((item) => item.id)).toContain('style:focus')
     expect(searchCanvasCapabilities('能力检索')[0]?.id).toBe('action:capabilities')
     expect(searchCanvasCapabilities('排版').map((item) => item.id)).toContain('action:apply')
+  })
+
+  it('全站页面也能被检索并落成功能界面节点(管理后台中文名与分组中文名可搜)', () => {
+    const announcements = searchCanvasCapabilities('公告管理')
+    expect(announcements[0]?.id).toBe('screen:web:/admin/announcements')
+    expect(announcements[0]?.nodeType).toBe(CANVAS_SURFACE_NODE_TYPE)
+    expect(canvasCapabilityNodeSeed(announcements[0]!)).toEqual({
+      type: CANVAS_SURFACE_NODE_TYPE,
+      title: '公告管理',
+      data: { path: '/admin/announcements', label: '公告管理' },
+    })
+    expect(searchCanvasCapabilities('操作日志').map((item) => item.id)).toContain(
+      'screen:web:/admin/system/operation-logs',
+    )
+    // 顶级分组中文名(设置)也能搜到该分组下的全站页面
+    expect(
+      searchCanvasCapabilities('设置', { kind: 'screen' }).some((item) =>
+        item.id.startsWith('screen:web:/settings/'),
+      ),
+    ).toBe(true)
+    // 功能目录已覆盖的页面不再重复出条目
+    expect(getCanvasCapability('screen:web:/edu/schedule')).toBeNull()
+    expect(getCanvasCapability('screen:EduSchedule')?.prefill.path).toBe('/edu/schedule')
+    const capability = getCanvasCapability('screen:web:/admin/announcements')
+    expect(capability?.prefill.path).toBe('/admin/announcements')
+    expect(capability?.prefill.route).toBeUndefined()
+    expect(capability?.group).toBe('全站页面 · 管理后台')
   })
 
   it('kind 过滤与 limit 生效,空查询按目录顺序返回', () => {
