@@ -25,6 +25,8 @@ export type BitableFieldType =
   | 'attachment'
   | 'formula'
   | 'link'
+  | 'lookup'
+  | 'rollup'
 
 export const BITABLE_FIELD_TYPES: readonly BitableFieldType[] = [
   'text',
@@ -36,6 +38,8 @@ export const BITABLE_FIELD_TYPES: readonly BitableFieldType[] = [
   'attachment',
   'formula',
   'link',
+  'lookup',
+  'rollup',
 ]
 
 export interface BitableField {
@@ -47,6 +51,18 @@ export interface BitableField {
   formula?: string
   /** 仅关联记录字段使用：目标数据表 ID。 */
   linkTableId?: string
+  /** 仅查找引用/汇总统计字段使用：来源关联字段 ID（当前数据表内的关联记录字段）。 */
+  lookupLinkFieldId?: string
+  /** 仅查找引用/汇总统计字段使用：目标数据表中被引用字段 ID。 */
+  lookupTargetFieldId?: string
+  /** 仅汇总统计字段使用：聚合方式，缺省为 count。 */
+  rollupFunction?: BitablePivotAggregation
+}
+
+export interface BitableFieldComputedConfig {
+  lookupLinkFieldId?: string
+  lookupTargetFieldId?: string
+  rollupFunction?: BitablePivotAggregation
 }
 
 export type BitableCellValue = string | boolean | string[]
@@ -373,6 +389,11 @@ function isGroupableField(field: BitableField): boolean {
   )
 }
 
+/** 只读计算字段：公式、查找引用、汇总统计均由系统计算，不允许手动写入。 */
+export function isBitableComputedField(field: Pick<BitableField, 'type'>): boolean {
+  return field.type === 'formula' || field.type === 'lookup' || field.type === 'rollup'
+}
+
 function defaultGroupableField(fields: readonly BitableField[]): BitableField | undefined {
   return fields.find(isGroupableField)
 }
@@ -432,9 +453,16 @@ export function createBitableField(
   options: string[] = [],
   formula = '',
   linkTableId = '',
+  computed: BitableFieldComputedConfig = {},
 ): BitableField {
   const cleanOptions = options.map((item) => item.trim()).filter(Boolean)
   const cleanLinkTableId = linkTableId.trim()
+  const lookupLinkFieldId = (computed.lookupLinkFieldId ?? '').trim()
+  const lookupTargetFieldId = (computed.lookupTargetFieldId ?? '').trim()
+  const rollupFunction: BitablePivotAggregation =
+    type === 'rollup' && isPivotAggregation(computed.rollupFunction)
+      ? computed.rollupFunction
+      : 'count'
   return {
     id: makeId('fld'),
     name: name.trim() || '未命名字段',
@@ -446,6 +474,13 @@ export function createBitableField(
       : {}),
     ...(type === 'formula' ? { formula: formula.trim() } : {}),
     ...(type === 'link' && cleanLinkTableId ? { linkTableId: cleanLinkTableId } : {}),
+    ...(type === 'lookup' || type === 'rollup'
+      ? {
+          ...(lookupLinkFieldId ? { lookupLinkFieldId } : {}),
+          ...(lookupTargetFieldId ? { lookupTargetFieldId } : {}),
+          ...(type === 'rollup' ? { rollupFunction } : {}),
+        }
+      : {}),
   }
 }
 
@@ -491,7 +526,7 @@ export function defaultDashboardWidgets(fields: readonly BitableField[]): Bitabl
     })
     return widgets
   }
-  const numberField = fields.find((field) => field.type === 'number')
+  const numberField = fields.find((field) => field.type === 'number' || field.type === 'rollup')
   if (numberField) {
     widgets.push({
       id: makeId('dsh'),
@@ -510,7 +545,9 @@ function sanitizeDashboardWidgets(
   if (!Array.isArray(raw)) return []
   const fieldById = new Map(fields.map((field) => [field.id, field]))
   const numberIds = new Set(
-    fields.filter((field) => field.type === 'number').map((field) => field.id),
+    fields
+      .filter((field) => field.type === 'number' || field.type === 'rollup')
+      .map((field) => field.id),
   )
   const fallbackGroup = defaultGroupableField(fields)?.id
   const widgets: BitableDashboardWidget[] = []
@@ -554,7 +591,7 @@ function sanitizeDashboardWidgets(
 }
 
 function formEligibleFields(fields: readonly BitableField[]): BitableField[] {
-  return fields.filter((field) => field.type !== 'formula')
+  return fields.filter((field) => !isBitableComputedField(field))
 }
 
 export function defaultBitableFormConfig(fields: readonly BitableField[]): BitableFormConfig {
@@ -623,7 +660,7 @@ export function isBitableFormValueEmpty(field: BitableField, value: unknown): bo
     const text = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : ''
     return text === '' || !Number.isFinite(Number(text))
   }
-  if (field.type === 'formula') return false
+  if (isBitableComputedField(field)) return false
   return typeof value !== 'string' || value.trim() === ''
 }
 
@@ -730,6 +767,27 @@ export function serializeBitable(doc: BitableDoc): string {
           else delete next.linkTableId
         } else {
           delete next.linkTableId
+        }
+        if (field.type === 'lookup' || field.type === 'rollup') {
+          const lookupLinkFieldId =
+            typeof field.lookupLinkFieldId === 'string' ? field.lookupLinkFieldId.trim() : ''
+          const lookupTargetFieldId =
+            typeof field.lookupTargetFieldId === 'string' ? field.lookupTargetFieldId.trim() : ''
+          if (lookupLinkFieldId) next.lookupLinkFieldId = lookupLinkFieldId
+          else delete next.lookupLinkFieldId
+          if (lookupTargetFieldId) next.lookupTargetFieldId = lookupTargetFieldId
+          else delete next.lookupTargetFieldId
+          if (field.type === 'rollup') {
+            next.rollupFunction = isPivotAggregation(field.rollupFunction)
+              ? field.rollupFunction
+              : 'count'
+          } else {
+            delete next.rollupFunction
+          }
+        } else {
+          delete next.lookupLinkFieldId
+          delete next.lookupTargetFieldId
+          delete next.rollupFunction
         }
         return next
       })
@@ -903,7 +961,7 @@ function sanitizeBitableAutomations(
   if (!Array.isArray(raw)) return []
   const fieldIds = new Set(fields.map((field) => field.id))
   const writableIds = new Set(
-    fields.filter((field) => field.type !== 'formula').map((field) => field.id),
+    fields.filter((field) => !isBitableComputedField(field)).map((field) => field.id),
   )
   const rules: BitableAutomationRule[] = []
   const seenIds = new Set<string>()
@@ -1071,7 +1129,7 @@ function applyBitableAutomations(
     const changes: BitableAutomationLogChange[] = []
     for (const action of actions) {
       const actionField = table.fields.find((field) => field.id === action.fieldId)
-      if (!actionField || actionField.type === 'formula') continue
+      if (!actionField || isBitableComputedField(actionField)) continue
       const nextValue = normalizeCellForField(actionField, action.value)
       const currentValue = cells[actionField.id]
       const same = Array.isArray(nextValue)
@@ -1137,10 +1195,14 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
   const dateFields = fields.filter((field) => field.type === 'date')
   const dateIds = new Set(dateFields.map((field) => field.id))
   const numberIds = new Set(
-    fields.filter((field) => field.type === 'number').map((field) => field.id),
+    fields
+      .filter((field) => field.type === 'number' || field.type === 'rollup')
+      .map((field) => field.id),
   )
   const firstSelect = fields.find((field) => field.type === 'single_select')?.id
-  const firstNumber = fields.find((field) => field.type === 'number')?.id
+  const firstNumber = fields.find(
+    (field) => field.type === 'number' || field.type === 'rollup',
+  )?.id
   const ganttDefaults = defaultGanttFields(fields)
   const source = Array.isArray(table.views) && table.views.length > 0 ? table.views : []
   const views: BitableView[] = []
@@ -1275,6 +1337,19 @@ function parseField(raw: unknown, tableIndex: number, fieldIndex: number): Bitab
       base.linkTableId = field.linkTableId.trim()
     }
   }
+  if (field.type === 'lookup' || field.type === 'rollup') {
+    if (typeof field.lookupLinkFieldId === 'string' && field.lookupLinkFieldId.trim()) {
+      base.lookupLinkFieldId = field.lookupLinkFieldId.trim()
+    }
+    if (typeof field.lookupTargetFieldId === 'string' && field.lookupTargetFieldId.trim()) {
+      base.lookupTargetFieldId = field.lookupTargetFieldId.trim()
+    }
+    if (field.type === 'rollup') {
+      base.rollupFunction = isPivotAggregation(field.rollupFunction)
+        ? field.rollupFunction
+        : 'count'
+    }
+  }
   return base
 }
 
@@ -1294,7 +1369,7 @@ function parseRecord(raw: unknown, fields: BitableField[], recordIndex: number):
       cells[field.id] = value === true || value === 'true' || value === '是'
     } else if (field.type === 'multi_select') {
       cells[field.id] = normalizeMultiValue(value)
-    } else if (field.type === 'formula') {
+    } else if (isBitableComputedField(field)) {
       cells[field.id] = ''
     } else {
       cells[field.id] = typeof value === 'string' || typeof value === 'number' ? String(value) : ''
@@ -1316,6 +1391,41 @@ function mapTable(
     ...doc,
     tables: doc.tables.map((table) => (table.id === tableId ? mapper(table) : table)),
   }
+}
+
+/** 清理失效的查找引用/汇总统计配置：来源关联字段或目标字段被删除后自动移除引用。 */
+function pruneComputedFieldConfigs(doc: BitableDoc): BitableDoc {
+  let changed = false
+  const tables = doc.tables.map((table) => {
+    const linkFields = new Map(
+      table.fields
+        .filter((field) => field.type === 'link' && field.linkTableId)
+        .map((field) => [field.id, field]),
+    )
+    let tableChanged = false
+    const fields = table.fields.map((field) => {
+      if (field.type !== 'lookup' && field.type !== 'rollup') return field
+      const linkField = linkFields.get(field.lookupLinkFieldId ?? '')
+      const targetTable = linkField
+        ? doc.tables.find((item) => item.id === linkField.linkTableId)
+        : undefined
+      const targetOk = !!targetTable?.fields.some((item) => item.id === field.lookupTargetFieldId)
+      if (linkField && targetOk) return field
+      tableChanged = true
+      const next = { ...field }
+      if (!linkField) {
+        delete next.lookupLinkFieldId
+        delete next.lookupTargetFieldId
+      } else if (!targetOk) {
+        delete next.lookupTargetFieldId
+      }
+      return next
+    })
+    if (!tableChanged) return table
+    changed = true
+    return { ...table, fields }
+  })
+  return changed ? { ...doc, tables } : doc
 }
 
 export function addBitableTable(doc: BitableDoc, name?: string): BitableDoc {
@@ -1349,7 +1459,7 @@ export function removeBitableTable(doc: BitableDoc, tableId: string): BitableDoc
         }),
       }
     })
-  return { ...doc, tables }
+  return pruneComputedFieldConfigs({ ...doc, tables })
 }
 
 /** 关联记录字段展示文本：按记录 ID 找到目标表记录标题，找不到时回退原始值。 */
@@ -1386,7 +1496,7 @@ export function addBitableAutomation(
   return mapTable(doc, tableId, (table) => {
     const existing = table.automations ?? []
     if (existing.length >= MAX_AUTOMATIONS) return table
-    const writable = table.fields.filter((field) => field.type !== 'formula')
+    const writable = table.fields.filter((field) => !isBitableComputedField(field))
     if (writable.length === 0) return table
     const triggerField =
       writable.find((field) => field.id === draft.triggerFieldId) ??
@@ -1509,7 +1619,7 @@ function normalizeCellForField(
     return value === true || value === '是' || value === 'true'
   }
   if (field.type === 'multi_select') return normalizeMultiValue(value)
-  if (field.type === 'formula') return ''
+  if (isBitableComputedField(field)) return ''
   if (Array.isArray(value)) return value.join('、')
   if (typeof value === 'boolean') return value ? '是' : ''
   return typeof value === 'string' || typeof value === 'number' ? String(value) : ''
@@ -1523,10 +1633,11 @@ export function addBitableField(
   options: string[] = [],
   formula = '',
   linkTableId = '',
+  computed: BitableFieldComputedConfig = {},
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
     if (table.fields.length >= MAX_FIELDS) return table
-    const field = createBitableField(name, type, options, formula, linkTableId)
+    const field = createBitableField(name, type, options, formula, linkTableId, computed)
     const records = table.records.map((record) => ({
       ...record,
       cells: { ...record.cells, [field.id]: emptyCellValue(field.type) },
@@ -1539,7 +1650,19 @@ export function updateBitableField(
   doc: BitableDoc,
   tableId: string,
   fieldId: string,
-  patch: Partial<Pick<BitableField, 'name' | 'type' | 'options' | 'formula' | 'linkTableId'>>,
+  patch: Partial<
+    Pick<
+      BitableField,
+      | 'name'
+      | 'type'
+      | 'options'
+      | 'formula'
+      | 'linkTableId'
+      | 'lookupLinkFieldId'
+      | 'lookupTargetFieldId'
+      | 'rollupFunction'
+    >
+  >,
 ): BitableDoc {
   return mapTable(doc, tableId, (table) => {
     const fields = table.fields.map((field) => {
@@ -1576,6 +1699,33 @@ export function updateBitableField(
       } else {
         delete next.linkTableId
       }
+      if (nextType === 'lookup' || nextType === 'rollup') {
+        const lookupLinkFieldId =
+          patch.lookupLinkFieldId !== undefined
+            ? patch.lookupLinkFieldId.trim()
+            : (field.lookupLinkFieldId ?? '')
+        const lookupTargetFieldId =
+          patch.lookupTargetFieldId !== undefined
+            ? patch.lookupTargetFieldId.trim()
+            : (field.lookupTargetFieldId ?? '')
+        if (lookupLinkFieldId) next.lookupLinkFieldId = lookupLinkFieldId
+        else delete next.lookupLinkFieldId
+        if (lookupTargetFieldId) next.lookupTargetFieldId = lookupTargetFieldId
+        else delete next.lookupTargetFieldId
+        if (nextType === 'rollup') {
+          next.rollupFunction = isPivotAggregation(patch.rollupFunction)
+            ? patch.rollupFunction
+            : isPivotAggregation(field.rollupFunction)
+              ? field.rollupFunction
+              : 'count'
+        } else {
+          delete next.rollupFunction
+        }
+      } else {
+        delete next.lookupLinkFieldId
+        delete next.lookupTargetFieldId
+        delete next.rollupFunction
+      }
       return next
     })
     const records = table.records.map((record) => {
@@ -1593,7 +1743,7 @@ export function updateBitableField(
 }
 
 export function removeBitableField(doc: BitableDoc, tableId: string, fieldId: string): BitableDoc {
-  return mapTable(doc, tableId, (table) => {
+  const next = mapTable(doc, tableId, (table) => {
     if (table.fields.length <= 1) return table
     const fields = table.fields.filter((field) => field.id !== fieldId)
     const records = table.records.map((record) => {
@@ -1604,6 +1754,7 @@ export function removeBitableField(doc: BitableDoc, tableId: string, fieldId: st
     const automations = sanitizeBitableAutomations(table.automations, fields)
     return { ...table, fields, records, automations }
   })
+  return pruneComputedFieldConfigs(next)
 }
 
 export function addBitableRecord(doc: BitableDoc, tableId: string): BitableDoc {
@@ -1835,7 +1986,9 @@ export function updateBitableView(
       table.fields.filter((field) => field.type === 'date').map((field) => field.id),
     )
     const numberIds = new Set(
-      table.fields.filter((field) => field.type === 'number').map((field) => field.id),
+      table.fields
+        .filter((field) => field.type === 'number' || field.type === 'rollup')
+        .map((field) => field.id),
     )
     const views = (table.views ?? []).map((view) => {
       if (view.id !== viewId) return view
@@ -2050,6 +2203,7 @@ interface FormulaContext {
   table: BitableTable
   record: BitableRecord
   seen: Set<string>
+  doc?: BitableDoc
 }
 
 function tokenizeBitableFormula(source: string): FormulaToken[] {
@@ -2226,12 +2380,13 @@ function evaluateBitableFormula(source: string, context: FormulaContext): Formul
       (item) => item.id === reference || item.name === reference,
     )
     if (!field) throw new Error(`公式引用了不存在的字段:${reference}`)
-    if (field.type === 'formula' && context.seen.has(field.id)) return '#公式错误'
+    if (isBitableComputedField(field) && context.seen.has(field.id)) return '#公式错误'
     const value = resolveBitableFieldValue(
       context.table,
       field,
       context.record,
       new Set(context.seen),
+      context.doc,
     )
     if (Array.isArray(value)) return value.join('、')
     return value
@@ -2332,13 +2487,56 @@ function evaluateBitableFormula(source: string, context: FormulaContext): Formul
   return result
 }
 
-/** 计算字段值：普通字段直接返回原始值，公式字段按当前记录计算。 */
+/** 计算字段值：普通字段直接返回原始值，公式/查找引用/汇总统计字段按当前记录与文档上下文计算。 */
 export function resolveBitableFieldValue(
   table: BitableTable,
   field: BitableField,
   record: BitableRecord,
   seen: Set<string> = new Set(),
+  doc?: BitableDoc,
 ): BitableCellValue {
+  if (field.type === 'lookup' || field.type === 'rollup') {
+    if (seen.has(field.id)) return ''
+    const nextSeen = new Set(seen)
+    nextSeen.add(field.id)
+    const linkField = table.fields.find(
+      (item) => item.id === field.lookupLinkFieldId && item.type === 'link',
+    )
+    if (!linkField || !linkField.linkTableId || !doc) return ''
+    const targetTable = doc.tables.find((item) => item.id === linkField.linkTableId)
+    if (!targetTable) return ''
+    const linkedRaw = record.cells[linkField.id]
+    const linkedIds = Array.isArray(linkedRaw)
+      ? linkedRaw.filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+      : typeof linkedRaw === 'string' && linkedRaw.trim()
+        ? [linkedRaw.trim()]
+        : []
+    if (linkedIds.length === 0) return field.type === 'rollup' && field.rollupFunction === 'count' ? '0' : ''
+    const targetField = targetTable.fields.find((item) => item.id === field.lookupTargetFieldId)
+    if (field.type === 'lookup') {
+      if (!targetField) return ''
+      const targetRecord = targetTable.records.find((item) => item.id === linkedIds[0])
+      if (!targetRecord) return ''
+      const raw = resolveBitableFieldValue(targetTable, targetField, targetRecord, nextSeen, doc)
+      if (Array.isArray(raw)) return raw
+      if (typeof raw === 'boolean') return raw ? '是' : '否'
+      return typeof raw === 'string' ? raw : ''
+    }
+    const fn = isPivotAggregation(field.rollupFunction) ? field.rollupFunction : 'count'
+    if (fn === 'count') return String(linkedIds.length)
+    if (!targetField) return ''
+    const values: number[] = []
+    for (const linkedId of linkedIds) {
+      const targetRecord = targetTable.records.find((item) => item.id === linkedId)
+      if (!targetRecord) continue
+      const text = bitableResolvedText(targetTable, targetField, targetRecord, doc).trim()
+      if (!text) continue
+      const parsed = Number(text)
+      if (Number.isFinite(parsed)) values.push(parsed)
+    }
+    if (values.length === 0) return ''
+    return formatFormulaNumber(aggregatePivotValues(values, fn))
+  }
   if (field.type !== 'formula') {
     const raw = record.cells[field.id]
     if (field.type === 'checkbox') return raw === true
@@ -2351,7 +2549,7 @@ export function resolveBitableFieldValue(
   const nextSeen = new Set(seen)
   nextSeen.add(field.id)
   try {
-    const result = evaluateBitableFormula(formula, { table, record, seen: nextSeen })
+    const result = evaluateBitableFormula(formula, { table, record, seen: nextSeen, doc })
     if (typeof result === 'number') return formatFormulaNumber(result)
     return formulaText(result)
   } catch {
@@ -2365,21 +2563,23 @@ function bitableCellText(value: BitableCellValue | undefined): string {
   return typeof value === 'string' ? value : ''
 }
 
-/** 表格上下文相关的单元格展示文本：公式字段会自动求值。 */
+/** 表格上下文相关的单元格展示文本：公式、查找引用、汇总统计字段会自动求值。 */
 export function bitableResolvedText(
   table: BitableTable,
   field: BitableField,
   record: BitableRecord,
+  doc?: BitableDoc,
 ): string {
-  return bitableCellText(resolveBitableFieldValue(table, field, record))
+  return bitableCellText(resolveBitableFieldValue(table, field, record, new Set(), doc))
 }
 
 function bitableNumberValue(
   table: BitableTable,
   field: BitableField,
   record: BitableRecord,
+  doc?: BitableDoc,
 ): number | undefined {
-  const text = bitableResolvedText(table, field, record).trim()
+  const text = bitableResolvedText(table, field, record, doc).trim()
   if (!text) return undefined
   const parsed = Number(text)
   return Number.isFinite(parsed) ? parsed : undefined
@@ -2390,12 +2590,13 @@ function matchesBitableCondition(
   table: BitableTable,
   record: BitableRecord,
   condition: BitableFilterCondition,
+  doc?: BitableDoc,
 ): boolean {
   const operator = condition.operator ?? BITABLE_DEFAULT_FILTER_OPERATOR
   const field = table.fields.find((item) => item.id === condition.fieldId)
   const cell = (
     field
-      ? bitableResolvedText(table, field, record)
+      ? bitableResolvedText(table, field, record, doc)
       : bitableCellText(record.cells[condition.fieldId])
   )
     .trim()
@@ -2414,6 +2615,7 @@ function matchesBitableCondition(
 export function filterBitableRecords(
   table: BitableTable,
   filter: BitableViewFilter = {},
+  doc?: BitableDoc,
 ): BitableRecord[] {
   const query = filter.query?.trim().toLowerCase() ?? ''
   const conditions: BitableFilterCondition[] =
@@ -2431,13 +2633,13 @@ export function filterBitableRecords(
   return table.records.filter((record) => {
     if (query) {
       const hit = table.fields.some((field) =>
-        bitableResolvedText(table, field, record).toLowerCase().includes(query),
+        bitableResolvedText(table, field, record, doc).toLowerCase().includes(query),
       )
       if (!hit) return false
     }
     if (conditions.length > 0) {
       const matched = conditions.map((condition) =>
-        matchesBitableCondition(table, record, condition),
+        matchesBitableCondition(table, record, condition, doc),
       )
       const ok = filter.logic === 'or' ? matched.some(Boolean) : matched.every(Boolean)
       if (!ok) return false
@@ -2450,6 +2652,7 @@ export function sortBitableRecords(
   table: BitableTable,
   records: BitableRecord[],
   sort?: BitableViewSort | readonly BitableViewSort[],
+  doc?: BitableDoc,
 ): BitableRecord[] {
   const sorts = (Array.isArray(sort) ? sort : sort ? [sort] : []).filter((item) =>
     table.fields.some((field) => field.id === item.fieldId),
@@ -2459,10 +2662,10 @@ export function sortBitableRecords(
     const field = table.fields.find((item) => item.id === sortItem.fieldId)!
     const direction = sortItem.direction === 'desc' ? -1 : 1
     const valueOf = (record: BitableRecord): number | string => {
-      const raw = resolveBitableFieldValue(table, field, record)
+      const raw = resolveBitableFieldValue(table, field, record, new Set(), doc)
       if (field.type === 'checkbox') return raw === true ? 1 : 0
-      if (field.type === 'number' || field.type === 'formula') {
-        const parsed = bitableNumberValue(table, field, record)
+      if (field.type === 'number' || field.type === 'formula' || field.type === 'rollup') {
+        const parsed = bitableNumberValue(table, field, record, doc)
         if (parsed !== undefined) return parsed
         return field.type === 'number' ? Number.NEGATIVE_INFINITY : bitableCellText(raw)
       }
@@ -2489,32 +2692,41 @@ export function queryBitableRecords(
   table: BitableTable,
   view?: BitableView | null,
   query = '',
+  doc?: BitableDoc,
 ): BitableRecord[] {
-  const filtered = filterBitableRecords(table, {
-    query,
-    ...(view?.filters && view.filters.length > 0
-      ? { conditions: view.filters, logic: view.filterLogic }
-      : {
-          fieldId: view?.filterFieldId,
-          operator: view?.filterOp,
-          value: view?.filterValue,
-        }),
-  })
-  return sortBitableRecords(table, filtered, bitableViewSorts(view))
+  const filtered = filterBitableRecords(
+    table,
+    {
+      query,
+      ...(view?.filters && view.filters.length > 0
+        ? { conditions: view.filters, logic: view.filterLogic }
+        : {
+            fieldId: view?.filterFieldId,
+            operator: view?.filterOp,
+            value: view?.filterValue,
+          }),
+    },
+    doc,
+  )
+  return sortBitableRecords(table, filtered, bitableViewSorts(view), doc)
 }
 
 /** 导出当前数据表（可传入当前视图筛选排序后的记录）为 RFC 4180 CSV 文本。 */
 export function bitableTableToCsv(
   table: BitableTable,
   records: BitableRecord[] = table.records,
+  doc?: BitableDoc,
 ): string {
   const lines: string[] = [table.fields.map((field) => escapeCsvText(field.name)).join(',')]
   for (const record of records) {
     lines.push(
       table.fields
         .map((field) => {
-          const raw = resolveBitableFieldValue(table, field, record)
+          const raw = resolveBitableFieldValue(table, field, record, new Set(), doc)
           if (field.type === 'checkbox') return escapeCsvText(raw === true ? '是' : '否')
+          if (field.type === 'link' && doc) {
+            return escapeCsvText(bitableLinkLabel(doc, field, raw))
+          }
           return escapeCsvText(bitableCellText(raw))
         })
         .join(','),
@@ -2571,7 +2783,7 @@ export function importBitableCsv(
     columnFields.forEach((field, columnIndex) => {
       if (!field) return
       const raw = (row[columnIndex] ?? '').trim()
-      if (field.type === 'formula') return
+      if (isBitableComputedField(field)) return
       if (field.type === 'checkbox') {
         cells[field.id] = csvCheckbox(raw)
         return
@@ -2624,6 +2836,7 @@ export function groupBitableRecords(
   table: BitableTable,
   records: BitableRecord[],
   groupById?: string | null,
+  doc?: BitableDoc,
 ): BitableGroup[] {
   const field =
     table.fields.find((item) => item.id === groupById && item.type === 'single_select') ??
@@ -2632,7 +2845,7 @@ export function groupBitableRecords(
   const buckets = new Map<string, BitableRecord[]>()
   for (const option of field.options ?? []) buckets.set(option, [])
   for (const record of records) {
-    const key = bitableResolvedText(table, field, record).trim()
+    const key = bitableResolvedText(table, field, record, doc).trim()
     const list = buckets.get(key)
     if (list) list.push(record)
     else buckets.set(key, [record])
@@ -2648,19 +2861,24 @@ export function groupBitableRecords(
   return ordered
 }
 
-export function bitableRecordTitle(table: BitableTable, record: BitableRecord): string {
+export function bitableRecordTitle(
+  table: BitableTable,
+  record: BitableRecord,
+  doc?: BitableDoc,
+): string {
   const preferred =
     table.fields.find((field) => field.type === 'text') ??
-    table.fields.find((field) => field.type !== 'formula') ??
+    table.fields.find((field) => !isBitableComputedField(field)) ??
     table.fields[0]
   if (!preferred) return ''
-  const value = bitableResolvedText(table, preferred, record).trim()
+  const value = bitableResolvedText(table, preferred, record, doc).trim()
   return value ? value.slice(0, 80) : ''
 }
 
 export function summarizeBitableRecords(
   table: BitableTable,
   records: BitableRecord[],
+  doc?: BitableDoc,
 ): BitableRecordSummary {
   let checked = 0
   const numbers: Array<{ fieldId: string; name: string; sum: number }> = []
@@ -2668,10 +2886,10 @@ export function summarizeBitableRecords(
     if (field.type === 'checkbox') {
       for (const record of records) if (record.cells[field.id] === true) checked += 1
     }
-    if (field.type === 'number') {
+    if (field.type === 'number' || field.type === 'rollup') {
       let sum = 0
       for (const record of records) {
-        const value = bitableNumberValue(table, field, record)
+        const value = bitableNumberValue(table, field, record, doc)
         if (value !== undefined) sum += value
       }
       numbers.push({ fieldId: field.id, name: field.name, sum })
@@ -2690,7 +2908,7 @@ export function bitableToPlainText(doc: BitableDoc): string {
       lines.push(
         table.fields
           .map((field) => {
-            const value = bitableResolvedText(table, field, record)
+            const value = bitableResolvedText(table, field, record, doc)
             return value ? value : field.type === 'checkbox' ? '否' : '—'
           })
           .join(' | '),
@@ -2737,6 +2955,7 @@ export function buildBitablePivot(
     BitableView,
     'pivotRowFieldId' | 'pivotColumnFieldId' | 'pivotValueFieldId' | 'pivotAggregation'
   > | null,
+  doc?: BitableDoc,
 ): BitablePivotResult {
   const empty: BitablePivotResult = {
     rowFieldId: '',
@@ -2755,7 +2974,9 @@ export function buildBitablePivot(
   if (!rowField) return empty
   const columnField = table.fields.find((field) => field.id === view?.pivotColumnFieldId)
   const valueField = table.fields.find(
-    (field) => field.id === view?.pivotValueFieldId && field.type === 'number',
+    (field) =>
+      field.id === view?.pivotValueFieldId &&
+      (field.type === 'number' || field.type === 'rollup'),
   )
   let aggregation: BitablePivotAggregation = isPivotAggregation(view?.pivotAggregation)
     ? view.pivotAggregation
@@ -2776,9 +2997,9 @@ export function buildBitablePivot(
     else map.set(key, [value])
   }
   for (const record of records) {
-    const rowKey = bitableResolvedText(table, rowField, record).trim()
+    const rowKey = bitableResolvedText(table, rowField, record, doc).trim()
     const columnKey = columnField
-      ? bitableResolvedText(table, columnField, record).trim()
+      ? bitableResolvedText(table, columnField, record, doc).trim()
       : allColumnKey
     rowKeySet.add(rowKey)
     if (columnField) columnKeySet.add(columnKey)
@@ -2786,7 +3007,7 @@ export function buildBitablePivot(
     if (aggregation === 'count') {
       contribution = 1
     } else if (valueField) {
-      contribution = bitableNumberValue(table, valueField, record)
+      contribution = bitableNumberValue(table, valueField, record, doc)
     }
     if (contribution === undefined) continue
     let rowBuckets = cellValues.get(rowKey)
@@ -2842,6 +3063,7 @@ export function buildBitableDashboard(
   table: BitableTable,
   records: BitableRecord[],
   view?: Pick<BitableView, 'dashboardWidgets'> | null,
+  doc?: BitableDoc,
 ): BitableDashboardWidgetResult[] {
   const widgets =
     view?.dashboardWidgets === undefined
@@ -2849,7 +3071,11 @@ export function buildBitableDashboard(
       : sanitizeDashboardWidgets(view.dashboardWidgets, table.fields)
   return widgets.map((widget) => {
     const valueField = widget.valueFieldId
-      ? table.fields.find((field) => field.id === widget.valueFieldId && field.type === 'number')
+      ? table.fields.find(
+          (field) =>
+            field.id === widget.valueFieldId &&
+            (field.type === 'number' || field.type === 'rollup'),
+        )
       : undefined
     if (widget.chart === 'kpi') {
       if (widget.aggregation === 'count') {
@@ -2858,7 +3084,7 @@ export function buildBitableDashboard(
       const values: number[] = []
       if (valueField) {
         for (const record of records) {
-          const value = bitableNumberValue(table, valueField, record)
+          const value = bitableNumberValue(table, valueField, record, doc)
           if (value !== undefined) values.push(value)
         }
       }
@@ -2876,19 +3102,23 @@ export function buildBitableDashboard(
     for (const record of records) {
       let keys: string[]
       if (groupField.type === 'multi_select') {
-        const raw = resolveBitableFieldValue(table, groupField, record)
+        const raw = resolveBitableFieldValue(table, groupField, record, new Set(), doc)
         const values = Array.isArray(raw)
           ? raw.filter((item): item is string => typeof item === 'string' && !!item.trim())
           : []
         keys = values.length > 0 ? values : ['']
       } else if (groupField.type === 'checkbox') {
-        keys = [resolveBitableFieldValue(table, groupField, record) === true ? 'true' : 'false']
+        keys = [
+          resolveBitableFieldValue(table, groupField, record, new Set(), doc) === true
+            ? 'true'
+            : 'false',
+        ]
       } else {
-        keys = [bitableResolvedText(table, groupField, record).trim()]
+        keys = [bitableResolvedText(table, groupField, record, doc).trim()]
       }
       let contribution: number | undefined
       if (widget.aggregation === 'count') contribution = 1
-      else if (valueField) contribution = bitableNumberValue(table, valueField, record)
+      else if (valueField) contribution = bitableNumberValue(table, valueField, record, doc)
       if (contribution === undefined) continue
       for (const key of keys) {
         const list = buckets.get(key)
@@ -2915,6 +3145,7 @@ export function buildBitableGantt(
   table: BitableTable,
   records: BitableRecord[],
   view?: Pick<BitableView, 'startFieldId' | 'endFieldId'> | null,
+  doc?: BitableDoc,
 ): BitableGanttResult {
   const dateFields = table.fields.filter((field) => field.type === 'date')
   const defaults = defaultGanttFields(table.fields)
@@ -2931,10 +3162,10 @@ export function buildBitableGantt(
   }
   const dayMs = 24 * 60 * 60 * 1000
   const items: BitableGanttItem[] = records.map((record) => {
-    const startText = bitableResolvedText(table, startField, record)
+    const startText = bitableResolvedText(table, startField, record, doc)
     const endText =
       endField && endField.id !== startField.id
-        ? bitableResolvedText(table, endField, record)
+        ? bitableResolvedText(table, endField, record, doc)
         : startText
     let startMs = parseDateMs(startText)
     let endMs = parseDateMs(endText)
@@ -2945,7 +3176,7 @@ export function buildBitableGantt(
     }
     return {
       recordId: record.id,
-      title: bitableRecordTitle(table, record),
+      title: bitableRecordTitle(table, record, doc),
       start: startText,
       end: endText,
       ...(startMs !== undefined ? { startMs } : {}),

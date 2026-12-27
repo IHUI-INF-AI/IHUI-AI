@@ -135,6 +135,18 @@ const MESSAGES: Record<string, string> = {
   bitableAutomationLogDeletedRule: '已删除规则',
   bitableAutomationLogDeletedRecord: '已删除记录',
   bitableAutomationLogDeletedField: '已删除字段',
+  bitableFieldTypeLookup: '查找引用',
+  bitableFieldTypeRollup: '汇总统计',
+  bitableFieldLookupLink: '关联字段',
+  bitableFieldLookupTarget: '引用字段',
+  bitableFieldLookupNoLink: '当前数据表没有关联字段，请先创建关联记录字段',
+  bitableFieldLookupRequired: '请选择关联字段和引用字段',
+  bitableRollupFunction: '汇总方式',
+  bitablePivotCount: '计数',
+  bitablePivotSum: '求和',
+  bitablePivotAvg: '平均',
+  bitablePivotMin: '最小',
+  bitablePivotMax: '最大',
 }
 
 vi.mock('next-intl', () => ({
@@ -370,6 +382,85 @@ describe('BitableGrid 自动化与关联字段', () => {
       recordId,
       event: 'updated',
       changes: [{ fieldId: doneField.id, value: '是' }],
+    })
+  })
+
+  it('支持创建查找引用与汇总统计字段并展示计算结果', async () => {
+    let doc = createBitableDoc('关联计算')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableTable(doc, '客户档案')
+    const customerId = doc.tables[1]!.id
+    const customerTitle = doc.tables[1]!.fields.find((field) => field.name === '任务名称')!
+    doc = addBitableField(doc, customerId, '预算', 'number')
+    const budgetField = doc.tables[1]!.fields.find((field) => field.name === '预算')!
+    doc = addBitableRecord(doc, customerId)
+    const customerRecordId = doc.tables[1]!.records[0]!.id
+    doc = updateBitableCell(doc, customerId, customerRecordId, customerTitle.id, '客户甲')
+    doc = updateBitableCell(doc, customerId, customerRecordId, budgetField.id, '880')
+    doc = addBitableField(doc, tableId, '所属客户', 'link', [], '', customerId)
+    const linkField = doc.tables[0]!.fields.find((field) => field.name === '所属客户')!
+    doc = addBitableRecord(doc, tableId)
+    const orderRecordId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, orderRecordId, linkField.id, customerRecordId)
+
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel
+        file={blob}
+        name="关联计算.ibase"
+        onClose={vi.fn()}
+        onSaved={onSaved}
+      />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+
+    // 新建查找引用字段：引用关联客户的任务名称。
+    fireEvent.click(screen.getByTestId('bitable-open-field-form'))
+    fireEvent.change(screen.getByTestId('bitable-new-field-name'), {
+      target: { value: '客户名称' },
+    })
+    fireEvent.change(screen.getByTestId('bitable-new-field-type'), { target: { value: 'lookup' } })
+    expect(screen.getByTestId('bitable-new-field-lookup-config')).toBeTruthy()
+    expect(
+      (screen.getByTestId('bitable-new-field-lookup-link') as HTMLSelectElement).value,
+    ).toBe(linkField.id)
+    expect(
+      (screen.getByTestId('bitable-new-field-lookup-target') as HTMLSelectElement).value,
+    ).toBe(customerTitle.id)
+    fireEvent.click(screen.getByTestId('bitable-submit-field'))
+    expect((await screen.findByTestId('bitable-lookup-cell')).textContent).toBe('客户甲')
+
+    // 新建汇总统计字段：对关联客户预算求和。
+    fireEvent.click(screen.getByTestId('bitable-open-field-form'))
+    fireEvent.change(screen.getByTestId('bitable-new-field-name'), {
+      target: { value: '客户预算' },
+    })
+    fireEvent.change(screen.getByTestId('bitable-new-field-type'), { target: { value: 'rollup' } })
+    fireEvent.change(screen.getByTestId('bitable-new-field-lookup-target'), {
+      target: { value: budgetField.id },
+    })
+    fireEvent.change(screen.getByTestId('bitable-new-field-rollup-function'), {
+      target: { value: 'sum' },
+    })
+    fireEvent.click(screen.getByTestId('bitable-submit-field'))
+    expect((await screen.findByTestId('bitable-rollup-cell')).textContent).toBe('880')
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const lookupField = saved.tables[0]!.fields.find((field) => field.name === '客户名称')!
+    expect(lookupField).toMatchObject({
+      type: 'lookup',
+      lookupLinkFieldId: linkField.id,
+      lookupTargetFieldId: customerTitle.id,
+    })
+    const rollupField = saved.tables[0]!.fields.find((field) => field.name === '客户预算')!
+    expect(rollupField).toMatchObject({
+      type: 'rollup',
+      lookupLinkFieldId: linkField.id,
+      lookupTargetFieldId: budgetField.id,
+      rollupFunction: 'sum',
     })
   })
 })

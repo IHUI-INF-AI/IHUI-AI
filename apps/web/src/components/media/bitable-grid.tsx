@@ -51,6 +51,7 @@ import {
   duplicateBitableRecords,
   groupBitableRecords,
   importBitableCsv,
+  isBitableComputedField,
   isSafeAttachmentUrl,
   moveBitableView,
   parseBitableAttachments,
@@ -147,6 +148,10 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const [newFieldOptions, setNewFieldOptions] = React.useState('')
   const [newFieldFormula, setNewFieldFormula] = React.useState('')
   const [newFieldLinkTableId, setNewFieldLinkTableId] = React.useState('')
+  const [newFieldLookupLinkId, setNewFieldLookupLinkId] = React.useState('')
+  const [newFieldLookupTargetId, setNewFieldLookupTargetId] = React.useState('')
+  const [newFieldRollupFunction, setNewFieldRollupFunction] =
+    React.useState<BitablePivotAggregation>('count')
   const [automationOpen, setAutomationOpen] = React.useState(false)
   const [fieldError, setFieldError] = React.useState('')
   const [csvStatus, setCsvStatus] = React.useState<{ kind: 'ok' | 'error'; text: string } | null>(
@@ -201,29 +206,37 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
   const sortRows = bitableViewSorts(activeView).filter((item) =>
     table.fields.some((field) => field.id === item.fieldId),
   )
-  const visibleRecords = queryBitableRecords(table, activeView, viewQuery)
-  const summary = summarizeBitableRecords(table, visibleRecords)
+  const visibleRecords = queryBitableRecords(table, activeView, viewQuery, doc)
+  const summary = summarizeBitableRecords(table, visibleRecords, doc)
   const singleSelectFields = table.fields.filter((field) => field.type === 'single_select')
   const hasCheckbox = table.fields.some((field) => field.type === 'checkbox')
   const groupField = table.fields.find((field) => field.id === activeView.groupBy)
   const kanbanGroups =
     activeView.type === 'kanban'
-      ? groupBitableRecords(table, visibleRecords, activeView.groupBy)
+      ? groupBitableRecords(table, visibleRecords, activeView.groupBy, doc)
       : []
   const dateFields = table.fields.filter((field) => field.type === 'date')
-  const numberFields = table.fields.filter((field) => field.type === 'number')
+  const numberFields = table.fields.filter(
+    (field) => field.type === 'number' || field.type === 'rollup',
+  )
   const ganttData =
-    activeView.type === 'gantt' ? buildBitableGantt(table, visibleRecords, activeView) : null
+    activeView.type === 'gantt'
+      ? buildBitableGantt(table, visibleRecords, activeView, doc)
+      : null
   const pivotData =
-    activeView.type === 'pivot' ? buildBitablePivot(table, visibleRecords, activeView) : null
+    activeView.type === 'pivot'
+      ? buildBitablePivot(table, visibleRecords, activeView, doc)
+      : null
   const dashboardData =
-    activeView.type === 'dashboard' ? buildBitableDashboard(table, visibleRecords, activeView) : []
+    activeView.type === 'dashboard'
+      ? buildBitableDashboard(table, visibleRecords, activeView, doc)
+      : []
   const groupableFields = table.fields.filter(
     (field) =>
       field.type === 'single_select' || field.type === 'multi_select' || field.type === 'checkbox',
   )
   const canGroupDashboard = groupableFields.length > 0
-  const eligibleFormFields = table.fields.filter((field) => field.type !== 'formula')
+  const eligibleFormFields = table.fields.filter((field) => !isBitableComputedField(field))
   const formConfig =
     activeView.type === 'form' ? sanitizeBitableFormConfig(activeView.formConfig, table.fields) : null
   const formFieldIds = formConfig?.fieldIds ?? []
@@ -298,6 +311,10 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         return t('bitableFieldTypeFormula')
       case 'link':
         return t('bitableFieldTypeLink')
+      case 'lookup':
+        return t('bitableFieldTypeLookup')
+      case 'rollup':
+        return t('bitableFieldTypeRollup')
     }
   }
 
@@ -550,7 +567,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     ) {
       return
     }
-    const csv = bitableTableToCsv(table, visibleRecords)
+    const csv = bitableTableToCsv(table, visibleRecords, doc)
     const blob = new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
@@ -593,6 +610,15 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
       setFieldError(t('bitableFieldLinkRequired'))
       return
     }
+    const isComputedLookup = newFieldType === 'lookup' || newFieldType === 'rollup'
+    if (isComputedLookup && (!lookupLinkField?.id || !lookupTargetFieldId)) {
+      setFieldError(
+        lookupLinkFields.length === 0
+          ? t('bitableFieldLookupNoLink')
+          : t('bitableFieldLookupRequired'),
+      )
+      return
+    }
     patch((current) =>
       addBitableField(
         current,
@@ -602,6 +628,15 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         splitOptions(newFieldOptions),
         newFieldFormula.trim(),
         newFieldType === 'link' ? linkTableId : '',
+        isComputedLookup
+          ? {
+              lookupLinkFieldId: lookupLinkField?.id ?? '',
+              lookupTargetFieldId: lookupTargetFieldId,
+              ...(newFieldType === 'rollup'
+                ? { rollupFunction: newFieldRollupFunction }
+                : {}),
+            }
+          : {},
       ),
     )
     setNewFieldName('')
@@ -609,6 +644,9 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
     setNewFieldOptions('')
     setNewFieldFormula('')
     setNewFieldLinkTableId('')
+    setNewFieldLookupLinkId('')
+    setNewFieldLookupTargetId('')
+    setNewFieldRollupFunction('count')
     setFieldError('')
     setFieldFormOpen(false)
   }
@@ -620,9 +658,21 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
 
   const automationRules = table.automations ?? []
   const automationLogs = table.automationLogs ?? []
-  const automationWritableFields = table.fields.filter((field) => field.type !== 'formula')
+  const automationWritableFields = table.fields.filter(
+    (field) => !isBitableComputedField(field),
+  )
   const linkFieldTables = doc.tables.filter((item) => item.id !== table.id)
   const linkFieldTargetId = newFieldLinkTableId || linkFieldTables[0]?.id || ''
+  const lookupLinkFields = table.fields.filter((field) => field.type === 'link' && field.linkTableId)
+  const lookupLinkField =
+    lookupLinkFields.find((field) => field.id === newFieldLookupLinkId) ?? lookupLinkFields[0]
+  const lookupTargetTable = doc.tables.find((item) => item.id === lookupLinkField?.linkTableId)
+  const lookupTargetFields = lookupTargetTable?.fields ?? []
+  const lookupTargetFieldId = lookupTargetFields.some(
+    (field) => field.id === newFieldLookupTargetId,
+  )
+    ? newFieldLookupTargetId
+    : (lookupTargetFields[0]?.id ?? '')
 
   const addRule = (): void => {
     patch((current) => addBitableAutomation(current, table.id))
@@ -783,12 +833,14 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
         <span className="text-muted-foreground">—</span>
       )
     }
-    if (field.type === 'formula') {
-      const computed = bitableResolvedText(table, field, record)
+    if (isBitableComputedField(field)) {
+      const computed = bitableResolvedText(table, field, record, doc)
       const isError = computed === '#公式错误'
       return (
         <span
-          data-testid="bitable-formula-cell"
+          data-testid={
+            field.type === 'formula' ? 'bitable-formula-cell' : `bitable-${field.type}-cell`
+          }
           className={cn('whitespace-pre-wrap', isError && 'text-destructive')}
         >
           {computed || '—'}
@@ -1771,6 +1823,97 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
               </NativeSelect>
             </div>
           ) : null}
+          {newFieldType === 'lookup' || newFieldType === 'rollup' ? (
+            <div
+              className="grid min-w-[14rem] flex-1 gap-2"
+              data-testid="bitable-new-field-lookup-config"
+            >
+              {lookupLinkFields.length === 0 ? (
+                <p
+                  className="text-label text-destructive"
+                  data-testid="bitable-new-field-lookup-no-link"
+                >
+                  {t('bitableFieldLookupNoLink')}
+                </p>
+              ) : (
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className="grid gap-1">
+                    <label
+                      htmlFor={`${formId}-lookup-link`}
+                      className="text-label text-muted-foreground"
+                    >
+                      {t('bitableFieldLookupLink')}
+                    </label>
+                    <NativeSelect
+                      id={`${formId}-lookup-link`}
+                      data-testid="bitable-new-field-lookup-link"
+                      value={lookupLinkField?.id ?? ''}
+                      onChange={(event) => {
+                        setNewFieldLookupLinkId(event.target.value)
+                        setNewFieldLookupTargetId('')
+                      }}
+                      className="h-8 w-32 text-body"
+                    >
+                      {lookupLinkFields.map((field) => (
+                        <option key={field.id} value={field.id}>
+                          {field.name}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </div>
+                  <div className="grid gap-1">
+                    <label
+                      htmlFor={`${formId}-lookup-target`}
+                      className="text-label text-muted-foreground"
+                    >
+                      {t('bitableFieldLookupTarget')}
+                    </label>
+                    <NativeSelect
+                      id={`${formId}-lookup-target`}
+                      data-testid="bitable-new-field-lookup-target"
+                      value={lookupTargetFieldId}
+                      onChange={(event) => setNewFieldLookupTargetId(event.target.value)}
+                      className="h-8 w-32 text-body"
+                    >
+                      {lookupTargetFields.length === 0 ? (
+                        <option value="">{t('bitableNoOptions')}</option>
+                      ) : null}
+                      {lookupTargetFields.map((field) => (
+                        <option key={field.id} value={field.id}>
+                          {field.name}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </div>
+                  {newFieldType === 'rollup' ? (
+                    <div className="grid gap-1">
+                      <label
+                        htmlFor={`${formId}-rollup-function`}
+                        className="text-label text-muted-foreground"
+                      >
+                        {t('bitableRollupFunction')}
+                      </label>
+                      <NativeSelect
+                        id={`${formId}-rollup-function`}
+                        data-testid="bitable-new-field-rollup-function"
+                        value={newFieldRollupFunction}
+                        onChange={(event) =>
+                          setNewFieldRollupFunction(event.target.value as BitablePivotAggregation)
+                        }
+                        className="h-8 w-28 text-body"
+                      >
+                        {BITABLE_PIVOT_AGGREGATIONS.map((aggregation) => (
+                          <option key={aggregation} value={aggregation}>
+                            {pivotAggregationLabel(aggregation)}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </div>
+                  ) : null}
+                </div>
+              )}
+            </div>
+          ) : null}
           <Button size="sm" data-testid="bitable-submit-field" onClick={submitNewField}>
             {t('bitableAddField')}
           </Button>
@@ -2199,7 +2342,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                       : t('bitableAutomationLogDeletedRule'))
                   const record = table.records.find((item) => item.id === entry.recordId)
                   const recordLabel = record
-                    ? bitableRecordTitle(table, record) || t('bitableUntitledRecord')
+                    ? bitableRecordTitle(table, record, doc) || t('bitableUntitledRecord')
                     : t('bitableAutomationLogDeletedRecord')
                   const changesLabel = entry.changes
                     .map((change) => {
@@ -2869,7 +3012,7 @@ export function BitableGrid({ doc, editable = false, onChange, className }: Bita
                     </div>
                   ) : null}
                   {group.records.map((record) => {
-                    const title = bitableRecordTitle(table, record)
+                    const title = bitableRecordTitle(table, record, doc)
                     const cardFields = groupField
                       ? [
                           groupField,

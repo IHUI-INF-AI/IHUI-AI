@@ -1309,5 +1309,121 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(many.tables[0]!.automationLogs).toHaveLength(BITABLE_AUTOMATION_MAX_LOGS)
     expect(BITABLE_AUTOMATION_MAX_LOGS).toBe(50)
   })
+
+  it('查找引用与汇总统计字段：跟随关联记录计算、支持聚合、查询导出与持久化清理', () => {
+    let doc = createBitableDoc('关联计算')
+    const ordersId = doc.tables[0]!.id
+    doc = addBitableTable(doc, '客户档案')
+    const customersId = doc.tables[1]!.id
+    doc = addBitableField(doc, customersId, '预算', 'number')
+    const customerTitle = doc.tables[1]!.fields.find((field) => field.name === '任务名称')!
+    const budgetField = doc.tables[1]!.fields.find((field) => field.name === '预算')!
+    doc = addBitableRecord(doc, customersId)
+    const customerRecordId = doc.tables[1]!.records[0]!.id
+    doc = updateBitableCell(doc, customersId, customerRecordId, customerTitle.id, '客户甲')
+    doc = updateBitableCell(doc, customersId, customerRecordId, budgetField.id, '1200')
+
+    doc = addBitableField(doc, ordersId, '所属客户', 'link', [], '', customersId)
+    const linkField = doc.tables[0]!.fields.find((field) => field.name === '所属客户')!
+    doc = addBitableField(doc, ordersId, '客户名称', 'lookup', [], '', '', {
+      lookupLinkFieldId: linkField.id,
+      lookupTargetFieldId: customerTitle.id,
+    })
+    const lookupField = doc.tables[0]!.fields.find((field) => field.name === '客户名称')!
+    doc = addBitableField(doc, ordersId, '客户预算', 'rollup', [], '', '', {
+      lookupLinkFieldId: linkField.id,
+      lookupTargetFieldId: budgetField.id,
+      rollupFunction: 'sum',
+    })
+    const rollupField = doc.tables[0]!.fields.find((field) => field.name === '客户预算')!
+    doc = addBitableField(doc, ordersId, '关联客户数', 'rollup', [], '', '', {
+      lookupLinkFieldId: linkField.id,
+      lookupTargetFieldId: customerTitle.id,
+      rollupFunction: 'count',
+    })
+    const countField = doc.tables[0]!.fields.find((field) => field.name === '关联客户数')!
+
+    doc = addBitableRecord(doc, ordersId)
+    const orderId = doc.tables[0]!.records[0]!.id
+    let orders = doc.tables[0]!
+    let order = orders.records.find((record) => record.id === orderId)!
+    expect(bitableResolvedText(orders, lookupField, order, doc)).toBe('')
+    expect(bitableResolvedText(orders, rollupField, order, doc)).toBe('')
+    expect(bitableResolvedText(orders, countField, order, doc)).toBe('0')
+
+    doc = updateBitableCell(doc, ordersId, orderId, linkField.id, customerRecordId)
+    orders = doc.tables[0]!
+    order = orders.records.find((record) => record.id === orderId)!
+    expect(bitableResolvedText(orders, lookupField, order, doc)).toBe('客户甲')
+    expect(bitableResolvedText(orders, rollupField, order, doc)).toBe('1200')
+    expect(bitableResolvedText(orders, countField, order, doc)).toBe('1')
+
+    // 目标表字段更新后，查找引用与汇总统计实时跟随。
+    doc = updateBitableCell(doc, customersId, customerRecordId, customerTitle.id, '客户乙')
+    doc = updateBitableCell(doc, customersId, customerRecordId, budgetField.id, '2500.5')
+    orders = doc.tables[0]!
+    order = orders.records.find((record) => record.id === orderId)!
+    expect(bitableResolvedText(orders, lookupField, order, doc)).toBe('客户乙')
+    expect(bitableResolvedText(orders, rollupField, order, doc)).toBe('2500.5')
+    for (const fn of ['avg', 'min', 'max'] as const) {
+      doc = updateBitableField(doc, ordersId, rollupField.id, { rollupFunction: fn })
+      orders = doc.tables[0]!
+      order = orders.records.find((record) => record.id === orderId)!
+      expect(bitableResolvedText(orders, rollupField, order, doc)).toBe('2500.5')
+    }
+    doc = updateBitableField(doc, ordersId, rollupField.id, { rollupFunction: 'sum' })
+
+    // 查询、筛选、CSV 导出与纯文本都使用计算后的值；关联字段导出为标题。
+    orders = doc.tables[0]!
+    expect(queryBitableRecords(orders, orders.views[0], '客户乙', doc).map((r) => r.id)).toContain(
+      orderId,
+    )
+    expect(
+      filterBitableRecords(
+        orders,
+        { conditions: [{ fieldId: rollupField.id, operator: 'equals', value: '2500.5' }] },
+        doc,
+      ).map((r) => r.id),
+    ).toContain(orderId)
+    const csv = bitableTableToCsv(orders, orders.records, doc)
+    expect(csv).toContain('客户乙')
+    expect(csv).toContain('2500.5')
+    expect(csv).not.toContain(customerRecordId)
+    expect(bitableToPlainText(doc)).toContain('客户乙')
+
+    // 持久化保留类型与配置，重新解析后仍可计算。
+    const roundTripped = parseBitable(serializeBitable(doc))
+    const savedLookup = roundTripped.tables[0]!.fields.find((field) => field.id === lookupField.id)!
+    expect(savedLookup).toMatchObject({
+      type: 'lookup',
+      lookupLinkFieldId: linkField.id,
+      lookupTargetFieldId: customerTitle.id,
+    })
+    const savedRollup = roundTripped.tables[0]!.fields.find((field) => field.id === rollupField.id)!
+    expect(savedRollup).toMatchObject({
+      type: 'rollup',
+      lookupLinkFieldId: linkField.id,
+      lookupTargetFieldId: budgetField.id,
+      rollupFunction: 'sum',
+    })
+    expect(
+      bitableResolvedText(
+        roundTripped.tables[0]!,
+        savedLookup,
+        roundTripped.tables[0]!.records.find((record) => record.id === orderId)!,
+        roundTripped,
+      ),
+    ).toBe('客户乙')
+
+    // 删除来源关联字段或目标表被引用字段后，自动清理对应配置。
+    const withoutLink = removeBitableField(roundTripped, ordersId, linkField.id)
+    const orphanLookup = withoutLink.tables[0]!.fields.find((field) => field.id === lookupField.id)!
+    expect(orphanLookup.lookupLinkFieldId).toBeUndefined()
+    expect(orphanLookup.lookupTargetFieldId).toBeUndefined()
+    const withoutBudget = removeBitableField(roundTripped, customersId, budgetField.id)
+    const clearedRollup = withoutBudget.tables[0]!.fields.find((field) => field.id === rollupField.id)!
+    expect(clearedRollup.lookupLinkFieldId).toBe(linkField.id)
+    expect(clearedRollup.lookupTargetFieldId).toBeUndefined()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
