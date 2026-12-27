@@ -712,6 +712,7 @@ test('T28 真仓逐字成对:ModelList 的包裹边长配 `X / 2` ⇒ 判真圆;
     'packages/shared/src/ui/model-list-spec.ts': headBlob(
       'packages/shared/src/ui/model-list-spec.ts',
     ),
+    'apps/miniapp-taro/src/utils/rpx.ts': headBlob('apps/miniapp-taro/src/utils/rpx.ts'),
   }
   const withCoef = baseConstsOf(tierSources)
   assert.equal(withCoef.get('TARO_RPX_PER_PX'), '2', '系数没进表 ⇒ 下面那一臂的"通过"就是空的')

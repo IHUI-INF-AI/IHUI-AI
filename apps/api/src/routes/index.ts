@@ -596,6 +596,8 @@ import relayLogsRoutes from './admin/relay-logs.js'
 import adminRelayStatsRoutes from './admin/relay-stats.js'
 import { relayPublicRoutes } from './relay-public.js'
 import developerRelayRoutes from './developer-relay.js'
+// developer 用户侧:网关 Key 的 MCP 白名单用户自助(P14 批次 A1,2026-12-27)
+import developerRelayGatewayMcpRoutes from './developer-relay-gateway-mcp.js'
 // developer 用户侧:API Key 一键接入配置生成器(2026-09-16,对齐 Sub2API)
 import developerRelayBootstrapRoutes from './developer-relay-bootstrap.js'
 // developer 用户侧:Key 批量管理(2026-09-16,对齐 bulkEdit)
@@ -1708,6 +1710,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(relayPublicRoutes, { prefix: '/api/relay' })
   // developer 用户侧端点:API Key 列表(含余额)/ 用量明细 / 调用日志 / 充值
   server.register(developerRelayRoutes, { prefix: '/api' })
+  server.register(developerRelayGatewayMcpRoutes, { prefix: '/api' })
   // developer 用户侧:API Key 一键接入配置生成器(2026-09-16,对齐 Sub2API)
   server.register(developerRelayBootstrapRoutes, { prefix: '/api' })
   // developer 用户侧:Key 批量管理(2026-09-16,对齐 bulkEdit)

@@ -120,4 +120,14 @@
   - 新 `master-team-members-card.tsx`（141 行）、`master-team-inbox-card.tsx`（175 行）、`master-team-inbox-list.tsx`（118 行）、`master-team-detail.tsx`（69 行）、`master-teams-list.tsx`（190 行）：逐字保留原 class、DOM 顺序、文案键、`isOwnUnread` / `isDispatchFailed` 共享判据、`ConfirmDialog` 与 5 秒轮询接线。
   - 测试：既有 `MasterTeamsPanel.test.tsx` 18 条原样全通；新增 `master-teams-model.test.ts` 4 条（总览统计 / 默认收件人 / 已读权限与未读判定 / 显示名与格式兜底）共 22 passed；隔离临时 tsconfig 检查本轮 9 个源文件 0 条错误；Prettier 检查通过。
   - 真实页面验收（`localhost:8801/master?view=collab`，系统管理员）：协作团队页签正常渲染，空态文案与建队输入框可见；输入临时团队名时「建队」按钮由禁用变可用、清空后恢复，点刷新触发真实拉取并回到空态无报错。当前本地账号下无协作团队数据，未新建 / 解散任何数据；成员、收件箱、发送、研讨、解散等详情交互由上述 18 条既有组件测试覆盖。
-- **下一步（未动）**：P2-3 剩余一件（`created-agents-source.ts`，483 行 / 23KB）。
+- **P2-3-d 已落地（2026-12-27，`created-agents-source.ts` 483 行拆到 160 行）**：
+  - 主文件 `apps/web/src/components/master/created-agents-source.ts` 由 483 行 / 23KB 收到 160 行，只保留提示文案键、界面状态、`useAgentCatalog` 接线与统一返回对象；对外导出 `useCreatedAgentsSource` / `CreatedAgentsSource` 与 `BulkActionReceipt` / `BulkActionReceiptItem` 类型零改动（类型经 `created-agents-source-contracts.ts` 原样 re-export），调用方 `created-agents-data.ts` / `created-agents-actions.ts` / `created-agents-delete-actions.ts` 零改动。
+  - 新 `created-agents-source-contracts.ts`（27 行）：`BulkActionReceiptItem` / `BulkActionReceipt` 与 `CreatedAgentsSourceView` 契约类型。
+  - 新 `created-agents-source-model.ts`（61 行纯函数）：统一清单明细补齐目标收集 `collectUnifiedDetailTargets`、失效明细筛选 `staleUnifiedDetailIds`（缓存命中 / updatedAt 匹配 / 失败 60 秒冷却）、新建请求体 `buildCreateAgentPayload`（trim 与默认值、团队范围才带 teamId）。
+  - 新 `created-agents-source-feed.ts`（217 行）：`useCreatedAgentsSourceFeed` 承接注册表定义与统一清单取数、JSON 同比防重渲染、100 条上限、`?status=deleted` 回收站取数、并发 6 批补齐明细、15 秒 / 5 秒轮询与 `master:registry-changed` 监听；原轮询与请求参数逐字保留。
+  - 新 `created-agents-source-shortcuts.ts`（100 行）：`useCreatedAgentsSourceShortcuts` 承接 `master:open-definition`、`?edit=`、`?talk=`（打开单聊后摘参数）与 `master:talk-definition` 四个直达入口，字段与失败处理原样保留。
+  - 新 `created-agents-source-create.ts`（76 行）：`useCreatedAgentsSourceCreate` 承接新建提交流程（`masterAgentSlug` 生成机器名、清空旧提示、记录 `justCreated`、关闭弹层、刷新列表与统一清单、失败文案），依赖与行为不变。
+  - 对拍：拆分前 77 个对外返回字段与拆分后（主文件显式字段 + feed 返回字段）完全一致，无缺无多；未新增接口、文案键、状态源或第二套逻辑。
+  - 测试：新增 `__tests__/created-agents-source-model.test.ts` 5 条全过（明细目标与工作台兜底、注册表优先保留 updatedAt、失效筛选与 60 秒冷却、新建请求体个人 / 团队与空值约定）；既有 `MasterCreatedAgentsPanel.test.tsx` 52 条中 50 passed / 2 failed，与改动前基线逐条一致（两条既有失败：「卡片显示近 7 天消耗积分，消耗为 0 时不展示」找不到目标文案、「子智能体角色能就地编辑」停在正在读取角色内容；本轮未改这两处实现），其余 created-agents 相关测试 40 条通过（`created-agents-delete-dialogs.test.tsx` 6 条因既有测试缺 `NextIntlClientProvider` 报错，与本轮无关）；隔离临时 tsconfig 检查本轮 9 个源文件，改动文件 0 条错误（仅 3 条 `src/lib/heic-preview.ts` / `tiff-preview.ts` 既有第三方模块声明缺失）；Prettier 检查通过。
+  - 真实页面验收（`localhost:8801/master`，1280×960，系统管理员）：智能体库正常加载，头部总账「共 168 个 · 注册表 27 · 工作台 141 · 子智能体角色 0」，自建清单 15 条正常渲染卡片与操作按钮；切到「全部（三套）」显「全部 168 / 能派活 41」等分组并正常列出注册表来源行，切回「在用的」恢复清单；未新建或删除任何真实数据。截图存工作区 `p8/screenshot-created-agents-panel.png`。
+- **下一步（未动）**：本文清单内 P1（入口目录单一真相源 + Web/RN/小程序同批）、P2-3（四件巨组件全部拆到 ≤250 行）、P2-4（动态栏三选一 / 进度时间线）、P3（三端入口对账）、P4（Web 手机网页观察与设置入口）均已落地；后续体验深化按新一轮现读审计继续。

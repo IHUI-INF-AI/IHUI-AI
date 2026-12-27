@@ -112,7 +112,7 @@ describe('桌面端内置浏览器桥', () => {
         'workflow',
       ]),
     )
-    expect(cap.desktopBrowserActions?.length).toBe(62)
+    expect(cap.desktopBrowserActions?.length).toBe(65)
   })
 
   it('category=desktop_browser → 调 embeddedBrowserAgent 并回执成功', async () => {

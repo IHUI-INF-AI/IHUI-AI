@@ -7,6 +7,7 @@
   "permissions": [
     "core:default",
     "allow-desktop-skydive-settings-get",
+    "allow-desktop-skydive-settings-set-computer-control",
     "allow-desktop-hud-action"
   ]
 }

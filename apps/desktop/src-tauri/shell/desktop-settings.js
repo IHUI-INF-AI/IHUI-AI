@@ -9,7 +9,8 @@
     modelSpeed: 'default',
     hudCorner: 'left',
     hudShortcut: DEFAULT_SHORTCUT,
-    customInstructions: '跟我说中文，回答尽量简短；每次操作前先告诉我准备点哪里。'
+    customInstructions: '跟我说中文，回答尽量简短；每次操作前先告诉我准备点哪里。',
+    computerControlEnabled: false
   };
   var SPEEDS = ['deliberate', 'balanced', 'fast'];
   var POINTER_SPEEDS = ['slow', 'standard', 'fast'];
@@ -20,7 +21,8 @@
     pointerSpeed: 'standard',
     modelSpeed: 'default',
     hudCorner: 'center',
-    hudShortcut: DEFAULT_SHORTCUT
+    hudShortcut: DEFAULT_SHORTCUT,
+    computerControlEnabled: false
   };
   var capturing = false;
 
@@ -34,6 +36,9 @@
     document.querySelectorAll('[data-model-speed]')
   );
   var cornerButtons = Array.prototype.slice.call(document.querySelectorAll('[data-corner]'));
+  var computerControlButtons = Array.prototype.slice.call(
+    document.querySelectorAll('[data-computer-control]')
+  );
   var shortcutButton = document.getElementById('shortcut-capture');
   var shortcutValue = document.getElementById('shortcut-value');
   var shortcutTip = document.getElementById('shortcut-tip');
@@ -70,6 +75,11 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-checked', active ? 'true' : 'false');
     });
+    computerControlButtons.forEach(function (btn) {
+      var active = (btn.getAttribute('data-computer-control') === 'true') === state.computerControlEnabled;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    });
     shortcutValue.textContent = capturing ? '按下新组合键…' : state.hudShortcut;
     shortcutTip.textContent = capturing ? 'Esc 取消' : '';
     shortcutButton.classList.toggle('capturing', capturing);
@@ -85,6 +95,7 @@
     state.hudCorner = CORNERS.indexOf(s.hudCorner) >= 0 ? s.hudCorner : 'center';
     state.hudShortcut =
       typeof s.hudShortcut === 'string' && s.hudShortcut.trim() ? s.hudShortcut.trim() : DEFAULT_SHORTCUT;
+    state.computerControlEnabled = s.computerControlEnabled === true;
     capturing = false;
     textarea.value = typeof s.customInstructions === 'string' ? s.customInstructions : '';
     render();
@@ -157,6 +168,13 @@
       setStatus('', 'muted');
     });
   });
+  computerControlButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.computerControlEnabled = btn.getAttribute('data-computer-control') === 'true';
+      render();
+      setStatus('', 'muted');
+    });
+  });
   textarea.addEventListener('input', function () {
     render();
     setStatus('', 'muted');
@@ -222,6 +240,11 @@
       })
       .then(function () {
         return invoke('desktop_hud_action', { action: 'instructions:' + text });
+      })
+      .then(function () {
+        return invoke('desktop_skydive_settings_set_computer_control', {
+          enabled: state.computerControlEnabled
+        });
       })
       .then(function () {
         return invoke('desktop_skydive_settings_get');

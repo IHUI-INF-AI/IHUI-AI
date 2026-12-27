@@ -626,6 +626,14 @@
 - **修复**：voice_stream.py 在该分支回传 reason:"unavailable" 与中文 message；packages/api-client 的 VoiceStreamEvent 补齐可选字段；use-realtime-voice.ts 在 reason==='unavailable' 时把原因显示到面板错误文案，成功确认后清空。新增 Web hook 回归用例覆盖失败原因展示与开关保留。
 - **运行态观测（诚实记录）**：生产已安装桌面端 ihui-app.exe 日志显示原生桥心跳与通知 WebSocket 可持续正常（含 401 撤销后自动恢复、502 后重连）；但隔离调试版桌面端在加载真实页面后出现进程主线程无响应、原生桥任务停摆（本次复测旧调试版约 15–20 秒、最新源码调试版约 60–107 秒），因此生产端真实截图与 active_window 成功回执仍未取得，不能把隔离单测当成生产端到端完成。另生产安装版默认未设置 IHUI_DESKTOP_COMPUTER_CONTROL=1 时能力上报 comp=0，后台看屏/电脑动作需要该开关开启；这一安全默认开关与跨进程常驻看屏仍属 §3.1 未完成边界。
 
+
+**第九十五批（2026-12-27，桌面端本机设置新增「电脑控制」总开关，默认仍关闭）：**
+
+- **问题**：桌面端电脑控制总开关原先只能靠环境变量 IHUI_DESKTOP_COMPUTER_CONTROL=1 开启，安装版默认 comp=0 且界面没有入口，导致语音后台看屏/电脑动作在默认安装版上不可用。
+- **修复**：desktop_skydive_settings.rs 新增持久化字段 computer_control（默认 false）与专用命令 desktop_skydive_settings_set_computer_control；lib.rs 的 computer_control_enabled() 改为「环境变量=1 或本机设置开启」；本机「桌面操控」设置窗口 desktop-settings.html/js 增加「电脑控制」关闭/开启两档与说明文案；build.rs 命令表、capabilities/desktop-settings.json 本机窗口能力与自动生成权限 TOML 同步补齐。
+- **安全边界**：新命令只放进 local=true 且仅绑定 desktop-skydive-settings 窗口的能力文件，远程网页 default.json 不增加该权限；默认值仍为 false。开启后原生桥在下一次能力上报（约 1 分钟内）申报读屏/键鼠动作，关闭后立即停止申报并在下次上报撤回；环境变量入口继续保留。
+- **验证**：隔离 Rust 切片 cargo test --lib desktop_skydive_settings（见提交信息实测结果）；node --check 桌面设置脚本通过。
+
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像官方一样顺手"的影响排序:

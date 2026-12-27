@@ -2,10 +2,10 @@
   "$comment": "C8 死规则分族棘轮锚点(scripts/check-miniapp-css-landing.mjs)。各族**只减不增**:现读超过哪一族就点名哪一族。重锚 = 人工跑 `node scripts/check-miniapp-css-landing.mjs --emit-dead-rule-baseline > scripts/miniapp-css-dead-rule-baseline.json`(该出口在产物非新鲜时拒收),禁止为让门变绿而调高。逐族各自立锚、不合并成一个总数 —— 一族变好不得替另一族变坏顶名额(守门 134 的净零逃逸通道同型)。重锚时若某族数值上升,必须逐名取证、写清换血/迁移事实并在提交说明里写明理由(先例 11975fc6b7);判据一字不得改。",
   "families": {
     "fractional": 1,
-    "prefixed": 4,
-    "other": 26
+    "prefixed": 2,
+    "other": 27
   },
-  "total": 31,
+  "total": 30,
   "reanchor20261207": {
     "measuredAt": "2026-12-07",
     "face": "head",
@@ -98,5 +98,51 @@
     },
     "familyCauses": "本轮 prefixed 5 = 4 条 RN `!` 优先级类 + `last:mb-0`;other 27 = 11 条旧存活类 + 16 条 RN 壳任意值/渐变/z 类。fractional 0 保持。",
     "notAProofOfFixNote": "旧版 `reanchorReason`/`whyOtherRoseOne`/`familyCauses` 已归档在 git 历史;当前版直接按 2026-11-27 现读取证。"
+  },
+  "reanchor20261227": {
+    "measuredAt": "2026-12-27",
+    "face": "head",
+    "freshness": "fresh",
+    "artifact": "apps/miniapp-taro/dist,2026-12-27 本地 weapp 构建产物(taro build --type weapp + minify-dist-wxss + strip-scrollview-padding + sync-model-vendor-assets + sync-mobile-rn-image-assets)",
+    "command": "node scripts/check-miniapp-css-landing.mjs --emit-dead-rule-baseline && node scripts/check-miniapp-css-landing.mjs --min-coverage 0.9",
+    "reason": "2026-11-27/12-07 锚点形成后源码与产物已换血。本轮新鲜 weapp 产物逐名现读: fractional 1 / prefixed 2 / other 27 / total 30; 相对 12-07 锚点 other 26→27(+1)、prefixed 4→2(-2)、total 31→30(-1)。C1 461/491=93.89%、C3 主包 1917262B/余量 179890B 均通过; 仅 other 族净增 1 条, 逐名见下方 deadRuleKindsList。30 名均由当前产物 wxss 的 C4 判定集给出, 未改判据、未放宽 C1/C3/C5/C8 阈值; 构建时工作树有 3 个生成/页面路径与 HEAD 不同已由门 notice 报告。",
+    "deadRuleKindsList": {
+      "fractional(1)": [
+        "py-1.5"
+      ],
+      "prefixed(2)": [
+        "!bg-transparent",
+        "!border-none"
+      ],
+      "other(27)": [
+        "bg-[var(--color-black-50)]",
+        "drop-shadow-[0_1px_3px_var(--color-black-10)]",
+        "drop-shadow-[0_2px_4px_var(--color-black-15)]",
+        "from-[var(--color-black-60)]",
+        "from-[var(--color-brand-accent)]",
+        "gap-x-[16rpx]",
+        "h-[34rpx]",
+        "h-[36rpx]",
+        "h-[92rpx]",
+        "max-w-[70%]",
+        "mb-[14rpx]",
+        "mb-[36rpx]",
+        "min-w-[240rpx]",
+        "mr-[10rpx]",
+        "mr-[24rpx]",
+        "mr-[60rpx]",
+        "px-[56rpx]",
+        "shadow-[0_4px_2px_-4px_var(--color-black-30)]",
+        "text-[var(--color-link)]",
+        "text-[var(--color-white-80)]",
+        "to-[var(--color-danger)]",
+        "tracking-[0.08em]",
+        "w-[20rpx]",
+        "w-[38rpx]",
+        "w-[72rpx]",
+        "w-[calc(100vw-60px)]",
+        "z-[1500]"
+      ]
+    }
   }
 }

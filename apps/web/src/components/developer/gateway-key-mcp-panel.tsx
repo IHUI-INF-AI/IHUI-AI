@@ -6,17 +6,32 @@
 
 /**
  * 网关 Key MCP 白名单面板（2026-12-23 第 340 批，对标 Magpie mcp-key）。
+<<<<<<< 9ef38e5282eb2a6fb7cdb2b79a4e741ece98ecce:apps/web/app/(main)/admin/relay/insights/components/magpie-mcp-whitelist-panel.tsx
+ * 平台独占：Web 管理端（桌面运维后台）；编辑器与用户端 `/developer/relay/keys` 共用
+ * `gateway-key-mcp-editor.tsx`，本面板只保留管理员查询与保存接线。
+=======
  * 2026-12-27 P14：改为开发者自助面板，走当前登录用户自己的网关 Key 端点，
  * 管理后台不再重复挂载；归属校验由后端统一完成。
+>>>>>>> c25e63be62b2597f96bd882a754f3fd43c9132d5:apps/web/src/components/developer/gateway-key-mcp-panel.tsx
  */
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+<<<<<<< 9ef38e5282eb2a6fb7cdb2b79a4e741ece98ecce:apps/web/app/(main)/admin/relay/insights/components/magpie-mcp-whitelist-panel.tsx
+import { KeyRound } from 'lucide-react'
+import { toast } from '@/components/common/Toaster'
+import { Card, CardContent, Loading } from '@ihui/ui-react'
+=======
 import { KeyRound, Loader2, Save } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+>>>>>>> c25e63be62b2597f96bd882a754f3fd43c9132d5:apps/web/src/components/developer/gateway-key-mcp-panel.tsx
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
+import {
+  GatewayKeyMcpEditor,
+  type GatewayKeyMcpServer,
+} from '@/components/developer/gateway-key-mcp-editor'
 
 interface GatewayKeyView {
   id: string
@@ -29,20 +44,16 @@ interface GatewayKeyView {
   mcpAll: boolean
 }
 
-interface McpServerOption {
-  name: string
-  title: string
-  tools: string[]
-  own: boolean
-}
-
 interface KeysView {
   keys: GatewayKeyView[]
-  servers: McpServerOption[]
+  servers: GatewayKeyMcpServer[]
 }
 
 const KEYS_KEY = ['developer', 'relay', 'magpie-gateway-keys'] as const
 
+<<<<<<< 9ef38e5282eb2a6fb7cdb2b79a4e741ece98ecce:apps/web/app/(main)/admin/relay/insights/components/magpie-mcp-whitelist-panel.tsx
+export function MagpieMcpWhitelistPanel() {
+=======
 function parseMcpText(text: string): string[] {
   return text
     .split(/[\s,]+/)
@@ -51,9 +62,9 @@ function parseMcpText(text: string): string[] {
 }
 
 export function GatewayKeyMcpPanel() {
+>>>>>>> c25e63be62b2597f96bd882a754f3fd43c9132d5:apps/web/src/components/developer/gateway-key-mcp-panel.tsx
   const t = useTranslations('admin.magpieMcpWhitelist')
   const qc = useQueryClient()
-  const [drafts, setDrafts] = React.useState<Record<string, string>>({})
   const q = useQuery({
     queryKey: KEYS_KEY,
     queryFn: async () => {
@@ -65,8 +76,13 @@ export function GatewayKeyMcpPanel() {
 
   const save = useMutation({
     mutationFn: async (input: { id: string; mcp: string[] | null }) => {
+<<<<<<< 9ef38e5282eb2a6fb7cdb2b79a4e741ece98ecce:apps/web/app/(main)/admin/relay/insights/components/magpie-mcp-whitelist-panel.tsx
+      const r = await fetchApi<{ key: GatewayKeyView; servers: GatewayKeyMcpServer[] }>(
+        `/api/admin/relay/magpie-gateway-keys/${encodeURIComponent(input.id)}/mcp`,
+=======
       const r = await fetchApi<{ key: GatewayKeyView; servers: McpServerOption[] }>(
         `/api/developer/relay/magpie-gateway-keys/${encodeURIComponent(input.id)}/mcp`,
+>>>>>>> c25e63be62b2597f96bd882a754f3fd43c9132d5:apps/web/src/components/developer/gateway-key-mcp-panel.tsx
         { method: 'POST', body: JSON.stringify({ mcp: input.mcp }) },
       )
       if (!r.success) throw apiFailureToError(r)
@@ -82,11 +98,6 @@ export function GatewayKeyMcpPanel() {
             }
           : prev,
       )
-      setDrafts((prev) => {
-        const next = { ...prev }
-        delete next[input.id]
-        return next
-      })
       toast.success(input.mcp === null ? t('allowedAllToast') : t('savedToast'))
     },
     onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('saveFailed')),
@@ -124,6 +135,21 @@ export function GatewayKeyMcpPanel() {
           ) : keys.length === 0 ? (
             <p className="text-label text-muted-foreground">{t('noKeys')}</p>
           ) : (
+<<<<<<< 9ef38e5282eb2a6fb7cdb2b79a4e741ece98ecce:apps/web/app/(main)/admin/relay/insights/components/magpie-mcp-whitelist-panel.tsx
+            keys.map((k) => (
+              <div key={k.id} className="space-y-2 rounded-md bg-muted/40 p-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2 text-body font-medium">
+                      <span>{k.name}</span>
+                      <code className="text-label font-normal text-muted-foreground">
+                        {k.keyMasked}
+                      </code>
+                      {!k.enabled && (
+                        <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-label font-normal text-amber-600">
+                          {t('disabled')}
+                        </span>
+=======
             keys.map((k) => {
               const draft = drafts[k.id] ?? k.mcp.join(', ')
               const parsedDraft = parseMcpText(draft)
@@ -177,34 +203,34 @@ export function GatewayKeyMcpPanel() {
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                       ) : (
                         <Save className="h-4 w-4" aria-hidden />
+>>>>>>> c25e63be62b2597f96bd882a754f3fd43c9132d5:apps/web/src/components/developer/gateway-key-mcp-panel.tsx
                       )}
-                      {t('save')}
-                    </Button>
-                  </div>
-                  {servers.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 text-label">
-                      <span className="text-muted-foreground">{t('configured')}</span>
-                      {servers.map((s) => (
-                        <Button
-                          variant="bare"
-                          key={s.name}
-                          type="button"
-                          className="rounded-md bg-background px-2 py-0.5 text-label text-muted-foreground hover:text-foreground"
-                          onClick={() =>
-                            setDrafts((prev) => ({
-                              ...prev,
-                              [k.id]: Array.from(new Set([...parsedDraft, s.name])).join(', '),
-                            }))
-                          }
-                        >
-                          + {s.title || s.name}
-                        </Button>
-                      ))}
                     </div>
-                  )}
+                    <p className="text-label text-muted-foreground">
+                      {t('summary', {
+                        models: k.modelsUnrestricted
+                          ? t('modelAll')
+                          : t('modelCount', { count: k.modelCount }),
+                        mcp: k.mcpAll ? t('mcpAll') : t('mcpWhitelist', { count: k.mcp.length }),
+                      })}
+                    </p>
+                  </div>
                 </div>
-              )
-            })
+                <GatewayKeyMcpEditor
+                  keyId={k.id}
+                  mcp={k.mcp}
+                  servers={servers}
+                  saving={save.isPending}
+                  labels={{
+                    mcpLabel: t('mcpLabel'),
+                    mcpPlaceholder: t('mcpPlaceholder'),
+                    save: t('save'),
+                    configured: t('configured'),
+                  }}
+                  onSave={(id, mcp) => save.mutate({ id, mcp })}
+                />
+              </div>
+            ))
           )}
         </CardContent>
       </Card>

@@ -14,6 +14,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { and, desc, eq } from 'drizzle-orm'
+import { z } from 'zod'
 import {
   aiModelConfig,
   aiModelConfigModels,
@@ -127,7 +128,7 @@ function modelListOf(row: DeveloperApiKey): string[] | null {
   return list
 }
 
-interface SerializedGatewayKey {
+export interface SerializedGatewayKey {
   id: string
   name: string
   key: string
@@ -149,15 +150,63 @@ interface SerializedGatewayKey {
   models: string[] | null
   modelsUnrestricted: boolean
   accounts: unknown
-  mcp: unknown
+  mcp: string[]
+  mcpAll: boolean
   access: unknown
   kinds: unknown
   permissions: string[]
 }
 
+/** 从 permissions 解析 MCP 白名单；空列表/未配置统一为「全部允许」。 */
+export function gatewayKeyMcpSettings(rawPermissions: unknown): {
+  mcp: string[]
+  mcpAll: boolean
+} {
+  const permissions = permissionsOf(rawPermissions)
+  const raw = readPrefixedPermission<unknown>(permissions, PREFIX_MCP)
+  const mcp = Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []
+  return { mcp, mcpAll: mcp.length === 0 }
+}
+
+/** 管理端与用户自助端共用的 MCP 白名单请求体校验。 */
+export const gatewayKeyMcpBodySchema = z
+  .object({
+    mcp: z.union([z.array(z.string()), z.string(), z.null()]),
+  })
+  .strict()
+
+export interface AdminGatewayKeyView {
+  id: string
+  name: string
+  keyMasked: string
+  enabled: boolean
+  modelsUnrestricted: boolean
+  modelCount: number
+  mcp: string[]
+  mcpAll: boolean
+}
+
+/** 列表脱敏：只保留后台表单需要的字段，不暴露 permissions 原文与 secret。 */
+export function sanitizeGatewayKeyForAdmin(row: SerializedGatewayKey): AdminGatewayKeyView {
+  const mcp = Array.isArray(row.mcp)
+    ? row.mcp.filter((x): x is string => typeof x === 'string')
+    : []
+  return {
+    id: row.id,
+    name: row.name,
+    keyMasked: row.keyMasked,
+    enabled: row.enabled,
+    modelsUnrestricted: row.modelsUnrestricted,
+    modelCount: row.models?.length ?? 0,
+    mcp,
+    mcpAll: mcp.length === 0,
+  }
+}
+
 function serializeGatewayKey(row: DeveloperApiKey): SerializedGatewayKey {
   const permissions = permissionsOf(row.permissions)
   const models = modelListOf(row)
+  const mcpSettings = gatewayKeyMcpSettings(permissions)
   return {
     id: row.id,
     name: row.name,
@@ -180,7 +229,8 @@ function serializeGatewayKey(row: DeveloperApiKey): SerializedGatewayKey {
     models,
     modelsUnrestricted: models === null,
     accounts: readPrefixedPermission(permissions, PREFIX_ACCOUNTS),
-    mcp: readPrefixedPermission(permissions, PREFIX_MCP),
+    mcp: mcpSettings.mcp,
+    mcpAll: mcpSettings.mcpAll,
     access: readPrefixedPermission(permissions, PREFIX_ACCESS),
     kinds: readPrefixedPermission(permissions, PREFIX_KINDS),
     permissions,

@@ -33,6 +33,7 @@ import {
   Label,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -42,6 +43,10 @@ import { Alert } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, Empty, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import {
+  GatewayKeyMcpEditor,
+  type GatewayKeyMcpServer,
+} from '@/components/developer/gateway-key-mcp-editor'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 // 一键接入配置生成器(2026-09-16,对齐 Sub2API useKeyModal)
@@ -99,6 +104,7 @@ export default function RelayKeysPage() {
   // 一键接入配置生成器弹窗状态(2026-09-16)
   const [useOpen, setUseOpen] = React.useState(false)
   const [useTarget, setUseTarget] = React.useState<{ id: string; name: string } | null>(null)
+  const [mcpTargetId, setMcpTargetId] = React.useState<string | null>(null)
   const dateFmt = createDateFormatter(locale, 'shortDateTime')
   const num = createNumberFormatter(locale)
   // 金额一律走 Intl:币种符号由 locale 决定,不焊进文案
@@ -122,6 +128,36 @@ export default function RelayKeysPage() {
     enabled: allow,
   })
   const list = data?.list ?? []
+  const mcpServers: GatewayKeyMcpServer[] = data?.servers ?? []
+  const mcpTarget = mcpTargetId ? (list.find((k) => k.id === mcpTargetId) ?? null) : null
+
+  // P14 批次 A1：网关 Key 的 MCP 白名单回到用户自助；只调用户态接口，按登录用户归属校验
+  const saveMcpMut = useMutation({
+    mutationFn: ({ id, mcp }: { id: string; mcp: string[] | null }) =>
+      apiOrThrow<{
+        key: { id: string; mcp: string[]; mcpAll: boolean }
+        servers: GatewayKeyMcpServer[]
+      }>(`/api/developer/relay/keys/${encodeURIComponent(id)}/mcp`, {
+        method: 'POST',
+        body: JSON.stringify({ mcp }),
+      }),
+    onSuccess: (res, input) => {
+      qc.setQueryData<KeysData>(['developer', 'relay', 'keys'], (prev) =>
+        prev
+          ? {
+              ...prev,
+              list: prev.list.map((k) =>
+                k.id === input.id ? { ...k, mcp: res.key.mcp, mcpAll: res.key.mcpAll } : k,
+              ),
+              servers: res.servers,
+            }
+          : prev,
+      )
+      toast.success(input.mcp === null ? t('mcpSavedAll') : t('mcpSaved'))
+      setMcpTargetId(null)
+    },
+    onError: (e) => toast.error(`${t('mcpSaveFailed')}：${toUserFriendlyMessage(e)}`),
+  })
   // 2026-12-06 新增:近 7 天「测试连接」自检成功率看板(后端 JSONL 埋点聚合)
   const {
     data: probeStats,
@@ -541,6 +577,11 @@ export default function RelayKeysPage() {
                           <Wifi className="h-3.5 w-3.5" aria-hidden />
                         )}
                         <span>{t('testConnection')}</span>
+                      </Button>
+                      {/* P14 批次 A1：MCP 白名单回到用户自助（按本人 Key 归属） */}
+                      <Button size="sm" variant="outline" onClick={() => setMcpTargetId(k.id)}>
+                        <Key className="h-3.5 w-3.5" aria-hidden />
+                        <span>{t('mcpWhitelist')}</span>
                       </Button>
                       {/* 2026-12-05 新增:列表页「接入」——重置凭证并弹出完整凭证+一键接入命令,
                           面向非技术客户:不用先点「重置」再找弹窗 */}
@@ -996,6 +1037,36 @@ export default function RelayKeysPage() {
               >
                 {rechargeMut.isPending ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
                 {t('rechargeConfirm')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+      {mcpTarget && (
+        <Dialog open onOpenChange={(o) => !o && setMcpTargetId(null)}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>
+                {t('mcpWhitelist')} · {mcpTarget.name}
+              </DialogTitle>
+              <DialogDescription>{t('mcpDesc')}</DialogDescription>
+            </DialogHeader>
+            <GatewayKeyMcpEditor
+              keyId={mcpTarget.id}
+              mcp={mcpTarget.mcp ?? []}
+              servers={mcpServers}
+              saving={saveMcpMut.isPending}
+              labels={{
+                mcpLabel: t('mcpLabel'),
+                mcpPlaceholder: t('mcpPlaceholder'),
+                save: t('mcpSave'),
+                configured: t('mcpConfigured'),
+              }}
+              onSave={(id, mcp) => saveMcpMut.mutate({ id, mcp })}
+            />
+            <DialogFooter>
+              <Button variant="tertiary" onClick={() => setMcpTargetId(null)}>
+                {tc('close')}
               </Button>
             </DialogFooter>
           </DialogContent>

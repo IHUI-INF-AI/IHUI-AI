@@ -16,9 +16,12 @@ import { requireAdmin } from '../../plugins/require-permission.js'
 import { success, error } from '../../utils/response.js'
 import { MagpieAdminError } from '../../services/relay-magpie-admin-auth.js'
 import {
+  gatewayKeyMcpBodySchema,
   listMagpieGatewayKeys,
   listMagpieKeyMcp,
+  sanitizeGatewayKeyForAdmin,
   setMagpieGatewayKeyListSetting,
+  type AdminGatewayKeyView,
 } from '../../services/relay-magpie-gateway-keys.js'
 import {
   gatewayKeyCallerFromRequest,
@@ -27,6 +30,9 @@ import {
   type GatewayKeyView,
 } from '../../services/relay-magpie-gateway-key-view.js'
 
+<<<<<<< 9ef38e5282eb2a6fb7cdb2b79a4e741ece98ecce
+export { sanitizeGatewayKeyForAdmin, type AdminGatewayKeyView }
+=======
 export type AdminGatewayKeyView = GatewayKeyView
 
 /** 列表脱敏兼容导出：实现统一在 `relay-magpie-gateway-key-view.ts`。 */
@@ -34,6 +40,7 @@ export const sanitizeGatewayKeyForAdmin = sanitizeGatewayKeyView
 
 /** 入参校验兼容导出：与用户端共用同一份规则。 */
 export const mcpBodySchema = gatewayKeyMcpBodySchema
+>>>>>>> c25e63be62b2597f96bd882a754f3fd43c9132d5
 
 export function adminCallerFromRequest(request: FastifyRequest) {
   return gatewayKeyCallerFromRequest(request, 'admin-web')
@@ -69,7 +76,7 @@ const adminRelayMagpieGatewayKeysRoutes: FastifyPluginAsync = async (server) => 
   server.post('/relay/magpie-gateway-keys/:id/mcp', async (request, reply) => {
     const id = String((request.params as { id?: string }).id ?? '').trim()
     if (!id) return reply.status(400).send(error(400, '缺少网关 Key id'))
-    const parsed = mcpBodySchema.safeParse(request.body ?? {})
+    const parsed = gatewayKeyMcpBodySchema.safeParse(request.body ?? {})
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }

@@ -2931,6 +2931,36 @@ export default function P() {
   return fail ? 1 : 0
 }
 
+export {
+  auditFileText,
+  baseConstsOf,
+  parseAdjudications,
+  applyAdjudications,
+  applyRatchet,
+  anchorRegression,
+  parseBaseline,
+  faceFromArgv,
+  BASELINE_REL,
+  roleTableProblems,
+  retreatFacePlan,
+  emitBaseline,
+  runAudit,
+  main,
+}
+
+export const __test__ = {
+  auditFileText,
+  parseAdjudications,
+  applyAdjudications,
+  applyRatchet,
+  anchorRegression,
+  parseBaseline,
+  faceFromArgv,
+  BASELINE_REL,
+  roleTableProblems,
+  retreatFacePlan,
+}
+
 // §22d:双形态入口守护 —— 镜像测试 import 判据时不得触发 CLI(它会派生 git)。
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
