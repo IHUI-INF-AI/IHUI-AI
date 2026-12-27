@@ -135,6 +135,27 @@ export const DEFAULT_STOP_REASON: Record<string, string> = {
   resident_medical_stop: '其他原因中断缴费',
 }
 
+/**
+ * 人社「单位职工停保登记」官方下拉的真实选项(2026-12-27 线上页面取证):
+ * 人员被判刑收监执行 / 人员达到享受养老待遇条件 / 劳动合同到期 / 用人单位辞退 /
+ * 其他原因中断缴费 / 个人原因解除 / 死亡 / 到龄停保 / 工作关系调转 / 无附件停保。
+ * 我方简化原因到官方原因的映射集中在这里一份，脚本与页面展示共用。
+ */
+const HRSS_PERSONNEL_STOP_REASON_MAP: Record<string, string> = {
+  个人申请停保: '个人原因解除',
+  解除劳动合同: '个人原因解除',
+  终止劳动合同: '劳动合同到期',
+  达到法定退休年龄: '人员达到享受养老待遇条件',
+  其他: '其他原因中断缴费',
+}
+
+/** 把人社代办任务里选的原因换成官方页面上的下拉选项文字;其他渠道原样返回 */
+export function officialStopReasonFor(jobType: string, reason: string | null | undefined): string {
+  const value = (reason ?? '').trim()
+  if (jobType !== 'personnel_stop') return value
+  return HRSS_PERSONNEL_STOP_REASON_MAP[value] ?? value
+}
+
 export const STOP_NOTE_HINT: Record<string, string> = {
   flexible_hrss_stop: '非必填；如官方要求补充说明可填写，例如“已与单位建立劳动关系”。',
   flexible_medical_stop: '非必填；如官方要求备注可填写，例如“转参加职工医保”。',
@@ -446,32 +467,88 @@ function hrssPreamble(): OfficialStep[] {
   ]
 }
 
+/**
+ * 人社「单位职工停保登记」表单就绪判据(2026-12-27 按线上真实页面校准)。
+ * iframe 里的 Vue 组件栈找到 b01006ServicePage，且 aab001 与参保单位信息 insureUnitInfo
+ * 都已由官方接口回填后才继续填写。
+ */
+export const HRSS_FORM_READY_EXPRESSION =
+  "(() => { const findPage = (root) => { const seen = new Set(); const walk = (v) => { if (!v || seen.has(v)) return null; seen.add(v); if (v.$options && v.$options.name === 'b01006ServicePage') return v; const kids = Array.isArray(v.$children) ? v.$children : []; for (const c of kids) { const hit = walk(c); if (hit) return hit; } return null; }; return walk(root); }; for (const d of __ihuiDocs) { try { const rootEl = d.querySelector('#app'); const vue = rootEl && rootEl.__vue__; const page = vue ? findPage(vue) : null; if (page) return Boolean(page.aab001) && Array.isArray(page.insureUnitInfo) && page.insureUnitInfo.length > 0; } catch (e) {} } return false; })()"
+
 /** 吉林省社会保险公共服务平台 → 单位职工停保登记(养老、失业、工伤) */
 function personnelStopDraft(): OfficialStep[] {
   return [
     ...hrssPreamble(),
-    { type: 'clickText', text: '单位业务' },
-    { type: 'sleep', ms: 1200 },
-    { type: 'clickText', text: '参保登记' },
-    { type: 'sleep', ms: 800 },
-    { type: 'clickText', text: '单位职工停保登记' },
-    { type: 'waitFor', expression: "document.body.innerText.includes('证件号码')", timeoutMs: 30000 },
-    { type: 'typeByLabel', label: '证件号码', value: '${subjectIdCard}' },
-    { type: 'clickText', text: '查询' },
+    { type: 'click', selector: '.service_service' },
     {
       type: 'waitFor',
-      expression: "document.body.innerText.includes('${subjectName}')",
+      expression: "__ihuiQueryAll('.ant-pagination-item').length >= 3",
       timeoutMs: 30000,
     },
-    { type: 'clickText', text: '${subjectName}' },
-    { type: 'sleep', ms: 800 },
-    { type: 'selectByLabel', label: '原因', value: '${stopReason}' },
-    // 平台要求上传解除或终止劳动合同证明书；有材料就自动上传，没有就留给用户后续补传
-    { type: 'uploadFile', index: 0, value: '${material1}', optional: true },
-    { type: 'uploadFile', index: 1, value: '${material2}', optional: true },
-    { type: 'uploadFile', index: 2, value: '${material3}', optional: true },
-    { type: 'clickAnyText', texts: ['提交', '保存'], commit: true },
-    { type: 'waitForAnyText', texts: ['成功', '受理'], timeoutMs: 45000 },
+    { type: 'click', selector: 'li.ant-pagination-item-3' },
+    { type: 'waitForAnyText', texts: ['单位职工停保登记'], timeoutMs: 20000 },
+    { type: 'clickInGroup', groupText: '单位职工停保登记', text: '在线办理' },
+    { type: 'switchTab', urlPattern: 'sbytPortalPage', timeoutMs: 20000 },
+    { type: 'waitForAnyText', texts: ['下一步'], timeoutMs: 30000 },
+    {
+      type: 'waitFor',
+      expression:
+        "(() => { const f = __ihuiQuery('iframe'); try { return Boolean(f && f.contentWindow && typeof f.contentWindow.pageInit === 'function'); } catch (e) { return false; } })()",
+      timeoutMs: 20000,
+    },
+    { type: 'clickText', text: '下一步' },
+    { type: 'waitFor', expression: HRSS_FORM_READY_EXPRESSION, timeoutMs: 30000 },
+    { type: 'selectOptionalByLabel', label: '初始化数据区', value: '长春市市本级' },
+    { type: 'typeByLabel', label: '检索条件', value: '${subjectIdCard}' },
+    {
+      type: 'waitFor',
+      expression:
+        "__ihuiQueryAll('input').some((el) => String(el.value || '').trim() === '${subjectName}')",
+      timeoutMs: 30000,
+    },
+    {
+      type: 'waitFor',
+      expression:
+        "__ihuiQueryAll('.ant-form-item').some((it) => ((it.querySelector('label') || {}).innerText || '').includes('停保原因') && !it.querySelector('.ant-select-disabled'))",
+      timeoutMs: 15000,
+    },
+    { type: 'selectByLabel', label: '停保原因', value: '${officialStopReason}' },
+    { type: 'clickText', text: '添加' },
+    {
+      type: 'waitFor',
+      expression: "__ihuiQueryAll('tr').some((tr) => (tr.innerText || '').includes('${officialStopReason}'))",
+      timeoutMs: 20000,
+    },
+    { type: 'clickText', text: '材料上传' },
+    { type: 'waitForAnyText', texts: ['材料是否必传'], timeoutMs: 15000 },
+    { type: 'clickInGroup', groupText: '其他政策文件或情况说明', text: '上传' },
+    { type: 'waitForAnyText', texts: ['选择文件'], timeoutMs: 15000 },
+    { type: 'uploadFile', index: 0, value: '${material1}' },
+    { type: 'waitForAnyText', texts: ['开始上传'], timeoutMs: 15000 },
+    { type: 'clickText', text: '开始上传' },
+    {
+      type: 'waitFor',
+      expression:
+        "(() => { const btns = __ihuiQueryAll('button').filter((b) => __ihuiVisible(b) && /开始上传/.test(b.innerText || '')); return !btns.length || __ihuiText().includes('上传成功'); })()",
+      timeoutMs: 30000,
+    },
+    { type: 'clickInGroup', groupText: '其他政策文件或情况说明', text: '确定' },
+    {
+      type: 'waitFor',
+      expression:
+        "__ihuiQueryAll('.ant-modal').filter((m) => __ihuiVisible(m) && /选择文件/.test(m.innerText || '')).length === 0",
+      timeoutMs: 15000,
+    },
+    { type: 'sleep', ms: 500 },
+    { type: 'clickInGroup', groupText: '材料上传', text: '确定' },
+    {
+      type: 'waitFor',
+      expression: "__ihuiQueryAll('.ant-modal').filter((m) => __ihuiVisible(m)).length === 0",
+      timeoutMs: 15000,
+    },
+    { type: 'sleep', ms: 500 },
+    { type: 'clickText', text: '保存', commit: true },
+    { type: 'waitForAnyText', texts: ['业务已提交'], timeoutMs: 60000 },
     { type: 'extract', name: 'officialRef', expression: STOP_REF_EXPRESSION, expect: '^[A-Za-z0-9-]{6,}$', optional: true },
     summaryStep(),
   ]
@@ -670,7 +747,7 @@ export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note
   if (jobType === 'personnel_stop') {
     return {
       steps: personnelStopDraft(),
-      note: '人社渠道：吉林省社会保险公共服务平台 → 单位业务 → 参保登记 → 单位职工停保登记（养老、失业、工伤）。需先用吉事办扫码登录并确认单位，再对照真实页面校准按钮文字；按平台要求上传解除或终止劳动合同证明书（办理时选好的参保材料会自动上传）。',
+      note: '人社渠道：吉林省社会保险公共服务平台 → 法人服务（第 3 页）→ 单位职工停保登记 → 在线办理。按身份证检索自动带出人员 → 选择停保原因 → 添加 → 材料上传（其他政策文件或情况说明）→ 保存提交。',
     }
   }
   if (jobType === 'medical_stop') {

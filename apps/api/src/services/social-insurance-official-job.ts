@@ -83,6 +83,7 @@ import {
   isStopReasonRequired,
   JOB_TYPE_LABELS,
   officialJobChannel,
+  officialStopReasonFor,
   PROFILE_STOP_JOB_TYPES,
   STOP_NOTE_HINT,
   STOP_REASON_OPTIONS,
@@ -1181,19 +1182,7 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
   let autoRetried = false
   try {
     session = await CdpSession.open(target)
-    const materialPaths = (job.materials ?? []).map((item) => item.path)
-    const baseVars: Record<string, string> = {
-      period: job.periodMonth,
-      jobType: job.jobType,
-      subjectName: job.subjectName ?? '',
-      subjectIdCard: job.subjectIdCard ?? '',
-      stopReason: job.stopReason ?? '',
-      stopNote: job.stopNote ?? '',
-      stopDate: job.stopDate ?? '',
-      material1: materialPaths[0] ?? '',
-      material2: materialPaths[1] ?? '',
-      material3: materialPaths[2] ?? '',
-    }
+    const baseVars = buildOfficialJobVars(job)
     // 只有进入提交步骤之前的临时波动才自动重试一次；进入提交步骤后绝不重试，避免重复申报
     let result: StepRunResult | null = null
     for (let attempt = 1; attempt <= 2 && !result; attempt += 1) {
@@ -1383,6 +1372,7 @@ function buildOfficialJobVars(job: OfficialJobRow): Record<string, string> {
     subjectName: job.subjectName ?? '',
     subjectIdCard: job.subjectIdCard ?? '',
     stopReason: job.stopReason ?? '',
+    officialStopReason: officialStopReasonFor(job.jobType, job.stopReason),
     stopNote: job.stopNote ?? '',
     stopDate: job.stopDate ?? '',
     material1: materialPaths[0] ?? '',

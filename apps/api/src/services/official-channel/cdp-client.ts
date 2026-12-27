@@ -159,9 +159,16 @@ export class CdpSession {
   private nextId = 1
   private pending = new Map<number, Pending>()
   private listeners = new Map<string, Set<(params: unknown) => void>>()
+  private socket: WebSocket
 
-  private constructor(private readonly socket: WebSocket) {
+  private constructor(socket: WebSocket) {
+    this.socket = socket
+    this.attach(socket)
+  }
+
+  private attach(socket: WebSocket): void {
     socket.on('message', (raw) => {
+      if (socket !== this.socket) return
       let parsed: {
         id?: number
         method?: string
@@ -194,10 +201,32 @@ export class CdpSession {
       else entry.resolve(parsed.result)
     })
     socket.on('close', () => {
+      if (socket !== this.socket) return
       for (const entry of this.pending.values()) entry.reject(new Error('浏览器连接已断开'))
       this.pending.clear()
       this.listeners.clear()
     })
+  }
+
+  /** 切换到新标签页(沿用原会话对象与事件订阅,后续步骤直接在新页面执行) */
+  async reconnect(target: CdpTarget): Promise<void> {
+    const next = new WebSocket(target.webSocketDebuggerUrl, { handshakeTimeout: 5000 })
+    await new Promise<void>((resolve, reject) => {
+      next.once('open', () => resolve())
+      next.once('error', (err) =>
+        reject(err instanceof Error ? err : new Error('浏览器连接失败')),
+      )
+    })
+    const previous = this.socket
+    for (const entry of this.pending.values()) entry.reject(new Error('已切换到新标签页'))
+    this.pending.clear()
+    this.socket = next
+    this.attach(next)
+    try {
+      previous.close()
+    } catch {
+      // 旧连接已断开就不必再关
+    }
   }
 
   /** 连接是否仍然打开(后台常驻监听用它判断要不要重连) */
