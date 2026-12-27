@@ -1,0 +1,74 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { MasterRunStep, MasterRunView } from '@ihui/shared'
+
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+
+import { WebMasterTasksPanel } from '../WebMasterTasksPanel'
+import { createMasterTasksT } from '../shared-master-tasks-texts'
+
+const t = createMasterTasksT('zh-CN')
+
+function run(status: string): MasterRunView {
+  return {
+    id: 'run-1',
+    definitionName: '数据助手',
+    goal: '整理销售数据并出图',
+    status,
+    mode: 'single',
+    createdAt: '2026-12-22T01:00:00.000Z',
+    artifactCount: 0,
+    errorMessage: null,
+  } as MasterRunView
+}
+
+afterEach(cleanup)
+
+describe('WebMasterTasksPanel 拆分后的交互接线', () => {
+  it('宿主没接控制/对话回调时不出暂停、停止与对话按钮', () => {
+    render(<WebMasterTasksPanel t={t} runs={[run('running')]} showStats={false} />)
+    expect(screen.queryByRole('button', { name: t('masterTasks.pause') })).toBeNull()
+    expect(screen.queryByRole('button', { name: t('masterTasks.stop') })).toBeNull()
+    expect(screen.queryByRole('button', { name: t('masterTasks.talk') })).toBeNull()
+  })
+
+  it('接了控制回调后按钮出现，点暂停把 runId 与 pause 交回宿主', () => {
+    const onControlRun = vi.fn()
+    render(
+      <WebMasterTasksPanel
+        t={t}
+        runs={[run('running')]}
+        showStats={false}
+        onControlRun={onControlRun}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: t('masterTasks.pause') }))
+    expect(onControlRun).toHaveBeenCalledWith('run-1', 'pause')
+  })
+
+  it('点展开通过 onLoadSteps 取步骤并画出时间线', async () => {
+    const onLoadSteps = vi.fn(async (): Promise<MasterRunStep[]> => [
+      {
+        id: 'step-1',
+        agent: '数据助手',
+        status: 'succeeded',
+        durationMs: 1000,
+      } as MasterRunStep,
+    ])
+    render(
+      <WebMasterTasksPanel
+        t={t}
+        runs={[run('succeeded')]}
+        showStats={false}
+        onLoadSteps={onLoadSteps}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: t('masterTasks.expand') }))
+    await waitFor(() => expect(onLoadSteps).toHaveBeenCalledWith('run-1'))
+    expect(await screen.findByTestId('master-run-step-timeline')).toBeTruthy()
+  })
+})

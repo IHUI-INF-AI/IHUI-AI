@@ -4,103 +4,28 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
-import {
-  Activity,
-  GitBranchPlus,
-  MessageSquarePlus,
-  Pause,
-  Play,
-  RefreshCw,
-  Square,
-} from 'lucide-react'
-import { ChevronDown } from '@/components/icons/lucide-safe'
+import { RefreshCw } from 'lucide-react'
 
-import { Button, Card, Input } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { ErrorState } from '@/components/common/ErrorState'
-import {
-  agentDisplayName,
-  cleanRunErrorText,
-  isMasterRunActive,
-  masterStatusLabel,
-  masterStatusTone,
-  readableAgentName,
-  stripInternalIds,
-  type MasterHierarchyView,
-  type MasterRunStep,
-  type MasterRunView,
-  type MasterStatusTone,
-  type RunFollowupKind,
+import type {
+  MasterHierarchyView,
+  MasterRunStep,
+  MasterRunView,
+  RunFollowupKind,
 } from '@ihui/shared'
-import { hasAiAskOpener, openAiAsk, subscribeAiAsk } from '@ihui/shared/utils/ai-ask-bridge'
-import { MasterRunStepTimeline } from './master-run-step-timeline'
+import { openAiAsk } from '@ihui/shared/utils/ai-ask-bridge'
 
-export type WebMasterTaskStatusGroup = 'running' | 'blocked' | 'failed' | 'succeeded' | 'endedOther'
+import { useWebMasterTasks } from './use-web-master-tasks'
+import { WebMasterTaskCard } from './web-master-task-card'
+import { WebMasterTasksHierarchy } from './web-master-tasks-hierarchy'
+import type { TasksTranslator, WebMasterTaskStatusGroup } from './web-master-tasks-model'
 
-const RUNNING = new Set(['queued', 'running', 'paused'])
-const BLOCKED = 'blocked'
-const ENDED_OTHER = new Set(['canceled', 'timeout'])
-
-const GROUP_MATCH: Record<WebMasterTaskStatusGroup, (status: string) => boolean> = {
-  running: (status) => RUNNING.has(status),
-  blocked: (status) => status === BLOCKED,
-  failed: (status) => status === 'failed',
-  succeeded: (status) => status === 'succeeded',
-  endedOther: (status) => ENDED_OTHER.has(status),
-}
-
-const TONE_TEXT: Record<MasterStatusTone, string> = {
-  active: 'text-primary',
-  success: 'text-emerald-600',
-  warn: 'text-amber-600',
-  danger: 'text-red-600',
-  muted: 'text-muted-foreground',
-  neutral: 'text-muted-foreground',
-}
-
-type TasksTranslator = (key: string, values?: Record<string, unknown>) => string
-
-function shortTime(iso: string | null | undefined, t: TasksTranslator): string {
-  if (!iso) return ''
-  const at = new Date(iso)
-  if (Number.isNaN(at.getTime())) return ''
-  const min = Math.floor((Date.now() - at.getTime()) / 60000)
-  if (min < 1) return t('masterTasks.justNow')
-  if (min < 60) return t('masterTasks.minutesAgo', { count: min })
-  const hour = Math.floor(min / 60)
-  if (hour < 24) return t('masterTasks.hoursAgo', { count: hour })
-  const day = Math.floor(hour / 24)
-  if (day < 30) return t('masterTasks.daysAgo', { count: day })
-  return at.toLocaleDateString()
-}
-
-function taskTitle(goal: string | null | undefined, fallback: string | null | undefined): string {
-  const raw = (goal || fallback || '').trim().split('\n')[0] ?? ''
-  return raw.length > 42 ? `${raw.slice(0, 42)}…` : raw
-}
-
-function runAgentName(run: MasterRunView, fallback: string): string {
-  return (
-    agentDisplayName(run.metadata?.leadAgent, '') ||
-    agentDisplayName(run.definitionName, '') ||
-    fallback
-  )
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const tone = masterStatusTone(status)
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-label">
-      <span className={`h-1.5 w-1.5 rounded-full bg-current ${TONE_TEXT[tone]}`} />
-      <span className={TONE_TEXT[tone]}>{masterStatusLabel(status)}</span>
-    </span>
-  )
-}
+export type { WebMasterTaskStatusGroup } from './web-master-tasks-model'
 
 interface WebMasterTasksPanelProps {
-  t: (key: string, values?: Record<string, unknown>) => string
+  t: TasksTranslator
   runs: MasterRunView[]
   loading?: boolean
   error?: string | null
@@ -149,345 +74,41 @@ export function WebMasterTasksPanel({
   onFollowupRun,
   testID,
 }: WebMasterTasksPanelProps) {
-  const [query, setQuery] = useState('')
-  const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [steps, setSteps] = useState<Record<string, MasterRunStep[]>>({})
-  const [stepsLoading, setStepsLoading] = useState<string | null>(null)
-  const [controlBusy, setControlBusy] = useState('')
-  const [controlError, setControlError] = useState<{ runId: string; message: string } | null>(null)
-  const [talkBusy, setTalkBusy] = useState('')
-  const [talkError, setTalkError] = useState<{ runId: string; message: string } | null>(null)
-  const [talkingId, setTalkingId] = useState('')
-  const [talkText, setTalkText] = useState('')
-  const aiReady = useSyncExternalStore(subscribeAiAsk, hasAiAskOpener, () => false)
-
-  const sorted = useMemo(() => {
-    return [...runs].sort((a, b) => {
-      const activeDiff = Number(isMasterRunActive(b.status)) - Number(isMasterRunActive(a.status))
-      if (activeDiff !== 0) return activeDiff
-      return (
-        (new Date(b.createdAt ?? 0).getTime() || 0) - (new Date(a.createdAt ?? 0).getTime() || 0)
-      )
-    })
-  }, [runs])
-
-  const stats = useMemo(() => {
-    const count = (fn: (status: string) => boolean) => runs.filter((run) => fn(run.status)).length
-    return {
-      running: count((status) => RUNNING.has(status)),
-      blocked: count((status) => status === BLOCKED),
-      succeeded: count((status) => status === 'succeeded'),
-      failed: count((status) => status === 'failed'),
-      endedOther: count((status) => ENDED_OTHER.has(status)),
-      total: runs.length,
-    }
-  }, [runs])
-
-  const hierarchyIds = useMemo(() => {
-    const ids = new Set<string>()
-    if (!hierarchy) return ids
-    ids.add(hierarchy.parent.id)
-    for (const child of hierarchy.children) ids.add(child.run.id)
-    return ids
-  }, [hierarchy])
-
-  const trimmedQuery = query.trim().toLowerCase()
-  const visible = useMemo(() => {
-    const match = statusGroup ? GROUP_MATCH[statusGroup] : null
-    return sorted.filter((run) => {
-      if (hierarchyIds.has(run.id)) return false
-      if (match && !match(run.status)) return false
-      if (!trimmedQuery) return true
-      const haystack = [
-        stripInternalIds(run.goal || ''),
-        run.definitionName,
-        readableAgentName(run.metadata?.leadAgent),
-      ]
-        .join(' ')
-        .toLowerCase()
-      return haystack.includes(trimmedQuery)
-    })
-  }, [hierarchyIds, sorted, statusGroup, trimmedQuery])
-
-  const groups = useMemo(
-    () => [
-      {
-        key: 'blocked',
-        title: t('masterTasks.groupBlocked'),
-        runs: visible.filter((r) => r.status === BLOCKED),
-      },
-      {
-        key: 'running',
-        title: t('masterTasks.groupRunning'),
-        runs: visible.filter((r) => RUNNING.has(r.status)),
-      },
-      {
-        key: 'failed',
-        title: t('masterTasks.groupFailed'),
-        runs: visible.filter((r) => r.status === 'failed'),
-      },
-      {
-        key: 'succeeded',
-        title: t('masterTasks.groupSucceeded'),
-        runs: visible.filter((r) => r.status === 'succeeded'),
-      },
-      {
-        key: 'endedOther',
-        title: t('masterTasks.groupEndedOther'),
-        runs: visible.filter((r) => ENDED_OTHER.has(r.status)),
-      },
-    ],
-    [visible, t],
+  const model = useWebMasterTasks({
+    t,
+    runs,
+    statusGroup,
+    hierarchy,
+    onControlRun,
+    onTalkRun,
+    onLoadSteps,
+  })
+  const renderCard = (run: MasterRunView) => (
+    <WebMasterTaskCard
+      key={run.id}
+      run={run}
+      t={t}
+      expanded={model.expandedId === run.id}
+      steps={model.steps[run.id] ?? []}
+      stepsLoading={model.stepsLoading === run.id}
+      controlBusy={model.controlBusy}
+      controlError={model.controlError}
+      talkBusy={model.talkBusy}
+      talkError={model.talkError}
+      talkingId={model.talkingId}
+      talkText={model.talkText}
+      setTalkText={model.setTalkText}
+      setTalkingId={model.setTalkingId}
+      canControl={!!onControlRun}
+      canTalk={!!onTalkRun}
+      onControl={(runId, action) => void model.control(runId, action)}
+      onTalk={model.talk}
+      onToggle={(target) => void model.toggle(target)}
+      onFollowupRun={onFollowupRun}
+      onInspect={onInspect}
+      onSelectRun={onSelectRun}
+    />
   )
-
-  const control = useCallback(
-    async (runId: string, action: 'pause' | 'resume' | 'stop') => {
-      if (!onControlRun || controlBusy) return
-      setControlBusy(runId)
-      setControlError(null)
-      try {
-        await onControlRun(runId, action)
-      } catch {
-        setControlError({ runId, message: t('masterTasks.controlFailed') })
-      } finally {
-        setControlBusy('')
-      }
-    },
-    [controlBusy, onControlRun, t],
-  )
-
-  const talk = useCallback(
-    async (runId: string, message: string): Promise<boolean> => {
-      if (!onTalkRun || talkBusy) return false
-      setTalkBusy(runId)
-      setTalkError(null)
-      try {
-        await onTalkRun(runId, message)
-        return true
-      } catch {
-        setTalkError({ runId, message: t('masterTasks.talkFailed') })
-        return false
-      } finally {
-        setTalkBusy('')
-      }
-    },
-    [onTalkRun, talkBusy, t],
-  )
-
-  const toggle = useCallback(
-    async (run: MasterRunView) => {
-      if (expandedId === run.id) {
-        setExpandedId(null)
-        return
-      }
-      setExpandedId(run.id)
-      if (!onLoadSteps || steps[run.id]) return
-      setStepsLoading(run.id)
-      try {
-        const list = await onLoadSteps(run.id)
-        setSteps((prev) => ({ ...prev, [run.id]: list }))
-      } catch {
-        setSteps((prev) => ({ ...prev, [run.id]: [] }))
-      } finally {
-        setStepsLoading((current) => (current === run.id ? null : current))
-      }
-    },
-    [expandedId, onLoadSteps, steps],
-  )
-
-  const empty = sorted.length === 0 && !statusGroup
-  const groupEmpty = !empty && !trimmedQuery && visible.length === 0
-
-  const renderCard = (run: MasterRunView) => {
-    const active = isMasterRunActive(run.status)
-    const expanded = expandedId === run.id
-    const goal = stripInternalIds(run.goal || run.definitionName || '')
-    const mine = steps[run.id] ?? []
-    return (
-      <Card key={run.id} className="p-4">
-        <div className="space-y-2.5">
-          <div className="flex items-center gap-2">
-            <StatusBadge status={run.status} />
-            {active ? <Activity className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> : null}
-            <span className="ml-auto text-label text-muted-foreground">
-              {shortTime(run.createdAt, t)}
-            </span>
-          </div>
-
-          <p className="whitespace-pre-wrap text-body font-medium">{goal}</p>
-
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
-            <span>{runAgentName(run, t('masterTasks.agentFallback'))}</span>
-            {run.artifactCount > 0 ? (
-              <span>{t('masterTasks.artifacts', { count: run.artifactCount })}</span>
-            ) : null}
-            {run.metadata?.conversationTaskIndex !== null &&
-            run.metadata?.conversationTaskIndex !== undefined ? (
-              <span>#{run.metadata.conversationTaskIndex}</span>
-            ) : null}
-          </div>
-
-          {run.errorMessage ? (
-            <p className="text-label text-destructive">{cleanRunErrorText(run.errorMessage)}</p>
-          ) : null}
-          {controlError?.runId === run.id ? (
-            <p className="text-label text-destructive">{toUserFriendlyMessage(controlError)}</p>
-          ) : null}
-          {talkError?.runId === run.id ? (
-            <p className="text-label text-destructive">{toUserFriendlyMessage(talkError)}</p>
-          ) : null}
-
-          {active && onTalkRun && talkingId === run.id ? (
-            <div className="flex items-center gap-2">
-              <Input
-                value={talkText}
-                onChange={(e) => setTalkText(e.target.value)}
-                placeholder={t('masterTasks.talkPlaceholder')}
-                aria-label={t('masterTasks.talkPlaceholder')}
-                disabled={talkBusy !== ''}
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={talkBusy !== '' || talkText.trim() === ''}
-                onClick={() => {
-                  const message = talkText.trim()
-                  if (!message) return
-                  void talk(run.id, message).then((ok) => {
-                    if (ok) {
-                      setTalkText('')
-                      setTalkingId('')
-                    }
-                  })
-                }}
-              >
-                {talkBusy === run.id ? '…' : t('masterTasks.talkSend')}
-              </Button>
-            </div>
-          ) : null}
-
-          {expanded ? (
-            <div className="space-y-1.5 rounded-lg bg-muted/50 p-3">
-              <div className="flex items-center gap-1.5 text-label text-muted-foreground">
-                <GitBranchPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t('masterTasks.steps')}</span>
-              </div>
-              {stepsLoading === run.id ? (
-                <p className="text-label text-muted-foreground">{t('masterTasks.loadingSteps')}</p>
-              ) : mine.length === 0 ? (
-                <p className="text-label text-muted-foreground">{t('masterTasks.noSteps')}</p>
-              ) : (
-                // 2026-12-27：步骤改画竖向时间线（派活进度时间线），
-                // 与对话内任务坞、任务详情弹层同一份呈现。
-                <MasterRunStepTimeline
-                  steps={mine.slice(0, 24)}
-                  fallbackAgent={t('masterTasks.agentFallback')}
-                  className="mt-0.5"
-                />
-              )}
-            </div>
-          ) : null}
-
-          {run.status === 'failed' && onFollowupRun ? (
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  ['retry', 'masterTasks.retry'],
-                  ['reassign', 'masterTasks.reassign'],
-                  ['takeover', 'masterTasks.takeover'],
-                ] as const
-              ).map(([kind, key]) => (
-                <Button
-                  key={kind}
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onFollowupRun(run, kind)}
-                >
-                  {t(key)}
-                </Button>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            {onControlRun && active ? (
-              <>
-                {run.status === 'paused' ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={controlBusy !== ''}
-                    onClick={() => void control(run.id, 'resume')}
-                  >
-                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t('masterTasks.resume')}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={controlBusy !== ''}
-                    onClick={() => void control(run.id, 'pause')}
-                  >
-                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t('masterTasks.pause')}
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={controlBusy !== ''}
-                  onClick={() => void control(run.id, 'stop')}
-                >
-                  <Square className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t('masterTasks.stop')}
-                </Button>
-              </>
-            ) : null}
-            {onControlRun && active && onTalkRun ? (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={controlBusy !== ''}
-                onClick={() => setTalkingId((prev) => (prev === run.id ? '' : run.id))}
-              >
-                <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('masterTasks.talk')}
-              </Button>
-            ) : null}
-            {!active && run.status !== BLOCKED && onFollowupRun ? (
-              <Button variant="outline" size="sm" onClick={() => onFollowupRun(run, 'recap')}>
-                {t('masterTasks.recap')}
-              </Button>
-            ) : null}
-            {onInspect ? (
-              <Button variant="outline" size="sm" onClick={() => onInspect(run)}>
-                {t('masterTasks.inspect')}
-              </Button>
-            ) : null}
-            {onSelectRun ? (
-              <span className="ml-auto text-label text-muted-foreground">
-                {t('masterTasks.open')}
-              </span>
-            ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="ml-auto"
-                onClick={() => void toggle(run)}
-              >
-                <ChevronDown
-                  className={expanded ? 'h-3.5 w-3.5 rotate-180' : 'h-3.5 w-3.5'}
-                  aria-hidden="true"
-                />
-                {expanded ? t('masterTasks.collapse') : t('masterTasks.expand')}
-              </Button>
-            )}
-          </div>
-        </div>
-      </Card>
-    )
-  }
 
   return (
     <div className="h-full min-h-0 overflow-y-auto" data-testid={testID}>
@@ -500,13 +121,13 @@ export function WebMasterTasksPanel({
           </div>
         ) : error && runs.length === 0 ? (
           <ErrorState message={error} onRetry={() => onRefresh?.()} />
-        ) : empty ? (
+        ) : model.empty ? (
           <div className="flex flex-col items-center gap-3 py-12 text-center">
             <p className="text-body font-medium">{t('masterTasks.empty')}</p>
             <p className="max-w-lg text-label text-muted-foreground">
               {t('masterTasks.emptyHint')}
             </p>
-            {emptyAskAiLabel !== false && aiReady ? (
+            {emptyAskAiLabel !== false && model.aiReady ? (
               <Button
                 variant="outline"
                 size="sm"
@@ -528,8 +149,8 @@ export function WebMasterTasksPanel({
               <div className="space-y-3">
                 {searchable ? (
                   <SearchInput
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    value={model.query}
+                    onChange={(e) => model.setQuery(e.target.value)}
                     placeholder={t('masterTasks.searchPlaceholder')}
                     aria-label={t('masterTasks.searchPlaceholder')}
                     wrapperClassName="max-w-sm"
@@ -553,12 +174,12 @@ export function WebMasterTasksPanel({
                         <span className="text-muted-foreground">
                           {t(`masterTasks.${labelKey}`)}
                         </span>
-                        <span className="font-medium">{stats[key]}</span>
+                        <span className="font-medium">{model.stats[key]}</span>
                       </span>
                     ))}
                     <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1">
                       <span className="text-muted-foreground">{t('masterTasks.statsTotal')}</span>
-                      <span className="font-medium">{stats.total}</span>
+                      <span className="font-medium">{model.stats.total}</span>
                     </span>
                   </div>
                 ) : null}
@@ -566,91 +187,26 @@ export function WebMasterTasksPanel({
             ) : null}
 
             {hierarchy ? (
-              <Card className="space-y-3 p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <GitBranchPlus className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                  <h2 className="section-title-sm">{t('masterTasks.hierarchyTitle')}</h2>
-                  <span className="text-label text-muted-foreground">
-                    {t('masterTasks.taskCount', { count: hierarchy.children.length })}
-                  </span>
-                  {onClearHierarchy ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="ml-auto"
-                      disabled={clearBusy}
-                      onClick={onClearHierarchy}
-                    >
-                      {clearBusy ? t('masterTasks.clearBusy') : t('masterTasks.hierarchyClear')}
-                    </Button>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 p-3">
-                  <StatusBadge status={hierarchy.parent.status} />
-                  <span className="text-body font-medium">
-                    {taskTitle(hierarchy.parent.goal, hierarchy.parent.definitionName)}
-                  </span>
-                  <span className="ml-auto text-label text-muted-foreground">
-                    {shortTime(hierarchy.parent.createdAt, t)}
-                  </span>
-                </div>
-                {hierarchy.children.length === 0 ? (
-                  <p className="text-label text-muted-foreground">
-                    {isMasterRunActive(hierarchy.parent.status)
-                      ? t('masterTasks.hierarchyWaiting')
-                      : t(
-                          hierarchy.parent.status === 'succeeded'
-                            ? 'masterTasks.hierarchySelfDone'
-                            : 'masterTasks.hierarchyNoChildren',
-                        )}
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {hierarchy.children.map((child, index) => (
-                      <div
-                        key={child.run.id}
-                        className="flex items-start gap-3 rounded-lg bg-muted/50 p-3"
-                      >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-background text-label font-medium">
-                          {child.run.metadata?.conversationTaskIndex ?? index + 1}
-                        </span>
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <p className="truncate text-body font-medium">
-                            {taskTitle(child.run.goal, child.run.definitionName)}
-                          </p>
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
-                            <span>{runAgentName(child.run, t('masterTasks.agentFallback'))}</span>
-                            {child.steps.length > 0 ? (
-                              <span>
-                                {t('masterTasks.stepCount', { count: child.steps.length })}
-                              </span>
-                            ) : child.stepsError ? (
-                              <span>{child.stepsError}</span>
-                            ) : null}
-                            <span className={TONE_TEXT[masterStatusTone(child.run.status)]}>
-                              {masterStatusLabel(child.run.status)}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </Card>
+              <WebMasterTasksHierarchy
+                t={t}
+                hierarchy={hierarchy}
+                clearBusy={clearBusy}
+                onClearHierarchy={onClearHierarchy}
+              />
             ) : null}
 
-            {trimmedQuery && visible.length === 0 ? (
+            {model.trimmedQuery && model.visible.length === 0 ? (
               <p className="py-6 text-center text-body text-muted-foreground">
                 {t('masterTasks.noMatch')}
               </p>
             ) : null}
-            {groupEmpty && filteredHint ? (
+            {model.groupEmpty && filteredHint ? (
               <p className="py-6 text-center text-body text-muted-foreground">{filteredHint}</p>
             ) : null}
 
             {grouped ? (
               <div className="space-y-5">
-                {groups.map((group) =>
+                {model.groups.map((group) =>
                   group.runs.length === 0 ? null : (
                     <section key={group.key} className="space-y-2">
                       <div className="flex items-center gap-2">
@@ -667,7 +223,7 @@ export function WebMasterTasksPanel({
                 )}
               </div>
             ) : (
-              <div className="space-y-2">{visible.map(renderCard)}</div>
+              <div className="space-y-2">{model.visible.map(renderCard)}</div>
             )}
 
             {loading ? (
