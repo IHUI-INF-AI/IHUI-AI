@@ -32,10 +32,10 @@ function argValue(argv: string[], flag: string): string | undefined {
 }
 
 function extractModels(payload: unknown): RawModel[] {
-  const root = payload as { data?: { models?: unknown }; models?: unknown }
-  const models = root?.data?.models ?? root?.models
+  const root = payload as { data?: { models?: unknown; items?: unknown }; models?: unknown }
+  const models = root?.data?.models ?? root?.data?.items ?? root?.models
   if (!Array.isArray(models)) {
-    throw new Error('输入内容缺少模型数组（期望 data.models 或 models）')
+    throw new Error('输入内容缺少模型数组（期望 data.models、data.items 或 models）')
   }
   return models as RawModel[]
 }
