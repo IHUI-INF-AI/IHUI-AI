@@ -368,7 +368,8 @@ def set_privacy(on: bool) -> None:
 
 REMOTE_FILE_DIR = os.path.join(os.path.expanduser("~"), "Downloads", "IHUI-Remote")
 FILE_MAX_BYTES = 200 * 1024 * 1024
-CLIP_TEXT_LIMIT = 64 * 1024
+# 与 packages/shared/src/constants/remote-clipboard.ts 的 REMOTE_CLIPBOARD_MAX_CHARS 保持一致。
+CLIP_TEXT_LIMIT = 256 * 1024
 
 _CF_UNICODETEXT = 13
 _GMEM_MOVEABLE = 0x0002
@@ -394,11 +395,15 @@ def read_clipboard_text() -> str:
         user32.CloseClipboard()
 
 
+def clipboard_text_allowed(text: str) -> bool:
+    """纯文本剪贴板上限：空文本与超过上限的内容都拒绝，不截断后静默写入半截内容。"""
+    return isinstance(text, str) and 0 < len(text) <= CLIP_TEXT_LIMIT
+
+
 def write_clipboard_text(text: str) -> bool:
     """把控制端剪贴板写进 Windows 剪贴板；失败返回 False，不抛异常。"""
-    if not text:
+    if not clipboard_text_allowed(text):
         return False
-    text = text[:CLIP_TEXT_LIMIT]
     if not user32.OpenClipboard(None):
         return False
     try:
@@ -2450,7 +2455,7 @@ async def run(
             if not clipboard_state["watch"]:
                 continue
             text = read_clipboard_text()
-            if not text or text == clipboard_state["last"]:
+            if not clipboard_text_allowed(text) or text == clipboard_state["last"]:
                 continue
             clipboard_state["last"] = text
             try:
@@ -2556,8 +2561,30 @@ async def run(
                     clipboard_state["last"] = ""
                 print(f"[host] 剪贴板同步 {'开启' if clipboard_state['watch'] else '关闭'}", flush=True)
             elif kind == "clipboard_set":
-                ok = write_clipboard_text(str(event.get("text") or ""))
-                await main_ws.send(json.dumps({"type": "clipboard_ack", "ok": ok}))
+                text = str(event.get("text") or "")
+                if len(text) > CLIP_TEXT_LIMIT:
+                    await main_ws.send(
+                        json.dumps({"type": "clipboard_ack", "ok": False, "error": "too_large"})
+                    )
+                    continue
+                if not text:
+                    await main_ws.send(
+                        json.dumps({"type": "clipboard_ack", "ok": False, "error": "empty"})
+                    )
+                    continue
+                ok = write_clipboard_text(text)
+                if ok and clipboard_state["watch"]:
+                    # 记住自己刚写入的内容：下一轮轮询读回同一文本时不再回推，避免控制端/被控端回声循环。
+                    clipboard_state["last"] = text
+                await main_ws.send(
+                    json.dumps(
+                        {
+                            "type": "clipboard_ack",
+                            "ok": ok,
+                            "error": "" if ok else "write_failed",
+                        }
+                    )
+                )
             elif kind == "file_begin":
                 file_id = str(event.get("id") or "")
                 name = os.path.basename(str(event.get("name") or "upload.bin")) or "upload.bin"

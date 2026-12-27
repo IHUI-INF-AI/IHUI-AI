@@ -46001,6 +46001,7 @@
     "clipboardEmpty": "本机剪贴板是空的",
     "clipboardPasted": "已把本机剪贴板内容粘贴到电脑",
     "clipboardReadDenied": "浏览器不允许读取剪贴板，请在远端键盘面板里手动输入",
+    "clipboardTooLarge": "剪贴板内容太长（最多约 25.6 万字），请分批复制",
     "fileTooLarge": "文件超过 200MB 上限",
     "uploading": "正在传到电脑…",
     "emptyDownloadPath": "请输入被控电脑上的文件绝对路径",

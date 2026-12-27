@@ -6,6 +6,10 @@
 
 import * as React from 'react'
 import { readTextFromClipboard } from '@/lib/clipboard'
+import {
+  isRemoteClipboardTextAllowed,
+  isRemoteClipboardTextTooLarge,
+} from '@ihui/shared/constants/remote-clipboard'
 import { bytesToBase64 } from './remote-shared'
 import type {
   RemoteTermLine,
@@ -95,6 +99,14 @@ export function useRemoteActions(ctx: RemoteActionsContext) {
       return
     }
     if (!text) {
+      setMessage(tr('clipboardEmpty'))
+      return
+    }
+    if (isRemoteClipboardTextTooLarge(text)) {
+      setMessage(tr('clipboardTooLarge'))
+      return
+    }
+    if (!isRemoteClipboardTextAllowed(text)) {
       setMessage(tr('clipboardEmpty'))
       return
     }

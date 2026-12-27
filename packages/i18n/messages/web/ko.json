@@ -45991,6 +45991,7 @@
     "clipboardEmpty": "로컬 클립보드가 비어 있습니다.",
     "clipboardPasted": "로컬 클립보드의 내용이 컴퓨터에 붙여넣어졌습니다.",
     "clipboardReadDenied": "브라우저에서 클립보드 읽기를 허용하지 않습니다. 원격 키보드 패널에 수동으로 입력하세요.",
+    "clipboardTooLarge": "클립보드 내용이 너무 깁니다(최대 25.6만 자). 나누어 복사하세요",
     "fileTooLarge": "파일이 200MB 제한을 초과했습니다.",
     "uploading": "컴퓨터로 전송하는 중...",
     "emptyDownloadPath": "제어되는 컴퓨터에 있는 파일의 절대 경로를 입력하세요.",

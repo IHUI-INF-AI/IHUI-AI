@@ -45986,6 +45986,7 @@
     "clipboardEmpty": "The local clipboard is empty",
     "clipboardPasted": "The contents of the local clipboard have been pasted to the computer",
     "clipboardReadDenied": "The browser does not allow reading the clipboard, please enter manually in the remote keyboard panel",
+    "clipboardTooLarge": "Clipboard text is too long (max 256K characters). Please copy it in smaller parts",
     "fileTooLarge": "File exceeds 200MB limit",
     "uploading": "Transferring to computer...",
     "emptyDownloadPath": "Please enter the absolute path of the file on the controlled computer",
