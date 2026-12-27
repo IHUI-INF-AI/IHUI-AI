@@ -292,8 +292,8 @@ export function ModelDetailDialog({
                       <Info className="mt-0.5 h-3 w-3 shrink-0" />
                       <span>
                         {t('relay.officialPriceStatus')}：
-                        {t('relay.' + OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].label)}。
-                        {t('relay.' + OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].desc)}
+                        {t(OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].label)}。
+                        {t(OFFICIAL_PRICE_STATUS_I18N[model.relayOfficialPriceStatus].desc)}
                       </span>
                     </p>
                   )}
