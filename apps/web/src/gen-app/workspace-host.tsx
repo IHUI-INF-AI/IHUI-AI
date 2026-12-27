@@ -323,12 +323,14 @@ export function GenAppWorkspaceHost() {
 
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-slate-100">
+      {/* 全屏退出热区层级取 z-sticky(990)：工作区是封闭画框后卡片内层级只在卡片内比较，
+          且必须低于工作区文件预览(z-overlay 1000)，否则预览打开时热区会压在预览上(原 9999)。 */}
       {isFullscreen && (
         <button
           type="button"
           aria-label={t('exitFullscreen')}
           onClick={() => activeTab && setFullscreen(activeTab.key, false)}
-          className="group fixed inset-x-0 top-0 z-[9999] flex h-2 items-center justify-center bg-transparent hover:h-9 hover:bg-slate-950/85"
+          className="group fixed inset-x-0 top-0 z-[990] flex h-2 items-center justify-center bg-transparent hover:h-9 hover:bg-slate-950/85"
         >
           <span
             className={cn(
@@ -370,7 +372,7 @@ export function GenAppWorkspaceHost() {
                   )}
                   <span className="truncate">{tab.title}</span>
                   {tab.mode === 'public' && (
-                    <span className="rounded-md bg-slate-200 px-1 text-size-badge text-slate-500">
+                    <span className="rounded bg-slate-200 px-1 text-size-badge text-slate-500">
                       {t('publicLabel')}
                     </span>
                   )}
@@ -508,7 +510,7 @@ export function GenAppWorkspaceHost() {
               type="button"
               onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)}
               aria-label={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
-              className="rounded-md border border-line-container text-slate-600 hover:bg-slate-50"
+              className="rounded-lg border border-line-container text-slate-600 hover:bg-slate-50"
             >
               {isFullscreen ? <Minimize2 /> : <Maximize2 />}
             </Button>
