@@ -239,7 +239,7 @@ describe('ConversationImportPage 逐会话 commit', () => {
     )
   })
 
-  it('⑤ 全部成功 → 出「打开首个会话」,点击走 openInWeb(/chat/:id)', async () => {
+  it('⑤ 全部成功 → 出「打开首个会话」,点击走 openInWeb(/chat?conversationId=:id)', async () => {
     commitConversationImport.mockResolvedValue({
       success: true,
       data: { importId: 'imp-1', conversationId: 'conv-42', importedMessages: 1 },
@@ -254,7 +254,7 @@ describe('ConversationImportPage 逐会话 commit', () => {
     expect(byTestId('import-commit-failures')).toBeNull()
 
     await click(byTestId('import-open-conversation'))
-    expect(openInWeb).toHaveBeenCalledWith('/chat/conv-42')
+    expect(openInWeb).toHaveBeenCalledWith('/chat?conversationId=conv-42')
   })
 
   it('⑥ 单条 commit 返回失败 → 原因上屏且其余仍继续', async () => {
