@@ -38,6 +38,8 @@ interface WebMasterTasksPanelProps {
   showStats?: boolean
   searchable?: boolean
   grouped?: boolean
+  /** 搜索无结果时「看全部」按钮文案；宿主不传就不出按钮，保持旧调用兼容。 */
+  showAllLabel?: string
   onRefresh?: () => void
   onInspect?: (run: MasterRunView) => void
   onSelectRun?: (run: MasterRunView) => void
@@ -64,6 +66,7 @@ export function WebMasterTasksPanel({
   showStats = true,
   searchable = false,
   grouped = false,
+  showAllLabel,
   onRefresh,
   onInspect,
   onSelectRun,
@@ -196,9 +199,19 @@ export function WebMasterTasksPanel({
             ) : null}
 
             {model.trimmedQuery && model.visible.length === 0 ? (
-              <p className="py-6 text-center text-body text-muted-foreground">
-                {t('masterTasks.noMatch')}
-              </p>
+              <div className="flex flex-col items-center gap-2 py-6 text-center">
+                <p className="text-body text-muted-foreground">{t('masterTasks.noMatch')}</p>
+                {showAllLabel ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    onClick={() => model.setQuery('')}
+                  >
+                    {showAllLabel}
+                  </Button>
+                ) : null}
+              </div>
             ) : null}
             {model.groupEmpty && filteredHint ? (
               <p className="py-6 text-center text-body text-muted-foreground">{filteredHint}</p>

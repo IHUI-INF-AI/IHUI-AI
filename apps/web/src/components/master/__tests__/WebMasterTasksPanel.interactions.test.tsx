@@ -71,4 +71,26 @@ describe('WebMasterTasksPanel 拆分后的交互接线', () => {
     await waitFor(() => expect(onLoadSteps).toHaveBeenCalledWith('run-1'))
     expect(await screen.findByTestId('master-run-step-timeline')).toBeTruthy()
   })
+
+  it('搜索无结果时就地给出「看全部」，点击清空关键字恢复任务列表', () => {
+    render(
+      <WebMasterTasksPanel
+        t={t}
+        runs={[run('succeeded')]}
+        showStats={false}
+        searchable
+        showAllLabel="看全部"
+      />,
+    )
+    const input = screen.getByPlaceholderText(
+      t('masterTasks.searchPlaceholder'),
+    ) as HTMLInputElement
+    fireEvent.change(input, { target: { value: '不存在的任务' } })
+    expect(screen.getByText(t('masterTasks.noMatch'))).toBeTruthy()
+    expect(screen.queryByText('整理销售数据并出图')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '看全部' }))
+    expect(input.value).toBe('')
+    expect(screen.getByText('整理销售数据并出图')).toBeTruthy()
+  })
 })

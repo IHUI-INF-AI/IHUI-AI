@@ -165,6 +165,7 @@ export function SharedMasterTasksView({
           onClearHierarchy={hierarchyFinished ? () => setClearOpen(true) : undefined}
           clearBusy={clearBusy}
           searchable
+          showAllLabel={t('viewAll')}
           grouped
           showStats
           onInspect={(run) => setDetailRun(run)}
