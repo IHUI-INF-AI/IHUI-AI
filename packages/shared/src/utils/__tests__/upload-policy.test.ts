@@ -31,7 +31,17 @@ describe('upload-policy(上传准入与分型唯一源)', () => {
     expect(uploadKindOfName('song.mp3')).toBe('audio')
     expect(uploadKindOfName('voice.M4A')).toBe('audio')
     expect(uploadKindOfName('README')).toBe('other')
-    expect([...UPLOAD_AUDIO_EXTS].sort()).toEqual(['aac', 'flac', 'm4a', 'mp3', 'ogg', 'wav'])
+    expect([...UPLOAD_AUDIO_EXTS].sort()).toEqual([
+      'aac',
+      'flac',
+      'm4a',
+      'mp3',
+      'oga',
+      'ogg',
+      'opus',
+      'wav',
+      'weba',
+    ])
   })
 
   it('上传白名单不收 avi/mkv/3gp,但保留 Office、文本族与后端已接的媒体档', () => {
@@ -58,6 +68,9 @@ describe('upload-policy(上传准入与分型唯一源)', () => {
       'aac',
       'ogg',
       'flac',
+      'opus',
+      'oga',
+      'weba',
       // 2026-12-27 画布文件互通：统一文件查看器已支持的安全数据/3D/字体/归档/邮件/图片档
       'jsonl',
       'log',

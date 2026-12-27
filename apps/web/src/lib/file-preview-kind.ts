@@ -55,11 +55,13 @@ const IMAGE_EXTS: ReadonlySet<string> = new Set([
   'psd',
   'heic',
   'heif',
+  'tga',
+  'dds',
 ])
 /** 视频档:全仓唯一“档 → 视频渲染器”判据;能力口径仍以 shared 媒体 MIME 档为准。 */
 const VIDEO_EXTS: ReadonlySet<string> = new Set(['mp4', 'webm', 'mov', 'm4v', 'ogg'])
-/** 音频档:全仓唯一“档 → 音频渲染器”判据;ogg 归视频判据,避免双分支。 */
-const AUDIO_EXTS: ReadonlySet<string> = new Set(['m4a', 'mp3', 'wav', 'aac', 'flac'])
+/** 音频档:全仓唯一“档 → 音频渲染器”判据;ogg 归视频判据,避免双分支。opus/oga 为 Ogg Opus/Vorbis 音频,weba 为 WebM 音频。 */
+const AUDIO_EXTS: ReadonlySet<string> = new Set(['m4a', 'mp3', 'wav', 'aac', 'flac', 'opus', 'oga', 'weba'])
 /** 浏览器内真渲染的 Office 扩展名(OfficePreview 能力边界,全仓唯一一份)。 */
 export const OFFICE_RENDER_EXTS: ReadonlySet<string> = new Set(['docx', 'xlsx', 'xls', 'pptx'])
 /**

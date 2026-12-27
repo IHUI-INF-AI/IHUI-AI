@@ -48,6 +48,9 @@ export const UPLOAD_MIME_ALIASES_BY_EXT: Record<string, string[]> = {
   aac: ['audio/aac', 'audio/aacp'],
   ogg: ['audio/ogg', 'application/ogg', 'audio/x-ogg'],
   flac: ['audio/flac', 'audio/x-flac'],
+  opus: ['audio/opus', 'audio/ogg', 'application/ogg', 'audio/x-opus'],
+  oga: ['audio/ogg', 'audio/vorbis', 'audio/opus', 'application/ogg'],
+  weba: ['audio/webm', 'video/webm'],
   mp4: ['video/mp4', 'audio/mp4', 'application/mp4'],
   webm: ['video/webm', 'audio/webm'],
   m4v: ['video/x-m4v', 'video/mp4', 'application/mp4'],
@@ -198,6 +201,9 @@ export const UPLOAD_AUDIO_MIME_BY_EXT: Readonly<Record<string, string>> = {
   aac: 'audio/aac',
   ogg: 'audio/ogg',
   flac: 'audio/flac',
+  opus: 'audio/opus',
+  oga: 'audio/ogg',
+  weba: 'audio/webm',
 }
 
 /** 仅渲染/文本导出需要的档(不在上传白名单;不得据此放行上传)。 */
@@ -246,6 +252,8 @@ const EXT_BY_MIME_ALIAS: Readonly<Record<string, string>> = {
   'audio/vnd.wave': 'wav',
   'audio/x-ogg': 'ogg',
   'audio/x-flac': 'flac',
+  'audio/vorbis': 'oga',
+  'audio/webm': 'weba',
   'video/x-m4v': 'm4v',
   'video/mov': 'mov',
 }
