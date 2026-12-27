@@ -634,6 +634,14 @@
 - **安全边界**：新命令只放进 local=true 且仅绑定 desktop-skydive-settings 窗口的能力文件，远程网页 default.json 不增加该权限；默认值仍为 false。开启后原生桥在下一次能力上报（约 1 分钟内）申报读屏/键鼠动作，关闭后立即停止申报并在下次上报撤回；环境变量入口继续保留。
 - **验证**：隔离 Rust 切片 cargo test --lib desktop_skydive_settings（见提交信息实测结果）；node --check 桌面设置脚本通过。
 
+
+**实测补记（2026-12-27 15:47–15:51，隔离调试版桌面端连接生产服务）；**
+
+- 隔离调试版桌面端（进程 8136，独立 webview 配置，开启 IHUI_DESKTOP_COMPUTER_CONTROL=1）连接 https://www.aizhs.top 后保持响应超过 4 分钟，不再是此前观察到的 60–107 秒停摆（此前停摆可能与此前共享 9501 CDP 目标/并行调试有关，未完全定因）。
+- 生产 API /api/agent-control/execute 调用 computer/active_window 实测 success=true、耗时 314ms，返回真实前台窗口控件（最小化/恢复/关闭等），证明 Rust 原生桥申报与生产调度/回执链路端到端可用。
+- 在同页打开语音面板并打开后台看屏后，实测从「连接中…」进入绿色「后台看屏中（未开麦）」，后台主动动作面板显示默认关闭；真实 Tauri WebView 截图证据 C:\Users\Administrator\AppData\Local\Doubao\User Data\Profile 2\.doubao\agent_mode\workspace\sessions\38460700112132354\agents\m_0cwrX5PCqbK。
+- 边界：本次仍是隔离调试版桌面端 + 生产服务，不是已安装生产版 1.40.9 自带截图；安装版要带上第九十四/九十五批仍需重新构建发布。
+
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像官方一样顺手"的影响排序:
