@@ -101,4 +101,38 @@ export function canvasStyleCssVars(preset: CanvasStylePreset): Record<string, st
     '--canvas-grid-size': `${preset.gridSize}px`,
   }
 }
+
+/** 画布样式节点输出的「样式上下文」:下游节点用 {{upstream.output.preset}} 等引用它 */
+export interface CanvasStyleContext {
+  readonly kind: 'style'
+  readonly preset: CanvasStylePresetId
+  readonly label: string
+  readonly description: string
+  readonly nodeRadius: number
+  readonly gridGap: number
+  readonly gridSize: number
+  readonly hideMiniMap: boolean
+}
+
+/**
+ * 汇总「画布样式」节点(style:theme)当前的样式上下文。
+ * 与画布容器实际生效的样式共用 getCanvasStylePreset:非法或缺失预设回落默认样式;
+ * 传入的不是画布样式节点时返回 null。
+ */
+export function canvasStyleContextOf(
+  node: CanvasNode | null | undefined,
+): CanvasStyleContext | null {
+  if (!node || node.type !== CANVAS_STYLE_NODE_TYPE) return null
+  const preset = getCanvasStylePreset(node.data?.preset)
+  return {
+    kind: 'style',
+    preset: preset.id,
+    label: preset.label,
+    description: preset.description,
+    nodeRadius: preset.nodeRadius,
+    gridGap: preset.gridGap,
+    gridSize: preset.gridSize,
+    hideMiniMap: preset.hideMiniMap,
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

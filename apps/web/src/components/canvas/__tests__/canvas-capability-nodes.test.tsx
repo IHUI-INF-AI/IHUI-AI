@@ -8,6 +8,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  CANVAS_STYLE_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
   canvasCapabilityNodeSeed,
   createCanvasNode,
@@ -16,6 +17,7 @@ import {
 } from '@ihui/shared/canvas'
 import { CanvasWorkbenchContext } from '@/components/canvas/canvas-context'
 import { CanvasSurfaceNodeBody } from '@/components/canvas/canvas-surface-node-body'
+import { CanvasWorkNodeBody } from '@/components/canvas/canvas-work-node-body'
 import { CanvasSidebar } from '@/components/canvas/canvas-sidebar'
 
 afterEach(() => {
@@ -160,6 +162,72 @@ describe('CanvasSurfaceNodeBody · 功能界面节点', () => {
     const summary = screen.getByTestId(`canvas-surface-run-summary-${node.id}`)
     expect(summary.textContent).toContain('界面上下文：课表')
     expect(summary.getAttribute('data-run-status')).toBe('success')
+  })
+})
+
+describe('CanvasWorkNodeBody · 画布样式节点', () => {
+  it('提供「输出样式上下文」按钮,调用共享 runStyleNode,并显示最近输出摘要', () => {
+    const node = createCanvasNode(
+      CANVAS_STYLE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { title: '紧凑', data: { preset: 'compact' } },
+    )
+    const store = {
+      setNodeData: vi.fn(),
+      updateNode: vi.fn(),
+      runStyleNode: vi.fn(),
+    } as unknown as CanvasStore
+    const context = { store, beginEdit: vi.fn(), endEdit: vi.fn() }
+    const { rerender } = render(
+      <CanvasWorkbenchContext.Provider value={context}>
+        <CanvasWorkNodeBody node={node} live />
+      </CanvasWorkbenchContext.Provider>,
+    )
+    fireEvent.click(screen.getByTestId(`canvas-style-run-${node.id}`))
+    expect(store.runStyleNode).toHaveBeenCalledWith(node.id)
+    rerender(
+      <CanvasWorkbenchContext.Provider value={context}>
+        <CanvasWorkNodeBody
+          node={{
+            ...node,
+            data: {
+              ...node.data,
+              runStatus: 'success',
+              runSummary: '样式上下文：紧凑（圆角 4px · 点阵 16px）',
+            },
+          }}
+          live
+        />
+      </CanvasWorkbenchContext.Provider>,
+    )
+    const summary = screen.getByTestId(`canvas-style-run-summary-${node.id}`)
+    expect(summary.textContent).toContain('样式上下文：紧凑')
+    expect(summary.getAttribute('data-run-status')).toBe('success')
+  })
+
+  it('未选中/缩小态摘要卡片也显示最近一次样式上下文', () => {
+    const node = createCanvasNode(
+      CANVAS_STYLE_NODE_TYPE,
+      { x: 0, y: 0 },
+      {
+        title: '紧凑',
+        data: {
+          preset: 'compact',
+          runStatus: 'success',
+          runSummary: '样式上下文：紧凑（圆角 4px · 点阵 16px）',
+        },
+      },
+    )
+    const store = { setNodeData: vi.fn(), updateNode: vi.fn() } as unknown as CanvasStore
+    render(
+      <CanvasWorkbenchContext.Provider value={{ store, beginEdit: vi.fn(), endEdit: vi.fn() }}>
+        <CanvasWorkNodeBody node={node} live={false} />
+      </CanvasWorkbenchContext.Provider>,
+    )
+    expect(screen.getByTestId(`canvas-style-run-summary-${node.id}`).textContent).toContain(
+      '样式上下文：紧凑',
+    )
+    expect(screen.queryByTestId(`canvas-style-run-${node.id}`)).toBeNull()
   })
 })
 

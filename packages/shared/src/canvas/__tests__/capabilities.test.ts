@@ -25,6 +25,7 @@ import {
   canvasCapabilityNodeSeed,
   canvasInputPortsOf,
   canvasOutputPortsOf,
+  canvasStyleContextOf,
   canvasStylePresetOfDocument,
   canvasStyleCssVars,
   canvasSurfaceTargetOf,
@@ -103,7 +104,7 @@ describe('全域能力目录:从现有单一真相源派生', () => {
     expect(fileCap?.prefill).toEqual({})
   })
 
-  it('三类全域节点已注册规格:功能界面可连线、画布样式无端口、功能调用产出结果', () => {
+  it('三类全域节点已注册规格:功能界面可连线、画布样式输出样式上下文、功能调用产出结果', () => {
     const screen = getCanvasNodeSpec(CANVAS_SURFACE_NODE_TYPE)
     expect(screen.label).toBe('功能界面')
     expect(screen.group).toBe('界面与能力')
@@ -113,7 +114,10 @@ describe('全域能力目录:从现有单一真相源派生', () => {
     const style = getCanvasNodeSpec(CANVAS_STYLE_NODE_TYPE)
     expect(style.label).toBe('画布样式')
     expect(canvasInputPortsOf(CANVAS_STYLE_NODE_TYPE)).toEqual([])
-    expect(canvasOutputPortsOf(CANVAS_STYLE_NODE_TYPE)).toEqual([])
+    expect(canvasOutputPortsOf(CANVAS_STYLE_NODE_TYPE)).toEqual([
+      { id: 'out', label: '样式上下文', dataType: 'any', required: true },
+    ])
+    expect(style.producesOutput).toBe(true)
     expect(style.configFields?.[0]?.options?.map((option) => option.value)).toEqual(
       CANVAS_STYLE_PRESETS.map((preset) => preset.id),
     )
@@ -222,6 +226,45 @@ describe('画布样式预设', () => {
       '--canvas-grid-gap': '36px',
       '--canvas-grid-size': '1.5px',
     })
+  })
+
+  it('canvasStyleContextOf 汇总当前样式预设,非法/缺失回落默认,非样式节点返回 null', () => {
+    const compact = createCanvasNode(
+      CANVAS_STYLE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { data: { preset: 'compact' } },
+    )
+    expect(canvasStyleContextOf(compact)).toEqual({
+      kind: 'style',
+      preset: 'compact',
+      label: '紧凑',
+      description: '更小的圆角与更密的点阵,一屏放下更多节点',
+      nodeRadius: 4,
+      gridGap: 16,
+      gridSize: 1,
+      hideMiniMap: false,
+    })
+
+    const focus = createCanvasNode(
+      CANVAS_STYLE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { data: { preset: 'focus' } },
+    )
+    expect(canvasStyleContextOf(focus)).toMatchObject({
+      preset: 'focus',
+      label: '专注',
+      nodeRadius: 6,
+      hideMiniMap: true,
+    })
+
+    const fallback = createCanvasNode(
+      CANVAS_STYLE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { data: { preset: 'unknown' } },
+    )
+    expect(canvasStyleContextOf(fallback)).toMatchObject({ preset: 'default', nodeRadius: 8 })
+    expect(canvasStyleContextOf(createCanvasNode('text', { x: 0, y: 0 }))).toBeNull()
+    expect(canvasStyleContextOf(null)).toBeNull()
   })
 })
 

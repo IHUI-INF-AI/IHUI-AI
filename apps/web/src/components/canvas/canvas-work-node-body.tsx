@@ -5,14 +5,17 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Input, NativeSelect, Textarea } from '@ihui/ui-react'
+import { Play } from 'lucide-react'
+import { Button, Input, NativeSelect, Textarea } from '@ihui/ui-react'
 import {
+  CANVAS_STYLE_NODE_TYPE,
   canvasConfigFieldsOf,
   canvasNodeSummaryOf,
   getCanvasNodeSpec,
   type CanvasConfigFieldSpec,
   type CanvasNode,
 } from '@ihui/shared/canvas'
+import { cn } from '@/lib/utils'
 import { useCanvasWorkbench } from './canvas-context'
 import { CanvasUpstreamCard } from './canvas-upstream-card'
 
@@ -36,6 +39,42 @@ export function CanvasWorkNodeBody({
   const { store, beginEdit, endEdit } = useCanvasWorkbench()
   const spec = getCanvasNodeSpec(node.type)
   const fields = canvasConfigFieldsOf(node.type)
+  const isStyleNode = node.type === CANVAS_STYLE_NODE_TYPE
+  const runStatus = String(node.data.runStatus ?? '')
+  const runSummary = typeof node.data.runSummary === 'string' ? node.data.runSummary.trim() : ''
+
+  const runStyle = () => {
+    try {
+      store.runStyleNode(node.id)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      store.setNodeData(
+        node.id,
+        {
+          runStatus: 'error',
+          runSummary: `输出失败：${message}`,
+          runOutput: null,
+          runError: message,
+          lastRunAt: new Date().toISOString(),
+        },
+        { history: true },
+      )
+    }
+  }
+
+  const styleRunSummary =
+    isStyleNode && runSummary ? (
+      <span
+        data-testid={`canvas-style-run-summary-${node.id}`}
+        data-run-status={runStatus || 'idle'}
+        className={cn(
+          'line-clamp-2 text-size-caption',
+          runStatus === 'error' ? 'text-destructive' : 'text-muted-foreground',
+        )}
+      >
+        {runSummary}
+      </span>
+    ) : null
 
   if (!live) {
     return (
@@ -47,6 +86,7 @@ export function CanvasWorkNodeBody({
         <span className="line-clamp-3 text-size-caption leading-relaxed text-muted-foreground">
           {canvasNodeSummaryOf(node)}
         </span>
+        {styleRunSummary}
       </div>
     )
   }
@@ -137,6 +177,24 @@ export function CanvasWorkNodeBody({
           </label>
         )
       })}
+      {isStyleNode && (
+        <div className="mt-auto flex shrink-0 flex-col gap-1.5">
+          <Button
+            type="button"
+            size="2xs"
+            variant="outline"
+            data-testid={`canvas-style-run-${node.id}`}
+            data-run-status={runStatus || 'idle'}
+            aria-label="输出样式上下文"
+            onClick={runStyle}
+            className="nodrag nopan w-fit"
+          >
+            <Play className="h-3 w-3" />
+            <span>输出样式上下文</span>
+          </Button>
+          {styleRunSummary}
+        </div>
+      )}
       {footer}
     </div>
   )

@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   CANVAS_ACTION_NODE_TYPE,
+  CANVAS_STYLE_NODE_TYPE,
   CANVAS_SURFACE_NODE_TYPE,
   CanvasUpstreamTemplateError,
   addCanvasEdge,
@@ -18,6 +19,7 @@ import {
   createEmptyCanvasDocument,
   resolveCanvasUpstreamTemplates,
   runCanvasActionNode,
+  runCanvasStyleNode,
   runCanvasSurfaceNode,
   type CanvasUpstreamOutput,
 } from '../index'
@@ -397,5 +399,89 @@ describe('功能界面节点输出界面上下文', () => {
     const stored = applied.document.nodes.find((node) => node.id === surface.id)!
     expect(stored.data.runStatus).toBe('success')
     expect(stored.data.runOutput).toMatchObject({ path: '/admin/announcements' })
+  })
+})
+
+describe('画布样式节点输出样式上下文', () => {
+  it('运行样式节点:写回运行状态并把样式上下文推给下游,下游界面参数用 {{upstream.output.preset}} 拼进打开地址', () => {
+    const style = createCanvasNode(
+      CANVAS_STYLE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { title: '紧凑样式', data: { preset: 'compact' } },
+    )
+    const downstream = createCanvasNode(
+      CANVAS_SURFACE_NODE_TYPE,
+      { x: 320, y: 0 },
+      {
+        title: '下游界面',
+        data: { route: 'EduSchedule', label: '课表', params: 'theme={{upstream.output.preset}}' },
+      },
+    )
+    let document = createEmptyCanvasDocument('样式上下文画布')
+    document = addCanvasNode(document, style)
+    document = addCanvasNode(document, downstream)
+    document = addCanvasEdge(document, style.id, downstream.id, {
+      sourcePort: 'out',
+      targetPort: 'in',
+    }).document
+
+    const outcome = runCanvasStyleNode(document, style.id)
+    expect(outcome.ok).toBe(true)
+    expect(outcome.summary).toBe('样式上下文：紧凑（圆角 4px · 点阵 16px）')
+    expect(outcome.context).toMatchObject({
+      kind: 'style',
+      preset: 'compact',
+      label: '紧凑',
+      nodeRadius: 4,
+      gridGap: 16,
+    })
+    const stored = outcome.document.nodes.find((node) => node.id === style.id)!
+    expect(stored.data.runStatus).toBe('success')
+    expect(stored.data.runOutput).toMatchObject({ kind: 'style', preset: 'compact' })
+
+    const target = outcome.document.nodes.find((node) => node.id === downstream.id)!
+    expect(canvasUpstreamOutputOf(target)).toMatchObject({
+      fromNodeId: style.id,
+      action: 'style',
+      ok: true,
+    })
+    expect(canvasSurfaceUrlOf(target)).toBe('/edu/schedule?theme=compact')
+  })
+
+  it('非样式节点运行抛错,专注样式摘要带上隐藏小地图', () => {
+    const text = createCanvasNode('text', { x: 0, y: 0 })
+    let document = addCanvasNode(createEmptyCanvasDocument(), text)
+    expect(() => runCanvasStyleNode(document, text.id)).toThrow('不是画布样式节点')
+    expect(() => runCanvasStyleNode(document, 'missing')).toThrow('节点不存在')
+
+    const focus = createCanvasNode(
+      CANVAS_STYLE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { data: { preset: 'focus' } },
+    )
+    document = addCanvasNode(document, focus)
+    const outcome = runCanvasStyleNode(document, focus.id)
+    expect(outcome.summary).toBe('样式上下文：专注（圆角 6px · 点阵 24px · 隐藏小地图）')
+    expect(outcome.context?.hideMiniMap).toBe(true)
+  })
+
+  it('AI 的 run_node 也能运行画布样式节点并回传样式上下文', () => {
+    const style = createCanvasNode(
+      CANVAS_STYLE_NODE_TYPE,
+      { x: 0, y: 0 },
+      { title: '宽松', data: { preset: 'spacious' } },
+    )
+    const document = addCanvasNode(createEmptyCanvasDocument(), style)
+    const applied = applyCanvasAiOperations(document, [{ op: 'run_node', nodeId: style.id }])
+    expect(applied.results[0]).toMatchObject({
+      op: 'run_node',
+      nodeId: style.id,
+      action: 'style',
+      ok: true,
+      context: { kind: 'style', preset: 'spacious', label: '宽松', nodeRadius: 14 },
+    })
+    expect(applied.document.nodes.find((node) => node.id === style.id)!.data.runStatus).toBe(
+      'success',
+    )
   })
 })
