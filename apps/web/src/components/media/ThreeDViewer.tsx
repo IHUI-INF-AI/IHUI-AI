@@ -43,7 +43,7 @@ async function loadThreeModel(url: string, format: string): Promise<THREE.Object
   if (!response.ok) throw new Error(`3D 文件读取失败:${response.status}`)
   const buffer = await response.arrayBuffer()
   const text = () => new TextDecoder().decode(buffer)
-  if (format === 'glb' || format === 'gltf') {
+  if (format === 'glb' || format === 'gltf' || format === 'vrm') {
     const gltf = await new Promise<{ scene: THREE.Object3D }>((resolve, reject) => {
       // GLTFLoader 的 onError 是离散回调；Promise 收口后损坏的 GLB/glTF 一律走错误卡。
       try {

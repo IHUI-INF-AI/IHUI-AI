@@ -25,6 +25,7 @@ import {
   enterMedicalPersonalHallIfNeeded,
   isLoggedInOfficialPage,
 } from '../services/official-channel/portal-reader.js'
+import { probeHrssInPage } from '../services/official-channel/official-page-guard.js'
 import {
   bestMedicalTokenCookie,
   loadLatestOfficialSessionPayload,
@@ -95,6 +96,18 @@ async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionAutosave
         const key = `${channel}:${target.id}:${url}`
         if (Date.now() - (lastSavedAt.get(key) || 0) < SAVE_THROTTLE_MS) continue
         if (await isOfficialSessionKeepaliveLockActive()) continue
+        if (channel === 'hrss') {
+          // 人社页面文字命中登录特征不代表会话可用；必须通过用户信息接口认证才入池，
+          // 避免把登录过期后的空壳页面/空缓存存成新账号，挤掉号池里真正的登录态。
+          const probed = await probeHrssInPage(session).catch(() => null)
+          if (!probed?.ok) {
+            logger.info('[official-session] 人社页面认证未通过，跳过入池', {
+              code: probed?.code ?? 'probe-failed',
+              url: url.slice(0, 120),
+            })
+            continue
+          }
+        }
         if (channel === 'medical') {
           const latest = await loadLatestOfficialSessionPayload('medical')
           if (latest?.lastRefreshedAt) {
