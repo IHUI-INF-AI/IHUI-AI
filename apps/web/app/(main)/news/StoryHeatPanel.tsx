@@ -7,13 +7,13 @@
 import {
   Activity,
   Clock3,
-  Flame,
   Radio,
   Sparkles,
   TrendingDown,
   TrendingUp,
   Users,
 } from 'lucide-react'
+import { Flame } from '@/components/icons/lucide-safe'
 import {
   formatNewsHeat,
   newsHotTopicTrendView,

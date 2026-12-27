@@ -6,8 +6,6 @@
 import { useTranslations } from 'next-intl'
 import {
   Check,
-  Maximize2,
-  Minimize2,
   Minus,
   MonitorPlay,
   Plus,
@@ -16,6 +14,7 @@ import {
   Shield,
   ShieldOff,
 } from 'lucide-react'
+import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 
 import { QUALITY_PRESETS, type QualityKey } from '../remote-shared'
 import type { MobileTabProps } from './remote-mobile-types'

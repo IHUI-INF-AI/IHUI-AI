@@ -46,7 +46,6 @@ import type {
   AgentActionRequest,
   AgentActionResponse,
   AgentControlCapability,
-  ComputerControlActionType,
   DesktopBrowserActionType,
   WSNotification,
 } from '@ihui/types'
@@ -79,23 +78,14 @@ const API_BASE = resolveWsApiBaseUrl()
 const CAPABILITY_INTERVAL_MS = 60_000
 const PROCESSED_IDS_MAX = 100
 
-const COMPUTER_ACTIONS: ComputerControlActionType[] = [
-  'screenshot_screen',
-  'mouse_move',
-  'mouse_click',
-  'keyboard_type',
-  'mouse_scroll',
-  'keyboard_press',
-  'keyboard_hotkey',
-  'active_window',
-  'clipboard_get',
-  'clipboard_set',
-]
-
 /**
  * 桌面端原生内置浏览器可控动作(2026-11-30 立)。
- * 与 `COMPUTER_ACTIONS` 分列上报:键鼠是屏幕级兜底,本族是页面级真操作
- * (WebView2 ExecuteScript,能读 DOM、能点真实登录态里的按钮)。
+ * 键鼠/截屏/剪贴板/窗口查询属于屏幕级电脑控制,统一由 Rust 原生桥
+ * (`desktop_agent_bridge.rs`,实例前缀 `desktop-native-`)上报,页面桥不再重复申报:
+ * 远程线上页面自 2026-11-06 起已撤销这些命令的 Tauri 远程授权,页面桥虚报会让 API
+ * 在原生桥心跳空窗内把 `active_window` 等电脑指令错投给页面桥并恒失败
+ * (`active_window not allowed`),真实语音看屏因此读不到屏幕。
+ * 本族是页面级真操作(WebView2 ExecuteScript,能读 DOM、能点真实登录态里的按钮)。
  * 增删动作必须同步 Rust `AGENT_ACTIONS` 与 ai-service `desktop_browser` schema。
  */
 const DESKTOP_BROWSER_ACTIONS: DesktopBrowserActionType[] = [
@@ -284,7 +274,7 @@ function buildCapability(): AgentControlCapability {
     instanceId: getInstanceId(),
     browserActions: [],
     desktopBrowserActions: DESKTOP_BROWSER_ACTIONS,
-    computerActions: COMPUTER_ACTIONS,
+    // 不报 computerActions:屏幕级电脑控制唯一申报方是 Rust 原生桥(2026-12-27)。
     // 不报版本:web 端没有可追溯的版本源头(apps/web/package.json 恒 0.0.0、
     // NEXT_PUBLIC_APP_VERSION 全仓无注入方)⇒ 宁缺不编,与 downloads.config.ts 的 web 段同一口径。
     reportedAt: new Date().toISOString(),

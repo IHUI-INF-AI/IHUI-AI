@@ -5,7 +5,8 @@
 'use client'
 
 import Link from 'next/link'
-import { ChevronRight, ListTree, ShieldCheck, Tag } from 'lucide-react'
+import { ChevronRight, ShieldCheck, Tag } from 'lucide-react'
+import { ListTree } from '@/components/icons/lucide-safe'
 import {
   orderNewsStoryDevelopments,
   orderNewsStoryTimeline,

@@ -11,7 +11,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { AlertTriangle, ArrowUpRight, Coins, Gauge, TrendingUp, Wifi, X } from 'lucide-react'
+import { AlertTriangle, Coins, Gauge, TrendingUp, Wifi, X } from 'lucide-react'
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 
 import {
   MonitorTechIcon,

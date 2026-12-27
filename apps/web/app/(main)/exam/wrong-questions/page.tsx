@@ -8,7 +8,8 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { FileText, ListChecks, AlertCircle, CheckCircle2, Sparkles, X } from 'lucide-react'
+import { FileText, ListChecks, CheckCircle2, Sparkles, X } from 'lucide-react'
+import { AlertCircle } from '@/components/icons/lucide-safe'
 
 import {
   explainWrongQuestion,

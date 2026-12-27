@@ -6,7 +6,8 @@
 
 import type { ComponentType, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, Minimize2 } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
+import { Minimize2 } from '@/components/icons/lucide-safe'
 import { WorkspaceScrollArea } from '@/components/layout/workspace-frame'
 import {
   CyberBoltIcon,

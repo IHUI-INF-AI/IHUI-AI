@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, ChevronUp, ExternalLink, Flame, GitMerge, Sparkles } from 'lucide-react'
+import { ChevronDown, GitMerge, Sparkles } from 'lucide-react'
+import { ChevronUp, ExternalLink, Flame } from '@/components/icons/lucide-safe'
 import type { NewsEngineCluster } from '@ihui/shared/news'
 
 import { EngineHeatBadge, EngineTierBadge, useEngineTime } from './NewsEngineBadges'

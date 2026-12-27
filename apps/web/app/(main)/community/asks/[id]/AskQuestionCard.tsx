@@ -5,7 +5,8 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { CheckCircle2, Eye, MessageSquare } from 'lucide-react'
+import { CheckCircle2, MessageSquare } from 'lucide-react'
+import { Eye } from '@/components/icons/lucide-safe'
 import { Badge, Card, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatCommunityDate } from '../../_shared/format'

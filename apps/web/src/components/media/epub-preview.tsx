@@ -5,7 +5,8 @@
 
 import * as React from 'react'
 import DOMPurify from 'dompurify'
-import { AlertCircle, BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import { Loading, Button } from '@ihui/ui-react'
 import { openEpub, resolveEpubHref, type EpubBook } from '@/lib/epub-reader'
 import { previewExtOf } from '@/lib/file-preview-kind'

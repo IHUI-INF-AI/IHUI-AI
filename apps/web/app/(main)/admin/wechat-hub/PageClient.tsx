@@ -15,7 +15,6 @@ import {
   Bot,
   Brain,
   CalendarClock,
-  ChevronDown,
   Clock,
   Contact,
   Info,
@@ -25,6 +24,7 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import {
   Loading,
   Button,

@@ -16,14 +16,10 @@ import { useTranslations } from 'next-intl'
 import {
   Activity,
   AlertTriangle,
-  ArrowUpRight,
-  ChevronDown,
   Coins,
   Download,
   Image as ImageIcon,
-  Maximize2,
   MessageSquare,
-  Minimize2,
   Pause,
   Pin,
   Play,
@@ -33,6 +29,7 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 
 import { fetchApi } from '@/lib/api'
 import { unwrapApiResult } from '@/lib/api-result'

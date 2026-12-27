@@ -17,7 +17,6 @@ import {
   Archive,
   ArchiveRestore,
   BookOpen,
-  ChevronDown,
   ChevronRight,
   Copy,
   Database,
@@ -34,6 +33,7 @@ import {
   User,
   X,
 } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
 
 import { Loading, Button, Card, CardContent, Input, Label } from '@ihui/ui-react'

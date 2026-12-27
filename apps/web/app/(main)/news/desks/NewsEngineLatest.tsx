@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { CheckCircle2, CircleDashed, ExternalLink } from 'lucide-react'
+import { CheckCircle2, CircleDashed } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import type { NewsEngineItem, NewsEngineSource } from '@ihui/shared/news'
 
 import { EngineTierBadge, useEngineTime } from './NewsEngineBadges'

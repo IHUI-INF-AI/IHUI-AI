@@ -4,8 +4,9 @@
 
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { Code, Copy, ExternalLink, Filter } from 'lucide-react'
+import { Code, Copy, Filter } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 
 import { Badge } from '@/components/data'
 import { Button, NativeSelect } from '@ihui/ui-react'

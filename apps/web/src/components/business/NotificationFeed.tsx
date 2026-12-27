@@ -16,13 +16,13 @@ import {
   ArchiveRestore,
   AtSign,
   Bell,
-  ChevronDown,
   FolderGit,
   MessageSquare,
   RefreshCw,
   ShoppingCart,
   User,
 } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import {
   archiveNotification,
   deleteNotification,

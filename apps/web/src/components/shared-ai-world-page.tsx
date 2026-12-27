@@ -20,7 +20,6 @@ import { useQuery } from '@tanstack/react-query'
 import {
   AppWindow,
   Code,
-  Eye,
   FileText,
   Newspaper,
   RefreshCw,
@@ -29,6 +28,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
+import { Eye } from '@/components/icons/lucide-safe'
 
 import { Button, Card } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'

@@ -6,7 +6,8 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { MessageSquare, Eye, CheckCircle2, HelpCircle, ArrowRight } from 'lucide-react'
+import { MessageSquare, CheckCircle2, HelpCircle, ArrowRight } from 'lucide-react'
+import { Eye } from '@/components/icons/lucide-safe'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Loading, Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'

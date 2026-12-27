@@ -30,8 +30,6 @@ import {
   AudioLines,
   ClipboardPaste,
   CornerDownLeft,
-  Eye,
-  EyeOff,
   FileAudio,
   Keyboard,
   Mic,
@@ -40,6 +38,7 @@ import {
   Square,
   X,
 } from 'lucide-react'
+import { Eye, EyeOff } from '@/components/icons/lucide-safe'
 import { useRealtimeVoice, type RealtimeVoiceState } from '@/hooks/use-realtime-voice'
 import { requestHudAskDraft } from '@/lib/desktop-hud-ask'
 import { consumeVoiceDraft, requestVoiceDraft } from '@/lib/realtime-voice-draft'

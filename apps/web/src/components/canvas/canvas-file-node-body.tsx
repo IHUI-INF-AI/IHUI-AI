@@ -6,7 +6,6 @@
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import {
-  ExternalLink,
   FileArchive,
   FileAudio,
   FileCode2,
@@ -16,6 +15,7 @@ import {
   FileVideo,
   Upload,
 } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import { Loading, Button, Input } from '@ihui/ui-react'
 import { resolveFileUrl, uploadFileMultipart } from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'

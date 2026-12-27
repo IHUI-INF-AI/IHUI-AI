@@ -164,7 +164,8 @@ export function checkMagicNumber(ext: string, buf: Buffer): boolean {
     case 'doc':
     case 'xls':
     case 'ppt':
-      // OLE2 Compound Document(legacy Office 二进制格式)
+    case 'msg':
+      // OLE2 Compound Document(legacy Office 二进制格式 / Outlook MSG 邮件容器)
       return matchesAny(buf, [[0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]])
     case 'rtf':
       // RTF 文件头 '{\rtf'
